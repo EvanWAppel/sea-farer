@@ -60,7 +60,7 @@ function crimes(g: Game) {
 export function first(g: Game): Speech {
   const lines = W.quay.map(say);
   lines.splice(2, 0, say([W.labels.switch, W.confessions[crimes(g)[0]]]));
-  return { speaker: W.labels.quay, picture: W.quayPortrait, scene: W.festival, lines };
+  return { speaker: W.labels.quay, face: W.quayPortrait, scene: W.festival, lines };
 }
 export function confess(g: Game): Step {
   const [first, ...rest] = crimes(g);

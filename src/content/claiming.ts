@@ -114,7 +114,7 @@ export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
 export interface Speech {
   speaker?: string;
   /** Illustration for the main speaker, even when the heading names a place or group. */
-  picture?: Pick<Speaker, "portrait" | "description">;
+  face?: Pick<Speaker, "portrait" | "description">;
   /** Optional speaker for each original line, before splitting into turns. */
   speakers?: readonly string[];
   scene?: string;

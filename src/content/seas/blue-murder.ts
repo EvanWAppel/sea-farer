@@ -54,7 +54,7 @@ export const blueMurder: SeaClaims = {
   colours: { plate: ink.paint, words: ink.rock },
   plate: { wash: ink.hide, ink: ink.paint, opacity: 0.66, motifs: [ink.spiral, ink.print] },
   speakers: [ebba],
-  first: { speaker: l.army, picture: locals[0], lines: charge },
+  first: { speaker: l.army, face: locals[0], lines: charge },
   beforeClaim: "always",
   contact: sim.contact,
   welcome: sim.welcome,

@@ -291,7 +291,7 @@ type Line = {
   text: string;
   scene?: string;
   /** Who is speaking, when they aren't an island contact. */
-  face?: Speech["picture"];
+  face?: Speech["face"];
   /** What came of the choice. */
   picture?: OutcomePicture;
 };
@@ -305,8 +305,7 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
   let question = -1;
   function add(speaker: string, s: Speech, locals?: readonly Speaker[]) {
     function voice(name = speaker) {
-      const face =
-        (name === speaker ? s.picture : undefined) ?? locals?.find((p) => p.name === name);
+      const face = (name === speaker ? s.face : undefined) ?? locals?.find((p) => p.name === name);
       return face ? { speaker: name, face } : { speaker: name };
     }
     // Once answered, count the original lines before the reply so older saves still line up.
