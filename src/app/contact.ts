@@ -1,5 +1,5 @@
 import { ARCADIA, CLARA } from "../content/arcadia";
-import { type Answer, CLAIM_WORDS } from "../content/claiming";
+import { type Answer, CLAIM_WORDS, SEA_CLAIMS } from "../content/claiming";
 import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
@@ -20,7 +20,7 @@ import {
 } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
 import { resultOf, written } from "../sim/sea-memory";
-import { localMemory, talkFor } from "../sim/sea-talk";
+import { localMemory, talkFor, visitTalk } from "../sim/sea-talk";
 import { wariness } from "../sim/seas/afterglow";
 import { localLine, sulking } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
@@ -95,12 +95,13 @@ export function contactOn(game: Game, island: number) {
   const info = localMemory(game, island);
   const history = info?.history;
   const m = info?.m;
+  const verdict = sea && history?.greetings?.[String(resultOf(game, sea))];
   const remembered =
     contact && m?.won.includes(island)
-      ? contact.greeting
+      ? (verdict ?? contact.greeting)
       : game.claims.forced.includes(island) && m?.heard.includes(island)
         ? (history?.grudge ?? history?.force?.[0])
-        : sea && history?.greetings?.[String(resultOf(game, sea))];
+        : verdict;
   const welcome = strangerGreeting(game, island);
   const visit = sea?.welcome?.(game, name);
   const person = contact && {
@@ -109,8 +110,9 @@ export function contactOn(game: Game, island: number) {
     ...localWords,
     ...visit,
     opening:
-      [welcome, opening, localWords?.opening, visit?.opening].filter(Boolean).join(" ") ||
-      undefined,
+      [welcome, opening, contact.opening, localWords?.opening, visit?.opening]
+        .filter(Boolean)
+        .join(" ") || undefined,
   };
   return person ? afterForce(game, island, person) : null;
 }
@@ -139,6 +141,7 @@ export function faceForSpeaker(game: Game, speaker: string) {
 
 export function moodOn(game: Game, island: number): Welcome {
   const land = islandById(game.world, island);
+  if (SEA_CLAIMS.some((s) => s.wary?.(game, island))) return "wary";
   if (game.world.regions[land.region]?.name === SEA) {
     if (sulking(game, land.name)) return "wary";
     if (
@@ -172,14 +175,15 @@ function reception(game: Game, island: number): Welcome {
 export function welcomeBeforeClaim(game: Game) {
   const visit = talkFor(game, "ashore");
   return (
-    visit?.kind === "first" &&
-    !!visit.sea.landing &&
+    (visit?.kind === "first" || visit?.kind === "landing") &&
+    !!visit.sea.beforeClaim &&
     !game.claims.conflicts.some((c) => c.result === null)
   );
 }
 
 export const askAshore = (game: Game) =>
   game.ship.anchored &&
+  !visitTalk(game) &&
   claimCards(game).some(
     (c) =>
       !written(game.world, islandById(game.world, c.island).region)?.localTerms &&

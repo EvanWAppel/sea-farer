@@ -26,7 +26,7 @@ import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn 
 import { barToChoose } from "./tales";
 import { burnTemple, hasTemple } from "./temples";
 import { rememberAnswer, shoppingAfterForce } from "./ur-people";
-import { atCoast, type Island, type World } from "./world";
+import { atCoast, type Island, regionAt, type World } from "./world";
 
 export function storyOn(world: World, island: number): Problem | Conflict | undefined {
   const land = landOf({ world }, island);
@@ -167,6 +167,7 @@ export function claimCards(game: Game): ClaimCard[] {
     const conflict = conflictAt(world, land);
     if (conflict) {
       if (claims.conflicts.some((c) => c.island === island && c.result === null)) {
+        if (game.battle && conflict.choices.some((a) => a.defer === "challenge")) continue;
         const step =
           hasTemple(world, island) && (claims.rites === "offer" || claims.rites === "victims")
             ? claims.rites
@@ -213,6 +214,7 @@ export function claimCards(game: Game): ClaimCard[] {
     const sea = written(world, land.region);
     const button = sea?.button;
     const at = button?.at;
+    const turns = speechTurns(entry.card.turns ?? [entry.card.text]);
     if (
       sea &&
       button &&
@@ -223,7 +225,8 @@ export function claimCards(game: Game): ClaimCard[] {
       if (
         !m?.seen ||
         (button.untilWon && m.settled === null) ||
-        game.memory.read?.island === land.id ||
+        // Older saves spent the single-turn button as soon as its page opened.
+        (turns.length === 1 && game.memory.read?.island === land.id && !m.pressed) ||
         claims.reply?.island === land.id
       ) {
         entry.button = button;
@@ -231,7 +234,6 @@ export function claimCards(game: Game): ClaimCard[] {
       }
     }
     const { card } = entry;
-    const turns = speechTurns(card.turns ?? [card.text]);
     if (turns.length > 1 || entry.button) entry.card = { ...card, turns };
   }
   return cards.sort((a, b) => last(a) - last(b));
@@ -249,6 +251,11 @@ export function barToAnswer(
   step: Response["step"] = 0,
 ) {
   if (compulsory(step)) return null;
+  if (
+    answer.defer === "challenge" &&
+    regionAt(game.world, game.ship).id !== landOf(game, island).region
+  )
+    return "not-now";
   if (typeof step !== "number")
     return holdingOn(game, island) || game.home === island ? null : barToTaking(game, island);
   if (game.home === island) return null;

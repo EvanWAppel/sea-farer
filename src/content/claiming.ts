@@ -1,11 +1,14 @@
 import type { SeaTools } from "../sim/sea-tools";
 import type { ClaimResponse, Game, GameEvent } from "../sim/state";
+import type { withRock } from "../sim/story";
+import type { World } from "../sim/world";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
 import type { Goods } from "./goods";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
 import type { Tale, TaleChoice } from "./talk";
+import type { Effects } from "./trades";
 import type { UrPurchase } from "./ur-goods";
 
 export interface Speaker {
@@ -30,8 +33,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   who?: Speaker;
   log?: string;
   as?: string;
-  /** Leave a conflict open for a later step or a feat at sea. */
-  defer?: boolean;
+  /** Leave the conflict open. A challenge also requires a fight in the host sea. */
+  defer?: boolean | "challenge";
   give?: readonly string[];
   take?: readonly string[];
   /** Zero-based. Without a next step this settles the problem. */
@@ -77,6 +80,17 @@ export interface Speech {
   lines: readonly string[];
   answers?: readonly { label: string; reply: readonly string[] }[];
 }
+export type TalkKind =
+  | "why"
+  | "letter"
+  | "reply"
+  | "first"
+  | "landing"
+  | "visit"
+  | "force"
+  | "bought"
+  | "second"
+  | "amends";
 export interface Recollection {
   force?: readonly string[] | undefined;
   bought?: string | undefined;
@@ -111,11 +125,26 @@ export type Ware =
         }
     ));
 export interface SeaClaims {
+  prepare?: (world: World, add: typeof withRock) => void;
+  onSail?: (game: Game) => GameEvent[];
+  onAnchor?: (game: Game, island: number) => void;
+  onBattle?: (game: Game, events: GameEvent[], tools: SeaTools) => GameEvent[];
+  /** Extra conversations can use the same saved cursor and words-only page. */
+  visit?: (game: Game, island: number) => (Speech & { label: string }) | undefined;
+  landing?: (game: Game, island: number) => Speech | undefined;
+  /** Show the first or repeat welcome before a local claim. */
+  beforeClaim?: boolean;
+  message?: (game: Game) => Speech | undefined;
+  replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
+  loyal?: (game: Game) => boolean;
+  effects?: (game: Game, effects: Effects) => void;
+  wary?: (game: Game, island: number) => boolean;
+  markup?: (game: Game, island: number) => number;
+  recruit?: (game: Game, origin: number, n: number) => number | undefined;
   former?: string;
   /** Small round islands added on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
   welcome?: (game: Game, island: string) => { opening?: string; line?: string };
-  landing?: (game: Game, island: number) => Speech | undefined;
   beforeLanding?: boolean;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
@@ -137,7 +166,7 @@ export interface SeaClaims {
   onTick?: (game: Game, tools: SeaTools) => GameEvent[];
   onTalk?: (
     game: Game,
-    kind: string,
+    kind: TalkKind,
     island: number | undefined,
     choice: number | null,
     tools: SeaTools,

@@ -1,4 +1,4 @@
-import type { Conflict, Speech, Step } from "../../content/claiming";
+import type { Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import { VIEW } from "../../content/powers";
 import { A, afterglow, HOST, lines, locals, PILE, SEA } from "../../content/seas/afterglow";
 import { TICKS_PER_SECOND as HZ } from "../../content/tuning";
@@ -25,12 +25,12 @@ export function landing(g: Game, island: number): Speech | undefined {
 }
 export function onLanding(
   g: Game,
-  kind: string,
+  kind: TalkKind,
   island: number | undefined,
   choice: number | null,
   { remember, roomFor, passQueues }: SeaTools,
 ) {
-  if (kind !== "first" || island === undefined) return;
+  if ((kind !== "first" && kind !== "landing") || island === undefined) return;
   const f = remember(g, afterglow).facts;
   if (choice === 1) {
     f.following = true;

@@ -293,6 +293,7 @@ export const afterglow: SeaClaims = {
   },
   landing,
   onTalk: onLanding,
+  beforeClaim: true,
   beforeLanding: true,
   onTick: passHere,
   onAnswer: answerHere,

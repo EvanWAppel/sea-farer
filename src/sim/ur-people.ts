@@ -37,7 +37,16 @@ import { passQueues } from "./queue";
 import { savePart } from "./refits";
 import { landOf } from "./regions";
 import { blankSea, remember, type SeaMemory, written } from "./sea-memory";
-import { aboard, finishTalk, mail, noteDeparture, type SeaScene, talkFor } from "./sea-talk";
+import {
+  aboard,
+  finishTalk,
+  mail,
+  noteDeparture,
+  type SeaScene,
+  specialMessage,
+  talkFor,
+  visitTalk,
+} from "./sea-talk";
 import { type Game, type GameEvent, isNight, type Refusal, refuse, ticksIn } from "./state";
 import { ending, hasTemple } from "./temples";
 import { atCoast, type Island } from "./world";
@@ -146,8 +155,14 @@ export function rememberPassage(g: Game) {
 }
 
 export const isAboard = (scene: Scene) =>
-  ["intro", "why", "letter", "reply", "aboard"].includes(scene);
+  ["intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
 export function atSea(g: Game): Scene | null {
+  if (specialMessage(g)) return "message";
+  if (g.ship.anchored && !g.battle) {
+    const first = talkFor(g, "ashore");
+    if (first?.kind === "first" && first.sea.onAnchor) return "ashore";
+  }
+  if (g.battle) return null;
   const scene = urAtSea(g);
   if (scene) return scene;
   return aboard(g) ? (g.memory.introduced ? "aboard" : "intro") : null;
@@ -218,9 +233,14 @@ export function mooredSkiff(g: Game) {
     : null;
 }
 
-export function optionsHere(g: Game): (Option | "amends")[] {
+export function optionsHere(g: Game): (Option | "amends" | "visit")[] {
   const island = here(g);
-  if (!island || !hasTemple(g.world, island.id)) return talkFor(g, "amends") ? ["amends"] : [];
+  if (!island || !hasTemple(g.world, island.id)) {
+    const options: ("amends" | "visit")[] = [];
+    if (talkFor(g, "amends")) options.push("amends");
+    if (visitTalk(g)) options.push("visit");
+    return options;
+  }
   const { id, name } = island,
     m = g.memory;
   const options: Option[] = [];
@@ -284,6 +304,8 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     case "reply":
     case "aboard":
     case "ashore":
+    case "visit":
+    case "message":
     case "amends": {
       const talk =
         scene === "why" || scene === "letter" || scene === "reply"
@@ -406,6 +428,8 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
     case "aboard":
     case "ashore":
     case "amends":
+    case "visit":
+    case "message":
       events.push(...finishTalk(g, scene, choice));
       break;
     case "intro":
@@ -533,14 +557,17 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
       (turn !== (m.read?.turn ?? -1) + 1 && !(turn === 1 && !m.read))
     )
       return refuse("not-now");
-    if (card.button && turn === turns.length - 1) {
-      const sea = written(g.world, landOf(g, card.island).region);
-      if (sea) remember(g, sea).seen = true;
-    }
     m.read = { island: card.island, turn };
     return [];
   }
   if (scene === "close") {
+    // A long offer can be opened again. Spend its button only on leaving the last turn.
+    const read = m.read;
+    const card = read && claimCards(g).find((c) => c.island === read.island);
+    if (read && card?.button && !card.card.turns?.[read.turn + 1]) {
+      const sea = written(g.world, landOf(g, read.island).region);
+      if (sea) remember(g, sea).seen = true;
+    }
     m.read = null;
     return [];
   }

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { contactOn, moodOn, welcomeBeforeClaim } from "../../src/app/contact";
 import { boatLog } from "../../src/app/flotilla";
 import { SEA_CLAIMS } from "../../src/content/claiming";
@@ -16,6 +16,7 @@ import { seedRng } from "../../src/sim/rng";
 import { syncRoster } from "../../src/sim/roster";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { perksOf } from "../../src/sim/sea-memory";
+import { talkFor } from "../../src/sim/sea-talk";
 import { pursuit, shines } from "../../src/sim/seas/afterglow";
 import { ticksIn } from "../../src/sim/state";
 import { drivesOn } from "../../src/sim/ur-goods";
@@ -114,6 +115,26 @@ it.each(islands)("welcomes at %s, waits an afternoon, feeds the crew once", (nam
   expect(g.tick).toBeGreaterThan(before);
   expect(g.ship.hold.provisions).toBeGreaterThan(food);
   expect(atLanding(copy(g))).toBeNull();
+});
+it("keeps the local speaker and Claim priority when the committee follows, checking once per lookup", () => {
+  const g = begin();
+  visit(g, "Lid");
+  speak(g, 1);
+  visit(g, "Tick");
+  const entry = SEA_CLAIMS.find((s) => s.sea === sea);
+  if (!entry?.landing) throw Error("missing landing");
+  const landing = vi.spyOn(entry, "landing");
+  try {
+    expect(talkFor(g, "ashore")?.speaker).toBe("Ida");
+    expect(landing).toHaveBeenCalledTimes(1);
+    expect(welcomeBeforeClaim(g)).toBe(true);
+    speak(g);
+    landing.mockClear();
+    expect(talkFor(g, "ashore")).toBeUndefined();
+    expect(landing).toHaveBeenCalledTimes(1);
+  } finally {
+    landing.mockRestore();
+  }
 });
 it.each(["Well Away", "Late"])(
   "the horde follows to %s after running, even across a save",

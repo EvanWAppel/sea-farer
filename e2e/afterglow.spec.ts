@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { embark } from "../src/sim/game";
 import { takeIsland } from "../src/sim/holdings";
+import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
 import { choose, goToTest } from "./test-game";
 
@@ -68,6 +69,22 @@ for (const key of ["KeyF", "KeyC"])
     await panel.getByRole("button", { name: "Go on", exact: true }).click();
     await expect(panel).toContainText("casserole");
   });
+
+test("Claim still hears Ida when the committee follows to Tick", async ({ page }) => {
+  const g = embark("following", "sail", true);
+  g.player = "Nell";
+  g.memory.introduced = true;
+  g.firstDrive = false;
+  g.seas["The Afterglow"] = { ...blankSea(), arrived: true, facts: { following: true } };
+  const tick = g.world.islands.find((i) => i.name === "Tick");
+  if (!tick) throw Error("missing Tick");
+  anchorBy(g, tick);
+  await choose(page);
+  await goToTest(page, { game: () => g, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog", { name: "Ida" });
+  await expect(panel).toContainText("They dripped on everything.");
+  await expect(panel.getByRole("button", { name: "Wait all afternoon" })).toBeVisible();
+});
 
 test("Wibble can fit the engine on the first visit, before a claim", async ({ page }) => {
   const g = embark("engine", "sail", true);

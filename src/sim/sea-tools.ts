@@ -4,6 +4,7 @@ import { isWithin, watersOf } from "./depths";
 import { takeIsland } from "./holdings";
 import { inPort } from "./port";
 import { passQueues } from "./queue";
+import { challenge } from "./sea-battle";
 import { remember } from "./sea-memory";
 import { weatherAt } from "./sky";
 import { ending } from "./temples";
@@ -16,6 +17,7 @@ function makeTools() {
     isWithin,
     watersOf,
     takeIsland,
+    challenge,
     inPort,
     passQueues,
     remember,

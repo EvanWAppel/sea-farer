@@ -1,4 +1,5 @@
 import { ARCADIA } from "../content/arcadia";
+import { SEA_CLAIMS } from "../content/claiming";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
@@ -56,6 +57,8 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { remember, written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -75,7 +78,7 @@ import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { buyDrive, buyOnShore } from "./ur-goods";
 import { talk as converse, freshMemory, rememberPassage } from "./ur-people";
-import { generateWorld, islandById, regionAt, type World } from "./world";
+import { atCoast, generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
 export { handlingOf } from "./handling";
@@ -294,19 +297,27 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       delete game.course;
       ship.sail = command.set;
       return command.set > 0 ? weighAnchor(game) : [];
-    case "anchor":
+    case "anchor": {
       delete game.course;
       if (!command.down) return weighAnchor(game);
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       meetNeighbours(game);
+      const landing = game.world.islands.find((i) => atCoast(i, ship));
+      if (landing)
+        for (const sea of SEA_CLAIMS) {
+          if (!sea.onAnchor) continue;
+          if (game.world.regions[landing.region]?.name === sea.sea) remember(game, sea);
+          if (game.seas[sea.sea]) sea.onAnchor(game, landing.id);
+        }
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
       return [
         ...collect(game),
         ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
       ];
+    }
     case "work":
       if ("id" in command) return giveCourse(game, command);
       if (game.course?.harvest) delete game.course;
@@ -447,6 +458,10 @@ function carryOut(game: Game, command: Command): GameEvent[] {
 
 /** Once a fight over an island is done with, somebody has the island. The same goes for the hub. */
 function settled(game: Game, events: GameEvent[]): GameEvent[] {
+  if (events[0]?.type !== "refused")
+    for (const sea of SEA_CLAIMS)
+      if (sea.onBattle && game.seas[sea.sea])
+        events.push(...sea.onBattle(game, events, seaTools()));
   if (game.hub.fight && !game.battle) return [...events, ...settleHub(game, events)];
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
@@ -530,6 +545,11 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   events.push(...weather(game));
   passSky(game);
   events.push(...passStorms(game));
+  const sea = written(world, game.region);
+  if (sea?.onSail) {
+    remember(game, sea);
+    events.push(...sea.onSail(game));
+  }
   events.push(...depth);
   // A leak must not finish the last point spared on a homeward passage, even
   // on the tick she reaches the shelf. Other damage has already been applied.
