@@ -20,7 +20,7 @@ import { loseShip } from "./loss";
 import { pay } from "./port";
 import { passQueues } from "./queue";
 import { landOf } from "./regions";
-import { conflictAt, remember, written } from "./sea-memory";
+import { conflictAt, perksOf, remember, written } from "./sea-memory";
 import { localMemory } from "./sea-talk";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
@@ -105,6 +105,13 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
       m.heard = m.heard.filter((id) => id !== land.id);
     }
   }
+  if (how === "force" && story && "force" in story && story.force) {
+    const conflict = claims.conflicts.find((c) => c.island === land.id);
+    if (conflict?.result === null) {
+      conflict.result = story.force.as;
+      m.settled = game.tick;
+    }
+  }
   sea.onClaim?.(game, land.id);
   if (!sea.conflict) return;
   const islands = world.islands.filter((i) => i.region === land.region);
@@ -175,8 +182,13 @@ export function claimCards(game: Game): ClaimCard[] {
         const card: Step | undefined =
           step !== "conflict"
             ? RITES[step]
-            : sea.conflictHere
-              ? sea.conflictHere(game, conflict, shore?.name)
+            : conflict.prepare
+              ? conflict.prepare(
+                  game,
+                  conflict,
+                  perksOf(game).map((p) => p.name),
+                  shore?.name,
+                )
               : conflict;
         if (card && (!card.where || ready(game, land, card, 0))) {
           const where = card.where;
@@ -230,6 +242,7 @@ export function claimCards(game: Game): ClaimCard[] {
     const sea = written(world, land.region);
     const button = sea?.button;
     const at = button?.at;
+    const turns = speechTurns(entry.card.turns ?? [entry.card.text]);
     if (
       sea &&
       button &&
@@ -240,7 +253,7 @@ export function claimCards(game: Game): ClaimCard[] {
       if (
         !m?.seen ||
         (button.untilWon && m.settled === null) ||
-        game.memory.read?.island === land.id ||
+        (turns.length === 1 && game.memory.read?.island === land.id) ||
         claims.reply?.island === land.id
       ) {
         entry.button = button;
@@ -248,7 +261,6 @@ export function claimCards(game: Game): ClaimCard[] {
       }
     }
     const { card } = entry;
-    const turns = speechTurns(card.turns ?? [card.text]);
     if (turns.length > 1 || entry.button) entry.card = { ...card, turns };
   }
   return cards.sort((a, b) => last(a) - last(b));
@@ -273,6 +285,10 @@ export function barToAnswer(
     return game.coin < coin ? "no-coin" : roomFor(game, good) < amount ? "hold-full" : null;
   }
   if (compulsory(step)) return null;
+  if (typeof step !== "number" && answer.costs && !game.testing) {
+    const bar = barToChoose(game, answer);
+    if (bar) return bar;
+  }
   if (typeof step !== "number")
     return holdingOn(game, island) || game.home === island ? null : barToTaking(game, island);
   if (game.home === island) return null;
@@ -350,6 +366,11 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
   if (typeof step !== "number") {
     const open = claims.conflicts.find((c) => c.island === island);
     if (!open) return refuse("not-now");
+    if (answer.costs && !game.testing) {
+      pay(game, answer.costs.goods ?? {});
+      game.coin -= answer.costs.coin ?? 0;
+    }
+    if (answer.defer) return sea.onAnswer?.(game, { island, step, choice }) ?? [];
     if (hasTemple(world, island)) {
       if (step === "conflict") {
         claims.rites = "offer";

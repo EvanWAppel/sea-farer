@@ -1,4 +1,5 @@
 import type { Answer, Conflict, Step } from "../../content/claiming";
+import type { Contact } from "../../content/contacts";
 import { type PowerId, VIEW } from "../../content/powers";
 import {
   blank,
@@ -40,8 +41,9 @@ export function catchFolder(g: Game) {
   m.facts.catches = count;
   return count === RULES.catches ? mark(g, "folder", notices.found) : [];
 }
-export function greet(g: Game, island: string) {
-  if (g.seas[SEA]?.facts.shoes) return hosts.find((h) => h.island === island)?.after;
+export function greet(g: Game, { island }: Contact) {
+  const line = g.seas[SEA]?.facts.shoes && hosts.find((h) => h.island === island)?.after;
+  return line ? { line } : {};
 }
 export function checkBerth(g: Game): Refusal | null {
   return g.ship.hands >= mostHands(g.ship) ? "crew-full" : null;
@@ -68,7 +70,8 @@ export function beginFiles(g: Game, island: string) {
 export function conflictHere(
   g: Game,
   initial: Conflict,
-  shore: string | undefined,
+  _perks: readonly string[],
+  shore?: string,
 ): Step | undefined {
   const f = g.seas[SEA]?.facts;
   if (f?.forging) return forge[f.copied ? 2 : f.written ? 1 : 0];

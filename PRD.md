@@ -126,7 +126,16 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   sixty words and ends at a sentence or a marked break (D-147). The opening and
   greeting get a page of their own if the first turn won't fit. Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
-- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea, Ur-Gamesh and Kopekiya, going ashore brings a greeting.
+
+- **Greenwood** (D-161). Three seas turnwise of Arcadia, nine islands are pinned to a
+  corkboard. Anchor to bring a photo into focus. Watch for fog, drifting logs and a
+  bed breaching in deep water. Gary meets the first landing. Bev can have all seven
+  neighbours and both agents round for tea if the player helps everyone in time.
+  Hold the other eight islands to settle [Room 6](docs/backlog/greenwood.md) or
+  fight both agents. The survivor gives Believer or Skeptic. Force wins the blessing
+  alone. Volunteering once costs a wreck and leaves the agents arguing.
+
+- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea, Ur-Gamesh, Kopekiya and Greenwood, going ashore brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -355,7 +364,7 @@ free refit lapses. At your own harbours farther out, refits depend on level and 
 | Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
 | Steam | Coal and bitumen burn equally long. Timber goes half as far | Level 2, one sea out |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Level 3, two seas out |
-| Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Level 5 at a shipyard outside the Reasonable Sea |
+| Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Level 5 at a shipyard outside the Reasonable Sea or at Stumpage |
 | Nuclear | Nothing, once fitted | Level 8 with a part from a relic or the hub at a shipyard outside the Reasonable Sea. A future sale in The Afterglow needs no level |
 
 Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
@@ -369,6 +378,10 @@ sailing sloop at level 3. Ennan on Erubat fits steam to any hull at level 2.
 Dust storms here leave clay on set sails. The ship slows until the crew scrapes
 them clean at anchor. Gatherers hunt travellers until the choice at Gamesh.
 The player can outrun them, pay a toll or fight under the usual rules (D-144).
+
+At Stumpage in Greenwood, Bev fits iron strakes at level 3 for 150 coin and diesel
+at level 5 for 400. She sells a sailing brig at level 5 for 450 and a sailing
+frigate at level 7 for 950. No shipyard of the player's is needed (D-161).
 
 ### Experience and levels
 
@@ -587,7 +600,8 @@ Pratchett's terms (G1).
   the player builds, so a new windmill appears before they leave. The island survey shows local
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
-- Island contacts have illustrated cartoon portraits. The rest of the art is drawn in code.
+- Island contacts have illustrated cartoon portraits where available. Kopekiya and Greenwood use
+  the words-only page. The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
   is heavier, the summit has a spot height, the steep side is shaded with hachures, and the line

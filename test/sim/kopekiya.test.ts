@@ -17,6 +17,7 @@ import { gather } from "../../src/sim/sites";
 import { startInSea } from "../../src/sim/testing";
 import { atLanding, conversation } from "../../src/sim/ur-people";
 import { addBoat } from "../helpers/battle";
+import { meet } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
 
 const cast = {
@@ -171,6 +172,38 @@ function eight(how: "force" | "agreement") {
   expect(claimCards(g)[0]?.step).toBe("conflict");
   return save(g);
 }
+it("keeps both conflicts, perks and trader remarks in one voyage", () => {
+  const g = eight("agreement");
+  answer(g, "Organize it");
+  const inn = land(g, "Twisted Pines Inn");
+  for (const i of g.world.islands)
+    if (i.region === g.region && i.id !== inn) takeIsland(g, i.id, "agreement");
+  expect(find(g, "Mulch first")?.card.choices[0].costs).toBeUndefined();
+  for (const name of ["Slukh", "Nakhod", "Ochered"]) {
+    expect(find(g, "Take the file")).toBeUndefined();
+    expect(find(g, "Mulch first")?.host).toBe(inn);
+    const host = land(g, name);
+    expect(find(g, "Take the file")?.host).toBe(host);
+    answer(g, "Take the file");
+  }
+  land(g, "Blankograd");
+  answer(g, "File the papers");
+  const back = save(g);
+  land(back, "Twisted Pines Inn");
+  const fee = find(back, "Mulch first")?.card.choices[0].costs?.coin;
+  if (!fee) throw Error("missing fee");
+  back.coin = fee;
+  answer(back, "Mulch first");
+  expect(back.coin).toBe(0);
+  const both = save(back);
+  expect(
+    perksOf(both)
+      .map((p) => p.name)
+      .sort(),
+  ).toEqual(["Bureaucrat", "Skeptic"]);
+  meet(both, addBoat(both, {}, "trader"));
+  expect(openingLine(both)).toMatch(/^Busy\. Rigged prices\./);
+});
 it.each(["force", "agreement"] as const)("organizes in any collection order after %s", (how) => {
   const g = eight(how);
   answer(g, "Organize it");

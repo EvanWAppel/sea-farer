@@ -589,6 +589,7 @@ function faultInClaims(game: Rec): Fault {
         ? !sea.all && holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
+          !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
           !(sea.button?.result === "works" && sea.button.as === result))
     )
       return "conflict";

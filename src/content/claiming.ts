@@ -4,6 +4,7 @@ import type { DriveId } from "./drives";
 import type { Good } from "./goods";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
+import type { MarkId } from "./tales";
 import type { Tale, TaleChoice } from "./talk";
 import type { UrPurchase } from "./ur-goods";
 
@@ -28,6 +29,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   after?: string;
   /** A full night passes in this scene. */
   morning?: boolean;
+  /** Leave a conflict open after this answer. */
+  defer?: boolean;
   remember?: number;
   unseen?: boolean;
   who?: Speaker;
@@ -68,7 +71,16 @@ export interface Problem extends Contact {
   mark?: "dust" | "sleeve";
 }
 
-export interface Conflict extends Contact, Card<Answer> {}
+export interface Conflict extends Contact, Card<Answer> {
+  /** Return no card when the current leg cannot be offered here. */
+  prepare?: (
+    game: Game,
+    conflict: Conflict,
+    perks: readonly string[],
+    shore?: string,
+  ) => Step | undefined;
+  force?: { as: string; name: string; log: string };
+}
 
 export interface Speech {
   speaker?: string;
@@ -95,12 +107,17 @@ export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
 export type Ware =
   UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
 export interface SeaClaims {
-  combineShores?: { from: string; onto: string };
+  combineShores?: { from: string; onto: string } | { landmark: MarkId; onto: string };
   onFish?: (game: Game) => GameEvent[];
   business?: (game: Game, island: string) => Step | undefined;
-  conflictHere?: (game: Game, initial: Conflict, shore: string | undefined) => Step | undefined;
-  greeting?: (game: Game, name: string) => string | undefined;
   former?: string;
+  inspect?: (game: Game, island: number) => (Speech & { label: string }) | undefined;
+  visit?: (game: Game, island: number) => Speech | undefined;
+  welcome?: (
+    game: Game,
+    contact: IslandContact,
+    perks: readonly string[],
+  ) => Partial<IslandContact>;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */

@@ -6,6 +6,7 @@ import { newShip } from "./berth";
 import { newName } from "./boats";
 import { capacity, cargoWeight, roomFor } from "./cargo";
 import { levelAtSea, levelOf } from "./experience";
+import { barToFit } from "./fittings";
 import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
 import { canAfford, pay } from "./port";
 import { fitDrive } from "./refits";
@@ -48,6 +49,9 @@ export function buyDrive(game: Game, drive: DriveId): GameEvent[] {
 const wares = {
   bitumen: { good: "bitumen" },
   steam: { drive: "steam" },
+  strakes: { gear: "strakes" },
+  brig: { hull: "brig" },
+  frigate: { hull: "frigate" },
   sloop: { hull: "sloop" },
   tar: { gear: "tar" },
 } as const;
@@ -70,9 +74,13 @@ export function barToPurchase(game: Game, island: number, what: UrPurchase): Ref
     if (ship.drive === "steam") return "fitted";
     if (cargoWeight({ ...ship, drive: "steam" }) > capacity(game)) return "too-heavy";
   }
-  if (what === "sloop") {
+  if (what === "strakes") {
+    const bar = barToFit(ship, what);
+    if (bar) return bar;
+  }
+  if (what === "sloop" || what === "brig" || what === "frigate") {
     if (!hasBerth(game, game.home)) return "no-room";
-    if (game.people.length > HULLS.sloop.maxHands) return "crew-full";
+    if (game.people.length > HULLS[what].maxHands) return "crew-full";
   }
   return game.coin < UR_PRICES[what] ? "no-coin" : null;
 }
@@ -97,10 +105,15 @@ export function buyOnShore(game: Game, what: UrPurchase): GameEvent[] {
       return [];
     case "steam":
       return [...fitDrive(game, what), { type: "refitted", called: game.called, drive: what }];
+    case "strakes":
+      ship.gear.push(what);
+      return [];
+    case "brig":
+    case "frigate":
     case "sloop": {
       const next = newShip(world, here, secondsOf(game), 0, what);
-      next.hands = Math.max(0, HULLS.sloop.minHands - ship.hands);
-      moveOver(ship, next, HULLS.sloop.hold + effectsWith(game, next).hold);
+      next.hands = Math.max(0, HULLS[what].minHands - ship.hands);
+      moveOver(ship, next, HULLS[what].hold + effectsWith(game, next).hold);
       const called = newName(game, game.rng);
       const ready = game.tick + sailTicks(ship.kind, ship, islandById(world, game.home));
       Object.assign(ship, AT_REST);

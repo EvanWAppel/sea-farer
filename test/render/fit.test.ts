@@ -10,6 +10,7 @@ import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { type Box, islandLabel, islandNames, nameBoxes, twoLines } from "../../src/render/names";
 import { watersOf } from "../../src/sim/depths";
 import { embark } from "../../src/sim/game";
+import { blankSea } from "../../src/sim/sea-memory";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { addHazard } from "../helpers/edge";
@@ -121,7 +122,15 @@ function sailingChart(g = clearTheSky(structuredClone(game)), allSeas = false) {
 }
 
 it("keeps every island name beside the same coast across the frozen planet", () => {
-  const { draw } = sailingChart(undefined, true);
+  const { g, draw } = sailingChart(undefined, true);
+  // Seeing a Kopekiyan coast leaves its name censored until the first anchoring.
+  const shores = g.world.islands.filter((i) => g.world.regions[i.region]?.name === "Kopekiya");
+  const censored = draw(0.06).labels;
+  expect(shores).toHaveLength(9);
+  for (const i of shores) expect(censored.has(i.name)).toBe(false);
+  const visits = blankSea();
+  for (const i of shores) visits.facts[`visit${i.id}`] = true;
+  g.seas.Kopekiya = visits;
   const harbours = new Set(world.ports.map((p) => p.island));
   const sides = new Map<number, string>();
   const failures: string[] = [];
@@ -455,8 +464,10 @@ it("places home first when two sea names compete for the same opening", () => {
 it("draws a line from an island to its distant name", () => {
   vi.stubGlobal("Path2D", FakePath);
   const g = structuredClone(game);
-  const far = g.world.islands.find((i) => i.name === "The Grateful Well");
+  const far = g.world.islands.find((i) => i.name === "Stumpage");
   if (!far) throw Error("missing island");
+  // Keep the longer label from before Greenwood to force the distant layout.
+  far.name = "The Grateful Well";
   const camera = viewFor(far, 0.06, 0, 1280, 800);
   const { ctx, log } = fakeCanvas();
   const chart = prepareChart(g.world);

@@ -3,6 +3,7 @@ import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/
 import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
 import { landOf } from "../sim/regions";
+import { written } from "../sim/sea-memory";
 import { plinth } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { coastRadius, type Island } from "../sim/world";
@@ -299,7 +300,9 @@ export function drawLandmarks(
     const land = landOf(game, island);
     if (!land.seen || !inView(camera, land, land.reach + 120)) continue;
     const { x, y } = toScreen(camera, land);
-    const { name, note } = MARKS[id];
+    const { note } = MARKS[id];
+    const share = written(game.world, land.region)?.combineShores;
+    const name = share && "landmark" in share && share.landmark === id ? land.name : MARKS[id].name;
     if (!isSmall(id)) {
       if (whole && names?.length === 0) continue;
       const wide = land.reach * camera.zoom;

@@ -50,6 +50,7 @@ import {
   platesOf,
 } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { drawGreenwood } from "./greenwood";
 import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
 import {
@@ -328,6 +329,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawPassing(ctx, scene, time, px);
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
+  drawGreenwood(ctx, game, camera);
   drawNight(ctx, time);
   drawForm(ctx, game, art, camera, show);
 

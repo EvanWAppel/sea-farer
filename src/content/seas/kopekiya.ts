@@ -306,8 +306,7 @@ export const kopekiya: SeaClaims = {
   onFish: catchFolder,
   onAnswer: finishHere,
   valid,
-  greeting: greet,
-  conflictHere,
+  welcome: greet,
   business,
   canOffer: (g, id) =>
     !g.world.islands.some((i) => i.id === id && i.name === "Nakhod") || !!g.seas[SEA]?.facts.folder,
@@ -439,6 +438,7 @@ export const kopekiya: SeaClaims = {
   ],
   conflict: {
     island: "Blankograd",
+    prepare: conflictHere,
     scene: "Filed for the relevant authority.",
     text: words.conflict,
     choices: [

@@ -26,6 +26,7 @@ import { bandOf, bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
 import { written } from "./sea-memory";
+import { fog } from "./seas/greenwood";
 import { treeStopped } from "./seas/reasonable";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
@@ -122,7 +123,7 @@ export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean
   beasts.some((b) => b.site === site.id);
 
 /** The point on an island's coast in this direction. */
-function shore(island: Island, angle: number): Vec {
+export function shore(island: Island, angle: number): Vec {
   const out = polar(angle, coastRadius(island, angle));
   return { x: island.x + out.x, y: island.y + out.y };
 }
@@ -517,7 +518,7 @@ export function passSites(game: Game, days: number): void {
 
 /** Chart whatever the ship can see from here. */
 export function lookAround(game: Game): { islands: number; sites: number } {
-  const far = SIGHT.island * effectsOf(game).sight;
+  const far = SIGHT.island * effectsOf(game).sight * fog(game);
   const { islands, sites } = game.world;
   const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
   const seen = { islands: 0, sites: 0 };
@@ -527,7 +528,8 @@ export function lookAround(game: Game): { islands: number; sites: number } {
     seen.islands++;
   }
   for (const site of sites) {
-    if (site.known || dist(site, game.ship) >= SIGHT.site || isPassing(game, site)) continue;
+    if (site.known || dist(site, game.ship) >= SIGHT.site * fog(game) || isPassing(game, site))
+      continue;
     site.known = true;
     seen.sites++;
   }
@@ -555,12 +557,23 @@ export function addSeam(
     .map((_, i) => shore(island, (i * TAU) / island.coast.length))
     .sort((a, b) => clearance(b) - clearance(a))[0];
   if (!at) throw Error("missing coast");
+  addPermanentSite(world, game, kind, at, stock, { region: island.region, island: island.id });
+}
+
+export function addPermanentSite(
+  world: World,
+  game: Game | undefined,
+  kind: SiteKind,
+  at: Vec,
+  stock: number,
+  place: Place,
+) {
   // Trials share the chart. Insert a new site without changing the original list.
   const sites = [...world.sites];
   world.sites = sites;
   const visitor = game?.beasts.find((b) => b.site !== null);
   const last = visitor && sites.pop();
-  const site = fresh(sites, kind, at, stock, { region: island.region, island: island.id });
+  const site = fresh(sites, kind, at, stock, place);
   sites.push({ ...site, home: kind === "coal", known: true });
   if (visitor && last) {
     if (game?.work?.site === last.id) game.work.site = sites.length;

@@ -56,6 +56,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { passWater } from "./seas/greenwood-water";
 import { anchorHere, passIce } from "./seas/kopekiya-water";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
@@ -527,7 +528,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
     }
     return events;
   }
-  events.push(...passDrive(game));
+  events.push(...passDrive(game), ...passWater(game));
   if (hit) events.push(...collide(game, hit));
   events.push(...passIce(game), ...weather(game));
   passSky(game);

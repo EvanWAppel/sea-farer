@@ -1297,3 +1297,58 @@ out of it. Bureaucrats get a short greeting from traders and miss the painter,
 namesake and auction offers. Keep ordinary trade. For a Firebrand halve the
 patrol chase distance and charge three quarters to sign on ordinary hands,
 rounded up. Keep other seas' perks.
+
+## D-161 · 2026-12-31 · Greenwood *(draft for Evan)*
+
+On new charts give [Greenwood](docs/backlog/greenwood.md) the third turnwise
+shelf. Keep its market at Stumpage. To fit nine islands keep the Dated Orchard
+and its gathering place together on a free stretch of Slice's shore. Keep the
+remaining island numbers and leave saved charts alone. Record visits, clues,
+the cardigan, the couple, the blessing, hazards and rumours as facts in the
+sea's record. No new save version. Use dark fir green and cream on the plate
+(#193932 and #ffefd1, 11.07 to 1). Anchor off a coast to clear its photo.
+
+Let Gary speak before any business. Ask again about the pizza to use it as a
+clue. Leave all five questions optional. Hearing Bev ends the warnings.
+Use the Duchess and numbers 2 to 19 for Doug's entries. Keep still and give
+Slacks a belt in one answer each. Use morning for both of Ramón's answers.
+Count a day of sailing in the cardigan across stops, at 88% speed. Let the
+crew keep it or give it back when the day is up. Carry the letter and the
+bucket as story items. A party can still follow a purchase or a beating
+until the agents' argument ends.
+
+Use the usual invitation and let the player put it off, even after a warning.
+Keep a one-use offer on the last turn through a reload. After a long speech,
+mark the offer seen when the player answers or leaves that turn. Opening
+the speech again mustn't offer a second go.
+Charge a Devout or a Bureaucrat 1,000 coin on accepting a survivor's answer.
+Iconoclast takes precedence. Put both agents aboard the same defending ship
+for a fight. Keep the blessing separate from the survivor's perk. Use the
+usual transfer of command at Bev's yard. Price strakes at 150, diesel at
+400 and each sailing ship at its hull's value. Shorten the sales pitch
+after force.
+
+Start fog at 48% sight for 30 seconds in 90. A log 520 units ahead drifts
+nine units in 24 seconds, at most once in 36 seconds. Within 42 it leaves
+at most 34 hull. Try a breach every 30 seconds in deep water, 18% near
+(520 units), otherwise 940 away. Give five seconds' warning and show the
+bed for three. Within 145 of a near breach lose 18 hull and six seconds.
+
+Give Believer two identical rumour marks in each other difficult sea
+outside the hub, 1,350 units out. Within 200 one gives a wreck with 40
+stock, the other nothing. For Skeptic show the trader's margins, a weaker
+pirate's bluff and boats in company at hail. Keep the same prices and odds.
+
+The new short action labels, clues, stage directions, mood cues, shop labels,
+perk descriptions, boat remarks and log notices are drafts in
+`src/content/seas/greenwood.ts` and `src/content/ur-goods.ts`. Keep the
+crossing test on this same shelf under its new name. For the leader-line
+test put Stumpage's old, longer name back on the test chart to keep the
+same squeeze on the lettering.
+
+With Kopekiya on the same chart, keep the crossing sample on its old shelf
+under that name too. Let a trader say “Busy.” to a Bureaucrat and still show
+the price warning for a Skeptic. Keep the same order for inspections and
+remarks about the cardigan. Both seas use the same hooks for combining
+shores, greeting a visitor and preparing a conflict. Keep ice and the
+breaching bed on their own sides of the collision check.

@@ -1,16 +1,17 @@
 import { ARCADIA } from "../content/arcadia";
+import type { SeaClaims } from "../content/claiming";
 import { CONTACTS } from "../content/contacts";
 import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
 import * as seas from "../content/seas";
 import { MARKS, type MarkId } from "../content/tales";
-import { polar } from "./geometry";
+import { dist, TAU } from "./geometry";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
-import type { Site } from "./sites";
-import { coastRadius, type Island, type Region, type WindPattern, type World } from "./world";
+import { type Site, shore } from "./sites";
+import type { Island, Region, WindPattern, World } from "./world";
 
 /**
  * A planet that is kept as it was made, so that the generator can change and it won't (D-071, T-1007).
@@ -107,16 +108,39 @@ export function thePlanet(): { world: World; realms: Realms } {
   return { world, realms: frozen.realms };
 }
 
-// The frozen chart has two small fibre islands. Keep both sites on opposite shores of Sapog.
-// Keep island ids, ports and the shape of the shelf, including the crossings, intact.
-function combineShores(world: World, { from, onto }: { from: string; onto: string }) {
-  const spare = world.islands.find((i) => i.name === from);
-  const coast = world.islands.find((i) => i.name === onto);
-  const site = world.sites.find((s) => s.island === spare?.id);
-  const existing = world.sites.find((s) => s.island === coast?.id);
-  if (!spare || !coast || !site || !existing) throw Error("Missing shore");
-  const angle = Math.atan2(coast.y - existing.y, coast.x - existing.x);
-  const off = polar(angle, coastRadius(coast, angle));
-  Object.assign(site, { island: coast.id, x: coast.x + off.x, y: coast.y + off.y });
+// Move the sites and any named landmark together. Keep all surviving island ids.
+function combineShores(world: World, share: NonNullable<SeaClaims["combineShores"]>) {
+  const mark =
+    "landmark" in share ? world.landmarks.find((m) => m.id === share.landmark) : undefined;
+  const spare = world.islands.find((i) =>
+    "from" in share ? i.name === share.from : i.id === mark?.island,
+  );
+  const host = world.islands.find((i) => i.name === share.onto);
+  if (
+    !spare ||
+    !host ||
+    spare === host ||
+    spare.region !== host.region ||
+    world.ports.some((p) => p.island === spare.id) ||
+    world.landmarks.some((m) => m.island === spare.id && m !== mark)
+  )
+    throw Error("Missing or occupied shore");
+  const sites = world.sites.filter((s) => s.island === spare.id);
+  if (!sites.length) throw Error("Missing shore site");
+  for (const site of sites) {
+    const near = world.sites.filter((s) => s.island === host.id);
+    const existing = near[0];
+    // A pair of ordinary sites sit opposite one another. Give a landmark the widest gap.
+    const gap = (p: { x: number; y: number }) => Math.min(...near.map((s) => dist(p, s)));
+    const at =
+      !mark && existing
+        ? shore(host, Math.atan2(host.y - existing.y, host.x - existing.x))
+        : host.coast
+            .map((_, n) => shore(host, (n * TAU) / host.coast.length))
+            .sort((a, b) => gap(b) - gap(a))[0];
+    if (!at) throw Error("Missing shore");
+    Object.assign(site, at, { island: host.id });
+  }
   world.islands = world.islands.filter((i) => i !== spare);
+  if (mark) mark.island = host.id;
 }

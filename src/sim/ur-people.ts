@@ -218,9 +218,14 @@ export function mooredSkiff(g: Game) {
     : null;
 }
 
-export function optionsHere(g: Game): (Option | "amends")[] {
+export function optionsHere(g: Game): (Option | "amends" | "inspect")[] {
   const island = here(g);
-  if (!island || !hasTemple(g.world, island.id)) return talkFor(g, "amends") ? ["amends"] : [];
+  if (!island || !hasTemple(g.world, island.id)) {
+    const offered: ("inspect" | "amends")[] = [];
+    if (talkFor(g, "inspect")) offered.push("inspect");
+    if (talkFor(g, "amends")) offered.push("amends");
+    return offered;
+  }
   const { id, name } = island,
     m = g.memory;
   const options: Option[] = [];
@@ -284,6 +289,7 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     case "reply":
     case "aboard":
     case "ashore":
+    case "inspect":
     case "amends": {
       const talk =
         scene === "why" || scene === "letter" || scene === "reply"
@@ -405,6 +411,7 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
   switch (scene) {
     case "aboard":
     case "ashore":
+    case "inspect":
     case "amends":
       finishTalk(g, scene, choice);
       break;
@@ -533,7 +540,7 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
       (turn !== (m.read?.turn ?? -1) + 1 && !(turn === 1 && !m.read))
     )
       return refuse("not-now");
-    if (card.button && turn === turns.length - 1) {
+    if (card.button && turns.length === 1) {
       const sea = written(g.world, landOf(g, card.island).region);
       if (sea) remember(g, sea).seen = true;
     }
@@ -541,6 +548,15 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
     return [];
   }
   if (scene === "close") {
+    // A longer speech can be opened again. Retire the offer only on leaving
+    // the turn where it appeared, so a save on that turn still has the choice.
+    if (m.read && m.read.turn > 0) {
+      const card = claimCards(g).find((c) => c.island === m.read?.island);
+      if (card?.button && !card.card.turns?.[m.read.turn + 1]) {
+        const sea = written(g.world, landOf(g, card.island).region);
+        if (sea) remember(g, sea).seen = true;
+      }
+    }
     m.read = null;
     return [];
   }

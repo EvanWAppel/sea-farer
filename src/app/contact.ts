@@ -19,7 +19,7 @@ import {
   storyOn,
 } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
-import { resultOf, written } from "../sim/sea-memory";
+import { perksOf, resultOf, written } from "../sim/sea-memory";
 import { localMemory } from "../sim/sea-talk";
 import { localLine, sulking } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
@@ -99,13 +99,23 @@ export function contactOn(game: Game, island: number) {
       ? contact.greeting
       : game.claims.forced.includes(island) && m?.heard.includes(island)
         ? (history?.grudge ?? history?.force?.[0])
-        : sea && (history?.greetings?.[String(resultOf(game, sea))] ?? sea.greeting?.(game, name));
+        : sea && history?.greetings?.[String(resultOf(game, sea))];
   const welcome = strangerGreeting(game, island);
+  const visit =
+    contact &&
+    sea?.welcome?.(
+      game,
+      contact,
+      perksOf(game).map((p) => p.name),
+    );
   const person = contact && {
     ...contact,
+    ...visit,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
     ...localWords,
-    opening: [welcome, opening, localWords?.opening].filter(Boolean).join(" ") || undefined,
+    opening:
+      visit?.opening ??
+      ([welcome, opening, localWords?.opening].filter(Boolean).join(" ") || undefined),
   };
   return person ? afterForce(game, island, person) : null;
 }

@@ -8,17 +8,45 @@ import { gather } from "../src/sim/sites";
 import { anchorBy } from "../test/helpers/game";
 import { choose, goToTest, TEST } from "./test-game";
 
-function begin(name: string) {
-  const sea = testSeas().find((s) => s.name === "Kopekiya");
+function anchored(seaName: string, name: string) {
+  const sea = testSeas().find((s) => s.name === seaName);
   if (!sea) throw Error("Missing sea");
   const g = embarkInSea("forms", sea.id);
   g.memory.introduced = true;
   const land = g.world.islands.find((i) => i.name === name);
   if (!land) throw Error(name);
   anchorBy(g, land);
+  return g;
+}
+
+function begin(name: string) {
+  const g = anchored("Kopekiya", name);
   obey(g, { type: "conversation", scene: "ashore" });
   obey(g, { type: "conversation", scene: "next" });
   return g;
+}
+
+for (const [sea, island, lines] of [
+  ["Kopekiya", "Sapog", ["Kindly look at your feet."]],
+  ["Greenwood", "Stumpage", ["I foresee terrible events!", "Kettle's on."]],
+] as const) {
+  test(`Claim hears the first landing at ${island} before business`, async ({ page }) => {
+    await choose(page);
+    await goToTest(page, { game: () => anchored(sea, island), keys: ["KeyC"] });
+    const panel = page.getByRole("dialog");
+    for (const line of lines) {
+      await expect(panel).toContainText(line);
+      await panel.getByRole("button", { name: "Go on" }).click();
+    }
+    await expect
+      .poll(
+        async () =>
+          parseSave(await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST), true).seas[
+            sea
+          ]?.arrived,
+      )
+      .toBe(true);
+  });
 }
 
 test("begin in Kopekiya and meet Fenya on another island with no portrait", async ({ page }) => {
