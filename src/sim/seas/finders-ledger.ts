@@ -1,5 +1,6 @@
 import { GOOD_IDS, GOODS, type Goods } from "../../content/goods";
 import { lines as L, SEA, terms as T, W } from "../../content/seas/finders-words";
+import type { SeaTools } from "../sea-tools";
 import type { Game, GameEvent } from "../state";
 
 export function local(g: Game, id: number) {
@@ -43,4 +44,14 @@ export function strip(g: Game, share = T.take) {
   return items.length
     ? [log(L.board), log(L.signed), log(W.receiptFor(items.join(", "))), log(L.bill)]
     : [log(L.empty)];
+}
+
+export function unattended(g: Game, tools: SeaTools) {
+  if (
+    g.world.regions[g.region]?.name !== SEA ||
+    g.captains.some((c) => !c.islander && c.order?.kind === "escort")
+  )
+    return [];
+  const f = tools.remember(g, { sea: SEA }).facts;
+  return f.phase === "label" ? [] : strip(g, 1);
 }

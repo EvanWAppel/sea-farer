@@ -60,6 +60,8 @@ export interface Game {
     lost: boolean;
     shore: number | null;
     quay?: number;
+    /** First arrival in the deep with a pilot. */
+    entered?: number;
   };
   claims: {
     /** Null step means settled. A purchase or assault can claim the island without settling it. */

@@ -13,6 +13,7 @@ import {
   verdicts,
   words as w,
 } from "../../content/seas/inherent-vice-words";
+import { deepPilot } from "../blessings";
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { World } from "../world";
@@ -72,6 +73,7 @@ export function wall(g: Game) {
     add("coat");
   const breath = outcome(g, OPPOSITE);
   if (breath === "cork" || breath === "word") add(breath);
+  if (outcome(g, "Much Obliged")) add("chin");
   return lines;
 }
 
@@ -179,8 +181,10 @@ function office(g: Game, main?: Step): Step {
       return read(confessions[0], w.coral, w.song);
     case "houses":
       return read(confessions[1], w.buck);
-    case "pier":
-      return read(confessions[6], w.pier);
+    case "pier": {
+      const pilot = deepPilot(g);
+      return read(confessions[6], w.pier, ...(pilot ? [w.pilot(pilot.name)] : []));
+    }
     case "street":
       return read({ name: p.streetTalk, portrait: "", description: p.town }, w.men);
   }

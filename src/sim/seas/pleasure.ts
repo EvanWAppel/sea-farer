@@ -7,6 +7,7 @@ import type {
   TalkKind,
 } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { DEEP } from "../../content/deep";
 import {
   labels as l,
   people,
@@ -20,6 +21,8 @@ import {
 import type { Effects } from "../../content/trades";
 import { HULL } from "../../content/tuning";
 import { UR_GAMESH } from "../../content/ur-gamesh";
+import { PEOPLE_WORDS } from "../../content/ur-people";
+import { deepPilot } from "../blessings";
 import { dist } from "../geometry";
 import { hexDistance } from "../hex";
 import type { SeaTools } from "../sea-tools";
@@ -53,18 +56,18 @@ export function chart(world: World) {
   if (local.length !== 1) throw Error(SEA);
   for (const land of local) land.name = TENDER;
 }
-export function jar(g: Game): Speech {
+function arrival(g: Game) {
   const man = g.people.find((p) => p.role === "carpenter");
+  return s.arrival.map((text, n) => (n === 3 && man ? l.said(man.name, text) : text));
+}
+export function jar(g: Game): Speech {
   return {
     speaker: l.order,
     scene: s.quay,
     lines: [s.jar, l.bernard + s.bernard],
     answers: [l.open, l.leave].map((label, i) => ({
       label,
-      reply: [
-        ...(i ? [l.carpenter] : []),
-        ...s.arrival.map((text, n) => (n === 3 && man ? l.said(man.name, text) : text)),
-      ],
+      reply: [...(i ? [l.carpenter] : []), ...arrival(g)],
     })),
   };
 }
@@ -79,7 +82,7 @@ function praise(g: Game) {
     })
   )
     return p.force;
-  for (const result of ["goat", "organized", "ride", "poured"] as const)
+  for (const result of ["goat", "organized", "cork", "ride", "poured"] as const)
     if (held(g, result)) return p[result];
   return p.none;
 }
@@ -90,7 +93,10 @@ export function landing(g: Game) {
 }
 export function onTalk(g: Game, kind: TalkKind, id: number | undefined, choice: number | null) {
   const f = memory(g).facts;
-  if (kind === "first") f.carpenter = true;
+  if (kind === "first") {
+    delete f.jar;
+    f.carpenter = true;
+  }
   if (kind === "landing" && id !== undefined) {
     if (f.introduced) f.metHobday = true;
     else {
@@ -326,6 +332,7 @@ export function onAnswer(g: Game, { island }: ClaimResponse, tools: SeaTools) {
   }
   f.end = result;
   f.settledCount = count(g);
+  if (g.seas["The Asylum"]?.settled != null) f.asylumDone = true;
   f.carpenter = false;
   f.room = "hall";
   delete f.reply;
@@ -367,9 +374,57 @@ function ending(g: Game): Speech | undefined {
   if (m.pressed) speakers.push(stopped ? TENDER : l.dame);
   return { ...why, scene: s.sceneTitle, speakers, lines: [...lines, ...why.lines] };
 }
+
+function offshore(g: Game) {
+  return (
+    g.deep.entered !== undefined &&
+    g.tick - g.deep.entered >= ticksIn(r.jarDays) &&
+    !g.battle &&
+    !g.ship.anchored &&
+    g.world.regions[g.region]?.ring === "deep" &&
+    !g.seas[SEA]?.arrived &&
+    deepPilot(g)
+  );
+}
+
+function toTender(g: Game, tools: SeaTools): GameEvent[] {
+  const shore = tender(g);
+  if (!shore) throw Error(TENDER);
+  const m = memory(g);
+  m.arrived = true;
+  m.facts.carpenter = true;
+  delete m.facts.jar;
+  delete g.course;
+  g.work = null;
+  Object.assign(g.ship, tools.moor(shore, g.ship.heading, g.ship.kind), {
+    anchored: true,
+    turn: 0,
+    rudder: 0,
+    speed: 0,
+    sail: 0,
+    aground: null,
+  });
+  delete g.ship.departure;
+  delete g.ship.rounding;
+  g.region = shore.region;
+  shore.seen = true;
+  return [{ type: "entered-region", region: g.region }, ...tools.landAtAnchor(g, false)];
+}
+
 export function message(g: Game): Speech | undefined {
   const f = facts(g);
-  if (!f || g.battle) return;
+  if (g.battle) return;
+  const pilot = offshore(g);
+  if (pilot && !f?.jar && tender(g)?.seen === false) {
+    const open = { label: l.open, reply: arrival(g) };
+    return {
+      speaker: PEOPLE_WORDS.cook,
+      speakers: [l.order, PEOPLE_WORDS.cook, pilot.name],
+      lines: [s.jar, s.bernard, DEEP.jar],
+      answers: [open, { label: l.leave, reply: [] }],
+    };
+  }
+  if (!f) return;
   if (f.surrender)
     return {
       speaker: l.order,
@@ -382,9 +437,14 @@ export function message(g: Game): Speech | undefined {
   if (f.trip === "back" && !f.knee && !g.ship.anchored)
     return { speaker: l.josette, lines: [l.knee] };
 }
-export function replyToMessage(g: Game, choice: number | null) {
+export function replyToMessage(g: Game, choice: number | null, tools: SeaTools) {
   const m = memory(g),
     f = m.facts;
+  if (offshore(g) && !f.jar && tender(g)?.seen === false) {
+    if (choice === 0) return toTender(g, tools);
+    f.jar = true;
+    return [];
+  }
   if (f.surrender) {
     delete f.surrender;
     const id = tender(g)?.id;
@@ -418,7 +478,12 @@ export function business(g: Game, _name: string, problem?: Step) {
       hall(),
       ...s.lesson.map(({ label }, i) => go(label, "lesson", `lesson${i}`)),
     );
-  if (room === "reply" && reply) return page(String(f.person), [reply], hall());
+  if (room === "reply" && reply) {
+    const asylum = g.seas["The Asylum"]?.settled;
+    const patient =
+      f.person === l.dame && !f.asylumDone && asylum != null && asylum >= Number(memory(g).settled);
+    return page(String(f.person), patient ? [reply, s.patient, s.air] : [reply], hall());
+  }
   const host = stopped ? (hobday(g) ? l.hobday : TENDER) : l.dame;
   const offers: Answer[] = [];
   const ask = (label: string, name: string, line: keyof typeof s) =>
@@ -472,6 +537,14 @@ function atHome(g: Game): Step {
 }
 export function activities(g: Game, tools: SeaTools, here: Island | undefined) {
   const f = facts(g);
+  if (f?.jar && offshore(g)) {
+    const card: Step = {
+      text: s.jar,
+      where: "anywhere",
+      choices: [{ says: l.open, after: arrival(g).join(" "), act: (g, _id, t) => toTender(g, t) }],
+    };
+    return [{ island: TENDER, card }];
+  }
   if (!here || !f?.end) return [];
   if (
     here.id === g.home &&
@@ -526,6 +599,9 @@ export function fit(g: Game) {
 }
 
 export function onTick(g: Game) {
+  if (g.deep.entered === undefined && g.world.regions[g.region]?.ring === "deep" && deepPilot(g))
+    g.deep.entered = g.tick;
+  if (!g.seas[SEA]) return [];
   const m = memory(g),
     f = m.facts;
   const events: GameEvent[] = [];

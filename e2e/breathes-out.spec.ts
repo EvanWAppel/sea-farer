@@ -77,3 +77,21 @@ for (const press of [true, false])
     await panel.getByRole("button", { name: "Tow the Light" }).click();
     await expect(panel).toContainText("Take the line at The Light");
   });
+
+test("Moll's note has its own button at Tideline", async ({ page }) => {
+  const region = testSeas().find((s) => s.name === OPPOSITE);
+  if (!region) throw Error(OPPOSITE);
+  const g = embarkInSea("Mitten", region.id);
+  g.memory.introduced = true;
+  g.seas[OPPOSITE] = { ...blankSea(), arrived: true };
+  const beach = g.world.islands.find((i) => i.name === "Tideline");
+  if (!beach) throw Error("Tideline");
+  anchorBy(g, beach);
+  await choose(page, { text: 200, motion: "less" });
+  await goToTest(page, { game: () => g, keys: ["KeyF"] });
+  await page.getByRole("button", { name: "Take the note", exact: true }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("sixty-one years old");
+  await panel.getByRole("button", { name: "Go on" }).click();
+  await expect(panel).toContainText("Back in five minutes.");
+});

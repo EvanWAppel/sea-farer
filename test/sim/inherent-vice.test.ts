@@ -397,3 +397,13 @@ it("finds a buyer for cargo aboard, and names the current errand", () => {
   const job = card(g, "Sapog").card.choices[0].says;
   expect(offers.find((a) => a.says === "Ask about the contact")?.after).toContain(job);
 });
+
+it("leaves the pilot at the pier after the warning on the way in", () => {
+  const g = start();
+  land(g, "Alibi");
+  expect(talkFor(g, "ashore")?.speech.lines[0]).toContain("Keep her straight.");
+  finishTalk(g, "ashore", null);
+  const h = copy(g);
+  answer(h, "Alibi", "The pier");
+  expect(card(h, "Alibi").card.turns?.join(" ")).toContain("Hod");
+});

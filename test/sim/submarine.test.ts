@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { visitHere } from "../../src/app/contact";
 import { boatLog } from "../../src/app/flotilla";
 import { testSeas } from "../../src/app/testing";
+import { rules as limit } from "../../src/content/seas/breathes-out";
 import { rules as r, UNITED } from "../../src/content/seas/the-united-words";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { chartDepth } from "../../src/render/the-united";
@@ -12,6 +13,7 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea } from "../../src/sim/sea-memory";
 import { seaTools } from "../../src/sim/sea-tools";
 import { sheltered } from "../../src/sim/seas/asylum-water";
+import { mouth } from "../../src/sim/seas/breathes-out-water";
 import { diver, hasSub } from "../../src/sim/seas/dive";
 import { canDive, wreckAt } from "../../src/sim/seas/submarine";
 import { salesOn } from "../../src/sim/ur-goods";
@@ -257,4 +259,31 @@ it("finds a clear wreck off a shore in every sea and never fires at home", () =>
   expect(obey(g, dive)).toEqual([]);
   expect(obey(g, fire)).toEqual([{ type: "refused", why: "not-now" }]);
   expect(target.ship.hull).toBe(100);
+});
+
+it("leaves an unattended flagship in Finders Keepers with a receipt for the hold", () => {
+  const g = parseSave(writeSave(setup()), true);
+  const shore = required(g.world.islands.find((i) => i.name === "No Parking"));
+  g.region = shore.region;
+  anchorBy(g, shore);
+  g.ship.hold.oil = 3;
+  obey(g, dive);
+  expect(diver(g)).toBeDefined();
+  expect(g.ship.hold.oil).toBe(0);
+  expect(parseSave(writeSave(g), true).seas["Finders Keepers"]?.facts["owed:oil"]).toBe(3);
+});
+
+it("turns round at the Mouth and cannot dive down Jory's ladder", () => {
+  const g = parseSave(writeSave(setup()), true);
+  const place = required(g.world.islands.find((i) => i.name === "Down"));
+  g.region = place.region;
+  anchorBy(g, place);
+  const centre = mouth(g);
+  Object.assign(g.ship, centre);
+  expect(canDive(g)).toBe(false);
+  Object.assign(g.ship, { x: centre.x - limit.mouth - 0.1, heading: 0 });
+  expect(canDive(g)).toBe(true);
+  obey(g, dive);
+  step(g, [{ type: "sail", set: 2 }]);
+  expect(diver(g)?.power).toBe(0);
 });

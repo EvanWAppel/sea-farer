@@ -9,6 +9,10 @@ import { freshNeon } from "../../src/sim/neon";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { islandById, type World } from "../../src/sim/world";
 
+/** D-180. Nobody but Bev deals in long boxes, so every port gained an empty shelf and nothing else. */
+const unboxed = (key: string, value: unknown) =>
+  key === "longBox" && value === 0 ? undefined : value;
+
 // D-154's baseline includes Ur-Gamesh and home. Later seas deliberately rename
 // and combine shores. Exercise the same chart builder with the original registry.
 vi.mock("../../src/content/seas", async (original) => {
@@ -24,7 +28,7 @@ function original(world: World, sites: number) {
     ports: world.ports.slice(0, 31),
     sites: world.sites.slice(0, sites),
   };
-  return createHash("sha256").update(JSON.stringify(before)).digest("hex");
+  return createHash("sha256").update(JSON.stringify(before, unboxed)).digest("hex");
 }
 
 it("keeps every original region, name, coast, port and site in its frozen position", () => {

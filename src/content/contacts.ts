@@ -13,6 +13,7 @@ export interface Contact {
   greeting: string;
   wary?: string;
   warm?: string;
+  membership?: "fang" | "bandage";
   opening?: string | undefined;
   line?: string;
   accepted?: string;

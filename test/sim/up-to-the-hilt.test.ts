@@ -10,6 +10,7 @@ import { holdingOn, takeIsland } from "../../src/sim/holdings";
 import { demandOdds, part } from "../../src/sim/meeting";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf, written } from "../../src/sim/sea-memory";
+import { talkFor } from "../../src/sim/sea-talk";
 import { type Boat, ticksIn } from "../../src/sim/state";
 import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, atSea, conversation, type Scene } from "../../src/sim/ur-people";
@@ -431,4 +432,50 @@ it("waits for all three claims even when all three confidences are known", () =>
     type: "claim-log",
     text: expect.stringContaining("Please come by the back door"),
   });
+});
+
+it("brings the purchased sword to Skathe and Jiro's answer to Ebba", () => {
+  const g = beach();
+  answer(g);
+  talk(g, atSea(g), 1);
+  g.xp = xpFor(6);
+  expect(obey(g, { type: "sea-buy", item: "sword" })[0]?.type).toBe("claim-log");
+  const h = save(g);
+  const id = land(h, "Highwater");
+  const m = blankSea();
+  h.seas["Blue Murder"] = m;
+  m.arrived = true;
+  expect(talk(h, atLanding(h))).toContain("his fucking *taxes?*");
+  for (const i of h.world.islands)
+    if (i.region === h.region && i.id !== id) takeIsland(h, i.id, "agreement");
+  answer(h);
+  while (h.memory.active)
+    expect(obey(h, { type: "conversation", scene: "next" })[0]?.type).not.toBe("refused");
+  const foe = h.battle?.fighters[1];
+  if (!foe) throw Error("no opponent");
+  foe.out = "struck";
+  obey(h, { type: "battle", act: { do: "aim", target: "hold" } });
+  obey(h, { type: "spoils", choose: "release", take: {} });
+  const v = save(h);
+  land(v, "Highwater");
+  expect(contactOn(v, id)?.name).toBe("Ebba");
+  expect(talkFor(v, "ashore")?.speech.scene).toContain("umbrellas");
+  const said = talk(v, atLanding(v));
+  expect(said).toContain("It wasn't mine to keep.");
+});
+
+it("lets the player tell the Lady about ticket 1,906 without a resume", () => {
+  const g = beach();
+  answer(g);
+  const h = save(g);
+  land(h, "Forty Kings");
+  talk(h, atSea(h));
+  const option = card(h).card.choices.find((a) => a.says.includes("1,906"));
+  expect(option?.after).toBe("He *pawned* it? What did he get? ...That's more than I got.");
+  if (!option) throw Error("missing ticket");
+  answer(
+    h,
+    card(h).card.choices.findIndex((a) => a.says === option.says),
+  );
+  expect(save(h).seas["Much Obliged"]?.facts.sword).toBeUndefined();
 });

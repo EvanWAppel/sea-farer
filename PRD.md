@@ -259,7 +259,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   costs the ship and leaves the choice open.
 
 - **[Pleasure](docs/backlog/pleasure.md)** (D-170). In the deep, follow the carpenter
-  into the black house on Tender. Find the kindness in three torments and thank
+  into the black house on Tender. Three days into the deep with a pilot, the
+  jar turns up aboard if Tender is still out of sight. Open it to go there,
+  keep it for later or sail to the quay. Find the kindness in three torments and thank
   the Order for each. SCRUM MEETING takes six hours and settles nothing. Thank
   Dame Agony for Many Thanks or tell her for Sincerely. Force gets the island
   early and hurts Twinge. Only the choice settles the sea. Josette goes home to
@@ -290,8 +292,10 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the same sea. A heavy storm means putting down on an island. Hold eight islands to
   start the chase. WHAT'S THAT BEHIND YOU? swaps the islands' belongings once.
   Stop Going Concern and label it to take the port. Tell the Receiver for Lost and Found, better prices
-  and the return of lost goods. Keep quiet for Losers Weepers and the right to take
-  unattended ships and cargo outside the Reasonable Sea. Watch your own ships.
+  and the return of lost goods. Moll's note from Tideline can go with the mitten.
+  Keep quiet for Losers Weepers and the right to take
+  unattended ships and cargo outside the Reasonable Sea. In Company waters
+  diving or flying leaves the hold open to raiders unless a captain stands guard.
 
 - **[The Asylum](docs/backlog/asylum.md)** (D-174). Anchor at any of the nine islands
   in the Attendants' inner sea to be admitted. Leave with a clipboard. At Welcome,

@@ -45,6 +45,7 @@ export const clippings = {
   bed: "AGENT DIES IN BED · Nobody dies in bed. Think about it. Who do you know that's died in bed?",
   edge: "EDGE: A STATEMENT · There's an *edge*, Dock. They don't want you asking what's holding it on.",
   coat: "COAT FOUND · It was on the hook for eleven years. Who leaves a coat for eleven years? Somebody in *coats*.",
+  chin: "LORD'S CHIN IN QUESTION · It always comes back to the chin.",
   cork: "LIGHTHOUSE MISSING · You can't steal a lighthouse. So it left. So who'd it *meet?*",
   word: "SEA SAYS HELLO · Hello. Five letters. Count your fingers. Go on.",
   frunkle:
@@ -140,6 +141,7 @@ export const words = {
   extras: '"Rhubarb." "Rhubarb." "I said to her, rhubarb." "You *didn\'t*."',
   walt: "It's a lovely street. Good neighbours. I only ever see them from the one side. Mr. Lavish said it was 'open plan'. I go in of an evening, and I shut the door, and I stand there. I don't like to fucking complain, but when it rains I get wet *indoors*. I'd like a wall. I'd like to hang something on it. And I've got to go round that street, you see, with my shopping, because it's the only way back to the front.",
   room: 'He goes in. He shuts the door. After a while he opens it again. "Sorry. I just wanted to come *out*."',
+  pilot: (name: string) => `${name} waits at the pier pretending not to know you.`,
   pier: "He wasn't watching anybody. He was fishing. He was going to need a hook.",
   crowd:
     "One of the people in this room is the dame that hired me. Nobody leaves. Except for more chairs.",

@@ -14,6 +14,7 @@ import { holdingOn, takeIsland } from "../../src/sim/holdings";
 import { loseShip } from "../../src/sim/loss";
 import { hasPart } from "../../src/sim/refits";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { blankSea } from "../../src/sim/sea-memory";
 import { ticksIn } from "../../src/sim/state";
 import { burnTemple } from "../../src/sim/temples";
 import { offersOn } from "../../src/sim/ur-goods";
@@ -1024,4 +1025,27 @@ it("keeps Hadda's gifts and the rope offer when buying Tell Ushmu back", () => {
   const back = buyBack(g, id);
   expect.soft(optionsHere(back)).toContain("rope");
   expect(back.claims.things).toEqual(gifts);
+});
+
+it("retires Belet's whisper under the floor when Pirrig can shout at Open House", () => {
+  const g = start();
+  visit(g, "Abna");
+  answer(g, "Abna", 0);
+  visit(g, "Arcadia");
+  step(g, []);
+  settle(g, "kept");
+  home(g);
+  const h = save(g);
+  const id = visit(h, "Observation");
+  h.region = land(h, "Observation").region;
+  h.seas["The Asylum"] = { ...blankSea(), arrived: true, facts: { clear: true } };
+  for (const i of h.world.islands)
+    if (i.region === h.region && i.id !== id) takeIsland(h, i.id, "agreement");
+  answer(h, "Observation", 0);
+  answer(h, "Observation", 0);
+  expect(contactOn(h, id)?.opening).toContain("Pirrig is here");
+  const v = save(h);
+  const abna = visit(v, "Abna");
+  expect(atLanding(v)).not.toBe("second");
+  expect(contactOn(v, abna)?.line).not.toContain("under the floor");
 });

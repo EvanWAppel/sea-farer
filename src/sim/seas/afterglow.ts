@@ -7,14 +7,19 @@ import { dist, polar, TAU, type Vec } from "../geometry";
 import type { SeaMemory } from "../sea-memory";
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, isNight, ticksIn } from "../state";
+import { gone } from "./guests";
 import { warlordWariness } from "./warlords";
 
 const note = (text: string): GameEvent => ({ type: "claim-log", text });
 const facts = (g: Game) => g.seas[SEA]?.facts;
 const here = (g: Game) => g.world.regions[g.region]?.name === SEA;
+export function canOffer(g: Game, id: number) {
+  const name = g.world.islands.find((i) => i.id === id)?.name;
+  return !(name === "Scuttle" && gone(g, "plongar")) && !(name === "Late" && gone(g, "quill"));
+}
 export function landing(g: Game, island: number): Speech | undefined {
   const f = facts(g);
-  if (!f?.following || f.last === island) return;
+  if (gone(g, "quill") || !f?.following || f.last === island) return;
   if (g.world.islands.find((i) => i.id === island)?.name === HOST)
     return { speaker: lines.greeting, lines: [lines.caught, lines.casserole] };
   return {
@@ -273,6 +278,10 @@ function sickness(g: Game, tools: SeaTools) {
       delete f.sick;
       return [note(lines.rested)];
     }
+    return [];
+  }
+  if (g.seas["Over My Dead Body"]?.facts.end === "wrap") {
+    if (f) delete f.exposure;
     return [];
   }
   if (f?.sick === g.called) return [];

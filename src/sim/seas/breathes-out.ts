@@ -16,6 +16,7 @@ import { SEA as forest } from "../../content/seas/greenwood";
 import { TOWN } from "../../content/seas/mai-tai-words";
 import { SEA as DINNER } from "../../content/seas/over-my-dead-body-words";
 import { EDEN } from "../../content/seas/reasonable";
+import { links } from "../../content/seas/sea-links";
 import { TICKS_PER_SECOND as hz } from "../../content/tuning";
 import { dist } from "../geometry";
 import type { SeaMemory } from "../sea-memory";
@@ -197,6 +198,17 @@ function file(g: Game, perks: readonly string[]) {
 export function visit(g: Game, id: number, { perksOf }: SeaTools) {
   const person = local(g, id);
   const f = g.seas[SEA]?.facts;
+  if (
+    person === moll &&
+    !g.claims.things.includes(links.note) &&
+    !g.seas["Finders Keepers"]?.facts.note
+  )
+    return {
+      kind: "inspect" as const,
+      label: links.take,
+      speaker: moll.name,
+      lines: [links.age, links.note],
+    };
   if (person === agnes && !f?.end && !f?.beaten)
     return {
       kind: "inspect" as const,
@@ -218,6 +230,7 @@ export function visit(g: Game, id: number, { perksOf }: SeaTools) {
 export function onTalk(g: Game, kind: TalkKind, id: number | undefined): undefined {
   const f = memory(g).facts;
   if (kind === "inspect" && id !== undefined) {
+    if (local(g, id) === moll) g.claims.things.push(links.note);
     if (local(g, id) === agnes) f.plan = counter(g);
     if (local(g, id) === light && !causes.some((k) => f[k])) f.early = true;
   }

@@ -14,6 +14,7 @@ import {
   words as w,
 } from "../../content/seas/blue-murder-words";
 import { TOWN } from "../../content/seas/mai-tai-words";
+import { abroad, battleWhy, doorsWhy, HILT } from "../../content/seas/up-to-the-hilt-words";
 import { RIG } from "../../content/tuning";
 import { dist, polar, TAU, type Vec } from "../geometry";
 import { int, seedRng } from "../rng";
@@ -160,6 +161,17 @@ function visit(g: Game, id: number) {
   if (m.pressed && !f[who.name]) return { key: who.name, speaker: who.name, lines: [who.crabs] };
   if (c.island === ebba.island && who !== ebba && f.end === "holiday" && !f.home)
     return { key: "home", speaker: c.name, lines: [l.tan, c.holiday, w.mornings] };
+  const hilt = g.seas[HILT];
+  if (c.island === ebba.island && hilt) {
+    if (who !== ebba && hilt.facts.swords && !f.inspected)
+      return { key: "inspected", speaker: who.name, lines: [abroad.sword] };
+    if (who === ebba && !f.quoted && hilt.reason !== null) {
+      const why = hilt.facts.end === "doors" ? doorsWhy : battleWhy;
+      const quote = why.answers[hilt.reason]?.label;
+      if (quote)
+        return { key: "quoted", speaker: who.name, scene: abroad.umbrellas, lines: [quote] };
+    }
+  }
   const trimmed = g.claims.problems.find((p) => p.island === id && p.step === null);
   if (c.island === "Upstanding" && trimmed && g.tick >= trimmed.since + ticksIn(r.week) && !f.sheep)
     return { key: "sheep", speaker: c.name, lines: [w.sheep] };
@@ -528,7 +540,16 @@ export function valid(g: Game) {
         return (
           v === true &&
           (key.startsWith("paint:") ||
-            ["led", "explaining", "blessing", "shout", "loss", "sheep"].includes(key) ||
+            [
+              "led",
+              "explaining",
+              "blessing",
+              "shout",
+              "loss",
+              "sheep",
+              "quoted",
+              "inspected",
+            ].includes(key) ||
             (key === "victory" && end === "beaten") ||
             (["home", "post", "landed"].includes(key) && end === "holiday") ||
             Object.hasOwn(passage, key) ||

@@ -13,6 +13,7 @@ import {
   terms as T,
   W,
 } from "../../content/seas/finders-words";
+import { links } from "../../content/seas/sea-links";
 import { dist, polar, TAU } from "../geometry";
 import { int, seedRng } from "../rng";
 import type { SeaTools } from "../sea-tools";
@@ -118,12 +119,20 @@ export function offer(g: Game, id: number, step: number) {
   if (step === 1 && name === "Dry") return g.holdings.some((h) => h.island === island(g, SALE).id);
   return true;
 }
+export function deliverNote(g: Game): GameEvent[] {
+  memory(g).facts.note = true;
+  g.claims.things = g.claims.things.filter((item) => item !== links.note);
+  return [];
+}
 export function answer(g: Game, a: ClaimResponse, tools: SeaTools) {
   const f = memory(g).facts;
   const events: GameEvent[] = [];
   if (a.step === "conflict") {
     f.end = g.claims.conflicts.find((c) => c.island === a.island)?.result as string;
-    if (f.end === "found") events.push(...restore(g));
+    if (f.end === "found") {
+      if (a.choice === 2) deliverNote(g);
+      events.push(...restore(g));
+    }
     return events;
   }
   const name = local(g, a.island).name;
@@ -283,16 +292,19 @@ export function chase(
           },
         ],
       };
-    case "label":
+    case "label": {
+      const tell = { ...c.choices[0], after: [L.read, L.baby, L.years, L.queue, L.bun].join(" ") };
       return {
         text: L.lot,
         turns: [L.lot, L.number],
         hideButton,
         choices: [
-          { ...c.choices[0], after: [L.read, L.baby, L.years, L.queue, L.bun].join(" ") },
+          tell,
           { ...c.choices[1], says: W.silent, after: `${L.silent} ${W.books(g.gender)}` },
+          ...(g.claims.things.includes(links.note) ? [{ ...tell, says: links.hand }] : []),
         ],
       };
+    }
     default:
       return {
         text: g.world.islands.every(

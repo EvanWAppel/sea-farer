@@ -366,3 +366,11 @@ export const labels = {
   nib: "Nib",
   arcadia: "Arcadia",
 };
+
+export const abroad = {
+  sword:
+    "It's *clean*. Who keeps a clean sword? What's he been doing with it, his fucking *taxes?* ...Two hundred years. And nobody came. What did they do all *day?*",
+  umbrellas: "Ebba had it from a man selling umbrellas.",
+  ticket: "Tell her about ticket 1,906",
+  pond: "He *pawned* it? What did he get? ...That's more than I got.",
+};

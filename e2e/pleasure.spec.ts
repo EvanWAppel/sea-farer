@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { testSeas } from "../src/app/testing";
 import { speechTurns } from "../src/content/claiming";
-import { rooms, story } from "../src/content/seas/pleasure-words";
+import { rooms, rules, story } from "../src/content/seas/pleasure-words";
 import { TEST_WORDS } from "../src/content/test-games";
 import { HUD } from "../src/content/text";
 import { embarkInSea } from "../src/sim/game";
 import { blankSea } from "../src/sim/sea-memory";
+import { ticksIn } from "../src/sim/state";
 import { anchorBy } from "../test/helpers/game";
 import { choose, claimAround, goToTest } from "./test-game";
 
@@ -114,4 +115,30 @@ test("after departure the long table stops without the carpenter", async ({ page
   await expect(panel).toContainText("The pleasure is ou");
   await expect(button("The front hall")).toBeVisible();
   await expect(panel).not.toContainText("Anybody having that soup?");
+});
+
+test("Hod warns the crew offshore and the unopened jar survives a reload", async ({ page }) => {
+  const sea = testSeas().find((s) => s.name === "Inherent Vice");
+  if (!sea) throw Error("Inherent Vice");
+  const g = embarkInSea("Onions", sea.id);
+  g.memory.introduced = true;
+  g.deep.entered = g.tick;
+  g.tick += ticksIn(rules.jarDays);
+  await choose(page, { motion: "less", text: 200 });
+  await goToTest(page, { game: () => g });
+  const panel = page.getByRole("dialog");
+  const next = panel.getByRole("button", { name: "Go on" });
+  await expect(panel).toContainText("OPEN OTHER END");
+  await next.click();
+  await expect(panel).toContainText("in with the onions");
+  await next.click();
+  await expect(panel).toContainText("I'd leave that alone.");
+  await panel.getByRole("button", { name: "Leave it", exact: true }).click();
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await page.getByRole("button", { name: /Carry on the test game/ }).click();
+  await expect(page.getByTestId("status")).toBeAttached();
+  await page.keyboard.press("KeyC");
+  await panel.getByRole("button", { name: "Open the jar", exact: true }).click();
+  await expect(panel).toContainText("A bell tolls");
 });

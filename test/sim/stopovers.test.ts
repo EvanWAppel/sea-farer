@@ -29,6 +29,10 @@ import { anchorBy } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { beforeComposure } from "../helpers/not-amused";
 
+/** D-180. Nobody but Bev deals in long boxes, so every port gained an empty shelf and nothing else. */
+const unboxed = (key: string, value: unknown) =>
+  key === "longBox" && value === 0 ? undefined : value;
+
 it("offers only an outpost on empty stopover land, and the command agrees", () => {
   const g = embark("gap");
   g.ship.gear = ["muskets"];
@@ -93,7 +97,7 @@ it("keeps the seeded additions fixed too", () => {
     sites: w.sites.slice(329),
     ports: w.ports.slice(31),
   };
-  expect(createHash("sha256").update(JSON.stringify(added)).digest("hex")).toBe(
+  expect(createHash("sha256").update(JSON.stringify(added, unboxed)).digest("hex")).toBe(
     "85f5e04bd8bc3d405877813d2ad727d9b9f3b34c009727400eea451e7e14b1d1",
   );
 });

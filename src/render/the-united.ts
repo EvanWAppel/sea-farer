@@ -2,7 +2,7 @@ import { print as p, rules as r, UNITED, words as w } from "../content/seas/the-
 import { depthAt } from "../sim/depths";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
 import { diver, facts } from "../sim/seas/dive";
-import { cell, wreckAt } from "../sim/seas/submarine";
+import { atMouth, cell, wreckAt } from "../sim/seas/submarine";
 import { banks, fleetSize, gone, parade, plain } from "../sim/seas/the-united";
 import type { Game } from "../sim/state";
 import { coastRadius, type Island, regionAt } from "../sim/world";
@@ -12,6 +12,7 @@ import { lettering } from "./ink";
 export const surveyKey = (g: Game) => [plain(g), facts(g)?.marks].join();
 export function chartDepth(g: Game, at: Vec) {
   const sea = regionAt(g.world, at);
+  if (atMouth(g, sea, at)) return w.deepWater;
   if (sea.name === UNITED && banks(sea).some((b) => dist(at, b) < r.sand)) return "";
   if (plain(g) || facts(g)?.[cell(at)]) return w.feet(r.depth[depthAt(g.world, at)]);
   if (sea.name === UNITED) return w.feet(r.official);
@@ -164,7 +165,9 @@ export function soundings(ctx: Pen, g: Game, camera: Camera) {
       label(
         ctx,
         to,
-        depth === "ocean" || sea.id !== g.region ? w.deepWater : w.feet(r.depth[depth]),
+        depth === "ocean" || sea.id !== g.region || atMouth(g, sea, to)
+          ? w.deepWater
+          : w.feet(r.depth[depth]),
         px,
       );
   }

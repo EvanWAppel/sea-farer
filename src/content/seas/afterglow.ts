@@ -1,6 +1,7 @@
 import {
   answerHere,
   atSwitch,
+  canOffer,
   fitLead,
   hasLead,
   landing,
@@ -272,6 +273,14 @@ const leaveOn = {
   after:
     "You'd do that? For me? You had your hand on it. I could see you through the keyhole, I've got a keyhole for it. Nobody's ever not killed me before. Here's your blessing. Here's a pilot. He's dead too, but he's got a fucking wonderful sense of direction.",
 };
+export const beforeAsylum = {
+  "Do you like it here?":
+    "It's poisoned, it hums, and nobody's asked me to do a floor in eleven years. It's the best place I've ever lived. No, this is my cheerful face.",
+  "Where did you live before?":
+    "With a friend. 'As long as you need,' she said. Then there was a list. Then there was a list on the back of the list.",
+  "What happened?":
+    "I asked her a question. Next thing, I'm on the step with a spanner and one shoe. I'm better off. Everybody says so. I'd still like the fucking shoe.",
+};
 export const afterglow: SeaClaims = {
   sea: SEA,
   former: "Where It Goes",
@@ -304,6 +313,7 @@ export const afterglow: SeaClaims = {
   landing,
   onTalk: onLanding,
   beforeClaim: "quiet",
+  canOffer,
   beforeLanding: "global",
   onTick: passHere,
   onAnswer: answerHere,
@@ -319,12 +329,7 @@ export const afterglow: SeaClaims = {
             ? {
                 "What's the catch?":
                   "You'll glow a bit. You'll feel like shit. Ida does a lining. Did I mention I'm not liable?",
-                "Do you like it here?":
-                  "It's poisoned, it hums, and nobody's asked me to do a floor in eleven years. It's the best place I've ever lived. No, this is my cheerful face.",
-                "Where did you live before?":
-                  "With a friend. 'As long as you need,' she said. Then there was a list. Then there was a list on the back of the list.",
-                "What happened?":
-                  "I asked her a question. Next thing, I'm on the step with a spanner and one shoe. I'm better off. Everybody says so. I'd still like the fucking shoe.",
+                ...beforeAsylum,
               }
             : {}),
         },

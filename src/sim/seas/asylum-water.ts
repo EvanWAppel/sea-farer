@@ -3,6 +3,7 @@ import { VIEW } from "../../content/powers";
 import { A, asylum } from "../../content/seas/asylum";
 import { HOST, SEA, W, wards, way } from "../../content/seas/asylum-words";
 import { labels as peat } from "../../content/seas/blue-murder-words";
+import { links } from "../../content/seas/sea-links";
 import { things } from "../../content/seas/things";
 import type { Effects } from "../../content/trades";
 import { HULL, TICKS_PER_SECOND as HZ, RIG } from "../../content/tuning";
@@ -13,6 +14,7 @@ import type { SeaTools } from "../sea-tools";
 import { type Boat, type Game, type GameEvent, isNight, ticksIn } from "../state";
 import { facts, note } from "./asylum";
 import { invitedHost } from "./invitation";
+import { promoted } from "./much-obliged-water";
 
 type Facts = SeaMemory["facts"];
 const here = (g: Game) => g.world.regions[g.region]?.name === SEA;
@@ -267,7 +269,13 @@ function lavender(g: Game, f: Facts) {
 export function tick(g: Game, tools: SeaTools) {
   const f = tools.remember(g, asylum).facts;
   const events = [...night(g, f, tools), ...lavender(g, f)];
-  if (f.running) events.push(...fleet(g, f));
+  if (f.running) {
+    if (promoted(g) && !f.knights && g.tick >= Number(f.volley)) {
+      f.knights = true;
+      events.push(note(links.sleep));
+    }
+    events.push(...fleet(g, f));
+  }
   if (f.stay !== undefined) {
     const port = g.world.islands.find((i) => i.id === f.stay);
     if (!port || !tools.atCoast(port, g.ship)) delete f.stay;

@@ -4,14 +4,11 @@ import type { Contact } from "../../content/contacts";
 import { GOOD_IDS, GOODS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { VIEW } from "../../content/powers";
-import { SEA as DINNER } from "../../content/seas/over-my-dead-body-words";
 import { lesson, T, TENA, tena, words } from "../../content/seas/tena";
 import { TICKS_PER_SECOND } from "../../content/tuning";
-
 import { dist, TAU, wrap } from "../geometry";
 import { pick } from "../rng";
 import type { SeaTools } from "../sea-tools";
-
 import {
   type ClaimResponse,
   type Game,
@@ -20,6 +17,7 @@ import {
   secondsOf,
   ticksIn,
 } from "../state";
+import { gone } from "./guests";
 
 const islandById = (world: Game["world"], id: number) => {
   const i = world.islands.find((i) => i.id === id);
@@ -85,8 +83,7 @@ export function tengis(g: Game) {
   return posed(g) ? words.pose : words.no;
 }
 export function sonsGone(g: Game) {
-  const f = g.seas[DINNER]?.facts;
-  return f?.end === "list" && f.sons === true;
+  return gone(g, "sons");
 }
 export function endOuting(g: Game) {
   const f = g.seas[TENA]?.facts;

@@ -74,6 +74,7 @@ export const pleasure: SeaClaims = {
   onClaim: house.onClaim,
   message: house.message,
   replyToMessage: house.replyToMessage,
+  beforeLanding: "global",
   onTick: house.onTick,
   onLoss: house.onLoss,
   onBattle: house.onBattle,

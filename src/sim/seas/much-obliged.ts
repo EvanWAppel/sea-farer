@@ -14,6 +14,8 @@ import {
   shores,
   words as w,
 } from "../../content/seas/much-obliged-words";
+import { links } from "../../content/seas/sea-links";
+import { abroad, HILT } from "../../content/seas/up-to-the-hilt-words";
 import { next } from "../rng";
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, secondsOf, ticksIn } from "../state";
@@ -125,6 +127,7 @@ export function anchor(g: Game, id: number) {
 }
 export function aboard(g: Game): Speech | undefined {
   const f = facts(g);
+  const dinner = g.seas["Over My Dead Body"]?.facts.end;
   switch (f.scene) {
     case "margin":
       return { lines: [w.last, w.smile, w.reply] };
@@ -133,9 +136,11 @@ export function aboard(g: Game): Speech | undefined {
     case "swoon":
       return { speaker: l.captain, lines: [w.join, w.empty] };
     case "line":
-      return { lines: [w.nicer, w.inherit] };
+      return { lines: [w.nicer, w.inherit, ...(dinner === "list" ? [links.letter] : [])] };
     case "curse":
-      return { lines: [w.knee, w.start] };
+      return {
+        lines: [w.knee, w.start, ...(dinner === "nip" || dinner === "wrap" ? [links.form] : [])],
+      };
   }
   return passage(g);
 }
@@ -227,6 +232,12 @@ function distress(g: Game, island: number, tools: SeaTools): GameEvent[] {
   return [{ type: "captain-hired", id }, log(l.join)];
 }
 export function business(g: Game, place: string, main?: Step): Step | undefined {
+  if (place === "Forty Kings" && g.seas[HILT]?.facts.end) {
+    const tell = { says: abroad.ticket, after: abroad.pond, act: () => [] };
+    return main
+      ? { ...main, choices: [...main.choices, tell] }
+      : { text: local(place)?.greeting ?? w.lady, choices: [tell] };
+  }
   if (main) return;
   const f = memory(g);
   if (

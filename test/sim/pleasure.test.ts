@@ -8,7 +8,7 @@ import { thePlanet } from "../../src/sim/frozen";
 import { embarkInSea, type Game, obey } from "../../src/sim/game";
 import { holdingOn, takeIsland, waysOnto } from "../../src/sim/holdings";
 import { windIn } from "../../src/sim/relics";
-import { parseSave, writeSave } from "../../src/sim/save";
+import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf } from "../../src/sim/sea-memory";
 import { seaTools } from "../../src/sim/sea-tools";
 import { pins } from "../../src/sim/seas/pleasure";
@@ -19,8 +19,8 @@ import { atLanding, atSea, conversation, type Scene } from "../../src/sim/ur-peo
 import { addBoat, joinBattle } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
 
-function start() {
-  const sea = thePlanet().world.regions.find((r) => r.name === "Pleasure");
+function start(place = "Pleasure") {
+  const sea = thePlanet().world.regions.find((r) => r.name === place);
   if (!sea) throw Error("Missing Pleasure");
   const g = embarkInSea("Towels", sea.id);
   g.memory.introduced = true;
@@ -525,4 +525,78 @@ it("keeps Josette's answers in Arcadia after a forced claim and closes her visit
   expect(
     claimCards(g).some((c) => c.island === g.world.islands.find((i) => i.name === "Tender")?.id),
   ).toBe(false);
+});
+
+it("brings the jar in the onions in the deep, waits, then takes the ship to Tender", () => {
+  const g = start("Inherent Vice");
+  land(g, "Motive");
+  obey(g, { type: "anchor", down: false });
+  passClaims(g);
+  expect(atSea(g)).toBeNull();
+  g.tick += ticksIn(3);
+  const h = copy(g);
+  expect(say(h, atSea(h), 1)).toContain("I'd leave that alone.");
+  expect(h.world.regions[h.region]?.name).toBe("Inherent Vice");
+  expect(atSea(h)).toBeNull();
+  land(h, "Highwater");
+  expect(claimCards(h).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(
+    "Open the jar",
+  );
+  land(h, "Motive");
+  obey(h, { type: "anchor", down: false });
+  const v = copy(h);
+  pick(v, "Open the jar");
+  expect(v.world.regions[v.region]?.name).toBe("Pleasure");
+  expect(v.ship.anchored).toBe(true);
+  expect(v.seas.Pleasure?.facts.carpenter).toBe(true);
+  expect(say(v, atLanding(v))).toContain("Welcome to Tender");
+});
+it("starts the jar clock only for a pilot, including in a former save", () => {
+  const g = start("Inherent Vice");
+  land(g, "Motive");
+  const file = JSON.parse(writeSave(g));
+  file.version = SAVE_VERSION - 1;
+  delete file.game.deep;
+  const h = parseSave(JSON.stringify(file), true);
+  obey(h, { type: "anchor", down: false });
+  passClaims(h);
+  h.tick += ticksIn(5);
+  passClaims(h);
+  expect(atSea(h)).toBeNull();
+  expect(h.seas.Pleasure).toBeUndefined();
+  h.deep.order = g.deep.order;
+  h.deep.sent = true;
+  passClaims(h);
+  h.tick += ticksIn(3);
+  expect(say(h, atSea(h))).toContain("in with the onions");
+  expect(copy(h).world.regions[h.region]?.name).toBe("Pleasure");
+});
+
+it("hears from a patient only after finishing The Asylum since Tender", () => {
+  const g = start();
+  arrive(g);
+  solve(g);
+  pick(g, "Tell her");
+  say(g, atSea(g));
+  const h = copy(g);
+  const id = land(h, "Observation");
+  h.seas["The Asylum"] = { ...blankSea(), arrived: true, facts: { clear: true } };
+  for (const i of h.world.islands)
+    if (i.region === h.region && i.id !== id) takeIsland(h, i.id, "agreement");
+  for (const label of ["Read the handbook", "Open House"]) {
+    const c = claimCards(h).find((c) => c.island === id);
+    if (!c) throw Error(label);
+    const cmd = {
+      type: "respond",
+      island: id,
+      step: c.step,
+      choice: c.card.choices.findIndex((a) => a.says === label),
+    } as const;
+    expect(obey(h, cmd)[0]?.type).not.toBe("refused");
+    if (h.claims.reply) obey(h, cmd);
+  }
+  const v = copy(h);
+  land(v);
+  pick(v, "Dame Agony");
+  expect(read(copy(v))).toContain("pay for the air");
 });

@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { topicsOn } from "../app/contact";
 import { crewCallsIt, officialName, officialRegion } from "../app/places";
 import { CLAIM_WORDS } from "../content/claiming";
 import { greetingFor, WELCOME, type Welcome } from "../content/reception";
 import { EDEN, lines, OLD_MAN, SEA } from "../content/seas/reasonable";
-import { written } from "../sim/sea-memory";
 import { treeStopped } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { islandById } from "../sim/world";
@@ -18,6 +18,7 @@ type Face = {
   name: string;
   portrait: string;
   description: string;
+  membership?: "fang" | "bandage";
   hurt?: string | true;
   mark?: "dust" | "sleeve";
   line?: string;
@@ -185,8 +186,32 @@ export function WelcomeAshore({
           <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
         </header>
       )}
+      {person.membership && (
+        <svg
+          aria-hidden="true"
+          width="34"
+          height="34"
+          viewBox="0 0 32 32"
+          style={{ float: "right" }}
+          fill="#f9eac6"
+          stroke="#6e4829"
+          stroke-width="1.5"
+        >
+          {person.membership === "fang" ? (
+            <path d="M7 5 Q13 0 24 5 Q25 20 10 29 Q14 13 7 5Z" />
+          ) : (
+            <g transform="rotate(-35 16 16)">
+              <rect x="1" y="10" width="30" height="12" rx="5" />
+              <path d="M11 10v12h10V10Z" fill="#d9b77d" />
+              <path d="M5 14h2m0 4h2m14-4h2m0 4h2" />
+            </g>
+          )}
+        </svg>
+      )}
       {person.opening && <p class="scene">{person.opening}</p>}
-      <p>{narration(person.line ?? greetingFor(person.name, mood ?? "neutral").line)}</p>
+      {person.line !== "" && (
+        <p>{narration(person.line ?? greetingFor(person.name, mood ?? "neutral").line)}</p>
+      )}
       {children}
     </div>
   );
@@ -201,8 +226,7 @@ export function WelcomeAshore({
 
 export function Topics({ game, island, name }: { game: Game; island: number; name: string }) {
   const land = islandById(game.world, island);
-  const topics = written(game.world, land.region)?.memories?.[name]?.topics;
-  const entries = Object.entries(topics ?? {});
+  const entries = Object.entries(topicsOn(game, island, name));
   if (game.claims.things.includes(EDEN.necklace))
     entries.push([EDEN.offer, lines["Anybody offered it"]]);
   if (land.name === OLD_MAN && treeStopped(game)) {

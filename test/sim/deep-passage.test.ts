@@ -340,6 +340,7 @@ it("keeps an old answer on the same line when four settlements add a pilot", () 
     migrate(file.game);
     migrate(g);
     expect(deepPilot(g)?.name).toBe("Hod");
+    expect(g.deep.entered).toBe(g.tick);
     expect(conversation(g)?.text).toBe(text);
     expect(file.game.seas[UR_GAMESH].active).toEqual(g.memory.active);
     expect(file.game.deep).toEqual(g.deep);

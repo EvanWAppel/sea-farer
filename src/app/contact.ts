@@ -5,6 +5,7 @@ import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
+import { beforeAsylum, PILE } from "../content/seas/afterglow";
 import { skepticLabels } from "../content/seas/greenwood";
 import { TOWN, lines as townLines } from "../content/seas/mai-tai-words";
 import { EDEN, SEA } from "../content/seas/reasonable";
@@ -28,6 +29,7 @@ import { localMemory, perksOf, resultOf, written } from "../sim/sea-memory";
 import { visitTalk } from "../sim/sea-talk";
 import { wariness } from "../sim/seas/afterglow";
 import { inscription } from "../sim/seas/free-frunkle";
+import { membership } from "../sim/seas/guests";
 import { friendly, local as townLine } from "../sim/seas/mai-tai-town";
 import { report } from "../sim/seas/not-amused";
 import { localLine, sulking } from "../sim/seas/reasonable";
@@ -61,6 +63,16 @@ export function strangerGreeting(game: Game, island: number) {
   if (game.seas[SEA]?.facts.inscription !== "mine" || !game.player) return;
   const land = islandById(game.world, island);
   if (game.world.regions[land.region]?.name !== SEA) return EDEN.greeting(game.player);
+}
+
+export function topicsOn(game: Game, island: number, name: string) {
+  const land = islandById(game.world, island);
+  const topics = written(game.world, land.region)?.memories?.[name]?.topics ?? {};
+  if (localMemory(game, island)?.replacement) return {};
+  if (land.name !== PILE || !game.seas["The Asylum"]?.facts.house) return topics;
+  return Object.fromEntries(
+    Object.entries(topics).filter(([key]) => !Object.hasOwn(beforeAsylum, key)),
+  );
 }
 
 export function contactOn(game: Game, island: number) {
@@ -146,6 +158,7 @@ export function contactOn(game: Game, island: number) {
     island,
   );
   const scenery = visit?.opening ?? intro;
+  const member = membership(game, name);
   const person = {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
@@ -153,9 +166,12 @@ export function contactOn(game: Game, island: number) {
     ...(label && { description: label }),
     ...localWords,
     ...(sea?.sea === TOWN && townLine(game, name)),
+    ...(member && { membership: member.mark }),
+    ...(member?.sons && !verdict && { line: "" }),
     opening:
       [
         news,
+        member?.scene,
         scenery,
         inscription(game, name, scenery),
         label,

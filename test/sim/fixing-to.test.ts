@@ -797,3 +797,18 @@ it("shows the addition from Proof when the porch comes up", () => {
   circle(h);
   expect(card(copy(h), "Ours").card.turns?.[0]).toContain("ABOUT FUCKING TIME");
 });
+
+it.each([
+  ["Mine.", "Eleven Presidents"],
+  ["Nobody's.", "carrots"],
+])("brings Clara's news to Arcadia after %s", (choice, news) => {
+  const g = start();
+  settle(g, choice);
+  dock(g, "Theirs");
+  talk(g, "aboard");
+  talk(g, "aboard");
+  const h = copy(g);
+  dock(h, "Arcadia");
+  expect(talk(h, "aboard")).toContain("forty verses");
+  expect(talk(copy(h), "aboard")).toContain(news);
+});

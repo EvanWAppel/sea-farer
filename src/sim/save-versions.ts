@@ -296,6 +296,11 @@ function rememberDeep(game: unknown) {
   g.deep = { order: [], legacy, sent: false, lost: false, shore: null };
   if (Object.values(seas).every((m) => isRecord(m) && isRecord(m.facts)))
     g.deep.order = [...blessings(g)];
+  if (
+    g.deep.order.length >= DEEP.count &&
+    regions.some((r) => r.id === g.region && r.ring === "deep")
+  )
+    g.deep.entered = g.tick;
   // A captain already bound for another rim harbour keeps the booked dates.
   if (!legacy && g.deep.order.length < DEEP.count) {
     for (const c of rows(game.captains)) {
