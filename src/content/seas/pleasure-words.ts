@@ -280,6 +280,34 @@ export const story = {
     "I told Mother. All of it, the stairs, the lot. It took the whole of a Sunday. She said, 'I know, love. You wrote that the food was *nearly* ready.' / I do wonder about them. I thought I might go back and sit with them. Not to let them out. I just don't like to think of nobody being there who knows their names.",
   bell: "I've got a bell. If something hurts I ring it, and they all come running and write it down. I rang it on Tuesday and it was only a letter from home. I'd got something in my eye. Do you know how long it takes, to be comforted by thirty-four people? I'd like a *lock*. Could you get me a lock?",
 };
+export const pictures = {
+  sock: {
+    path: "outcomes/pleasure/coat.jpg",
+    description: "A red coat hangs from Mr. Chafe's raised finger.",
+  },
+  bath: {
+    path: "outcomes/pleasure/bath.jpg",
+    description: "Miss Tepid stares at the drop of water hanging from her elbow.",
+  },
+  table: {
+    path: "outcomes/pleasure/table.jpg",
+    description: "Brother Stump and the whole table have stopped with their mouths open.",
+  },
+  letter: {
+    path: "outcomes/pleasure/letter.jpg",
+    description:
+      "Twinge sits on the stairs with her arm in a sling as you read the letter back to her.",
+  },
+  stopped: {
+    path: "outcomes/pleasure/quiet.jpg",
+    description: "Dame Agony stands in the dark hall with her hand still out for you to shake.",
+  },
+  told: {
+    path: "outcomes/pleasure/call.jpg",
+    description: "Dame Agony calls up the stairs to Twinge, who looks down over a pile of towels.",
+  },
+};
+
 export const rooms = {
   sock: {
     name: "The sock room",
