@@ -44,6 +44,7 @@ function begin() {
   return game;
 }
 test("the one-time plug at 200%, without motion or portraits", async ({ page }) => {
+  test.setTimeout(40_000); // a speech of some thirty turns
   const game = begin();
   const land = game.world.islands.find((i) => i.name === "Welcome");
   if (!land) throw Error("Welcome");
