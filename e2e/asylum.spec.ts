@@ -23,6 +23,7 @@ test("admission from the inner sea picker and the prescription", async ({ page }
   const panel = page.getByRole("dialog");
   const go = panel.getByRole("button", { name: "Go on", exact: true });
   await expect(panel).toContainText("nice blanket");
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/asylum\/attendants\.jpg$/);
   await go.click();
   await panel.getByRole("button", { name: "Say nothing" }).click();
   await expect(panel).toContainText("Withdrawn");
@@ -43,7 +44,7 @@ function begin() {
   game.seas[name] = { ...blankSea(), arrived: true };
   return game;
 }
-test("the one-time plug at 200%, without motion or portraits", async ({ page }) => {
+test("the one-time plug at 200% with portraits and reduced motion", async ({ page }) => {
   test.setTimeout(40_000); // a speech of some thirty turns
   const game = begin();
   const land = game.world.islands.find((i) => i.name === "Welcome");
@@ -57,12 +58,13 @@ test("the one-time plug at 200%, without motion or portraits", async ({ page }) 
   const inside = panel.getByRole("button", { name: "Go inside", exact: true });
   const kill = panel.getByRole("button", { name: "KILL shit", exact: true });
   for (let i = 0; i < 5 && !(await inside.count()); i++) await go.click();
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/asylum\/amble\.jpg$/);
   await inside.click();
   await expect(kill).toHaveCount(0);
   for (let i = 0; i < 30 && !(await kill.count()); i++) await go.click();
   await expect(panel).toContainText("Has the patient offered");
   await expect(kill).toHaveCSS("animation-name", "none");
-  await expect(panel.getByRole("img")).toHaveCount(0);
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/asylum\/shit\.jpg$/);
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await kill.click();
   await expect(panel).toContainText("Thank you");

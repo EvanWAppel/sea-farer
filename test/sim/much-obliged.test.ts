@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { captainReport, payroll } from "../../src/app/captains";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { crewReport } from "../../src/app/crew";
 import { Session } from "../../src/app/session";
 import { testSeas } from "../../src/app/testing";
@@ -48,6 +48,8 @@ it("puts the nine manuscript shores in the unseated inner sea and offers a test 
   const islands = g.world.islands.filter((i) => i.region === sea.id);
   expect(sea.name).toBe(name);
   expect(islands).toHaveLength(9);
+  for (const i of islands)
+    expect(contactOn(g, i.id)?.portrait).toMatch(/^contacts\/much-obliged\/[a-z-]+\.jpg$/);
   expect(
     written(g.world, sea.id)
       ?.contacts?.map((c) => c.island)
@@ -91,6 +93,20 @@ function answer(g: Game, choice = 0) {
 }
 const load = (g: Game) => parseSave(writeSave(g), true);
 const facts = (g: Game) => g.seas[name]?.facts;
+it("shows both at Tilt, their separate visits, and the High Dudgeon gallery", () => {
+  const g = start();
+  const tilt = at(g, "Tilt");
+  expect(contactOn(g, tilt)?.portrait).toBe("contacts/much-obliged/osbert-and-nan.jpg");
+  takeIsland(g, tilt, "agreement");
+  expect(contactOn(g, tilt)?.portrait).toBe("contacts/much-obliged/osbert.jpg");
+  expect(faceForSpeaker(g, talkFor(g, "inspect")?.speaker ?? "")?.person.portrait).toBe(
+    "contacts/much-obliged/nan.jpg",
+  );
+  at(g, castle);
+  expect(faceForSpeaker(g, talkFor(g, "inspect")?.speaker ?? "")?.person.portrait).toBe(
+    "contacts/much-obliged/gallery.jpg",
+  );
+});
 it("keeps the gloves and long speeches across saves, and never grants the sword for a purchase", () => {
   const g = start();
   g.gender = "woman";
@@ -137,7 +153,11 @@ it("settles the eight problems, sends out Ermengard, and only then offers the jo
     }
     answer(g);
     expect(load(g).holdings.some((h) => h.island === id)).toBe(true);
-    if (place === "Margin") expect(contactOn(g, id)?.name).toBe("The snail");
+    if (place === "Margin")
+      expect(contactOn(g, id)).toMatchObject({
+        name: "The snail",
+        portrait: "contacts/much-obliged/snail.jpg",
+      });
   }
   expect(g.captains.find((c) => c.name === "Ermengard")?.order).toEqual({ kind: "escort" });
   expect(hiredCount(g)).toBe(0);
@@ -168,13 +188,17 @@ it("holds the castle before the choice, then promotes the line only once", () =>
   const g = win();
   answer(g);
   expect(perksOf(load(g)).map((p) => p.name)).toEqual(["Next in Line"]);
-  expect(contactOn(g, at(g, castle))?.name).toBe("Fanshaw");
+  expect(contactOn(g, at(g, castle))).toMatchObject({
+    name: "Fanshaw",
+    portrait: "contacts/much-obliged/fanshaw-card.jpg",
+  });
   expect(g.holdings).toHaveLength(9);
 });
 it("revives aboard with cargo, pays interest, warns, and finally washes up without either perk", () => {
   const g = win();
   answer(g, 1);
   expect(perksOf(g).map((p) => p.name)).toEqual(["Long Live Me"]);
+  expect(contactOn(g, at(g, castle))?.portrait).toBe("contacts/much-obliged/old-man.jpg");
   const ship = g.ship;
   ship.hull = 0;
   loseShip(g, "sunk");
@@ -595,6 +619,13 @@ it("never paints wet snails on an old trail", () => {
   marginalia(g);
   expect(Object.keys(f).some((k) => k.startsWith("art:"))).toBe(true);
   expect(Object.keys(f).some((k) => k.startsWith("wet:"))).toBe(false);
+});
+it("shows Ermengard when the crew can call for The Distress again", () => {
+  const g = start();
+  at(g, "Swoon");
+  answer(g);
+  g.captains = g.captains.filter((c) => c.id !== facts(g)?.distress);
+  expect(card(g).card.speaker?.portrait).toBe("contacts/much-obliged/ermengard.jpg");
 });
 it("doesn't replace The Distress while she is laid up", () => {
   const g = start();

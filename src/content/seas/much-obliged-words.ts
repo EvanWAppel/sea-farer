@@ -189,51 +189,84 @@ export const locals = [
   },
 ] as const;
 
+export const portraits = {
+  osbert: {
+    portrait: "contacts/much-obliged/osbert.jpg",
+    description: "Sir Osbert beams under the feathers of his rusty helmet.",
+  },
+  snail: {
+    portrait: "contacts/much-obliged/snail.jpg",
+    description: "A smiling brown snail follows the chalk line past a daisy.",
+  },
+  card: {
+    portrait: "contacts/much-obliged/fanshaw-card.jpg",
+    description: "Fanshaw reads from a card beside a stone carving of the chin.",
+  },
+  old: {
+    portrait: "contacts/much-obliged/old-man.jpg",
+    description: "Ribbersheath, now grey and wrinkled, grins beside his walking stick.",
+  },
+  captain: {
+    portrait: "contacts/much-obliged/ermengard.jpg",
+    description: "Ermengard wears borrowed armour and a red scarf aboard The Distress.",
+  },
+} as const;
+
 export const shores = [
   {
     island: "High Dudgeon",
     scene: "A castle, sitting on its island a little oddly",
-    description: "High Lord Ribbersheath. His chin was knighted separately, and has a cushion.",
+    portrait: "contacts/much-obliged/ribbersheath.jpg",
+    description: "High Lord Ribbersheath rests his enormous chin on a red velvet cushion.",
   },
   {
     island: "Forty Kings",
     scene: "A pond with a queue, and forty men in crowns arguing beside it",
-    description: "The Lady in the pond, with a sword, a heron and nothing else",
+    portrait: "contacts/much-obliged/lady.jpg",
+    description: "A heron hides all but the Lady’s head. Her sword sticks out of the pond.",
   },
   {
     island: "Tilt",
     scene: "Three giants on a hill, slowly waving their arms",
-    description: "Sir Osbert, who is sure that they are windmills, and Nan, his squire",
+    portrait: "contacts/much-obliged/osbert-and-nan.jpg",
+    description:
+      "Sir Osbert beams at Nan, his squire. Three giants stretch out their arms on the hill.",
   },
   {
     island: "Swoon",
     scene: "A tower, with knights lying round the bottom in heaps",
-    description: "Gerald, a dragon, in an apron",
+    portrait: "contacts/much-obliged/gerald.jpg",
+    description: "Gerald, a dragon in a striped apron, stands over a tureen of soup.",
   },
   {
     island: "Margin",
     scene: "A chalk line on a lawn, with a knight at one end and a snail near the other",
-    description: "Sir Guy, and afterwards the snail",
+    portrait: "contacts/much-obliged/guy.jpg",
+    description: "Sir Guy waits in rusty armour. A snail approaches along the chalk line.",
   },
   {
     island: "Lists",
     scene: "A tournament ground with fresh paint and no hoofprints",
-    description: "Fanshaw, a herald",
+    portrait: "contacts/much-obliged/fanshaw.jpg",
+    description: "Fanshaw, in blue and gold, stands by a huge scroll at the Lists.",
   },
   {
     island: "Favour",
     scene: "A pig farm with an empty washing line and no curtains",
-    description: "Joan, in a barrel",
+    portrait: "contacts/much-obliged/joan.jpg",
+    description: "Joan peers over the rim of a barrel by the pigsty.",
   },
   {
     island: "Blot",
     scene: "A silent monastery, and somebody giggling in it",
-    description: "Brother Fig, a monk",
+    portrait: "contacts/much-obliged/fig.jpg",
+    description: "Brother Fig grins over the snail he has painted in the margin.",
   },
   {
     island: "Arrears",
     scene: "One cow, one cottage, and nine hundred years of receipts",
-    description: "Marjory, a peasant",
+    portrait: "contacts/much-obliged/marjory.jpg",
+    description: "Marjory looks over a heap of receipts. A single cow stands by her cottage.",
   },
 ] as const;
 
@@ -423,3 +456,18 @@ export const ink = {
   vine: "#366243",
   wet: "#24827a",
 };
+
+export const visitors = [
+  { name: labels.captain, ...portraits.captain },
+  { name: locals[5].name, ...portraits.snail },
+  {
+    name: shores[2].island,
+    portrait: "contacts/much-obliged/nan.jpg",
+    description: "Nan looks sideways under a brown cap, her grey braid over one shoulder.",
+  },
+  {
+    name: CASTLE,
+    portrait: "contacts/much-obliged/gallery.jpg",
+    description: "Thirty High Lords with the same chin and the same soup on their collars.",
+  },
+];

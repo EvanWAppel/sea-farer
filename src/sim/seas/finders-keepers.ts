@@ -7,9 +7,11 @@ import {
   PAD,
   PORT,
   people,
+  portraits,
   SALE,
   SEA,
   shores,
+  swaps,
   terms as T,
   W,
 } from "../../content/seas/finders-words";
@@ -96,7 +98,12 @@ export function welcome(g: Game, contact: Contact, perks: readonly string[], id:
   ]
     .filter(Boolean)
     .join(" ");
-  return { opening, greeting, line: greeting, ...(known ? { name: W.frank } : {}) };
+  let face = g.seas[SEA]?.pressed ? swaps[name] : undefined;
+  if (name === BLINK && !held) {
+    if (known) face = portraits.audit;
+    else if (f?.guard) face = f.guard === W.left ? portraits.left : portraits.right;
+  }
+  return { ...face, opening, greeting, line: greeting, ...(known ? { name: W.frank } : {}) };
 }
 export function talk(g: Game, kind: TalkKind, id: number | undefined) {
   if (kind === "first") return sellBack(g);

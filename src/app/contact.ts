@@ -6,9 +6,14 @@ import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
 import { beforeAsylum, PILE } from "../content/seas/afterglow";
+import { SEA as ASYLUM, attendants, empty, inside, turned } from "../content/seas/asylum-words";
+import { SEA as FINDERS } from "../content/seas/finders-words";
 import { skepticLabels } from "../content/seas/greenwood";
 import { TOWN, lines as townLines } from "../content/seas/mai-tai-words";
+import { visitors } from "../content/seas/much-obliged-words";
+import { callers, countess, painter, valet } from "../content/seas/over-my-dead-body-words";
 import { EDEN, SEA } from "../content/seas/reasonable";
+import { quay, UNITED } from "../content/seas/the-united-words";
 import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
 import { AFTER_FIRE, UR_CONTACTS } from "../content/ur-gamesh";
@@ -185,6 +190,8 @@ export function contactOn(game: Game, island: number) {
 }
 
 function afterForce(game: Game, island: number, person: Contact) {
+  // Ottoline's overturned chair already shows what happened.
+  if (person.name === countess.name) return person;
   if (game.claims.forced.includes(island)) {
     const story = storyOn(game.world, island);
     const mark = written(game.world, islandById(game.world, island).region)?.peaceful
@@ -195,15 +202,29 @@ function afterForce(game: Game, island: number, person: Contact) {
   return person;
 }
 
+const otherSpeakers = [attendants, inside, valet, painter, callers, ...visitors];
+
 /** A speaker may be far from home. In particular the heron at Qarit isn't the guest at Clara's. */
 export function faceForSpeaker(game: Game, speaker: string) {
   if (speaker === CLARA.name || speaker === PEOPLE_WORDS.step)
     return { person: CLARA, mood: "neutral" as const };
   const contact = CONTACTS.find((c) => c.name === speaker);
-  if (!contact) return null;
+  if (!contact) {
+    const ward = game.seas[ASYLUM];
+    if (speaker === empty.name && ward?.pressed && game.memory.active?.scene !== "aboard")
+      return { person: ward.facts.keys ? turned : empty, mood: null };
+    const person =
+      otherSpeakers.find((p) => p.name === speaker) ??
+      (game.world.regions[game.region]?.name === UNITED && quay.find((p) => p.name === speaker));
+    return person ? { person, mood: null } : null;
+  }
   const island = game.world.islands.find((i) => i.name === contact.island);
   if (!island) throw Error(`Missing island for ${speaker}`);
-  return { person: afterForce(game, island.id, contact), mood: reception(game, island.id) };
+  const person =
+    speaker === countess.name || game.world.regions[island.region]?.name === FINDERS
+      ? contactOn(game, island.id)
+      : afterForce(game, island.id, contact);
+  return person && { person, mood: reception(game, island.id) };
 }
 
 export function moodOn(game: Game, island: number): Welcome {

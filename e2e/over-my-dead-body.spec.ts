@@ -5,7 +5,7 @@ import { anchorBy } from "../test/helpers/game";
 import { choose, claimAround, goToTest } from "./test-game";
 
 const sea = "Over My Dead Body";
-test("take Ottoline's post in words alone", async ({ page }) => {
+test("take Ottoline's post beside her empty chair", async ({ page }) => {
   await choose(page, { text: 200, motion: "less" });
   const start = testSeas().find((r) => r.name === sea);
   if (!start) throw Error(sea);
@@ -18,7 +18,10 @@ test("take Ottoline's post in words alone", async ({ page }) => {
   await page.getByRole("button", { name: /Seven hundred years of insults/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("They took his brain");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await expect(dialog.getByRole("img")).toHaveAttribute(
+    "src",
+    /contacts\/over-my-dead-body\/chair\.jpg$/,
+  );
   expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   await dialog.getByRole("button", { name: "Take the letter to Glare" }).click();
 });
@@ -40,6 +43,10 @@ for (const ending of ["list", "card", "check"])
     const pick = (name: string) => dialog.getByRole("button", { name, exact: true });
     const next = pick("Go on");
     await expect(dialog).toContainText("sunshade");
+    await expect(dialog.getByRole("img")).toHaveAttribute(
+      "src",
+      /contacts\/over-my-dead-body\/join\.jpg$/,
+    );
     await next.click();
     await next.click();
     await next.click();

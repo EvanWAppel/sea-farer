@@ -39,7 +39,7 @@ for (const [island, line] of [
   ["Blot", "FREE FRUNKLE"],
   ["Forty Kings", "there's a heron"],
 ] as const) {
-  test(`${island} at double type without a portrait`, async ({ page }) => {
+  test(`${island} at double type with a portrait`, async ({ page }) => {
     await choose(page, { text: 200, motion: "less" });
     await page.setViewportSize({ width: 390, height: 844 });
     const g = start();
@@ -49,7 +49,7 @@ for (const [island, line] of [
     await goToTest(page, { game: () => g, keys: ["KeyC"] });
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(line);
-    await expect(dialog.getByRole("img")).toHaveCount(0);
+    await expect(dialog.getByRole("img")).toHaveJSProperty("naturalWidth", 820);
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   });
 }

@@ -5,67 +5,81 @@ export const wards = [
     island: "Observation",
     former: "Nearer Pudding",
     opening: "A white building that is all windows, and every one of them faces another island",
-    description: 'Matron Superior Lull, who is unbearably gentle and says "we" when she means you',
+    portrait: "contacts/asylum/lull.jpg",
+    description:
+      "Matron Superior Lull smiles in a quilted white coat outside a building full of windows.",
     name: "Matron Superior Lull",
   },
   {
     island: "Arm's Length",
     former: "Old Turnip",
     opening: "KEEP BACK signs all the way down the beach, and a wonderful smell of cooking",
-    description: "Tobiah, who has the best dinner table on the disc",
+    portrait: "contacts/asylum/tobiah.jpg",
+    description: "Tobiah calls from a dinner table on the beach. Signs stretch into the fog.",
     name: "Tobiah",
   },
   {
     island: "Good Behaviour",
     former: "Nearer Doubt",
     opening: "A prison with the front door open",
-    description: "Ambrose Latch, a burglar",
+    portrait: "contacts/asylum/ambrose.jpg",
+    description: "Ambrose Latch has a spoon in his pocket. The prison gates stand open.",
     name: "Ambrose Latch",
   },
   {
     island: "Tuesday",
     former: "Upper Pudding",
     opening: "A ward with one calendar, which has one page",
-    description: "Winifred, who has chronic Tuesdays",
+    portrait: "contacts/asylum/winifred.jpg",
+    description: "Winifred sits by a bowl of porridge under a one-page calendar.",
     name: "Winifred",
   },
   {
     island: "Nothing Wrong",
     former: "Nearer Elbow",
     opening: "Forty specialists round one bed",
-    description: "Mr. Bright, who is in perfect health",
+    portrait: "contacts/asylum/bright.jpg",
+    description: "Mr. Bright looks up from bed at forty solemn specialists.",
     name: "Mr. Bright",
   },
   {
     island: "Up",
     former: "Widow's Turnip",
     opening: "A lawn with a great many strings tied to it",
-    description: "Linnet, who is light-headed, and is on the other end of one",
+    portrait: "contacts/asylum/linnet.jpg",
+    description: "Linnet floats above the lawn. Eleven Attendants hold her yellow ribbon.",
     name: "Linnet",
   },
   {
     island: "Phantom",
     former: "Former Turnip",
     opening: "A dry dock with nothing in it, and a nurse sweeping round the nothing",
-    description: "Captain Tarrow, who can still feel her ship",
+    portrait: "contacts/asylum/tarrow.jpg",
+    description: "Captain Tarrow watches over an empty dry dock where a nurse sweeps.",
     name: "Captain Tarrow",
   },
   {
     island: "Plus One",
     former: "Clerk's Receipt",
     opening: "A table laid for two",
-    description: "Gus, who is imaginary",
+    portrait: "contacts/asylum/gus.jpg",
+    description: "An empty chair faces a table with two cups of tea and a pack of cards.",
     name: "Gus",
   },
   {
     island: "Welcome",
     former: "Great Turnip",
     opening: "A guesthouse, and a doormat that faces the wrong way",
-    description:
-      "shit. Brother Amble, who takes the minutes outside her door, speaks for the island once it is the player's.",
+    portrait: "contacts/asylum/amble.jpg",
+    description: "Brother Amble listens outside the guesthouse with a notebook and pencil.",
     name: "Brother Amble",
   },
 ] as const;
+export const inside = {
+  name: "shit",
+  portrait: "contacts/asylum/shit.jpg",
+  description: "A vine offers shit a spoonful of peas beside a television full of static.",
+} as const;
 export const voices = {
   "Matron Superior Lull": {
     greeting:
@@ -336,4 +350,20 @@ export const W = {
   release: (name: string) => `Release the captain of ${name}`,
   leave: (name: string) => `Let the captain of ${name} go`,
   keys: "Visiting Hours",
+};
+
+export const attendants = {
+  name: W.attendant,
+  portrait: "contacts/asylum/attendants.jpg",
+  description: "Four people in white welcome you with a blanket and a clipboard.",
+};
+export const empty = {
+  name: W.welcome,
+  portrait: "contacts/asylum/empty.jpg",
+  description: "An empty striped armchair beside the dark television. A spoon lies on the floor.",
+};
+export const turned = {
+  name: W.welcome,
+  portrait: "contacts/asylum/turned.jpg",
+  description: "The empty chair faces the door. A folded card sits on the seat.",
 };

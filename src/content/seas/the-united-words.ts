@@ -4,9 +4,9 @@ export const locals = [
     former: "Clerk's Elbow",
     scene: "A spotless grey office with one enormous gauge on the wall",
     name: "Drab",
-    portrait: "",
+    portrait: "contacts/the-united/drab.jpg",
     description:
-      "Professor Anselmo Drab, Surveyor-General of the Bureau, who is mild and quiet and the worst of them",
+      "Professor Drab smiles mildly through wire glasses beside the huge gauge at Datum.",
     ruler:
       "Professor Anselmo Drab, Surveyor-General of the Bureau, who is mild and quiet and the worst of them",
     greeting:
@@ -22,8 +22,8 @@ export const locals = [
     former: "New Excuse",
     scene: "A dark town, and one lit window",
     name: "Nello",
-    portrait: "",
-    description: "Nello, who keeps the lamp",
+    portrait: "contacts/the-united/nello.jpg",
+    description: "Bleary-eyed Nello guards the only lamp in a dark town.",
     ruler:
       "Marshal Vasco Puff, who never wears a shirt and hasn't breathed out in public since he took over",
     greeting:
@@ -41,8 +41,8 @@ export const locals = [
     former: "Further Excuse",
     scene: "A very large gallery with nobody in it",
     name: "Vera",
-    portrait: "",
-    description: "Vera, the attendant",
+    portrait: "contacts/the-united/vera.jpg",
+    description: "Vera stands in an empty gallery lined with brown paintings of the same bridge.",
     ruler: "Humbert Smudge, Supreme Watercolourist",
     greeting:
       "This one is a bridge. That one is a bridge. That one's a dog, we think. Please say something. I've used up 'brown'.",
@@ -59,8 +59,8 @@ export const locals = [
     former: "Uncle's Shin",
     scene: "A palace with one shut door and a great many guards facing it",
     name: "Ada",
-    portrait: "",
-    description: "Ada, the guard nearest the door",
+    portrait: "contacts/the-united/ada.jpg",
+    description: "Ada eyes the shut red door. A long line of guards faces it.",
     ruler: "Uncle Tin, who gave an order never to be disturbed",
     greeting:
       "He's in there. He's stuck. He says 'Open the door'. He said, 'Never open the door, whatever I say.' So you see where that leaves me. It leaves me here.",
@@ -77,8 +77,8 @@ export const locals = [
     former: "Great Reckoning",
     scene: "A bay with a grandstand, a flag and a wet footprint",
     name: "Tilda",
-    portrait: "",
-    description: "Tilda, who holds the stopwatch",
+    portrait: "contacts/the-united/tilda.jpg",
+    description: "Tilda wears a stopwatch by the grandstand. One wet footprint marks the stone.",
     ruler: "Osric Wade, the Great Swimmer",
     greeting: "He does it in nine seconds. I write down nine seconds. I've got a degree.",
     after:
@@ -94,8 +94,8 @@ export const locals = [
     former: "Lower Mutton",
     scene: "Signposts, all pointing to Bonifaz",
     name: "Bonifaz",
-    portrait: "",
-    description: "Bonifaz, a postwoman",
+    portrait: "contacts/the-united/marisol.jpg",
+    description: "The postwoman carries a bag of letters past a goat and a tangle of signposts.",
     ruler: "Bonifaz",
     greeting:
       "I'm Bonifaz. That's Bonifaz. The goat's Bonifaz. This one says 'To Bonifaz, from Bonifaz, urgent'. I've had it since I was fucking nineteen.",
@@ -112,8 +112,8 @@ export const locals = [
     former: "Auditor's Folly",
     scene: "A square with a wonderful crowd in it, very flat from the side",
     name: "Ilinca",
-    portrait: "",
-    description: "Ilinca, who works the gramophone",
+    portrait: "contacts/the-united/ilinca.jpg",
+    description: "Ilinca stands by a gramophone in a square full of cardboard people.",
     ruler: "Viktor Bravo, Most Beloved",
     greeting:
       "Clap if you like. They won't mind. That one fell over in the wind last week, and he was given a medal for it.",
@@ -130,8 +130,8 @@ export const locals = [
     former: "Further Reckoning",
     scene: "A theatre with the doors nailed shut, and singing",
     name: "Pomponia",
-    portrait: "",
-    description: "Pomponia, in row C",
+    portrait: "contacts/the-united/pomponia.jpg",
+    description: "Pomponia turns to whisper in the theatre. The doors are nailed shut.",
     ruler: "Lucius Flatt, the Divine Tenor",
     greeting:
       "Shh. Sit down. Is it still Tuesday? Two babies have been born in row F. One of them can hum it.",
@@ -148,8 +148,8 @@ export const locals = [
     former: "Upper Anvil",
     scene: "Concrete domes, all the way down to the water and some way in",
     name: "Besnik",
-    portrait: "",
-    description: "Besnik, a bricklayer",
+    portrait: "contacts/the-united/besnik.jpg",
+    description: "Besnik has mortar in his beard. Concrete domes stretch out to sea.",
     ruler: "Enno Crouch, who is in one of them",
     greeting:
       "Mind your head. Mind your foot. Mind that, it's wet. Did you want a bunker? Go on. Have six.",
@@ -166,8 +166,9 @@ export const locals = [
     former: "The Previous Attempt",
     scene: "A tall thin boarding house with one light on, and a sign",
     name: "Mrs. Pardoe",
-    description: "Mrs. Pardoe, the landlady",
-    portrait: "",
+    description:
+      "Mrs. Pardoe looks over her glasses beside a stack of dirty plates at the boarding house.",
+    portrait: "contacts/the-united/pardoe.jpg",
     ruler: "All of them, sooner or later",
     greeting:
       "I've a room, if you don't mind sharing. I've only the room. Breakfast's at seven. I don't do titles.",
@@ -185,8 +186,8 @@ export const serafina = {
   former: "Clerk's Elbow",
   scene: "A spotless grey office with one enormous gauge on the wall",
   name: "Serafina",
-  portrait: "",
-  description: "Serafina, his housekeeper",
+  portrait: "contacts/the-united/serafina.jpg",
+  description: "Serafina brings tea in a white apron and headscarf. The gauge hangs behind her.",
   ruler:
     "Professor Anselmo Drab, Surveyor-General of the Bureau, who is mild and quiet and the worst of them",
   greeting: "Wipe your feet. Don't tell him anything. Nobody ever has.",
@@ -411,3 +412,17 @@ export const words = {
   seller: "Nadia",
   names: "Marisol",
 } as const;
+
+export const quay = [
+  {
+    name: words.poster,
+    portrait: "contacts/the-united/girl.jpg",
+    description:
+      "A bored little girl in a red beret stands by the steps. A gull walks along the wall.",
+  },
+  {
+    name: words.seller,
+    portrait: "contacts/the-united/nadia.jpg",
+    description: "Nadia leans out of a round brass hatch under the quay.",
+  },
+];

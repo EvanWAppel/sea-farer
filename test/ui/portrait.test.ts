@@ -38,6 +38,19 @@ it("finds the speaker even when the heron is minding Temmet’s shop", () => {
     expect(faceForSpeaker(game, speaker)).toBeNull();
 });
 
+it("keeps the same picture when a visitor speaks again outside a claim", () => {
+  const game = embark("returning speakers");
+  for (const [speaker, path] of [
+    ["The snail", "much-obliged/snail"],
+    ["Ermengard", "much-obliged/ermengard"],
+    ["shit", "asylum/shit"],
+  ] as const)
+    expect(faceForSpeaker(game, speaker)).toMatchObject({
+      person: { portrait: `contacts/${path}.jpg` },
+      mood: null,
+    });
+});
+
 it("uses the island’s own face and reception for each returning contact", () => {
   const game = embark("second conversation");
   for (const person of CONTACTS) {
