@@ -26,8 +26,8 @@ rules.
 | 16 | [The Small Hours](small-hours.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-163) |
 | 17 | [The Afterglow](afterglow.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-164) |
 | 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-165) |
-| 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
-| 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
+| 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Done, d48d113 (D-166) |
+| 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Done, d48d113 (D-167) |
 | 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya. It can be reached now | Ready |
 | 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
 | 23 | [Bigger pictures](big-pictures.md), before the next sea | Done, 1eb12c0, but for the redrawn faces (D-148) |
