@@ -39,6 +39,7 @@ import {
   drawFlagshipName,
   drawShip,
 } from "./boats";
+import { drawBeam } from "./breathes-out";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
@@ -345,6 +346,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawMarket(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
+  drawBeam(ctx, art, game, camera, show);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
   useScreen();

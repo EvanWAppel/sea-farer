@@ -662,6 +662,6 @@ function mendSelf(game: Game, days: number): void {
 }
 
 function lose(game: Game, how: "lost-over-rim" | "sunk" | "foundered"): GameEvent[] {
-  loseShip(game);
+  loseShip(game, how);
   return [{ type: how }];
 }

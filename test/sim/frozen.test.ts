@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dataOf, freeze } from "../../src/bot/freeze";
 import { againstLimits, LIMIT_IDS, surveyOf } from "../../src/bot/planets";
+import { CONTACTS } from "../../src/content/contacts";
 import { PLANET } from "../../src/content/planet";
 import { POWER_IDS } from "../../src/content/powers";
 import { STORY_PLACES } from "../../src/content/story-places";
@@ -112,7 +113,14 @@ describe("the planet everybody plays on", () => {
   });
 
   it("calls a landmark's island what the landmark is called by now", () => {
-    const [landmark] = thePlanet().world.landmarks;
+    const { world } = thePlanet();
+    // D-166. An authored shore takes its local name. A landmark elsewhere keeps its own.
+    const inland = world.landmarks.find((l) => l.id === "inland");
+    if (!inland) throw Error("missing Inland");
+    expect(islandById(world, inland.island).name).toBe("Three Knocks");
+    const landmark = world.landmarks.find(
+      (l) => !CONTACTS.some((c) => c.island === islandById(world, l.island).name),
+    );
     if (!landmark) throw new Error("no landmarks");
     const { id, island } = landmark;
     const mark = MARKS[id];

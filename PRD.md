@@ -206,9 +206,19 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165). Going ashore in the Reasonable Sea,
+- **[The Place It Breathes Out](docs/backlog/breathes-out.md)** (D-166). Opposite
+  Arcadia, a lighthouse turns over a black chart. Each time the player washes up,
+  another ghost joins the others in the lamp room. Hold the eight islands round
+  Bated and read Agnes Hark’s file. Beat her and answer the water for On Speaking
+  Terms. Ask for wind once each visit, at the risk of being heard when creeping up
+  on a ship. Or tow the lighthouse to the Mouth for Not a Word. Ships notice the
+  player later and the player’s fleet goes slower outside the Reasonable Sea.
+  Either ending gives Bated and one blessing. BOO leaves the choice open and the
+  sea with hiccups. Older frozen charts keep their holdings and gain Bated.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-166). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow or The Neighbours brings a greeting.
+  The Afterglow, The Neighbours or The Place It Breathes Out brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -700,7 +710,8 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow and The Neighbours use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and The Place It
+  Breathes Out use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line

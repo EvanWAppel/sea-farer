@@ -91,6 +91,12 @@ export function parseSave(text: string, asTest = false): Game {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
+    if (
+      sea.former === sea.sea &&
+      (!opened.world.regions.some((r) => r.name === UR_GAMESH) ||
+        opened.world.islands.some((i) => i.region === region.id && i.name === sea.conflict?.island))
+    )
+      continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
     sea.chart(opened.world, raiseRock);

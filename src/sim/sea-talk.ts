@@ -41,7 +41,7 @@ export function noteDeparture(g: Game) {
 export function aboard(g: Game) {
   for (const sea of SEA_CLAIMS) {
     const m = seaMemory(g, sea.sea);
-    const speech = m && sea.aboard?.(g);
+    const speech = m && sea.aboard?.(g, seaTools());
     if (speech) {
       const kind = speech.kind ?? "visit";
       if (kind === "visit" || !away(g, g.world.regions[g.region]?.name ?? ""))
@@ -152,7 +152,7 @@ export function visitTalk(g: Game) {
   const land = g.ship.anchored && g.world.islands.find((i) => atCoast(i, g.ship));
   if (!land) return;
   const sea = written(g.world, land.region);
-  const speech = sea?.visit?.(g, land.id);
+  const speech = sea?.visit?.(g, land.id, seaTools());
   if (sea && speech)
     return {
       sea,

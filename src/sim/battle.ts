@@ -61,6 +61,7 @@ import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
 import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
+import { bite } from "./seas/breathes-out-water";
 import {
   type Aim,
   type Battle,
@@ -172,7 +173,13 @@ const isGone = ({ out }: Fighter) => out === "fled" || out === "sunk";
  * Turn a meeting, or a refusal to have one, into a fight on the sea around the two ships, with
  * whoever is near enough to join in on either side. `below` is a fight about the machine, and beside it.
  */
-export function startBattle(game: Game, boat: number, first: Side, below = false): GameEvent[] {
+export function startBattle(
+  game: Game,
+  boat: number,
+  first: Side,
+  below = false,
+  guard?: number,
+): GameEvent[] {
   const { ship } = game;
   const foe = boatById(game, boat);
   if (first === "them") {
@@ -181,6 +188,7 @@ export function startBattle(game: Game, boat: number, first: Side, below = false
   }
   const theirs = foe.ship;
   const { you: mine, them: pack } = sidesFor(game, foe);
+  if (guard !== undefined) pack.unshift(boatById(game, guard));
   const { places, ...field } = below
     ? fieldBelow(game, 1 + mine.length)
     : fieldAround(game, ship, theirs);
@@ -837,7 +845,7 @@ function board(game: Game, who: number, at: number, events: GameEvent[]): Refusa
     Party,
   ];
   const had = [ours.ship.hands, theirs.ship.hands] as const;
-  const won = next(game.rng) < odds;
+  const won = next(game.rng) < odds + bite(game, theirs.ship, events);
   const [winner, loser] = won ? [ours, theirs] : [theirs, ours];
   const share = ({ ship, effects }: Party, of: number) =>
     shareOf(game.rng, ship.hands, of * effects.fells);
@@ -996,7 +1004,7 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     const since = standDown(game, false);
     forgetSunk(game);
     for (const boat of boatsIn(game)) calm(game, boat);
-    loseShip(game);
+    loseShip(game, "battle");
     return over("lost", since);
   }
   if (out === "fled") {

@@ -1737,3 +1737,54 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-166 · 2027-01-01 · The Place It Breathes Out *(draft for Evan)*
+
+Keep the name opposite Arcadia. Give its eight islands their names in ID order
+and put Bated (Slippers) at (0, −1800) from the centre. The centre is land.
+Put the Mouth in open water at (500, −1900). On an older frozen chart recognise
+the sea by the lack of Bated, add it once and credit holdings. Keep the Inland
+landmark under Three Knocks. Test that local name and use another landmark for
+the live renaming check. Keep losses, visits, tow and blessing in the existing
+sea record. Count losses from now on, even before a first visit. Keep the save
+version and the replay fingerprint.
+
+White on black (21 to 1). Clip the ink to this sea. Leave ships, signs and
+lettering above it. Turn once in 30 seconds. Show a scratch after a pass and
+light 190 round the ship, 540 with the big lamp. Hold the beam and show all
+coasts with motion off. Give the three approach lines five seconds apart,
+finishing any unread ones at anchor. Keep the wave, coat and first hand together.
+Use the words-only page for rooms, including the ceiling after the drop.
+Use F for the file and roll, C for errands and the choice. Use the log for
+clues, side remarks, the goose, hiccups and blessings. Group ghosts by cause,
+number chairs through twelve, give each remaining group a vote and keep the
+winner. Let the early ghost answer the first death if met. Keep the hat and
+sandwich in the telling. Lose the hat under way. Cycle Creak’s changes on
+anchoring. Give the goose an 18 in 100 chance each way of moving the odds
+of an enemy boarding by 15 points.
+
+Fix Agnes’s plan on the first visit to Bated so a refit can beat it. Check
+boarding gear first, then guns, then speed. Use netting, strakes or copper,
+always with a bow chaser. Mention the first holding elsewhere. Send a full
+frigate and add a brig on the harder terms. Share the challenge, loss and
+conversation hooks. The unlit brig circles every 80 seconds and stays away
+45 after a challenge. Three false lights cost nine hull at most once in
+four seconds. Push rimward by up to 13. A hiccup lasts a second every nine.
+Tow at 48 percent, 32 on the longer job. Check for a break every twelve
+seconds at full sail, nine chances in a hundred. Pick up within 260 and
+drop within 145. Leaving this sea returns a live tow to The Light.
+
+Give a shove 22 seconds at strength 1.55. Count slow sail near a ship as
+sneaking. Give the game away for ten seconds. Quiet ships make 80 percent
+under sail and 92 under power. Cut notice to 44 percent. Sell Hob’s fitted
+foghorn for 180 at level seven. Keep it out of random finds. Let it carry
+3600 for 15 seconds and scatter skiffs and cutters. Keep it with the hull.
+
+Let the water finish before the rim answers, with or without hiccups.
+A lost patrol fight leaves a ghost but stays out of Agnes’s file. Clear the
+challenge ships after spoils unless the player kept them. Use the same
+saved facts and short turns for both endings. Keep the extra button labels,
+file notes, warnings, ghost reactions and short stage directions together
+in `src/content/seas/breathes-out.ts` for Evan’s edit. Keep the supplied
+speeches, the book, the clues and the two lines from Things Between Seas in
+`breathes-out-words.ts`.
