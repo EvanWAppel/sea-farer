@@ -222,6 +222,6 @@ export function answersFor(game: Game, { card, island, step }: ClaimCard) {
       command: { type: "respond" as const, island, step, choice },
     };
   });
-  if (compulsory(step)) return answers;
+  if (compulsory(step) || card.locked) return answers;
   return [...answers, { name: CLAIMING.leave, says: "", can: true, command: null }];
 }

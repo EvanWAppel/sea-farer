@@ -1,4 +1,5 @@
 import { MACHINERY, RELIC_KINDS, RELICS, type RelicKind, RIM_SEA } from "../content/rim";
+import { SEA as PLEASURE } from "../content/seas/pleasure";
 import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { type Wind, windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
@@ -92,6 +93,8 @@ export function currentShare({ world, tick }: Pick<Game, "world" | "tick">, at: 
 /** The wind at a place, whoever is in charge of it there. */
 export function windIn(world: World, at: Vec, seconds: number, heading?: number): Wind {
   const wind = windAt(world.wind, at, seconds);
+  if (heading !== undefined && regionAt(world, at).name === PLEASURE)
+    return { ...wind, to: wrap(heading + Math.PI) };
   const bellows = going(world, "bellows", at);
   const local = bellows
     ? { to: bellows.toward, strength: Math.max(wind.strength, MACHINERY.blows) }

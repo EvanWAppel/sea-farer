@@ -61,6 +61,7 @@ import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
 import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
+import { drifting } from "./seas/pleasure";
 import {
   type Aim,
   type Battle,
@@ -920,6 +921,7 @@ export function fight(game: Game, act: BattleAct): GameEvent[] {
 function playSide(game: Game, side: Side, events: GameEvent[]): boolean {
   const battle = battleOf(game);
   for (const who of stillIn(battle, side)) {
+    if (drifting(game, fighterAt(battle, who).boat)) continue;
     takeTurn(game, who);
     if (playOut(game, who, events)) return true;
   }

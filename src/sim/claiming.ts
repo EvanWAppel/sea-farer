@@ -107,7 +107,7 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
       m.heard = m.heard.filter((id) => id !== land.id);
     }
   }
-  if (how === "force" && story && "force" in story && story.force) {
+  if (how === "force" && story && "force" in story && story.force?.as) {
     const conflict = claims.conflicts.find((c) => c.island === land.id);
     if (conflict?.result === null) {
       conflict.result = story.force.as;
@@ -452,7 +452,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
     if (hasTemple(world, island)) standDownGatherers(game);
     const perk = sea.perks?.[String(open.result)];
     return [
-      ...(sea.all ? [] : takeIsland(game, island, "agreement")),
+      ...(sea.all || holdingOn(game, island) ? [] : takeIsland(game, island, "agreement")),
       ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []),
       ...(answer.log ? [{ type: "claim-log" as const, text: answer.log }] : []),
       ...(perk ? [{ type: "claim-log" as const, text: `${perk.name}. ${perk.does}` }] : []),

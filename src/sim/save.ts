@@ -91,6 +91,8 @@ export function parseSave(text: string, asTest = false): Game {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
+    // A generated deep sea can share a name with the old frozen chart.
+    if (region.ring === "deep" && !opened.seed.startsWith(PLANET.mark)) continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
     sea.chart(opened.world, raiseRock);

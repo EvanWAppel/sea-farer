@@ -406,7 +406,8 @@ function faultInMemory(game: Game): Fault {
       (i) =>
         claims.forced.includes(i.id) &&
         (["Tell Ushmu", "Qarit", "Abna"].includes(i.name) ||
-          game.seas["The Reasonable Sea"]?.facts.apology === i.id),
+          game.seas["The Reasonable Sea"]?.facts.apology === i.id ||
+          game.seas.Pleasure?.facts[`sorry${i.id}`] === true),
     )
     .map((i) => i.id);
   if (
@@ -595,7 +596,7 @@ function faultInClaims(game: Rec): Fault {
       !sea ||
       (!sea.all && island === home) ||
       (result === null
-        ? !sea.all && holdings.some((h) => h.island === island)
+        ? !sea.all && !(story.force && !story.force.as) && holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
           !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
@@ -605,9 +606,18 @@ function faultInClaims(game: Rec): Fault {
   }
   const taken = [
     ...problems.filter((p) => p.claimed),
-    ...conflicts.filter(
-      (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),
-    ),
+    ...conflicts.filter((c) => {
+      const story = stories.get(c.island as number);
+      return (
+        story &&
+        !("steps" in story) &&
+        (c.result !== null ||
+          (story.force &&
+            !story.force.as &&
+            (holdings.some((h) => h.island === c.island) ||
+              (Array.isArray(forced) && forced.includes(c.island)))))
+      );
+    }),
   ].map((p) => p.island);
   for (const ruler of world.islands) {
     if (!conflictAt(world, ruler)) continue;

@@ -1643,3 +1643,34 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-170 · 2027-01-01 · Pleasure *(draft for Evan)*
+
+Use Waters Previously Mentioned for now. It already has one island. Keep
+its id, coast and old claims and draw Tender over it in cream and black,
+with red and blue branches, numbered labels and two rows of bones. Leave
+generated charts alone. List written deep seas after the rim in test games.
+Start the jar on the quay until the deep has a pilot (G5a).
+
+Keep the rooms, observations and answers in the sea record. Save the reply
+by key so an edit to a line won't spoil a save. Keep the carpenter on the
+rolls. Leaving resets the room and the wet sock and brings him back without
+changing the clues. Either the paper or the seats will do at the table.
+Force can take a conflict island without settling it. Let a speech change
+speaker and a page tip or keep the player until the last turn. Count Mondays
+seven days apart from the meeting. Send the answer about the arm three days
+after signing. Count Josette's fortnight from the choice and another finished
+sea from the number of settled conflicts then.
+
+Try 180 coin and level seven for the chair, 15% more sight and 3% less
+gathering. Try three rounds for a minute of drifting, one day to make
+amends with a contact who knows, and one black boat per sea after leaving.
+It mends eight hull points and cuts gathering by 15% for a tenth of a day.
+Try seven damage on touching a row and earshot of 340 at night. Tired hands
+do 85% of the work. Keep the prices, positions and sizes in content.
+
+The new words name the deep in the menu, the rooms, things to look at,
+questions to ask and thanks to give. Short notices cover the carpenter,
+the wet sock, the sling, the meeting, Josette's trip, the chair, both perks,
+the boat and the three dangers. Use “The pleasure is mine” as the ending
+title, after the player has found the answer.
