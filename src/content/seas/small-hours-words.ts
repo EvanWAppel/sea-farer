@@ -170,6 +170,24 @@ export const quayPortrait = {
   portrait: "contacts/small-hours/quay.jpg",
   description: "Mr. Switch eyes Grug in his chimney above the snowy quay.",
 };
+export const pictures = {
+  tailor: {
+    path: "outcomes/small-hours/tailor.jpg",
+    description: "The tailor peers out of Mittens’ mouth beside a coat full of holes.",
+  },
+  sack: {
+    path: "outcomes/small-hours/sack.jpg",
+    description: "Mr. Switch smiles down at Grug in a sack at the foot of the chimney.",
+  },
+  poem: {
+    path: "outcomes/small-hours/poem.jpg",
+    description: "Grug holds up a scrap of paper and recites his poem from the chimney.",
+  },
+  goat: {
+    path: "outcomes/small-hours/goat.jpg",
+    description: "Mr. Switch and Grug grin in the light of the burning straw goat.",
+  },
+};
 export const quay = [
   ["Ash, from the lookout", "Ship! There's somebody *awful* on it!"],
   [

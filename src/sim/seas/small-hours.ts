@@ -271,9 +271,10 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
       says: honest,
       who,
       after: W.honest,
+      picture: W.pictures.poem,
       ...(index >= last ? { as: "forgiven" } : { act: advance }),
     },
-    { says: W.labels.hand, who: grug, after: W.bag, act: handOver },
+    { says: W.labels.hand, who: grug, after: W.bag, picture: W.pictures.sack, act: handOver },
   ];
   if (index === 0 && carrying(g, "spare"))
     return {
