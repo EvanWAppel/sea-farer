@@ -11,7 +11,14 @@ import type { Contact } from "../../content/contacts";
 import { OPPOSITE as SEA } from "../../content/names";
 import { MARKET } from "../../content/seas/bleeding-edge";
 import { breathesOut, labels as l, rules as r } from "../../content/seas/breathes-out";
-import { approach, asks, ghosts, locals, words as w } from "../../content/seas/breathes-out-words";
+import {
+  approach,
+  asks,
+  ghosts,
+  locals,
+  outcomes,
+  words as w,
+} from "../../content/seas/breathes-out-words";
 import { SEA as forest } from "../../content/seas/greenwood";
 import { TOWN } from "../../content/seas/mai-tai-words";
 import { SEA as DINNER } from "../../content/seas/over-my-dead-body-words";
@@ -411,7 +418,12 @@ function takeLine(g: Game) {
   delete f.y;
   return [];
 }
-const refusal = (): Answer => ({ says: l.fight, after: w.refuse, act: fight });
+const refusal = (): Answer => ({
+  says: l.fight,
+  after: w.refuse,
+  picture: outcomes.fight,
+  act: fight,
+});
 export function prepare(
   g: Game,
   c: Conflict,

@@ -79,6 +79,13 @@ for (const press of [true, false])
     await expect(panel.getByRole("button", { name: "Refuse and fight" })).toBeVisible();
     await panel.getByRole("button", { name: "Tow the Light" }).click();
     await expect(panel).toContainText("Take the line at The Light");
+    await next.click();
+    await offer();
+    await panel.getByRole("button", { name: "Refuse and fight" }).click();
+    await expect(panel.locator(".islander img")).toHaveAttribute(
+      "src",
+      /outcomes\/breathes-out\/fight\.jpg$/,
+    );
   });
 
 test("Moll's note has its own button at Tideline", async ({ page }) => {

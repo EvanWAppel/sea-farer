@@ -174,6 +174,40 @@ it("reopens an older save made while reading an offer after a revolt", () => {
   expect(copy(g).claims.reply).toBeNull();
   expect(g.seas[sea]?.facts.deal).toBeUndefined();
 });
+it("shows the fight, the sunken Light and the same greeting for either speaker on the replies", () => {
+  function check(g: Game, label: string, picture: string) {
+    const c = card(g, "Bated");
+    if (!c) throw Error("no offer");
+    const choice = c.card.choices.findIndex((a) => a.says === label);
+    obey(g, { type: "respond", step: c.step, island: c.island, choice });
+    expect(g.claims.reply?.choice).toBe(choice);
+    expect(card(g, "Bated")?.card.choices[choice]).toMatchObject({
+      after: expect.stringMatching(/\S/),
+      picture: {
+        path: `outcomes/breathes-out/${picture}.jpg`,
+        description: expect.stringMatching(/\S/),
+      },
+    });
+  }
+  const g = open();
+  check(g, "Refuse and fight", "fight");
+  answer(g, "Bated", 1);
+  const foe = g.battle?.fighters[1];
+  if (!foe) throw Error("no opponent");
+  foe.out = "struck";
+  obey(g, { type: "battle", act: { do: "aim", target: "hold" } });
+  obey(g, { type: "spoils", choose: "release", take: {} });
+  check(copy(g), "Hello", "hello");
+  check(g, "Have Agnes answer", "hello");
+
+  const tow = open();
+  answer(tow, "Bated");
+  land(tow, "The Light");
+  answer(tow, "Bated");
+  Object.assign(tow.ship, mouth(tow), { anchored: false });
+  check(tow, "Let go", "cork");
+});
+
 it("keeps the choice open after BOO, then tows from the Light and corks it only at the Mouth", () => {
   const g = open();
   const c = card(g, "Bated");

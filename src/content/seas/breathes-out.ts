@@ -2,7 +2,7 @@ import * as sim from "../../sim/seas/breathes-out";
 import type { Answer, SeaClaims, Step } from "../claiming";
 import { SEA_LEVELS } from "../levels";
 import { OPPOSITE } from "../names";
-import { asks, locals, pages, words as w } from "./breathes-out-words";
+import { asks, locals, outcomes, pages, words as w } from "./breathes-out-words";
 import { links } from "./sea-links";
 
 export const rules = {
@@ -277,9 +277,23 @@ export const breathesOut: SeaClaims = {
     text: w.eight,
     prepare: sim.prepare,
     choices: [
-      { says: labels.cast, as: "cork", after: w.fits, unseen: true, log: w.receipt },
-      { says: labels.hello, as: "word", after: w.smile, unseen: true, log: w.blessing },
-      { says: labels.agnes, as: "word", after: w.agnes, log: w.blessing },
+      {
+        says: labels.cast,
+        as: "cork",
+        after: w.fits,
+        picture: outcomes.cork,
+        unseen: true,
+        log: w.receipt,
+      },
+      {
+        says: labels.hello,
+        as: "word",
+        after: w.smile,
+        picture: outcomes.hello,
+        unseen: true,
+        log: w.blessing,
+      },
+      { says: labels.agnes, as: "word", after: w.agnes, picture: outcomes.hello, log: w.blessing },
     ],
   },
   button: { at: "conflict", says: "BOO", result: "works", after: w.gasp, unseen: true },
