@@ -9,6 +9,7 @@ import {
   letter,
   names,
   notices,
+  pictures,
   queen,
   rules,
   SEA,
@@ -152,7 +153,7 @@ export const notAmused: SeaClaims = {
           text: w.ashore,
           where: "anywhere",
           instead: local.deliver,
-          choices: [{ says: w.sheepHere, take: [w.yellow] }],
+          choices: [{ says: w.sheepHere, take: [w.yellow], picture: pictures.sheep }],
         },
       ],
     },
@@ -161,17 +162,25 @@ export const notAmused: SeaClaims = {
       steps: [
         {
           text: grieve.pip,
-          choices: [{ says: "Take Pip past the last buoy", next: 1, give: [w.pip] }],
+          choices: [
+            { says: "Take Pip past the last buoy", next: 1, give: [w.pip], picture: pictures.buoy },
+          ],
         },
         {
           where: "anywhere",
           scene: notices.buoy,
           text: w.hat,
-          speaker: pip,
+          // Taking Pip has no reply. The first page beyond the buoy shows the scene.
+          speaker: {
+            name: pip.name,
+            portrait: pictures.buoy.path,
+            description: pictures.buoy.description,
+          },
           choices: [
             {
               says: "Let Pip laugh",
               after: grieve.laugh,
+              picture: pictures.buoy,
               next: 2,
               log: "Take Pip home to Long Face.",
             },
@@ -179,7 +188,9 @@ export const notAmused: SeaClaims = {
         },
         {
           text: scenes["Long Face"],
-          choices: [{ says: "Bring Pip home", take: [w.pip], after: grieve.home }],
+          choices: [
+            { says: "Bring Pip home", take: [w.pip], after: grieve.home, picture: pictures.buoy },
+          ],
         },
       ],
     },
@@ -205,8 +216,8 @@ export const notAmused: SeaClaims = {
     prepare: local.prepare,
     text: w.voice,
     choices: [
-      { says: w.service, as: "public", after: queen.right },
-      { says: w.door, as: "private", after: queen.right, log: w.private },
+      { says: w.service, as: "public", after: queen.right, picture: pictures.service },
+      { says: w.door, as: "private", after: queen.right, log: w.private, picture: pictures.door },
     ],
   },
   button: {
@@ -214,6 +225,7 @@ export const notAmused: SeaClaims = {
     says: "LET OFF THE OTHER ONE",
     result: "refused",
     after: w.anthem,
+    picture: pictures.anthem,
     unseen: true,
   },
   perks: {

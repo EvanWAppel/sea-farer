@@ -8,6 +8,7 @@ import {
   grieve,
   notices,
   parts,
+  pictures,
   places,
   queen,
   rules as r,
@@ -135,7 +136,14 @@ export function deliver(g: Game, _id: number, tools: SeaTools): Step | undefined
     return {
       text: w.ashore,
       where: { island: i.name },
-      choices: [{ says: w.sheepHere, after: i.id === g.home ? w.bow : w.sheep, take: [w.yellow] }],
+      choices: [
+        {
+          says: w.sheepHere,
+          after: i.id === g.home ? w.bow : w.sheep,
+          take: [w.yellow],
+          picture: pictures.sheep,
+        },
+      ],
     };
 }
 export const answer: NonNullable<SeaClaims["onAnswer"]> = (g, { island, step, choice }, tools) => {

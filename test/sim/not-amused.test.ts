@@ -145,9 +145,10 @@ it("takes the sheep only to a holding, including Arcadia, Pip beyond the buoy fo
   choose(g, "Long Face", "Take Pip past the last buoy");
   expect(claimCards(g).some((c) => c.island === school)).toBe(false);
   Object.assign(g.ship, { x: place(g, "Long Face").x + 5000, anchored: false });
-  expect(claimCards(g).find((c) => c.island === school)?.card.speaker?.portrait).toBe(
-    "contacts/not-amused/pip.jpg",
-  );
+  expect(claimCards(g).find((c) => c.island === school)?.card.speaker).toMatchObject({
+    name: "Pip",
+    portrait: "outcomes/not-amused/buoy.jpg",
+  });
   const before = g.tick;
   expect(choose(g, "Long Face", "Let Pip laugh")).toContain("floated");
   expect(g.tick - before).toBe(ticksIn(1 / 24));
@@ -185,6 +186,44 @@ function tea(g: Game) {
   pick("It wasn't me.");
   return pick;
 }
+it("shows the sheep, Pip beyond the buoy and each of the three scenes at Composure", () => {
+  const g = start();
+  const picture = (label: string, file: string) => {
+    const answer = claimCards(g)
+      .flatMap((c) => c.card.choices)
+      .find((a) => a.says === label);
+    expect(answer, label).toMatchObject({
+      picture: {
+        path: `outcomes/not-amused/${file}.jpg`,
+        description: expect.stringMatching(/\S/),
+      },
+    });
+  };
+  attend(g);
+  shore(g, "Crape");
+  choose(g, "Crape", "Take the sheep");
+  shore(g, "Long Face");
+  picture("Take Pip past the last buoy", "buoy");
+  choose(g, "Long Face", "Take Pip past the last buoy");
+  Object.assign(g.ship, { x: place(g, "Long Face").x + 5000, anchored: false });
+  picture("Let Pip laugh", "buoy");
+  choose(g, "Long Face", "Let Pip laugh");
+  shore(g, "Long Face");
+  picture("Bring Pip home", "buoy");
+  choose(g, "Long Face", "Bring Pip home");
+  picture("Leave the sheep here", "sheep");
+  shore(g, "Arcadia");
+  picture("Leave the sheep here", "sheep");
+  choose(g, "Crape", "Leave the sheep here");
+  shore(g, "Hold Still");
+  choose(g, "Hold Still", "He's looking out of the picture");
+  shore(g, "Composure");
+  for (const part of ["Low, and rather hurt.", "the tall one", "It wasn't me."])
+    choose(g, "Composure", part);
+  picture("At the anniversary service", "service");
+  picture("Behind a closed door", "door");
+  picture("LET OFF THE OTHER ONE", "anthem");
+});
 it("spends the offer on leaving and opens the vault at the burial, after the law ends", () => {
   const g = start();
   tea(g);
