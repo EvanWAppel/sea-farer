@@ -224,7 +224,7 @@ function circle(g: Game) {
   }
   dock(g, "Ours");
 }
-function settle(g: Game, ending: string, drink = false) {
+function raiseSteps(g: Game, drink = false) {
   meeting(g);
   if (drink) ours(g, "HOLD MY DRINK");
   ours(g, "I don't know.");
@@ -252,9 +252,27 @@ function settle(g: Game, ending: string, drink = false) {
     { type: "sea-buy", item: "quilt" },
     { type: "sea-buy", item: "laughter" },
   ]);
+}
+function settle(g: Game, ending: string, drink = false) {
+  raiseSteps(g, drink);
   ours(g, ending);
   expect(holdingOn(g, land(g, "Ours").id)).toBeTruthy();
 }
+it.each([
+  ["Mine.", "mine"],
+  ["Nobody's.", "nobody"],
+])("shows the result of %s with Odalee's reply", (says, file) => {
+  const g = start();
+  raiseSteps(g);
+  const { island, step, card: offer } = card(g, "Ours");
+  const choice = offer.choices.findIndex((a) => a.says === says);
+  obey(g, { type: "respond", island, step, choice });
+  expect(g.claims.reply).toEqual({ island, step, choice });
+  expect(card(g, "Ours").card.choices[choice]?.picture?.path).toBe(
+    `outcomes/fixing-to/${file}.jpg`,
+  );
+});
+
 it.each([
   ["Nobody's.", "I Stand Corrected"],
   ["Mine.", "Never in Doubt"],

@@ -5,6 +5,8 @@ import { leak, message, reply, sail, tick } from "../../sim/seas/fixing-to-water
 import type { SeaClaims } from "../claiming";
 import {
   harlan,
+  minePicture,
+  nobodyPicture,
   OURS,
   porchFace,
   purl,
@@ -102,8 +104,8 @@ export const fixingTo: SeaClaims = {
     invitation: W.invitation,
     text: W.whose,
     choices: [
-      { says: W.mineLabel, as: "doubt" },
-      { says: W.nobodyLabel, as: "corrected" },
+      { says: W.mineLabel, as: "doubt", after: W.rhyme, picture: minePicture },
+      { says: W.nobodyLabel, as: "corrected", after: W.six, picture: nobodyPicture },
     ],
     prepare: porch.meeting,
   },
