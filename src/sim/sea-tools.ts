@@ -6,6 +6,7 @@ import { crossingAt, isWithin, watersOf } from "./depths";
 import { takeIsland } from "./holdings";
 import { loseShip } from "./loss";
 import { inPort } from "./port";
+import { defeat } from "./powers";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
 import { challenge } from "./sea-battle";
@@ -41,6 +42,7 @@ function makeTools() {
     isWithin,
     watersOf,
     takeIsland,
+    defeat,
     challenge,
     inPort,
     passQueues,

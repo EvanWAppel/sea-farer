@@ -33,6 +33,7 @@ import {
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
 import type { Rudder } from "../sim/sailing";
+import { diver } from "../sim/seas/dive";
 import { atLanding, atSea, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
@@ -189,6 +190,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     return trouble === null;
   };
   const show = (next: Screen) => {
+    if (diver(game) && (next === "port" || next === "claim")) return session.reply(REFUSED.engaged);
     session.held = next !== null;
     session.aside = null;
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });

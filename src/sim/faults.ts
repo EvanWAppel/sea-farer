@@ -596,7 +596,9 @@ function faultInClaims(game: Rec): Fault {
       !sea ||
       (!sea.all && island === home) ||
       (result === null
-        ? !sea.all && holdings.some((h) => h.island === island)
+        ? !sea.all &&
+          holdings.some((h) => h.island === island) &&
+          !story.occupied?.(game as unknown as Game)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
           !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
@@ -606,9 +608,14 @@ function faultInClaims(game: Rec): Fault {
   }
   const taken = [
     ...problems.filter((p) => p.claimed),
-    ...conflicts.filter(
-      (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),
-    ),
+    ...conflicts.filter((c) => {
+      const story = stories.get(c.island as number);
+      return (
+        story &&
+        !("steps" in story) &&
+        (c.result !== null || story.occupied?.(game as unknown as Game))
+      );
+    }),
   ].map((p) => p.island);
   for (const ruler of world.islands) {
     if (!conflictAt(world, ruler)) continue;

@@ -99,6 +99,7 @@ import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
 import { calendar, lamplight } from "./small-hours";
 import { drawTena, drawVisitors } from "./tena";
+import { chartDepth, poster, soundings, surveyKey } from "./the-united";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
 import { drawWeather, forgetWeather } from "./weather";
 
@@ -273,7 +274,15 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const hull = hullOf(game.world, vessel, whole);
   const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
   const known = game.world.sites.reduce((n, s) => n + Number(s.known), 0);
-  const seaKey = [key, known, hull.name, hull.fitness, ...reach, quarterKey(game)].join();
+  const seaKey = [
+    key,
+    known,
+    hull.name,
+    hull.fitness,
+    ...reach,
+    quarterKey(game),
+    surveyKey(game),
+  ].join();
   const marks = camera.zoom < MAPPED.full;
   const lines = (to: CanvasRenderingContext2D, cam: Camera) =>
     drawWaterLines(to, art, cam, inside(cam), game, hull, vessel, () =>
@@ -312,6 +321,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     const birch = game.world.islands.find((i) => i.name === BIRCH);
     if (birch && inView(camera, birch, birch.reach + LOG_DRIFT.reach)) drawDrift(ctx, birch, show);
   }
+  poster(ctx, game, camera);
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   // Near enough, some of a hill gives way to whatever else is drawn there.
@@ -352,6 +362,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   useWorld();
   drawAfterglow(ctx, scene);
   drawRim(ctx, scene, show, px);
+  soundings(ctx, game, camera);
   drawReach(ctx, scene, px);
   useScreen();
   drawNetwork(ctx, game, camera);
@@ -803,9 +814,11 @@ function drawSoundings(
       if (islands.some(land)) continue;
       if (ornaments.some((o) => dist(o, at) < o.radius + 30 * px)) continue;
       if (isByEdge(bands, at, EDGE_ART.clear * px)) continue;
-      const noted = scatter(i, j, 14) < 0.09;
+      const measured = chartDepth(game, at);
+      if (measured === "") continue;
+      const noted = !measured && scatter(i, j, 14) < 0.09;
       const depth = depthAt(game.world, at);
-      let text = soundingAt(depth, scatter(i, j, 15));
+      let text = measured ?? soundingAt(depth, scatter(i, j, 15));
       if (noted) {
         const notes = SURVEY[bandOf(regionAt(game.world, at))];
         text = notes[Math.floor(scatter(i, j, 16) * notes.length)] as string;

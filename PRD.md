@@ -206,9 +206,17 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165). Going ashore in the Reasonable Sea,
+- **[The United](docs/backlog/the-united.md)** (D-175). On new charts the Bureau's
+  inner sea has ten islands. The posters peel as the eight dictators move to
+  Vacancies. Once all eight arrive, hold an election there. THERE'S ONLY ONE
+  CHAIR leaves the music playing and the vote open. Hold all nine islands round
+  Datum and lead the Bureau's ships over the sandbanks. Reach the office to beat
+  the Bureau. The girl will wait for an answer. Plain Soundings shows depths and
+  wrecks across the disc and raises harbour prices. Never Better keeps islands
+  loyal and substitutes official reports until the player visits.
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-175). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow or The Neighbours brings a greeting.
+  The Afterglow, The Neighbours or The United brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -493,6 +501,16 @@ the levels from one to six seas out are 2, 3, 5, 5, 6 and 7, except for nuclear 
 Supplies, repairs and hiring need no level. Captures and things already owned are yours
 at any level. Hull, drive and fittings decide what a ship can cross.
 
+### Submarines (D-175)
+
+Nadia sells a submarine through the hatch at every quay in The United. A ship
+carries one. Dive from the flagship and use the helm to explore while she waits
+at anchor, exposed to attack. Watch the air, mark depths and bring a small find
+back from a wreck. Each dive gives one torpedo. Firing counts as attacking the
+target. It won't fire in the Reasonable Sea. The submarine stays within the
+same sea, clear of the deep, the hub and the edge. Return to the ship to trade
+or claim an island.
+
 ## 7. Meeting other boats
 
 - Traders, patrols, pirates and faction fleets sail the same sea by the same rules.
@@ -628,7 +646,8 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
-  remaining island. It falls when it loses its last one.
+  remaining island. It falls when it loses its last one. Taking Datum after grounding
+  the fleet defeats the Bureau even if it still holds other islands (D-175).
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
@@ -700,7 +719,7 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow and The Neighbours use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and The United use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -786,7 +805,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
   fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
-  still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
+  still costs the hand, the skiff or all provisions aboard. **Begin in another sea** lists the eleven other rim seas first, then
+  written deep and inner seas (D-175). A test begun in Ur-Gamesh can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test

@@ -48,6 +48,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 }
 
 export interface Step extends Card<Answer> {
+  /** Leaving after hearing the last line can change the next visit. */
+  onLeave?: (game: Game) => void;
   pickup?: string;
   /** This performance must be heard to the end. Leaving restarts it. */
   skip?: string;
@@ -84,6 +86,8 @@ export interface Problem extends Contact {
 
 export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
   invitation?: string;
+  /** A home port can fall before the final answer. */
+  occupied?: (game: Game) => boolean;
   /** Return no card when the current leg cannot be offered here. */
   prepare?: (
     game: Game,
@@ -220,6 +224,10 @@ export interface SeaClaims {
   button?: Button;
   /** Story items given on a visit, outside the ordered problem steps. */
   gifts?: readonly string[];
+  /** The local seller can be reached without entering a shut market. */
+  visitWhenShut?: boolean;
+  /** An item sold at open markets throughout the disc. */
+  marketWare?: Sale;
   wares?: Record<string, readonly Ware[]>;
   canOffer?: (game: Game, island: number, step: number) => boolean;
   /** Offer extra cards or choices, including away from shore. */
@@ -237,6 +245,7 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   loyal?: (game: Game) => boolean;
+  loyalEverywhere?: (game: Game) => boolean;
   effects?: (game: Game, effects: Effects) => void;
   wary?: (game: Game, island: number) => boolean;
   markup?: (game: Game, island: number) => number;

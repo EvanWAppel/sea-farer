@@ -21,6 +21,7 @@ import { neonView } from "../render/neon";
 import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
 import { selectedVessel } from "../sim/convoy";
 import type { Vec } from "../sim/geometry";
+import { diver } from "../sim/seas/dive";
 import { Bar } from "./Condition";
 import { paper } from "./paper";
 import "./reasonable.css";
@@ -120,7 +121,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
         // As large as the page's own words are, by the player's wish here or in the browser.
         const { fontSize } = getComputedStyle(document.documentElement);
         setLook({ text: Number.parseFloat(fontSize) / USUAL_TEXT });
-        const camera = { ...cameraOf(v, ship), width: wide, height: tall };
+        const camera = { ...cameraOf(v, diver(session.game) ?? ship), width: wide, height: tall };
         const boats = session.boatsNow();
         const off = drawChart(ctx, art, {
           camera,

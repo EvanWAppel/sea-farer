@@ -52,9 +52,11 @@ import { canAnchor, type Impact, sail } from "./sailing";
 import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { passageOfAdmiral } from "./seas/admiral";
+import { diver } from "./seas/dive";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
+import { diveOrder, passDive } from "./seas/submarine";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -283,6 +285,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     // Whatever this is about, it may be the end of it.
     rest(game);
   }
+  if (diver(game) && !isHeld(game)) return diveOrder(game, command, seaTools());
   if (ASHORE.has(command.type) && firstLanding(game)) return refuse("engaged");
   switch (command.type) {
     case "conversation":
@@ -458,6 +461,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return feed(game, command.relic);
     case "test-level":
       return levelUp(game);
+    case "submarine":
+      return diveOrder(game, command, seaTools());
     case "test-island":
       return testIsland(game, command.island);
   }
@@ -576,6 +581,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   }
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
+  if (diver(game)) return [...events, ...passBoats(game, false)];
   const admiral = passageOfAdmiral(game);
   if (admiral) events.push(...startBattle(game, admiral.id, "them"));
   if (isHeld(game)) return events;
@@ -591,6 +597,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
 function passWorld(game: Game, events: GameEvent[], away: boolean) {
   rememberPassage(game);
+  if (diver(game)) events.push(...passDive(game, seaTools()));
   events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);

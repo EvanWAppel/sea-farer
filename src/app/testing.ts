@@ -2,6 +2,7 @@ import { TEST_WORDS } from "../content/test-games";
 import { levelOf, TOP_LEVEL } from "../sim/experience";
 import { thePlanet } from "../sim/frozen";
 import type { Game } from "../sim/game";
+import { written } from "../sim/sea-memory";
 import { testBar } from "../sim/testing";
 import { regionAt } from "../sim/world";
 import { freshGame } from "./luck";
@@ -16,7 +17,8 @@ export const offersTests = (dev: boolean, search: string): boolean =>
 
 /** The planet numbers the rim turnwise from home. Pair the two ways at each distance. */
 export function testSeas() {
-  const rim = thePlanet().world.regions.filter((r) => r.ring === "rim");
+  const { world } = thePlanet();
+  const rim = world.regions.filter((r) => r.ring === "rim");
   return rim
     .slice(1)
     .map(({ id, name, difficulty }, i) => ({
@@ -29,7 +31,16 @@ export function testSeas() {
         difficulty * 2 === rim.length,
       ),
     }))
-    .sort((a, b) => a.difficulty - b.difficulty);
+    .sort((a, b) => a.difficulty - b.difficulty)
+    .concat(
+      world.regions
+        .flatMap(({ id, name, difficulty, ring }) =>
+          (ring === "inner" || ring === "deep") && written(world, id)
+            ? [{ id, name, difficulty, distance: TEST_WORDS[ring] }]
+            : [],
+        )
+        .sort((a, b) => a.difficulty - b.difficulty),
+    );
 }
 
 export function restartTest(game: Game): Game {

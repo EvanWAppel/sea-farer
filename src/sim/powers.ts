@@ -165,6 +165,14 @@ function keepSeats(game: Game): GameEvent[] {
 }
 
 /** There is nothing left of it. Its fleets go home, wherever that is now. */
+export function defeat(game: Game, id: PowerId) {
+  const power = powerOf(game, id);
+  power.seat = null;
+  power.wants = null;
+  power.terms = { kind: "neutral", tribute: null, until: null };
+  game.domains = game.domains.filter((d) => d.by !== id);
+  return fall(game, power);
+}
 function fall(game: Game, power: Power): GameEvent[] {
   callHome(game, (f) => f.by === power.id);
   const over = game.powers.filter((p) => p.wars.includes(power.id));

@@ -20,6 +20,7 @@ import {
   storyOn,
 } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
+import { isShut } from "../sim/port";
 import { perksOf, resultOf, written } from "../sim/sea-memory";
 import { localMemory, visitTalk } from "../sim/sea-talk";
 import { wariness } from "../sim/seas/afterglow";
@@ -42,7 +43,12 @@ export function visitHere(game: Game) {
       atCoast(i, game.ship) &&
       written(game.world, i.region)?.contacts?.some((c) => c.island === i.name),
   );
-  if (!island || portOn(game, island.id) || holdingOn(game, island.id)) return null;
+  if (!island || holdingOn(game, island.id)) return null;
+  if (
+    portOn(game, island.id) &&
+    !(written(game.world, island.region)?.visitWhenShut && isShut(game, island.id))
+  )
+    return null;
   const person = contactOn(game, island.id);
   return person && { island, person };
 }

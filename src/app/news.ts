@@ -21,6 +21,7 @@ import { meansAt, type Raid, raidOn, worstOn } from "./empire";
 import { asPercent } from "./orders";
 import { crewName, crewRegion, officialName, officialRegion } from "./places";
 import { shortOf } from "./powers";
+import { official, remote } from "./the-united";
 import { listed, listGoods } from "./words";
 
 /** Things that happen on islands you hold, and to the regions they are in. */
@@ -114,6 +115,21 @@ function isUrgent(event: IslandEvent): boolean {
 export function newsOf(game: Game, events: readonly IslandEvent[]): News {
   const [first] = events;
   if (!first) throw new Error("no news is not news");
+  if (events.some((e) => "island" in e && remote(game, e.island))) {
+    const text = events
+      .map((e) => {
+        if (!("island" in e) || !remote(game, e.island)) return sentence(game, e);
+        const kind =
+          e.type === "holding-hungry"
+            ? "food"
+            : e.type === "raid" || e.type === "raid-coming"
+              ? "attack"
+              : "well";
+        return [officialName(game, e.island), official(kind)].join(" · ");
+      })
+      .join(" ");
+    return { text, urgent: false, show: [] };
+  }
   const show = first.type === "raid-coming" ? events.map(placeOf) : [];
   const what = events.length === 1 ? sentence(game, first) : summary(game, events, first);
   const text = [what, shipsLost(events)].filter(Boolean).join(" ");

@@ -1737,3 +1737,58 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-175 · 2027-01-01 · The United *(draft for Evan)*
+
+Use The Damp Quarter on new charts. Keep all ten shores, ports and IDs.
+Clerk's Elbow becomes Datum. Leave older charts as drawn. Add written deep
+and inner seas after the eleven rim choices in the test game. Use cream on
+red (9.34 to 1), twelve rays and a paper coast at 148% of the real one.
+Keep the coast and ladder in sight so the player can land. Show a folded
+corner after each claim. No moving paper. Use the words-only page.
+
+On the first anchor offer Go on or Skip applause. Put the television,
+lodgers, kitchen wall, Drab's desk and Nadia's questions under At the hatch
+on F. Even a closed market leaves the hatch open. Use C for the problems.
+Give Vera one mild review, praise and abuse. Come back a day later for
+another try. Whisper past rows G and K, waiting when Flatt turns. Keep the
+form and the jar with their sellers' seas until spent. Sell the record at
+open markets for 30 coin and give it through the hatch for nothing. Keep
+the list of lodgers even through a lost claim. Count early purchases and
+conquests of Vacancies automatically when the eighth lodger arrives.
+
+Start the Bureau with eleven ships and take one away per island held. Offer
+Show the flag or Not yet. Lead the two left across different banks. Pencil in
+eleven feet at (400, 400) and (1200, −800) and six at (−1200, 800) from the
+sea centre. Officially forty. The frigate draws seven, the leviathan ten.
+Warn at 490, run aground at 155, wear eight points and back off. The guns
+take 17 or five every four seconds. Spare the ship the last shot. Leaving
+the sea or losing a claim also ends the attempt. Grounded ships stay.
+Five ships parade daily, 115 apart. Allow 67 to cut through. Take three
+quarters of a day to turn and chase at 40 units a second.
+
+Take Datum at Go to the office and end the Bureau's holdings and wars then.
+Remember leaving at the girl's question so the chair doesn't break twice.
+Plain Soundings adds 5% to prices. Show one wreck per sea and use 40, 120
+and 600 feet for the three depth bands outside the banks. Never Better uses
+the outpost starting stability as a floor, even on a new conquest. Show
+official reports away from shore or farther than 140 from a captain's ship.
+Keep the real stores, crew and damage. A captain leaving gets the empty
+ship report. Keep the fire line for when remote fires exist.
+
+The rim's seller table ends at level seven. Try level nine and 8,000 coin
+for Nadia. Keep the submarine with the ship's name. Give it 90 seconds of
+air and two speeds, 90 and 180. Warn when the trip back at half speed would
+take the air left. Remember each 330-unit square surveyed. Find a wreck
+within sight and take one salvage within 140, delivered on return within
+140 of the ship if there's room. Name the nearest other boat in range (380)
+on the fire button. Hit a frigate or leviathan for 65 and smaller boats for
+110. A hostile boat within 140 takes eight hull every four seconds from
+the unattended ship. A hit on the surfaced submarine sinks it.
+
+All of this fits the existing sea facts and speech cursor. Share the hooks
+for leaving a finished speech, taking the home port before the answer,
+defeating a power, loyalty everywhere, a purchase fitted by its seller,
+a sale at every market and a visit while a market is shut. Keep the helm,
+air and torpedo in the same save as the ship. Keep the ordinary attack
+penalty for a torpedo, even on first contact.
