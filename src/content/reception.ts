@@ -1,3 +1,4 @@
+import { CONTACTS } from "./contacts";
 import { UR_CONTACTS } from "./ur-gamesh";
 
 /** The top row of each sheet is wary. The bottom row is warm. */
@@ -70,7 +71,14 @@ export const GREETINGS: Record<string, Greetings> = {
 export const WELCOME = { wary: "Wary", neutral: "Neutral", warm: "Warm" } as const;
 export function greetingFor(name: string, mood: Welcome) {
   const lines = GREETINGS[name];
-  if (!lines) throw Error(`Missing greetings for ${name}`);
+  if (!lines) {
+    const person = CONTACTS.find((c) => c.name === name);
+    if (!person) throw Error(`Missing greetings for ${name}`);
+    return {
+      line: mood === "neutral" ? person.greeting : (person[mood] ?? person.greeting),
+      tile: null,
+    };
+  }
   return {
     line: lines[mood],
     tile:

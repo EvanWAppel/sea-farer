@@ -18,6 +18,7 @@ import { canAfford, owned, pay, toHand } from "./port";
 import { powerOf } from "./powers";
 import { savePart } from "./refits";
 import { controls } from "./regions";
+import { written } from "./sea-memory";
 import {
   type Domain,
   type Game,
@@ -204,7 +205,7 @@ export function barTo(
     if (Object.keys(missingForOutpost(game, island)).length) return "short";
     return spareHands(game) >= CLAIM.hands ? null : "no-hands";
   }
-  if (storyOn(game.world, island))
+  if (premium(game, island))
     return !game.testing && game.coin < purchasePrice(game, island) ? "no-coin" : null;
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   if (goodwill < CLAIM.goodwill) return "goodwill";
@@ -213,6 +214,13 @@ export function barTo(
 
 export const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
   id !== home && world.regions[region]?.ring !== "hub";
+
+export function premium(game: Game, island: number) {
+  return (
+    storyOn(game.world, island) &&
+    !written(game.world, islandById(game.world, island).region)?.localTerms
+  );
+}
 
 /** The ruler hands over the island only at the end of the conflict. After loss it can be reclaimed. */
 export function waysOnto(game: Game, island: number): readonly Holding["how"][] {
@@ -224,6 +232,7 @@ export function waysOnto(game: Game, island: number): readonly Holding["how"][] 
       !game.claims.conflicts.some((c) => c.island === island && c.result !== null)
     )
       return [];
+    if (!premium(game, island) && !portOn(game, island)) return ["outpost", "force"];
     return ["agreement", "force"];
   }
   if (domainOn(game, island)) return ["force"];
@@ -253,7 +262,7 @@ export function claim(game: Game, how: "agreement" | "outpost"): GameEvent[] {
   const bar = barTo(game, island, how);
   if (bar) return refuse(bar);
   if (how === "agreement") {
-    if (storyOn(game.world, island)) {
+    if (premium(game, island)) {
       if (!game.testing) game.coin -= purchasePrice(game, island);
     } else game.coin -= askingPrice(portOn(game, island)?.goodwill ?? 0);
   } else {

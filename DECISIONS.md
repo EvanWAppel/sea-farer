@@ -1201,3 +1201,40 @@ same question. Use the level of the recipe wherever one exists and the sea's
 distance for tar. Count harbours inside the rim as far enough out for steam
 and solar. For the first voyage, build the cutter from scratch and try the
 steam skiff again from an older save, so both trips still get a trial.
+
+## D-156 · 2026-12-31 · The Reasonable Sea and the big button *(draft for Evan)*
+
+Keep each [sea](docs/SEAS.md) behind one registry export. Give the existing Ur-Gamesh
+files an entry of their own so its words, rites and special visitors can stay where
+they are. Keep one speech cursor. In a save on the authored disc it travels with
+Ur-Gamesh’s memory in the record of seas. Create the other entries as needed.
+Older holdings count from the start. A new chart takes the registered names.
+A plate can repeat small paths in ink over a wash. Start at four times their size,
+320 units apart, at 18% opacity. A contact without an expression sheet keeps one face.
+
+Use **C** for problems and the plinth, **F** for visits, with **The statue** and
+**Machines** under the greeting. The last turn counts as seeing the big button.
+Keep it through a reload on that turn. Closing the page passes it up. Reuse the
+ordinary ship loss for a fatal choice. Elsewhere a second conversation waits for
+a second sea to be settled and any grudge to be made good. Ask why at settlement,
+send the letter on leaving and use Clara’s existing wait for the reply. Keep
+Ur-Gamesh’s own timing.
+
+Arcadia identifies the authored home sea. Keep the usual price or outpost supplies
+and hand. Force here takes a show of arms and the usual goodwill and stability costs.
+Give Herschel a clean patch and the others a torn sleeve. Keep one point of hull if
+a leak would sink the ship here. The rim still wins. Watch or skip to the next
+morning in one scene. Carry the open crate as the mangle. Keep the test game’s
+usual head start on fetches. The necklace leaves 60% speed. Throw it while under
+way at least 650 units past the island’s reach. If it falls short, it is back by
+morning. A tree left standing gives the first unvisited sea’s port and exports as
+gossip. Its own timber stops. Industry continues.
+
+Put the whole name on the stone and repeat it in the Docent’s greeting for reading
+at any size. Add the graffiti as soon as the choice settles. Cut the winning
+market’s margin to zero. Without a market send five coin every five mornings.
+The others sulk for three days and add five percentage points to the margin.
+Household Name adds the same five points at foreign markets. Keep all earned
+sea perks on the record. The short action labels, the invitation, the unlit
+scene, the gossip, the present, the greeting by name and the perk descriptions
+are drafts in `src/content/seas/reasonable.ts`.

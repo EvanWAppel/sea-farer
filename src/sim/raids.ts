@@ -17,6 +17,7 @@ import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } fr
 import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
+import { written } from "./sea-memory";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -269,6 +270,7 @@ export function assault(game: Game): GameEvent[] {
   const region = regionOf(game, island);
   const by = domainOn(game, island)?.by;
   resent(game, region);
+  if (written(game.world, region)?.peaceful) return takeIsland(game, island, "force");
   scatter(game);
   const events: GameEvent[] = [];
   if (by) {

@@ -39,7 +39,16 @@ import {
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
-import { carving, clayName, clayOf, drawCarving, drawClay, drawTemple } from "./clay";
+import {
+  carving,
+  clayName,
+  clayOf,
+  drawCarving,
+  drawClay,
+  drawPlates,
+  drawTemple,
+  platesOf,
+} from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
@@ -107,6 +116,7 @@ interface BorderArt {
 /** Shapes that don't change, worked out once per planet. */
 export interface ChartArt {
   world: World;
+  plates: ReturnType<typeof platesOf>;
   clay: ReturnType<typeof clayOf>;
   borders: BorderArt[];
   /** Where it is how deep. */
@@ -190,6 +200,7 @@ export function prepareChart(world: World): ChartArt {
   );
   return {
     world,
+    plates: platesOf(world, cells),
     clay: clayOf(world, cells),
     borders: lines,
     bands: bandsOf(world),
@@ -444,6 +455,7 @@ function drawWater(
   ctx.save();
   drawBands(ctx, art.bands, camera, hull);
   drawClay(ctx, art.clay, camera);
+  drawPlates(ctx, art.plates, camera);
   for (const island of game.world.islands) {
     if (runoffAt(island) && inView(camera, island, island.reach + RUNOFF.reach))
       drawRunoff(ctx, island);

@@ -8,6 +8,7 @@ interface Props {
   hotkey?: string;
   can?: boolean;
   primary?: boolean;
+  pulse?: boolean;
   first?: boolean;
   /** Set for one of several that stay chosen: whether this is it. */
   pressed?: boolean;
@@ -29,6 +30,7 @@ export function Choice(props: Props) {
       aria-disabled={!can}
       aria-keyshortcuts={hotkey && aria(hotkey)}
       aria-pressed={pressed}
+      data-pulse={props.pulse || undefined}
       data-first={first || undefined}
       onClick={() => {
         if (can) onChoose();

@@ -194,6 +194,7 @@ export const ISLAND_CARD = {
 } as const;
 
 export const CLAIMING = {
+  showOfForce: `A show of arms, and ${Math.abs(CLAIM.force)} goodwill at every port in the region`,
   title: (island: string) => `Claiming ${island}`,
   about: "The world waits while you decide. The island was going to anyway.",
   leave: "Not now",

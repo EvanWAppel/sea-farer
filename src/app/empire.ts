@@ -36,6 +36,7 @@ import {
   depotOn,
   holdingOn,
   missingForOutpost,
+  premium,
   roomAt,
   takeIsland,
 } from "../sim/holdings";
@@ -46,6 +47,7 @@ import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
 import { bonusOf, controls, holdsRegion, outerBand, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
+import { written } from "../sim/sea-memory";
 import {
   appetiteOf,
   daysLeft,
@@ -420,11 +422,13 @@ function costOf(game: Game, { how, island }: Claim): string {
   const { ways } = CLAIMING;
   if (how === "outpost") return ways.outpost.costs(listGoods(CLAIM.outpost));
   if (how === "force") {
-    const costs = [ways.force.costs, ...grudges(game, island)];
+    const costs = written(game.world, regionOf(game, island))?.peaceful
+      ? [CLAIMING.showOfForce]
+      : [ways.force.costs, ...grudges(game, island)];
     if (storyOn(game.world, island)) costs.push(CLAIM_WORDS.force);
     return costs.join(". ");
   }
-  if (storyOn(game.world, island)) return ways.agreement.costs(purchasePrice(game, island), false);
+  if (premium(game, island)) return ways.agreement.costs(purchasePrice(game, island), false);
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   return ways.agreement.costs(askingPrice(goodwill), goodwill < 100);
 }
@@ -454,7 +458,7 @@ function onceClaimed(game: Game, { how, island }: Claim): { after: Game; holding
     world,
     holdings: [...game.holdings],
     claims: structuredClone(game.claims),
-    memory: structuredClone(game.memory),
+    ...structuredClone({ memory: game.memory, seas: game.seas }),
   };
   takeIsland(after, island, how);
   const holding = after.holdings.at(-1) as Holding;
@@ -486,8 +490,7 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
     lacks: namesOf(port?.lacks ?? []),
     coin: Math.max(
       0,
-      (storyOn(game.world, island) ? purchasePrice(game, island) : askingPrice(goodwill)) -
-        game.coin,
+      (premium(game, island) ? purchasePrice(game, island) : askingPrice(goodwill)) - game.coin,
     ),
     missing: listGoods(missingForOutpost(game, island)),
   });
@@ -506,20 +509,23 @@ export function offersHere(game: Game): Offer[] {
   const claims = claimsHere(game);
   return claims
     .filter((c, i) => claims.findIndex((o) => o.how === c.how) === i)
-    .map((c) => ({
-      how: c.how,
-      island: c.island,
-      name: (c.how === "agreement" && storyOn(game.world, c.island)
-        ? CLAIM_WORDS.buy
-        : CLAIMING.ways[c.how].name)(officialName(game, c.island)),
-      costs: costOf(game, c),
-      gives: giftsOf(game, c),
-      defenders: c.how === "force" ? defendersOf(game, c.island) : null,
-      company: c.how === "force" ? companyAt(game, c.island) : null,
-      bar: barOn(game, c),
-      by: ownerOf(game, c.island),
-      war: c.how === "force" ? warOver(game, c.island) : null,
-    }));
+    .map((c) => {
+      const battle = c.how === "force" && !written(game.world, regionOf(game, c.island))?.peaceful;
+      return {
+        how: c.how,
+        island: c.island,
+        name: (c.how === "agreement" && premium(game, c.island)
+          ? CLAIM_WORDS.buy
+          : CLAIMING.ways[c.how].name)(officialName(game, c.island)),
+        costs: costOf(game, c),
+        gives: giftsOf(game, c),
+        defenders: battle ? defendersOf(game, c.island) : null,
+        company: battle ? companyAt(game, c.island) : null,
+        bar: barOn(game, c),
+        by: ownerOf(game, c.island),
+        war: battle ? warOver(game, c.island) : null,
+      };
+    });
 }
 
 /** The island held that the ship is anchored at, if the stores here are its own. */

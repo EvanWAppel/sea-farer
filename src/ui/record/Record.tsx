@@ -6,6 +6,7 @@ import { listed } from "../../app/words";
 import type { PerkId } from "../../content/perks";
 import { RECORD } from "../../content/record-words";
 import type { Command } from "../../sim/game";
+import { perksOf } from "../../sim/sea-memory";
 import { Bar } from "../Condition";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
@@ -24,7 +25,8 @@ export function PlayerRecord({ session, order, onClose }: Props) {
   // The world waits while this is open, so nothing changes until something is chosen.
   const report = useMemo(() => recordReport(game), [game, orders]);
   const comfort = useMemo(() => comfortOf(game), [game]);
-  const { level, share, says, next, waiting, chosen, earned } = report;
+  const { level, share, says, next, waiting, chosen } = report;
+  const earned = perksOf(game);
   /** The one whose button has been pressed once. The next press on it is for good. */
   const [armed, arm] = useState<PerkId | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -127,15 +129,15 @@ export function PlayerRecord({ session, order, onClose }: Props) {
         </section>
         <section aria-label={RECORD.chosen} data-testid="chosen">
           <h3>{RECORD.chosen}</h3>
-          {!earned && chosen.length === 0 ? (
+          {!earned.length && chosen.length === 0 ? (
             <p>{RECORD.noneChosen}</p>
           ) : (
             <ul>
-              {earned && (
-                <li>
-                  <strong>{earned.name}</strong> {earned.does}
+              {earned.map((perk) => (
+                <li key={perk.name}>
+                  <strong>{perk.name}</strong> {perk.does}
                 </li>
-              )}
+              ))}
               {chosen.map(({ id, level, name, does }) => (
                 <li key={id}>
                   <strong>{name}</strong> <small>{RECORD.level(level)}</small> {does}

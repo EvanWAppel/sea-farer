@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { contactOn, moodOn } from "../../app/contact";
+import { contactOn, moodOn, strangerGreeting } from "../../app/contact";
 import { noteFor, type PageId } from "../../app/pages";
 import { PAGES } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
@@ -9,7 +9,7 @@ import { CrewName } from "../CrewName";
 import { Tabs } from "../empire/Tabs";
 import { Key, Says } from "../keys";
 import { Modal } from "../Modal";
-import { GreetingPage } from "../Welcome";
+import { GreetingPage, Topics } from "../Welcome";
 
 interface Props {
   game: Game;
@@ -56,7 +56,7 @@ export function Shore(props: Props) {
         <h2>{name}</h2>
         <p>
           <CrewName says={crew} />
-          {about}
+          {!person && strangerGreeting(game, props.island)} {about}
         </p>
         <button type="button" class="primary" data-first onClick={onLeave}>
           {PORT.leave} <Key of="F" />
@@ -79,7 +79,9 @@ export function Shore(props: Props) {
         }}
       >
         {person && page === pages[0] && (
-          <GreetingPage person={person} mood={moodOn(game, props.island)} />
+          <GreetingPage person={person} mood={moodOn(game, props.island)}>
+            <Topics game={game} island={props.island} name={person.name} />
+          </GreetingPage>
         )}
         {children(page)}
       </div>

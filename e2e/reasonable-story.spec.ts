@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+import { embark } from "../src/sim/game";
+import { takeIsland } from "../src/sim/holdings";
+import { parseSave } from "../src/sim/save";
+import { anchorBy } from "../test/helpers/game";
+import { choose, goToTest, TEST } from "./test-game";
+
+function start() {
+  const game = embark("plinth", "sail", true);
+  game.player = "Nell of the Long and Winding Way Home";
+  game.memory.introduced = true;
+  game.firstDrive = false;
+  const shore = (name: string) => {
+    const land = game.world.islands.find((i) => i.name === name);
+    if (!land) throw Error(name);
+    anchorBy(game, land);
+    return land;
+  };
+  return { game, shore };
+}
+test("Clara can surrender after lessons are turned down", async ({ page }) => {
+  const { game, shore } = start();
+  shore("Arcadia");
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  await expect(page.getByRole("dialog")).toContainText("the good one");
+  await page.getByRole("button", { name: "Accept the surrender" }).click();
+  await expect(page.getByRole("dialog")).toContainText("People do like money");
+  await page.getByRole("button", { name: "Go on" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+test("the night is words only and the Docent asks in the morning", async ({ page }) => {
+  const { game, shore } = start();
+  shore("Monument Island");
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  await page.getByRole("button", { name: "Watch until morning" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("The lantern goes out");
+  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog).toContainText("Did anything happen?");
+});
+for (const carve of [true, false])
+  test(`the plinth at 200% with motion off, carve ${carve}`, async ({ page }) => {
+    const { game, shore } = start();
+    const host = shore("Monument Island");
+    for (const i of game.world.islands)
+      if (i.region === host.region && i.id !== game.home) takeIsland(game, i.id, "agreement");
+    await choose(page, { text: 200, motion: "less" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await goToTest(page, { game: () => game, keys: ["KeyC"] });
+    const panel = page.getByRole("dialog");
+    const button = panel.getByRole("button", { name: "CARVE MY NAME ON IT", exact: true });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveCSS("animation-name", "none");
+    expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+    if (!carve) {
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("KeyC");
+      await expect(button).toHaveCount(0);
+      await expect(panel.getByRole("button", { name: "Leave it blank" })).toBeVisible();
+      return;
+    }
+    await button.press("Enter");
+    await expect
+      .poll(
+        async () =>
+          parseSave(await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST), true)
+            .claims.conflicts[0]?.result,
+      )
+      .toBe("mine");
+    await page.keyboard.press("KeyF");
+    await expect(panel).toContainText(game.player ?? "");
+    await expect(panel).toContainText("FREE FRUNKLE");
+  });
+
+test("a show of arms leaves a clean patch and no fight", async ({ page }) => {
+  const { game, shore } = start();
+  shore("Lignite Mountain");
+  game.ship.gear.push("muskets");
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("A show of arms");
+  await dialog.getByRole("button", { name: /^Take Lignite Mountain by force/ }).click();
+  await page.keyboard.press("KeyF");
+  await expect(dialog.getByRole("img", { name: /Herschel · A clean patch/ })).toBeVisible();
+});
+test("Lewis lets the tree answer and the tree has news", async ({ page }) => {
+  const { game, shore } = start();
+  shore("Island of the Old Man");
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Say sorry" }).click();
+  await expect(dialog).toContainText("I thought I was being helpful");
+  await dialog.getByRole("button", { name: "Stop", exact: true }).click();
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await page.keyboard.press("KeyF");
+  const gossip = dialog.locator("details").filter({ hasText: "Gossip" });
+  await gossip.locator("summary").click();
+  await expect(gossip.locator("p")).not.toBeEmpty();
+});

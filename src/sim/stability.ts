@@ -12,6 +12,7 @@ import {
 } from "../content/holdings";
 import { ANSWERS } from "../content/hub";
 import { LEVELS } from "../content/levels";
+import { OLD_MAN } from "../content/seas/reasonable";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
 import { gain, levelOf } from "./experience";
@@ -21,6 +22,7 @@ import { bewary, roomAt } from "./holdings";
 import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerBand, regionOf } from "./regions";
+import { treeStopped } from "./seas/reasonable";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
 import { atCoast, type Island } from "./world";
@@ -219,8 +221,16 @@ export function appetiteOf(
 }
 
 /** What the sites on an island give, in the order of its sites. */
-export function madeOn({ world }: Pick<Game, "world">, island: number): Good[] {
-  return world.sites.filter((s) => s.island === island).map((s) => SITE_KINDS[s.kind].good);
+export function madeOn(
+  game: Pick<Game, "world"> & Partial<Pick<Game, "seas">>,
+  island: number,
+): Good[] {
+  const { world } = game;
+  const stopped =
+    game.seas && treeStopped({ seas: game.seas }) && landOf(game, island).name === OLD_MAN;
+  return world.sites
+    .filter((s) => s.island === island && !(stopped && s.kind === "timber"))
+    .map((s) => SITE_KINDS[s.kind].good);
 }
 
 /** What `gardensIn` last worked out for each planet's list of sites, and how many it had then. */

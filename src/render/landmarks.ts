@@ -3,6 +3,7 @@ import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/
 import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
 import { landOf } from "../sim/regions";
+import { plinth } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { coastRadius, type Island } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
@@ -329,7 +330,7 @@ export function drawLandmarks(
     const size = whole ? 0.55 : Math.min(1.9, Math.max(0.8, camera.zoom * 2.4));
     const draw = (at: number) =>
       name === MONUMENT
-        ? drawMonument(ctx, x, at, whole ? 0.34 : size)
+        ? drawMonument(ctx, x, at, whole ? 0.34 : size, plinth(game))
         : drawPlace(ctx, id, x, at, size);
     if (whole) {
       draw(y);

@@ -1,5 +1,6 @@
+import type { Ware } from "../content/claiming";
+import type { DriveId } from "../content/drives";
 import { HULLS } from "../content/hulls";
-import { UR_CONTACTS } from "../content/ur-gamesh";
 import { TAR, UR_PRICES, type UrPurchase } from "../content/ur-goods";
 import { newShip } from "./berth";
 import { newName } from "./boats";
@@ -8,18 +9,40 @@ import { levelAtSea, levelOf } from "./experience";
 import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
 import { canAfford, pay } from "./port";
 import { fitDrive } from "./refits";
+import { written } from "./sea-memory";
 import { type Game, type GameEvent, type Refusal, refuse, secondsOf } from "./state";
 import { hasTemple, templeStands } from "./temples";
 import { effectsWith } from "./trades";
 import { atCoast, islandById } from "./world";
 
+function waresOn(game: Game, island: number) {
+  const land = islandById(game.world, island);
+  return written(game.world, land.region)?.wares?.[land.name] ?? [];
+}
 export function offersOn(game: Game, island: number): UrPurchase[] {
-  if (!hasTemple(game.world, island)) return [];
-  const { name } = islandById(game.world, island);
-  const offers: UrPurchase[] = templeStands(game, island) ? ["bitumen"] : [];
-  if (name === UR_CONTACTS[2].island) offers.push("tar", "sloop");
-  if (name === UR_CONTACTS[6].island) offers.push("steam");
+  const offers = waresOn(game, island).filter((w): w is UrPurchase => typeof w === "string");
+  if (hasTemple(game.world, island) && templeStands(game, island)) offers.unshift("bitumen");
   return offers;
+}
+type DriveOffer = Exclude<Ware, UrPurchase>;
+export function drivesOn(game: Game, island: number) {
+  return waresOn(game, island).filter((w): w is DriveOffer => typeof w !== "string");
+}
+export function barToDrive(game: Game, { drive, level, coin }: DriveOffer): Refusal | null {
+  if (game.ship.drive === drive) return "fitted";
+  if (levelOf(game) < level) return "level";
+  if (cargoWeight({ ...game.ship, drive }) > capacity(game)) return "too-heavy";
+  return game.coin < coin ? "no-coin" : null;
+}
+export function buyDrive(game: Game, drive: DriveId): GameEvent[] {
+  const here = game.ship.anchored && game.world.islands.find((i) => atCoast(i, game.ship));
+  if (!here) return refuse("not-now");
+  const offer = drivesOn(game, here.id).find((w) => w.drive === drive);
+  if (!offer) return refuse("not-now");
+  const why = barToDrive(game, offer);
+  if (why) return refuse(why);
+  game.coin -= offer.coin;
+  return [...fitDrive(game, drive), { type: "refitted", called: game.called, drive }];
 }
 
 const wares = {

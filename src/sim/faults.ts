@@ -1,6 +1,7 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
+import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
 import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
@@ -79,6 +80,7 @@ import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
+import { blankSea, conflictAt, resultOf, written } from "./sea-memory";
 import { type Game, type Supply, ticksIn } from "./state";
 import { ending, hasTemple, inUr } from "./temples";
 import { freshMemory, validCursor } from "./ur-people";
@@ -206,6 +208,7 @@ export function findFault(game: unknown): Fault {
     faultInEvents(game) ??
     faultInSky(game) ??
     faultInLocal(game) ??
+    faultInSeas(game as unknown as Game) ??
     faultInMemory(game as unknown as Game) ??
     faultInReply(game as unknown as Game)
   );
@@ -314,6 +317,79 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
   return null;
 }
 
+function faultInSeas(g: Game): Fault {
+  if (!isRecord(g.seas)) return "seas";
+  for (const sea of SEA_CLAIMS) if (sea.all && resultOf(g, sea) && !g.seas[sea.sea]) return "seas";
+  for (const [key, m] of Object.entries(g.seas)) {
+    const sea = SEA_CLAIMS.find((s) => s.sea === key);
+    if (
+      !isRecord(m) ||
+      ![m.seen, m.pressed, m.arrived].every(flag) ||
+      (m.pressed && !m.seen) ||
+      !(m.settled === null || count(m.settled, g.tick)) ||
+      !isRecord(m.facts) ||
+      Object.values(m.facts).some((v) => !text(v) && !flag(v) && !Number.isFinite(v))
+    )
+      return "seas";
+    if (!sea || Object.keys(m).length !== Object.keys(blankSea()).length) return "seas";
+    const locals = g.world.islands.filter((i) => g.world.regions[i.region]?.name === key);
+    const ids = locals.map((i) => i.id);
+    const result = resultOf(g, sea);
+    if (
+      !flag(m.replied) ||
+      !flag(m.left) ||
+      !isRecord(m.answers) ||
+      ![m.reason, m.letter].every((v) => v === null || count(v, 2)) ||
+      (m.reason !== null && (!result || !sea.people?.[String(result)])) ||
+      (m.letter === null
+        ? m.sent !== null || m.replied
+        : m.reason === null || !count(m.sent, g.tick)) ||
+      !distinct(
+        m.bought,
+        ids.filter((id) => g.claims.problems.some((p) => p.island === id && p.claimed)),
+      ) ||
+      !distinct(
+        m.heard,
+        ids.filter((id) => g.claims.forced.includes(id) || m.bought.includes(id)),
+      ) ||
+      !distinct(
+        m.won,
+        m.heard.filter((id) => g.claims.forced.includes(id)),
+      ) ||
+      !distinct(m.second, ids) ||
+      (m.second.length && !result) ||
+      !!result !== (m.settled !== null) ||
+      (sea.valid && !sea.valid(g))
+    )
+      return "seas";
+    for (const [id, answer] of Object.entries(m.answers)) {
+      const i = locals.find((i) => String(i.id) === id);
+      const problem = sea.problems.find((p) => p.island === i?.name);
+      if (
+        !i ||
+        !problem ||
+        !g.claims.problems.some((p) => p.island === i.id && p.step === null) ||
+        !problem.steps.some(
+          (s, step) =>
+            "choices" in s &&
+            [s, ...(s.elsewhere ?? [])].some(
+              (card) =>
+                card.choices.some((a, n) => (a.remember ?? n) === answer) ||
+                (m.pressed &&
+                  sea.button?.result === "works" &&
+                  typeof sea.button.at === "object" &&
+                  sea.button.at.island === i.name &&
+                  sea.button.at.step === step &&
+                  answer === card.choices.length),
+            ),
+        )
+      )
+        return "seas";
+    }
+  }
+  return null;
+}
+
 function faultInMemory(game: Game): Fault {
   const m = game.memory;
   if (!isRecord(m) || Object.keys(m).length !== Object.keys(freshMemory()).length) return "memory";
@@ -329,6 +405,9 @@ function faultInMemory(game: Game): Fault {
     .map((i) => i.id);
   if (
     ![
+      m.seen,
+      m.pressed,
+      m.arrived,
       m.quick,
       m.evening,
       m.askedAtDusk,
@@ -340,6 +419,8 @@ function faultInMemory(game: Game): Fault {
       m.comb,
       m.picnic,
     ].every(flag) ||
+    !isRecord(m.facts) ||
+    !(m.settled === null || count(m.settled, game.tick)) ||
     (m.quick && !game.testing) ||
     ![m.reason, m.letter, m.guest].every((n) => n === null || count(n, 2)) ||
     (m.reason !== null && (!end || !m.introduced)) ||
@@ -497,26 +578,32 @@ function faultInClaims(game: Rec): Fault {
   )
     return "temples";
   for (const { island, result } of conflicts) {
-    const story = stories.get(island as number);
+    const land = world.islands.find((i) => i.id === island);
+    const sea = land && written(world, land.region);
+    const story = land && conflictAt(world, land);
     if (
       !story ||
-      "steps" in story ||
-      island === home ||
+      !sea ||
+      (!sea.all && island === home) ||
       (result === null
-        ? holdings.some((h) => h.island === island)
-        : king?.island !== island && !story.choices.some((a) => (a.as ?? true) === result))
+        ? !sea.all && holdings.some((h) => h.island === island)
+        : king?.island !== island &&
+          !story.choices.some((a) => (a.as ?? true) === result) &&
+          !(sea.button?.result === "works" && sea.button.as === result))
     )
       return "conflict";
   }
   const taken = [
     ...problems.filter((p) => p.claimed),
-    ...conflicts.filter((c) => c.result !== null),
+    ...conflicts.filter(
+      (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),
+    ),
   ].map((p) => p.island);
   for (const ruler of world.islands) {
-    const story = stories.get(ruler.id);
-    if (!story || "steps" in story) continue;
+    if (!conflictAt(world, ruler)) continue;
+    const sea = written(world, ruler.region);
     const others = world.islands.filter(
-      (i) => i.region === ruler.region && i !== ruler && i.id !== home,
+      (i) => i.region === ruler.region && (sea?.all || i !== ruler) && i.id !== home,
     );
     const opened = conflicts.some((c) => c.island === ruler.id);
     // Every written island keeps its claim history even if it has since been lost.

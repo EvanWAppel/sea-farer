@@ -19,7 +19,7 @@ import {
 } from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
 import { depotHere } from "../sim/holdings";
-import { dealsIn, type Market } from "../sim/market";
+import { dealsIn, type Market, termsFor } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
@@ -120,6 +120,7 @@ export function marketNews(game: Game, { news }: Market): string | null {
  * news. A port deals in every good. Home's market has no row for the ones it leaves out.
  */
 export function marketRows(game: Game, port: Market): Row[] {
+  port = termsFor(game, port);
   const { news } = port;
   return GOOD_IDS.filter((good) => dealsIn(port, good)).map((good) => ({
     ...rowFor(game, good, port.stock[good] ?? 0, Number.POSITIVE_INFINITY, pricesAt(port, good)),
