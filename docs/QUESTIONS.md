@@ -357,7 +357,7 @@ She does. [The test game rules](../PRD.md#13-how-it-is-built) make amends cost r
 
 The game uses the choices below. The [ledger](../DECISIONS.md) gives the details. D-178 and D-179 include their later corrections. D-157 has no entry.
 
-**Recommended:** Keep these starting choices for the playthrough. Reply with **53** and the D-numbers you would change.
+**Answered 2027-01-01:** Evan approved these decisions.
 
 | Number | Name | Choice to check |
 | --- | --- | --- |

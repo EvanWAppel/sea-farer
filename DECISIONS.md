@@ -991,7 +991,7 @@ so eight of them would draw wages and wait. Evan accepted that for now, in the t
 island already claimed gets its boat. That condition is Claude's; Evan was shown it and
 didn't object.
 
-## D-146 · 2026-12-31 · Going back to Ur-Gamesh *(draft for Evan)*
+## D-146 · 2026-12-31 · Going back to Ur-Gamesh *(Evan, 2027-01-01: approved)*
 
 Count leaving the shallows as leaving Ur-Gamesh, as for Pirrig. Keep the news if the
 ship crosses before supper or somebody else has the floor. Clara's answer takes three
@@ -1019,7 +1019,7 @@ This keeps the flagship and its people safe. Belet takes all food aboard, even i
 test game. Holding the rope and sitting with Immer move daylight on to dusk. At night
 there's no daylight left to spend.
 
-## D-147 · 2026-12-31 · Saying more in Ur-Gamesh *(draft for Evan)*
+## D-147 · 2026-12-31 · Saying more in Ur-Gamesh *(Evan, 2027-01-01: approved)*
 
 Allow 62 words in a turn so Dakku can finish the story about the trousers before
 he asks for deep water. Count the opening and greeting too. If the first turn
@@ -1035,7 +1035,7 @@ Open the second turn at Qarit in version 26 on the third, where Temmet asks
 her question now. A greeting can change with a visit, so keep it out of the turn numbers. Split the written
 speech before putting in the player's name. A slash in a name belongs to the name.
 
-## D-148 · 2026-12-31 · Bigger pictures *(draft for Evan)*
+## D-148 · 2026-12-31 · Bigger pictures *(Evan, 2027-01-01: approved)*
 
 Give the words and answers their own scroll beside the portrait. Use a page up to
 76 rem wide, capped at 1,720 pixels, and enlarge the words by a quarter. Below
@@ -1052,7 +1052,7 @@ Follow the speaker even away from home. Temmet brings Qarit's reception and any
 injury with her to Clara's. Use Clara's calm face on the beach, in letters and
 on the step. Give a speaker with no picture the space for words.
 
-## D-149 · 2026-12-31 · The player's gender *(draft for Evan)*
+## D-149 · 2026-12-31 · The player's gender *(Evan, 2027-01-01: approved)*
 
 Leave all three buttons clear beside the name. Older saves open as Neither so the
 player can go straight back to sea. Use the same starting value for test games and
@@ -1065,7 +1065,7 @@ Keep the level cap and the terms of conquest in D-125. The six higher ranks wait
 for higher levels. The crew say “Whoever's steering, they're drunk” in case it's
 the player at the helm. Mr. Pellet is the false name given to the Bureau.
 
-## D-150 · 2026-12-31 · Everything that bears *(draft for Evan)*
+## D-150 · 2026-12-31 · Everything that bears *(Evan, 2027-01-01: approved)*
 
 Z aims at sails or engine, X at the ship, C holds fire. Space follows that choice. 1 and 2 fire
 early and set the aim for next time. Each ship keeps its aim and any enemy picked by name for
@@ -1126,7 +1126,7 @@ above gave 120 wins in 256 for 80 hands against 42, both serving ten guns, only 
 muskets. At the hub, 23 of 288 fights against rivals and 100 of 288 at the machine ran past ten
 rounds. The longest took 64. Work settled 140 of 146 machine wins.
 
-## D-151 · 2027-01-01 · What opens the water *(draft for Evan)*
+## D-151 · 2027-01-01 · What opens the water *(Evan, 2027-01-01: approved)*
 
 O2b, O2c and P3. The number on the Ship page is for going out. On the chart
 use the selected ship, including a captain's, and the shore she is coming from.
@@ -1165,7 +1165,7 @@ distance for tar. Count harbours inside the rim as far enough out for steam
 and solar. For the first voyage, build the cutter from scratch and try the
 steam skiff again from an older save, so both trips still get a trial.
 
-## D-152 · 2027-01-01 · LOOSI IS A GREAT RIDE *(draft for Evan)*
+## D-152 · 2027-01-01 · LOOSI IS A GREAT RIDE *(Evan, 2027-01-01: approved)*
 
 Give each sea a 35% chance of a sign at the start. Every 15 seconds of game time
 an empty sea has a 14% chance of getting one on a randomly chosen island. A sign
@@ -1188,7 +1188,7 @@ the marks and ships in front. Give the whole line to a screen reader and let
 the crew ask once the whole sign fits on screen at sea and there's room for
 the notice without pushing another one out.
 
-## D-153 · 2026-12-31 · The trade network *(draft for Evan)*
+## D-153 · 2026-12-31 · The trade network *(Evan, 2027-01-01: approved)*
 
 Arcadia’s stores hold the stock. A linked island keeps no second copy. Start at
 90 of each good and add 60 for each warehouse and each finished storehouse on
@@ -1224,7 +1224,7 @@ hauling orders, including diversions and suspended loops. Count a visible
 ship’s cargo only once. Keep the old order tag for sales with a market so
 selling voyages carry on through the change.
 
-## D-154 · 2026-12-31 · Stopovers *(draft for Evan)*
+## D-154 · 2026-12-31 · Stopovers *(Evan, 2027-01-01: approved)*
 
 Append the eleven clusters to the thawed chart, after Arcadia’s seam has
 its site number. Keep the generator for bot planets and old replays as it was.
@@ -1261,7 +1261,7 @@ checks with the two seas written at D-154 and check the stops on the joined
 chart by region. The [survey](docs/new-disc-survey.md) has the new names.
 All eleven pairs of times stayed the same.
 
-## D-155 · 2027-01-01 · Type and the sea's plate *(draft for Evan)*
+## D-155 · 2027-01-01 · Type and the sea's plate *(Evan, 2027-01-01: approved)*
 
 Evan chose Alegreya for names and reading, Alegreya Sans for controls, labels and figures,
 and the same light paper and burnt edges in every sea. Load the five faces with the game
@@ -1335,7 +1335,7 @@ that fact still open on the greeting. Keep the last greeting or reply above
 the next turn while it fits. Without a portrait, give the place its caption
 below the conversation and keep the full width for speech.
 
-## D-156 · 2026-12-31 · The Reasonable Sea and the big button *(draft for Evan)*
+## D-156 · 2026-12-31 · The Reasonable Sea and the big button *(Evan, 2027-01-01: approved)*
 
 Keep each [sea](docs/SEAS.md) behind one registry export. Give the existing Ur-Gamesh
 files an entry of their own so its words, rites and special visitors can stay where
@@ -1372,7 +1372,7 @@ sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
 
-## D-158 · 2026-12-31 · Tena and the nine sons *(draft for Evan)*
+## D-158 · 2026-12-31 · Tena and the nine sons *(Evan, 2027-01-01: approved)*
 
 Use the nine islands in chart order. Keep The Scale Model on Uulen as a landmark.
 An island with a contact keeps its local name. Put cream letters on dark red
@@ -1405,7 +1405,7 @@ without another claim. The action labels, descriptions, short scene directions,
 ship names, perk text and notices in `src/content/seas/tena.ts`, the horse drive
 and its warnings are drafts.
 
-## D-159 · 2026-12-31 · Mai Tai Town and Free Frunkle *(draft for Evan)*
+## D-159 · 2026-12-31 · Mai Tai Town and Free Frunkle *(Evan, 2027-01-01: approved)*
 
 Use Nobody’s Turn for the [resort](docs/backlog/mai-tai-town.md). Put the bar and
 hotel at its two ports and keep the Day Light landmark on Lost Flip-Flop. Apply
@@ -1460,7 +1460,7 @@ Keep the seventeen original speakers in the greeting snapshot and add the
 nine from each sea. Each new contact has one greeting across all three
 moods until the expression sheets arrive.
 
-## D-160 · 2026-12-31 · Kopekiya *(draft for Evan)*
+## D-160 · 2026-12-31 · Kopekiya *(Evan, 2027-01-01: approved)*
 
 Fit [Kopekiya](docs/backlog/kopekiya.md) to What the Tide Kept on new charts. There
 were ten islands. Put the smallest one's fibre on the opposite shore of Sapog,
@@ -1499,7 +1499,7 @@ namesake and auction offers. Keep ordinary trade. For a Firebrand halve the
 patrol chase distance and charge three quarters to sign on ordinary hands,
 rounded up. Keep other seas' perks.
 
-## D-161 · 2026-12-31 · Greenwood *(draft for Evan)*
+## D-161 · 2026-12-31 · Greenwood *(Evan, 2027-01-01: approved)*
 
 On new charts give [Greenwood](docs/backlog/greenwood.md) the third turnwise
 shelf. Keep its market at Stumpage. To fit nine islands keep the Dated Orchard
@@ -1554,7 +1554,7 @@ remarks about the cardigan. Both seas use the same hooks for combining
 shores, greeting a visitor and preparing a conflict. Keep ice and the
 breaching bed on their own sides of the collision check.
 
-## D-162 · 2027-01-01 · The Bleeding Edge *(draft for Evan)*
+## D-162 · 2027-01-01 · The Bleeding Edge *(Evan, 2027-01-01: approved)*
 
 Keep the eight island numbers in order from Ladle Row to Brake. Add Slurp
 346 east and 200 north of the sea's centre, clear of the crossings. Call it
@@ -1599,7 +1599,7 @@ labels, stage directions, invitation, directions to Eh?, crew reports,
 sailing warnings, Ride counts, rigging notice, shop tags, perk descriptions
 and the words about Loosi beyond the rail are drafts in the sea's content.
 
-## D-163 · 2026-12-31 · The Small Hours *(draft for Evan)*
+## D-163 · 2026-12-31 · The Small Hours *(Evan, 2027-01-01: approved)*
 
 Keep the old disc in old games. On new charts use The Long Downward’s eight
 islands, keep the landmark under its island’s new name and raise Tinder at
@@ -1658,7 +1658,7 @@ for Land and an installed sun deck takes precedence over its level. In The
 Small Hours the quay waits its turn behind the comb and the spare errands
 wait for Claim to reopen. On Suun the lesson stays open after the cup.
 
-## D-164 · 2027-01-01 · The Afterglow *(draft for Evan)*
+## D-164 · 2027-01-01 · The Afterglow *(Evan, 2027-01-01: approved)*
 
 The fourth shelf had eight islands. Keep the shelf, channels, island numbers and old
 saves. Add Lid (The Hatch) on new charts only, a circle of radius 100 at −600, −500
@@ -1695,7 +1695,7 @@ for each throw. Chairs and anchor slow the ship by 28% for 1.5 seconds within
 65. Catch him within 100. Other boats leave the chase alone. A lost chase
 reopens Claim without reopening the switch.
 
-## D-165 · 2026-12-31 · The Neighbours *(draft for Evan)*
+## D-165 · 2026-12-31 · The Neighbours *(Evan, 2027-01-01: approved)*
 
 On new charts name the fourth rim sea widdershins after the landmarks have
 been placed. Pair the eight shores by row and then west to east. Add Between
@@ -1757,7 +1757,7 @@ at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
 
-## D-166 · 2027-01-01 · The Place It Breathes Out *(draft for Evan)*
+## D-166 · 2027-01-01 · The Place It Breathes Out *(Evan, 2027-01-01: approved)*
 
 Keep the name opposite Arcadia. Give its eight islands their names in ID order
 and put Bated (Slippers) at (0, −1800) from the centre. The centre is land.
@@ -1808,7 +1808,7 @@ in `src/content/seas/breathes-out.ts` for Evan’s edit. Keep the supplied
 speeches, the book, the clues and the two lines from Things Between Seas in
 `breathes-out-words.ts`.
 
-## D-167 · 2027-01-01 · Blue Murder *(draft for Evan)*
+## D-167 · 2027-01-01 · Blue Murder *(Evan, 2027-01-01: approved)*
 
 Name the eight existing shores on new charts. Put Highwater nearest the
 centre, then name the others by distance from the fort. Keep every island
@@ -1871,7 +1871,7 @@ Bated moves Loosi’s choice to 198. Use ordinary shores for patrol outposts
 and the earlier unwritten sea for the inventory test. Highwater now waits
 for Skathe’s choice and every rim sea has a story.
 
-## D-168 · 2027-01-01 · Inherent Vice *(draft for Evan)*
+## D-168 · 2027-01-01 · Inherent Vice *(Evan, 2027-01-01: approved)*
 
 Use the Gulf of Second Opinions for now. It already has two islands and a port.
 Call the port Alibi and the other island Motive. Keep their IDs and any earlier
@@ -1903,7 +1903,7 @@ market margin by three points and pay three coin a day. Carry unpaid coin
 forward. Use the perk for the extra hand so a fight can't cost that berth.
 The visitor takes one provision and 0.02 days once on each other sea's shelf.
 
-## D-169 · 2027-01-01 · Over My Dead Body *(draft for Evan)*
+## D-169 · 2027-01-01 · Over My Dead Body *(Evan, 2027-01-01: approved)*
 
 Use Thursday Water and both of its islands. Put Curfew west, Glare east
 and the Join halfway between their centres, 394 east of the sea's centre.
@@ -1956,7 +1956,7 @@ Callers have been. Pass the shared tools to `onAnchor` and keep the words
 used by both a sea and its hooks apart from the registry. Otherwise
 loading the hooks first can read a greeting before it exists.
 
-## D-170 · 2027-01-01 · Pleasure *(draft for Evan)*
+## D-170 · 2027-01-01 · Pleasure *(Evan, 2027-01-01: approved)*
 
 Use Waters Previously Mentioned for now. It already has one island. Keep
 its id, coast and old claims and draw Tender over it in cream and black,
@@ -2002,7 +2002,7 @@ Murder’s problems and perks at play time so either module can load first.
 Keep the one picker and check for Bated and prior ownership on the same
 saved chart.
 
-## D-171 · 2027-01-01 · Fixing To *(draft for Evan)*
+## D-171 · 2027-01-01 · Fixing To *(Evan, 2027-01-01: approved)*
 
 Use The Leaning Sea for now. Its two islands already fit. Somebody’s Orchard
 becomes Ours and Warm Spoon becomes Theirs. Keep their coasts, IDs and any
@@ -2049,7 +2049,7 @@ results, warnings, ship and reward descriptions, the two bits of travelling
 news, the visitors after Mine and the reply remembering both answers.
 They live with the supplied lines in fixing-to-words.ts.
 
-## D-172 · 2027-01-01 · Much Obliged and Brother Fig *(draft for Evan)*
+## D-172 · 2027-01-01 · Much Obliged and Brother Fig *(Evan, 2027-01-01: approved)*
 
 Use the unseated Sea of Adequate Tranquility on Arcadia’s chart. Keep eight
 shore IDs and the port at Lists. Add High Dudgeon at (−910, 510) from the
@@ -2106,7 +2106,7 @@ The Distress keeps its own bonus. A revival keeps the ship and cargo,
 so the Company has nothing to return. Keep the nine supplied greetings
 in all three moods and the existing picker labels for deep and inner seas.
 
-## D-173 · 2027-01-01 · Finders Keepers *(draft for Evan)*
+## D-173 · 2027-01-01 · Finders Keepers *(Evan, 2027-01-01: approved)*
 
 Give the Company’s old sea, The Long Pause, its new name on the frozen disc.
 Keep the seat at Provisional Kettle. Add Back in Five (The Pram) in the first
@@ -2150,7 +2150,7 @@ of standing per label. Give an unguarded laid-up ship away from home waters
 and an owned harbour a quarter chance daily of losing cargo, then a fitting.
 Keep the short controls, ledger, labels and notices in the sea’s content.
 
-## D-174 · 2027-01-01 · The Asylum *(draft for Evan)*
+## D-174 · 2027-01-01 · The Asylum *(Evan, 2027-01-01: approved)*
 
 Use the nine existing islands of Lower Paperwork in the order in the entry,
 with Observation at the Attendants’ seat, Nearer Pudding. Keep the island
@@ -2199,7 +2199,7 @@ shoe bill, card, chair, news and log notices in the two content files and
 the test label “Inner sea” are drafts. Keep the supplied speeches whole
 in content and use the usual sentence breaks on the page.
 
-## D-175 · 2027-01-01 · The United *(draft for Evan)*
+## D-175 · 2027-01-01 · The United *(Evan, 2027-01-01: approved)*
 
 Use The Damp Quarter on new charts. Keep all ten shores, ports and IDs.
 Clerk's Elbow becomes Datum. Leave older charts as drawn. Add written deep
@@ -2272,7 +2272,7 @@ Tell each sea once when a ship goes down. Only start a sea's record if
 it has something to remember. Enemy fire during a dive counts as a lost
 fight at the lighthouse.
 
-## D-176 · 2027-01-01 · Not Amused *(draft for Evan)*
+## D-176 · 2027-01-01 · Not Amused *(Evan, 2027-01-01: approved)*
 
 Keep The Expected Hill's shelf, crossings, port, sites and three island numbers.
 Give the port to Crape. Add Composure (The Good Carpet) 1,000 east of centre
@@ -2308,7 +2308,7 @@ cuts demand odds and strength for intimidating a power to 70%. Discreet
 gives one current price from the nearest market per island. Pass the usual
 sea tools to checks on errands and to arrivals for coast, shelf and prices.
 
-## D-177 · 2027-01-01 · Up to the Hilt *(draft for Evan)*
+## D-177 · 2027-01-01 · Up to the Hilt *(Evan, 2027-01-01: approved)*
 
 Give The Buried Hand and its four shores their local names wherever the
 cluster exists. That keeps old holdings, sailing distances and island numbers.
@@ -2358,7 +2358,7 @@ was 198. A chart that already has Composure at 197 keeps it. Append the
 Company’s new shore after it. Keep the nine supplied Company greetings
 in all three moods.
 
-## D-178 · 2027-01-01 · The way into the deep *(draft for Evan)*
+## D-178 · 2027-01-01 · The way into the deep *(Evan, 2027-01-01: approved)*
 
 Take the seven gifts from the sea records. Keep the order they arrive
 in, since two deals can be made with the clock stopped. For old ties
@@ -2415,7 +2415,7 @@ Back in Five sits beyond the usual spread of islands. Leave room for
 shores that far out when placing the sea names, even before sighting
 them, so the names stay clear without moving as the player explores.
 
-## D-181 · 2027-01-01 · Landings and the warlords’ terms *(draft for Evan)*
+## D-181 · 2027-01-01 · Landings and the warlords’ terms *(Evan, 2027-01-01: approved)*
 
 Count a flagship dropping anchor on a plotted course exactly as at the helm.
 Let a standing order keep its own choice of work. A captain landing alone
@@ -2444,7 +2444,7 @@ Give a hand lost on the Ride the same one return as a battle casualty.
 Keep the wreck rules. Add Frunkle’s second line to the opening wherever
 the first is already written, keeping each shore’s own words.
 
-## D-183 · 2027-01-01 · Seven seas after review *(draft for Evan)*
+## D-183 · 2027-01-01 · Seven seas after review *(Evan, 2027-01-01: approved)*
 
 Check the other islands again when the player starts the tow, calls the
 meeting or sets out to collect the patients. Keep an unfinished invitation
@@ -2466,7 +2466,7 @@ Use both of Lucky’s clippings for the opposite sea, each with its own
 ending. Remember whether the carpenter was at the table when it stopped.
 Keep the original soup scene in saves already partway through it.
 
-## D-179 · 2027-01-01 · Breaking in *(draft for Evan)*
+## D-179 · 2027-01-01 · Breaking in *(Evan, 2027-01-01: approved)*
 
 Count the deep seas with a story on this planet. A settlement on the first
 tick counts. Check at the line so a prize or a ship built early can wait.
@@ -2497,7 +2497,7 @@ usual new name for a prize, and show the scene at home without moving
 the player. The yard, the stage directions, the reminders on chart and
 helm and “They remember you breaking their blockade.” are for Evan's ear.
 
-## D-182 · 2027-01-01 · Claims before colonies *(draft for Evan)*
+## D-182 · 2027-01-01 · Claims before colonies *(Evan, 2027-01-01: approved)*
 
 Writing a sea or stopover protects every claim there (H1). Drop the separate
 flag. Turn back any raid already on its way, including a rival’s fleet in an
@@ -2522,7 +2522,7 @@ A link made while a declared problem is back keeps the goods on the island
 until the problem is settled. Let Clara answer a correction even if her
 guest has already been. Keep the visit on record.
 
-## D-180 · 2027-01-01 · Things between seas *(draft for Evan)*
+## D-180 · 2027-01-01 · Things between seas *(Evan, 2027-01-01: approved)*
 
 Keep one-use gifts in the giving sea’s existing record. Check there when
 showing the choices and spend the gift on the last Go on. A missing entry
@@ -2545,7 +2545,7 @@ New labels and log notes are “Buy a long box”, “Gave Ottoline the box.”,
 “Open Marguerite’s bottle”, “Opened Marguerite’s bottle.” and “Hang the
 ENGAGED sign”. Use Ada’s existing log note for Ambrose too.
 
-## D-184 · 2027-01-01 · What follows you round the rim *(draft for Evan)*
+## D-184 · 2027-01-01 · What follows you round the rim *(Evan, 2027-01-01: approved)*
 
 Use the titles, the hunt and the order of blessings already kept for D-178
 and D-181. Read them when the player arrives. For a Skeptic use the four
@@ -2566,7 +2566,7 @@ height and 22 pixels on Brother Fig's page to clear the capital. Give
 Flicker's reply sixteen new colours, one for each letter. Raise the
 auction ticket one row to leave room for its price.
 
-## D-185 · 2027-01-01 · News from the deep and the inner seas *(draft for Evan)*
+## D-185 · 2027-01-01 · News from the deep and the inner seas *(Evan, 2027-01-01: approved)*
 
 Count three days from the first tick in the deep with a pilot. Keep that date
 with the passage so that waiting for the jar gives nobody on Tender a memory.
@@ -2605,7 +2605,7 @@ Keep both errands, the torn page and the choice of what to say about the hat.
 Leave out Saelind's replies and letters. Use **Tell Bodkin about the ladder**.
 Keep I Stand Corrected from bringing back an absent speaker.
 
-## D-178 and D-179 · 2027-01-01 · The crossings after review *(draft for Evan)*
+## D-178 and D-179 · 2027-01-01 · The crossings after review *(Evan, 2027-01-01: approved)*
 
 Keep the shore every hull weighed anchor at. Count a tow and a lift from
 the Visitor as crossings. For Skathe's blessing by post use Last Call,
@@ -2630,7 +2630,7 @@ still bring Temmet or Batu to the yard. Earlier sales on record from
 those two yards were all hulls. Leave out the line about his hand when
 only Temmet is missing.
 
-## D-180 and D-185 · 2027-01-01 · Gifts and unfinished business after review *(draft for Evan)*
+## D-180 and D-185 · 2027-01-01 · Gifts and unfinished business after review *(Evan, 2027-01-01: approved)*
 
 For I Stand Corrected, offer a gift answer only while the player has the
 gift. Spend it on the last Go on. Changing back to a hearing clears the stamp
