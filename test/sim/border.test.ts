@@ -198,7 +198,7 @@ it("falls back to the nearest harbour when none can be reached", () => {
 
 it("requires the hardest supply stop and the easiest raid target", () => {
   const g = emptyRealm();
-  const c = command(g);
+  const c = command(g, { kind: "skiff", hands: 2 });
   const from = island(g, 2).id,
     to = island(g, 4).id;
   for (const id of [from, to]) give(g, "salvage", id);
@@ -208,7 +208,7 @@ it("requires the hardest supply stop and the easiest raid target", () => {
 
 it("a captain stands off when the lead and station are past the ship's water", () => {
   const g = embark("station");
-  const c = command(g, { kind: "sloop" });
+  const c = command(g, { kind: "cutter" });
   const boat = alongside(g, c);
   Object.assign(g.ship, polar(2 * sector - Math.PI / 2 + 0.05, 41000), {
     anchored: false,

@@ -650,7 +650,7 @@ for (const [name, width, height, text] of [
     await lookRound(page, name, text);
   });
 
-test("a ship laid up abroad that can't get home says so on its button", async ({ page }) => {
+test("a ship laid up abroad warns of battering on the way home", async ({ page }) => {
   const game = gameAtHome("Gasket Proper");
   const { id } = goAbroad(game, "deep");
   hold(game, id, { buildings: ["harbour"] });
@@ -659,7 +659,7 @@ test("a ship laid up abroad that can't get home says so on its button", async ({
   await reopen(page, game);
   await page.keyboard.press("KeyF");
   const laid = page.getByTestId("laid-up");
-  const cut = CROSSINGS.cut(2, islandById(game.world, game.home).name);
+  const cut = CROSSINGS.home;
   await expect(laid.getByRole("button", { name: /^Change to it/ })).toContainText(cut);
   const row = laid.getByRole("row", { name: new RegExp(WATER.name) });
   await expect(row).toHaveText(/Shallow and deep\s*Shallow water only.*worse/);

@@ -164,6 +164,9 @@ describe("replay and saves", () => {
       rites: null,
       reply: null,
     });
+    // D-151 only remembers a departure while in a gap. Neither voyage ends in one.
+    expect(game.ship.departure).toBeUndefined();
+    for (const captain of game.captains) expect(captain.putBack).toBeUndefined();
     // D-144 adds only empty bitumen entries to these two voyages.
     const inventories = [
       game.stores,
@@ -173,7 +176,9 @@ describe("replay and saves", () => {
     ];
     for (const goods of inventories) expect(goods.bitumen).toBe(0);
     const old = JSON.stringify(before, (key, value) =>
-      key === "bitumen" && value === 0 ? undefined : value,
+      key === "departure" || key === "putBack" || (key === "bitumen" && value === 0)
+        ? undefined
+        : value,
     );
     expect(createHash("sha256").update(old).digest("hex")).toBe(expected);
   });

@@ -4,18 +4,16 @@ import type { Session } from "../app/session";
 import { crewStanding } from "../app/ships";
 import { endingOf, foodDays, wordsFor } from "../app/words";
 import { ROLES } from "../content/crew";
-import { DRIVES, STARTERS } from "../content/drives";
 import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { LOCAL, LOCAL_WORDS } from "../content/reasonable";
 import { TEST_WORDS } from "../content/test-games";
-import { SHIP, TITLE, TRADE } from "../content/text";
+import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { UR_SHOP } from "../content/ur-goods";
 import { bunker, diesel, freight, rations } from "../sim/cargo";
-import { atHome } from "../sim/port";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { Hands, ShortHanded } from "./Condition";
@@ -54,23 +52,6 @@ export function FlagshipWatch({ session }: { session: Session }) {
         </button>
       )}
       <Company game={game} />
-      {atHome(game) && game.firstDrive && (
-        <fieldset class="first-drive">
-          <legend>{TITLE.drive}</legend>
-          <strong>{LOCAL_WORDS.first}</strong>
-          {STARTERS.map((id) => (
-            <div key={id}>
-              <button
-                type="button"
-                onClick={() => session.order({ type: "first-drive", drive: id })}
-              >
-                {DRIVES[id].name}
-              </button>{" "}
-              <small>{TITLE.drives[id]}</small>
-            </div>
-          ))}
-        </fieldset>
-      )}
     </div>
   );
 }

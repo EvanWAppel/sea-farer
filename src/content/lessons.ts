@@ -403,10 +403,9 @@ export const LESSONS = {
   depths: {
     title: "Deep water",
     text:
-      "I’d turn back at the warning, dear, or your boat will slow down and come apart. " +
-      "Either way round the rim, the first crossing takes a cutter or a skiff with an engine, " +
-      "and the crossings get rougher the farther you go from Arcadia. For the ocean between the rim " +
-      "and the inner seas you’ll need a frigate.",
+      "A cutter or a skiff with an engine is fit for the first crossing. " +
+      "One step short, she’ll be battered, and any weaker the sea turns her back on the way out. " +
+      "You can always come home along the rim, but for the ocean you’ll need a frigate.",
     under: "sailing",
     about: "helm",
   },

@@ -374,8 +374,11 @@ describe("a supply run", () => {
 
 describe("an order through water too deep for the ship", () => {
   it("is dropped, however they came by it, and they stay where they are and say so", () => {
-    const { game, islands } = archipelago(1);
-    const [to] = islands as [number];
+    const { game } = archipelago(1);
+    const place = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 2);
+    if (!place) throw Error("missing second sea");
+    const to = place.id;
+    hold(game, to);
     const captain = commission(game, game.home, {}, { kind: "skiff" });
     const supply: Order = { kind: "supply", from: game.home, to };
     expect(order(game, captain, supply)).toEqual(refused("too-deep"));

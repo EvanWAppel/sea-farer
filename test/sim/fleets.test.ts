@@ -133,13 +133,14 @@ describe("the way a fleet goes", () => {
     }
   });
 
-  it("takes the sloop captain round the ocean and budgets the entire voyage", () => {
+  it("takes a fully fitted brig round the ocean and budgets the entire voyage", () => {
     const game = emptyRealm();
     const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
     if (!far) throw Error("missing far shore");
-    const c = command(game, { kind: "sloop" });
+    const c = command(game, { kind: "brig", drive: "diesel", gear: ["strakes"] });
+    c.ship.hold.provisions = 100;
     const pace =
-      HULLS.sloop.speed * handlingFor(c.ship, false).speed * CAPTAINS.pace * HABITS.early.pace;
+      HULLS.brig.speed * handlingFor(c.ship, false).thrust * CAPTAINS.pace * HABITS.early.pace;
     const direct = wayTo(game, game.home, far.id);
     const days = sailDays(game, c, far.id);
     expect(days).toBeCloseTo(wayTo(game, game.home, far.id, "deep") / (pace * DAY_SECONDS), 8);

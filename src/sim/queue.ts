@@ -12,7 +12,7 @@ import { barToBuild } from "./fleet";
 import { barToImprove, reachLevel } from "./harbour";
 import { type Depot, depotHere, depotOn, shelve } from "./holdings";
 import { canAfford, pay } from "./port";
-import { barToRefit, fitDrive, savePart } from "./refits";
+import { barToRefit, fitDrive, fitsHere, savePart } from "./refits";
 import {
   type Game,
   type GameEvent,
@@ -294,7 +294,9 @@ function madeAt(game: Game, depot: Depot): Offered[] {
   };
   const recipes = depot.workshop ? RECIPE_IDS : [];
   const hulls = depot.harbour ? HULL_IDS : [];
-  const drives = depot.harbour ? DRIVE_IDS.filter((id) => id !== game.ship.drive) : [];
+  const drives = depot.harbour
+    ? DRIVE_IDS.filter((id) => id !== game.ship.drive && fitsHere(game, depot.island, id))
+    : [];
   const step = depot.holding ? null : (HARBOUR_LEVELS[game.harbour.level] ?? null);
   return [
     ...recipes.map((recipe) => offered({ recipe }, barToQueue(game, depot, { recipe }))),

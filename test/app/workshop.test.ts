@@ -15,7 +15,7 @@ import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { categoryOf } from "../../src/sim/queue";
 import { type Holding, ticksIn } from "../../src/sim/state";
-import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
+import { awayYard, gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
 import { anchorHome } from "../helpers/game";
 import { setHome } from "../helpers/harbour";
 import { seasoned } from "../helpers/queue";
@@ -142,7 +142,7 @@ describe("what the workshop here has on offer, under its tabs", () => {
   });
 
   it("lists every other drive under boats, with what it takes beside goods", () => {
-    const { game } = gameAtYard();
+    const { game } = awayYard();
     game.xp = xpFor(REFITS.steam.level);
     for (const good of GOOD_IDS) (game.holdings[0] as Holding).stores[good] = 90;
     const steam = line(game, "boats", "steam");
@@ -169,7 +169,7 @@ describe("what the workshop here has on offer, under its tabs", () => {
   });
 
   it("has a drive that is made and of no use to the ship here, to be taken to bits", () => {
-    const { game } = gameAtYard();
+    const { game } = awayYard();
     const there = game.holdings[0] as Holding;
     game.xp = xpFor(TOP_LEVEL);
     for (const good of GOOD_IDS) there.stores[good] = 50;

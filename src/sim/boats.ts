@@ -19,9 +19,10 @@ import { startBattle } from "./battle";
 import { captainById } from "./captains";
 import { noGoods, roomIn, weightOf } from "./cargo";
 import { edgeOver, handlingIn, isFollowing, isGuarding, keepStation, withPlayer } from "./company";
-import { callCaptains, callFleets, isOnErrand } from "./convoy";
+import { beingPutBack, callCaptains, callFleets, captainCrossing, isOnErrand } from "./convoy";
 import { pilotCourse } from "./course";
 import { hasSailed } from "./crews";
+import { sailingAccess } from "./deeps";
 import {
   bandsPast,
   canReach,
@@ -86,7 +87,7 @@ const outside = (world: World, b: Boat) =>
 const barred = (game: Game, b: Boat) => hostile(game, b) && outside(game.world, b);
 
 /** One tick for everybody else afloat: sailing, thinking, arriving, and hailing the player. */
-export function passBoats(game: Game): GameEvent[] {
+export function passBoats(game: Game, canHail = true): GameEvent[] {
   standDownGatherers(game);
   const { tick, world } = game;
   if (tick % TRAFFIC.think === 0) {
@@ -114,6 +115,7 @@ export function passBoats(game: Game): GameEvent[] {
     const away = visibleEnemy && decide ? awayFromHome(world, ship) : null;
     const captain =
       boat.captain === undefined ? undefined : game.captains.find((c) => c.id === boat.captain);
+    if (captain && beingPutBack(game, captain)) continue;
     if (away) {
       // Steer out through the water already under the boat. A shallow
       // draft alone could turn it back towards the home shelf.
@@ -128,10 +130,18 @@ export function passBoats(game: Game): GameEvent[] {
         ),
       );
     } else if (captain?.course) pilotCourse(game, ship, captain.course);
-    else if (decide) events.push(...think(game, boat));
+    else if (decide) events.push(...think(game, boat, canHail));
     // Whatever it bumps into, it knew was there.
     const { x, y } = ship;
     if (!ship.anchored) sail(ship, around(world, ship), time, handlingIn(game, boat, night));
+    if (captain) {
+      const result = captainCrossing(game, captain, ship, { x, y });
+      if (result) {
+        events.push(result);
+        boat.bound = null;
+        continue;
+      }
+    }
     if (enemy && outside(world, boat)) {
       // Already too close to complete the turn. Hold the line while the helm comes round.
       if (visibleEnemy) Object.assign(ship, { x, y });
@@ -619,7 +629,7 @@ function wear(rng: Rng, soundness: number): Pick<Ship, "hull" | "rig"> {
 // ---- Thinking
 
 /** Decide what it is about, and set the helm for it. */
-function think(game: Game, boat: Boat): GameEvent[] {
+function think(game: Game, boat: Boat, canHail: boolean): GameEvent[] {
   const { ship } = boat;
   if (isFollowing(game, boat)) {
     keepStation(game, boat, around(game.world, ship));
@@ -630,7 +640,8 @@ function think(game: Game, boat: Boat): GameEvent[] {
     boat.bound = destination(game, boat, ship);
   }
   boat.mood = moodNow(game, boat);
-  if (boat.mood === "chasing" && awayFrom(game, boat) <= TRAFFIC.hail) return confront(game, boat);
+  if (canHail && boat.mood === "chasing" && awayFrom(game, boat) <= TRAFFIC.hail)
+    return confront(game, boat);
   if (ship.anchored) {
     // A captain on an errand is off again when the numbers say so.
     if (boat.captain !== undefined && !isGuarding(game, boat)) return [];
@@ -645,7 +656,11 @@ function think(game: Game, boat: Boat): GameEvent[] {
     ship,
     to
       ? steerFor(
-          { ...sailorOf(game, ship), world: around(game.world, ship), draft: draftFor(boat) },
+          {
+            ...sailorOf(game, ship),
+            world: around(game.world, ship),
+            draft: boat.captain !== undefined ? sailingAccess(game.world, ship) : draftFor(boat),
+          },
           to,
         )
       : { sail: 0, rudder: 0 },

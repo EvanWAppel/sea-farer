@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
 import { REFUSED } from "../src/content/text";
 import { SEA_PERKS } from "../src/content/ur-story";
+import { xpFor } from "../src/sim/experience";
 import { embarkInSea, type Game } from "../src/sim/game";
 import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
@@ -173,14 +174,18 @@ test("the contacts sell ashore, held or not, and say why they won't", async ({ p
   const game = inUr();
   const qarit = isle(game, "Qarit");
   burnTemple(game, isle(game, "Zamug").id);
+  game.xp = xpFor(2);
   Object.assign(game.ship, { tarred: true });
   anchorBy(game, qarit);
   await goToTest(page, { game: () => game, keys: ["KeyF"] });
   await page.getByRole("button", { name: "Go ashore", exact: true }).press("Enter");
   const tar = page.getByRole("button", { name: /^Tar this hull/ });
   await expect(tar).toBeDisabled();
-  await expect(tar).toContainText("Costs 3 bitumen. Adds one to crossing fitness.");
+  await expect(tar).toContainText("Costs 3 bitumen. Needs level 2. Adds one to crossing fitness.");
   await expect(tar).toContainText(REFUSED.fitted);
+  const sloop = page.getByRole("button", { name: /^Buy a sailing sloop/ });
+  await expect(sloop).toContainText("Costs 220 coin. Needs level 3.");
+  await expect(sloop).toBeDisabled();
   takeIsland(game, qarit.id, "agreement");
   await goToTest(page, { game: () => game, keys: ["KeyF"] });
   await expect(page.getByRole("dialog")).toContainText("Have you told the heron?");
@@ -231,4 +236,28 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
   }
   await press(page, "Take Pirrig aboard and sail out past the Gatherers");
   await expect(dialog).toContainText("I'M ESCAPING!");
+});
+
+test("Ennan shows the level with the price before fitting steam", async ({ page }) => {
+  const game = inUr();
+  burnTemple(game, isle(game, "Zamug").id);
+  anchorBy(game, isle(game, "Erubat"));
+  for (const level of [1, 2]) {
+    game.xp = xpFor(level);
+    await goToTest(page, { game: () => game, keys: ["KeyF"] });
+    await page.getByRole("button", { name: "Go ashore", exact: true }).press("Enter");
+    const steam = page.getByRole("button", { name: /^Fit a steam engine/ });
+    await expect(steam).toContainText("Costs 200 coin. Needs level 2.");
+    if (level === 1) await expect(steam).toBeDisabled();
+    else {
+      await expect(steam).toBeEnabled();
+      await steam.press("Enter");
+      await expect(steam).toBeDisabled();
+      await expect(steam).toContainText(REFUSED.fitted);
+      // The shop fits it at once. Closing the page saves the new drive.
+      await page.keyboard.press("KeyF");
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect.poll(async () => (await kept(page)).ship.drive).toBe("steam");
+    }
+  }
 });

@@ -9,14 +9,16 @@ import {
   slotsOf,
 } from "../../app/ships";
 import { barWords } from "../../app/trial";
-import { CROSSINGS } from "../../content/crossings";
+import { CROSSINGS, crossingWords } from "../../content/crossings";
 import { DRIVES } from "../../content/drives";
 import { FITTINGS } from "../../content/fittings";
 import { FITTING, REFIT } from "../../content/fleet-words";
 import type { Gear } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { SHIPPING } from "../../content/shipping-words";
+import { outcome } from "../../sim/deeps";
 import { atHome } from "../../sim/port";
+import { fitness } from "../../sim/waterway";
 import { CrewStanding } from "../CrewStanding";
 import { Press } from "../Press";
 import { Chandler } from "./Chandler";
@@ -53,9 +55,13 @@ export function ShipPage(at: Section) {
         </dl>
         <details>
           <summary>{CROSSINGS.range}</summary>
+          <p>{CROSSINGS.direction}</p>
           <ul>
             {CROSSINGS.ratings.map((n) => (
-              <li key={n}>{CROSSINGS.needs(n)}</li>
+              <li key={n}>
+                {CROSSINGS.needs(n)}{" "}
+                {crossingWords(outcome(n - fitness(game.ship), false), n - fitness(game.ship))}
+              </li>
             ))}
           </ul>
         </details>

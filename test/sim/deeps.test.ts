@@ -488,6 +488,8 @@ describe("captains", () => {
     ] as const;
     for (const order of orders) {
       expect(barToOrder(game, captain, order)).toBe("too-deep");
+      captain.ship.kind = "cutter";
+      expect(barToOrder(game, captain, order)).toBe(null);
       captain.ship.kind = "sloop";
       expect(barToOrder(game, captain, order)).toBe(null);
       captain.ship.kind = "skiff";
@@ -496,7 +498,7 @@ describe("captains", () => {
   });
 
   it("turn for home when the player goes where they can't follow, and say so", () => {
-    const { game, captain, far } = across("cutter");
+    const { game, captain, far } = across("skiff");
     captain.order = { kind: "escort" };
     expect(ofType(run(game, S), "captain-idle")).toEqual([]);
     expect(captain.order).toEqual({ kind: "escort" });

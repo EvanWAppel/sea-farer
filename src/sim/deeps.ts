@@ -7,12 +7,15 @@ import {
   depthAt,
   draftBetween,
   fitStart,
+  reachedFrom,
   shortAt,
+  watersOf,
 } from "./depths";
-import { polar, type Vec } from "./geometry";
+import { dist, polar, type Vec } from "./geometry";
 import type { Ship } from "./sailing";
-import type { Game, GameEvent } from "./state";
-import { accessOf, fitness, highest } from "./waterway";
+import { type Game, type GameEvent, ticksIn } from "./state";
+import { type Access, accessOf, fitness, highest } from "./waterway";
+import { regionAt, type World } from "./world";
 
 /** What water too deep for the player's ship does to it. Where that is, is in `depths.ts`. */
 
@@ -40,7 +43,86 @@ export function crossingNeeded(world: Game["world"], from: Vec, to: Vec) {
 }
 export const crossingTo = (game: Game, to: Vec) => crossingNeeded(game.world, startOf(game), to);
 
-export function crossingWear(ship: Ship, crossing: Crossing, from: Vec = ship) {
+/** A bearing can cross into another gap without touching the intervening shelf.
+ * If the previous departure isn't an end of this gap, take the end just passed.
+ * The same fallback is used for ships already at sea in old saves. */
+function shore(c: Crossing, ship: Ship, from: Vec) {
+  if (ship.departure === c.from.region) return c.from;
+  if (ship.departure === c.to.region) return c.to;
+  return dist(from, c.start) <= dist(from, c.end) ? c.from : c.to;
+}
+function origin(world: World, ship: Ship, at: Vec) {
+  const c = crossingAt(world, at);
+  return c
+    ? (world.regions[shore(c, ship, at).region] ?? regionAt(world, at))
+    : regionAt(world, at);
+}
+
+/** On the same side of the disc all lesser crossings lead home. From the farthest
+ * sea either side leads home. The two arcs otherwise meet only at Arcadia. */
+function towardHome(world: World, ship: Ship, from: Vec, to: Vec, roughness: number) {
+  const start = origin(world, ship, from);
+  return (
+    start.ring === "rim" &&
+    (start.difficulty === highest || (start.difficulty >= roughness && start.x * to.x >= 0))
+  );
+}
+export function outcome(short: number, home: boolean) {
+  return short <= 0 ? "fit" : short === 1 || home ? "battered" : "back";
+}
+export function forecast(world: World, ship: Ship, c: Crossing) {
+  const harder = world.regions[c.from.region]?.difficulty === c.roughness ? c.from : c.to;
+  // Both sides meet at the same far sea. The approach distinguishes the two gaps.
+  const side = harder === c.from ? c.to : c.from;
+  return outcome(
+    c.roughness - fitness(ship),
+    towardHome(world, ship, ship, c.roughness === highest ? side : harder, c.roughness),
+  );
+}
+
+/** Passage for the pilot. A one-step shortfall opens the water but never changes
+ * the actual rating used by handling, wear or the ocean. */
+export function sailingAccess(world: World, ship: Ship, at: Vec = ship): Access {
+  const access = accessOf(ship);
+  if (typeof access === "string") return access;
+  const start = origin(world, ship, at);
+  const current = crossingAt(world, at);
+  return {
+    ...access,
+    fitness: Math.min(
+      highest,
+      Math.max(
+        access.fitness + 1,
+        start.ring === "rim" ? start.difficulty : 0,
+        current?.roughness ?? 0,
+      ),
+    ),
+  };
+}
+export function canPlot(world: World, ship: Ship, from: Vec, to: Vec) {
+  const access = sailingAccess(world, ship, from);
+  if (access === "ocean") return true;
+  const end = regionAt(world, to);
+  const gap = crossingAt(world, to);
+  const n = gap?.roughness ?? end.difficulty;
+  if ((gap || end.ring === "rim") && n > fitness(ship) + 1 && !towardHome(world, ship, from, to, n))
+    return false;
+  return canReach(world, fitStart(world, from, access), to, access);
+}
+
+/** The chart's pools are symmetric. Trim the opposite arm when only the
+ * homeward voyage allows a ship this far out. */
+export function reachableWaters(world: World, ship: Ship, from: Vec = ship) {
+  const access = sailingAccess(world, ship, from);
+  const reached = new Set(reachedFrom(world, from, access));
+  if (typeof access !== "string" && access.fitness > fitness(ship) + 1) {
+    for (const shelf of watersOf(world).shelves)
+      if (reached.has(shelf) && !canPlot(world, ship, from, shelf)) reached.delete(shelf);
+  }
+  return reached;
+}
+
+export function crossingWear(ship: Ship, crossing: Crossing, from: Vec = ship, ticks = 1) {
   const short = Math.max(0, crossing.roughness - fitness(ship));
   const pace =
     ((ROUGH.usual * HULLS[ship.kind].speed) / HULLS.skiff.speed) * (ROUGH.speed[short] as number);
@@ -50,7 +132,7 @@ export function crossingWear(ship: Ship, crossing: Crossing, from: Vec = ship) {
     (Math.abs((ship.x - from.x) * (end.x - start.x) + (ship.y - from.y) * (end.y - start.y)) *
       TICKS_PER_SECOND) /
     length;
-  const rate = along * (1 - ROUGH.time) + pace * ROUGH.time;
+  const rate = along * (1 - ROUGH.time) + pace * ROUGH.time * ticks;
   return (
     (((ROUGH.loss[short] as number) * rate) / length) * (ship.anchored ? TOO_DEEP.anchored : 1)
   );
@@ -87,6 +169,77 @@ export function depthRisk(game: Game): DepthRisk {
   return depthAhead(game) ? "ahead" : "none";
 }
 
+function onWayBack(world: World, ship: Ship, c: Crossing, from: Vec, course?: Vec) {
+  const start = shore(c, ship, from);
+  if (world.regions[start.region]?.difficulty === c.roughness) return true;
+  if (ship.departure !== start.region) return false;
+  if (course && regionAt(world, course).id === start.region) return true;
+  const here = start === c.from ? c.start : c.end;
+  const there = start === c.from ? c.end : c.start;
+  return (ship.x - from.x) * (there.x - here.x) + (ship.y - from.y) * (there.y - here.y) < 0;
+}
+
+/** Include the tick of arrival, before the record of departure is cleared. */
+export function returningHome({ world, ship, course }: Game, from: Vec) {
+  const c = crossingAt(world, ship) ?? crossingAt(world, from);
+  if (c) return onWayBack(world, ship, c, from, course);
+  // A beat into the wind can briefly bring her back over the departure shelf.
+  if (!course || course.arrived || ship.anchored) return false;
+  const start = regionAt(world, from);
+  const end = regionAt(world, course);
+  return (
+    start.ring === "rim" &&
+    end.ring === "rim" &&
+    start.difficulty > end.difficulty &&
+    towardHome(world, ship, from, course, start.difficulty)
+  );
+}
+
+/** Other damage still counts. Never put back a point lost to a storm or a rock. */
+export function passLeak(ship: Ship, spare: boolean) {
+  const floor = spare ? Math.min(ship.hull, ROUGH.spared) : 0;
+  ship.hull = Math.max(floor, ship.hull - HULL.leak / 60 / TICKS_PER_SECOND);
+}
+
+/** One tick in a rim gap, for the flagship or a captain. Keep the departure
+ * even on a fit crossing in case the ship loses a fitting halfway across. */
+export function passCrossing(
+  game: Game,
+  ship: Ship,
+  c: Crossing,
+  from: Vec,
+  ticks = 1,
+  course?: Vec,
+) {
+  const start = shore(c, ship, from);
+  const home = onWayBack(game.world, ship, c, from, course);
+  ship.departure = start.region;
+  const short = c.roughness - fitness(ship);
+  if (short <= 0) return false;
+  const here = start === c.from ? c.start : c.end;
+  if (outcome(short, home) === "back") {
+    const heading = Math.atan2(start.y - here.y, start.x - here.x);
+    const off = polar(heading, ROUGH.inset);
+    Object.assign(ship, {
+      x: here.x + off.x,
+      y: here.y + off.y,
+      heading,
+      sail: 0,
+      rudder: 0,
+      speed: 0,
+      turn: 0,
+      anchored: false,
+      aground: null,
+    });
+    delete ship.departure;
+    delete ship.rounding;
+    return true;
+  }
+  const floor = home ? Math.min(ship.hull, ROUGH.spared) : 0;
+  ship.hull = Math.max(floor, ship.hull - crossingWear(ship, c, from, ticks) / TICKS_PER_SECOND);
+  return false;
+}
+
 /** A tick of it, after the ship has sailed. `was` is how it stood before that. */
 export function passDepth(game: Game, was: DepthRisk, from: Vec): GameEvent[] {
   const { ship } = game;
@@ -95,12 +248,18 @@ export function passDepth(game: Game, was: DepthRisk, from: Vec): GameEvent[] {
   if (now === "in" && was !== "in") events.push({ type: "too-deep", depth: depthHere(game) });
   if (now !== "in" && was === "in") events.push({ type: "deep-left" });
   if (now === "ahead" && was === "none") events.push({ type: "deep-ahead" });
-  if (now !== "in") return events;
   const before = ship.hull;
   const crossing = crossingAt(game.world, ship);
-  ship.hull -=
-    (crossing ? crossingWear(ship, crossing, from) : wearOf(ship, tooDeepAt(game))) /
-    TICKS_PER_SECOND;
+  if (crossing) {
+    if (passCrossing(game, ship, crossing, from, 1, game.course)) {
+      delete game.course;
+      game.tick += ticksIn(ROUGH.turnDays);
+      return [{ type: "turned-back" }];
+    }
+  } else {
+    delete ship.departure;
+    if (now === "in") ship.hull -= wearOf(ship, tooDeepAt(game)) / TICKS_PER_SECOND;
+  }
   if (before >= HULL.holed && ship.hull < HULL.holed) events.push({ type: "holed" });
   return events;
 }

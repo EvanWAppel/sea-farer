@@ -59,7 +59,7 @@ export const REFIT = {
   /** The one it has. */
   now: (name: string, about: string) => `${name}, now. ${about}`,
   /** Where another would come from. */
-  elsewhere: "A workshop at a harbour of yours can fit another. It's under Boats.",
+  elsewhere: "Look under Boats at your harbours. Steam starts one sea out, solar two.",
   /** What one takes beside goods and days. */
   yard: "It takes a shipyard.",
   part: (name: string) => `It is built round one of these: ${name}.`,

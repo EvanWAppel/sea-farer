@@ -9,7 +9,9 @@ import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../cont
 import { CLAY } from "../content/ur-gamesh";
 import { LABEL, VIEW } from "../content/view";
 import { MAPPED } from "../content/weather-art";
-import { depthAt, draftOf, reachedFrom, watersOf } from "../sim/depths";
+import { selectedVessel } from "../sim/convoy";
+import { forecast, reachableWaters } from "../sim/deeps";
+import { depthAt, draftOf, watersOf } from "../sim/depths";
 import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
@@ -22,7 +24,7 @@ import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
 import { ending, isBurned } from "../sim/temples";
-import { accessOf, fitness } from "../sim/waterway";
+import { fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
@@ -127,6 +129,7 @@ export interface Scene {
   camera: Camera;
   /** The ship as drawn this frame, between two ticks. */
   ship: Ship;
+  plotting?: number | null | undefined;
   wake: readonly Vec[];
   /** Other boats in sight, also between two ticks. */
   boats: readonly Boat[];
@@ -243,13 +246,15 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ...realms.regions.map((by) => by.join("+")),
   ].join();
   const whole = camera.zoom < VIEW.zoom.regions;
-  const hull = hullOf(game, whole);
+  const captain = game.captains.find((c) => c.id === given.plotting);
+  const vessel = selectedVessel(game, captain);
+  const hull = hullOf(game.world, vessel, whole);
   const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
   const known = game.world.sites.reduce((n, s) => n + Number(s.known), 0);
   const seaKey = [key, known, hull.name, hull.fitness, ...reach].join();
   const marks = camera.zoom < MAPPED.full;
   const lines = (to: CanvasRenderingContext2D, cam: Camera) =>
-    drawWaterLines(to, art, cam, inside(cam), game, hull, () =>
+    drawWaterLines(to, art, cam, inside(cam), game, hull, vessel, () =>
       drawRealm(to, art.regions, ours, realms.regions, px),
     );
   art.sea.draw(ctx, seaKey, camera, dpr, (to, cam) => {
@@ -371,9 +376,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
 }
 
 /** What the sea is to the ship: on the whole chart, how far it can get as well. */
-function hullOf({ world, ship }: Game, whole: boolean): Hull {
+function hullOf(world: Game["world"], ship: Ship, whole: boolean): Hull {
   const draft = draftOf(ship);
-  const reached = whole ? reachedFrom(world, ship, accessOf(ship)) : null;
+  const reached = whole ? reachableWaters(world, ship) : null;
   return { fitness: fitness(ship), draft, name: HULLS[ship.kind].name, reached };
 }
 
@@ -381,6 +386,7 @@ function hullOf({ world, ship }: Game, whole: boolean): Hull {
 function drawCrossings(
   ctx: CanvasRenderingContext2D,
   game: Game,
+  vessel: Ship,
   reached: NonNullable<Hull["reached"]>,
   px: number,
 ) {
@@ -389,8 +395,9 @@ function drawCrossings(
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
   ctx.font = lettering(EDGE_ART.words.size * px);
-  for (const { start, end, from, to, roughness, length } of watersOf(game.world).crossings) {
-    const open = reached.has(from) && reached.has(to) && fitness(game.ship) >= roughness;
+  for (const c of watersOf(game.world).crossings) {
+    const { start, end, from, to, roughness, length } = c;
+    const open = reached.has(from) && reached.has(to) && forecast(game.world, vessel, c) !== "back";
     ctx.lineWidth = px * EDGE_ART.deep.wide;
     ctx.globalAlpha = open ? 1 : EDGE_ART.faint.ink;
     ctx.setLineDash(open ? [] : EDGE_ART.faint.dash.map((n) => n * px));
@@ -447,6 +454,7 @@ function drawWaterLines(
   near: IslandArt[],
   game: Game,
   hull: Hull,
+  vessel: Ship,
   realm: () => void,
 ): void {
   const px = 1 / camera.zoom;
@@ -455,7 +463,7 @@ function drawWaterLines(
   const ornaments = drawSeaOrnaments(ctx, game.world, camera);
   drawBorders(ctx, art, camera, px);
   drawEdges(ctx, art.bands, camera, hull);
-  if (hull.reached) drawCrossings(ctx, game, hull.reached, px);
+  if (hull.reached) drawCrossings(ctx, game, vessel, hull.reached, px);
   if (showsRim(camera)) {
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);

@@ -1,4 +1,7 @@
-import { LEVELS } from "../content/levels";
+import { type DriveId, REFITS } from "../content/drives";
+import { type Gear, type Good, RECIPES } from "../content/goods";
+import { HULLS, type HullId } from "../content/hulls";
+import { LEVELS, SEA_LEVELS } from "../content/levels";
 import type { Game, GameEvent } from "./state";
 
 /** The player's experience and level (T-W02, D-079). What earns it, and how much, is in `LEVELS`. */
@@ -33,4 +36,21 @@ export function gain(game: Pick<Game, "xp">, xp: number): GameEvent[] {
   game.xp += xp;
   const now = levelAt(game.xp);
   return Array.from({ length: now - was }, (_, i) => ({ type: "level", level: was + i + 1 }));
+}
+
+type Sale = { drive: DriveId } | { hull: HullId } | { good: Good } | { gear: Gear | "tar" };
+
+/** The price tag and the sale use the same level. A found core still goes
+ * through REFITS at a shipyard, separate from a purchased engine. */
+export function levelAtSea(item: Sale, distance: number): number | null {
+  if ("good" in item) return null;
+  if ("drive" in item) return item.drive === "nuclear" ? null : REFITS[item.drive].level;
+  if ("hull" in item) return HULLS[item.hull].level;
+  const recipe = Object.values(RECIPES).find(
+    ({ makes }) => "gear" in makes && makes.gear === item.gear,
+  );
+  if (recipe) return recipe.level;
+  const level = SEA_LEVELS[distance];
+  if (!level) throw Error("missing seller level");
+  return level;
 }

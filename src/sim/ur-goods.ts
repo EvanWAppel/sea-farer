@@ -4,6 +4,7 @@ import { TAR, UR_PRICES, type UrPurchase } from "../content/ur-goods";
 import { newShip } from "./berth";
 import { newName } from "./boats";
 import { capacity, cargoWeight, roomFor } from "./cargo";
+import { levelAtSea, levelOf } from "./experience";
 import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
 import { canAfford, pay } from "./port";
 import { fitDrive } from "./refits";
@@ -21,7 +22,21 @@ export function offersOn(game: Game, island: number): UrPurchase[] {
   return offers;
 }
 
-export function barToPurchase(game: Game, what: UrPurchase): Refusal | null {
+const wares = {
+  bitumen: { good: "bitumen" },
+  steam: { drive: "steam" },
+  sloop: { hull: "sloop" },
+  tar: { gear: "tar" },
+} as const;
+export function purchaseLevel(game: Game, island: number, what: UrPurchase) {
+  const sea = game.world.regions[islandById(game.world, island).region];
+  if (!sea) throw Error("missing sea");
+  return levelAtSea(wares[what], sea.difficulty);
+}
+
+export function barToPurchase(game: Game, island: number, what: UrPurchase): Refusal | null {
+  const level = purchaseLevel(game, island, what);
+  if (level && levelOf(game) < level) return "level";
   const { ship } = game;
   if (what === "bitumen" && roomFor(game, what) < 1) return "hold-full";
   if (what === "tar") {
@@ -45,7 +60,7 @@ export function buyOnShore(game: Game, what: UrPurchase): GameEvent[] {
     ship.anchored &&
     world.islands.find((i) => atCoast(i, ship) && offersOn(game, i.id).includes(what));
   if (!here) return refuse("not-now");
-  const why = barToPurchase(game, what);
+  const why = barToPurchase(game, here.id, what);
   if (why) return refuse(why);
   const coin = UR_PRICES[what];
   game.coin -= coin;

@@ -16,7 +16,7 @@ import { holdOdds, militiaOf } from "./raids";
 import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
-import { type Access, extent, turnBetween } from "./waterway";
+import { type Access, turnBetween } from "./waterway";
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
@@ -36,11 +36,11 @@ function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: 
     y: from.y + (to.y - from.y) * share,
   });
   const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
-  // Only a rim-to-rim voyage in a deep-draft ship has to skirt the ocean.
+  // Even a sailing skiff can be coming home from anywhere on the rim.
   // Use the pilot's offing, so the chart's chords also clear the boundary.
   const { outer, short } = SHELF.ocean;
   const radius =
-    draft !== "ocean" && extent(draft) > 0 && Math.min(ra, rb) >= outer
+    draft !== "ocean" && draft !== "shallow" && Math.min(ra, rb) >= outer
       ? Math.min(ra, rb, outer + short)
       : REALM.hub;
   const start = Math.atan2(a.y, a.x);

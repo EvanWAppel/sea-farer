@@ -17,3 +17,7 @@ it("clears an imminent crossing notice when the skipper turns away or crosses", 
     if (!turn) expect(shown()).toContain(CROSSINGS.rough("in", 1, 1));
   }
 });
+
+it("warns of battering without ordering the skiff to turn back", () => {
+  expect(CROSSINGS.rough("ahead", 1, 1)).toContain(CROSSINGS.battered);
+});

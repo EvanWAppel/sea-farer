@@ -1,6 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
-import { CROSSINGS } from "../content/crossings";
+import { CROSSINGS, crossingWords } from "../content/crossings";
 import type { DriveId } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
@@ -121,7 +121,7 @@ export function cutOff(game: Game, other: Fitted): string | null {
   const gets = (s: Fitted) => canReach(world, ship, island, accessOf({ drive: "sail", ...s }));
   if (!gets(ship) || gets(other)) return null;
   const n = crossingNeeded(world, ship, island);
-  if (n) return CROSSINGS.cut(n, inside(officialName(game, home)));
+  if (n) return crossingWords("battered", n - fitness({ drive: "sail", ...other }));
   const draft = draftOf(other);
   // A hull fit for the ocean gets anywhere, so there is always a deeper one than this.
   return CUT_OFF(DEPTHS[DEPTHS.indexOf(draft) + 1] as Depth, inside(officialName(game, home)));

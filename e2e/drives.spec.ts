@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { DRIVES, STARTERS, type StarterId } from "../src/content/drives";
+import { DRIVES, type StarterId } from "../src/content/drives";
 import { FITTINGS } from "../src/content/fittings";
 import { BARS, PAGES, REFIT } from "../src/content/fleet-words";
+import { GOOD_IDS } from "../src/content/goods";
 import { QUEUE_WORDS } from "../src/content/levels";
 import { HUD, NOTICE, SHIP, TITLE } from "../src/content/text";
 import { noGoods } from "../src/sim/cargo";
 import { embark, type Game, newGame } from "../src/sim/game";
 import { parseSave } from "../src/sim/save";
 import { addBoat, joinBattle } from "../test/helpers/fight";
+import { awayYard } from "../test/helpers/fleet";
 import { seasoned } from "../test/helpers/queue";
 import { reopen, richHome } from "./harbour";
 import { open, showFlagship, startGame } from "./open";
@@ -20,7 +22,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test("a free first drive at home, kept after saving", async ({ page }) => {
+test("only sail at home, kept after saving", async ({ page }) => {
   await page.goto("/");
   const choice = page.getByRole("group", { name: TITLE.drive });
   await expect(choice).toHaveCount(0);
@@ -30,24 +32,21 @@ test("a free first drive at home, kept after saving", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await startGame(page);
   await expect(page.getByTestId("status")).toBeVisible();
-  await expect(choice.getByRole("button")).toHaveCount(STARTERS.length);
-  for (const id of STARTERS) await expect(choice).toContainText(TITLE.drives[id]);
-  await choice.getByRole("button", { name: DRIVES.steam.name, exact: true }).focus();
-  await page.keyboard.press("Enter");
   await expect(choice).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Save and leave" }).click();
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
   const text = await page.evaluate(() => localStorage.getItem("sea-farer:save") ?? "");
   const { started, ship } = parseSave(text);
-  expect([started, ship.drive]).toEqual(["steam", "steam"]);
-  expect(ship.hold.coal).toBeGreaterThan(0);
+  expect([started, ship.drive]).toEqual(["sail", "sail"]);
+  expect(ship.hold.coal).toBe(0);
 });
 
 test("another drive is ordered in the workshop, under Boats, and goes on the queue", async ({
   page,
 }) => {
-  const game = seasoned(richHome());
+  const { game, holding } = awayYard();
+  for (const good of GOOD_IDS) holding.stores[good] = 50;
   await open(page, game);
   await page.keyboard.press("KeyF");
   // The ship's page says what drives it, and where to go for something else.
@@ -138,7 +137,7 @@ test("a fight draws a steamer as one, and calls its engine one", async ({ page }
   await page.screenshot({ path: "shots/drives-battle.png", animations: "disabled" });
 });
 
-test("buy a solar skiff at home and change to it", async ({ page }) => {
+test("buy a sailing skiff at home and change to it", async ({ page }) => {
   const game = embark("Market");
   game.coin = 500;
   await open(page, game);
@@ -146,10 +145,12 @@ test("buy a solar skiff at home and change to it", async ({ page }) => {
   await page.getByRole("tab", { name: PAGES.workshop }).click();
   await page.getByRole("tab", { name: QUEUE_WORDS.categories.boats }).click();
   await page.getByText("Buy a skiff for coin").click();
-  await page.getByRole("button", { name: /Buy solar skiff/ }).click();
+  await expect(page.getByRole("button", { name: /Buy (solar|steam) skiff/ })).toHaveCount(0);
+  await expect(page.locator('[data-testid^="refit-"]')).toHaveCount(0);
+  await page.getByRole("button", { name: /Buy sail skiff/ }).click();
   await page.getByRole("tab", { name: PAGES.ship }).click();
   const laid = page.getByTestId("laid-up");
-  await expect(laid).toContainText(DRIVES.solar.name);
+  await expect(laid).toContainText(DRIVES.sail.name);
   await laid.getByRole("button", { name: /^Change to it/ }).click();
   await expect(laid).toContainText(game.called);
 });

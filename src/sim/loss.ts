@@ -33,12 +33,9 @@ function nearestPort(game: Game): Island {
 /** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
 export function loseShip(game: Game): void {
   game.losses++;
-  const { started, world } = game;
-  // The chandler's idea of kindness: whatever they were used to.
-  game.firstDrive = false;
+  const { world } = game;
   delete game.course;
-  game.ship = newShip(world, nearestPort(game), secondsOf(game), START.washedUp, "skiff", started);
-  if (started === "steam") game.ship.hold.coal = START.coalWashedUp;
+  game.ship = newShip(world, nearestPort(game), secondsOf(game), START.washedUp, "skiff");
   // The old name went down with it.
   game.called = newName(game, seedRng(`ship:${game.seed}:${game.losses}`));
   game.work = null;

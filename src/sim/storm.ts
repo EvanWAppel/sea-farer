@@ -5,6 +5,7 @@ import type { Effects } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { STORM, SYSTEM, type Unsafe } from "../content/weather";
+import { beingPutBack } from "./convoy";
 import { hasWeathered } from "./crews";
 import { tooDeepAt } from "./deeps";
 import { gain } from "./experience";
@@ -233,10 +234,11 @@ function rideOut(game: Game): GameEvent[] {
 export function wearBoats(game: Game, seconds: number): void {
   for (const vessel of game.boats) {
     const { ship: boat, captain } = vessel;
+    const owner = captain === undefined ? undefined : game.captains.find((c) => c.id === captain);
+    if (owner && beingPutBack(game, owner)) continue;
     const over = weatherAt(game, boat);
     if (boat.clay || over.dust) {
       scrape(boat, over, seconds * TICKS_PER_SECOND);
-      const owner = game.captains.find((c) => c.id === captain);
       if (owner) {
         if (boat.clay) owner.ship.clay = boat.clay;
         else delete owner.ship.clay;
@@ -244,7 +246,7 @@ export function wearBoats(game: Game, seconds: number): void {
     }
     const toll = tollOf(boat, over);
     if (toll.rig + toll.hull === 0) continue;
-    const ship = game.captains.find((c) => c.id === captain)?.ship ?? boat;
+    const ship = owner?.ship ?? boat;
     wear(
       ship,
       toll,

@@ -21,7 +21,7 @@ import { anchorBy, anchorHome } from "../helpers/game";
 import { hold } from "../helpers/holdings";
 import { archipelago, commission, passFor } from "../helpers/routes";
 
-it("offers a single free choice at home and gives steam a known seam", () => {
+it("offers no free engine at home and keeps the known coal seam", () => {
   const g = freshGame("sail", []);
   const coin = g.coin;
   expect(
@@ -29,13 +29,13 @@ it("offers a single free choice at home and gives steam a known seam", () => {
       (s) => s.home && s.island === g.home && s.known && s.kind === "coal" && s.stock >= 1,
     ),
   ).toBe(true);
-  expect(obey(g, { type: "first-drive", drive: "steam" })).toEqual([]);
-  expect(g.ship.drive).toBe("steam");
+  expect(obey(g, { type: "first-drive", drive: "steam" })).toMatchObject([{ type: "refused" }]);
+  expect(g.ship.drive).toBe("sail");
   expect(g.coin).toBe(coin);
-  expect(g.ship.hold.coal).toBeGreaterThan(0);
+  expect(g.ship.hold.coal).toBe(0);
   const back = parseSave(writeSave(g));
   expect(obey(back, { type: "first-drive", drive: "solar" })).toMatchObject([{ type: "refused" }]);
-  expect(back.ship.drive).toBe("steam");
+  expect(back.ship.drive).toBe("sail");
 });
 
 it("shares eight places for coal and timber and charges cargo only for excess", () => {
@@ -130,18 +130,20 @@ it("opens saved games without replacing an engine or discarding surplus stores",
   expect(() => step(g, [])).not.toThrow();
 });
 
-it("buys another skiff with its own drive and leaves the first ship in port", () => {
-  const g = embark("Yard");
-  obey(g, { type: "first-drive", drive: "solar" });
+it("buys only a sailing skiff and leaves the first ship in port", () => {
+  const g = embark("Yard", "solar");
+  g.coin = 500;
+  for (const drive of ["steam", "solar"] as const)
+    expect(obey(g, { type: "buy-skiff", drive })).toMatchObject([{ type: "refused" }]);
   const original = g.called;
-  const buy = { type: "buy-skiff", drive: "steam" } as const;
+  const buy = { type: "buy-skiff", drive: "sail" } as const;
   g.coin = 0;
   expect(obey(g, buy)).toMatchObject([{ type: "refused", why: "no-coin" }]);
   g.coin = 500;
   expect(obey(g, buy)).toMatchObject([{ type: "launched" }]);
   expect(g.coin).toBeLessThan(500);
   expect(obey(g, { type: "take-ship", which: 0 })).toEqual([]);
-  expect(g.ship.drive).toBe("steam");
+  expect(g.ship.drive).toBe("sail");
   expect(g.laidUp[0]).toMatchObject({ called: original, ship: { drive: "solar" } });
   expect(parseSave(writeSave(g))).toEqual(g);
 });

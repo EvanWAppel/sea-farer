@@ -9,7 +9,6 @@ import { type Game, newGame } from "../src/sim/game";
 import { type Hex, hexPoint } from "../src/sim/hex";
 import type { Ship } from "../src/sim/sailing";
 import type { Fighter, GameEvent } from "../src/sim/state";
-import { islandById } from "../src/sim/world";
 import { goAbroad } from "../test/helpers/deeps";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { hurry, open, sure } from "./open";
@@ -233,7 +232,7 @@ for (const [size, width, height, text] of [
     const game = armed();
     goAbroad(game, "deep");
     game.ship.kind = "sloop";
-    const cut = CROSSINGS.cut(2, islandById(game.world, game.home).name);
+    const cut = CROSSINGS.battered;
     await open(page, beaten(game, 6), "turn");
     const dialog = page.getByRole("dialog");
     const take = dialog.getByRole("radio", { name: /^Take the ship/ });

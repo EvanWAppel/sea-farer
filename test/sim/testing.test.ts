@@ -27,6 +27,7 @@ import { parseSave, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { addRelic, outThere } from "../helpers/edge";
+import { awayYard } from "../helpers/fleet";
 import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
@@ -273,6 +274,7 @@ describe("a test game", () => {
 
   it("has an engine for no goods, and burns fuel like any other", () => {
     const game = testGame();
+    awayYard(1, ["harbour"], game);
     game.xp = xpFor(REFITS.steam.level);
     game.ship.hold.coal = 0;
     order(game, { type: "refit", drive: "steam" });

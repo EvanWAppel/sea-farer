@@ -140,7 +140,7 @@ it("puts a harvest and what had no room ashore when a supply captain returns fro
   expect([a.stores.timber, a.stores.ore]).toEqual([sent - 1, 2]);
 });
 
-it.each(["player", "captain"])("limits a stranded %s to the nearest sea", (owner) => {
+it.each(["player", "captain"])("lets a stranded %s plot the whole way home", (owner) => {
   const g = embark("shelter");
   const c = owner === "captain" ? command(g, { kind: "brig" }) : null;
   const ship = c ? alongside(g, c).ship : g.ship;
@@ -155,7 +155,7 @@ it.each(["player", "captain"])("limits a stranded %s to the nearest sea", (owner
   const click = { type: "course", id: c?.id ?? null, speed: 1 } as const;
   for (const to of [first.to, islandById(g.world, g.home)]) {
     expect(canGetTo({ world: g.world, ship }, to)).toBe(true);
-    expect(obey(g, { ...click, to })).toEqual([{ type: "refused", why: "not-now" }]);
+    expect(obey(g, { ...click, to })).toEqual([]);
   }
   expect(obey(g, { ...click, to: from })).toEqual([]);
 });

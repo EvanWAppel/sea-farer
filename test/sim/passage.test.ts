@@ -8,6 +8,7 @@ import { dist } from "../../src/sim/geometry";
 import { canReturn, EDGE_RISKS } from "../../src/sim/pilot";
 import { islandById } from "../../src/sim/world";
 import { pastEdge } from "../helpers/deeps";
+import { clearTheSky } from "../helpers/game";
 import { passage, runOut } from "../helpers/passage";
 
 const game = embark("mend");
@@ -26,11 +27,15 @@ it("bends a near tangent clear of the ocean", () => {
   ).not.toEqual(to);
 });
 
-it("can order a skiff back to its shelf but no farther", () => {
+it("can order a skiff across the first gap or back to its shelf, but not across the second", () => {
   const g = pastEdge(300);
   const course = (to: { x: number; y: number }) =>
     giveCourse(g, { type: "course", id: null, to, speed: 2 });
-  expect(course(g.ship)).toEqual([{ type: "refused", why: "too-deep" }]);
+  const [first, second] = watersOf(g.world).crossings;
+  if (!first || !second) throw Error("missing crossing");
+  expect(course(g.ship)).toEqual([]);
+  expect(course(first.to)).toEqual([]);
+  expect(course(second.to)).toEqual([{ type: "refused", why: "too-deep" }]);
   expect(course(islandById(g.world, g.home))).toEqual([]);
   expect(g.course).toBeDefined();
 });
@@ -63,10 +68,15 @@ it.each(["skiff", "cutter", "sloop", "brig"] as const)("measures a real beat by 
     const c = watersOf(game.world).crossings[n + short - 1];
     if (!c) throw Error("Missing crossing");
     for (const reverse of [false, true]) {
-      const { loss, total } = passage(game, kind, 284299, c, reverse);
-      if (short === 1) expect(total).toBeLessThan(100);
-      expect(loss).toBeGreaterThan(40 * short);
-      expect(loss).toBeLessThan(85 * short);
+      const { loss, total, back } = passage(game, kind, 284299, c, reverse);
+      if (short === 2 && !reverse) {
+        expect({ back, loss, total }).toEqual({ back: true, loss: 0, total: 0 });
+      } else {
+        expect(back).toBeUndefined();
+        expect(total).toBeLessThan(100);
+        expect(loss).toBeGreaterThan(40 * short);
+        expect(loss).toBeLessThan(85 * short);
+      }
     }
   }
 });
@@ -116,3 +126,15 @@ it("allows room for the bow to come round before counting on the home wind", () 
   g.ship.heading = Math.PI / 2;
   expect(canReturn(g)).toBe(true);
 });
+
+it.each(watersOf(game.world).crossings)(
+  "brings a nearly spent skiff all the way home across gap $from.region to $to.region",
+  (c) => {
+    const weak = clearTheSky(embark("leaking"));
+    Object.assign(weak.ship, { hull: 0.1, speed: 120 });
+    const trip = passage(weak, "skiff", 284299, c, c.to.y > c.from.y, 7200);
+    expect(trip.back).toBeUndefined();
+    expect(100 - trip.total).toBeGreaterThan(0);
+    expect(100 - trip.total).toBeLessThanOrEqual(0.1);
+  },
+);

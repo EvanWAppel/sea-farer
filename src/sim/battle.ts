@@ -1036,6 +1036,7 @@ function moveAboard(game: Game, boat: Boat): void {
   }
   const aboard = Math.min(hands, mostHands(ship));
   Object.assign(ship, { x, y, heading, hungry, meal, hands: aboard, rudder: 0 });
+  if (game.ship.departure !== undefined) ship.departure = game.ship.departure;
   game.firstDrive = false;
   delete game.course;
   game.ship = ship;

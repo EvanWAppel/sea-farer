@@ -60,8 +60,9 @@ export interface Game {
   course?: Course;
   /** The region the ship is in. */
   region: number;
-  /** What drove the first ship, and drives whatever the player washes up in. */
+  /** What drove the first ship. */
   started: StarterId;
+  /** Old saves and commands retain the field, but the free refit has lapsed. */
   firstDrive: boolean;
   industry: { island: number; warehouses: number; collectors: Collector[] }[];
   wrecks: (Vec & { id: number; name: string; until: number; salvage: number })[];
@@ -261,6 +262,8 @@ export interface Captain {
   leg: Leg | null;
   /** The tick they are ready to sail again. */
   ready: number;
+  /** Unlike a stop to trade, the return from a refused crossing cannot be interrupted. */
+  putBack?: true;
   /** What to do until told otherwise, or null if nobody has said. */
   order: Order | null;
   /** What a power has offered them to leave, and take the ship. */
@@ -780,6 +783,7 @@ export type GameEvent =
   | { type: "foundered" }
   | { type: "deep-ahead" }
   | { type: "too-deep"; depth: Depth }
+  | { type: "turned-back" }
   | { type: "deep-left" }
   | { type: "holed" }
   | { type: "hungry" }
