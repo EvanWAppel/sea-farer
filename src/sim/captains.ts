@@ -8,6 +8,7 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { TENA } from "../content/seas/tena";
 import { CREW } from "../content/tuning";
 import { beingPutBack, crossingOnLeg, isTooDeep, letGo } from "./convoy";
 import { levelOf } from "./experience";
@@ -103,13 +104,18 @@ export const hireFee = (applicant: Applicant, berthed: LaidUp): number =>
 export const mostCaptains = (game: Pick<Game, "xp">): number =>
   CAPTAINS.byLevel[levelOf(game) - 1] ?? CAPTAINS.most;
 
+export function hiredCount(game: Game) {
+  const free = game.seas[TENA]?.facts.sarnai;
+  return game.captains.filter((c) => !c.islander && c.id !== free).length;
+}
+
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
 export function barToHire(game: Game, which: number): Refusal | null {
   if (!openPortHere(game)) return noPort(game);
   const applicant = applicantHere(game);
   if (!applicant) return "no-hands";
-  if (game.captains.filter((c) => !c.islander).length >= CAPTAINS.most) return "crew-full";
-  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
+  if (hiredCount(game) >= CAPTAINS.most) return "crew-full";
+  if (hiredCount(game) >= mostCaptains(game)) return "level";
   const berthed = game.laidUp[which];
   if (berthed?.how !== "kept") return "not-now";
   return game.coin < hireFee(applicant, berthed) ? "no-coin" : null;

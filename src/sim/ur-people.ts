@@ -27,7 +27,7 @@ import {
 } from "../content/ur-people";
 import { SHOPPING } from "../content/ur-story";
 import { weightOf } from "./cargo";
-import { claimCards } from "./claiming";
+import { claimCards, readRequest } from "./claiming";
 import { isWithin, watersOf } from "./depths";
 import { mostHands } from "./fittings";
 import { offerFor } from "./fleet";
@@ -531,6 +531,7 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
       const sea = written(g.world, landOf(g, card.island).region);
       if (sea) remember(g, sea).seen = true;
     }
+    if (turn === 0) readRequest(g, card);
     m.read = { island: card.island, turn };
     return [];
   }

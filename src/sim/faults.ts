@@ -4,7 +4,7 @@ import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/cap
 import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
-import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
+import { DRIVE_IDS, type DriveId, REFIT_IDS, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import { GENDER_IDS } from "../content/gender";
@@ -48,6 +48,7 @@ import {
 } from "../content/powers";
 import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
+import { TENA } from "../content/seas/tena";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
 import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
@@ -80,7 +81,7 @@ import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
-import { blankSea, conflictAt, resultOf, written } from "./sea-memory";
+import { blankSea, challengeAt, conflictAt, resultOf, written } from "./sea-memory";
 import { type Game, type Supply, ticksIn } from "./state";
 import { ending, hasTemple, inUr } from "./temples";
 import { freshMemory, validCursor } from "./ur-people";
@@ -558,6 +559,7 @@ function faultInClaims(game: Rec): Fault {
     if (temples.includes(island as number) && !burned.length) return "before the fire";
     for (const card of story.steps) {
       if ("aboard" in card) continue;
+      if (card.pickup) names.push(card.pickup);
       for (const a of card.choices) names.push(...(a.give ?? []));
       if (story.steps[step as number] === card)
         for (const other of card.elsewhere ?? [])
@@ -695,7 +697,8 @@ function faultInStake(game: Rec): Fault {
       !held &&
       stake.island !== game.home &&
       islandIds(world as Rec).includes(stake.island) &&
-      waysOnto(game as unknown as Game, stake.island as number).includes("force"));
+      (waysOnto(game as unknown as Game, stake.island as number).includes("force") ||
+        !!challengeAt(game as unknown as Game, stake.island as number)));
   const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }
@@ -1028,7 +1031,7 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
     );
   if (kind === "drive")
     return (
-      oneOf(job.drive, DRIVE_IDS) &&
+      oneOf(job.drive, REFIT_IDS) &&
       text(job.for) &&
       job.for !== "" &&
       within(REFITS[job.drive as DriveId].days)
@@ -1412,11 +1415,15 @@ function faultInCaptains(game: Rec): Fault {
     !claims.every((id) => land.some((i) => i.id === id && id !== game.home))
   )
     return "claim history";
-  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length))
+  const guest = (game as unknown as Game).seas?.[TENA]?.facts?.sarnai;
+  if (
+    !count(nextCaptain, RICH) ||
+    !list(captains, CAPTAINS.most + claims.length + Number(guest !== undefined))
+  )
     return "captains";
   const locals = captains.filter((c) => c.islander === true);
   if (
-    captains.length - locals.length > CAPTAINS.most ||
+    captains.filter((c) => !c.islander && c.id !== guest).length > CAPTAINS.most ||
     new Set(locals.map((c) => c.origin)).size !== locals.length
   )
     return "captains";

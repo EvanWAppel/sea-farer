@@ -47,7 +47,7 @@ export function handlingFor(
   ship: Ship,
   night: boolean,
   effects: Effects = effectsAboard(ship),
-  pace: number = paceOf(ship),
+  pace: number = ship.drive === "horse" ? paceNow(ship) : paceOf(ship),
 ): Handling {
   const laden = 1 - FULL_HOLD * loadOf(ship, effects, night);
   const crew = (ship.hungry ? CREW.hungry : 1) * handsShare(ship, effects);

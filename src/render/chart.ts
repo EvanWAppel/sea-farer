@@ -90,6 +90,7 @@ import { scatter } from "./scatter";
 import { drawSeaOrnaments } from "./seaOrnaments";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
+import { drawTena, drawVisitors } from "./tena";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
 import { drawWeather, forgetWeather } from "./weather";
 
@@ -323,6 +324,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     for (const { carving, island } of inside(camera))
       if (carving) drawTemple(ctx, island, carving, isBurned(game, island.id), result, show, px);
   }
+  if (camera.zoom >= VIEW.zoom.islands) drawTena(ctx, game, camera, show);
   drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
   if (camera.zoom > VIEW.zoom.islands)
@@ -347,6 +349,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSites(ctx, scene, time, labels);
   const shown = chartShip(ctx, scene.ship, camera, labels);
   useWorld();
+  drawVisitors(ctx, game, scene.ship, camera);
   drawBoats(ctx, scene.boats, game, camera);
   drawShip(ctx, shown, game, camera.zoom, scene.ship.drive);
 

@@ -70,6 +70,7 @@ describe("the player's level in words", () => {
     );
     expect(engines.flatMap((names, i) => names.map((name) => [name, i + 1]))).toEqual([
       ["Sail", 1],
+      ["Horse paddles", 1],
       ["Steam", 2],
       ["Solar", 3],
       ["Diesel", 5],

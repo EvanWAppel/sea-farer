@@ -1,6 +1,6 @@
 import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
-import { DRIVE_IDS, type DriveId, REFITS } from "../../src/content/drives";
+import { DRIVE_IDS, type DriveId, REFIT_IDS, REFITS } from "../../src/content/drives";
 import { FITTINGS } from "../../src/content/fittings";
 import {
   GOOD_IDS,
@@ -93,7 +93,7 @@ const named = (jobs: readonly Job[]) =>
 const ITEMS: Item[] = [
   ...RECIPE_IDS.map((recipe) => ({ recipe })),
   ...HULL_IDS.map((hull) => ({ hull })),
-  ...DRIVE_IDS.map((drive) => ({ drive })),
+  ...REFIT_IDS.map((drive) => ({ drive })),
   ...HARBOUR_LEVELS.slice(1).map((_, i) => ({ level: i + 2 })),
 ];
 
@@ -767,7 +767,7 @@ describe("what a place has on offer", () => {
     expect(names(offerHere(works.game)?.can.refined)).toEqual(["planks", "canvas", "metal"]);
     const slip = awayYard(2, ["harbour"]);
     expect(names(offerHere(slip.game)?.can.refined)).toEqual([]);
-    const drives = DRIVE_IDS.filter((id) => id !== "sail");
+    const drives = DRIVE_IDS.filter((id) => id !== "sail" && id !== "horse");
     expect(names(offerHere(slip.game)?.can.boats)).toEqual([...HULL_IDS, ...drives]);
     // The big ones are listed, and barred for want of a yard.
     const big = offerHere(slip.game)?.can.boats.filter((o) => o.bar === "no-yard");

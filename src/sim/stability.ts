@@ -13,6 +13,7 @@ import {
 import { ANSWERS } from "../content/hub";
 import { LEVELS } from "../content/levels";
 import { OLD_MAN } from "../content/seas/reasonable";
+import { T, TENA } from "../content/seas/tena";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
 import { gain, levelOf } from "./experience";
@@ -129,10 +130,14 @@ export function guardOn(
 }
 
 const resenting = (game: Game, { how, since, island }: Holding) =>
-  game.claims.forced.includes(island) ||
+  (game.seas[TENA]?.facts.ending === "conquered" &&
+  game.world.regions[regionOf(game, island)]?.name === TENA
+    ? T.resent
+    : 0) +
+  (game.claims.forced.includes(island) ||
   (how === "force" && daysSince(game, since) < STABILITY.resents)
     ? STABILITY.resentful
-    : 0;
+    : 0);
 
 const calming = (region: number, ours: boolean) =>
   ours && bonusOf(region) === "calm" ? BONUSES.calm.stability : 0;

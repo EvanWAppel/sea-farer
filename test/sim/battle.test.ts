@@ -210,7 +210,7 @@ describe("movement in a turn", () => {
 
   describe("with an engine", () => {
     const ENGINES = DRIVE_IDS.filter((id) => id !== "sail");
-    const RUNNING = { charge: 1, hold: noGoods({ coal: 9, oil: 9 }) };
+    const RUNNING = { charge: 1, hold: noGoods({ coal: 9, oil: 9, provisions: 9 }) };
     /** The moves it has in a turn in this wind, for the player's ship or the other one. */
     const moves = (mine: Partial<Ship>, theirs: Partial<Ship>, who: number, strength: number) => {
       const game = facingOff(mine, theirs);

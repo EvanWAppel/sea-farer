@@ -19,6 +19,7 @@ import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { T, TENA } from "../content/seas/tena";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
 import { captainById } from "./captains";
@@ -589,7 +590,11 @@ export function boardOdds(game: Game, who: number, at: number): number | null {
   const ours = shipOf(game, boarder);
   if (isBuilt(game, target) || !canBoard(battle, ours, boarder.at, target.at)) return null;
   const { ship, effects } = partyOf(game, target);
-  return railOdds(ours, ship, target.braced, effects);
+  const f = game.seas[TENA]?.facts;
+  const captain = boarder.boat === null ? undefined : boatById(game, boarder.boat).captain;
+  const riders = boarder.side === "you" && f?.ending === "mandate" ? T.board : 1;
+  const warriors = captain !== undefined && captain === f?.sarnai ? T.warriors : 1;
+  return railOdds({ ...ours, hands: ours.hands * riders * warriors }, ship, target.braced, effects);
 }
 
 // Acting

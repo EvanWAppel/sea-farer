@@ -248,7 +248,7 @@ describe("a refit", () => {
     const drives = offerHere(game)?.can.boats.flatMap(({ item }) =>
       "drive" in item ? [item.drive] : [],
     );
-    expect(drives).toEqual(DRIVE_IDS.filter((id) => id !== "sail"));
+    expect(drives).toEqual(DRIVE_IDS.filter((id) => id !== "sail" && id !== "horse"));
   });
 });
 

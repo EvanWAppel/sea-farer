@@ -115,7 +115,16 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
   sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
-- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea and Ur-Gamesh, going ashore brings a greeting.
+- **[Tena](docs/backlog/tena.md)** (D-158). One sea widdershins of Arcadia, red horses
+  and stitches cover a sky-blue chart. Hold eight islands to face Ogdo. Beating him
+  opens the choice that hands over Ordan. Declaring conquest helps with demands
+  elsewhere and costs stability in Tena. Taking the mandate brings boarders, grumbling
+  between conquests and a worse standing with the Bureau. Neither earns a blessing.
+  **I AM TENGIS** leaves the choice open and the nine sons asking for money.
+  Chimeg teaches throat singing on Suun. At Gants a player who chooses Neither can
+  take Sarnai on with her own horse boat at ordinary wages, free of the hiring fee
+  and captain limit. Oyuna takes over on shore.
+- **Island contacts** (D-122, D-133, D-148, D-158). In the Reasonable Sea, Ur-Gamesh and Tena, going ashore brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -183,6 +192,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   |---|---|---|---|
   | Sail | Nothing | Sails rip if she isn't anchored | Sails rip and the hull suffers if she isn't anchored |
   | Solar | Less charge from sunlight | Can't move, no damage | Can't move, and damaged if not anchored |
+  | Horse paddles | Nothing | Horses stop | Horses stop and the hull suffers if unanchored |
   | Steam, diesel, nuclear | Nothing | Slower, with higher fuel use for steam and diesel | Slower, with the same extra fuel use and hull damage if unanchored |
 
   **Anchoring** protects the boat from storm damage. Leaks and wear in unsuitable water
@@ -291,7 +301,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   | Frigate | 6 | All, including ocean |
   | Leviathan | 6 | All, including ocean |
 
-  Add one for steam or solar, two for diesel or nuclear, and one if the hull has tar,
+  Add one for steam, solar or horse paddles, two for diesel or nuclear, and one if the hull has tar,
   iron strakes or both, up to six. A cutter under sail carries more than a steam skiff but has
   to tack in the next sea. A diesel brig with strakes can go right round the rim.
   Crossing the ocean takes at least a frigate. The inner seas are where canon expects a
@@ -342,6 +352,7 @@ free refit lapses. At your own harbours farther out, refits depend on level and 
 | Power | Limited by | Comes |
 |---|---|---|
 | Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
+| Horse paddles | Provisions. The crew takes over slowly when they run out | Level 1, from Batu at Boroo only |
 | Steam | Coal and bitumen burn equally long. Timber goes half as far | Level 2, one sea out |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Level 3, two seas out |
 | Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Level 5 at a shipyard outside the Reasonable Sea |

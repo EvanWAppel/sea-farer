@@ -29,6 +29,7 @@ import {
   daysBehind,
   driftOf,
   habitOf,
+  hiredCount,
   hireFee,
   islandPays,
   missingHands,
@@ -355,7 +356,7 @@ export const idlers = (game: Game): Captain[] =>
 export function captainsAllowed(game: Game): string {
   const most = mostCaptains(game);
   const more = CAPTAINS.byLevel.findIndex((n, i) => i + 1 > levelOf(game) && n > most);
-  return CAPTAIN_WORDS.allowed(game.captains.length, most, more < 0 ? null : more + 1);
+  return CAPTAIN_WORDS.allowed(hiredCount(game), most, more < 0 ? null : more + 1);
 }
 
 /** Coin a day for all of them. */

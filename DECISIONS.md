@@ -1238,3 +1238,36 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-158 · 2026-12-31 · Tena and the nine sons *(draft for Evan)*
+
+Use the nine islands in chart order. Keep The Scale Model on Uulen as a landmark.
+An island with a contact keeps its local name. Put cream letters on dark red
+(7.61 to 1), with red horses and stitches on sky blue. Draw the track, the knees
+and the finished chin on the chart. Keep the sons and the raiders outside ordinary
+traffic so nobody can sink them.
+
+Use **F** for the first landing and **C** for the problems, Sarnai, Chimeg's lesson,
+singing and the sons. Race by sailing clockwise within 600 units of Dzuun's reach.
+Saruul takes forty seconds. Take Tuya's passengers 120 units clear of Uulen and
+anchor there again. Count carrots as provisions, two or four. Give Chimeg eight
+seconds of sailing time to refill the cup. Put the felt monster aboard as soon as
+Enkhe asks. A rough crossing costs up to two provisions and it settles a quarter
+day after leaving rough water. Give the map on returning it. Use the existing sea
+record, including the captain number, so Oyuna stays chief even if Sarnai is lost.
+
+Start Batu at level one and 200 coin. Give the horses 70% speed and one provision
+per minute at full ahead in a skiff. Use the crew's rowing pace on the treadmill.
+Give Sarnai a cutter, ten hands, twelve provisions, muskets and grapnels, the
+duelling habit and 40% more boarding strength. Keep her wages and ordinary risks.
+One rider raids each day under way until settlement. Send the sons every four
+days after the button and let them sulk for 0.08 day if refused.
+
+Fight Ogdo in Tena using the ordinary island battle. Give him a horse skiff,
+two hands and 65 hull. A defeat leaves the declaration open. A victory waits
+for the player's answer. Conquest adds 20% to apparent strength in demands
+elsewhere and costs one stability a day here. The mandate adds 25% to boarding
+strength, costs ten points with the Bureau and brings complaints after ten days
+without another claim. The action labels, descriptions, short scene directions,
+ship names, perk text and notices in `src/content/seas/tena.ts`, the horse drive
+and its warnings are drafts.

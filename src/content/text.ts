@@ -97,6 +97,7 @@ export const HUD = {
   slack: "Sails slack",
   /** The same helm, for a ship with an engine. */
   engine: ["Engine stopped", "Half ahead", "Full ahead"],
+  walking: "Crew on the treadmill",
   rowing: "Rowing",
   working: "At work",
 } as const;
@@ -330,10 +331,12 @@ export const NOTICE = {
   /** What drives the ship is running out, by what that is. */
   supply: {
     low: {
+      horse: "Low on provisions. The horses have about a minute left.",
       fuel: "Low on fuel: about a minute of it left at full ahead. Get more, or get somewhere.",
       charge: "The battery is low. The boat will slow down until there is more light.",
     },
     out: {
+      horse: "Out of provisions. The crew is on the treadmill.",
       fuel: "Out of fuel. The crew is rowing, and taking it personally.",
       charge:
         "The battery is flat. The crew is rowing until the sun comes back, and has some shit to say to it.",

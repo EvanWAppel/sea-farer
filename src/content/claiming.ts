@@ -1,3 +1,4 @@
+import type { Build } from "../sim/boats";
 import type { ClaimResponse, Game, GameEvent } from "../sim/state";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
@@ -20,6 +21,8 @@ interface Card<T> extends Pick<Tale, "text"> {
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
+  /** An optional action alongside the island problem, never a claim. */
+  act?: (game: Game, island: number) => GameEvent[];
   after?: string;
   /** A full night passes in this scene. */
   morning?: boolean;
@@ -35,6 +38,7 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 }
 
 export interface Step extends Card<Answer> {
+  pickup?: string;
   /** Alternatives at other places while this step stays open. */
   elsewhere?: readonly Step[];
   /** Default to anchoring at the contact's own island. */
@@ -85,9 +89,16 @@ export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
   at: "altar" | "conflict" | { island: string; step: number };
   result: "refused" | "kills" | "works";
   untilWon?: boolean;
+  reply?: (game: Game) => string;
 };
 export type Ware =
   UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
+/** Pass world services at play time to keep the chart and the registry independent at startup. */
+export interface SeaTools {
+  atCoast: typeof import("../sim/world").atCoast;
+  crossingAt: typeof import("../sim/depths").crossingAt;
+  newShip: typeof import("../sim/berth").newShip;
+}
 export interface SeaClaims {
   former?: string;
   contacts?: readonly IslandContact[];
@@ -105,9 +116,20 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   first?: Speech;
+  contact?: (game: Game, person: IslandContact) => IslandContact;
+  activities?: (game: Game, tools: SeaTools) => { island: string; card: Step; replace?: boolean }[];
+  challenge?: {
+    text: string;
+    says: string;
+    name: string;
+    build: Build;
+    drive: DriveId;
+    won: string;
+    lost: string;
+  };
   onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
   valid?: (game: Game) => boolean;
-  onTick?: (game: Game) => GameEvent[];
+  onTick?: (game: Game, tools: SeaTools) => GameEvent[];
   onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
   onClaim?: (game: Game, island: number) => void;
   canOffer?: (game: Game, island: number, step: number) => boolean;

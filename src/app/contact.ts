@@ -60,7 +60,8 @@ export function contactOn(game: Game, island: number) {
     return game.memory.guest !== null && ending(game) === "burned"
       ? { ...CLARA, ...localWords, opening: PEOPLE_WORDS.garden }
       : { ...CLARA, ...localWords };
-  const contact = CONTACTS.find((c) => c.island === name);
+  const info = localMemory(game, island);
+  const contact = info?.contact ?? CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
   if (local && heronHere(game, island))
     return {
@@ -91,7 +92,6 @@ export function contactOn(game: Game, island: number) {
       ? AFTER_FIRE
       : undefined;
   const sea = written(game.world, region);
-  const info = localMemory(game, island);
   const history = info?.history;
   const m = info?.m;
   const remembered =
@@ -105,7 +105,9 @@ export function contactOn(game: Game, island: number) {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
     ...localWords,
-    opening: [welcome, opening, localWords?.opening].filter(Boolean).join(" ") || undefined,
+    opening:
+      [welcome, opening, contact.opening, localWords?.opening].filter(Boolean).join(" ") ||
+      undefined,
   };
   return person ? afterForce(game, island, person) : null;
 }

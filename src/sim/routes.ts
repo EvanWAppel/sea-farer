@@ -1,6 +1,8 @@
 import { CAPTAINS, PATROL, RAIDING, SUPPLY } from "../content/captains";
+import { DRIVES } from "../content/drives";
 import { GOOD_IDS, type Good } from "../content/goods";
-import { CREW, HULL, RIG } from "../content/tuning";
+import { HULLS } from "../content/hulls";
+import { CREW, DAY_SECONDS, HULL, RIG } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "./captains";
 import { fitsOn, settleFuel } from "./cargo";
 import { boatOfCaptain, endLeg, goHome, isTooDeep, sailDays, setOut } from "./convoy";
@@ -31,7 +33,11 @@ const islandsOf = (game: Game): number[] => [game.home, ...game.holdings.map((h)
 
 /** What the crew eats in this many days at sea. */
 export const mealsFor = (ship: Ship, days: number): number =>
-  ship.hands * CREW.eats * effectsAboard(ship).appetite * days;
+  (ship.hands * CREW.eats * effectsAboard(ship).appetite +
+    (ship.drive === "horse"
+      ? (DAY_SECONDS * HULLS[ship.kind].radius) / HULLS.skiff.radius / DRIVES.horse.burns.lasts
+      : 0)) *
+  days;
 
 /** Everything a captain does about the ship and the sea now, if they are in harbour. */
 export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] {

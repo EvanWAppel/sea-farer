@@ -84,6 +84,7 @@ export const STORM = {
   drives: {
     sail: { speed: [1, 1, 1], rips: [0.5, 1.2, 2.5], burns: 1 },
     solar: { speed: [0, 0, 0], rips: [0, 0, 0], burns: 1 },
+    horse: { speed: [0, 0, 0], rips: [0, 0, 0], burns: 1 },
     steam: engine,
     diesel: engine,
     nuclear: engine,
@@ -144,6 +145,7 @@ export const SKY_LINE = {
   does: {
     sail: "ripping the sails",
     solar: "keeping the boat where it is",
+    horse: "stopping the horses",
     steam: "slowing the ship and eating fuel",
     diesel: "slowing the ship and eating fuel",
     nuclear: "slowing the ship",

@@ -3,6 +3,7 @@ import { GOODS, type Good } from "../content/goods";
 import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { LOCAL } from "../content/reasonable";
+import { T, TENA } from "../content/seas/tena";
 import { startBattle } from "./battle";
 import { confront, hostile, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { fitsOn, roomFor, roomIn } from "./cargo";
@@ -30,7 +31,7 @@ import {
 } from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
 import { inUr } from "./temples";
-import { type Island, islandById } from "./world";
+import { type Island, islandById, regionAt } from "./world";
 
 /** The meeting is over, and the other boat has had enough of the player for a while. A captain never has. */
 function end(game: Game, boat: Boat): void {
@@ -153,7 +154,9 @@ export function demandOdds(game: Game): number {
   if (!game.meeting) throw new Error("there is nobody to demand anything of");
   const boat = boatById(game, game.meeting.boat);
   if (!isArmed(game.ship) || isCaptains(boat)) return 0;
-  const ratio = strengthNow(game) / strengthOf(boat.ship);
+  const feared =
+    game.seas[TENA]?.facts.ending === "conquered" && regionAt(game.world, game.ship).name !== TENA;
+  const ratio = (strengthNow(game) * (feared ? T.demand : 1)) / strengthOf(boat.ship);
   return Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
 }
 

@@ -21,7 +21,7 @@ const gauge = (more: Partial<Ship>, hold?: Partial<Ship["hold"]>) =>
 describe("the gauge", () => {
   it("is only for what can run out", () => {
     const has = DRIVE_IDS.filter((drive) => gauge({ drive }) !== null);
-    expect(has).toEqual(["steam", "solar", "diesel"]);
+    expect(has).toEqual(["steam", "solar", "diesel", "horse"]);
   });
 
   it("says how long the fuel aboard will last, of all of it, and what is burned last", () => {

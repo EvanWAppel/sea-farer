@@ -59,6 +59,14 @@ export function conflictAt(world: World, land: Island) {
   const s = written(world, land.region);
   return s?.conflict?.island === land.name ? s.conflict : undefined;
 }
+export function challengeAt(g: Game, island: number) {
+  const land = g.world.islands.find((i) => i.id === island);
+  const sea = land && written(g.world, land.region);
+  if (!sea?.challenge || sea.conflict?.island !== land?.name || g.seas[sea.sea]?.facts.victory)
+    return;
+  if (g.claims.conflicts.some((c) => c.island === island && c.result === null))
+    return sea.challenge;
+}
 export function resultOf(g: Game, sea: SeaClaims) {
   const host = sea.conflict?.island;
   if (!host) return null;

@@ -17,7 +17,7 @@ import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } fr
 import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
-import { written } from "./sea-memory";
+import { challengeAt, remember, written } from "./sea-memory";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -148,6 +148,18 @@ export function guardOff(game: Game, island: number): Foe {
   return { id: game.nextBoat, kind: SENT.assault, ship, ...(flag && { flag }) };
 }
 
+export function fightChallenge(game: Game, island: number) {
+  const duel = challengeAt(game, island);
+  if (!duel) return refuse("not-now");
+  return contest(
+    game,
+    { island, what: "assault" },
+    { ...duel.build, gear: [...duel.build.gear] },
+    game.rng,
+    undefined,
+  );
+}
+
 /** Bring out whoever is on the other side, from the open sea, and start the fight. */
 function contest(
   game: Game,
@@ -163,6 +175,11 @@ function contest(
   const at = metAt(game, stake.island, (known?.ship ?? build).kind);
   const band = outerBand(game, island.region);
   const boat = known ?? fitOut(game, rng, SENT[stake.what], band, build, at);
+  const duel = challengeAt(game, stake.island);
+  if (duel) {
+    boat.name = duel.name;
+    boat.ship.drive = duel.drive;
+  }
   if (flag) boat.flag = flag;
   Object.assign(boat.ship, at, { heading: Math.atan2(ship.y - at.y, ship.x - at.x) });
   if (known) Object.assign(known, { kind: SENT.raid, mood: "sailing" });
@@ -298,6 +315,12 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   if (what === "raid") {
     const fought = events.flatMap((e) => (e.type === "battle-over" && e.captains) || []);
     return settleRaid(game, island, failed ? (sent as Boat) : null, fought);
+  }
+  const sea = written(game.world, regionOf(game, island));
+  const challenge = challengeAt(game, island);
+  if (sea && challenge) {
+    if (!failed) remember(game, sea).facts.victory = true;
+    return [{ type: "claim-log", text: failed ? challenge.lost : challenge.won }];
   }
   const theirs = domainOn(game, island);
   if (!failed) {

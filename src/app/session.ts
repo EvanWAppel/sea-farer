@@ -607,7 +607,15 @@ export class Session {
         this.#alert(NOTICE.hungry);
         break;
       case "supply":
-        this.#alert(NOTICE.supply[event.left][burnsFuel(this.game.ship) ? "fuel" : "charge"]);
+        this.#alert(
+          NOTICE.supply[event.left][
+            this.game.ship.drive === "horse"
+              ? "horse"
+              : burnsFuel(this.game.ship)
+                ? "fuel"
+                : "charge"
+          ],
+        );
         break;
       case "burning":
         this.notify(NOTICE.burning(GOODS[event.good].name));

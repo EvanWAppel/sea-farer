@@ -84,3 +84,7 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 - [x] **Island pay (T-R48).** The island covers idle local crews between orders.
 
 - [ ] 🟡 **See a sign (D-152).** In dev choose **Begin in another sea → Ur-Gamesh**. Use **Esc → Go straight to an island** to visit the islands in turn. Look just above each north shore at the starting zoom. If the sea has none, use **Esc → Start this sea again** for fresh luck. Check the crew asks just once, even after saving and coming back.
+
+- [ ] 🟡 **Play Tena (D-158).** In dev choose **Begin in another sea → Tena**. Choose **Neither** in Settings, then **Esc → Go straight to an island → Gants**, **E** to anchor and **F** to land. Press **C** to take Sarnai on and meet Oyuna. Try the lesson on Suun and the horse paddles on Boroo. Claim all eight islands except Ordan, fight Ogdo, then press **C** and try **I AM TENGIS** before settling the sea. Sail on and answer the sons with **C**.
+- [ ] 🟡 **Tena portraits (D-158).** Supply portraits of Ogdo, Saruul, Munkha, the grey horse, Nomi, Chimeg, Batu, Enkhe, Tuya, the nine sons, Sarnai and Oyuna for the words-only scenes in `src/content/seas/tena.ts`.
+- [ ] 🟡 **Tena's later conversations (D-158).** Read `docs/backlog/tena.md` beside `people-remember.md` and give Bernard's question and three answers, Clara's letter and replies, and the contacts' later requests and amends. I recommend giving Ogdo, Tuya and Sarnai or Oyuna the longer scenes. Keep the supplied ending greetings in the meantime.

@@ -12,6 +12,7 @@ import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 /** Changing what drives a ship (T-1103, D-072): one more thing for the queue of a harbour. */
 
 export function fitsHere(game: Game, island: number, drive: DriveId) {
+  if (drive === "horse") return false;
   const region = game.world.regions[regionOf(game, island)];
   return (
     region !== undefined && (region.ring !== "rim" || region.difficulty >= DRIVE_DISTANCE[drive])

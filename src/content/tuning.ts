@@ -446,7 +446,7 @@ export const ROUGH = {
   inset: 100,
   spared: 1,
   hull: { skiff: 0, cutter: 1, sloop: 2, brig: 3, frigate: 6, leviathan: 6 },
-  drive: { sail: 0, steam: 1, solar: 1, diesel: 2, nuclear: 2 },
+  drive: { horse: 1, sail: 0, steam: 1, solar: 1, diesel: 2, nuclear: 2 },
   strakes: 1,
   speed: [1, 0.8, 0.65, 0.5, 0.35, 0.35, 0.35],
   loss: [0, 55, 110, 200, 320, 480, 640],

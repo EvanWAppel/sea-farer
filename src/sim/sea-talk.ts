@@ -63,7 +63,8 @@ export function aboard(g: Game) {
 export function localMemory(g: Game, id: number) {
   const land = landOf(g, id),
     sea = written(g.world, land.region);
-  const contact = CONTACTS.find((c) => c.island === land.name);
+  const original = CONTACTS.find((c) => c.island === land.name);
+  const contact = original && (sea?.contact?.(g, original) ?? original);
   if (!sea || !contact) return;
   return { sea, contact, history: sea.memories?.[contact.name], m: seaMemory(g, sea.sea) };
 }
