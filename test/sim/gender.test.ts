@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { GENDER } from "../../src/content/gender";
 import { fight, shotOdds } from "../../src/sim/battle";
 import { type Game, obey } from "../../src/sim/game";
 import { claimsHere } from "../../src/sim/holdings";
@@ -37,4 +38,8 @@ it("offers the same claims, charges the same prices and fights the same turn for
   const neither = play("neither");
   expect(play("man")).toEqual(neither);
   expect(play("woman")).toEqual(neither);
+});
+
+it("uses they for a player who chooses neither", () => {
+  expect(GENDER.pronouns.neither).toBe("they");
 });
