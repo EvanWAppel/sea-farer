@@ -192,7 +192,7 @@ export const SEA = "Finders Keepers",
   SALE = "Going Going",
   BACK = "Back in Five",
   BLINK = "Blink";
-export const shores: [string, string, keyof typeof people, string, string][] = [
+export const shores: [keyof typeof portraits, string, keyof typeof people, string, string][] = [
   [
     PORT,
     "Provisional Kettle",
@@ -273,6 +273,100 @@ export const terms = {
   recovery: 0.4,
   pilfer: 0.25,
 };
+type Face = { portrait: string; description: string };
+export const portraits = {
+  [PORT]: {
+    portrait: "contacts/finders-keepers/receiver.jpg",
+    description: "The Receiver sits in a welded iron chair beneath one red baby mitten.",
+  },
+  "Hold This": {
+    portrait: "contacts/finders-keepers/bartle.jpg",
+    description: "Bartle grips the knob of a green door standing alone in a field.",
+  },
+  [BLINK]: {
+    portrait: "contacts/finders-keepers/franks.jpg",
+    description: "Two guards in matching bowlers stand between a blue door and a yellow door.",
+  },
+  [PAD]: {
+    portrait: "contacts/finders-keepers/maud.jpg",
+    description: "Maud shouts down from her gyrocopter above the empty landing pad.",
+  },
+  [SALE]: {
+    portrait: "contacts/finders-keepers/bidwell.jpg",
+    description: "Mr. Bidwell calls for bids with his hammer on the stand.",
+  },
+  Dry: {
+    portrait: "contacts/finders-keepers/hester.jpg",
+    description: "Hester watches the sky under a blue umbrella beside an empty bucket.",
+  },
+  Ow: {
+    portrait: "contacts/finders-keepers/gristle.jpg",
+    description: "Gristle’s leather coat bristles with as many spikes as the fort behind him.",
+  },
+  "Pile-Up": {
+    portrait: "contacts/finders-keepers/roz.jpg",
+    description: "Roz sits by a brass horn at the head of a jam of barges.",
+  },
+  [BACK]: {
+    portrait: "contacts/finders-keepers/tuppence.jpg",
+    description: "Mrs. Tuppence waits by an empty wicker pram on the quay.",
+  },
+  raiders: {
+    portrait: "contacts/finders-keepers/raiders.jpg",
+    description: "Two raiders in spiked jackets howl over a ledger on their barge.",
+  },
+  gyrocopter: {
+    portrait: "contacts/finders-keepers/gyrocopter.jpg",
+    description: "A patched chair hangs below a spinning rotor high above the ship.",
+  },
+  left: {
+    portrait: "contacts/finders-keepers/left.jpg",
+    description: "The guard on the left has black curls and a goatee.",
+  },
+  right: {
+    portrait: "contacts/finders-keepers/right.jpg",
+    description: "The guard on the right has freckles and ginger sideburns.",
+  },
+  audit: {
+    portrait: "contacts/finders-keepers/audit.jpg",
+    description: "Mr. Nett shuts his eyes between the two guards.",
+  },
+};
+export const swaps: Partial<Record<string, Face>> = {
+  "Hold This": {
+    portrait: "contacts/finders-keepers/bartle-swap.jpg",
+    description: "Bartle holds a single spike in an empty field.",
+  },
+  [BLINK]: {
+    portrait: "contacts/finders-keepers/franks-swap.jpg",
+    description: "The two guards now have three doors to watch.",
+  },
+  [PAD]: {
+    portrait: "contacts/finders-keepers/maud-swap.jpg",
+    description: "Maud has lost her goggles. A sign hangs on the tail of her gyrocopter.",
+  },
+  [SALE]: {
+    portrait: "contacts/finders-keepers/bidwell-swap.jpg",
+    description: "Mr. Bidwell has a pair of flying goggles in place of his hammer.",
+  },
+  Dry: {
+    portrait: "contacts/finders-keepers/hester-swap.jpg",
+    description: "Hester looks down at an auction hammer on her bucket.",
+  },
+  Ow: {
+    portrait: "contacts/finders-keepers/gristle-swap.jpg",
+    description: "Gristle smiles under a blue umbrella. His coat has lost its spikes.",
+  },
+  "Pile-Up": {
+    portrait: "contacts/finders-keepers/roz-swap.jpg",
+    description: "Roz sits in a wicker pram in front of the barges.",
+  },
+  [BACK]: {
+    portrait: "contacts/finders-keepers/tuppence-swap.jpg",
+    description: "Mrs. Tuppence stands by a brass horn on a bollard.",
+  },
+};
+
 export const W = {
   bureaucrat: "Bureaucrat",
   firebrand: "Firebrand",
@@ -340,7 +434,10 @@ export const W = {
   tow: "A tow-boat has you. Cut the line.",
   feeTow: "Tow paid.",
   gyro: "Gyrocopter",
-  voice: (name: string) => ({ name, portrait: "", description: name }),
+  voice: (name: string): Face & { name: string } => ({
+    name,
+    ...(name === W.gyro ? portraits.gyrocopter : portraits.raiders),
+  }),
   balance: (v: number) => `Balance: ${v}`,
   basket: "Maud lowers a basket.",
   buy: "Buy it back",

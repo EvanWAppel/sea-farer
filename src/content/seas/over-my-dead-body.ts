@@ -77,7 +77,6 @@ export const overMyDeadBody: SeaClaims = {
     {
       ...countess,
       island: CURFEW,
-      description: w.chair,
       scene: w.hall,
       greeting: W.greetO,
       opening: w.hall,
@@ -85,7 +84,6 @@ export const overMyDeadBody: SeaClaims = {
     {
       ...king,
       island: GLARE,
-      description: "King Hetsut, a mummy, on a couch in the burial chamber, seen from the side.",
       scene: w.tomb,
       greeting: W.greetH,
       opening: w.tomb,

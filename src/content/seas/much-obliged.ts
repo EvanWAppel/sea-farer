@@ -26,7 +26,6 @@ export const muchObliged: SeaClaims = {
       ...shore,
       name: i === 4 ? labels.guy : local.name,
       greeting: i === 4 ? w.bow : local.greeting,
-      portrait: "",
     };
   }),
   contact: sim.contact,

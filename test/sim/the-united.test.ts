@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { newsOf } from "../../src/app/news";
 import { testSeas } from "../../src/app/testing";
 import { speechTurns } from "../../src/content/claiming";
+import { greetingFor } from "../../src/content/reception";
 import { united } from "../../src/content/seas";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { embark, embarkInSea, type Game, obey } from "../../src/sim/game";
@@ -19,6 +20,21 @@ import { anchorBy } from "../helpers/game";
 import { required } from "../helpers/the-united";
 
 const name = "The United";
+it("keeps one portrait per island and uses the postwoman's own line when she gets her name back", () => {
+  const people = required(united.contacts);
+  expect(new Set(people.map((c) => c.portrait)).size).toBe(10);
+  for (const person of people) {
+    expect(person.portrait).toMatch(/^contacts\/the-united\/[a-z-]+\.jpg$/);
+    expect(person.description).toBeTruthy();
+  }
+  expect(greetingFor("Marisol", "warm")).toEqual({ line: "", tile: null });
+});
+it("shows the girl on the United quay and Nadia at the hatch", () => {
+  const g = begin();
+  expect(faceForSpeaker(g, "The quay")?.person.portrait).toBe("contacts/the-united/girl.jpg");
+  expect(faceForSpeaker(g, "Nadia")?.person.portrait).toBe("contacts/the-united/nadia.jpg");
+  expect(faceForSpeaker(embark("other quay"), "The quay")).toBeNull();
+});
 it("starts in the Bureau's inner sea with ten islands and Datum as its seat", () => {
   const game = embark("poster");
   const seat = game.powers.find((p) => p.id === "bureau")?.seat;
@@ -103,7 +119,11 @@ it("plays every errand, the endless chairs and the vote once", () => {
     for (let round = 0; round < 8 && !holdingOn(g, id); round++) answer(g);
     expect(holdingOn(g, id), n).toBeTruthy();
     expect(contactOn(g, id)?.line).not.toBe(before?.line);
-    if (n === "Bonifaz") expect(contactOn(g, id)?.name).toBe("Marisol");
+    if (n === "Bonifaz")
+      expect(contactOn(g, id)).toMatchObject({
+        name: "Marisol",
+        portrait: "contacts/the-united/marisol.jpg",
+      });
   }
   const id = at(g, "Vacancies");
   expect(g.claims.conflicts).toHaveLength(0);
@@ -178,7 +198,10 @@ it.each(["Plain Soundings", "Never Better"])(
     expect(g.powers.find((p) => p.id === "bureau")?.seat).toBeNull();
     expect(perksOf(g)).toHaveLength(0);
     g = copy(g);
-    expect(contactOn(g, id)?.name).toBe("Serafina");
+    expect(contactOn(g, id)).toMatchObject({
+      name: "Serafina",
+      portrait: "contacts/the-united/serafina.jpg",
+    });
     Object.assign(required(g.holdings[0]), { stage: "grumbling", stability: 15 });
     answer(g, ending);
     g = copy(g);

@@ -18,6 +18,7 @@ import {
   PAD,
   PORT,
   people,
+  portraits,
   quay,
   SALE,
   SEA,
@@ -33,8 +34,7 @@ const contacts: Contact[] = shores.map(([island, , name, scene]) => ({
   island,
   name: island === BLINK ? W.unknown : name,
   scene,
-  description: scene,
-  portrait: "",
+  ...portraits[island],
   greeting: island === BLINK ? L.left : people[name].greeting,
 }));
 const ask = (says: string, after: string): Answer => ({ says, after, act: () => [] });

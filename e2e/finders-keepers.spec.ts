@@ -44,6 +44,10 @@ test("everybody looks once, then the Company's own rule stops it", async ({ page
   const button = (name: string) => panel.getByRole("button", { name, exact: true });
   const big = button("WHAT'S THAT BEHIND YOU?");
   await expect(panel).toContainText("You have eight islands");
+  await expect(panel.getByRole("img")).toHaveAttribute(
+    "src",
+    /contacts\/finders-keepers\/receiver\.jpg$/,
+  );
   await expect(big).toHaveCSS("animation-name", "none");
   expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   await big.click();

@@ -84,12 +84,6 @@ export const W = {
   poorly: "Poorly, probably",
   box: "Seven foot. Brass. Oh, and it smells of blankets. I have been sleeping on a slant since the new castle was built, because nobody would admit to having measured me. I shall speak to the bats.",
 };
-export const voice = (name: string) => ({ name, portrait: "", description: name });
-export const countess = voice("Countess Ottoline"),
-  king = voice("King Hetsut"),
-  painter = voice("Meret"),
-  valet = voice("Crimp"),
-  join = voice("The Join");
 export const speak = (who: { name: string }, line: string) => spoken(who.name, line);
 export const rules = {
   offset: 394,
@@ -339,6 +333,45 @@ export const guests = [
   },
 ] as const;
 export const lies = [{ id: "pair", name: "Hildy and Gert" }] as const;
+
+export const countess = {
+  name: "Countess Ottoline",
+  portrait: "contacts/over-my-dead-body/chair.jpg",
+  description: words.chair,
+};
+export const fallen = {
+  portrait: "contacts/over-my-dead-body/fallen.jpg",
+  description: words.fallen,
+};
+export const painted = (details: string) => ({
+  portrait: "contacts/over-my-dead-body/ottoline.jpg",
+  description: words.picture(details),
+});
+export const king = {
+  name: "King Hetsut",
+  portrait: "contacts/over-my-dead-body/hetsut.jpg",
+  description: "King Hetsut, a mummy, on a couch in the burial chamber, seen from the side.",
+};
+export const painter = {
+  name: "Meret",
+  portrait: "contacts/over-my-dead-body/meret.jpg",
+  description: "Meret in the jar room, with a paintbrush behind her ear.",
+};
+export const valet = {
+  name: "Crimp",
+  portrait: "contacts/over-my-dead-body/crimp.jpg",
+  description: "Crimp waits in the castle kitchen with a biscuit on a saucer.",
+};
+export const callers = {
+  name: words.callers,
+  portrait: "contacts/over-my-dead-body/callers.jpg",
+  description: "Four vampires and four mummies in a black and gold boat.",
+};
+export const join = {
+  name: "The Join",
+  portrait: "contacts/over-my-dead-body/join.jpg",
+  description: "Crimp and Meret share a pudding between Ottoline at midnight and Hetsut at noon.",
+};
 
 export const features = [
   ["Her nose?", "Fine", "Straight", "Long"],

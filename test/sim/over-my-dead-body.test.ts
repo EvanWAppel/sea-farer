@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { testSeas } from "../../src/app/testing";
 import { FIELD } from "../../src/content/battle";
 import { guests as people, rules } from "../../src/content/seas/over-my-dead-body-words";
@@ -28,6 +28,18 @@ import { anchorBy } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
 const sea = "Over My Dead Body";
+it("shows the staff, the Callers and Hetsut on their own pages", () => {
+  const g = start();
+  for (const [speaker, file] of [
+    ["Crimp", "crimp"],
+    ["Meret", "meret"],
+    ["The Callers", "callers"],
+    ["King Hetsut", "hetsut"],
+  ] as const)
+    expect(faceForSpeaker(g, speaker)?.person.portrait).toBe(
+      `contacts/over-my-dead-body/${file}.jpg`,
+    );
+});
 function start() {
   const r = testSeas().find((r) => r.name === sea);
   if (!r) throw Error("missing deep sea");
@@ -142,6 +154,11 @@ it.each(["agreement", "force", null] as const)(
     const g = start();
     const id = visit(g, "Curfew");
     if (how) takeIsland(g, id, how);
+    expect(contactOn(g, id)).not.toHaveProperty("hurt");
+    const chair = how === "force" ? "fallen" : "chair";
+    expect(faceForSpeaker(g, "Countess Ottoline")?.person.portrait).toBe(
+      `contacts/over-my-dead-body/${chair}.jpg`,
+    );
     expect(talk(g, "visit")).toContain("his brain");
     answer(g, "Ask Meret to paint her");
     visit(g, "Glare");
@@ -152,6 +169,9 @@ it.each(["agreement", "force", null] as const)(
     visit(g, "Curfew");
     answer(g, "Show her the painting");
     expect(contactOn(copy(g), id)?.description).toContain("painting");
+    expect(faceForSpeaker(copy(g), "Countess Ottoline")?.person.portrait).toBe(
+      "contacts/over-my-dead-body/ottoline.jpg",
+    );
     expect(g.holdings.filter((h) => h.island === id)).toHaveLength(1);
     for (let n = 0; n < 6; n++) {
       visit(g, n % 2 ? "Curfew" : "Glare");
@@ -160,6 +180,7 @@ it.each(["agreement", "force", null] as const)(
     }
     visit(g, "Glare");
     expect(dinner(g)?.card.turns?.join(" ")).toContain(how ? "credit to the night" : "every word");
+    expect(dinner(g)?.card.speaker?.portrait).toBe("contacts/over-my-dead-body/join.jpg");
     expect(obey(g, { type: "conversation", scene: "read" })).toEqual([]);
     expect(copy(g).memory.read).toEqual(g.memory.read);
   },

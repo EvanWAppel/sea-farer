@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
-import { askAshore, contactOn } from "../../src/app/contact";
+import { askAshore, contactOn, faceForSpeaker } from "../../src/app/contact";
 import { canLand, offersHere } from "../../src/app/empire";
 import { testSeas } from "../../src/app/testing";
 import { DEEP } from "../../src/content/deep";
 import { GOOD_IDS } from "../../src/content/goods";
+import { findersKeepers } from "../../src/content/seas";
 import { terms } from "../../src/content/seas/finders-words";
 import { T } from "../../src/content/seas/tena";
 import { confront } from "../../src/sim/boats";
@@ -105,6 +106,25 @@ function around(g: Game, how: "force" | "agreement" = "agreement") {
   }
   expect(g.claims.things).toContain("TIE");
 }
+it("keeps the eight swaps on the island portraits after a reload", () => {
+  const g = start();
+  around(g);
+  const here = g.world.islands.filter((i) => i.region === g.region);
+  const contacts = required(findersKeepers.contacts);
+  const before = here.map((i) => contactOn(g, i.id)?.portrait);
+  expect(new Set(before).size).toBe(9);
+  answer(g, "WHAT'S THAT BEHIND YOU?");
+  const copy = reopen(g);
+  for (const [index, i] of here.entries()) {
+    const face = contactOn(copy, i.id);
+    expect(face?.portrait).toBe(
+      i.name === port ? before[index] : before[index]?.replace(".jpg", "-swap.jpg"),
+    );
+    expect(face?.description).toBeTruthy();
+    const speaker = required(contacts.find((c) => c.island === i.name)).name;
+    expect(faceForSpeaker(copy, speaker)?.person.portrait).toBe(face?.portrait);
+  }
+});
 it("sells the ship back once on credit, even at Dry", () => {
   const g = start();
   visit(g, "Dry");
@@ -157,13 +177,18 @@ it.each(["riddle", "rain", "paper", "storm"])(
     const g = start(seed);
     visit(g, "Blink");
     expect(contactOn(g, land(g, "Blink").id)?.name).toBe("Frank?");
+    const face = () => contactOn(g, land(g, "Blink").id)?.portrait;
+    expect(face()).toBe("contacts/finders-keepers/franks.jpg");
     answer(g, "Ask the left guard");
+    expect(face()).toBe("contacts/finders-keepers/left.jpg");
     answer(g, "Which door would he say has the treasure?");
     const f = g.seas[sea]?.facts;
     expect(f?.known).toBeUndefined();
     expect(f?.looked).toBe(true);
     answer(g, "Ask the right guard");
+    expect(face()).toBe("contacts/finders-keepers/right.jpg");
     answer(g, "Is it raining?");
+    expect(face()).toBe("contacts/finders-keepers/audit.jpg");
     expect(f?.known).toBe(true);
     const text = claimCards(g)[0]?.card.text;
     expect(text).toContain("Frank");
@@ -217,6 +242,7 @@ it("takes off from the flagship, blocks work in flight and returns after scoutin
   visit(g, "No Parking");
   expect(obey(g, { type: "sea-buy", item: "gyrocopter" })[0]?.type).toBe("claim-log");
   answer(g, "Take off");
+  expect(claimCards(g)[0]?.card.speaker?.portrait).toBe("contacts/finders-keepers/gyrocopter.jpg");
   expect(obey(g, { type: "sail", set: 2 })[0]?.type).toBe("refused");
   expect(obey(g, { type: "claim", how: "agreement" })[0]?.type).toBe("refused");
   answer(g, "Fly east");
@@ -231,6 +257,7 @@ it("tallies a raid, writes off a jettisoned hold and leaves an empty one alone",
   g.tick += ticksIn(1);
   passClaims(g);
   expect(claimCards(g)[0]?.card.text).toContain("Hold");
+  expect(claimCards(g)[0]?.card.speaker?.portrait).toBe("contacts/finders-keepers/raiders.jpg");
   answer(g, "Throw the cargo overboard");
   expect(reopen(g).ship.hold.oil).toBe(0);
   expect(claimCards(g).some((c) => c.card.text.includes("Hold"))).toBe(false);

@@ -2,12 +2,14 @@ import type { Answer, SeaClaims, Speech, Step } from "../../content/claiming";
 import {
   CURFEW,
   countess,
+  fallen,
   features,
   GLARE,
   guests,
   join,
   king,
   lies,
+  painted,
   painter,
   post,
   rules as r,
@@ -29,22 +31,24 @@ const facts = (g: Game) => memory(g)?.facts;
 const land = (g: Game, name: string) => g.world.islands.find((i) => i.name === name);
 const at = (g: Game, id: number) => g.world.islands.find((i) => i.id === id)?.name;
 
+function likeness(g: Game, id: number) {
+  const painting = facts(g)?.painting;
+  if (painting) return painted(String(painting));
+  return g.claims.forced.includes(id) ? fallen : countess;
+}
+
 export const welcome: NonNullable<SeaClaims["welcome"]> = (g, c, perks, id) => {
   const f = facts(g),
     curfew = c.island === CURFEW;
-  const detail = curfew
-    ? f?.painting
-      ? w.picture(String(f.painting))
-      : g.claims.forced.includes(id)
-        ? w.fallen
-        : w.chair
-    : w.jars;
+  const face = curfew ? likeness(g, id) : c;
+  const detail = curfew ? face.description : w.jars;
   const skeptic = perks.includes("Skeptic") ? (curfew ? W.pale : W.poorly) : "";
   return {
     opening: [c.opening, curfew && !f?.painting && w.chairs, detail, skeptic]
       .filter(Boolean)
       .join(" "),
-    description: curfew ? detail : c.description,
+    portrait: face.portrait,
+    description: face.description,
   };
 };
 const sent = (g: Game) => Number(facts(g)?.post ?? 0);
@@ -172,12 +176,8 @@ export const dinner: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]> 
   _perks,
   shore,
 ) => {
-  if (
-    shore !== GLARE ||
-    sent(g) !== post.length ||
-    !g.holdings.some((h) => at(g, h.island) === CURFEW)
-  )
-    return;
+  const curfew = g.holdings.find((h) => at(g, h.island) === CURFEW);
+  if (shore !== GLARE || sent(g) !== post.length || !curfew) return;
   const f = facts(g);
   const card: Step = { speaker: join, text: w.table, hideButton: true, choices: base.choices };
   switch (f?.stage) {
@@ -195,7 +195,12 @@ export const dinner: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]> 
       if (!f.monsters && g.seas["The Small Hours"]?.arrived)
         options.push({ says: w.monsters, after: w.decline, act: mark({ monsters: true }) });
       const finish = { act: mark({ stage: "choice" }) };
-      const silence: Answer = { ...finish, says: w.silence, after: W.quiet, who: countess };
+      const silence: Answer = {
+        ...finish,
+        says: w.silence,
+        after: W.quiet,
+        who: { ...countess, ...likeness(g, curfew.island) },
+      };
       const done: Answer = { ...finish, says: w.finish };
       if (!named(g).length && options.length) options.push(silence);
       return { ...card, text: w.list, choices: [done, ...options] };

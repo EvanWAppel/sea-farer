@@ -2,7 +2,7 @@ import * as sim from "../../sim/seas/asylum";
 import * as water from "../../sim/seas/asylum-water";
 import { ARCADIA } from "../arcadia";
 import type { SeaClaims, Step } from "../claiming";
-import { ask, HOST, house, rules, SEA, solve, voices, W, wards, way } from "./asylum-words";
+import { ask, HOST, house, inside, rules, SEA, solve, voices, W, wards, way } from "./asylum-words";
 import { words as united } from "./the-united-words";
 
 export const A = {
@@ -49,7 +49,6 @@ export const paint = {
   light: "#fff5af",
   crayons: ["#cf4353", "#21854a", "#285ccd", "#e68625", "#9c379c"],
 };
-const inside = { name: "shit", portrait: "", description: W.welcome };
 export const room = [
   house.mat,
   house.noise,
@@ -94,11 +93,11 @@ export const asylum: SeaClaims = {
       "M-40 -40L40 40M-40 40L40 -40M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M-2 0h4M-36 -33l4 4m4 4l4 4m4 4l4 4m4 4l4 4M36 -33l-4 4m-4 4l-4 4m-4 4l-4 4m-4 4l-4 4",
     ],
   },
-  contacts: wards.map(({ island, name, description, opening }) => ({
+  contacts: wards.map(({ island, name, description, portrait, opening }) => ({
     island,
     name,
     description,
-    portrait: "",
+    portrait,
     greeting: voices[name].greeting,
     opening,
   })),

@@ -23,13 +23,15 @@ test("the inner sea, a short round of applause and Nadia at 200%", async ({ page
   await page.keyboard.press("KeyE");
   const panel = page.getByRole("dialog");
   await expect(panel).toContainText("Everybody is clapping");
-  await expect(panel.getByRole("img")).toHaveCount(0);
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/the-united\/girl\.jpg$/);
   await panel.getByRole("button", { name: "Skip applause" }).click();
   await page.keyboard.press("KeyF");
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/the-united\/nello\.jpg$/);
   await expect(panel.getByRole("button", { name: "Buy a submarine" })).toBeVisible();
   await panel.getByRole("button", { name: "At the hatch" }).click();
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel).toContainText("Lovely flag");
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/the-united\/nadia\.jpg$/);
   expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
 });
 function ashore(island: string) {

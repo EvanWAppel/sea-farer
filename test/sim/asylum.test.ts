@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactOn, topicsOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker, topicsOn } from "../../src/app/contact";
 import { Session } from "../../src/app/session";
 import { bedOf } from "../../src/app/sounds";
 import { testSeas } from "../../src/app/testing";
@@ -120,8 +120,11 @@ it("admits once at any shore, saves mid-conversation, keeps the clipboard and sp
   for (const name of [...patients, "Observation"]) {
     let g = embark("dressing gown");
     const i = visit(g, name);
-    expect(contactOn(g, i)?.portrait).toBe("");
+    expect(contactOn(g, i)?.portrait).toMatch(/^contacts\/asylum\/[a-z-]+\.jpg$/);
     expect(atSea(g)).toBe("ashore");
+    expect(faceForSpeaker(g, talkFor(g, "ashore")?.speaker ?? "")?.person.portrait).toBe(
+      "contacts/asylum/attendants.jpg",
+    );
     obey(g, { type: "conversation", scene: "ashore" });
     g = save(g);
     let lines = "";
@@ -175,6 +178,7 @@ for (const how of ["agreement", "force", null] as const)
     if (how) takeIsland(g, id, how);
     pick(g, "Go inside");
     const c = claimCards(g).find((c) => c.island === id);
+    expect(c?.card.speaker?.portrait).toBe("contacts/asylum/shit.jpg");
     expect(c?.card.turns?.join(" ")).toContain("Air, 1 month.");
     expect(obey(g, { type: "respond", island: id, step: 1, choice: 1 })).toEqual([
       { type: "refused", why: "not-now" },
@@ -184,12 +188,19 @@ for (const how of ["agreement", "force", null] as const)
     expect(g.holdings.filter((h) => h.island === id)).toHaveLength(1);
     expect(g.claims.conflicts).toEqual([]);
     expect(g.seas[sea]?.pressed).toBe(true);
-    expect(contactOn(g, id)?.name).toBe("Brother Amble");
+    expect(contactOn(g, id)).toMatchObject({
+      name: "Brother Amble",
+      portrait: "contacts/asylum/amble.jpg",
+    });
     expect(talkFor(g, "aboard")?.speaker).not.toBe("Teen Wibble");
     obey(g, { type: "conversation", scene: "aboard" });
     expect(conversation(g)?.text).toContain("vine");
+    expect(faceForSpeaker(g, "Welcome")).toBeNull();
     while (g.memory.active) obey(g, { type: "conversation", scene: "next" });
     expect(talkFor(g, "aboard")?.speaker).not.toBe("Teen Wibble");
+    expect(faceForSpeaker(g, talkFor(g, "inspect")?.speaker ?? "")?.person.portrait).toBe(
+      "contacts/asylum/empty.jpg",
+    );
     g.tick += ticksIn(3) - 1;
     expect(talkFor(save(g), "aboard")?.speaker).not.toBe("Teen Wibble");
     g.tick++;
@@ -439,6 +450,7 @@ it("shows the correct chair if Welcome is heard after a keys ending", () => {
   pick(g, "Go inside");
   pick(g, "KILL shit");
   expect(talkFor(g, "inspect")?.speech.lines.join(" ")).toContain("Robin");
+  expect(faceForSpeaker(g, "Welcome")?.person.portrait).toBe("contacts/asylum/turned.jpg");
   expect(talkFor(g, "ashore")?.kind).toBe("landing");
   expect(contactOn(g, id)?.line).toContain("Nothing.");
 });

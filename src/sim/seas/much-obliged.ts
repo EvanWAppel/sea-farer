@@ -9,6 +9,7 @@ import {
   labels as l,
   locals,
   pictures,
+  portraits,
   rules as r,
   SEA,
   shores,
@@ -77,7 +78,13 @@ export function contact(g: Game, c: Contact): Contact {
   ]
     .filter(Boolean)
     .join(" ");
-  return { ...c, name, opening, line: text, greeting: text };
+  let face: Pick<Contact, "portrait" | "description"> | undefined;
+  if (place === "Margin") face = portraits.snail;
+  else if (card) face = portraits.card;
+  else if (place === CASTLE && end === "curse") face = portraits.old;
+  else if (place === "Tilt" && g.holdings.some((h) => here(g, h.island) === place))
+    face = portraits.osbert;
+  return { ...c, ...face, name, opening, line: text, greeting: text };
 }
 export function landing(g: Game, id: number) {
   const place = here(g, id);
@@ -246,7 +253,11 @@ export function business(g: Game, place: string, main?: Step): Step | undefined 
     g.called !== l.ship &&
     ![...g.captains, ...g.laidUp].some((s) => s.called === l.ship)
   )
-    return { text: w.join, choices: [{ says: l.call, act: distress }] };
+    return {
+      text: w.join,
+      speaker: { name: l.captain, ...portraits.captain },
+      choices: [{ says: l.call, act: distress }],
+    };
   if (place === "Lists" && f?.lists)
     return {
       text: w.happy,
