@@ -92,6 +92,8 @@ export interface SeaClaims {
   former?: string;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
+  /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */
+  colours?: { plate: string; words: string };
   plate?: "clay" | { wash: string; ink: string; motifs: readonly string[] };
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
