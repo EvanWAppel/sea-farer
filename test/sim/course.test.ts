@@ -4,7 +4,6 @@ import { canGetTo } from "../../src/sim/deeps";
 import { watersOf } from "../../src/sim/depths";
 import { embark, obey, step } from "../../src/sim/game";
 import { dist, polar } from "../../src/sim/geometry";
-import { roomAt } from "../../src/sim/holdings";
 import { reasonable } from "../../src/sim/reasonableSea";
 import { land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -13,7 +12,7 @@ import { alongside, command } from "../helpers/captains";
 import { homeBorder } from "../helpers/deeps";
 import { addBoat } from "../helpers/fight";
 import { commission } from "../helpers/routes";
-import { divertAtStop, shipping } from "../helpers/shipping";
+import { sale, shipping } from "../helpers/shipping";
 
 it("sails on a click until the player takes the helm or reaches the waypoint", () => {
   const { game } = shipping();
@@ -35,13 +34,13 @@ it("sails on a click until the player takes the helm or reaches the waypoint", (
   expect(dist(ship, to)).toBeLessThan(70);
   expect(ship.sail).toBe(0);
 });
-it("diverts a captain and freezes deliveries until explicitly resumed", () => {
+it("diverts a captain and freezes a sale until explicitly resumed", () => {
   const { game, a } = shipping();
   const c = command(
     game,
     {},
     {
-      order: { kind: "supply", from: game.home, to: a.island },
+      order: sale(game, a.island),
       leg: { from: game.home, left: 0, lands: 1 },
       island: a.island,
     },
@@ -72,7 +71,7 @@ it("resumes from the nearest island and keeps the port where the cargo was loade
     {},
     {
       island: game.home,
-      order: { kind: "supply", from: game.home, to: a.island },
+      order: sale(game, a.island),
       leg: { from: a.island, left: 0, lands: 1 },
     },
   );
@@ -112,32 +111,6 @@ it("takes a captain out from a berth and rounds the island to a mark on the far 
   expect(c.course?.arrived).toBe(true);
   expect(dist(c.ship, to)).toBeLessThan(65);
   expect(c.leg).toBeNull();
-});
-
-it("puts a harvest and what had no room ashore when a supply captain returns from a diversion", () => {
-  const { game, a } = shipping();
-  const c = commission(game, game.home, {
-    order: {
-      kind: "supply",
-      from: game.home,
-      to: a.island,
-      cargo: { out: ["timber"], back: ["ore"] },
-    },
-  });
-  sailOn(game, c, 0);
-  if (!c.leg) throw Error("Missing crossing");
-  // The shelf fills en route. Only one timber fits on arrival.
-  a.stores.timber = roomAt(a, game) - 1;
-  const sent = c.ship.hold.timber;
-  expect(sent).toBeGreaterThan(1);
-  game.tick = c.leg.lands;
-  land(game, c);
-  expect(c.ship.hold.timber).toBe(sent - 1);
-  a.stores.timber = 0;
-  c.ship.hold.ore = 2;
-  divertAtStop(game, c);
-  expect([c.ship.hold.timber, c.ship.hold.ore]).toEqual([0, 0]);
-  expect([a.stores.timber, a.stores.ore]).toEqual([sent - 1, 2]);
 });
 
 it.each(["player", "captain"])("limits a stranded %s to the nearest sea", (owner) => {

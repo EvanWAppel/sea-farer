@@ -16,7 +16,7 @@ import { capacity, roomFor, weightOf } from "../sim/cargo";
 import { levelOf } from "../sim/experience";
 import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
-import { barTo, domainOn, holdingOn, inReach } from "../sim/holdings";
+import { barTo, depotHere, depotOn, domainOn, holdingOn, inReach } from "../sim/holdings";
 import { hubIsland } from "../sim/hub";
 import { barToOffice, isTended, officeBill } from "../sim/offices";
 import { sailToward } from "../sim/pilot";
@@ -115,7 +115,7 @@ const MARGIN = 0.4;
 const AGAIN = 0.35;
 /** Fewest days left on every island before it takes on another. */
 const COMFORTABLE = 10;
-/** Share of what captains want at home at which it sees to that, and a load worth landing there. */
+/** How low the shared pantry can run, and a load worth landing. */
 const LOW = 0.35;
 const WORTH_LANDING = 8;
 /** Coin worth going shopping with. */
@@ -441,12 +441,20 @@ function eat(game: Game, me: Landlord): Errand | null {
 
 /** Whichever island needs a visit soonest, by way of somewhere with food if there isn't enough. */
 function keep(game: Game, me: Landlord): Errand | null {
-  // Captains can only carry what there is at home.
+  // Keep enough provisions in the shared stock for every linked island.
   const wanted = pantry(game);
   if (game.stores.provisions < wanted * LOW) {
-    // A single local skiff needs less than a full load. Gathering stops when the pantry is covered.
-    if (spareFood(game) >= Math.min(WORTH_LANDING, wanted - game.stores.provisions))
-      return toIsland(game, "food", game.home);
+    // Gathering stops when the pantry is covered.
+    if (spareFood(game) >= Math.min(WORTH_LANDING, wanted - game.stores.provisions)) {
+      const here = depotHere(game);
+      if (here?.stores === game.stores) return toIsland(game, "food", here.island);
+      const ports = [
+        game.home,
+        ...game.holdings.filter((h) => h.link !== null && canReach(game, h)).map((h) => h.island),
+      ];
+      const nearest = ports.reduce((a, b) => (away(game, a) <= away(game, b) ? a : b));
+      return toIsland(game, "food", nearest);
+    }
     // Without coin or anything to sell, earning some first gets more food than looking for it does.
     if (purseOf(game, me) < WORTH_SHOPPING && hungriest(game) > HUNGRY) return null;
     // Nor is there any sense in going from port to port with a hold that is full of something else.
@@ -465,7 +473,7 @@ function keep(game: Game, me: Landlord): Errand | null {
   const [first] = due.sort((a, b) => urgency(game, a) - urgency(game, b));
   if (!first) return null;
   const { h } = first;
-  const owed = larderFor(game, h) - h.stores.provisions;
+  const owed = larderFor(game, h) - (h.link === null ? h.stores : game.stores).provisions;
   const hungry = appetiteOf(game, h).lasts < STABILITY.lately;
   if (hungry && spareFood(game) < Math.min(owed, 5)) {
     const food = findFood(game, me, Math.min(capacity(game) * 0.6, foodOwed(game)));
@@ -580,7 +588,7 @@ function pursue(game: Game, me: Landlord): Errand | null {
   )
     return packFor(game, me, project) ?? toIsland(game, "claim", island);
   // What has been landed there already counts, because the biggest buildings take two trips.
-  const there = what === "build" ? holdingOn(game, island)?.stores : undefined;
+  const there = what === "build" ? depotOn(game, island)?.stores : undefined;
   const lack = entries(project.needs).filter(([g, n]) => hold[g] + (there?.[g] ?? 0) < n);
   const useful = entries(project.needs).reduce(
     (sum, [g, n]) => sum + Math.min(n, hold[g]) * GOODS[g].weight,

@@ -150,6 +150,8 @@ describe("replay and saves", () => {
           : orders(i),
       );
     expect(game.tick).toBe(ticks);
+    // D-153 adds fields only to holdings, and neither voyage claims an island.
+    expect(game.holdings).toEqual([]);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
     const { claims, memory, ...before } = game;
     // D-146 adds what people remember. Bernard is waiting for a word.

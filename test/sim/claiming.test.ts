@@ -160,7 +160,7 @@ it("leaves the ask alone, charges once, waits for time and place, and settles at
   lost.tick += ticksIn(6);
   lost.coin = purchasePrice(lost, id);
   expect(buy(lost)).toContainEqual({ type: "claimed", island: id, how: "agreement" });
-  expect(lost.captains).toHaveLength(1);
+  expect(lost.captains).toHaveLength(0);
 });
 
 it.each([LIGNITE, BIRCH])("quotes and charges a premium without goodwill at %s", (name) => {
@@ -182,7 +182,7 @@ it.each([LIGNITE, BIRCH])("quotes and charges a premium without goodwill at %s",
   expect(claimCards(copy)).toHaveLength(name === BIRCH ? 1 : 0);
   if (name === BIRCH) {
     expect(answer(copy, id, 0)).toEqual([]);
-    expect(copy.captains).toHaveLength(1);
+    expect(copy.captains).toHaveLength(0);
     expect(claimCards(copy)).toEqual([]);
   }
 });

@@ -266,7 +266,12 @@ describe("who fights", () => {
   it("is everybody armed and near, with orders to escort or patrol, up to three a side", () => {
     const { game, captain, boat } = together();
     expect(withPlayer(game)).toEqual([boat]);
-    captain.order = { kind: "supply", from: game.home, to: game.home };
+    captain.order = {
+      kind: "supply",
+      from: game.home,
+      to: game.home,
+      market: { sell: "ore", budget: 0 },
+    };
     expect(withPlayer(game)).toEqual([]);
     captain.order = { kind: "patrol", region: 0 };
     expect(withPlayer(game)).toEqual([boat]);

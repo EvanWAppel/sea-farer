@@ -1,4 +1,3 @@
-import { ON_ISLAND } from "../content/captain-words";
 import { CLAIM_WORDS } from "../content/claiming";
 import {
   against,
@@ -61,7 +60,7 @@ import {
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
-import { callersAt, isSupplied } from "./callers";
+import { callersAt } from "./callers";
 import { joinersAgainst } from "./company";
 import { visitHere } from "./contact";
 import { asPercent } from "./orders";
@@ -152,7 +151,7 @@ export function worstOn(game: Game, holding: Holding): Trouble | null {
     };
   }
   const { lasts } = appetiteOf(game, holding);
-  if (!isHungry(holding) && lasts < WORRY.food)
+  if (!isHungry(holding, game) && lasts < WORRY.food)
     return { label: WORST.food.label, says: WORST.food.says(lasts) };
   const what = troubleOn(game, holding)?.what;
   if (what && isTrouble(what)) {
@@ -226,7 +225,8 @@ function keptOn(game: Game, holding: Holding): { goods: Good[]; perDay: number }
 
 function makingOn(game: Game, holding: Holding): string {
   if (!isWorking(holding)) return EMPIRE.idle;
-  const { island, stores } = holding;
+  const { island } = holding;
+  const stores = holding.link === null ? holding.stores : game.stores;
   const pays = portOn(game, island) ? [EMPIRE.pays] : [];
   const { goods, perDay } = keptOn(game, holding);
   const fits = goods.filter((g) => stores[g] < roomAt(holding, game));
@@ -253,7 +253,7 @@ function leavingOf(game: Game, holding: Holding): string | null {
   if (left !== null && left > paid && isTended(game, regionOf(game, holding.island)))
     return OFFICES.left(paid);
   // Looking ahead counts patrols, but nothing that anybody would bring.
-  if (left !== null) return (isSupplied(game, holding.island) ? ON_ISLAND.left : EMPIRE.left)(left);
+  if (left !== null) return EMPIRE.left(left);
   return holding.raid ? null : EMPIRE.safe;
 }
 
@@ -262,7 +262,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
   const forces = forcesOn(game, holding);
   const { perDay, grows, given, lasts } = appetiteOf(game, holding);
   const wants = handsWanted(game, holding);
-  const hungry = isHungry(holding);
+  const hungry = isHungry(holding, game);
   return {
     island,
     name: officialName(game, island),

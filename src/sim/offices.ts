@@ -156,7 +156,7 @@ export function barToOffice(game: Game, island: number): Refusal | null {
 
 /** Home has no buildings but this one. */
 export function buildAtHome(game: Game): GameEvent[] {
-  if (depotHere(game)?.island !== game.home) return refuse("not-yours");
+  if (depotHere(game)?.stores !== game.stores) return refuse("not-yours");
   const { needs, days } = BUILDINGS.office;
   const bar = barToOffice(game, game.home) ?? (canAfford(game, needs) ? null : "short");
   if (bar) return refuse(bar);

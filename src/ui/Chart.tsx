@@ -271,7 +271,6 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
                 ))}
               </ol>
               <p>{route.finish}</p>
-              {route.after && <p>{route.after}</p>}
             </div>
           )}
           {!course?.harvest && (

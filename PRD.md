@@ -211,9 +211,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 - **Provisions** run down with days at sea. Running out makes the crew slow, never dead.
 - **Holds are limited.** What to carry is a decision.
 - **Store cargo and resupply** (D-129). At anchor at home or a claimed settlement, Q
-  unloads freight into local stores, fills the provisions hold to 18 and takes up to
+  unloads freight into shared stock (local shelves while unlinked), fills the provisions hold to 18 and takes up to
   eight units of suitable fuel. Steam takes coal first, then bitumen, then timber. Diesel takes oil.
-  Use only what is on board and on these shelves. Leave any excess aboard when the
+  Draw from the same stock for provisions and fuel. Leave any excess aboard when the
   shelves are full. Show the goods stored, taken aboard and left over.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
   take game days, so you line them up and sail off.
@@ -380,11 +380,12 @@ bypasses the building level. Its hull, drive and fittings decide what it can cro
   choice can wait, even through a loss. Deciding it wins the ruler’s island.
 - Hold three islands in one sea to control it and earn a bonus. Arcadia
   counts. Islands in open unrest do not. Only the rim and inner seas have enough islands.
-- Every holding has **stability** from 0 to 100. It falls when the place is unsupplied, unvisited
-  or undefended, and rises when it is looked after.
+- Every holding has **stability** from 0 to 100. A shortage of food or guards can lower it.
+  An island off the network can also feel forgotten.
 - Falling stability has stages, each announced: **grumbling → raids → open unrest → revolt.** A
   revolt loses the island.
-- You shore a place up with supplies, visits, forts, garrisons and buildings.
+- Linked islands eat from shared stock after their own harvest. They need no visits. When
+  food runs out they grumble. Forts, garrisons and buildings still help.
 - Outside the Reasonable Sea, raids can strip a holding and rival attacks can take it
   outright. Local holdings can still be lost to neglect.
 - **In canon** (H1–H4), a claim brings the island's boat, crew, better prices, safe harbour
@@ -393,18 +394,30 @@ bypasses the building level. Its hull, drive and fittings decide what it can cro
   gives you its sea to defend. Force remains an option for both claims and colonies.
 - **Only game time counts.** Close the tab and the planet waits.
 
+### The trade network (D-153)
+Arcadia starts on the network. On a claim, the island’s boat asks where to trade. Offer
+home and every linked island that leaves a path home, nearest first, with distances.
+Change the link later on the chart or under **Your islands** (T). The chart shows every
+link. The boat belongs to that island for good and comes back with it on a second claim.
+
+Every connected island shares one stock at once, however far the boat has to sail. At
+anchor at any one of them, unload there or pay for improvements on any of them, including
+home. Each island keeps its own buildings and workshop queue. Only losing an island
+breaks links. Stock stays with home. Every island beyond the gap asks for a new link
+and starts with empty shelves. When it rejoins, everything on them goes into the stock.
+
 ### Stores and collection
-Each resource has limited space, including at home. Buy more warehouses on the island to
-increase it. Build a collection facility for a local resource and it fills that shelf over game
-time, drawing from the same site the player can work. When the shelf is full the facility
-stops. It resumes when a ship takes goods away. The map gauge shows the fullest shelf.
+There is one limit per good across the network. Buy a warehouse anywhere on it to raise
+that limit everywhere. Keep any surplus if the limit falls. Buy collectors separately
+for the island’s resources. Each draws from the same site you work and stops when the
+stock of that good is full. It resumes as soon as there is room. The map gauge shows the fullest shelf.
 
 In **The Reasonable Sea**, a player can also buy one of each of five industries at home or
 on a claimed island. They work without a matching site. A farm on a coal island supplies
 provisions while the seam supplies coal. A woodlot supplies timber, a flax field supplies fibre,
 a prospector's shaft supplies ore and a charcoal kiln supplies coal. They work more slowly than
 a collector on a natural site, keep their own schedules and share the same storage limits.
-A visiting captain can collect the output. Rare finds and refined goods still require travel
+Their output joins the shared stock on linked islands. Rare finds and refined goods still require travel
 or workshop orders (D-107).
 
 ### The home harbour
@@ -428,14 +441,12 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 
 ## 9. Captains
 
-- Each first claim in the Reasonable Sea brings one sailing skiff, a named captain
-  from that island and a local crew. The flagship must still anchor and satisfy the
-  ordinary claim conditions. For outposts, spend goods aboard first and draw only the
-  shortfall from home. A second claim cannot produce another boat. These local commands
-  leave the player's hiring allowance intact. The island pays the crew while idle in a
-  skiff, even at a waypoint with a suspended route. In a larger hull the player pays. The player pays the ordinary rate on orders,
-  including periods waiting for a harvest to resume. Outstanding wages stay due.
-  Hired captains still draw pay between assignments.
+- An island’s trade boat never joins the flotilla. Its crew knows the crossing, and
+  nobody can attack it (H1, O2b, O7). This ends the temporary exception in D-145.
+  Existing claims in every sea get their boat and a choice of link once. Keep any
+  captains and ships already in the fleet. Hired captains draw pay between assignments.
+- Anchor the flagship to claim. For an outpost in the Reasonable Sea, spend goods
+  aboard first and draw the shortfall from shared stock.
 - Start with a named flotilla based in the home region. Each ship records its last port
   of call. Track the player's progress separately from the flotilla, each hull, each
   captain and each named hand. Credit sea service and actual loads gathered to those
@@ -443,35 +454,16 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - A deployed captain can run a repeating voyage from any owned local depot to a visited
   open market in the Reasonable Sea. Sell one good there, optionally buy another up to a coin limit per visit
   (initial suggestion 20), and bring the return cargo and unsold goods back. Reserve food.
-  Stop the route if trade closes or ownership changes.
-- After the first claim in the Reasonable Sea, choose **Assign route** beside a spare ship
-  in the home port. Hire one local captain and any missing hands together, with the total
-  fee and daily wage shown before payment. The usual rules for hiring elsewhere still apply.
-- **Shipping routes** lists the fleet, each ship's port or destination, standing and paused
-  orders, and stock and shelf limits at home and every claimed island. Local assignments can
-  start at any of these ports in the Reasonable Sea.
-- Select a working ship on the chart to read its current port or ETA, ordered stops,
-  deliveries, pickups and workshop shortfall. Keep the itinerary visible during a diversion.
-- For a repeating circuit, choose a loading port and ordered calls. At each stop deliver a
-  quantity per visit or fill up to a target stock level. Optionally collect a good for the
-  return to the loading port. Reserve food for sailing. Respect space on board and ashore.
-- **Build a workshop** sends only missing materials and checks the shortfall again at arrival.
-  Wait for missing supplies or another building project. Spend the local materials and start
-  construction automatically. The job then expires. Return home and resume the suspended loop
-  if there is one, otherwise wait at home. Other ships keep their orders throughout.
-- Each follows a **standing order**: patrol a region, run a supply route, escort you, or raid.
-- A **trade route** gives a crewed ship a repeating run between two of your islands. Choose one
-  resource to carry out and optionally one to bring back. For example, carry timber out and
-  ore home. Levels 4 and 7 each add a slot per leg. Leave **Choose cargo**
-  unticked for the existing automatic supply run.
-- On the captains page, identify the assigned ship in the roster and show it in the
-  report. Group orders by leg, with the ports named and shortages distinct from surplus.
+  Load from shared stock at a connected depot. Stop if trade closes or ownership changes.
+- Captains patrol a region, escort you, raid or sell at market. Select a ship to see its
+  captain, port, passage and market orders, including during a diversion. The network
+  replaces supply runs, chosen cargo between your islands, circuits and workshop deliveries.
+  When an older game opens, put the cargo of those runs into shared stock and leave the
+  captains idle. Keep selling voyages and all other orders.
 - They have names, wages and habits. They can be sunk, bought off or promoted.
 - **Passages** (D-136, D-137). Check a captain's ship against the crossings and depth
   on its route. Out of sight it follows the navigable arc, allowing for its pace at
-  departure. In canon (O2b, O7), a claimed island's crew knows the water and its boat is
-  exempt on its trade route. Those boats will share goods across a network, with orders
-  growing from supplying a harbour to looking after a sea and then a whole ring.
+  departure. The exemption belongs only to an island’s own trade boat.
 
 ## 10. Rivals
 

@@ -482,10 +482,7 @@ describe("captains", () => {
 
   it("aren't sent where their ship can't go, and are where it can", () => {
     const { game, captain, far } = across("skiff");
-    const orders = [
-      { kind: "supply", from: game.home, to: far.id },
-      { kind: "patrol", region: far.region },
-    ] as const;
+    const orders = [{ kind: "patrol", region: far.region }] as const;
     for (const order of orders) {
       expect(barToOrder(game, captain, order)).toBe("too-deep");
       captain.ship.kind = "sloop";

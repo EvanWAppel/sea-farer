@@ -66,7 +66,7 @@ export const EMPIRE = {
   first: [
     `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
       `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
-      "In the Reasonable Sea, home supplies what the hold lacks. The first claim brings a skiff and a local crew.",
+      "In the Reasonable Sea, home supplies what the hold lacks. Each island sends a boat to trade.",
     `An island with a harbour can be talked round. Buy what it makes and bring what it doesn't until its goodwill reaches ${CLAIM.goodwill}, ` +
       "then bring coin.",
     "With muskets, it can also be argued round.",
@@ -352,7 +352,7 @@ export const ISLAND_NEWS = {
   officesOpen: (names: string) =>
     `Offices are open in ${names}. The islands there look after themselves.`,
   officesShut: (names: string) =>
-    `Offices have shut in ${names}. The islands there will want food and visits again.`,
+    `Offices have shut in ${names}. Check the food on islands without a link.`,
   /** After losing the fight for a port, or leaving it. */
   portHeld: (island: string) =>
     `${island} held. They will be on the lookout for you, so there is no attacking it again for ${ASSAULT.wary} days.`,

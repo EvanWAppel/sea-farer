@@ -103,18 +103,12 @@ export const CAPTAINS = {
   turnround: 0.25,
 } as const;
 
-/** Supply runs. */
+/** Crew provisions and visits. */
 export const SUPPLY = {
   /** What is always left where they load, in days of what that place eats, */
   keeps: 6,
-  /** and what they try to bring the other end up to. */
-  fills: 8,
   /** Food for the crew, as a share of what the crossing should take. */
   spare: 1.25,
-  /** Rounds of work a workshop is kept in goods for, */
-  batches: 3,
-  /** and how much of what one makes is brought back to a place that has less. Home likes this much of everything. */
-  stocks: 24,
   /** A captain calling counts as this much of a visit from the player. */
   visit: 0.5,
 } as const;

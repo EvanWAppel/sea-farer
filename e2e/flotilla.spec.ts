@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { syncRoster } from "../src/sim/roster";
 import { ticksIn } from "../src/sim/state";
 import { commission } from "../test/helpers/routes";
-import { shipping } from "../test/helpers/shipping";
+import { sale, shipping } from "../test/helpers/shipping";
 import { open } from "./open";
 
 test("select a ship from the flotilla, inspect its crew and passage, then steer without losing the selection", async ({
@@ -13,7 +13,7 @@ test("select a ship from the flotilla, inspect its crew and passage, then steer 
   const c = commission(game, a.island, {
     name: "Elin Gray",
     called: "Open Hand",
-    order: { kind: "supply", from: game.home, to: a.island },
+    order: sale(game, a.island),
     leg: { from: game.home, left: 0, lands: ticksIn(2) },
   });
   game.tick = ticksIn(1);

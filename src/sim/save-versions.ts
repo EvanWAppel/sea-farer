@@ -1,9 +1,10 @@
+import { GOOD_IDS } from "../content/goods";
 import { UR_GAMESH } from "../content/ur-gamesh";
-import { isRecord } from "./faults";
+import { faultInShip, isRecord } from "./faults";
 import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -75,5 +76,45 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
         .map((p) => p.island);
     }
     return { ...game, memory };
+  },
+  // Each island keeps its own shelves until the player chooses its first link.
+  26: (game) => {
+    if (!isRecord(game)) return game;
+    const rows = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : []);
+    for (const h of rows(game.holdings)) {
+      h.link = null;
+      h.linkedAt = null;
+      game.claimedSkiffs ??= [];
+      if (Array.isArray(game.claimedSkiffs) && !game.claimedSkiffs.includes(h.island))
+        game.claimedSkiffs.push(h.island);
+    }
+    const stores = game.stores;
+    if (!isRecord(stores)) return game;
+    const boats = rows(game.boats);
+    for (const c of rows(game.captains)) {
+      if (!isRecord(c.order) || c.order.kind !== "supply" || c.order.market !== undefined) continue;
+      if (!isRecord(c.ship) || !isRecord(c.ship.hold) || faultInShip(c.ship, 1)) continue;
+      const hold = c.ship.hold;
+      if (!GOOD_IDS.every((g) => Number.isSafeInteger(stores[g]) && (stores[g] as number) >= 0))
+        continue;
+      for (const g of GOOD_IDS) {
+        stores[g] = (stores[g] as number) + (hold[g] as number);
+        hold[g] = 0;
+      }
+      delete c.ship.bunkeredTimber;
+      // A visible boat carries a copy of the manifest, never another load.
+      const boat = boats.find((b) => b.captain === c.id);
+      if (boat && isRecord(boat.ship)) {
+        boat.ship.hold = { ...hold };
+        delete boat.ship.bunkeredTimber;
+      }
+      c.order = null;
+      c.leg = null;
+      c.ready = game.tick;
+      delete c.course;
+      delete c.after;
+      delete c.pickups;
+    }
+    return game;
   },
 };

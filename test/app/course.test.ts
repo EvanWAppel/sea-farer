@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { chartClick } from "../../src/app/course";
 import { toScreen, viewFor } from "../../src/render/camera";
-import { drawCourses, drawRoutes } from "../../src/render/captains";
+import { drawCourses } from "../../src/render/captains";
 import { watersOf } from "../../src/sim/depths";
 import { embark, obey } from "../../src/sim/game";
 import type { Vec } from "../../src/sim/geometry";
@@ -74,32 +74,6 @@ it("keeps the destination visible when its captain sails off the edge of the cha
   const { ctx, log } = fakeCanvas();
   drawCourses(ctx, game, camera, game.ship, [], captain.id);
   expect(log.some((s) => s.startsWith("arc(578,338,7,"))).toBe(true);
-});
-
-it("draws the whole circuit including its return, sharing legs with existing orders", () => {
-  const game = embark("Freight");
-  const camera = viewFor(game.ship, 0.62, 1, 1280, 800);
-  const [b, c] = game.world.islands.filter((i) => i.id !== game.home);
-  if (!b || !c) throw Error("Two ports needed");
-  const captain = commission(game, game.home);
-  const ink = () => {
-    const { ctx, log } = fakeCanvas();
-    drawRoutes(ctx, game, camera);
-    return log;
-  };
-  const run = { kind: "supply", from: game.home, to: b.id } as const;
-  captain.order = run;
-  const single = ink();
-  captain.order = {
-    ...run,
-    stops: [b, c].map((i) => ({ island: i.id, good: "provisions", amount: 3, target: false })),
-  };
-  const all = ink();
-  expect(all.length).toBeGreaterThan(single.length * 2);
-  captain.order = run;
-  commission(game, b.id, { order: { kind: "supply", from: b.id, to: c.id } });
-  commission(game, c.id, { order: { kind: "supply", from: game.home, to: c.id } });
-  expect(ink()).toEqual(all);
 });
 
 it("can select a stranded ship away from home and plot its way back to the nearest shelf", () => {

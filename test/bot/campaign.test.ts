@@ -22,7 +22,7 @@ import { tended } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
 import { islandsWith } from "../helpers/powers";
 import { commission } from "../helpers/routes";
-import { bareGame, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
+import { addSite, bareGame, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
 
 /** Armed, well off and well manned, with the whole planet on the chart, in a ship that will do. */
 function ready(game: Game): Game {
@@ -33,8 +33,15 @@ function ready(game: Game): Game {
   return game;
 }
 
+function connect(game: Game) {
+  for (const h of game.holdings)
+    if (h.link === null)
+      expect(obey(game, { type: "link", island: h.island, to: game.home })).toEqual([]);
+}
+
 /** What it sets out to put together next. */
 function nextProject(game: Game) {
+  connect(game);
   const me = newLandlord(WANT);
   rule(game, me);
   return me.project;
@@ -120,6 +127,7 @@ describe("a region at the far end of a voyage", () => {
     anchorBy(game, islandById(game.world, its[0] as number));
     game.region = regionOf(game, its[0] as number);
     Object.assign(game.ship.hold, kit, { provisions: 6 }, some);
+    connect(game);
     return { game, me: newLandlord(WANT), its };
   };
 
@@ -179,7 +187,9 @@ describe("a campaign out for food", () => {
     const game = ready(bareGame());
     hold(game, islandsOut(game, "easy")[0] as number, content);
     game.coin = 0;
-    game.stores.provisions = 40;
+    connect(game);
+    addSite(game, game.home, "garden");
+    game.stores.provisions = 0;
     game.ship.hold.provisions = aboard;
     const me = newLandlord(WANT);
     for (let i = 0; i < calls; i++) me.done[`food:${i}:-:`] = game.tick;
@@ -194,15 +204,15 @@ describe("a campaign out for food", () => {
   });
 });
 
-describe("a campaign whose captains want feeding", () => {
+describe("a campaign whose linked islands want feeding", () => {
   const goesFor = (planks: number) => {
     const { game, others } = tended(1000);
     const [left, full] = others as [Holding, Holding];
-    full.stores.provisions = 90;
-    commission(game, game.home, { order: { kind: "supply", from: game.home, to: left.island } });
+    addSite(game, full.island, "garden");
+    obey(game, { type: "link", island: left.island, to: game.home });
     for (const land of game.world.islands) land.seen = true;
     game.stores.provisions = 0;
-    // Until there is an office, everything they bring comes from home.
+    // The shared shelves are empty. The crew must gather food.
     game.offices.open = [];
     // Fit to cross to where the food is.
     Object.assign(game.ship, { kind: "sloop", hands: 8, gear: ["muskets"] });
@@ -225,6 +235,7 @@ describe("a campaign running out of land it knows of", () => {
   /** Controls a region and a bit, and has seen everything within so many regions of it. */
   const looks = (seen: number, hull: "sloop" | "skiff" = "sloop") => {
     const { game } = tended(1000);
+    game.stores.provisions = 60;
     game.ship.kind = hull;
     game.ship.gear = ["muskets", "sails", "hold"];
     game.ship.hands = 12;
@@ -257,7 +268,7 @@ describe("a region with an office", () => {
   it("wants nothing brought, by the player or a captain, but hands", () => {
     const { game, others } = tended(1000, { garrison: 2 });
     const first = others[0] as Holding;
-    commission(game, game.home, { order: { kind: "supply", from: game.home, to: first.island } });
+    commission(game, game.home);
     pass(game, 10);
     expect([larderFor(game, first), dueIn(game, first)]).toEqual([0, Number.POSITIVE_INFINITY]);
     expect(servedBy(game)).toEqual([]);
@@ -266,6 +277,7 @@ describe("a region with an office", () => {
     expect(dueIn(game, first)).toBeLessThan(1);
     game.offices.open = [];
     expect(larderFor(game, first)).toBeGreaterThan(0);
+    obey(game, { type: "link", island: first.island, to: game.home });
     expect(servedBy(game)).toContain(first);
   });
 
@@ -274,13 +286,17 @@ describe("a region with an office", () => {
     expect(payroll(game)).toBeGreaterThanOrEqual(2 * OFFICE.coin);
   });
 
-  it("still has what it made brought home, from wherever that is worth most", () => {
+  it("shares the output of every claim", () => {
     const { game, others } = tended();
     const [less, more] = others as [Holding, Holding];
     more.stores.salvage = 9;
     less.stores.fibre = 9;
     commission(game, game.home);
-    expect(command(game, 0)).toMatchObject({ order: { kind: "supply", to: more.island } });
+    const before = { ...game.stores };
+    for (let next = command(game, 0); next; next = command(game, 0))
+      expect(obey(game, next)).toEqual([]);
+    expect(game.stores.salvage).toBe(before.salvage + 9);
+    expect(game.stores.fibre).toBe(before.fibre + 9);
   });
 
   it("is worth a ship for one captain, and nobody gets one before there is an office", () => {
@@ -296,6 +312,7 @@ describe("a region with an office", () => {
 
   it("isn't put in the hands of a captain who has had enough", () => {
     const { game } = tended();
+    connect(game);
     commission(game, game.home, { loyalty: 0 });
     expect(command(game, 0)).toBeNull();
   });
@@ -424,7 +441,7 @@ describe("what a campaign keeps by it", () => {
   it("has more food at home for its captains once there is an office", () => {
     const { game, others } = tended(1000);
     const [left] = others as [Holding];
-    commission(game, game.home, { order: { kind: "supply", from: game.home, to: left.island } });
+    obey(game, { type: "link", island: left.island, to: game.home });
     const { open } = game.offices;
     game.offices.open = [];
     const before = pantry(game);

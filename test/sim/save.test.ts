@@ -41,9 +41,9 @@ import { battleGame, meetingGame, richGame } from "../helpers/saves";
 type Loose = any;
 
 describe("the first saves on the redrawn disc", () => {
-  it("writes version 26 without a switch for all-shallow seas", () => {
+  it("writes the current version without a switch for all-shallow seas", () => {
     const file = JSON.parse(writeSave(newGame("today")));
-    expect(file.version).toBe(26);
+    expect(file.version).toBe(SAVE_VERSION);
     expect(file.game.world).not.toHaveProperty("depths");
   });
 
@@ -1114,8 +1114,26 @@ const AT_SEA: Damage[] = [
   ["captains", (g) => (g.captains[0].leg.lands = g.captains[0].leg.left - 1)],
   ["captains", (g) => (g.captains[0].order = "supply")],
   ["captains", (g) => (g.captains[0].order.kind = "sulk")],
-  ["captains", (g) => (g.captains[0].order.to = g.home)],
-  ["captains", (g) => (g.captains[0].order.from = -1)],
+  [
+    "captains",
+    (g) =>
+      (g.captains[0].order = {
+        kind: "supply",
+        from: g.home,
+        to: g.home,
+        market: { sell: "ore", budget: 0 },
+      }),
+  ],
+  [
+    "captains",
+    (g) =>
+      (g.captains[0].order = {
+        kind: "supply",
+        from: -1,
+        to: g.home,
+        market: { sell: "ore", budget: 0 },
+      }),
+  ],
   ["captains", (g) => (g.captains[0].order = { kind: "patrol", region: 999 })],
   ["captains", (g) => (g.captains[0].order = { kind: "raid", on: "nobody" })],
   ["captains", (g) => (g.captains[0].offer.by = "nobody")],

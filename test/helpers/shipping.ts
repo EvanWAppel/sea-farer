@@ -25,6 +25,20 @@ export function shipping() {
   return { game, a, b, ship };
 }
 
+/** A selling voyage from a local depot to a visited market. */
+export function sale(game: Game, from = game.home) {
+  const home = islandById(game.world, game.home);
+  const port = game.world.ports.find(
+    (p) =>
+      islandById(game.world, p.island).region === home.region &&
+      !game.holdings.some((h) => h.island === p.island),
+  );
+  if (!port) throw Error("Missing market");
+  islandById(game.world, port.island).seen = true;
+  if (!game.visitedMarkets.includes(port.island)) game.visitedMarkets.push(port.island);
+  return { kind: "supply", from, to: port.island, market: { sell: "timber", budget: 0 } } as const;
+}
+
 /** Resume from near home after serving the first outward stop. */
 export function divertAtStop(game: Game, c: Captain) {
   if (game.tick >= c.ready) throw Error("Expected a turnround");

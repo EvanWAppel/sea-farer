@@ -8,7 +8,6 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
-import { LOCAL } from "../content/reasonable";
 import { CREW } from "../content/tuning";
 import { isTooDeep, letGo } from "./convoy";
 import { levelOf } from "./experience";
@@ -18,10 +17,9 @@ import { mostOn } from "./fleets";
 import { dist } from "./geometry";
 import { leastHands } from "./handling";
 import { depotOn, domainOn } from "./holdings";
-import { localIsland } from "./industry";
-import { calls, validRun } from "./itinerary";
+import { validRun } from "./itinerary";
 import { freshName } from "./people";
-import { atHome, noPort, openPortHere, portHere } from "./port";
+import { noPort, openPortHere, portHere } from "./port";
 import { powerOf } from "./powers";
 import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
@@ -38,7 +36,6 @@ import {
   type Order,
   type Refusal,
   refuse,
-  type Supply,
   ticksIn,
 } from "./state";
 import { strengthOf } from "./strength";
@@ -158,45 +155,6 @@ function commission(game: Game, which: number, { name, habit }: Applicant): Game
   return [{ type: "captain-hired", id }];
 }
 
-const localApplicant = { name: "", habit: LOCAL.localHabit };
-export const dispatchFee = (laid: LaidUp) => hireFee(localApplicant, laid);
-export const dispatchWage = (laid: LaidUp) => captainWage(localApplicant, laid.ship);
-
-export function barToDispatch(game: Game, which: number, order: Supply): Refusal | null {
-  if (!atHome(game)) return "not-in-port";
-  const laid = game.laidUp[which];
-  if (laid?.how !== "kept" || laid.island !== game.home) return "not-now";
-  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
-  if (game.captains.some((c) => c.local)) return "crew-full";
-  if (!validRun(game, order) || !calls(order).every((id) => localIsland(game, id)))
-    return "not-now";
-  if (game.coin < dispatchFee(laid)) return "no-coin";
-  const candidate: Captain = {
-    ...localApplicant,
-    id: game.nextCaptain,
-    called: laid.called,
-    ship: laid.ship,
-    loyalty: LOYALTY.starts,
-    owed: 0,
-    ready: game.tick,
-    leg: null,
-    order: null,
-    offer: null,
-    island: game.home,
-  };
-  return barToOrder(game, candidate, order);
-}
-
-export function dispatch(game: Game, which: number, order: Supply): GameEvent[] {
-  const bar = barToDispatch(game, which, order);
-  if (bar) return refuse(bar);
-  const events = commission(game, which, { ...localApplicant, name: freshName(game) });
-  const captain = game.captains.at(-1) as Captain;
-  captain.local = true;
-  captain.order = { ...order };
-  return events;
-}
-
 /** The captain an order is about. Null once they are gone, which the screen may not know yet. */
 const captainIn = (game: Game, id: number): Captain | null =>
   game.captains.find((c) => c.id === id) ?? null;
@@ -284,20 +242,6 @@ function barByRights(game: Game, captain: Captain, order: Order): Refusal | null
     case "supply": {
       if (!validRun(game, order))
         return depotOn(game, order.from) && depotOn(game, order.to) ? "not-now" : "not-yours";
-      if (order.workshop) {
-        const dest = depotOn(game, order.to);
-        if (dest?.workshop || dest?.holding?.building?.id === "workshop") return "built";
-        if (
-          game.captains.some(
-            (c) =>
-              c !== captain &&
-              c.order?.kind === "supply" &&
-              c.order.workshop &&
-              c.order.to === order.to,
-          )
-        )
-          return "busy";
-      }
       return null;
     }
     case "patrol":
@@ -318,10 +262,6 @@ export function orderCaptain(game: Game, id: number, order: Order | null): GameE
   if (!captain) return refuse("not-now");
   const bar = order && barToOrder(game, captain, order);
   if (bar) return refuse(bar);
-  if (order?.kind === "supply" && order.workshop) {
-    if (captain.order?.kind === "supply" && !captain.order.workshop) captain.after = captain.order;
-  } else delete captain.after;
-  delete captain.pickups;
   captain.order = order && { ...order };
   return [];
 }

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { suggested, suggestionWords } from "../../src/app/captains";
 import { empireReport, officeWords } from "../../src/app/empire";
 import { type IslandEvent, newsOf } from "../../src/app/news";
 import { barWords } from "../../src/app/trial";
@@ -10,7 +9,6 @@ import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy } from "../helpers/game";
 import { idle, realm, region, tended } from "../helpers/offices";
-import { commission } from "../helpers/routes";
 import { bareGame, hold, islandsOut } from "../helpers/upkeep";
 
 describe("what the empire screen says of offices", () => {
@@ -134,22 +132,5 @@ describe("why an office can't be built", () => {
     second.stage = "unrest";
     second.buildings = [];
     expect(why()).toContain("don't control");
-  });
-});
-
-describe("a supply run", () => {
-  it("isn't suggested to an island that is looked after, unless there is no other", () => {
-    const { game, holdings } = tended();
-    const captain = commission(game, game.home);
-    const run = suggested(game, captain);
-    expect(holdings.map((h) => h.island)).toContain(run?.to);
-    expect(suggestionWords(game, run)).toContain("for instance");
-    // It feeds itself as well, and still wants visits, however far it is.
-    const far = hold(game, islandsOut(game, "hard").at(-1) as number, { garrison: 0 });
-    far.stores.provisions = 80;
-    expect(suggested(game, captain)?.to).toBe(far.island);
-    // Somebody is seeing to it, and that is still where another would be more use.
-    commission(game, game.home, { order: { kind: "supply", from: game.home, to: far.island } });
-    expect(suggested(game, captain)?.to).toBe(far.island);
   });
 });

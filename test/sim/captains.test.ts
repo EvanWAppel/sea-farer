@@ -566,9 +566,9 @@ describe("an offer from somebody else", () => {
 
   it("isn't waited for by somebody with no patience left, who brings the ship back first", () => {
     const { game } = archipelago(2);
-    const [a, b] = game.holdings.map((h) => h.island) as [number, number];
+    const a = game.holdings[0]?.island as number;
     game.coin = 0;
-    const order: Order = { kind: "supply", from: a, to: b };
+    const order: Order = { kind: "patrol", region: game.region };
     const captain = commission(game, a, { loyalty: 0, owed: 40, order });
     const { name, called } = captain;
     const events = until(game, "captain-gone");
@@ -610,8 +610,18 @@ describe("a company of captains under any orders at all", () => {
       const islands = [home, ...game.holdings.map((h) => h.island), -1, 3];
       const some = (): Order | null =>
         pick<() => Order | null>(rng, [
-          () => ({ kind: "supply", from: pick(rng, islands), to: pick(rng, islands) }),
-          () => ({ kind: "supply", from: home, to: pick(rng, islands) }),
+          () => ({
+            kind: "supply",
+            market: { sell: "timber", budget: 0 },
+            from: pick(rng, islands),
+            to: pick(rng, islands),
+          }),
+          () => ({
+            kind: "supply",
+            market: { sell: "timber", budget: 0 },
+            from: home,
+            to: pick(rng, islands),
+          }),
           () => ({ kind: "patrol", region: int(rng, 0, 23) }),
           () => ({ kind: "raid", on: "bureau" }),
           () => ({ kind: "escort" }),

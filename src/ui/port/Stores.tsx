@@ -4,11 +4,12 @@ import { bunkerWords } from "../../app/drives";
 import { ASHORE } from "../../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { SUPPLY } from "../../content/holdings";
+import { NETWORK } from "../../content/network";
 import { LOCAL, LOCAL_WORDS } from "../../content/reasonable";
 import { SITE_KINDS } from "../../content/sites";
 import { PORT, SHIP } from "../../content/text";
 import { bunker, capacity, cargoWeight, diesel, rations, roomFor } from "../../sim/cargo";
-import { depotHere } from "../../sim/holdings";
+import { type Depot, depotHere } from "../../sim/holdings";
 import { localIsland } from "../../sim/industry";
 import { toHand } from "../../sim/port";
 import { Bar } from "../Condition";
@@ -69,48 +70,16 @@ export function Stores({ game, order }: Section) {
   const half = Math.ceil(rows.length / 2);
   const most = (good: Good, way: "store" | "load") =>
     way === "store"
-      ? Math.min(hold[good], room - stores[good])
+      ? Math.min(hold[good], Math.max(0, room - stores[good]))
       : Math.min(stores[good], roomFor(game, good));
   return (
     <section aria-label={PORT.goods} class="goods">
       <div class="hold-line">
-        <h3>{PORT.goods}</h3>
-        <details class="industry">
-          <summary>
-            {LOCAL_WORDS.stores} · {ASHORE.room(room)}
-          </summary>
-          <p>{LOCAL_WORDS.build}</p>
-          <div>
-            <button
-              type="button"
-              disabled={game.coin < LOCAL.warehouse}
-              onClick={() => order({ type: "warehouse" })}
-            >
-              {LOCAL_WORDS.warehouse(SUPPLY.storehouse - SUPPLY.room)}
-            </button>
-            {sites.map((site) => {
-              const name = GOODS[SITE_KINDS[site.kind].good].name;
-              return works?.collectors.some((c) => "site" in c && c.site === site.id) ? (
-                <span key={site.id}>
-                  {LOCAL_WORDS.works(name)}{" "}
-                  {stores[SITE_KINDS[site.kind].good] >= room && LOCAL_WORDS.full}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  key={site.id}
-                  disabled={game.coin < LOCAL.collector}
-                  onClick={() => order({ type: "collector", site: site.id })}
-                >
-                  {LOCAL_WORDS.collector(name)}
-                </button>
-              );
-            })}
-          </div>
-          {localIsland(game, depot.island) && (
-            <IslandWorks game={game} order={order} depot={depot} />
-          )}
-        </details>
+        <h3>
+          {PORT.goods}
+          {stores === game.stores && <> · {NETWORK.shared}</>}
+        </h3>
+        <Industry game={game} order={order} depot={depot} />
         <p>
           {SHIP.hold}: {cargoWeight(game.ship)} / {capacity(game)}{" "}
           <Press
@@ -257,5 +226,47 @@ function Move({ good, way, all, can, stop, onPress }: MoveProps) {
     <Press can={can} stop={stop} label={`${where}: ${label} ${GOODS[good].name}`} onPress={onPress}>
       {way === "store" ? `${label} →` : `← ${label}`}
     </Press>
+  );
+}
+
+export function Industry({ game, order, depot }: Section & { depot: Depot }) {
+  const { stores, room } = depot;
+  const works = game.industry.find((w) => w.island === depot.island);
+  const sites = game.world.sites.filter((s) => s.known && s.island === depot.island);
+  return (
+    <details class="industry">
+      <summary>
+        {LOCAL_WORDS.stores} · {ASHORE.room(room)}
+      </summary>
+      <p>{LOCAL_WORDS.build}</p>
+      <div>
+        <button
+          type="button"
+          disabled={game.coin < LOCAL.warehouse}
+          onClick={() => order({ type: "warehouse", island: depot.island })}
+        >
+          {LOCAL_WORDS.warehouse(SUPPLY.storehouse - SUPPLY.room)}
+        </button>
+        {sites.map((site) => {
+          const name = GOODS[SITE_KINDS[site.kind].good].name;
+          return works?.collectors.some((c) => "site" in c && c.site === site.id) ? (
+            <span key={site.id}>
+              {LOCAL_WORDS.works(name)}{" "}
+              {stores[SITE_KINDS[site.kind].good] >= room && LOCAL_WORDS.full}
+            </span>
+          ) : (
+            <button
+              type="button"
+              key={site.id}
+              disabled={game.coin < LOCAL.collector}
+              onClick={() => order({ type: "collector", island: depot.island, site: site.id })}
+            >
+              {LOCAL_WORDS.collector(name)}
+            </button>
+          );
+        })}
+      </div>
+      {localIsland(game, depot.island) && <IslandWorks game={game} order={order} depot={depot} />}
+    </details>
   );
 }

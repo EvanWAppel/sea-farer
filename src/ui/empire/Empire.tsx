@@ -13,22 +13,34 @@ import type { Game } from "../../sim/game";
 import { Key } from "../keys";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
+import { Network } from "../Network";
+import type { Section } from "../port/section";
 import { useScrolls } from "../scrolls";
 import { Stability } from "./Stability";
 
-interface Props {
-  game: Game;
+interface Props extends Section {
   onShow: (islands: number[]) => void;
   onClose: () => void;
 }
 
 /** Every island held, worst first, with all there is to know about the one picked, and the regions. */
-export function Empire({ game, onShow, onClose }: Props) {
-  // The world waits while this is open, so once is enough. Looking ahead for every island is slow.
-  const [{ islands, regions, control, bill, machine }] = useState(() => empireReport(game));
+export function Empire({ game, order, onShow, onClose }: Props) {
+  // Forecast again only after an order, keeping the same island picked if its rank changes.
+  const [{ islands, regions, control, bill, machine }, report] = useState(() => empireReport(game));
   const [comfort] = useState(() => comfortOf(game));
   const [picked, pick] = useState(0);
   const at = islands[picked];
+  const issue: Section["order"] = (command) => {
+    order(command);
+    const next = empireReport(game);
+    report(next);
+    pick(
+      Math.max(
+        0,
+        next.islands.findIndex((i) => i.island === at?.island),
+      ),
+    );
+  };
   const first = useScrolls<HTMLUListElement>();
   const { length } = islands;
   return (
@@ -80,6 +92,8 @@ export function Empire({ game, onShow, onClose }: Props) {
         tabIndex={0}
       >
         {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
+        {at && <Network key={at.island} game={game} island={at.island} order={issue} />}
+        {at && <Network game={game} island={game.home} order={issue} />}
         <Fleet game={game} onShow={(island) => onShow([island])} />
         <Regions regions={regions} says={[control, bill, machine]} />
       </div>

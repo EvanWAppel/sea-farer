@@ -175,7 +175,7 @@ export function foodAfield(game: Game): number {
   return own.reduce((sum, h) => sum + Math.max(0, larderFor(game, h) - h.stores.provisions), 0);
 }
 
-/** The same, with what captains are waiting for at home. */
+/** The same, with what the shared pantry needs. */
 export const foodOwed = (game: Game): number =>
   foodAfield(game) + Math.max(0, pantry(game) - game.stores.provisions);
 
@@ -183,7 +183,7 @@ export const foodOwed = (game: Game): number =>
 export const spareFood = (game: Game): number =>
   Math.max(0, game.ship.hold.provisions - crewFood(game));
 
-/** Days of food an island needs to be left to the captains who bring it. */
+/** Days of food left before the shared stock needs attention. */
 const MANAGES = 1;
 
 /** Days until something goes wrong on an island that a visit now could prevent. */
@@ -199,9 +199,10 @@ export function spoilsIn(game: Game, holding: Holding): number {
   const { lasts } = appetiteOf(game, holding);
   // Somebody else is seeing to it, unless it is about to go wrong.
   if (servedBy(game).includes(holding) && lasts > MANAGES) return Number.POSITIVE_INFINITY;
-  const seen = holding.buildings.includes("hall")
-    ? Number.POSITIVE_INFINITY
-    : STABILITY.lately - (game.tick - holding.visited) / DAY;
+  const seen =
+    holding.link !== null || holding.buildings.includes("hall")
+      ? Number.POSITIVE_INFINITY
+      : STABILITY.lately - (game.tick - holding.visited) / DAY;
   return Math.min(lasts - 1, seen);
 }
 

@@ -55,8 +55,6 @@ function harbourOf(game: Game, { leg, island }: Captain): Depot | null {
 
 /** They can't go where the player has gone, or where they were told to, and make for home instead. */
 export function turnBack(game: Game, captain: Captain): GameEvent[] {
-  delete captain.after;
-  delete captain.pickups;
   captain.order = null;
   if (!harbourOf(game, captain)) goHome(game, captain);
   return [{ type: "captain-idle", id: captain.id, why: "deep" }];

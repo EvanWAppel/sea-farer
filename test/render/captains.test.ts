@@ -38,7 +38,7 @@ const names = (log: string[], name: string) =>
   log.filter((l) => l.startsWith(`fillText(${name},`)).length;
 /** The line of a course has long and short strokes, unlike a fleet's. */
 const courses = (log: string[]) => log.filter((l) => l === "setLineDash(10,4,2,4)").length;
-/** What a supply route adds: a cross stroke for each step of the way. */
+/** What a selling route adds: a cross stroke for each step of the way. */
 const lines = (log: string[]) => log.filter((l) => l.startsWith("moveTo(")).length;
 
 describe("captains on the chart", () => {
@@ -106,20 +106,35 @@ describe("captains on the chart", () => {
     sail(game, captain, islands[0]);
     expect(courses(drawing(game, 0))).toBe(1);
     expect(courses(drawing(game, 1))).toBe(1);
-    // Along a supply run there is a line already, and only the point at the end is added.
-    captain.order = { kind: "supply", from: game.home, to: islands[0] };
+    // Along a selling run there is a line already, and only the point at the end is added.
+    captain.order = {
+      kind: "supply",
+      market: { sell: "timber", budget: 0 },
+      from: game.home,
+      to: islands[0],
+    };
     expect(courses(drawing(game, 0))).toBe(1);
     expect(courses(drawing(game, 1))).toBe(0);
-    captain.order = { kind: "supply", from: islands[0], to: islands[1] };
+    captain.order = {
+      kind: "supply",
+      market: { sell: "timber", budget: 0 },
+      from: islands[0],
+      to: islands[1],
+    };
     expect(courses(drawing(game, 1))).toBe(1);
   });
 
-  it("have each supply route drawn on the whole chart, once, and only there", () => {
+  it("have each selling route drawn on the whole chart, once, and only there", () => {
     const { game, islands } = start();
     const captain = commission(game, game.home);
     const without = drawing(game, 1);
     const near = drawing(game, 0);
-    captain.order = { kind: "supply", from: game.home, to: islands[0] };
+    captain.order = {
+      kind: "supply",
+      market: { sell: "timber", budget: 0 },
+      from: game.home,
+      to: islands[0],
+    };
     const log = drawing(game, 1);
     const one = lines(log) - lines(without);
     expect(one).toBeGreaterThan(5);
@@ -127,13 +142,23 @@ describe("captains on the chart", () => {
     // Two on the same run share a line, and another run has one of its own.
     const mate = commission(game, game.home);
     const idle = lines(drawing(game, 1));
-    mate.order = { kind: "supply", from: islands[0], to: game.home };
+    mate.order = {
+      kind: "supply",
+      market: { sell: "timber", budget: 0 },
+      from: islands[0],
+      to: game.home,
+    };
     expect(lines(drawing(game, 1))).toBe(idle);
-    mate.order = { kind: "supply", from: game.home, to: islands[1] };
+    mate.order = {
+      kind: "supply",
+      market: { sell: "timber", budget: 0 },
+      from: game.home,
+      to: islands[1],
+    };
     expect(lines(drawing(game, 1))).toBe(idle + one);
   });
 
-  it("takes courses and supply runs round the ocean and separates different ratings", () => {
+  it("takes courses and selling runs round the ocean and separates different ratings", () => {
     const { game } = start();
     const far = game.world.islands.find(
       (i) =>
@@ -141,7 +166,12 @@ describe("captains on the chart", () => {
         game.world.regions[i.region]?.difficulty === 3,
     );
     if (!far) throw Error("no third sea");
-    const order = { kind: "supply", from: game.home, to: far.id } as const;
+    const order = {
+      kind: "supply",
+      market: { sell: "timber", budget: 0 },
+      from: game.home,
+      to: far.id,
+    } as const;
     const captain = commission(game, game.home, { order }, { kind: "brig" });
     sail(game, captain, far.id);
     const camera = viewFor(game.ship, 1, 1, 1280, 800);

@@ -16,7 +16,7 @@ function vacant() {
   game.stores = noGoods(CLAIM.outpost);
   return { game, island };
 }
-it("pays aboard first then uses just the shortfall from home and provides a local command only once", () => {
+it("pays aboard first then uses just the shortfall from home and provides a trade boat only once", () => {
   const { game, island } = vacant();
   const hands = game.ship.hands;
   expect(obey(game, { type: "claim", how: "outpost" })).toContainEqual({
@@ -27,19 +27,14 @@ it("pays aboard first then uses just the shortfall from home and provides a loca
   expect(game.ship.hands).toBe(hands - 1);
   expect(game.ship.hold.planks).toBe(0);
   expect(game.stores).toEqual(noGoods({ planks: 2 }));
-  expect(game.captains).toHaveLength(1);
-  const skipper = game.captains[0];
-  expect(skipper).toMatchObject({
-    origin: island.id,
-    island: island.id,
-    ship: { kind: "skiff", drive: "sail" },
-  });
-  expect(skipper?.ship.logbook?.crew.every((c) => c.origin === island.id)).toBe(true);
-  expect(skipper?.ship.hands).toBeGreaterThan(0);
+  expect(game.captains).toHaveLength(0);
+  expect(game.claimedSkiffs).toEqual([island.id]);
+  expect(game.holdings[0]?.link).toBeNull();
   const copy = parseSave(writeSave(game));
   copy.holdings = [];
   takeIsland(copy, island.id, "force");
-  expect(copy.captains).toHaveLength(1);
+  expect(copy.captains).toHaveLength(0);
+  expect(copy.claimedSkiffs).toEqual([island.id]);
 });
 it("keeps the same crew and ship when reclaiming an island after a save", () => {
   const { game, island } = vacant();
@@ -57,6 +52,7 @@ it("keeps the same crew and ship when reclaiming an island after a save", () => 
     how: "outpost",
     island: island.id,
   });
+  expect(restored.claimedSkiffs).toEqual([island.id]);
   expect(restored.captains).toEqual(game.captains);
   expect(restored.stores).toEqual(noGoods());
 });

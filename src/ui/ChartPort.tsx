@@ -20,6 +20,7 @@ import { Bar } from "./Condition";
 import { Flotilla } from "./Flotilla";
 import { MarketRoute } from "./MarketRoute";
 import { Modal } from "./Modal";
+import { Network } from "./Network";
 import { Picture } from "./port/Picture";
 import { WelcomeAshore } from "./Welcome";
 import "./chart-port.css";
@@ -110,6 +111,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
       </div>
       {depot ? (
         <>
+          <Network game={game} island={id} order={order} />
           <section class="port-stores">
             <h3>
               {SHIPPING.stock} <small>{W.stores(depot.room)}</small>

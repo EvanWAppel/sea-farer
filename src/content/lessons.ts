@@ -306,15 +306,14 @@ export const LESSONS = {
     text:
       "Anchor your flagship and press (C) to ask about taking over, though ports like you to trade first. " +
       `For an outpost you’ll need ${planks} planks, ${canvas} canvas, ${provisions} provisions and one hand. ` +
-      "Here in the Reasonable Sea we’ll send what you’re short of, and each new island sends a skiff and crew.",
+      "Here in the Reasonable Sea we’ll send what you’re short of, and each new island sends a boat to trade.",
     under: "islands",
   },
   holding: {
     title: "Looking after an island",
     text:
-      "They’d love to see you about every five days, and they do eat every day. Go ashore (F) with " +
-      "provisions, and check (T) to see how everyone’s getting on. Leave them alone long enough and " +
-      "they’ll go back to looking after themselves.",
+      "Choose a port for the island’s boat. Linked islands share their stores and don’t need visits. " +
+      "They eat every day, so put food ashore with (Q) and check the islands with (T).",
     under: "islands",
     about: "empire",
   },
@@ -348,7 +347,7 @@ export const LESSONS = {
   comfort: {
     title: "Too many islands",
     text:
-      `That’s a lot of people to visit! You can manage ${COMFORT.islands} islands and ` +
+      `That’s a lot of islands! You can manage ${COMFORT.islands} islands and ` +
       `${COMFORT.perLevel} more each level, apart from regions with an office. Beyond that, unhappy ` +
       "islands lose stability faster, and (T) shows how much.",
     under: "islands",
@@ -366,8 +365,7 @@ export const LESSONS = {
     title: "A regional office",
     text:
       "Now you’ve got the region, why don’t you open an office? Go ashore (F) on one of your islands " +
-      `here and build one. For ${OFFICE.coin} coin a day they’ll feed each other and you can visit ` +
-      "when you like.",
+      `here and build one. For ${OFFICE.coin} coin a day they’ll look after the islands that lose their links.`,
     under: "islands",
     about: "region",
   },
@@ -392,10 +390,7 @@ export const LESSONS = {
   },
   captains: {
     title: "Captains",
-    text:
-      "I know someone who’d love a boat of their own. After your first local claim, choose Assign " +
-      "route beside a spare ship at home to hire a captain and crew. (K) gives them supply, patrol, " +
-      "escort or raid orders, and a course on the chart pauses those orders until you resume them.",
+    text: "Hire a captain in port and use (K) for patrols, escorts or raids. Set a trade route at a market on the chart. A course on the chart pauses those orders until you resume them.",
     under: "others",
     about: "captains",
   },

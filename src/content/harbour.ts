@@ -163,7 +163,7 @@ export const PICTURE_WORDS = {
 /** Why home can't be improved, by the order refused and then the reason, as `BARS` has the others. */
 export const HARBOUR_BARS = {
   improve: {
-    "not-home": "That's done at home. Anchor there first.",
+    "not-home": "Anchor at home or at a linked island first.",
     improving:
       "They're building at home already. One level at a time, or the whole thing comes out crooked.",
     level: "You haven't been at this long enough to build that. The crew took a vote on it.",

@@ -277,6 +277,15 @@ export function holdingLost(
   why: "revolt" | PowerId | null,
 ): GameEvent[] {
   const { island } = holding;
+  // Every island past the gap needs a fresh choice, even if the old port returns.
+  const cut = new Set([island]);
+  for (const id of cut)
+    for (const h of game.holdings)
+      if (h.link === id) {
+        h.link = null;
+        h.linkedAt = null;
+        cut.add(h.island);
+      }
   callHome(game, (f) => f.why === "attack" && f.to === island);
   const ships = loseFleet(game, holding);
   const lost: GameEvent = { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };

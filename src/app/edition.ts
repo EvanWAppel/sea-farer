@@ -16,8 +16,7 @@ export function hasHarvest(game: Game): boolean {
       (c) =>
         c.course?.harvest ||
         c.course?.chase !== undefined ||
-        (c.order?.kind === "supply" && c.order.market) ||
-        c.after?.market,
+        (c.order?.kind === "supply" && c.order.market),
     )
   );
 }
@@ -30,10 +29,6 @@ export function parkHarvest(game: Game): void {
     if (c.order?.kind === "supply" && c.order.market) {
       markets.set(c, c.order);
       c.order = null;
-    }
-    if (c.after?.market) {
-      markets.set(c, c.after);
-      delete c.after;
     }
   }
   for (const owner of [game, ...game.captains]) {
@@ -69,7 +64,6 @@ export function forSaving(game: Game): Game {
       (market.from === game.home || game.holdings.some((h) => h.island === market.from))
     ) {
       if (!c.order) copy.order = market;
-      else if (c.order.kind === "supply" && c.order.workshop && !c.after) copy.after = market;
       else markets.delete(c);
     }
     return copy;

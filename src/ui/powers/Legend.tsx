@@ -1,6 +1,7 @@
 import { CAPTAIN_LEGEND } from "../../content/captain-words";
 import { CROSSINGS } from "../../content/crossings";
 import { EDGE_ART } from "../../content/depth-art";
+import { NETWORK, TRADE } from "../../content/network";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
 import { LOCAL_WORDS } from "../../content/reasonable";
@@ -46,6 +47,12 @@ export function Legend({ captains, draft }: { captains: boolean; draft: Depth })
             <path d="M4 2 H16" stroke={INK} stroke-width={2} />
           </svg>
           {LOCAL_WORDS.fullest}
+        </li>
+        <li>
+          <svg class="sign" viewBox="0 0 24 10" aria-hidden="true">
+            <path d="M0 5 H24" stroke={SEA_INK} stroke-width={TRADE.width} />
+          </svg>
+          {NETWORK.legend}
         </li>
         <li>
           <svg class="sign" viewBox="-12 -12 24 24" aria-hidden="true">

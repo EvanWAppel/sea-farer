@@ -196,13 +196,15 @@ it("falls back to the nearest harbour when none can be reached", () => {
   expect(harbourNear(g, here, g.ship)).toBe(nearer);
 });
 
-it("requires the hardest supply stop and the easiest raid target", () => {
+it("requires the hardest voyage stop and the easiest raid target", () => {
   const g = emptyRealm();
   const c = command(g);
   const from = island(g, 2).id,
     to = island(g, 4).id;
   for (const id of [from, to]) give(g, "salvage", id);
-  expect(orderNeeds(g, c, { kind: "supply", from, to })).toBe(4);
+  expect(
+    orderNeeds(g, c, { kind: "supply", from, to, market: { sell: "timber", budget: 0 } }),
+  ).toBe(4);
   expect(orderNeeds(g, c, { kind: "raid", on: "salvage" })).toBe(2);
 });
 

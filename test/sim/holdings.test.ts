@@ -258,6 +258,8 @@ describe("an outpost", () => {
     expect(game.holdings).toEqual([
       {
         island: island.id,
+        link: null,
+        linkedAt: null,
         how: "outpost",
         since: 900,
         stores: noGoods(),

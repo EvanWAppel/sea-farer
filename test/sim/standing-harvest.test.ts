@@ -11,7 +11,7 @@ import { passSites, type Site } from "../../src/sim/sites";
 import { coalPort } from "../helpers/coal-port";
 import { anchorAt, homeSite, run } from "../helpers/game";
 import { commission } from "../helpers/routes";
-import { shipping } from "../helpers/shipping";
+import { sale, shipping } from "../helpers/shipping";
 
 function gather(site: Site, id: number | null = null) {
   return { type: "course", id, to: { x: site.x, y: site.y }, speed: 1, site: site.id } as const;
@@ -70,7 +70,7 @@ it("a diverted captain anchors and works the exact site using its own hold, then
   const { game, a } = shipping();
   const site = homeSite(game, "coal");
   const c = commission(game, game.home, {
-    order: { kind: "supply", from: game.home, to: a.island },
+    order: sale(game, a.island),
   });
   expect(obey(game, gather(site, c.id))).toEqual([]);
   for (let i = 0; i < 7200 && !c.ship.hold.coal; i++) step(game, []);
