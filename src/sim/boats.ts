@@ -47,6 +47,7 @@ import { type Ship, sail } from "./sailing";
 import { hasLead, pursuit, visibility } from "./seas/afterglow";
 import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
 import { fog } from "./seas/greenwood";
+import { noticeRange } from "./seas/inherent-vice-water";
 import { inspector, patrolRange } from "./seas/kopekiya-water";
 import { sight as litSight } from "./seas/small-hours";
 import { gather, weighted } from "./sites";
@@ -694,7 +695,9 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
   // Traders keep clear of anybody their power is at war with.
   if (kind === "trader" && isEnemy(game, boat)) {
     const near = mood === "fleeing" ? TRAFFIC.shake : TRAFFIC.chase;
-    return awayFrom(game, boat) <= near * visibility(game) ? "fleeing" : "sailing";
+    return awayFrom(game, boat) <= near * visibility(game) * noticeRange(game, awayFrom(game, boat))
+      ? "fleeing"
+      : "sailing";
   }
   if (mood === "fleeing" || !isHunter(game, boat) || reasonable(game.world, game.ship))
     return "sailing";
@@ -704,7 +707,8 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
   const reach =
     (mood === "chasing" ? TRAFFIC.shake : kind === "gatherer" ? GATHERERS.chase : TRAFFIC.chase) *
     (tolls ? effectsOf(game).pirates : patrolRange(game, boat)) *
-    visibility(game);
+    visibility(game) *
+    noticeRange(game, awayFrom(game, boat));
   if (awayFrom(game, boat) > reach || !likesItsChances(game, boat)) return "sailing";
   return kind !== "gatherer" && mood !== "chasing" && tolls && isWatched(game, boat)
     ? "sailing"

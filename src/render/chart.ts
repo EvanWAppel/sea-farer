@@ -71,6 +71,7 @@ import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
 import { drawSitePictures } from "./illustrations";
+import { drawVice } from "./inherent-vice";
 import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
@@ -343,6 +344,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawGreenwood(ctx, game, camera);
   drawNight(ctx, time, game);
   drawMarket(ctx, art, scene, show);
+  drawVice(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
 
