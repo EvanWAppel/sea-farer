@@ -15,6 +15,7 @@ import {
   BACK,
   BLINK,
   lines as L,
+  outcomes,
   PAD,
   PORT,
   people,
@@ -230,8 +231,8 @@ export const findersKeepers: SeaClaims = {
     prepare: local.chase,
     occupied: (g) => g.seas[SEA]?.facts.phase === "label",
     choices: [
-      { says: W.tell, as: "found" },
-      { says: W.silent, as: "keep" },
+      { says: W.tell, as: "found", picture: outcomes.bun },
+      { says: W.silent, as: "keep", picture: outcomes.books },
     ],
   },
   button: { at: "conflict", says: W.button, result: "refused", after: L.swap, log: W.receipt },

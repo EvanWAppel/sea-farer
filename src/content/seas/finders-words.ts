@@ -1,3 +1,18 @@
+export const outcomes = {
+  label: {
+    path: "outcomes/finders-keepers/label.jpg",
+    description: "The Receiver looks down at a label tied to the rail of Going Concern.",
+  },
+  bun: {
+    path: "outcomes/finders-keepers/bun.jpg",
+    description: "Mrs. Tuppence offers a bun as the Receiver holds both mittens to her chest.",
+  },
+  books: {
+    path: "outcomes/finders-keepers/books.jpg",
+    description: "The Receiver folds her arms behind two ledgers, one stained with blood.",
+  },
+};
+
 export const lines = {
   left: "I'm Frank. I always tell the truth.",
   right: "No, I'm Frank. I always tell the truth. He's a lying little shit.",
@@ -416,6 +431,11 @@ export const W = {
   ram: "Ram Going Concern",
   fly: "Jam the engines by gyrocopter",
   label: "Unattended",
+  labelled: {
+    name: "The Receiver",
+    portrait: outcomes.label.path,
+    description: outcomes.label.description,
+  },
   outrun: "Outrun the escort",
   books: (gender: string) =>
     gender === "woman"

@@ -69,6 +69,10 @@ test("everybody looks once, then the Company's own rule stops it", async ({ page
   ])
     await button(action).click();
   await expect(panel).toContainText("I got you a bun.");
+  await expect(panel.getByRole("img")).toHaveAttribute(
+    "src",
+    /outcomes\/finders-keepers\/bun\.jpg$/,
+  );
 });
 
 test("the Receiver keeps the chase open after Dry is given up", async ({ page }) => {
