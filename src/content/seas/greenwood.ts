@@ -405,6 +405,11 @@ const problems = [
         {
           ...finish("Clement", "Deliver the letter", [GREEN.guest]),
           who: local("Lovelorn", "The Awake Tooth", "Clement", ""),
+          picture: {
+            path: "outcomes/greenwood/letter.jpg",
+            description:
+              "Wendell beams over Clement’s letter as his tears pool on the diner counter.",
+          },
         },
       ],
     },
@@ -422,6 +427,11 @@ const problems = [
         {
           ...finish("Wendell", "Carry him to Clement", [GREEN.bucket]),
           who: local("Slice", "The Expected Choir", "Wendell", ""),
+          picture: {
+            path: "outcomes/greenwood/bucket.jpg",
+            description:
+              "By the pond, Clement bends down to meet Wendell in his overflowing bucket.",
+          },
         },
       ],
     },
@@ -448,12 +458,20 @@ const conflict = {
       says: "Mulch first",
       as: "skelly",
       after: [bed, spoken("Skelly", agents.blessSkelly)].join("\n"),
+      picture: {
+        path: "outcomes/greenwood/skelly.jpg",
+        description: "Skelly raises an eyebrow at Mulch’s badge in the dent in the mattress.",
+      },
       unseen: true,
     },
     {
       says: "Skelly first",
       as: "mulch",
       after: [bed, spoken("Mulch", agents.blessMulch)].join("\n"),
+      picture: {
+        path: "outcomes/greenwood/mulch.jpg",
+        description: "Mulch peers over his glasses at Skelly’s badge in the dent in the mattress.",
+      },
       unseen: true,
     },
   ],
@@ -476,7 +494,17 @@ export const greenwood = {
   conflict,
   beforeClaim: "always",
   first: { speaker: "Gary", lines: [lines.Gary.greeting] },
-  button: { at: "conflict", says: "I'M GOING FIRST!", result: "kills", log: agents.discount },
+  button: {
+    at: "conflict",
+    says: "I'M GOING FIRST!",
+    result: "kills",
+    log: agents.discount,
+    picture: {
+      path: "outcomes/greenwood/coin.jpg",
+      description:
+        "Mulch and Skelly look at each other across the empty bed with a coin in its return tray.",
+    },
+  },
   perks: {
     mulch: { name: "Believer", does: "The chart shows rumours. Some are true." },
     skelly: {
