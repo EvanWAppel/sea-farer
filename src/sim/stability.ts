@@ -23,7 +23,7 @@ import { bewary, roomAt } from "./holdings";
 import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerBand, regionOf } from "./regions";
-import { written } from "./sea-memory";
+import { tradePaused, written } from "./sea-memory";
 import { treeStopped } from "./seas/reasonable";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
@@ -378,7 +378,8 @@ function tend(game: Game, holding: Holding, place: Place, days: number, events: 
     ? Math.max(0, -short)
     : eat(holding, short, holding.link === null ? holding.stores : game.stores);
   complain(game, holding, events);
-  if (isWorking(holding)) make(game, holding, SUPPLY.makes * days - grown, spare);
+  if (isWorking(holding) && (holding.link === null || !tradePaused(game, holding.island)))
+    make(game, holding, SUPPLY.makes * days - grown, spare);
   finish(game, holding, events);
   const change = driftOf(game, holding, place) * days;
   const loyal = written(game.world, place.region)?.loyal?.(game);

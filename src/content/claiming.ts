@@ -26,6 +26,7 @@ interface Card<T> extends Pick<Tale, "text"> {
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
+  quiet?: boolean;
   /** Independent business or one leg of an errand. Does not settle a claim. */
   load?: { good: Good; amount: number; coin: number };
   bar?: (game: Game) => Refusal | null;
@@ -191,7 +192,7 @@ export interface SeaClaims {
     game: Game,
     island: number,
   ) => (Speech & { label: string; kind?: "inspect" }) | undefined;
-  aboard?: (game: Game) => (Speech & { kind?: "encounter" }) | undefined;
+  aboard?: (game: Game, tools: SeaTools) => (Speech & { kind?: "encounter" }) | undefined;
   message?: (game: Game) => Speech | undefined;
   replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
   onTalk?: (
@@ -231,9 +232,17 @@ export interface SeaClaims {
   /** Return the whole local card at anchor, including any choices to keep. */
   business?: (game: Game, island: string, problem?: Step) => Step | undefined;
   onAnswer?: (game: Game, answer: ClaimResponse, tools: SeaTools) => GameEvent[];
-  onClaim?: (game: Game, island: number) => void;
+  onClaim?: (game: Game, island: number, tools: SeaTools) => void;
+  /** A problem left open by a perk, including the wait before it returns. */
+  unfinished?: (
+    game: Game,
+    id: number,
+  ) => { waiting: boolean; coin: number; text: string } | undefined;
+  /** Witness a completed problem anywhere, including a passenger leaving. */
+  onSolved?: (game: Game, id: number, tools: SeaTools, answer?: Answer) => void;
 
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
+  whyAt?: string;
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   loyal?: (game: Game) => boolean;
@@ -244,6 +253,7 @@ export interface SeaClaims {
 
   onFish?: (game: Game) => GameEvent[];
   onSail?: (game: Game) => GameEvent[];
+  leak?: (game: Game, events: GameEvent[]) => number;
   /** Called once for each remembered sea, even at a foreign island. */
   onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
   /** Ordinary encounters only. A challenge, defence or story fight must still run. */

@@ -6,6 +6,7 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import { written } from "../../src/sim/sea-memory";
 import { salesOn } from "../../src/sim/ur-goods";
 import { anchorBy } from "../helpers/game";
+import { beforeComposure } from "../helpers/not-amused";
 
 it("keeps one chart and distinct contacts, landmarks and perks for both sides of the rim", () => {
   const { world } = embark("round the rim");
@@ -52,6 +53,30 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
     expect(islands).toHaveLength(9);
     expect(sea?.contacts?.map((c) => c.island).sort()).toEqual(islands.map((i) => i.name).sort());
   }
+});
+
+it("keeps both an inherited porch and a bought shop while their conflicts are open", () => {
+  const g = embark("old holdings");
+  const { world } = g;
+  const deep = world.regions.find((r) => r.name === "Fixing To");
+  const shop = world.islands.find((i) => i.name === "Redeemable");
+  const ours = world.islands.find((i) => i.name === "Ours");
+  const theirs = world.islands.find((i) => i.name === "Theirs");
+  if (!deep || !shop || !ours || !theirs) throw Error("missing shore");
+  beforeComposure(g);
+  deep.name = "The Leaning Sea";
+  ours.name = "Somebody's Orchard";
+  theirs.name = "Warm Spoon";
+  for (const land of world.islands)
+    if (land.region === shop.region || land.region === deep.id) takeIsland(g, land.id, "agreement");
+  const opened = parseSave(writeSave(g));
+  const again = parseSave(writeSave(opened));
+  expect(again.world.islands).toEqual(embark("old holdings").world.islands);
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.claims.conflicts).toEqual([
+    { island: shop.id, result: null },
+    { island: ours.id, result: null },
+  ]);
 });
 
 it("keeps the Small Hours doors local while the Neighbours count foreign visits once", () => {

@@ -558,7 +558,12 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   events.push(...depth);
   // A leak must not finish the last point spared on a homeward passage, even
   // on the tick she reaches the shelf. Other damage has already been applied.
-  if (isLeaking(game)) passLeak(ship, spare);
+  if (isLeaking(game)) {
+    let rate = 1;
+    for (const sea of SEA_CLAIMS)
+      if (sea.leak && game.seas[sea.sea]) rate *= sea.leak(game, events);
+    passLeak(ship, spare, rate);
+  }
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0 && islandById(world, world.home).name === ARCADIA && reasonable(world, ship))
     ship.hull = EDEN.afloat;

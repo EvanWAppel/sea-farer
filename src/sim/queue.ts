@@ -13,6 +13,7 @@ import { barToImprove, reachLevel } from "./harbour";
 import { type Depot, depotHere, depotOn, shelve } from "./holdings";
 import { canAfford, pay } from "./port";
 import { barToRefit, fitDrive, fitsHere, savePart } from "./refits";
+import { tradePaused } from "./sea-memory";
 import {
   type Game,
   type GameEvent,
@@ -189,8 +190,12 @@ export function passQueues(game: Game): GameEvent[] {
     }
   }
   events.push(...collect(game));
-  for (const depot of busy) if (depot.holding) events.push(...putAway(depot));
+  for (const depot of busy)
+    if (depot.holding && !waitingForTrade(game, depot)) events.push(...putAway(depot));
   return events;
+}
+function waitingForTrade(game: Game, depot: Depot) {
+  return depot.holding?.link != null && tradePaused(game, depot.island);
 }
 
 /** What there is to be learnt from making something. */
@@ -262,7 +267,7 @@ export function collect(game: Game): GameEvent[] {
       // What the ship has no use for waits in the locker, perhaps for another ship.
       (barToFit(game.ship, makes.gear) === null ? game.ship.gear : game.locker).push(makes.gear);
       depot.jobs.splice(depot.jobs.indexOf(job), 1);
-    } else if (!unload(depot, job)) continue;
+    } else if (waitingForTrade(game, depot) || !unload(depot, job)) continue;
     events.push({ type: "job-done", recipe: job.recipe });
   }
   return events;

@@ -2,15 +2,23 @@ import { expect, it } from "vitest";
 import { CLARA } from "../../src/content/arcadia";
 import { CONTACTS } from "../../src/content/contacts";
 import { GREETINGS, greetingFor } from "../../src/content/reception";
-import { maiTaiTown, notAmused, smallHours, tena, upToTheHilt } from "../../src/content/seas";
+import {
+  fixingTo,
+  maiTaiTown,
+  notAmused,
+  smallHours,
+  tena,
+  upToTheHilt,
+} from "../../src/content/seas";
 
-it("keeps expression sheets and three greetings except in Tena, Mai Tai Town, The Small Hours, Not Amused and Up to the Hilt", () => {
+it("keeps expression sheets and three greetings except in Tena, Mai Tai Town, The Small Hours, Fixing To, Not Amused and Up to the Hilt", () => {
   const tiles = new Set<string>();
   const single = [tena, maiTaiTown, smallHours];
   for (const sea of single) expect(sea.contacts).toHaveLength(9);
+  expect(fixingTo.contacts).toHaveLength(2);
   expect(upToTheHilt.contacts).toHaveLength(4);
   expect(notAmused.contacts).toHaveLength(4);
-  single.push(notAmused, upToTheHilt);
+  single.push(fixingTo, notAmused, upToTheHilt);
   for (const contact of [...CONTACTS, CLARA]) {
     const visits = (["wary", "neutral", "warm"] as const).map((m) => greetingFor(contact.name, m));
     if ("greeting" in contact && single.some((sea) => sea.contacts?.includes(contact))) {
@@ -69,6 +77,7 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Gorm | Shh. Wipe your feet. And don't wave at them, they'll only pick it up. | Shh. Wipe your feet. | Shh. Wipe your feet. And don't wave at them, they'll only pick it up. | Come in. Quietly, now.
     Grisha | Approved. Next. Was that your hand? Approved. | Keep your hands clear. | Approved. Next. Was that your hand? Approved. | Go on. Have a stamp.
     Hadda | Mind the well. It minds you. | Take your hand off that rope. I know the weight of everybody I've put down there. | Mind the well. It minds you. | Here, give us a hand. Christ, it's nice to have somebody on this end.
+    Harlan Boon | There they are! Sit down. Whatever it is, I've fixed it. | There they are! Sit down. Whatever it is, I've fixed it. | There they are! Sit down. Whatever it is, I've fixed it. | There they are! Sit down. Whatever it is, I've fixed it.
     Herschel | Don't you dare light a match around here. The coal dust will go up, and we'll all be blown to hell. Now, what is it that you want here? | Wipe your boots on the way in. We’ve got quite enough of your muck here already. | Mind that bucket. We’re using it to hold the roof up. | I’ve saved you a seat by the stove. It’s out, obviously.
     Hildy and Gert | Guess how old we are. Go on. Guess. He's scared, Gert. | Guess how old we are. Go on. Guess. He's scared, Gert. | Guess how old we are. Go on. Guess. He's scared, Gert. | Guess how old we are. Go on. Guess. He's scared, Gert.
     Ida | Don't move! It's ticking! It was ticking before you came! It's been ticking since I fucking got it! | Don't move! It's ticking! | Don't move! It's ticking! It was ticking before you came! It's been ticking since I fucking got it! | It was ticking before you came!
@@ -110,6 +119,7 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Plongar the Relentless | Who's that? Is it sharp? Are you sharp? Stand over there. Further. There's a second fucking bunker, stand in that. | Are you sharp? Stand over there. | Who's that? Is it sharp? Are you sharp? Stand over there. Further. There's a second fucking bunker, stand in that. | Stand over there. Further.
     Pock | Don't tell me! Dwarf. Pipe smoke, wet boots, and somebody who hums on the toilet. I'm never wrong. | Don't tell me! Dwarf. | Don't tell me! Dwarf. Pipe smoke, wet boots, and somebody who hums on the toilet. I'm never wrong. | I'd know those wet boots anywhere.
     Posy | Mind the little ones, they're drying. Mind that one especially, he bites. | Mind the little ones, they're drying. Mind that one especially, he bites. | Mind the little ones, they're drying. Mind that one especially, he bites. | Mind the little ones, they're drying. Mind that one especially, he bites.
+    Purl Tansy | Evening. It's always evening. Is that an oil can behind your back? | Evening. It's always evening. Is that an oil can behind your back? | Evening. It's always evening. Is that an oil can behind your back? | Evening. It's always evening. Is that an oil can behind your back?
     Queen Honoria | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog. | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog. | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog. | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog.
     Ramón | I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look. | A step back. I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look. | I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look. | A step closer. I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look.
     Reg | Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom. | Sign at the bottom. | Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom. | They'd see you at breakfast.

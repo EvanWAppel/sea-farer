@@ -213,6 +213,15 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
+- **[Fixing To](docs/backlog/fixing-to.md)** (D-171). Take a frigate into the deep.
+  Sit with Purl on Theirs, buy the island or take it by force. Read Harlan his
+  page on Ours. Four people know enough between them to save the porch if
+  you can sail the flag under it. Claim the credit for Never in Doubt, which
+  lets you claim an island before you solve its problem. Leave the credit to
+  nobody for I Stand Corrected, which lets you change an earlier answer.
+  Each works once per sea. Stopovers give no extra uses. Either way you get Ours. The two islands count
+  as one deep conflict. The test picker lists written deep seas after the rim.
+
 - **[Up to the Hilt](docs/backlog/up-to-the-hilt.md)** (D-177). On the fifth crossing
   widdershins, sail past the guards, buy a pot or find out why nobody bows. Hold
   Offence, No Offence and Breath and hear all three secrets. On a bought or taken
@@ -221,11 +230,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for Hand on the Hilt and a risky bluff. Mrs. Oribe sells real swords for boarding
   from level six after either ending. The stopover counts towards no other sea.
   Charts with The Buried Hand keep their four islands and holdings under the new
-  names. **Begin in another sea** lists both stopovers after the rim.
+  names. **Begin in another sea** lists both stopovers after the deep seas.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-176, D-177). Going ashore in the Reasonable Sea,
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-171, D-176, D-177). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours, Not Amused or Up to the Hilt brings a greeting.
+  The Afterglow, The Neighbours, Fixing To, Not Amused or Up to the Hilt brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -717,7 +726,7 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, Not Amused
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, Fixing To, Not Amused
   and Up to the Hilt use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
@@ -804,7 +813,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
   fishes up SHOES and makes the stops for Odarka. **Begin in another sea** lists
-  written stopovers after the eleven rim seas. In Not Amused the player still takes
+  the eleven rim seas, then written deep seas and stopovers. In Not Amused the player still takes
   Pip past the last buoy and finds the sheep a home. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a

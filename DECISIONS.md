@@ -1738,6 +1738,52 @@ at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
 
+## D-171 · 2027-01-01 · Fixing To *(draft for Evan)*
+
+Use The Leaning Sea for now. Its two islands already fit. Somebody’s Orchard
+becomes Ours and Warm Spoon becomes Theirs. Keep their coasts, IDs and any
+holdings on old charts. A captain who already owns Ours still has to save it.
+Leave generated worlds alone. The test picker adds written deep seas in chart
+order after the eleven rim names. Start in a frigate.
+
+Use the ordinary sea record for the ledger, rope, visitors, single conflict
+and each use of the reward. No new save version. Record each solved problem
+and subsequent landing until Purl lends the book. On older saves take the
+last dated solution. There is no reliable count of separate return visits
+before then. Let the sea name the shore for “why” and give shore and ship
+conversations the same coast lookup. Purl asks on Theirs.
+
+Use cream on blue (#fff2c9 on #253965). Stitch the wake and coasts, draw
+the porches, flags, fireflies and warning rings and show up to 90 odd patches.
+Delay the smaller Sit down button by 0.45 seconds with motion on. Read the
+ten supplied rows and add the captain’s attempts. Allow two seconds a verse
+and print the supplied verses. Use the Bleeding Edge fight result for Tiny’s
+last jar. Clara reports the visitors by letter. News comes on the first quay
+in each later sea, as does Dwight until the captain takes the drink.
+
+Start at four dry steps. Tow turnwise for half a circle within 300 of the
+porch’s reach at up to 90, allowing 0.35 radians back the other way. A ground
+strike snags it too. A squeaky board costs the named ship 4% of her speed.
+At speed 15 or less allow four seconds to wave the helpers off. They disable
+the helm for six. Give three seconds to clear a salute within 900, with 12
+damage inside 150. Space salutes and helpers by 30 seconds. Warn of the
+dresser at 280 and deal 6 inside 65. Try 160 coin at level five for one mat.
+It cuts leaking to a fifth until mended or one day passes.
+
+Never in Doubt gives the holding at once. Keep the errand and its gifts open
+until solved so the contact can still send the player out. After one day
+pause that route and add 50 coin to the last step. I Stand Corrected keeps
+both answers, applies the new answer and lets Clara reply again. Offer
+corrections where the problem began, and letters and reasons where the sea
+asks why or at its main island. Keep the words too when one answer number
+can stand for several crew members. Keep the ending, past exchanges and
+losses. The two open questions are in BLOCKED.md.
+
+Draft words cover directions, room and answer labels, the ledger and short
+results, warnings, ship and reward descriptions, the two bits of travelling
+news, the visitors after Mine and the reply remembering both answers.
+They live with the supplied lines in fixing-to-words.ts.
+
 ## D-176 · 2027-01-01 · Not Amused *(draft for Evan)*
 
 Keep The Expected Hill's shelf, crossings, port, sites and three island numbers.
@@ -1804,3 +1850,14 @@ Block the central 500 units and reset beyond 900. Lower sail for three
 seconds or bow. A squall every 35 seconds cuts speed to 45 per cent.
 Keep the extra words for actions, trade, perks, letters and reports in the
 sea’s content for Evan’s edit.
+
+Joining D-171, D-176 and D-177, list the written deep seas in chart order
+after the rim, then the written stopovers. Both groups had the same first
+place after the rim. Keep the stops together at the end. A conflict can
+open on a shore already held if the player had it on the old chart or
+could claim it through its own problem. Never award that shore twice.
+
+Use the same sea count for Dwight, news and both once-per-sea rewards
+(G3d). Otherwise a stopover gives another use, and declaring Redeemable
+solved can stop its trade for good. The shop has no separate errand to
+finish. Keep Harlan’s and Purl’s single greetings in all three moods.

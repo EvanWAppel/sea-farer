@@ -277,7 +277,9 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                   <Choice
                     key={props.name}
                     {...props}
-                    {...(!command && { kind: "quiet" as const })}
+                    {...((!command || current.card.choices[i]?.quiet) && {
+                      kind: "quiet" as const,
+                    })}
                     first={i === 0}
                     pulse={!!current.button && current.card.choices[i] === current.button}
                     primary={

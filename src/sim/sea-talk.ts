@@ -41,7 +41,7 @@ export function noteDeparture(g: Game) {
 export function aboard(g: Game) {
   for (const sea of SEA_CLAIMS) {
     const m = seaMemory(g, sea.sea);
-    const speech = m && sea.aboard?.(g);
+    const speech = m && sea.aboard?.(g, seaTools());
     if (speech) {
       const kind = speech.kind ?? "visit";
       if (kind === "visit" || !away(g, g.world.regions[g.region]?.name ?? ""))
@@ -53,6 +53,12 @@ export function aboard(g: Game) {
         } satisfies Talk;
     }
     if (!sea.people || sea.sea === UR_GAMESH || !m || m.replied || m.settled === null) continue;
+    if (
+      m.reason === null &&
+      sea.whyAt &&
+      !(g.ship.anchored && g.world.islands.some((i) => i.name === sea.whyAt && atCoast(i, g.ship)))
+    )
+      continue;
     const kind =
       m.reason === null
         ? "why"
