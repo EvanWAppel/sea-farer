@@ -27,6 +27,7 @@ import { command } from "../helpers/captains";
 import { seaOf } from "../helpers/difficulty";
 import { anchorBy } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
+import { beforeComposure } from "../helpers/not-amused";
 
 it("offers only an outpost on empty stopover land, and the command agrees", () => {
   const g = embark("gap");
@@ -40,7 +41,9 @@ it("offers only an outpost on empty stopover land, and the command agrees", () =
 });
 
 it("keeps the seeded additions fixed too", () => {
-  const w = embark("stops").world;
+  const g = embark("stops");
+  beforeComposure(g);
+  const w = g.world;
   const added = {
     regions: w.regions.slice(25),
     islands: w.islands.filter((i) => w.regions[i.region]?.ring === "stopover"),
@@ -65,7 +68,7 @@ const pairs = [
   [3, 4],
   [4, 1],
 ] as const;
-it("adds only the eleven midpoint clusters, with ordinary ports and resources but no rulers or contacts", () => {
+it("adds only the eleven midpoint clusters, with ordinary ports and resources and contacts at Not Amused", () => {
   const g = embark("plain");
   const { world } = g;
   const rings = world.regions.map((r) => r.ring);
@@ -95,9 +98,10 @@ it("adds only the eleven midpoint clusters, with ordinary ports and resources bu
         ),
       ).toBe(true);
       expect(island.id).toBeGreaterThanOrEqual(153);
-      expect(contactOn(g, island.id)).toBeNull();
+      if (stop.name === "Not Amused") expect(contactOn(g, island.id)?.portrait).toBe("");
+      else expect(contactOn(g, island.id)).toBeNull();
       expect(g.domains.some((d) => d.island === island.id)).toBe(false);
-      expect(world.sites.some((s) => s.island === island.id)).toBe(true);
+      expect(world.sites.some((s) => s.island === island.id)).toBe(island.name !== "Composure");
     }
     const port = land.find((i) => world.ports.some((p) => p.island === i.id));
     if (!port) throw Error("no port");
@@ -114,7 +118,16 @@ it("links every island without earning any regional bonus or hub progress", () =
   expect(stops).toHaveLength(11);
   for (const { id } of stops) {
     for (const i of g.world.islands.filter((i) => i.region === id)) {
-      expect(takeIsland(g, i.id, "force").map((e) => e.type)).not.toContain("region-won");
+      // Only the Queen's answer hands over Composure.
+      if (i.name === "Composure") {
+        anchorBy(g, i);
+        const m = g.seas["Not Amused"];
+        if (!m) throw Error(i.name);
+        Object.assign(m.facts, { funeral: 3, voice: 3 });
+        const answer = { type: "respond", island: i.id, step: "conflict", choice: 0 } as const;
+        expect(obey(g, answer)).toEqual([]);
+        expect(obey(g, answer).map((e) => e.type)).not.toContain("region-won");
+      } else expect(takeIsland(g, i.id, "force").map((e) => e.type)).not.toContain("region-won");
       expect(g.claimedSkiffs).toContain(i.id);
       expect(link(g, i.id, g.home)).toEqual([]);
     }

@@ -61,6 +61,7 @@ import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
 import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
+import { fire as firedInMourning } from "./seas/not-amused";
 import {
   type Aim,
   type Battle,
@@ -765,6 +766,7 @@ const isEnemy = (battle: Battle, who: number, at: number) =>
 function fire(game: Game, who: number, at: number, shots: Shot[], events: GameEvent[]): void {
   const battle = battleOf(game);
   const party = partyOf(game, fighterAt(battle, at));
+  if (who === 0) firedInMourning(game, TRAFFIC.sight);
   for (const shot of shots) {
     const was = party.ship.hands;
     fireWeapon(game, who, at, party, shot, events);

@@ -99,7 +99,7 @@ export interface Speech {
   speaker?: string;
   scene?: string;
   lines: readonly string[];
-  answers?: readonly { label: string; reply: readonly string[] }[];
+  answers?: readonly { label: string; reply: readonly string[]; backAboard?: boolean }[];
 }
 export type TalkKind =
   | "why"
@@ -221,7 +221,7 @@ export interface SeaClaims {
   /** Story items given on a visit, outside the ordered problem steps. */
   gifts?: readonly string[];
   wares?: Record<string, readonly Ware[]>;
-  canOffer?: (game: Game, island: number, step: number) => boolean;
+  canOffer?: (game: Game, island: number, step: number, tools: SeaTools) => boolean;
   /** Offer extra cards or choices, including away from shore. */
   activities?: (
     game: Game,
@@ -245,7 +245,7 @@ export interface SeaClaims {
   onFish?: (game: Game) => GameEvent[];
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
-  onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

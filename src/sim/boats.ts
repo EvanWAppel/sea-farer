@@ -14,6 +14,7 @@ import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { POWERS, type PowerId } from "../content/powers";
 import { RULES, words } from "../content/seas/kopekiya";
+import { words as mourning } from "../content/seas/not-amused-words";
 import { type Band, CREW, type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { GATHERERS } from "../content/ur-dangers";
 import { startBattle } from "./battle";
@@ -48,6 +49,7 @@ import { hasLead, pursuit, visibility } from "./seas/afterglow";
 import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
 import { fog } from "./seas/greenwood";
 import { inspector, patrolRange } from "./seas/kopekiya-water";
+import { owned as blackSails, passage } from "./seas/not-amused";
 import { sight as litSight } from "./seas/small-hours";
 import { gather, weighted } from "./sites";
 import {
@@ -498,7 +500,9 @@ export function newName(game: Game, rng: Rng): string {
   // Somebody with a fleet can use up every name there is, and after that they are numbered.
   for (let n = 1; ; n++) {
     const names = allNames().map((name) => (n === 1 ? name : `${name} ${n}`));
-    const free = names.filter((name) => !taken.has(name) && !hasLead(game, name));
+    const free = names.filter(
+      (name) => !taken.has(name) && !hasLead(game, name) && !blackSails(game, name),
+    );
     if (free.length > 0) return pick(rng, free);
   }
 }
@@ -713,11 +717,12 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
 
 /** Whether it gives chase at all: pirates, and in a war the other side's patrols, unless they are busy. */
 export const isHunter = (game: Game, boat: Boat): boolean =>
-  BOATS[boat.kind].tolls ||
-  (boat.kind === "patrol" &&
-    patrolRange(game, boat) > 0 &&
-    isEnemy(game, boat) &&
-    !isOnErrand(game, boat));
+  !passage(game, boat) &&
+  (BOATS[boat.kind].tolls ||
+    (boat.kind === "patrol" &&
+      patrolRange(game, boat) > 0 &&
+      isEnemy(game, boat) &&
+      !isOnErrand(game, boat)));
 
 /**
  * Whether there is a patrol in sight of it, which is no place to start anything. A captain of the
@@ -746,6 +751,7 @@ function likesItsChances(game: Game, boat: Boat): boolean {
 /** It has caught up with the player. Pirates want money, and patrols don't want to talk. */
 export function confront(game: Game, boat: Boat): GameEvent[] {
   if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
+  if (passage(game, boat)) return [{ type: "claim-log", text: mourning.hats }];
   if (!patrolRange(game, boat)) return [];
   if (boat.kind !== "patrol") return accost(game, boat);
   if (isHeld(game)) return [];
@@ -760,6 +766,7 @@ export function accost(game: Game, boat: Boat): GameEvent[] {
   if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
   if (isHeld(game)) return [];
   if (boat.flag) meet(game, boat.flag);
+  if (passage(game, boat)) return [{ type: "claim-log", text: mourning.hats }];
   const papers = inspector(game, boat);
   if (papers && game.gender === "neither") {
     leaveBe(game, boat);

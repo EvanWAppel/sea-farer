@@ -22,6 +22,7 @@ import { startInSea } from "../../src/sim/testing";
 import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { beforeComposure } from "../helpers/not-amused";
 
 const sea = "The Bleeding Edge";
 const islands = [
@@ -105,6 +106,7 @@ it("updates the chart and preserves the eight existing holdings in an older save
   const g = start();
   const host = shore(g, "Slurp");
   g.world.islands = g.world.islands.filter((i) => i.id !== host);
+  beforeComposure(g);
   const region = g.world.regions.find((r) => r.name === sea);
   if (!region) throw Error(sea);
   region.name = "The Audible Edge";

@@ -90,6 +90,7 @@ import {
 import { drawQuays, quarterKey } from "./neighbours";
 import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
+import { drawMourning, mourningName } from "./not-amused";
 import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
@@ -351,6 +352,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const neon = drawNeon(ctx, game, camera);
   useWorld();
   drawAfterglow(ctx, scene);
+  drawMourning(ctx, art, scene);
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
@@ -927,6 +929,7 @@ function drawNames(
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
   const write = (text: string, x: number, y: number, region: number) => {
+    if (mourningName(ctx, game, text, x, y, region)) return;
     if (formName(ctx, game, text, x, y, region)) return;
     if (region === art.clay?.sea.id) return clayName(ctx, text, x, y);
     ctx.globalAlpha = 0.8;

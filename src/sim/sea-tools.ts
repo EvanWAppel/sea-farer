@@ -5,6 +5,7 @@ import { roomFor } from "./cargo";
 import { crossingAt, isWithin, watersOf } from "./depths";
 import { takeIsland } from "./holdings";
 import { loseShip } from "./loss";
+import { priceOf, termsFor } from "./market";
 import { inPort } from "./port";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
@@ -26,6 +27,8 @@ function fight(game: Game, island: number, name: string, build: Build) {
 // Sea definitions load before the simulation. Supply these only when a hook runs.
 function makeTools() {
   return {
+    priceOf,
+    termsFor,
     newShip,
     crossingAt,
     atCoast,

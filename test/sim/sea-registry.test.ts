@@ -11,7 +11,8 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
   const { world } = embark("round the rim");
   const ids = new Set(world.islands.map((i) => i.id));
   const stops = world.islands.filter((i) => world.regions[i.region]?.ring === "stopover");
-  expect(stops.map((i) => i.id)).toEqual(Array.from({ length: 40 }, (_, i) => 153 + i));
+  expect(stops.map((i) => i.id)).toEqual([...Array.from({ length: 40 }, (_, i) => 153 + i), 197]);
+  expect(stops.find((i) => i.id === 197)?.name).toBe("Composure");
   expect([193, 194, 195, 196].map((id) => world.islands.find((i) => i.id === id)?.name)).toEqual([
     "Lid",
     "Tinder",

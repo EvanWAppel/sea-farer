@@ -4,6 +4,7 @@ import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { LOCAL } from "../content/reasonable";
 import { notices } from "../content/seas/kopekiya";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { T, TENA } from "../content/seas/tena";
 import { startBattle } from "./battle";
 import { confront, hostile, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
@@ -21,6 +22,7 @@ import { reasonable } from "./reasonableSea";
 import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
 import { inspection } from "./seas/kopekiya-water";
+import { comic } from "./seas/not-amused";
 import {
   type Boat,
   boatById,
@@ -167,7 +169,8 @@ export function demandOdds(game: Game): number {
   const feared =
     game.seas[TENA]?.facts.ending === "conquered" && regionAt(game.world, game.ship).name !== TENA;
   const ratio = (strengthNow(game) * (feared ? T.demand : 1)) / strengthOf(boat.ship);
-  return Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
+  const odds = Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
+  return comic(game) ? odds * mourning.demand : odds;
 }
 
 export function demand(game: Game): GameEvent[] {

@@ -8,6 +8,7 @@ import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
 import { handlingFor } from "../sim/handling";
 import { windIn } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
+import { raised } from "../sim/seas/not-amused";
 import type { Boat } from "../sim/state";
 import { playerTitle } from "../sim/titles";
 import { type Camera, inView, toScreen } from "./camera";
@@ -50,7 +51,7 @@ export function drawShip(
   drive: DriveId = "sail",
 ): void {
   const time = forShow(secondsOf(game));
-  drawBoat(ctx, ship, game, "player", {
+  drawBoat(ctx, ship, game, raised(game) ? "mourning" : "player", {
     size: scaleOf(ship, zoom, SMALLEST.player),
     zoom,
     drive,

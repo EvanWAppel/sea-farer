@@ -30,6 +30,7 @@ export const TEST_WORDS = {
     "doesn't eat and you have whatever a story asks you to fetch. Engines still burn fuel, and everything else goes by the rules. There is one test game, kept apart " +
     "from your games.",
   begin: "Begin a test game",
+  stopover: "Stopover",
   choose: "Begin in another sea",
   distance: (steps: number, turnwise: boolean, opposite: boolean) =>
     `${counts[steps]} ${steps === 1 ? "sea" : "seas"} ${opposite ? "either way" : turnwise ? "turnwise" : "widdershins"}`,

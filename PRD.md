@@ -65,7 +65,13 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 - **Stopovers** (G3d, D-154). New games have [eleven clusters](docs/backlog/stopovers.md)
   of three or four islands, seven on the rim and four between the inner seas. Sail past
   or stop to mend, trade, gather or fight. Each has the difficulty of the harder sea
-  beside it. Older games keep their chart.
+  beside it. Games begun before stopovers keep their open water.
+- **[Not Amused](docs/backlog/not-amused.md)** (D-176) replaces The Expected Hill
+  between The Afterglow and The Small Hours wherever that stopover exists. Crape sells
+  black sails to passing ships. Elsewhere the first landing is King Wilf's funeral.
+  Hold Crape, Long Face and Hold Still to do the dog's voice for Queen Honoria at
+  Composure. Do it in public for Comic Relief or in private for Discreet. Neither
+  the choice nor the four islands count toward the hub.
 
 - **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
   the rim. The first two are easy, the third and fourth middling and the last two hard. The
@@ -785,7 +791,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
-  fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
+  fishes up SHOES and makes the stops for Odarka. **Begin in another sea** lists
+  written stopovers after the eleven rim seas. In Not Amused the player still takes
+  Pip past the last buoy and finds the sheep a home. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an

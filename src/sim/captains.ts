@@ -8,6 +8,7 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { TENA } from "../content/seas/tena";
 import { CREW } from "../content/tuning";
 import { beingPutBack, crossingOnLeg, isTooDeep, letGo } from "./convoy";
@@ -26,6 +27,7 @@ import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
 import { eat, land, sailOn } from "./routes";
 import type { Ship } from "./sailing";
+import { comic } from "./seas/not-amused";
 import {
   type Applicant,
   type Captain,
@@ -414,8 +416,12 @@ export function passCaptains(game: Game, days: number): GameEvent[] {
   payday(game, passed);
   for (const captain of game.captains) {
     // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
-    if (captain.loyalty > 0) events.push(...sway(captain, driftOf(captain) * passed));
-    else if (keepsCompany(captain)) captain.order = null;
+    if (captain.loyalty > 0) {
+      const drift = driftOf(captain);
+      events.push(
+        ...sway(captain, drift * passed * (drift > 0 && comic(game) ? mourning.recovery : 1)),
+      );
+    } else if (keepsCompany(captain)) captain.order = null;
     // A raid can have brought on a fight a moment ago. Nobody leaves in the middle of one.
     if (game.battle) continue;
     events.push(...tempt(game, captain, passed));

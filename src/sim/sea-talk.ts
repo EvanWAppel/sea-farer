@@ -4,7 +4,7 @@ import { UR_GAMESH } from "../content/ur-gamesh";
 import { PEOPLE_TIME, PEOPLE_WORDS as W } from "../content/ur-people";
 import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
-import { landOf } from "./regions";
+import { countsAsSea, landOf } from "./regions";
 import { remember, resultOf, seaMemory, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { type Game, ticksIn } from "./state";
@@ -131,12 +131,17 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
     !forced &&
     second &&
     !m.second.includes(island) &&
-    g.claims.conflicts.some((c) => c.result && landOf(g, c.island).region !== land.region)
+    g.claims.conflicts.some((c) => {
+      if (!c.result) return false;
+      const other = landOf(g, c.island).region;
+      return other !== land.region && countsAsSea(g.world.regions[other]);
+    })
   ) {
     const answer = m.answers[island];
     const recall = answer === undefined ? undefined : history.answers?.[answer];
     return {
       ...base,
+      speaker: second.speaker ?? base.speaker,
       kind: "second",
       speech: recall ? { ...second, lines: [...second.lines, recall] } : second,
     };
