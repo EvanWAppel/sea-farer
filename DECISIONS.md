@@ -1238,3 +1238,36 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-163 · 2026-12-31 · The Small Hours *(draft for Evan)*
+
+Keep the old disc in old games. On new charts use The Long Downward’s eight
+islands, keep the landmark under its island’s new name and raise Tinder at
+(24206, 39686) in clear water. The crossings stay put. Keep the doors, berries,
+poem, blessing and visits in the sea record. The quay reads the Ur-Gamesh
+decision or the biscuit. Take Herschel’s one spare after witnessing his apology.
+Use it for a forced island or the first honest line. Keep Grug’s invitation on
+his own sea so his frigate can never turn up in Arcadia (P2).
+
+Use dark blue #102347 and gilt #ffda83. Anchor to open a door. At dawn open
+them all. Draw the next goat half as big again. Show the whole sweep of a rock
+with motion off. Each rock moves 95 units either way each day. A hit takes
+eight hull, leaves at least one and gives 0.08 day to get clear. Light reaches
+560 units. Tinder’s big lamp takes a gadget place, costs 300 coin at level six
+and reaches 1050. Keep it out of random finds.
+
+Pick ten berries, give three to Bertram and allow a refill below three so
+eating one cannot block the errand. Go round the memories in order. Give five
+coin now and on returning at least three days after the last present. Draw one
+of eleven sons from the game seed. Use the three habits we have. Give Peg a
+short button for the better verse. Reuse the third line’s two wrong answers
+when a Devout owes a fourth. The short labels, nicknames, notices, inspection,
+stick, complaint about the windows and perk descriptions are drafts in
+`src/content/seas/small-hours*.ts` and `src/content/ur-goods.ts`.
+
+Grug has a fully manned frigate. Try a monster once a day under way elsewhere
+at 12%. Fighting it off or outrunning it ends the visit. Putting up with it
+costs 0.08 day and one item if there is one. With Good Riddance pick a pursuer
+three times in four if there is one. It takes a third more damage. Otherwise a
+sore hand costs a tenth of the ship’s aim. Either wears off in a day. Under
+Let Off a ship that strikes keeps a quarter of each good, rounded up.

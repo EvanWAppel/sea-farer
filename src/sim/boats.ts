@@ -43,6 +43,7 @@ import { awayFromHome, reasonable } from "./reasonableSea";
 import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
+import { sight as litSight } from "./seas/small-hours";
 import { gather, weighted } from "./sites";
 import {
   type Boat,
@@ -187,7 +188,8 @@ function around(world: World, ship: Ship): World {
 
 const awayFrom = (game: Game, boat: Boat) => dist(boat.ship, game.ship);
 
-export const sightOf = (game: Game): number => TRAFFIC.sight * effectsOf(game).sight;
+export const sightOf = (game: Game): number =>
+  litSight(game, TRAFFIC.sight * effectsOf(game).sight);
 
 /** Boats the player can make out from here. */
 export function boatsInSight(game: Game): Boat[] {

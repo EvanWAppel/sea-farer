@@ -1,4 +1,5 @@
 import { ARCADIA } from "../content/arcadia";
+import { SEA_CLAIMS } from "../content/claiming";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
@@ -35,7 +36,7 @@ import { thePlanet } from "./frozen";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
-import { abandon, build, claim, station } from "./holdings";
+import { abandon, build, claim, station, takeIsland } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
 import { loseShip } from "./loss";
@@ -56,6 +57,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { remember, written } from "./sea-memory";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -75,7 +77,7 @@ import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { buyDrive, buyOnShore } from "./ur-goods";
 import { talk as converse, freshMemory, rememberPassage } from "./ur-people";
-import { generateWorld, islandById, regionAt, type World } from "./world";
+import { atCoast, generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
 export { handlingOf } from "./handling";
@@ -294,19 +296,28 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       delete game.course;
       ship.sail = command.set;
       return command.set > 0 ? weighAnchor(game) : [];
-    case "anchor":
+    case "anchor": {
       delete game.course;
       if (!command.down) return weighAnchor(game);
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       meetNeighbours(game);
+      const land = game.world.islands.find((i) => atCoast(i, ship));
+      if (land) {
+        const sea = written(game.world, land.region);
+        if (sea?.onAnchor) {
+          remember(game, sea);
+          sea.onAnchor(game, land.id);
+        }
+      }
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
       return [
         ...collect(game),
         ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
       ];
+    }
     case "work":
       if ("id" in command) return giveCourse(game, command);
       if (game.course?.harvest) delete game.course;
@@ -447,6 +458,9 @@ function carryOut(game: Game, command: Command): GameEvent[] {
 
 /** Once a fight over an island is done with, somebody has the island. The same goes for the hub. */
 function settled(game: Game, events: GameEvent[]): GameEvent[] {
+  for (const event of events.filter((e) => e.type === "battle-over"))
+    for (const sea of SEA_CLAIMS)
+      if (game.seas[sea.sea]) events.push(...(sea.onBattle?.(game, event.how, takeIsland) ?? []));
   if (game.hub.fight && !game.battle) return [...events, ...settleHub(game, events)];
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
@@ -563,7 +577,9 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
 function passWorld(game: Game, events: GameEvent[], away: boolean) {
   rememberPassage(game);
-  if (game.claims.problems.length) events.push(...passClaims(game));
+  const local = written(game.world, game.region);
+  if (local?.onAnchor && !game.seas[local.sea]) remember(game, local);
+  if (game.claims.problems.length || local?.onAnchor) events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     if (!away) {

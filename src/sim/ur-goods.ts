@@ -6,6 +6,7 @@ import { newShip } from "./berth";
 import { newName } from "./boats";
 import { capacity, cargoWeight, roomFor } from "./cargo";
 import { levelAtSea, levelOf } from "./experience";
+import { barToFit } from "./fittings";
 import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
 import { canAfford, pay } from "./port";
 import { fitDrive } from "./refits";
@@ -46,6 +47,7 @@ export function buyDrive(game: Game, drive: DriveId): GameEvent[] {
 }
 
 const wares = {
+  lamp: { gear: "bigLamp" },
   bitumen: { good: "bitumen" },
   steam: { drive: "steam" },
   sloop: { hull: "sloop" },
@@ -62,6 +64,10 @@ export function barToPurchase(game: Game, island: number, what: UrPurchase): Ref
   if (level && levelOf(game) < level) return "level";
   const { ship } = game;
   if (what === "bitumen" && roomFor(game, what) < 1) return "hold-full";
+  if (what === "lamp") {
+    const why = barToFit(ship, "bigLamp");
+    if (why) return why;
+  }
   if (what === "tar") {
     if (ship.tarred) return "fitted";
     if (!canAfford(game, TAR)) return "short";
@@ -88,6 +94,9 @@ export function buyOnShore(game: Game, what: UrPurchase): GameEvent[] {
   const coin = UR_PRICES[what];
   game.coin -= coin;
   switch (what) {
+    case "lamp":
+      ship.gear.push("bigLamp");
+      return [];
     case "bitumen":
       ship.hold.bitumen++;
       return [{ type: "bought", good: what, amount: 1, coin }];

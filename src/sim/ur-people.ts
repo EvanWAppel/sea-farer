@@ -150,7 +150,8 @@ export const isAboard = (scene: Scene) =>
 export function atSea(g: Game): Scene | null {
   const scene = urAtSea(g);
   if (scene) return scene;
-  return aboard(g) ? (g.memory.introduced ? "aboard" : "intro") : null;
+  const talk = aboard(g);
+  return talk ? (g.memory.introduced || talk.kind === "visit" ? "aboard" : "intro") : null;
 }
 function urAtSea(g: Game): Scene | null {
   const m = g.memory;

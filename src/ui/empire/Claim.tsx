@@ -81,6 +81,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     );
     if (
       !next ||
+      (next.step === -1 && command.step !== -1) ||
       (next.step === "conflict" && command.step !== "conflict") ||
       (compulsory(command.step) && !compulsory(next.step))
     )

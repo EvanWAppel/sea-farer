@@ -19,6 +19,7 @@ import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { sea as hours, rules as monsters } from "../content/seas/small-hours-words";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
 import { captainById } from "./captains";
@@ -99,8 +100,22 @@ export interface Party {
 
 export function partyOf(game: Game, fighter: Fighter): Party {
   const ship = shipOf(game, fighter);
-  if (fighter.boat === null) return { ship, effects: effectsOf(game) };
-  const effects = effectsAboard(ship);
+  const visit = game.seas[hours]?.facts;
+  if (fighter.boat === null) {
+    const effects = effectsOf(game);
+    return {
+      ship,
+      effects:
+        Number(visit?.soreUntil) > game.tick
+          ? { ...effects, aim: effects.aim * monsters.crew }
+          : effects,
+    };
+  }
+  const base = effectsAboard(ship);
+  const effects =
+    visit?.enemy === fighter.boat && Number(visit.weakerUntil) > game.tick
+      ? { ...base, hurt: base.hurt / monsters.weak }
+      : base;
   const { built } = classOf(game, fighter.boat);
   if (!built) return { ship, effects };
   return { ship, effects: { ...effects, fells: 0, hurt: effects.hurt * built.hurt } };

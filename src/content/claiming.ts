@@ -21,6 +21,14 @@ interface Card<T> extends Pick<Tale, "text"> {
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   after?: string;
+  /** A repeatable action or an intermediate answer leaves the claim open. */
+  perform?: (
+    game: Game,
+    combat: {
+      fitOut: typeof import("../sim/boats").fitOut;
+      startBattle: typeof import("../sim/battle").startBattle;
+    },
+  ) => GameEvent[];
   /** A full night passes in this scene. */
   morning?: boolean;
   remember?: number;
@@ -63,7 +71,7 @@ export interface Problem extends Contact {
   mark?: "dust" | "sleeve";
 }
 
-export interface Conflict extends Contact, Card<Answer> {}
+export interface Conflict extends Contact, Step {}
 
 export interface Speech {
   speaker?: string;
@@ -104,11 +112,28 @@ export interface SeaClaims {
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
-  first?: Speech;
+  first?: Speech | ((game: Game) => Speech);
+  aboard?: (game: Game) => Speech | undefined;
+  extra?: (
+    game: Game,
+    here: import("../sim/world").Island | undefined,
+  ) => { island: number; card: Step }[];
+  onAnchor?: (game: Game, island: number) => void;
+  onBattle?: (
+    game: Game,
+    how: Extract<GameEvent, { type: "battle-over" }>["how"],
+    claim: typeof import("../sim/holdings").takeIsland,
+  ) => GameEvent[];
   onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
   valid?: (game: Game) => boolean;
   onTick?: (game: Game) => GameEvent[];
-  onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
+  onTalk?: (
+    game: Game,
+    kind: string,
+    island: number | undefined,
+    choice: number | null,
+    pass: typeof import("../sim/queue").passQueues,
+  ) => void;
   onClaim?: (game: Game, island: number) => void;
   canOffer?: (game: Game, island: number, step: number) => boolean;
 

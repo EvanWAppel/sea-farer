@@ -401,7 +401,12 @@ function faultInMemory(game: Game): Fault {
     .filter((p) => p.claimed && contacts.includes(p.island))
     .map((p) => p.island);
   const win = locals
-    .filter((i) => claims.forced.includes(i.id) && ["Tell Ushmu", "Qarit", "Abna"].includes(i.name))
+    .filter(
+      (i) =>
+        claims.forced.includes(i.id) &&
+        (["Tell Ushmu", "Qarit", "Abna"].includes(i.name) ||
+          game.seas["The Reasonable Sea"]?.facts.apology === i.id),
+    )
     .map((i) => i.id);
   if (
     ![
