@@ -253,7 +253,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Ottoline to Meret or buy or take Curfew. Carry six letters between the two
   islands or leave the rest in a biscuit tin. At Glare, sit down to dinner.
   Give the Callers a list of people you have met for Friends in Old Places.
-  The people they kill are gone for good. Their islands keep working. Make
+  The people they kill are gone for good. Their islands keep working. Whoever
+  takes over inherits any unfinished problem, even one that comes back. Make
   everybody a member for Card-Carrying and choose a nip or a wrap. Either
   choice gives Glare and settles one sea in the deep. I CAN'T DIE EITHER
   costs the ship and leaves the choice open.
@@ -273,6 +274,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   you can sail the flag under it. Claim the credit for Never in Doubt, which
   lets you claim an island before you solve its problem. Leave the credit to
   nobody for I Stand Corrected, which lets you change an earlier answer.
+  If the new answer uses a gift, you spend it on the last Go on. Taking
+  back an answer never gives a spent gift back.
   Each works once per sea. Stopovers give no extra uses. Either way you get Ours. The two islands count
   as one deep conflict. The test picker lists all eight deep seas after the rim.
 

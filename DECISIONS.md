@@ -2609,3 +2609,16 @@ Remember when neither has sold a bigger hull yet so the first one can
 still bring Temmet or Batu to the yard. Earlier sales on record from
 those two yards were all hulls. Leave out the line about his hand when
 only Temmet is missing.
+
+## D-180 and D-185 · 2027-01-01 · Gifts and unfinished business after review *(draft for Evan)*
+
+For I Stand Corrected, offer a gift answer only while the player has the
+gift. Spend it on the last Go on. Changing back to a hearing clears the stamp
+and leaves the form spent. Where several turns offer the same gift, show
+it once and use the words the player chose to tell the two answers apart.
+
+Reg can finish box nine at Scuttle from his new office. At Late keep
+“He was punctual.” and let the one with the casserole finish the funeral.
+At Uulen use “Nine quiet tombs.” after the sons go. Use **Go on** for
+both. Keep the extra cost when the problem has come back. Trade starts
+again on settlement.

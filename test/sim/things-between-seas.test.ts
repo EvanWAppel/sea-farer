@@ -17,6 +17,7 @@ import { offset, water } from "../../src/sim/seas/inherent-vice-water";
 import { hazards } from "../../src/sim/seas/join";
 import { parade } from "../../src/sim/seas/the-united";
 import { ticksIn } from "../../src/sim/state";
+import { layUp } from "../helpers/fleet";
 import { anchorBy } from "../helpers/game";
 
 function start() {
@@ -238,6 +239,17 @@ it("hangs Peat's second sign for the night round, keeping the crew until dawn", 
     1,
   );
   expect(save(g).ship.hands).toBe(hands);
+  g.tick = ticksIn(1);
+  passClaims(g);
+  g.tick += ticksIn(DAYLIGHT);
+  for (let i = 0; i < A.roundSeconds * TICKS_PER_SECOND; i++) {
+    g.tick++;
+    events.push(...passClaims(g));
+  }
+  expect(events.filter((e) => e.type === "claim-log" && e.text.includes("biscuit"))).toHaveLength(
+    2,
+  );
+  expect(save(g).ship.hands).toBe(hands);
 });
 function horn(sea: string) {
   const g = start();
@@ -281,4 +293,67 @@ it("opens a gap through the Bureau parade with Hob's horn and nobody turns", () 
   passClaims(g);
   expect(parade(g, r).every((p) => dist(p, g.ship) >= united.gap)).toBe(true);
   expect(save(g).seas[r.name]?.facts.turn).toBeUndefined();
+});
+
+it.each(["at once", "They're waiting"])("can give Norman the bottle (%s)", (first) => {
+  const g = start();
+  land(g, "Proof");
+  answer(g, "Let Bernard taste it");
+  answer(g, "Thank you for the rum");
+  const id = land(g, "Dud");
+  if (first !== "at once") answer(g, first);
+  expect(answer(g, "Open Marguerite’s bottle").after).toContain("my fins");
+  expect(holdingOn(save(g), id)).toBeTruthy();
+});
+
+it("can fetch silence after asking Hob to miss one night", () => {
+  const g = start();
+  const id = land(g, "Moan");
+  answer(g, "Ask him to miss one night");
+  expect(labels(g)).toContain("Listen with Hob");
+  expect(labels(g)).not.toContain("Open the jar");
+  land(g, "Hush");
+  expect(obey(g, { type: "sea-buy", item: "silence" })).toContainEqual(logged);
+  const h = save(g);
+  land(h, "Moan");
+  expect(answer(h, "Open the jar").after).toContain("lever");
+  expect(holdingOn(save(h), id)).toBeTruthy();
+  expect(h.seas["The Bleeding Edge"]?.facts.silence).toBeUndefined();
+});
+
+it.each(["laid up", "ashore"])("cannot buy a second box while the first is %s", (place) => {
+  const g = start();
+  land(g, "Stumpage");
+  const buy = { type: "sea-buy", item: "box" } as const;
+  expect(obey(g, buy)).toContainEqual(logged);
+  const store = place === "ashore" ? g.stores : layUp(g, "cutter").ship.hold;
+  store.longBox = g.ship.hold.longBox;
+  g.ship.hold.longBox = 0;
+  expect(obey(save(g), buy)[0]?.type).toBe("refused");
+});
+
+it("a sign left on deck does not stop the night round", () => {
+  const g = start();
+  land(g, "Soak");
+  answer(g, "Put up ENGAGED");
+  land(g, "Up");
+  g.tick = ticksIn(DAYLIGHT);
+  const hands = g.ship.hands;
+  for (let i = 0; i < A.roundSeconds * TICKS_PER_SECOND; i++) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(g.ship.hands).toBe(hands - 1);
+});
+
+it("the Interchange catches the ship on the exact tick the blast ends", () => {
+  const { g, r } = horn("Inherent Vice");
+  Object.assign(g.ship, offset(r, vice.circle), { sail: 0 });
+  answer(g, "Blow the foghorn");
+  g.tick += breath.horn * TICKS_PER_SECOND - 1;
+  water(g);
+  expect(g.seas[r.name]?.facts.angle).toBeUndefined();
+  g.tick++;
+  water(g);
+  expect(g.seas[r.name]?.facts.angle).toBeDefined();
 });

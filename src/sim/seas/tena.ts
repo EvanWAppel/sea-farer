@@ -185,7 +185,7 @@ export function available(g: Game, id: number, step: number) {
   const name = islandById(g.world, id).name;
   const f = g.seas[TENA]?.facts;
   if (name === "Dzuun" && step === 1) return f?.raced === true;
-  if (name === "Uulen") return !sonsGone(g) && (step !== 1 || f?.sailed === true);
+  if (name === "Uulen") return sonsGone(g) || step !== 1 || f?.sailed === true;
   if (name === "Zurag") return f?.awake === undefined;
   return true;
 }

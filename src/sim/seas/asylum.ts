@@ -225,6 +225,7 @@ export function answer(g: Game, { island, step, choice }: ClaimResponse, tools: 
       break;
     case "Good Behaviour":
       if (choice === 1) f.stamped = true;
+      else delete f.stamped;
       break;
   }
   return [];

@@ -5,6 +5,7 @@ import type { SeaTools } from "../sea-tools";
 import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Island } from "../world";
 import { log, memory } from "./fixing-to";
+import { carrying } from "./things";
 
 export function unfinished(g: Game, id: number) {
   const due = g.seas?.[SEA]?.facts?.[`due${id}`];
@@ -27,7 +28,7 @@ function declare(land: Island, tools: SeaTools): Answer {
   };
 }
 
-type Option = { label: string; apply: () => GameEvent[] };
+type Option = Pick<Answer, "use"> & { label: string; apply: () => GameEvent[] };
 function alternatives(
   options: Option[],
   before: string | undefined,
@@ -41,6 +42,7 @@ function alternatives(
     return [
       {
         says: W.change(before, option.label),
+        ...(option.use && { use: option.use }),
         after: text,
         act: () => {
           f[`used${land.region}`] = land.id;
@@ -86,6 +88,7 @@ function corrections(
   const options: Option[] = [];
   let selected: string | undefined;
   const f = memory(g).facts;
+  const said = f[`said${land.id}`];
   // A single choice can lead to a different last step for each answer.
   for (const [step, s] of problem.steps.entries()) {
     if ("aboard" in s) continue;
@@ -94,13 +97,14 @@ function corrections(
       if (a.next !== undefined || a.act || a.load || a.defer) continue;
       const value = m === g.memory ? options.length : (a.remember ?? choice);
       const branch = problem.steps[0].choices.find((c) => c.next === step);
-      const label = a.remember !== undefined && branch ? branch.says : a.says;
-      if (value === old) {
-        const said = f[`said${land.id}`];
+      const label = !a.use && a.remember !== undefined && branch ? branch.says : a.says;
+      // A shortcut can share the ordinary answer's number on several steps.
+      if (value === old && (!a.use || a.remember === undefined))
         selected = s.instead && typeof said === "string" ? said : label;
-      }
+      if (a.use && options.some((o) => o.label === label)) continue;
       options.push({
         label,
+        ...(a.use && { use: a.use }),
         apply: () => {
           m.answers[land.id] = value;
           const events = sea.onAnswer?.(g, { island: land.id, step, choice }, tools) ?? [];
@@ -111,7 +115,10 @@ function corrections(
       });
     }
   }
-  return alternatives(options, selected, f, land);
+  const gift = options.find((o) => o.use && o.label === said);
+  // A correction can be the first (or only) choice on its own card.
+  const offered = options.filter((o) => !o.use || carrying(g, o.use));
+  return alternatives(offered, gift?.label ?? selected, f, land);
 }
 export function activities(g: Game, tools: SeaTools, land: Island | undefined) {
   const f = g.seas[SEA]?.facts;

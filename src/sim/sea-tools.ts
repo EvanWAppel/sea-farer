@@ -19,7 +19,15 @@ import { metAt } from "./raids";
 import { countsAsSea } from "./regions";
 import { syncRoster } from "./roster";
 import { challenge } from "./sea-battle";
-import { localMemory, perksOf, remember, resultOf, seaMemory, written } from "./sea-memory";
+import {
+  localMemory,
+  perksOf,
+  remember,
+  resultOf,
+  seaMemory,
+  tradePaused,
+  written,
+} from "./sea-memory";
 import { weatherAt } from "./sky";
 import type { Game } from "./state";
 import { ending } from "./temples";
@@ -76,6 +84,7 @@ function makeTools() {
     inPort,
     passQueues,
     localMemory,
+    tradePaused,
     written,
     remember,
     barToTaking,
