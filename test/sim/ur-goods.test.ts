@@ -13,6 +13,7 @@ import { passDrive, secondsLeft } from "../../src/sim/drives";
 import { levelAtSea, xpFor } from "../../src/sim/experience";
 import { embark, embarkInSea, type Game, obey } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { written } from "../../src/sim/sea-memory";
 import { work } from "../../src/sim/sites";
 import { burnTemple } from "../../src/sim/temples";
 import { barToPurchase, offersOn } from "../../src/sim/ur-goods";
@@ -152,7 +153,7 @@ it("migrates old inventories empty and checks the new values in format 25", () =
   // Nobody has written anything about this one, so holding it says nothing of a story.
   const plain = g.world.islands.find((i) => {
     const sea = g.world.regions[i.region];
-    return sea?.ring === "rim" && sea.name !== UR_GAMESH && i.region !== g.region;
+    return sea?.ring === "rim" && !written(g.world, i.region) && i.region !== g.region;
   });
   if (!plain) throw Error("no plain island");
   hold(g, land(g, plain.name));

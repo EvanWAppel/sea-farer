@@ -56,6 +56,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { passageOfAdmiral } from "./seas/admiral";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -551,6 +552,8 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   }
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
+  events.push(...passageOfAdmiral(game));
+  if (isHeld(game)) return events;
   events.push(...passBoats(game), ...hailOnArrival(game, hail));
   heed(game, events);
   if (!isHeld(game) && game.tick % SLOW_TICKS === 0) {
@@ -563,7 +566,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
 function passWorld(game: Game, events: GameEvent[], away: boolean) {
   rememberPassage(game);
-  if (game.claims.problems.length) events.push(...passClaims(game));
+  events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     if (!away) {

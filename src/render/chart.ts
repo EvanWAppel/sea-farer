@@ -50,6 +50,7 @@ import {
   platesOf,
 } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { drawBrick } from "./free-frunkle";
 import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
 import {
@@ -324,6 +325,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
       if (carving) drawTemple(ctx, island, carving, isBurned(game, island.id), result, show, px);
   }
   drawSpots(ctx, inside(camera), game, px);
+  if (camera.zoom >= VIEW.zoom.islands)
+    for (const { island } of inside(camera)) drawBrick(ctx, game, island, px);
   drawPassing(ctx, scene, time, px);
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);

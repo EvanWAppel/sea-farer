@@ -1,6 +1,7 @@
 import { EDEN, lines, MONUMENT, neighbours, OLD_MAN, SEA } from "../../content/seas/reasonable";
 import { DAY_SECONDS, TICKS_PER_SECOND } from "../../content/tuning";
 import type { ClaimResponse, Game, GameEvent } from "../state";
+import { graffiti } from "./free-frunkle";
 
 const day = DAY_SECONDS * TICKS_PER_SECOND;
 export function available(g: Game, island: number, step: number) {
@@ -101,7 +102,7 @@ export function plinth(g: Game) {
   const answer = g.seas[SEA]?.facts.inscription;
   if (!answer) return [EDEN.inscription];
   const name = answer === "mine" ? g.player : EDEN.names[String(answer)];
-  return [EDEN.inscription, name ?? "", EDEN.graffiti];
+  return [EDEN.inscription, name ?? "", ...graffiti(g)];
 }
 export function localLine(g: Game, island: string, name: string) {
   const end = g.seas[SEA]?.facts.inscription;

@@ -5,6 +5,10 @@ or [dev](http://localhost:5173) for new controls. Start `pnpm prod` and `pnpm de
 `~/Documents/sea-farer/.worktrees/backlog`. Both use the same browser game slots.
 Use the task list in that worktree. Earlier milestone checks refer to `main`.
 
+- [ ] 🟡 **Mix Delphine’s drink and free Frunkle (D-159).** In dev choose **Begin in another sea → Mai Tai Town**. Use **Esc → Go straight to an island → Last Call**, **E** to anchor, **F** to meet Lenny and **C** to ask for a barstool. Try Lost Flip-Flop, Checkout (sun deck), Little Umbrella, Proof (free Frunkle), Sour Point (ask for a grapefruit), Almond Joyless, Encore and Lounger. Use **C** at Last Call again. Try each ending, then sail one sea turnwise after pouring it out. Look at Tell Ushmu in Ur-Gamesh for the wet brick. Try double text and motion off.
+- [ ] 🟡 **Paint Mai Tai Town (D-159).** Delphine at the bar and as admiral, Lenny, Mr. Pell, the dead guest, Posy, Big Desmond, Old Marguerite, Bram, Sister Prudence, Duke Wahoo, Hildy and Gert. They have words only.
+- [ ] 🟡 **Who remembers the drink (D-159)?** What do Bernard and Clara ask after each ending, what can the player say, and who accepts amends at what price? I suggest keeping the supplied reactions until you write those exchanges, the answers to purchase and force and the later visits.
+
 - [ ] 🟡 **Play M3 (T-311).** On `main` (see the top of this file). Trade with someone, pick a fight, lose one, and take a bigger ship. Write down whatever was slow, confusing or dull. M3 closes only once you have played it.
 - [ ] 🟡 **Confirm or overrule D-016 to D-023 in `DECISIONS.md`.** They cover other boats existing only near you, coin surviving a lost ship, sides taking whole turns, pirates' tolls, how often traders escape, what comes with a captured ship, no robbing somebody you have just traded with, and how far a fight lets you mend. Answer in chat, or change "drafted" to "confirmed" on each.
 - [ ] 🟡 **Edit the drafted words (T-208).** Islands and goods are in `src/content/text.ts` and `goods.ts`; what other boats say is in `src/content/boats.ts`. Change any line you like; nothing depends on the wording.

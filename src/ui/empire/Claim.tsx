@@ -81,7 +81,9 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     );
     if (
       !next ||
-      (next.step === "conflict" && command.step !== "conflict") ||
+      (next.step === "conflict" &&
+        command.step !== "conflict" &&
+        !current?.card.choices[command.choice]?.act) ||
       (compulsory(command.step) && !compulsory(next.step))
     )
       onClose();
@@ -197,6 +199,11 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                 </>
               )}
             </div>
+            {more && current.card.skip && (
+              <button type="button" onClick={onClose}>
+                {current.card.skip}
+              </button>
+            )}
             {more ? (
               <button
                 type="button"

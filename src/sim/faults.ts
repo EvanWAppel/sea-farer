@@ -543,6 +543,8 @@ function faultInClaims(game: Rec): Fault {
     return "bitumen";
   if (!entries(problems, 4)) return "problems";
   const names: string[] = [];
+  for (const sea of SEA_CLAIMS)
+    if (sea.gifts && (game as unknown as Game).seas?.[sea.sea]) names.push(...sea.gifts);
   for (const { island, step, since, claimed } of problems) {
     const story = stories.get(island as number);
     if (

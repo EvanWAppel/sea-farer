@@ -11,7 +11,8 @@ import { barToChoose } from "./tales";
 import { atCoast } from "./world";
 
 export type SeaScene = "aboard" | "ashore" | "amends";
-type Kind = "why" | "letter" | "reply" | "first" | "force" | "bought" | "second" | "amends";
+type Kind =
+  "why" | "letter" | "reply" | "first" | "force" | "bought" | "second" | "amends" | "encounter";
 interface Talk {
   sea: SeaClaims;
   speaker: string;
@@ -42,6 +43,14 @@ export function noteDeparture(g: Game) {
 export function aboard(g: Game) {
   for (const sea of SEA_CLAIMS) {
     const m = seaMemory(g, sea.sea);
+    const speech = m && sea.encounter?.(g);
+    if (speech && !away(g, g.world.regions[g.region]?.name ?? ""))
+      return {
+        sea,
+        kind: "encounter",
+        speaker: speech.speaker ?? W.captain,
+        speech,
+      } satisfies Talk;
     if (!sea.people || sea.sea === UR_GAMESH || !m || m.replied || m.settled === null) continue;
     const kind =
       m.reason === null
@@ -133,6 +142,8 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
   const { sea, kind, island, speaker } = talk;
   const m = remember(g, sea);
   switch (kind) {
+    case "encounter":
+      break;
     case "why":
       m.reason = choice;
       break;

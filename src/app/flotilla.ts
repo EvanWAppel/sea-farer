@@ -11,6 +11,7 @@ import { bunker, capacity, cargoWeight, diesel, freight } from "../sim/cargo";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
+import { crewState } from "../sim/seas/mai-tai-town";
 import type { Captain, Game } from "../sim/state";
 import { effectsAboard, effectsOf } from "../sim/trades";
 import { orderWords, whereWords } from "./captains";
@@ -149,7 +150,7 @@ export function boatLog(game: Game, captain?: Captain) {
     hull: HULLS[ship.kind].name,
     drive: DRIVES[ship.drive].name,
     gauges: readings(game, captain),
-    activity: activity(game, captain),
+    activity: [activity(game, captain), !captain && crewState(game)].filter(Boolean).join(" · "),
     progress: captain ? legProgress(game, captain) : null,
     orders: route && captain?.course ? [SHIPPING.paused, route].join(" · ") : route,
     port: officialName(game, logbook?.port ?? captain?.island ?? game.home),

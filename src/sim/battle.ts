@@ -56,6 +56,7 @@ import { mourn } from "./people";
 import { savePart } from "./refits";
 import { next, type Rng } from "./rng";
 import type { Ship } from "./sailing";
+import { beatenAdmiral, frunkle } from "./seas/admiral";
 import {
   type Aim,
   type Battle,
@@ -156,6 +157,10 @@ const isGone = ({ out }: Fighter) => out === "fled" || out === "sunk";
 export function startBattle(game: Game, boat: number, first: Side, below = false): GameEvent[] {
   const { ship } = game;
   const foe = boatById(game, boat);
+  if (first === "them") {
+    const rescue = frunkle(game, foe);
+    if (rescue) return rescue;
+  }
   const theirs = foe.ship;
   const { you: mine, them: pack } = sidesFor(game, foe);
   const { places, ...field } = below
@@ -976,6 +981,7 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     // More for whoever was stronger, as they were when it began. Nothing for seeing them run.
     const beaten = [...sunk, ...struck].reduce((sum, f) => sum + strengthBegun(game, f), 0);
     const won = isTended || beaten > 0;
+    if (won) beatenAdmiral(game, [...sunk, ...struck]);
     lesson(game, won);
     const earned = won ? gain(game, LEVELS.earns.won + LEVELS.earns.wonBy * beaten) : [];
     for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);

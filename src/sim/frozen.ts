@@ -91,6 +91,9 @@ export function thePlanet(): { world: World; realms: Realms } {
     if (!sea) throw Error(`Missing sea for ${entry.sea}`);
     sea.name = entry.sea;
   }
+  // A sea may give the island a name of its own while keeping the landmark.
+  for (const { id, island } of world.landmarks)
+    (world.islands[island] as Island).name = MARKS[id].name;
   for (const contact of CONTACTS) {
     if (!contact.former) continue;
     const island = world.islands.find((i) => i.name === contact.former);
@@ -98,8 +101,5 @@ export function thePlanet(): { world: World; realms: Realms } {
     island.name = contact.island;
     if (contact.nick) island.nick = contact.nick;
   }
-  // Whatever a landmark is called by now, its island is called as well.
-  for (const { id, island } of world.landmarks)
-    (world.islands[island] as Island).name = MARKS[id].name;
   return { world, realms: frozen.realms };
 }
