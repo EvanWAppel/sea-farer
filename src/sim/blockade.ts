@@ -1,7 +1,7 @@
 import { BLOCKADE as B, GUARDS, LINES } from "../content/breaking-in";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { dist, type Vec } from "./geometry";
-import { barred, guard, missingSeas, sideAt } from "./inner";
+import { guard, missingSeas, sideAt } from "./inner";
 import { challenge } from "./sea-battle";
 import type { Game, GameEvent } from "./state";
 import { regionAt } from "./world";
@@ -14,10 +14,9 @@ function towards(a: Vec, b: Vec, by: number) {
 }
 
 /** Test a real change of water, never a change of destination or a stale region after moving a ship. */
-export function blockade(g: Game, from: Vec): GameEvent[] | undefined {
+export function blockade(g: Game, from: Vec): GameEvent[] {
   const { world, ship } = g;
   const end = regionAt(world, ship);
-  if (end.id === g.region || !barred(g, ship, from, ship)) return;
   const deep = regionAt(world, from);
   const side = (end.ring === "inner" ? end : sideAt(world, ship)).id;
   const by = guard(g, side);

@@ -2501,3 +2501,28 @@ once the player has all three confidences and holds all three islands.
 A link made while a declared problem is back keeps the goods on the island
 until the problem is settled. Let Clara answer a correction even if her
 guest has already been. Keep the visit on record.
+
+## D-178 and D-179 · 2027-01-01 · The crossings after review *(draft for Evan)*
+
+Keep the shore every hull weighed anchor at. Count a tow and a lift from
+the Visitor as crossings. For Skathe's blessing by post use Last Call,
+the harbour she goes to in Mai Tai Town. Keep the actual quay when the
+player takes her there.
+
+Captains bound for an inner harbour come round in the deep and go in
+on its bearing. Keep that route if another side opens. This can take
+longer than cutting across the inner circle. Use the same course in
+sight, looking one sight range ahead. Refuse an order for a closed side
+with the blockade warning. Give the blessing count if the pilot is missing.
+
+In old saves use the boat in sight, the captain's plotted position or
+the distance along the old route. Keep the port of departure. Count a
+landmark told and a record made on entering a sea. Buying laughter or
+meeting Teen at The Pile alone proves nothing about a crossing. Use
+the same evidence for the interim save that lacks the inner seas.
+
+Keep format 34. A diesel sale brings Bev or Dunmore to the launch.
+Remember when neither has sold a bigger hull yet so the first one can
+still bring Temmet or Batu to the yard. Earlier sales on record from
+those two yards were all hulls. Leave out the line about his hand when
+only Temmet is missing.

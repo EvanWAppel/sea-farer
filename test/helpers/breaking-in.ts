@@ -5,6 +5,11 @@ import { type Region, regionAt } from "../../src/sim/world";
 
 /** Sail one tick across the actual boundary on the radius through the chosen sea. */
 export function approach(g: Game, r: Region, out = false) {
+  atLine(g, r, out);
+  return step(g, []);
+}
+
+export function atLine(g: Game, r: Region, out = false) {
   const angle = Math.atan2(r.y, r.x);
   let a = RADIUS.inner as number,
     b = RADIUS.deep as number;
@@ -20,5 +25,4 @@ export function approach(g: Game, r: Region, out = false) {
     anchored: false,
   });
   g.region = regionAt(g.world, g.ship).id;
-  return step(g, []);
 }

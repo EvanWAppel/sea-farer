@@ -1,5 +1,7 @@
+import { BLOCKADE } from "../content/breaking-in";
 import { CAPTAIN_BARS } from "../content/captain-words";
 import { CROSSINGS } from "../content/crossings";
+import { DEEP } from "../content/deep";
 import { EDGE_BARS } from "../content/edge-words";
 import { BARS } from "../content/fleet-words";
 import { HARBOUR_BARS } from "../content/harbour";
@@ -8,6 +10,7 @@ import { PERK_BARS } from "../content/perks";
 import { TEST_BARS } from "../content/test-games";
 import { REFUSED, STOW_BARS } from "../content/text";
 import { orderNeeds, whereabouts } from "../sim/convoy";
+import { blessings } from "../sim/deep-passage";
 import { crossingNeeded } from "../sim/deeps";
 import { obey } from "../sim/game";
 import type { Command, Game, Refusal } from "../sim/state";
@@ -58,6 +61,8 @@ export function whyRefused(command: Command, why: Refusal, game?: Game): string 
       command.type === "course"
         ? crossingNeeded(game.world, captain ? whereabouts(game, captain) : game.ship, command.to)
         : captain && command.order && orderNeeds(game, captain, command.order);
+    if (n === "pilot") return DEEP.warning(blessings(game).length);
+    if (n === "blockade") return BLOCKADE.need;
     if (n) return Number.isFinite(n) ? CROSSINGS.needs(n) : CROSSINGS.ocean;
   }
   return whyNot(orderedBy(command), why);

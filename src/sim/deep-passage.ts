@@ -1,9 +1,11 @@
 import { SEA_CLAIMS, type Speech } from "../content/claiming";
 import { DEEP, type Giver, PILOTS } from "../content/deep";
 import { HULLS } from "../content/hulls";
+import { labels as skathe } from "../content/seas/blue-murder-words";
 import { PEOPLE_WORDS } from "../content/ur-people";
 import { moor } from "./berth";
 import { dist, type Vec } from "./geometry";
+import { barred } from "./inner";
 import { onRim } from "./regions";
 import { localMemory, resultOf } from "./sea-memory";
 import type { Game, GameEvent } from "./state";
@@ -69,8 +71,11 @@ export function noteBlessings(g: Game, events: GameEvent[]) {
         : DEEP.heard(who, giver(g, previous));
     events.push({ type: "claim-log", text });
     g.deep.order.push(sea);
-    if (g.deep.order.length === DEEP.count && g.ship.anchored) {
-      const port = g.world.islands.find((i) => atCoast(i, g.ship));
+    if (g.deep.order.length === DEEP.count) {
+      const posted = sea === "Blue Murder" && g.seas[sea]?.facts.post;
+      const port = g.world.islands.find((i) =>
+        posted ? i.name === skathe.town : g.ship.anchored && atCoast(i, g.ship),
+      );
       if (port) g.deep.quay = port.id;
     }
   }
@@ -118,15 +123,15 @@ export function deepWarning(g: Game, at?: Vec) {
   return DEEP.warning(blessings(g).length);
 }
 
-/** Only cross the line going in. Neither a beat along the rim nor coming out can cost a day. */
-export function lostAtSea(g: Game, from: Vec) {
+/** Only an inward crossing can be refused, however the ship got there. */
+export function crossingBar(g: Game, ship: Game["ship"], from: Vec, to: Vec) {
+  if (Math.hypot(from.x, from.y) >= DEEP.line && needsGuide(g, to)) return "pilot";
+  return barred(g, ship, from, to) ? "blockade" : null;
+}
+
+export function lostAtSea(g: Game, from: Vec, bar = crossingBar(g, g.ship, from, g.ship)) {
+  if (bar !== "pilot") return false;
   const { ship, world, deep } = g;
-  if (
-    Math.hypot(ship.x, ship.y) >= DEEP.line ||
-    Math.hypot(from.x, from.y) < DEEP.line ||
-    !withoutGuide(g)
-  )
-    return false;
   const rim = world.islands.filter((i) => {
     const sea = world.regions[i.region];
     return sea && onRim(sea);

@@ -166,8 +166,8 @@ describe("replay and saves", () => {
     const { claims, memory, gender, neon, seas, deep, inner, ...before } = game;
     // D-179. Neither skiff has met a seller or a blockade.
     expect(inner).toEqual({ guards, open: [], broken: [], sellers: [], launched: false });
-    // D-178. Neither skiff made for the deep.
-    expect(deep).toEqual({ legacy: false, order: [], sent: false, lost: false, shore: null });
+    // D-178. Both skiffs weighed anchor at home, though neither made for the deep.
+    expect(deep).toEqual({ legacy: false, order: [], sent: false, lost: false, shore: game.home });
     // D-156. Generated voyages have no authored sea history.
     expect(seas).toEqual({});
     // D-152 gives the signs their own luck. Nobody reads one in a headless replay.

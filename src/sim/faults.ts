@@ -356,6 +356,7 @@ function faultInInner(g: Game): Fault {
     !distinct(Object.values(i.guards), Object.keys(GUARDS)) ||
     !flag(i.launched) ||
     !distinct(i.sellers, Object.keys(SELLERS)) ||
+    (i.dieselOnly !== undefined && i.dieselOnly !== true) ||
     !distinct(i.open, sides) ||
     !distinct(i.broken, i.open) ||
     (i.yard !== undefined && !oneOf(i.yard, ["Temmet", "Batu"])) ||
