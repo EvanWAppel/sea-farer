@@ -1,5 +1,5 @@
 import { HULLS } from "../content/hulls";
-import { type Depth, HULL, ROUGH, TICKS_PER_SECOND, TOO_DEEP } from "../content/tuning";
+import { type Depth, DISC, HULL, ROUGH, TICKS_PER_SECOND, TOO_DEEP } from "../content/tuning";
 import {
   type Crossing,
   canReach,

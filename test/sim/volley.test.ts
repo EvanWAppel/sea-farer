@@ -7,7 +7,7 @@ import {
   volleyDamage,
   volleyFor,
 } from "../../src/sim/battle";
-import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import type { BattleAct, Game, GameEvent } from "../../src/sim/state";
 import { crowd, type Entry } from "../helpers/company";
 import { battleGame } from "../helpers/saves";

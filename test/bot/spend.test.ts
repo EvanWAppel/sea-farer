@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isBusy, isReady, mayMake } from "../../src/bot/bot";
+import { isBusy, isReady, mayMake, safe } from "../../src/bot/bot";
 import { WANT } from "../../src/bot/campaign";
 import { layDown, payroll, takeOn } from "../../src/bot/captains";
-import { isPointless, newLandlord, newProject, refit, rule } from "../../src/bot/empire";
+import { choose, isPointless, newLandlord, newProject, refit, rule } from "../../src/bot/empire";
 import { crewFood, FLAGSHIP, type Landlord, type Project } from "../../src/bot/outlook";
 import { ashore, nextRecipe } from "../../src/bot/quay";
 import { GOOD_IDS, RECIPES } from "../../src/content/goods";
@@ -33,6 +33,16 @@ function settled(regions = 2, coin = 2000): { game: Game; me: Landlord } {
   game.ship.hold.provisions = 40;
   for (const land of game.world.islands) land.seen = true;
   return { game, me: newLandlord(WANT) };
+}
+
+/** rule links every pending claim before choosing. Test the same choice before the links too. */
+function errand(game: Game, me: Landlord, linked: boolean) {
+  if (!linked) return choose(game, me);
+  // A look at home can finish in the very turn it was chosen.
+  for (let i = 0; i < 20 && !me.out; i++) for (const order of rule(game, me)) obey(game, order);
+  expect(game.holdings.every((h) => h.link !== null)).toBe(true);
+  if (!me.out) throw new Error("no errand after linking");
+  return me.out.errand;
 }
 
 /** Everything it orders at home, until there is nothing left to do. */
@@ -111,24 +121,27 @@ describe("after losing a ship", () => {
     expect(game.ship.gear).toContain("hold");
   });
 
-  it("doesn't set out for an island that a skiff can't get back from", () => {
-    const { game, me } = settled(1);
-    // Across deep water.
-    const far = game.world.islands.find(
-      (i) => seaOf(game.world.regions, i.region).difficulty === 2,
-    );
-    hold(game, far?.id as number, { garrison: 6, visited: game.tick - ticksIn(30) });
-    const goes = (kind: "skiff" | "sloop") => {
-      Object.assign(game.ship, { kind, hands: kind === "skiff" ? 4 : 12 });
-      Object.assign(me, { errand: null, project: null, done: {} });
-      game.coin = 60;
-      for (let i = 0; i < 20 && !me.errand; i++)
-        for (const order of rule(game, me)) obey(game, order);
-      return me.errand?.island;
-    };
-    expect(goes("sloop")).toBe(far?.id);
-    expect(goes("skiff")).not.toBe(far?.id);
-  });
+  it.each([false, true])(
+    "doesn't set out for an island that a skiff can't get back from (linked: %s)",
+    (linked) => {
+      const { game } = settled(1, 60);
+      // Across deep water.
+      const far = game.world.islands.find(
+        (i) => seaOf(game.world.regions, i.region).difficulty === 2,
+      );
+      if (!far) throw new Error("missing island across deep water");
+      // A link covers food and visits, but someone still has to bring the garrison.
+      game.stores.provisions = 60;
+      hold(game, far.id, { garrison: linked ? 0 : 6, visited: game.tick - ticksIn(30) });
+      const goes = (kind: "skiff" | "sloop") => {
+        Object.assign(game.ship, { kind, hands: kind === "skiff" ? 4 : 12 });
+        expect(safe(far, game)).toBe(kind === "sloop");
+        return errand(game, newLandlord(WANT), linked);
+      };
+      expect(goes("sloop")).toMatchObject({ why: "visit", island: far.id });
+      expect(goes("skiff").island).not.toBe(far.id);
+    },
+  );
 });
 
 describe("something it hasn't the experience to make", () => {
@@ -334,7 +347,7 @@ describe("a spare ship", () => {
 
 describe("coin to spare", () => {
   /** What it does about an island that hasn't been seen for this long, with nothing else wrong. */
-  const does = (coin: number, unseen: number) => {
+  const does = (coin: number, unseen: number, linked = false) => {
     const { game, me } = settled(2, 0);
     noPowers(game);
     game.ship.hands = 15;
@@ -351,9 +364,7 @@ describe("coin to spare", () => {
       ["canvas", 40],
     ] as const)
       game.ship.hold[good] = n;
-    for (let i = 0; i < 20 && !me.errand; i++)
-      for (const order of rule(game, me)) obey(game, order);
-    return me.errand?.why;
+    return errand(game, me, linked).why;
   };
 
   it("goes on the next island before a round of the last ones, unless one can't wait", () => {
@@ -361,6 +372,11 @@ describe("coin to spare", () => {
     expect(does(1000, soon)).toBe("claim");
     expect(does(100, soon)).toBe("visit");
     expect(does(1000, 30)).toBe("visit");
+  });
+
+  it("skips the round once the island shares the food, even if nobody has been in weeks", () => {
+    expect(does(100, STABILITY.lately - 0.6, true)).toBe("claim");
+    expect(does(1000, 30, true)).toBe("claim");
   });
 
   it("is enough to look after more islands than there are offices for", () => {
@@ -391,19 +407,31 @@ describe("coin to spare", () => {
 });
 
 describe("what its islands have made", () => {
+  const goes = (ore: number, linked = false, provisions = 60) => {
+    const { game, me } = settled(2, 60);
+    game.stores.provisions = provisions;
+    const holding = game.holdings[3] as (typeof game.holdings)[number];
+    holding.stores.ore = ore;
+    addSite(game, game.holdings[0]?.island as number, "ore");
+    me.project = { what: "build", building: "fort", island: game.home, needs: { metal: 9 } };
+    const next = errand(game, me, linked);
+    return { game, me, next, holding };
+  };
   it("is fetched for what it is building, before anybody is sent to dig for the same", () => {
-    const goes = (ore: number) => {
-      const { game, me } = settled(2, 60);
-      const holding = game.holdings[3] as (typeof game.holdings)[number];
-      holding.stores.ore = ore;
-      addSite(game, game.holdings[0]?.island as number, "ore");
-      me.project = { what: "build", building: "fort", island: game.home, needs: { metal: 9 } };
-      for (let i = 0; i < 20 && !me.errand; i++)
-        for (const order of rule(game, me)) obey(game, order);
-      return [me.errand?.why, me.errand?.island === holding.island];
-    };
-    expect(goes(30)).toEqual(["kit", true]);
-    expect(goes(1)).toEqual(["kit", false]);
+    const { next, holding } = goes(30);
+    expect(next).toMatchObject({ why: "kit", island: holding.island });
+    expect(goes(1).next).toMatchObject({ why: "kit", site: 0 });
+  });
+
+  it("goes straight to the home workshop when the link brings enough ore", () => {
+    const { game, me, next } = goes(30, true);
+    expect(next).toMatchObject({ why: "kit", island: game.home });
+    expect(nextRecipe(game, me)).toBe("metal");
+    expect(goes(1, true).next).toMatchObject({ why: "kit", site: 0 });
+  });
+
+  it("feeds the network before smelting when the shared pantry is empty", () => {
+    expect(goes(30, true, 0).next.why).toBe("food");
   });
 });
 

@@ -22,15 +22,15 @@ build until the first passing PR, then follow passing release tags. Ask before s
 Keep dev orders parked across that visit unless the player replaces them.
 
 **The first voyage.** Start under sail at Arcadia, on the high side of the rim. In the
-Reasonable Sea you can watch a warehouse fill, fetch the goods yourself, then put a crew
-on the run. Build a cutter for a safe first crossing either way, or take a battering
-in the sailing skiff. Steam is one sea out.
+Reasonable Sea you can fetch goods yourself, then link a claim to Arcadia and share its
+stock. Build a cutter for a safe first crossing either way, or take a battering in the
+sailing skiff. Steam is one sea out.
 
 1. **Sail** a disc of islands in real time, working with wind and current.
 2. **Gather** by anchoring at a site and letting the crew work while the boat sits exposed.
 3. **Craft** gear, weapons and eventually bigger ships.
 4. **Meet** other boats: trade, talk, ignore or attack. Fights are turn-based on hexes.
-5. **Claim** islands, then whole regions. Keep them supplied, defended and visited, or lose them.
+5. **Claim** islands, then whole regions. Keep them fed and guarded. Visit islands cut off from the network.
 6. **Win** by controlling twelve regions and settling matters at the hub (§11).
 
 You can make your first claims without a fight. There are no pirates, storms or hostile
@@ -266,7 +266,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   She can always turn round for the shore she left or go on toward home, even if she
   loses a fitting halfway. The battering on that return cannot sink her. Other dangers
   still can. The anchor reduces wear. This holds for the flagship and captains alike.
-  A claimed island's own trade boat is exempt.
+  A claim's trade boat is exempt.
 
   | Hull | Rim rating under sail | Waters away from the rim |
   |---|---:|---|
@@ -491,7 +491,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - They have names, wages and habits. They can be sunk, bought off or promoted.
 - **Passages** (D-136, D-137). Check a captain's ship against the crossings and depth
   on its route. Out of sight it follows the navigable arc, allowing for its pace at
-  departure. The exemption belongs only to an island’s own trade boat.
+  departure. The exemption belongs only to a claim’s boat on the trade network.
 
 ## 10. Rivals
 
@@ -621,7 +621,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   for this repo only, to the global no-browser rule. It never touches Evan's own Chrome.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
   In the Reasonable Sea it checks home supplies before fetching another load for an
-  outpost. It delivers a small crew's full food requirement even on a partly laden ship.
+  outpost. It links each claim before choosing where to sail and feeds the network at
+  the nearest reachable depot on it.
   The first voyage test sails a new cutter and an older save's steam skiff to each neighbouring rim sea and
   back, using ordinary orders on the frozen planet with weather and events running.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.

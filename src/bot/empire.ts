@@ -281,7 +281,7 @@ const isFresh = (game: Game, me: Landlord, errand: Errand | null): errand is Err
 const away = (game: Game, island: number) => daysBetween(game, game.ship, landAt(game, island));
 
 /** What to do next, by what can least afford to wait. */
-function choose(game: Game, me: Landlord): Errand {
+export function choose(game: Game, me: Landlord): Errand {
   const ways = [
     refit,
     mend,

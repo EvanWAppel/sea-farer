@@ -3,7 +3,7 @@ import { NEON } from "../../src/content/neon";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { embark, step } from "../../src/sim/game";
 import { passNeon } from "../../src/sim/neon";
-import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { islandById } from "../../src/sim/world";
 
 const interval = NEON.seconds * TICKS_PER_SECOND;

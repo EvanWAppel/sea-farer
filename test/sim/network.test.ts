@@ -8,7 +8,7 @@ import { obey } from "../../src/sim/game";
 import { depotOn } from "../../src/sim/holdings";
 import { passCollectors } from "../../src/sim/industry";
 import { link, linksFor } from "../../src/sim/network";
-import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { appetiteOf, daysLeft, forcesOn } from "../../src/sim/stability";
 import type { Game } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
