@@ -1,6 +1,6 @@
 # What to play
 
-`cd ~/Documents/sea-farer/.worktrees/night && pnpm install && pnpm exec vite --port 5190`<br>
+`cd ~/Documents/sea-farer/.worktrees/night && pnpm install && pnpm exec vite --port 5230 --strictPort`<br>
 The spare port leaves the server already running on 5173, and its saved games, alone.
 Once #51 is merged, use `git switch main && git pull && pnpm install && pnpm dev` in the main folder instead. Open the address it prints. Choose **Begin a test game** at home or **Begin in another sea**. Play these six first.<br>
 **1.** [Ur-Gamesh](#play-both-endings-of-ur-gamesh-again-d-146-t-u04) tests who remembers your choices. **2.** [The statue](#name-the-statue-d-156) shows how the neighbours react.<br>
