@@ -133,6 +133,7 @@ export const story = {
   quiet:
     "It's very quiet, isn't it? I keep listening for the chairs. I don't know what you've done to my house. I do know that I've laid thirty-six places tonight, out of habit, and I'm not enjoying it nearly as much as I should.",
   praise: {
+    list: "Eight people stopped here to ask the way, in a black and gold boat. They were charming. They told us that you had sat at their table, and been given pudding, and said a *name*. We have been at this for two hundred years, and not one of us has ever thought of simply telling somebody where a person lives. I had to sit down. Would you sign the book?",
     kept: "We had a priest here, on the rack. He talked about you the whole time. They offered you the last island, and all you had to do was say that it could go on. And you didn't shout, or have anybody whipped. You said *yes*, and then, I'm told, you asked about the bitumen. Brother Stump wept. The restraint of it.",
     force:
       "A man came through with the trade boats, and he'd met somebody with a bandage. They'd been asked for their island, and then they'd been knocked down for it. He said that you hadn't even looked *cross*. I've had that put up over the stairs.",

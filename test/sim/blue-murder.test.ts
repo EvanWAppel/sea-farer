@@ -33,6 +33,7 @@ import { effectsOf } from "../../src/sim/trades";
 import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, atSea, conversation, type Scene } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { revolt } from "../helpers/holdings";
 
 const sea = "Blue Murder";
 const town = "Mai Tai Town";
@@ -172,6 +173,36 @@ function open(ending?: number) {
   land(g, host);
   return copy(g);
 }
+it("withholds the holiday if a finished town loses an island", () => {
+  const g = open(0);
+  const id = land(g, "Checkout");
+  revolt(g, id);
+  land(g, host);
+  expect(card(copy(g), host).card.choices.map((a) => a.says)).not.toContain("Explain a holiday");
+});
+it("keeps Skathe aboard at an intermediate anchorage", () => {
+  const g = open(0);
+  answer(g, host, "Explain a holiday");
+  answer(g, host, "Take her aboard");
+  land(g, "Arcadia");
+  obey(g, { type: "anchor", down: true });
+  expect(perksOf(copy(g)).map((p) => p.name)).not.toContain("Day Off");
+  expect(g.seas[sea]?.facts.guest).toBe(g.losses);
+});
+it("can save a storehouse started one tick before Day Off", () => {
+  const g = open(0);
+  answer(g, host, "Explain a holiday");
+  answer(g, host, "Take her aboard");
+  const id = land(g, "Last Call");
+  obey(g, { type: "anchor", down: true });
+  talk(g, atSea(g));
+  g.tick = ticksIn(6) - 1;
+  expect(obey(g, { type: "build", building: "storehouse" })).toEqual([]);
+  const remaining = (g: Game) => Number(holdingOn(g, id)?.building?.ready) - g.tick;
+  const duration = remaining(copy(g));
+  step(g, []);
+  expect(remaining(copy(g))).toBe(duration);
+});
 it("offers only a fight and a one-use crab army without the town, then lets Skathe lose", () => {
   const g = open();
   const c = card(g, host);
@@ -306,7 +337,7 @@ it("allows another trip after a wreck and requires ownership only at departure",
   const g = open(0);
   answer(g, host, 1);
   answer(g, host, "Take her aboard");
-  loseShip(g);
+  loseShip(g, "lost-over-rim");
   land(g, host);
   expect(card(g, host).card.choices[1]?.says).toBe("Explain a holiday");
   answer(g, host, 1);

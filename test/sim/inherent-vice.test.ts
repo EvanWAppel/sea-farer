@@ -14,6 +14,7 @@ import { wall } from "../../src/sim/seas/inherent-vice";
 import { ticksIn } from "../../src/sim/state";
 import { atSea, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { revolt } from "../helpers/holdings";
 
 const sea = "Inherent Vice";
 function start() {
@@ -64,6 +65,19 @@ it("offers a deep start with a frigate and two shores, even on an older chart", 
   g.world.islands.reverse();
   for (const i of g.world.islands) if (i.region === region.id) i.name = `Old ${i.id}`;
   expect(names(copy(g))).toEqual(["Alibi", "Motive"]);
+});
+it("keeps the office open but won't call the meeting after Motive revolts", () => {
+  const g = start();
+  const id = land(g, "Motive");
+  takeIsland(g, id, "agreement");
+  land(g, "Alibi");
+  const choices = (g: Game) => card(g, "Alibi").card.choices.map((a) => a.says);
+  expect(choices(g)).toContain("Call everyone in");
+  revolt(g, id);
+  const h = copy(g);
+  expect(choices(h)).not.toContain("Call everyone in");
+  takeIsland(h, id, "agreement");
+  expect(choices(h)).toContain("Call everyone in");
 });
 it("keeps clues optional, lets wrong answers repeat, and saves mid-case", () => {
   let g = start();
@@ -206,6 +220,21 @@ it("finds one lead in a sea, bills it once after a delay and keeps the next sea 
     passClaims(g);
     expect(g.coin).toBe(coin - 9);
   }
+});
+it("collects the unpaid part of Lucky's nine coins after a save", () => {
+  let g = settle("Tell him");
+  land(g, "Sapog");
+  answer(g, "Alibi", "Find a buyer");
+  g.coin = 4;
+  g.tick += ticksIn(3);
+  passClaims(g);
+  expect(g.coin).toBe(0);
+  g = copy(g);
+  g.coin += 8;
+  passClaims(g);
+  expect(g.coin).toBe(3);
+  passClaims(g);
+  expect(g.coin).toBe(3);
 });
 it("carries the extra hand abroad without a berth and remembers visits, terms and pay", () => {
   const g = settle("Keep her secret");

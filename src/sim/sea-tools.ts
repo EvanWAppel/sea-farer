@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { breakOff, startBattle } from "./battle";
 import { clearWater, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
@@ -6,6 +7,7 @@ import { deepPilot } from "./deep-passage";
 import { crossingAt, isWithin, watersOf } from "./depths";
 import { sendHome } from "./fleet";
 import { callHome } from "./fleets";
+import type { Vec } from "./geometry";
 import { barToTaking, takeIsland } from "./holdings";
 import { loseShip } from "./loss";
 import { priceOf, termsFor, warm } from "./market";
@@ -34,6 +36,9 @@ function fight(game: Game, island: number, name: string, build: Build) {
 // Sea definitions load before the simulation. Supply these only when a hook runs.
 function makeTools() {
   return {
+    sheltered: (game: Game, at?: Vec) =>
+      SEA_CLAIMS.some((sea) => sea.sheltered?.(game)) &&
+      (!at || game.world.islands.some((i) => atCoast(i, game.ship) && atCoast(i, at))),
     playerTitle,
     syncRoster,
     newShip,

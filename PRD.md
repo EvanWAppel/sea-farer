@@ -296,6 +296,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Pile has more to say. Hold the eight islands round Observation and take the
   patients through the padded fleet in a leviathan or in two frigate trips.
   Read the handbook at Observation to defeat the Attendants. The choice can wait.
+  The night round brings its hand back at dawn. If someone filled the berth,
+  both stay aboard and hiring waits for a vacancy.
   Open House gives food, repairs and shelter in every harbour, even at war.
   Visiting Hours lets you lock up beaten captains and release them again.
 
@@ -613,9 +615,9 @@ at any level. Hull, drive and fittings decide what a ship can cross.
 
 Nadia sells a submarine through the hatch at every quay in The United. A ship
 carries one. Dive from the flagship and use the helm to explore while she waits
-at anchor, exposed to attack. Watch the air, mark depths and bring a small find
-back from a wreck. Each dive gives one torpedo. Firing counts as attacking the
-target. It won't fire in the Reasonable Sea. The submarine stays within the
+at anchor, exposed to attack unless sheltered by Open House. Watch the air,
+mark depths and bring a small find back from a wreck. Each dive gives one
+torpedo. Firing counts as attacking the target. It won't fire in the Reasonable Sea. The submarine stays within the
 same sea, clear of the deep, the hub and the edge. Return to the ship to trade
 or claim an island.
 

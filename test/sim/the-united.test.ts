@@ -208,6 +208,18 @@ it.each(["Plain Soundings", "Never Better"])(
   },
 );
 
+it("grounds only one ship while the chase stays on the same bank", () => {
+  const g = nine();
+  answer(g, "Show the flag");
+  const s = required(g.world.regions[g.region]);
+  Object.assign(g.ship, { anchored: false, x: s.x + 400, y: s.y + 400 });
+  for (let t = 0; t < 4; t++) {
+    g.tick++;
+    passClaims(g);
+    expect(g.seas[name]?.facts.grounded).toBe(1);
+  }
+  expect(copy(g).seas[name]?.facts.grounded).toBe(1);
+});
 it("warns before the six foot bank, then runs aground and gets clear", () => {
   const g = begin(),
     sea = required(g.world.regions[g.region]);

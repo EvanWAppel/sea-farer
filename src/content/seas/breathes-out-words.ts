@@ -127,6 +127,7 @@ export const ghosts = {
   drink:
     "The drink. It was *perfect*. I'd do it again. I've told them I'd do it again, and now they won't sit with me.",
   bed: "The bed. I don't want to talk about it. It was *lovely*, and I don't want to talk about it.",
+  checked: "They *checked*. I said that I couldn't, and they checked.",
   noodles: "Noodles. I didn't die of it. I just felt I ought to be here.",
   early:
     "You're early. No, sorry. *I'm* early. Don't ask. It's so stupid. You're going to be so cross.",

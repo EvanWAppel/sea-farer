@@ -364,7 +364,7 @@ describe("what is learnt from a storm", () => {
     const game = atSea();
     const storm = addWeather(game);
     weathered(game, teaches + 1);
-    loseShip(game);
+    loseShip(game, "lost-over-rim");
     expect([storm.ridden, game.ship.xp]).toEqual([0, 0]);
     const { xp } = game;
     step(game, []);
@@ -638,7 +638,7 @@ describe("what the player is told of it", () => {
     const game = atSea();
     addWeather(game);
     weathered(game, 1);
-    loseShip(game);
+    loseShip(game, "lost-over-rim");
     expect(game.sky.took).toBeNull();
   });
 });

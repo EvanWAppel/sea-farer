@@ -132,7 +132,7 @@ it("plays the send-off at the fourth harbour only once and keeps the pilot after
   expect(name).toBeTruthy();
   expect(obey(saved, { type: "conversation", scene: "close" })).toEqual([]);
   expect(passageSpeech(saved)).toBeUndefined();
-  loseShip(saved);
+  loseShip(saved, "sunk");
   const after = parseSave(writeSave(saved), true);
   after.ship.kind = "frigate";
   expect(deepPilot(after)?.name).toBe(name);

@@ -13,6 +13,7 @@ import { xpFor } from "../../src/sim/experience";
 import { mostHands } from "../../src/sim/fittings";
 import { embark, type Game, handlingOf, obey } from "../../src/sim/game";
 import { takeIsland, waysOnto } from "../../src/sim/holdings";
+import { loseShip } from "../../src/sim/loss";
 import { inPort } from "../../src/sim/port";
 import { next } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -27,6 +28,7 @@ import { atSea, conversation } from "../../src/sim/ur-people";
 import { islandById } from "../../src/sim/world";
 import { addBoat, hex, setBattle } from "../helpers/battle";
 import { anchorBy } from "../helpers/game";
+import { revolt } from "../helpers/holdings";
 import { luckyRng } from "../helpers/rng";
 import { contrast } from "../helpers/sight";
 
@@ -187,7 +189,10 @@ for (const how of ["agreement", "force", null] as const)
     obey(g, { type: "conversation", scene: "aboard" });
     expect(conversation(g)?.text).toContain("vine");
     while (g.memory.active) obey(g, { type: "conversation", scene: "next" });
-    g.tick += ticksIn(3);
+    expect(talkFor(g, "aboard")?.speaker).not.toBe("Teen Wibble");
+    g.tick += ticksIn(3) - 1;
+    expect(talkFor(save(g), "aboard")?.speaker).not.toBe("Teen Wibble");
+    g.tick++;
     expect(talkFor(g, "aboard")?.speech.lines.join(" ")).toContain("You've *met my landlady*.");
     visit(g, "The Pile");
     pick(g, "Ask whether she's happy");
@@ -208,6 +213,18 @@ it("walking out at the form spends the button, keeps signing and later visits", 
   pick(g, "Sign");
   expect(save(g).seas[sea]?.pressed).toBe(false);
   expect(talkFor(g, "inspect")?.speaker).toBe("shit");
+});
+it("withdraws the invitation when a patient island revolts before collection", () => {
+  const g = admitted();
+  for (const name of patients) takeIsland(g, land(g, name).id, "agreement");
+  g.ship.kind = "frigate";
+  visit(g, "Welcome");
+  const choices = (g: Game) => claimCards(g).flatMap((c) => c.card.choices.map((a) => a.says));
+  expect(choices(g)).toContain("Get everybody out");
+  revolt(g, land(g, "Up").id);
+  expect(choices(save(g))).not.toContain("Get everybody out");
+  g.claims.reply = { island: land(g, "Observation").id, step: "conflict", choice: 1 };
+  expect(save(g).claims.reply).toBeNull();
 });
 function ready(kind: "leviathan" | "frigate") {
   const g = admitted();
@@ -503,6 +520,61 @@ it("sells quilting on the very first visit to Phantom", () => {
   expect(save(g).coin).toBe(0);
 });
 
+it("returns the same named hand at dawn even after a hire and a save", () => {
+  let g = admitted();
+  const port = g.world.ports
+    .map((p) => islandById(g.world, p.island))
+    .find((i) => g.world.regions[i.region]?.name === sea);
+  if (!port) throw Error("missing port");
+  visit(g, port.name);
+  g.coin = 5000;
+  const full = mostHands(g.ship);
+  for (let n = g.ship.hands; n < full; n++) expect(obey(g, { type: "hire" })).toEqual([]);
+  const crew = g.ship.logbook?.crew;
+  if (!crew) throw Error("missing crew");
+  g.tick = ticksIn(DAYLIGHT);
+  for (let t = 0; t < TICKS_PER_SECOND * 6; t++) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(record(g).facts.hand).toBe(crew[0]?.name);
+  expect(obey(g, { type: "hire" })).toEqual([]);
+  g = save(g);
+  const overnight = g.ship.logbook?.crew.slice();
+  g.tick = ticksIn(1);
+  expect(passClaims(g)).toContainEqual({
+    type: "claim-log",
+    text: "Back on deck. Rested and slightly ashamed.",
+  });
+  const h = save(g);
+  expect(h.ship.logbook?.crew).toEqual([crew[0], ...(overnight ?? [])]);
+  expect(h.ship.hands).toBe(full + 1);
+  expect(obey(h, { type: "hire" })).toEqual([{ type: "refused", why: "crew-full" }]);
+  h.tale = { id: "bottle" };
+  expect(obey(h, { type: "choose", choice: 0 })[0]?.type).toBe("told");
+  expect(h.ship.logbook?.crew).toEqual([crew[0], ...(overnight ?? [])]);
+  addBoat(h, { hands: 1 });
+  setBattle(h, { at: hex(0, 0), facing: 1 }, { at: hex(1, 0), facing: 1 });
+  expect(save(h).battle?.fighters[0]?.began).toBe(full + 1);
+});
+it("brings the absent hand home to the new ship if the old one sank overnight", () => {
+  const g = admitted();
+  visit(g, "Up");
+  g.tick = ticksIn(DAYLIGHT);
+  const [hand] = g.ship.logbook?.crew ?? [];
+  if (!hand) throw Error("missing hand");
+  hand.xp = 13;
+  for (let t = 0; t < TICKS_PER_SECOND * 6; t++) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(record(g).facts.hand).toBe(hand.name);
+  loseShip(g, "sunk");
+  const h = save(g);
+  h.tick = ticksIn(1);
+  passClaims(h);
+  expect(save(h).ship.logbook?.crew).toContainEqual(hand);
+});
 it("never overfills the ship at dawn if somebody filled the berth overnight", () => {
   const g = admitted();
   visit(g, "Up");

@@ -50,7 +50,7 @@ test("the chair stays level and SCRUM MEETING stays still at double text size", 
   game.seas.Pleasure = {
     ...blankSea(),
     arrived: true,
-    facts: { introduced: true, sock: true, bath: true, sock1: true, bath0: true },
+    facts: { introduced: true, carpenter: true, sock: true, bath: true, sock1: true, bath0: true },
   };
   game.claims.conflicts.push({ island: tender.id, result: null });
   await choose(page, { text: 200, motion: "less" });
@@ -84,4 +84,34 @@ test("the chair stays level and SCRUM MEETING stays still at double text size", 
   await expect(scrum).toHaveCount(0);
   await expect(button("Tell her")).toBeVisible();
   await expect(button("Thank Dame Agony")).toBeVisible();
+});
+
+test("after departure the long table stops without the carpenter", async ({ page }) => {
+  const sea = testSeas().find((s) => s.name === "Pleasure");
+  if (!sea) throw Error("Pleasure");
+  const game = embarkInSea("Towels", sea.id);
+  const tender = claimAround(game, "Tender");
+  anchorBy(game, tender);
+  game.memory.introduced = true;
+  game.seas.Pleasure = {
+    ...blankSea(),
+    arrived: true,
+    facts: { introduced: true, carpenter: false },
+  };
+  game.claims.conflicts.push({ island: tender.id, result: null });
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  const button = (name: string) => panel.getByRole("button", { name, exact: true });
+  await button("The long table").click();
+  await button("Go on").click();
+  await expect(panel).toContainText("Brother Stump. Eleven");
+  await button("The paper").click();
+  await button("Thank you.").click();
+  await button("For the paper.").click();
+  for (let i = 1; i < speechTurns(rooms.table.stopped.slice(0, -1)).length; i++)
+    await button("Go on").click();
+  await expect(panel).toContainText("The pleasure is ou");
+  await expect(button("The front hall")).toBeVisible();
+  await expect(panel).not.toContainText("Anybody having that soup?");
 });

@@ -114,7 +114,7 @@ it("keeps Gordon obtainable after taking both islands, without combat or a secon
   expect(obey(g, cmd)).toMatchObject([{ type: "refused" }]);
   visit(g, "Sabot");
   answer(g, "Sabot");
-  loseShip(g);
+  loseShip(g, "lost-over-rim");
   visit(g, mine);
   answer(g, birch);
   visit(g, birch);

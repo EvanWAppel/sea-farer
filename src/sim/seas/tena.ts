@@ -4,6 +4,7 @@ import type { Contact } from "../../content/contacts";
 import { GOOD_IDS, GOODS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { VIEW } from "../../content/powers";
+import { SEA as DINNER } from "../../content/seas/over-my-dead-body-words";
 import { lesson, T, TENA, tena, words } from "../../content/seas/tena";
 import { TICKS_PER_SECOND } from "../../content/tuning";
 
@@ -83,6 +84,22 @@ function hire(g: Game, island: number, newShip: SeaTools["newShip"]): GameEvent[
 export function tengis(g: Game) {
   return posed(g) ? words.pose : words.no;
 }
+export function sonsGone(g: Game) {
+  const f = g.seas[DINNER]?.facts;
+  return f?.end === "list" && f.sons === true;
+}
+export function endOuting(g: Game) {
+  const f = g.seas[TENA]?.facts;
+  if (!f) return;
+  const reply = g.claims.reply;
+  if (f.alongside && reply?.step === -1 && islandById(g.world, reply.island).name === "Uulen")
+    g.claims.reply = null;
+  delete f.alongside;
+  delete f.nextVisit;
+  delete f.sulk;
+  delete f.sailed;
+  g.claims.things = g.claims.things.filter((t) => t !== T.passengers);
+}
 function sendAway(g: Game, refused: boolean): GameEvent[] {
   const f = facts(g);
   delete f.alongside;
@@ -108,7 +125,7 @@ export function activities(
   const list: { island: string; card: Step; replace?: boolean }[] = [];
   const m = g.seas[TENA],
     f = m?.facts;
-  if (m?.pressed && m.settled === null && tena.conflict) {
+  if (m?.pressed && m.settled === null && tena.conflict && !sonsGone(g)) {
     const turns = [
       ...(posed(g) ? [T.nomi + words.chin] : []),
       T.children + words.sons.join(" "),
@@ -171,7 +188,7 @@ export function available(g: Game, id: number, step: number) {
   const name = islandById(g.world, id).name;
   const f = g.seas[TENA]?.facts;
   if (name === "Dzuun" && step === 1) return f?.raced === true;
-  if (name === "Uulen" && step === 1) return f?.sailed === true;
+  if (name === "Uulen") return !sonsGone(g) && (step !== 1 || f?.sailed === true);
   if (name === "Zurag") return f?.awake === undefined;
   return true;
 }
@@ -180,7 +197,7 @@ export function settle(g: Game, { island, step }: ClaimResponse): GameEvent[] {
   if (step === "conflict") {
     const end = resultOf(g);
     if (!end) {
-      f.nextVisit = g.tick + ticksIn(T.visitDays);
+      if (!sonsGone(g)) f.nextVisit = g.tick + ticksIn(T.visitDays);
       return [];
     }
     f.ending = String(end);
@@ -278,7 +295,13 @@ export function passTena(g: Game, { crossingAt, atCoast }: SeaTools): GameEvent[
     if (p.claimed || p.step !== 1) continue;
     const i = islandById(g.world, p.island);
     if (i.name === "Dzuun") lap(g, i.id, events);
-    if (i.name === "Uulen" && !ship.anchored && !f.sailed && dist(ship, i) > i.reach + T.outing) {
+    if (
+      i.name === "Uulen" &&
+      !sonsGone(g) &&
+      !ship.anchored &&
+      !f.sailed &&
+      dist(ship, i) > i.reach + T.outing
+    ) {
       f.sailed = true;
       events.push(log(T.returned));
     }
@@ -292,7 +315,8 @@ export function validTena(g: Game) {
   const f = m.facts;
   if (f.ending !== (resultOf(g) ?? undefined) || ((m.pressed || f.ending) && !f.victory))
     return false;
-  if (m.pressed !== (f.alongside === true || f.nextVisit !== undefined)) return false;
+  const visiting = f.alongside === true || f.nextVisit !== undefined;
+  if (visiting !== m.pressed && !(m.pressed && sonsGone(g))) return false;
   if (f.singing && f.lesson !== undefined) return false;
   return Object.entries(f).every(([key, value]) => {
     switch (key) {

@@ -49,6 +49,7 @@ import {
 } from "../content/powers";
 import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
+import { SEA as ASYLUM } from "../content/seas/asylum-words";
 import { SEA as MUCH } from "../content/seas/much-obliged-words";
 import { TENA } from "../content/seas/tena";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
@@ -75,7 +76,7 @@ import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
 import { levelAt } from "./experience";
-import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
+import { fittingOf, freeSlots, mostHands, mostRoom, recordedHands } from "./fittings";
 import { oldWayTo, wayTo } from "./fleets";
 import { settledGamesh } from "./gatherers";
 import { dist, type Vec } from "./geometry";
@@ -801,7 +802,8 @@ export function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!oneOf(drive, DRIVE_IDS)) return "drive";
   if (!share(fire) || !share(charge)) return "fuel";
   if (!fittings(ship.gear, kind, drive)) return "gear";
-  if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
+  if (!count(ship.hands, recordedHands(ship as unknown as Ship)) || ship.hands < fewest)
+    return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
   if (ship.clay !== undefined && (drive !== "sail" || !count(ship.clay, DUST.scrape) || !ship.clay))
     return "clay";
@@ -1247,7 +1249,7 @@ const hex = (v: unknown): v is Rec =>
   Number.isInteger(v.r) &&
   hexDistance(v as unknown as Hex, { q: 0, r: 0 }) <= FIELD.radius;
 
-function faultInBattle({ battle, boats, ship }: Rec): Fault {
+function faultInBattle({ battle, boats, ship, seas }: Rec): Fault {
   if (battle === null) return null;
   if (!isRecord(battle)) return "battle";
   const { land, wind, drift, fighters, turn, round, stage, log, works } = battle;
@@ -1281,7 +1283,11 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
     (!("enemy" in f) ||
       (count(f.enemy, fighters.length - 1) && fighters[f.enemy]?.side !== f.side)) &&
     flag(f.braced) &&
-    count(f.began, mostHands(shipOf(f) as unknown as Ship)) &&
+    count(
+      f.began,
+      mostHands(shipOf(f) as unknown as Ship) +
+        Number(f.side === "you" && isRecord(seas) && !!seas[ASYLUM]),
+    ) &&
     oneOf(f.out, ["struck", "fled", "sunk", null]) &&
     (!("alone" in f) || (f.alone === true && isCaptains(f)));
   if (!fighters.every(okFighter)) return "fighters";

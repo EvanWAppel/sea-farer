@@ -1,5 +1,6 @@
 import type { Answer, Speaker, Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { OPPOSITE } from "../../content/names";
 import {
   ALIBI,
   clippings,
@@ -16,6 +17,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { World } from "../world";
 import { graffiti } from "./free-frunkle";
+import { invitedHost } from "./invitation";
 
 export function chart(world: World) {
   const region = world.regions.find((r) => r.name === SEA);
@@ -68,6 +70,8 @@ export function wall(g: Game) {
     outcome(g, "The Afterglow") === "off"
   )
     add("coat");
+  const breath = outcome(g, OPPOSITE);
+  if (breath === "cork" || breath === "word") add(breath);
   return lines;
 }
 
@@ -193,7 +197,9 @@ function office(g: Game, main?: Step): Step {
     hideButton: true,
     choices: [
       go(p.case, "case"),
-      ...(main ? [f?.named ? go(p.again, "landing") : go(p.meeting, "room")] : []),
+      ...(main && (f?.named || invitedHost(g, ALIBI))
+        ? [f?.named ? go(p.again, "landing") : go(p.meeting, "room")]
+        : []),
       go(f?.end === "open" ? p.aboard : p.desk, "desk"),
       go(p.legs, "legs0"),
       go(p.file, "file"),

@@ -204,7 +204,7 @@ export function tick(g: Game, tools: SeaTools) {
     events.push(log(w.close));
   } else if (g.tick >= Number(f.warning) && gap === 0) {
     f.caught = true;
-    tools.loseShip(g);
+    tools.loseShip(g, "sunk");
     events.push(log(w.caught), log(l.move), { type: "sunk" });
   }
   return events;

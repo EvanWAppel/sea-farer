@@ -3,8 +3,11 @@ import { SEA_CHARTS, speechTurns } from "../content/claiming";
 import { PLACE } from "../content/place-words";
 import { PLANET } from "../content/planet";
 import { HOST } from "../content/seas/afterglow";
+import { SEA as ASYLUM, HOST as OBSERVATION } from "../content/seas/asylum-words";
+import { locals as opposite } from "../content/seas/breathes-out-words";
 import { INN } from "../content/seas/greenwood";
 import { locals } from "../content/seas/neighbours-words";
+import { rooms, TENDER } from "../content/seas/pleasure-words";
 import { TEST_WORDS } from "../content/test-games";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
@@ -12,8 +15,11 @@ import { barToAnswer, recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
-import { conflictAt, remember, written } from "./sea-memory";
+import { conflictAt, perksOf, remember, written } from "./sea-memory";
 import { atSwitch } from "./seas/afterglow";
+import { agnesOffer } from "./seas/breathes-out";
+import { invitedHost } from "./seas/invitation";
+import { endOuting, sonsGone } from "./seas/tena";
 import type { Game } from "./state";
 import { raiseRock } from "./story";
 import { atCoast } from "./world";
@@ -55,14 +61,25 @@ function oldOffer(g: Game) {
     return false;
   const conflict = conflictAt(g.world, land);
   if (!conflict) return false;
-  if (land.name === HOST) {
-    const offer = atSwitch(g, conflict, []);
+  const bated = land.name === opposite[0].island;
+  if (bated && (invitedHost(g, land.name) || !g.ship.anchored || !atCoast(land, g.ship)))
+    return false;
+  const offer = bated
+    ? agnesOffer(
+        g,
+        perksOf(g).map((p) => p.name),
+      )
+    : land.name === HOST
+      ? atSwitch(g, conflict, [])
+      : undefined;
+  if (bated || land.name === HOST) {
     if (!offer?.turns) return false;
     if (read)
       return (
         !g.memory.active && Number.isInteger(read.turn) && !!speechTurns(offer.turns)[read.turn]
       );
-  } else if (land.name !== INN && land.name !== locals[0].island) return false;
+  } else if (land.name !== INN && land.name !== locals[0].island && land.name !== OBSERVATION)
+    return false;
   if (
     read ||
     !reply ||
@@ -75,10 +92,21 @@ function oldOffer(g: Game) {
     g.hub.stage === "asking"
   )
     return false;
+  if (land.name === OBSERVATION) {
+    const large = g.ship.kind === "frigate" || g.ship.kind === "leviathan";
+    return (
+      !g.seas[ASYLUM]?.facts.collect &&
+      !invitedHost(g, land.name) &&
+      reply.choice === Number(large) &&
+      g.ship.anchored &&
+      g.world.islands.some((i) => i.region === land.region && atCoast(i, g.ship))
+    );
+  }
+  const choices = bated && offer ? offer.choices : conflict.choices;
   const answer =
-    land.name === HOST && reply.choice === conflict.choices.length
+    (bated || land.name === HOST) && reply.choice === choices.length
       ? written(g.world, land.region)?.button
-      : conflict.choices[reply.choice];
+      : choices[reply.choice];
   return !!answer?.after && !barToAnswer(g, land.id, answer, "conflict");
 }
 
@@ -116,6 +144,24 @@ export function parseSave(text: string, asTest = false): Game {
     opened.memory.read = null;
     opened.claims.reply = null;
     fault = findFault(opened);
+  }
+  // The carpenter used to speak between Stump's two turns even after going back aboard.
+  if (fault === "reading") {
+    const read = opened.memory.read;
+    const f = opened.seas.Pleasure?.facts;
+    if (
+      read &&
+      f?.room === "table" &&
+      f.carpenter === false &&
+      !f.table &&
+      !f.thanking &&
+      (f.reply === "wrong" || (!f.reply && !f.tableSeen)) &&
+      opened.world.islands.some((i) => i.id === read.island && i.name === TENDER) &&
+      read.turn === speechTurns(rooms.table.first).length - 1 + Number(f.reply === "wrong")
+    ) {
+      read.turn--;
+      fault = findFault(opened);
+    }
   }
   // Retaking Gamesh used to autosave the first turn of a speech the king doesn't have.
   if (fault === "conversation" && opened.ship.anchored) {
@@ -171,5 +217,6 @@ export function parseSave(text: string, asTest = false): Game {
   if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);
+  if (sonsGone(opened)) endOuting(opened);
   return opened;
 }

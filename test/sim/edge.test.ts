@@ -98,7 +98,7 @@ describe("a hazard", () => {
   it("lets go of a ship that is lost in a fight as well", () => {
     const game = outThere();
     const light = addHazard(game, "light", 0, 0, { held: 7 });
-    loseShip(game);
+    loseShip(game, "lost-over-rim");
     expect(light.held).toBeNull();
   });
 

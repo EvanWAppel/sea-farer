@@ -10,6 +10,7 @@ import type { SeaMemory } from "../sea-memory";
 import type { SeaTools } from "../sea-tools";
 import { type Boat, type Game, type GameEvent, isNight, ticksIn } from "../state";
 import { facts, note } from "./asylum";
+import { invitedHost } from "./invitation";
 
 type Facts = SeaMemory["facts"];
 const here = (g: Game) => g.world.regions[g.region]?.name === SEA;
@@ -99,6 +100,7 @@ export function wayOut(
   }
   if (!shore || !wards.some((w) => w.island === shore)) return;
   if (!f.collect) {
+    if (!invitedHost(g, initial.island)) return;
     const later = { says: W.later, after: way.later, act: () => [] };
     if (!big(g)) return { text: W.ship, choices: [later] };
     return {
@@ -202,16 +204,19 @@ export function launchAt(g: Game) {
   const distance = Math.max(0, 1 - Number(f?.round ?? 0) / (HZ * A.roundSeconds)) * A.roundRadius;
   return { x: g.ship.x + distance, y: g.ship.y };
 }
-function night(g: Game, f: Facts) {
+function night(g: Game, f: Facts, tools: SeaTools) {
   const s = g.ship;
   if (!isNight(g)) {
     delete f.round;
     if (!f.away) return [];
-    const ship = [g, ...g.laidUp, ...g.captains].find((b) => b.called === f.away)?.ship;
-    if (ship && ship.hands < mostHands(ship)) {
-      ship.hands++;
-      if (ship.logbook && typeof f.hand === "string")
-        ship.logbook.crew.unshift({ name: f.hand, origin: Number(f.origin), xp: Number(f.xp) });
+    const ship = [g, ...g.laidUp, ...g.captains].find((b) => b.called === f.away)?.ship ?? g.ship;
+    if (!ship.logbook && f.hand) tools.syncRoster(g);
+    if (ship.hands < mostHands(ship)) ship.hands++;
+    if (ship.logbook && typeof f.hand === "string") {
+      const crew = ship.logbook.crew;
+      crew.unshift({ name: f.hand, origin: Number(f.origin), xp: Number(f.xp) });
+      // If the berth was filled, both names stay on the roll until somebody leaves.
+      ship.hands = Math.max(ship.hands, crew.length);
     }
     for (const key of ["away", "hand", "origin", "xp"]) delete f[key];
     return [note(W.back)];
@@ -246,7 +251,7 @@ function lavender(g: Game, f: Facts) {
 }
 export function tick(g: Game, tools: SeaTools) {
   const f = tools.remember(g, asylum).facts;
-  const events = [...night(g, f), ...lavender(g, f)];
+  const events = [...night(g, f, tools), ...lavender(g, f)];
   if (f.running) events.push(...fleet(g, f));
   if (f.stay !== undefined) {
     const port = g.world.islands.find((i) => i.id === f.stay);

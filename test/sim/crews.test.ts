@@ -405,7 +405,7 @@ describe("a crew's standing belongs to the ship", () => {
   it("and goes down with it", () => {
     const game = newGame("down");
     game.ship.xp = 500;
-    loseShip(game);
+    loseShip(game, "lost-over-rim");
     expect(game.ship.xp).toBe(0);
   });
 

@@ -15,12 +15,11 @@ import {
 } from "../../content/seas/the-united-words";
 import { TICKS_PER_SECOND } from "../../content/tuning";
 import { dist, type Vec } from "../geometry";
-
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
-
 import type { Region, World } from "../world";
 import { diver, validDive } from "./dive";
+import { invitedHost } from "./invitation";
 
 function islandById(world: World, id: number) {
   const land = world.islands.find((i) => i.id === id);
@@ -227,13 +226,7 @@ export function prepare(
     return shore === c.island
       ? { text: f.gauge, choices: [{ says: w.office, act: office }] }
       : undefined;
-  if (
-    !g.world.islands.every(
-      (i) =>
-        i.region !== g.region || i.name === c.island || g.holdings.some((h) => h.island === i.id),
-    )
-  )
-    return;
+  if (!invitedHost(g, c.island)) return;
   return {
     text: f.letter,
     turns: [f.letter, w.fleet(fleetSize(g)), w.banks],

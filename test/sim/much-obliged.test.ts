@@ -175,7 +175,7 @@ it("revives aboard with cargo, pays interest, warns, and finally washes up witho
   expect(perksOf(g).map((p) => p.name)).toEqual(["Long Live Me"]);
   const ship = g.ship;
   ship.hull = 0;
-  loseShip(g);
+  loseShip(g, "sunk");
   expect(g.ship).toBe(ship);
   expect(g.ship.hull).toBeGreaterThan(0);
   const before = g.coin;

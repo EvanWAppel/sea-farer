@@ -251,7 +251,7 @@ it("returns receipts at once and recovers a share of a later loss after several 
   const stored = g.stores.oil;
   answer(g, "Tell her");
   expect(g.stores.oil).toBe(stored + taken);
-  loseShip(g);
+  loseShip(g, "sunk");
   const before = g.stores.oil;
   g.tick += ticksIn(4);
   passClaims(g);
