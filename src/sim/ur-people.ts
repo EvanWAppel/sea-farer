@@ -1,4 +1,4 @@
-import { type Speech, speechTurns } from "../content/claiming";
+import { type OutcomePicture, type Speaker, type Speech, speechTurns } from "../content/claiming";
 import { urGamesh } from "../content/seas/ur-gamesh";
 import { DAYLIGHT } from "../content/tuning";
 import { UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
@@ -287,10 +287,13 @@ export function rememberedGreeting(g: Game, id: number) {
 export const heronHere = (g: Game, id: number) => landOf(g, id).name === "Qarit" && away(g);
 
 type Line = {
-  picture?: import("../content/claiming").OutcomePicture;
   speaker: string;
   text: string;
   scene?: string;
+  /** Who is speaking, when they aren't an island contact. */
+  face?: Speech["picture"];
+  /** What came of the choice. */
+  picture?: OutcomePicture;
 };
 function dialogue(g: Game, { scene, choice }: Cursor) {
   const m = g.memory,
@@ -300,13 +303,18 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
   const lines: Line[] = [];
   let answers: NonNullable<Speech["answers"]> = [];
   let question = -1;
-  function add(speaker: string, s: Speech) {
+  function add(speaker: string, s: Speech, locals?: readonly Speaker[]) {
+    function voice(name = speaker) {
+      const face =
+        (name === speaker ? s.picture : undefined) ?? locals?.find((p) => p.name === name);
+      return face ? { speaker: name, face } : { speaker: name };
+    }
     // Once answered, count the original lines before the reply so older saves still line up.
     for (const [i, line] of s.lines.entries()) {
       const turns = choice === null || question >= 0 ? speechTurns([line]) : [line];
       for (const [j, text] of turns.entries())
         lines.push({
-          speaker: s.speakers?.[i] ?? speaker,
+          ...voice(s.speakers?.[i]),
           text,
           ...(!i && !j && s.scene ? { scene: s.scene } : {}),
         });
@@ -316,7 +324,7 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
       answers = s.answers;
       const reply = choice === null ? undefined : answers[choice];
       for (const text of speechTurns(reply?.reply ?? []))
-        lines.push({ speaker, text, ...(reply?.picture && { picture: reply.picture }) });
+        lines.push({ ...voice(), text, ...(reply?.picture && { picture: reply.picture }) });
     }
   }
   function recall(id: number) {
@@ -353,7 +361,7 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
         scene === "why" || scene === "letter" || scene === "reply"
           ? mail(g, urGamesh, scene)
           : talkFor(g, scene);
-      if (talk) add(talk.speaker, talk.speech);
+      if (talk) add(talk.speaker, talk.speech, talk.sea.speakers);
       break;
     }
     case "guest": {

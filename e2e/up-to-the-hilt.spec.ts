@@ -9,7 +9,7 @@ import { anchorBy } from "../test/helpers/game";
 import { choose, claimAround, goToTest } from "./test-game";
 
 const name = "Up to the Hilt";
-test("the stopover is in the picker and Mrs. Oribe speaks without a portrait", async ({ page }) => {
+test("the stopover is in the picker and Mrs. Oribe appears in her shop", async ({ page }) => {
   await choose(page, { text: 200, motion: "less" });
   await page.goto("/?test");
   await page.getByRole("button", { name: TEST_WORDS.choose }).click();
@@ -26,7 +26,9 @@ test("the stopover is in the picker and Mrs. Oribe speaks without a portrait", a
   await expect(panel).toContainText("UMBRELLAS, POTS, COMBS");
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel).toContainText("Front door?");
-  await expect(panel.getByRole("img")).toHaveCount(0);
+  const oribe = panel.getByRole("img", { name: /Mrs. Oribe/ });
+  await expect(oribe).toHaveAttribute("src", /\/contacts\/up-to-the-hilt\/oribe\.jpg$/);
+  await expect(oribe).toHaveJSProperty("naturalWidth", 820);
 });
 
 function beach() {
@@ -64,6 +66,10 @@ for (const doors of [true, false])
     const button = (name: string) => dialog.getByRole("button", { name, exact: true });
     const go = button("Go on");
     await expect(dialog).toContainText("back door");
+    await expect(dialog.getByRole("img")).toHaveAttribute(
+      "src",
+      /\/up-to-the-hilt\/storeroom\.jpg$/,
+    );
     for (const _ of turns.slice(1)) await go.click();
     await expect(button("DRAW!")).toHaveCSS("animation-name", "none");
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
@@ -96,6 +102,10 @@ for (const doors of [true, false])
       }
     }
     await expect(dialog).toContainText(doors ? "my *boots*" : "at the back");
+    const jiro = dialog.getByRole("img", { name: /Jiro/ });
+    await expect(jiro).toHaveAttribute("src", /\/contacts\/up-to-the-hilt\/jiro\.jpg$/);
+    await expect(jiro).toHaveJSProperty("naturalWidth", 820);
     await button("I don't know.").click();
     await expect(dialog).toContainText(doors ? "you haven't" : "my hand on my sword");
+    await expect(jiro).toBeVisible();
   });

@@ -60,7 +60,7 @@ function crimes(g: Game) {
 export function first(g: Game): Speech {
   const lines = W.quay.map(say);
   lines.splice(2, 0, say([W.labels.switch, W.confessions[crimes(g)[0]]]));
-  return { speaker: W.labels.quay, scene: W.festival, lines };
+  return { speaker: W.labels.quay, picture: W.quayPortrait, scene: W.festival, lines };
 }
 export function confess(g: Game): Step {
   const [first, ...rest] = crimes(g);
@@ -258,7 +258,7 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
     W.poem[2][2],
     W.fourth,
   ];
-  const who = voice(W.labels.peg);
+  const [grug, who] = W.people;
   const advance = () => {
     f.line = index + 1;
     return [];
@@ -273,12 +273,12 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
       after: W.honest,
       ...(index >= last ? { as: "forgiven" } : { act: advance }),
     },
-    { says: W.labels.hand, who: voice(W.labels.grug), after: W.bag, act: handOver },
+    { says: W.labels.hand, who: grug, after: W.bag, act: handOver },
   ];
   if (index === 0 && carrying(g, "spare"))
     return {
       text,
-      speaker: voice(W.labels.grug),
+      speaker: grug,
       choices: [
         ...choices,
         {
@@ -292,7 +292,7 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
         },
       ],
     };
-  return { text, speaker: voice(W.labels.grug), choices };
+  return { text, speaker: grug, choices };
 }
 export function handOver(
   g: Game,

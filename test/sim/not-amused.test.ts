@@ -145,6 +145,9 @@ it("takes the sheep only to a holding, including Arcadia, Pip beyond the buoy fo
   choose(g, "Long Face", "Take Pip past the last buoy");
   expect(claimCards(g).some((c) => c.island === school)).toBe(false);
   Object.assign(g.ship, { x: place(g, "Long Face").x + 5000, anchored: false });
+  expect(claimCards(g).find((c) => c.island === school)?.card.speaker?.portrait).toBe(
+    "contacts/not-amused/pip.jpg",
+  );
   const before = g.tick;
   expect(choose(g, "Long Face", "Let Pip laugh")).toContain("floated");
   expect(g.tick - before).toBe(ticksIn(1 / 24));

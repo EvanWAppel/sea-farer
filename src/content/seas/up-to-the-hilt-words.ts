@@ -81,18 +81,18 @@ export const locals = [
     island: "Redeemable",
     former: "The Hollow Hand",
     name: "Mrs. Oribe",
-    description: "Mrs. Oribe, the pawnbroker, who is sixty-eight and knows everything",
+    description: "Mrs. Oribe smiles over the tea tray. The storeroom doors behind her are shut.",
     scene: "A small shop with a very large storeroom, and a back door with a worn step",
-    portrait: "",
+    portrait: "contacts/up-to-the-hilt/oribe.jpg",
     greeting: "Mind the step. It's two hundred years of men trying to be quiet. Tea?",
   },
   {
     island: "Offence",
     former: "The Awake Window",
     name: "Lord Isobe",
-    description: "Lord Isobe, whose shadow it was",
+    description: "Lord Isobe in a tall black hat. Red banners fly over his men in the rain.",
     scene: "A castle with every banner up, and an army standing in the rain",
-    portrait: "",
+    portrait: "contacts/up-to-the-hilt/isobe.jpg",
     greeting:
       "Stand where I can see you. And where I can't see your shadow. I don't want another one.",
   },
@@ -100,9 +100,9 @@ export const locals = [
     island: "No Offence",
     former: "The Inverted Witness",
     name: "Lord Hatano",
-    description: "Lord Hatano, who only goes out at noon",
+    description: "Lord Hatano looks down. His men stand in the rain below the shuttered castle.",
     scene: "A castle with every blind down, and an army standing in the rain",
-    portrait: "",
+    portrait: "contacts/up-to-the-hilt/hatano.jpg",
     greeting:
       "You find me well, thank you. Keep to the left. That's my wife's shadow, and she isn't in the mood.",
   },
@@ -110,9 +110,9 @@ export const locals = [
     island: "Breath",
     former: "The Unfinished Well",
     name: "Tome",
-    description: "Tome, the flute maker. Jiro, who is seventeen, guards the gate.",
+    description: "Tome tilts her head to listen at a bench covered with bamboo and shavings.",
     scene: "A bamboo grove that creaks, and a workshop with one guard",
-    portrait: "",
+    portrait: "contacts/up-to-the-hilt/tome.jpg",
     greeting: "Listen. No, go on, listen. ...No. I thought that I heard one.",
   },
 ] as const;
@@ -324,7 +324,27 @@ export const battleWhy = {
 
 export const HILT = "Up to the Hilt";
 export const [shop, offence, noOffence, breath] = locals;
-export const jiro = { name: "Jiro", description: "At the gate", portrait: "" };
+export const jiro = {
+  name: "Jiro",
+  description: "Jiro, seventeen, stands guard in a straw cape at the workshop gate.",
+  portrait: "contacts/up-to-the-hilt/jiro.jpg",
+};
+export const tune = {
+  name: breath.name,
+  description: "Tome laughs as Jiro blows into the flute with his eyes shut.",
+  portrait: "contacts/up-to-the-hilt/tune.jpg",
+};
+export const storeroom = {
+  name: shop.name,
+  description: "Mrs. Oribe stands between long racks of swords, each with a little paper ticket.",
+  portrait: "contacts/up-to-the-hilt/storeroom.jpg",
+};
+export const lords = {
+  name: "The ninth",
+  description:
+    "Lord Isobe and Lord Hatano eye each other across the wet beach between their armies.",
+  portrait: "contacts/up-to-the-hilt/lords.jpg",
+};
 export const print = { land: "#c5d2d5", ink: "#18384c", seal: "#ae3029", outline: 4, stamp: 10 };
 export const rules = {
   level: SEA_LEVELS[5],

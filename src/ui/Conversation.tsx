@@ -69,7 +69,7 @@ export function Conversation({ game, order }: Props) {
           game={game}
           island={game.world.islands.find((i) => atCoast(i, game.ship))?.id}
           picture={page.picture}
-          person={face?.person}
+          person={page.face ? { ...page.face, name: page.speaker } : face?.person}
           mood={face?.mood ?? null}
           label={page.speaker}
         >

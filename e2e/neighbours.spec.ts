@@ -32,6 +32,9 @@ test("four seas widdershins, the official and Magda's wall at 200%", async ({ pa
   await next.click();
   await page.keyboard.press("KeyF");
   await expect(panel).toContainText("FREE FRUNKLE");
+  const magda = panel.getByRole("img", { name: /Magda/ });
+  await expect(magda).toHaveAttribute("src", /\/contacts\/neighbours\/magda\.jpg$/);
+  await expect(magda).toHaveJSProperty("naturalWidth", 820);
   await panel.getByRole("button", { name: "What are you?" }).click();
   await expect(panel).toContainText("Mostly what?");
   await expect(panel).not.toContainText("lamp");

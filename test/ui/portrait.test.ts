@@ -6,10 +6,102 @@ import { CONTACTS } from "../../src/content/contacts";
 import { GREEN, INN } from "../../src/content/seas/greenwood";
 import { PEOPLE_WORDS } from "../../src/content/ur-people";
 import { embark } from "../../src/sim/game";
+import { blankSea } from "../../src/sim/sea-memory";
+import { Conversation } from "../../src/ui/Conversation";
 import { portraitUrl } from "../../src/ui/portrait";
 import { Exchange, Portrait } from "../../src/ui/Welcome";
+import { visitIsland } from "../helpers/warlords";
 
 vi.mock("../../src/ui/scrolls", () => ({ useScrolls: () => ({ current: null }) }));
+vi.mock("preact/hooks", async (original) => ({
+  ...(await original<typeof import("preact/hooks")>()),
+  useRef: (current: unknown) => ({ current }),
+  useLayoutEffect: vi.fn(),
+}));
+
+function pageAt(name: string) {
+  const game = embark("conversation portraits");
+  const island = visitIsland(game, name);
+  game.memory.active = { scene: "ashore", turn: 0, choice: null };
+  function page() {
+    const section = Conversation({ game, order: vi.fn() }).props.children;
+    const exchange = section.props.children;
+    expect(exchange.type).toBe(Exchange);
+    return exchange.props as Parameters<typeof Exchange>[0];
+  }
+  return { game, island, page };
+}
+
+it.each([
+  ["Composure", "Not Amused", "public", "Pip", "not-amused/pip"],
+  ["Redeemable", "Up to the Hilt", "doors", "Jiro", "up-to-the-hilt/jiro"],
+] as const)(
+  "shows the question and reply at %s with the same speaker and no mood",
+  (place, sea, result, label, file) => {
+    const { game, island, page } = pageAt(place);
+    game.claims.conflicts.push({ island: island.id, result });
+    game.seas[sea] = { ...blankSea(), settled: game.tick };
+    for (const choice of [null, 0]) {
+      game.memory.active = { scene: "aboard", choice, turn: choice === null ? 0 : 1 };
+      expect(page()).toMatchObject({
+        label,
+        mood: null,
+        person: { portrait: `contacts/${file}.jpg`, description: expect.stringContaining(label) },
+      });
+    }
+  },
+);
+
+it("shows Ebba when she speaks for Highwater while Skathe is away", () => {
+  const { game, page } = pageAt("Highwater");
+  game.seas["Blue Murder"] = {
+    ...blankSea(),
+    arrived: true,
+    seen: true,
+    pressed: true,
+    settled: game.tick,
+  };
+  expect(page()).toMatchObject({
+    label: "Ebba",
+    mood: null,
+    person: {
+      portrait: "contacts/blue-murder/ebba.jpg",
+      description: expect.stringContaining("Ebba"),
+    },
+  });
+});
+
+it.each([
+  ["Lintel", "On the quay", "small-hours/quay", "Mr. Switch"],
+  ["Upstanding", "The army", "blue-murder/skathe", "Queen Skathe"],
+])(
+  "keeps the opening's label at %s and gives it a picture without a mood",
+  (place, label, file, subject) => {
+    const { page } = pageAt(place);
+    expect(page()).toMatchObject({
+      label,
+      mood: null,
+      person: { portrait: `contacts/${file}.jpg`, description: expect.stringContaining(subject) },
+    });
+  },
+);
+
+it("still shows the harbour official's page without borrowing Magda's portrait", () => {
+  const { page } = pageAt("Between");
+  expect(page()).toMatchObject({ label: "The harbour official", person: undefined, mood: null });
+});
+
+it("keeps a registered speaker's own mood on another island", () => {
+  const { game, page } = pageAt(INN);
+  const home = game.world.islands.find((i) => i.name === "Porchlight");
+  if (!home) throw Error("missing Porchlight");
+  game.claims.forced.push(home.id);
+  expect(page()).toMatchObject({
+    label: "Gary",
+    mood: "wary",
+    person: { portrait: "contacts/gary.jpg", hurt: true },
+  });
+});
 
 it("loads Clara from the game edition, even when a shared library serves the page", () => {
   expect(portraitUrl(CLARA, "/", "http://localhost:5173/src/ui/portrait.ts")).toBe(

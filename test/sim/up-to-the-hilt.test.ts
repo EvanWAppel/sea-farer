@@ -94,6 +94,14 @@ function beach() {
   expect(card(g).card.turns?.join(" ")).toContain("Tired.");
   return g;
 }
+it("shows Jiro at the gate and with Tome when he plays", () => {
+  const g = begin();
+  land(g, "Breath");
+  expect(card(g).card.choices[0].who?.portrait).toBe("contacts/up-to-the-hilt/jiro.jpg");
+  answer(g);
+  expect(card(g).card.speaker?.portrait).toBe("contacts/up-to-the-hilt/jiro.jpg");
+  expect(card(g).card.choices[0].who?.portrait).toBe("contacts/up-to-the-hilt/tune.jpg");
+});
 it("requires metal aboard and claims the islands through the three confidences", () => {
   const g = embark("lead");
   const id = land(g, "No Offence");
@@ -108,6 +116,7 @@ it("requires metal aboard and claims the islands through the three confidences",
   const b = beach();
   expect(b.holdings).toHaveLength(3);
   expect(card(b).button?.says).toBe("DRAW!");
+  expect(card(b).card.speaker?.portrait).toBe("contacts/up-to-the-hilt/storeroom.jpg");
   const turns = card(b).card.turns ?? [];
   for (const [choice, line] of turns.entries()) {
     expect(line.split(/\s+/).length).toBeLessThanOrEqual(62);
@@ -167,6 +176,7 @@ function battle(g: Game) {
   ]) {
     const c = card(g);
     expect(c.button).toBeUndefined();
+    expect(c.card.speaker?.portrait).toBe("contacts/up-to-the-hilt/lords.jpg");
     const right = c.card.choices.findIndex((a) => a.says === good);
     expect(right).toBeGreaterThanOrEqual(0);
     for (const wrong of [0, 1, 2].filter((n) => n !== right)) {

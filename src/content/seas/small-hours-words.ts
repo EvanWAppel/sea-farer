@@ -5,7 +5,9 @@ export const people = [
     former: "The Awake Relative",
     nick: "Chimneys",
     name: "Warlord Grug",
-    description: "Warlord Grug, covered in soot, who doesn't trust doors",
+    portrait: "contacts/small-hours/grug.jpg",
+    description:
+      "Warlord Grug peers out of a chimney, his face black with soot and a spoon in his pocket.",
     scene: "A fort that is mostly chimneys, with monsters camped all round it",
     greeting: "Who there? Grug not home. Grug up chimney. Chimney not home.",
     greetings: {
@@ -21,7 +23,8 @@ export const people = [
     former: "The Awake Appointment",
     nick: "The Last Knock",
     name: "Peg",
-    description: "Peg, a horse's skull in a bedsheet, who wins her way indoors by rhyming",
+    portrait: "contacts/small-hours/peg.jpg",
+    description: "Peg, a grinning horse’s skull in a white sheet, outside the snowy inn.",
     scene: "An inn, The Last Knock, and a field in the snow",
     greeting:
       "I had a verse ready. I had *nine* verses ready. They said 'come in, love' and took my fucking sheet.",
@@ -38,7 +41,9 @@ export const people = [
     former: "The Forgiving Hand",
     nick: "Old Socks",
     name: "Mittens",
-    description: "Mittens, a cat the size of a church, who eats anybody without new clothes",
+    portrait: "contacts/small-hours/mittens.jpg",
+    description:
+      "Mittens, a huge silver cat, looks down over the rooftops at a line of darned socks.",
     scene: "Washing lines, and wool by the mile",
     greeting: "You smell new. They all smell new. Have you got anything with a hole in it?",
     greetings: {
@@ -54,7 +59,9 @@ export const people = [
     former: "The Breathing Appointment",
     nick: "The Cellar",
     name: "Mr. Switch",
-    description: "Mr. Switch, with horns, chains and a birch that has gone dusty",
+    portrait: "contacts/small-hours/switch.jpg",
+    description:
+      "Mr. Switch wears chains below his curled horns. Cobwebs hang from his birch twigs.",
     scene: "A black cellar, very well swept",
     greeting:
       "I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion.",
@@ -71,7 +78,8 @@ export const people = [
     former: "The Unfinished Mouth",
     nick: "The Kitchen",
     name: "Ma Grumble",
-    description: "Ma Grumble, a giantess with eleven awful grown-up sons",
+    portrait: "contacts/small-hours/grumble.jpg",
+    description: "Ma Grumble towers over the teacups. Her spoons are under lock and key.",
     scene: "One enormous kitchen, with the spoons locked up",
     greeting:
       "Eleven sons, and not one of them married. The youngest is forty. He licks the windows.",
@@ -88,7 +96,9 @@ export const people = [
     former: "The Expected Mouth",
     nick: "The Stool",
     name: "Bertram",
-    description: "Bertram, a log with a face, who shits presents when he is fed and beaten",
+    portrait: "contacts/small-hours/bertram.jpg",
+    description:
+      "Bertram, a log with a smiling face, tucked in a blanket beside a stool and a stick.",
     scene: "A blanket, a small stool and a stick",
     greeting: "Hello. I'm a log. Don't worry about the stick just yet.",
     greetings: {
@@ -104,7 +114,8 @@ export const people = [
     former: "The Listening Hand",
     nick: "The Post",
     name: "Skrit",
-    description: "Skrit, foreman of the goblins who are sawing through it",
+    portrait: "contacts/small-hours/skrit.jpg",
+    description: "Skrit looks on as two goblins saw through the post holding up the island.",
     scene: "An island standing on one thin post",
     greeting:
       "Nearly through! Nearly through! Been nearly through for nine hundred years, and nobody's said well done.",
@@ -121,7 +132,8 @@ export const people = [
     former: "The Small Drain",
     nick: "The Mat",
     name: "Mrs. Tidy",
-    description: "Mrs. Tidy, who opens up untidy people and stuffs them with straw",
+    portrait: "contacts/small-hours/tidy.jpg",
+    description: "Mrs. Tidy carries a bundle of straw past a neat row of shoes on the beach.",
     scene: "You are asked to take your shoes off on the beach",
     greeting: "Wipe your feet. Now wipe the mat.",
     greetings: {
@@ -140,7 +152,8 @@ export const people = [
     },
     nick: "The Goat",
     name: "Ash",
-    description: "Ash, the watchman, who can't look away",
+    portrait: "contacts/small-hours/ash.jpg",
+    description: "Ash watches a straw goat that towers over the inn.",
     scene: "A straw goat, taller than the inn",
     greeting:
       "Don't talk to me, I'm looking at the goat. Have you got matches? Don't tell me. Have you, though?",
@@ -153,6 +166,10 @@ export const people = [
     },
   },
 ] as const;
+export const quayPortrait = {
+  portrait: "contacts/small-hours/quay.jpg",
+  description: "Mr. Switch eyes Grug in his chimney above the snowy quay.",
+};
 export const quay = [
   ["Ash, from the lookout", "Ship! There's somebody *awful* on it!"],
   [

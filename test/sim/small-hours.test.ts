@@ -391,13 +391,28 @@ it("keeps honest lines, including the fourth, within the turn limit and opens th
   ready(g);
   const c = cardAt(g, "Flue");
   expect(c.card.turns?.every((line) => line.split(/\s+/).length <= 62)).toBe(true);
+  expect(c.card.speaker?.portrait).toBe("contacts/small-hours/quay.jpg");
   choose(g, "Flue", 1);
+  const poem = cardAt(g, "Flue").card;
+  expect(poem.speaker?.portrait).toBe("contacts/small-hours/grug.jpg");
+  expect(poem.choices[0]?.who?.portrait).toBe("contacts/small-hours/peg.jpg");
   for (let n = 0; n < 3; n++) choose(g, "Flue", 2);
   expect(dark(g)).toBe(false);
+  const portraits: Record<string, string> = {
+    Flue: "grug",
+    Lintel: "peg",
+    Darn: "mittens",
+    Coalhole: "switch",
+    Pantry: "grumble",
+    Log: "bertram",
+    Nearly: "skrit",
+    Spotless: "tidy",
+    Tinder: "ash",
+  };
   for (const i of g.world.islands.filter((i) => i.region === g.region)) {
     const m = written(g.world, i.region);
     const p = m?.contacts?.find((p) => p.island === i.name);
-    expect(p?.portrait).toBe("");
+    expect(p?.portrait).toBe(`contacts/small-hours/${portraits[i.name]}.jpg`);
     expect(contactOn(g, i.id)?.line).toBe(m?.memories?.[p?.name ?? ""]?.greetings?.forgiven);
   }
 });

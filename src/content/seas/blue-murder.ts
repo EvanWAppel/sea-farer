@@ -6,8 +6,12 @@ import { SEA_LEVELS } from "../levels";
 import {
   asks,
   charge,
+  ebba,
   labels as l,
   locals,
+  nap,
+  oswin,
+  pilgrim,
   rules as r,
   SEA,
   words as w,
@@ -49,7 +53,8 @@ export const blueMurder: SeaClaims = {
   })),
   colours: { plate: ink.paint, words: ink.rock },
   plate: { wash: ink.hide, ink: ink.paint, opacity: 0.66, motifs: [ink.spiral, ink.print] },
-  first: { speaker: l.army, lines: charge },
+  speakers: [ebba],
+  first: { speaker: l.army, picture: locals[0], lines: charge },
   beforeClaim: "always",
   contact: sim.contact,
   welcome: sim.welcome,
@@ -79,11 +84,11 @@ export const blueMurder: SeaClaims = {
         { text: asks.Froth, choices: [{ says: "Get Oswin to lie down", next: 1 }] },
         {
           text: w.oswin,
-          speaker: { name: "Oswin", description: "Edda’s son", portrait: "" },
+          speaker: oswin,
           choices: [
             {
               says: "Ask Cuthwin to sing",
-              who: locals[7],
+              who: nap,
               after: [w.sleep, spoken("Edda", w.shh)].join("\n"),
             },
           ],
@@ -98,7 +103,7 @@ export const blueMurder: SeaClaims = {
           choices: [
             {
               says: "Put up ENGAGED",
-              who: { name: "A pilgrim", description: "A pilgrim", portrait: "" },
+              who: pilgrim,
               after: w.pilgrim,
               give: [l.sign],
               log: w.sign,
