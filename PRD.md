@@ -100,7 +100,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
   sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
-- **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
+- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea and Ur-Gamesh, going ashore brings a greeting.
+  Where the speaker has a portrait, the words and answers scroll on the left and the
+  picture stays on the right. On a narrow page or at double text size the picture
+  goes above the words. Purchase and force run across the page below. A harbour
+  greets the player on its first tab. The chart keeps its small round portraits.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.
   Use local goodwill for a wary, neutral or warm reception, and stability at holdings

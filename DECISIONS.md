@@ -1028,3 +1028,20 @@ Let a fresh press move straight on. Holding a key down still advances only once.
 Keep the pause that guards the altar. Save the island whose problem is being
 read, even on an errand elsewhere. Once the player has answered, count the
 original turns before the reply so a save made on that reply still opens there.
+
+## D-148 · 2026-12-31 · Bigger pictures *(draft for Evan)*
+
+Give the words and answers their own scroll beside the portrait. Use a page up to
+76 rem wide, capped at 1,720 pixels, and enlarge the words by a quarter. Below
+54 rem of usable width, including at double text size, put the face above the
+words and give it at most 22% of the window height or 14 rem, whichever is less.
+The calm picture sets the 820 pixel limit for every mood until the sheets are
+redrawn. Keep the bruise and plaster in proportion to the frame.
+
+Put the greeting first on the harbour's opening tab. Leave a glimpse of the work
+below it. That keeps the drawing of the place, gives the market the whole width
+and costs a scroll on arrival. Keep the small lesson card and chart card.
+
+Follow the speaker even away from home. Temmet brings Qarit's reception and any
+injury with her to Clara's. Use Clara's calm face on the beach, in letters and
+on the step. Give a speaker with no picture the space for words.

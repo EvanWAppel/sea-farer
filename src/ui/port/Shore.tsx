@@ -9,7 +9,7 @@ import { CrewName } from "../CrewName";
 import { Tabs } from "../empire/Tabs";
 import { Key, Says } from "../keys";
 import { Modal } from "../Modal";
-import { WelcomeAshore } from "../Welcome";
+import { GreetingPage } from "../Welcome";
 
 interface Props {
   game: Game;
@@ -51,14 +51,7 @@ export function Shore(props: Props) {
   });
   return (
     <Modal label={name} class="port" onClose={onLeave}>
-      {person ? (
-        <div class="port-scene">
-          {picture}
-          <WelcomeAshore person={person} mood={moodOn(game, props.island)} />
-        </div>
-      ) : (
-        picture
-      )}
+      {picture}
       <header>
         <h2>{name}</h2>
         <p>
@@ -85,6 +78,9 @@ export function Shore(props: Props) {
           last.current = e.target;
         }}
       >
+        {person && page === pages[0] && (
+          <GreetingPage person={person} mood={moodOn(game, props.island)} />
+        )}
         {children(page)}
       </div>
     </Modal>

@@ -20,6 +20,9 @@ test("the declaration and Clara's answer precede the first lesson", async ({ pag
     "Oh, hello. That's going to be fine. Nobody ever wanted to conquer us before. Do you want some help?",
   );
   const portrait = beach.getByRole("img", { name: /Clara/ });
+  expect(await portrait.evaluate((img) => img.getBoundingClientRect().left)).toBeGreaterThan(
+    await beach.locator(".speech").evaluate((el) => el.getBoundingClientRect().right),
+  );
   await expect
     .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
@@ -74,7 +77,12 @@ test("accepting after an earlier opt-out gives a readable first lesson at double
   const beach = page.getByRole("dialog", { name: /Arcadia/ });
   await expect(beach).toBeVisible();
   await page.screenshot({ path: "shots/arcadia-large.png" });
-  await beach.getByRole("button", { name: /^Yes/ }).click();
+  await page.keyboard.press("Tab");
+  const yes = beach.getByRole("button", { name: /^Yes/ });
+  await expect(yes).toBeFocused();
+  await expect(yes).toBeInViewport({ ratio: 1 });
+  await expect(beach.locator(".islander")).toBeInViewport({ ratio: 1 });
+  await yes.click();
   const card = page.getByTestId("lesson");
   await expect(card).toBeVisible();
   await page.screenshot({ path: "shots/clara-large.png" });

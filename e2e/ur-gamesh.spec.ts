@@ -47,6 +47,11 @@ test("the first landing burns the temple, and the contact has something to say",
   await goToTest(page, { game: () => game, keys: ["KeyF"] });
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("You have been chosen from everybody on the beach.");
+  const priest = dialog.locator(".islander");
+  await expect(priest).toBeInViewport({ ratio: 1 });
+  const right = await priest.evaluate((el) => el.getBoundingClientRect().left);
+  for (const answer of await dialog.getByRole("button").all())
+    expect(await answer.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThan(right);
   await press(page, "Accept your fate");
   // There is no leaving it, no buying the island instead, and no getting out of it by reloading.
   for (const key of ["Escape", "Control+Escape", "Control+Escape", "Escape", "KeyC", "KeyF"])
@@ -123,6 +128,7 @@ for (const [end, says] of [
     await press(page, end === "kept" ? "I wanted the sea." : "I wanted the bitumen.");
     await press(page, "Go on");
     await expect(dialog).toHaveAccessibleName("Clara");
+    await expect(dialog.locator(".islander img")).toHaveAttribute("src", /clara\.jpg$/);
     await press(page, "Go on");
     await press(page, "It was nice.");
     await expect(dialog).toContainText(
@@ -136,6 +142,8 @@ for (const [end, says] of [
     await page.keyboard.press("KeyE");
     await page.keyboard.press("KeyF");
     await expect(dialog).toHaveAccessibleName(end === "kept" ? "Temmet" : "Ilku");
+    await expect(dialog.locator(".exchange #turn")).toBeVisible();
+    await expect(dialog.locator(".islander")).toHaveCount(end === "kept" ? 1 : 0);
     await press(page, "Go on");
     await press(page, end === "kept" ? "I don't know where he is." : "What will you do now?");
     await press(page, "Go on");
@@ -152,6 +160,7 @@ for (const [end, says] of [
     back.ship.hold.provisions = 7;
     await goToTest(page, { game: () => back, keys: ["KeyF"] });
     await expect(dialog).toContainText("I've swept up");
+    await expect(dialog.locator(".islander.bruised")).toBeInViewport({ ratio: 1 });
     await press(page, "Go on");
     await expect(dialog).toContainText("Pirrig was under the floor");
     await press(page, "Go on");
@@ -178,6 +187,7 @@ test("the contacts sell ashore, held or not, and say why they won't", async ({ p
   anchorBy(game, qarit);
   await goToTest(page, { game: () => game, keys: ["KeyF"] });
   await page.getByRole("button", { name: "Go ashore", exact: true }).press("Enter");
+  await expect(page.getByTestId("welcome").locator(".islander")).toBeInViewport({ ratio: 1 });
   const tar = page.getByRole("button", { name: /^Tar this hull/ });
   await expect(tar).toBeDisabled();
   await expect(tar).toContainText("Costs 3 bitumen. Adds one to crossing fitness.");
@@ -271,6 +281,7 @@ test("the keyboard goes back to what opened the page, however many answers that 
 });
 
 test("Belet's turns keep focus and survive reload at 200% text", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   const game = inUr();
   burnTemple(game, isle(game, "Gamesh").id);
   anchorBy(game, isle(game, "Abna"));
@@ -279,6 +290,11 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
   const go = page.getByRole("button", { name: "Go on", exact: true });
   await expect(dialog).toContainText("Nobody must know");
   await expect(go).toBeFocused();
+  const face = dialog.locator(".islander");
+  await expect(face).toBeInViewport({ ratio: 1 });
+  const bottom = await face.evaluate((el) => el.getBoundingClientRect().bottom);
+  const speech = dialog.locator(".speech");
+  expect(await speech.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(bottom);
   await page.keyboard.press("Enter");
   await expect(dialog).toContainText("SHE MEANS ME!");
   await page.reload();
@@ -291,6 +307,12 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
     await page.keyboard.press("Enter");
     await expect(dialog).toContainText(words);
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
+    await speech.evaluate((el) => el.scrollTo(0, 0));
+    expect(await speech.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    const last = dialog.locator(".speech button").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(face).toBeInViewport({ ratio: 1 });
   }
   await press(page, "Take Pirrig aboard and sail out past the Gatherers");
   await expect(dialog).toContainText("I'M ESCAPING!");

@@ -1,6 +1,6 @@
 import { ARCADIA, CLARA } from "../content/arcadia";
 import { type Answer, CLAIM_WORDS } from "../content/claiming";
-import { CONTACTS } from "../content/contacts";
+import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
@@ -72,14 +72,34 @@ export function contactOn(game: Game, island: number) {
       ? AFTER_FIRE
       : undefined;
   const person = contact && line ? { ...contact, greeting: line, line, opening } : contact;
-  if (person && game.claims.forced.includes(island))
+  return person ? afterForce(game, island, person) : null;
+}
+
+function afterForce(game: Game, island: number, person: Contact) {
+  if (game.claims.forced.includes(island))
     return { ...person, hurt: storyOn(game.world, island)?.hurt ?? (true as const) };
-  return person ?? null;
+  return person;
+}
+
+/** A speaker may be far from home. In particular the heron at Qarit isn't the guest at Clara's. */
+export function faceForSpeaker(game: Game, speaker: string) {
+  if (speaker === CLARA.name || speaker === PEOPLE_WORDS.step)
+    return { person: CLARA, mood: "neutral" as const };
+  const contact = CONTACTS.find((c) => c.name === speaker);
+  if (!contact) return null;
+  const island = game.world.islands.find((i) => i.name === contact.island);
+  if (!island) throw Error(`Missing island for ${speaker}`);
+  return { person: afterForce(game, island.id, contact), mood: reception(game, island.id) };
 }
 
 export function moodOn(game: Game, island: number): Welcome {
   if (island === game.home) return "warm";
-  if (game.memory.won.includes(island) || heronHere(game, island)) return "neutral";
+  if (heronHere(game, island)) return "neutral";
+  return reception(game, island);
+}
+
+function reception(game: Game, island: number): Welcome {
+  if (game.memory.won.includes(island)) return "neutral";
   if (game.claims.forced.includes(island)) return "wary";
   const market = portOn(game, island);
   if (market)

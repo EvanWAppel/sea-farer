@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { answersFor, contactOn, moodOn } from "../../app/contact";
 import { canLand, type Offer, offersHere } from "../../app/empire";
@@ -17,7 +18,7 @@ import { Key } from "../keys";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
-import { Portrait, WelcomeAshore } from "../Welcome";
+import { Exchange, GreetingPage, WelcomeAshore } from "../Welcome";
 
 interface Props {
   session: Session;
@@ -37,10 +38,11 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     return (
       <Modal key="accepted" class="claim with-contact" label={title} onClose={onClose}>
         <h2>{title}</h2>
-        <Conversation mood="warm" contact={accepted} line={accepted.accepted} />
-        <button type="button" class="primary" data-first onClick={onClose}>
-          {HANDOVER.done}
-        </button>
+        <Conversation mood="warm" contact={accepted} line={accepted.accepted}>
+          <button type="button" class="primary" data-first onClick={onClose}>
+            {HANDOVER.done}
+          </button>
+        </Conversation>
       </Modal>
     );
   }
@@ -81,22 +83,24 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       <Modal key="reply" class="claim with-contact" label={title} locked onClose={onClose}>
         <h2>{title}</h2>
         <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
-          {voice ? (
-            <WelcomeAshore
-              person={{ ...voice, line: said.after, opening: undefined }}
-              mood={mood}
-            />
-          ) : (
-            <p>{said.after}</p>
-          )}
-          <button
-            type="button"
-            class="primary"
-            data-first
-            onClick={() => answer({ type: "respond", ...reply })}
-          >
-            {CLAIM_WORDS.continue}
-          </button>
+          <Exchange person={voice} mood={mood}>
+            {voice ? (
+              <WelcomeAshore
+                person={{ ...voice, line: said.after, opening: undefined }}
+                mood={mood}
+              />
+            ) : (
+              <p>{said.after}</p>
+            )}
+            <button
+              type="button"
+              class="primary"
+              data-first
+              onClick={() => answer({ type: "respond", ...reply })}
+            >
+              {CLAIM_WORDS.continue}
+            </button>
+          </Exchange>
         </section>
       </Modal>
     );
@@ -140,55 +144,60 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       {current && (
         <section
           class="way ask"
-          id="request"
           data-pulse={current.step === "altar" || undefined}
           onClickCapture={ignoreSoon}
           onKeyDownCapture={ignoreRepeats}
         >
-          {!turn && current.card.scene && <p>{current.card.scene}</p>}
-          {voice ? (
-            <WelcomeAshore
-              person={
-                greet ? voice : { ...voice, line: text ?? current.card.text, opening: undefined }
-              }
-              mood={mood}
-            >
-              {greet && <p>{text}</p>}
-              {current.card.more && <p>{current.card.more}</p>}
-            </WelcomeAshore>
-          ) : (
-            <>
-              <p>{text}</p>
-              {current.card.more && <p>{current.card.more}</p>}
-            </>
-          )}
-          {more ? (
-            <button
-              type="button"
-              class="primary"
-              data-first
-              onClick={() =>
-                order({
-                  type: "conversation",
-                  scene: "read",
-                  island: current.island,
-                  choice: turn + 1,
-                })
-              }
-            >
-              {CLAIM_WORDS.continue}
-            </button>
-          ) : (
-            answersFor(game, current).map(({ command, ...props }, i) => (
-              <Choice
-                key={props.name}
-                {...props}
-                first={i === 0}
-                primary={current.step === "altar"}
-                onChoose={() => (command ? answer(command) : onClose())}
-              />
-            ))
-          )}
+          <Exchange person={voice} mood={mood} label={voice?.name ?? title}>
+            <div id="request">
+              {!turn && current.card.scene && <p>{current.card.scene}</p>}
+              {voice ? (
+                <WelcomeAshore
+                  person={
+                    greet
+                      ? voice
+                      : { ...voice, line: text ?? current.card.text, opening: undefined }
+                  }
+                  mood={mood}
+                >
+                  {greet && <p>{text}</p>}
+                  {current.card.more && <p>{current.card.more}</p>}
+                </WelcomeAshore>
+              ) : (
+                <>
+                  <p>{text}</p>
+                  {current.card.more && <p>{current.card.more}</p>}
+                </>
+              )}
+            </div>
+            {more ? (
+              <button
+                type="button"
+                class="primary"
+                data-first
+                onClick={() =>
+                  order({
+                    type: "conversation",
+                    scene: "read",
+                    island: current.island,
+                    choice: turn + 1,
+                  })
+                }
+              >
+                {CLAIM_WORDS.continue}
+              </button>
+            ) : (
+              answersFor(game, current).map(({ command, ...props }, i) => (
+                <Choice
+                  key={props.name}
+                  {...props}
+                  first={i === 0}
+                  primary={current.step === "altar"}
+                  onChoose={() => (command ? answer(command) : onClose())}
+                />
+              ))
+            )}
+          </Exchange>
         </section>
       )}
       {cards
@@ -214,7 +223,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
         contact &&
         !current &&
         (storyOn(game.world, first.island) ? (
-          <WelcomeAshore person={contact} mood={moodOn(game, first.island)} />
+          <GreetingPage person={contact} mood={moodOn(game, first.island)} />
         ) : (
           <Conversation
             contact={contact}
@@ -238,11 +247,20 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   );
 }
 
-function Conversation({ contact, line, mood }: { contact: Contact; line: string; mood: Welcome }) {
+function Conversation({
+  contact,
+  line,
+  mood,
+  children,
+}: {
+  contact: Contact;
+  line: string;
+  mood: Welcome;
+  children?: ComponentChildren;
+}) {
   return (
-    <div class="conversation">
-      <Portrait person={contact} mood={mood} />
-      <div>
+    <Exchange person={contact} mood={mood}>
+      <div class="conversation">
         {mood !== "neutral" && line === contact.greeting && (
           <p class="scene">{greetingFor(contact.name, mood).line}</p>
         )}
@@ -250,7 +268,8 @@ function Conversation({ contact, line, mood }: { contact: Contact; line: string;
         <h3>{contact.name}</h3>
         <p>“{line}”</p>
       </div>
-    </div>
+      {children}
+    </Exchange>
   );
 }
 
