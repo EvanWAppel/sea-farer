@@ -1643,3 +1643,54 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-167 · 2027-01-01 · Blue Murder *(draft for Evan)*
+
+Name the eight existing shores on new charts. Put Highwater nearest the
+centre, then name the others by distance from the fort. Keep every island
+ID. Use cream on blue (9.02 to 1) on the hide. Low water comes at twelve,
+high at six. Show four thumbprints all day. Within 0.045 days of low water
+a rock within 48 units costs eight hull. Walk from Highwater to do the
+errands on Leftover and Thrice without moving the ship. Send five spinning
+coracles out for 0.04 days from high water. A bump costs two hull and
+spares the last point. Allow 0.02 days between hits. Stop the squalls for
+a quarter day on meeting. Shrink the chalk figure 9% on each of five visits
+after the shears. Keep the sheep in front.
+
+Use a separate draw from the game seed to leave one of Wednesday, Thursday,
+Saturday and Sunday free. Show each diary's free evenings. Put the first
+charge on F or C and its reminder in the log. Use the short step back and
+step closer for wary and warm greetings. Keep both singers' humming in
+the log. Keep the three letters two days apart. Give Skathe the passage
+lines once per game, even if she has to swim home. Keep the passenger,
+ship paint, blessing and visits in the existing sea record.
+
+Check the seven islands and the whole town at departure. Recognise each
+holiday piece by its completed errand. Remember leading a charge. Let the
+first local holding lend its boat for four days. At Last Call give Skathe
+a separate C conversation after On the House. After Last Orders count
+fourteen days away in every 365 from landing. Show the three days after
+a defeat in the story and leave Ebba in charge for that long on the clock.
+
+Use a fully crewed frigate with grapnels, muskets and guns, plus an armed
+sloop when wary. Start at ranges 350 and 180. Start at 60 rig for 0.08
+days after a charge. Count a round as 0.018 days towards the next turn of
+the tide while the world clock stands still. Give the passenger 65% more
+rail strength. Edda charges 180 coin at level six. Track paint by ship
+name and multiply the retreat threshold for skiffs, cutters and sloops
+by 1.6. Seeing Blue adds 35% to boarding hands and ignores hull drag.
+Edge Rider can still shake pursuit at the rim before battle.
+
+Use a 12% smaller minimum watch for rested hands, 40% less downward
+loyalty drift, 30% better repairs and two more hull a day at sea. Use
+calendar days divisible by seven. Pause production, building, voyages
+from home ports and trade. Keep eating, forgive any shortfall and hold
+stability steady. Keep defence available.
+
+Let a passenger forestall a named encounter. Give sea challenges access
+to the ordinary battle tools, an optional escort and a timed break.
+Pass the paint through the battle entry event so the replay and chart
+use the same hull colour. The event is never part of a save. Always
+copy the base effects before applying perks, even on a bare ship.
+Add eight greetings to the reception snapshot because it lists every
+registered contact. Leave the old greetings and the replay hash alone.

@@ -44,6 +44,12 @@ export function aboard(g: Game) {
     const speech = m && sea.aboard?.(g);
     if (speech) {
       const kind = speech.kind ?? "visit";
+      if (
+        kind === "encounter" &&
+        speech.speaker &&
+        SEA_CLAIMS.some((s) => s.safePassage?.(g, speech.speaker ?? ""))
+      )
+        continue;
       if (kind === "visit" || !away(g, g.world.regions[g.region]?.name ?? ""))
         return {
           sea,

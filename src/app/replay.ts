@@ -14,7 +14,7 @@ export interface Shown extends Fighter {
   name: string | null;
   /** Who commands it for the player, if somebody does. */
   captain: string | null;
-  look: "player" | "trader" | "pirate" | "warden";
+  look: "player" | "painted" | "trader" | "pirate" | "warden";
   kind: HullId;
   hull: number;
   rig: number;
@@ -102,14 +102,14 @@ function shown(
   captains: readonly (string | null)[],
 ): Shown[] {
   return fighters.map((f, i) => {
-    const { ship, boat } = ships[i] as Entrant;
+    const { ship, boat, painted } = ships[i] as Entrant;
     const { kind, hull, rig, hands, gear, drive } = ship;
     return {
       ...f,
       name: boat?.name ?? null,
       captain: captains[i] ?? null,
       // Whatever a captain sails is the player's.
-      look: boat && f.side === "them" ? LOOKS[boat.kind] : "player",
+      look: painted ? "painted" : boat && f.side === "them" ? LOOKS[boat.kind] : "player",
       kind,
       hull,
       rig,

@@ -26,6 +26,7 @@ import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
 import { eat, land, sailOn } from "./routes";
 import type { Ship } from "./sailing";
+import { grumble } from "./seas/blue-effects";
 import {
   type Applicant,
   type Captain,
@@ -414,7 +415,8 @@ export function passCaptains(game: Game, days: number): GameEvent[] {
   payday(game, passed);
   for (const captain of game.captains) {
     // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
-    if (captain.loyalty > 0) events.push(...sway(captain, driftOf(captain) * passed));
+    if (captain.loyalty > 0)
+      events.push(...sway(captain, grumble(game, driftOf(captain)) * passed));
     else if (keepsCompany(captain)) captain.order = null;
     // A raid can have brought on a fight a moment ago. Nobody leaves in the middle of one.
     if (game.battle) continue;

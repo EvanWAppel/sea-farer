@@ -190,6 +190,8 @@ export interface SeaClaims {
     island: number,
   ) => (Speech & { label: string; kind?: "inspect" }) | undefined;
   aboard?: (game: Game) => (Speech & { kind?: "encounter" }) | undefined;
+  /** A passenger can keep a named encounter from interrupting the voyage. */
+  safePassage?: (game: Game, speaker: string) => boolean;
   message?: (game: Game) => Speech | undefined;
   replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
   onTalk?: (
@@ -243,7 +245,7 @@ export interface SeaClaims {
   onFish?: (game: Game) => GameEvent[];
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
-  onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Run onTick without a record globally, locally, or after creating a local record. */
   beforeLanding?: "global" | "unrecorded" | "remember";

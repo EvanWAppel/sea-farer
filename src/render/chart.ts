@@ -31,6 +31,7 @@ import { drawAfterglow, drawBlast } from "./afterglow";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import { drawMarket } from "./bleeding-edge";
+import { drawBlueMurder } from "./blue-murder";
 import {
   chartShip,
   drawBoatFlags,
@@ -328,6 +329,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
   drawQuays(ctx, game, camera);
+  drawBlueMurder(ctx, game, camera, show);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))

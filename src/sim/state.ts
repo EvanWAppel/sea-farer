@@ -547,6 +547,7 @@ export interface Works {
 /** The ship behind a fighter, and who sails it. Null for the player. */
 export interface Entrant {
   ship: Ship;
+  painted?: boolean;
   boat: Pick<Boat, "name" | "kind"> | null;
 }
 
