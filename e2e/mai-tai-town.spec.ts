@@ -105,7 +105,9 @@ test("freeing Frunkle updates the wet brick at Tell Ushmu", async ({ page }) => 
   if (!brick) throw Error("no brick");
   anchorBy(saved, brick);
   saved.region = brick.region;
-  obey(saved, { type: "respond", island: brick.id, step: "welcome", choice: 0 });
+  const kick = { type: "respond", island: brick.id, step: "welcome", choice: 0 } as const;
+  obey(saved, kick);
+  obey(saved, kick); // Go on, past the fire
   await goToTest(page, { game: () => saved, keys: ["KeyF"] });
   await expect(dialog).toContainText("FREE FRUNKLE");
   await expect(dialog).toContainText("ABOUT FUCKING TIME");
