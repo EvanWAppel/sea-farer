@@ -47,7 +47,6 @@ import { ChartPort } from "./ChartPort";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
-import { TradePrompt } from "./Network";
 import "./empire/empire.css";
 import { Hud } from "./Hud";
 import { Below } from "./hub/Below";
@@ -540,7 +539,6 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
               show("chart-port");
             }}
           />
-          {!open && <TradePrompt game={game} order={order} />}
           <Hud
             selected={selected}
             onSelect={onSelect}

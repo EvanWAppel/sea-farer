@@ -70,6 +70,9 @@ test("the first landing burns the temple, and the contact has something to say",
   await page.keyboard.press("KeyF");
   await expect(dialog).toContainText("You should have seen your face");
   await expect(dialog).toContainText("Do you know how long clay takes to dry?");
+  await expect(dialog).not.toContainText("Somebody dropped it.");
+  await press(page, "Go on");
+  await expect(dialog).toContainText("Somebody dropped it.");
   await press(page, "File it as a soup recipe");
   await expect(dialog).toContainText("I shall inform the choir of the change.");
   await press(page, "Go on");
@@ -85,6 +88,7 @@ for (const [end, says] of [
     // The king, both letters, the guest and Belet each wait for deliberate keypresses.
     test.slow();
     const game = inUr();
+    game.player = "Jo / Ray";
     const { region } = isle(game, "Gamesh");
     burnTemple(game, isle(game, "Zamug").id);
     for (const i of game.world.islands)
@@ -129,6 +133,7 @@ for (const [end, says] of [
     await press(page, end === "kept" ? "I wanted the sea." : "I wanted the bitumen.");
     await press(page, "Go on");
     await expect(dialog).toHaveAccessibleName("Clara");
+    await expect(dialog).toContainText("Dear Jo / Ray,");
     await expect(dialog.locator(".islander img")).toHaveAttribute("src", /clara\.jpg$/);
     await press(page, "Go on");
     await press(page, "It was nice.");
@@ -325,14 +330,24 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
 
 test("Dakku waits for Go on at 200% text on a phone, even after a reload", async ({ page }) => {
   const game = inUr();
-  burnTemple(game, isle(game, "Gamesh").id);
   anchorBy(game, isle(game, "Hursan"));
   await goToTest(page, { game: () => game });
   await page.setViewportSize({ width: 360, height: 740 });
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog");
   const take = dialog.getByRole("button", { name: "Take the trousers to sea" });
+  await press(page, "Kick over a brazier");
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press("KeyF");
+  await expect(dialog).toContainText("You should have seen your face");
+  await expect(dialog).toContainText("You ran like a deer.");
+  await expect(dialog).not.toContainText("I used to run with the deer.");
+  const words = async () =>
+    (await dialog.locator("#request p").allTextContents()).join(" ").trim().split(/\s+/).length;
+  expect(await words()).toBeLessThanOrEqual(62);
+  await press(page, "Go on");
   await expect(dialog).toContainText("I used to run with the deer.");
+  expect(await words()).toBeLessThanOrEqual(62);
   const opening = dialog.getByText(/I used to run with the deer/);
   expect(await opening.evaluate((p) => p.clientWidth >= window.innerWidth / 2)).toBe(true);
   expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);

@@ -23,6 +23,9 @@ test("Clara can surrender after lessons are turned down", async ({ page }) => {
   shore("Arcadia");
   await choose(page);
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  await expect(page.getByRole("dialog")).toContainText("I put your empire out of the rain.");
+  await expect(page.getByRole("dialog")).not.toContainText("the good one");
+  await page.getByRole("button", { name: "Go on" }).click();
   await expect(page.getByRole("dialog")).toContainText("the good one");
   await page.getByRole("button", { name: "Accept the surrender" }).click();
   await expect(page.getByRole("dialog")).toContainText("People do like money");
@@ -93,6 +96,10 @@ test("Lewis lets the tree answer and the tree has news", async ({ page }) => {
   await choose(page);
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
   const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("I wonder if the old man");
+  await expect(dialog.getByRole("button", { name: "Say sorry" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog).toContainText("Twenty-two years");
   await dialog.getByRole("button", { name: "Say sorry" }).click();
   await expect(dialog).toContainText("I thought I was being helpful");
   await dialog.getByRole("button", { name: "Stop", exact: true }).click();

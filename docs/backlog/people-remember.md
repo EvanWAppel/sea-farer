@@ -1,6 +1,6 @@
 # People remember
 
-**Status: Ready.** On 2026-12-31 Evan said step 1, [Ur-Gamesh, again](ur-gamesh-people.md), was okay. The other seas may follow it, each in a pull request of its own.
+**Status: Ready.** On 2026-12-31 Evan said step 1, [Ur-Gamesh, again](ur-gamesh-people.md), was okay. The other seas may follow it, and on that night they all went into one pull request, as Evan asked.
 
 ## What the player sees
 
