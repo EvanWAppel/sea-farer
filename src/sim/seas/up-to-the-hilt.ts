@@ -42,13 +42,13 @@ function heard(g: Game, id: number) {
 function ready(g: Game) {
   return locals.slice(1).every((c) => {
     const land = g.world.islands.find((i) => i.name === c.island);
-    return land && heard(g, land.id);
+    return land && heard(g, land.id) && g.holdings.some((h) => h.island === land.id);
   });
 }
-function note(g: Game) {
-  if (!ready(g) || memory(g).facts.note) return [];
+export function invitation(g: Game) {
+  if (memory(g).facts.note || !ready(g)) return;
   memory(g).facts.note = true;
-  return [log(w.note)];
+  return w.note;
 }
 export function canOffer(g: Game, id: number) {
   return nameOf(g, id) !== shop.island || (!facts(g)?.asked && !ready(g));
@@ -106,7 +106,8 @@ function confide(g: Game, id: number) {
   const f = memory(g).facts;
   delete f.asking;
   f[`heard${id}`] = true;
-  return note(g);
+  const text = invitation(g);
+  return text ? [log(text)] : [];
 }
 export function prepare(g: Game, initial: Conflict, contest: readonly Step[]) {
   if (!ready(g)) return;
@@ -124,7 +125,7 @@ export function advance(g: Game) {
   return [];
 }
 export function onAnswer(g: Game, { step }: ClaimResponse, { passQueues }: SeaTools) {
-  if (step !== "conflict") return note(g);
+  if (step !== "conflict") return [];
   const m = memory(g);
   if (m.settled === null) {
     m.facts.moment = 0;

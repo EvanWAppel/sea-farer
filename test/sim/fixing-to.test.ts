@@ -1,18 +1,23 @@
 import { expect, it } from "vitest";
 import { contactOn } from "../../src/app/contact";
 import { testSeas } from "../../src/app/testing";
-import { HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { DAYLIGHT, HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { UR_CONTACTS } from "../../src/content/ur-gamesh";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { xpFor } from "../../src/sim/experience";
 import { thePlanet } from "../../src/sim/frozen";
 import { embarkInSea, type Game, obey, step } from "../../src/sim/game";
 import { holdingOn, takeIsland, waysOnto } from "../../src/sim/holdings";
+import { loseShip } from "../../src/sim/loss";
 import { link, tradeBoat } from "../../src/sim/network";
 import { passQueues } from "../../src/sim/queue";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf, written } from "../../src/sim/sea-memory";
 import { talkFor } from "../../src/sim/sea-talk";
+import { layout } from "../../src/sim/seas/finders-keepers";
+import { leak } from "../../src/sim/seas/fixing-to-water";
 import { ticksIn } from "../../src/sim/state";
+import { burnTemple } from "../../src/sim/temples";
 import { effectsOf } from "../../src/sim/trades";
 import { salesOn } from "../../src/sim/ur-goods";
 import { conversation, type Scene } from "../../src/sim/ur-people";
@@ -270,12 +275,12 @@ it("slows a leak once away from Ours", () => {
   const plain = copy(g);
   const f = plain.seas[sea]?.facts;
   if (!f) throw Error(sea);
-  delete f.patch;
+  delete f[`patch:${plain.called}`];
   step(g, []);
   step(plain, []);
   expect(g.ship.hull).toBeGreaterThan(plain.ship.hull);
   expect(g.ship.hull).toBeLessThan(h);
-  expect(g.seas[sea]?.facts.patch).toBeFalsy();
+  expect(g.seas[sea]?.facts[`patch:${g.called}`]).toBeFalsy();
 });
 
 it.each([true, false])(
@@ -624,4 +629,151 @@ it("a second leak after a repair needs another mat", () => {
   g.ship.hull = HULL.holed - 1;
   step(g, []);
   expect(g.ship.hull).toBeCloseTo(HULL.holed - 1 - HULL.leak / 60 / TICKS_PER_SECOND, 6);
+});
+
+it("waits for Odalee too and snags the flag going against Purl's directions", () => {
+  const g = start();
+  meeting(g);
+  ours(g, "I don't know.");
+  for (const s of ["Ask Harlan", "Ask Tiny"]) {
+    ours(g, s);
+    ours(g, "Go on");
+  }
+  dock(g, "Theirs");
+  theirs(g, "Ask Purl");
+  theirs(g, "Go on");
+  dock(g, "Ours");
+  expect(card(g, "Ours").card.choices.map((c) => c.says)).not.toContain("Take the rope");
+  ours(g, "Ask Odalee");
+  ours(g, "Go on");
+  ours(g, "Take the rope");
+  const i = land(g, "Ours");
+  Object.assign(g.ship, { anchored: false, speed: 45, x: i.x, y: i.y - i.reach - 100 });
+  expect(written(g.world, g.region)?.onSail?.(g)).toContainEqual(
+    expect.objectContaining({ text: expect.stringContaining("snag") }),
+  );
+});
+it("asks before mending the rudder after Nobody's, even if we say nothing", () => {
+  const g = start();
+  settle(g, "Nobody's.");
+  Object.assign(g.ship, { anchored: false, speed: 0 });
+  const sail = () => written(g.world, g.region)?.onSail?.(g);
+  sail();
+  expect(talkFor(g, "message")?.speech.lines).toContain("Would you like us to fix that?");
+  g.tick += 5 * TICKS_PER_SECOND;
+  sail();
+  expect(effectsOf(g).turn).toBeGreaterThan(0);
+});
+it("reopens a corrected letter after Clara's Ur-Gamesh guest has already visited", () => {
+  const g = start();
+  burnTemple(g, dock(g, "Gamesh"));
+  for (const c of UR_CONTACTS.slice(1)) takeIsland(g, land(g, c.island).id, "agreement");
+  for (const choice of [0, 1])
+    answer(g, "Gamesh", String(card(g, "Gamesh").card.choices[choice]?.says));
+  g.tick = ticksIn(DAYLIGHT);
+  dock(g, "Arcadia");
+  for (const scene of ["intro", "why", "letter", "reply", "guest"] as const) talk(g, scene);
+  settle(g, "Nobody's.");
+  dock(g, "Gamesh");
+  answer(
+    g,
+    "Gamesh",
+    String(card(g, "Gamesh").card.choices.find((a) => a.says.includes("It was nice."))?.says),
+  );
+  const saved = copy(g);
+  expect(saved.memory.guest).toBe(g.memory.guest);
+  expect(saved.memory.letter).toBe(2);
+  dock(saved, "Arcadia");
+  talk(saved, "reply");
+  expect(copy(saved).memory.guest).toBe(g.memory.guest);
+});
+it.each(["Back in Five", "Blink"])(
+  "keeps the Company's story true after declaring %s solved",
+  (name) => {
+    const g = start();
+    settle(g, "Mine.");
+    dock(g, name);
+    answer(g, name, "Declare it solved");
+    const port = "Going Concern";
+    for (const i of g.world.islands)
+      if (i.region === g.region && ![name, port].includes(i.name)) takeIsland(g, i.id, "agreement");
+    for (const s of [
+      "Run",
+      "Outrun the escort",
+      "Pull alongside",
+      "Ram Going Concern",
+      "Unattended",
+    ])
+      answer(g, port, s);
+    expect(card(g, port).card.choices[0].says).toBe("Tell her");
+    expect(copy(g).claims.things).toContain("TIE");
+    if (name === "Back in Five") {
+      // Older charts could save the deferred choice with neither port nor mitten.
+      const old = copy(g);
+      const quay = land(old, port).id;
+      old.holdings = old.holdings.filter((h) => h.island !== quay);
+      if (old.claimedSkiffs) old.claimedSkiffs = old.claimedSkiffs.filter((id) => id !== quay);
+      old.claims.things = [];
+      const loaded = copy(old);
+      expect(holdingOn(loaded, quay)).toBeTruthy();
+      expect(loaded.claims.things).toContain("TIE");
+    }
+    answer(g, port, "Tell her");
+    g.tick += ticksIn(1);
+    dock(g, name);
+    if (name === "Back in Five") {
+      answer(g, name, "Take the mitten and ask around");
+      expect(copy(g).claims.things.filter((t) => t === "TIE")).toHaveLength(1);
+    } else
+      for (const left of [true, false]) {
+        const loaded = copy(g);
+        answer(loaded, name, left ? "Ask the left guard" : "Ask the right guard");
+        expect(card(loaded, name).card.choices[1]?.after).toContain(
+          left === layout(g).frank ? "Pissing down." : "No.",
+        );
+      }
+  },
+);
+it("holds back local planks when linked after the problem returns", () => {
+  const g = start();
+  settle(g, "Mine.");
+  const id = dock(g, "Holdfast");
+  answer(g, "Holdfast", "Declare it solved");
+  g.tick += ticksIn(1);
+  const h = holdingOn(g, id);
+  if (!h) throw Error("Holdfast");
+  h.buildings.push("workshop");
+  h.jobs.push({ recipe: "planks", ticks: 1 });
+  passQueues(g);
+  expect(h.stores.planks).toBe(4);
+  const n = g.stores.planks;
+  expect(link(g, id, g.home)).toEqual([]);
+  expect(g.stores.planks).toBe(n);
+  expect(copy(g).holdings.find((h) => h.island === id)?.stores.planks).toBe(4);
+  answer(g, "Holdfast", "Let the kelp down kindly");
+  expect(g.stores.planks).toBe(n + 4);
+  expect(h.stores.planks).toBe(0);
+});
+it("loses an unused quilt with the ship", () => {
+  const g = start();
+  settle(g, "Mine.");
+  g.xp = xpFor(5);
+  expect(obey(g, { type: "sea-buy", item: "quilt" })[0]?.type).toBe("claim-log");
+  loseShip(g, "sunk");
+  g.ship.hull = HULL.holed - 1;
+  expect(leak(g, [])).toBe(1);
+});
+
+it("keeps an old quilt on the original ship across a change of command", () => {
+  const g = start();
+  settle(g, "Mine.");
+  const f = g.seas[sea]?.facts;
+  if (!f) throw Error(sea);
+  f.patch = true;
+  const saved = copy(g),
+    ship = saved.called;
+  saved.called = "Spare";
+  expect(leak(saved, [])).toBe(1);
+  saved.called = ship;
+  expect(leak(saved, [])).toBeLessThan(1);
 });

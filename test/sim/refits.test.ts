@@ -55,7 +55,7 @@ describe("the start", () => {
   it.each(STARTERS)("washes up under sail even after starting under %s", (drive) => {
     const game = newGame("start", drive);
     game.ship = { ...game.ship, kind: "cutter", drive: "diesel" };
-    loseShip(game, "lost-over-rim");
+    loseShip(game, "sunk");
     expect(game.ship).toMatchObject({ kind: "skiff", drive: "sail", rig: RIG.max });
     expect(game.ship.hold.coal).toBe(0);
     expect(game.ship.charge).toBe(0);
@@ -162,7 +162,7 @@ describe("a refit", () => {
         expect(obey(g, { type: "sell-ship", which: 0 })).toEqual([]);
       },
       (g) => {
-        loseShip(g, "lost-over-rim");
+        loseShip(g, "sunk");
         g.ship.hold = noGoods();
       },
     ];

@@ -134,6 +134,7 @@ export const upToTheHilt: SeaClaims = {
   ],
   conflict: {
     island: shop.island,
+    invitation: sim.invitation,
     where: { island: shop.island },
     prepare: (g, initial) => sim.prepare(g, initial, contest),
     text: w.beach,

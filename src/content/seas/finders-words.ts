@@ -68,6 +68,7 @@ export const lines = {
   won: "Did I win? I won! Eleven years I've been pushing that pedal, and it was the other one! I went backwards faster than any of those bastards!",
   knit: "There were two. I knitted them myself. I did her name, half on each, so they'd have to stay together. This one's only got the end of it.",
   tie: "It is very small. Somebody has stitched TIE on it, in yellow.",
+  abandoned: "You have been declared abandoned. Please remain where you are.",
   declare:
     "You have eight islands and one pair of eyes. I have done the sum. You were not looking at six of them when I passed. You have been declared abandoned. Please remain where you are.",
   wait: "You may have until the end of the quarter. I do not say which quarter.",

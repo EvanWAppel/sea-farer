@@ -12,8 +12,9 @@ import {
 import { HULLS } from "../../src/content/hulls";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
+import { launchAt } from "../../src/sim/dealings";
 import { findFault } from "../../src/sim/faults";
-import { newGame, obey, step } from "../../src/sim/game";
+import { embark, newGame, obey, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, militiaOf, passRaids, raidChance } from "../../src/sim/raids";
@@ -31,7 +32,9 @@ import {
   ticksIn,
 } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
+import { burnTemple } from "../../src/sim/temples";
 import { coastRadius, islandById } from "../../src/sim/world";
+import { atWar } from "../helpers/dealings";
 import { seaOf } from "../helpers/difficulty";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy, ofType } from "../helpers/game";
@@ -794,3 +797,26 @@ describe("a save made in the middle of it", () => {
     expect(copy).toEqual(game);
   });
 });
+
+it.each(["Theirs", "Blot", "Crape", "Offence", "Dry", "Qarit"])(
+  "protects a written claim at %s even from a raid already on the way",
+  (name) => {
+    const game = embark("claims");
+    const island = game.world.islands.find((i) => i.name === name);
+    if (!island) throw Error(name);
+    if (name === "Qarit") burnTemple(game, island.id);
+    takeIsland(game, island.id, "agreement");
+    const h = holdingOn(game, island.id);
+    if (!h) throw Error(name);
+    h.raid = { lands: game.tick + ticksIn(1), strength: 5 };
+    const loaded = parseSave(writeSave(game));
+    expect(passRaids(loaded, 0)).toEqual([]);
+    expect.soft(holdingOn(loaded, island.id)?.raid).toBeNull();
+    h.raid = null;
+    expect.soft(raidChance(game, h)).toBe(0);
+    expect.soft(passRaids(game, 1000)).toEqual([]);
+    h.raid = null;
+    atWar(game, "bureau");
+    expect(launchAt(game, "bureau", h, 6)).toEqual([]);
+  },
+);

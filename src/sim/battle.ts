@@ -68,6 +68,8 @@ import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
 import { painted, rested, seeingBlue } from "./seas/blue-effects";
 import { bite } from "./seas/breathes-out-water";
+import { air, landFlight } from "./seas/finders-flight";
+import { lance } from "./seas/fittings";
 import { luck } from "./seas/join";
 import { fire as firedInMourning } from "./seas/not-amused";
 import { drifting } from "./seas/pleasure";
@@ -200,6 +202,7 @@ export function startBattle(
     const rescue = frunkle(game, foe);
     if (rescue) return rescue;
   }
+  if (air(game)) landFlight(game);
   const theirs = foe.ship;
   const { you: mine, them: pack } = alone ? { you: [], them: [] } : sidesFor(game, foe);
   if (guard !== undefined) pack.unshift(boatById(game, guard));
@@ -729,7 +732,7 @@ function sailAlong(
     else tell(battle, events, { what: "turned", who, facing });
   const { at, facing, cost } = places.at(-1) as Place;
   Object.assign(fighter, { at, facing, moves: fighter.moves - cost });
-  if (who === 0 && path.at(-1) === "ahead" && game.seas[MUCH]?.facts.lance) {
+  if (who === 0 && path.at(-1) === "ahead" && lance.fitted(game)) {
     const bow = ahead(at, facing);
     const enemy = stillIn(battle, "them").find((i) => sameHex(fighterAt(battle, i).at, bow));
     if (enemy !== undefined) {
@@ -811,7 +814,7 @@ const isEnemy = (battle: Battle, who: number, at: number) =>
 function fire(game: Game, who: number, at: number, shots: Shot[], events: GameEvent[]): void {
   const battle = battleOf(game);
   const party = partyOf(game, fighterAt(battle, at));
-  if (who === 0) firedInMourning(game, TRAFFIC.sight);
+  if (who === 0) firedInMourning(game);
   for (const shot of shots) {
     const was = party.ship.hands;
     fireWeapon(game, who, at, party, shot, events);

@@ -64,7 +64,6 @@ export const findersKeepers: SeaClaims = {
   onAnchor: local.anchor,
   onClaim: local.claim,
   onAnswer: local.answer,
-  protectedClaims: true,
   away,
   onCargoLoss: onLoss,
   onLoss(g) {
@@ -222,6 +221,7 @@ export const findersKeepers: SeaClaims = {
     invitation: L.declare,
     text: L.declare,
     prepare: local.chase,
+    occupied: (g) => g.seas[SEA]?.facts.phase === "label",
     choices: [
       { says: W.tell, as: "found" },
       { says: W.silent, as: "keep" },

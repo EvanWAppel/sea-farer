@@ -700,7 +700,7 @@ it("reads Belet's four turns again and rescues Pirrig after a wreck", () => {
   let g = start();
   visit(g, "Abna");
   answer(g, "Abna", 0);
-  loseShip(g, "lost-over-rim");
+  loseShip(g, "sunk");
   g = save(g);
   const island = visit(g, "Abna");
   expect(claimCards(g)[0]?.card.turns).toHaveLength(4);

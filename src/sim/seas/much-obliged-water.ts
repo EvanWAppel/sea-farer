@@ -6,6 +6,7 @@ import {
   SEA,
   words as w,
 } from "../../content/seas/much-obliged-words";
+import { words as mourning } from "../../content/seas/not-amused-words";
 import { SIGHT, SLOW_TICKS } from "../../content/tuning";
 import { UR_GAMESH } from "../../content/ur-gamesh";
 import { dist, polar, TAU } from "../geometry";
@@ -14,6 +15,7 @@ import { next, pick, seedRng } from "../rng";
 import type { SeaTools } from "../sea-tools";
 import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Region } from "../world";
+import { raised } from "./not-amused";
 
 const log = (text: string): GameEvent => ({ type: "claim-log", text });
 const memory = (g: Game) => g.seas[SEA]?.facts;
@@ -66,6 +68,10 @@ export function sail(g: Game): GameEvent[] {
     delete f.through;
     f.distance = distance;
   } else if (!f.through && !f[`broken${chain}`]) {
+    if (raised(g)) {
+      f.through = true;
+      return [log(mourning.hats)];
+    }
     if (openChains(g)) {
       f.through = true;
       return [log(l.dropped)];
@@ -167,12 +173,12 @@ export function tick(g: Game, tools: SeaTools) {
     g.coin += coin;
     if (coin) events.push(log(l.due(coin)));
   }
+  const start = Number(f.start);
+  if (g.tick < start) return events;
   if (g.tick - Number(f.letter) >= ticksIn(r.letterDays)) {
     events.push(log(w.letter));
     f.letter = g.tick;
   }
-  const start = Number(f.start);
-  if (g.tick < start) return events;
   const from = { x: Number(f.x), y: Number(f.y) };
   const distance = dist(from, g.ship);
   const step = Math.min(

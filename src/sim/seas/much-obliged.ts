@@ -19,6 +19,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, secondsOf, ticksIn } from "../state";
 import type { raiseRock } from "../story";
 import type { World } from "../world";
+import { lance } from "./fittings";
 import { answerHail, fleet, mural, passage, rites } from "./much-obliged-water";
 
 export function chart(world: World, add: typeof raiseRock) {
@@ -227,7 +228,12 @@ function distress(g: Game, island: number, tools: SeaTools): GameEvent[] {
 export function business(g: Game, place: string, main?: Step): Step | undefined {
   if (main) return;
   const f = memory(g);
-  if (place === "Swoon" && f?.women && !g.captains.some((c) => c.id === f.distress))
+  if (
+    place === "Swoon" &&
+    f?.women &&
+    g.called !== l.ship &&
+    ![...g.captains, ...g.laidUp].some((s) => s.called === l.ship)
+  )
     return { text: w.join, choices: [{ says: l.call, act: distress }] };
   if (place === "Lists" && f?.lists)
     return {
@@ -310,7 +316,7 @@ function runPass(g: Game, id: number, tools: SeaTools): GameEvent[] {
   const enemies = n === r.passes ? fleet(g) : 0;
   const odds =
     (g.ship.kind === "leviathan" ? r.leviathan : r.frigate) -
-    (f.lance ? 0 : r.bent) -
+    (lance.fitted(g) ? 0 : r.bent) -
     Math.max(0, enemies - (help ? r.escort : 0)) * r.pressure;
   const hit = next(g.rng) < odds;
   f.hits = Number(f.hits ?? 0) + Number(hit);
@@ -349,7 +355,7 @@ export function joust(
     ? [f.hit ? l.hit : l.lost]
     : [title(g, f.title ? w.challenge : w.unheard)];
   if (n === 0 && f.lost) turns.unshift(w.lost);
-  if (n === 0 && !f.lance) turns.push(l.lent);
+  if (n === 0 && !lance.fitted(g)) turns.push(l.lent);
   if (n === 2) {
     turns.push(w.cheat, w.eleven, l.fleet(fleet(g)));
     if (g.captains.some((c) => c.id === f.distress && c.order?.kind === "escort"))

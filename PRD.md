@@ -286,7 +286,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   costs more than the hold is worth. Maud sells a one-seat gyrocopter for scouting in
   the same sea. A heavy storm means putting down on an island. Hold eight islands to
   start the chase. WHAT'S THAT BEHIND YOU? swaps the islands' belongings once.
-  Stop Going Concern and label it. Tell the Receiver for Lost and Found, better prices
+  Stop Going Concern and label it to take the port. Tell the Receiver for Lost and Found, better prices
   and the return of lost goods. Keep quiet for Losers Weepers and the right to take
   unattended ships and cargo outside the Reasonable Sea. Watch your own ships.
 
@@ -671,8 +671,9 @@ or claim an island.
   revolt loses the island.
 - Linked islands eat from shared stock after their own harvest. They need no visits. When
   food runs out they grumble. Forts, garrisons and buildings still help.
-- Outside the Reasonable Sea, raids can strip a holding and rival attacks can take it
-  outright. Local holdings can still be lost to neglect.
+- In every written sea and stopover, nobody raids a claim (H1, D-182). Neglect can
+  still cost you the island. In unwritten waters a raid can strip a holding and a rival
+  can take it outright. Raids return to written seas with colonies.
 - **In canon** (H1–H4), a claim brings the island's boat, crew, better prices, safe harbour
   and use of its buildings and output. Neglect can cost you a claim, but nobody attacks it.
   Defeat a faction first to found colonies, collect taxes and build capitals. A capital
@@ -690,6 +691,8 @@ anchor at any one of them, unload there or pay for improvements on any of them, 
 home. Each island keeps its own buildings and workshop queue. Only losing an island
 breaks links. Stock stays with home. Every island beyond the gap asks for a new link
 and starts with empty shelves. When it rejoins, everything on them goes into the stock.
+If a problem declared solved under Never in Doubt has come back, the island sends
+nothing, including goods already on its shelves, until the problem is settled.
 
 ### Stores and collection
 There is one limit per good across the network. Buy a warehouse anywhere on it to raise
@@ -755,14 +758,13 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 
 - **Four powers with diplomacy.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
-  holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
+  holdings in unwritten seas. A power that loses its seat moves to its strongest
   remaining island. It falls when it loses its last one. Reading the handbook at
   Observation discharges the Attendants even if they still hold islands abroad (D-174).
   Taking Datum after grounding the fleet defeats the Bureau even if it still holds
   other islands (D-175).
-  In Finders Keepers claims are
-  safe from attack. Labelling Going Concern defeats the Company even if it still owns
-  islands elsewhere. Both endings give the player Going Concern (G6, D-173).
+  Labelling Going Concern takes the port and defeats the Company even if it still owns
+  islands elsewhere. The Receiver can wait for the player's answer (G6, D-173).
 
 - **The nobles** (D-172) patrol Much Obliged and send a herald before inheriting
   weak islands elsewhere. They leave the Reasonable Sea and the player’s claims

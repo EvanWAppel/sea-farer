@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
 import { HUD } from "../src/content/text";
 import { thePlanet } from "../src/sim/frozen";
-import { embarkInSea } from "../src/sim/game";
+import { embarkInSea, obey } from "../src/sim/game";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
 import { seasoned } from "../test/helpers/queue";
@@ -43,6 +43,7 @@ test("everybody looks once, then the Company's own rule stops it", async ({ page
   const panel = page.getByRole("dialog");
   const button = (name: string) => panel.getByRole("button", { name, exact: true });
   const big = button("WHAT'S THAT BEHIND YOU?");
+  await expect(panel).toContainText("You have eight islands");
   await expect(big).toHaveCSS("animation-name", "none");
   expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   await big.click();
@@ -64,4 +65,22 @@ test("everybody looks once, then the Company's own rule stops it", async ({ page
   ])
     await button(action).click();
   await expect(panel).toContainText("I got you a bun.");
+});
+
+test("the Receiver keeps the chase open after Dry is given up", async ({ page }) => {
+  const sea = thePlanet().world.regions.find((r) => r.name === name);
+  if (!sea) throw Error(name);
+  const game = seasoned(embarkInSea("seven", sea.id));
+  game.memory.introduced = true;
+  game.seas[name] = { ...blankSea(), arrived: true };
+  anchorBy(game, claimAround(game, "Going Concern"));
+  const dry = game.world.islands.find((i) => i.name === "Dry");
+  if (!dry) throw Error("Dry");
+  obey(game, { type: "abandon", island: dry.id });
+  await choose(page, { motion: "less" });
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("You have been declared abandoned.");
+  await expect(panel).not.toContainText("You have eight islands");
+  await expect(panel.getByRole("button", { name: "Run", exact: true })).toBeVisible();
 });

@@ -103,7 +103,7 @@ export const visit: NonNullable<SeaClaims["visit"]> = (g, id) => {
   const place = land(g, id).name as Place;
   if (place === "Composure" && facts(g)?.funeral !== funeral.length) return;
   const entries = [[w.king, speakers[place].king]] as [string, string][];
-  if (place === "Composure") entries.push([w.law, queen.law]);
+  if (place === "Composure") entries.push([w.law, comic(g) ? w.laugh : queen.law]);
   if (place === "Hold Still") entries.push([w.key, flint.key]);
   const news = place === "Long Face" ? [w.widow, w.quill] : place === "Crape" ? [w.lenny] : [];
   return {
@@ -244,14 +244,14 @@ export function salute(g: Game): GameEvent[] {
   delete f.hats;
   return [];
 }
-export function fire(g: Game, range: number) {
+export function fire(g: Game) {
   if (!raised(g)) return;
   const f = memory(g).facts;
   delete f.raised;
   for (const b of g.boats)
     if (
       stopsShips(b) &&
-      (dist(b.ship, g.ship) <= range || g.battle?.fighters.some((i) => i.boat === b.id))
+      (dist(b.ship, g.ship) <= TRAFFIC.sight || g.battle?.fighters.some((i) => i.boat === b.id))
     )
       f[`witness${b.id}`] = dayOf(g);
 }

@@ -229,15 +229,16 @@ function lap(g: Game, id: number, events: GameEvent[]) {
     events.push(log(T.lap));
   }
 }
-function raid(g: Game, events: GameEvent[]) {
+function raid(g: Game, events: GameEvent[], lostCargo: SeaTools["lostCargo"]) {
   const hold = g.ship.hold;
   const goods = GOOD_IDS.filter((k) => hold[k] > (k === "provisions" ? 1 : 0));
   if (!goods.length) return;
   const good = pick(g.rng, goods);
   hold[good]--;
+  lostCargo(g, good, 1);
   events.push(log(T.raid(GOODS[good].name)));
 }
-export function passTena(g: Game, { crossingAt, atCoast }: SeaTools): GameEvent[] {
+export function passTena(g: Game, { crossingAt, atCoast, lostCargo }: SeaTools): GameEvent[] {
   const events: GameEvent[] = [];
   const { ship, tick } = g,
     m = g.seas[TENA],
@@ -248,7 +249,7 @@ export function passTena(g: Game, { crossingAt, atCoast }: SeaTools): GameEvent[
     tick % ticksIn(T.raidDays) === 0 &&
     !g.battle
   ) {
-    if (!ship.anchored && m?.settled == null) raid(g, events);
+    if (!ship.anchored && m?.settled == null) raid(g, events, lostCargo);
     if (ship.anchored && g.world.islands.some((i) => i.name === "Ordan" && atCoast(i, ship)))
       events.push(log(T.falls));
   }

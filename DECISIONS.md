@@ -2476,3 +2476,28 @@ as supplied. With nobody coming, show the naming alone. Use a ship's
 usual new name for a prize, and show the scene at home without moving
 the player. The yard, the stage directions, the reminders on chart and
 helm and “They remember you breaking their blockade.” are for Evan's ear.
+
+## D-182 · 2027-01-01 · Claims before colonies *(draft for Evan)*
+
+Writing a sea or stopover protects every claim there (H1). Drop the separate
+flag. Turn back any raid already on its way, including a rival’s fleet in an
+old save. Leave raids alone in unwritten waters. They come back to written
+seas with colonies, which rivals can attack. The Callers still come for the
+person whose name they were given (H1a). Neglect can still cost a claim.
+
+Keep the lance and the unused quilt by ship name. Old purchases without a
+name go on the ship in command when the save opens. Both go down with her.
+Keep The Distress out of the call list while she is laid up or still sailing.
+Count the snail’s year before sending travel news. Bring the gyrocopter
+back aboard when a battle starts.
+
+Labelling Going Concern gives the port and any missing mitten before the
+Receiver gets an answer. Leave the errand open. Keep the invitation after
+a loss, using the last two sentences until the player holds eight again.
+At Blink reverse the weather answers once the rain starts. For Honoria use
+the anniversary account after the public laugh. Send Mrs. Oribe’s note
+once the player has all three confidences and holds all three islands.
+
+A link made while a declared problem is back keeps the goods on the island
+until the problem is settled. Let Clara answer a correction even if her
+guest has already been. Keep the visit on record.

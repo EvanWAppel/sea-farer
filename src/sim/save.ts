@@ -16,8 +16,12 @@ import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import { conflictAt, perksOf, remember, written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { atSwitch } from "./seas/afterglow";
 import { agnesOffer } from "./seas/breathes-out";
+import { air, landFlight } from "./seas/finders-flight";
+import { claimPrize } from "./seas/finders-keepers";
+import { lance, patch } from "./seas/fittings";
 import { invitedHost } from "./seas/invitation";
 import { endOuting, sonsGone } from "./seas/tena";
 import type { Game } from "./state";
@@ -214,6 +218,11 @@ export function parseSave(text: string, asTest = false): Game {
     const problem = findFault(opened);
     if (problem) throw new SaveError(`That save is damaged (${problem}).`);
   }
+  // Older battles could weigh anchor without first returning the gyrocopter.
+  if (opened.battle && air(opened)) landFlight(opened);
+  claimPrize(opened, seaTools());
+  patch.restore(opened);
+  lance.restore(opened);
   if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);

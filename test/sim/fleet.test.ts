@@ -635,7 +635,7 @@ describe("losing the ship you are in", () => {
     anchorBy(game, islandById(game.world, island));
     game.people = crew("cook", "pilot");
     layUp(game, "brig", { gear: ["guns"] }, { called: "Spare", island });
-    loseShip(game, "lost-over-rim");
+    loseShip(game, "sunk");
     expect(game.ship).toMatchObject({ kind: "skiff", gear: [], hands: 3 });
     expect(game.people).toEqual([]);
     expect(findFault(game)).toBeNull();

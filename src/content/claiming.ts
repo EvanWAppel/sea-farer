@@ -89,7 +89,7 @@ export interface Problem extends Contact {
 }
 
 export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
-  invitation?: string;
+  invitation?: string | ((game: Game) => string | undefined);
   /** A home port can fall before the final answer. */
   occupied?: (game: Game, island: number) => boolean;
   /** Return no card when the current leg cannot be offered here. */
@@ -238,8 +238,6 @@ export interface SeaClaims {
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
   peaceful?: boolean;
-  /** No raids on claims and no rival capture of the conflict host. */
-  protectedClaims?: boolean;
   /** Away from the helm. Return the sole card first in activities with no shore. */
   away?: (game: Game) => boolean;
   /** Lost goods on a surviving ship, for remembered seas. */
