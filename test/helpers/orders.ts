@@ -142,6 +142,7 @@ function nearHome(game: Game): void {
   const home = landOf(game, game.home);
   world.islands = world.islands.filter((i) => dist(i, home) < 3500);
   const isLeft = ({ island }: { island: number }) => world.islands.some((i) => i.id === island);
+  game.neon.islands = game.neon.islands.filter((island) => isLeft({ island }));
   game.domains = game.domains.filter(isLeft);
   game.holdings = game.holdings.filter(isLeft);
   world.ports = world.ports.filter(isLeft);

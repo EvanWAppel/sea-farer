@@ -65,7 +65,7 @@ describe("saved games", () => {
 
   it("opens a game from before the beach choice as neither, keeping all progress", () => {
     const file = JSON.parse(savedAtSea);
-    file.version = SAVE_VERSION - 1;
+    file.version = 26;
     file.game.player = "Nell";
     delete file.game.gender;
     const game = parseSave(JSON.stringify(file));

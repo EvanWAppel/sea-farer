@@ -31,6 +31,7 @@ import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
+import { NEON } from "../content/neon";
 import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
 import {
   ERRANDS,
@@ -177,6 +178,7 @@ export function findFault(game: unknown): Fault {
   if (!isRecord(game.ship)) return "ship";
   return (
     faultInWorld(game) ??
+    faultInNeon(game) ??
     faultInShip(game.ship, 1) ??
     faultInStart(game) ??
     faultInPurse(game) ??
@@ -206,6 +208,15 @@ export function findFault(game: unknown): Fault {
     faultInMemory(game as unknown as Game) ??
     faultInReply(game as unknown as Game)
   );
+}
+
+function faultInNeon({ neon, world }: Rec): Fault {
+  if (!isRecord(neon) || !flag(neon.asked) || !isRecord(neon.rng) || !count(neon.rng.s, 0xffffffff))
+    return NEON.fault;
+  const land = (world as Rec).islands as Rec[];
+  if (!distinct(neon.islands, islandIds(world as Rec))) return NEON.fault;
+  const seas = neon.islands.map((id) => land.find((i) => i.id === id)?.region);
+  return new Set(seas).size === seas.length ? null : NEON.fault;
 }
 
 /** What a lost ship is made up for with. */

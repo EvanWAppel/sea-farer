@@ -49,6 +49,7 @@ import { invest, localIsland, passCollectors } from "./industry";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
+import { freshNeon, passNeon, type Watched } from "./neon";
 import { passNews } from "./news";
 import { dismiss, freshName, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
@@ -140,6 +141,7 @@ function begin(
     gender: "neither",
     visitedMarkets: [],
     rng: seedRng(`play:${seed}`),
+    neon: freshNeon(seed, world.islands),
     tick,
     world,
     home: home.id,
@@ -520,8 +522,10 @@ function patch(game: Game): GameEvent[] {
  * Obey the commands, then advance the game one tick in place. Returns what happened.
  * While two boats are talking or fighting, orders still count but no time passes.
  */
-export function step(game: Game, commands: readonly Command[]): GameEvent[] {
+export function step(game: Game, commands: readonly Command[], view?: Watched): GameEvent[] {
+  const before = game.tick;
   const events = advance(game, commands);
+  if (game.tick !== before) passNeon(game, view);
   syncRoster(game, true);
   return events;
 }

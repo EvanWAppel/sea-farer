@@ -6,6 +6,7 @@ import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVEL_WORDS } from "../content/levels";
+import { NEON } from "../content/neon";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
@@ -23,6 +24,7 @@ import { burnsFuel } from "../sim/drives";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
+import type { Watched } from "../sim/neon";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, isLeaking, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
@@ -192,6 +194,7 @@ export class Session {
   held = false;
   notices: Notice[] = [];
   wake: Vec[] = [];
+  watched: Watched | undefined;
   /** The warning to show while the rim is a danger. */
   adrift: string | null = null;
   /** Islands being pointed out on the chart, and for how many more seconds. */
@@ -378,6 +381,14 @@ export class Session {
     this.point = { islands, left: POINTS_FOR };
   }
 
+  readNeon(): void {
+    if (this.game.neon.asked || this.#busy || this.point) return;
+    // Don't push another notice out or lose the only question to a full stack of warnings.
+    if (this.notices.length >= MOST_NOTICES) return;
+    this.game.neon.asked = true;
+    this.notify(NEON.crew);
+  }
+
   frame(realMs: number): void {
     if (this.point) this.point.left -= realMs / 1000;
     if (this.point && this.point.left <= 0) this.point = null;
@@ -406,7 +417,7 @@ export class Session {
     this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
     this.#muster();
     this.#stood = standings(this.game);
-    const events = step(this.game, []);
+    const events = step(this.game, [], this.watched);
     for (const event of events) this.#report(event);
     this.#noteCrew();
     this.#noteCaptains(events, false);

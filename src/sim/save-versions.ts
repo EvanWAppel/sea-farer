@@ -1,9 +1,10 @@
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { isRecord } from "./faults";
+import { freshNeon } from "./neon";
 import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -78,4 +79,14 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   },
   // Before the beach offered a choice, resume without asking the player to land again.
   26: (game) => (isRecord(game) ? { ...game, gender: "neither" } : game),
+  // Give older saves their seed's first signs.
+  27: (game) => {
+    if (!isRecord(game) || typeof game.seed !== "string" || !isRecord(game.world)) return game;
+    const land = game.world.islands;
+    if (!Array.isArray(land) || !land.every(isRecord)) return game;
+    const shores = land.flatMap(({ id, region }) =>
+      typeof id === "number" && typeof region === "number" ? [{ id, region }] : [],
+    );
+    return { ...game, neon: freshNeon(game.seed, shores) };
+  },
 };

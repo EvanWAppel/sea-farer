@@ -10,11 +10,13 @@ import { placeName } from "../app/ships";
 import { COURSE } from "../content/course";
 import { FLOTILLA } from "../content/flotilla";
 import { HARVEST_ORDER } from "../content/harvest";
+import { NEON } from "../content/neon";
 import { SHIPPING } from "../content/shipping-words";
 import { VIEW } from "../content/view";
 import { drawCourses } from "../render/captains";
 import { type ChartArt, drawChart, forgetPictures, prepareChart } from "../render/chart";
 import { look, setLook } from "../render/ink";
+import { neonView } from "../render/neon";
 import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
 import type { Vec } from "../sim/geometry";
 import { Bar } from "./Condition";
@@ -61,6 +63,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
     if (focus && !shipUnderOrders) setFocus(null);
   }, [focus, shipUnderOrders]);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const sign = useRef<HTMLSpanElement>(null);
   const each = useRef(onFrame);
   const covered = useRef(false);
   covered.current = coveredByOrders;
@@ -122,6 +125,10 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
           dpr,
           speed: session.speed,
         });
+        session.watched = neonView(off.camera);
+        const words = off.neon ? NEON.sign : "";
+        if (sign.current && sign.current.textContent !== words) sign.current.textContent = words;
+        if (off.neon) session.readNeon();
         shown.current = off.shown === ship ? undefined : off.shown;
         drawCourses(ctx, session.game, off.camera, ship, boats, chosen.current, off.shown);
         el.style.transform = `translate(${off.x}px, ${off.y}px)`;
@@ -219,6 +226,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
         onPointerUp={letGo}
         onPointerCancel={letGo}
       />
+      <span class="unseen" ref={sign} aria-live="polite" />
       {!busy && <HarvestWarnings session={session} />}
       {focus && !focus.folded && shipUnderOrders && !busy && (
         <section
