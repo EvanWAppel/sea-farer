@@ -17,7 +17,7 @@ import { NEON } from "../neon";
 
 export const MARKET = "The Bleeding Edge";
 export const EDGE = {
-  palace: { x: 346, y: -200 },
+  palace: { id: 196, x: 346, y: -200 },
   nick: "Loosi's Soup Bowl",
   oldNick: "Hush Now",
   clues: 2,

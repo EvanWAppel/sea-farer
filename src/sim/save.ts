@@ -98,6 +98,12 @@ export function parseSave(text: string, asTest = false): Game {
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
     if (sea.home && sea.home !== ARCADIA) continue;
+    if (
+      sea.former === sea.sea &&
+      (!opened.world.regions.some((r) => r.name === UR_GAMESH) ||
+        opened.world.islands.some((i) => i.region === region.id && i.name === sea.conflict?.island))
+    )
+      continue;
     region.name = sea.sea;
     sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {

@@ -166,7 +166,7 @@ export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] |
 export interface SeaClaims {
   sea: string;
   former?: string;
-  /** Runs on new charts. With former, also updates older frozen saves under that name. */
+  /** With former, also updates older frozen saves. Pass a preferred ID to add for new seats. */
   chart?: (world: World, add: typeof import("../sim/story").raiseRock) => void;
   /** Added with former on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
@@ -198,8 +198,11 @@ export interface SeaClaims {
   visit?: (
     game: Game,
     island: number,
+    tools: SeaTools,
   ) => (Speech & { label: string; kind?: "inspect" }) | undefined;
-  aboard?: (game: Game) => (Speech & { kind?: "encounter" }) | undefined;
+  aboard?: (game: Game, tools: SeaTools) => (Speech & { kind?: "encounter" }) | undefined;
+  /** A passenger can keep a named encounter from interrupting the voyage. */
+  safePassage?: (game: Game, speaker: string) => boolean;
   message?: (game: Game) => Speech | undefined;
   replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
   onTalk?: (
@@ -254,6 +257,8 @@ export interface SeaClaims {
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
   onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
+  /** Every ship lost, even before the first visit, if the conflict host exists. */
+  onLoss?: (game: Game, cause: string, memory: import("../sim/sea-memory").SeaMemory) => void;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

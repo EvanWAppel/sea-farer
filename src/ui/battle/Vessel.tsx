@@ -11,6 +11,7 @@ import { BoatArt } from "../BoatArt";
 
 const LIVERIES: Record<Shown["look"], Livery> = {
   player: "player",
+  painted: "painted",
   trader: "honest",
   pirate: "pirate",
   warden: "honest",

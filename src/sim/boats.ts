@@ -45,6 +45,7 @@ import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
 import { hasLead, pursuit, visibility } from "./seas/afterglow";
+import { handling as breathHandling, cleared, notice } from "./seas/breathes-out-water";
 import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
 import { fog } from "./seas/greenwood";
 import { noticeRange } from "./seas/inherent-vice-water";
@@ -144,6 +145,7 @@ export function passBoats(game: Game, canHail = true): GameEvent[] {
     if (!ship.anchored) {
       const how = handlingIn(game, boat, night);
       if (captain) marketHandling(game, ship, how, ship);
+      breathHandling(game, ship, ship, how, !!captain);
       sail(ship, around(world, ship), time, how);
     }
     if (captain) {
@@ -689,16 +691,21 @@ function isBound(game: Game, { captain, bound }: Boat): boolean {
   return bound.island === island || (leg === null && order?.kind === "patrol");
 }
 
+function notices(game: Game, boat: Boat, range: number) {
+  const distance = awayFrom(game, boat);
+  const sight = range * visibility(game) * noticeRange(game, distance);
+  return distance <= notice(game, sight);
+}
+
 function moodNow(game: Game, boat: Boat): Boat["mood"] {
+  if (cleared(game, boat)) return "fleeing";
   const { mood, kind } = boat;
   if (pursuit(game) || calledWeather(game) === "midnight") return "sailing";
   if (mood === "fleeing" && isShy(game, boat)) return "fleeing";
   // Traders keep clear of anybody their power is at war with.
   if (kind === "trader" && isEnemy(game, boat)) {
     const near = mood === "fleeing" ? TRAFFIC.shake : TRAFFIC.chase;
-    return awayFrom(game, boat) <= near * visibility(game) * noticeRange(game, awayFrom(game, boat))
-      ? "fleeing"
-      : "sailing";
+    return notices(game, boat, near) ? "fleeing" : "sailing";
   }
   if (mood === "fleeing" || !isHunter(game, boat) || reasonable(game.world, game.ship))
     return "sailing";
@@ -707,10 +714,8 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
   const { tolls } = BOATS[kind];
   const reach =
     (mood === "chasing" ? TRAFFIC.shake : kind === "gatherer" ? GATHERERS.chase : TRAFFIC.chase) *
-    (tolls ? effectsOf(game).pirates : patrolRange(game, boat)) *
-    visibility(game) *
-    noticeRange(game, awayFrom(game, boat));
-  if (awayFrom(game, boat) > reach || !likesItsChances(game, boat)) return "sailing";
+    (tolls ? effectsOf(game).pirates : patrolRange(game, boat));
+  if (!notices(game, boat, reach) || !likesItsChances(game, boat)) return "sailing";
   return kind !== "gatherer" && mood !== "chasing" && tolls && isWatched(game, boat)
     ? "sailing"
     : "chasing";
@@ -784,7 +789,8 @@ function target(game: Game, boat: Boat): Vec | null {
     const prey = easyPrey(game, boat);
     if (prey) return prey;
   }
-  if (boat.mood === "fleeing" && awayFrom(game, boat) < TRAFFIC.shake) return wayOut(game, boat);
+  if (boat.mood === "fleeing" && (cleared(game, boat) || awayFrom(game, boat) < TRAFFIC.shake))
+    return wayOut(game, boat);
   if (!boat.bound || hasArrived(game, boat)) {
     if (boat.bound?.island != null) {
       Object.assign(ship, { anchored: true, speed: 0, turn: 0 });

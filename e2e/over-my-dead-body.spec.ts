@@ -18,9 +18,20 @@ test("begin in the deep and take Ottoline's post in words alone", async ({ page 
   await menu.getByText(TEST_WORDS.visit).press("Enter");
   await menu.getByRole("button", { name: "Curfew", exact: true }).press("Enter");
   await expect(menu).toBeHidden();
+  // It is always night at Curfew, so the crew's first evening comes at once.
+  const bernard = page.getByRole("dialog", { name: "Bernard" });
   await page.keyboard.press("KeyE");
   await page.keyboard.press("KeyF");
-  await page.getByRole("button", { name: /Seven hundred years of insults/ }).click();
+  const post = page.getByRole("button", { name: /Seven hundred years of insults/ });
+  if (!(await post.isVisible())) {
+    await expect(bernard.or(post).first()).toBeVisible();
+    while (await bernard.isVisible()) {
+      await bernard.getByRole("button").first().click();
+      await page.waitForTimeout(450);
+    }
+    if (!(await post.isVisible())) await page.keyboard.press("KeyF");
+  }
+  await post.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("They took his brain");
   await expect(dialog.getByRole("img")).toHaveCount(0);

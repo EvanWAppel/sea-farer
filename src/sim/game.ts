@@ -52,6 +52,7 @@ import { canAnchor, type Impact, sail } from "./sailing";
 import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { passageOfAdmiral } from "./seas/admiral";
+import { dayOff } from "./seas/blue-effects";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
@@ -652,6 +653,7 @@ function eat(game: Game, days: number): GameEvent[] {
     ship.meal -= 1;
     ship.hold.provisions -= 1;
   }
+  if (dayOff(game) && ship.meal >= 1) ship.meal = 0;
   const hungry = ship.meal >= 1;
   ship.meal = Math.min(ship.meal, 1);
   if (hungry === ship.hungry) return [];
@@ -667,6 +669,6 @@ function mendSelf(game: Game, days: number): void {
 }
 
 function lose(game: Game, how: "lost-over-rim" | "sunk" | "foundered"): GameEvent[] {
-  loseShip(game);
+  loseShip(game, how);
   return [{ type: how }];
 }

@@ -9,6 +9,8 @@ const SETTLE_MS = 400;
  */
 export function useSettle() {
   const moved = useRef(Number.NEGATIVE_INFINITY);
+  /** When the last press that wasn't the second half of a double click was made. */
+  const began = useRef(Number.NEGATIVE_INFINITY);
   const isSettling = (at = performance.now()) => at - moved.current < SETTLE_MS;
   return {
     settle: () => {
@@ -18,9 +20,12 @@ export function useSettle() {
     /**
      * For `onClickCapture` on whatever holds the buttons. A button pressed with a key clicks as well.
      * It goes by when the click was made: a slow computer may take a while to get round to it.
+     * What the browser itself counts as the second half of a double click never lands on something new.
      */
     ignoreSoon: (e: Event) => {
-      if (isSettling(e.timeStamp)) e.stopPropagation();
+      const again = (e as MouseEvent).detail > 1;
+      if (!again) began.current = e.timeStamp;
+      if (isSettling(e.timeStamp) || (again && moved.current >= began.current)) e.stopPropagation();
     },
   };
 }

@@ -1,5 +1,7 @@
 export { afterglow } from "./seas/afterglow";
 export { bleedingEdge } from "./seas/bleeding-edge";
+export { blueMurder } from "./seas/blue-murder";
+export { breathesOut } from "./seas/breathes-out";
 export { greenwood } from "./seas/greenwood";
 export { inherentVice } from "./seas/inherent-vice";
 export { kopekiya } from "./seas/kopekiya";

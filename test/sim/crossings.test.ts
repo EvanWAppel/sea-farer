@@ -14,6 +14,7 @@ import { dist, type Vec } from "../../src/sim/geometry";
 import { takeIsland } from "../../src/sim/holdings";
 import { sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { conflictAt } from "../../src/sim/sea-memory";
 import { ticksIn } from "../../src/sim/state";
 import { wearBoats } from "../../src/sim/storm";
 import { fitness } from "../../src/sim/waterway";
@@ -333,7 +334,8 @@ it.each([18, 20])(
   "sends a cutter from the farthest sea straight home to patrol sea %i",
   (region) => {
     const g = embark("gap");
-    const islands = emptyIslands(g);
+    // A warlord's seat (now including Highwater) cannot be a patrol outpost yet.
+    const islands = emptyIslands(g).filter((i) => !conflictAt(g.world, i));
     const a = islands.find((i) => i.region === 19);
     const b = islands.find((i) => i.region === region);
     if (!a || !b) throw Error("missing outpost");

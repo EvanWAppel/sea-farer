@@ -126,6 +126,21 @@ test("a slow computer doesn't make a double click a choice", async ({ page }) =>
   await expect(button(page, RECORD.sure, rations.name)).toBeVisible();
 });
 
+test("a slow double click is still one", async ({ page }) => {
+  await open(page, atLevel(2));
+  await page.getByTestId("player-level").click();
+  const { rations } = PERKS;
+  const box = await button(page, RECORD.choose, rations.name).boundingBox();
+  if (!box) throw Error("no button");
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.mouse.click(...at);
+  await settled(page);
+  await page.mouse.move(...at);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(button(page, RECORD.sure, rations.name)).toBeVisible();
+});
+
 test("a double click chooses nothing, and two clicks do", async ({ page }) => {
   await open(page, atLevel(2));
   await page.getByTestId("player-level").click();
