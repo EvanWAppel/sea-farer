@@ -8,7 +8,7 @@ import {
   SEA,
   sharePerk,
 } from "../../content/seas/neighbours";
-import { letters, locals, words as w } from "../../content/seas/neighbours-words";
+import { letters, locals, pictures, words as w } from "../../content/seas/neighbours-words";
 import type { Effects } from "../../content/trades";
 import { levelOf } from "../experience";
 import type { SeaTools } from "../sea-tools";
@@ -299,7 +299,13 @@ function notice(g: Game): (Speech & { kind: string }) | undefined {
     };
   }
   if (f.loss) return { kind: "loss", speaker: l.fight, lines: [w.lose] };
-  if (f.victory) return { kind: "victory", speaker: l.fight, lines: [w.beaten] };
+  if (f.victory)
+    return {
+      kind: "victory",
+      speaker: l.fight,
+      face: { portrait: pictures.kitchen.path, description: pictures.kitchen.description },
+      lines: [w.beaten],
+    };
   if (f.crowd) return { kind: "crowd", speaker: l.crowd, scene: l.firstMorning, lines: [w.crowd] };
   if (f.crew === "due") return { kind: "crew", speaker: l.crew, lines: [w.crew] };
   if (f.rumour) return { kind: "rumour", speaker: l.crew, lines: [l.rumour] };
