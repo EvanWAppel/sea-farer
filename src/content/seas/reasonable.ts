@@ -299,10 +299,20 @@ const localColour = {
   name: "Local Colour",
   does: "Best prices or presents from the winning island. The others sulk for a while.",
 };
-const inscriptions = Object.entries(EDEN.names).map(([as, says]) => ({ as, says })) as [
-  { as: string; says: string },
-  ...{ as: string; says: string }[],
-];
+const carved = {
+  path: "outcomes/reasonable-sea/carved.jpg",
+  description: "The Docent looks up at the new name above a chisel and fresh chips of stone.",
+};
+const blank = {
+  path: "outcomes/reasonable-sea/blank.jpg",
+  description: "The Docent keeps an empty chair for you facing the blank plinth.",
+};
+type Inscription = { as: string; says: string; picture: typeof carved };
+const inscriptions = Object.entries(EDEN.names).map(([as, says]) => ({
+  as,
+  says,
+  picture: carved,
+})) as [Inscription, ...Inscription[]];
 
 export const reasonable: SeaClaims = {
   sea: SEA,
@@ -412,6 +422,10 @@ export const reasonable: SeaClaims = {
             {
               says: "Stop",
               after: lines["The tree, told to stop"],
+              picture: {
+                path: "outcomes/reasonable-sea/evening.jpg",
+                description: "Lewis rests beside his saw as the tree sees its first evening.",
+              },
               log: lines["Lewis, if it stops"],
             },
             {
@@ -452,9 +466,15 @@ export const reasonable: SeaClaims = {
     island: MONUMENT,
     scene: "The Docent asks you up the mountain. He has a chisel.",
     text: EDEN.inscription,
-    choices: [...inscriptions, { says: "Leave it blank", as: "blank" }],
+    choices: [...inscriptions, { says: "Leave it blank", as: "blank", picture: blank }],
   },
-  button: { at: "conflict", says: "CARVE MY NAME ON IT", result: "works", as: "mine" },
+  button: {
+    at: "conflict",
+    says: "CARVE MY NAME ON IT",
+    result: "works",
+    as: "mine",
+    picture: carved,
+  },
   perks: {
     ...Object.fromEntries(inscriptions.map((a) => [a.as, localColour])),
     mine: { name: "Household Name", does: "Strangers know your name and charge a little more." },

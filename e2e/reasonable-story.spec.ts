@@ -118,6 +118,7 @@ test("Lewis lets the tree answer and the tree has news", async ({ page }) => {
   await dialog.getByRole("button", { name: "Say sorry" }).click();
   await expect(dialog).toContainText("I thought I was being helpful");
   await dialog.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(dialog.getByRole("img", { name: /Lewis.*evening/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Go on" }).click();
   await page.keyboard.press("KeyF");
   const gossip = dialog.locator("details").filter({ hasText: "Gossip" });
