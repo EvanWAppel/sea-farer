@@ -1,6 +1,6 @@
 # A designer's pass on the HUD and the pages
 
-**Status: Ready.** Evan asked for it 2027-01-01 and settled the four questions of taste at the end the same day. Build it after [Bigger pictures](big-pictures.md),
+**Status: Done,** built on the night of 2026-12-31 (caaf3ff, D-155), but for number keys on answers. Evan still has it to play. Evan asked for it 2027-01-01 and settled the four questions of taste at the end the same day. Build it after [Bigger pictures](big-pictures.md),
 [Battles that do what you meant](battles.md) and [What opens the water](what-opens-the-water.md), which change the same pages.
 
 ## What the player sees

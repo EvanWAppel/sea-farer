@@ -197,6 +197,21 @@ it("keeps Chimeg’s lesson open when the cup is put away", () => {
   expect(page().buttons).toContain("Learn throat singing");
 });
 
+it("keeps Duke’s skip and continue together until the last verse", () => {
+  const { page, onClose } = landing("Encore");
+  const verse = page();
+  expect(verse.buttons).toContain("Skip the song");
+  verse.press("Skip the song");
+  expect(onClose).toHaveBeenCalledOnce();
+  const again = landing("Encore").page;
+  for (let n = 0; n < 4; n++) {
+    expect(again().buttons).toContain("Skip the song");
+    again().press("Go on");
+  }
+  expect(again().buttons).not.toContain("Skip the song");
+  expect(again().buttons).toContain("Take the mint");
+});
+
 it("shows the level once for the sun deck at Checkout", () => {
   const { game, island } = landing("Checkout");
   const shop = UrShop({ game, island: island.id, order: vi.fn() });

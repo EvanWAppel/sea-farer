@@ -1065,65 +1065,6 @@ Keep the level cap and the terms of conquest in D-125. The six higher ranks wait
 for higher levels. The crew say “Whoever's steering, they're drunk” in case it's
 the player at the helm. Mr. Pellet is the false name given to the Bureau.
 
-## D-152 · 2027-01-01 · LOOSI IS A GREAT RIDE *(draft for Evan)*
-
-Give each sea a 35% chance of a sign at the start. Every 15 seconds of game time
-an empty sea has a 14% chance of getting one on a randomly chosen island. A sign
-already up has a 26% chance of coming down. Keep the first rate throughout. Nobody
-can tell Loosi yet, so the later rate waits for The Bleeding Edge.
-
-Pass up a change if the crew can see the island or the last view of the chart
-could show even part of the sign. Allow for large type and a player looking
-somewhere far from the ship. Draw both lots for each sea every time, even then,
-so looking at one sea can't change the luck of another. Keep the signs, their
-own generator and whether the crew has asked in the save. Give an older game
-the same opening draw as a new game with its seed. Use “signs” to identify this
-part of a damaged save.
-
-Stand the sign above the north shore, away from the flag and the name. At 0.5
-pixels per world unit and closer, use a steady pink light on a dark board,
-204 by 32 pixels at ordinary text size. Enlarge it with the text as far as
-the width of the screen allows. Leave it off the distant chart. Keep
-the marks and ships in front. Give the whole line to a screen reader and let
-the crew ask once the whole sign fits on screen at sea and there's room for
-the notice without pushing another one out.
-
-## D-153 · 2026-12-31 · The trade network *(draft for Evan)*
-
-Arcadia’s stores hold the stock. A linked island keeps no second copy. Start at
-90 of each good and add 60 for each warehouse and each finished storehouse on
-the network. Joining shelves and returning old cargo can take the count over the
-limit. Keep the lot and wait for room. Leave prices, collector rates, garden
-shares and appetites alone. Count all the linked islands in the food forecast.
-An office can still see to a cut-off island. Linked islands draw their share
-even with an office open.
-
-Ask one boat at a time in claim order, once the player is back aboard. Leave
-the helm free. Show straight distances in miles to two places. Put the link
-and improvements on the island’s chart page and under Your islands, with home’s
-improvements there too. Give building orders at anchor on the network. Keep
-each queue where it is. The bot takes the nearest link before patrols. It lands food where it is or
-heads for the nearest linked island it can reach.
-
-Check the bot’s choice of errand before it sends the linking order as well
-as after. Off the network, an overdue visit can come before a claim and a
-load of ore is worth fetching before digging more. Once linked, the island
-needs no rounds and its ore is already at the workshop. An empty pantry
-comes first. Use a missing garrison to test a trip the sloop should still
-make and the skiff must refuse.
-
-Keep a boat by its island number and the time it set off. Draw it at a mile a
-day. Draw the line alone below island scale or under 36 pixels, in sea ink over
-paper, so the names stay clear. Goods never wait for the picture. Keeping the
-boat out of the fleet also keeps it out of a fight and off the payroll.
-
-This ends D-145’s exception for distant claims. Leave the old island captains
-and their ships in the fleet, since the player may have changed their commands,
-crew or hulls. Leave local goods where they are until the first link. Retire
-hauling orders, including diversions and suspended loops. Count a visible
-ship’s cargo only once. Keep the old order tag for sales with a market so
-selling voyages carry on through the change.
-
 ## D-150 · 2026-12-31 · Everything that bears *(draft for Evan)*
 
 Z aims at sails or engine, X at the ship, C holds fire. Space follows that choice. 1 and 2 fire
@@ -1201,6 +1142,8 @@ rest of a save, including paid work waiting at home, can stand as it is.
 
 Put a refused ship 100 units inside the shelf on the line between the two
 seas, facing in, stopped. She spends no fuel or supplies for the half day.
+If a helm key is still down when she comes back, resume steering on the
+next frame. Leave the sails down until the player raises them.
 For the flagship, run the world's ticks in order. Other crews eat and trade,
 the queues work and the sky moves. Leave the flagship out of encounters
 until she is back. Pirrig stays aboard. Either way off the shelf keeps the
@@ -1221,6 +1164,157 @@ same question. Use the level of the recipe wherever one exists and the sea's
 distance for tar. Count harbours inside the rim as far enough out for steam
 and solar. For the first voyage, build the cutter from scratch and try the
 steam skiff again from an older save, so both trips still get a trial.
+
+## D-152 · 2027-01-01 · LOOSI IS A GREAT RIDE *(draft for Evan)*
+
+Give each sea a 35% chance of a sign at the start. Every 15 seconds of game time
+an empty sea has a 14% chance of getting one on a randomly chosen island. A sign
+already up has a 26% chance of coming down. Keep the first rate throughout. Nobody
+can tell Loosi yet, so the later rate waits for The Bleeding Edge.
+
+Pass up a change if the crew can see the island or the last view of the chart
+could show even part of the sign. Allow for large type and a player looking
+somewhere far from the ship. Draw both lots for each sea every time, even then,
+so looking at one sea can't change the luck of another. Keep the signs, their
+own generator and whether the crew has asked in the save. Give an older game
+the same opening draw as a new game with its seed. Use “signs” to identify this
+part of a damaged save.
+
+Stand the sign above the north shore, away from the flag and the name. At 0.5
+pixels per world unit and closer, use a steady pink light on a dark board,
+204 by 32 pixels at ordinary text size. Enlarge it with the text as far as
+the width of the screen allows. Leave it off the distant chart. Keep
+the marks and ships in front. Give the whole line to a screen reader and let
+the crew ask once the whole sign fits on screen at sea and there's room for
+the notice without pushing another one out.
+
+## D-153 · 2026-12-31 · The trade network *(draft for Evan)*
+
+Arcadia’s stores hold the stock. A linked island keeps no second copy. Start at
+90 of each good and add 60 for each warehouse and each finished storehouse on
+the network. Joining shelves and returning old cargo can take the count over the
+limit. Keep the lot and wait for room. Leave prices, collector rates, garden
+shares and appetites alone. Count all the linked islands in the food forecast.
+An office can still see to a cut-off island. Linked islands draw their share
+even with an office open.
+
+Ask one boat at a time in claim order, once the player is back aboard. Leave
+the helm free. Show straight distances in miles to two places. Put the link
+and improvements on the island’s chart page and under Your islands, with home’s
+improvements there too. Give building orders at anchor on the network. Keep
+each queue where it is. The bot takes the nearest link before patrols. It lands food where it is or
+heads for the nearest linked island it can reach.
+
+Check the bot’s choice of errand before it sends the linking order as well
+as after. Off the network, an overdue visit can come before a claim and a
+load of ore is worth fetching before digging more. Once linked, the island
+needs no rounds and its ore is already at the workshop. An empty pantry
+comes first. Use a missing garrison to test a trip the sloop should still
+make and the skiff must refuse.
+
+Keep a boat by its island number and the time it set off. Draw it at a mile a
+day. Draw the line alone below island scale or under 36 pixels, in sea ink over
+paper, so the names stay clear. Goods never wait for the picture. Keeping the
+boat out of the fleet also keeps it out of a fight and off the payroll.
+
+This ends D-145’s exception for distant claims. Leave the old island captains
+and their ships in the fleet, since the player may have changed their commands,
+crew or hulls. Leave local goods where they are until the first link. Retire
+hauling orders, including diversions and suspended loops. Count a visible
+ship’s cargo only once. Keep the old order tag for sales with a market so
+selling voyages carry on through the change.
+
+## D-154 · 2026-12-31 · Stopovers *(draft for Evan)*
+
+Append the eleven clusters to the thawed chart, after Arcadia’s seam has
+its site number. Keep the generator for bot planets and old replays as it was.
+Use a separate seed for the additions. Space three or four ordinary small
+islands evenly 675 units from each midpoint. That leaves room for a ship
+between them. Draw the chart names from the island lists for that circle,
+reserving former names too. Use the usual nicknames, themes, shore sites,
+fuel and ports. Leave the open water clear. There are 40 islands, 55 sites
+and 14 ports. Give the new ports their own news draws each round so they
+don’t change the luck of the old ports. Keep the planet in every earlier
+save as it stands.
+
+Keep the twelve gaps for sailing. Show the same number on both halves
+and give each its own warning. Spread a gap’s battering over the sum of its two stretches of
+rough water. A ship going round the shallows can take a little more damage.
+A stop shares its circle’s sailing rules and can send a boat home. A power
+can take an island there later. Neither side can control the cluster as a sea.
+Keep the sea counts, the gap survey and the thirty places for new story
+rocks to the original seas. Time the legs separately in the same weather
+as the first survey, using a sailing leviathan inside.
+
+Keep the Gatherers in Ur-Gamesh. Test their turn at the border with The
+Hollow Hill. The old test put both ships one unit from the middle of the
+stop. Keep the zoom limits and the browser test’s time limit. Send the
+repeated clicks together and check the last click separately. That test
+uses a generated planet with no stops, and the menu was open with Zoom
+out available when time ran out.
+
+Joining D-158 through D-165, put the stopovers after the home coal seam and
+before Lid, Tinder, Between and Slurp. Combining shores leaves gaps in the
+island numbers. Adding the stops afterwards would reuse two numbers and
+change which sites the seed puts on the islands. Keep the original chart
+checks with the two seas written at D-154 and check the stops on the joined
+chart by region. The [survey](docs/new-disc-survey.md) has the new names.
+All eleven pairs of times stayed the same.
+
+## D-155 · 2027-01-01 · Type and the sea's plate *(draft for Evan)*
+
+Evan chose Alegreya for names and reading, Alegreya Sans for controls, labels and figures,
+and the same light paper and burnt edges in every sea. Load the five faces with the game
+before showing the first page. Resolve them from the game module and include the icon
+paths in the interface so both work from the shared library. Leave the chart lettering alone. Use each sea's
+plate behind the compass and harbour names and around a portrait. Fall back to the
+Reasonable Sea's teal. Use deep plum for Low on the clear palette. It stays apart from
+Good and Bad under all three colour vision checks.
+
+Show the level and flotilla together. Leave out the empty fuel gauge under sail unless
+there are other ships to line up with it. Measure food against the provisions the ship
+can carry. Notch low bars at half, with existing alarms taking priority. Give urgent
+notices and raiders the warning mark, starting advice and weather tips the lamp, other
+news the letter. At phone width put the watch and compass in a scrolling column below
+the ship. Keep the split at large type where there is room for it.
+
+Keep just the last line for the eye, while the conversation is open and there is room.
+Leave the answers in place and let their list scroll too if the answers alone are too
+tall. Treat 34 pixels as the market row's minimum so the 36-pixel buttons fit. Keep
+work and island actions under Ashore in the key guide, full pages under Pages and
+the remaining controls under Sailing. Leave the fight's own key list together.
+Use the current crew against berths aboard and against the starting crew in a fight.
+Keep the log and End turn outside the scrolling orders. Give a side that overflows its
+own keyboard stop. In a small window let the lists on the empire and powers pages sit
+above their details.
+
+After the browser checks, put urgent notices first in the reading order too. Fit whole
+cards in the space below the toolbar and clear the count when nobody is waiting. At
+double size allow the notices 36% of the height, or 48% with the count. Let the trade
+boat take clicks anywhere on its card so the port picker works. Keep the crew's aside
+with its own card when it scrolls. Give Clara's buttons 12rem and put her name beside
+the lesson title when space is short. Leave two lines for the answer in Settings so a
+second click on a different key lands where the first one would.
+
+Leave 3.75rem over the battle map for two lines. With several ships give the sides up
+to half the panel and the log at least 3.25rem. In a narrow panel scroll the sides,
+balance, lesson and aim together. Give the orders half the height and keep one line of
+the log. Bring the machine order and anything Clara points to into view without taking
+the keyboard. At a harbour let the description give way to the Build button. A space
+in the queue takes 3rem so the button and the rule fit even on a one-space slip. Allow
+the portrait 92% of the room ashore, still capped at 60% of the window height. Limit
+the machine on the last page to 19% of the height to leave room for Sail on.
+
+Load the game while drawing the paper. Measure notices when their contents or room
+change. While ashore, claiming or reading a new level, refresh on orders and on
+leaving. The sea's clock stands still there and rebuilding the page ten times a
+second costs time at the keyboard.
+
+Keep Duke’s Skip beside Go on as a quiet answer. Use the same turn and
+answer list in every sea. Let a conversation finish before showing a new
+level. Eight claims and a sea give 280 experience. Start the browser tests
+of the final choice at level four so that discovering the shore on arrival
+doesn’t open a card before the first key.
 
 ## D-156 · 2026-12-31 · The Reasonable Sea and the big button *(draft for Evan)*
 

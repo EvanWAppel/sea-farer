@@ -2,11 +2,10 @@ import { expect, test } from "@playwright/test";
 import { testSeas } from "../src/app/testing";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embarkInSea, obey } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { gather } from "../src/sim/sites";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 function anchored(seaName: string, name: string) {
   const sea = testSeas().find((s) => s.name === seaName);
@@ -101,8 +100,7 @@ test("the stamp is legible at double text with motion off and leaves the ordinar
 for (const choice of ["Organize it", "Forge the document"]) {
   test(`Odarka can wait before ${choice}`, async ({ page }) => {
     const g = begin("Blankograd");
-    for (const i of g.world.islands)
-      if (i.region === g.region && i.name !== "Blankograd") takeIsland(g, i.id, "agreement");
+    claimAround(g, "Blankograd");
     await choose(page);
     await goToTest(page, { game: () => g, keys: ["KeyC"] });
     const panel = page.getByRole("dialog");

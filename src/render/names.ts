@@ -75,7 +75,7 @@ export function nameBoxes(ctx: Pen, world: World, camera: Camera): SeaName[] {
     const extra = LABEL.pole - LABEL.mark;
     return { x, y: y - extra / 2, wide: radius * 2, tall: radius * 2 + extra };
   });
-  for (const { start, end } of watersOf(world).crossings) {
+  for (const { start, end } of watersOf(world).legs) {
     marks.push({
       ...toScreen(ref, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }),
       wide: LABEL.crossing * look.text,
@@ -96,7 +96,7 @@ export function nameBoxes(ctx: Pen, world: World, camera: Camera): SeaName[] {
   const priority = (id: number) => {
     const r = world.regions[id];
     if (!r || r.difficulty === 0) return 0;
-    return { hub: 1, rim: 2, inner: 3, deep: 4 }[r.ring];
+    return { hub: 1, rim: 2, inner: 3, deep: 4, stopover: 5 }[r.ring];
   };
   const order = names.toSorted((a, b) => priority(a.id) - priority(b.id));
   // Secure every name at ordinary size before letting any one grow.

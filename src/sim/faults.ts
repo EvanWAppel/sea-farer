@@ -63,6 +63,7 @@ import {
   REGIONS,
   RIG,
   SITES,
+  STOPOVERS,
   UNEASE,
 } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
@@ -637,7 +638,7 @@ function faultInClaims(game: Rec): Fault {
 function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
   if (!isRecord(offices)) return "offices";
   const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
-  const outer = regions.filter((r) => r.ring !== "hub").map((r) => r.id);
+  const outer = regions.filter((r) => r.ring !== "hub" && r.ring !== "stopover").map((r) => r.id);
   if (!distinct(offices.open, outer)) return "offices";
   if (offices.home !== null && !soon(offices.home, tick as number, BUILDINGS.office.days))
     return "offices";
@@ -719,10 +720,7 @@ export function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
   if (
     ship.departure !== undefined &&
-    !count(
-      ship.departure,
-      REGIONS.rings.reduce((n, r) => n + r.count, 0),
-    )
+    !count(ship.departure, REGIONS.rings.reduce((n, r) => n + r.count, 0) + STOPOVERS.gaps.length)
   )
     return "departure";
   const { rounding } = ship;
@@ -811,7 +809,7 @@ function faultInLand(world: unknown, home: unknown): Fault {
     point(r) &&
     text(r.name) &&
     count(r.difficulty, DIFFICULTY.hub) &&
-    oneOf(r.ring, ["hub", "inner", "deep", "rim"]);
+    oneOf(r.ring, ["hub", "inner", "deep", "rim", "stopover"]);
   if (!regions.every(okRegion)) return "regions";
   const okIsland = (i: unknown) =>
     isRecord(i) &&

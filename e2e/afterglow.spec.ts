@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { embark } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest } from "./test-game";
+import { choose, claimAround, goToTest } from "./test-game";
 
 for (const blow of [true, false])
   test(`Plongar's switch at 200% with motion off, Norman ${blow}`, async ({ page }) => {
@@ -11,10 +10,7 @@ for (const blow of [true, false])
     g.player = "Nell";
     g.firstDrive = false;
     g.memory.introduced = true;
-    const host = g.world.islands.find((i) => i.name === "Well Away");
-    if (!host) throw Error("missing warlord");
-    for (const i of g.world.islands)
-      if (i.region === host.region && i !== host) takeIsland(g, i.id, "agreement");
+    const host = claimAround(g, "Well Away");
     anchorBy(g, host);
     await choose(page, { text: 200, motion: "less" });
     await page.setViewportSize({ width: 390, height: 844 });

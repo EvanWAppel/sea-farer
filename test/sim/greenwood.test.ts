@@ -10,7 +10,7 @@ import { embark, embarkInSea, type Game, handlingOf, obey, step } from "../../sr
 import { holdingOn, takeIsland, waysOnto } from "../../src/sim/holdings";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { perksOf } from "../../src/sim/sea-memory";
-import { beforeBusiness } from "../../src/sim/sea-talk";
+import { welcomeBeforeClaim } from "../../src/sim/sea-talk";
 import { passWater, perils, rumours } from "../../src/sim/seas/greenwood-water";
 import { ticksIn } from "../../src/sim/state";
 import { atLanding, conversation, optionsHere } from "../../src/sim/ur-people";
@@ -100,12 +100,12 @@ it.each(names)("Gary meets the player once at %s and warnings stop after meeting
 it("finishes both introductions before opening business on a first call at Stumpage", () => {
   const g = start();
   land(g, "Stumpage");
-  expect(beforeBusiness(g)).toBe(true);
+  expect(welcomeBeforeClaim(g)).toBe(true);
   expect(speak(g, "ashore")).toContain("black olives");
   const restored = reload(g);
-  expect(beforeBusiness(restored)).toBe(true);
+  expect(welcomeBeforeClaim(restored)).toBe(true);
   expect(speak(restored, "ashore")).toContain("Kettle's on");
-  expect(beforeBusiness(restored)).toBe(false);
+  expect(welcomeBeforeClaim(restored)).toBe(false);
 });
 function hold(g: Game) {
   for (const name of names.slice(1)) takeIsland(g, land(g, name), "agreement");

@@ -59,6 +59,24 @@ test("a new player is told how to sail, by the compass, and steers all the while
   await expect(card(page)).toHaveCount(0);
 });
 
+test("at double size the sailing lesson leaves a full line to read beside a notice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, afloat(), "status", but("sail"));
+  await large(page);
+  await given(page, "sail");
+  await expect(page.locator(".notice-tag:visible").first()).toBeVisible();
+  const words = card(page).locator("p");
+  expect(
+    await words.evaluate(
+      (el) => el.clientHeight >= Number.parseFloat(getComputedStyle(el).lineHeight),
+    ),
+  ).toBe(true);
+  for (const name of [LESSON_CARD.done, LESSON_CARD.stop])
+    await expect(card(page).getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+});
+
 test("a lesson is put away with one click, and is on the page of help from then on", async ({
   page,
 }) => {

@@ -1,6 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { LESSON_IDS } from "../src/content/lessons";
 import { TEST_WORDS } from "../src/content/test-games";
+import { xpFor } from "../src/sim/experience";
+import type { Game } from "../src/sim/game";
+import { takeIsland } from "../src/sim/holdings";
 import { writeSave } from "../src/sim/save";
 import { ticksIn } from "../src/sim/state";
 import type { Screen } from "./screens";
@@ -8,6 +11,17 @@ import type { Screen } from "./screens";
 /** Where the browser keeps the one test game, and the first real one. */
 export const TEST = "sea-farer:test:save";
 export const REAL = "sea-farer:save";
+
+/** Eight claims leave the player ten XP short of level four. Allow for the voyage
+ * there so sighting the shore doesn't open the level card over the test's first key. */
+export function claimAround(game: Game, name: string) {
+  const host = game.world.islands.find((i) => i.name === name);
+  if (!host) throw Error(name);
+  for (const land of game.world.islands)
+    if (land.region === host.region && land !== host) takeIsland(game, land.id, "agreement");
+  game.xp = Math.max(game.xp, xpFor(4));
+  return host;
+}
 
 /** Settings from an earlier visit: no lessons, which a test of something else can do without. */
 export const choose = (page: Page, some: object = {}) =>

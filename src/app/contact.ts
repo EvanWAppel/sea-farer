@@ -195,7 +195,7 @@ function reception(game: Game, island: number): Welcome {
       : "neutral";
 }
 
-export { beforeBusiness as welcomeBeforeClaim } from "../sim/sea-talk";
+export { welcomeBeforeClaim } from "../sim/sea-talk";
 
 export const askAshore = (game: Game) =>
   game.ship.anchored &&

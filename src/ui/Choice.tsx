@@ -7,6 +7,7 @@ interface Props {
   /** The key that does the same, by its usual name. */
   hotkey?: string;
   can?: boolean;
+  kind?: "harm" | "quiet";
   primary?: boolean;
   pulse?: boolean;
   first?: boolean;
@@ -26,6 +27,7 @@ export function Choice(props: Props) {
   return (
     <button
       type="button"
+      data-kind={props.kind}
       class={`choice${primary ? " primary" : ""}`}
       aria-disabled={!can}
       aria-keyshortcuts={hotkey && aria(hotkey)}

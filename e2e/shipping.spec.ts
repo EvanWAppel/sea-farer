@@ -27,6 +27,14 @@ test("a trade boat asks once, suggests the nearest port and shares the stock", a
   await expect(prompt).toBeHidden();
 });
 
+test("the trade boat's port picker takes a mouse click among the notices", async ({ page }) => {
+  const { game, a, b } = shipping();
+  link(game, a.island, game.home);
+  game.claimedSkiffs = [a.island, b.island];
+  await open(page, game);
+  await page.getByTestId("trade-boat").getByRole("combobox").click({ trial: true });
+});
+
 test("change a link and pay for a workshop from another island", async ({ page }) => {
   const { game, a, b } = shipping();
   link(game, a.island, game.home);

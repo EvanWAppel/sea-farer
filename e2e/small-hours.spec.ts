@@ -1,10 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { testSeas } from "../src/app/testing";
 import { embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 function start() {
   const sea = testSeas().find((s) => s.name === "The Small Hours");
@@ -37,10 +36,7 @@ for (const key of ["KeyF", "KeyC"])
   });
 test("the quay still opens on Claim with Plongar's invitation waiting", async ({ page }) => {
   const game = start();
-  const host = game.world.islands.find((i) => i.name === "Well Away");
-  if (!host) throw Error("Missing Well Away");
-  for (const i of game.world.islands)
-    if (i.region === host.region && i !== host) takeIsland(game, i.id, "agreement");
+  const host = claimAround(game, "Well Away");
   await choose(page, { text: 200, motion: "less" });
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
   await expect(page.getByRole("dialog", { name: "On the quay" })).toContainText("somebody *awful*");
@@ -55,8 +51,7 @@ test("the quay still opens on Claim with Plongar's invitation waiting", async ({
 for (const burn of [true, false])
   test(`Flue with motion off, burning the goat ${burn}`, async ({ page }) => {
     const game = start();
-    for (const i of game.world.islands)
-      if (i.region === game.region && i.name !== "Flue") takeIsland(game, i.id, "agreement");
+    claimAround(game, "Flue");
     const memory = game.seas["The Small Hours"];
     if (!memory) throw Error("No sea record");
     memory.arrived = true;

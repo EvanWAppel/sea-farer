@@ -11,7 +11,8 @@ import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
-import { type Site, shore } from "./sites";
+import { homeCoal, type Site, shore } from "./sites";
+import { addStopovers } from "./stopovers";
 import { raiseRock } from "./story";
 import type { Island, Region, WindPattern, World } from "./world";
 
@@ -89,6 +90,11 @@ export function thePlanet(): { world: World; realms: Realms } {
   const frozen = JSON.parse(PLANET_DATA) as Frozen;
   const world = thaw(frozen);
   (world.islands[world.home] as Island).name = ARCADIA;
+  // D-154 reserves island IDs 153–192 and the sites after the home seam.
+  // Append islets, contact rocks and charts next. Only then may combining
+  // shores leave gaps. See docs/SEAS.md for the order and the save rules.
+  homeCoal(world);
+  addStopovers(world, frozen.islands);
   const entries: SeaClaims[] = Object.values(seas);
   for (const entry of entries) {
     if (!entry.former) continue;

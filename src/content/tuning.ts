@@ -68,6 +68,26 @@ export const REGIONS = {
   waters: 2700,
 } as const;
 
+/** Pairs of frozen sea ids, easier first on the rim, turnwise in the inner circle. */
+export const STOPOVERS = {
+  gaps: [
+    [14, 15],
+    [16, 17],
+    [17, 18],
+    [18, 19],
+    [24, 23],
+    [22, 21],
+    [21, 20],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 1],
+  ],
+  islands: [3, 4],
+  spread: 675,
+  seed: "Brim Proper:stopovers",
+} as const;
+
 export const ISLANDS = {
   hubSize: 870,
   mainSize: [300, 420],

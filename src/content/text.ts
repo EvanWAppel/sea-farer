@@ -311,6 +311,14 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["Esc", "Menu"],
 ];
 
+const ashore = ["G", "F", "Q", "C", "U"];
+const pages = ["T", "O", "K", "I", "M", "Esc"];
+export const MENU_KEYS = [
+  { title: "Sailing", keys: KEYS.filter(([key]) => !ashore.includes(key) && !pages.includes(key)) },
+  { title: "Ashore", keys: KEYS.filter(([key]) => ashore.includes(key)) },
+  { title: "Pages", keys: KEYS.filter(([key]) => pages.includes(key)) },
+];
+
 export const NOTICE = {
   start:
     "There's timber, fibre, ore and a garden on home's own coast, and a shoal just off it, all on " +

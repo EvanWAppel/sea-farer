@@ -32,6 +32,7 @@ import {
 } from "../render/view";
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
+import type { Rudder } from "../sim/sailing";
 import { atLanding, atSea, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
@@ -302,13 +303,20 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const teaching = useRef(lessons);
   teaching.current = lessons;
 
+  const helm = useRef<Rudder>(0);
   const since = useRef({ hud: 0, save: 0 });
   const onFrame = (ms: number) => {
+    // Being put back at a crossing centres the rudder even if the key is still down.
+    if (helm.current && game.ship.rudder === 0 && !game.course && !open && !session.scene)
+      session.order({ type: "rudder", to: helm.current });
     const s = since.current;
     s.hud += ms;
     s.save += ms;
     // A fight that begins by itself doesn't wait its turn.
-    if ((screen !== "captains" && s.hud > HUD_MS) || session.scene) {
+    // The clock stands still on these pages. Orders and closing the page refresh them directly.
+    const still =
+      screen === "captains" || screen === "port" || screen === "claim" || levelled !== null;
+    if ((!still && s.hud > HUD_MS) || session.scene) {
       s.hud = 0;
       refresh(undefined);
     }
@@ -326,7 +334,8 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       const ways = new Set(held.values());
       const left = ways.has("KeyA") || ways.has("ArrowLeft");
       const right = ways.has("KeyD") || ways.has("ArrowRight");
-      session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
+      helm.current = left === right ? 0 : left ? -1 : 1;
+      session.order({ type: "rudder", to: helm.current });
     };
     const answer = (yes: boolean) => {
       if (!settling.isSettling() && session.waiting === seen.current) session.answer(yes);

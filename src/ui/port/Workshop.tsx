@@ -86,8 +86,11 @@ export function Workshop(at: Props) {
                   <div>
                     <button
                       type="button"
-                      disabled={!hasBerth(game, game.home) || game.coin < LOCAL.skiff.sail}
-                      onClick={() => order({ type: "buy-skiff", drive: "sail" })}
+                      aria-disabled={!hasBerth(game, game.home) || game.coin < LOCAL.skiff.sail}
+                      onClick={() => {
+                        if (hasBerth(game, game.home) && game.coin >= LOCAL.skiff.sail)
+                          order({ type: "buy-skiff", drive: "sail" });
+                      }}
                     >
                       {LOCAL_WORDS.buy(DRIVES.sail.name, LOCAL.skiff.sail)}
                     </button>

@@ -35,10 +35,11 @@ function Trade({ game, order, holding }: Section & { holding: Holding }) {
         </select>
       </label>
       <button
-        class="primary"
         type="button"
-        disabled={to === link}
-        onClick={() => order({ type: "link", island, to })}
+        aria-disabled={to === link}
+        onClick={() => {
+          if (to !== link) order({ type: "link", island, to });
+        }}
       >
         {link === null ? W.link : W.change}
       </button>
@@ -80,8 +81,10 @@ export function Network({ game, order, island }: Section & { island: number }) {
                       <Needs game={game} needs={next.needs} />
                       <button
                         type="button"
-                        disabled={!!bar}
-                        onClick={() => order({ type: "improve" })}
+                        aria-disabled={!!bar}
+                        onClick={() => {
+                          if (!bar) order({ type: "improve" });
+                        }}
                       >
                         {next.name}
                       </button>

@@ -51,7 +51,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 
 - **Shape.** A tilted disc, 51,500 units from the hub to the edge. Hubward and rimward mean
   toward the centre and the edge. Turnwise is clockwise on the chart, widdershins the other way.
-- **Size** (D-136, D-139). The 25 seas are the regions on the chart. The eight islands of the
+- **Size** (D-136, D-139). The chart has 25 seas. The eight islands of the
   Reasonable Sea sit at the top of the chart. One rim sea, eight steps turnwise, sits 3,400
   units closer to the hub than the others.
 
@@ -61,6 +61,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   | Deep | 8 | 28,750 | 1 or 2 |
   | Inner | 4 | 12,450 | 8 to 10 |
   | Hub | 1 | 0 | 1 |
+
+- **Stopovers** (G3d, D-154). New games have [eleven clusters](docs/backlog/stopovers.md)
+  of three or four islands, seven on the rim and four between the inner seas. Sail past
+  or stop to mend, trade, gather or fight. Each has the difficulty of the harder sea
+  beside it. Older games keep their chart.
 
 - **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
   the rim. The first two are easy, the third and fourth middling and the last two hard. The
@@ -72,8 +77,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   is upstream. Water falls over the edge all the way round, with the weakest pull by Arcadia.
   The edge is marked even at home. Going over it costs the ship.
 - **One planet, for now** (D-071, D-100, D-101). Everyone starts on Brim Adjacent Again.
-  The frozen chart was generated from Brim Proper. Regions, islands, sites and landmarks stay
-  put. Weather, events, other boats and fights vary.
+  The frozen chart was generated from Brim Proper. New games add the stopovers, then
+  [apply the local charts](docs/SEAS.md). Weather, events, other boats and fights vary.
   The generator remains available for tests and bots.
 - **The beach at Arcadia** (D-121, D-149). Before landing, the player gives a name and chooses
   Man, Woman or Neither. The game uses “they” for Neither. Changing gender in Settings takes
@@ -371,7 +376,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   She can always turn round for the shore she left or go on toward home, even if she
   loses a fitting halfway. The battering on that return cannot sink her. Other dangers
   still can. The anchor reduces wear. This holds for the flagship and captains alike.
-  A claim's trade boat is exempt.
+  A claim's trade boat is exempt. At a stopover the same roughness applies to both
+  legs. A ship too weak to continue is put back at the stop and can always sail home.
 
   | Hull | Rim rating under sail | Waters away from the rim |
   |---|---:|---|
@@ -529,6 +535,8 @@ at any level. Hull, drive and fittings decide what a ship can cross.
   rules, hold every island to open the choice. Arcadia counts from the start.
 - Hold three islands in one sea to control it and earn a bonus. Arcadia
   counts. Islands in open unrest do not. Only the rim and inner seas have enough islands.
+  A claim at a stopover brings its boat and network link. Holding the whole cluster
+  gives no regional bonus and counts nothing toward the hub.
 - Every holding has **stability** from 0 to 100. A shortage of food or guards can lower it.
   An island off the network can also feel forgotten.
 - Falling stability has stages, each announced: **grumbling → raids → open unrest → revolt.** A
@@ -647,7 +655,7 @@ Pratchett's terms (G1).
 
 ## 11. Winning
 
-- **Today** controlling 12 of the 24 regions outside the hub unseals it (D-046). A frigate
+- **Today** controlling 12 of the 24 seas outside the hub unseals it (D-046). A frigate
   can already sail into the deep. No pilot, blessings or faction victory are required.
 - The hub is a final contest against whoever else is still standing, and against the machine.
 - Winning gives you the planet. You can keep playing.
@@ -665,8 +673,16 @@ Pratchett's terms (G1).
   Show the level beside the price before a purchase. Anyone can talk to the seller.
 - A **living nautical chart**: inked coastlines, contour lines, compass roses and annotations that
   move, with ancient technology showing through as light.
-- Group sailing instruments at the left and keep the activity card compact. Preserve the split
-  layout at narrow widths, large text sizes and on the whole chart.
+
+- Set names and reading in Alegreya, buttons, figures and labels in Alegreya Sans. Pack both
+  with the game. Scale the six sizes with the player's settings. Keep the chart's lettering (D-155).
+- Each sea colours the plate behind its name and the harbour's, and around a portrait. Use the
+  Reasonable Sea's colours until a sea has its own. Keep the light paper and burnt edges (D-155).
+- Group the level and flotilla, the nearby places and the compass at the left. Split them at
+  large text sizes and on the whole chart. On a phone's width leave the middle clear for sailing.
+  Omit unused fuel on a lone flagship. Keep the dash in a fleet (D-155).
+  A new level waits until the conversation or claim is over before its card appears.
+
 - Esc opens a full page of sailing controls, including speed, chart, zoom, ship,
   empire, powers and captains. Keep quick pause and menu access at sea. Group region,
   day and depth with the compass, heading and wind. The compass spins while an eldritch

@@ -309,10 +309,10 @@ export class Session {
 
   /**
    * The level, or levels, to tell the player of on a card. It waits its turn behind a fight, a
-   * meeting, a card with a choice on it and any page, and time waits for it.
+   * meeting, conversation, choice or page. Time waits for it.
    */
   get levelled(): Levelled | null {
-    if (this.scene || this.card || this.game.meeting || this.page) return null;
+    if (this.scene || this.card || this.page || isHeld(this.game)) return null;
     return this.#levelled;
   }
 
@@ -454,7 +454,7 @@ export class Session {
         risk,
         crossing.roughness,
         tooDeepAt(this.game, at),
-        forecast(this.game.world, ship, crossing),
+        forecast(this.game.world, ship, crossing, at),
       );
     const depth = depthAt(this.game.world, at);
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);

@@ -160,13 +160,15 @@ export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] |
 export interface SeaClaims {
   sea: string;
   former?: string;
+  /** Runs on new charts. With former, also updates older frozen saves under that name. */
   chart?: (world: World, add: typeof import("../sim/story").raiseRock) => void;
-  /** Small round islands added on new charts, relative to the sea centre. */
+  /** Added with former on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
   combineShores?: { from: string; onto: string } | { landmark: MarkId; onto: string };
   home?: string;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */
   colours?: { plate: string; words: string };
+  /** Chart art only. The HUD and pages use colours. */
   plate?: "clay" | { wash: string; ink: string; opacity?: number; motifs: readonly string[] };
 
   contacts?: readonly IslandContact[];
@@ -245,7 +247,7 @@ export interface SeaClaims {
   /** Called once for each remembered sea, even at a foreign island. */
   onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
-  /** Run onTick without a record globally, locally, or after creating a local record. */
+  /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";
   onTick?: (game: Game, tools: SeaTools) => GameEvent[];
   valid?: (game: Game) => boolean;

@@ -1,62 +1,63 @@
 # Adding a sea
 
-Export one [SeaClaims](../src/content/claiming.ts) from `src/content/seas/<sea>.ts`.
-Re-export it in [seas.ts](../src/content/seas.ts). Every export is installed.
-Keep words, numbers, `colours` and `plate` in content. Declare pure hook functions in
-`src/sim/seas/<sea>.ts`. Import types only from claiming. Read content inside functions
-and use [SeaTools](../src/sim/sea-tools.ts) at call time to avoid import cycles.
+Export one [SeaClaims](../src/content/claiming.ts) from `src/content/seas/<sea>.ts`
+through [seas.ts](../src/content/seas.ts). Keep words and numbers in content.
+Write pure hooks in `src/sim/seas/<sea>.ts`. Import claiming types only. Read
+content and use [SeaTools](../src/sim/sea-tools.ts) inside functions to avoid cycles.
 
-## Chart
+## Chart order
 
-- Key `sea` by chart name. On new charts `former` renames a sea, then `islets`
-  adds circles relative to its centre. Landmark names precede `contacts`.
-  A contact’s `former` renames an island. Its `rock` adds one at absolute coordinates.
-- For custom placement use `chart(world, add)`. Name the island returned by
-  `add(world, point)`. With both `former` and `chart`, older saves rename the sea too.
-  Frozen saves also run `chart` and credit holdings.
-- `combineShores` runs last on new charts. Move sites from `from` or `landmark` to
-  `onto` in the same sea. Leave ports alone. **Look up islands by ID. Positions change.**
+[New games](../src/sim/frozen.ts) thaw islands 0–152, name Arcadia, place its
+coal and append stopovers 153–192. Each pass follows registry order.
 
-## Conversation
+1. Rename `former` to `sea`. Add circular `islets` relative to its centre (Lid).
+2. Name landmarks before `contacts`. A contact’s `former` renames an island.
+   Its `rock` adds one at absolute coordinates (Tinder).
+3. Run `chart(world, add)` without `former` (Between), then with it (Slurp).
+   Name what `add(world, point)` returns. Only `former` plus `chart` updates
+   older frozen charts and credits holdings. Saves never acquire stopovers.
+4. `combineShores` moves sites from `from` or `landmark` to `onto` within one sea.
+   Leave ports alone. Story places follow. **Use IDs. Positions change.**
 
-- Give contacts names, greetings, descriptions and portrait paths. `contact` chooses
-  the speaker before memory lookup. `welcome` edits the opening and remembered line.
-- Use `first` once, `landing` on returns. `firstAtAnchor` opens automatically.
-  To speak before Claim set `beforeClaim` to `quiet` without an open conflict,
-  `always` even during one, or `ashore` only if that speech comes next.
-- `visit` adds a labelled speech on F. Use `inspect` to leave Claim first.
-  `aboard` offers visits or shelf encounters. Finish in `onTalk`.
-  `message` and `replyToMessage` work even in battle.
-- Key `memories` by speaker, `people` and `perks` by ending. A spaced slash
-  separates turns. Use `[character name]` in speech lines and replies.
+Use `plate` for chart art, `colours` for [UI plates](backlog/ui-polish.md)
+(4.5:1). Keep the shared sheet, type and controls.
+
+## Talk
+
+- `contact` selects the speaker before memory lookup. `welcome` edits greetings.
+  Key `memories` by speaker, `people` and `perks` by ending. Use ` / ` between
+  turns and `[character name]` in speech.
+- Use `first` once (`firstAtAnchor` opens automatically), `landing` on returns.
+  Set `beforeClaim` to `quiet` without open conflicts, `always` even during one,
+  or `ashore` only when that scene comes next.
+- `visit` adds speech on F (`inspect` leaves Claim first). `aboard` offers visits
+  or shelf encounters. Finish in `onTalk`. `message` and `replyToMessage` work in battle.
 
 ## Claims
 
 - Start `problems` at zero. Gate with `canOffer`, `where`, `days`, `elsewhere`
-  or `instead`. Use `keepAsking` and `afterClaim` after purchase or force.
-  `pickup` happens on reading. List extra story items in `gifts`.
-- `activities` adds choices or replaces cards anywhere. Then `business` returns
-  the whole local card. Write `says`, optional `after`, costs and `next`.
-  Omit `next` to finish. `bar` refuses, `load` sells, `act` pays costs and
-  bypasses settlement and `onAnswer`. `onClaim` follows possession.
+  or `instead`. After purchase or force use `keepAsking` and `afterClaim`.
+  Reading grants `pickup`. List extras in `gifts`.
+- `activities` adds choices or replaces cards anywhere. Then `business` supplies
+  the local card. Write `says`, optional `after`, costs and `next`. Omit `next`
+  to finish. `bar` refuses, `load` sells, `act` pays without settlement or
+  `onAnswer`. `onClaim` follows possession.
 - Reserve the `conflict` host unless `all`. Keep ending keys (`as`) on original
   choices. `prepare` returns a step or undefined to hide it. `defer` calls
-  `onAnswer` without settling. Use `defer: "challenge"` for a local fight,
-  `challenge` for a required duel before choosing, `force` for assault.
-  A one-use `button` lasts until answering or leaving the last turn.
-  Use `untilWon` to repeat it.
-- Key `wares` by island. Use a shop key, drive, or item with `gives` or `fitted` and `fit`.
-  Check `available` and `goods`. Use `showLevel: false` for custom pitches and
-  `fittedFirst` to check the drive before level.
+  `onAnswer` without settling. Use `defer: "challenge"` for local fights,
+  `challenge` for compulsory duels, `force` for assault. Answering or leaving
+  the last turn spends a `button` unless `untilWon`.
+- Key `wares` by island. Offer shop keys, drives or items (`gives` or `fitted`
+  and `fit`). Check `available`, `goods`, `showLevel` and `fittedFirst`.
 
-## At sea
+## Sailing
 
 `onSail` and `onFish` are local. Remembered seas receive `onAnchor` even abroad,
 `onBattle` for rounds, results and final spoils, and `onTick` each claims pass.
-Before a record exists use `beforeLanding` locally (`remember` or `unrecorded`)
-or everywhere (`global`). Check scalar `facts` with `valid`. Perks can change
-`loyal`, `wary`, `markup`, `recruit` and `effects`.
+Before recording, use `beforeLanding` locally (`remember` or `unrecorded`) or
+everywhere (`global`). Check scalar `facts` with `valid`. Perks affect `loyal`,
+`wary`, `markup`, `recruit` and `effects`.
 
-Copy [registry tests](../test/sim/sea-registry.test.ts) and the nearest sea’s
-simulation, render and browser tests. Check routes, saves mid-speech,
-200% text and reduced motion. Preserve the save version and replay hash.
+Copy [registry](../test/sim/sea-registry.test.ts), sim, render and browser tests.
+Check routes, mid-speech saves, 200% text and reduced motion. Use `claimAround`
+for eight-claim fixtures. Preserve save version and replay hash.

@@ -1,25 +1,38 @@
 import { goesBy, rigWords } from "../app/drives";
 import { wordsFor } from "../app/words";
+import { CREW_ALARM, LOW_SHARE, RAGGED } from "../content/flotilla";
 import { AT_WORKS } from "../content/hub-words";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
+import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
 import { isArmed } from "../sim/strength";
 import { effectsAboard } from "../sim/trades";
+import { Icon } from "./Icon";
 
-export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }) {
+type Spot = "food" | "hull" | "rig" | "gauge" | "crew" | "hold";
+export function isLow(spot: Spot, share: number | null, alarm: boolean) {
+  return !alarm && spot !== "crew" && spot !== "hold" && share !== null && share <= LOW_SHARE;
+}
+
+export function Bar({
+  share,
+  alarm = false,
+  spot,
+}: {
+  share: number;
+  alarm?: boolean;
+  spot?: Spot;
+}) {
   const width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
   return (
-    <div class="bar" data-alarm={alarm}>
+    <div class="bar" data-low={(spot && isLow(spot, share, alarm)) || undefined} data-alarm={alarm}>
       <div class="filled" style={{ width }} />
     </div>
   );
 }
-
-/** Below this the sails are as bad as a holed hull, and marked the same way. */
-const RAGGED = 35;
 
 export type Afloat = Pick<Ship, "kind" | "hull" | "rig" | "drive" | "hands" | "gear">;
 
@@ -28,7 +41,7 @@ export function HullState({ ship }: { ship: Afloat }) {
   return (
     <>
       <span data-testid="hull">{wordsFor(ship.hull, SHIP.hullWords)}</span>
-      <Bar share={ship.hull / HULL.max} alarm={ship.hull < HULL.holed} />
+      <Bar spot="hull" share={ship.hull / HULL.max} alarm={ship.hull < HULL.holed} />
     </>
   );
 }
@@ -37,7 +50,7 @@ export function RigState({ ship }: { ship: Afloat }) {
   return (
     <>
       <span data-testid="sails">{rigWords(ship)}</span>
-      <Bar share={ship.rig / RIG.max} alarm={ship.rig < RAGGED} />
+      <Bar spot="rig" share={ship.rig / RIG.max} alarm={ship.rig < RAGGED} />
     </>
   );
 }
@@ -80,7 +93,7 @@ export function CrewState(props: CrewProps) {
   );
 }
 
-/** Hull, sails and crew, the same everywhere a ship is looked over. In a fight, the crew has a bar. */
+/** Hull, sails and crew, the same everywhere a ship is looked over. In a fight, compare hands with the starting crew. */
 export function ShipState({
   ship,
   crewBar,
@@ -95,25 +108,47 @@ export function ShipState({
 }) {
   return (
     <dl class="state">
-      <dt>{SHIP.hull}</dt>
-      <dd>
-        <HullState ship={ship} />
-      </dd>
-      <dt>{goesBy(ship)}</dt>
-      <dd>
-        <RigState ship={ship} />
-      </dd>
-      <dt>{SHIP.crew}</dt>
-      <dd>
-        {nobody ? (
-          <span data-testid="crew">{AT_WORKS.nobody}</span>
-        ) : (
-          <>
-            <CrewState ship={ship} brief={crewBar !== undefined} effects={effects} />
-            {crewBar !== undefined && <Bar share={crewBar} alarm={crewBar < 0.5} />}
-          </>
-        )}
-      </dd>
+      <div class="measure">
+        <dt>
+          <Icon name="hull" />
+          {SHIP.hull}
+        </dt>
+        <dd>
+          <HullState ship={ship} />
+        </dd>
+      </div>
+      <div class="measure">
+        <dt>
+          <Icon name={ship.drive === "sail" ? "sails" : "engine"} />
+          {goesBy(ship)}
+        </dt>
+        <dd>
+          <RigState ship={ship} />
+        </dd>
+      </div>
+      <div class="measure">
+        <dt>
+          <Icon name="crew" />
+          {SHIP.crew}
+        </dt>
+        <dd>
+          {nobody ? (
+            <span data-testid="crew">{AT_WORKS.nobody}</span>
+          ) : (
+            <>
+              <CrewState ship={ship} brief={crewBar !== undefined} effects={effects} />
+              <Bar
+                share={crewBar ?? ship.hands / mostHands(ship)}
+                alarm={
+                  crewBar === undefined
+                    ? ship.hands < leastHands(ship.kind, effects)
+                    : crewBar < CREW_ALARM
+                }
+              />
+            </>
+          )}
+        </dd>
+      </div>
     </dl>
   );
 }

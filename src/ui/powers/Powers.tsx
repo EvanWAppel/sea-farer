@@ -298,6 +298,7 @@ function Dealings({ game, id, orders, act, onWar }: DealingsProps) {
         {(ask) => (
           <Choice
             name={DEALING.war}
+            kind="harm"
             {...(atWar ? { says: DEALING.warAlready } : {})}
             can={!atWar}
             onChoose={ask}

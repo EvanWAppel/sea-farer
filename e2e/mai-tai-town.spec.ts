@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embark, embarkInSea, obey } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 const sea = "Mai Tai Town";
 function start(at: string) {
@@ -69,8 +68,7 @@ test("skipping Duke starts the song again and the last turn hands over the mint"
 for (const serve of [true, false])
   test(`Last Call at 200% with motion off, serve ${serve}`, async ({ page }) => {
     const game = start("Last Call");
-    for (const i of game.world.islands)
-      if (i.region === game.region && i.name !== "Last Call") takeIsland(game, i.id, "agreement");
+    claimAround(game, "Last Call");
     await choose(page, { text: 200, motion: "less" });
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTest(page, { game: () => game, keys: ["KeyC"] });

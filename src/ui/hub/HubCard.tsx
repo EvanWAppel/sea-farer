@@ -38,8 +38,10 @@ export function HubCard({ session, onOpen }: Props) {
         <button
           type="button"
           class="primary"
-          disabled={go.bar !== null}
-          onClick={() => onOpen(go.opens)}
+          aria-disabled={go.bar !== null}
+          onClick={() => {
+            if (go.bar === null) onOpen(go.opens);
+          }}
         >
           {go.says} <Key of="U" />
         </button>

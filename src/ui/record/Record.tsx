@@ -176,7 +176,6 @@ function Perk({ perk, armed, about, onPress, onLeave }: PerkProps) {
       <p class="remark">{remark}</p>
       <button
         type="button"
-        class={armed ? "primary" : ""}
         aria-label={RECORD.button(says, name)}
         aria-describedby={`does-${id} ${about}`}
         onClick={onPress}

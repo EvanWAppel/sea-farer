@@ -40,7 +40,7 @@ for (const [width, height] of [
         const p = toScreen(camera, i);
         return { ...p, y: p.y - 5, wide: 30, tall: 32 };
       }),
-      ...watersOf(world).crossings.map(({ start, end }) => ({
+      ...watersOf(world).legs.map(({ start, end }) => ({
         ...toScreen(camera, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }),
         wide: 16,
         tall: 16,
@@ -48,7 +48,7 @@ for (const [width, height] of [
       { ...at, wide: 28, tall: 28 },
     ];
     const boxes = nameBoxes(pen, world, camera);
-    expect(boxes.length).toBe(25);
+    expect(boxes.length).toBe(36);
     for (const [i, b] of boxes.entries()) {
       const name = world.regions[i]?.name ?? "";
       expect(b.tall).toBeGreaterThanOrEqual(twoLines(name).length * 14);

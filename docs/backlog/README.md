@@ -12,7 +12,7 @@ rules.
 | 3 | [Claiming an island](claiming.md), after the new disc | Done, 9227ac1, but for the boats (D-145) |
 | 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Done, 9227ac1 |
 | 5 | [The trade network](trade-network.md), after the new disc | Done, b4e6def (D-153) |
-| 5a | [Stopovers](stopovers.md), the islands only, after claiming an island | Ready |
+| 5a | [Stopovers](stopovers.md), the islands only, after claiming an island | Done, 9296cd4 (D-154) |
 | 6 | [The player's gender](player-gender.md) | Done, c5b7792 (D-149) |
 | 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
 | 8 | [BURN IT DOWN](burn-it-down.md), after the new disc | Done, 8385c85 (D-156) |
@@ -49,7 +49,7 @@ rules.
 | 39 | [Saying more](saying-more.md), the longer lines for Ur-Gamesh, with or after Ur-Gamesh, again | Done, 34bb679 (D-147) |
 | 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Ready. Evan hasn't read its lines |
 | 41 | [The way into the inner seas](breaking-in.md), after the way into the deep and the deep seas that are written | Ready |
-| 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Ready |
+| 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Done, caaf3ff, but for number keys on answers (D-155) |
 | 43 | [Saying more at sea](saying-more-at-sea.md), longer lines for boats, captains, envoys and event cards, at any time | Done, fa22ac9 (D-147) |
 | 50 | [Pass It On](pass-it-on.md), the Inca stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 | 51 | [Untouched](untouched.md), the Amazonian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |

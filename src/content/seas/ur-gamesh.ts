@@ -8,6 +8,7 @@ export const urGamesh: SeaClaims = {
   former: FORMER_SEA,
   contacts: UR_CONTACTS,
   plate: "clay",
+  colours: { plate: "#184986", words: "#ffebbe" },
   button: { at: "altar", says: LANDING.altar.choices[0].says, result: "works" },
   perks: SEA_PERKS,
   wares: { Qarit: ["tar", "sloop"], Erubat: ["steam"] },

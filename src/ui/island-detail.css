@@ -38,7 +38,8 @@
 
 .survey-head span {
   color: var(--glow);
-  font-size: 0.76em;
+  font-size: var(--label);
+  font-family: var(--sans);
   letter-spacing: 0.1em;
   font-weight: bold;
   text-transform: uppercase;
@@ -46,14 +47,12 @@
 
 .card .survey-head h2 {
   margin-top: 0.12em;
-  font-size: 1.45em;
-  font-style: italic;
+  font-size: var(--heading);
   line-height: 1.05;
 }
 
 .island-survey .survey-coast {
   margin: 0.5em 0 0.1em;
-  font-style: italic;
 }
 
 .survey-heading {
@@ -72,13 +71,12 @@
 
 .survey-heading strong {
   order: -1;
-  font-variant: small-caps;
-  font-size: 1.14em;
+  font-size: var(--speech);
   letter-spacing: 0.06em;
 }
 
 .survey-heading span {
-  font-size: 0.9em;
+  font-size: var(--note);
 }
 
 .island-survey ul {
@@ -98,7 +96,8 @@
 
 .island-survey li em {
   color: var(--red);
-  font-size: 0.87em;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .island-survey .bar {
@@ -110,7 +109,7 @@
   margin-top: 0.75em;
   border-top: 1px solid var(--ink);
   padding-top: 0.42em;
-  font-size: 0.95em;
+  font-size: var(--note);
 }
 
 .survey-work strong {
@@ -121,7 +120,7 @@
 @media (max-height: 480px), (max-width: 440px) {
   .sea .island-survey.chart-detail {
     padding: 0.5em 0.7em;
-    font-size: min(0.93rem, 3.9vw, 4.4vh);
+    font-size: var(--note);
   }
 
   .island-survey ul {

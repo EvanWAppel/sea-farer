@@ -7,10 +7,6 @@
  * With stronger patterns, or if the computer asks for more contrast or its own colours, none of this
  * applies, and a card is the plain one it is in styles.css.
  */
-:root {
-  /* Lighter than --paper, so that the darkest stain behind words is no darker than that. */
-  --sheet: #faf3e4;
-}
 
 @media (forced-colors: none) and (not (prefers-contrast: more)) {
   /* Said three times, to come before whatever these are in the styles of their own. */
@@ -45,18 +41,13 @@
     --band: 40px;
     --mark-size: 280px;
     --margin: calc(1.5rem - 5px);
-    padding: var(--margin);
+    padding: var(--margin) min(4vw, calc(var(--s32) - 5px));
     border-image: var(--page) var(--slice) / var(--band) / var(--out) round;
   }
 
   /* As in port.css: its page scrolls down to the edge. */
   [data-patterns="usual"] .modal.modal.modal.port {
     padding-bottom: 0;
-  }
-
-  /* What sets these apart was their border, so they have a line inside the edge instead. */
-  [data-patterns="usual"] .notices .raiders.paper.paper {
-    box-shadow: inset 0 0 0 2px var(--red);
   }
 
   [data-patterns="usual"] .card.lesson.lesson {
@@ -72,6 +63,6 @@
 
   /* Edges need more room between them than lines did. */
   [data-patterns="usual"] .notices {
-    gap: 0.75rem;
+    gap: var(--s12);
   }
 }

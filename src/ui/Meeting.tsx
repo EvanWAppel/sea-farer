@@ -264,6 +264,7 @@ function Choices(props: ChoicesProps) {
       )}
       <Choice
         name={MEETING.attack}
+        kind="harm"
         says={armed ? cost(MEETING.attackAbout, flag?.attack) : MEETING.unarmed}
         can={armed}
         onChoose={() => order({ type: "attack" })}

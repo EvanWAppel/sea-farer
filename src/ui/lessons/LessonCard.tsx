@@ -29,9 +29,9 @@ export function LessonCard({ id, onDone, onStop }: Props) {
     if (next === target.current) return;
     observer.current?.disconnect();
     target.current = next;
-    const side = next?.closest(".side");
+    const side = next?.closest(".side, .order-list");
     if (!next || !side) return;
-    // A larger type size can move the shore below the fleet after the lesson appears.
+    // A lesson or larger type can push the shore or the highlighted orders out of view.
     const reveal = () => next.scrollIntoView({ block: "nearest", inline: "nearest" });
     observer.current = new ResizeObserver(reveal);
     observer.current.observe(side);

@@ -63,7 +63,7 @@ import { passageOfAdmiral } from "./seas/admiral";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
-import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
@@ -107,7 +107,6 @@ export function embark(luck: string, drive: StarterId = "sail", testing = false)
 
 function readyPlanet() {
   const planet = thePlanet();
-  homeCoal(planet.world);
   addStories(planet.world);
   return planet;
 }

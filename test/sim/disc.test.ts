@@ -42,6 +42,14 @@ describe("the new disc", () => {
       expect(new Set(names).size).toBe(names.length);
       for (const r of regions) {
         const count = islands.filter((i) => i.region === r.id).length;
+        if (r.ring === "stopover") {
+          expect([3, 4]).toContain(count);
+          expect(depthAt(world, r)).toBe("shallow");
+          expect(depthAt(world, { x: r.x + 4000, y: r.y })).toBe("deep");
+          expect(canReach(world, home, r, "deep")).toBe(r.difficulty <= 6);
+          expect(canReach(world, regions[0] as Region, r, "deep")).toBe(r.difficulty === 8);
+          continue;
+        }
         if (r.ring !== "rim") expect(r.difficulty).toBe({ deep: 7, inner: 8, hub: 9 }[r.ring]);
         expect(count).toBeGreaterThanOrEqual(r.ring === "hub" || r.ring === "deep" ? 1 : 8);
         expect(count).toBeLessThanOrEqual(r.ring === "hub" ? 1 : r.ring === "deep" ? 2 : 10);

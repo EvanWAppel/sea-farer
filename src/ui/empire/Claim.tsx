@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { answersFor, contactOn, moodOn } from "../../app/contact";
 import { canLand, type Offer, offersHere } from "../../app/empire";
 import { officialName } from "../../app/places";
@@ -8,7 +8,7 @@ import { CLAIM_WORDS, needsGreetingPage } from "../../content/claiming";
 import { type Contact, HANDOVER } from "../../content/contacts";
 import { CLAIMING } from "../../content/empire-words";
 import { FORCE } from "../../content/power-words";
-import { greetingFor, type Welcome } from "../../content/reception";
+import { greetingFor, WELCOME, type Welcome } from "../../content/reception";
 import { SITE } from "../../content/text";
 import { claimCards, compulsory, storyOn } from "../../sim/claiming";
 import type { Command } from "../../sim/game";
@@ -20,7 +20,7 @@ import { Key } from "../keys";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
-import { Exchange, GreetingPage, Topics, WelcomeAshore } from "../Welcome";
+import { Exchange, GreetingPage, Topics, Turn, WelcomeAshore } from "../Welcome";
 
 interface Props {
   session: Session;
@@ -36,12 +36,19 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const [selected, select] = useState<number>();
   const [pastGreeting, setPastGreeting] = useState(false);
   const { settle, ignoreSoon } = useSettle();
+  const history = useRef<string | undefined>(undefined);
   if (accepted?.accepted) {
     const title = CLAIMING.title(accepted.island);
     return (
       <Modal key="accepted" class="claim with-contact" label={title} onClose={onClose}>
         <h2>{title}</h2>
-        <Conversation mood="warm" contact={accepted} line={accepted.accepted}>
+        <Conversation
+          game={game}
+          island={game.world.islands.find((i) => i.name === accepted.island)?.id}
+          mood="warm"
+          contact={accepted}
+          line={accepted.accepted}
+        >
           <button type="button" class="primary" data-first onClick={onClose}>
             {HANDOVER.done}
           </button>
@@ -75,6 +82,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const answer = (command: Extract<Command, { type: "respond" }>) => {
     setPastGreeting(false);
     if (compulsory(command.step)) settle();
+    history.current = text;
     order(command);
     if (game.claims.reply) return;
     // Nobody stops to chat beside a burning temple, and the trousers can wait to be asked about.
@@ -104,25 +112,34 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   if (reply && said?.after) {
     return (
       <Modal key="reply" class="claim with-contact" label={title} locked onClose={onClose}>
-        <h2>{title}</h2>
+        <h2 class="unseen">{title}</h2>
         <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
-          <Exchange person={voice} mood={mood}>
-            {voice ? (
-              <WelcomeAshore
-                person={{ ...voice, line: said.after, opening: undefined }}
-                mood={mood}
-              />
-            ) : (
-              <p>{said.after}</p>
-            )}
-            <button
-              type="button"
-              class="primary"
-              data-first
-              onClick={() => answer({ type: "respond", ...reply })}
-            >
-              {CLAIM_WORDS.continue}
-            </button>
+          <Exchange game={game} island={current?.host} person={voice} mood={mood}>
+            <header class="speaker">
+              <h3>{voice?.name ?? title}</h3>
+              {mood && <small>· {WELCOME[mood]}</small>}
+            </header>
+            <Turn previous={history.current} speaker={voice?.name ?? title}>
+              {voice ? (
+                <WelcomeAshore
+                  named
+                  person={{ ...voice, line: said.after, opening: undefined }}
+                  mood={mood}
+                />
+              ) : (
+                <p>{said.after}</p>
+              )}
+            </Turn>
+            <div class="responses">
+              <button
+                type="button"
+                class="primary"
+                data-first
+                onClick={() => answer({ type: "respond", ...reply })}
+              >
+                {CLAIM_WORDS.continue}
+              </button>
+            </div>
           </Exchange>
         </section>
       </Modal>
@@ -172,7 +189,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       class={contact || cards.length ? "claim with-contact" : "claim"}
       onClose={onClose}
     >
-      <header>
+      <header class={current ? "unseen" : undefined}>
         <h2>{title}</h2>
         {!contact && !current && <p>{CLAIMING.about}</p>}
         {!current && (
@@ -188,75 +205,90 @@ export function Claim({ session, order, onClose, onLand }: Props) {
           onClickCapture={ignoreSoon}
           onKeyDownCapture={ignoreRepeats}
         >
-          <Exchange person={voice} mood={mood} label={voice?.name ?? title}>
-            <div id="request">
-              {!turn && !pastGreeting && current.card.scene && <p>{current.card.scene}</p>}
-              {localGreeting ? (
-                <div class="conversation">
-                  {!pastGreeting && contact.scene && <p class="scene">{contact.scene}</p>}
-                  <h3>{contact.name}</h3>
-                  {!pastGreeting && <p>“{contact.greeting}”</p>}
-                  {!greetingOnly && <p>{text}</p>}
-                  {!greetingOnly && current.card.more && <p>{current.card.more}</p>}
-                  <Topics game={game} island={current.host} name={contact.name} />
-                </div>
-              ) : voice ? (
-                <WelcomeAshore
-                  person={
-                    greet && !pastGreeting
-                      ? voice
-                      : { ...voice, line: text ?? current.card.text, opening: undefined }
-                  }
-                  mood={mood}
+          <Exchange
+            game={game}
+            island={current.host}
+            person={voice}
+            mood={mood}
+            label={voice?.name ?? title}
+          >
+            <header class="speaker">
+              <h3>{voice?.name ?? title}</h3>
+              {mood && <small>· {WELCOME[mood]}</small>}
+            </header>
+            <Turn previous={history.current} speaker={voice?.name ?? title}>
+              <div id="request">
+                {!turn && !pastGreeting && current.card.scene && (
+                  <p class="scene">{current.card.scene}</p>
+                )}
+                {localGreeting ? (
+                  <div class="conversation">
+                    {!pastGreeting && contact.scene && <p class="scene">{contact.scene}</p>}
+                    {!pastGreeting && <p>“{contact.greeting}”</p>}
+                    {!greetingOnly && <p>{text}</p>}
+                    {!greetingOnly && current.card.more && <p>{current.card.more}</p>}
+                    <Topics game={game} island={current.host} name={contact.name} />
+                  </div>
+                ) : voice ? (
+                  <WelcomeAshore
+                    named
+                    person={
+                      greet && !pastGreeting
+                        ? voice
+                        : { ...voice, line: text ?? current.card.text, opening: undefined }
+                    }
+                    mood={mood}
+                  >
+                    {greet && !pastGreeting && !greetingOnly && <p>{text}</p>}
+                    {!greetingOnly && current.card.more && <p>{current.card.more}</p>}
+                  </WelcomeAshore>
+                ) : (
+                  <>
+                    <p>{text}</p>
+                    {current.card.more && <p>{current.card.more}</p>}
+                  </>
+                )}
+              </div>
+            </Turn>
+            <div class="responses">
+              {more && current.card.skip && (
+                <Choice kind="quiet" name={current.card.skip} onChoose={onClose} />
+              )}
+              {greetingOnly || more ? (
+                <button
+                  type="button"
+                  class="primary"
+                  data-first
+                  onClick={() => {
+                    if (greetingOnly) return setPastGreeting(true);
+                    history.current = text;
+                    order({
+                      type: "conversation",
+                      scene: "read",
+                      island: current.island,
+                      choice: turn + 1,
+                    });
+                  }}
                 >
-                  {greet && !pastGreeting && !greetingOnly && <p>{text}</p>}
-                  {!greetingOnly && current.card.more && <p>{current.card.more}</p>}
-                </WelcomeAshore>
+                  {CLAIM_WORDS.continue}
+                </button>
               ) : (
-                <>
-                  <p>{text}</p>
-                  {current.card.more && <p>{current.card.more}</p>}
-                </>
+                answersFor(game, current).map(({ command, ...props }, i) => (
+                  <Choice
+                    key={props.name}
+                    {...props}
+                    {...(!command && { kind: "quiet" as const })}
+                    first={i === 0}
+                    pulse={!!current.button && current.card.choices[i] === current.button}
+                    primary={
+                      current.step === "altar" ||
+                      (!!current.button && current.card.choices[i] === current.button)
+                    }
+                    onChoose={() => (command ? answer(command) : onClose())}
+                  />
+                ))
               )}
             </div>
-            {more && current.card.skip && (
-              <button type="button" onClick={onClose}>
-                {current.card.skip}
-              </button>
-            )}
-            {greetingOnly || more ? (
-              <button
-                type="button"
-                class="primary"
-                data-first
-                onClick={() =>
-                  greetingOnly
-                    ? setPastGreeting(true)
-                    : order({
-                        type: "conversation",
-                        scene: "read",
-                        island: current.island,
-                        choice: turn + 1,
-                      })
-                }
-              >
-                {CLAIM_WORDS.continue}
-              </button>
-            ) : (
-              answersFor(game, current).map(({ command, ...props }, i) => (
-                <Choice
-                  key={props.name}
-                  {...props}
-                  first={i === 0}
-                  pulse={!!current.button && current.card.choices[i] === current.button}
-                  primary={
-                    current.step === "altar" ||
-                    (!!current.button && current.card.choices[i] === current.button)
-                  }
-                  onChoose={() => (command ? answer(command) : onClose())}
-                />
-              ))
-            )}
           </Exchange>
         </section>
       )}
@@ -285,9 +317,16 @@ export function Claim({ session, order, onClose, onLand }: Props) {
         contact &&
         !current &&
         (storyOn(game.world, first.island) ? (
-          <GreetingPage person={contact} mood={moodOn(game, first.island)} />
+          <GreetingPage
+            game={game}
+            island={first.island}
+            person={contact}
+            mood={moodOn(game, first.island)}
+          />
         ) : (
           <Conversation
+            game={game}
+            island={first.island}
             contact={contact}
             mood={moodOn(game, first.island)}
             line={contact.greeting}
@@ -296,38 +335,51 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       {first && current && current.host !== first.island && (
         <h2>{officialName(game, first.island)}</h2>
       )}
-      {offers.map((offer) => (
-        <Way
-          key={offer.how}
-          offer={offer}
-          purchase={offer.how === "agreement" && !!premium(game, offer.island)}
-          confirm={!!contact?.accepted && offer.how === "outpost" && offer.island === first?.island}
-          onChoose={() => choose(offer)}
-        />
-      ))}
+      {offers.length > 0 && (
+        <div class="claim-ways">
+          {offers.map((offer) => (
+            <Way
+              key={offer.how}
+              offer={offer}
+              purchase={offer.how === "agreement" && !!premium(game, offer.island)}
+              confirm={
+                !!contact?.accepted && offer.how === "outpost" && offer.island === first?.island
+              }
+              onChoose={() => choose(offer)}
+            />
+          ))}
+        </div>
+      )}
     </Modal>
   );
 }
 
 function Conversation({
+  game,
+  island,
   contact,
   line,
   mood,
   children,
 }: {
+  game: Session["game"];
+  island: number | undefined;
   contact: Contact;
   line: string;
   mood: Welcome;
   children?: ComponentChildren;
 }) {
   return (
-    <Exchange person={contact} mood={mood}>
+    <Exchange game={game} island={island} person={contact} mood={mood}>
       <div class="conversation">
+        <header class="speaker">
+          <h3>{contact.name}</h3>
+          <small>· {WELCOME[mood]}</small>
+        </header>
         {mood !== "neutral" && line === contact.greeting && (
           <p class="scene">{greetingFor(contact.name, mood).line}</p>
         )}
         {contact.scene && <p class="scene">{contact.scene}</p>}
-        <h3>{contact.name}</h3>
         <p>“{line}”</p>
       </div>
       {children}
@@ -386,6 +438,7 @@ function Way({
         {(ask) => (
           <button
             type="button"
+            data-kind={how === "force" ? "harm" : undefined}
             aria-disabled={bar !== null}
             onClick={() => bar === null && (war || confirm ? ask() : onChoose())}
           >

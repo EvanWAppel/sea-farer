@@ -1,12 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { levelCard, levelOnHud, opensAt } from "../../src/app/levels";
+import { Session } from "../../src/app/session";
 import { DRIVE_IDS, DRIVES, REFITS } from "../../src/content/drives";
 import { RECIPE_IDS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { LEVEL_CARD, LEVEL_WORDS, LEVELS, QUEUE } from "../../src/content/levels";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
-import { newGame } from "../../src/sim/game";
+import { embark, newGame } from "../../src/sim/game";
+import { anchorBy } from "../helpers/game";
+
+it("holds a pending level card until the last turn ashore", () => {
+  const game = embark("welcome", "sail", true);
+  const land = game.world.islands.find((i) => i.name === "Sapog");
+  if (!land) throw Error("missing Sapog");
+  game.memory.introduced = true;
+  game.region = land.region;
+  anchorBy(game, land);
+  const session = new Session(game);
+  game.xp = xpFor(4) - 1;
+  session.order({ type: "claim", how: "agreement" });
+  expect(session.levelled).toEqual({ from: 3, to: 4 });
+  session.order({ type: "conversation", scene: "ashore" });
+  expect(game.memory.active?.scene).toBe("ashore");
+  expect(session.levelled).toBeNull();
+  session.order({ type: "conversation", scene: "next" });
+  expect(game.memory.active).toBeNull();
+  expect(session.levelled).toEqual({ from: 3, to: 4 });
+});
 
 describe("the player's level in words", () => {
   it("is on the HUD with how far it is to the next", () => {

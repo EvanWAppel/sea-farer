@@ -2,10 +2,9 @@ import { expect, test } from "@playwright/test";
 import { testSeas } from "../src/app/testing";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 function start(at: string) {
   const sea = testSeas().find((s) => s.name === "Tena");
@@ -55,8 +54,7 @@ test("Saruul's second turn survives a reload", async ({ page }) => {
 });
 test("the sons get one button and leave both choices open", async ({ page }) => {
   const g = start("Ordan");
-  for (const i of g.world.islands)
-    if (i.region === g.region && i.name !== "Ordan") takeIsland(g, i.id, "agreement");
+  claimAround(g, "Ordan");
   if (!g.seas.Tena) throw Error("missing sea");
   g.seas.Tena.facts.victory = true;
   await choose(page, { text: 200, motion: "less" });

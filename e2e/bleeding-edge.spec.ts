@@ -3,11 +3,10 @@ import { testSeas } from "../src/app/testing";
 import { MARKET } from "../src/content/seas/bleeding-edge";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 test("start in the market and see Loosi fall at Flicker", async ({ page }) => {
   await choose(page, { motion: "less", text: 200 });
@@ -34,10 +33,7 @@ function dinner() {
   if (!sea) throw Error(MARKET);
   const g = embarkInSea("palace", sea.id);
   g.memory.introduced = true;
-  for (const land of g.world.islands.filter((i) => i.region === sea.id)) {
-    if (land.name === "Slurp") anchorBy(g, land);
-    else takeIsland(g, land.id, "agreement");
-  }
+  anchorBy(g, claimAround(g, "Slurp"));
   return g;
 }
 

@@ -4,7 +4,10 @@ import { LESSON_IDS, LESSONS } from "../src/content/lessons";
 import { LEGEND } from "../src/content/power-words";
 import { DEPTH_NAMES } from "../src/content/text";
 import { watersOf } from "../src/sim/depths";
+import { embark } from "../src/sim/game";
+import { islandById } from "../src/sim/world";
 import { pastEdge } from "../test/helpers/deeps";
+import { anchorBy } from "../test/helpers/game";
 import { open } from "./open";
 
 test("a skiff is warned of deep water ahead", async ({ page }) => {
@@ -73,9 +76,59 @@ test("the sea puts a sailing skiff back off the second crossing", async ({ page 
     x: start.x - 20 * Math.cos(heading),
     y: start.y - 20 * Math.sin(heading),
     heading,
+    anchored: true,
+    speed: 0,
+    sail: 0,
   });
   g.region = gap.from.region;
   await open(page, g);
+  await page.keyboard.down("KeyA");
+  await page.keyboard.press("KeyW");
   await expect(page.getByText(CROSSINGS.log.join(" ")).first()).toBeVisible();
   await expect(page.getByTestId("depth")).toHaveText(DEPTH_NAMES.shallow);
+  const bow = page.getByTestId("heading");
+  const putBack = await bow.innerText();
+  await expect(bow).not.toHaveText(putBack);
+  await page.keyboard.up("KeyA");
+});
+
+test("mend at a stop on crossing two", async ({ page }) => {
+  const g = embark("stopover");
+  const stop = g.world.regions.find((r) => r.ring === "stopover" && r.difficulty === 2);
+  const port = g.world.ports.find((p) => islandById(g.world, p.island).region === stop?.id);
+  if (!stop || !port) throw Error("no stopover port");
+  const island = islandById(g.world, port.island);
+  island.seen = true;
+  anchorBy(g, island);
+  g.region = stop.id;
+  g.coin = 60;
+  g.ship.hull = 60;
+  await open(page, g);
+  await expect(page.getByTestId("region")).toHaveText(stop.name);
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog", { name: island.name });
+  await dialog.getByRole("button", { name: /^Have it mended/ }).click();
+  await expect(dialog.getByTestId("hull")).toHaveText("Sound");
+});
+
+test("put a sailing skiff back at the stop when she tries the second half outward", async ({
+  page,
+}) => {
+  const g = embark("put back");
+  const leg = watersOf(g.world).legs[2];
+  if (!leg || g.world.regions[leg.from.region]?.ring !== "stopover") throw Error("no outward leg");
+  const heading = Math.atan2(leg.end.y - leg.start.y, leg.end.x - leg.start.x);
+  Object.assign(g.ship, {
+    heading,
+    x: leg.start.x - 20 * Math.cos(heading),
+    y: leg.start.y - 20 * Math.sin(heading),
+    speed: 60,
+    anchored: false,
+    sail: 2,
+  });
+  g.region = leg.from.region;
+  await open(page, g);
+  await expect(page.getByText(CROSSINGS.log.join(" ")).first()).toBeVisible();
+  await expect(page.getByTestId("depth")).toHaveText(DEPTH_NAMES.shallow);
+  await expect(page.getByTestId("region")).toHaveText(g.world.regions[g.region]?.name ?? "");
 });

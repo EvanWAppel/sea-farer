@@ -170,7 +170,7 @@ export function talkFor(g: Game, scene: SeaScene): Talk | undefined {
   if (scene === "message") return specialMessage(g);
   return scene === "aboard" ? aboard(g) : ashore(g, scene === "amends");
 }
-export function beforeBusiness(g: Game, ashore = true) {
+export function welcomeBeforeClaim(g: Game, ashore = true) {
   const talk = talkFor(g, "ashore");
   if (talk?.kind !== "first" && talk?.kind !== "landing") return false;
   const priority = talk.sea.beforeClaim;

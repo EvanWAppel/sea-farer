@@ -306,6 +306,7 @@ const inscriptions = Object.entries(EDEN.names).map(([as, says]) => ({ as, says 
 
 export const reasonable: SeaClaims = {
   sea: SEA,
+  colours: { plate: "#1d525e", words: "#fffaf0" },
   contacts: HOME_CONTACTS,
   all: true,
   peaceful: true,

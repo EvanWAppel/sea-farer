@@ -14,6 +14,7 @@ import {
   whoWaits,
   withYouBelow,
 } from "../sim/hub";
+import { countsAsSea } from "../sim/regions";
 import type { Game, Hub } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { atCoast } from "../sim/world";
@@ -75,7 +76,7 @@ export function hubReport(game: Game): HubReport {
     regions: {
       held: regionsHeld(game),
       needed: WIN.regions,
-      of: world.regions.filter((r) => r.ring !== "hub").length,
+      of: world.regions.filter(countsAsSea).length,
     },
     below: hub.stage === "open" ? belowNow(game) : null,
     bar: shut ? HUB_CARD.shut(stretch(daysUntil(game, hub.ready))) : why && whyNot("go-down", why),

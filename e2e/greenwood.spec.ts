@@ -1,10 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embark, embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 test("Begin in another sea offers Greenwood and Gary greets the first landing", async ({
   page,
@@ -36,10 +35,7 @@ test("Begin in another sea offers Greenwood and Gary greets the first landing", 
 function motel() {
   const g = embarkInSea("tea", embark("chart").region + 3);
   g.memory.introduced = true;
-  const host = g.world.islands.find((i) => i.name === "Twisted Pines Inn");
-  if (!host) throw Error("missing motel");
-  for (const land of g.world.islands)
-    if (land.region === host.region && land !== host) takeIsland(g, land.id, "agreement");
+  const host = claimAround(g, "Twisted Pines Inn");
   const m = g.seas.Greenwood;
   if (!m) throw Error("missing claims");
   m.arrived = true;
@@ -83,10 +79,8 @@ test("Claim hears Gary then Bev at Stumpage even with Plongar waiting", async ({
   const g = embarkInSea("two invitations", embark("chart").region + 3);
   g.memory.introduced = true;
   const port = g.world.islands.find((i) => i.name === "Stumpage");
-  const host = g.world.islands.find((i) => i.name === "Well Away");
-  if (!port || !host) throw Error("missing coast");
-  for (const land of g.world.islands)
-    if (land.region === host.region && land !== host) takeIsland(g, land.id, "agreement");
+  if (!port) throw Error("missing coast");
+  claimAround(g, "Well Away");
   anchorBy(g, port);
   await choose(page);
   await goToTest(page, { game: () => g, keys: ["KeyC"] });

@@ -10,6 +10,18 @@ import { anchorBy } from "../helpers/game";
 it("keeps one chart and distinct contacts, landmarks and perks for both sides of the rim", () => {
   const { world } = embark("round the rim");
   const ids = new Set(world.islands.map((i) => i.id));
+  const stops = world.islands.filter((i) => world.regions[i.region]?.ring === "stopover");
+  expect(stops.map((i) => i.id)).toEqual(Array.from({ length: 40 }, (_, i) => 153 + i));
+  expect([193, 194, 195, 196].map((id) => world.islands.find((i) => i.id === id)?.name)).toEqual([
+    "Lid",
+    "Tinder",
+    "Between",
+    "Slurp",
+  ]);
+  expect(new Set(SEA_CLAIMS.map((s) => s.sea)).size).toBe(SEA_CLAIMS.length);
+  const keys = SEA_CLAIMS.flatMap((s) => Object.keys(s.perks ?? {}));
+  expect(new Set(keys).size).toBe(keys.length);
+  expect(new Set(world.landmarks.map((l) => l.island)).size).toBe(world.landmarks.length);
   expect(ids.size).toBe(world.islands.length);
   expect(new Set(world.landmarks.map((l) => l.id)).size).toBe(world.landmarks.length);
   for (const { island } of [...world.landmarks, ...world.ports, ...world.sites]) {

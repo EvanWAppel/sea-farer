@@ -3,10 +3,9 @@ import { TEST_WORDS } from "../src/content/test-games";
 import { HUD } from "../src/content/text";
 import { thePlanet } from "../src/sim/frozen";
 import { embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest } from "./test-game";
+import { choose, claimAround, goToTest } from "./test-game";
 
 const name = "The Neighbours";
 test("four seas widdershins, the official and Magda's wall at 200%", async ({ page }) => {
@@ -45,10 +44,7 @@ for (const brawl of [true, false])
     const game = embarkInSea("four doors", sea.id);
     game.memory.introduced = true;
     game.seas[name] = { ...blankSea(), arrived: true };
-    for (const i of game.world.islands.filter((i) => i.region === sea.id)) {
-      if (i.name === "Between") anchorBy(game, i);
-      else takeIsland(game, i.id, "agreement");
-    }
+    anchorBy(game, claimAround(game, "Between"));
     await choose(page, { text: 200, motion: "less" });
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTest(page, { game: () => game, keys: ["KeyC"] });

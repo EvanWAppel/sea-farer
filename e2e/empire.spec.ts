@@ -18,7 +18,7 @@ import { empireOf } from "../test/helpers/empire";
 import { anchorBy, anchorClear, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
-import { open } from "./open";
+import { hurry, open } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -395,8 +395,9 @@ test("a port can be taken by force, once its defenders have been looked at", asy
 });
 
 test("a port that beats you off says for how long it will", async ({ page }) => {
-  test.setTimeout(60_000);
   const { game, name } = atPort();
+  // With Trivet Major's usual luck the skiff wins on the automatic shot and failed boardings.
+  game.rng = seedRng("port held");
   Object.assign(game.ship, { hull: 3, hands: 1, gear: ["muskets"] });
   await open(page, game);
   await page.keyboard.press("KeyC");
@@ -404,12 +405,11 @@ test("a port that beats you off says for how long it will", async ({ page }) => 
   await expect(page.getByTestId("turn")).toBeVisible();
   await page.waitForTimeout(450);
   const back = page.getByRole("button", { name: /^Swim/ });
-  for (let i = 0; i < 60 && !(await back.isVisible()); i++) {
+  for (let i = 0; i < 20 && !(await back.isVisible()); i++) {
     await page.keyboard.press("Space");
-    await page.waitForTimeout(350);
-    await page.keyboard.press("KeyZ");
-    await page.waitForTimeout(450);
+    await hurry(page);
   }
+  await expect(back).toBeVisible();
   await back.click();
   await expect(notices(page)).toContainText(`${name} held.`);
   await expect(notices(page)).toContainText("no attacking it again for 3 days");

@@ -6,12 +6,11 @@
 .tale .card-of,
 .tale .says {
   display: grid;
-  gap: 1rem;
+  gap: var(--s16);
 }
 
 .tale h2 {
-  font-weight: 400;
-  font-style: italic;
+  font-weight: 700;
 }
 
 .tale h2:focus {
@@ -19,7 +18,7 @@
 }
 
 .tale .says > p {
-  font-size: 1.1rem;
+  font-size: var(--reading);
   line-height: 1.45;
 }
 
@@ -28,7 +27,7 @@
 }
 
 .tale .choice {
-  padding: 0.5rem 0.8rem;
+  padding: var(--s8) var(--s12);
 }
 
 .tale kbd {
@@ -37,13 +36,14 @@
 
 .tale .came {
   list-style: none;
-  padding: 0.5rem 0.8rem;
+  padding: var(--s8) var(--s12);
   border-left: 3px solid var(--glow);
-  background: rgb(255 250 240 / 65%);
+  background: var(--raised);
 }
 
 .tale .aside {
-  color: var(--red);
+  font-style: italic;
+  color: var(--soft);
 }
 
 .tale .aside:empty {
@@ -52,20 +52,15 @@
 
 /* What a new level opens, a line for each kind of thing. */
 .level-card h3 {
-  font-weight: 400;
-  font-style: italic;
-  font-size: 1.1rem;
-  margin-bottom: 0.3rem;
+  font-weight: 700;
+  font-size: var(--reading);
+  margin-bottom: var(--s4);
 }
 
 .level-card dl {
   display: grid;
-  gap: 0.3rem;
-  padding: 0.5rem 0.8rem;
+  gap: var(--s4);
+  padding: var(--s8) var(--s12);
   border-left: 3px solid var(--glow);
-  background: rgb(255 250 240 / 65%);
-}
-
-.level-card dt {
-  font-style: italic;
+  background: var(--raised);
 }

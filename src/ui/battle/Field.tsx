@@ -3,7 +3,7 @@ import { flashOf } from "../../app/log";
 import { nameOfHex, type Place, type Plan, weaponsOf } from "../../app/orders";
 import { type Scene, type Shown, volleyAt } from "../../app/replay";
 import { worksIn } from "../../app/works";
-import { FIELD, WEAPONS } from "../../content/battle";
+import { FIELD, TYPE_PER_HEX, WEAPONS } from "../../content/battle";
 import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
 import {
@@ -104,7 +104,7 @@ export function Field(props: Props) {
   const coast = coastPath(land);
 
   return (
-    <svg class="field" viewBox={VIEW} aria-hidden="true">
+    <svg class="field" style={{ "--hex": TYPE_PER_HEX }} viewBox={VIEW} aria-hidden="true">
       <path class="grid" d={GRID} />
       {live && manned.length > 0 && <Arcs from={from} weapons={manned} />}
       <clipPath id="sea-edge">
@@ -216,12 +216,12 @@ function Name({ scene, who, over }: { scene: Scene; who: number; over: boolean }
   /** Where a line starts, and how many lines of its own size further down it is. */
   const [first, second] = over
     ? [
-        { y: -0.66, dy: "-0.9em" },
-        { y: -0.66, dy: "0" },
+        { y: -0.66 * TYPE_PER_HEX, dy: "-0.9em" },
+        { y: -0.66 * TYPE_PER_HEX, dy: "0" },
       ]
     : [
-        { y: 0.45, dy: "0.94em" },
-        { y: 0.45, dy: "1.85em" },
+        { y: 0.45 * TYPE_PER_HEX, dy: "0.94em" },
+        { y: 0.45 * TYPE_PER_HEX, dy: "1.85em" },
       ];
   return (
     <g class="name" data-name={who} data-out={out} style={{ transform: glideTo(at) }}>
@@ -275,7 +275,13 @@ function ArcNames({ from, weapons }: ArcsProps) {
     const spot = spots.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
     return (
       spot && (
-        <text key={by} class="arc-name" data-weapon={by} x={spot.x} y={spot.y}>
+        <text
+          key={by}
+          class="arc-name"
+          data-weapon={by}
+          x={spot.x * TYPE_PER_HEX}
+          y={spot.y * TYPE_PER_HEX}
+        >
           {BATTLE.arm[by]}
         </text>
       )
@@ -285,9 +291,11 @@ function ArcNames({ from, weapons }: ArcsProps) {
 
 function Label({ at, side, text }: { at: Hex; side: Side; text: string }) {
   return (
-    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.45" dy="0.94em">
-      {text}
-    </text>
+    <g style={{ transform: glideTo(at) }}>
+      <text class="label" data-side={side} y={0.45 * TYPE_PER_HEX} dy="0.94em">
+        {text}
+      </text>
+    </g>
   );
 }
 
@@ -318,7 +326,7 @@ function Spot(props: { place: Place; here: boolean } & Pick<Props, "plan" | "onP
     >
       <path d={polygon(cornersOf(place.at))} />
       {!here && !mine && (
-        <text x={x} y={y + 0.11}>
+        <text x={x * TYPE_PER_HEX} y={(y + 0.11) * TYPE_PER_HEX}>
           {best.cost}
         </text>
       )}

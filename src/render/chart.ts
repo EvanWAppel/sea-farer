@@ -432,7 +432,7 @@ function drawCrossings(
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
   ctx.font = lettering(EDGE_ART.words.size * px);
-  for (const c of watersOf(game.world).crossings) {
+  for (const c of watersOf(game.world).legs) {
     const { start, end, from, to, roughness, length } = c;
     const open = reached.has(from) && reached.has(to) && forecast(game.world, vessel, c) !== "back";
     ctx.lineWidth = px * EDGE_ART.deep.wide;

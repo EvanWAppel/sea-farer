@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem) 3.5em;
   align-items: center;
-  gap: 0.2rem 0.8rem;
+  gap: var(--s4) var(--s12);
   text-align: left;
 }
 
@@ -21,7 +21,7 @@
   inset: 0.9rem auto auto 30%;
   pointer-events: none;
   translate: -50%;
-  padding: 0.4rem 0.9rem;
+  padding: var(--s8) var(--s16);
   border: 1px solid var(--ink);
   border-radius: 3px;
   color: var(--ink);

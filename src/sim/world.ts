@@ -12,7 +12,7 @@ import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { enrich, layFuel, makeSites, type Site } from "./sites";
 
-export type Ring = "hub" | "inner" | "deep" | "rim";
+export type Ring = "hub" | "inner" | "deep" | "rim" | "stopover";
 
 export interface Region extends Vec {
   id: number;
@@ -152,7 +152,7 @@ function moved(at: Vec) {
 }
 
 /** A closed coast: a circle bent by a few waves of falling size. */
-function makeCoast(rng: Rng, size: number): number[] {
+export function makeCoast(rng: Rng, size: number): number[] {
   const waves = [2, 3, 4, 5, 7, 9].map((k) => ({
     k,
     size: range(rng, 0.05, 0.24) / k ** 0.6,
@@ -191,6 +191,7 @@ function makeIslands(rng: Rng, regions: Unrated[], wide: readonly number[]): Isl
   };
 
   for (const region of regions) {
+    if (region.ring === "stopover") throw Error("stopovers follow the frozen islands");
     if (region.ring === "hub") {
       add(region, CENTRE, makeCoast(rng, ISLANDS.hubSize), HUB.island);
       continue;
