@@ -1,0 +1,536 @@
+import { expect, it } from "vitest";
+import { contactOn } from "../../src/app/contact";
+import { Session } from "../../src/app/session";
+import { bedOf } from "../../src/app/sounds";
+import { testSeas } from "../../src/app/testing";
+import { SEA_CLAIMS } from "../../src/content/claiming";
+import { wards } from "../../src/content/seas/asylum-words";
+import { DAYLIGHT, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { fight, partyOf, startBattle } from "../../src/sim/battle";
+import { claimCards, passClaims } from "../../src/sim/claiming";
+import { xpFor } from "../../src/sim/experience";
+import { mostHands } from "../../src/sim/fittings";
+import { embark, type Game, handlingOf, obey } from "../../src/sim/game";
+import { takeIsland, waysOnto } from "../../src/sim/holdings";
+import { inPort } from "../../src/sim/port";
+import { next } from "../../src/sim/rng";
+import { parseSave, writeSave } from "../../src/sim/save";
+import { blankSea, perksOf } from "../../src/sim/sea-memory";
+import { talkFor } from "../../src/sim/sea-talk";
+import { wreck } from "../../src/sim/seas/asylum";
+import { fog, markup } from "../../src/sim/seas/asylum-water";
+import { isNight, ticksIn } from "../../src/sim/state";
+import { startInSea } from "../../src/sim/testing";
+import { effectsOf } from "../../src/sim/trades";
+import { atSea, conversation } from "../../src/sim/ur-people";
+import { islandById } from "../../src/sim/world";
+import { addBoat, hex, setBattle } from "../helpers/battle";
+import { anchorBy } from "../helpers/game";
+import { luckyRng } from "../helpers/rng";
+import { contrast } from "../helpers/sight";
+
+it("puts Observation at the Attendants' seat in a playable nine-island inner sea", () => {
+  const g = embark("admitted", "sail", true);
+  const seat = islandById(g.world, Number(g.powers.find((p) => p.id === "attendants")?.seat));
+  const sea = g.world.regions[seat.region];
+  const islands = g.world.islands.filter((i) => i.region === seat.region);
+  expect({ sea: sea?.name, seat: seat.name, islands: islands.map((i) => i.name) }).toEqual({
+    sea: "The Asylum",
+    seat: "Observation",
+    islands: [
+      "Observation",
+      "Arm's Length",
+      "Good Behaviour",
+      "Tuesday",
+      "Nothing Wrong",
+      "Up",
+      "Phantom",
+      "Plus One",
+      "Welcome",
+    ],
+  });
+  expect(islands).toHaveLength(9);
+  expect(testSeas().find((s) => s.name === sea?.name)?.id).toBe(seat.region);
+  startInSea(g, seat.region);
+  expect(g.ship.kind).toBe("frigate");
+});
+
+const sea = "The Asylum";
+const patients = [
+  "Arm's Length",
+  "Good Behaviour",
+  "Tuesday",
+  "Nothing Wrong",
+  "Up",
+  "Phantom",
+  "Plus One",
+  "Welcome",
+];
+function land(g: Game, name: string) {
+  const i = g.world.islands.find((i) => i.name === name);
+  if (!i) throw Error(name);
+  return i;
+}
+function visit(g: Game, name: string) {
+  const i = land(g, name);
+  anchorBy(g, i);
+  g.region = i.region;
+  obey(g, { type: "anchor", down: true });
+  return i.id;
+}
+const save = (g: Game) => parseSave(writeSave(g), !!g.testing);
+function record(g: Game) {
+  const m = g.seas[sea];
+  if (!m) throw Error(sea);
+  return m;
+}
+function admitted() {
+  const g = embark("patient");
+  g.seas[sea] = { ...blankSea(), arrived: true };
+  return g;
+}
+function pick(g: Game, says: string) {
+  const c = claimCards(g).find((c) => c.card.choices.some((a) => a.says === says));
+  if (!c)
+    throw Error(
+      `${says} missing: ${claimCards(g).flatMap((c) => c.card.choices.map((a) => a.says))}`,
+    );
+  const { island, step } = c;
+  if (c.card.turns) {
+    for (let choice = 0; choice < c.card.turns.length; choice++)
+      expect(obey(g, { type: "conversation", scene: "read", island, choice })).toEqual([]);
+  }
+  const command = {
+    type: "respond",
+    island,
+    step,
+    choice: c.card.choices.findIndex((a) => a.says === says),
+  } as const;
+  const events = obey(g, command);
+  if (g.claims.reply) events.push(...obey(g, command));
+  expect(events.some((e) => e.type === "refused")).toBe(false);
+  return events;
+}
+it("admits once at any shore, saves mid-conversation, keeps the clipboard and spends an afternoon", () => {
+  const colours = SEA_CLAIMS.find((s) => s.sea === sea)?.colours;
+  expect(colours && contrast(colours.plate, colours.words)).toBeGreaterThanOrEqual(4.5);
+  for (const name of [...patients, "Observation"]) {
+    let g = embark("dressing gown");
+    const i = visit(g, name);
+    expect(contactOn(g, i)?.portrait).toBe("");
+    expect(atSea(g)).toBe("ashore");
+    obey(g, { type: "conversation", scene: "ashore" });
+    g = save(g);
+    let lines = "";
+    while (g.memory.active) {
+      const page = conversation(g);
+      lines += page?.text;
+      obey(g, {
+        type: "conversation",
+        scene: "next",
+        ...(page?.answers.length && { choice: i % page.answers.length }),
+      });
+    }
+    expect(lines).toContain("clipboard");
+    expect(g.tick).toBe(ticksIn(0.25));
+    visit(g, "Up");
+    expect(talkFor(g, "ashore")?.kind).not.toBe("first");
+  }
+});
+it("settles the bedside problems and remembers Linnet and dinner abroad", () => {
+  const g = admitted();
+  g.ship.hold.provisions = 0;
+  const sight = effectsOf(g).sight;
+  for (const [name, ...answers] of [
+    ["Arm's Length", "Walk past the signs", "Stay for dinner"],
+    ["Good Behaviour", "Hold the hearing here"],
+    ["Tuesday", "Stay up until midnight"],
+    ["Nothing Wrong", "Give him a splinter"],
+    ["Up", "Let go"],
+    ["Plus One", "Play honestly", "Play on"],
+  ] as const) {
+    const id = visit(g, name);
+    for (const answer of answers) pick(g, answer);
+    expect(g.holdings.some((h) => h.island === id)).toBe(true);
+  }
+  expect(g.ship.hold.provisions).toBeGreaterThan(0);
+  expect(g.tick).toBe(ticksIn(1));
+  visit(g, "The Pile");
+  expect(effectsOf(save(g)).sight).toBeGreaterThan(sight);
+});
+it("uses Grisha's approved blank just once without a hearing", () => {
+  const g = admitted();
+  g.seas.Kopekiya = { ...blankSea(), facts: { blank: true } };
+  visit(g, "Good Behaviour");
+  pick(g, "Use the stamped form");
+  expect(save(g).seas[sea]?.facts.stamped).toBe(true);
+});
+for (const how of ["agreement", "force", null] as const)
+  it(`can hear her out even after ${how}, pull the plug, and get Teen's letter`, () => {
+    let g = admitted();
+    const id = visit(g, "Welcome");
+    if (how) takeIsland(g, id, how);
+    pick(g, "Go inside");
+    const c = claimCards(g).find((c) => c.island === id);
+    expect(c?.card.turns?.join(" ")).toContain("Air, 1 month.");
+    expect(obey(g, { type: "respond", island: id, step: 1, choice: 1 })).toEqual([
+      { type: "refused", why: "not-now" },
+    ]);
+    pick(g, "KILL shit");
+    g = save(g);
+    expect(g.holdings.filter((h) => h.island === id)).toHaveLength(1);
+    expect(g.claims.conflicts).toEqual([]);
+    expect(g.seas[sea]?.pressed).toBe(true);
+    expect(contactOn(g, id)?.name).toBe("Brother Amble");
+    expect(talkFor(g, "aboard")?.speaker).not.toBe("Teen Wibble");
+    obey(g, { type: "conversation", scene: "aboard" });
+    expect(conversation(g)?.text).toContain("vine");
+    while (g.memory.active) obey(g, { type: "conversation", scene: "next" });
+    g.tick += ticksIn(3);
+    expect(talkFor(g, "aboard")?.speech.lines.join(" ")).toContain("You've *met my landlady*.");
+    visit(g, "The Pile");
+    pick(g, "Ask whether she's happy");
+    expect(claimCards(save(g)).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(
+      "Ask whether she's happy",
+    );
+  });
+it("walking out at the form spends the button, keeps signing and later visits", () => {
+  let g = admitted();
+  const island = visit(g, "Welcome");
+  pick(g, "Go inside");
+  const turns = claimCards(g).find((c) => c.island === island)?.card.turns ?? [];
+  for (let choice = 0; choice < turns.length; choice++)
+    obey(g, { type: "conversation", scene: "read", choice, island });
+  g = save(g);
+  obey(g, { type: "conversation", scene: "close" });
+  expect(claimCards(g).find((c) => c.button)).toBeUndefined();
+  pick(g, "Sign");
+  expect(save(g).seas[sea]?.pressed).toBe(false);
+  expect(talkFor(g, "inspect")?.speaker).toBe("shit");
+});
+function ready(kind: "leviathan" | "frigate") {
+  const g = admitted();
+  g.ship.kind = kind;
+  const host = land(g, "Observation");
+  expect(waysOnto(g, host.id)).toEqual([]);
+  for (const name of patients) {
+    expect(g.claims.conflicts).toHaveLength(0);
+    takeIsland(g, land(g, name).id, "agreement");
+  }
+  visit(g, "Welcome");
+  pick(g, "Not yet");
+  pick(g, "Get everybody out");
+  return g;
+}
+for (const [kind, ending] of [
+  ["leviathan", "Open House"],
+  ["frigate", "Visiting Hours"],
+] as const)
+  it(`gets everyone past the fleet in ${kind} and chooses ${ending}`, () => {
+    let g = ready(kind);
+    for (const name of patients) {
+      visit(g, name);
+      pick(g, "Take them aboard");
+      if (name === "Welcome" || (kind === "frigate" && name === "Nothing Wrong")) {
+        g.tick++;
+        passClaims(g);
+        expect(record(g).facts.running).toBe(true);
+        g.ship.anchored = false;
+        g.ship.sail = 2;
+        g.ship.speed = 120;
+        for (let t = 0; t < 1800 && g.seas[sea]?.facts.running; t++) {
+          g.tick++;
+          passClaims(g);
+          if (g.seas[sea]?.facts.blankets && !g.seas[sea]?.facts.throwing)
+            pick(g, "Throw off the blankets");
+        }
+        expect(g.seas[sea]?.facts.running).toBeUndefined();
+      }
+    }
+    const id = visit(g, "Observation");
+    pick(g, "Read the handbook");
+    expect(g.holdings.some((h) => h.island === id)).toBe(true);
+    expect(g.powers.find((p) => p.id === "attendants")?.seat).toBeNull();
+    g = save(g);
+    expect(perksOf(g)).toHaveLength(0);
+    pick(g, ending);
+    g = save(g);
+    expect(g.holdings.some((h) => h.island === id)).toBe(true);
+    expect(g.powers.find((p) => p.id === "attendants")?.seat).toBeNull();
+    expect(perksOf(g).map((p) => p.name)).toEqual([ending]);
+    expect(claimCards(g).some((c) => c.step === "conflict")).toBe(false);
+    if (ending === "Open House") {
+      g.ship.hull = 60;
+      const foreign = g.world.ports.find((p) => islandById(g.world, p.island).region !== g.region);
+      if (!foreign) throw Error("missing port");
+      visit(g, islandById(g.world, foreign.island).name);
+      expect(g.ship.hull).toBeGreaterThan(60);
+      const hull = g.ship.hull;
+      obey(g, { type: "anchor", down: false });
+      g.tick++;
+      passClaims(g);
+      obey(g, { type: "anchor", down: true });
+      expect(g.ship.hull).toBe(hull);
+    }
+  });
+
+it("shelters the player from an enemy first move even at war", () => {
+  const g = admitted();
+  record(g).facts.open = true;
+  visit(g, "Arcadia");
+  const boat = addBoat(g);
+  expect(startBattle(g, boat.id, "them")).toEqual([]);
+  expect(g.battle).toBeNull();
+});
+it("quilting absorbs actual hits through the battle hook, even abroad", () => {
+  const g = admitted();
+  visit(g, "Phantom");
+  g.xp = xpFor(8);
+  g.coin = 1000;
+  const speed = effectsOf(g).speed;
+  expect(obey(g, { type: "sea-buy", item: "quilting" })).not.toContainEqual(
+    expect.objectContaining({ type: "refused" }),
+  );
+  visit(g, "Arcadia");
+  expect(effectsOf(g).speed).toBeLessThan(speed);
+  addBoat(g, { hands: 1 });
+  setBattle(g, { at: hex(0, 0), facing: 1 }, { at: hex(1, 0), facing: 1 }, { turn: 1 });
+  g.rng = luckyRng((r) => next(r) < 0.01);
+  const was = g.ship.hands;
+  fight(g, { do: "fire", aim: "crew", at: 0 });
+  expect(g.seas[sea]?.facts.hits).toBe(1);
+  expect(g.ship.hands).toBe(was);
+});
+it("offers the beaten captain, weakens their side until release and raises the hiss", () => {
+  const g = admitted();
+  record(g).facts.keys = true;
+  const boat = addBoat(g, { hands: 1 });
+  boat.flag = "bureau";
+  g.ship.gear = ["muskets"];
+  setBattle(g, { at: hex(0, 0), facing: 1 }, { at: hex(1, 0), facing: 1 });
+  g.rng = luckyRng((r) => next(r) < 0.01 && next(r) < 0.01);
+  const old = g.powers.map((p) => p.view);
+  obey(g, { type: "battle", act: { do: "fire", aim: "crew", at: 1 } });
+  obey(g, { type: "spoils", choose: "release", take: {} });
+  pick(g, `Lock up the captain of ${boat.name}`);
+  expect(g.powers.every((p, i) => p.view < Number(old[i]))).toBe(true);
+  const port = g.world.ports[0];
+  if (!port) throw Error("port");
+  expect(markup(g, port.island)).toBe(0);
+  visit(g, islandById(g.world, port.island).name);
+  expect(markup(g, port.island)).toBeGreaterThan(0);
+  visit(g, "Welcome");
+  expect(bedOf(new Session(g)).wave.level).toBeGreaterThan(0);
+  const other = addBoat(g);
+  other.flag = "bureau";
+  const opponent = setBattle(g, { at: hex(0, 0), facing: 1 }, { at: hex(1, 0), facing: 1 })
+    .fighters[1];
+  if (!opponent) throw Error("opponent");
+  const fighter = { ...opponent, boat: other.id };
+  const weak = partyOf(g, fighter).effects.aim;
+  g.battle = null;
+  pick(g, `Release the captain of ${boat.name}`);
+  expect(partyOf(g, fighter).effects.aim).toBeGreaterThan(weak);
+  expect(markup(g, port.island)).toBe(0);
+});
+it("tucks in one hand and brings the same hand back at dawn", () => {
+  const g = admitted();
+  visit(g, "Up");
+  g.tick = ticksIn(DAYLIGHT);
+  const hands = g.ship.hands;
+  while (isNight(g) && g.ship.hands === hands) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(g.ship.hands).toBe(hands - 1);
+  g.tick = ticksIn(1);
+  passClaims(g);
+  expect(save(g).ship.hands).toBe(hands);
+});
+it("loses without damage, keeps ships outrun, and can retry", () => {
+  const g = ready("frigate");
+  for (const name of patients.slice(0, 4)) {
+    visit(g, name);
+    pick(g, "Take them aboard");
+  }
+  g.ship.anchored = false;
+  g.ship.speed = 30;
+  const hull = g.ship.hull;
+  for (let i = 0; i < TICKS_PER_SECOND * 22; i++) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(g.ship.hull).toBe(hull);
+  expect(g.seas[sea]?.facts.running).toBeUndefined();
+  const left = g.seas[sea]?.facts.ships;
+  expect(left).toBeLessThan(40);
+  visit(g, "Up");
+  pick(g, "Try again");
+  expect(save(g).seas[sea]?.facts.ships).toBe(left);
+});
+
+it("marks a real place off Phantom, then clears it without raising the wreck", () => {
+  const g = admitted();
+  const id = visit(g, "Phantom");
+  expect(wreck(g)).toBeUndefined();
+  pick(g, "Find the wreck");
+  expect(claimCards(g).some((c) => c.island === id)).toBe(false);
+  Object.assign(g.ship, wreck(g), { anchored: false });
+  pick(g, "Scratch the wreck");
+  expect(wreck(save(g))).toBeUndefined();
+  expect(g.holdings.some((h) => h.island === id)).toBe(true);
+});
+it("puts a diesel crew to sleep in lavender and wakes them outside", () => {
+  const g = admitted();
+  visit(g, "Phantom");
+  const at = fog(g);
+  if (!at) throw Error("fog");
+  Object.assign(g.ship, at, { drive: "diesel", anchored: false });
+  for (let i = 0; i < 9 * TICKS_PER_SECOND; i++) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(handlingOf(g).thrust).toBe(0);
+  g.ship.x += 1000;
+  passClaims(g);
+  expect(handlingOf(g).thrust).toBeGreaterThan(0);
+});
+it("remembers having visited the Pile before first admission", () => {
+  const g = embark("introduced");
+  visit(g, "The Pile");
+  expect(save(g).seas[sea]?.facts.metTeen).toBe(true);
+});
+it("shows the correct chair if Welcome is heard after a keys ending", () => {
+  const g = admitted();
+  record(g).facts.keys = true;
+  g.player = "Robin";
+  const id = visit(g, "Welcome");
+  pick(g, "Go inside");
+  pick(g, "KILL shit");
+  expect(talkFor(g, "inspect")?.speech.lines.join(" ")).toContain("Robin");
+  expect(talkFor(g, "ashore")?.kind).toBe("landing");
+  expect(contactOn(g, id)?.line).toContain("Nothing.");
+});
+it("keeps effects local when a bare hull has no other effects", () => {
+  const g = admitted();
+  const bare = embark("bare");
+  const sight = effectsOf(bare).sight;
+  record(g).facts.linnet = true;
+  expect(effectsOf(g).sight).toBeGreaterThan(sight);
+  expect(effectsOf(bare).sight).toBe(sight);
+});
+
+it("credits earlier claims including a held Observation without inventing an ending", () => {
+  const g = embark("former");
+  const host = land(g, "Observation");
+  const region = g.world.regions[host.region];
+  if (!region) throw Error("sea");
+  region.name = "Lower Paperwork";
+  for (const w of wards) {
+    const i = land(g, w.island);
+    i.name = w.former;
+    takeIsland(g, i.id, "force");
+  }
+  const loaded = save(g);
+  expect(loaded.holdings.some((h) => h.island === host.id)).toBe(true);
+  expect(save(loaded).claims.conflicts).toContainEqual({ island: host.id, result: null });
+});
+
+it("gives shelter even in a closed foreign port at war", () => {
+  const g = admitted();
+  const port = g.world.ports.find((p) => g.domains.some((d) => d.island === p.island));
+  if (!port) throw Error("port");
+  const by = g.domains.find((d) => d.island === port.island)?.by;
+  const power = g.powers.find((p) => p.id === by);
+  if (!power) throw Error("power");
+  power.terms.kind = "war";
+  record(g).facts.open = true;
+  visit(g, islandById(g.world, port.island).name);
+  expect(inPort(g)).toBe(true);
+});
+
+it("turns the chair instead of delivering another when the plug is already out", () => {
+  const g = ready("leviathan");
+  g.player = "Robin";
+  pick(g, "Go inside");
+  pick(g, "KILL shit");
+  record(g).facts.clear = true;
+  visit(g, "Observation");
+  pick(g, "Read the handbook");
+  const choice = claimCards(g)
+    .find((c) => c.step === "conflict")
+    ?.card.choices.find((a) => a.says === "Visiting Hours");
+  expect(choice?.after).toContain("Robin");
+  pick(g, "Visiting Hours");
+  expect(save(g).seas[sea]?.facts.keys).toBe(true);
+});
+it("rejects a saved fleet too large to be real", () => {
+  const g = ready("frigate");
+  record(g).facts.ships = 100000000;
+  expect(() => save(g)).toThrow();
+});
+
+it("sells quilting on the very first visit to Phantom", () => {
+  const g = admitted();
+  visit(g, "Phantom");
+  g.coin = 650;
+  expect(obey(g, { type: "sea-buy", item: "quilting" })).not.toContainEqual(
+    expect.objectContaining({ type: "refused" }),
+  );
+  expect(save(g).coin).toBe(0);
+});
+
+it("never overfills the ship at dawn if somebody filled the berth overnight", () => {
+  const g = admitted();
+  visit(g, "Up");
+  const full = mostHands(g.ship);
+  g.ship.hands = full;
+  g.tick = ticksIn(DAYLIGHT);
+  for (let t = 0; t < TICKS_PER_SECOND * 6; t++) {
+    g.tick++;
+    passClaims(g);
+  }
+  expect(g.ship.hands).toBe(full - 1);
+  g.ship.hands = full;
+  g.tick = ticksIn(1);
+  passClaims(g);
+  expect(save(g).ship.hands).toBe(full);
+});
+
+it("remembers the temples, the switch and Gus's Skeptic on the Asylum side", () => {
+  const fleet = (result: "kept" | "burned") => {
+    const g = embark("favor");
+    g.ship.kind = "leviathan";
+    g.claims.conflicts.push({ island: land(g, "Gamesh").id, result });
+    g.seas["The Afterglow"] = { ...blankSea(), facts: { off: true } };
+    visit(g, "Welcome");
+    const reply = talkFor(g, "ashore")?.speech.answers?.[0]?.reply?.join(" ");
+    expect(reply).toContain("before you switched it off");
+    expect(reply?.includes("good dressing gown")).toBe(result === "kept");
+    record(g).arrived = true;
+    for (const name of patients) takeIsland(g, land(g, name).id, "agreement");
+    pick(g, "Get everybody out");
+    return Number(record(g).facts.ships);
+  };
+  expect(fleet("kept")).toBeLessThan(fleet("burned"));
+  const g = admitted();
+  g.claims.conflicts.push({ island: land(g, "Twisted Pines Inn").id, result: "skelly" });
+  const id = visit(g, "Plus One");
+  expect(claimCards(g).find((c) => c.island === id)?.card.turns).toContain("Nobody, probably.");
+});
+it("lets patients admit to seeing Loosi while the staff write it down", () => {
+  const g = admitted();
+  const i = visit(g, "Nothing Wrong");
+  g.neon.islands.push(i);
+  expect(contactOn(g, i)?.opening).toContain("LOOSI IS A GREAT RIDE");
+  expect(contactOn(g, visit(g, "Welcome"))?.opening).toContain("There is no sign");
+  expect(contactOn(g, visit(g, "Observation"))?.opening).toContain("written that down");
+});
+it("gives every beaten captain a distinct release or refusal", () => {
+  const g = admitted();
+  Object.assign(record(g).facts, { keys: true, "offer:1": "One", "offer:2": "Two" });
+  const choices = claimCards(g)
+    .filter((c) => c.island === land(g, "Observation").id)
+    .flatMap((c) => c.card.choices.map((a) => a.says));
+  expect(new Set(choices).size).toBe(4);
+});

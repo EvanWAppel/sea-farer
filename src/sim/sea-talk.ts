@@ -86,7 +86,7 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   if (!sea || sea.sea === UR_GAMESH) return;
   const m = seaMemory(g, sea.sea);
   if (!offer && sea.first && !m?.arrived) {
-    const speech = typeof sea.first === "function" ? sea.first(g) : sea.first;
+    const speech = typeof sea.first === "function" ? sea.first(g, seaTools()) : sea.first;
     return {
       sea,
       island,

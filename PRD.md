@@ -206,9 +206,18 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165). Going ashore in the Reasonable Sea,
+- **[The Asylum](docs/backlog/asylum.md)** (D-174). Anchor at any of the nine islands
+  in the Attendants' inner sea to be admitted. Leave with a clipboard. At Welcome,
+  hear out the patient, then sign, walk out or pull the plug. Teen Wibble at the
+  Pile has more to say. Hold the eight islands round Observation and take the
+  patients through the padded fleet in a leviathan or in two frigate trips.
+  Read the handbook at Observation to defeat the Attendants. The choice can wait.
+  Open House gives food, repairs and shelter in every harbour, even at war.
+  Visiting Hours lets you lock up beaten captains and release them again.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-174). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow or The Neighbours brings a greeting.
+  The Afterglow, The Neighbours or The Asylum brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -628,7 +637,8 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
-  remaining island. It falls when it loses its last one.
+  remaining island. It falls when it loses its last one. Reading the handbook at
+  Observation discharges the Attendants even if they still hold islands abroad.
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
@@ -779,8 +789,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   0.13.0. Only passing merges receive release tags. Keep the build number on
   the title screen, in the menu and in saved games. The save format number
   changes separately when the data shape changes.
-- **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
-  hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
+- **Test games** (D-080, D-174) let you try a thing without first playing for the
+  hours it takes to earn it. Begin in another sea lists The Asylum after the eleven
+  other rim seas. A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts

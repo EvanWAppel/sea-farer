@@ -1,6 +1,6 @@
 import type { Build } from "../sim/boats";
 import type { SeaTools } from "../sim/sea-tools";
-import type { ClaimResponse, Game, GameEvent, Refusal } from "../sim/state";
+import type { Boat, ClaimResponse, Game, GameEvent, Refusal } from "../sim/state";
 import type { World } from "../sim/world";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
@@ -84,6 +84,8 @@ export interface Problem extends Contact {
 
 export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
   invitation?: string;
+  /** The home port can be taken before deciding what becomes of it. */
+  beforeChoice?: boolean;
   /** Return no card when the current leg cannot be offered here. */
   prepare?: (
     game: Game,
@@ -181,7 +183,7 @@ export interface SeaClaims {
     perks: readonly string[],
     island: number,
   ) => Partial<IslandContact>;
-  first?: Speech | ((game: Game) => Speech);
+  first?: Speech | ((game: Game, tools: SeaTools) => Speech);
   firstAtAnchor?: boolean;
   landing?: (game: Game, island: number) => Speech | undefined;
   /** Use "always" to speak even when a conflict is open. */
@@ -245,7 +247,12 @@ export interface SeaClaims {
   onFish?: (game: Game) => GameEvent[];
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
-  onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  rememberAt?: readonly string[];
+  onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
+  sheltered?: (game: Game) => boolean;
+  absorbHit?: (game: Game) => boolean;
+  opposition?: (game: Game, boat: Boat, effects: Effects) => void;
+  victory?: (game: Game, boat: Boat) => void;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

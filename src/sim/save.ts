@@ -90,9 +90,13 @@ export function parseSave(text: string, asTest = false): Game {
   for (const sea of SEA_CLAIMS) {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
-    if (!region) continue;
-    region.name = sea.sea;
+    if (
+      !region ||
+      (sea.home && opened.world.islands.find((i) => i.id === opened.home)?.name !== sea.home)
+    )
+      continue;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
+    region.name = sea.sea;
     sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);

@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { DRIVES } from "../content/drives";
 import {
   GOOD_IDS,
@@ -56,7 +57,11 @@ export const noPort = (game: Game): Refusal => (portHere(game) ? "at-war" : "not
 
 /** At anchor in any harbour that will have you. */
 export function inPort(game: Game): boolean {
-  return depotHere(game)?.harbour === true || openPortHere(game) !== null;
+  return (
+    depotHere(game)?.harbour === true ||
+    openPortHere(game) !== null ||
+    SEA_CLAIMS.some((sea) => sea.sheltered?.(game))
+  );
 }
 
 /** Whether the sea is coming in through the hull. In port, somebody else's pump sees to it. */

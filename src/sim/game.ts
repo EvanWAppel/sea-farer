@@ -314,8 +314,13 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       if (landing)
         for (const sea of SEA_CLAIMS) {
           if (!sea.onAnchor) continue;
-          if (game.world.regions[landing.region]?.name === sea.sea) remember(game, sea);
-          if (game.seas[sea.sea]) arrivals.push(...(sea.onAnchor(game, landing.id) ?? []));
+          if (
+            game.world.regions[landing.region]?.name === sea.sea ||
+            sea.rememberAt?.includes(landing.name)
+          )
+            remember(game, sea);
+          if (game.seas[sea.sea])
+            arrivals.push(...(sea.onAnchor(game, landing.id, seaTools()) ?? []));
         }
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.

@@ -1,0 +1,83 @@
+import { expect, test } from "@playwright/test";
+import { TEST_WORDS } from "../src/content/test-games";
+import { HUD } from "../src/content/text";
+import { thePlanet } from "../src/sim/frozen";
+import { embarkInSea } from "../src/sim/game";
+import { blankSea } from "../src/sim/sea-memory";
+import { anchorBy } from "../test/helpers/game";
+import { choose, claimAround, goToTest } from "./test-game";
+
+const name = "The Asylum";
+test("admission from the inner sea picker and the prescription", async ({ page }) => {
+  await choose(page, { text: 200, motion: "less" });
+  await page.goto("/?test");
+  await page.getByRole("button", { name: TEST_WORDS.choose }).click();
+  await page.locator(".test-seas").getByRole("button", { name }).click();
+  await expect(page.getByTestId("status")).toBeAttached();
+  await page.keyboard.press("Escape");
+  const menu = page.getByRole("dialog", { name: HUD.menu });
+  await menu.getByText(TEST_WORDS.visit).press("Enter");
+  await menu.getByRole("button", { name: "Nothing Wrong", exact: true }).press("Enter");
+  await expect(menu).toBeHidden();
+  await page.keyboard.press("KeyE");
+  const panel = page.getByRole("dialog");
+  const go = panel.getByRole("button", { name: "Go on", exact: true });
+  await expect(panel).toContainText("nice blanket");
+  await go.click();
+  await panel.getByRole("button", { name: "Say nothing" }).click();
+  await expect(panel).toContainText("Withdrawn");
+  for (let i = 0; i < 3; i++) await go.click();
+  await expect(panel).toContainText("Good morning, Doctor.");
+  await go.click();
+  await expect(panel).toContainText("clipboard");
+  await go.click();
+  await page.keyboard.press("KeyC");
+  await expect(panel).toContainText("FRUNKLE. FREE. Three times daily, with food.");
+});
+
+function begin() {
+  const sea = thePlanet().world.regions.find((r) => r.name === name);
+  if (!sea) throw Error(name);
+  const game = embarkInSea("the review", sea.id);
+  game.memory.introduced = true;
+  game.seas[name] = { ...blankSea(), arrived: true };
+  return game;
+}
+test("the one-time plug at 200%, without motion or portraits", async ({ page }) => {
+  const game = begin();
+  const land = game.world.islands.find((i) => i.name === "Welcome");
+  if (!land) throw Error("Welcome");
+  anchorBy(game, land);
+  await choose(page, { text: 200, motion: "less" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  const go = panel.getByRole("button", { name: "Go on", exact: true });
+  const inside = panel.getByRole("button", { name: "Go inside", exact: true });
+  const kill = panel.getByRole("button", { name: "KILL shit", exact: true });
+  for (let i = 0; i < 5 && !(await inside.count()); i++) await go.click();
+  await inside.click();
+  await expect(kill).toHaveCount(0);
+  for (let i = 0; i < 30 && !(await kill.count()); i++) await go.click();
+  await expect(panel).toContainText("Has the patient offered");
+  await expect(kill).toHaveCSS("animation-name", "none");
+  await expect(panel.getByRole("img")).toHaveCount(0);
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await kill.click();
+  await expect(panel).toContainText("Thank you");
+  await go.click();
+  await expect(kill).toHaveCount(0);
+});
+
+test("an eighth claim opens Lull's invitation and lets it wait", async ({ page }) => {
+  const game = begin();
+  anchorBy(game, claimAround(game, "Observation"));
+  await choose(page, { text: 200, motion: "less" });
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("collecting");
+  await panel.getByRole("button", { name: "Not yet" }).click();
+  await expect(panel).toContainText("our own time");
+  await panel.getByRole("button", { name: "Go on" }).click();
+  await expect(panel.getByRole("button", { name: "Get everybody out" })).toBeVisible();
+});

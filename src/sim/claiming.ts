@@ -79,6 +79,7 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
   if (!story && !sea.onClaim && !sea.conflict) return;
   const m = remember(game, sea);
   if (story) {
+    if ("beforeChoice" in story && story.beforeChoice) m.facts.claimedHost = land.id;
     if ("steps" in story) {
       const entry = progress(game, land.id);
       // Only the first claim can be payment for settling the problem. A later agreement costs coin.
@@ -454,7 +455,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
     if (hasTemple(world, island)) standDownGatherers(game);
     const perk = sea.perks?.[String(open.result)];
     return [
-      ...(sea.all ? [] : takeIsland(game, island, "agreement")),
+      ...(sea.all || holdingOn(game, island) ? [] : takeIsland(game, island, "agreement")),
       ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []),
       ...(answer.log ? [{ type: "claim-log" as const, text: answer.log }] : []),
       ...(perk ? [{ type: "claim-log" as const, text: `${perk.name}. ${perk.does}` }] : []),

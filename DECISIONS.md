@@ -1737,3 +1737,52 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-174 · 2027-01-01 · The Asylum *(draft for Evan)*
+
+Use the nine existing islands of Lower Paperwork in the order in the entry,
+with Observation at the Attendants’ seat, Nearer Pudding. Keep the island
+numbers. Rename only on the old planet with Arcadia and credit earlier
+holdings, including Observation. Keep the sea record, save version and
+replay fingerprint. Allow a sea to take its home port before the player
+decides its future. Reading the handbook also discharges the Attendants
+abroad. Add written inner seas after the eleven rim choices in the test game.
+
+Use plum and white for the nameplate, stitched white padding, five crayons
+and a still grain beside the words. Use the wave sound for the television,
+up to 0.8, with 0.12 per prisoner at the quay. Put the fog 1,280 east and
+720 north of centre, radius 540. Give the crew eight seconds before sleep.
+Give the launch five seconds to reach a ship at anchor. It takes a regular
+hand, leaving at least one aboard. Return them to their ship at dawn if
+there is room. Put the wreck 360 beyond Phantom towards the centre,
+within reach at 180. A quarter day for admission, three days for Teen’s
+letter and 365 days between New Years. Count anchoring at the Pile as
+meeting Teen. Keep Grisha’s issue of the blank and record its use here.
+Rest clears hunger. Linnet adds half as much sight again. Quilting costs
+650 from the first visit, absorbs three hits a fight and costs 6% speed.
+Remember it by ship name.
+
+Count the padded fleet separately from ordinary battles so nobody takes
+damage. Start with 48, less one per island, six fewer for Devout or six
+more for Iconoclast. Lose one ship per 60 sailed. Sail at least 360 even
+on the second trip. Use C for the blankets and guns. Five seconds between
+volleys, three ships per shot, one second to throw the blankets off.
+Each layer costs 22% of the remaining speed. Three put a frigate to sleep,
+four a leviathan. Keep the head count through a loss and retry at any ward.
+
+Leaving the coast ends a visit. Open House feeds the crew, gives up to ten
+provisions and mends eight points each of hull and rig. Shelter applies at
+war even if trade is shut. Count one more provision per holding per day.
+Visiting Hours uses C to hold or release a captain, identified by ship.
+Each prisoner takes one provision a day, costs two points with every power
+and cuts their flag’s aim by 15% while held. Use the boat kind for an
+unflagged ship. Carry the news to each harbour at anchor. Charge 3% more
+there per known prisoner until release.
+
+Share hooks for shelter, hits, hostile aim and defeated boats. Give first
+landings and anchoring the usual tools, including title and defeat. Let a
+foreign landing start a memory. Always copy bare hull effects before a sea
+changes them. The short choices, directions, prices, descriptions, signs,
+shoe bill, card, chair, news and log notices in the two content files and
+the test label “Inner sea” are drafts. Keep the supplied speeches whole
+in content and use the usual sentence breaks on the page.

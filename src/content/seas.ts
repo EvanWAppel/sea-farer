@@ -1,4 +1,5 @@
 export { afterglow } from "./seas/afterglow";
+export { asylum } from "./seas/asylum";
 export { bleedingEdge } from "./seas/bleeding-edge";
 export { greenwood } from "./seas/greenwood";
 export { kopekiya } from "./seas/kopekiya";

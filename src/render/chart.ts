@@ -28,6 +28,7 @@ import { ending, isBurned } from "../sim/temples";
 import { fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { drawAfterglow, drawBlast } from "./afterglow";
+import { drawAsylum } from "./asylum";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import { drawMarket } from "./bleeding-edge";
@@ -351,6 +352,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const neon = drawNeon(ctx, game, camera);
   useWorld();
   drawAfterglow(ctx, scene);
+  drawAsylum(ctx, scene);
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
