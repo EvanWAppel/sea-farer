@@ -23,6 +23,7 @@ import { depotHere, depotOn } from "../../src/sim/holdings";
 import {
   categoryOf,
   daysLeft,
+  enqueue,
   hullsOrdered,
   inHand,
   offerHere,
@@ -34,7 +35,7 @@ import {
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { type Item, type Job, type Refusal, ticksIn } from "../../src/sim/state";
-import { gameAtHome, gameAtYard, layDown } from "../helpers/fleet";
+import { awayYard, gameAtHome, gameAtYard, layDown } from "../helpers/fleet";
 import { anchorHome, ofType, run } from "../helpers/game";
 import { levelAt, setHome } from "../helpers/harbour";
 import { finishWork, queuesOf, seasoned } from "../helpers/queue";
@@ -533,7 +534,13 @@ describe("taking something off a queue", () => {
       if ("drive" in item && item.drive === "sail") game.ship.drive = "steam";
       const part = "drive" in item ? REFITS[item.drive].part : null;
       if (part) game.locker.push(part);
-      expect(obey(game, orderFor(item))).toEqual([]);
+      if ("drive" in item && item.drive !== "sail") {
+        // An engine from an old queue is still refundable.
+        const depot = depotHere(game);
+        if (!depot) throw Error("no depot");
+        if (part) game.locker.pop();
+        enqueue(game, depot, item);
+      } else expect(obey(game, orderFor(item))).toEqual([]);
       expect(game.stores).not.toEqual(paid);
       expect(obey(game, off(3))).toEqual(part ? [{ type: "part-saved", gear: part }] : []);
       expect(game.stores).toEqual(paid);
@@ -683,7 +690,7 @@ describe("what a place has on offer", () => {
     expect(Object.keys(offer?.next ?? {})).toEqual([...CATEGORIES]);
     expect(names(offer?.can.refined)).toEqual(["planks", "canvas", "metal"]);
     expect(names(offer?.can.boats)).toEqual(["skiff"]);
-    expect(names(offer?.next.boats)).toEqual(["cutter", "steam"]);
+    expect(names(offer?.next.boats)).toEqual(["cutter"]);
     expect(names(offer?.can.home)).toEqual([]);
     expect(names(offer?.next.home)).toEqual(["level 2"]);
     expect(names(offer?.can.weapons)).toEqual(["muskets"]);
@@ -713,8 +720,7 @@ describe("what a place has on offer", () => {
       const made = [
         ...RECIPE_IDS.map((id) => RECIPES[id]),
         ...HULL_IDS.map((id) => HULLS[id]),
-        // Whatever the ship hasn't got already.
-        ...DRIVE_IDS.filter((id) => id !== game.ship.drive).map((id) => REFITS[id]),
+        // Home offers sails alone, already fitted.
       ];
       // Home is at a landing, so its one step up is to a jetty.
       const step = Number(levelAt(2).level <= level);
@@ -741,7 +747,7 @@ describe("what a place has on offer", () => {
       planks: null,
       canvas: "short",
       skiff: "short",
-      steam: "short",
+      cutter: "short",
       "level 2": "short",
     });
     // Two levels off, and not listed at all.
@@ -759,7 +765,7 @@ describe("what a place has on offer", () => {
     const works = gameAtYard(["workshop"]);
     expect(names(offerHere(works.game)?.can.boats)).toEqual([]);
     expect(names(offerHere(works.game)?.can.refined)).toEqual(["planks", "canvas", "metal"]);
-    const slip = gameAtYard(["harbour"]);
+    const slip = awayYard(2, ["harbour"]);
     expect(names(offerHere(slip.game)?.can.refined)).toEqual([]);
     const drives = DRIVE_IDS.filter((id) => id !== "sail");
     expect(names(offerHere(slip.game)?.can.boats)).toEqual([...HULL_IDS, ...drives]);

@@ -62,7 +62,7 @@ describe("trying an order out", () => {
     const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 3);
     if (!far) throw Error("no third crossing");
     hold(game, far.id);
-    const captain = command(game, { kind: "sloop", gear: [], drive: "sail" });
+    const captain = command(game, { kind: "cutter", gear: [], drive: "sail" });
     const id = captain.id;
     const ocean = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "deep");
     if (!ocean) throw Error("no deep sea");
@@ -327,11 +327,13 @@ describe("changing ship", () => {
       const { can, says } = changing(game, 0);
       expect(can).toBe(true);
       // What stays behind comes after it.
-      expect(says).toMatch(/^It can't cross [^.]*\. .*\bhere\b/);
+      if (at[0] === "deep")
+        expect(says).toMatch(/^She is one step short\. She will be battered\. .*\bhere\b/);
+      else expect(says).toMatch(/^It can't cross [^.]*\. .*\bhere\b/);
       return [says.split(".")[0], officialName(game, game.home)];
     };
-    const [cutter, home] = says("deep", "sloop", "cutter");
-    expect(cutter).toBe(`It can't cross to ${home}`);
+    const [cutter] = says("deep", "sloop", "cutter");
+    expect(cutter).toBe("She is one step short");
     const [sloop, port] = says("ocean", "frigate", "sloop");
     expect(sloop).toBe(`It can't cross the ocean to ${port}`);
     expect(says("ocean", "frigate", "skiff")[0]).toBe(`It can't cross the deep water to ${port}`);

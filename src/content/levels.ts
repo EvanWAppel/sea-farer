@@ -4,6 +4,9 @@
  * home's needs, and how much of the queue each takes, is with the thing itself: `RECIPES`, `HULLS`
  * and `HARBOUR_LEVELS`.
  */
+/** Seller-only fittings on the rim, indexed by seas out. */
+export const SEA_LEVELS = [1, 2, 3, 5, 5, 6, 7] as const;
+export const needsLevel = (level: number) => `${QUEUE_WORDS.locked(level)}.`;
 export const LEVELS = {
   /**
    * The experience each level begins at, from the first, where everybody starts. Each step is

@@ -5,8 +5,7 @@ import { freshNeon } from "./neon";
 import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -136,4 +135,14 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
       for (const f of game.battle.fighters) if (isRecord(f)) f.target = "ship";
     return game;
   },
+  30: openWater,
 };
+
+/** A ship already at sea has no remembered departure. Use the nearer shore on her first tick.
+ * Old engines and paid orders stand, even at home. A captain waiting in an old save is
+ * turning round in port, so leave putBack absent. */
+function openWater(game: unknown) {
+  if (!isRecord(game)) return game;
+  if (game.firstDrive === true) game.firstDrive = false;
+  return game;
+}

@@ -57,7 +57,7 @@ export const raidOdds = (game: Game, holding: Holding, { strength }: Raid): numb
   holdOdds(defenceOf(game, holding), strength);
 
 /** Raids gathering, announced, and landing. If the player is near, landing one starts a fight. */
-export function passRaids(game: Game, days: number): GameEvent[] {
+export function passRaids(game: Game, days: number, away = false): GameEvent[] {
   const events: GameEvent[] = [];
   for (const holding of game.holdings) {
     if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) {
@@ -69,7 +69,7 @@ export function passRaids(game: Game, days: number): GameEvent[] {
     }
     const { raid, rested } = holding;
     if (raid) {
-      if (game.tick >= raid.lands) events.push(...land(game, holding, raid));
+      if (game.tick >= raid.lands) events.push(...land(game, holding, raid, away));
     } else if (game.tick >= rested && isTried(game, holding, days))
       events.push(gather(game, holding));
   }
@@ -116,9 +116,9 @@ function gather(game: Game, holding: Holding): GameEvent {
 }
 
 /** They are here. It is the player's fight if they are near enough, armed, and not in another. */
-function land(game: Game, holding: Holding, raid: Raid): GameEvent[] {
+function land(game: Game, holding: Holding, raid: Raid, away: boolean): GameEvent[] {
   const { island } = holding;
-  if (isHeld(game) || !isArmed(game.ship) || !isNear(game, island))
+  if (away || isHeld(game) || !isArmed(game.ship) || !isNear(game, island))
     return settleAshore(game, holding, raid);
   const band = outerBand(game, regionOf(game, island));
   const build = match(game.rng, BOATS.raider, band, RAIDS.ship, raid.strength);

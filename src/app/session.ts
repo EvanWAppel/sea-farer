@@ -18,7 +18,7 @@ import { DUST } from "../content/ur-dangers";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
-import { dangerAhead, depthRisk, tooDeepAt } from "../sim/deeps";
+import { dangerAhead, depthRisk, forecast, tooDeepAt } from "../sim/deeps";
 import { crossingAt, depthAt } from "../sim/depths";
 import { burnsFuel } from "../sim/drives";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
@@ -449,7 +449,13 @@ export class Session {
     const at = risk === "in" ? ship : dangerAhead(this.game);
     if (!at) return null;
     const crossing = crossingAt(this.game.world, at);
-    if (crossing) return CROSSINGS.rough(risk, crossing.roughness, tooDeepAt(this.game, at));
+    if (crossing)
+      return CROSSINGS.rough(
+        risk,
+        crossing.roughness,
+        tooDeepAt(this.game, at),
+        forecast(this.game.world, ship, crossing),
+      );
     const depth = depthAt(this.game.world, at);
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);
   }
@@ -662,6 +668,10 @@ export class Session {
         if (this.#depthNotice) this.#alert(this.#depthNotice);
         break;
       }
+      case "turned-back":
+        this.#alert(CROSSINGS.log.join(" "));
+        this.#watchEdge();
+        break;
       case "deep-left":
         this.notify(NOTICE.deep.left);
         this.#watchEdge();

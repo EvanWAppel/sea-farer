@@ -31,9 +31,8 @@ export const LOCAL = {
 export const LOCAL_WORDS = {
   unload: "Make room in the cargo hold for the fuel before changing engines.",
   sale: "Buy a skiff for coin",
-  ready: "Change ships on the Ship page. A steamer needs fuel before it can make way.",
+  ready: "Change ships on the Ship page.",
   buy: (drive: string, price: number) => `Buy ${drive.toLowerCase()} skiff · ${price} coin`,
-  first: "First drive free at home",
   bunker: "Fuel hold",
   full: "Full",
   fullest: "Fullest shelf · top bar when full",

@@ -50,10 +50,9 @@ it("selects a captain by the boat in sight or the actual harbour mark, including
   });
 });
 
-it("does not direct a ship outside the starting sea", () => {
+it("does not direct a ship beyond the rim", () => {
   const game = embark("Compass");
-  const home = islandById(game.world, game.home);
-  const far = game.world.islands.find((i) => i.region !== home.region);
+  const far = game.world.islands.find((i) => game.world.regions[i.region]?.ring !== "rim");
   if (!far) throw Error("No distant island");
   const map = viewFor(game.ship, 0.62, 1, 1280, 800);
   expect(chartClick(game, map, game.ship, [], toScreen(map, far), null, 1)).toEqual({
@@ -90,7 +89,7 @@ it("can select a stranded ship away from home and plot its way back to the neare
     chartClick(g, camera, g.ship, [], toScreen(camera, point), selected, 2);
   const startingHull = g.ship.kind;
   g.ship.kind = "frigate";
-  expect(click(g.ship)).toBeNull();
+  expect(click(g.ship)).toEqual({ type: "select", id: null });
   g.ship.kind = startingHull;
   expect(click(g.ship)).toEqual({ type: "select", id: null });
   const order = click(at(-0.01), null);

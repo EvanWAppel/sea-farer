@@ -856,6 +856,14 @@ describe("the beaten ship", () => {
     expect(game.coin).toBe(had + 23);
   });
 
+  it("lets a level one player command a captured brig with an engine", () => {
+    const game = beat({ hands: 4 }, { kind: "brig", drive: "diesel" });
+    game.xp = 0;
+    game.ship.departure = 4;
+    takeSpoils(game, "commandeer", {});
+    expect(game.ship).toMatchObject({ kind: "brig", drive: "diesel", departure: 4 });
+  });
+
   it("can be taken, with the crew, the muskets and what fits", () => {
     const game = beat(
       { hold: noGoods({ timber: 10 }), gear: ["muskets", "sails"], hands: 4, meal: 0.5 },

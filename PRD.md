@@ -23,7 +23,8 @@ Keep dev orders parked across that visit unless the player replaces them.
 
 **The first voyage.** Start under sail at Arcadia, on the high side of the rim. In the
 Reasonable Sea you can watch a warehouse fill, fetch the goods yourself, then put a crew
-on the run. Fit an engine to the skiff or build a cutter to sail to the next sea either way.
+on the run. Build a cutter for a safe first crossing either way, or take a battering
+in the sailing skiff. Steam is one sea out.
 
 1. **Sail** a disc of islands in real time, working with wind and current.
 2. **Gather** by anchoring at a site and letting the crew work while the boat sits exposed.
@@ -254,10 +255,18 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 
 - **Six hull classes** (names for Evan's edit): Skiff, Cutter, Sloop, Brig, Frigate, Leviathan. Real
   names, so the order is clear, with the oddness in their descriptions.
-- **Rim crossings** (O2b, D-137). Read the crossing on the chart and the ship's rating on
+- **Rim crossings** (O2b, D-137, D-151). Read the crossing on the chart and the ship's rating on
   its page. Roughness runs from 1 beside Arcadia to 6 on the far side, the same coming
-  back. A ship can try a crossing above its rating. The greater the shortfall, the more
-  it slows and the more hull it loses. The anchor reduces wear.
+  back. One step short, she slows and takes a battering. Two or more short going
+  outward, she loses half a day and comes back off the shore she left, facing it,
+  with hull, people and cargo intact. A captain's ship alone is unavailable for that
+  half day. When the flagship is put back, time passes for the rest of the world.
+  Pirrig stays aboard until the ship leaves the Ur-Gamesh shelf, either way.
+  Both approaches to the farthest sea lead outward.
+  She can always turn round for the shore she left or go on toward home, even if she
+  loses a fitting halfway. The battering on that return cannot sink her. Other dangers
+  still can. The anchor reduces wear. This holds for the flagship and captains alike.
+  A claimed island's own trade boat is exempt.
 
   | Hull | Rim rating under sail | Waters away from the rim |
   |---|---:|---|
@@ -291,7 +300,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   captain waits for an explicit order to resume the route.
 - On the chart, show the flotilla as expandable rows with hull, engine or rig, fuel,
   hands, cargo, activity and passage progress. Use one row for the flagship (D-127).
-  Keep food, coin, emergency repairs, shortages and the initial drive choice in view.
+  Keep food, coin, emergency repairs and shortages in view.
   Expand that row for individual cargo actions, trades, fuel estimates and crew details.
   On a working ship show the crossing,
   destination, percentage complete, expected arrival and instructions at each call.
@@ -302,28 +311,27 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   above the legend and leave room below the notices for port actions.
 - Stack event cards on the right. Clicking a card or its dismiss button clears just
   that occurrence. Preserve action buttons. Reveal waiting messages as space opens.
-- The flagship answers to the helm. In the Reasonable Sea, select it or a captain's ship on
+- The flagship answers to the helm. On the rim, select it or a captain's ship on
   the chart, click a destination for half ahead or double-click for full ahead. The coast still
   limits speed. Aim for the water off a clicked shore. Take the helm to cancel a plotted
-  course. A captain waits there until the player resumes orders (§9).
+  course. Allow the same crossings as at the helm and warn of a battering before
+  setting out. A captain waits there until the player resumes orders (§9).
 
 ### Power
 
-Any hull can take any drive (D-072). Everyone starts in a sailing skiff. Today the first
-choice of sail, steam or solar on that skiff is free at home. In canon (P3, P4), steam goes
-on sale on leaving the Reasonable Sea, for about the price of a larger sailing boat, and
-solar a sea or two later.
-The title screen no longer asks. At the home workshop, buy a ready skiff with the drive you
-want, then change ships on the Ship page. Or pay for a refit on a boat you already own.
-Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need a shipyard.
+Any hull can take any drive (P3, P4, D-072, D-151). Start and wash up under sail.
+Home builds every hull under sail and sells a ready sailing skiff. No harbour in
+the Reasonable Sea fits an engine, even with a shipyard. It can mend and fuel one
+or replace it with sails. Old games keep engines aboard and on the queue. An unused
+free refit lapses. At your own harbours farther out, refits depend on level and location.
 
 | Power | Limited by | Comes |
 |---|---|---|
 | Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
-| Steam | Coal and bitumen burn equally long. Timber goes half as far | Available from the first harbour |
-| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Available from the first harbour |
-| Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Earned: a level (below) and a shipyard |
-| Nuclear | Nothing, once fitted | Bought in The Afterglow, or earned: a level, and a part from a relic or the hub |
+| Steam | Coal and bitumen burn equally long. Timber goes half as far | Level 2, one sea out |
+| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Level 3, two seas out |
+| Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Level 5 at a shipyard outside the Reasonable Sea |
+| Nuclear | Nothing, once fitted | Level 8 with a part from a relic or the hub at a shipyard outside the Reasonable Sea. A future sale in The Afterglow needs no level |
 
 Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
 outside the cargo hold. Only overflow counts against cargo capacity. A refit that
@@ -331,8 +339,8 @@ changes the fuel type waits until any displaced goods fit in cargo.
 Each drive handles weather differently (§4). All numbers are start values (D-073).
 
 In Ur-Gamesh the priests sell bitumen at each standing temple. A fire opens a pit
-there instead. Temmet on Qarit takes bitumen to tar a hull and sells a sailing sloop.
-For about the same coin Ennan on Erubat fits a noisy steam engine to any hull.
+there instead. Temmet on Qarit takes bitumen to tar a hull at level 2 and sells a
+sailing sloop at level 3. Ennan on Erubat fits steam to any hull at level 2.
 Dust storms here leave clay on set sails. The ship slows until the crew scrapes
 them clean at anchor. Gatherers hunt travellers until the choice at Gamesh.
 The player can outrun them, pay a toll or fight under the usual rules (D-144).
@@ -353,8 +361,11 @@ There are two kinds (D-076).
 The player's level is built first, with the workshop (§5), because the queue's room and the recipes on
 offer go by it (D-079). Perks, crews' experience and the gate on power came with M12 (D-098).
 
-Your level and the harbour (§8) decide what you can build. Capturing or buying a ship
-bypasses the building level. Its hull, drive and fittings decide what it can cross.
+Your level and the harbour (§8) decide what you can build. Sellers ask the workshop
+level for ships, engines and fittings (O2c). For goods of that kind only a seller has,
+the levels from one to six seas out are 2, 3, 5, 5, 6 and 7, except for nuclear power.
+Supplies, repairs and hiring need no level. Captures and things already owned are yours
+at any level. Hull, drive and fittings decide what a ship can cross.
 
 ## 7. Meeting other boats
 
@@ -528,6 +539,9 @@ Pratchett's terms (G1).
 
 ## 12. Look and sound
 
+- Show whether the selected ship is fit for a crossing, will be battered or will be
+  turned back. Give the outward ratings on the Ship page and log a refusal at sea.
+  Show the level beside the price before a purchase. Anyone can talk to the seller.
 - A **living nautical chart**: inked coastlines, contour lines, compass roses and annotations that
   move, with ancient technology showing through as light.
 - Group sailing instruments at the left and keep the activity card compact. Preserve the split
@@ -608,7 +622,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
   In the Reasonable Sea it checks home supplies before fetching another load for an
   outpost. It delivers a small crew's full food requirement even on a partly laden ship.
-  The first voyage test sails a cutter and a steam skiff to each neighbouring rim sea and
+  The first voyage test sails a new cutter and an older save's steam skiff to each neighbouring rim sea and
   back, using ordinary orders on the frozen planet with weather and events running.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
   Character names label slots and exports. The new disc starts at format 23. Refuse older

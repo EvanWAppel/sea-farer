@@ -36,7 +36,7 @@ export interface HullClass {
   days: number;
   /**
    * The level the player must have reached to build one, and the spaces it takes on a queue. One
-   * that is captured or bought asks for no level.
+   * that is captured asks for no level.
    */
   level: number;
   spaces: number;

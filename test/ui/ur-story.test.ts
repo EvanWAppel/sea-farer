@@ -2,10 +2,12 @@ import { type ComponentChildren, isValidElement, toChildArray } from "preact";
 import { expect, it, vi } from "vitest";
 import { contactOn } from "../../src/app/contact";
 import { Session } from "../../src/app/session";
+import { HULLS } from "../../src/content/hulls";
 import { greetingFor } from "../../src/content/reception";
 import { AFTER_FIRE } from "../../src/content/ur-gamesh";
 import { UR_SHOP } from "../../src/content/ur-goods";
 import { COURTESY, LANDING } from "../../src/content/ur-story";
+import { xpFor } from "../../src/sim/experience";
 import { embark } from "../../src/sim/game";
 import { holdingOn } from "../../src/sim/holdings";
 import { Choice } from "../../src/ui/Choice";
@@ -184,6 +186,7 @@ it("leaves Temmet out of the sloop offer while the heron minds the shop", () => 
   game.claims.conflicts.push({ island: king.id, result: "kept" });
   game.memory.replied = true;
   game.coin = 500;
+  game.xp = xpFor(HULLS.sloop.level);
   const offer = () => {
     const shop = UrShop({ game, island: island.id, order: vi.fn() });
     const choices = shop.props.children.at(-1).props.children;

@@ -1157,3 +1157,40 @@ The groups below pool the five larger hulls or the five fleet arrangements where
 The warning is still rough. In the last two rows the mean strength ratios went from 1.06 to
 1.12 and from 1.13 to 1.07. In the separate trials at about 1.5 times the strength, a leviathan
 with guns alone against one with both won only 43.8% of 48 fights, up from 41.7%.
+
+## D-151 · 2027-01-01 · What opens the water *(draft for Evan)*
+
+O2b, O2c and P3. The number on the Ship page is for going out. On the chart
+use the selected ship, including a captain's, and the shore she is coming from.
+A solid crossing can still cost hull. Say so on hover, on a plotted course and
+at the helm. Keep the safe rating for handling and wear. The extra step and
+the way home are for finding a passage. A supply boat with an island crew
+knows the way on its own run. Other crews pay even out of sight.
+
+Remember the sea a ship left until she clears the gap. Keep that
+record on taking a prize. An old save in open water gives no departure,
+so use the nearer end of the gap. Keep the old free choice flag false so the
+rest of a save, including paid work waiting at home, can stand as it is.
+
+Put a refused ship 100 units inside the shelf on the line between the two
+seas, facing in, stopped. She spends no fuel or supplies for the half day.
+For the flagship, run the world's ticks in order. Other crews eat and trade,
+the queues work and the sky moves. Leave the flagship out of encounters
+until she is back. Pirrig stays aboard. Either way off the shelf keeps the
+promise to Belet.
+
+For a captain, only that ship loses the half day. Set the time she can sail
+again and mark why, including in a save. An ordinary stop to trade can be
+interrupted with a new course. Being put back can't.
+
+Give both log lines together. On the way back stop
+wear and the accompanying leak at one point of hull, or what she has if
+less, through the tick she makes the shallows. This includes tacks back over the
+departure shelf on a plotted course home. Give her time to come round on a
+course back to her own shore. Leave the other dangers alone.
+
+Show the level even when the buyer meets it. The shop and the sale ask the
+same question. Use the level of the recipe wherever one exists and the sea's
+distance for tar. Count harbours inside the rim as far enough out for steam
+and solar. For the first voyage, build the cutter from scratch and try the
+steam skiff again from an older save, so both trips still get a trial.

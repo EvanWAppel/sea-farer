@@ -52,3 +52,10 @@ it.each(["sloop", "frigate"] as const)("brings a %s across every rim passage bot
     }
   }
 });
+
+it("measures a fresh cutter under sail even if the measuring game already has steam", () => {
+  const leg = crossings(game.world).find((l) => l.kind === "cutter");
+  if (!leg) throw Error("no first crossing");
+  const old = embark("hours", "steam");
+  expect(secondsAcross(old, leg, 12)).toBe(secondsAcross(game, leg, 12));
+});

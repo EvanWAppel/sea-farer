@@ -7,7 +7,7 @@ import { fitsOn } from "./cargo";
 import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
 import { hasFought } from "./crews";
 import { offend } from "./dealings";
-import { canReach } from "./depths";
+import { canPlot } from "./deeps";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
 import { powerOf } from "./powers";
@@ -107,8 +107,7 @@ function quarryAt(game: Game, captain: Captain, on: PowerId, island: number): Qu
 export function quarryFor(game: Game, captain: Captain, on: PowerId): Quarry | null {
   const here = captain.leg ? null : captain.island;
   const from = landOf(game, captain.island);
-  const canGet = (id: number) =>
-    canReach(game.world, from, landOf(game, id), accessOf(captain.ship));
+  const canGet = (id: number) => canPlot(game.world, captain.ship, from, landOf(game, id));
   const all = game.domains
     .filter((d) => d.island !== here && canGet(d.island))
     .flatMap((d) => quarryAt(game, captain, on, d.island) ?? []);

@@ -58,6 +58,7 @@ import {
   HULL,
   ISLANDS,
   PLAYER_NAME_LENGTH,
+  REGIONS,
   RIG,
   SITES,
   UNEASE,
@@ -618,6 +619,14 @@ export function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   const { kind } = ship;
   if (!oneOf(kind, HULL_IDS)) return "ship kind";
   if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
+  if (
+    ship.departure !== undefined &&
+    !count(
+      ship.departure,
+      REGIONS.rings.reduce((n, r) => n + r.count, 0),
+    )
+  )
+    return "departure";
   const { rounding } = ship;
   if (
     rounding !== undefined &&
@@ -1382,6 +1391,7 @@ function faultInCaptains(game: Rec): Fault {
       upTo(c.owed, 1000) &&
       oneOf(c.island, islands) &&
       soon(c.ready, now, REALM.voyage) &&
+      (c.putBack === undefined || c.putBack === true) &&
       (c.leg === null || okLeg(c.leg, c.island as number, c.ship)) &&
       (c.order === null || okOrder(c.order)) &&
       (c.offer === null || okOffer(c.offer));

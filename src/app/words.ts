@@ -1,14 +1,15 @@
-import { CROSSINGS } from "../content/crossings";
+import { CROSSINGS, crossingWords } from "../content/crossings";
 import { GOODS, type Good, type Goods } from "../content/goods";
 import { TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
 import { CREW, DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
-import { canGetTo, crossingTo } from "../sim/deeps";
+import { canGetTo, canPlot, crossingNeeded } from "../sim/deeps";
 import type { Game } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { toHand } from "../sim/port";
 import type { HeldTrade } from "../sim/state";
 import { effectsOf } from "../sim/trades";
+import { fitness } from "../sim/waterway";
 import { officialName } from "./places";
 
 /** The words for a value, from a list of [least value, words], highest first. */
@@ -61,9 +62,10 @@ export function foodDays(game: Game): number {
   return hold.provisions / (hands * CREW.eats * effectsOf(game).appetite);
 }
 
-export function outOfReach(game: Game, at: Vec) {
-  if (canGetTo(game, at)) return null;
-  const n = crossingTo(game, at);
+export function outOfReach({ world, ship }: Pick<Game, "world" | "ship">, at: Vec) {
+  if (canGetTo({ world, ship }, at)) return null;
+  const n = crossingNeeded(world, ship, at);
+  if (n && canPlot(world, ship, ship, at)) return crossingWords("battered", n - fitness(ship));
   return n ? CROSSINGS.needs(n) : CROSSINGS.ocean;
 }
 

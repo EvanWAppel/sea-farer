@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { aboutOf } from "../src/app/storage";
-import { DRIVES } from "../src/content/drives";
 import { HULLS } from "../src/content/hulls";
 import { LEVEL_CARD, QUEUE, QUEUE_BARS, QUEUE_WORDS } from "../src/content/levels";
 import { PLACE } from "../src/content/place-words";
@@ -258,7 +257,7 @@ test("a new test game takes the old one's place once that is asked twice, and no
   expect(await kept(page, `${REAL}:2`)).toBeNull();
 });
 
-test("picks a drive at home even when all the real game slots are in use", async ({ page }) => {
+test("starts under sail even when all the real game slots are in use", async ({ page }) => {
   await choose(page);
   await page.goto("/?test");
   await page.evaluate(() => localStorage.clear());
@@ -268,10 +267,10 @@ test("picks a drive at home even when all the real game slots are in use", async
   await expect(drives).toHaveCount(0);
   await tests(page).getByRole("button", { name: TEST_WORDS.begin }).click();
   await expect(page.getByTestId("status")).toHaveText(HUD.anchored);
-  await drives.getByRole("button", { name: DRIVES.solar.name, exact: true }).click();
+  await expect(drives).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Save and leave" }).click();
-  await expect.poll(driveKept).toBe("solar");
+  await expect.poll(driveKept).toBe("sail");
 
   await fillPlaces(page);
   await expect(page.getByText(PLACE.full(PLACES))).toBeVisible();

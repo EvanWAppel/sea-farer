@@ -7,7 +7,8 @@ import type { Gear, Good, Goods } from "./goods";
 export const DRIVE_IDS = ["sail", "steam", "solar", "diesel", "nuclear"] as const;
 export type DriveId = (typeof DRIVE_IDS)[number];
 
-/** The ones a new game can begin with, and wash up in again after losing a ship. */
+export const DRIVE_DISTANCE = { sail: 0, steam: 1, solar: 2, diesel: 1, nuclear: 1 } as const;
+/** Starting drives in older games and simulations. */
 export const STARTERS = ["sail", "steam", "solar"] as const satisfies readonly DriveId[];
 export type StarterId = (typeof STARTERS)[number];
 

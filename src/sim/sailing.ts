@@ -13,6 +13,8 @@ export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
   logbook?: ShipLog;
+  /** Rim shelf she sailed from, until she reaches shallows again. */
+  departure?: number;
   /** Which way the pilot is passing a large island, even while tacking. */
   rounding?: { island: number; side: -1 | 1; bearing?: number };
   kind: HullId;

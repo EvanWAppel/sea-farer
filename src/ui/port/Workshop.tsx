@@ -1,7 +1,7 @@
 import { queueHere } from "../../app/queue";
 import { compare } from "../../app/ships";
 import { type Line, shelvesHere } from "../../app/workshop";
-import { DRIVES, STARTERS } from "../../content/drives";
+import { DRIVES } from "../../content/drives";
 import { YARD } from "../../content/fleet-words";
 import { HARBOUR_LEVELS, HARBOUR_SCREEN } from "../../content/harbour";
 import { type Category, QUEUE_WORDS } from "../../content/levels";
@@ -84,16 +84,13 @@ export function Workshop(at: Props) {
                   <summary>{LOCAL_WORDS.sale}</summary>
                   <p>{LOCAL_WORDS.ready}</p>
                   <div>
-                    {STARTERS.map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        disabled={!hasBerth(game, game.home) || game.coin < LOCAL.skiff[id]}
-                        onClick={() => order({ type: "buy-skiff", drive: id })}
-                      >
-                        {LOCAL_WORDS.buy(DRIVES[id].name, LOCAL.skiff[id])}
-                      </button>
-                    ))}
+                    <button
+                      type="button"
+                      disabled={!hasBerth(game, game.home) || game.coin < LOCAL.skiff.sail}
+                      onClick={() => order({ type: "buy-skiff", drive: "sail" })}
+                    >
+                      {LOCAL_WORDS.buy(DRIVES.sail.name, LOCAL.skiff.sail)}
+                    </button>
                   </div>
                 </details>
               )}

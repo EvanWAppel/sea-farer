@@ -9,7 +9,7 @@ import {
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { CREW } from "../content/tuning";
-import { isTooDeep, letGo } from "./convoy";
+import { beingPutBack, crossingOnLeg, isTooDeep, letGo } from "./convoy";
 import { levelOf } from "./experience";
 import { roomIn } from "./fittings";
 import { AT_REST, hasBerth, moveOver } from "./fleet";
@@ -160,8 +160,11 @@ const captainIn = (game: Game, id: number): Captain | null =>
   game.captains.find((c) => c.id === id) ?? null;
 
 /** Whether they are at rest in a harbour of the player's. */
-const isInHarbour = (game: Game, { leg, island, course }: Captain): boolean =>
-  !course && leg === null && depotOn(game, island)?.harbour === true;
+const isInHarbour = (game: Game, captain: Captain): boolean =>
+  !beingPutBack(game, captain) &&
+  !captain.course &&
+  captain.leg === null &&
+  depotOn(game, captain.island)?.harbour === true;
 
 /** What stands in the way of letting a captain go, or null if nothing does. */
 export function barToPayOff(game: Game, captain: Captain): Refusal | null {
@@ -236,6 +239,7 @@ export function barToOrder(game: Game, captain: Captain, order: Order): Refusal 
 }
 
 function barByRights(game: Game, captain: Captain, order: Order): Refusal | null {
+  if (beingPutBack(game, captain)) return "not-now";
   // They have had enough, and are only bringing the ship back.
   if (captain.loyalty <= 0) return "goodwill";
   switch (order.kind) {
@@ -384,6 +388,15 @@ const HOUR = ticksIn(1 / 24);
 export function passCaptains(game: Game, days: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (const captain of game.captains) {
+    if (captain.putBack) {
+      if (game.tick < captain.ready) continue;
+      delete captain.putBack;
+    }
+    const crossed = crossingOnLeg(game, captain, ticksIn(days));
+    if (crossed) {
+      events.push(crossed);
+      continue;
+    }
     eat(game, captain, days);
     events.push(...land(game, captain));
   }
@@ -400,7 +413,8 @@ export function passCaptains(game: Game, days: number): GameEvent[] {
     // A raid can have brought on a fight a moment ago. Nobody leaves in the middle of one.
     if (game.battle) continue;
     events.push(...tempt(game, captain, passed));
-    if (game.captains.includes(captain)) events.push(...sailOn(game, captain, passed));
+    if (game.captains.includes(captain) && !beingPutBack(game, captain))
+      events.push(...sailOn(game, captain, passed));
   }
   return events;
 }

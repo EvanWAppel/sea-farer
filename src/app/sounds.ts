@@ -63,6 +63,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   // The notice says it, as it does of the rim.
   "deep-ahead": null,
   "too-deep": null,
+  "turned-back": null,
   "deep-left": null,
   holed: null,
   hungry: null,

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
 import { RADIUS, ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { keepCompany, passBoats } from "../../src/sim/boats";
-import { canGetTo, crossingWear, passDepth, tooDeepAt } from "../../src/sim/deeps";
+import { canGetTo, crossingWear, tooDeepAt } from "../../src/sim/deeps";
 import {
   canReach,
   crossingAt,
@@ -114,12 +114,14 @@ it("charges for the whole way between shelves, in both directions and at each hu
         ship.y = start.y + at * (end.y - start.y);
         if (crossingAt(world, ship) !== c) throw Error("gap in crossing");
         if (i === 0) expect(handlingOf(game).speed / base).toBeCloseTo(share);
-        const before = ship.hull;
-        passDepth(game, "in", {
-          x: ship.x - (end.x - start.x) / ticks,
-          y: ship.y - (end.y - start.y) / ticks,
-        });
-        ship.hull = before - (before - ship.hull) * Math.min(stride, ticks - i);
+        // Measure the uncapped rate separately from refusal and the homeward floor.
+        ship.hull -=
+          (crossingWear(ship, c, {
+            x: ship.x - (end.x - start.x) / ticks,
+            y: ship.y - (end.y - start.y) / ticks,
+          }) *
+            Math.min(stride, ticks - i)) /
+          TICKS_PER_SECOND;
       }
       expect(100 - ship.hull).toBeCloseTo([0, 55, 110, 200, 320, 480, 640][n] as number, 1);
       if (n > 0)

@@ -10,15 +10,16 @@ import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { holdingLost } from "../../src/sim/fleet";
 import { type Command, type Game, newGame, obey } from "../../src/sim/game";
+import { harbourHere } from "../../src/sim/holdings";
 import { loseShip } from "../../src/sim/loss";
 import { repairBill } from "../../src/sim/port";
-import { offerHere } from "../../src/sim/queue";
+import { enqueue, offerHere } from "../../src/sim/queue";
 import { findPart, hasPart } from "../../src/sim/refits";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Holding, Refusal } from "../../src/sim/state";
 import { command } from "../helpers/captains";
 import { addRelic, outThere } from "../helpers/edge";
-import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
+import { awayYard, gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
 import { ofType, run } from "../helpers/game";
 import { hubGame } from "../helpers/hub";
 import { finishWork } from "../helpers/queue";
@@ -51,24 +52,55 @@ describe("the start", () => {
     expect(games.map((g) => g.ship.charge)).toEqual([0, 0, 1]);
   });
 
-  it.each(STARTERS)("is what you wash up in again: %s", (drive) => {
+  it.each(STARTERS)("washes up under sail even after starting under %s", (drive) => {
     const game = newGame("start", drive);
     game.ship = { ...game.ship, kind: "cutter", drive: "diesel" };
     loseShip(game);
-    expect(game.ship).toMatchObject({ kind: "skiff", drive, rig: RIG.max });
-    expect(game.ship.hold.coal).toBe(drive === "steam" ? START.coalWashedUp : 0);
-    expect(game.ship.charge).toBe(drive === "solar" ? 1 : 0);
+    expect(game.ship).toMatchObject({ kind: "skiff", drive: "sail", rig: RIG.max });
+    expect(game.ship.hold.coal).toBe(0);
+    expect(game.ship.charge).toBe(0);
   });
 });
 
 describe("a refit", () => {
-  it("is made on the queue at home, and put in the ship there once it is", () => {
-    const game = rich(gameAtHome());
-    Object.assign(game.ship, { rig: 40, fire: 0.5 });
-    const { metal, planks } = game.stores;
+  function legacy(game: Game, drive: DriveId) {
+    const depot = harbourHere(game);
+    if (!depot) throw Error("missing depot");
+    enqueue(game, depot, { drive });
+  }
+  function abroad(yard = true) {
+    const { game, holding } = awayYard(2, yard ? ["harbour", "yard"] : ["harbour"]);
+    for (const good of GOOD_IDS) holding.stores[good] = 60;
+    return game;
+  }
+  it("only fits sails anywhere in the Reasonable Sea, even with a shipyard", () => {
+    for (const game of [gameAtHome(), gameAtYard().game]) {
+      for (const drive of DRIVE_IDS.filter((d) => d !== "sail"))
+        expect(obey(game, order(drive))).toEqual(refusal("not-now"));
+      expect(offerHere(game)?.can.boats.some((o) => "drive" in o.item)).toBe(false);
+      game.ship.drive = "steam";
+      expect(
+        offerHere(game)
+          ?.can.boats.filter((o) => "drive" in o.item)
+          .map((o) => o.item),
+      ).toEqual([{ drive: "sail" }]);
+    }
+  });
+  it("fits steam one sea out and solar only from the second", () => {
+    const { game, holding } = awayYard(1, ["harbour"]);
+    for (const good of GOOD_IDS) holding.stores[good] = 60;
+    expect(offerHere(game)?.can.boats.map((o) => o.item)).not.toContainEqual({ drive: "solar" });
+    expect(obey(game, order("solar"))).toEqual(refusal("not-now"));
     expect(obey(game, order("steam"))).toEqual([]);
-    expect(game.stores.metal).toBe(metal - REFITS.steam.needs.metal);
-    expect(game.stores.planks).toBe(planks - REFITS.steam.needs.planks);
+  });
+
+  it("is made on the queue away from home, and put in the ship there once it is", () => {
+    const game = abroad();
+    Object.assign(game.ship, { rig: 40, fire: 0.5 });
+    const { metal, planks } = (game.holdings[0] as Holding).stores;
+    expect(obey(game, order("steam"))).toEqual([]);
+    expect((game.holdings[0] as Holding).stores.metal).toBe(metal - REFITS.steam.needs.metal);
+    expect((game.holdings[0] as Holding).stores.planks).toBe(planks - REFITS.steam.needs.planks);
     expect(game.ship.drive).toBe("sail");
     const events = finishWork(game);
     expect(ofType(events, "refitted")).toEqual([
@@ -76,7 +108,7 @@ describe("a refit", () => {
     ]);
     // It is as good as new, with nothing in it yet.
     expect(game.ship).toMatchObject({ drive: "steam", rig: RIG.max, fire: 0, charge: 0 });
-    expect(game.jobs).toEqual([]);
+    expect(game.holdings[0]?.jobs).toEqual([]);
     expect(findFault(game)).toBeNull();
     obey(game, order("solar"));
     finishWork(game);
@@ -85,7 +117,7 @@ describe("a refit", () => {
 
   it("waits for a ship if there is none in, and isn't put in one that has the same", () => {
     const game = rich(gameAtHome());
-    obey(game, order("steam"));
+    legacy(game, "steam");
     const berth = { x: game.ship.x, y: game.ship.y };
     Object.assign(game.ship, { x: 0, y: 1500, anchored: false });
     expect(ofType(finishWork(game), "refitted")).toEqual([]);
@@ -103,7 +135,7 @@ describe("a refit", () => {
     const game = rich(gameAtHome());
     const { called } = game;
     layUp(game, "frigate", { drive: "diesel", hands: 20 });
-    obey(game, order("steam"));
+    legacy(game, "steam");
     obey(game, { type: "craft", recipe: "planks" });
     expect(obey(game, { type: "take-ship", which: 0 })).toEqual([]);
     expect(ofType(finishWork(game), "refitted")).toEqual([]);
@@ -137,7 +169,7 @@ describe("a refit", () => {
     for (const part of parted) {
       const game = rich(gameAtHome());
       const { stores } = structuredClone(game);
-      obey(game, order("steam"));
+      legacy(game, "steam");
       part(game);
       finishWork(game);
       game.ship.anchored = true;
@@ -150,13 +182,13 @@ describe("a refit", () => {
   it("teaches something once it is in the ship, and nothing if it never is", () => {
     const game = rich(gameAtHome(), 3);
     const { xp } = game;
-    obey(game, order("steam"));
+    legacy(game, "steam");
     game.ship.drive = "steam";
     finishWork(game);
     obey(game, { type: "take-off", which: 0 });
     expect(game.xp).toBe(xp);
     game.ship.drive = "sail";
-    obey(game, order("steam"));
+    legacy(game, "steam");
     finishWork(game);
     expect(game.ship.drive).toBe("steam");
     expect(game.xp - xp).toBe(LEVELS.earns.made * REFITS.steam.spaces);
@@ -165,7 +197,7 @@ describe("a refit", () => {
   it("can be taken off the queue again even once it is made, for all it cost", () => {
     const game = rich(gameAtHome());
     const { stores } = structuredClone(game);
-    obey(game, order("steam"));
+    legacy(game, "steam");
     Object.assign(game.ship, { drive: "steam" });
     finishWork(game);
     expect(game.jobs).toHaveLength(1);
@@ -175,7 +207,7 @@ describe("a refit", () => {
   });
 
   it("puts what was fitted to the sails in the locker, and nothing else", () => {
-    const game = rich(gameAtHome());
+    const game = abroad(false);
     game.ship.gear = ["sails", "hold", "muskets"];
     obey(game, order("solar"));
     finishWork(game);
@@ -190,7 +222,7 @@ describe("a refit", () => {
 
   it("is refused for a reason, and then takes nothing", () => {
     const refused = (change: (game: Game) => void, drive: DriveId, why: Refusal) => {
-      const game = rich(gameAtHome());
+      const game = abroad(false);
       change(game);
       const before = structuredClone(game);
       expect(obey(game, order(drive)), why).toEqual(refusal(why));
@@ -201,18 +233,18 @@ describe("a refit", () => {
     refused((g) => (g.xp = 0), "steam", "level");
     refused(() => {}, "diesel", "no-yard");
     refused((g) => obey(g, order("steam")), "solar", "busy");
-    refused((g) => (g.stores.metal = 0), "steam", "short");
+    refused((g) => ((g.holdings[0] as Holding).stores.metal = 0), "steam", "short");
   });
 
   it("takes a shipyard for the big ones", () => {
-    const { game } = gameAtYard();
+    const { game } = awayYard();
     rich(game);
     for (const h of game.holdings) for (const good of GOOD_IDS) h.stores[good] = 60;
     expect(obey(game, order("diesel"))).toEqual([]);
   });
 
   it("is on offer under boats, for everything the ship hasn't got", () => {
-    const game = rich(gameAtHome());
+    const game = abroad(false);
     const drives = offerHere(game)?.can.boats.flatMap(({ item }) =>
       "drive" in item ? [item.drive] : [],
     );
@@ -245,7 +277,7 @@ describe("the part a nuclear engine is built round", () => {
 
   /** At a shipyard of the player's, with plenty of everything but that. */
   const atYard = () => {
-    const { game } = gameAtYard();
+    const { game } = awayYard();
     rich(game);
     for (const h of game.holdings) for (const good of GOOD_IDS) h.stores[good] = 90;
     return game;
@@ -368,4 +400,20 @@ describe("what drives a ship", () => {
     expect(game.ship.rig).toBe(RIG.max);
     expect(game.stores[good]).toBe(before - 2);
   });
+});
+
+it("expires a free drive but honours both fitted and ordered engines across saves", () => {
+  const g = rich(gameAtHome());
+  g.firstDrive = true;
+  layUp(g, "skiff", { drive: "solar", charge: 1 });
+  g.jobs.push({ drive: "steam", for: g.called, ticks: 1 });
+  const file = JSON.parse(writeSave(g));
+  const back = parseSave(JSON.stringify({ ...file, version: 30 }));
+  expect(back.firstDrive).toBe(false);
+  expect(back.jobs).toEqual(g.jobs);
+  expect(back.laidUp[0]?.ship.drive).toBe("solar");
+  expect(offerHere(back)?.can.boats.some((o) => "drive" in o.item)).toBe(false);
+  expect(obey(back, order("diesel"))).toEqual(refusal("not-now"));
+  finishWork(back);
+  expect(parseSave(writeSave(back)).ship.drive).toBe("steam");
 });

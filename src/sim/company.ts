@@ -6,6 +6,7 @@ import { battleOf, fighterAt, isHooked } from "./battle";
 import { isShy } from "./boats";
 import { captainById, feel } from "./captains";
 import { letGo } from "./convoy";
+import { sailingAccess } from "./deeps";
 import { canReach, draftOf } from "./depths";
 import { clearWaterNear } from "./field";
 import { dist, polar, type Vec } from "./geometry";
@@ -88,7 +89,7 @@ export function keepStation(game: Game, boat: Boat, world: World): void {
   const run = polar(lead.heading, lead.speed * COMPANY.ahead);
   const how = handlingIn(game, boat, isNight(game));
   const sailor: Sailor = { ...sailorOf(game, ship), world, how };
-  if (boat.captain === undefined) sailor.draft = draftOf(ship);
+  sailor.draft = boat.captain === undefined ? draftOf(ship) : sailingAccess(world, ship);
   const station = withinReach({ x: at.x + run.x, y: at.y + run.y });
   // A lead can clear a shelf before its escort has room to follow.
   const to =

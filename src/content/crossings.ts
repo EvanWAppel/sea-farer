@@ -8,17 +8,39 @@ const NEEDS = [
   "a diesel brig with iron strakes, or a frigate",
 ];
 export const CROSSINGS = {
+  fitFor: "She is fit for this crossing.",
+  battered: "She is one step short. She will be battered.",
+  home: "She will be battered.",
+  back: "She is too weak. The sea will turn her back.",
+  log: [
+    "We went at it twice. The sea picked us up and put us back, like a cat off a fucking table.",
+    "Same beach. Same gull. He's pretending he didn't see.",
+  ],
   name: "Rim crossings",
+  direction: "Outward crossings. The way home is always open.",
   range: `Rim crossings run from 1 beside Arcadia to ${NEEDS.length - 1} on the far side.`,
   ratings: NEEDS.slice(1).map((_, i) => i + 1),
   strakes: "the first set raises crossing fitness by one unless the hull is tarred",
   fit: (n: number) => (n === 0 ? "None" : n === 1 ? "1" : `1 to ${n}`),
   label: (n: number) => `Crossing ${n}.`,
   needs: (n: number) => `Crossing ${n}. Needs ${NEEDS[n]}.`,
-  cut: (n: number, home: string) => `It can't cross to ${home}. Crossing ${n}. Needs ${NEEDS[n]}.`,
-  rough: (risk: "ahead" | "in", n: number, short: number) =>
-    `Rough water${risk === "ahead" ? " ahead" : ""}. Crossing ${n}. The ship falls short by ${short}. ${risk === "ahead" ? "Turn back." : "The hull is wearing away. Make for the shallows."}`,
+
+  rough: (
+    risk: "ahead" | "in",
+    n: number,
+    short: number,
+    result: "fit" | "back" | "battered" = "battered",
+  ): string =>
+    risk === "ahead"
+      ? `Rough water ahead. Crossing ${n}. ${crossingWords(result, short)}`
+      : `Rough water. Crossing ${n}. The ship falls short by ${short}. The hull is wearing away. Make for the shallows.`,
   edge: (n: number) => [`ROUGH WATER · CROSSING ${n}`],
   legend: `Rim crossings 1–${NEEDS.length - 1} · dashed if out of reach`,
   ocean: "The ocean is too deep. Needs a frigate.",
 };
+
+export function crossingWords(result: "fit" | "battered" | "back", short: number) {
+  if (result === "fit") return CROSSINGS.fitFor;
+  if (result === "back") return CROSSINGS.back;
+  return short === 1 ? CROSSINGS.battered : CROSSINGS.home;
+}

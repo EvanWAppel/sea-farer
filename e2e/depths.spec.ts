@@ -3,6 +3,7 @@ import { CROSSINGS } from "../src/content/crossings";
 import { LESSON_IDS, LESSONS } from "../src/content/lessons";
 import { LEGEND } from "../src/content/power-words";
 import { DEPTH_NAMES } from "../src/content/text";
+import { watersOf } from "../src/sim/depths";
 import { pastEdge } from "../test/helpers/deeps";
 import { open } from "./open";
 
@@ -60,4 +61,21 @@ test("a frigate needs no warning or range key on either view", async ({ page }) 
   await expect(legend).not.toContainText(LEGEND.beyond);
   await page.waitForTimeout(700);
   await page.screenshot({ path: "shots/frigate-world.png" });
+});
+
+test("the sea puts a sailing skiff back off the second crossing", async ({ page }) => {
+  const g = pastEdge(-100);
+  const gap = watersOf(g.world).crossings[1];
+  if (!gap) throw Error("no second crossing");
+  const { start, end } = gap;
+  const heading = Math.atan2(end.y - start.y, end.x - start.x);
+  Object.assign(g.ship, {
+    x: start.x - 20 * Math.cos(heading),
+    y: start.y - 20 * Math.sin(heading),
+    heading,
+  });
+  g.region = gap.from.region;
+  await open(page, g);
+  await expect(page.getByText(CROSSINGS.log.join(" ")).first()).toBeVisible();
+  await expect(page.getByTestId("depth")).toHaveText(DEPTH_NAMES.shallow);
 });

@@ -2,13 +2,13 @@ import { TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABITS, type Habit } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { HULLS } from "../content/hulls";
-import { DAY_SECONDS, DISC } from "../content/tuning";
+import { DAY_SECONDS, DISC, ROUGH } from "../content/tuning";
 import { classFor, fitOut, isEnemy, isSafe, match, roadstead, sightOf } from "./boats";
 import { hasSailed } from "./crews";
-import { crossingNeeded } from "./deeps";
-import { canReach, reachedFrom, watersOf } from "./depths";
+import { canPlot, crossingNeeded, passCrossing, reachableWaters } from "./deeps";
+import { crossingAt, depthAt, watersOf } from "./depths";
 import { clearWaterNear } from "./field";
-import { callHome, placeOf, wayTo } from "./fleets";
+import { callHome, placeOf, trackOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { handlingFor } from "./handling";
 import { depotHere, depotOn, holdingOn } from "./holdings";
@@ -17,7 +17,15 @@ import { reasonable } from "./reasonableSea";
 import { bandOrHub, easyAtHub, landOf } from "./regions";
 import { seedRng } from "./rng";
 import type { Ship } from "./sailing";
-import { type Boat, type Captain, type Fleet, type Game, type Order, ticksIn } from "./state";
+import {
+  type Boat,
+  type Captain,
+  type Fleet,
+  type Game,
+  type GameEvent,
+  type Order,
+  ticksIn,
+} from "./state";
 import { strengthOf } from "./strength";
 import { accessOf } from "./waterway";
 import { regionAt } from "./world";
@@ -111,6 +119,9 @@ export function loseFleet(game: Game, boat: Boat): void {
 export const boatOfCaptain = (game: Game, { id }: Captain): Boat | null =>
   game.boats.find((b) => b.captain === id) ?? null;
 
+export const beingPutBack = (game: Game, captain: Captain) =>
+  captain.putBack === true && game.tick < captain.ready;
+
 function dailyPace({ ship, habit }: Captain): number {
   const { pace = 1 }: Habit = HABITS[habit];
   const how = handlingFor(ship, false);
@@ -147,10 +158,78 @@ export const whereabouts = (game: Game, { leg, island, course, ship }: Captain):
       ? placeOf(game, { ...leg, to: island }, accessOf(ship))
       : landOf(game, island);
 
+export function selectedVessel(game: Game, captain?: Captain): Ship {
+  if (!captain) return game.ship;
+  const boat = boatOfCaptain(game, captain);
+  if (boat) return boat.ship;
+  const { x, y } = whereabouts(game, captain);
+  return { ...captain.ship, x, y };
+}
+
+/** Use the boat's actual displacement in sight and the timed track elsewhere.
+ * A captain's own ship is authoritative when the boat disappears. */
+export function captainCrossing(
+  game: Game,
+  captain: Captain,
+  ship: Ship,
+  from: Vec,
+  ticks = 1,
+): GameEvent | null {
+  const { course } = captain;
+  const c = crossingAt(game.world, ship);
+  if (!c) {
+    if (ship.departure !== undefined && depthAt(game.world, ship) === "shallow") {
+      delete ship.departure;
+      delete captain.ship.departure;
+    }
+    return null;
+  }
+  const back = passCrossing(game, ship, c, from, ticks, course);
+  captain.ship.hull = ship.hull;
+  if (ship.departure === undefined) delete captain.ship.departure;
+  else captain.ship.departure = ship.departure;
+  if (ship.hull <= 0) {
+    letGo(game, captain);
+    return { type: "captain-sunk", name: captain.name, called: captain.called };
+  }
+  if (!back) return null;
+  captain.ready = game.tick + ticksIn(ROUGH.turnDays);
+  captain.putBack = true;
+  const { x, y, heading } = ship;
+  Object.assign(captain.ship, { x, y, heading });
+  if (course)
+    captain.course = {
+      x,
+      y,
+      speed: course.speed,
+      arrived: true,
+      ...(course.from !== undefined && { from: course.from }),
+    };
+  else {
+    captain.order = null;
+    captain.leg = null;
+    captain.island = nearestIsland(game, ship, ship);
+  }
+  return { type: "turned-back" };
+}
+
+export function crossingOnLeg(game: Game, captain: Captain, ticks: number) {
+  const { leg, ship, island } = captain;
+  if (!leg || captain.course || boatOfCaptain(game, captain) || !ticks) return null;
+  const track = trackOf(game, { ...leg, to: island }, accessOf(ship));
+  const at = track(game.tick);
+  return captainCrossing(
+    game,
+    captain,
+    { ...ship, ...at, anchored: false },
+    track(game.tick - ticks),
+    ticks,
+  );
+}
+
 /** The island nearest a place, leaving out the hub, where nobody goes. */
 export function nearestIsland({ world }: Pick<Game, "world">, at: Vec, ship?: Ship): number {
-  const draft = ship && accessOf(ship);
-  const reachable = draft && draft !== "ocean" ? reachedFrom(world, at, draft) : null;
+  const reachable = ship && accessOf(ship) !== "ocean" ? reachableWaters(world, ship, at) : null;
   const shelves = reachable && watersOf(world).shelves;
   let best = -1;
   let nearest = Number.POSITIVE_INFINITY;
@@ -191,8 +270,7 @@ function stopsFor(game: Game, order: Order): Vec[] {
 
 export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
   const from = orderFrom(game, captain);
-  const draft = accessOf(captain.ship);
-  const canGet = (at: Vec) => canReach(game.world, from, at, draft);
+  const canGet = (at: Vec) => canPlot(game.world, captain.ship, from, at);
   const stops = stopsFor(game, order);
   return order.kind === "supply" ? !stops.every(canGet) : stops.length > 0 && !stops.some(canGet);
 }
@@ -200,9 +278,7 @@ export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
 /** On a run every call must be possible. For a raid any target will do. */
 export function orderNeeds(game: Game, captain: Captain, order: Order): number {
   const from = orderFrom(game, captain);
-  const stops = stopsFor(game, order).filter(
-    (at) => !canReach(game.world, from, at, accessOf(captain.ship)),
-  );
+  const stops = stopsFor(game, order).filter((at) => !canPlot(game.world, captain.ship, from, at));
   const needs = stops.map((at) => crossingNeeded(game.world, from, at) || Infinity);
   return order.kind === "supply" ? Math.max(...needs) : Math.min(...needs);
 }
@@ -211,9 +287,7 @@ export function orderNeeds(game: Game, captain: Captain, order: Order): number {
 export function harbourNear(game: Game, island: number, ship?: Ship): number {
   const all = islandsOf(game).filter((id) => depotOn(game, id)?.harbour);
   const from = landOf(game, island);
-  const open = ship
-    ? all.filter((id) => canReach(game.world, from, landOf(game, id), accessOf(ship)))
-    : all;
+  const open = ship ? all.filter((id) => canPlot(game.world, ship, from, landOf(game, id))) : all;
   const choices = open.length ? open : all;
 
   const far = (id: number) => wayTo(game, island, id, ship && accessOf(ship));
@@ -254,6 +328,7 @@ const conditionOf = ({ hold, gear, ...ship }: Ship) => ({
   ...{ kind: ship.kind, hands: ship.hands, hull: ship.hull, rig: ship.rig },
   ...{ hungry: ship.hungry, meal: ship.meal, xp: ship.xp },
   ...{ drive: ship.drive, fire: ship.fire, charge: ship.charge },
+  ...(ship.departure !== undefined && { departure: ship.departure }),
   ...(ship.tarred && { tarred: ship.tarred }),
   ...(ship.clay && { clay: ship.clay }),
   hold: { ...hold },

@@ -23,7 +23,7 @@ import { firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
-import { depthRisk, passDepth, tooDeepAt } from "./deeps";
+import { depthRisk, passDepth, passLeak, returningHome, tooDeepAt } from "./deeps";
 import { passDrive } from "./drives";
 import { heed, passEvents, rest } from "./events";
 import { gain } from "./experience";
@@ -48,7 +48,7 @@ import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } fro
 import { meetNeighbours, passPowers, type Realms, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
-import { firstDrive, orderRefit } from "./refits";
+import { orderRefit } from "./refits";
 import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
@@ -139,7 +139,7 @@ function begin(
     ship,
     region: regionAt(world, ship).id,
     started: drive,
-    firstDrive: realms !== undefined && drive === "sail",
+    firstDrive: false,
     industry: [],
     wrecks: [],
     losses: 0,
@@ -375,7 +375,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     case "buy-skiff":
       return buySkiff(game, command.drive);
     case "first-drive":
-      return firstDrive(game, command.drive);
+      return refuse("not-now");
     case "warehouse":
       return invest(game, undefined, command.island);
     case "collector":
@@ -500,40 +500,37 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   events.push(...gain(game, (far / LEVELS.mile) * LEVELS.earns.sailed));
   hasSailed(ship, far);
 
+  const spare = ship.hull < HULL.holed && returningHome(game, from);
+  const sailed = game.tick;
+  const depth = passDepth(game, risk, from);
+  if (depth.some((e) => e.type === "turned-back")) {
+    game.region = regionAt(world, ship).id;
+    events.push(...depth);
+    // The crossing charged the flagship through this tick. Run the intervening
+    // ticks in order, including the one just sailed, without another helm turn.
+    const until = game.tick;
+    for (let tick = sailed; tick <= until; tick++) {
+      game.tick = tick;
+      if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > tick);
+      passSky(game);
+      passWorld(game, events, true);
+      events.push(...passBoats(game, false));
+    }
+    return events;
+  }
   events.push(...passDrive(game));
   if (hit) events.push(...collide(game, hit));
   events.push(...weather(game));
   passSky(game);
   events.push(...passStorms(game));
-  events.push(...passDepth(game, risk, from));
-  if (isLeaking(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
+  events.push(...depth);
+  // A leak must not finish the last point spared on a homeward passage, even
+  // on the tick she reaches the shelf. Other damage has already been applied.
+  if (isLeaking(game)) passLeak(ship, spare);
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
-  rememberPassage(game);
-  if (game.claims.problems.length) events.push(...passClaims(game));
-  if (game.tick % SLOW_TICKS === 0) {
-    const days = SLOW_TICKS / ticksIn(1);
-    events.push(...eat(game, days));
-    mendSelf(game, days);
-    passSites(game, days);
-    passCollectors(game);
-    passPorts(game, days);
-    events.push(...passHoldings(game, days), ...passRaids(game, days));
-    events.push(...passPeople(game, days), ...passFleet(game));
-    events.push(...passCaptains(game, days), ...passCompany(game));
-    meetNeighbours(game);
-    events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
-    const seen = lookAround(game);
-    const { sighted, found } = LEVELS.earns;
-    events.push(...gain(game, seen.islands * sighted + seen.sites * found));
-    events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
-    events.push(...watchSky(game));
-    // Wages and dues have been paid, and whoever comes to home for supplies has had them.
-    topUp(game);
-  }
-  events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...passQueues(game));
-  events.push(...passTrades(game));
+  passWorld(game, events, false);
   if (game.ship.drive === "steam") settleFuel(game.ship);
 
   // A raid can have cost the player that ship.
@@ -552,6 +549,38 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
     if (!isHeld(game)) events.push(...passEvents(game, SLOW_TICKS / ticksIn(1)));
   }
   return events;
+}
+
+/** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
+function passWorld(game: Game, events: GameEvent[], away: boolean) {
+  rememberPassage(game);
+  if (game.claims.problems.length) events.push(...passClaims(game));
+  if (game.tick % SLOW_TICKS === 0) {
+    const days = SLOW_TICKS / ticksIn(1);
+    if (!away) {
+      events.push(...eat(game, days));
+      mendSelf(game, days);
+    }
+    passSites(game, days);
+    passCollectors(game);
+    passPorts(game, days);
+    events.push(...passHoldings(game, days), ...passRaids(game, days, away));
+    events.push(...passPeople(game, days), ...passFleet(game));
+    events.push(...passCaptains(game, days), ...passCompany(game));
+    meetNeighbours(game);
+    events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
+    const seen = lookAround(game);
+    const { sighted, found } = LEVELS.earns;
+    events.push(...gain(game, seen.islands * sighted + seen.sites * found));
+    events.push(...passRim(game));
+    if (!away) events.push(...passBeasts(game, days));
+    events.push(...passHub(game, days));
+    if (!away) events.push(...watchSky(game));
+    // Wages and dues have been paid, and whoever comes to home for supplies has had them.
+    topUp(game);
+  }
+  if (!away) events.push(...work(game, game.ship.hungry ? CREW.hungry : 1));
+  events.push(...passQueues(game), ...passTrades(game));
 }
 
 /** Damage at the actual speed into the coast, after steering, current and inshore limits. */

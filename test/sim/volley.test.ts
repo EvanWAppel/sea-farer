@@ -89,7 +89,7 @@ describe("one volley", () => {
   it("opens a fight already under way and defaults each ship to the ship", () => {
     const game = battleGame();
     const old = JSON.parse(writeSave(game));
-    old.version = SAVE_VERSION - 1;
+    old.version = 29;
     for (const fighter of old.game.battle.fighters) delete fighter.target;
     const saved = parseSave(JSON.stringify(old));
     expect(saved.battle?.fighters.map((f) => f.target)).toEqual(["ship", "ship", "ship"]);
