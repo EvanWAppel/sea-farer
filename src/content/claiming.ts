@@ -161,7 +161,11 @@ export interface SeaClaims {
   sea: string;
   former?: string;
   /** Runs on new charts. With former, also updates older frozen saves under that name. */
-  chart?: (world: World, add: typeof import("../sim/story").raiseRock) => void;
+  chart?: (
+    world: World,
+    add: typeof import("../sim/story").raiseRock,
+    holdings?: Game["holdings"],
+  ) => void;
   /** Added with former on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
   combineShores?: { from: string; onto: string } | { landmark: MarkId; onto: string };
@@ -216,6 +220,11 @@ export interface SeaClaims {
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
   peaceful?: boolean;
+  /** No raids on claims and no rival capture of the conflict host. */
+  protectedClaims?: boolean;
+  /** The player is away from the helm. Only the excursion card is available. */
+  away?: (game: Game) => boolean;
+  onLoss?: (game: Game, cargo?: Partial<Goods>) => void;
   localTerms?: boolean;
   button?: Button;
   /** Story items given on a visit, outside the ordered problem steps. */

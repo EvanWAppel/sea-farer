@@ -12,6 +12,7 @@ import { AFTER_FIRE, UR_CONTACTS } from "../content/ur-gamesh";
 import { PEOPLE_WORDS } from "../content/ur-people";
 import { COURTESY } from "../content/ur-story";
 import {
+  awayFromShip,
   barToAnswer,
   type ClaimCard,
   claimCards,
@@ -198,6 +199,7 @@ function reception(game: Game, island: number): Welcome {
 export { welcomeBeforeClaim } from "../sim/sea-talk";
 
 export const askAshore = (game: Game) =>
+  !awayFromShip(game) &&
   game.ship.anchored &&
   visitTalk(game)?.kind !== "visit" &&
   claimCards(game).some(

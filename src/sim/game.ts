@@ -14,7 +14,7 @@ import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
-import { firstLanding, passClaims, respond } from "./claiming";
+import { awayFromShip, firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
@@ -31,7 +31,7 @@ import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
-import { loseShip } from "./loss";
+import { loseShip, lostCargo } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { freshNeon, passNeon, type Watched } from "./neon";
@@ -262,6 +262,13 @@ export function obey(game: Game, command: Command): GameEvent[] {
 function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
   if (
+    !isHeld(game) &&
+    command.type !== "respond" &&
+    command.type !== "conversation" &&
+    awayFromShip(game)
+  )
+    return refuse("engaged");
+  if (
     (game.claims.altar !== null || game.claims.reply) &&
     !(command.type === "rudder" && command.to === 0)
   )
@@ -480,6 +487,7 @@ function weighAnchor(game: Game): GameEvent[] {
 function jettison(game: Game, good: Good, amount: number): GameEvent[] {
   const thrown = Math.min(amount, game.ship.hold[good]);
   game.ship.hold[good] -= thrown;
+  lostCargo(game, good, thrown);
   return good === "provisions" ? throwFood(game, thrown) : [];
 }
 

@@ -1,5 +1,6 @@
 export { afterglow } from "./seas/afterglow";
 export { bleedingEdge } from "./seas/bleeding-edge";
+export { findersKeepers } from "./seas/finders-keepers";
 export { greenwood } from "./seas/greenwood";
 export { kopekiya } from "./seas/kopekiya";
 export { maiTaiTown } from "./seas/mai-tai-town";

@@ -1,3 +1,4 @@
+import { SEA } from "../content/seas/finders-words";
 import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { CLAY } from "../content/ur-gamesh";
@@ -7,8 +8,10 @@ import { HEADING, MAPPED, PUFFS, STRONG, UNDER } from "../content/weather-art";
 import { TAU, type Vec } from "../sim/geometry";
 import { aheadOf, nowAt, reachAt, type Weather } from "../sim/sky";
 import type { Game } from "../sim/state";
+import { regionAt } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
 import type { Scene } from "./chart";
+import { receipts } from "./finders-keepers";
 import { CLOTH, FOAM, INK, look, PAPER } from "./ink";
 import { Sliding } from "./layer";
 import { scatter } from "./scatter";
@@ -23,6 +26,7 @@ type Ctx = CanvasRenderingContext2D;
 
 /** One of them as it is now. */
 interface Front extends Vec {
+  receipts?: true;
   dust?: true;
   id: number;
   /** 0 for cloud. */
@@ -50,6 +54,9 @@ function frontOf(game: Game, system: Weather, reach: number, marksOnly: boolean)
   const to = marksOnly ? 0 : aheadOf(game, system).to;
   return {
     ...nowAt(game, system),
+    ...(kind === "storm" &&
+      regionAt(game.world, system).name === SEA &&
+      game.seas[SEA]?.facts.end !== "found" && { receipts: true as const }),
     ...(system.dust && { dust: system.dust }),
     id,
     strength: kind === "cloud" ? 0 : strength,
@@ -189,7 +196,8 @@ function paintWeather(
     }
     drawStill(pens, front, pictures.fronts, dpr);
     if (front.strength === 0) return;
-    drawRain(pens, front, shown);
+    if (front.receipts) receipts(ctx, front, shown, px);
+    else drawRain(pens, front, shown);
     drawCoasts(pens, front, coasts);
     if (front.strength >= UNDER.bolts.from) drawBolts(pens, front, shown);
   };
