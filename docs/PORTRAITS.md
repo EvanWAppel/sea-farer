@@ -49,6 +49,7 @@ Their wary and warm faces are still to come. So are these:
 Count a button once per encounter, even when it comes round again. Braces stand for a name or amount the game fills in.
 The tables include decisions on the way to an ending, letters and making amends. They omit turning pages, buying, hiring and ordinary orders at sea.
 The picture column says what to draw. All three fires in Ur-Gamesh share `contacts/temple-fire.jpg`.
+**Painted:** every big decision has its picture in [public/outcomes](../public/outcomes), with the [prompts](outcomes) beside them (D-189). The small ones have words only.
 
 ### The Reasonable Sea
 

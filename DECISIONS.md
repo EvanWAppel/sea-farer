@@ -2710,6 +2710,26 @@ Ship them as 820 × 820 JPEGs of about 300 KB, loaded one at a time when a page
 opens. All 275 pictures in the game come to 86 MB in the repository. Keep the
 prompts beside each other in [docs/portraits](docs/portraits).
 
+## D-189 · 2027-01-01 · A picture of what comes of each big decision *(draft for Evan)*
+
+Evan asked for all 113 big decisions. Paint 87 new pictures for them and keep
+the temple fire for the three that burn a temple. Show the scene after the
+choice with the same people as in the portraits. Buttons that end the same way
+share a picture: nine inscriptions on the plinth would otherwise differ only in
+lettering, which these pictures leave out. Where the story has already changed
+somebody, as with the eyebrows in The Afterglow, paint both.
+
+Show the picture on the page that tells the result (D-186). Where a button has
+no words, show the picture by itself with **Go on** and add none. Keep the first
+of Plongar’s two signatures quiet, since the player can still turn back there.
+
+[The Neighbours](docs/backlog/neighbours.md) says the brawl is described and
+never shown. Evan’s later list asks for it. Paint only its first punch, before
+it lands.
+
+The pictures come to 25 MB. The prompts are in [docs/outcomes](docs/outcomes), and each
+sea’s commit gives its Codex tokens.
+
 ## D-190 · 2027-01-01 · Empty shores, numbered answers and four changes in a fight *(draft for Evan)*
 
 Evan agreed to [questions 2 and 21–25](docs/QUESTIONS.md) on 2027-01-01.
