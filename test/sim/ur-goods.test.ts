@@ -150,6 +150,10 @@ it("migrates old inventories empty and checks the new values in format 25", () =
   layUp(g, "cutter");
   const c = command(g);
   alongside(g, c);
+  // D-167 filled the last unwritten rim sea. Model its earlier chart for this save.
+  const oldSea = g.world.regions.find((r) => r.name === "Blue Murder");
+  if (!oldSea) throw Error("missing rim sea");
+  oldSea.name = "Unwritten";
   // Nobody has written anything about this one, so holding it says nothing of a story.
   const plain = g.world.islands.find((i) => {
     const sea = g.world.regions[i.region];

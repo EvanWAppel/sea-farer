@@ -1,5 +1,6 @@
 import { BOARD, BRACE, FIELD, FOE, MOVE, MUSKETS, STRIKE, WEAPONS } from "../content/battle";
 import { HULLS } from "../content/hulls";
+import { rules as blue } from "../content/seas/blue-murder-words";
 import { RIG } from "../content/tuning";
 import {
   aheadCost,
@@ -41,6 +42,7 @@ import {
   turned,
 } from "./hex";
 import type { Ship } from "./sailing";
+import { painted, seeingBlue } from "./seas/blue-effects";
 import type { Battle, BattleAct, Game, Weapon } from "./state";
 import { strengthOf } from "./strength";
 import { awayFrom, canTend } from "./works";
@@ -114,10 +116,16 @@ function isRunning(game: Game, who: number): boolean {
       return sum + (isBuilt(game, fighter) ? strengthOf(ship) : strengthOf(ship, effects));
     }, 0);
   const kind = game.boats.find((b) => b.id === boat)?.kind ?? "pirate";
-  if (kind === "warden") return false;
+  if (kind === "warden" || (side === "you" && seeingBlue(game))) return false;
+  const hull = partyOf(game, fighterAt(battle, who)).ship.kind;
+  const fear =
+    side === "them" && painted(game) && ["skiff", "cutter", "sloop"].includes(hull)
+      ? blue.nerve
+      : 1;
   if (side === "them" && fighterAt(battle, 1).out !== null) return true;
   return (
-    strength(stillIn(battle, side)) < FOE.runs[kind] * strength(stillIn(battle, enemyOf(side)))
+    strength(stillIn(battle, side)) <
+    FOE.runs[kind] * fear * strength(stillIn(battle, enemyOf(side)))
   );
 }
 

@@ -31,6 +31,7 @@ import { drawAfterglow, drawBlast } from "./afterglow";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import { drawMarket } from "./bleeding-edge";
+import { drawBlueMurder } from "./blue-murder";
 import {
   chartShip,
   drawBoatFlags,
@@ -39,6 +40,7 @@ import {
   drawFlagshipName,
   drawShip,
 } from "./boats";
+import { drawBeam } from "./breathes-out";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
@@ -328,6 +330,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
   drawQuays(ctx, game, camera);
+  drawBlueMurder(ctx, game, camera, show);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))
@@ -345,6 +348,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawMarket(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
+  drawBeam(ctx, art, game, camera, show);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
   useScreen();

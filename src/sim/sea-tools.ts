@@ -1,4 +1,4 @@
-import { startBattle } from "./battle";
+import { breakOff, startBattle } from "./battle";
 import { clearWater, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
@@ -36,6 +36,7 @@ function makeTools() {
     },
     fitOut,
     startBattle,
+    breakOff,
     roomFor,
     clearWater,
     isWithin,

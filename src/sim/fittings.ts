@@ -66,7 +66,6 @@ export const ADDED: ReadonlySet<string> = new Set([
 
 /** Several sets of effects as one. */
 export function combine(sets: readonly Partial<Effects>[]): Effects {
-  if (sets.length === 0) return NO_EFFECTS;
   const total = { ...NO_EFFECTS };
   for (const set of sets)
     for (const key in set) {

@@ -19,6 +19,7 @@ import { powerOf } from "./powers";
 import { savePart } from "./refits";
 import { controls } from "./regions";
 import { written } from "./sea-memory";
+import { dayOff } from "./seas/blue-effects";
 import {
   type Domain,
   type Game,
@@ -133,7 +134,7 @@ export function inReach<T extends { island: number }>(game: Game, places: readon
 /** The depot the ship is anchored at, if it is. */
 export function depotHere(game: Game): Depot | null {
   const [here] = [...inReach(game, [{ island: game.home }]), ...inReach(game, game.holdings)];
-  return here ? depotOn(game, here.island) : null;
+  return here && !dayOff(game) ? depotOn(game, here.island) : null;
 }
 
 /** The harbour of the player's that the ship is at anchor in, if it is. */

@@ -2,6 +2,7 @@ import { CAPTAINS, PATROL, RAIDING, SUPPLY } from "../content/captains";
 import { DRIVES } from "../content/drives";
 import { GOOD_IDS, type Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
+import { rules as blue } from "../content/seas/blue-murder-words";
 import { CREW, DAY_SECONDS, HULL, RIG } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "./captains";
 import { fitsOn, settleFuel } from "./cargo";
@@ -15,6 +16,7 @@ import { exchange, marketPort } from "./market-route";
 import { inPort } from "./port";
 import { heldIn, regionOf } from "./regions";
 import type { Ship } from "./sailing";
+import { dayOff, holiday } from "./seas/blue-effects";
 import { type Captain, type Game, type GameEvent, type Supply, ticksIn } from "./state";
 import { effectsAboard } from "./trades";
 import { accessOf } from "./waterway";
@@ -42,9 +44,10 @@ export const mealsFor = (ship: Ship, days: number): number =>
 /** Everything a captain does about the ship and the sea now, if they are in harbour. */
 export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] {
   const { leg, order, ship } = captain;
-  if (leg || captain.course) return [];
+  if (leg || captain.course || (dayOff(game) && isOurs(game, captain.island))) return [];
   if (isHarbour(game, captain.island)) {
-    if (ship.hull < HULL.max || ship.rig < RIG.max) mend(captain, days);
+    if (ship.hull < HULL.max || ship.rig < RIG.max)
+      mend(captain, days * (holiday(game) ? blue.repair : 1));
     makeUp(game, captain);
   }
   if (game.tick < captain.ready) return [];
@@ -112,6 +115,7 @@ export function eat(game: Game, captain: Captain, days: number): void {
     ship.meal -= 1;
     ship.hold.provisions -= 1;
   }
+  if (dayOff(game) && ship.meal >= 1) ship.meal = 0;
   ship.hungry = ship.meal >= 1;
   ship.meal = Math.min(ship.meal, 1);
 }

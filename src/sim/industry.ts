@@ -2,6 +2,7 @@ import { GOOD_IDS } from "../content/goods";
 import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { SITE_KINDS } from "../content/sites";
 import { type Depot, depotOn, reachableDepot, shelve } from "./holdings";
+import { dayOff } from "./seas/blue-effects";
 import { type Game, type GameEvent, refuse, type Source, ticksIn } from "./state";
 import { islandById } from "./world";
 
@@ -57,6 +58,7 @@ export function passCollectors(game: Game): void {
       const interval = ticksIn(1 / ("good" in c ? LOCAL.daily : LOCAL.perDay));
       const due = 1 + Math.floor((game.tick - c.next) / interval);
       c.next += due * interval;
+      if (dayOff(game)) continue;
       if ("good" in c) {
         shelve(depot, c.good, due);
         continue;

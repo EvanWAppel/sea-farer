@@ -31,7 +31,11 @@ export function chart(world: World, add: typeof raiseRock) {
     if (!person) throw Error(MARKET);
     land.name = person.island;
   }
-  const seat = add(world, { x: centre.x + EDGE.palace.x, y: centre.y + EDGE.palace.y });
+  const seat = add(
+    world,
+    { x: centre.x + EDGE.palace.x, y: centre.y + EDGE.palace.y },
+    EDGE.palace.id,
+  );
   seat.name = "Slurp";
   seat.nick = EDGE.nick;
 }
