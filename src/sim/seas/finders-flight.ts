@@ -1,11 +1,14 @@
 import type { Answer, Step } from "../../content/claiming";
+import { DEEP } from "../../content/deep";
 import { GOOD_IDS, GOODS } from "../../content/goods";
+import { W as wards } from "../../content/seas/asylum-words";
 import { SEA, terms as T, W } from "../../content/seas/finders-words";
 import { DISC } from "../../content/tuning";
 import { dist, polar, TAU, type Vec } from "../geometry";
 import type { SeaTools } from "../sea-tools";
 import type { Game, GameEvent } from "../state";
-import { local, log, memory, strip } from "./finders-ledger";
+import { launchAt } from "./asylum-water";
+import { local, log, memory, unattended } from "./finders-ledger";
 
 export function air(g: Game) {
   const f = g.seas[SEA]?.facts;
@@ -31,15 +34,16 @@ export function launch(g: Game, t: SeaTools) {
   Object.assign(g.ship, { anchored: true, speed: 0, sail: 0, rudder: 0, turn: 0 });
   Object.assign(f, { airX: g.ship.x, airY: g.ship.y, fuel: T.fuel });
   spot(g, g.ship);
-  const guard = g.captains.some((c) => !c.islander && c.order?.kind === "escort");
-  const events =
-    g.world.regions[g.region]?.name === SEA && !guard && f.phase !== "label" ? strip(g, 1) : [];
+  const events = unattended(g, t);
   return [...events, ...watchStorm(g, t)];
+}
+function beyondLine(g: Game, to: Vec) {
+  return Math.hypot(g.ship.x, g.ship.y) >= DEEP.line && Math.hypot(to.x, to.y) < DEEP.line;
 }
 export function shelter(g: Game, at: Vec) {
   const fuel = Number(memory(g).facts.fuel);
   return g.world.islands
-    .filter((i) => i.region === g.region && dist(at, i) <= fuel)
+    .filter((i) => i.region === g.region && !beyondLine(g, i) && dist(at, i) <= fuel)
     .sort((a, b) => dist(at, a) - dist(at, b))[0];
 }
 export function watchStorm(g: Game, t: SeaTools) {
@@ -90,6 +94,8 @@ export function flight(g: Game, t: SeaTools): Step {
   const visible = (p: Vec) => dist(p, at) < T.sight;
   const ships = g.boats.filter((b) => visible(b.ship));
   const notes = [W.gauge(fuel, near?.name ?? W.none)];
+  const round = launchAt(g);
+  if (round && visible(round)) notes.push(wards.round);
   if (fuel - dist(at, g.ship) <= T.leg) notes.push(W.turn);
   for (const b of ships)
     notes.push(b.lead !== undefined || b.mood === "chasing" ? `${W.ambush} · ${b.name}` : b.name);
@@ -111,6 +117,7 @@ export function flight(g: Game, t: SeaTools): Step {
     if (
       dist(to, g.ship) > fuel - T.leg ||
       Math.hypot(to.x, to.y) > DISC.radius ||
+      beyondLine(g, to) ||
       t.regionAt(g.world, to).id !== g.region
     )
       continue;

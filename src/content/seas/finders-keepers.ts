@@ -25,6 +25,7 @@ import {
   terms as T,
   W,
 } from "./finders-words";
+import { links } from "./sea-links";
 
 export { shores };
 
@@ -204,7 +205,13 @@ export const findersKeepers: SeaClaims = {
       ],
     },
   ],
-  business(_g, island, problem) {
+  business(g, island, problem) {
+    if (
+      island === PORT &&
+      g.seas[SEA]?.facts.end === "found" &&
+      g.claims.things.includes(links.note)
+    )
+      return { text: links.note, choices: [{ says: links.deliver, act: local.deliverNote }] };
     if (island !== PAD) return problem;
     const questions = [ask("Ask about storms", L.storms), ask("Ask about the ship", L.ship)];
     return problem

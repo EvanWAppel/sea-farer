@@ -777,3 +777,18 @@ it("keeps an old quilt on the original ship across a change of command", () => {
   saved.called = ship;
   expect(leak(saved, [])).toBeLessThan(1);
 });
+
+it.each([
+  ["Mine.", "Eleven Presidents"],
+  ["Nobody's.", "carrots"],
+])("brings Clara's news to Arcadia after %s", (choice, news) => {
+  const g = start();
+  settle(g, choice);
+  dock(g, "Theirs");
+  talk(g, "aboard");
+  talk(g, "aboard");
+  const h = copy(g);
+  dock(h, "Arcadia");
+  expect(talk(h, "aboard")).toContain("forty verses");
+  expect(talk(copy(h), "aboard")).toContain(news);
+});

@@ -15,6 +15,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { raiseRock } from "../story";
 import type { World } from "../world";
+import { gone } from "./guests";
 import { warlordWariness } from "./warlords";
 
 export function chart(world: World, add: typeof raiseRock) {
@@ -39,8 +40,12 @@ function local(g: Game, id: number) {
   if (!island || g.world.regions[island.region]?.name !== SEA) return;
   return locals.find((c) => c.island === island.name);
 }
-const peopleOf = (g: Game, id: number) => {
+function speaker(g: Game, id: number) {
   const c = local(g, id);
+  return c === locals[3] && gone(g, "elf") ? locals[2] : c;
+}
+const peopleOf = (g: Game, id: number) => {
+  const c = speaker(g, id);
   return c && peoples[Math.floor((locals.indexOf(c) - 1) / 2)];
 };
 const facts = (g: Game) => g.seas[SEA]?.facts;
@@ -58,7 +63,7 @@ export function doorHere(g: Game, id: number) {
   if (step) return door(step > 3 ? step - 2 : step - 1, Number(facts(g)?.doors ?? 0));
 }
 export function visit(g: Game, id: number) {
-  const c = local(g, id);
+  const c = speaker(g, id);
   if (!c) return;
   const p = peopleOf(g, id);
   const f = facts(g);
@@ -119,7 +124,7 @@ export function onTalk(
 }
 export function landing(g: Game, id: number) {
   const m = g.seas[SEA],
-    c = local(g, id);
+    c = speaker(g, id);
   if (c && m?.pressed && !m.facts[`brawl${id}`]) return { speaker: c.name, lines: [c.brawl] };
 }
 export function onAnchor(g: Game, id: number): undefined {
@@ -264,6 +269,12 @@ export function onBattle(g: Game, how: BattleOutcome, { takeIsland }: SeaTools):
     { type: "claim-log", text: `${sharePerk.name}. ${sharePerk.does}` },
   ];
 }
+function letterIndex(g: Game) {
+  const index = Number(facts(g)?.index ?? 0);
+  return letters[index]?.speaker === locals[3].name && gone(g, "elf")
+    ? (index + 1) % letters.length
+    : index;
+}
 function notice(g: Game): (Speech & { kind: string }) | undefined {
   const f = facts(g);
   if (!f) return;
@@ -303,7 +314,7 @@ function notice(g: Game): (Speech & { kind: string }) | undefined {
       };
   }
   if (typeof f.post === "number" && g.tick >= f.post) {
-    const letter = letters[Number(f.index ?? 0)];
+    const letter = letters[letterIndex(g)];
     if (letter)
       return {
         kind: "letter",
@@ -331,7 +342,7 @@ export function replyToMessage(
       : [];
   }
   if (n.kind === "letter") {
-    const index = Number(f.index ?? 0);
+    const index = letterIndex(g);
     if (choice === l.answers.length) {
       f.sulk =
         g.world.islands.find(

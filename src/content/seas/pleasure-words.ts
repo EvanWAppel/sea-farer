@@ -1,6 +1,7 @@
 export const SEA = "Pleasure",
   TENDER = "Tender";
 export const rules = {
+  jarDays: 3,
   meetingDays: 6 / 24,
   week: 7,
   homeDays: 14,
@@ -28,6 +29,7 @@ export const sources = {
   kept: "Ur-Gamesh",
   goat: "The Small Hours",
   organized: "Kopekiya",
+  cork: "The Place It Breathes Out",
   ride: "The Bleeding Edge",
   poured: "Mai Tai Town",
 };
@@ -133,6 +135,7 @@ export const story = {
   quiet:
     "It's very quiet, isn't it? I keep listening for the chairs. I don't know what you've done to my house. I do know that I've laid thirty-six places tonight, out of habit, and I'm not enjoying it nearly as much as I should.",
   praise: {
+    cork: "Something very large had been trying to say a word for longer than there have been people, and you put a lighthouse in its mouth. What was the word? You don't *know?* Oh, that's good. Oh, that's the best part.",
     list: "Eight people stopped here to ask the way, in a black and gold boat. They were charming. They told us that you had sat at their table, and been given pudding, and said a *name*. We have been at this for two hundred years, and not one of us has ever thought of simply telling somebody where a person lives. I had to sit down. Would you sign the book?",
     kept: "We had a priest here, on the rack. He talked about you the whole time. They offered you the last island, and all you had to do was say that it could go on. And you didn't shout, or have anybody whipped. You said *yes*, and then, I'm told, you asked about the bitumen. Brother Stump wept. The restraint of it.",
     force:
@@ -260,6 +263,8 @@ export const story = {
   ] as const,
   dark: "Dark and very quiet, with somebody in every room. There's a coat on Mr. Chafe.",
   light: "The lights are on. All the chairs are level, and nobody can get used to it.",
+  patient: "Dame Agony has had one of its patients to stay.",
+  air: "She said that there was a woman there who made a guest *pay for the air*. I had to have it repeated. I thought that I'd feel envious.",
   glove:
     "She still has her hand out. Somebody has shaken it so often that the glove has gone shiny.",
   well: "I went to see a woman with a well. You'd had her knocked down beside it. I took her some soup. It was *hot*. She asked what I wanted for it, and I said nothing, and she looked at me as if I had a knife. I've never had a look like that, not in two hundred years of trying, and I hated it. I'm going back on Thursday. She's low on rope.",

@@ -1,7 +1,9 @@
+import { gone } from "../../sim/seas/guests";
 import * as sim from "../../sim/seas/neighbours";
 import type { Answer, SeaClaims, Step } from "../claiming";
 import { SEA_LEVELS } from "../levels";
 import { asks, locals, words as w } from "./neighbours-words";
+import { links } from "./sea-links";
 
 export const SEA = "The Neighbours";
 export const peoples = ["dwarf", "elf", "orc", "goblin"] as const;
@@ -127,6 +129,10 @@ const fair = (text: string, next: number): Step => ({
     { says: "Laugh", after: "Try again.", next: 1 },
   ],
 });
+const afterList =
+  (card: Step): NonNullable<Step["instead"]> =>
+  (g) =>
+    gone(g, "elf") ? card : undefined;
 const [magda, orla, bodkin, saelind, thistledown, gorm, uzgash, nib, pock] = locals;
 
 export const neighbours: SeaClaims = {
@@ -175,8 +181,23 @@ export const neighbours: SeaClaims = {
     {
       island: bodkin.island,
       steps: [
-        { text: asks.Bodkin, choices: [{ says: "Take the hat to Evermore", next: 1 }] },
         {
+          instead: afterList({
+            text: "A tall plum hat",
+            choices: [{ says: "Take the hat to Evermore", next: 1 }],
+          }),
+          text: asks.Bodkin,
+          choices: [{ says: "Take the hat to Evermore", next: 1 }],
+        },
+        {
+          instead: afterList({
+            where: { island: saelind.island },
+            text: "A tall plum hat",
+            choices: [
+              { says: "Hand it over", next: 2 },
+              { says: "Ask about the ear holes", next: 2 },
+            ],
+          }),
           where: { island: saelind.island },
           text: "A tall plum hat",
           choices: [
@@ -185,6 +206,10 @@ export const neighbours: SeaClaims = {
           ],
         },
         {
+          instead: afterList({
+            text: "A tall plum hat",
+            choices: [{ says: "Say nothing" }, { says: "Lady Saelind" }],
+          }),
           text: "Who was it?",
           choices: [
             { says: "Say nothing", after: w.silence },
@@ -197,10 +222,18 @@ export const neighbours: SeaClaims = {
       island: saelind.island,
       steps: [
         {
+          instead: afterList({
+            text: links.torn,
+            choices: [{ says: "Ask all four peoples about the ladder", next: 1 }],
+          }),
           text: asks["Lady Saelind"],
           choices: [{ says: "Ask all four peoples about the ladder", next: 1 }],
         },
-        { text: "Number one", choices: [{ says: "Tell her about the ladder", after: w.ladder }] },
+        {
+          instead: afterList({ text: "Number one", choices: [{ says: links.ladder }] }),
+          text: "Number one",
+          choices: [{ says: "Tell her about the ladder", after: w.ladder }],
+        },
       ],
     },
     {

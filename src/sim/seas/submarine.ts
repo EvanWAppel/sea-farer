@@ -1,3 +1,5 @@
+import { OPPOSITE } from "../../content/names";
+import { rules as breath } from "../../content/seas/breathes-out";
 import { nadia, print, rules as r, words as w } from "../../content/seas/the-united-words";
 import { DISC, TICKS_PER_SECOND } from "../../content/tuning";
 import { hostile, scatter } from "../boats";
@@ -9,15 +11,21 @@ import type { SeaTools } from "../sea-tools";
 import { type Command, type Game, type GameEvent, refuse } from "../state";
 import { coastRadius, type Region, regionAt } from "../world";
 import { founder } from "../wrecks";
+import { mouth } from "./breathes-out-water";
 import { clear, diver, facts, hasSub, log } from "./dive";
+import { unattended } from "./finders-ledger";
 
 export const cell = (p: Vec) => `depth:${Math.floor(p.x / r.cell)},${Math.floor(p.y / r.cell)}`;
+export function atMouth(g: Game, sea: Region, at: Vec) {
+  return sea.name === OPPOSITE && dist(at, mouth(g)) <= breath.mouth;
+}
 export function canDive(g: Game) {
   const sea = regionAt(g.world, g.ship);
   return (
     hasSub(g) &&
     sea.ring !== "deep" &&
     sea.ring !== "hub" &&
+    !atMouth(g, sea, g.ship) &&
     depthAt(g.world, g.ship) !== "ocean" &&
     Math.hypot(g.ship.x, g.ship.y) < DISC.radius
   );
@@ -63,7 +71,7 @@ export function diveOrder(g: Game, command: Command, tools: SeaTools): GameEvent
       power: 0,
       helm: 0,
     });
-    return [];
+    return unattended(g, tools);
   }
   if (command.type === "rudder") {
     state.helm = command.to;
@@ -108,6 +116,7 @@ export function passDive(g: Game, tools: SeaTools): GameEvent[] {
   state.angle = angle;
   if (
     sea.id !== g.region ||
+    atMouth(g, sea, to) ||
     Math.hypot(to.x, to.y) >= DISC.radius ||
     depthAt(g.world, to) === "ocean"
   ) {

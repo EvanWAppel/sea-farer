@@ -20,7 +20,7 @@ import {
 } from "../../content/seas/over-my-dead-body-words";
 import type { SeaMemory } from "../sea-memory";
 import type { Game } from "../state";
-import { callWeather } from "./join";
+import { callWeather, hunted } from "./join";
 import { endOuting } from "./tena";
 
 const memory = (g: Game) => g.seas[SEA];
@@ -322,7 +322,11 @@ export const aboard: NonNullable<SeaClaims["aboard"]> = (g) => {
 export const standIn: NonNullable<SeaClaims["standIn"]> = (g, person) => {
   const f = facts(g);
   if (f?.end !== "list") return;
-  const p = guests.find((p) => p.island === person.island && f[p.id]);
+  const p = guests.find(
+    (p) =>
+      (p.island === person.island || (person.island === "Scuttle" && p.id === "plongar")) &&
+      f[p.id],
+  );
   if (!p) return;
   return {
     island: person.island,
@@ -393,7 +397,7 @@ export function valid(g: Game) {
     (f.pending === undefined ||
       (end === "list" && !!survivor(g) && f[String(f.pending)] === true)) &&
     (f.boat === undefined ||
-      (f.hunt === true &&
+      (hunted(g) &&
         !!g.battle?.fighters.some((b) => b.boat === f.boat) &&
         g.boats.some((b) => b.id === f.boat && b.name === w.callers))) &&
     (f.weather === undefined

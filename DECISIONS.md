@@ -2501,3 +2501,42 @@ once the player has all three confidences and holds all three islands.
 A link made while a declared problem is back keeps the goods on the island
 until the problem is settled. Let Clara answer a correction even if her
 guest has already been. Keep the visit on record.
+
+## D-185 · 2027-01-01 · News from the deep and the inner seas *(draft for Evan)*
+
+Count three days from the first tick in the deep with a pilot. Keep that date
+with the passage so that waiting for the jar gives nobody on Tender a memory.
+Extend the unreleased save 34 migration. Start the clock on opening a former
+save already there with four blessings. Leave the jar in the onions as long
+as you like. Open it at sea in the deep or sail to the quay.
+
+Use the order in Dame Agony's table for the cork. Her patient comes up on
+the second visit if The Asylum ended after Pleasure. Retire Teen's three
+questions about her old home when the player goes inside Welcome. Keep
+the two about the engine. Leave the news of Pirrig at Observation.
+
+Put the fourth pilot on the pier. At Highwater let Skathe inspect a bought
+sword once and Ebba repeat the answer to Jiro once. Offer ticket 1,906 at
+Forty Kings after either ending, even without the résumé. Keep both visits
+to Arcadia in Clara's replies. Her beach scene stays as it was.
+
+Use the entries' accounts of the knights, the raiders and the quay. The
+knights arrive at the first volley, the first grounding and the first move
+against the escort. They change no odds. Send the letter or form with the
+news of the snail. Give the snail priority while its warning stands. Count
+one visit from the Callers per sea, sparing home and the stopovers.
+
+Give Moll a separate **Take the note** so the hat and necklace keep their
+places. **Tell her and hand her the note** leaves the mitten with the player.
+**Hand her the note** works later at Going Concern if the player told her.
+Silence still stands. Flying and diving leave the same hold unguarded.
+Keep flight and storm shelter on the ship's side of the way into the deep.
+Use the Mouth for the submarine's depth limit. Jory's boots stay in reach.
+
+Use the guests' own choices at supper for the fang or bandage by each
+greeting while the portraits wait. Reg's first claim changes both offices.
+The casserole stays at the desk. A wrap prevents exposure at its source.
+Bodkin speaks for the dwarves at Evermore. Chop still speaks for the elves.
+Keep both errands, the torn page and the choice of what to say about the hat.
+Leave out Saelind's replies and letters. Use **Tell Bodkin about the ladder**.
+Keep I Stand Corrected from bringing back an absent speaker.

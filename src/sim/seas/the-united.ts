@@ -1,7 +1,7 @@
 import type { Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
 import { STABILITY } from "../../content/holdings";
-
+import { links } from "../../content/seas/sea-links";
 import {
   applause,
   fleet as f,
@@ -20,6 +20,7 @@ import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state
 import type { Region, World } from "../world";
 import { diver, validDive } from "./dive";
 import { invitedHost } from "./invitation";
+import { promoted } from "./much-obliged-water";
 
 function islandById(world: World, id: number) {
   const land = world.islands.find((i) => i.id === id);
@@ -77,6 +78,7 @@ export function welcome(g: Game, c: Contact, perks: readonly string[], id: numbe
       : (after && local.after) || local.greeting;
   const opening = [
     c.opening,
+    perks.includes("Open House") && links.quay,
     c.island === "Ovation" && !after && perks.includes("Skeptic") && w.crowd,
     memory(g)?.bought.includes(id) &&
       "ask" in local &&
@@ -298,6 +300,7 @@ function sail(g: Game, sea: Region): GameEvent[] {
     if (chasing && !state[b.stuck] && b.feet < r.official) {
       state[b.stuck] = true;
       state.grounded = Number(state.grounded ?? 0) + 1;
+      if (state.grounded === 1 && promoted(g)) events.push(log(links.sand));
       events.push(log(state.grounded === 1 ? [f.noise, f.lean].join(" ") : f.tall));
       if (!fleetSize(g)) {
         state.won = true;

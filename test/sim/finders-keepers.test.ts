@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { askAshore, contactOn } from "../../src/app/contact";
 import { canLand, offersHere } from "../../src/app/empire";
 import { testSeas } from "../../src/app/testing";
+import { DEEP } from "../../src/content/deep";
 import { GOOD_IDS } from "../../src/content/goods";
 import { terms } from "../../src/content/seas/finders-words";
 import { T } from "../../src/content/seas/tena";
@@ -9,6 +10,7 @@ import { confront } from "../../src/sim/boats";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { embark, embarkInSea, type Game, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
+import { barred } from "../../src/sim/inner";
 import { loseShip } from "../../src/sim/loss";
 import { passRaids, raidChance } from "../../src/sim/raids";
 import { holdsRegion, regionOf } from "../../src/sim/regions";
@@ -16,6 +18,7 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import { perksOf } from "../../src/sim/sea-memory";
 import { finishTalk, talkFor } from "../../src/sim/sea-talk";
 import { seaTools } from "../../src/sim/sea-tools";
+import { shelter } from "../../src/sim/seas/finders-flight";
 import { layout } from "../../src/sim/seas/finders-keepers";
 import { ticksIn } from "../../src/sim/state";
 import { choose, show } from "../../src/sim/tales";
@@ -25,6 +28,7 @@ import { command } from "../helpers/captains";
 import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy, clearTheSky } from "../helpers/game";
 import { seasoned } from "../helpers/queue";
+import { required } from "../helpers/the-united";
 
 const sea = "Finders Keepers";
 it("puts the moving port at the Company's inner seat and offers it after the rim", () => {
@@ -678,4 +682,83 @@ it("keeps the invitation without claiming eight islands after abandoning Dry", (
   const chase = claimCards(reopen(g)).find((c) => c.step === "conflict");
   expect(chase?.card.text).toContain("You have been declared abandoned.");
   expect(chase?.card.text).not.toContain("You have eight islands");
+});
+
+it("spots the night round from Maud's gyrocopter only while it is in sight", () => {
+  const g = start();
+  visit(g, "No Parking");
+  obey(g, { type: "sea-buy", item: "gyrocopter" });
+  const h = reopen(g);
+  h.region = land(h, "Welcome").region;
+  visit(h, "Welcome");
+  h.tick = ticksIn(0.95);
+  answer(h, "Take off");
+  expect(claimCards(h)[0]?.card.text).toContain("The night round");
+  for (let i = 0; i < 4; i++) answer(h, "Fly west");
+  expect(claimCards(h)[0]?.card.text).not.toContain("The night round");
+});
+
+it.each(["blockade", "deep"])("keeps the gyrocopter outside the %s line", (line) => {
+  const g = start();
+  visit(g, "No Parking");
+  obey(g, { type: "sea-buy", item: "gyrocopter" });
+  const h = reopen(g);
+  h.inner.open = [];
+  const side = required(h.world.regions.find((r) => r.ring === "inner" && r.x > 0));
+  let x = DEEP.line;
+  const y = line === "deep" ? 0 : side.y;
+  if (line === "blockade") {
+    x = side.x;
+    while (regionAt(h.world, { x, y }).ring !== "deep") x += terms.leg / 4;
+    expect(barred(h, h.ship, { x, y }, { x: x - terms.leg, y })).toBe(true);
+  }
+  Object.assign(h.ship, { x: x + 1, y, anchored: false });
+  h.region = regionAt(h.world, h.ship).id;
+  answer(h, "Take off");
+  const moves = claimCards(h)[0]?.card.choices.map((a) => a.says);
+  expect(moves).toContain("Fly east");
+  expect(moves).not.toContain("Fly west");
+  expect(h.inner.open).toEqual([]);
+  if (line === "deep") {
+    const island = required(h.world.islands.find((i) => i.region === h.region));
+    Object.assign(island, { x: x - 1, y });
+    expect(shelter(h, h.ship)?.id).not.toBe(island.id);
+  }
+});
+
+it("carries Moll's note to the Receiver without replacing the mitten", () => {
+  const g = start();
+  g.region = land(g, "Tideline").region;
+  visit(g, "Tideline");
+  expect(talkFor(g, "inspect")?.speech).toMatchObject({ label: "Take the note" });
+  expect(talkFor(g, "inspect")?.speech.lines.join(" ")).toContain("sixty-one");
+  finishTalk(g, "inspect", null);
+  expect(talkFor(g, "inspect")).toBeUndefined();
+  const h = reopen(g);
+  h.region = land(h, port).region;
+  visit(h, "Blink");
+  around(h);
+  answer(h, "Run");
+  answer(h, "Outrun the escort");
+  answer(h, "Pull alongside");
+  answer(h, "Ram Going Concern");
+  answer(h, "Unattended");
+  expect(h.claims.things).toContain("Back in five minutes.");
+  const later = reopen(h);
+  answer(later, "Tell her");
+  const delivered = reopen(later);
+  visit(delivered, port);
+  answer(delivered, "Hand her the note");
+  expect(reopen(delivered).claims.things).not.toContain("Back in five minutes.");
+  const quiet = reopen(h);
+  answer(quiet, "Say nothing, and keep the Company");
+  visit(quiet, port);
+  expect(claimCards(quiet).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(
+    "Hand her the note",
+  );
+  answer(h, "Tell her and hand her the note");
+  const v = reopen(h);
+  expect(v.claims.things).not.toContain("Back in five minutes.");
+  expect(v.claims.things).toContain("TIE");
+  expect(v.seas[sea]?.facts.end).toBe("found");
 });

@@ -721,3 +721,99 @@ it("takes the sixty chair portraits down when the painting arrives", () => {
   answer(g, "Show her the painting");
   expect(contactOn(copy(g), id)?.opening).not.toContain("Sixty portraits");
 });
+
+it("shows the members at home, keeps the work and prevents the first exposure warning", () => {
+  const g = start();
+  guests(g, true);
+  invite(g);
+  answer(g, "Finish the list");
+  answer(g, "Make everybody a member");
+  answer(g, "A wrap");
+  const h = copy(g);
+  for (const p of people) {
+    const id = visit(h, p.island);
+    const c = contactOn(h, id);
+    expect(c?.opening).toContain(
+      "extra" in p ? p.extra : p.id === "quill" ? "both forms" : "scarf",
+    );
+    expect(c && "membership" in c && c.membership).toBe(p.id === "elf" ? "fang" : "bandage");
+  }
+  visit(h, "Uulen");
+  const tuya = contactOn(h, land(h, "Uulen").id);
+  expect(tuya?.line).not.toContain("not one can find");
+  expect(tuya?.opening).not.toContain(tuya?.line || "missing");
+
+  h.ship.drive = "nuclear";
+  h.ship.anchored = false;
+  const events = passClaims(h);
+  expect(events.some((e) => e.type === "claim-log" && e.text.includes("scrap-sickness"))).toBe(
+    false,
+  );
+  expect(h.seas["The Afterglow"]?.facts.exposure).toBeUndefined();
+});
+it("lets Bodkin deal with both the parcel and the torn page, and finish both errands", () => {
+  const g = start();
+  visit(g, "Evermore");
+  talk(g, "ashore");
+  answer(g, "Ask all four peoples about the ladder");
+  visit(g, "Tall Order");
+  answer(g, "Take the hat to Evermore");
+  sendName(g, "Lady Saelind");
+  const h = copy(g);
+  for (const name of ["Evermore", "Chop", "Doily", "Prompt"]) {
+    visit(h, name);
+    if (name === "Evermore") expect(visitTalk(h)?.speaker).toBe("Bodkin");
+    talk(h, "visit");
+  }
+  visit(h, "Evermore");
+  const choices = claimCards(h).flatMap((c) => c.card.choices);
+  expect(choices.some((a) => a.after?.includes("start you a page"))).toBe(false);
+  answer(h, "Hand it over");
+  answer(h, "Tell Bodkin about the ladder");
+  visit(h, "Tall Order");
+  answer(h, "Say nothing");
+  for (const name of ["Tall Order", "Evermore"])
+    expect(copy(h).holdings.some((x) => x.island === land(h, name).id)).toBe(true);
+});
+it("keeps Reg's new job at both offices and the casserole at Late", () => {
+  const g = start();
+  guests(g, true);
+  invite(g);
+  answer(g, "Plongar the Relentless");
+  answer(g, "Mr. Quill");
+  answer(g, "Finish the list");
+  answer(g, "Give them the list");
+  answer(g, "Send the list");
+  const h = copy(g);
+  for (const name of ["Scuttle", "Late"]) {
+    const id = visit(h, name);
+    const p = h.claims.problems.find((p) => p.island === id);
+    if (!p) throw Error(name);
+    p.step = 1;
+    p.claimed = false;
+    expect(
+      claimCards(h)
+        .filter((c) => c.island === id)
+        .flatMap((c) => c.card.choices.map((a) => a.says)),
+    ).toEqual([]);
+  }
+  expect(contactOn(h, visit(h, "Scuttle"))?.opening).toContain("bunker");
+  expect(contactOn(h, visit(h, "Well Away"))?.name).toBe("Reg");
+  expect(contactOn(h, visit(h, "Late"))?.name).toContain("casserole");
+  expect(talkFor(h, "ashore")?.speech.lines.join(" ") ?? "").not.toContain("casserole");
+});
+
+it("doesn't let I Stand Corrected speak for the empty ice", () => {
+  const g = start();
+  visit(g, "Checkout");
+  answer(g, "Tell him he's dead");
+  sendName(g, "The dead guest");
+  const h = copy(g);
+  h.seas["Fixing To"] = { ...blankSea(), arrived: true, facts: { end: "corrected" } };
+  visit(h, "Checkout");
+  expect(
+    claimCards(h)
+      .flatMap((c) => c.card.choices.map((a) => a.says))
+      .join(" "),
+  ).not.toContain("Chip round him");
+});

@@ -1,6 +1,6 @@
 import { SEA_CLAIMS } from "../content/claiming";
 import { breakOff, startBattle } from "./battle";
-import { clearWater, newShip } from "./berth";
+import { clearWater, moor, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
 import { deepPilot } from "./deep-passage";
@@ -9,6 +9,7 @@ import { sendHome } from "./fleet";
 import { callHome } from "./fleets";
 import type { Vec } from "./geometry";
 import { barToTaking, takeIsland } from "./holdings";
+import { landAtAnchor } from "./landing";
 import { loseShip, lostCargo } from "./loss";
 import { priceOf, termsFor, warm } from "./market";
 import { inPort } from "./port";
@@ -42,6 +43,8 @@ function makeTools() {
     playerTitle,
     syncRoster,
     newShip,
+    landAtAnchor,
+    moor,
     deepPilot,
     crossingAt,
     atCoast,

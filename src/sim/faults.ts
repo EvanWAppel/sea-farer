@@ -197,6 +197,7 @@ export function findFault(game: unknown): Fault {
   const d = game.deep;
   if (
     !isRecord(d) ||
+    (d.entered !== undefined && !count(d.entered, game.tick)) ||
     !flag(d.legacy) ||
     !flag(d.lost) ||
     !flag(d.sent) ||

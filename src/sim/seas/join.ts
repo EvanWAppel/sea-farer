@@ -11,6 +11,7 @@ import {
 import { dist } from "../geometry";
 import type { SeaMemory } from "../sea-memory";
 import { type Game, type GameEvent, isHeld, isNight, ticksIn } from "../state";
+import { cursed } from "./much-obliged-water";
 
 const facts = (g: Game) => g.seas[SEA]?.facts;
 const log = (text: string): GameEvent => ({ type: "claim-log", text });
@@ -84,20 +85,24 @@ export const battle: NonNullable<SeaClaims["onBattle"]> = (g, how) => {
   delete f.boat;
   return [];
 };
+export function hunted(g: Game) {
+  const f = facts(g);
+  return f?.hunt === true || (f?.end === "list" && cursed(g));
+}
 export const pass: NonNullable<SeaClaims["onTick"]> = (g, tools) => {
   const f = facts(g);
   if (!f) return [];
   const events: GameEvent[] = [];
   if (f.end === "wrap") {
-    const exposure = g.seas["The Afterglow"]?.facts;
-    if (exposure?.exposure) exposure.exposure = 1;
     f.rain = g.ship.speed < r.windup && tools.weatherAt(g, g.ship).force > 0;
   }
   const here = g.world.regions[g.region];
   if (!here) return events;
   if (
     !g.ship.anchored &&
-    f.hunt &&
+    hunted(g) &&
+    !(cursed(g) && g.seas["Much Obliged"]?.facts.warning) &&
+    tools.countsAsSea(here) &&
     !f[`called:${g.region}`] &&
     !isHeld(g) &&
     here.name !== "The Reasonable Sea" &&

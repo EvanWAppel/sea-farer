@@ -204,6 +204,7 @@ function urAtSea(g: Game): Scene | null {
     : null;
 }
 
+const moved = (g: Game, name: string) => name === "Abna" && g.seas["The Asylum"]?.facts.pirrig;
 export function atLanding(g: Game): Scene | null {
   const island = here(g);
   if (!island) return null;
@@ -219,7 +220,7 @@ export function atLanding(g: Game): Scene | null {
     if (person && m.bought.includes(id) && urGamesh.memories?.[person.name]?.bought)
       return "bought";
   }
-  if (m.guest === null || quarrel(g, id)) return null;
+  if (m.guest === null || quarrel(g, id) || moved(g, name)) return null;
   if (!m.second.includes(id) && !(name === "Qarit" && ending(g) === "kept")) return "second";
   if (name === "Tell Ushmu" && ending(g) === "kept" && m.letter === 2 && !m.picnic) return "picnic";
   return null;
@@ -281,7 +282,7 @@ export function rememberedGreeting(g: Game, id: number) {
   if (m.won.includes(id)) return person.greeting;
   if (forced(g, id) && m.heard.includes(id))
     return urGamesh.memories?.[person.name]?.grudge ?? urGamesh.memories?.[person.name]?.force?.[0];
-  if (m.second.includes(id)) return person.greeting;
+  if (m.second.includes(id) || moved(g, person.island)) return person.greeting;
 }
 export const heronHere = (g: Game, id: number) => landOf(g, id).name === "Qarit" && away(g);
 

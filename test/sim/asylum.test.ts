@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, topicsOn } from "../../src/app/contact";
 import { Session } from "../../src/app/session";
 import { bedOf } from "../../src/app/sounds";
 import { testSeas } from "../../src/app/testing";
@@ -278,6 +278,8 @@ for (const [kind, ending] of [
     expect(perksOf(g).map((p) => p.name)).toEqual([ending]);
     expect(claimCards(g).some((c) => c.step === "conflict")).toBe(false);
     if (ending === "Open House") {
+      const guest = save(g);
+      expect(contactOn(guest, visit(guest, "Ovation"))?.opening).toContain("delighted");
       g.ship.hull = 60;
       const foreign = g.world.ports.find((p) => islandById(g.world, p.island).region !== g.region);
       if (!foreign) throw Error("missing port");
@@ -628,4 +630,19 @@ it("gives every beaten captain a distinct release or refusal", () => {
     .filter((c) => c.island === land(g, "Observation").id)
     .flatMap((c) => c.card.choices.map((a) => a.says));
   expect(new Set(choices).size).toBe(4);
+});
+
+it("leaves the engine questions but retires the old questions about Wibble's home", () => {
+  const g = admitted();
+  const pile = visit(g, "The Pile");
+  expect(topicsOn(g, pile, "Teen Wibble")).toHaveProperty("Where did you live before?");
+  obey(g, { type: "anchor", down: false });
+  visit(g, "Welcome");
+  pick(g, "Go inside");
+  const h = save(g);
+  visit(h, "The Pile");
+  expect(Object.keys(topicsOn(h, pile, "Teen Wibble"))).toEqual([
+    "What happened here?",
+    "What's the catch?",
+  ]);
 });

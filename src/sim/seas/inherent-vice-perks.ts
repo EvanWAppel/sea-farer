@@ -31,7 +31,9 @@ function lead(g: Game, land: Island, tools: SeaTools) {
       : problem?.steps[index];
   // Reuse the contact's current request. Never read out a conflict answer.
   const request =
-    step && "choices" in step && !entry?.claimed ? step.choices[0].says : contact.description;
+    step && "choices" in step && !entry?.claimed
+      ? (local.replacement ? (step.instead?.(g, land.id, tools) ?? step) : step).choices[0].says
+      : contact.description;
   return [contact.name, request].join(" · ");
 }
 function report(says: string, result: string): Answer {

@@ -3,6 +3,7 @@ import { FITTINGS } from "../../content/fittings";
 import { GOOD_IDS, GOODS, type Goods } from "../../content/goods";
 import { VIEW } from "../../content/powers";
 import { BACK, lines as L, PAD, PORT, SEA, terms as T, W } from "../../content/seas/finders-words";
+import { links } from "../../content/seas/sea-links";
 import { DISC, TICKS_PER_SECOND as HZ } from "../../content/tuning";
 import { dist, polar, TAU } from "../geometry";
 import { next } from "../rng";
@@ -11,6 +12,7 @@ import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Island } from "../world";
 import { air, flight, landFlight, launch, watchStorm } from "./finders-flight";
 import { cargo, island, local, log, lost, memory, strip } from "./finders-ledger";
+import { cursed, promoted } from "./much-obliged-water";
 import { fire } from "./not-amused";
 
 const here = (g: Game) => g.world.regions[g.region]?.name === SEA;
@@ -112,13 +114,20 @@ function tally(g: Game, t: SeaTools, chase: boolean): Step {
   const hands = Number(f.hands ?? 0),
     shots = Number(f.shots ?? 0);
   const spikes = 1 - (g.tick % ticksIn(T.year)) / ticksIn(T.year);
-  const text = [W.tally(name, n, value, cost, holes), W.details(hands, shots, spikes)].join(" ");
+  const text = [
+    W.tally(name, n, value, cost, holes),
+    W.details(hands, shots, spikes),
+    cursed(g) && links.account,
+  ]
+    .filter(Boolean)
+    .join(" ");
   function turn(action: "board" | "fire" | "dump" | "yield" | "escape", good?: keyof Goods) {
     return () => {
       const events: GameEvent[] = [];
+      if (chase && !shots && !hands && !cost && promoted(g)) events.push(log(links.chase));
       if (action === "yield") {
         finishRaid(g);
-        return chase ? lost(g) : strip(g);
+        return [...events, ...(chase ? lost(g) : strip(g))];
       }
       const firing = action === "fire",
         boarding = action === "board";

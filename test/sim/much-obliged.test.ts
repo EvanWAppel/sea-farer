@@ -20,6 +20,7 @@ import { defenceOf } from "../../src/sim/raids";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf, written } from "../../src/sim/sea-memory";
 import { finishTalk, talkFor } from "../../src/sim/sea-talk";
+import { wall } from "../../src/sim/seas/inherent-vice";
 import {
   answerHail,
   cursed,
@@ -648,4 +649,125 @@ it("keeps an old lance on the ship that brought it into port", () => {
   expect(obey(saved, buy)).toEqual([{ type: "refused", why: "fitted" }]);
   saved.called = "Spare";
   expect(obey(saved, buy)[0]?.type).toBe("claim-log");
+});
+
+it.each([0, 1])("puts the chin on Lucky's wall after castle choice %i", (choice) => {
+  const g = win();
+  expect(wall(g).join(" ")).not.toContain("CHIN");
+  answer(g, choice);
+  const h = load(g);
+  at(h, "Alibi");
+  expect(wall(h)).toContain("LORD'S CHIN IN QUESTION · It always comes back to the chin.");
+});
+
+function chooseLine(g: Game, label: string) {
+  const c = claimCards(g).find((c) => c.card.choices.some((a) => a.says === label));
+  if (!c)
+    throw Error(
+      `${label} missing: ${claimCards(g).flatMap((c) => c.card.choices.map((a) => a.says))}`,
+    );
+  const cmd = {
+    type: "respond",
+    island: c.island,
+    step: c.step,
+    choice: c.card.choices.findIndex((a) => a.says === label),
+  } as const;
+  const events = obey(g, cmd);
+  if (g.claims.reply) events.push(...obey(g, cmd));
+  expect(events.some((e) => e.type === "refused")).toBe(false);
+  return events;
+}
+function surround(g: Game, host: string) {
+  const id = at(g, host);
+  const out = g.world.islands.filter((i) => i.region === g.region && i.id !== id);
+  for (const i of out) takeIsland(g, i.id, "agreement");
+  return out;
+}
+const knights = expect.objectContaining({ text: expect.stringContaining("knights") });
+it.each(["Observation", "Datum", "Going Concern"])("brings Next in Line late to %s", (host) => {
+  const start = win();
+  answer(start);
+  const g = load(start);
+  const shores = surround(g, host);
+  if (host === "Observation") {
+    chooseLine(g, "Get everybody out");
+    for (const i of shores) {
+      at(g, i.name);
+      chooseLine(g, "Take them aboard");
+    }
+    g.tick += ticksIn(0.1);
+    expect(passClaims(g)).toContainEqual(
+      expect.objectContaining({ text: expect.stringContaining("fall asleep") }),
+    );
+  } else if (host === "Datum") {
+    chooseLine(g, "Show the flag");
+    const sea = g.world.regions[g.region];
+    if (!sea) throw Error("missing sea");
+    Object.assign(g.ship, { anchored: false, x: sea.x + 400, y: sea.y + 400 });
+    expect(passClaims(g)).toContainEqual(
+      expect.objectContaining({ text: expect.stringContaining("run aground") }),
+    );
+  } else {
+    expect(chooseLine(g, "Run")).not.toContainEqual(knights);
+    expect(chooseLine(g, "Outrun the escort")).toContainEqual(knights);
+  }
+});
+it("leaves the raiders puzzled about their accounts under Long Live Me", () => {
+  const start = win();
+  answer(start, 1);
+  const g = load(start);
+  surround(g, "Going Concern");
+  chooseLine(g, "Run");
+  expect(card(g).card.text).toContain("somebody who gets up again");
+});
+it("loses even the cursed flagship when the Ride goes over the edge", () => {
+  const start = win();
+  answer(start, 1);
+  const g = load(start);
+  surround(g, "Slurp");
+  const ship = g.ship;
+  for (let n = 0; n < 10 && g.ship === ship; n++) answer(g);
+  expect(g.ship).not.toBe(ship);
+});
+it.each(["list", "card"])("answers the snail after the %s", (mode) => {
+  const g = start();
+  at(g, "Checkout");
+  chooseLine(g, "Tell him he's dead");
+  takeIsland(g, at(g, "Curfew"), "agreement");
+  finishTalk(g, "visit", 1);
+  at(g, "Glare");
+  chooseLine(g, "Sit down");
+  chooseLine(g, "The dead guest");
+  chooseLine(g, "Finish the list");
+  if (mode === "list") {
+    chooseLine(g, "Give them the list");
+    chooseLine(g, "Send the list");
+  } else {
+    chooseLine(g, "Make everybody a member");
+    chooseLine(g, "A wrap");
+  }
+  const h = load(g);
+  surround(h, castle);
+  for (let n = 0; n < 30 && !facts(h)?.defeated; n++) answer(h);
+  expect(facts(h)?.defeated).toBe(true);
+  if (mode === "list") {
+    const k = load(h);
+    answer(k, 0);
+    expect(talkFor(k, "aboard")?.speech.lines.join(" ")).toContain("liked to be asked");
+  }
+  answer(h, 1);
+  if (mode === "card") {
+    expect(talkFor(h, "aboard")?.speech.lines.join(" ")).toContain("card already covers it");
+  } else {
+    const v = load(h);
+    at(v, "Motive");
+    obey(v, { type: "anchor", down: false });
+    const f = facts(v);
+    if (!f) throw Error(name);
+    f.warning = v.tick + ticksIn(1);
+    expect(passClaims(v).some((e) => e.type === "battle-joined")).toBe(false);
+    delete f.warning;
+    expect(passClaims(v)).toContainEqual(expect.objectContaining({ type: "battle-joined" }));
+    expect(load(v).boats.some((b) => b.name === "The Callers")).toBe(true);
+  }
 });

@@ -134,7 +134,8 @@ export function activities(g: Game, tools: SeaTools, land: Island | undefined) {
   } else {
     const m = tools.seaMemory(g, sea.sea);
     if (!m) return [];
-    if (p) choices.push(...corrections(g, land, sea, m, p, tools));
+    if (p && !tools.localMemory(g, id)?.replacement)
+      choices.push(...corrections(g, land, sea, m, p, tools));
     choices.push(...correspondence(g, land, sea, m, tools));
   }
   const [first, ...others] = choices;

@@ -3,6 +3,7 @@ import type { SeaClaims, Step } from "../claiming";
 import { SEA_LEVELS } from "../levels";
 import { OPPOSITE } from "../names";
 import { asks, locals, pages, words as w } from "./breathes-out-words";
+import { links } from "./sea-links";
 
 export const rules = {
   seat: { id: 197, x: 0, y: -1800 },
@@ -255,6 +256,7 @@ export const breathesOut: SeaClaims = {
   ],
   canOffer: sim.canOffer,
   business: sim.business,
+  gifts: [links.note],
   activities: sim.activities,
   conflict: {
     island: agnes.island,

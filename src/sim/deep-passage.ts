@@ -3,25 +3,14 @@ import { DEEP, type Giver, PILOTS } from "../content/deep";
 import { HULLS } from "../content/hulls";
 import { PEOPLE_WORDS } from "../content/ur-people";
 import { moor } from "./berth";
+import { blessings, deepPilot, givers } from "./blessings";
 import { dist, type Vec } from "./geometry";
 import { onRim } from "./regions";
 import { localMemory, resultOf } from "./sea-memory";
 import type { Game, GameEvent } from "./state";
 import { atCoast, islandById, regionAt } from "./world";
 
-const givers = Object.keys(PILOTS) as Giver[];
-
-/** Sea records give the date. Remember the order as each arrives, even on a stopped clock. */
-export function blessings(g: Pick<Game, "seas" | "deep">): readonly Giver[] {
-  const { order } = g.deep;
-  const more = givers.filter((k) => g.seas[k]?.facts.blessing === true && !order.includes(k));
-  if (!more.length) return order;
-  return [...order, ...more.sort((a, b) => (g.seas[a]?.settled ?? 0) - (g.seas[b]?.settled ?? 0))];
-}
-export function deepPilot(g: Game) {
-  const fourth = blessings(g)[DEEP.count - 1];
-  return fourth && PILOTS[fourth];
-}
+export { blessings, deepPilot } from "./blessings";
 // Both porches have a welcome. The pilot speaks before the first of the two.
 export function firstPorch(g: Game) {
   const f = g.seas["Fixing To"]?.facts;

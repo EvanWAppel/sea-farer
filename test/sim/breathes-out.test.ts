@@ -20,6 +20,7 @@ import { blankSea, perksOf, written } from "../../src/sim/sea-memory";
 import { visitTalk } from "../../src/sim/sea-talk";
 import { bite, handling, mouth, notice, patrol } from "../../src/sim/seas/breathes-out-water";
 import { wall } from "../../src/sim/seas/inherent-vice";
+import { landing as praise } from "../../src/sim/seas/pleasure";
 import { atSea, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
 import { revolt } from "../helpers/holdings";
@@ -533,6 +534,9 @@ it("hears the whole word and the answer from the rim even after BOO and a lost f
   ]);
   answer(g, "Bated");
   expect(copy(g).seas[sea]?.facts.end).toBe("word");
+  const h = copy(g);
+  land(h, "Alibi");
+  expect(wall(h)).toContain("SEA SAYS HELLO · Hello. Five letters. Count your fingers. Go on.");
 });
 
 it("doesn't leave a second patrolling brig on the chart after a loss", () => {
@@ -551,4 +555,24 @@ it("doesn't leave a second patrolling brig on the chart after a loss", () => {
   obey(g, { type: "battle", act: { do: "aim", target: "hold" } });
   expect(copy(g).boats.some((b) => b.id === id)).toBe(false);
   expect(g.seas[sea]?.facts.loss).toBeUndefined();
+});
+
+it("puts corking the breath on the wall and in Dame Agony's welcome", () => {
+  const g = start();
+  const id = land(g, "Bated");
+  obey(g, { type: "anchor", down: true });
+  for (const i of g.world.islands)
+    if (i.region === g.region && i.id !== id) takeIsland(g, i.id, "agreement");
+  answer(g, "Bated");
+  land(g, "The Light");
+  answer(g, "Bated");
+  Object.assign(g.ship, mouth(g), { anchored: false });
+  answer(g, "Bated");
+  const h = copy(g);
+  land(h, "Alibi");
+  expect(wall(h)).toContain(
+    "LIGHTHOUSE MISSING · You can't steal a lighthouse. So it left. So who'd it *meet?*",
+  );
+  land(h, "Tender");
+  expect(praise(h)?.lines.join(" ")).toContain("you put a lighthouse in its mouth");
 });
