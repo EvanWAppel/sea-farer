@@ -1033,6 +1033,13 @@ improvements there too. Give building orders at anchor on the network. Keep
 each queue where it is. The bot takes the nearest link before patrols. It lands food where it is or
 heads for the nearest linked island it can reach.
 
+Check the bot’s choice of errand before it sends the linking order as well
+as after. Off the network, an overdue visit can come before a claim and a
+load of ore is worth fetching before digging more. Once linked, the island
+needs no rounds and its ore is already at the workshop. An empty pantry
+comes first. Use a missing garrison to test a trip the sloop should still
+make and the skiff must refuse.
+
 Keep a boat by its island number and the time it set off. Draw it at a mile a
 day. Draw the line alone below island scale or under 36 pixels, in sea ink over
 paper, so the names stay clear. Goods never wait for the picture. Keeping the
