@@ -1203,6 +1203,15 @@ export class Session {
   #playBack({ do: what }: BattleAct, who: number): void {
     const { scene } = this;
     if (!scene) return;
+    // Aiming changes the orders without putting a note in the log.
+    if (what === "aim") {
+      this.#catchUp();
+      return;
+    }
+    // The last order of our turn is still ours. Show the whole volley before handing over.
+    if (what === "end") {
+      while (this.pending[0]?.what === "fired" && this.pending[0].who === who) this.showNext();
+    }
     if (!isCompany(scene)) {
       if (what === "end") standUp(scene);
       else this.showRest();

@@ -44,8 +44,6 @@ const onWhole = (at: Vec) => ({ x: MIDDLE.x + at.x * WHOLE, y: MIDDLE.y + at.y *
 const isClear = ({ x, y }: Vec) => x > 330 && x < 940 && y > 110 && y < 600;
 
 /** Which key gives each order in a fight. See `ordersFor` in src/app/orders.ts. */
-const AIM_KEYS = { rig: "Digit1", hull: "Digit2", crew: "Digit2" } as const;
-const ARM_KEYS = { muskets: "KeyZ", guns: "KeyX", chaser: "KeyC" } as const;
 const STEP_KEYS = { ahead: "KeyW", port: "KeyQ", starboard: "KeyE" } as const;
 
 test("01 opening", async ({ browser, baseURL }) => {
@@ -239,9 +237,9 @@ test("08 fight", async ({ browser, baseURL }) => {
       for (const step of act.path) await page.keyboard.press(STEP_KEYS[step]);
       await stage.wait(0.3);
     } else if (act.do === "fire") {
-      await page.keyboard.press(ARM_KEYS[act.by ?? "muskets"]);
+      await page.keyboard.press(act.aim === "rig" ? "KeyZ" : "KeyX");
       await stage.wait(0.35);
-      await page.keyboard.press(AIM_KEYS[act.aim]);
+      await page.keyboard.press(act.aim === "rig" ? "Digit1" : "Digit2");
       await stage.wait(0.8);
     } else if (act.do === "end") {
       // Theirs, which they take a step at a time.

@@ -136,9 +136,9 @@ export const STRIKE = {
 export const STRENGTH = {
   /** What a hand without muskets counts for, */
   unarmed: 0.5,
-  /** and what a gun adds, in the hands it would take to beat a ship of that size as fast: next to */
-  guns: { withMuskets: 0.05, without: 0.24 },
-  /** muskets there is only one action a turn to use either in. A chaser is one gun of this many. */
+  /** Full crews gain most from firing both weapons. Below half a crew the bonus runs out. */
+  guns: { withMuskets: 0.05, full: 0.1, short: 0.5, without: 0.3 },
+  /** A chaser is one gun of this many. */
   chaser: 0.5,
   /** Share of its strength left to a ship that is barely afloat. */
   wreck: 0.75,

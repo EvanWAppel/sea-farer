@@ -76,16 +76,55 @@ const person = (name: string, role: Person["role"]): Person => ({
 /** Side on to each other, two hexes apart. */
 const BESIDE = { you: { at: { q: 0, r: 0 } }, them: { at: { q: -1, r: 2 } } };
 
+test("ending fires the promised volley and announces the balance once per round", async ({
+  page,
+}) => {
+  await open(page, fight("brig", BESIDE), "turn");
+  const balance = page.getByTestId("balance");
+  const announcement = page.getByTestId("round-balance");
+  await expect(announcement).toHaveText("Round 1. Even");
+  await expect(announcement).toHaveAttribute("role", "status");
+  const early = order(page, /^Fire at the ship(?! and)/);
+  const end = order(page, /^Fire at the ship and end the turn/);
+  await expect(end).toContainText(await early.locator("small").innerText());
+  await page.keyboard.press("KeyZ");
+  await expect(order(page, /^Fire at the sails and end the turn/)).toContainText("torn");
+  await page.keyboard.press("KeyX");
+  await end.click();
+  await expect(page.getByRole("log")).toContainText(/musket/i);
+  await expect(page.getByRole("log")).toContainText(/gun shots/i);
+  await expect(balance.locator("b").first()).toHaveText(/−|No loss/);
+  await expect(announcement).toHaveText("Round 1. Even");
+  await hurry(page);
+  await expect(announcement).toHaveText(/^Round 2. (Even|You're ahead|You're losing)$/);
+  await expect(balance.locator("b").last()).toHaveText(/−|No loss/);
+});
+
+test("hold fire stays set and a bad angle explains a quiet turn", async ({ page }) => {
+  const game = fight("brig", { ...BESIDE, mine: { gear: ["chaser"] } });
+  await open(page, game, "turn");
+  await expect(order(page, /^End turn/)).toContainText("Nothing bears that way");
+  await page.keyboard.press("KeyC");
+  await order(page, /^End turn/).click();
+  await hurry(page);
+  await expect(order(page, /^Hold fire/)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("log")).not.toContainText(/your .*chaser|You fire/);
+});
+
 test("a gun fight from the start to the bottom, by keyboard alone", async ({ page }) => {
   test.setTimeout(45_000);
   const game = fight("brig", { ...BESIDE, mine: { gear: ["muskets", "guns", "guns"] } });
+  // Both crews stay aboard long enough for the guns to sink the brig.
+  game.rng.s = 1;
   Object.assign(game.boats.at(-1)?.ship ?? {}, { hull: 60, gear: ["muskets", "guns"] });
   await open(page, game, "turn");
-  await expect(order(page, /^Muskets/)).toHaveAttribute("aria-pressed", "true");
+  await expect(order(page, /^The ship/)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("KeyZ");
+  await expect(order(page, /^The sails/)).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("KeyX");
-  await expect(order(page, /^Guns/)).toHaveAttribute("aria-pressed", "true");
-  await expect(order(page, /^Fire at the hull/)).toContainText(
-    /4 shots at \d+%: ~\d+% off the hull/,
+  await expect(order(page, /^The ship/)).toHaveAttribute("aria-pressed", "true");
+  await expect(order(page, /^Fire at the ship(?! and)/)).toContainText(
+    /26 muskets at \d+%, 4 guns at \d+%: ~\d+% off the hull/,
   );
   await page.screenshot({ path: "shots/guns-picked.png" });
 
@@ -94,12 +133,18 @@ test("a gun fight from the start to the bottom, by keyboard alone", async ({ pag
   let holed = false;
   for (let round = 1; round <= 20 && !(await over(page).isVisible()); round++) {
     // Turn until the guns bear, if they can be made to.
-    for (let i = 0; i < 3 && (await order(page, /^Fire at the hull/).isDisabled()); i++)
+    for (
+      let i = 0;
+      i < 3 &&
+      !(await order(page, /^Fire at the ship(?! and)/).innerText()).includes("off the hull");
+      i++
+    )
       await page.keyboard.press("KeyE");
-    if (await order(page, /^Fire at the hull/).isEnabled()) await page.keyboard.press("Digit2");
+    if (await order(page, /^Fire at the ship(?! and)/).isEnabled())
+      await page.keyboard.press("Digit2");
     if (await over(page).isVisible()) break;
     // Whatever was picked stays picked.
-    await expect(order(page, /^Guns/)).toHaveAttribute("aria-pressed", "true");
+    await expect(order(page, /^The ship/)).toHaveAttribute("aria-pressed", "true");
     if (!holed && (await card(page, THEM).getByTestId("holed").isVisible())) {
       holed = true;
       await page.screenshot({ path: "shots/guns-holed.png" });
@@ -123,15 +168,16 @@ test("the same orders by mouse alone, and a reason for every one that can't be g
   page,
 }) => {
   await open(page, fight("brig", BESIDE), "turn");
-  await expect(order(page, /^Chaser/)).toContainText("Nothing bears that way");
-  await order(page, /^Chaser/).click();
-  for (const name of [/^Fire at the sails/, /^Fire at the hull/]) {
-    await expect(order(page, name)).toBeDisabled();
-    await expect(order(page, name)).toContainText("Nothing bears that way");
+  await expect(order(page, /^(Muskets|Guns|Chaser)/)).toHaveCount(0);
+  await order(page, /^Hold fire/).click();
+  await expect(order(page, /^End turn/)).toContainText("Hold fire");
+  for (const name of [/^Fire at the sails/, /^Fire at the ship/]) {
+    await expect(order(page, name)).toBeEnabled();
+    await expect(order(page, name)).toContainText(/26 muskets at \d+%, 2 guns at \d+%/);
   }
-  await order(page, /^Guns/).click();
   await order(page, /^Fire at the sails/).click();
   await expect(page.getByRole("log")).toContainText(/gun shots?/);
+  await expect(page.locator(".shots line")).toHaveCount(28);
   await expect(turn(page)).toContainText("Action used");
   // The one just pressed is still there to be read.
   await expect(order(page, /^Fire at the sails/)).toContainText("One action a turn");
@@ -142,12 +188,11 @@ test("the map shows what each weapon bears on, from where the ship is and where 
 }) => {
   await open(page, fight("brig", BESIDE), "turn");
   const arcs = page.locator(".arcs");
-  const picked = arcs.locator('[data-picked="true"]');
+  const filled = arcs.locator("[data-weapon] .sides");
   await expect(arcs.locator("[data-weapon]")).toHaveCount(3);
   await expect(page.locator(".arc-name")).toHaveText(["Muskets", "Guns", "Chaser"]);
-  await expect(picked).toHaveAttribute("data-weapon", "muskets");
-  await page.keyboard.press("KeyC");
-  await expect(picked).toHaveAttribute("data-weapon", "chaser");
+  await expect(filled).toHaveCount(3);
+  for (const side of await filled.all()) await expect(side).not.toHaveCSS("fill", "none");
   // Each has an edge of its own, and not only a colour.
   const dashes = await arcs
     .locator("[data-weapon] .sides")
@@ -186,7 +231,7 @@ test("guns with nobody to serve them have no water marked as theirs", async ({ p
   // One hand can fire a musket, and a gun takes two.
   const game = fight("cutter", { ...BESIDE, mine: { hands: 1 } });
   await open(page, game, "turn");
-  await expect(order(page, /^Guns/)).toBeVisible();
+  await expect(order(page, /^Fire at the ship(?! and)/)).toContainText("1 musket");
   const arcs = page.locator(".arcs [data-weapon]");
   await expect(arcs).toHaveCount(1);
   await expect(arcs).toHaveAttribute("data-weapon", "muskets");
@@ -297,7 +342,13 @@ test("a ship that went down with its bosun isn't then called short of hands", as
   // Lost, with all five of them still aboard to be counted.
   const whole = (events: GameEvent[]) =>
     isSunk(events) &&
-    !events.some((e) => e.type === "battle" && e.note.what === "fired" && (e.note.felled ?? 0) > 0);
+    !events.some(
+      (e) =>
+        e.type === "battle" &&
+        e.note.what === "fired" &&
+        e.note.at === 0 &&
+        (e.note.aim === "crew" ? e.note.lost : (e.note.felled ?? 0)) > 0,
+    );
   await open(page, sure(game, { do: "end" }, whole), "turn");
   await expect(card(page, "You").getByTestId("short")).toHaveCount(0);
   await page.keyboard.press("Space");
@@ -414,9 +465,9 @@ test("a ship with guns and no muskets is armed, and says with what", async ({ pa
   await expect(card(page, "You").getByTestId("arms")).toHaveText("2 guns a side; strakes");
   await expect(card(page, THEM).getByTestId("crew")).toHaveText(/hands$/);
   await expect(card(page, THEM).getByTestId("arms")).toHaveText("Unarmed");
-  // With only one thing to fire, there is nothing to pick.
+  // Aim still matters with just one weapon.
   await expect(order(page, /^Guns/)).toHaveCount(0);
-  await expect(order(page, /^Fire at the hull/)).toBeEnabled();
+  await expect(order(page, /^Fire at the ship(?! and)/)).toBeEnabled();
 });
 
 test("each hull is drawn as itself", async ({ page }) => {
@@ -484,10 +535,20 @@ for (const kind of ["skiff", "brig", "leviathan"] as const)
         };
       });
       expect(scrolls).toEqual({ page: false, across: false });
-      const [end, log] = [order(page, /^End turn/), page.getByRole("log")];
+      const [end, log] = [order(page, /^Fire at the ship and end the turn/), page.getByRole("log")];
       if (text === 1) {
         await expect(end).toBeInViewport({ ratio: 1 });
         await expect(log).toBeInViewport({ ratio: 1 });
+        // The log gets the spare room above its 3.2rem minimum. Scrolling orders can't move Space.
+        expect(
+          await log.evaluate((el) => el.getBoundingClientRect().height),
+        ).toBeGreaterThanOrEqual(3.2 * 16 + 40);
+        const bottom = await end.evaluate((el) => el.getBoundingClientRect().bottom);
+        expect(height - bottom).toBeLessThanOrEqual(8);
+        await order(page, /^Run for it/).scrollIntoViewIfNeeded();
+        await expect(order(page, /^Run for it/)).toBeInViewport({ ratio: 1 });
+        await expect(log).toBeInViewport({ ratio: 1 });
+        expect(await end.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(bottom);
         // With the most there ever is to say about a plan, the words still keep off the map.
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("Enter");

@@ -109,8 +109,14 @@ export const BATTLE = {
   /** Every order, while it is their turn. */
   waiting: "On your turn",
 
-  /** Picking what to fire, for a ship with more than one thing. */
-  arms: "What to fire",
+  arms: "What to fire at",
+  targets: { ship: "The ship", sails: "The sails", engine: "The engine", hold: "Hold fire" },
+  fireEnd: (order: string) => `${order} and end the turn`,
+  strength: "Strength",
+  aheadInFight: "You're ahead",
+  even: "Even",
+  losing: "You're losing",
+  noLoss: "No loss",
   arm: { muskets: "Muskets", guns: "Guns", chaser: "Chaser" },
   /** How many bear, and the chance of each. */
   bears: (n: number, percent: number) => `${n} at ${percent}%`,
@@ -119,8 +125,7 @@ export const BATTLE = {
     `${n} of ${all} at ${percent}%, for want of hands`,
 
   rig: { sails: "Fire at the sails", engine: "Fire at the engine" },
-  crew: "Fire at the crew",
-  hull: "Fire at the hull",
+  ship: "Fire at the ship",
   shots: (n: number, percent: number) => `${n} ${n === 1 ? "shot" : "shots"} at ${percent}%`,
   /** What the shots do on average, to sails or an engine, to a hull or to a crew. */
   tears: {
@@ -187,13 +192,13 @@ export const BATTLE = {
     ["W", "Go ahead"],
     ["Arrows", "Look over the map"],
     ["Enter", "Pick a hex, then sail there"],
-    ["Z / X / C", "Pick muskets, guns or the chaser"],
-    ["1 / 2", "Fire at the sails or engine, or at the crew or hull"],
+    ["Z / X / C", "Aim at the sails or engine, aim at the ship, or hold fire"],
+    ["1 / 2", "Fire now at the sails or engine, or at the ship"],
     ["3", "Board them"],
     ["4", "Brace"],
     ["5 / 6", "Mend the sails or engine, or the hull"],
     ["7", "Run for it"],
-    ["Space", "End the turn"],
+    ["Space", "Fire if ready and end the turn"],
     ["L", "Put away what you have just been told"],
     ["Esc", "Never mind, or this menu"],
   ],

@@ -71,7 +71,7 @@ describe("the order to work on the machine", () => {
 describe("a warden, to whoever is aiming at it", () => {
   it("has nobody aboard to fire at or board, and says so", () => {
     const game = one({ at: { q: 0, r: 4 } });
-    expect(orderIn(game, "crew")).toMatchObject({ can: false, says: AT_WORKS.noCrew });
+    expect(orderIn(game, "ship")).toMatchObject({ can: false, says: AT_WORKS.noCrew });
     expect(orderIn(game, "board")).toMatchObject({ can: false, says: AT_WORKS.noCrew });
     expect(orderIn(game, "rig")?.can).toBe(true);
     const ship = sceneOf(game).fighters[1] as Shown;

@@ -1111,6 +1111,9 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
     upTo(f.most, 100) &&
     upTo(f.moves, f.most) &&
     flag(f.acted) &&
+    oneOf(f.target, ["ship", "rig", "hold"]) &&
+    (!("enemy" in f) ||
+      (count(f.enemy, fighters.length - 1) && fighters[f.enemy]?.side !== f.side)) &&
     flag(f.braced) &&
     count(f.began, mostHands(shipOf(f) as unknown as Ship)) &&
     oneOf(f.out, ["struck", "fled", "sunk", null]) &&

@@ -149,7 +149,8 @@ describe("deck guns", () => {
 
   it("are one action, and say in the note what fired", () => {
     const game = facingOff({ gear: ["guns", "muskets"] });
-    const [note] = notes(fight(game, { do: "fire", at: 1, aim: "hull", by: "guns" }));
+    const [muskets, note] = notes(fight(game, { do: "fire", at: 1, aim: "hull", by: "guns" }));
+    expect(muskets).toMatchObject({ what: "fired", aim: "crew" });
     expect(note).toMatchObject({ what: "fired", by: "guns", aim: "hull", shots: 2 });
     expect(why(fight(game, { do: "fire", at: 1, aim: "crew" }))).toBe("not-now");
 

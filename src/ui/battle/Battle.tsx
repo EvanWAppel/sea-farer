@@ -1,5 +1,6 @@
 import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { balanceOf } from "../../app/balance";
 import {
   beatenIn,
   calledIn,
@@ -13,8 +14,7 @@ import {
 } from "../../app/company";
 import { happened } from "../../app/log";
 import {
-  type Arm,
-  armsFor,
+  endingFor,
   endSays,
   firstTarget,
   hintFor,
@@ -29,18 +29,18 @@ import {
   planLines,
   reachNow,
   targetOf,
+  targetsFor,
   wayBy,
-  weaponsOf,
 } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
 import type { Session } from "../../app/session";
 import { listed, listGoods } from "../../app/words";
 import { worksIn } from "../../app/works";
 import { TOGETHER } from "../../content/company-words";
-import { BATTLE } from "../../content/fight-words";
+import { BATTLE, MEETING } from "../../content/fight-words";
 import { AT_WORKS } from "../../content/hub-words";
 import type { Reach } from "../../sim/battle";
-import type { BattleAct, Command, Weapon } from "../../sim/state";
+import type { BattleAct, Command, Target } from "../../sim/state";
 import { effectsOf } from "../../sim/trades";
 import { Says } from "../keys";
 import type { KeyTaker } from "../Sea";
@@ -104,35 +104,16 @@ export function Battle(props: Props) {
   const reach = useMemo(() => (live ? reachNow(game) : []), [scene, live]);
   const places = useMemo(() => placesIn(reach), [reach]);
   // While it isn't the player's turn, the last orders stay up, greyed out.
-  const last = useRef<{ orders: Order[]; arms: Arm[] }>({ orders: [], arms: [] });
-  // What was picked to fire stays picked for the whole fight. Until then it is the first thing aboard.
-  // Each ship has its own, as it has its own enemy to aim at, which stays until that one is out of it.
-  const [choices, setChoices] = useState<Record<number, Weapon>>({});
-  const setChoice = (by: Weapon) => setChoices({ ...choices, [who]: by });
-  const picked = choices[who] ?? weaponsOf(scene.fighters[who] as Shown)[0] ?? "muskets";
-  const [aims, setAims] = useState<Record<number, number>>({});
-  const setAim = (at: number) => setAims({ ...aims, [who]: at });
-  const first = useMemo(
-    () => (live ? firstTarget(game, scene) : null),
-    [live, scene.turn, scene.round],
-  );
+  const last = useRef<Order[]>([]);
   const lastAimed = useRef<number | null>(null);
-  const isIn = (i: number | null | undefined) =>
-    typeof i === "number" && scene.fighters[i]?.out === null;
-  if (live) lastAimed.current = [aims[who], first].find(isIn) ?? targetOf(scene, who);
+  if (live) lastAimed.current = firstTarget(game, scene);
   const aimed =
     scene.stage === "spoils" ? beatenIn(scene).first : (lastAimed.current ?? targetOf(scene, who));
 
-  const waiting = last.current.orders.length === 0 && game.battle?.stage === "fight";
-  if (live || waiting) {
-    // If they move first, the turn isn't the player's yet, but the greyed orders are.
-    const mine = { ...scene, turn: who };
-    last.current = {
-      orders: ordersFor(game, mine, picked, aimed),
-      arms: armsFor(game, mine, aimed),
-    };
-  }
-  const { orders, arms } = last.current;
+  const waiting = last.current.length === 0 && game.battle?.stage === "fight";
+  if (live || waiting) last.current = ordersFor(game, { ...scene, turn: who }, aimed);
+  const orders = last.current;
+  const targets = targetsFor(scene, aimed);
 
   /** When their turn last began or ended, or another of the player's ships had one, or the whole fight ended. */
   const changed = useRef(0);
@@ -156,6 +137,11 @@ export function Battle(props: Props) {
     if (way.path.length === 0) setPlan(null);
     else act({ do: "sail", path: way.path });
   };
+  const setChoice = (target: Target) => {
+    map.current?.focus();
+    act({ do: "aim", target });
+  };
+  const setAim = (at: number) => act({ do: "aim", at });
   const end = () => act({ do: "end" });
   const skip = () => {
     if (isSoon(SKIP_MS)) return;
@@ -257,9 +243,9 @@ export function Battle(props: Props) {
       setAim(nextTarget(scene, aimed));
       return true;
     }
-    const arm = arms.find((a) => e.code === `Key${a.key}`);
+    const arm = targets.find((a) => e.code === `Key${a.key}`);
     if (arm) {
-      setChoice(arm.by);
+      setChoice(arm.target);
       return true;
     }
     const chosen = orders.find((o) => e.code === `Digit${o.key}`);
@@ -289,6 +275,15 @@ export function Battle(props: Props) {
   // Once the ship is lost, so are the people the last of it was reckoned with.
   const effects = useRef(effectsOf(game));
   if (game.battle) effects.current = effectsOf(game);
+
+  const balance = balanceOf(scene, effects.current);
+  const [announcement, announce] = useState("");
+  const announced = useRef(0);
+  useEffect(() => {
+    if (!live || announced.current === scene.round) return;
+    announced.current = scene.round;
+    announce(`${BATTLE.round} ${scene.round}. ${balance.words}`);
+  }, [live, scene.round]);
 
   const isLeft = (boat: number) => session.leftAlone.has(boat);
   /** A captain who is waiting to be told is told now, and the others once it is their turn. */
@@ -344,6 +339,19 @@ export function Battle(props: Props) {
         <button type="button" onClick={onMenu}>
           {BATTLE.menu}
         </button>
+        <div class="balance" data-testid="balance">
+          <span>
+            {MEETING.them} · {BATTLE.strength} {balance.them.toFixed(1)}{" "}
+            <b>{balance.losses.them}</b>
+          </span>
+          <strong>{balance.words}</strong>
+          <span>
+            {MEETING.you} · {BATTLE.strength} {balance.you.toFixed(1)} <b>{balance.losses.you}</b>
+          </span>
+        </div>
+        <span class="unseen" role="status" aria-atomic="true" data-testid="round-balance">
+          {announcement}
+        </span>
       </header>
       <div class="map">
         <Flow class="wind" to={scene.wind.to} />
@@ -368,7 +376,6 @@ export function Battle(props: Props) {
             aimed={aimed}
             places={places}
             plan={plan}
-            picked={picked}
             onPlan={setPlan}
             onSail={sail}
             onAim={setAim}
@@ -437,12 +444,13 @@ export function Battle(props: Props) {
         ) : (
           <Orders
             orders={orders}
-            arms={arms}
-            picked={picked}
+            targets={targets}
+            picked={you.target}
             reach={reach}
             live={live}
             title={company ? ordersTitle(you) : null}
-            ending={endSays(scene, isLeft)}
+            ending={live ? endingFor(scene, orders) : { name: BATTLE.end, says: BATTLE.waiting }}
+            unused={live ? endSays(scene, isLeft) : ""}
             onPick={setChoice}
             onOrder={(o) => act(o.act)}
             onSail={sail}

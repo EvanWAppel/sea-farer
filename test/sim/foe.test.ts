@@ -223,7 +223,7 @@ describe("the opponent with more to choose from", () => {
         { at: hex(0, 0), facing: 1, ship: cutter(["muskets"]) },
         { at: hex(4, 0), facing, ship: cutter(["guns", "guns"]) },
       );
-      expect(fired(turnOf(game))).toEqual({ do: "fire", at: 0, aim: "hull", by: "guns" });
+      expect(fired(turnOf(game))).toEqual({ do: "fire", at: 0, aim: "ship" });
       expect(isAbeam(me(game).at, me(game).facing, hex(0, 0))).toBe(true);
     }
   });
@@ -255,16 +255,18 @@ describe("the opponent with more to choose from", () => {
     expect(did(facing([]), "brace")).toBeUndefined();
   });
 
-  it("shoots at whatever is nearer to giving out", () => {
+  it("fires at hull and crew together, whichever is nearer to giving out", () => {
     const against = (theirs: Partial<Ship>) => {
       const game = position(
         { at: hex(0, 0), facing: 1, ship: cutter(["muskets"], theirs) },
         { at: hex(3, 0), facing: 1, ship: cutter(["muskets", "guns"]) },
       );
-      return fired(turnOf(game));
+      const battle = game.battle;
+      turnOf(game);
+      return battle?.log.filter((n) => n.what === "fired").map((n) => n.aim);
     };
-    expect(against({ hull: 15 })).toMatchObject({ aim: "hull", by: "guns" });
-    expect(against({ hands: 5 })).toEqual({ do: "fire", at: 0, aim: "crew" });
+    expect(against({ hull: 15 })).toEqual(["crew", "hull"]);
+    expect(against({ hands: 5 })).toEqual(["crew", "hull"]);
   });
 
   it("uses a bow chaser on somebody it can't get its side to, or its muskets near", () => {
@@ -273,7 +275,10 @@ describe("the opponent with more to choose from", () => {
       { at: hex(0, 0), facing: 3, ship: cutter(["muskets", "chaser"]) },
     );
     Object.assign(me(game), { moves: 0 });
-    expect(chooseAct(game, 1)).toMatchObject({ do: "fire", by: "chaser" });
+    expect(chooseAct(game, 1)).toMatchObject({ do: "fire" });
+    expect(fight(game, chooseAct(game, 1))).toContainEqual(
+      expect.objectContaining({ note: expect.objectContaining({ what: "fired", by: "chaser" }) }),
+    );
   });
 
   it("mends its hull when it is about to go down, and not when nobody can hurt it", () => {

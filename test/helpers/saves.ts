@@ -304,6 +304,7 @@ export function battleGame(): Game {
     moves: 2,
     most: 4,
     acted: false,
+    target: "ship",
     braced: true,
     began: 8,
     out: null,

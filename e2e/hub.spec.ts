@@ -76,7 +76,7 @@ test("putting every warden out of it settles the machine as well, and says so", 
   );
   await open(page, game, "turn");
   const over = page.locator(".over");
-  const fire = page.getByRole("button", { name: /^Fire at the hull/ });
+  const fire = page.getByRole("button", { name: /^Fire at the ship(?! and)/ });
   await page.keyboard.press("KeyX");
   // However often they miss.
   for (let i = 0; i < 12 && !(await over.isVisible()); i++) {
@@ -102,7 +102,9 @@ for (const captains of [0, 2])
     await expect(page.locator(".aim")).toContainText("Get beside the machine");
     await expect(page.getByTestId("machine")).toBeVisible();
     await expect(work(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: /End turn/ })).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: /^(End turn|Fire at the ship and end the turn)/ }),
+    ).toBeInViewport({ ratio: 1 });
     expect(await fits(page)).toBe(true);
     await page.screenshot({ path: `shots/hub-fight-${captains}.png` });
 

@@ -1109,3 +1109,51 @@ crew or hulls. Leave local goods where they are until the first link. Retire
 hauling orders, including diversions and suspended loops. Count a visible
 ship’s cargo only once. Keep the old order tag for sales with a market so
 selling voyages carry on through the change.
+
+## D-150 · 2026-12-31 · Everything that bears *(draft for Evan)*
+
+Z aims at sails or engine, X at the ship, C holds fire. Space follows that choice. 1 and 2 fire
+early and set the aim for next time. Each ship keeps its aim and any enemy picked by name for
+the fight, including through a save. Old fights start aimed at the ship. With no enemy picked,
+or once that one is beaten, take the nearest in reach, then the nearest. Leaving it to a captain
+lets them choose their own shot. Hold fire still holds.
+
+Work out all shots before the first hit. Roll muskets first, then guns or chaser, and decide
+whether the enemy sinks or strikes once, after both. Keep each weapon in the log. Allow for
+splinters and the hands or rig left when quoting the damage. The end button repeats the early
+order's figures. Keep every served arc on the map with its own name and line.
+
+Above the map show the two sums of strength to one decimal and the last volley each side took,
+even a miss. Count only ships still fighting. Use the same cutoffs as at sea. Below four fifths
+of ours they're behind, from six fifths they're ahead. Read the verdict on the first turn the
+player can give orders each round. Let the figures change as the shots are shown.
+
+In a duel put the log above the orders and keep Space at the foot of the panel. Give the log
+at least 5.75rem. Put the repairs and running away on one line and let the numbered orders
+scroll if they need to. Keep lessons under the orders they point to. In a narrow window or
+with large type, the whole panel still scrolls.
+
+In the warning, raise the weight of a served gun without muskets from 0.24 to 0.30. With muskets
+keep 0.05 up to half a crew, rising evenly to 0.10 with a full crew. A flat increase gave short
+crews the full benefit too and changed how the powers reckoned island defences. The skiff keeps
+the same odds. These weights are provisional.
+
+Win rates from `pnpm fights 24`, with 24 starts each way per line, 96 each way for equal duels.
+The groups below pool the five larger hulls or the five fleet arrangements where applicable.
+
+| Ships | Before | After |
+|---|---:|---:|
+| Skiffs, three hands each | 45.8% | 45.8% |
+| Skiffs, five hands each | 54.7% | 54.7% |
+| All 15 equal larger pairs | 49.4% | 50.0% |
+| Muskets and guns each | 50.2% | 51.9% |
+| Guns each | 49.6% | 49.6% |
+| Muskets and grapnels each | 48.4% | 48.4% |
+| Two a side | 51.3% | 50.8% |
+| Three a side | 52.1% | 49.6% |
+| Muskets and guns against muskets and grapnels | 53.3% | 60.8% |
+| Muskets and guns against guns | 46.3% | 53.8% |
+
+The warning is still rough. In the last two rows the mean strength ratios went from 1.06 to
+1.12 and from 1.13 to 1.07. In the separate trials at about 1.5 times the strength, a leviathan
+with guns alone against one with both won only 43.8% of 48 fights, up from 41.7%.
