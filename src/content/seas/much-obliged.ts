@@ -4,7 +4,17 @@ import * as sim from "../../sim/seas/much-obliged";
 import * as water from "../../sim/seas/much-obliged-water";
 import { ARCADIA } from "../arcadia";
 import type { SeaClaims } from "../claiming";
-import { CASTLE, ink, labels, locals, rules, SEA, shores, words as w } from "./much-obliged-words";
+import {
+  CASTLE,
+  ink,
+  labels,
+  locals,
+  outcomes,
+  rules,
+  SEA,
+  shores,
+  words as w,
+} from "./much-obliged-words";
 
 export const muchObliged: SeaClaims = {
   sea: SEA,
@@ -121,8 +131,13 @@ export const muchObliged: SeaClaims = {
     prepare: sim.joust,
     occupied: sim.defeated,
     choices: [
-      { as: "line", says: "Let the snail have him", after: w.money.replaceAll(" / ", " ") },
-      { as: "curse", says: "Take the curse off him", after: w.coat },
+      {
+        as: "line",
+        says: "Let the snail have him",
+        after: w.money.replaceAll(" / ", " "),
+        picture: outcomes.line,
+      },
+      { as: "curse", says: "Take the curse off him", after: w.coat, picture: outcomes.curse },
     ],
   },
   button: {

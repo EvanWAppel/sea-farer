@@ -184,6 +184,24 @@ function win() {
   expect(perksOf(g)).toEqual([]);
   return g;
 }
+it.each([
+  ["Let the snail have him", "snail"],
+  ["Take the curse off him", "coat"],
+])("shows the outcome on the reply to %s", (label, file) => {
+  const g = win();
+  const { island, step, card: offer } = card(g);
+  const choice = offer.choices.findIndex((a) => a.says === label);
+  expect(choice).toBeGreaterThanOrEqual(0);
+  obey(g, { type: "respond", island, step, choice });
+  expect(g.claims.reply).toMatchObject({ island, step, choice });
+  expect(card(g).card.choices[choice]).toMatchObject({
+    after: expect.any(String),
+    picture: {
+      path: `outcomes/much-obliged/${file}.jpg`,
+      description: expect.stringMatching(/\S/),
+    },
+  });
+});
 it("holds the castle before the choice, then promotes the line only once", () => {
   const g = win();
   answer(g);
