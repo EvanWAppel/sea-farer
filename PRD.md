@@ -222,6 +222,16 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Each works once per sea. Stopovers give no extra uses. Either way you get Ours. The two islands count
   as one deep conflict. The test picker lists written deep seas after the rim.
 
+- **[Much Obliged](docs/backlog/much-obliged.md)** (D-172). Eleven knights
+  challenge the player on their first landing in the nobles’ inner sea. Hold
+  eight islands to joust for High Dudgeon. Each costs Ribbersheath ships.
+  Winning takes his castle. THROW THE SNAIL moves it and leaves the joust open.
+  Let the line move up for help from knights and higher wages, or take the curse
+  for interest and another life aboard. The edge still takes the ship. The snail
+  can end the curse. Settling Swoon brings The Distress. Send Brother Fig from
+  Blot to paint [in the margins](docs/backlog/marginalia.md) across the disc.
+  A wet snail points the way the real one went.
+
 - **[Finders Keepers](docs/backlog/finders-keepers.md)** (D-173). The Company's inner sea
   has a sheet-metal chart and nine islands. Raiders give receipts and leave when a raid
   costs more than the hold is worth. Maud sells a one-seat gyrocopter for scouting in
@@ -241,9 +251,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Charts with The Buried Hand keep their four islands and holdings under the new
   names. **Begin in another sea** lists both stopovers after the inner seas.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-171, D-173, D-176, D-177). Going ashore in the Reasonable Sea,
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-171 to D-173, D-176, D-177). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours, Fixing To, Finders Keepers, Not Amused or Up to the Hilt brings a greeting.
+  The Afterglow, The Neighbours, Fixing To, Much Obliged, Finders Keepers, Not Amused or Up to the Hilt brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -660,12 +670,18 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 
 ## 10. Rivals
 
-- **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
+- **Four powers with diplomacy.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
   remaining island. It falls when it loses its last one. In Finders Keepers claims are
   safe from attack. Labelling Going Concern defeats the Company even if it still owns
   islands elsewhere. Both endings give the player Going Concern (G6, D-173).
+
+- **The nobles** (D-172) patrol Much Obliged and send a herald before inheriting
+  weak islands elsewhere. They leave the Reasonable Sea and the player’s claims
+  alone. They fall when the player wins High Dudgeon, even if the choice about
+  the snail waits. The hub still opens by the rule in §11.
+
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
@@ -737,8 +753,8 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, Fixing To, Finders Keepers, Not Amused
-  and Up to the Hilt use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, Fixing To,
+  Much Obliged, Finders Keepers, Not Amused and Up to the Hilt use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -825,7 +841,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
   fishes up SHOES and makes the stops for Odarka. **Begin in another sea** lists
   the eleven rim seas, then written deep seas, inner seas and stopovers. In Not Amused the player still takes
-  Pip past the last buoy and finds the sheep a home. Making amends in Ur-Gamesh
+  Pip past the last buoy and finds the sheep a home. Start Much Obliged in a frigate.
+  At Forty Kings the Lady still wants Zoya’s resume. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an

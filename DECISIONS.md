@@ -1784,6 +1784,63 @@ results, warnings, ship and reward descriptions, the two bits of travelling
 news, the visitors after Mine and the reply remembering both answers.
 They live with the supplied lines in fixing-to-words.ts.
 
+## D-172 · 2027-01-01 · Much Obliged and Brother Fig *(draft for Evan)*
+
+Use the unseated Sea of Adequate Tranquility on Arcadia’s chart. Keep eight
+shore IDs and the port at Lists. Add High Dudgeon at (−910, 510) from the
+centre. When mending an old chart, reuse a missing rock’s current chart ID
+if free. A later chart may already have added a higher one. Keep the sea
+record and save version. Record the castle won separately so putting off
+the choice neither loses it nor pays twice. Stop the curse perk on capture.
+Offer written inner and deep seas after the eleven rim starts in test games.
+
+Use cream on plum (12.23 to 1), gold, green vines, a rabbit and a monk.
+Show a crown on noble shores. Keep the castle at the other end after it runs.
+Use the words-only sheet and count years in the gallery until the art comes.
+Use the last three true rows in the resume table, fewer if that is all there
+is. Allow three days for the post. Keep Zoya’s dates line on Nul pending Evan.
+
+Keep the nobles’ patrols and inheritances in their sea record so they can
+fall at the castle without changing the four older powers’ diplomacy. Look
+for a domain below one strength every fourteen days after contact. Allow
+two days after the herald and check again. Start with twelve ships. Arrears
+costs three extra. Two circular chains cost twenty coin each. Try a challenge
+half the time, at most every 0.12 day. Multiply by 1.5 for the mandate and
+halve for the Firebrand. The smaller joust pays 25 coin half the time.
+Lists sells the lance for 240 at level eight. It does 18 hull damage.
+The sword adds a fifth to boarding strength. Give The Distress a brig,
+grapnels, muskets and 35% more boarding strength.
+
+Require two hits in three passes. Start at 78% for a leviathan, 37% for
+a frigate. Deduct nine points for a bent lance. On the third pass deduct
+five per ship left after the knights intervene. The Distress holds off two
+if escorting. Sink one per attempt, two with her. Show “Senior” on crew
+jobs and “Senior Captain” on the roll. Raise wages by a fifth. Knights add
+two to defence and strike for 16 on round two.
+
+Revive with one hull and at least one hand. Pay two coin per holding per
+day and subtract a quarter point of stability. Give a year of 365 days,
+a letter every 25 and a snail 220 chart units a day. Warn at 120 and 50
+and give at least 0.06 day to get away. Give Fig one wall per sea, tried
+every half day at 36%, using a separate seed. Favour snails on 55% of
+draws, otherwise choose from all nine. Leave a brush one time in five.
+Dry a trail after two days. Keep a seen drawing a day after departure.
+
+Use the cause of a loss as well as the ship’s position. A story can send
+the player over the edge while the ship is still on the chart. The Ride
+in The Bleeding Edge passes that cause too. Show the revival notice and
+keep surviving crew off the list of the lost after other defeats.
+
+Joining D-172, give High Dudgeon 197, Back in Five 198 and Composure
+199 on new charts. Apply the same decision order to missing shores on
+old charts. Use a shore’s usual number when free and append otherwise.
+Never move a holding. Let each sea check early ownership with `taken`.
+Only Fixing To recognises a prior claim on Ours. High Dudgeon requires
+a joust win. Both swords multiply boarding strength aboard the flagship.
+The Distress keeps its own bonus. A revival keeps the ship and cargo,
+so the Company has nothing to return. Keep the nine supplied greetings
+in all three moods and the existing picker labels for deep and inner seas.
+
 ## D-173 · 2027-01-01 · Finders Keepers *(draft for Evan)*
 
 Give the Company’s old sea, The Long Pause, its new name on the frozen disc.
@@ -1909,7 +1966,7 @@ finish. Keep Harlan’s and Purl’s single greetings in all three moods.
 Joining D-173, put written inner seas between the deep and the stops.
 Keep “the deep” for Fixing To, the label already in play. “Deep sea”
 had no written sea to label on the Company branch. Keep “Inner sea”
-for Finders Keepers. On new charts Back in Five is 197 and Composure
-is 198. A chart that already has Composure at 197 keeps it. Append the
+for Finders Keepers. Before D-172 joined, Back in Five was 197 and Composure
+was 198. A chart that already has Composure at 197 keeps it. Append the
 Company’s new shore after it. Keep the nine supplied Company greetings
 in all three moods.

@@ -8,17 +8,18 @@ import { written } from "../../src/sim/sea-memory";
 import { salesOn } from "../../src/sim/ur-goods";
 import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy } from "../helpers/game";
+import { beforeCastle } from "../helpers/much-obliged";
 import { beforeComposure } from "../helpers/not-amused";
 
 it("keeps one chart and distinct contacts, landmarks and perks for both sides of the rim", () => {
   const { world } = embark("round the rim");
   const ids = new Set(world.islands.map((i) => i.id));
   const stops = world.islands.filter((i) => world.regions[i.region]?.ring === "stopover");
-  expect(stops.map((i) => i.id)).toEqual([...Array.from({ length: 40 }, (_, i) => 153 + i), 198]);
-  expect(stops.find((i) => i.id === 198)?.name).toBe("Composure");
+  expect(stops.map((i) => i.id)).toEqual([...Array.from({ length: 40 }, (_, i) => 153 + i), 199]);
+  expect(stops.find((i) => i.id === 199)?.name).toBe("Composure");
   expect(
-    [193, 194, 195, 196, 197].map((id) => world.islands.find((i) => i.id === id)?.name),
-  ).toEqual(["Lid", "Tinder", "Between", "Slurp", "Back in Five"]);
+    [193, 194, 195, 196, 197, 198].map((id) => world.islands.find((i) => i.id === id)?.name),
+  ).toEqual(["Lid", "Tinder", "Between", "Slurp", "High Dudgeon", "Back in Five"]);
   expect(new Set(SEA_CLAIMS.map((s) => s.sea)).size).toBe(SEA_CLAIMS.length);
   const keys = SEA_CLAIMS.flatMap((s) => Object.keys(s.perks ?? {}));
   expect(new Set(keys).size).toBe(keys.length);
@@ -45,6 +46,7 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
     "The Afterglow",
     "The Neighbours",
     "Finders Keepers",
+    "Much Obliged",
   ]) {
     const region = world.regions.find((r) => r.name === name);
     if (!region) throw Error(name);
@@ -58,6 +60,7 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
 it("keeps Composure at 197 on a chart that had the stopover before the Company", () => {
   const g = embark("the palace came first");
   beforeFinders(g);
+  beforeCastle(g);
   const palace = g.world.islands.find((i) => i.name === "Composure");
   const seat = g.world.islands.find((i) => i.name === "Provisional Kettle");
   if (!palace || !seat) throw Error("missing shore");
@@ -69,8 +72,43 @@ it("keeps Composure at 197 on a chart that had the stopover before the Company",
   expect(again.world.islands.find((i) => i.id === seat.id)?.name).toBe("Back in Five");
   expect(again.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
     [197, "Composure"],
-    [198, "Going Concern"],
+    [198, "High Dudgeon"],
+    [199, "Going Concern"],
   ]);
+});
+
+it("appends the castle after both existing shores on a pre-nobles chart", () => {
+  const g = embark("the Company came first");
+  beforeCastle(g);
+  for (const i of g.world.islands) if (i.id >= 198) i.id--;
+  g.neon = freshNeon(g.seed, g.world.islands);
+  takeIsland(g, 197, "agreement");
+  const again = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
+    [197, "Back in Five"],
+    [198, "Composure"],
+    [199, "High Dudgeon"],
+  ]);
+});
+
+it("credits a prior holding before the porch conflict opens, but never as a joust win", () => {
+  const g = embark("the porch alone");
+  const ours = g.world.islands.find((i) => i.name === "Ours");
+  const deep = g.world.regions.find((r) => r.name === "Fixing To");
+  const castle = g.world.islands.find((i) => i.name === "High Dudgeon");
+  if (!ours || !deep || !castle) throw Error("missing shore");
+  deep.name = "The Leaning Sea";
+  ours.name = "Somebody's Orchard";
+  takeIsland(g, ours.id, "agreement");
+  const opened = parseSave(writeSave(g));
+  expect(opened.claims.conflicts).toEqual([]);
+  expect(parseSave(writeSave(opened)).holdings).toEqual(g.holdings);
+  takeIsland(opened, castle.id, "agreement");
+  const court = opened.seas["Much Obliged"];
+  if (!court) throw Error("missing court");
+  court.facts.priorHost = castle.id;
+  expect(() => parseSave(writeSave(opened))).toThrow(/claim/);
 });
 
 it("keeps both an inherited porch and a bought shop while their conflicts are open", () => {

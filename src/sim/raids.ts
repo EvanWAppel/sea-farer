@@ -4,6 +4,7 @@ import { GOOD_IDS, type Goods } from "../content/goods";
 import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
+import { rules as nobles } from "../content/seas/much-obliged-words";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
 import type { Foe } from "./company";
@@ -18,6 +19,7 @@ import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from ".
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
 import { challengeAt, conflictAt, remember, written } from "./sea-memory";
+import { promoted } from "./seas/much-obliged-water";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -44,7 +46,9 @@ export function ashoreOn({ garrison, buildings, stage }: Holding): number {
 
 /** What an island can put up against a raid, with any patrol of the player's in its region. */
 export const defenceOf = (game: Game, holding: Holding): number =>
-  ashoreOn(holding) + patrolOver(game, regionOf(game, holding.island));
+  ashoreOn(holding) +
+  patrolOver(game, regionOf(game, holding.island)) +
+  (promoted(game) ? nobles.knightDefence : 0);
 
 /** Chance from 0 to 1 of holding off a raid this strong without the player. */
 export function holdOdds(defence: number, strength: number): number {

@@ -60,6 +60,7 @@ function mail(side: 1 | 2) {
 export const notAmused: SeaClaims = {
   sea: SEA,
   former: "The Expected Hill",
+  chartOrder: 176,
   chart: local.chart,
   colours: { plate: rules.ink, words: rules.paper },
   plate: {

@@ -41,6 +41,7 @@ export const findersKeepers: SeaClaims = {
   sea: SEA,
   home: ARCADIA,
   former: "The Long Pause",
+  chartOrder: 173,
   chart: local.chart,
   contacts,
   colours: { plate: "#732d18", words: "#fff2cb" },

@@ -23,6 +23,7 @@ import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, conversation } from "../../src/sim/ur-people";
 import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy } from "../helpers/game";
+import { beforeCastle } from "../helpers/much-obliged";
 import { beforeComposure } from "../helpers/not-amused";
 
 const sea = "The Bleeding Edge";
@@ -109,6 +110,7 @@ it("updates the chart and preserves the eight existing holdings in an older save
   g.world.islands = g.world.islands.filter((i) => i.id !== host);
   beforeComposure(g);
   beforeFinders(g);
+  beforeCastle(g);
   const region = g.world.regions.find((r) => r.name === sea);
   if (!region) throw Error(sea);
   region.name = "The Audible Edge";
@@ -121,8 +123,9 @@ it("updates the chart and preserves the eight existing holdings in an older save
   expect(copy.claims.forced).toHaveLength(8);
   expect(copy.world.islands.filter((i) => i.id >= host).map((i) => [i.id, i.name])).toEqual([
     [196, "Slurp"],
-    [197, "Back in Five"],
-    [198, "Composure"],
+    [197, "High Dudgeon"],
+    [198, "Back in Five"],
+    [199, "Composure"],
   ]);
   expect(copy.claims.conflicts).toEqual([{ island: host, result: null }]);
 });
@@ -255,6 +258,7 @@ it("loses the ship by hanging on too long", () => {
   const g = dinner();
   for (let n = 0; n < 12 && !g.losses; n++) answer(g, "Slurp");
   expect(reload(g).losses).toBe(1);
+  expect(reload(g).seas["Much Obliged"]?.facts.edge).toBe(true);
   expect(g.claims.conflicts[0]?.result).toBeNull();
 });
 it("the sauce button launches a sea battle and the quiet comes only once", () => {

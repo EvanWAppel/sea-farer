@@ -4,6 +4,7 @@ import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
 import { crossingAt, isWithin, watersOf } from "./depths";
 import { sendHome } from "./fleet";
+import { callHome } from "./fleets";
 import { barToTaking, takeIsland } from "./holdings";
 import { loseShip } from "./loss";
 import { priceOf, termsFor, warm } from "./market";
@@ -42,6 +43,7 @@ function makeTools() {
     },
     crossingAt,
     atCoast,
+    callHome,
     fight,
     loseShip,
     get perksOf() {

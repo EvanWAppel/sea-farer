@@ -1,5 +1,6 @@
 import { PEOPLE, ROLES, type RoleId, TRAITS } from "../content/crew";
 import { CREW_WORDS } from "../content/fleet-words";
+import { labels as nobles } from "../content/seas/much-obliged-words";
 import { CREW } from "../content/tuning";
 import { PEOPLE_WORDS } from "../content/ur-people";
 import { mostHands } from "../sim/fittings";
@@ -7,6 +8,7 @@ import { leastHands } from "../sim/handling";
 import { daysOwed, rolesOpen, signOnFee, wageOf, willing } from "../sim/people";
 import { openPortHere } from "../sim/port";
 import { crewMood } from "../sim/seas/edge-water";
+import { promoted, wageRate } from "../sim/seas/much-obliged-water";
 import type { Game, Person } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { doingWords, personDoes } from "./ships";
@@ -24,16 +26,16 @@ export interface PersonReport {
   late: string | null;
 }
 
-function reportOn(person: Person): PersonReport {
+function reportOn(game: Game, person: Person): PersonReport {
   const { role, name, trait, owed } = person;
   const behind = daysOwed(person);
   return {
     role,
     name,
     who: CREW_WORDS.who(name, TRAITS[trait].about),
-    job: ROLES[role].name,
+    job: promoted(game) ? nobles.senior(ROLES[role].name) : ROLES[role].name,
     does: doingWords(personDoes(person)),
-    wage: CREW_WORDS.wage(wageOf(person)),
+    wage: CREW_WORDS.wage(wageOf(person) * wageRate(game)),
     owed: CREW_WORDS.owed(owed),
     late: behind >= PEOPLE.late ? CREW_WORDS.late(behind, PEOPLE.patience) : null,
   };
@@ -75,12 +77,12 @@ export function crewReport(game: Game): CrewReport {
     hands: ship.hands,
     least: leastHands(ship.kind, effects),
     most: mostHands(ship),
-    wages: people.reduce((sum, p) => sum + wageOf(p), 0),
+    wages: people.reduce((sum, p) => sum + wageOf(p) * wageRate(game), 0),
     eats: ship.hands * CREW.eats * effects.appetite,
-    people: people.map(reportOn),
+    people: people.map((person) => reportOn(game, person)),
     seeking: seeker && {
-      ...reportOn(seeker),
-      fee: CREW_WORDS.fee(signOnFee(seeker, game), wageOf(seeker)),
+      ...reportOn(game, seeker),
+      fee: CREW_WORDS.fee(signOnFee(seeker, game), wageOf(seeker) * wageRate(game)),
     },
     nobody: nobodyHere(game),
   };

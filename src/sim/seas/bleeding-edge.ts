@@ -156,7 +156,7 @@ export function afterAnswer(
       if (n >= nerve(g, actions)) f.won = "ride";
     } else if (water(g, n + 1) <= 0) {
       delete f.run;
-      actions.loseShip(g);
+      actions.loseShip(g, "lost-over-rim");
       return [{ type: "lost-over-rim" }];
     } else f.run = n + 1;
     return [];

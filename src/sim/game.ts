@@ -55,6 +55,7 @@ import { passageOfAdmiral } from "./seas/admiral";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
+import { marginalia } from "./seas/much-obliged-water";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -515,7 +516,10 @@ function patch(game: Game): GameEvent[] {
 export function step(game: Game, commands: readonly Command[], view?: Watched): GameEvent[] {
   const before = game.tick;
   const events = advance(game, commands);
-  if (game.tick !== before) passNeon(game, view);
+  if (game.tick !== before) {
+    passNeon(game, view);
+    events.push(...marginalia(game, view));
+  }
   syncRoster(game, true);
   return events;
 }
@@ -676,6 +680,6 @@ function mendSelf(game: Game, days: number): void {
 }
 
 function lose(game: Game, how: "lost-over-rim" | "sunk" | "foundered"): GameEvent[] {
-  loseShip(game);
+  loseShip(game, how);
   return [{ type: how }];
 }

@@ -1,7 +1,9 @@
 import { SEA_CLAIMS } from "../content/claiming";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
-import { START } from "../content/tuning";
+import { muchObliged } from "../content/seas";
+import { rules as nobles } from "../content/seas/much-obliged-words";
+import { DISC, START } from "../content/tuning";
 import { newShip } from "./berth";
 import { newName } from "./boats";
 import { losePassengers } from "./claiming";
@@ -9,6 +11,8 @@ import { canReach } from "./depths";
 import { dist } from "./geometry";
 import { isShut } from "./port";
 import { seedRng } from "./rng";
+import { remember } from "./sea-memory";
+import { cursed } from "./seas/much-obliged-water";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
@@ -37,8 +41,26 @@ export function lostCargo(game: Game, good: Good, n: number) {
     for (const sea of SEA_CLAIMS) if (game.seas[sea.sea]) sea.onLoss?.(game, { [good]: n });
 }
 
-/** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
-export function loseShip(game: Game): void {
+/** A story can send the player over the rim without first moving the ship. */
+export function loseShip(game: Game, how?: "lost-over-rim" | "sunk" | "foundered"): void {
+  if (how === "lost-over-rim" || Math.hypot(game.ship.x, game.ship.y) > DISC.radius) {
+    if (game.world.regions.some((r) => r.name === muchObliged.sea))
+      remember(game, muchObliged).facts.edge = true;
+  } else if (cursed(game)) {
+    Object.assign(game.ship, {
+      hull: nobles.revive,
+      hands: Math.max(nobles.revive, game.ship.hands),
+      speed: 0,
+      sail: 0,
+    });
+    game.battle = null;
+    game.meeting = null;
+    game.work = null;
+    delete game.course;
+    for (const hazard of game.world.hazards) hazard.held = null;
+    game.sky.took = null;
+    return;
+  }
   for (const sea of SEA_CLAIMS) if (game.seas[sea.sea]) sea.onLoss?.(game);
   game.losses++;
   const { world } = game;

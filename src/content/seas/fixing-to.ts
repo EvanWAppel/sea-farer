@@ -89,6 +89,7 @@ export const fixingTo: SeaClaims = {
   business: porch.business,
   conflict: {
     island: OURS,
+    taken: (g, id) => g.seas?.[SEA]?.facts?.priorHost === id,
     where: { island: OURS },
     invitation: W.invitation,
     text: W.whose,

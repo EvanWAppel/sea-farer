@@ -109,6 +109,11 @@ describe("the sea in a test game", () => {
     ]);
     expect(choices.slice(11, 11 + deep.length).map((c) => c.name)).toContain("Fixing To");
     expect(inner.map((r) => r.name)).toContain("Finders Keepers");
+    expect(inner.map((r) => r.name)).toContain("Much Obliged");
+    expect(choices.slice(11 + deep.length, 13 + deep.length).map((c) => c.name)).toEqual([
+      "Finders Keepers",
+      "Much Obliged",
+    ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
     expect(choices[10]?.distance).toContain("six seas");

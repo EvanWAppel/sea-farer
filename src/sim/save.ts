@@ -1,4 +1,4 @@
-import { SEA_CLAIMS } from "../content/claiming";
+import { SEA_CHARTS } from "../content/claiming";
 import { PLACE } from "../content/place-words";
 import { PLANET } from "../content/planet";
 import { TEST_WORDS } from "../content/test-games";
@@ -6,6 +6,7 @@ import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
 import { recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
+import { thePlanet } from "./frozen";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import type { Game } from "./state";
@@ -87,19 +88,33 @@ export function parseSave(text: string, asTest = false): Game {
   }
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   // A newly written sea can name old islands without changing their ids or save format.
-  for (const sea of SEA_CLAIMS) {
+  let chart: Game["world"] | undefined;
+  for (const sea of SEA_CHARTS) {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (
       !region ||
-      (sea.home && opened.world.islands.find((i) => i.id === opened.home)?.name !== sea.home)
+      (sea.home && opened.world.islands.find((i) => i.id === opened.world.home)?.name !== sea.home)
     )
       continue;
     // The generated deep still uses these names on unrelated islands.
     if (region.ring === "deep" && !opened.seed.startsWith(PLANET.mark)) continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
-    sea.chart(opened.world, raiseRock, opened.holdings);
+    // A later chart may already be present. Restore the missing shore's
+    // original id if it is still free, without moving any surviving island.
+    sea.chart(
+      opened.world,
+      (world, point) => {
+        chart ??= thePlanet().world;
+        const original = chart.islands.find((i) => i.x === point.x && i.y === point.y);
+        const free = original && !world.islands.some((i) => i.id === original.id);
+        const rock = raiseRock(world, point);
+        if (free) rock.id = original.id;
+        return rock;
+      },
+      opened.holdings,
+    );
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
       if (held) recordClaim(opened, land, held.how);

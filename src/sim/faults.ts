@@ -48,6 +48,7 @@ import {
 } from "../content/powers";
 import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
+import { SEA as MUCH } from "../content/seas/much-obliged-words";
 import { TENA } from "../content/seas/tena";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
 import { MARK_IDS } from "../content/tales";
@@ -516,17 +517,12 @@ function faultInClaims(game: Rec): Fault {
   if (!isRecord(claims) || Object.keys(claims).length !== 8) return "claims";
   const { problems, things, forced, conflicts, burned, altar, rites } = claims;
   const { world, home, tick, holdings, seas } = game as unknown as Game;
-  // A port may already have been held when its sea first acquired a conflict.
-  const earlier = (id: unknown) => {
-    const land = world.islands.find((i) => i.id === id);
-    const sea = land && written(world, land.region);
-    return (
-      sea?.conflict &&
-      sea.conflict.island === land?.name &&
-      seas?.[sea.sea]?.facts?.priorHost === id
-    );
-  };
   const stories = new Map(world.islands.map((i) => [i.id, storyOn(world, i.id)]));
+  // A host can be held before the invitation or between victory and the final answer.
+  const earlier = world.islands.filter(({ id }) => {
+    const story = stories.get(id);
+    return seas && story && !("steps" in story) && story.taken?.(game as unknown as Game, id);
+  });
   const ids = world.islands
     .filter((i) => stories.get(i.id) && world.regions[i.region]?.ring !== "hub")
     .map((i) => i.id);
@@ -612,7 +608,7 @@ function faultInClaims(game: Rec): Fault {
       (result === null
         ? !sea.all &&
           !("steps" in (stories.get(land.id) ?? {})) &&
-          !earlier(island) &&
+          !earlier.includes(land) &&
           holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
@@ -623,7 +619,7 @@ function faultInClaims(game: Rec): Fault {
   }
   const taken = [
     ...problems.filter((p) => p.claimed || declared(p.island)),
-    ...world.islands.filter((i) => earlier(i.id)).map((i) => ({ island: i.id })),
+    ...earlier.map((i) => ({ island: i.id })),
     ...conflicts.filter(
       (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),
     ),
@@ -1439,15 +1435,16 @@ function faultInCaptains(game: Rec): Fault {
     !claims.every((id) => land.some((i) => i.id === id && id !== game.home))
   )
     return "claim history";
-  const guest = (game as unknown as Game).seas?.[TENA]?.facts?.sarnai;
-  if (
-    !count(nextCaptain, RICH) ||
-    !list(captains, CAPTAINS.most + claims.length + Number(guest !== undefined))
-  )
+  const seas = (game as unknown as Game).seas;
+  const guests = [seas?.[TENA]?.facts?.sarnai, seas?.[MUCH]?.facts?.distress].filter(
+    (id) => typeof id === "number",
+  );
+  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length + guests.length))
     return "captains";
   const locals = captains.filter((c) => c.islander === true);
   if (
-    captains.filter((c) => !c.islander && c.id !== guest).length > CAPTAINS.most ||
+    captains.filter((c) => !c.islander && !guests.some((id) => id === c.id)).length >
+      CAPTAINS.most ||
     new Set(locals.map((c) => c.origin)).size !== locals.length
   )
     return "captains";

@@ -1,5 +1,5 @@
 import { ARCADIA } from "../content/arcadia";
-import type { SeaClaims } from "../content/claiming";
+import { SEA_CHARTS, type SeaClaims } from "../content/claiming";
 import { CONTACTS } from "../content/contacts";
 import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
@@ -132,8 +132,8 @@ export function thePlanet(): { world: World; realms: Realms } {
     if (contact.nick) island.nick = contact.nick;
   }
   // Apply charts that also run on older saves last, so the appended IDs agree.
-  for (const sea of entries) if (!sea.former) sea.chart?.(world, raiseRock);
-  for (const sea of entries) if (sea.former) sea.chart?.(world, raiseRock);
+  for (const sea of SEA_CHARTS) if (!sea.former) sea.chart?.(world, raiseRock);
+  for (const sea of SEA_CHARTS) if (sea.former) sea.chart?.(world, raiseRock);
   for (const entry of entries) if (entry.combineShores) combineShores(world, entry.combineShores);
   return { world, realms: frozen.realms };
 }

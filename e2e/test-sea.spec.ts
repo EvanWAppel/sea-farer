@@ -36,6 +36,7 @@ test("begin in a chosen sea, go straight to an island, and start the sea again",
   await expect(seas.getByRole("button")).toContainText([
     "Fixing To the deep",
     "Finders Keepers Inner sea",
+    "Much Obliged Inner sea",
     "Not Amused Stopover",
     "Up to the Hilt Stopover",
   ]);

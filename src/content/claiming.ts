@@ -84,6 +84,8 @@ export interface Problem extends Contact {
 }
 
 export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
+  /** The host can fall before the final decision. */
+  taken?: (game: Game, island: number) => boolean;
   invitation?: string;
   /** Return no card when the current leg cannot be offered here. */
   prepare?: (
@@ -161,6 +163,8 @@ export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] |
 export interface SeaClaims {
   sea: string;
   former?: string;
+  /** Decision number for rocks appended after Slurp. Earlier charts run first. */
+  chartOrder?: number;
   /** With former, also update older frozen charts. Only saves supply existing holdings. */
   chart?: (
     world: World,
@@ -254,7 +258,7 @@ export interface SeaClaims {
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
   whyAt?: string;
   memories?: Record<string, Recollection>;
-  perks?: Record<string, { name: string; does: string }>;
+  perks?: Record<string, { name: string; does: string; active?: (game: Game) => boolean }>;
   loyal?: (game: Game) => boolean;
   effects?: (game: Game, effects: Effects) => void;
   wary?: (game: Game, island: number) => boolean;
@@ -275,6 +279,7 @@ export interface SeaClaims {
     relativeStrength: number,
   ) => { withdraw: boolean; line: string } | undefined;
   lateShot?: (game: Game) => boolean;
+  /** Multiplier for the flagship's boarding strength. All sources stack. */
   boarding?: (game: Game) => number;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
@@ -284,6 +289,10 @@ export interface SeaClaims {
 }
 
 export const SEA_CLAIMS: readonly SeaClaims[] = Object.values(registry);
+// Keep chart additions in the same order on fresh and saved planets, independent of export names.
+export const SEA_CHARTS = SEA_CLAIMS.filter((s) => s.chart).sort(
+  (a, b) => (a.chartOrder ?? 0) - (b.chartOrder ?? 0),
+);
 
 // Dakku's opening runs two words over sixty before his marked break.
 const WORDS_PER_TURN = 62;
