@@ -404,6 +404,8 @@ test("at twice the size a stack of notices can be dismissed by keyboard and mous
   // A cutter can't follow through the deep water round the middle, so its captain says so and turns back.
   const game = hubGame(1);
   for (const { ship } of [...game.captains, ...game.boats]) ship.kind = "cutter";
+  // Or a boat asks where to trade first.
+  for (const held of game.holdings) Object.assign(held, { link: game.home, linkedAt: held.since });
   await open(page, game);
   const notices = page.getByRole("group", { name: HUD.notices });
   await expect(notices).toContainText("has turned for home");

@@ -560,7 +560,8 @@
 
 .battle > header {
   grid-template-columns: auto 1fr auto;
-  padding-block: var(--s4);
+  /* Leave the strip along the top for the words "Test game". */
+  padding-block: var(--s12) var(--s4);
   line-height: 1.2;
 }
 .battle > header p {

@@ -18,6 +18,7 @@ export const urGamesh: SeaClaims = {
       {
         force: FORCE[name],
         bought: BOUGHT[name],
+        boughtOnlyWhileOpen: ["Hadda", "Temmet", "Sister Belet"].includes(name),
         grudge: GRUDGE[name],
         answers: MEMORIES[name],
         second: Object.fromEntries(

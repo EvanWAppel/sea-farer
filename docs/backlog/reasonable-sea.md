@@ -1,6 +1,6 @@
 # The Reasonable Sea
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md),
+**Status: Done,** built on the night of 2026-12-31 (8385c85, D-156). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md),
 [BURN IT DOWN](burn-it-down.md) and [claiming an island](claiming.md). It adds to the sea, islands and contacts that are already in
 the game.
 

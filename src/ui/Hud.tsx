@@ -36,6 +36,7 @@ import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
 import { Icon } from "./Icon";
 import { Key, useKeys } from "./keys";
+import { TradePrompt } from "./Network";
 import { paper } from "./paper";
 import { plateFor } from "./plate";
 import { Envoy } from "./powers/Envoy";
@@ -122,7 +123,7 @@ export function Hud(props: Props) {
         const first = cards[0];
         if (stack.scrollHeight <= edge + 1 && first && first.scrollHeight <= first.clientHeight + 1)
           break;
-        if (card === cards[0] && !stack.querySelector(".envoy")) break;
+        if (card === cards[0] && !stack.querySelector(".envoy, .trade-boat")) break;
         card.hidden = true;
         count.hidden = false;
         count.textContent = HUD.waitingNotices(++n);
@@ -283,6 +284,8 @@ export function Hud(props: Props) {
               onLost={() => queueMicrotask(() => (captains.current ?? menu.current)?.focus())}
             />
           )}
+          {/* One question at a time. The boat can wait for an envoy. */}
+          {!offer && !envoy && !session.point && <TradePrompt game={game} order={props.onOrder} />}
           {(offer || envoy) && (
             <div role="status">
               {/* The card has buttons, and would be read out whole each time it changed. */}
