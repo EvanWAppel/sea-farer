@@ -4,6 +4,7 @@ import { LOG_DRIFT, RUNOFF } from "../content/drawing";
 import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { chart as HOURS } from "../content/seas/small-hours-words";
+import { print as block, HILT } from "../content/seas/up-to-the-hilt";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
@@ -100,6 +101,7 @@ import { drawSeals, type Marked } from "./signs";
 import { calendar, lamplight } from "./small-hours";
 import { drawTena, drawVisitors } from "./tena";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
+import { drawHilt } from "./up-to-the-hilt";
 import { drawWeather, forgetWeather } from "./weather";
 
 interface IslandArt {
@@ -323,6 +325,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   useWorld();
   // Under the night, like the land they stand on, and under every mark and flag.
   drawThemePictures(ctx, game, camera, px);
+  drawHilt(ctx, game, camera);
   drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
@@ -683,6 +686,14 @@ function drawLand(
   for (const art of near) {
     const { island, land, coast, speck } = art;
     const shore = isFar ? speck : coast;
+    if (game.world.regions[island.region]?.name === HILT) {
+      ctx.fillStyle = block.land;
+      ctx.fill(shore);
+      ctx.strokeStyle = block.ink;
+      ctx.lineWidth = block.outline * px;
+      ctx.stroke(shore);
+      continue;
+    }
     ctx.fillStyle = art.carving ? CLAY.land : land;
     ctx.fill(shore);
     if (art.carving) {

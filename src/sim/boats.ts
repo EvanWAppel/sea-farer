@@ -8,6 +8,7 @@ import {
   type OutfitId,
   TRAFFIC,
 } from "../content/boats";
+import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY, PACK } from "../content/company";
 import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
@@ -747,11 +748,36 @@ function likesItsChances(game: Game, boat: Boat): boolean {
 export function confront(game: Game, boat: Boat): GameEvent[] {
   if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
   if (!patrolRange(game, boat)) return [];
+  if (
+    !isHeld(game) &&
+    (boat.kind === "patrol" || boat.kind === "pirate") &&
+    !inspector(game, boat) &&
+    SEA_CLAIMS.some((s) => s.parley?.(game))
+  ) {
+    if (boat.flag) meet(game, boat.flag);
+    game.meeting = { boat: boat.id, by: "you", toll: null, talked: false, demanded: false };
+    return [{ type: "hailed", boat: boat.id, toll: null }];
+  }
   if (boat.kind !== "patrol") return accost(game, boat);
   if (isHeld(game)) return [];
   if (boat.flag) meet(game, boat.flag);
   leaveBe(game, boat);
-  return startBattle(game, boat.id, "them");
+  return encounterFight(game, boat, () => startBattle(game, boat.id, "them"));
+}
+
+export function encounterFight(game: Game, boat: Boat, fight: () => GameEvent[]): GameEvent[] {
+  for (const sea of SEA_CLAIMS) {
+    if (!sea.beforeFight || !game.seas[sea.sea]) continue;
+    const result = sea.beforeFight(game, boat.id, edgeOver(game, boat));
+    if (!result) continue;
+    const notice: GameEvent = { type: "claim-log", text: result.line };
+    if (result.withdraw) {
+      boat.mood = "fleeing";
+      return [notice];
+    }
+    return [notice, ...fight()];
+  }
+  return fight();
 }
 
 /** Stop the player and ask for money. */

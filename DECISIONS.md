@@ -1737,3 +1737,34 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-177 · 2027-01-01 · Up to the Hilt *(draft for Evan)*
+
+Give The Buried Hand and its four shores their local names wherever the
+cluster exists. That keeps old holdings, sailing distances and island numbers.
+Offer written stopovers after the rim in the test picker. Use ink blue
+#18384c under cream #fff6de, with flat grey-blue shores, ruled rain and
+vermilion seals. Draw the shop, castles, grove, sentries and boats on the chart.
+
+Let a conflict island have an ordinary problem as well. That leaves the shop
+open to purchase or force without deciding the war or awarding the island
+twice. Keep three distinct confidences in the ordinary sea record. Let Jiro
+speak on Tome’s second visit and leave stopovers out of the count for other
+people’s second visits. Hear Nib at Prompt after the ninth and see the visitors
+at Arcadia after answering Clara. Use one metal for the shot, five coin for a
+pot and fifty coin for each reconciliation. Put the three right answers
+second, third and first. Run the work queues through the nine hours.
+
+Start real swords at the fifth crossing’s level of six and 45 coin each.
+Sell thirty after the doors or three after the battle over the whole voyage.
+Each adds five per cent of the flagship’s hands to its boarding strength.
+Use ordinary encounters for the perks so that story fights still run.
+Open Hand gives an incoming enemy a forty per cent chance to talk and
+removes the bluff from a demand. Within twenty per cent of even strength,
+Hand on the Hilt gives a thirty-five per cent chance of withdrawal. Otherwise
+the flagship misses the first round’s shot.
+
+Block the central 500 units and reset beyond 900. Lower sail for three
+seconds or bow. A squall every 35 seconds cuts speed to 45 per cent.
+Keep the extra words for actions, trade, perks, letters and reports in the
+sea’s content for Evan’s edit.

@@ -93,16 +93,17 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven chart names, nearest first each way, with the opposite sea once", () => {
+  it("offers the eleven rim names in order and then the written stopovers", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
     const choices = testSeas();
-    expect(choices.map((c) => c.name)).toEqual(
-      [1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
-    );
+    expect(choices.map((c) => c.name)).toEqual([
+      ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
+      "Up to the Hilt",
+    ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
-    expect(choices.at(-1)?.distance).toContain("six seas");
+    expect(choices[10]?.distance).toContain("six seas");
   });
 
   it("restarts where the ship is now, with fresh luck and the story still to come", () => {

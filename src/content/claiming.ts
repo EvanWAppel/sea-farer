@@ -246,6 +246,16 @@ export interface SeaClaims {
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
   onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  /** Ordinary encounters only. A challenge, defence or story fight must still run. */
+  parley?: (game: Game) => boolean;
+  honest?: (game: Game) => boolean;
+  beforeFight?: (
+    game: Game,
+    boat: number,
+    relativeStrength: number,
+  ) => { withdraw: boolean; line: string } | undefined;
+  lateShot?: (game: Game) => boolean;
+  boarding?: (game: Game) => number;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

@@ -2,12 +2,14 @@ import { expect, it } from "vitest";
 import { CLARA } from "../../src/content/arcadia";
 import { CONTACTS } from "../../src/content/contacts";
 import { GREETINGS, greetingFor } from "../../src/content/reception";
-import { maiTaiTown, smallHours, tena } from "../../src/content/seas";
+import { maiTaiTown, smallHours, tena, upToTheHilt } from "../../src/content/seas";
 
-it("keeps expression sheets and three greetings except in Tena, Mai Tai Town and The Small Hours", () => {
+it("keeps expression sheets and three greetings except in Tena, Mai Tai Town, The Small Hours and Up to the Hilt", () => {
   const tiles = new Set<string>();
   const single = [tena, maiTaiTown, smallHours];
   for (const sea of single) expect(sea.contacts).toHaveLength(9);
+  expect(upToTheHilt.contacts).toHaveLength(4);
+  single.push(upToTheHilt);
   for (const contact of [...CONTACTS, CLARA]) {
     const visits = (["wary", "neutral", "warm"] as const).map((m) => greetingFor(contact.name, m));
     if ("greeting" in contact && single.some((sea) => sea.contacts?.includes(contact))) {
@@ -76,6 +78,8 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Lewis | I wonder if the old man is ever going to have a problem with us chopping him down every day. | I heard a noise in the trunk this morning. Sounded a lot like your name. | Same tree. Same number of planks. I’ve stopped counting the rings. | I made you a chair. If it starts sprouting, bring it back.
     Lisa | This stuff looks so pretty, but it'll make you sink like a stone. We just can't seem to get rid of it fast enough. | I’m keeping an eye on you. And a hand on the good necklace. | The beans did well this year. Would you like some gold with them? | Hold out your hand. I made this one light enough to swim in.
     Loosi Fatwad | Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling. | (A long look.) Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling. | Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling. | (A wave.) Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling.
+    Lord Hatano | You find me well, thank you. Keep to the left. That's my wife's shadow, and she isn't in the mood. | You find me well, thank you. Keep to the left. That's my wife's shadow, and she isn't in the mood. | You find me well, thank you. Keep to the left. That's my wife's shadow, and she isn't in the mood. | You find me well, thank you. Keep to the left. That's my wife's shadow, and she isn't in the mood.
+    Lord Isobe | Stand where I can see you. And where I can't see your shadow. I don't want another one. | Stand where I can see you. And where I can't see your shadow. I don't want another one. | Stand where I can see you. And where I can't see your shadow. I don't want another one. | Stand where I can see you. And where I can't see your shadow. I don't want another one.
     Lyuda | Maybe we're waiting for shoes. | The back's that way. | Maybe we're waiting for shoes. | Stand here by me.
     Ma Grumble | Eleven sons, and not one of them married. The youngest is forty. He licks the windows. | Eleven sons, and not one of them married. The youngest is forty. He licks the windows. | Eleven sons, and not one of them married. The youngest is forty. He licks the windows. | Eleven sons, and not one of them married. The youngest is forty. He licks the windows.
     Magda Mostly | Which door did you use? It doesn't matter. Whichever it was, the other three are furious. | Which door did you use? | Which door did you use? It doesn't matter. Whichever it was, the other three are furious. | Come in. Mind the wet step.
@@ -85,6 +89,7 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Mr. Pell | Welcome. Here is your wristband. It does not come off. | Welcome. Here is your wristband. It does not come off. | Welcome. Here is your wristband. It does not come off. | Welcome. Here is your wristband. It does not come off.
     Mr. Quill | Good morning. Please take a number. I'm afraid I'm dead, but I can see you at ten. | Please take a number. | Good morning. Please take a number. I'm afraid I'm dead, but I can see you at ten. | Good morning. I'm afraid I'm dead, but I can see you at ten.
     Mr. Switch | I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion. | I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion. | I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion. | I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion.
+    Mrs. Oribe | Mind the step. It's two hundred years of men trying to be quiet. Tea? | Mind the step. It's two hundred years of men trying to be quiet. Tea? | Mind the step. It's two hundred years of men trying to be quiet. Tea? | Mind the step. It's two hundred years of men trying to be quiet. Tea?
     Mrs. Ottershaw | Welcome to Hush. That's four coins. You breathed. | (A long look.) Welcome to Hush. That's four coins. You breathed. | Welcome to Hush. That's four coins. You breathed. | (A wave.) Welcome to Hush. That's four coins. You breathed.
     Mrs. Tidy | Wipe your feet. Now wipe the mat. | Wipe your feet. Now wipe the mat. | Wipe your feet. Now wipe the mat. | Wipe your feet. Now wipe the mat.
     Munkha | Wipe your feet. The horses have just done the floor. | Wipe your feet. The horses have just done the floor. | Wipe your feet. The horses have just done the floor. | Wipe your feet. The horses have just done the floor.
@@ -115,6 +120,7 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     The Docent | I’ll need your name for the register. And if you happen to know his, we’ve left a space. | Your last visit warranted a second page in the register. | Would you sign here? It’s the only way we remember anybody. | I knew it was you. For once I didn’t have to look it up.
     Thistledown | Good morning! Mind your shoes, that bit's still warm. Could I interest you in a sausage? No? It's the leaves, isn't it? You've heard about the fucking leaves. | Oh, not more salad. | Good morning! Mind your shoes, that bit's still warm. Could I interest you in a sausage? No? It's the leaves, isn't it? You've heard about the fucking leaves. | Come in. Try the sage ones.
     Tolko | Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter. | Mind the splinters. | Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter. | Come and see the factory.
+    Tome | Listen. No, go on, listen. ...No. I thought that I heard one. | Listen. No, go on, listen. ...No. I thought that I heard one. | Listen. No, go on, listen. ...No. I thought that I heard one. | Listen. No, go on, listen. ...No. I thought that I heard one.
     Tully | I'll give you nine to one you're lying. About what? That's eleven to one. | (A long look.) I'll give you nine to one you're lying. About what? That's eleven to one. | I'll give you nine to one you're lying. About what? That's eleven to one. | (A wave.) I'll give you nine to one you're lying. About what? That's eleven to one.
     Tuya | Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular. | Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular. | Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular. | Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular.
     Uzgash | You're a goblin. You waved. Who were you waving at? It wasn't me. It's never me. | Who were you waving at? | You're a goblin. You waved. Who were you waving at? It wasn't me. It's never me. | Oh! Was that for me?

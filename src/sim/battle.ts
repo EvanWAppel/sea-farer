@@ -14,6 +14,7 @@ import {
   WRECKAGE,
 } from "../content/battle";
 import { BOATS, type BoatClass, TRAFFIC } from "../content/boats";
+import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
@@ -535,6 +536,8 @@ export function volleyFor(
   const battle = battleOf(game);
   const us = fighterAt(battle, who);
   const them = fighterAt(battle, at);
+  if (us.boat === null && battle.round === 1 && SEA_CLAIMS.some((s) => s.lateShot?.(game)))
+    return [];
   return volleyBetween(battle, partyOf(game, us), partyOf(game, them), them, target, from ?? us);
 }
 
@@ -621,7 +624,14 @@ export function boardOdds(game: Game, who: number, at: number): number | null {
   const captain = boarder.boat === null ? undefined : boatById(game, boarder.boat).captain;
   const riders = boarder.side === "you" && f?.ending === "mandate" ? T.board : 1;
   const warriors = captain !== undefined && captain === f?.sarnai ? T.warriors : 1;
-  return railOdds({ ...ours, hands: ours.hands * riders * warriors }, ship, target.braced, effects);
+  const weapons =
+    boarder.boat === null ? SEA_CLAIMS.reduce((by, s) => by * (s.boarding?.(game) ?? 1), 1) : 1;
+  return railOdds(
+    { ...ours, hands: ours.hands * riders * warriors * weapons },
+    ship,
+    target.braced,
+    effects,
+  );
 }
 
 // Acting

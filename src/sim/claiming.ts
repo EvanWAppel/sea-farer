@@ -35,9 +35,11 @@ import { atCoast, type Island, regionAt, type World } from "./world";
 export function storyOn(world: World, island: number): Problem | Conflict | undefined {
   const land = landOf({ world }, island);
   const sea = written(world, land.region);
-  return !sea?.all && sea?.conflict?.island === land.name
-    ? sea.conflict
-    : sea?.problems.find((p) => p.island === land.name);
+  // A host with its own problem can be bought or taken before the decision.
+  return (
+    sea?.problems.find((p) => p.island === land.name) ??
+    (!sea?.all && sea?.conflict?.island === land.name ? sea.conflict : undefined)
+  );
 }
 
 /** Price the dearest answer at each step, including the ordinary value of its goods. */
@@ -449,12 +451,15 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
         power.view = Math.max(-VIEW.most, Math.min(VIEW.most, power.view + perk.view[power.id]));
     }
     if (answer.defer) return sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? [];
+    const story = storyOn(world, island);
+    if (!sea.all && story && "steps" in story && !holdingOn(game, island))
+      progress(game, island).step = null;
     open.result = answer.as ?? true;
     memory.settled = game.tick;
     if (hasTemple(world, island)) standDownGatherers(game);
     const perk = sea.perks?.[String(open.result)];
     return [
-      ...(sea.all ? [] : takeIsland(game, island, "agreement")),
+      ...(sea.all || holdingOn(game, island) ? [] : takeIsland(game, island, "agreement")),
       ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []),
       ...(answer.log ? [{ type: "claim-log" as const, text: answer.log }] : []),
       ...(perk ? [{ type: "claim-log" as const, text: `${perk.name}. ${perk.does}` }] : []),

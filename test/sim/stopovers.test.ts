@@ -41,6 +41,21 @@ it("offers only an outpost on empty stopover land, and the command agrees", () =
 
 it("keeps the seeded additions fixed too", () => {
   const w = embark("stops").world;
+  // D-177 gives the same four shores local names. Compare the seeded chart under its original names.
+  const hilt = w.regions.find((r) => r.name === "Up to the Hilt");
+  if (!hilt) throw Error("missing stopover");
+  hilt.name = "The Buried Hand";
+  const former: Record<string, string> = {
+    Redeemable: "The Hollow Hand",
+    Offence: "The Awake Window",
+    "No Offence": "The Inverted Witness",
+    Breath: "The Unfinished Well",
+  };
+  for (const i of w.islands.filter((i) => i.region === hilt.id)) {
+    const name = former[i.name];
+    if (!name) throw Error(i.name);
+    i.name = name;
+  }
   const added = {
     regions: w.regions.slice(25),
     islands: w.islands.filter((i) => w.regions[i.region]?.ring === "stopover"),
@@ -65,7 +80,7 @@ const pairs = [
   [3, 4],
   [4, 1],
 ] as const;
-it("adds only the eleven midpoint clusters, with ordinary ports and resources but no rulers or contacts", () => {
+it("adds only the eleven midpoint clusters, with ordinary ports and resources no rulers and contacts only at Up to the Hilt", () => {
   const g = embark("plain");
   const { world } = g;
   const rings = world.regions.map((r) => r.ring);
@@ -95,7 +110,8 @@ it("adds only the eleven midpoint clusters, with ordinary ports and resources bu
         ),
       ).toBe(true);
       expect(island.id).toBeGreaterThanOrEqual(153);
-      expect(contactOn(g, island.id)).toBeNull();
+      if (stop.name === "Up to the Hilt") expect(contactOn(g, island.id)?.portrait).toBe("");
+      else expect(contactOn(g, island.id)).toBeNull();
       expect(g.domains.some((d) => d.island === island.id)).toBe(false);
       expect(world.sites.some((s) => s.island === island.id)).toBe(true);
     }
