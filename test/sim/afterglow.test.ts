@@ -23,7 +23,7 @@ import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
 import { contrast } from "../helpers/sight";
-import { invite, respondAt, visitIsland } from "../helpers/warlords";
+import { invite, pourOut, respondAt, visitIsland } from "../helpers/warlords";
 
 const sea = "The Afterglow";
 const rim = embark("four");
@@ -242,6 +242,44 @@ it.each([0, 1, 2])("Reg accepts ruling %i only with the dash", (n) => {
   expect(g.holdings).toHaveLength(0);
   answer(g);
   expect(copy(g).seas[sea]?.answers[id]).toBe(n);
+});
+it("shows what happened at Lid and the switch, keeping eyebrows gone after Norman", () => {
+  function picture(g: Game, says: string, file: string) {
+    const card = claimCards(g)[0];
+    if (!card) throw Error(says);
+    const choice = card.card.choices.findIndex((a) => a.says === says);
+    const cmd = { type: "respond" as const, island: card.island, step: card.step, choice };
+    expect(obey(g, cmd), says).toEqual([]);
+    expect(g.claims.reply, says).toMatchObject({ choice });
+    expect(claimCards(copy(g))[0]?.card.choices[choice], says).toMatchObject({
+      after: expect.any(String),
+      picture: { path: `outcomes/afterglow/${file}.jpg`, description: expect.stringMatching(/\S/) },
+    });
+    expect(obey(g, cmd)[0]?.type).not.toBe("refused");
+  }
+  const lid = begin();
+  visit(lid, "Lid");
+  picture(lid, "Try a hymn", "shut");
+  picture(lid, "Try a march", "shut");
+  picture(lid, "The barmaid's face isn't as rosy as her ass", "all-clear");
+
+  const g = all();
+  picture(copy(g), "Leave it on", "on");
+  picture(copy(g), "Switch it off", "off");
+  picture(g, "YOU CAN DO IT, NORMAN", "norman");
+  const chase = copy(g);
+  picture(chase, "Switch it off", "off-bare");
+  for (let n = 0; n < 45 * TICKS_PER_SECOND; n++) {
+    chase.tick++;
+    passClaims(chase);
+  }
+  picture(chase, "Chase Plongar", "off-bare");
+
+  pourOut(g);
+  visitIsland(g, "Well Away");
+  expect(claimCards(g)[0]?.card.choices[1]?.says).toBe("Sign the promise to leave it on");
+  expect(answer(g, 1)).toBeUndefined();
+  picture(g, "Sign it again", "on-bare");
 });
 it("a second wind follows each individual through a save and into another sea", () => {
   let g = all("force");

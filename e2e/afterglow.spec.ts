@@ -34,6 +34,10 @@ for (const blow of [true, false])
     if (blow) {
       await button.click();
       await expect(panel).toContainText("the dust settles");
+      await expect(panel.getByRole("img", { name: /Norman/ })).toHaveAttribute(
+        "src",
+        /outcomes\/afterglow\/norman\.jpg$/,
+      );
       await go.click();
     } else {
       await page.keyboard.press("Escape");
