@@ -15,13 +15,26 @@ vi.mock("../../src/content/claiming", async (original) => {
     SEA_CLAIMS: [
       {
         sea: "The Reasonable Sea",
-        problems: [{ island: "Sabot", steps: [{ text: "Here", choices: [{ says: "Yes" }] }] }],
+        problems: [
+          {
+            island: "Sabot",
+            steps: [{ text: "Here", choices: [{ says: "Yes", give: ["gift"] }] }],
+          },
+        ],
         wares: { Sabot: [{ drive: "solar", coin: 15, level: 1, name: "Sun", about: "Sunlight" }] },
         conflict: { island: "Monument Island", text: "Name?", choices: [{ says: "No", as: "no" }] },
         button: { at: "conflict", says: "Now", result: "refused" },
-        people: { no: { why: speech, letter: speech, replies: [["One"], ["Two"], ["Three"]] } },
+        people: {
+          no: {
+            why: speech,
+            letter: { ...speech, lines: ["Dear [character name],"] },
+            replies: [["One"], ["Two"], ["Three"]],
+          },
+        },
         memories: {
           George: {
+            bought: "Unfinished",
+            boughtOnlyWhileOpen: true,
             force: ["Mine"],
             amends: { label: "Give", costs: { coin: 2 }, lines: ["Thank you"] },
             second: { no: { lines: ["Later"] } },
@@ -77,11 +90,14 @@ it.each(["refused", "kills", "works"] as const)(
 );
 it("routes a second sea's why, letters, amends and second visit through the shared cursor", () => {
   const g = begin();
+  g.player = "Jo / Ray";
   g.coin = 4;
   const read = (scene: ReturnType<typeof atSea>, choice?: number) => {
     if (!scene) throw Error("missing scene");
     expect(obey(g, { type: "conversation", scene })).toEqual([]);
     expect(conversation(parseSave(writeSave(g)))).toBeTruthy();
+    if (scene === "aboard" && g.seas[sea]?.reason !== null && g.seas[sea]?.letter === null)
+      expect(conversation(g)?.text).toBe("Dear Jo / Ray,");
     expect(
       obey(g, { type: "conversation", scene: "next", ...(choice !== undefined && { choice }) }),
     ).toEqual([]);
@@ -124,6 +140,32 @@ it("routes a second sea's why, letters, amends and second visit through the shar
   read(atLanding(g));
   expect(g.seas[sea]?.second).toEqual([george.id]);
   expect(atLanding(g)).toBeNull();
+});
+it("lets a second sea retire a purchase speech once the problem is settled", () => {
+  const g = embark("settled");
+  const land = g.world.islands.find((i) => i.name === "Sabot");
+  if (!land) throw Error("no Sabot");
+  anchorBy(g, land);
+  expect(obey(g, { type: "respond", island: land.id, step: 0, choice: 0 })).toContainEqual(
+    expect.objectContaining({ type: "claimed" }),
+  );
+  obey(g, { type: "abandon", island: land.id });
+  takeIsland(g, land.id, "agreement");
+  expect(atLanding(parseSave(writeSave(g)))).toBeNull();
+});
+it("keeps a second sea's gifts and offer to make amends on repurchase", () => {
+  const g = begin();
+  const land = g.world.islands.find((i) => i.name === "Sabot");
+  if (!land) throw Error("no Sabot");
+  obey(g, { type: "conversation", scene: "ashore" });
+  obey(g, { type: "conversation", scene: "next" });
+  g.claims.things.push("gift");
+  expect(optionsHere(g)).toContain("amends");
+  obey(g, { type: "abandon", island: land.id });
+  takeIsland(g, land.id, "agreement");
+  const back = parseSave(writeSave(g));
+  expect(optionsHere(back)).toContain("amends");
+  expect(back.claims.things).toEqual(["gift"]);
 });
 it("checks the seller before fitting a drive from another sea's data", () => {
   const g = begin();

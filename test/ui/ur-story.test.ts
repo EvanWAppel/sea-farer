@@ -137,6 +137,11 @@ it("has Ilshu laugh about the fire on the next landing, until there is business 
     speech: [
       AFTER_FIRE,
       "I'd made out your receipt and everything. Do you know how long clay takes to dry?",
+    ],
+  });
+  page().press("Go on");
+  expect(page()).toMatchObject({
+    speech: [
       "Somebody dropped it. I have a receipt to say that it wasn't me. The pieces go together two ways, and we have been singing one of them on feast days for nine generations. It is either the name of our god or it needs more leeks. You aren't from here. You had better say.",
     ],
   });
@@ -167,7 +172,11 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   expect(page()).toMatchObject({ face: "Pirrig", portrait: "contacts/pirrig.jpg", mood: null });
   const trousers = landing("Hursan").page;
   trousers().press("Kick over a brazier");
+  expect(trousers().speech).toEqual([AFTER_FIRE, "You ran like a deer. I used to know some deer."]);
+  expect(trousers().speech.join(" ").split(/\s+/).length).toBeLessThanOrEqual(62);
+  trousers().press("Go on");
   expect(trousers().speech.at(-1)).toMatch(/^I used to run with the deer.*fucking ironed\.$/);
+  expect(trousers().speech.join(" ").split(/\s+/).length).toBeLessThanOrEqual(62);
   expect(trousers().buttons).not.toContain("Take the trousers to sea");
   trousers().press("Go on");
   expect(trousers().speech).toEqual(["Get them out past the shallows. Deep water. Please."]);
@@ -197,4 +206,13 @@ it("leaves Temmet out of the sloop offer while the heron minds the shop", () => 
   expect(offer()).toMatchObject({ can: true, says: expect.not.stringContaining("Temmet") });
   game.memory.guest = 0;
   expect(offer().says).toContain(UR_SHOP.about.sloop);
+});
+
+it("gives Clara her own greeting page before the single-turn surrender", () => {
+  const { page } = landing("Arcadia");
+  expect(page().speech).toEqual(["Oh, good, you’re home! I put your empire out of the rain."]);
+  expect(page().buttons).not.toContain("Accept the surrender");
+  page().press("Go on");
+  expect(page().speech).toEqual([expect.stringContaining("I've brought the good one")]);
+  expect(page().buttons).toContain("Accept the surrender");
 });
