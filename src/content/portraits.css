@@ -8,5 +8,5 @@
 
 /* Leave a glimpse of the market or the ship below the greeting. */
 .port .exchange {
-  --room: min(88cqh, 60dvh);
+  --room: min(92cqh, 60dvh);
 }

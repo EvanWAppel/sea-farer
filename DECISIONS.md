@@ -1287,3 +1287,25 @@ Use the current crew against berths aboard and against the starting crew in a fi
 Keep the log and End turn outside the scrolling orders. Give a side that overflows its
 own keyboard stop. In a small window let the lists on the empire and powers pages sit
 above their details.
+
+After the browser checks, put urgent notices first in the reading order too. Fit whole
+cards in the space below the toolbar and clear the count when nobody is waiting. At
+double size allow the notices 36% of the height, or 48% with the count. Let the trade
+boat take clicks anywhere on its card so the port picker works. Keep the crew's aside
+with its own card when it scrolls. Give Clara's buttons 12rem and put her name beside
+the lesson title when space is short. Leave two lines for the answer in Settings so a
+second click on a different key lands where the first one would.
+
+Leave 3.75rem over the battle map for two lines. With several ships give the sides up
+to half the panel and the log at least 3.25rem. In a narrow panel scroll the sides,
+balance, lesson and aim together. Give the orders half the height and keep one line of
+the log. Bring the machine order and anything Clara points to into view without taking
+the keyboard. At a harbour let the description give way to the Build button. A space
+in the queue takes 3rem so the button and the rule fit even on a one-space slip. Allow
+the portrait 92% of the room ashore, still capped at 60% of the window height. Limit
+the machine on the last page to 19% of the height to leave room for Sail on.
+
+Load the game while drawing the paper. Measure notices when their contents or room
+change. While ashore, claiming or reading a new level, refresh on orders and on
+leaving. The sea's clock stands still there and rebuilding the page ten times a
+second costs time at the keyboard.

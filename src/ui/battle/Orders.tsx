@@ -29,6 +29,11 @@ interface Props {
   onEnd: () => void;
 }
 
+/** Show the order the fight turns on once, without moving focus or following later turns. */
+function showMachine(acts: HTMLDivElement | null) {
+  acts?.firstElementChild?.scrollIntoView({ block: "nearest" });
+}
+
 /** Everything that can be done this turn, each with its key and what it would come to. */
 export function Orders(props: Props) {
   const { orders, targets, picked, reach, live, title, ending } = props;
@@ -67,7 +72,7 @@ export function Orders(props: Props) {
           ))}
         </fieldset>
         <div class="order-label">{BATTLE.instead}</div>
-        <div class="acts">
+        <div class="acts" ref={orders[0]?.id === "tend" ? showMachine : null}>
           {orders.map((o) => (
             <Choice
               key={o.id}

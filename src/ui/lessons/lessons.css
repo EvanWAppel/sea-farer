@@ -70,22 +70,32 @@
   }
 }
 
-/* Where the orders need all the room there is, it stays in sight at the bottom, and they scroll. */
+/* Keep the controls in view while the words scroll. */
 .battle .lesson {
   flex: none;
-  position: sticky;
-  bottom: 4px;
-  z-index: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   margin: 0.3rem 4px;
   font-size: var(--note);
   line-height: 1.25;
+}
+.battle .lesson p {
+  overflow: auto;
 }
 
 /* In a small window, or with large text, it would cover most of them: it goes first, and scrolls too. */
 @container battle (max-width: 50rem) {
   .battle .lesson {
-    position: static;
     order: -1;
+    gap: var(--s4);
+    padding: var(--s4);
+  }
+  .battle .lesson .teacher div {
+    display: flex;
+    align-items: baseline;
+  }
+  .battle .lesson .teacher img {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 }
 
@@ -161,7 +171,7 @@
     max-height: max(4rem, calc(100cqh - 13.75rem));
     width: calc(100vw - 2rem);
     left: 1rem;
-    grid-template-columns: 10rem 1fr;
+    grid-template-columns: 12rem minmax(0, 1fr);
     grid-template-rows: auto auto;
     gap: var(--s4) var(--s12);
     padding: var(--s4) var(--s8);
@@ -183,9 +193,14 @@
     grid-area: auto;
   }
 
+  .low .lesson:is([data-about="helm"], [data-about="region"]) .teacher div {
+    display: flex;
+    align-items: baseline;
+  }
+
   .low .lesson:is([data-about="helm"], [data-about="region"]) img {
-    width: 2rem;
-    height: 2rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .low .lesson:is([data-about="helm"], [data-about="region"]) > div:last-child {

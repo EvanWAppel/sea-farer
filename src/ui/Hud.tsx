@@ -6,7 +6,7 @@ import { helmWords } from "../app/drives";
 import { levelOnHud } from "../app/levels";
 import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
-import type { Session } from "../app/session";
+import type { Notice, Session } from "../app/session";
 import { bearing } from "../app/words";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { HELM_WORDS as W } from "../content/helm";
@@ -80,6 +80,28 @@ function wordsUpTo(degrees: number, noSail: number): string {
   return (HUD.windFrom.find(([upTo]) => degrees <= upTo) ?? HUD.windFrom[4])[1];
 }
 
+/** Leave the first card scrollable if even that one won't fit. */
+export function fitNotices(stack: HTMLElement, count: HTMLElement) {
+  const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag"));
+  const first = cards[0];
+  count.hidden = true;
+  count.textContent = "";
+  for (const card of cards) card.hidden = false;
+  if (!first) return;
+  let n = 0;
+  for (const card of cards.toReversed()) {
+    if (
+      stack.scrollHeight <= stack.clientHeight + 1 &&
+      first.scrollHeight <= first.clientHeight + 1
+    )
+      break;
+    if (card === first && !stack.querySelector(".envoy, .trade-boat")) break;
+    card.hidden = true;
+    count.hidden = false;
+    count.textContent = HUD.waitingNotices(++n);
+  }
+}
+
 export function Hud(props: Props) {
   const { session, chartOpen, legend } = props;
   const { shown } = useKeys();
@@ -107,28 +129,32 @@ export function Hud(props: Props) {
   const captains = useRef<HTMLButtonElement>(null);
   const notices = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLSpanElement>(null);
+  const envoy = session.point ? null : session.envoy;
+  const offer = session.point ? null : session.offer;
+  const alarm = session.alarm;
+  const sky = session.sky;
+  const shownNotices = session.shown;
+  const noticeIds = shownNotices.map((n) => n.id).join();
+  const tag = (n: Notice) => (
+    <Said
+      key={n.id}
+      notice={n}
+      onShow={props.onShow}
+      dismiss={() => {
+        session.dismissNotice(n);
+        props.refresh();
+      }}
+    />
+  );
+  const trade = game.holdings.find((h) => h.link === null)?.island;
   // Fit complete cards, keeping urgent ones first. Dismissing one reveals the next waiting card.
   useLayoutEffect(() => {
     const stack = notices.current;
     const count = more.current;
     if (!stack || !count) return;
-    const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag"));
+    const hud = stack.closest<HTMLElement>(".hud");
     const fitCards = () => {
-      count.hidden = true;
-      for (const card of cards) card.hidden = false;
-      let n = 0;
-      const edge = Number.parseFloat(getComputedStyle(stack).maxHeight);
-      for (const card of cards.toReversed()) {
-        // A tall first notice can scroll on its own. Give it room before showing later cards.
-        const first = cards[0];
-        if (stack.scrollHeight <= edge + 1 && first && first.scrollHeight <= first.clientHeight + 1)
-          break;
-        if (card === cards[0] && !stack.querySelector(".envoy, .trade-boat")) break;
-        card.hidden = true;
-        count.hidden = false;
-        count.textContent = HUD.waitingNotices(++n);
-      }
-      const hud = stack.closest<HTMLElement>(".hud");
+      fitNotices(stack, count);
       if (hud?.hasAttribute("data-chart"))
         hud.style.setProperty(
           "--cards-height",
@@ -136,18 +162,27 @@ export function Hud(props: Props) {
         );
     };
     fitCards();
-    if (!cards.length) return;
     const observer = new ResizeObserver(fitCards);
     observer.observe(stack);
+    if (hud) observer.observe(hud);
     return () => observer.disconnect();
-  });
+  }, [
+    alarm,
+    sky?.text,
+    sky?.canWait,
+    sky?.urgent,
+    noticeIds,
+    envoy?.id,
+    offer?.id,
+    trade,
+    chartOpen,
+    props.selected,
+  ]);
   const [low, side, here] = [
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
   ];
-  const envoy = session.point ? null : session.envoy;
-  const offer = session.point ? null : session.offer;
   const idle = idlers(game).length;
   const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
@@ -294,9 +329,9 @@ export function Hud(props: Props) {
             </div>
           )}
           <div class="notice-list" role={offer || envoy ? undefined : "status"}>
-            {session.alarm && (
+            {alarm && (
               <NoticeTag
-                text={session.alarm}
+                text={alarm}
                 kind="alarm"
                 urgent
                 dismiss={() => {
@@ -305,18 +340,11 @@ export function Hud(props: Props) {
                 }}
               />
             )}
-            <SkyLine session={session} refresh={props.refresh} />
-            {session.shown.map((n) => (
-              <Said
-                key={n.id}
-                notice={n}
-                onShow={props.onShow}
-                dismiss={() => {
-                  session.dismissNotice(n);
-                  props.refresh();
-                }}
-              />
-            ))}
+            {/* Fit and tab through the cards in the same order as the alarm stripes. */}
+            {sky?.urgent && <SkyLine session={session} refresh={props.refresh} />}
+            {shownNotices.filter((n) => n.urgent).map(tag)}
+            {sky && !sky.urgent && <SkyLine session={session} refresh={props.refresh} />}
+            {shownNotices.filter((n) => !n.urgent).map(tag)}
           </div>
           <span ref={more} hidden class="notice-count" />
         </div>

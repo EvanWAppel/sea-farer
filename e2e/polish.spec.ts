@@ -61,6 +61,7 @@ for (const [width, height, text] of [
   test(`answers and controls stay reachable at ${width} by ${height}, ${text}%`, async ({
     page,
   }) => {
+    test.setTimeout(90_000); // every page there is
     await page.setViewportSize({ width, height });
     await page.addInitScript(
       (text) => localStorage.setItem("sea-farer:settings", JSON.stringify({ text })),

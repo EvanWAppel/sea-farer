@@ -1,4 +1,5 @@
 import { type ComponentChildren, isValidElement, toChildArray } from "preact";
+import * as hooks from "preact/hooks";
 import { useLayoutEffect } from "preact/hooks";
 import { afterEach, expect, it, vi } from "vitest";
 import { Session } from "../../src/app/session";
@@ -91,6 +92,29 @@ it.each([
   keys.dispatchEvent(Object.assign(new Event("keyup"), { code }));
   frame(16);
   expect(game.ship.rudder).toBe(0);
+});
+
+it("refreshes the harbour for orders without rebuilding it on the sea's timer", () => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const refresh = vi.fn();
+  vi.spyOn(hooks, "useReducer").mockReturnValue([0, refresh]);
+  const game = embark("harbour");
+  const keeper = new Keeper(1);
+  const render = () => {
+    slot = 0;
+    return propsIn(Sea({ game, keeper, onLeave: vi.fn(), onRestart: vi.fn() }));
+  };
+  const enter = render().find((p) => p.onClaim)?.onPort as () => void;
+  enter();
+  const ashore = render();
+  const frame = ashore.find((p) => p.onFrame)?.onFrame as (ms: number) => void;
+  frame(250);
+  expect(refresh).not.toHaveBeenCalled();
+  const order = ashore.find((p) => p.order && p.onLeave)?.order as (command: {
+    type: "stow";
+  }) => void;
+  order({ type: "stow" });
+  expect(refresh).toHaveBeenCalledOnce();
 });
 
 it("the Settings handler saves a gender change without losing any experience", () => {

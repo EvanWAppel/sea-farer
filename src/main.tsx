@@ -16,7 +16,7 @@ function loadFont(file: string, family: string, weight: string, style = "normal"
 const root = document.getElementById("app");
 if (!root) throw new Error("index.html is missing #app");
 if (!import.meta.env.DEV || !(await import("./app/local-play")).openingLibrary(root)) {
-  // Prepare the sheet during startup, before yielding to the asynchronous game import.
+  // Load the game and its type while drawing the sheet. Show the first page once all are ready.
   const fonts = [
     loadFont(regular, "Alegreya", "400"),
     loadFont(italic, "Alegreya", "400", "italic"),
@@ -24,7 +24,8 @@ if (!import.meta.env.DEV || !(await import("./app/local-play")).openingLibrary(r
     loadFont(medium, "Alegreya Sans", "500"),
     loadFont(strong, "Alegreya Sans", "700"),
   ];
+  const ready = Promise.all([import("./launch"), ...fonts]);
   paintPaper();
-  const [game] = await Promise.all([import("./launch"), ...fonts]);
+  const [game] = await ready;
   game.launch(root);
 }

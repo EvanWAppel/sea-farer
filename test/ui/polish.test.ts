@@ -83,6 +83,12 @@ it("loads just the five local faces before the game appears", () => {
     /document.fonts.add[\s\S]*face\.load\([\s\S]*await[\s\S]*\.launch\(root\)/,
   );
 });
+it("starts loading the game while the paper is drawn and waits for the faces to launch", () => {
+  const startup = read("src/main.tsx");
+  expect(startup).toMatch(
+    /Promise\.all\(\[import\("\.\/launch"\), \.\.\.fonts\]\)[\s\S]*paintPaper\(\);[\s\S]*await[\s\S]*\.launch\(root\)/,
+  );
+});
 it("notches only supplies and condition at half, with existing alarms taking priority", async () => {
   const { isLow } = await import("../../src/ui/Condition");
   for (const spot of ["rig", "hull", "gauge", "food"] as const) {
@@ -129,6 +135,38 @@ it("joins an 84px picture to the harbour plate and exposes workshop controls on 
   expect(port).toContain("tr:not(:hover, :focus-within)");
   expect(port).toContain("(pointer: fine)");
   expect(read("src/ui/port/Shore.tsx")).toContain("plateFor(");
+});
+
+it("fits a button, both pads and the dividing line into one queue space", () => {
+  const port = read("src/ui/port/port.css");
+  const slot = Number(port.match(/--slot: ([\d.]+)rem/)?.[1]);
+  const button = Number(port.match(/\.port \.queue button\s*\{\s*min-height: ([\d.]+)rem/)?.[1]);
+  for (const rem of [16, 32]) {
+    const height = (spaces: number) => Math.max(slot * spaces * rem, (button + 0.5) * rem + 1);
+    for (const spaces of [2, 3]) expect(height(spaces)).toBe(spaces * height(1));
+  }
+});
+
+it("drops the waiting count when the chart leaves just the rim warning", async () => {
+  const { fitNotices } = await import("../../src/ui/Hud");
+  const cards = [1, 2].map(() => ({ hidden: false, scrollHeight: 100, clientHeight: 100 }));
+  const count = { hidden: true, textContent: "" };
+  const stack = {
+    querySelectorAll: () => cards,
+    querySelector: () => null,
+    clientHeight: 160,
+    get scrollHeight() {
+      return cards.filter((card) => !card.hidden).length * 100 + (count.hidden ? 0 : 40);
+    },
+  };
+  const measure = () => fitNotices(stack as unknown as HTMLElement, count as HTMLElement);
+  measure();
+  expect(cards.map((card) => card.hidden)).toEqual([false, true]);
+  expect(count.hidden).toBe(false);
+  expect(count.textContent).not.toBe("");
+  cards.pop();
+  measure();
+  expect(count).toEqual({ hidden: true, textContent: "" });
 });
 it("places the balance in the panel and keeps Space outside the three scrolling groups", () => {
   const view = read("src/ui/battle/Battle.tsx");

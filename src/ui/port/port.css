@@ -118,6 +118,7 @@
   list-style: none;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   /* How far one is from the next, with a line between: closer in the workshop. */
   gap: var(--apart, var(--s8));
 }
@@ -129,8 +130,13 @@
   justify-content: space-between;
 }
 
-.port .recipes button {
-  white-space: nowrap;
+.port .recipes :where(li) > div {
+  min-width: 0;
+}
+
+.port .recipes li > :is(button, em, .ways) {
+  flex: none;
+  max-width: 100%;
 }
 
 .port .recipes p {
@@ -484,7 +490,7 @@
 }
 
 .port .queue {
-  --slot: 2.15rem;
+  --slot: 3rem;
   container: queue / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

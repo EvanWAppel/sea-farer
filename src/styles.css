@@ -958,10 +958,6 @@ dl.state {
     gap: var(--s4);
     align-self: start;
   }
-  .hud .notices .notice-tag {
-    padding-block: var(--s4);
-    font-size: var(--note);
-  }
   .hud .notice-count {
     font-size: var(--label);
     font-family: var(--sans);
@@ -1008,7 +1004,7 @@ dl.state {
   }
 
   /* With nothing being said, that is their room too. */
-  .hud:not(:has(.notices p, .notices .envoy)) .side {
+  .hud:not(:has(.notices p, .notices .envoy, .notices .trade-boat)) .side {
     grid-row: 2 / 4;
   }
 

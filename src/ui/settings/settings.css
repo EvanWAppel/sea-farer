@@ -91,7 +91,8 @@
   position: sticky;
   top: calc(-1 * var(--margin, 1.5rem));
   box-sizing: content-box;
-  min-height: 1.5em;
+  /* Asking takes two lines even when the reply on blur takes only one. */
+  min-height: 2lh;
   background: var(--raised);
   z-index: 1;
 }

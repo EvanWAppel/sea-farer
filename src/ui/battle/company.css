@@ -6,7 +6,7 @@
 }
 
 .battle[data-company] aside {
-  gap: var(--s8);
+  gap: var(--s4);
   padding: var(--s8) var(--s12);
 }
 
@@ -141,6 +141,13 @@
 
 /* The names are longer than one ship's would be. */
 @container battle (width > 50rem) {
+  .battle[data-company] aside:has(.orders) .fighters {
+    max-height: 50%;
+    flex-shrink: 0;
+  }
+  .battle[data-company] .log {
+    flex-basis: 3.25rem;
+  }
   .battle[data-company] > header {
     grid-template-columns: auto 1fr auto;
   }
@@ -241,7 +248,7 @@
   }
 
   .battle[data-company] .orders .acts {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .spoils > header:has(.fates) {

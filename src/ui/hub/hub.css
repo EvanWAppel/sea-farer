@@ -117,7 +117,7 @@
 }
 
 .epilogue .works {
-  width: min(11rem, 24vh, 100%);
+  width: min(11rem, 19vh, 100%);
 }
 
 .epilogue:has([data-answer="slow"]) .machine .teeth {
@@ -149,6 +149,8 @@
 }
 
 .epilogue dt {
+  overflow-wrap: normal;
+  min-width: min-content;
   opacity: 0.75;
 }
 

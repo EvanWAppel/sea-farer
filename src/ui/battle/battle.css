@@ -121,7 +121,7 @@
 
 .battle .water {
   position: absolute;
-  inset: 3.4rem 0.5rem 3rem;
+  inset: 3.75rem 0.5rem 3rem;
 }
 
 .battle .water:focus-visible {
@@ -490,8 +490,13 @@
   overflow: auto;
 }
 
-.battle aside > * {
+.battle aside > *,
+.battle .report > * {
   flex: none;
+}
+
+.battle .report {
+  display: contents;
 }
 
 .battle .problem {
@@ -561,7 +566,7 @@
 .battle > header {
   grid-template-columns: auto 1fr auto;
   /* Leave the strip along the top for the words "Test game". */
-  padding-block: var(--s12) var(--s4);
+  padding-block: 0.7rem var(--s4);
   line-height: 1.2;
 }
 .battle > header p {
@@ -606,6 +611,7 @@
 }
 .orders .order-list {
   overflow: auto;
+  scroll-padding: 6px; /* or an order brought into view stops a hair short */
   padding: 6px;
   margin: 0 -6px;
   display: grid;
@@ -638,28 +644,55 @@
 .battle aside:has(.orders) {
   gap: var(--s4);
 }
-.battle aside:has(.orders) > :is(.fighters, .lesson) {
+.battle aside:has(.orders) .fighters {
+  min-height: 7rem;
   flex-shrink: 1;
-  overflow: auto;
+}
+.battle aside:has(.orders) .lesson {
+  min-height: 9rem;
+  flex-shrink: 1;
 }
 .battle aside:has(.orders) .orders {
-  flex-basis: 48%;
+  /* Every order first, then the log has what is left. */
+  flex: 0 1 auto;
   min-height: min(10rem, 45%);
 }
 .battle aside:has(.orders) .orders > button {
   max-height: 100%;
   overflow: auto;
+  align-content: safe center;
 }
 @container battle (width <= 50rem) {
+  /* Scroll the report as a whole. Shrinking each ship separately can leave no
+     room at all for its controls between the balance and the first-round aim. */
+  .battle aside:has(.orders) .report {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s8);
+    flex: 1;
+    overflow: auto;
+    padding: 6px;
+    margin: -6px 0;
+  }
+  .battle aside:has(.orders) .fighters {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .battle aside:has(.orders) .lesson {
+    flex: none;
+    min-height: 0;
+    max-height: 100%;
+    margin-block: 0;
+  }
   .battle .log {
-    flex: 0 1 3rem;
+    flex: 0 0 1.75rem;
     min-height: 1.5rem;
   }
-  .battle .fighters {
-    max-height: 30%;
-  }
   .battle aside:has(.orders) .orders {
-    min-height: 45%;
+    flex: 0 0 50%;
+    min-height: 0;
+    grid-template-rows: minmax(3rem, 1fr) fit-content(60%);
   }
   .battle .orders > button {
     padding-block: var(--s4);
@@ -669,6 +702,9 @@
   }
   .orders .arms-aboard {
     grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .battle .orders .acts {
     grid-template-columns: minmax(0, 1fr);
   }
   .orders .choice > span {
@@ -681,8 +717,6 @@
   .battle .balance {
     gap: var(--s4);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: 20%;
-    overflow: auto;
   }
   .balance strong {
     grid-area: 1 / 1 / 2 / -1;

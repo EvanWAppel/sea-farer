@@ -308,7 +308,10 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     s.hud += ms;
     s.save += ms;
     // A fight that begins by itself doesn't wait its turn.
-    if ((screen !== "captains" && s.hud > HUD_MS) || session.scene) {
+    // The clock stands still on these pages. Orders and closing the page refresh them directly.
+    const still =
+      screen === "captains" || screen === "port" || screen === "claim" || levelled !== null;
+    if ((!still && s.hud > HUD_MS) || session.scene) {
       s.hud = 0;
       refresh(undefined);
     }
