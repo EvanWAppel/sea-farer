@@ -2,7 +2,13 @@ import { WASH } from "../content/drawing";
 import { INK, LAND, PAPER } from "./ink";
 
 /** A stepped limestone plinth, fluted coat and folded arms, as in the Docent’s portrait. */
-export function drawMonument(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+export function drawMonument(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  inscription?: readonly string[],
+) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size, size);
@@ -162,5 +168,11 @@ export function drawMonument(ctx: CanvasRenderingContext2D, x: number, y: number
   }
   shape(WASH.sand, -8, 3, -6, -4, 6, -4, 8, 3);
   for (let i = 0; i < 3; i++) shape(null, -9 - i, 4 + i * 1.6, 9 + i, 4 + i * 1.6);
+  if (inscription) {
+    ctx.font = "bold 2px serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = INK;
+    for (const [n, text] of inscription.entries()) ctx.fillText(text, 0, -3.5 + n * 3, 24);
+  }
   ctx.restore();
 }

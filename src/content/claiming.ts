@@ -1,6 +1,10 @@
+import type { ClaimResponse, Game, GameEvent } from "../sim/state";
+import type { Contact as IslandContact } from "./contacts";
+import type { DriveId } from "./drives";
 import { STABILITY } from "./holdings";
+import * as registry from "./seas";
 import type { Tale, TaleChoice } from "./talk";
-import { STORY } from "./ur-story";
+import type { UrPurchase } from "./ur-goods";
 
 export interface Speaker {
   name: string;
@@ -12,11 +16,15 @@ interface Card<T> extends Pick<Tale, "text"> {
   turns?: readonly string[];
   speaker?: Speaker;
   more?: string;
-  choices: readonly [T] | readonly [T, T] | readonly [T, T, T];
+  choices: readonly [T, ...T[]];
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   after?: string;
+  /** A full night passes in this scene. */
+  morning?: boolean;
+  remember?: number;
+  unseen?: boolean;
   who?: Speaker;
   log?: string;
   as?: string;
@@ -33,6 +41,7 @@ export interface Step extends Card<Answer> {
   where?: { island: string } | { sea: string } | "deep" | "anywhere";
   /** Game days from reaching this step. Add a race or other skill test as another gate here. */
   days?: number;
+  instead?: (game: Game, island: number) => Step | undefined;
 }
 
 interface Contact {
@@ -50,17 +59,63 @@ interface Passage {
 export interface Problem extends Contact {
   steps: readonly [Step, ...(Step | Passage)[]];
   keepAsking?: boolean;
+  afterClaim?: Step;
+  mark?: "dust" | "sleeve";
 }
 
 export interface Conflict extends Contact, Card<Answer> {}
 
+export interface Speech {
+  speaker?: string;
+  scene?: string;
+  lines: readonly string[];
+  answers?: readonly { label: string; reply: readonly string[] }[];
+}
+export interface Recollection {
+  force?: readonly string[] | undefined;
+  bought?: string | undefined;
+  grudge?: string | undefined;
+  answers?: readonly string[] | undefined;
+  second?: Record<string, Speech>;
+  amends?: Speech & Pick<Answer, "costs"> & { label: string };
+  topics?: Record<string, string>;
+  greetings?: Record<string, string>;
+}
+export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
+  at: "altar" | "conflict" | { island: string; step: number };
+  result: "refused" | "kills" | "works";
+  untilWon?: boolean;
+};
+export type Ware =
+  UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
 export interface SeaClaims {
+  former?: string;
+  contacts?: readonly IslandContact[];
+  wares?: Record<string, readonly Ware[]>;
+  plate?: "clay" | { wash: string; ink: string; motifs: readonly string[] };
+  /** A sea with no ruler needs every island, including the host of the conflict. */
+  all?: boolean;
+  peaceful?: boolean;
+  localTerms?: boolean;
+  home?: string;
+  button?: Button;
+  people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
+  memories?: Record<string, Recollection>;
+  perks?: Record<string, { name: string; does: string }>;
+  first?: Speech;
+  onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
+  valid?: (game: Game) => boolean;
+  onTick?: (game: Game) => GameEvent[];
+  onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
+  onClaim?: (game: Game, island: number) => void;
+  canOffer?: (game: Game, island: number, step: number) => boolean;
+
   sea: string;
   problems: readonly Problem[];
   conflict?: Conflict;
 }
 
-export const SEA_CLAIMS: readonly SeaClaims[] = [STORY];
+export const SEA_CLAIMS: readonly SeaClaims[] = Object.values(registry);
 
 // Dakku's opening runs two words over sixty before his marked break.
 const WORDS_PER_TURN = 62;
@@ -88,6 +143,7 @@ export function speechTurns(lines: readonly string[]): string[] {
   return turns;
 }
 
+export const PLATE = { gap: 320, opacity: 0.18, scale: 4 };
 export const PURCHASE = { least: 1000, timesCost: 3 };
 export const CLAIM_WORDS = {
   other: (island: string) => `About ${island}`,

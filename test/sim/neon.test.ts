@@ -3,7 +3,7 @@ import { NEON } from "../../src/content/neon";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { embark, step } from "../../src/sim/game";
 import { passNeon } from "../../src/sim/neon";
-import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { islandById } from "../../src/sim/world";
 
 const interval = NEON.seconds * TICKS_PER_SECOND;
@@ -62,7 +62,7 @@ it("advances on game time, carries on through a save and opens a game from befor
   const file = JSON.parse(writeSave(game));
   delete file.game.neon;
   expect(() => parseSave(JSON.stringify(file))).toThrow(/damaged/);
-  file.version = SAVE_VERSION - 1;
+  file.version = 27;
   expect(parseSave(JSON.stringify(file))).toEqual(game);
   const initial = structuredClone(game.neon);
   game.tick = interval - 2;

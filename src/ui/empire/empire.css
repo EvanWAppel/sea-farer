@@ -358,7 +358,8 @@
   }
 }
 
-:root:not([data-motion="less"]) .claim [data-pulse] .choice {
+:root:not([data-motion="less"]) .claim [data-pulse] .choice,
+:root:not([data-motion="less"]) .claim .choice[data-pulse] {
   animation: brazier 2.4s ease-in-out infinite;
 }
 @keyframes brazier {

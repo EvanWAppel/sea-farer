@@ -3,6 +3,7 @@ import { VILLAGE, WASH } from "../content/drawing";
 import { DAY_SECONDS, DAYLIGHT } from "../content/tuning";
 import type { Game } from "../sim/game";
 import { TAU } from "../sim/geometry";
+import { treeStopped } from "../sim/seas/reasonable";
 import { secondsOf } from "../sim/state";
 import { type Island, islandById } from "../sim/world";
 import { type Camera, inView } from "./camera";
@@ -22,7 +23,7 @@ export function hamlet(game: Game, island: Island) {
   const port = game.world.ports.some((p) => p.island === island.id);
   return {
     solitary,
-    felled: solitary && (secondsOf(game) / DAY_SECONDS) % 1 >= DAYLIGHT,
+    felled: solitary && !treeStopped(game) && (secondsOf(game) / DAY_SECONDS) % 1 >= DAYLIGHT,
     fire: home || port || !!held,
     warehouse: !!works?.warehouses || !!held?.buildings.includes("storehouse"),
     farm: !!works?.collectors.some((c) => "good" in c && c.good === "provisions"),

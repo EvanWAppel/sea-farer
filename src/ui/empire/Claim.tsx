@@ -12,13 +12,15 @@ import { greetingFor, type Welcome } from "../../content/reception";
 import { SITE } from "../../content/text";
 import { claimCards, compulsory, storyOn } from "../../sim/claiming";
 import type { Command } from "../../sim/game";
-import { holdingOn } from "../../sim/holdings";
+import { holdingOn, premium } from "../../sim/holdings";
+import { written } from "../../sim/sea-memory";
+import { islandById } from "../../sim/world";
 import { Choice } from "../Choice";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
-import { Exchange, GreetingPage, WelcomeAshore } from "../Welcome";
+import { Exchange, GreetingPage, Topics, WelcomeAshore } from "../Welcome";
 
 interface Props {
   session: Session;
@@ -58,8 +60,14 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const offers = locked ? [] : offersHere(game);
   const [first] = offers;
   if (!first && !current) throw new Error("there is nothing to claim here");
+  const local =
+    current &&
+    typeof current.step === "number" &&
+    written(game.world, islandById(game.world, current.host).region)?.localTerms;
   const title = current
-    ? officialName(game, current.host)
+    ? local
+      ? CLAIMING.title(officialName(game, current.host))
+      : officialName(game, current.host)
     : first
       ? CLAIMING.title(officialName(game, first.island))
       : CLAIM_WORDS.pending;
@@ -71,12 +79,21 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     const next = claimCards(game).find(
       (c) => c.island === command.island || c.host === first?.island,
     );
-    if (!next || (compulsory(command.step) && !compulsory(next.step))) onClose();
-    else select(next.island);
+    if (
+      !next ||
+      (next.step === "conflict" && command.step !== "conflict") ||
+      (compulsory(command.step) && !compulsory(next.step))
+    )
+      onClose();
+    else {
+      if (next.button && next.card.turns && !game.memory.read)
+        order({ type: "conversation", scene: "read", island: next.island });
+      select(next.island);
+    }
   };
   const said = reply && current?.card.choices[reply.choice];
   const speaker = said?.who ?? current?.card.speaker;
-  const voice = speaker ?? (current && contactOn(game, current.host));
+  const voice = said?.unseen ? null : (speaker ?? (current && contactOn(game, current.host)));
   const mood = current && !speaker ? moodOn(game, current.host) : null;
   if (reply && said?.after) {
     return (
@@ -115,6 +132,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const contact: Contact | null = person && "greeting" in person ? person : null;
   const choose = ({ how, island }: Offer) => {
     if (contact?.accepted && how === "outpost" && island === first?.island) {
+      if (read) order({ type: "conversation", scene: "close" });
       order({ type: "claim", how });
       if (holdingOn(game, island)) setAccepted(contact);
       return;
@@ -151,7 +169,16 @@ export function Claim({ session, order, onClose, onLand }: Props) {
           <Exchange person={voice} mood={mood} label={voice?.name ?? title}>
             <div id="request">
               {!turn && current.card.scene && <p>{current.card.scene}</p>}
-              {voice ? (
+              {local && greet && contact && current.host === first?.island ? (
+                <div class="conversation">
+                  {contact.scene && <p class="scene">{contact.scene}</p>}
+                  <h3>{contact.name}</h3>
+                  <p>“{contact.greeting}”</p>
+                  <p>{text}</p>
+                  {current.card.more && <p>{current.card.more}</p>}
+                  <Topics game={game} island={current.host} name={contact.name} />
+                </div>
+              ) : voice ? (
                 <WelcomeAshore
                   person={
                     greet
@@ -192,7 +219,11 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                   key={props.name}
                   {...props}
                   first={i === 0}
-                  primary={current.step === "altar"}
+                  pulse={!!current.button && current.card.choices[i] === current.button}
+                  primary={
+                    current.step === "altar" ||
+                    (!!current.button && current.card.choices[i] === current.button)
+                  }
                   onChoose={() => (command ? answer(command) : onClose())}
                 />
               ))
@@ -208,6 +239,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
             key={c.island}
             onClick={() => {
               if (read) order({ type: "conversation", scene: "close" });
+              if (c.card.turns) order({ type: "conversation", scene: "read", island: c.island });
               select(c.island);
             }}
           >
@@ -238,7 +270,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
         <Way
           key={offer.how}
           offer={offer}
-          purchase={offer.how === "agreement" && !!storyOn(game.world, offer.island)}
+          purchase={offer.how === "agreement" && !!premium(game, offer.island)}
           confirm={!!contact?.accepted && offer.how === "outpost" && offer.island === first?.island}
           onChoose={() => choose(offer)}
         />

@@ -151,7 +151,9 @@ describe("replay and saves", () => {
       );
     expect(game.tick).toBe(ticks);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
-    const { claims, memory, gender, neon, ...before } = game;
+    const { claims, memory, gender, neon, seas, ...before } = game;
+    // D-156. Generated voyages have no authored sea history.
+    expect(seas).toEqual({});
     // D-152 gives the signs their own luck. Nobody reads one in a headless replay.
     expect(neon).toEqual(
       seed === "trade-winds"

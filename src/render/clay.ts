@@ -1,7 +1,9 @@
+import { PLATE } from "../content/claiming";
 import { DISC } from "../content/tuning";
 import { CLAY as C, UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import { VIEW } from "../content/view";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
+import { written } from "../sim/sea-memory";
 import { coastRadius, type Island, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
 import { cutToDisc } from "./cells";
@@ -12,8 +14,11 @@ type Pen = CanvasRenderingContext2D;
 
 /** Keep the straight bisectors right out to the actual circular edge. */
 export function clayOf(world: World, cells: Vec[][]) {
-  const sea = world.regions.find((r) => r.name === UR_GAMESH);
+  const sea = world.regions.find((r) => written(world, r.id)?.plate === "clay");
   if (!sea) return null;
+  return outline(sea, cells);
+}
+function outline(sea: World["regions"][number], cells: Vec[][]) {
   const cell = cells[sea.id] as Vec[];
   const path = new Path2D();
   for (const [i, { x, y }] of cell.entries()) {
@@ -22,6 +27,43 @@ export function clayOf(world: World, cells: Vec[][]) {
   }
   path.closePath();
   return { sea, path, radius: Math.max(...cutToDisc(cell).map((p) => dist(p, sea))) };
+}
+
+export function platesOf(world: World, cells: Vec[][]) {
+  return world.regions.flatMap((sea) => {
+    const plate = written(world, sea.id)?.plate;
+    if (!plate || plate === "clay") return [];
+    return [
+      { ...outline(sea, cells), ...plate, motifs: plate.motifs.map((svg) => new Path2D(svg)) },
+    ];
+  });
+}
+export function drawPlates(ctx: Pen, plates: ReturnType<typeof platesOf>, camera: Camera) {
+  for (const { sea, radius, path, ink, wash, motifs } of plates) {
+    if (!inView(camera, sea, radius)) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, DISC.radius, 0, TAU);
+    ctx.clip();
+    ctx.clip(path);
+    ctx.globalAlpha = PLATE.opacity;
+    ctx.fillStyle = wash;
+    ctx.fill(path);
+    ctx.strokeStyle = ink;
+    let n = 0;
+    for (let x = sea.x - radius; x < sea.x + radius; x += PLATE.gap) {
+      for (let y = sea.y - radius; y < sea.y + radius; y += PLATE.gap) {
+        const motif = motifs[n++ % motifs.length];
+        if (!motif || !inView(camera, { x, y }, PLATE.gap)) continue;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(PLATE.scale, PLATE.scale);
+        ctx.stroke(motif);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
 }
 
 export function drawClay(ctx: Pen, clay: ReturnType<typeof clayOf>, camera: Camera) {

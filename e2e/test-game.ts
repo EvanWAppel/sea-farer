@@ -31,7 +31,8 @@ export async function goToTest(
   await page.evaluate(([key, save]) => localStorage.setItem(key, save), [TEST, text] as const);
   await page.reload();
   await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).click();
-  await expect(page.getByTestId(waitFor)).toBeVisible();
+  // At a phone's width the status is there but hidden.
+  await expect(page.getByTestId(waitFor)).toBeAttached();
   // What comes up by itself takes no answer at first.
   await page.waitForTimeout(450);
   for (const key of keys) await page.keyboard.press(key);

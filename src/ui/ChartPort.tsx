@@ -11,7 +11,7 @@ import { moor } from "../sim/berth";
 import { whereabouts } from "../sim/convoy";
 import { builtAt } from "../sim/harbour";
 import { depotHere, depotOn, portOn } from "../sim/holdings";
-import { dealsIn, priceOf } from "../sim/market";
+import { dealsIn, priceOf, termsFor } from "../sim/market";
 import { openPortHere } from "../sim/port";
 import type { Command, Game } from "../sim/state";
 import { hasTemple } from "../sim/temples";
@@ -153,7 +153,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
               </thead>
               <tbody>
                 {GOOD_IDS.filter((g) => dealsIn(port, g)).map((g) => {
-                  const price = priceOf(port, g);
+                  const price = priceOf(termsFor(game, port), g);
                   return (
                     <tr key={g}>
                       <th>{GOODS[g].name}</th>

@@ -1,7 +1,6 @@
 # People remember
 
-**Status: Ready, as far as the test.** Agreed with Evan 2027-01-01. Build what [Ur-Gamesh, again](ur-gamesh-people.md)
-needs and nothing more. The other seas wait until Evan has played it. Each then gets a pull request of its own.
+**Status: Ready.** On 2026-12-31 Evan said step 1, [Ur-Gamesh, again](ur-gamesh-people.md), was okay. The other seas may follow it, each in a pull request of its own.
 
 ## What the player sees
 

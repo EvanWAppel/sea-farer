@@ -2,6 +2,7 @@ import { DRIVING } from "../content/drives";
 import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
+import { EDEN } from "../content/seas/reasonable";
 import type { Effects } from "../content/trades";
 import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, ROUGH, TOO_DEEP } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
@@ -114,6 +115,10 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const short = shortAt(game.world, at, accessOf(ship));
   const share =
     short === 0 ? 1 : ((crossingAt(game.world, at) ? ROUGH : TOO_DEEP).speed[short] as number);
+  if (game.claims.things.includes(EDEN.necklace)) {
+    handling.speed *= EDEN.speed;
+    handling.thrust *= EDEN.speed;
+  }
   handling.speed *= share;
   handling.thrust *= share;
   return stormed(game, at, ship, handling);

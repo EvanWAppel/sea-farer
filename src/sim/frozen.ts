@@ -2,8 +2,8 @@ import { ARCADIA } from "../content/arcadia";
 import { CONTACTS } from "../content/contacts";
 import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
+import * as seas from "../content/seas";
 import { MARKS, type MarkId } from "../content/tales";
-import { FORMER_SEA, UR_GAMESH } from "../content/ur-gamesh";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
@@ -85,9 +85,12 @@ export function thePlanet(): { world: World; realms: Realms } {
   const frozen = JSON.parse(PLANET_DATA) as Frozen;
   const world = thaw(frozen);
   (world.islands[world.home] as Island).name = ARCADIA;
-  const sea = world.regions.find((r) => r.name === FORMER_SEA);
-  if (!sea) throw Error(`Missing sea for ${UR_GAMESH}`);
-  sea.name = UR_GAMESH;
+  for (const entry of Object.values(seas)) {
+    if (!entry.former) continue;
+    const sea = world.regions.find((r) => r.name === entry.former);
+    if (!sea) throw Error(`Missing sea for ${entry.sea}`);
+    sea.name = entry.sea;
+  }
   for (const contact of CONTACTS) {
     if (!contact.former) continue;
     const island = world.islands.find((i) => i.name === contact.former);

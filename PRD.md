@@ -82,6 +82,18 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
   her tutorial cards. The player can stop them on any card and turn them back on in Settings.
   Resuming or importing a game goes straight back to play.
+- **The Reasonable Sea** (D-156). After the beach, Clara offers to surrender. Arcadia already
+  counts whichever way the player answers. Press **C** for each island’s problem and **F** for
+  local talk about machines and the statue. The mangle props up Herschel’s roof so Beth can
+  have Gordon back. Lisa’s necklace slows the boat until it goes overboard. Drop it near her
+  beach and it washes up by morning. Claiming by force here is a show of arms. Nobody gets
+  hurt. A leaking boat stays afloat here, though the rim still takes it.
+- **The plinth** (D-156). With all eight islands held, the Docent offers a chisel. Pick one
+  of seven stories for Local Colour, the best prices or presents from that island and a short
+  sulk elsewhere. Carve your name for Household Name. Strangers know you and charge more.
+  Leave the stone blank for Nobody in Particular and a seat beside the Docent. Each answer
+  changes the greetings and leaves FREE FRUNKLE under the inscription. Nobody knows who he is.
+  Perks from different seas add up. See [The Reasonable Sea](docs/backlog/reasonable-sea.md).
 - **Ur-Gamesh** (D-142). One sea turnwise of Arcadia, the chart turns to wet clay edged in glazed
   brick. Each of its [nine islands](docs/backlog/ur-gamesh.md#the-islands) has its own drawing and
   contact. Even on a shore without a market or a holding, the player can anchor and go ashore
@@ -110,7 +122,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.
   Use local goodwill for a wary, neutral or warm reception, and stability at holdings
-  without a market. Clara always welcomes the player warmly at home. With the flagship
+  without a market. Clara welcomes the player warmly at home unless she’s sulking. With the flagship
   anchored, open Claim (C) for the separate claim conversation. At Lignite Mountain
   (formerly Nearer Umbrage), Herschel warns about coal dust. The player can work the coal site independently. Founding an outpost needs
   supplies and a hand. Confirm the cost before Herschel hands over responsibility.
@@ -121,7 +133,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   The first anchorage brings the inscription story. The Docent hears claims there.
   Demeter of Lesser Arcadia boasts of the market and harbour. George of Sabot worries
   about the future of weaving. Lewis watches the only tree on the Island of the Old Man
-  return each morning. Lisa and the farmers of Widow’s Kettle make gold jewellery.
+  return each morning until the player says sorry and asks it to stop. Then the tree gives
+  news of unvisited seas and the natural timber supply ends. An industry can still make timber.
+  Lisa and the farmers of Widow’s Kettle make gold jewellery.
   Dark mine runoff streams from Lignite Mountain. Logs drift from two river mouths at
   Birch Landing. Both effects leave yields and sailing unchanged. Saved games keep their chart names,
   visits, ownership and completed stories.
@@ -387,7 +401,8 @@ bypasses the building level. Its hull, drive and fittings decide what it can cro
   it by force. The contact bears the marks and the island stays harder to please. Where no
   problem is written yet, the old agreements, outposts and assaults stand.
 - **Finishing a sea** (O1a). Hold every island but the ruler’s to open the conflict. The
-  choice can wait, even through a loss. Deciding it wins the ruler’s island.
+  choice can wait, even through a loss. Deciding it wins the ruler’s island. Where nobody
+  rules, hold every island to open the choice. Arcadia counts from the start.
 - Hold three islands in one sea to control it and earn a bonus. Arcadia
   counts. Islands in open unrest do not. Only the rim and inner seas have enough islands.
 - Every holding has **stability** from 0 to 100. It falls when the place is unsupplied, unvisited
@@ -587,7 +602,10 @@ Pratchett's terms (G1).
   it earns its place, and never a slur. Officials, the Bureau's notices and the machine stay deadpan.
   The joke is the two meeting.
 - **The working parts stay plain.** Buttons, keys and menu titles are neutral. A warning the player has
-  to act on says the fact first, and any remark comes after it.
+  to act on says the fact first, and any remark comes after it. One exception per sea is the
+  [big choice](docs/backlog/burn-it-down.md) (D-156). Its words fit the occasion. It can work,
+  be refused or cost the player a ship and a wash ashore. It pulses gently unless motion is off.
+  The offer usually comes once, even if passed over. Ordinary answers stay open until settlement.
 - **The literature is the disc's own.** When the crude voice reaches for a poet, a song or a saying, it
   is one from this world, made up and kept in one list so the same names come round again. Nothing is
   quoted from ours (§10).

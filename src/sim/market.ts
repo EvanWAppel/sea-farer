@@ -15,6 +15,7 @@ import { atHome, noPort, openPortHere } from "./port";
 import { meet } from "./powers";
 import { bandOf } from "./regions";
 import { int, next, pick, type Rng, seedRng } from "./rng";
+import { priceChange } from "./seas/reasonable";
 import { weighted } from "./sites";
 import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import type { Island, World } from "./world";
@@ -45,6 +46,7 @@ export interface Port {
  * separately. The usual stock is zero for goods a port never trades. Home omits them entirely.
  */
 export type Market = Pick<Port, "makes" | "lacks" | "news"> & {
+  cut?: number;
   stock: Partial<Goods>;
   usual: Partial<Goods>;
 };
@@ -131,13 +133,21 @@ export function homeMarket({ harbour }: Pick<Game, "harbour">): Market | null {
   return stock && { makes: [], lacks: [], stock, usual: HOME_USUAL };
 }
 
+/** A quote keeps the live stock. The spread depends on the player's name abroad. */
+export function termsFor(game: Game, market: Market): Market {
+  const island =
+    "island" in market && typeof market.island === "number" ? market.island : game.home;
+  const change = priceChange(game, island);
+  return change ? { ...market, cut: Math.max(0, PORTS.cut + change) } : market;
+}
+
 /** Where the ship can trade now, and the port that is, unless it is home. */
 function trading(game: Game): { market: Market; port: Port | null } | null {
   // At home, home's market: the port a narrow channel puts in reach as well is somewhere else.
   const home = atHome(game) ? homeMarket(game) : null;
-  if (home) return { market: home, port: null };
+  if (home) return { market: termsFor(game, home), port: null };
   const port = openPortHere(game);
-  return port && { market: port, port };
+  return port && { market: termsFor(game, port), port };
 }
 
 /** The market that buying and selling here would be done at, if there is one. */
@@ -203,8 +213,9 @@ function priceAt(port: Market, good: Good, level: number): Record<Way, number> {
   const usual = GOODS[good].value * standing(good, port.makes, port.lacks, "price");
   const news = port.news?.good === good ? port.news.times : 1;
   const fair = usual * news * crowd ** -PORTS.curve;
-  const buy = Math.max(1, Math.round(fair * (1 + PORTS.cut)));
-  return { buy, sell: Math.min(buy - 1, Math.round(fair * (1 - PORTS.cut))) };
+  const cut = port.cut ?? PORTS.cut;
+  const buy = Math.max(1, Math.round(fair * (1 + cut)));
+  return { buy, sell: Math.min(buy - 1, Math.round(fair * (1 - cut))) };
 }
 
 /** What one more of this costs to buy here, and what one fetches, in whole coins. */
@@ -272,7 +283,7 @@ export function trade(
   const has = market.stock[good];
   if (has === undefined || !dealsIn(market, good)) return [];
   const deal = reckon(
-    market,
+    termsFor(game, market),
     good,
     way,
     way === "buy" ? most : Math.min(hold[good], most),

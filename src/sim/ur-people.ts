@@ -1,28 +1,22 @@
-import { speechTurns } from "../content/claiming";
+import { type Speech, speechTurns } from "../content/claiming";
+import { urGamesh } from "../content/seas/ur-gamesh";
 import { DAYLIGHT } from "../content/tuning";
 import { UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import {
   BELET,
-  BOUGHT,
   COMB,
   DUCK,
-  FORCE,
-  GRUDGE,
   GUEST,
   HADDA,
   IMMER,
   INTRO,
-  LETTER,
-  MEMORIES,
   MUSTARD,
   NEVER_LEFT,
   ON_STEP,
   OWED,
   PEOPLE_TIME,
   PICNIC,
-  REPLIES,
   ROPE,
-  SECOND,
   SKIFF,
   STORES,
   TEA,
@@ -42,12 +36,15 @@ import { inPort } from "./port";
 import { passQueues } from "./queue";
 import { savePart } from "./refits";
 import { landOf } from "./regions";
+import { blankSea, remember, type SeaMemory, written } from "./sea-memory";
+import { aboard, finishTalk, mail, noteDeparture, type SeaScene, talkFor } from "./sea-talk";
 import { type Game, type GameEvent, isNight, type Refusal, refuse, ticksIn } from "./state";
 import { ending, hasTemple } from "./temples";
 import { atCoast, type Island } from "./world";
 
 type Option = "rope" | "stores" | "skiff" | "truth";
 export type Scene =
+  | SeaScene
   | Option
   | "intro"
   | "why"
@@ -70,50 +67,31 @@ interface Cursor {
   turn: number;
   choice: number | null;
 }
-export interface Memory {
+export interface Memory extends SeaMemory {
   quick: boolean;
   evening: boolean;
   askedAtDusk: boolean;
-  left: boolean;
   introduced: boolean;
-  reason: number | null;
-  letter: number | null;
-  sent: number | null;
-  replied: boolean;
   guest: number | null;
   berthPending: boolean;
   truth: boolean;
   comb: boolean;
   picnic: boolean;
-  bought: number[];
-  heard: number[];
-  won: number[];
-  second: number[];
-  answers: Record<number, number>;
   active: Cursor | null;
   read: { island: number; turn: number } | null;
 }
 export function freshMemory(): Memory {
   return {
+    ...blankSea(),
     quick: false,
     evening: false,
     askedAtDusk: false,
-    left: false,
     introduced: false,
-    reason: null,
-    letter: null,
-    sent: null,
-    replied: false,
     guest: null,
     berthPending: false,
     truth: false,
     comb: false,
     picnic: false,
-    bought: [],
-    heard: [],
-    won: [],
-    second: [],
-    answers: {},
     active: null,
     read: null,
   };
@@ -131,7 +109,7 @@ const away = (g: Game) => ending(g) === "kept" && g.memory.replied && g.memory.g
 export function rememberAnswer(g: Game, id: number, step: number, choice: number) {
   const name = landOf(g, id).name;
   const person = local(name);
-  if (!person || !MEMORIES[person.name]) return;
+  if (!person || !urGamesh.memories?.[person.name]?.answers) return;
   g.memory.answers[id] =
     name === "Zamug"
       ? step === 0
@@ -160,14 +138,21 @@ function eveningOut(g: Game) {
 /** A meeting can be in the way when dusk or the edge of the shelf is crossed. */
 export function rememberPassage(g: Game) {
   const m = g.memory;
+  noteDeparture(g);
   if (!m.introduced && !m.evening && eveningOut(g)) m.evening = true;
   if (!g.claims.conflicts.length || m.letter !== null || !ending(g)) return;
   if (isNight(g)) m.askedAtDusk = true;
   if (!m.left && outside(g)) m.left = true;
 }
 
-export const isAboard = (scene: Scene) => ["intro", "why", "letter", "reply"].includes(scene);
+export const isAboard = (scene: Scene) =>
+  ["intro", "why", "letter", "reply", "aboard"].includes(scene);
 export function atSea(g: Game): Scene | null {
+  const scene = urAtSea(g);
+  if (scene) return scene;
+  return aboard(g) ? (g.memory.introduced ? "aboard" : "intro") : null;
+}
+function urAtSea(g: Game): Scene | null {
   const m = g.memory;
   if (m.replied) return null;
   const end = ending(g);
@@ -194,12 +179,14 @@ export function atLanding(g: Game): Scene | null {
   const { id, name } = island,
     m = g.memory;
   if (id === g.home && m.replied && m.guest === null) return "guest";
-  if (!hasTemple(g.world, id)) return m.comb && inPort(g) ? "comb" : null;
+  if (!hasTemple(g.world, id))
+    return m.comb && inPort(g) ? "comb" : talkFor(g, "ashore") ? "ashore" : null;
   if (name === "Qarit" && away(g)) return null;
   if (!m.heard.includes(id)) {
     const person = local(name);
-    if (person && forced(g, id) && FORCE[person.name]?.[0]) return "force";
-    if (person && m.bought.includes(id) && BOUGHT[person.name]) return "bought";
+    if (person && forced(g, id) && urGamesh.memories?.[person.name]?.force?.[0]) return "force";
+    if (person && m.bought.includes(id) && urGamesh.memories?.[person.name]?.bought)
+      return "bought";
   }
   if (m.guest === null || quarrel(g, id)) return null;
   if (!m.second.includes(id) && !(name === "Qarit" && ending(g) === "kept")) return "second";
@@ -231,9 +218,9 @@ export function mooredSkiff(g: Game) {
     : null;
 }
 
-export function optionsHere(g: Game): Option[] {
+export function optionsHere(g: Game): (Option | "amends")[] {
   const island = here(g);
-  if (!island || !hasTemple(g.world, island.id)) return [];
+  if (!island || !hasTemple(g.world, island.id)) return talkFor(g, "amends") ? ["amends"] : [];
   const { id, name } = island,
     m = g.memory;
   const options: Option[] = [];
@@ -254,21 +241,20 @@ export function rememberedGreeting(g: Game, id: number) {
   if (person.island === "Qarit" && ending(g) === "kept" && m.guest !== null)
     return TEA[m.truth ? 0 : m.guest];
   if (m.won.includes(id)) return person.greeting;
-  if (forced(g, id) && m.heard.includes(id)) return GRUDGE[person.name] ?? FORCE[person.name]?.[0];
+  if (forced(g, id) && m.heard.includes(id))
+    return urGamesh.memories?.[person.name]?.grudge ?? urGamesh.memories?.[person.name]?.force?.[0];
   if (m.second.includes(id)) return person.greeting;
 }
 export const heronHere = (g: Game, id: number) => landOf(g, id).name === "Qarit" && away(g);
 
 type Line = { speaker: string; text: string; scene?: string };
-type Answer = { label: string; reply: string[] };
-type Speech = { lines: string[]; answers?: Answer[]; scene?: string };
 function dialogue(g: Game, { scene, choice }: Cursor) {
   const m = g.memory,
     end = ending(g);
   const island = here(g);
   const person = island && local(island.name);
   const lines: Line[] = [];
-  let answers: Answer[] = [];
+  let answers: NonNullable<Speech["answers"]> = [];
   let question = -1;
   function add(speaker: string, s: Speech) {
     // Once answered, count the original lines before the reply so older saves still line up.
@@ -286,7 +272,7 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     const contact = local(landOf(g, id).name);
     const answer = m.answers[id];
     if (!contact || answer === undefined || forced(g, id)) return;
-    const line = MEMORIES[contact.name]?.[answer];
+    const line = urGamesh.memories?.[contact.name]?.answers?.[answer];
     if (line) add(contact.name, { lines: [line] });
   }
   switch (scene) {
@@ -294,21 +280,18 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
       add(W.cook, INTRO);
       break;
     case "why":
-      if (end) add(W.cook, WHY[end]);
-      break;
     case "letter":
-      if (end)
-        add(W.clara, {
-          scene: LETTER.scene,
-          lines: LETTER.lines.map((l) =>
-            l.replace("[character name]", () => g.player ?? W.captain),
-          ),
-          answers: LETTER[end].map((label) => ({ label, reply: [] })),
-        });
-      break;
     case "reply":
-      if (end && m.letter !== null) add(W.clara, { lines: REPLIES[end][m.letter] ?? [] });
+    case "aboard":
+    case "ashore":
+    case "amends": {
+      const talk =
+        scene === "why" || scene === "letter" || scene === "reply"
+          ? mail(g, urGamesh, scene)
+          : talkFor(g, scene);
+      if (talk) add(talk.speaker, talk.speech);
       break;
+    }
     case "guest": {
       if (!end) break;
       const qarit = g.world.islands.find((i) => i.name === "Qarit");
@@ -332,10 +315,10 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
       const name = person.name;
       switch (scene) {
         case "force":
-          add(name, { lines: FORCE[name] ?? [] });
+          add(name, { lines: urGamesh.memories?.[name]?.force ?? [] });
           break;
         case "bought": {
-          const line = BOUGHT[name];
+          const line = urGamesh.memories?.[name]?.bought;
           if (line) add(name, { lines: [line] });
           break;
         }
@@ -372,7 +355,7 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
                 answers: s.answers.map((a, i) => (i === 1 ? NEVER_LEFT.answer : a)),
               });
           } else {
-            const text = SECOND[name]?.[end] as string;
+            const text = urGamesh.memories?.[name]?.second?.[end]?.lines[0] as string;
             add(name, {
               lines: [name === "Dakku" && settled && end === "kept" ? W.sat : text],
             });
@@ -414,6 +397,11 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
   const island = here(g);
   m.active = null;
   switch (scene) {
+    case "aboard":
+    case "ashore":
+    case "amends":
+      finishTalk(g, scene, choice);
+      break;
     case "intro":
       m.introduced = true;
       break;
@@ -539,6 +527,10 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
       (turn !== (m.read?.turn ?? -1) + 1 && !(turn === 1 && !m.read))
     )
       return refuse("not-now");
+    if (card.button && turn === turns.length - 1) {
+      const sea = written(g.world, landOf(g, card.island).region);
+      if (sea) remember(g, sea).seen = true;
+    }
     m.read = { island: card.island, turn };
     return [];
   }

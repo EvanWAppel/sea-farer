@@ -5,8 +5,8 @@ import { PERK_PAIRS, PERKS, type Perk, type PerkId } from "../content/perks";
 import { RECORD } from "../content/record-words";
 import { levelOf, TOP_LEVEL } from "../sim/experience";
 import { choicesFor, pickedOf } from "../sim/perks";
+import { perksOf } from "../sim/sea-memory";
 import type { Game } from "../sim/state";
-import { seaPerk } from "../sim/temples";
 import { type LevelOnHud, levelOnHud, type Opened, opensAt } from "./levels";
 
 /** The page about the player's level (T-1206): what it takes to go up, what that opens, and what to choose. */
@@ -66,7 +66,7 @@ export function recordReport(game: Game): RecordReport {
       level,
       of: [choosable(one), choosable(other)],
     })),
-    earned: seaPerk(game),
+    earned: perksOf(game)[0] ?? null,
     chosen: PERK_PAIRS.flatMap((pair) => {
       const id = pickedOf(game, pair);
       return id === null ? [] : [{ level: pair.level, ...choosable(id) }];

@@ -22,7 +22,7 @@ import { CrewName } from "../CrewName";
 import { Ashore } from "../empire/Ashore";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
-import { GreetingPage } from "../Welcome";
+import { GreetingPage, Topics } from "../Welcome";
 import { Chandler } from "./Chandler";
 import { Crew } from "./Crew";
 import { Dues } from "./Dues";
@@ -74,6 +74,7 @@ export function Port(props: Props) {
       <h2>{island.name}</h2>
       <CrewName says={crewCallsIt(game, island.id)} />
       <GreetingPage person={person} mood={moodOn(game, island.id)}>
+        <Topics game={game} island={island.id} name={person.name} />
         <UrShop game={game} order={props.order} island={island.id} />
         <button type="button" class="primary" data-first onClick={props.onLeave}>
           {PORT.leave} <Key of="F" />

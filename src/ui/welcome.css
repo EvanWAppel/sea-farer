@@ -128,3 +128,20 @@
   border: 1px solid var(--ink);
   border-radius: 24%;
 }
+
+.islander.dust::after,
+.islander.sleeve::after {
+  content: "";
+  position: absolute;
+  inset: 73% 5% 12% 76%;
+  background: var(--paper);
+  clip-path: polygon(0 20%, 47% 43%, 100% 0, 69% 50%, 92% 90%, 55% 61%, 36% 100%, 40% 56%);
+  transform: rotate(16deg);
+}
+.islander.dust::after {
+  inset: 43% 34% 45% 55%;
+  clip-path: none;
+  border-radius: 45%;
+  background: radial-gradient(ellipse, #ffd9ab99, transparent 72%);
+  mix-blend-mode: screen;
+}

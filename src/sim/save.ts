@@ -1,5 +1,6 @@
 import { PLACE } from "../content/place-words";
 import { TEST_WORDS } from "../content/test-games";
+import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
@@ -27,7 +28,9 @@ export function writeSave(game: Game, played?: number, edition?: "dev" | "stable
     played,
     release: VERSION,
     edition,
-    game,
+    game: game.world.regions.some((r) => r.name === UR_GAMESH)
+      ? { ...game, memory: undefined, seas: { ...game.seas, [UR_GAMESH]: game.memory } }
+      : game,
   });
 }
 
@@ -53,6 +56,11 @@ export function parseSave(text: string, asTest = false): Game {
     const migrate = MIGRATIONS[version];
     if (!migrate) throw new SaveError(`That save is too old to open (version ${version}).`);
     game = migrate(game);
+  }
+  if (isRecord(game) && isRecord(game.seas) && game.seas[UR_GAMESH] !== undefined) {
+    if ("memory" in game) throw new SaveError("That save is damaged (memory).");
+    game.memory = game.seas[UR_GAMESH];
+    delete game.seas[UR_GAMESH];
   }
   let fault = findFault(game);
   const opened = game as Game;

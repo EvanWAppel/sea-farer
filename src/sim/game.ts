@@ -1,3 +1,4 @@
+import { ARCADIA } from "../content/arcadia";
 import { LOYALTY } from "../content/captains";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
@@ -6,6 +7,7 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { PLANET } from "../content/planet";
 import { LOCAL } from "../content/reasonable";
+import { EDEN } from "../content/seas/reasonable";
 import {
   CREW,
   DAYLIGHT,
@@ -57,6 +59,7 @@ import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } fro
 import { meetNeighbours, passPowers, type Realms, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
+import { reasonable } from "./reasonableSea";
 import { firstDrive, orderRefit } from "./refits";
 import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
@@ -79,7 +82,7 @@ import { addStories } from "./story";
 import { choose, passTales } from "./tales";
 import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
-import { buyOnShore } from "./ur-goods";
+import { buyDrive, buyOnShore } from "./ur-goods";
 import { talk as converse, freshMemory, rememberPassage } from "./ur-people";
 import { generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
@@ -167,6 +170,7 @@ function begin(
     stake: null,
     holdings: [],
     memory: freshMemory(),
+    seas: {},
     claims: {
       problems: [],
       things: [],
@@ -230,6 +234,7 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
 /** What needs somebody ashore. The priests see them first. */
 const ASHORE: ReadonlySet<Command["type"]> = new Set([
   "work",
+  "sea-buy",
   "ur-buy",
   "buy",
   "sell",
@@ -376,6 +381,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return hire(game);
     case "settle":
       return settle(game, command.trade);
+    case "sea-buy":
+      return buyDrive(game, command.drive);
     case "ur-buy":
       return buyOnShore(game, command.what);
     case "buy":
@@ -552,6 +559,8 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   events.push(...passDepth(game, risk, from));
   if (isLeaking(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
+  if (ship.hull <= 0 && islandById(world, world.home).name === ARCADIA && reasonable(world, ship))
+    ship.hull = EDEN.afloat;
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
   rememberPassage(game);

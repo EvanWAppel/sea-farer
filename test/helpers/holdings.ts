@@ -1,4 +1,5 @@
 import { GOOD_IDS } from "../../src/content/goods";
+import { recordClaim } from "../../src/sim/claiming";
 import type { Game } from "../../src/sim/game";
 import type { Holding } from "../../src/sim/state";
 import { type Island, islandById } from "../../src/sim/world";
@@ -23,8 +24,11 @@ export function emptyIslands(game: Game): Island[] {
 }
 
 /** Make an island the player's, as an outpost with one hand and nothing in it. */
-export const hold = (game: Game, island: number, more: Partial<Holding> = {}): Holding =>
-  holdAny(game, island, { how: "outpost", stability: 65, garrison: 1, ...more });
+export const hold = (game: Game, island: number, more: Partial<Holding> = {}): Holding => {
+  const holding = holdAny(game, island, { how: "outpost", stability: 65, garrison: 1, ...more });
+  recordClaim(game, islandById(game.world, island), holding.how);
+  return holding;
+};
 
 /** A new game at anchor beside an island with nothing on it, with an empty hold. */
 export function gameByEmptyIsland(seed = "outpost"): { game: Game; island: Island } {

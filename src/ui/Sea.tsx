@@ -210,7 +210,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       session.page
     )
       return;
-    if (screen !== null && screen !== "claim") return;
+    if (screen !== null) return;
     invited.current = game.claims.conflicts.length;
     if (!screen && game.claims.conflicts.some((c) => c.result === null)) show("claim");
   });

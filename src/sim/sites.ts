@@ -3,6 +3,7 @@ import type { Good } from "../content/goods";
 import { LOCAL_HARVEST } from "../content/harvest";
 import { BONUSES } from "../content/holdings";
 import { LEVELS } from "../content/levels";
+import { OLD_MAN } from "../content/seas/reasonable";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
 import {
@@ -24,6 +25,7 @@ import { dist, polar, TAU, type Vec } from "./geometry";
 import { bandOf, bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
+import { treeStopped } from "./seas/reasonable";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
 import { coastRadius, type Island, type Region, regionAt, type World } from "./world";
@@ -483,7 +485,14 @@ export function passSites(game: Game, days: number): void {
       site.shutUntil = null;
       site.unease = 0;
     }
-    if (site.stock < site.max) {
+    if (
+      site.stock < site.max &&
+      !(
+        site.kind === "timber" &&
+        treeStopped(game) &&
+        game.world.islands.some((i) => i.id === site.island && i.name === OLD_MAN)
+      )
+    ) {
       const eager = ours[site.region] && bonusOf(site.region) === "growth";
       const grown = (site.max * days * (eager ? BONUSES.growth.recovers : 1)) / SITES.recovers;
       site.stock = Math.min(site.max, site.stock + grown);

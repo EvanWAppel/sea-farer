@@ -1,6 +1,11 @@
 import type { ComponentChildren } from "preact";
 import { CLAIM_WORDS } from "../content/claiming";
 import { greetingFor, WELCOME, type Welcome } from "../content/reception";
+import { EDEN, lines, OLD_MAN } from "../content/seas/reasonable";
+import { written } from "../sim/sea-memory";
+import { treeStopped } from "../sim/seas/reasonable";
+import type { Game } from "../sim/state";
+import { islandById } from "../sim/world";
 import { portraitUrl } from "./portrait";
 import { useScrolls } from "./scrolls";
 import "./welcome.css";
@@ -10,6 +15,7 @@ type Face = {
   portrait: string;
   description: string;
   hurt?: string | true;
+  mark?: "dust" | "sleeve";
   line?: string;
   opening?: string | undefined;
 };
@@ -21,15 +27,25 @@ export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
       : greetingFor(person.name, mood).tile;
   const portrait = typeof person.hurt === "string" ? { portrait: person.hurt } : person;
   return (
-    <span class={person.hurt === true ? "islander bruised" : "islander"}>
+    <span
+      class={
+        person.mark
+          ? `islander ${person.mark}`
+          : person.hurt === true
+            ? "islander bruised"
+            : "islander"
+      }
+    >
       <img
         src={portraitUrl(tile ?? portrait)}
         alt={
-          person.hurt
-            ? CLAIM_WORDS.hurt(person.name)
-            : tile
-              ? `${person.name} · ${WELCOME[mood]}`
-              : person.description
+          person.mark
+            ? (person.mark === "dust" ? EDEN.clean : EDEN.torn)(person.name)
+            : person.hurt
+              ? CLAIM_WORDS.hurt(person.name)
+              : tile
+                ? `${person.name} · ${WELCOME[mood]}`
+                : person.description
         }
         style={
           tile
@@ -93,6 +109,35 @@ export function WelcomeAshore({
       {person.portrait && <Portrait person={person} mood={mood ?? "neutral"} />}
       {words}
     </div>
+  );
+}
+
+export function Topics({ game, island, name }: { game: Game; island: number; name: string }) {
+  const land = islandById(game.world, island);
+  const topics = written(game.world, land.region)?.memories?.[name]?.topics;
+  const entries = Object.entries(topics ?? {});
+  if (game.claims.things.includes(EDEN.necklace))
+    entries.push([EDEN.offer, lines["Anybody offered it"]]);
+  if (land.name === OLD_MAN && treeStopped(game)) {
+    const rumour = game.world.ports.find((p) => {
+      const at = islandById(game.world, p.island);
+      return !game.world.islands.some((i) => i.region === at.region && i.seen);
+    });
+    if (rumour) {
+      const at = islandById(game.world, rumour.island);
+      const region = game.world.regions[at.region];
+      if (region) entries.push([EDEN.gossip, EDEN.news(region.name, at.name, rumour.makes)]);
+    }
+  }
+  return (
+    <>
+      {entries.map(([topic, text]) => (
+        <details key={topic}>
+          <summary>{topic}</summary>
+          <p>{text}</p>
+        </details>
+      ))}
+    </>
   );
 }
 
