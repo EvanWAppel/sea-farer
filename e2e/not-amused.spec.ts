@@ -38,6 +38,9 @@ test("start in the gap, crack at the organ and come straight back", async ({ pag
       await expect(panel).toContainText("cut onions");
       await press("Go on");
       await expect(panel).toContainText("the dog's");
+      const queen = panel.getByRole("img", { name: /Honoria.*Gravy/ });
+      await expect(queen).toHaveAttribute("src", /\/contacts\/not-amused\/honoria\.jpg$/);
+      await expect(queen).toHaveJSProperty("naturalWidth", 820);
     }
   }
 });

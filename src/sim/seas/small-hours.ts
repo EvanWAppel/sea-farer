@@ -257,7 +257,7 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
     W.poem[2][2],
     W.fourth,
   ];
-  const who = voice(W.labels.peg);
+  const [grug, who] = W.people;
   const advance = () => {
     f.line = index + 1;
     return [];
@@ -272,12 +272,12 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
       after: W.honest,
       ...(index >= last ? { as: "forgiven" } : { act: advance }),
     },
-    { says: W.labels.hand, who: voice(W.labels.grug), after: W.bag, act: handOver },
+    { says: W.labels.hand, who: grug, after: W.bag, act: handOver },
   ];
   if (index === 0 && carrying(g, "spare"))
     return {
       text,
-      speaker: voice(W.labels.grug),
+      speaker: grug,
       choices: [
         ...choices,
         {
@@ -291,7 +291,7 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
         },
       ],
     };
-  return { text, speaker: voice(W.labels.grug), choices };
+  return { text, speaker: grug, choices };
 }
 export function handOver(
   g: Game,

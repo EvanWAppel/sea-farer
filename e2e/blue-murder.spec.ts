@@ -63,6 +63,9 @@ for (const press of [true, false])
     await next.click();
     await next.click();
     await expect(panel).toContainText("WISH YOU WERE HERE");
+    const queen = panel.getByRole("img", { name: /Skathe/ });
+    await expect(queen).toHaveAttribute("src", /\/contacts\/blue-murder\/skathe\.jpg$/);
+    await expect(queen).toHaveJSProperty("naturalWidth", 820);
     await next.click();
     await expect(button).toHaveCSS("animation-name", "none");
     expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);

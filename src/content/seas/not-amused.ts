@@ -76,29 +76,32 @@ export const notAmused: SeaClaims = {
     {
       island: "Composure",
       name: names.Composure,
-      description: "Queen Honoria, in black, with a stuffed dog beside her in a black bow",
-      portrait: "",
+      description:
+        "Queen Honoria sits in black beside Gravy, a stuffed terrier in a big black bow.",
+      portrait: "contacts/not-amused/honoria.jpg",
       greeting: queen.greeting,
     },
     {
       island: "Crape",
       name: names.Crape,
-      description: "Enoch Sallow, the dyer, whose hands will never be any other colour",
-      portrait: "",
+      description:
+        "Enoch Sallow rests his black hands on the dye vat. A yellow sheep peeks round the corner.",
+      portrait: "contacts/not-amused/enoch.jpg",
       greeting: "Good afternoon, and I'm sorry for your loss.",
     },
     {
       island: "Long Face",
       name: names["Long Face"],
-      description: "Miss Grieve, the headmistress",
-      portrait: "",
+      description: "Miss Grieve looks over her glasses as rows of pupils practise looking solemn.",
+      portrait: "contacts/not-amused/grieve.jpg",
       greeting: "Chins down, girls, we have a visitor.",
     },
     {
       island: "Hold Still",
       name: names["Hold Still"],
-      description: "Septimus Flint, the photographer, who talks from under the cloth",
-      portrait: "",
+      description:
+        "Septimus Flint peers out from under the camera cloth. King Wilf pulls faces in the photographs.",
+      portrait: "contacts/not-amused/flint.jpg",
       greeting: "Don't move. Don't breathe.",
     },
   ],
@@ -157,7 +160,12 @@ export const notAmused: SeaClaims = {
           where: "anywhere",
           scene: notices.buoy,
           text: w.hat,
-          speaker: { name: w.pip, portrait: "", description: w.pip },
+          speaker: {
+            name: w.pip,
+            portrait: "contacts/not-amused/pip.jpg",
+            description:
+              "Pip, a boy of nine in a black coat and white collar, bites his lip on the quay.",
+          },
           choices: [
             {
               says: "Let Pip laugh",

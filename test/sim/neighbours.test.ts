@@ -81,12 +81,23 @@ function answer(g: Game, name: string, choice = 0) {
 }
 it("lets a human answer the official once on any first landing", () => {
   const g = start();
+  const portraits: Record<string, string> = {
+    Between: "magda",
+    Downstairs: "orla",
+    "Tall Order": "bodkin",
+    Evermore: "saelind",
+    Chop: "thistledown",
+    Hushabye: "gorm",
+    Doily: "uzgash",
+    Prompt: "nib",
+    Sniff: "pock",
+  };
   for (const i of g.world.islands.filter((i) => i.region === g.region)) {
     const a = copy(g);
     land(a, i.name);
     expect(talk(a, atLanding(a), 1)).toContain("I don't know what that is");
     expect(atLanding(copy(a))).toBeNull();
-    expect(contactOn(a, i.id)?.portrait).toBe("");
+    expect(contactOn(a, i.id)?.portrait).toBe(`contacts/neighbours/${portraits[i.name]}.jpg`);
   }
 });
 it("requires all four accounts even in a test game and takes them before the ask or after force", () => {

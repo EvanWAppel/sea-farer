@@ -33,6 +33,9 @@ for (const key of ["KeyF", "KeyC"])
     await page.keyboard.press("Escape");
     await page.keyboard.press("KeyC");
     await expect(page.getByRole("dialog")).toContainText("FREE FRUNKLE");
+    const peg = page.getByRole("dialog").getByRole("img", { name: /Peg/ });
+    await expect(peg).toHaveAttribute("src", /\/contacts\/small-hours\/peg\.jpg$/);
+    await expect(peg).toHaveJSProperty("naturalWidth", 820);
   });
 test("the quay still opens on Claim with Plongar's invitation waiting", async ({ page }) => {
   const game = start();

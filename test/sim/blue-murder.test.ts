@@ -4,6 +4,7 @@ import { openingOf, sceneOf } from "../../src/app/replay";
 import { testSeas } from "../../src/app/testing";
 import { FIELD } from "../../src/content/battle";
 import { RAIDING } from "../../src/content/captains";
+import { greetingFor } from "../../src/content/reception";
 import { blueMurder } from "../../src/content/seas/blue-murder";
 import { passage, rules } from "../../src/content/seas/blue-murder-words";
 import { NO_EFFECTS } from "../../src/content/trades";
@@ -113,10 +114,20 @@ it("offers eight islands five seas widdershins and charges past the player on an
     "Upstanding",
     "Wicker",
   ]);
+  const portraits: Record<string, string> = {
+    Highwater: "skathe",
+    Leftover: "ossel",
+    Thrice: "witches",
+    Froth: "edda",
+    Soak: "peat",
+    Upstanding: "dulcie",
+    Wicker: "corm",
+    Refrain: "cuthwin",
+  };
   for (const i of islands) {
     const a = copy(g);
     land(a, i.name);
-    expect(contactOn(a, i.id)?.portrait).toBe("");
+    expect(contactOn(a, i.id)?.portrait).toBe(`contacts/blue-murder/${portraits[i.name]}.jpg`);
     expect(talk(a, atLanding(a))).toContain("Whose side are we on?");
     land(a, host);
     expect(atLanding(a)).toBeNull();
@@ -244,6 +255,8 @@ it.each([0, 1])(
     };
     explain();
     expect(contactOn(g, id)?.name).toBe("Ebba");
+    expect(contactOn(g, id)?.portrait).toBe("contacts/blue-murder/ebba.jpg");
+    expect(greetingFor("Ebba", "warm").tile).toBeNull();
     answer(g, host, "Put her ashore");
     expect(contactOn(g, id)?.name).toBe("Queen Skathe");
     answer(g, host, "Explain a holiday");
@@ -683,8 +696,11 @@ it("gives Oswin and the pilgrim their own voices, and keeps the two singers with
   land(g, "Froth");
   answer(g, "Froth");
   expect(card(g, "Froth").card.speaker?.name).toBe("Oswin");
+  expect(card(g, "Froth").card.speaker?.portrait).toBe("contacts/blue-murder/oswin.jpg");
+  expect(card(g, "Froth").card.choices[0].who?.portrait).toBe("contacts/blue-murder/nap.jpg");
   land(g, "Soak");
   expect(card(g, "Soak").card.choices[0].who?.name).toBe("A pilgrim");
+  expect(card(g, "Soak").card.choices[0].who?.portrait).toBe("contacts/blue-murder/pilgrim.jpg");
   const origin = land(g, "Gants");
   answer(g, "Gants", "Take Sarnai on");
   land(g, "Suun");

@@ -3,10 +3,10 @@ export const locals = [
   {
     island: "Highwater",
     name: "Queen Skathe",
-    portrait: "",
+    portrait: "contacts/blue-murder/skathe.jpg",
     scene: "A fort on a beach, with every spear pointing at the water",
     description:
-      "Queen Skathe, blue, who hasn't sat down since she was nineteen. Ebba is her second.",
+      "Queen Skathe stands in blue war paint above the beach. The fort’s spears point out to sea.",
     greeting:
       "You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something.",
     holiday:
@@ -19,9 +19,9 @@ export const locals = [
   {
     island: "Leftover",
     name: "Ossel",
-    portrait: "",
+    portrait: "contacts/blue-murder/ossel.jpg",
     scene: "A perfect ring of enormous stones, and one more, lying in the grass",
-    description: "Ossel, the head druid",
+    description: "Ossel stands by a ring of stones. One more lies in the grass.",
     greeting:
       "Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass.",
     holiday:
@@ -34,9 +34,10 @@ export const locals = [
   {
     island: "Thrice",
     name: "Hepzie, Maudlin and Griss",
-    portrait: "",
+    portrait: "contacts/blue-murder/witches.jpg",
     scene: "One hill with three cottages on it, each with its own weather",
-    description: "Hepzie, Maudlin and Griss, who are witches",
+    description:
+      "Hepzie, Maudlin and Griss hold their diaries. Rain, sun and snow fall on three cottages.",
     greeting:
       "“Who's that?” “Is it the eighteenth already?” “It's not *for* you, Griss. Nothing's for you.”",
     holiday: "“She's gone *away?*” “Where's away?” “Do they do a Thursday?”",
@@ -48,9 +49,9 @@ export const locals = [
   {
     island: "Froth",
     name: "Edda",
-    portrait: "",
+    portrait: "contacts/blue-murder/edda.jpg",
     scene: "A wooden hall with a hole in the wall, the shape of a man",
-    description: "Edda, whose son Oswin is a berserker",
+    description: "Edda raises an eyebrow by a man-shaped hole in the wall of the hall.",
     greeting:
       "Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!*",
     holiday:
@@ -63,9 +64,9 @@ export const locals = [
   {
     island: "Soak",
     name: "Peat",
-    portrait: "",
+    portrait: "contacts/blue-murder/peat.jpg",
     scene: "A warm, brown, very peaceful bog",
-    description: "Peat, who is in it up to the chin",
+    description: "Peat smiles, chin deep in the steaming bog, duckweed in his hair.",
     greeting:
       "Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in?",
     holiday:
@@ -78,9 +79,10 @@ export const locals = [
   {
     island: "Upstanding",
     name: "Dulcie",
-    portrait: "",
+    portrait: "contacts/blue-murder/dulcie.jpg",
     scene: "A giant cut into the chalk of the hillside, naked, and *very* pleased",
-    description: "Dulcie, who trims his edges",
+    description:
+      "Dulcie with her shears. A chalk head and arms rise above a hill dotted with sheep.",
     greeting:
       "He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain.",
     holiday:
@@ -92,9 +94,9 @@ export const locals = [
   {
     island: "Wicker",
     name: "Corm",
-    portrait: "",
+    portrait: "contacts/blue-murder/corm.jpg",
     scene: "A wicker man, six storeys tall, with a voice coming out of it",
-    description: "Corm, a basket weaver",
+    description: "Corm peers out through the wicker giant’s head, high above the cottages.",
     greeting:
       "Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it.",
     holiday:
@@ -107,9 +109,9 @@ export const locals = [
   {
     island: "Refrain",
     name: "Cuthwin",
-    portrait: "",
+    portrait: "contacts/blue-murder/cuthwin.jpg",
     scene: "A hall full of benches, and nobody on them",
-    description: "Cuthwin, a bard, face down in his harp",
+    description: "Cuthwin sleeps against his harp in a hall of empty benches.",
     greeting:
       "I'll sing you the First Battle of the Beach. 'The sea came in, and she struck it, and...' (He is asleep.)",
     holiday:
@@ -122,9 +124,9 @@ export const locals = [
 export const ebba = {
   island: "Highwater",
   name: "Ebba",
-  portrait: "",
+  portrait: "contacts/blue-murder/ebba.jpg",
   scene: "A fort on a beach, with every spear pointing at the water",
-  description: "Skathe's second",
+  description: "Ebba stands by the fort with streaks of blue paint across her cheeks and forehead.",
   greeting: "She's asleep standing up. Don't wake her. She does her best killing like that.",
   holiday:
     "We sat on the beach. Four hundred of us, in a row, with our boots off. It came in. It looked at us, and it went out again. It's been doing it on its *own*. Nobody says a fucking *word* to her. Swear it. Swear on your axe.",
@@ -132,6 +134,21 @@ export const ebba = {
     "She was out three days, and it went out on its own, six times. I counted. I made everybody else look at the wall. We've told her we held it. There's a monument. Don't read it too closely, we did it in a hurry.",
   crabs:
     "I've been bitten on both feet by the same crab. He did the left, he waited for the order, and then he did the right. He's very well trained. I've written to his commanding officer.",
+};
+export const oswin = {
+  name: "Oswin",
+  description: "Oswin, a huge blond man in sheepskin, yawns on a pile of blankets.",
+  portrait: "contacts/blue-murder/oswin.jpg",
+};
+export const pilgrim = {
+  name: "A pilgrim",
+  description: "A pilgrim in a brown hood reads the sign at the edge of the bog.",
+  portrait: "contacts/blue-murder/pilgrim.jpg",
+};
+export const nap = {
+  name: locals[7].name,
+  description: "Edda asks for quiet. Cuthwin and Oswin are fast asleep.",
+  portrait: "contacts/blue-murder/nap.jpg",
 };
 export const diaryLines = [
   "Hepzie · Mondays is toads. Tuesdays is getting over the toads.",

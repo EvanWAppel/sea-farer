@@ -8,6 +8,7 @@ import {
   jiro,
   labels,
   locals,
+  lords,
   memories,
   moments,
   noOffence,
@@ -15,12 +16,13 @@ import {
   print,
   rules,
   shop,
+  storeroom,
+  tune,
   words as w,
 } from "./up-to-the-hilt-words";
 
 export { breath, HILT, jiro, labels, noOffence, offence, print, rules, shop };
 
-const notice = { name: "The ninth", description: "Redeemable", portrait: "" };
 export const contest: Step[] = moments.map(({ text, right, wrong, after }, index) => {
   const miss = (says: string) => ({ says, after: labels.wrong, act: sim.retry });
   const hit = {
@@ -32,7 +34,7 @@ export const contest: Step[] = moments.map(({ text, right, wrong, after }, index
     b = miss(wrong[1]);
   return {
     text,
-    speaker: notice,
+    speaker: lords,
     hideButton: true,
     choices: index === 0 ? [a, hit, b] : index === 1 ? [a, b, hit] : [hit, a, b],
   };
@@ -127,7 +129,7 @@ export const upToTheHilt: SeaClaims = {
         {
           text: w.tome.sword,
           speaker: jiro,
-          choices: [{ says: "Have Tome put the holes in", who: breath, after: w.tome.tune }],
+          choices: [{ says: "Have Tome put the holes in", who: tune, after: w.tome.tune }],
         },
       ],
     },
@@ -135,6 +137,7 @@ export const upToTheHilt: SeaClaims = {
   conflict: {
     island: shop.island,
     invitation: sim.invitation,
+    speaker: storeroom,
     where: { island: shop.island },
     prepare: (g, initial) => sim.prepare(g, initial, contest),
     text: w.beach,

@@ -7,6 +7,9 @@ import {
   charge,
   labels as l,
   locals,
+  nap,
+  oswin,
+  pilgrim,
   rules as r,
   SEA,
   words as w,
@@ -78,11 +81,11 @@ export const blueMurder: SeaClaims = {
         { text: asks.Froth, choices: [{ says: "Get Oswin to lie down", next: 1 }] },
         {
           text: w.oswin,
-          speaker: { name: "Oswin", description: "Edda’s son", portrait: "" },
+          speaker: oswin,
           choices: [
             {
               says: "Ask Cuthwin to sing",
-              who: locals[7],
+              who: nap,
               after: [w.sleep, `Edda · ${w.shh}`].join(" "),
             },
           ],
@@ -97,7 +100,7 @@ export const blueMurder: SeaClaims = {
           choices: [
             {
               says: "Put up ENGAGED",
-              who: { name: "A pilgrim", description: "A pilgrim", portrait: "" },
+              who: pilgrim,
               after: w.pilgrim,
               give: [l.sign],
               log: w.sign,

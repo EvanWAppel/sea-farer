@@ -24,7 +24,6 @@ function voice(name: string): Speaker {
 }
 const contacts = W.people.map(({ greetings, ...p }) => ({
   ...p,
-  portrait: "",
   ...(p.island === "Lintel" ? { scene: W.frost, opening: W.frost } : {}),
 }));
 export const smallHours: SeaClaims = {
@@ -156,12 +155,12 @@ export const smallHours: SeaClaims = {
   conflict: {
     island: "Flue",
     where: { sea: W.sea },
-    speaker: voice(L.quay),
+    speaker: { name: L.quay, ...W.quayPortrait },
     text: W.eight,
     turns: [`${L.switch} · ${W.eight}`, `${L.grug} · ${W.chimney}`],
     prepare: (game, conflict, perks) => poem(game, perks) ?? conflict,
     choices: [
-      { says: L.hand, as: "handed", after: W.bag, who: voice(L.grug), act: handOver },
+      { says: L.hand, as: "handed", after: W.bag, who: W.people[0], act: handOver },
       { says: L.write, as: "forgiven", act: startPoem },
     ],
   },

@@ -116,6 +116,16 @@ const pairs = [
   [4, 1],
 ] as const;
 it("adds eleven midpoint clusters with contacts only at Not Amused and Up to the Hilt", () => {
+  const portraits: Record<string, string> = {
+    Composure: "not-amused/honoria",
+    Crape: "not-amused/enoch",
+    "Long Face": "not-amused/grieve",
+    "Hold Still": "not-amused/flint",
+    Redeemable: "up-to-the-hilt/oribe",
+    Offence: "up-to-the-hilt/isobe",
+    "No Offence": "up-to-the-hilt/hatano",
+    Breath: "up-to-the-hilt/tome",
+  };
   const g = embark("plain");
   const { world } = g;
   const rings = world.regions.map((r) => r.ring);
@@ -146,7 +156,7 @@ it("adds eleven midpoint clusters with contacts only at Not Amused and Up to the
       ).toBe(true);
       expect(island.id).toBeGreaterThanOrEqual(153);
       if (stop.name === "Not Amused" || stop.name === "Up to the Hilt")
-        expect(contactOn(g, island.id)?.portrait).toBe("");
+        expect(contactOn(g, island.id)?.portrait).toBe(`contacts/${portraits[island.name]}.jpg`);
       else expect(contactOn(g, island.id)).toBeNull();
       expect(g.domains.some((d) => d.island === island.id)).toBe(false);
       expect(world.sites.some((s) => s.island === island.id)).toBe(island.name !== "Composure");
