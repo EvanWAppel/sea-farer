@@ -15,7 +15,7 @@ import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
-import { firstLanding, passClaims, respond } from "./claiming";
+import { awayFromShip, firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
@@ -34,7 +34,7 @@ import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
 import { landAtAnchor } from "./landing";
-import { loseShip } from "./loss";
+import { loseShip, lostCargo } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { freshNeon, passNeon, type Watched } from "./neon";
@@ -61,6 +61,7 @@ import { diver } from "./seas/dive";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
+import { marginalia } from "./seas/much-obliged-water";
 import { thank } from "./seas/pleasure";
 import { diveOrder, passDive } from "./seas/submarine";
 import { lookAround, passSites, startWork, work } from "./sites";
@@ -279,6 +280,13 @@ export function obey(game: Game, command: Command): GameEvent[] {
 function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
   if (
+    !isHeld(game) &&
+    command.type !== "respond" &&
+    command.type !== "conversation" &&
+    awayFromShip(game)
+  )
+    return refuse("engaged");
+  if (
     (game.claims.altar !== null || game.claims.reply) &&
     !(command.type === "rudder" && command.to === 0)
   )
@@ -488,6 +496,7 @@ function weighAnchor(game: Game): GameEvent[] {
 function jettison(game: Game, good: Good, amount: number): GameEvent[] {
   const thrown = Math.min(amount, game.ship.hold[good]);
   game.ship.hold[good] -= thrown;
+  lostCargo(game, good, thrown);
   return good === "provisions" ? throwFood(game, thrown) : [];
 }
 
@@ -517,6 +526,7 @@ export function step(game: Game, commands: readonly Command[], view?: Watched): 
   if (game.tick !== before) {
     passNeon(game, view);
     if (game.claims.conflicts.length) noteBlessings(game, events);
+    events.push(...marginalia(game, view));
   }
   syncRoster(game, true);
   return events;
@@ -570,7 +580,12 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   events.push(...depth);
   // A leak must not finish the last point spared on a homeward passage, even
   // on the tick she reaches the shelf. Other damage has already been applied.
-  if (isLeaking(game)) passLeak(ship, spare);
+  if (isLeaking(game)) {
+    let rate = 1;
+    for (const sea of SEA_CLAIMS)
+      if (sea.leak && game.seas[sea.sea]) rate *= sea.leak(game, events);
+    passLeak(ship, spare, rate);
+  }
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0 && islandById(world, world.home).name === ARCADIA && reasonable(world, ship))
     ship.hull = EDEN.afloat;

@@ -1,6 +1,7 @@
 import { GOOD_IDS } from "../content/goods";
 import { TRADE } from "../content/network";
 import { dist } from "./geometry";
+import { tradePaused } from "./sea-memory";
 import { dayOff, ferry } from "./seas/blue-effects";
 import { type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { islandById } from "./world";
@@ -40,7 +41,14 @@ export function link(game: Game, island: number, to: number): GameEvent[] {
 
 /** The boat belongs to its island. Its passage is for the chart alone. */
 export function tradeBoat(game: Game, h: Holding) {
-  if (dayOff(game) || ferry(game, h.island) || h.link === null || h.linkedAt === null) return null;
+  if (
+    dayOff(game) ||
+    ferry(game, h.island) ||
+    tradePaused(game, h.island) ||
+    h.link === null ||
+    h.linkedAt === null
+  )
+    return null;
   const a = islandById(game.world, h.island);
   const b = islandById(game.world, h.link);
   const passage = Math.max(1, Math.round(ticksIn(dist(a, b) / TRADE.perDay)));

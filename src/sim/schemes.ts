@@ -18,6 +18,7 @@ import { entersHome } from "./reasonableSea";
 import { landOf, outerBand } from "./regions";
 import { declareWar, isNear, realmsOf, warLevel } from "./rivalry";
 import { next } from "./rng";
+import { written } from "./sea-memory";
 import type { Game, GameEvent, Holding, Power } from "./state";
 import type { Island } from "./world";
 
@@ -110,8 +111,14 @@ function prospects(game: Game, power: Power): Island[] {
       !taken.has(i.id) &&
       !bound.has(i.id) &&
       game.world.regions[i.region]?.ring !== "hub" &&
+      !protectedHost(game, i) &&
       !isPolite(game, i),
   );
+}
+
+function protectedHost(game: Game, i: Island) {
+  const sea = written(game.world, i.region);
+  return sea?.protectedClaims && sea.conflict?.island === i.name;
 }
 
 function settling(game: Game, power: Power, mine: readonly Island[]): Scheme[] {
@@ -192,7 +199,7 @@ export function targetsAmong(game: Game, power: Power): Target[] {
   return free.flatMap((holding): Target[] => {
     const to = landOf(game, holding.island);
     const reach = reachTo(game, mine, to);
-    if (!reach || isPolite(game, to)) return [];
+    if (!reach || isPolite(game, to) || written(game.world, to.region)?.protectedClaims) return [];
     const gain = Math.max(0, gainOf(game, power, to.id, mine.length));
     const prize = gain + (kind === "war" ? SCHEMES.spite : 0);
     const plan = weigh(game, power, to.id, defenceOf(game, holding), prize);

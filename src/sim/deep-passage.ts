@@ -22,6 +22,11 @@ export function deepPilot(g: Game) {
   const fourth = blessings(g)[DEEP.count - 1];
   return fourth && PILOTS[fourth];
 }
+// Both porches have a welcome. The pilot speaks before the first of the two.
+export function firstPorch(g: Game) {
+  const f = g.seas["Fixing To"]?.facts;
+  return !f?.Ours && !f?.Theirs && !f?.ledger && !f?.read;
+}
 export const withoutGuide = (g: Game) => !g.deep.legacy && !deepPilot(g);
 
 /** Fixtures start with four gifts. No fictitious decisions, claims or perks. */

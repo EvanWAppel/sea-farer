@@ -65,7 +65,14 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 - **Stopovers** (G3d, D-154). New games have [eleven clusters](docs/backlog/stopovers.md)
   of three or four islands, seven on the rim and four between the inner seas. Sail past
   or stop to mend, trade, gather or fight. Each has the difficulty of the harder sea
-  beside it. Older games keep their chart.
+  beside it. Games begun before stopovers keep their open water.
+
+- **[Not Amused](docs/backlog/not-amused.md)** (D-176) replaces The Expected Hill
+  between The Afterglow and The Small Hours wherever that stopover exists. Crape sells
+  black sails to passing ships. Elsewhere the first landing is King Wilf's funeral.
+  Hold Crape, Long Face and Hold Still to do the dog's voice for Queen Honoria at
+  Composure. Do it in public for Comic Relief or in private for Discreet. Neither
+  the choice nor the four islands count toward the hub.
 
 - **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
   the rim. The first two are easy, the third and fourth middling and the last two hard. The
@@ -255,6 +262,34 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   early and hurts Twinge. Only the choice settles the sea. Josette goes home to
   Arcadia, for good or for a fortnight. Clara writes.
 
+- **[Fixing To](docs/backlog/fixing-to.md)** (D-171). The pilot speaks on the way in to either porch.
+  Sit with Purl on Theirs, buy the island or take it by force. Read Harlan his
+  page on Ours. Four people know enough between them to save the porch if
+  you can sail the flag under it. Claim the credit for Never in Doubt, which
+  lets you claim an island before you solve its problem. Leave the credit to
+  nobody for I Stand Corrected, which lets you change an earlier answer.
+  Each works once per sea. Stopovers give no extra uses. Either way you get Ours. The two islands count
+  as one deep conflict. The test picker lists all eight deep seas after the rim.
+
+- **[Much Obliged](docs/backlog/much-obliged.md)** (D-172). Eleven knights
+  challenge the player on their first landing in the nobles’ inner sea. Hold
+  eight islands to joust for High Dudgeon. Each costs Ribbersheath ships.
+  Winning takes his castle. THROW THE SNAIL moves it and leaves the joust open.
+  Let the line move up for help from knights and higher wages, or take the curse
+  for interest and another life aboard. The edge still takes the ship. The snail
+  can end the curse. Settling Swoon brings The Distress. Send Brother Fig from
+  Blot to paint [in the margins](docs/backlog/marginalia.md) across the disc.
+  A wet snail points the way the real one went.
+
+- **[Finders Keepers](docs/backlog/finders-keepers.md)** (D-173). The Company's inner sea
+  has a sheet-metal chart and nine islands. Raiders give receipts and leave when a raid
+  costs more than the hold is worth. Maud sells a one-seat gyrocopter for scouting in
+  the same sea. A heavy storm means putting down on an island. Hold eight islands to
+  start the chase. WHAT'S THAT BEHIND YOU? swaps the islands' belongings once.
+  Stop Going Concern and label it. Tell the Receiver for Lost and Found, better prices
+  and the return of lost goods. Keep quiet for Losers Weepers and the right to take
+  unattended ships and cargo outside the Reasonable Sea. Watch your own ships.
+
 - **[The Asylum](docs/backlog/asylum.md)** (D-174). Anchor at any of the nine islands
   in the Attendants' inner sea to be admitted. Leave with a clipboard. At Welcome,
   hear out the patient, then sign, walk out or pull the plug. Teen Wibble at the
@@ -273,11 +308,22 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   wrecks across the disc and raises harbour prices. Never Better keeps islands
   loyal and substitutes official reports until the player visits.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-170, D-174, D-175).
+- **[Up to the Hilt](docs/backlog/up-to-the-hilt.md)** (D-177). On the fifth crossing
+  widdershins, sail past the guards, buy a pot or find out why nobody bows. Hold
+  Offence, No Offence and Breath and hear all three secrets. On a bought or taken
+  island ask about the sword. At Redeemable, DRAW! leaves both choices open.
+  Open the doors for Open Hand and honest dealings, or umpire nine hours of war
+  for Hand on the Hilt and a risky bluff. Mrs. Oribe sells real swords for boarding
+  from level six after either ending. The stopover counts towards no other sea.
+  Charts with The Buried Hand keep their four islands and holdings under the new
+  names. **Begin in another sea** lists both stopovers after the inner seas.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-177).
   Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
   The Afterglow, The Neighbours, The Place It Breathes Out, Blue Murder, Inherent Vice,
-  Over My Dead Body, Pleasure, The Asylum or The United brings a greeting.
+  Over My Dead Body, Pleasure, Fixing To, Much Obliged, Finders Keepers, The Asylum,
+  The United, Not Amused or Up to the Hilt brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -705,13 +751,22 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 
 ## 10. Rivals
 
-- **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
+- **Four powers with diplomacy.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
   remaining island. It falls when it loses its last one. Reading the handbook at
   Observation discharges the Attendants even if they still hold islands abroad (D-174).
   Taking Datum after grounding the fleet defeats the Bureau even if it still holds
   other islands (D-175).
+  In Finders Keepers claims are
+  safe from attack. Labelling Going Concern defeats the Company even if it still owns
+  islands elsewhere. Both endings give the player Going Concern (G6, D-173).
+
+- **The nobles** (D-172) patrol Much Obliged and send a herald before inheriting
+  weak islands elsewhere. They leave the Reasonable Sea and the player’s claims
+  alone. They fall when the player wins High Dudgeon, even if the choice about
+  the snail waits. The hub still opens by the rule in §11.
+
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
@@ -790,8 +845,8 @@ Pratchett's terms (G1).
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
   Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
-  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, The Asylum and
-  The United use the words-only page.
+  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, Fixing To, Much Obliged,
+  Finders Keepers, The Asylum, The United, Not Amused and Up to the Hilt use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -876,8 +931,10 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
-  fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
-  still costs the hand, the skiff or all provisions aboard. A test begun in Ur-Gamesh can go straight to
+  fishes up SHOES and makes the stops for Odarka. In Not Amused the player still takes
+  Pip past the last buoy and finds the sheep a home. Start Much Obliged in a frigate.
+  At Forty Kings the Lady still wants Zoya’s resume. Making amends in Ur-Gamesh
+  still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
@@ -889,7 +946,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
   to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
   offers the eleven other rim seas in distance order, then all eight deep seas with a frigate,
-  four blessings and Hod (D-178), and the written inner seas (D-174, D-175). While one is played, a label at the top edge of the window says
+  four blessings and Hod (D-178), the four inner seas (D-172 to D-175) and the two written
+  stopovers (D-176, D-177). While one is played, a label at the top edge of the window says
   "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.

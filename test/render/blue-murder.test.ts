@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { blueMurder, ink } from "../../src/content/seas/blue-murder";
+import { rules as mourning } from "../../src/content/seas/not-amused-words";
 import { drawBlueMurder } from "../../src/render/blue-murder";
 import { drawShip } from "../../src/render/boats";
 import { viewFor } from "../../src/render/camera";
@@ -53,6 +54,15 @@ it("paints the hull at sea outside Blue Murder", () => {
   const { ctx, log } = fakeCanvas();
   drawShip(ctx, g.ship, g, 1);
   expect(log.some((line) => line.includes(ink.paint))).toBe(true);
+  g.seas["Not Amused"] = {
+    ...blankSea(),
+    facts: { [`sails:${g.called}`]: true, raised: g.called },
+  };
+  g.ship.sail = 1;
+  const both = fakeCanvas();
+  drawShip(both.ctx, g.ship, g, 1, "diesel");
+  expect(both.log.join(" ")).toContain(ink.paint);
+  expect(both.log.join(" ")).toContain(mourning.cloth);
 });
 
 it("marks both low-water walks and clears the three squalls for the free evening", () => {

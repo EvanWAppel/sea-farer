@@ -318,7 +318,7 @@ it("keeps an old crossing recorded only by a ship's last berth", () => {
 it("keeps an old answer on the same line when four settlements add a pilot", () => {
   const migrate = MIGRATIONS[SAVE_VERSION - 1];
   if (!migrate) throw Error("missing migration");
-  for (const sea of ["Inherent Vice", "Pleasure"]) {
+  for (const sea of ["Inherent Vice", "Pleasure", "Fixing To"]) {
     const region = embark("chart").world.regions.find((r) => r.name === sea);
     if (!region) throw Error(sea);
     const g = embarkInSea("reply", region.id);
@@ -329,7 +329,8 @@ it("keeps an old answer on the same line when four settlements add a pilot", () 
     g.deep.sent = false;
     obey(g, { type: "conversation", scene: "ashore" });
     if (sea === "Pleasure") obey(g, { type: "conversation", scene: "next" });
-    obey(g, { type: "conversation", scene: "next", choice: 0 });
+    if (sea === "Fixing To") obey(g, { type: "conversation", scene: "next" });
+    else obey(g, { type: "conversation", scene: "next", choice: 0 });
     const text = conversation(g)?.text;
     expect(text).toBeTruthy();
     for (const key of names.slice(0, 4))

@@ -4,6 +4,7 @@ import { GOOD_IDS, type Goods } from "../content/goods";
 import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
+import { rules as nobles } from "../content/seas/much-obliged-words";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
 import type { Foe } from "./company";
@@ -18,6 +19,7 @@ import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from ".
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
 import { challengeAt, conflictAt, remember, written } from "./sea-memory";
+import { promoted } from "./seas/much-obliged-water";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -44,7 +46,9 @@ export function ashoreOn({ garrison, buildings, stage }: Holding): number {
 
 /** What an island can put up against a raid, with any patrol of the player's in its region. */
 export const defenceOf = (game: Game, holding: Holding): number =>
-  ashoreOn(holding) + patrolOver(game, regionOf(game, holding.island));
+  ashoreOn(holding) +
+  patrolOver(game, regionOf(game, holding.island)) +
+  (promoted(game) ? nobles.knightDefence : 0);
 
 /** Chance from 0 to 1 of holding off a raid this strong without the player. */
 export function holdOdds(defence: number, strength: number): number {
@@ -61,7 +65,11 @@ export const raidOdds = (game: Game, holding: Holding, { strength }: Raid): numb
 export function passRaids(game: Game, days: number, away = false): GameEvent[] {
   const events: GameEvent[] = [];
   for (const holding of game.holdings) {
-    if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) {
+    const region = regionOf(game, holding.island);
+    if (
+      game.world.regions[region]?.difficulty === 0 ||
+      written(game.world, region)?.protectedClaims
+    ) {
       if (holding.raid) {
         callHome(game, (f) => f.why === "attack" && f.to === holding.island);
         holding.raid = null;
@@ -92,7 +100,9 @@ function isTried(game: Game, holding: Holding, days: number): boolean {
 
 /** The same chance, with patrols that come to this share of the guard there should be. */
 function temptation(game: Game, holding: Holding, patrols: number): number {
-  if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) return 0;
+  const region = regionOf(game, holding.island);
+  if (game.world.regions[region]?.difficulty === 0 || written(game.world, region)?.protectedClaims)
+    return 0;
   const short = 1 - Math.min(1, guardOn(game, holding) + patrols);
   return RAIDS.chance[holding.stage] + RAIDS.tempting * short;
 }

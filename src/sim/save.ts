@@ -1,5 +1,5 @@
 import { ARCADIA } from "../content/arcadia";
-import { SEA_CLAIMS, speechTurns } from "../content/claiming";
+import { SEA_CHARTS, speechTurns } from "../content/claiming";
 import { PLACE } from "../content/place-words";
 import { PLANET } from "../content/planet";
 import { HOST } from "../content/seas/afterglow";
@@ -140,7 +140,7 @@ export function parseSave(text: string, asTest = false): Game {
   const frozen =
     opened.seed.startsWith(PLANET.mark) &&
     opened.world.islands.some((i) => i.id === opened.home && i.name === ARCADIA);
-  for (const sea of SEA_CLAIMS) {
+  for (const sea of SEA_CHARTS) {
     if (!frozen || !sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
@@ -152,7 +152,7 @@ export function parseSave(text: string, asTest = false): Game {
     )
       continue;
     region.name = sea.sea;
-    sea.chart(opened.world, raiseRock);
+    sea.chart(opened.world, raiseRock, opened.holdings);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
       if (!held) continue;

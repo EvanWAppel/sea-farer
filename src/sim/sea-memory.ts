@@ -81,6 +81,13 @@ export function conflictAt(world: World, land: Island) {
   const s = written(world, land.region);
   return s?.conflict?.island === land.name ? s.conflict : undefined;
 }
+export function unfinished(g: Game, id: number) {
+  for (const sea of SEA_CLAIMS) {
+    const terms = sea.unfinished?.(g, id);
+    if (terms) return terms;
+  }
+}
+export const tradePaused = (g: Game, id: number) => unfinished(g, id)?.waiting === false;
 export function challengeAt(g: Game, island: number) {
   const land = g.world.islands.find((i) => i.id === island);
   const sea = land && written(g.world, land.region);
@@ -101,6 +108,6 @@ export function perksOf(g: Game) {
   return SEA_CLAIMS.flatMap((sea) => {
     const result = resultOf(g, sea);
     const perk = result && sea.perks?.[String(result)];
-    return perk ? [perk] : [];
+    return perk && (!perk.active || perk.active(g)) ? [perk] : [];
   });
 }

@@ -1983,6 +1983,153 @@ Murder’s problems and perks at play time so either module can load first.
 Keep the one picker and check for Bated and prior ownership on the same
 saved chart.
 
+## D-171 · 2027-01-01 · Fixing To *(draft for Evan)*
+
+Use The Leaning Sea for now. Its two islands already fit. Somebody’s Orchard
+becomes Ours and Warm Spoon becomes Theirs. Keep their coasts, IDs and any
+holdings on old charts. A captain who already owns Ours still has to save it.
+Leave generated worlds alone. The test picker adds written deep seas in chart
+order after the eleven rim names. Start in a frigate.
+
+Use the ordinary sea record for the ledger, rope, visitors, single conflict
+and each use of the reward. No new save version. Record each solved problem
+and subsequent landing until Purl lends the book. On older saves take the
+last dated solution. There is no reliable count of separate return visits
+before then. Let the sea name the shore for “why” and give shore and ship
+conversations the same coast lookup. Purl asks on Theirs.
+
+Use cream on blue (#fff2c9 on #253965). Stitch the wake and coasts, draw
+the porches, flags, fireflies and warning rings and show up to 90 odd patches.
+Delay the smaller Sit down button by 0.45 seconds with motion on. Read the
+ten supplied rows and add the captain’s attempts. Allow two seconds a verse
+and print the supplied verses. Use the Bleeding Edge fight result for Tiny’s
+last jar. Clara reports the visitors by letter. News comes on the first quay
+in each later sea, as does Dwight until the captain takes the drink.
+
+Start at four dry steps. Tow turnwise for half a circle within 300 of the
+porch’s reach at up to 90, allowing 0.35 radians back the other way. A ground
+strike snags it too. A squeaky board costs the named ship 4% of her speed.
+At speed 15 or less allow four seconds to wave the helpers off. They disable
+the helm for six. Give three seconds to clear a salute within 900, with 12
+damage inside 150. Space salutes and helpers by 30 seconds. Warn of the
+dresser at 280 and deal 6 inside 65. Try 160 coin at level five for one mat.
+It cuts leaking to a fifth until mended or one day passes.
+
+Never in Doubt gives the holding at once. Keep the errand and its gifts open
+until solved so the contact can still send the player out. After one day
+pause that route and add 50 coin to the last step. I Stand Corrected keeps
+both answers, applies the new answer and lets Clara reply again. Offer
+corrections where the problem began, and letters and reasons where the sea
+asks why or at its main island. Keep the words too when one answer number
+can stand for several crew members. Keep the ending, past exchanges and
+losses. The two open questions are in BLOCKED.md.
+
+Draft words cover directions, room and answer labels, the ledger and short
+results, warnings, ship and reward descriptions, the two bits of travelling
+news, the visitors after Mine and the reply remembering both answers.
+They live with the supplied lines in fixing-to-words.ts.
+
+## D-172 · 2027-01-01 · Much Obliged and Brother Fig *(draft for Evan)*
+
+Use the unseated Sea of Adequate Tranquility on Arcadia’s chart. Keep eight
+shore IDs and the port at Lists. Add High Dudgeon at (−910, 510) from the
+centre. When mending an old chart, reuse a missing rock’s current chart ID
+if free. A later chart may already have added a higher one. Keep the sea
+record and save version. Record the castle won separately so putting off
+the choice neither loses it nor pays twice. Stop the curse perk on capture.
+Offer written inner and deep seas after the eleven rim starts in test games.
+
+Use cream on plum (12.23 to 1), gold, green vines, a rabbit and a monk.
+Show a crown on noble shores. Keep the castle at the other end after it runs.
+Use the words-only sheet and count years in the gallery until the art comes.
+Use the last three true rows in the resume table, fewer if that is all there
+is. Allow three days for the post. Keep Zoya’s dates line on Nul pending Evan.
+
+Keep the nobles’ patrols and inheritances in their sea record so they can
+fall at the castle without changing the four older powers’ diplomacy. Look
+for a domain below one strength every fourteen days after contact. Allow
+two days after the herald and check again. Start with twelve ships. Arrears
+costs three extra. Two circular chains cost twenty coin each. Try a challenge
+half the time, at most every 0.12 day. Multiply by 1.5 for the mandate and
+halve for the Firebrand. The smaller joust pays 25 coin half the time.
+Lists sells the lance for 240 at level eight. It does 18 hull damage.
+The sword adds a fifth to boarding strength. Give The Distress a brig,
+grapnels, muskets and 35% more boarding strength.
+
+Require two hits in three passes. Start at 78% for a leviathan, 37% for
+a frigate. Deduct nine points for a bent lance. On the third pass deduct
+five per ship left after the knights intervene. The Distress holds off two
+if escorting. Sink one per attempt, two with her. Show “Senior” on crew
+jobs and “Senior Captain” on the roll. Raise wages by a fifth. Knights add
+two to defence and strike for 16 on round two.
+
+Revive with one hull and at least one hand. Pay two coin per holding per
+day and subtract a quarter point of stability. Give a year of 365 days,
+a letter every 25 and a snail 220 chart units a day. Warn at 120 and 50
+and give at least 0.06 day to get away. Give Fig one wall per sea, tried
+every half day at 36%, using a separate seed. Favour snails on 55% of
+draws, otherwise choose from all nine. Leave a brush one time in five.
+Dry a trail after two days. Keep a seen drawing a day after departure.
+
+Use the cause of a loss as well as the ship’s position. A story can send
+the player over the edge while the ship is still on the chart. The Ride
+in The Bleeding Edge passes that cause too. Show the revival notice and
+keep surviving crew off the list of the lost after other defeats.
+
+Joining D-172, give High Dudgeon 197, Back in Five 198 and Composure
+199 on new charts. Apply the same decision order to missing shores on
+old charts. Use a shore’s usual number when free and append otherwise.
+Never move a holding. Let each sea check early ownership with `taken`.
+Only Fixing To recognises a prior claim on Ours. High Dudgeon requires
+a joust win. Both swords multiply boarding strength aboard the flagship.
+The Distress keeps its own bonus. A revival keeps the ship and cargo,
+so the Company has nothing to return. Keep the nine supplied greetings
+in all three moods and the existing picker labels for deep and inner seas.
+
+## D-173 · 2027-01-01 · Finders Keepers *(draft for Evan)*
+
+Give the Company’s old sea, The Long Pause, its new name on the frozen disc.
+Keep the seat at Provisional Kettle. Add Back in Five (The Pram) in the first
+clear berth 3,500 out. If the player already owns that seat, leave the holding
+there as Back in Five and put Going Concern (The Engines) in the new berth.
+Keep island IDs, the generic sea record and the save version. Append written
+deep and inner seas after the eleven rim choices in the test game.
+
+Use cream on rust (8.89 to 1), ticket prices at the current purchase price
+and a still chart with motion off. Move the coast, sites and moored ship
+together in a circle of radius 110 every 90 seconds. Take six times as long
+after the choice. Use the words-only page. Leave out the parts of the
+ending and swap lines about help the player never gave.
+
+Use E for the quay and C for requests, raids, flight and the chase. Sell the
+ship straight back for 18 coin, collecting any shortfall when the player has
+it. Use two separate seeded draws at Blink. Mr. Nett charges 4, Lot 12 costs
+3 and the corks cost 6 provisions. An afternoon takes a quarter day. Give
+the crew 72% speed until morning. Show the cloud and its shade on the chart.
+
+Give the raiders their own turns on Claim so their accounts can end a fight
+before anyone sinks. Start with ten barges, less one per holding and sinking.
+Add one per 250 of cargo outside the chase. Try every 0.15 day, twice as long
+for a Bureaucrat. Charge 18 per shot, 55 per hole and 25 per hand, with a
+60% premium for a Firebrand. Three holes sink a barge. Spikes wear down over
+365 days. Take a quarter on a loss. Charge 12 hull to outrun the escort and
+28 to ram in a leviathan, 65 in a frigate. Give six seconds before a tow,
+then six to cut it free. Charge 5 each time after that. Paper costs 40% speed.
+
+Sell Maud’s chair on the first visit for 9,500, or 1,700 to recover it at
+auction. Keep one per ship by ship name. Count a hired escort as the guard.
+Use four bearings, 750 a leg, 9,000 fuel, 3,000 sight and 400 to read a hold.
+Reserve the return trip. A hostile gunner can shoot down a low flight.
+
+Return receipts to the home stores. Return 40% of later cargo losses, rounded
+up, and two salvage per hull after three days. Narrow the harbour spread
+by three points. Keep the wet necklace separate from Lisa’s heavy one.
+Count a boat with no hands as empty and stock above the usual amount as
+cargo left on the quay. Use the prize crew and berth rules. Lose four points
+of standing per label. Give an unguarded laid-up ship away from home waters
+and an owned harbour a quarter chance daily of losing cargo, then a fitting.
+Keep the short controls, ledger, labels and notices in the sea’s content.
+
 ## D-174 · 2027-01-01 · The Asylum *(draft for Evan)*
 
 Use the nine existing islands of Lower Paperwork in the order in the entry,
@@ -2105,34 +2252,91 @@ Tell each sea once when a ship goes down. Only start a sea's record if
 it has something to remember. Enemy fire during a dive counts as a lost
 fight at the lighthouse.
 
-## D-181 · 2027-01-01 · Landings and the warlords’ terms *(draft for Evan)*
+## D-176 · 2027-01-01 · Not Amused *(draft for Evan)*
 
-Count a flagship dropping anchor on a plotted course exactly as at the helm.
-Let a standing order keep its own choice of work. A captain landing alone
-learns nothing for the player.
+Keep The Expected Hill's shelf, crossings, port, sites and three island numbers.
+Give the port to Crape. Add Composure (The Good Carpet) 1,000 east of centre
+to clear the other islands. Credit earlier holdings through the chart hook.
+All progress fits the sea record. Keep the save version and replay hash.
+Offer written stops after the eleven rim seas. A finished stopover cannot
+unlock a second conversation that calls for another sea.
 
-Count Bureaucrat, Devout, Handrail and a hunt still on. Loosi adds a turn
-for each reason up to her usual limit, less one for an Iconoclast. The
-others ask once. Use Greenwood’s existing fee. Plongar likes a rail, so it
-doesn’t count against the player there. Keep the exceptions for an
-Iconoclast in each sea. Keep Plongar’s choice and retries on his shelf
-so there is water for the chase.
+Use the existing sheet with cream #fff3d6 and ink #171414 (16.61 to 1).
+Use a serif fallback for copperplate and seal unseen islands in red wax.
+Crape cuts sight to 35% inside 410. Two hearses circle at radius 240 every
+48 seconds. Within 64 the ship stops for them. The last buoy marks the shelf
+in the player's direction. Pip's hour advances the queues. Leave the sheep
+by answering at a holding or home. Its contact remembers her there.
 
-When Magda wants it in writing, repeat her offer with **Sign for the job**.
-Leave the fight open. Give her brig iron strakes for the harder fight.
-Keep the signature and the inspections in the seas’ existing facts.
-In an older save, close an unfinished offer that no longer applies and
-let the player choose again. Don’t spend coin or decide on their behalf.
+Let F at Crape reach the shop before the service. A wrong funeral answer
+ends the visit after the reply. Ask about the King on F even after a purchase
+or assault. Each amends costs 25 coin. Pick between the medals and the King
+looking away. Show the photograph at tea only if found. Keep each right part
+of the voice through a retry. Spend the spare on leaving its page and open
+an unused vault at the public burial. Pip speaks for himself at the school.
+Clara brings word of the visitors in her reply. Mr. Switch reads the player's
+answer at Coalhole. The draft labels, wrong answers, scene and log lines,
+visits, letter replies, shop and perk wording are in the two Not Amused
+content files. Keep both the short retry cue in the log and the full reply.
 
-Use the first true confession in the list on the quay and offer all true
-ones at Coalhole, in that order. Spend Let Off on the first inspection
-that would cost coin in each sea. Keep the inspector’s “Good day.”
-Neither goes free already. A pirate’s demand is no fine.
+Black sails cost 250 coin at level one. Hoist them on fitting. Let Claim
+raise or lower them anywhere. Keep them by ship name like the lead lining,
+reserving the name. They give 70% speed. A shot from the flagship lowers
+them. Patrols and toll-takers in battle or within ordinary sight remember
+until the day changes. Comic Relief quadruples positive loyalty drift and
+cuts demand odds and strength for intimidating a power to 70%. Discreet
+gives one current price from the nearest market per island. Pass the usual
+sea tools to checks on errands and to arrivals for coast, shelf and prices.
 
-Enter Osip as an ordinary new hand from Kopirka before the specialists.
-Give a hand lost on the Ride the same one return as a battle casualty.
-Keep the wreck rules. Add Frunkle’s second line to the opening wherever
-the first is already written, keeping each shore’s own words.
+## D-177 · 2027-01-01 · Up to the Hilt *(draft for Evan)*
+
+Give The Buried Hand and its four shores their local names wherever the
+cluster exists. That keeps old holdings, sailing distances and island numbers.
+Offer written stopovers after the rim in the test picker. Use ink blue
+#18384c under cream #fff6de, with flat grey-blue shores, ruled rain and
+vermilion seals. Draw the shop, castles, grove, sentries and boats on the chart.
+
+Let a conflict island have an ordinary problem as well. That leaves the shop
+open to purchase or force without deciding the war or awarding the island
+twice. Keep three distinct confidences in the ordinary sea record. Let Jiro
+speak on Tome’s second visit and leave stopovers out of the count for other
+people’s second visits. Hear Nib at Prompt after the ninth and see the visitors
+at Arcadia after answering Clara. Use one metal for the shot, five coin for a
+pot and fifty coin for each reconciliation. Put the three right answers
+second, third and first. Run the work queues through the nine hours.
+
+Start real swords at the fifth crossing’s level of six and 45 coin each.
+Sell thirty after the doors or three after the battle over the whole voyage.
+Each adds five per cent of the flagship’s hands to its boarding strength.
+Use ordinary encounters for the perks so that story fights still run.
+Open Hand gives an incoming enemy a forty per cent chance to talk and
+removes the bluff from a demand. Within twenty per cent of even strength,
+Hand on the Hilt gives a thirty-five per cent chance of withdrawal. Otherwise
+the flagship misses the first round’s shot.
+
+Block the central 500 units and reset beyond 900. Lower sail for three
+seconds or bow. A squall every 35 seconds cuts speed to 45 per cent.
+Keep the extra words for actions, trade, perks, letters and reports in the
+sea’s content for Evan’s edit.
+
+Joining D-171, D-176 and D-177, list the written deep seas in chart order
+after the rim, then the written stopovers. Both groups had the same first
+place after the rim. Keep the stops together at the end. A conflict can
+open on a shore already held if the player had it on the old chart or
+could claim it through its own problem. Never award that shore twice.
+
+Use the same sea count for Dwight, news and both once-per-sea rewards
+(G3d). Otherwise a stopover gives another use, and declaring Redeemable
+solved can stop its trade for good. The shop has no separate errand to
+finish. Keep Harlan’s and Purl’s single greetings in all three moods.
+
+Joining D-173, put written inner seas between the deep and the stops.
+Keep “the deep” for Fixing To, the label already in play. “Deep sea”
+had no written sea to label on the Company branch. Keep “Inner sea”
+for Finders Keepers. Before D-172 joined, Back in Five was 197 and Composure
+was 198. A chart that already has Composure at 197 keeps it. Append the
+Company’s new shore after it. Keep the nine supplied Company greetings
+in all three moods.
 
 ## D-178 · 2027-01-01 · The way into the deep *(draft for Evan)*
 
@@ -2167,3 +2371,55 @@ the previous giver. At the quay use the local successor with a note.
 Call Grug's stand-in the keeper of Flue. The short stage directions,
 speaker labels, Skip, word from one warlord to the next and the stop
 at the Join are for Evan's ear. Mr. Cope keeps his hat down.
+
+Joining the charts with D-178, keep all eight starts under “The deep”,
+then the four inner seas and the two written stops. The pilot speaks
+before the first porch welcome in Fixing To, whichever side comes first.
+Keep the same line under the cursor when an older voyage gains a pilot.
+
+On new charts Bated keeps 197. High Dudgeon, Back in Five and Composure
+follow at 198, 199 and 200. Give a missing shore its usual number if free,
+otherwise append it. An existing island and its holding always stay put.
+
+Use one occupation check for a host held before the answer. Count a ship
+loss once, after checking for a revival. Count an ordinary sinking as a
+wreck. Only a fall or the Ride counts as going over the edge. Tell the
+Company separately about goods lost from a surviving ship. Show both
+hull paint and black sails when the ship has both. At Ours the quilt
+shares the market with the recording sold across the disc. Every landmark
+now shares its shore with a contact. Check live landmark renaming on the
+original D-154 chart. Apply local effects before landing so Crape’s fog
+reaches a first arrival.
+
+Back in Five sits beyond the usual spread of islands. Leave room for
+shores that far out when placing the sea names, even before sighting
+them, so the names stay clear without moving as the player explores.
+
+## D-181 · 2027-01-01 · Landings and the warlords’ terms *(draft for Evan)*
+
+Count a flagship dropping anchor on a plotted course exactly as at the helm.
+Let a standing order keep its own choice of work. A captain landing alone
+learns nothing for the player.
+
+Count Bureaucrat, Devout, Handrail and a hunt still on. Loosi adds a turn
+for each reason up to her usual limit, less one for an Iconoclast. The
+others ask once. Use Greenwood’s existing fee. Plongar likes a rail, so it
+doesn’t count against the player there. Keep the exceptions for an
+Iconoclast in each sea. Keep Plongar’s choice and retries on his shelf
+so there is water for the chase.
+
+When Magda wants it in writing, repeat her offer with **Sign for the job**.
+Leave the fight open. Give her brig iron strakes for the harder fight.
+Keep the signature and the inspections in the seas’ existing facts.
+In an older save, close an unfinished offer that no longer applies and
+let the player choose again. Don’t spend coin or decide on their behalf.
+
+Use the first true confession in the list on the quay and offer all true
+ones at Coalhole, in that order. Spend Let Off on the first inspection
+that would cost coin in each sea. Keep the inspector’s “Good day.”
+Neither goes free already. A pirate’s demand is no fine.
+
+Enter Osip as an ordinary new hand from Kopirka before the specialists.
+Give a hand lost on the Ride the same one return as a battle casualty.
+Keep the wreck rules. Add Frunkle’s second line to the opening wherever
+the first is already written, keeping each shore’s own words.

@@ -1,4 +1,5 @@
 import { PLATE } from "../content/claiming";
+import { SEA as MUCH } from "../content/seas/much-obliged-words";
 import { SEA } from "../content/seas/neighbours";
 import { SEA as PLEASURE } from "../content/seas/pleasure";
 import { DISC } from "../content/tuning";
@@ -11,6 +12,7 @@ import { coastRadius, type Island, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
 import { cutToDisc } from "./cells";
 import { siteSpot } from "./illustrations";
+import { border } from "./much-obliged";
 import { quarters } from "./neighbours";
 import { veins } from "./pleasure";
 import { scatter } from "./scatter";
@@ -31,7 +33,7 @@ function outline(sea: World["regions"][number], cells: Vec[][]) {
     else path.moveTo(x, y);
   }
   path.closePath();
-  return { sea, path, radius: Math.max(...cutToDisc(cell).map((p) => dist(p, sea))) };
+  return { sea, path, cell, radius: Math.max(...cutToDisc(cell).map((p) => dist(p, sea))) };
 }
 
 export function platesOf(world: World, cells: Vec[][]) {
@@ -49,7 +51,7 @@ export function drawPlates(
   camera: Camera,
   game: Game,
 ) {
-  for (const { sea, radius, path, ink, wash, opacity, motifs } of plates) {
+  for (const { sea, radius, path, cell, ink, wash, opacity, motifs } of plates) {
     if (!inView(camera, sea, radius)) continue;
     ctx.save();
     ctx.beginPath();
@@ -61,6 +63,7 @@ export function drawPlates(
     ctx.fillStyle = wash;
     ctx.fill(path);
     if (sea.name === PLEASURE) veins(ctx, sea, radius, camera);
+    if (sea.name === MUCH) border(ctx, path, 1 / camera.zoom, cell);
     ctx.globalAlpha = PLATE.opacity;
     ctx.strokeStyle = ink;
     let n = 0;

@@ -3,7 +3,9 @@ import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../content/depth-art";
 import { LOG_DRIFT, RUNOFF } from "../content/drawing";
 import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { PORT } from "../content/seas/finders-words";
 import { chart as HOURS } from "../content/seas/small-hours-words";
+import { print as block, HILT } from "../content/seas/up-to-the-hilt";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
@@ -56,6 +58,8 @@ import {
   platesOf,
 } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { drawCompany } from "./finders-keepers";
+import { quilt } from "./fixing-to";
 import { drawBrick } from "./free-frunkle";
 import { drawGreenwood } from "./greenwood";
 import { drawHamlets } from "./hamlets";
@@ -80,6 +84,7 @@ import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
+import { manuscript } from "./much-obliged";
 import {
   type Box,
   firstLine,
@@ -94,6 +99,7 @@ import {
 import { drawQuays, quarterKey } from "./neighbours";
 import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
+import { drawMourning, mourningName } from "./not-amused";
 import { drawJoin } from "./over-my-dead-body";
 import { forgetVessels } from "./paint";
 import { drawTender } from "./pleasure";
@@ -107,6 +113,7 @@ import { calendar, lamplight } from "./small-hours";
 import { drawTena, drawVisitors } from "./tena";
 import { chartDepth, poster, soundings, surveyKey } from "./the-united";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
+import { drawHilt } from "./up-to-the-hilt";
 import { drawWeather, forgetWeather } from "./weather";
 
 interface IslandArt {
@@ -334,17 +341,24 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const drawn = needsRoom(camera.zoom) ? [known, ...game.holdings.map((h) => h.island)] : [];
   art.land.draw(ctx, [key, ...game.claims.burned, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
-    drawLand(to, inside(cam), game, cam.zoom);
+    drawLand(
+      to,
+      inside(cam).filter((a) => a.island.name !== PORT),
+      game,
+      cam.zoom,
+    );
   });
   useWorld();
   // Under the night, like the land they stand on, and under every mark and flag.
   drawThemePictures(ctx, game, camera, px);
+  drawHilt(ctx, game, camera);
   drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
   drawQuays(ctx, game, camera);
   drawBlueMurder(ctx, game, camera, show);
+  manuscript(ctx, game, camera, show);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))
@@ -360,9 +374,11 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawGreenwood(ctx, game, camera);
   drawTender(ctx, game, camera);
   drawNight(ctx, time, game);
+  quilt(ctx, art.plates, scene);
   drawMarket(ctx, art, scene, show);
   drawVice(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
+  drawCompany(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
   drawBeam(ctx, art, game, camera, show);
 
@@ -372,6 +388,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   useWorld();
   drawAfterglow(ctx, scene);
   drawAsylum(ctx, scene);
+  drawMourning(ctx, art, scene);
   drawRim(ctx, scene, show, px);
   soundings(ctx, game, camera);
   drawReach(ctx, scene, px);
@@ -530,7 +547,11 @@ function drawWaterLines(
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
   }
-  drawDepths(ctx, near, px);
+  drawDepths(
+    ctx,
+    near.filter((a) => a.island.name !== PORT),
+    px,
+  );
   drawSoundings(ctx, { camera, game }, art.bands, px, ornaments);
   ctx.restore();
 }
@@ -706,6 +727,14 @@ function drawLand(
   for (const art of near) {
     const { island, land, coast, speck } = art;
     const shore = isFar ? speck : coast;
+    if (game.world.regions[island.region]?.name === HILT) {
+      ctx.fillStyle = block.land;
+      ctx.fill(shore);
+      ctx.strokeStyle = block.ink;
+      ctx.lineWidth = block.outline * px;
+      ctx.stroke(shore);
+      continue;
+    }
     ctx.fillStyle = art.carving ? CLAY.land : land;
     ctx.fill(shore);
     if (art.carving) {
@@ -952,6 +981,7 @@ function drawNames(
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
   const write = (text: string, x: number, y: number, region: number) => {
+    if (mourningName(ctx, game, text, x, y, region)) return;
     if (formName(ctx, game, text, x, y, region)) return;
     if (region === art.clay?.sea.id) return clayName(ctx, text, x, y);
     ctx.globalAlpha = 0.8;

@@ -9,6 +9,7 @@ import { LEVEL_WORDS } from "../content/levels";
 import { NEON } from "../content/neon";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
+import { labels as court } from "../content/seas/much-obliged-words";
 import { SITE_KINDS } from "../content/sites";
 import { STANDING_WORDS, STANDINGS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
@@ -29,6 +30,7 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, isLeaking, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { diver } from "../sim/seas/dive";
+import { cursed } from "../sim/seas/much-obliged-water";
 import { siteById } from "../sim/sites";
 import {
   type BattleAct,
@@ -337,7 +339,9 @@ export class Session {
   /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
   get missing(): string[] {
     const fallen = this.scene ? [...this.#fallen, ...fallenIn(this.scene)] : [];
-    return this.ended === "lost" ? [...new Set([...fallen, ...this.#aboard])] : fallen;
+    return this.ended === "lost" && !cursed(this.game)
+      ? [...new Set([...fallen, ...this.#aboard])]
+      : fallen;
   }
 
   /** Remember who is aboard, who is in command, and who is out there. Once a ship is lost, there is nobody left to ask. */
@@ -1100,8 +1104,12 @@ export class Session {
     return NOTICE.enteredFirst(inside(officialRegion(this.game, region)), crew);
   }
 
-  /** The old ship is gone, and there is a new one somewhere else. */
+  /** A cursed crew stays aboard, except when the ship went over the rim. */
   #washUp(words: (place: string) => string): void {
+    if (words !== NOTICE.lost && cursed(this.game)) {
+      this.#alert(court.revive);
+      return;
+    }
     this.#before = null;
     this.wake = [];
     const port = atHome(this.game) ? null : portHere(this.game);

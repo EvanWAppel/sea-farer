@@ -2,10 +2,10 @@ import { SEA_CLAIMS, type SeaClaims, type Speech, type TalkKind } from "../conte
 import { DEEP } from "../content/deep";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { PEOPLE_TIME, PEOPLE_WORDS as W } from "../content/ur-people";
-import { deepPilot } from "./deep-passage";
+import { deepPilot, firstPorch } from "./deep-passage";
 import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
-import { landOf } from "./regions";
+import { countsAsSea, landOf } from "./regions";
 import { localMemory, remember, resultOf, seaMemory, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { type Game, ticksIn } from "./state";
@@ -60,6 +60,12 @@ export function aboard(g: Game) {
         } satisfies Talk;
     }
     if (!sea.people || sea.sea === UR_GAMESH || !m || m.replied || m.settled === null) continue;
+    if (
+      m.reason === null &&
+      sea.whyAt &&
+      !(g.ship.anchored && g.world.islands.some((i) => i.name === sea.whyAt && atCoast(i, g.ship)))
+    )
+      continue;
     const kind =
       m.reason === null
         ? "why"
@@ -109,14 +115,14 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   }
   const local = localMemory(g, island);
   const visit = !offer && sea.landing?.(g, island);
-  if (visit)
-    return {
-      sea,
-      island,
-      speaker: visit.speaker ?? local?.contact.name ?? W.captain,
-      speech: visit,
-      kind: "landing",
-    };
+  if (visit) {
+    const speaker = visit.speaker ?? local?.contact.name ?? W.captain;
+    const pilot = sea.sea === "Fixing To" && firstPorch(g) && deepPilot(g);
+    const speech = pilot
+      ? { ...visit, speakers: [pilot.name], lines: [DEEP.porch, ...visit.lines] }
+      : visit;
+    return { sea, island, speaker, speech, kind: "landing" };
+  }
   if (!m || !local?.history) return;
   const { contact, history } = local;
   const base = { sea, island, speaker: contact.name };
@@ -143,12 +149,17 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
     !forced &&
     second &&
     !m.second.includes(island) &&
-    g.claims.conflicts.some((c) => c.result && landOf(g, c.island).region !== land.region)
+    g.claims.conflicts.some((c) => {
+      if (!c.result) return false;
+      const other = landOf(g, c.island).region;
+      return other !== land.region && countsAsSea(g.world.regions[other]);
+    })
   ) {
     const answer = m.answers[island];
     const recall = answer === undefined ? undefined : history.answers?.[answer];
     return {
       ...base,
+      speaker: second.speaker ?? base.speaker,
       kind: "second",
       speech: recall ? { ...second, lines: [...second.lines, recall] } : second,
     };

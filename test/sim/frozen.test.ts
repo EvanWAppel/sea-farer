@@ -5,7 +5,6 @@ import { CONTACTS } from "../../src/content/contacts";
 import { PLANET } from "../../src/content/planet";
 import { POWER_IDS } from "../../src/content/powers";
 import { STORY_PLACES } from "../../src/content/story-places";
-import { MARKS } from "../../src/content/tales";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { findFault } from "../../src/sim/faults";
 import { thaw, thePlanet } from "../../src/sim/frozen";
@@ -112,26 +111,14 @@ describe("the planet everybody plays on", () => {
     expect(text).not.toContain(PLANET.name);
   });
 
-  it("calls a landmark's island what the landmark is called by now", () => {
+  it("keeps all landmarks on named contact islands", () => {
     const { world } = thePlanet();
-    // D-166. An authored shore takes its local name. A landmark elsewhere keeps its own.
+    // D-166. The landmark stays on the shore with its local name.
     const inland = world.landmarks.find((l) => l.id === "inland");
     if (!inland) throw Error("missing Inland");
     expect(islandById(world, inland.island).name).toBe("Three Knocks");
-    const landmark = world.landmarks.find(
-      (l) => !CONTACTS.some((c) => c.island === islandById(world, l.island).name),
-    );
-    if (!landmark) throw new Error("no landmarks");
-    const { id, island } = landmark;
-    const mark = MARKS[id];
-    const { name } = mark;
-    expect(islandById(thePlanet().world, island).name).toBe(name);
-    try {
-      mark.name = "Something Else";
-      expect(islandById(thePlanet().world, island).name).toBe("Something Else");
-    } finally {
-      mark.name = name;
-    }
+    for (const { island } of world.landmarks)
+      expect(CONTACTS.some((c) => c.island === islandById(world, island).name)).toBe(true);
   });
 
   it("has each place that was put there by hand", () => {

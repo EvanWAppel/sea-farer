@@ -30,6 +30,7 @@ export const TEST_WORDS = {
     "doesn't eat and you have whatever a story asks you to fetch. Engines still burn fuel, and everything else goes by the rules. There is one test game, kept apart " +
     "from your games.",
   begin: "Begin a test game",
+  stopover: "Stopover",
   choose: "Begin in another sea",
   inner: "Inner sea",
   deep: "The deep",

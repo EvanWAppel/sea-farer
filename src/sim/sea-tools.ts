@@ -4,15 +4,19 @@ import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
 import { deepPilot } from "./deep-passage";
 import { crossingAt, isWithin, watersOf } from "./depths";
-import { takeIsland } from "./holdings";
+import { sendHome } from "./fleet";
+import { callHome } from "./fleets";
+import { barToTaking, takeIsland } from "./holdings";
 import { loseShip } from "./loss";
+import { priceOf, termsFor, warm } from "./market";
 import { inPort } from "./port";
 import { defeat } from "./powers";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
+import { countsAsSea } from "./regions";
 import { syncRoster } from "./roster";
 import { challenge } from "./sea-battle";
-import { localMemory, perksOf, remember, written } from "./sea-memory";
+import { localMemory, perksOf, remember, resultOf, seaMemory, written } from "./sea-memory";
 import { weatherAt } from "./sky";
 import type { Game } from "./state";
 import { ending } from "./temples";
@@ -37,6 +41,14 @@ function makeTools() {
     crossingAt,
     atCoast,
     regionAt,
+    priceOf,
+    termsFor,
+    sendHome,
+    warmPort(game: Game, id: number, by: number) {
+      const port = game.world.ports.find((p) => p.island === id);
+      if (port) warm(port, by);
+    },
+    callHome,
     fight,
     loseShip,
     get perksOf() {
@@ -57,6 +69,10 @@ function makeTools() {
     localMemory,
     written,
     remember,
+    barToTaking,
+    countsAsSea,
+    seaMemory,
+    resultOf,
     weatherAt,
     ending,
   };

@@ -1,6 +1,9 @@
 import { SEA_CLAIMS } from "../content/claiming";
+import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
-import { START } from "../content/tuning";
+import { muchObliged } from "../content/seas";
+import { rules as nobles } from "../content/seas/much-obliged-words";
+import { DISC, START } from "../content/tuning";
 import { newShip } from "./berth";
 import { newName } from "./boats";
 import { losePassengers } from "./claiming";
@@ -9,6 +12,7 @@ import { dist } from "./geometry";
 import { isShut } from "./port";
 import { seedRng } from "./rng";
 import { remember } from "./sea-memory";
+import { cursed } from "./seas/much-obliged-water";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
@@ -32,8 +36,31 @@ function nearestPort(game: Game): Island {
   );
 }
 
-/** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
-export function loseShip(game: Game, cause = "lost-over-rim"): void {
+export function lostCargo(game: Game, good: Good, n: number) {
+  if (n > 0)
+    for (const sea of SEA_CLAIMS) if (game.seas[sea.sea]) sea.onCargoLoss?.(game, { [good]: n });
+}
+
+/** A story can send the player over the rim without first moving the ship. */
+export function loseShip(game: Game, cause = "sunk"): void {
+  if (cause === "lost-over-rim" || Math.hypot(game.ship.x, game.ship.y) > DISC.radius) {
+    if (game.world.regions.some((r) => r.name === muchObliged.sea))
+      remember(game, muchObliged).facts.edge = true;
+  } else if (cursed(game)) {
+    Object.assign(game.ship, {
+      hull: nobles.revive,
+      hands: Math.max(nobles.revive, game.ship.hands),
+      speed: 0,
+      sail: 0,
+    });
+    game.battle = null;
+    game.meeting = null;
+    game.work = null;
+    delete game.course;
+    for (const hazard of game.world.hazards) hazard.held = null;
+    game.sky.took = null;
+    return;
+  }
   game.losses++;
   for (const sea of SEA_CLAIMS)
     if (sea.onLoss && game.world.islands.some((i) => i.name === sea.conflict?.island))

@@ -21,6 +21,7 @@ import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { rules as blue } from "../content/seas/blue-murder-words";
+import { labels as court, SEA as MUCH, rules as nobles } from "../content/seas/much-obliged-words";
 import { sea as hours, rules as monsters } from "../content/seas/small-hours-words";
 import { T, TENA } from "../content/seas/tena";
 import type { Effects } from "../content/trades";
@@ -66,6 +67,7 @@ import { luckyShot } from "./seas/bleeding-edge";
 import { painted, rested, seeingBlue } from "./seas/blue-effects";
 import { bite } from "./seas/breathes-out-water";
 import { luck } from "./seas/join";
+import { fire as firedInMourning } from "./seas/not-amused";
 import { drifting } from "./seas/pleasure";
 import {
   type Aim,
@@ -555,6 +557,8 @@ export function volleyFor(
   const battle = battleOf(game);
   const us = fighterAt(battle, who);
   const them = fighterAt(battle, at);
+  if (us.boat === null && battle.round === 1 && SEA_CLAIMS.some((s) => s.lateShot?.(game)))
+    return [];
   return volleyBetween(battle, partyOf(game, us), partyOf(game, them), them, target, from ?? us);
 }
 
@@ -641,15 +645,13 @@ export function boardOdds(game: Game, who: number, at: number): number | null {
   const captain = boarder.boat === null ? undefined : boatById(game, boarder.boat).captain;
   const riders = boarder.side === "you" && f?.ending === "mandate" ? T.board : 1;
   const warriors = captain !== undefined && captain === f?.sarnai ? T.warriors : 1;
+  const distress =
+    captain !== undefined && captain === game.seas[MUCH]?.facts.distress ? nobles.fighters : 1;
+  const weapons =
+    boarder.boat === null ? SEA_CLAIMS.reduce((by, s) => by * (s.boarding?.(game) ?? 1), 1) : 1;
+  const paint = boarder.side === "you" && seeingBlue(game) ? blue.board : 1;
   return railOdds(
-    {
-      ...ours,
-      hands:
-        ours.hands *
-        riders *
-        warriors *
-        (boarder.side === "you" && seeingBlue(game) ? blue.board : 1),
-    },
+    { ...ours, hands: ours.hands * riders * warriors * paint * weapons * distress },
     ship,
     target.braced,
     effects,
@@ -725,6 +727,16 @@ function sailAlong(
     else tell(battle, events, { what: "turned", who, facing });
   const { at, facing, cost } = places.at(-1) as Place;
   Object.assign(fighter, { at, facing, moves: fighter.moves - cost });
+  if (who === 0 && path.at(-1) === "ahead" && game.seas[MUCH]?.facts.lance) {
+    const bow = ahead(at, facing);
+    const enemy = stillIn(battle, "them").find((i) => sameHex(fighterAt(battle, i).at, bow));
+    if (enemy !== undefined) {
+      const hit = shipOf(game, fighterAt(battle, enemy));
+      hit.hull = Math.max(0, hit.hull - nobles.ram);
+      events.push({ type: "claim-log", text: court.ram });
+      if (!hit.hull) goDown(battle, enemy, events);
+    }
+  }
   return null;
 }
 
@@ -797,6 +809,7 @@ const isEnemy = (battle: Battle, who: number, at: number) =>
 function fire(game: Game, who: number, at: number, shots: Shot[], events: GameEvent[]): void {
   const battle = battleOf(game);
   const party = partyOf(game, fighterAt(battle, at));
+  if (who === 0) firedInMourning(game, TRAFFIC.sight);
   for (const shot of shots) {
     const was = party.ship.hands;
     fireWeapon(game, who, at, party, shot, events);

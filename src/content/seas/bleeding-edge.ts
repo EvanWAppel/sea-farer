@@ -317,6 +317,7 @@ export const bleedingEdge: SeaClaims = {
   sea: MARKET,
   home: ARCADIA,
   former: "The Audible Edge",
+  chartOrder: 162,
   chart,
   colours: { plate: "#170d24", words: "#ffb7eb" },
   plate: {

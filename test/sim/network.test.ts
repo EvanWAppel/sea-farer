@@ -14,6 +14,7 @@ import type { Game } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { coalPort } from "../helpers/coal-port";
+import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { commission } from "../helpers/routes";
@@ -204,6 +205,7 @@ it.each(["sale", "patrol", "none"])(
 
 it("opens old hauling orders once, without counting the cargo twice or retiring a seller", () => {
   const { game, a, b } = shipping();
+  beforeFinders(game);
   const home = islandById(game.world, game.home);
   const outside = game.world.islands.find(
     (i) => i.region !== home.region && game.world.regions[i.region]?.ring !== "hub",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deal, flee, hunt, newHunter } from "../../src/bot/hunt";
 import { TRAFFIC } from "../../src/content/boats";
+import { givePassage } from "../../src/sim/deep-passage";
 import { type Command, type Game, newGame, step } from "../../src/sim/game";
 import { dist, type Vec } from "../../src/sim/geometry";
 import { powerOf } from "../../src/sim/powers";
@@ -17,6 +18,7 @@ type Side = typeof STRONG | typeof WEAK;
 /** At sea with nothing about but one boat of the Bureau's. */
 function sea(kind: Boat["kind"], mine: Side, theirs: Side, terms: "peace" | "war", off = 700) {
   const game = calmWind(openSea(gameAt({ x: 3000, y: 0 })));
+  givePassage(game);
   Object.assign(game.ship, { ...mine, gear: [...mine.gear] });
   // With an island to its name, or there would be nobody left to be at war with.
   give(game, "bureau", game.home);
@@ -71,6 +73,7 @@ describe("the bot and the powers", () => {
 
   it("has searched a region once it is off the land on top of its middle", () => {
     const game = newGame("planet 3");
+    givePassage(game);
     const covers = (i: Island, r: Vec) =>
       dist(i, r) + 700 < coastRadius(i, Math.atan2(r.y - i.y, r.x - i.x));
     const land = game.world.islands.find((i) => {

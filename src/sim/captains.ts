@@ -8,6 +8,8 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { SEA } from "../content/seas/much-obliged-words";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { TENA } from "../content/seas/tena";
 import { CREW } from "../content/tuning";
 import { beingPutBack, crossingOnLeg, isTooDeep, letGo } from "./convoy";
@@ -27,6 +29,8 @@ import { next, pick, range } from "./rng";
 import { eat, land, sailOn } from "./routes";
 import type { Ship } from "./sailing";
 import { grumble } from "./seas/blue-effects";
+import { wageRate } from "./seas/much-obliged-water";
+import { comic } from "./seas/not-amused";
 import {
   type Applicant,
   type Captain,
@@ -107,7 +111,9 @@ export const mostCaptains = (game: Pick<Game, "xp">): number =>
 
 export function hiredCount(game: Game) {
   const free = game.seas[TENA]?.facts.sarnai;
-  return game.captains.filter((c) => !c.islander && c.id !== free).length;
+  return game.captains.filter(
+    (c) => !c.islander && c.id !== free && c.id !== game.seas[SEA]?.facts.distress,
+  ).length;
 }
 
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
@@ -318,7 +324,7 @@ function payday(game: Game, days: number): void {
   for (const captain of game.captains) {
     if (!islandPays(captain)) {
       const wage = captainWage(captain, captain.ship);
-      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days * wageRate(game));
     }
     due ||= captain.owed >= 1;
   }
@@ -415,9 +421,12 @@ export function passCaptains(game: Game, days: number): GameEvent[] {
   payday(game, passed);
   for (const captain of game.captains) {
     // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
-    if (captain.loyalty > 0)
-      events.push(...sway(captain, grumble(game, driftOf(captain)) * passed));
-    else if (keepsCompany(captain)) captain.order = null;
+    if (captain.loyalty > 0) {
+      const drift = grumble(game, driftOf(captain));
+      events.push(
+        ...sway(captain, drift * passed * (drift > 0 && comic(game) ? mourning.recovery : 1)),
+      );
+    } else if (keepsCompany(captain)) captain.order = null;
     // A raid can have brought on a fight a moment ago. Nobody leaves in the middle of one.
     if (game.battle) continue;
     events.push(...tempt(game, captain, passed));

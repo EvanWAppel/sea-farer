@@ -6,20 +6,24 @@ import { passBoats } from "../../src/sim/boats";
 import { embark, embarkInSea, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
 import { freshNeon } from "../../src/sim/neon";
-import { parseSave, writeSave } from "../../src/sim/save";
+import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { blankSea, written } from "../../src/sim/sea-memory";
 import { salesOn } from "../../src/sim/ur-goods";
 import { addBoat } from "../helpers/fight";
+import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy } from "../helpers/game";
+import { beforeCastle } from "../helpers/much-obliged";
+import { beforeComposure } from "../helpers/not-amused";
 
 it("keeps one chart and distinct contacts, landmarks and perks for both sides of the rim", () => {
   const { world } = embark("round the rim");
   const ids = new Set(world.islands.map((i) => i.id));
   const stops = world.islands.filter((i) => world.regions[i.region]?.ring === "stopover");
-  expect(stops.map((i) => i.id)).toEqual(Array.from({ length: 40 }, (_, i) => 153 + i));
+  expect(stops.map((i) => i.id)).toEqual([...Array.from({ length: 40 }, (_, i) => 153 + i), 200]);
+  expect(stops.find((i) => i.id === 200)?.name).toBe("Composure");
   expect(
-    [193, 194, 195, 196, 197].map((id) => world.islands.find((i) => i.id === id)?.name),
-  ).toEqual(["Lid", "Tinder", "Between", "Slurp", "Bated"]);
+    [193, 194, 195, 196, 197, 198, 199].map((id) => world.islands.find((i) => i.id === id)?.name),
+  ).toEqual(["Lid", "Tinder", "Between", "Slurp", "Bated", "High Dudgeon", "Back in Five"]);
   expect(new Set(SEA_CLAIMS.map((s) => s.sea)).size).toBe(SEA_CLAIMS.length);
   const keys = SEA_CLAIMS.flatMap((s) => Object.keys(s.perks ?? {}));
   expect(new Set(keys).size).toBe(keys.length);
@@ -47,6 +51,8 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
     "The Neighbours",
     "The Place It Breathes Out",
     "Blue Murder",
+    "Finders Keepers",
+    "Much Obliged",
   ]) {
     const region = world.regions.find((r) => r.name === name);
     if (!region) throw Error(name);
@@ -110,12 +116,32 @@ it("restores missing seats without renumbering an older frozen chart", () => {
 
   // An older chart may already use Slurp's ID. Keep the existing island there.
   bated.id = 196;
+  expect(seats(reopen())).toEqual([
+    ["Bated", 196],
+    ["Slurp", 201],
+  ]);
+  beforeComposure(g);
+  beforeFinders(g);
+  beforeCastle(g);
   const opened = reopen();
   expect(seats(opened)).toEqual([
     ["Bated", 196],
     ["Slurp", 197],
   ]);
   expect(new Set(opened.world.islands.map((i) => i.id)).size).toBe(opened.world.islands.length);
+});
+
+it("fills free IDs below an existing palace on an older chart", () => {
+  const g = embark("missing ports");
+  beforeFinders(g);
+  beforeCastle(g);
+  const saved = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(saved.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
+    [197, "Bated"],
+    [200, "Composure"],
+    [198, "High Dudgeon"],
+    [199, "Back in Five"],
+  ]);
 });
 
 it("credits a held inner port and a deep host once on the same older chart", () => {
@@ -181,6 +207,109 @@ it("hides behind a false front until the trader hears the foghorn", () => {
   passBoats(g);
   expect(quiet.boats.find((b) => b.id === trader.id)?.mood).toBe("sailing");
   expect(trader.mood).toBe("fleeing");
+});
+
+it("keeps the three later shores and a holding on a pre-pilot chart without Bated", () => {
+  const g = embark("before Bated");
+  g.world.islands = g.world.islands.filter((i) => i.name !== "Bated");
+  for (const i of g.world.islands) if (i.id > 197) i.id--;
+  g.neon = freshNeon(g.seed, g.world.islands);
+  takeIsland(g, 198, "agreement");
+  const file = JSON.parse(writeSave(g));
+  file.version = SAVE_VERSION - 1;
+  delete file.game.deep;
+  const opened = parseSave(JSON.stringify(file));
+  const again = parseSave(writeSave(opened));
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.deep.legacy).toBe(true);
+  expect(again.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
+    [197, "High Dudgeon"],
+    [198, "Back in Five"],
+    [199, "Composure"],
+    [200, "Bated"],
+  ]);
+});
+
+it("keeps Composure at 197 on a chart that had the stopover before the Company", () => {
+  const g = embark("the palace came first");
+  beforeFinders(g);
+  beforeCastle(g);
+  const palace = g.world.islands.find((i) => i.name === "Composure");
+  const seat = g.world.islands.find((i) => i.name === "Provisional Kettle");
+  if (!palace || !seat) throw Error("missing shore");
+  g.world.islands = g.world.islands.filter((i) => i.name !== "Bated");
+  palace.id = 197;
+  g.neon = freshNeon(g.seed, g.world.islands);
+  takeIsland(g, seat.id, "agreement");
+  const again = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.world.islands.find((i) => i.id === seat.id)?.name).toBe("Back in Five");
+  expect(again.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
+    [197, "Composure"],
+    [198, "Bated"],
+    [199, "High Dudgeon"],
+    [200, "Going Concern"],
+  ]);
+});
+
+it("appends the castle after both existing shores on a pre-nobles chart", () => {
+  const g = embark("the Company came first");
+  beforeCastle(g);
+  g.world.islands = g.world.islands.filter((i) => i.name !== "Bated");
+  for (const i of g.world.islands) if (i.id >= 199) i.id -= 2;
+  g.neon = freshNeon(g.seed, g.world.islands);
+  takeIsland(g, 197, "agreement");
+  const again = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
+    [197, "Back in Five"],
+    [198, "Composure"],
+    [199, "Bated"],
+    [200, "High Dudgeon"],
+  ]);
+});
+
+it("credits a prior holding before the porch conflict opens, but never as a joust win", () => {
+  const g = embark("the porch alone");
+  const ours = g.world.islands.find((i) => i.name === "Ours");
+  const deep = g.world.regions.find((r) => r.name === "Fixing To");
+  const castle = g.world.islands.find((i) => i.name === "High Dudgeon");
+  if (!ours || !deep || !castle) throw Error("missing shore");
+  deep.name = "The Leaning Sea";
+  ours.name = "Somebody's Orchard";
+  takeIsland(g, ours.id, "agreement");
+  const opened = parseSave(writeSave(g));
+  expect(opened.claims.conflicts).toEqual([]);
+  expect(parseSave(writeSave(opened)).holdings).toEqual(g.holdings);
+  takeIsland(opened, castle.id, "agreement");
+  const court = opened.seas["Much Obliged"];
+  if (!court) throw Error("missing court");
+  court.facts.priorHost = castle.id;
+  expect(() => parseSave(writeSave(opened))).toThrow(/claim/);
+});
+
+it("keeps both an inherited porch and a bought shop while their conflicts are open", () => {
+  const g = embark("old holdings");
+  const { world } = g;
+  const deep = world.regions.find((r) => r.name === "Fixing To");
+  const shop = world.islands.find((i) => i.name === "Redeemable");
+  const ours = world.islands.find((i) => i.name === "Ours");
+  const theirs = world.islands.find((i) => i.name === "Theirs");
+  if (!deep || !shop || !ours || !theirs) throw Error("missing shore");
+  beforeComposure(g);
+  deep.name = "The Leaning Sea";
+  ours.name = "Somebody's Orchard";
+  theirs.name = "Warm Spoon";
+  for (const land of world.islands)
+    if (land.region === shop.region || land.region === deep.id) takeIsland(g, land.id, "agreement");
+  const opened = parseSave(writeSave(g));
+  const again = parseSave(writeSave(opened));
+  expect(again.world.islands).toEqual(embark("old holdings").world.islands);
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.claims.conflicts).toEqual([
+    { island: shop.id, result: null },
+    { island: ours.id, result: null },
+  ]);
 });
 
 it("keeps the Small Hours doors local while the Neighbours count foreign visits once", () => {

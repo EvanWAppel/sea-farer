@@ -213,9 +213,9 @@ export function returningHome({ world, ship, course }: Game, from: Vec) {
 }
 
 /** Other damage still counts. Never put back a point lost to a storm or a rock. */
-export function passLeak(ship: Ship, spare: boolean) {
+export function passLeak(ship: Ship, spare: boolean, rate = 1) {
   const floor = spare ? Math.min(ship.hull, ROUGH.spared) : 0;
-  ship.hull = Math.max(floor, ship.hull - HULL.leak / 60 / TICKS_PER_SECOND);
+  ship.hull = Math.max(floor, ship.hull - (rate * HULL.leak) / 60 / TICKS_PER_SECOND);
 }
 
 /** One tick in a rim gap, for the flagship or a captain. Keep the departure

@@ -49,6 +49,7 @@ import {
 } from "../content/powers";
 import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
+import { SEA as MUCH } from "../content/seas/much-obliged-words";
 import { TENA } from "../content/seas/tena";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
 import { MARK_IDS } from "../content/tales";
@@ -83,7 +84,7 @@ import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
-import { blankSea, challengeAt, conflictAt, resultOf, written } from "./sea-memory";
+import { blankSea, challengeAt, conflictAt, resultOf, unfinished, written } from "./sea-memory";
 import { type Game, type Supply, ticksIn } from "./state";
 import { ending, hasTemple, inUr } from "./temples";
 import { freshMemory, validCursor } from "./ur-people";
@@ -577,6 +578,8 @@ function faultInClaims(game: Rec): Fault {
   const names: string[] = [];
   for (const sea of SEA_CLAIMS)
     if (sea.gifts && (game as unknown as Game).seas?.[sea.sea]) names.push(...sea.gifts);
+  const declared = (id: unknown) =>
+    typeof id === "number" && !!unfinished(game as unknown as Game, id);
   for (const { island, step, since, claimed } of problems) {
     const story = stories.get(island as number);
     if (
@@ -586,7 +589,9 @@ function faultInClaims(game: Rec): Fault {
       !flag(claimed) ||
       (island === home && claimed) ||
       (step !== null && !count(step, story.steps.length - 1)) ||
-      (island !== home && !claimed && (step === null || holdings.some((h) => h.island === island)))
+      (island !== home &&
+        !claimed &&
+        (step === null || (!declared(island) && holdings.some((h) => h.island === island))))
     )
       return "problem";
     if (temples.includes(island as number) && !burned.length) return "before the fire";
@@ -609,7 +614,10 @@ function faultInClaims(game: Rec): Fault {
     if (!sea?.conflict || sea.all || sea.conflict.island !== land.name) continue;
     if (
       (g.seas && sea.conflict.occupied?.(g, land.id)) ||
-      (sea.former && sea.chart && g.seas?.[sea.sea]?.facts?.priorHost === land.id)
+      (!sea.conflict.occupied &&
+        sea.former &&
+        sea.chart &&
+        g.seas?.[sea.sea]?.facts?.priorHost === land.id)
     )
       occupied.add(land.id);
   }
@@ -636,6 +644,7 @@ function faultInClaims(game: Rec): Fault {
         ? !sea.all &&
           !(story.force && !story.force.as) &&
           !occupied.has(land.id) &&
+          !("steps" in (stories.get(land.id) ?? {})) &&
           holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
@@ -646,7 +655,7 @@ function faultInClaims(game: Rec): Fault {
   }
   const taken = [
     ...occupied,
-    ...problems.filter((p) => p.claimed).map((p) => p.island),
+    ...problems.filter((p) => p.claimed || declared(p.island)).map((p) => p.island),
     ...conflicts
       .filter((c) => {
         const story = stories.get(c.island as number);
@@ -1473,15 +1482,16 @@ function faultInCaptains(game: Rec): Fault {
     !claims.every((id) => land.some((i) => i.id === id && id !== game.home))
   )
     return "claim history";
-  const guest = (game as unknown as Game).seas?.[TENA]?.facts?.sarnai;
-  if (
-    !count(nextCaptain, RICH) ||
-    !list(captains, CAPTAINS.most + claims.length + Number(guest !== undefined))
-  )
+  const seas = (game as unknown as Game).seas;
+  const guests = [seas?.[TENA]?.facts?.sarnai, seas?.[MUCH]?.facts?.distress].filter(
+    (id) => typeof id === "number",
+  );
+  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length + guests.length))
     return "captains";
   const locals = captains.filter((c) => c.islander === true);
   if (
-    captains.filter((c) => !c.islander && c.id !== guest).length > CAPTAINS.most ||
+    captains.filter((c) => !c.islander && !guests.some((id) => id === c.id)).length >
+      CAPTAINS.most ||
     new Set(locals.map((c) => c.origin)).size !== locals.length
   )
     return "captains";

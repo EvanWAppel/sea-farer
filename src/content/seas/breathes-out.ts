@@ -152,6 +152,7 @@ const page = ([text, bad, good]: (typeof pages)[number], index: number): Step =>
 export const breathesOut: SeaClaims = {
   sea: OPPOSITE,
   former: OPPOSITE,
+  chartOrder: 166,
   chart: sim.chart,
   colours: { plate: "#000000", words: "#ffffff" },
   contacts: locals,

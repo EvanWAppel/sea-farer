@@ -12,6 +12,7 @@ import { AFTER_FIRE, UR_CONTACTS } from "../content/ur-gamesh";
 import { PEOPLE_WORDS } from "../content/ur-people";
 import { COURTESY } from "../content/ur-story";
 import {
+  awayFromShip,
   barToAnswer,
   type ClaimCard,
   claimCards,
@@ -26,6 +27,7 @@ import { visitTalk } from "../sim/sea-talk";
 import { wariness } from "../sim/seas/afterglow";
 import { inscription } from "../sim/seas/free-frunkle";
 import { friendly, local as townLine } from "../sim/seas/mai-tai-town";
+import { report } from "../sim/seas/not-amused";
 import { localLine, sulking } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { ending } from "../sim/temples";
@@ -66,6 +68,7 @@ export function contactOn(game: Game, island: number) {
     name,
     island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
   );
+  const news = report(game, island);
   const absence =
     game.seas[TOWN]?.facts.forest &&
     (island === game.home || holdingOn(game, island)) &&
@@ -76,16 +79,22 @@ export function contactOn(game: Game, island: number) {
       ? {
           ...CLARA,
           ...localWords,
-          opening: [absence, PEOPLE_WORDS.garden].filter(Boolean).join(" "),
+          opening: [news, absence, PEOPLE_WORDS.garden].filter(Boolean).join(" "),
         }
-      : { ...CLARA, ...localWords, ...(absence && { opening: absence }) };
+      : {
+          ...CLARA,
+          ...localWords,
+          ...((absence || news) && {
+            opening: [news, absence, localWords?.opening].filter(Boolean).join(" "),
+          }),
+        };
   const info = localMemory(game, island);
   if (info?.replacement) return info.contact;
   const contact = info?.contact ?? CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
   if (local && heronHere(game, island))
     return {
-      opening: undefined,
+      opening: news,
       ...local,
       name: PEOPLE_WORDS.heron,
       description: PEOPLE_WORDS.prices,
@@ -140,7 +149,8 @@ export function contactOn(game: Game, island: number) {
     ...localWords,
     ...(sea?.sea === TOWN && townLine(game, name)),
     opening:
-      [scenery, inscription(game, name, scenery), absence].filter(Boolean).join(" ") || undefined,
+      [news, scenery, inscription(game, name, scenery), absence].filter(Boolean).join(" ") ||
+      undefined,
   };
   return afterForce(game, island, person);
 }
@@ -205,6 +215,7 @@ function reception(game: Game, island: number): Welcome {
 export { welcomeBeforeClaim } from "../sim/sea-talk";
 
 export const askAshore = (game: Game) =>
+  !awayFromShip(game) &&
   game.ship.anchored &&
   visitTalk(game)?.kind !== "visit" &&
   claimCards(game).some(

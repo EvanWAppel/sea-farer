@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { expect, it, vi } from "vitest";
+import { CONTACTS } from "../../src/content/contacts";
+import { MARKS } from "../../src/content/tales";
 import { watersOf } from "../../src/sim/depths";
 import { thePlanet } from "../../src/sim/frozen";
 import { embark } from "../../src/sim/game";
 import { freshNeon } from "../../src/sim/neon";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
-import type { World } from "../../src/sim/world";
+import { islandById, type World } from "../../src/sim/world";
 
 // D-154's baseline includes Ur-Gamesh and home. Later seas deliberately rename
 // and combine shores. Exercise the same chart builder with the original registry.
@@ -30,6 +32,24 @@ it("keeps every original region, name, coast, port and site in its frozen positi
     "259015d7fe4e1b2ebbc16cd63fd968dfc9b446cf427457aadea4d7c8d23ebd0d",
     "d5649ce0cc2969957e675c8d1d403677d15e1ad1c35a7a12dbf7a5379aaf41f4",
   ]);
+});
+
+it("calls a landmark's island what the landmark is called by now", () => {
+  const { world } = thePlanet();
+  const landmark = world.landmarks.find(
+    (l) => !CONTACTS.some((c) => c.island === islandById(world, l.island).name),
+  );
+  if (!landmark) throw new Error("no landmarks");
+  const { id, island } = landmark;
+  const mark = MARKS[id];
+  const { name } = mark;
+  expect(islandById(thePlanet().world, island).name).toBe(name);
+  try {
+    mark.name = "Something Else";
+    expect(islandById(thePlanet().world, island).name).toBe("Something Else");
+  } finally {
+    mark.name = name;
+  }
 });
 
 it("opens and resaves a previous voyage on its original 25 regions", () => {

@@ -1,12 +1,23 @@
 import { HAGGLE, TRAFFIC } from "../content/boats";
+import { SEA_CLAIMS } from "../content/claiming";
 import { GOODS, type Good } from "../content/goods";
 import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { LOCAL } from "../content/reasonable";
 import { notices } from "../content/seas/kopekiya";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { T, TENA } from "../content/seas/tena";
 import { startBattle } from "./battle";
-import { confront, hostile, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
+import {
+  confront,
+  encounterFight,
+  hostile,
+  isEnemy,
+  isHunter,
+  isShy,
+  leaveBe,
+  scatter,
+} from "./boats";
 import { fitsOn, roomFor, roomIn } from "./cargo";
 import { boatOfCaptain, wasRobbed } from "./convoy";
 import { offend } from "./dealings";
@@ -22,6 +33,7 @@ import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
 import { curse } from "./seas/join";
 import { inspection } from "./seas/kopekiya-water";
+import { comic } from "./seas/not-amused";
 import {
   type Boat,
   boatById,
@@ -166,9 +178,12 @@ export function demandOdds(game: Game): number {
   const boat = boatById(game, game.meeting.boat);
   if (!isArmed(game.ship) || isCaptains(boat)) return 0;
   const feared =
-    game.seas[TENA]?.facts.ending === "conquered" && regionAt(game.world, game.ship).name !== TENA;
+    !SEA_CLAIMS.some((s) => s.honest?.(game)) &&
+    game.seas[TENA]?.facts.ending === "conquered" &&
+    regionAt(game.world, game.ship).name !== TENA;
   const ratio = (strengthNow(game) * (feared ? T.demand : 1)) / strengthOf(boat.ship);
-  return Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
+  const odds = Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
+  return comic(game) ? odds * mourning.demand : odds;
 }
 
 export function demand(game: Game): GameEvent[] {
@@ -257,7 +272,7 @@ export function attack(game: Game): GameEvent[] {
   affront(game, boat, "attacked");
   end(game, boat);
   scatter(game);
-  return startBattle(game, boat.id, "you");
+  return encounterFight(game, boat, () => startBattle(game, boat.id, "you"));
 }
 
 /** Go separate ways. Refusing a toll this way starts a fight. */
@@ -266,6 +281,7 @@ export function part(game: Game): GameEvent[] {
   if (!meeting) return refuse("not-now");
   const boat = boatById(game, meeting.boat);
   end(game, boat);
-  if (meeting.toll !== null) return startBattle(game, boat.id, "them");
+  if (meeting.toll !== null)
+    return encounterFight(game, boat, () => startBattle(game, boat.id, "them"));
   return [{ type: "parted", boat: boat.id }];
 }

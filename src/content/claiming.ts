@@ -26,6 +26,7 @@ interface Card<T> extends Pick<Tale, "text"> {
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
+  quiet?: boolean;
   /** Independent business or one leg of an errand. Does not settle a claim. */
   load?: { good: Good; amount: number; coin: number };
   bar?: (game: Game) => Refusal | null;
@@ -109,7 +110,7 @@ export interface Speech {
   speakers?: readonly string[];
   scene?: string;
   lines: readonly string[];
-  answers?: readonly { label: string; reply: readonly string[] }[];
+  answers?: readonly { label: string; reply: readonly string[]; backAboard?: boolean }[];
 }
 export type TalkKind =
   | "why"
@@ -170,8 +171,14 @@ export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] |
 export interface SeaClaims {
   sea: string;
   former?: string;
-  /** With former, also updates older frozen saves. Pass a preferred ID to add for new seats. */
-  chart?: (world: World, add: typeof import("../sim/story").raiseRock) => void;
+  /** Decision number for chart additions with former. Earlier charts run first. */
+  chartOrder?: number;
+  /** With former, also update older frozen charts. Only saves supply existing holdings. */
+  chart?: (
+    world: World,
+    add: typeof import("../sim/story").raiseRock,
+    holdings?: Game["holdings"],
+  ) => void;
   /** Added with former on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
   combineShores?: { from: string; onto: string } | { landmark: MarkId; onto: string };
@@ -231,6 +238,12 @@ export interface SeaClaims {
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
   peaceful?: boolean;
+  /** No raids on claims and no rival capture of the conflict host. */
+  protectedClaims?: boolean;
+  /** Away from the helm. Return the sole card first in activities with no shore. */
+  away?: (game: Game) => boolean;
+  /** Lost goods on a surviving ship, for remembered seas. */
+  onCargoLoss?: (game: Game, cargo: Partial<Goods>) => void;
   localTerms?: boolean;
   button?: Button;
   /** Story items given on a visit, outside the ordered problem steps. */
@@ -240,7 +253,7 @@ export interface SeaClaims {
   /** An item sold at open markets throughout the disc. */
   marketWare?: Sale;
   wares?: Record<string, readonly Ware[]>;
-  canOffer?: (game: Game, island: number, step: number) => boolean;
+  canOffer?: (game: Game, island: number, step: number, tools: SeaTools) => boolean;
   /** Offer extra cards or choices, including away from shore. */
   activities?: (
     game: Game,
@@ -250,13 +263,22 @@ export interface SeaClaims {
   /** Return the whole local card at anchor, including any choices to keep. */
   business?: (game: Game, island: string, problem?: Step) => Step | undefined;
   onAnswer?: (game: Game, answer: ClaimResponse, tools: SeaTools) => GameEvent[];
-  onClaim?: (game: Game, island: number) => void;
+  onClaim?: (game: Game, island: number, tools: SeaTools) => void;
+  /** A problem left open by a perk, including the wait before it returns. */
+  unfinished?: (
+    game: Game,
+    id: number,
+  ) => { waiting: boolean; coin: number; text: string } | undefined;
+  /** Witness a completed problem anywhere, including a passenger leaving. */
+  onSolved?: (game: Game, id: number, tools: SeaTools, answer?: Answer) => void;
 
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
+  whyAt?: string;
   memories?: Record<string, Recollection>;
-  perks?: Record<string, { name: string; does: string }>;
+  perks?: Record<string, { name: string; does: string; active?: (game: Game) => boolean }>;
   loyal?: (game: Game) => boolean;
   loyalEverywhere?: (game: Game) => boolean;
+  /** Local even before landing, worldwide once remembered. */
   effects?: (game: Game, effects: Effects) => void;
   wary?: (game: Game, island: number) => boolean;
   markup?: (game: Game, island: number) => number;
@@ -278,6 +300,18 @@ export interface SeaClaims {
     cause: string,
     remember: () => import("../sim/sea-memory").SeaMemory,
   ) => void;
+  leak?: (game: Game, events: GameEvent[]) => number;
+  /** Ordinary encounters only. A challenge, defence or story fight must still run. */
+  parley?: (game: Game) => boolean;
+  honest?: (game: Game) => boolean;
+  beforeFight?: (
+    game: Game,
+    boat: number,
+    relativeStrength: number,
+  ) => { withdraw: boolean; line: string } | undefined;
+  lateShot?: (game: Game) => boolean;
+  /** Multiplier for the flagship's boarding strength. All sources stack. */
+  boarding?: (game: Game) => number;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";
@@ -286,6 +320,10 @@ export interface SeaClaims {
 }
 
 export const SEA_CLAIMS: readonly SeaClaims[] = Object.values(registry);
+// Keep chart additions in the same order on fresh and saved planets, independent of export names.
+export const SEA_CHARTS = SEA_CLAIMS.filter((s) => s.chart).sort(
+  (a, b) => (a.chartOrder ?? 0) - (b.chartOrder ?? 0),
+);
 
 // Dakku's opening runs two words over sixty before his marked break.
 const WORDS_PER_TURN = 62;

@@ -16,6 +16,7 @@ import { GOODS } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { MARKET_ROUTE } from "../content/market-route";
 import type { PowerId } from "../content/powers";
+import { labels as nobles } from "../content/seas/much-obliged-words";
 import { SHIPPING as ROUTE } from "../content/shipping-words";
 import { HULL, RIG } from "../content/tuning";
 import {
@@ -45,6 +46,7 @@ import { openPortHere } from "../sim/port";
 import { ashoreOn, defenceOf, holdOdds } from "../sim/raids";
 import { regionOf } from "../sim/regions";
 import { isWatching, patrolOver } from "../sim/routes";
+import { promoted, wageRate } from "../sim/seas/much-obliged-water";
 import type { Boat, Captain, CaptainMood, Game, LaidUp, Order, Supply } from "../sim/state";
 import { isArmed, strengthNow, strengthOf } from "../sim/strength";
 import { harvestStatus } from "./harvest";
@@ -101,7 +103,7 @@ export function hiringHere(game: Game): Hiring | null {
   if (!openPortHere(game) || !knowsCaptains(game)) return null;
   const applicant = applicantHere(game);
   if (!applicant) return { who: null, ships: [] };
-  const wage = (kind: HullId) => captainWage(applicant, { kind });
+  const wage = (kind: HullId) => captainWage(applicant, { kind }) * wageRate(game);
   const wages = listed(HULL_IDS.map((id) => HIRING.wageFor(hullName(id), wage(id))));
   const ships = fleetOf(game).map(({ which, called, hull, place, condition, aboard }) => {
     const laid = game.laidUp[which] as Game["laidUp"][number];
@@ -232,7 +234,7 @@ function daysTo(game: Game, captain: Captain, least: number): number {
     const drift = driftOf(captain);
     return drift < 0 ? (captain.loyalty - least) / -drift : Number.POSITIVE_INFINITY;
   }
-  const wage = captainWage(captain, captain.ship);
+  const wage = captainWage(captain, captain.ship) * wageRate(game);
   const later = { ...captain };
   let hours = 0;
   for (; later.loyalty > least; hours++) {
@@ -319,9 +321,9 @@ export function captainReport(game: Game, captain: Captain): CaptainReport {
   const { id, name, called, ship, order, owed } = captain;
   const report = remoteShip(game, captain) ? official(ship.hungry ? "food" : "well") : null;
   const { name: standing, does, next } = crewStanding(ship);
-  const rate = CAPTAIN_WORDS.wage(captainWage(captain, ship));
+  const rate = CAPTAIN_WORDS.wage(captainWage(captain, ship) * wageRate(game));
   return {
-    ...habitReport(name, habitOf(captain)),
+    ...habitReport(promoted(game) ? nobles.seniorCaptain(name) : name, habitOf(captain)),
     id,
     ship: CAPTAIN_WORDS.shipOf(called, hullName(ship.kind)),
     condition: report ?? conditionOf(ship),
@@ -364,7 +366,7 @@ export function captainsAllowed(game: Game): string {
 }
 
 /** Coin a day for all of them. */
-export const payroll = (game: Game): number => captainBill(game.captains);
+export const payroll = (game: Game): number => captainBill(game.captains) * wageRate(game);
 
 // ---- Patrols, escorts and raids
 
@@ -468,7 +470,7 @@ export function shipsFor(
   const { leg, island, ship } = captain;
   if (leg || !depotOn(game, island)?.harbour)
     return { ships: [], bar: whyNot("promote", "not-in-port") };
-  const now = captainWage(captain, ship);
+  const now = captainWage(captain, ship) * wageRate(game);
   const size = (kind: HullId) => HULL_IDS.indexOf(kind);
   const ships = fleetOf(game)
     .filter((b) => b.island === island)
@@ -478,7 +480,7 @@ export function shipsFor(
       const thinks = by > 0 ? COMMAND.bigger : by < 0 ? COMMAND.smaller : COMMAND.same;
       const fee = promoteFee(captain, game.laidUp[which] as LaidUp);
       const says = [
-        COMMAND.says(hullName(hull), now, captainWage(captain, { kind: hull })),
+        COMMAND.says(hullName(hull), now, captainWage(captain, { kind: hull }) * wageRate(game)),
         ...(fee > 0 ? [COMMAND.costs(fee)] : []),
         thinks,
       ];

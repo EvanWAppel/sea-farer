@@ -2,7 +2,7 @@ import { SEA_CLAIMS } from "../content/claiming";
 import { DEEP } from "../content/deep";
 import { GOOD_IDS } from "../content/goods";
 import { UR_GAMESH } from "../content/ur-gamesh";
-import { blessings } from "./deep-passage";
+import { blessings, firstPorch } from "./deep-passage";
 import { faultInShip, isRecord } from "./faults";
 import { freshNeon } from "./neon";
 import { blankSea } from "./sea-memory";
@@ -290,7 +290,9 @@ function rememberDeep(game: unknown) {
     g.deep.order.length >= DEEP.count &&
     cursor?.scene === "ashore" &&
     typeof cursor.turn === "number" &&
-    (here === "Inherent Vice" || (here === "Pleasure" && cursor.choice !== null)) &&
+    (here === "Inherent Vice" ||
+      (here === "Fixing To" && firstPorch(g)) ||
+      (here === "Pleasure" && cursor.choice !== null)) &&
     !g.seas[here]?.arrived
   )
     cursor.turn++;

@@ -21,7 +21,10 @@ import { barToRock } from "../../src/sim/story";
 import { startInSea } from "../../src/sim/testing";
 import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, conversation } from "../../src/sim/ur-people";
+import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy } from "../helpers/game";
+import { beforeCastle } from "../helpers/much-obliged";
+import { beforeComposure } from "../helpers/not-amused";
 import { invite, pourOut, visitIsland } from "../helpers/warlords";
 
 const sea = "The Bleeding Edge";
@@ -105,7 +108,10 @@ function dinner() {
 it("updates the chart and preserves the eight existing holdings in an older save", () => {
   const g = start();
   const host = shore(g, "Slurp");
-  g.world.islands = g.world.islands.filter((i) => i.id !== host);
+  g.world.islands = g.world.islands.filter((i) => i.id !== host && i.name !== "Bated");
+  beforeComposure(g);
+  beforeFinders(g);
+  beforeCastle(g);
   const region = g.world.regions.find((r) => r.name === sea);
   if (!region) throw Error(sea);
   region.name = "The Audible Edge";
@@ -116,6 +122,13 @@ it("updates the chart and preserves the eight existing holdings in an older save
   const copy = reload(reload(g));
   expect(copy.world.regions[region.id]?.name).toBe(sea);
   expect(copy.claims.forced).toHaveLength(8);
+  expect(copy.world.islands.filter((i) => i.id >= host).map((i) => [i.id, i.name])).toEqual([
+    [196, "Slurp"],
+    [197, "Bated"],
+    [198, "High Dudgeon"],
+    [199, "Back in Five"],
+    [200, "Composure"],
+  ]);
   expect(copy.claims.conflicts).toEqual([{ island: host, result: null }]);
 });
 it.each(islands)("Loosi falls once, even starting at %s", (name) => {
@@ -247,6 +260,7 @@ it("loses the ship by hanging on too long", () => {
   const g = dinner();
   for (let n = 0; n < 12 && !g.losses; n++) answer(g, "Slurp");
   expect(reload(g).losses).toBe(1);
+  expect(reload(g).seas["Much Obliged"]?.facts.edge).toBe(true);
   expect(g.claims.conflicts[0]?.result).toBeNull();
 });
 it("the sauce button launches a sea battle and the quiet comes only once", () => {

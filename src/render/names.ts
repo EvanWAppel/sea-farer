@@ -68,13 +68,22 @@ export function nameBoxes(ctx: Pen, world: World, camera: Camera): SeaName[] {
   const { width, height } = camera;
   const ref = { width, height, x: 0, y: 0, zoom: discZoom(width, height) };
   const middle = world.regions.map((r) => toScreen(ref, r));
+  const reserve = ({ x, y }: Vec, radius: number) => {
+    const extra = LABEL.pole - LABEL.mark;
+    return { x, y: y - extra / 2, wide: radius * 2, tall: radius * 2 + extra };
+  };
   const marks: Box[] = world.regions.map((r, i) => {
     const spread = r.ring === "rim" ? REGIONS.waters : ISLANDS.spread;
     const radius = r.ring === "hub" ? LABEL.mark : spread * ref.zoom + LABEL.mark;
-    const { x, y } = middle[i] as Vec;
-    const extra = LABEL.pole - LABEL.mark;
-    return { x, y: y - extra / 2, wide: radius * 2, tall: radius * 2 + extra };
+    return reserve(middle[i] as Vec, radius);
   });
+  // A written shore can lie beyond the usual spread. Reserve it even when unseen.
+  for (const island of world.islands) {
+    const region = marks[island.region] as Box;
+    const mark = reserve(toScreen(ref, island), LABEL.mark);
+    const offset = Math.max(Math.abs(mark.x - region.x), Math.abs(mark.y - region.y));
+    if (offset + LABEL.mark > region.wide / 2) marks.push(mark);
+  }
   for (const { start, end } of watersOf(world).legs) {
     marks.push({
       ...toScreen(ref, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }),

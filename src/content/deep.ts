@@ -66,6 +66,7 @@ export const DEEP = {
   heard: (who: string, from: string) => `${who} has heard from ${from}.`,
   sauce: "Loosi wrote to say I'd like you. She said that about the sauce.",
   vice: "Keep her straight. If anybody asks, you've never met me. If *I* ask, you've never met me.",
+  porch: "They'll tell you how I should've come in. Say thank you. It's quicker.",
   jar: "I'd leave that alone. I can't say why. I knew a man who opened one, and he said it was very well run.",
   join: (name: string) =>
     `${name} stops the ship with the bow in one day and the stern in another.`,
