@@ -111,7 +111,7 @@ describe("whose orders they are", () => {
     const hurt = { ship: { hull: 40 } };
     const mends = (theirs: Entry[]) => {
       const game = two(theirs, [{}], hurt);
-      return ordersFor(game, sceneOf(game), "muskets", 1).find((o) => o.id === "mend-hull")?.says;
+      return ordersFor(game, sceneOf(game), 1).find((o) => o.id === "mend-hull")?.says;
     };
     const guns: Entry = { ship: { gear: ["guns"] } };
     expect(mends([{}, {}])).toContain(BATTLE.hullSafe);
@@ -176,8 +176,7 @@ describe("who is aimed at", () => {
       fighter: { at: { q: 0, r: 0 }, facing: 0 },
     });
     const scene = sceneOf(game);
-    const canFire = (at: number) =>
-      ordersFor(game, scene, "guns", at).find((o) => o.id === "rig")?.can;
+    const canFire = (at: number) => ordersFor(game, scene, at).find((o) => o.id === "rig")?.can;
     const bears = [1, 2].map(canFire);
     expect(bears).toEqual([false, true]);
     expect(firstTarget(game, scene)).toBe(2);
@@ -215,7 +214,7 @@ describe("who is aimed at", () => {
 
   it("fires at the one that was picked", () => {
     const game = two();
-    const fire = ordersFor(game, sceneOf(game), "muskets", 2).find((o) => o.id === "crew");
+    const fire = ordersFor(game, sceneOf(game), 2).find((o) => o.id === "ship");
     expect(fire?.act).toMatchObject({ do: "fire", at: 2 });
   });
 });

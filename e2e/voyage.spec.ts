@@ -40,7 +40,9 @@ async function playTurn(page: Page): Promise<void> {
   const act = async () => {
     const board = orders.getByRole("button", { name: /^Board them/ });
     const odds = Number.parseInt((await board.locator("small").innerText()).replace(/\D/g, ""), 10);
-    return (odds >= 45 && (await press(/^Board them/))) || (await press(/^Fire at the crew/));
+    return (
+      (odds >= 45 && (await press(/^Board them/))) || (await press(/^Fire at the ship(?! and)/))
+    );
   };
   if (await act()) return;
   await press(/^Ahead/);

@@ -264,11 +264,13 @@ export const HAGGLE = {
   newsy: 0.5,
 } as const;
 
+export const MATCH = { stronger: 1.2, even: 0.8 };
+
 /** How strong they look, by how many times the player's strength they have at least. */
 export const LOOKS: readonly (readonly [number, string])[] = [
   [1.8, "Leave them to it"],
-  [1.2, "Stronger than you"],
-  [0.8, "About your size"],
+  [MATCH.stronger, "Stronger than you"],
+  [MATCH.even, "About your size"],
   [0.45, "Weaker than you"],
   [0, "Held together by optimism"],
 ];

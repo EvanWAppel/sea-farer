@@ -487,6 +487,7 @@ export type Side = "you" | "them";
 export type Part = "hull" | "rig";
 /** What muskets are pointed at. */
 export type Aim = "hull" | "rig" | "crew";
+export type Target = "ship" | "rig" | "hold";
 export type Weapon = "muskets" | "guns" | "chaser";
 
 /** A ship in a fight. Its hull, rig and hands are the real ship's, and stay changed afterwards. */
@@ -501,6 +502,10 @@ export interface Fighter {
   most: number;
   /** Whether it has taken its one action this turn. */
   acted: boolean;
+  /** Standing firing orders, kept until changed for this ship. */
+  target: Target;
+  /** The enemy picked on the map, by place in the fight. */
+  enemy?: number;
   /** Braced until its next turn. */
   braced: boolean;
   /** Hands aboard when the fight began. */
@@ -580,8 +585,10 @@ export type Step = "ahead" | "port" | "starboard";
 
 export type BattleAct =
   | { do: "sail"; path: Step[] }
-  /** With muskets, if `by` is left out. */
-  | { do: "fire"; at: number; aim: Aim; by?: Weapon }
+  | { do: "aim"; target: Target }
+  | { do: "aim"; at: number }
+  /** Fire everything. A specific weapon or part also requires that shot to be legal. */
+  | { do: "fire"; at: number; aim: Aim | "ship"; by?: Weapon }
   | { do: "brace" }
   | { do: "mend"; part: Part }
   | { do: "board"; at: number }

@@ -205,7 +205,7 @@ export const LESSONS = {
     title: "A fight",
     text:
       "Oh, good, you take turns. You can sail as far as your moves allow and give one order each " +
-      "turn, whichever you’d like to do first. (Space) lets them have a go.",
+      "turn, whichever you’d like to do first. (Space) fires everything that bears if you still have an order, then ends the turn, unless you hold fire (C).",
     under: "fighting",
     about: "acts",
   },
@@ -223,7 +223,7 @@ export const LESSONS = {
     text:
       "I’d turn sideways and get close, so all the muskets you brought along can fire and more " +
       "will hit. Only half can fire over the bow. (1) stops them getting away by hitting sails or " +
-      "engine, and (2) hits the crew until the few left give up.",
+      "engine, and (2) fires muskets at the crew and guns at the hull.",
     under: "fighting",
     about: "acts",
   },

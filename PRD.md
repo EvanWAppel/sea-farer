@@ -358,10 +358,17 @@ bypasses the building level. Its hull, drive and fittings decide what it can cro
 - A fight moves to a **small hex map** built from the surrounding sea, including nearby islands,
   wind and current.
 - Each turn a ship spends movement and one action. **Facing, range and wind** decide what can fire.
-- Damage goes to **hull, sails or crew**, and each loss changes what the ship can do.
+- **End the turn** fires every weapon that bears on the chosen enemy together if the ship still has
+  its action. A ship can fire earlier. The map shows all its arcs, including from a planned move.
+- Each ship remembers its aim through the fight, starting with **the ship** (guns at the hull,
+  muskets at the crew). Aim at the **sails or engine** instead, or **Hold fire** to pass quietly.
+  Enemies and captains have the same one action and fire everything that bears.
+- Damage goes to **hull, sails, engine or crew**, and each loss changes what the ship can do.
 - Actions include firing, bracing, repairing, boarding and running for the map edge. **Boarding is there
   from the first fight**: muskets to shred the sails and thin the crew, then over the rail.
-- Odds and expected damage are shown before you commit.
+- The button to end the turn shows the same odds and expected damage as firing early, or why it
+  won't fire. Both sides show their remaining strength and latest losses side by side. The words
+  above the map use the same reckoning as the warning at sea and are read aloud once a round.
 - Fights start one against one and grow to about three a side with captains.
 
 ### Afterwards

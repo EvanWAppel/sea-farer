@@ -1,7 +1,7 @@
-import { type Arm, type Order, wayBy } from "../../app/orders";
+import { type Order, type targetsFor, wayBy } from "../../app/orders";
 import { BATTLE } from "../../content/fight-words";
 import type { Reach } from "../../sim/battle";
-import type { Step, Weapon } from "../../sim/state";
+import type { Step, Target } from "../../sim/state";
 import { Choice } from "../Choice";
 
 /** Moving one step at a time, by key and by button. */
@@ -13,17 +13,17 @@ export const STEPS: readonly { step: Step; key: string; code: string }[] = [
 
 interface Props {
   orders: readonly Order[];
-  /** What there is aboard to fire, and which of it the orders to fire are about. */
-  arms: readonly Arm[];
-  picked: Weapon;
+  targets: ReturnType<typeof targetsFor>;
+  picked: Target;
   reach: readonly Reach[];
   /** Whether it is the player's turn, and nothing is still playing back. */
   live: boolean;
   /** Whose orders they are, if that isn't plain. */
   title: string | null;
   /** What ending the turn now would waste, and lead to. */
-  ending: string;
-  onPick: (by: Weapon) => void;
+  ending: { name: string; says: string };
+  unused: string;
+  onPick: (target: Target) => void;
   onOrder: (order: Order) => void;
   onSail: (way: Reach) => void;
   onEnd: () => void;
@@ -31,7 +31,7 @@ interface Props {
 
 /** Everything that can be done this turn, each with its key and what it would come to. */
 export function Orders(props: Props) {
-  const { orders, arms, picked, reach, live, title, ending } = props;
+  const { orders, targets, picked, reach, live, title, ending } = props;
   const { onPick, onOrder, onSail, onEnd } = props;
   return (
     <section class="orders" aria-label={title ?? BATTLE.orders} data-live={live}>
@@ -51,22 +51,19 @@ export function Orders(props: Props) {
           );
         })}
       </div>
-      {arms.length > 1 && (
-        <fieldset class="arms-aboard">
-          <legend class="unseen">{BATTLE.arms}</legend>
-          {arms.map(({ by, key, name, says }) => (
-            <Choice
-              key={by}
-              name={name}
-              hotkey={key}
-              says={live ? says : BATTLE.waiting}
-              can={live}
-              pressed={by === picked}
-              onChoose={() => onPick(by)}
-            />
-          ))}
-        </fieldset>
-      )}
+      <fieldset class="arms-aboard">
+        <legend class="unseen">{BATTLE.arms}</legend>
+        {targets.map(({ target, key, name }) => (
+          <Choice
+            key={target}
+            name={name}
+            hotkey={key}
+            can={live}
+            pressed={target === picked}
+            onChoose={() => onPick(target)}
+          />
+        ))}
+      </fieldset>
       <div class="acts">
         {orders.map((o) => (
           <Choice
@@ -79,9 +76,9 @@ export function Orders(props: Props) {
           />
         ))}
         <Choice
-          name={BATTLE.end}
+          name={ending.name}
           hotkey="Space"
-          says={live ? ending : BATTLE.waiting}
+          says={live ? [ending.says, props.unused].join(". ") : BATTLE.waiting}
           can={live}
           primary
           onChoose={onEnd}

@@ -28,7 +28,9 @@ export function strengthOf(
   const { unarmed, guns, chaser, wreck } = STRENGTH;
   const muskets = gear.includes("muskets");
   const served = gunsServed(ship, "guns") + gunsServed(ship, "chaser") * chaser;
-  const each = (muskets ? guns.withMuskets : guns.without) * (maxHands / tough);
+  const extra = Math.max(0, Math.min(1, (hands / maxHands - guns.short) / (1 - guns.short)));
+  const mixed = guns.withMuskets + extra * (guns.full - guns.withMuskets);
+  const each = (muskets ? mixed : guns.without) * (maxHands / tough);
   const condition = wreck + (1 - wreck) * ((ship.hull / HULL.max + ship.rig / RIG.max) / 2);
   const fitted = TELLING.reduce((by, [key, power]) => by * effects[key] ** power, 1);
   return (hands * (muskets ? 1 : unarmed) + served * each) * condition * fitted;

@@ -124,6 +124,11 @@ const MOVES_ALL = ["drifted", "pushed"];
 /** Whether a note is shown together with the one before: a new round, and everybody moved along at once. */
 export function goesWithLast(scene: Scene, next: SceneNote | undefined): boolean {
   if (next?.what === "round") return true;
+  if (next?.what === "fired") {
+    const last = scene.log.findLast((n) => n.what !== "lost");
+    return last?.what === "fired" && last.who === next.who && last.at === next.at;
+  }
+  if (next?.what === "lost" && scene.log.at(-1)?.what === "fired") return true;
   if (!next || !isCompany(scene) || !MOVES_ALL.includes(next.what)) return false;
   return scene.log.at(-1)?.what === next.what;
 }

@@ -3,7 +3,7 @@ import { isRecord } from "./faults";
 import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -75,5 +75,10 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
         .map((p) => p.island);
     }
     return { ...game, memory };
+  },
+  26: (game) => {
+    if (isRecord(game) && isRecord(game.battle) && Array.isArray(game.battle.fighters))
+      for (const f of game.battle.fighters) if (isRecord(f)) f.target = "ship";
+    return game;
   },
 };

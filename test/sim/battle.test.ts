@@ -953,7 +953,9 @@ describe("more than one a side", () => {
 
   it("gives each ship on the player's side a turn before the enemy", () => {
     const game = crowd();
-    expect(notes(fight(game, { do: "end" }))).toEqual([]);
+    expect(notes(fight(game, { do: "end" }))).toMatchObject([
+      { what: "fired", who: 0, at: 1, aim: "crew", shots: 5 },
+    ]);
     expect(game.battle?.turn).toBe(3);
     const events = fight(game, { do: "end" });
     expect(notes(events).at(-1)).toEqual({ what: "round", round: 2 });

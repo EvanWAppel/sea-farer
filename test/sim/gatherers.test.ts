@@ -73,6 +73,7 @@ it("fights by the usual rules, including a loss", () => {
   think(game, boat, 100);
   obey(game, { type: "attack" });
   expect(game.battle?.fighters).toHaveLength(2);
+  obey(game, { type: "battle", act: { do: "aim", target: "hold" } });
   for (let i = 0; i < 100 && game.battle?.stage === "fight"; i++)
     obey(game, { type: "battle", act: { do: "end" } });
   expect(game.losses).toBe(1);

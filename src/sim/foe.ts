@@ -14,7 +14,6 @@ import {
   isHooked,
   mendedBy,
   movesFor,
-  oddsBetween,
   type Party,
   type Place,
   type Pose,
@@ -23,8 +22,9 @@ import {
   perHit,
   placesFor,
   railOdds,
-  type ShotOdds,
+  type Shot,
   stillIn,
+  volleyBetween,
 } from "./battle";
 import { gunsServed } from "./guns";
 import {
@@ -41,7 +41,7 @@ import {
   turned,
 } from "./hex";
 import type { Ship } from "./sailing";
-import type { Aim, Battle, BattleAct, Game, Weapon } from "./state";
+import type { Battle, BattleAct, Game, Weapon } from "./state";
 import { strengthOf } from "./strength";
 import { awayFrom, canTend } from "./works";
 
@@ -54,10 +54,9 @@ import { awayFrom, canTend } from "./works";
 /** Things to do that get a fight no nearer its end. */
 const IDLE: ReadonlySet<BattleAct["do"]> = new Set(["brace", "mend", "end"]);
 
-/** Every way of firing, the first found being preferred when two are as good. */
-const SHOTS = (["muskets", "guns", "chaser"] as const).flatMap((by) =>
-  WEAPONS[by].aims.map((aim: Aim) => ({ by, aim })),
-);
+type Option =
+  | Exclude<BattleAct, { do: "aim" | "fire" }>
+  | { do: "fire"; at: number; aim: "ship" | "rig"; shots: Shot[] };
 
 /** The next thing this fighter should do. Ask again after each act until it says to end the turn. */
 export function chooseAct(game: Game, who: number): BattleAct {
@@ -96,7 +95,9 @@ export function chooseAct(game: Game, who: number): BattleAct {
     }
   }
   if (!best) throw new Error("even staying put is a choice");
-  return best.place.by ? { do: "sail", path: pathTo(best.place) } : best.act;
+  if (best.place.by) return { do: "sail", path: pathTo(best.place) };
+  const { act } = best;
+  return act.do === "fire" ? { do: "fire", at: act.at, aim: act.aim } : act;
 }
 
 /**
@@ -142,20 +143,23 @@ function isInPlace(battle: Battle, us: Left, foes: readonly Left[], { at, facing
 }
 
 /** Everything there is to do from a place, if the action isn't spent. Doing nothing is always one. */
-function actsAt(battle: Battle, us: Left, foes: readonly Left[], place: Pose): BattleAct[] {
+function actsAt(battle: Battle, us: Left, foes: readonly Left[], place: Pose): Option[] {
   if (fighterAt(battle, us.i).acted) return [{ do: "end" }];
-  const acts: BattleAct[] = [{ do: "end" }, { do: "brace" }];
+  const acts: Option[] = [{ do: "end" }, { do: "brace" }];
   for (const part of ["rig", "hull"] as const)
     if (mendedBy(us, part) > 0) acts.push({ do: "mend", part });
   const { side } = fighterAt(battle, us.i);
   if (battle.works && canTend(battle.works, { side, at: place.at })) acts.push({ do: "tend" });
-  for (const { i: at, built } of foes) {
+  for (const foe of foes) {
+    const { i: at, built } = foe;
     const target = fighterAt(battle, at).at;
     if (!built && !us.built && canBoard(battle, us.ship, place.at, target))
       acts.push({ do: "board", at });
-    for (const { by, aim } of SHOTS)
-      if (!(built && aim === "crew") && bearing(battle, us.ship, by, place, target, false))
-        acts.push({ do: "fire", at, aim, ...(by === "muskets" ? {} : { by }) });
+    if (fighterAt(battle, us.i).target === "hold") continue;
+    for (const aim of ["ship", "rig"] as const) {
+      const shots = volleyBetween(battle, us, foe, fighterAt(battle, at), aim, place);
+      if (shots.length) acts.push({ do: "fire", at, aim, shots });
+    }
   }
   return acts;
 }
@@ -317,7 +321,7 @@ function outlookFor(
   mine: Left,
   friends: readonly Left[],
   enemies: readonly Left[],
-): (place: Pose, act: BattleAct) => number {
+): (place: Pose, act: Option) => number {
   const battle = battleOf(game);
   const fighter = fighterAt(battle, mine.i);
   const { works } = battle;
@@ -351,7 +355,8 @@ function outlookFor(
       const lands =
         (braced ? BRACE.shelter : 1) * FOE.fear * foe.effects.aim * us.effects.dodge * foe.share;
       const hit = foe.hands * muskets * lands * MUSKETS.fells * us.effects.fells;
-      let shot: Left = { ...us, hands: Math.max(0, us.hands - hit) };
+      const fired: Left = { ...us, hands: Math.max(0, us.hands - hit) };
+      let shot = fired;
       let worst = chance([shot], [foe]);
       for (const [by, share] of [
         ["guns", guns],
@@ -359,7 +364,10 @@ function outlookFor(
       ] as const) {
         if (share === 0) continue;
         const hits = gunsServed(foe.ship, by) * share * lands * (foe.hands / foe.ship.hands);
-        const holed = afterHits(us, by, hits);
+        // Side guns share the full broadside. Only the forward muskets can join a chaser.
+        const together =
+          by === "guns" ? fired : { ...us, hands: Math.max(0, us.hands - hit * MUSKETS.ends) };
+        const holed = afterHits(together, by, hits);
         const left = chance([holed], [foe]);
         if (left >= worst) continue;
         worst = left;
@@ -420,15 +428,15 @@ function outlookFor(
       );
     }
     if (act.do !== "fire") throw new Error(`${act.do} has no target`);
-    const { aim, by = "muskets" } = act;
-    const at = fighterAt(battle, target.i);
-    const shot = oddsBetween(battle, mine, target, at, aim, place, by) as ShotOdds;
-    const change =
-      aim === "crew"
-        ? { hands: target.hands - shot.expect }
-        : aim === "rig"
-          ? { rig: target.rig - shot.expect }
-          : afterHits(target, by, shot.shots * shot.chance);
+    let change = target;
+    for (const shot of act.shots) {
+      change =
+        shot.aim === "crew"
+          ? { ...change, hands: change.hands - shot.expect }
+          : shot.aim === "rig"
+            ? { ...change, rig: Math.max(0, change.rig - shot.expect) }
+            : afterHits(change, shot.by, shot.shots * shot.chance);
+    }
     return afterReplies(place.at, false, mine, swap(target.i, change));
   };
 }

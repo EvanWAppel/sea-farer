@@ -86,9 +86,9 @@ describe("the trailer's scenes", () => {
       obey(game, { type: "battle", act }).flatMap((e) => (e.type === "battle" ? [e.note] : [])),
     );
     for (const who of [0, 1]) {
-      expect(notes.filter((n) => n.what === "fired" && n.who === who && n.hits > 0)).toHaveLength(
-        2,
-      );
+      expect(
+        notes.flatMap((n) => (n.what === "fired" && n.who === who && n.hits > 0 ? [n.aim] : [])),
+      ).toEqual(["crew", "hull", "crew", "hull"]);
       expect(notes.some((n) => n.what === "moved" && n.who === who)).toBe(true);
     }
     expect(notes.at(-1)).toMatchObject({ what: "struck", who: 1 });
