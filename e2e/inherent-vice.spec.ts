@@ -23,12 +23,19 @@ test("start in the deep and visit the street at double text size", async ({ page
   await expect(dialog).toContainText("Keep her straight.");
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog.locator("em")).toContainText("She crossed the street.");
+  await expect(dialog.getByRole("img", { name: /passer-by/ })).toHaveAttribute(
+    "src",
+    /contacts\/inherent-vice\/passer\.jpg$/,
+  );
   await dialog.getByRole("button", { name: "That's not my name." }).click();
   await expect(dialog).toContainText("Sure it isn't, Dock.");
   await dialog.getByRole("button", { name: "Go on" }).click();
   await page.keyboard.press("KeyC");
   await expect(dialog).toContainText("Magnus Ought");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await expect(dialog.getByRole("img", { name: /Magnus Ought/ })).toHaveAttribute(
+    "src",
+    /contacts\/inherent-vice\/magnus\.jpg$/,
+  );
   await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Behind the houses" }).click();
   await expect(dialog).toContainText("FREE FRUNKLE");
@@ -89,6 +96,10 @@ for (const press of [true, false])
     await expect(button("I DID IT")).toHaveCount(0);
     await button("Buck Lavish · By the door").click();
     await expect(dialog).toContainText("eleven people");
+    await expect(dialog.getByRole("img", { name: /Buck Lavish/ })).toHaveAttribute(
+      "src",
+      /contacts\/inherent-vice\/buck\.jpg$/,
+    );
     await button("Go on").click();
     await button("Dot · By the coffee").click();
     await button("Go on").click();

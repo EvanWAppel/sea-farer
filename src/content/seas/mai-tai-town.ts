@@ -90,7 +90,12 @@ export const maiTaiTown: SeaClaims = {
           text: lines.desmond,
           scene:
             "A small man steps out from under a paper umbrella. Last Call has spare barstools.",
-          speaker: { name: "Big Desmond", description: "Big Desmond", portrait: "" },
+          speaker: {
+            name: "Big Desmond",
+            description:
+              "Big Desmond stands under a pink paper umbrella beside a thimble nearly his size.",
+            portrait: "contacts/mai-tai-town/desmond.jpg",
+          },
           choices: [
             {
               says: "Hand over the barstool",

@@ -5,10 +5,11 @@ import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
-import { beforeAsylum, PILE } from "../content/seas/afterglow";
+import { beforeAsylum, committee, PILE } from "../content/seas/afterglow";
 import { porchFaces, purl, standingPurl } from "../content/seas/fixing-to-words";
 import { skepticLabels } from "../content/seas/greenwood";
-import { TOWN, lines as townLines } from "../content/seas/mai-tai-words";
+import { passer } from "../content/seas/inherent-vice-words";
+import { admiral, emptyIce, TOWN, lines as townLines } from "../content/seas/mai-tai-words";
 import { SEA as PLEASURE, pleasureFace, TENDER } from "../content/seas/pleasure-words";
 import { EDEN, SEA } from "../content/seas/reasonable";
 import { TALE_WORDS } from "../content/tales";
@@ -30,8 +31,9 @@ import { isShut } from "../sim/port";
 import { localMemory, perksOf, resultOf, written } from "../sim/sea-memory";
 import { visitTalk } from "../sim/sea-talk";
 import { wariness } from "../sim/seas/afterglow";
+import { submerged } from "../sim/seas/breathes-out";
 import { inscription } from "../sim/seas/free-frunkle";
-import { membership } from "../sim/seas/guests";
+import { gone, membership } from "../sim/seas/guests";
 import { friendly, local as townLine } from "../sim/seas/mai-tai-town";
 import { report } from "../sim/seas/not-amused";
 import { localLine, sulking } from "../sim/seas/reasonable";
@@ -105,7 +107,8 @@ export function contactOn(game: Game, island: number) {
           }),
         };
   const info = localMemory(game, island);
-  if (info?.replacement) return info.contact;
+  if (info?.replacement)
+    return info.contact.name === emptyIce.name ? { ...info.contact, ...emptyIce } : info.contact;
   const contact = info?.contact ?? CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
   if (local && heronHere(game, island))
@@ -202,6 +205,9 @@ function afterForce(game: Game, island: number, person: Contact) {
 
 /** A speaker may be far from home. In particular the heron at Qarit isn't the guest at Clara's. */
 export function faceForSpeaker(game: Game, speaker: string) {
+  const visitor = [admiral, committee, passer].find((p) => p.name === speaker);
+  if (visitor) return { person: visitor, mood: null };
+  if (speaker === emptyIce.name && gone(game, "guest")) return { person: emptyIce, mood: null };
   if (speaker === CLARA.name || speaker === PEOPLE_WORDS.step)
     return { person: CLARA, mood: "neutral" as const };
   const contact = CONTACTS.find((c) => c.name === speaker);
@@ -213,7 +219,8 @@ export function faceForSpeaker(game: Game, speaker: string) {
   }
   const island = game.world.islands.find((i) => i.name === contact.island);
   if (!island) throw Error(`Missing island for ${speaker}`);
-  return { person: afterForce(game, island.id, contact), mood: reception(game, island.id) };
+  const person = { ...contact, ...submerged(game, speaker) };
+  return { person: afterForce(game, island.id, person), mood: reception(game, island.id) };
 }
 
 export function moodOn(game: Game, island: number): Welcome {

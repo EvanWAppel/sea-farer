@@ -2,9 +2,9 @@ export const locals = [
   {
     island: "Bated",
     name: "Warlord Agnes Hark",
-    portrait: "",
+    portrait: "contacts/breathes-out/agnes.jpg",
     scene: "A neat house, with carpet on the outside",
-    description: "Warlord Agnes Hark, in felt slippers, with a file on everybody",
+    description: "Warlord Agnes Hark in felt slippers reads a file outside her carpeted house.",
     greeting:
       "Do come in. I've put out the chair you like. You haven't told anybody which chair you like. Mind the step.",
     word: "I had fourteen plans, and not one of them was 'say hello'. I have been rather rude to it for thirty years. I had it down as a symptom. I've baked something. I don't know how one gets it there. I thought I might just put it on the water.",
@@ -14,9 +14,13 @@ export const locals = [
   {
     island: "The Light",
     name: "You",
-    portrait: "",
+    portrait: "contacts/breathes-out/ghosts.jpg",
+    submerged: {
+      portrait: "contacts/breathes-out/submerged.jpg",
+      description: "The rock is bare. The ghosts and the lighthouse beam are under the water.",
+    },
     scene: "A lighthouse with no keeper, lit every night",
-    description: "You, several times",
+    description: "Ghosts in your coat exchange glances beside the lighthouse lamp.",
     greeting:
       "Oh, no. Oh, it's *you*. Is that what we look like from behind? Have we always stood like that?",
     word: "It knew our name. It knew all our names. They're the same name, but it did them one at a time, and it waited in between, in case we wanted to say something. It was fucking lovely.",
@@ -27,9 +31,9 @@ export const locals = [
   {
     island: "Tideline",
     name: "Moll",
-    portrait: "",
+    portrait: "contacts/breathes-out/moll.jpg",
     scene: "A long grey beach, tidied into rows",
-    description: "Moll, who keeps what the other seas lose",
+    description: "Moll has a hat and glove ready on a beach lined with rows of lost things.",
     greeting:
       "Shh. Row four's yours. One hat, one left glove, and something you said to your mother.",
     word: "It's started leaving notes. 'Is this yours?' On a *spoon*. So I wrote back, 'No, but thank you', and next morning there's the spoon again, and 'Are you sure?' It's been nine days. I've grown very fond of that fucking spoon.",
@@ -41,9 +45,9 @@ export const locals = [
     island: "Three Knocks",
     former: "The Inland",
     name: "Madame Oriel",
-    portrait: "",
+    portrait: "contacts/breathes-out/oriel.jpg",
     scene: "One dim parlour and a round table",
-    description: "Madame Oriel, a fake medium, who is very upset",
+    description: "Madame Oriel looks startled at the round table, a bell on a thread before her.",
     greeting:
       "Cross my palm. No, don't. Put it away. Last time I did the voice, something did it *back*.",
     word: "I asked who was there, and it said 'me!' It's so pleased to be asked. So I asked again. We did that for an hour. I've not charged it. I've never not charged anybody. I went home and had to look at my own hands.",
@@ -54,9 +58,24 @@ export const locals = [
   {
     island: "Creak",
     name: "The house",
-    portrait: "",
+    portrait: "contacts/breathes-out/house.jpg",
+    visits: [
+      {
+        portrait: "contacts/breathes-out/house-window.jpg",
+        description: "A new round window shines in the gable above Tibb.",
+      },
+      {
+        portrait: "contacts/breathes-out/house-stair.jpg",
+        description: "Tibb stands beside the book. The house has one fewer stair.",
+      },
+      {
+        portrait: "contacts/breathes-out/house-door.jpg",
+        description: "Behind Tibb, the front door now opens right onto the quay.",
+      },
+    ],
     scene: "One huge old house, with its shutters half closed",
-    description: "The house. Tibb, who oils its doors, speaks for it.",
+    description:
+      "The house stands with its door ajar. Tibb listens beside an oil can and a worn book.",
     greeting:
       "(Every door on the ground floor closes, one after another. Then one opens, a crack.) Tibb: It likes your shoes. It says don't look in the cellar. It hasn't either.",
     word: "(Every window is open, and every lamp is lit.) Tibb: It's having people *round*. It's grown a spare fucking bedroom. That one's yours. It did the curtains itself.",
@@ -67,9 +86,9 @@ export const locals = [
   {
     island: "Moan",
     name: "Hob",
-    portrait: "",
+    portrait: "contacts/breathes-out/hob.jpg",
     scene: "A foghorn the size of a church",
-    description: "Hob, who has answered the breath every night for thirty years",
+    description: "Hob listens beside a foghorn the size of a church.",
     greeting:
       "Hear that? That's him. Thirty years, same note, never stops for his tea. He's *good*, the bastard.",
     word: "We do a duet now. He does the low bit. I asked if he'd been mocking me, all that time, and he said he thought I was saying hello. Thirty years. Every night. He thought I was the only one who ever said it back. I've had to go for a walk.",
@@ -80,9 +99,10 @@ export const locals = [
   {
     island: "Tally",
     name: "Ines",
-    portrait: "",
+    portrait: "contacts/breathes-out/ines.jpg",
     scene: "Chalk marks on every rock, in fives",
-    description: "Ines, who counts how much breath is left, and isn't breathing",
+    description:
+      "Ines holds her breath, cheeks purple, with chalk tallies on the rocks behind her.",
     greeting: "(The slate says: NINE. NO, TEN. DON'T MAKE ME LAUGH. She is purple.)",
     word: "I had twenty-six years of tallies. I did them in the rain. I did them on my honeymoon. And the answer was five letters. I've counted them twice. It's still five. Oh, that's *good*.",
     cork: "Nought. Nought again. I've put nought. I get up in the night to put nought. It's very tidy. I hate it. I'd like somebody to fucking sigh.",
@@ -92,9 +112,10 @@ export const locals = [
   {
     island: "Indoors",
     name: "Constable Wren",
-    portrait: "",
+    portrait: "contacts/breathes-out/wren.jpg",
     scene: "A village with the lamps lit and nobody in the street",
-    description: "Constable Wren, behind a door",
+    description:
+      "Constable Wren peers through the round window of a shut door onto an empty street.",
     greeting:
       "State your business through the letterbox. Quickly. It has seen you. It has seen your *ankles*.",
     word: "The village is outdoors. There has been a picnic. I had forgotten that Mrs. Able was so tall. The goose attended. The goose took the chair, and nobody has liked to ask for it back.",
@@ -105,9 +126,9 @@ export const locals = [
   {
     island: "Down",
     name: "Jory",
-    portrait: "",
+    portrait: "contacts/breathes-out/jory.jpg",
     scene: "A ladder going into the water",
-    description: "Jory, a diver, barefoot, and oddly calm",
+    description: "Jory sits barefoot in his diving suit beside the ladder into the sea.",
     greeting:
       "Have you been down? You should go down. It's nice. I can't say more than that. I've tried. It's just nice.",
     word: "I told everybody. I said, it's nice. I said it at weddings. Did anybody listen? They put down carpet so they wouldn't wake it, and it was only ever trying to get a word in. Thirty fucking years of carpet.",

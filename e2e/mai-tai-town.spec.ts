@@ -31,7 +31,10 @@ test("a test game can begin at Mai Tai Town and meet Lenny at Checkout", async (
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog", { name: "Lenny" });
   await expect(dialog).toContainText("forest");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await expect(dialog.getByRole("img", { name: /Lenny/ })).toHaveAttribute(
+    "src",
+    /contacts\/mai-tai-town\/lenny\.jpg$/,
+  );
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("undersea abomination");
 });

@@ -34,8 +34,8 @@ function lead(g: Game, land: Island, tools: SeaTools) {
   const request =
     step && "choices" in step && !entry?.claimed
       ? (local.replacement ? (step.instead?.(g, land.id, tools) ?? step) : step).choices[0].says
-      : contact.description;
-  return [contact.name, request].join(" · ");
+      : undefined;
+  return request ? [contact.name, request].join(" · ") : contact.name;
 }
 function report(says: string, result: string): Answer {
   return {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { testSeas } from "../../src/app/testing";
 import { GOODS } from "../../src/content/goods";
 import { claimCards, passClaims } from "../../src/sim/claiming";
@@ -100,9 +100,12 @@ it("keeps clues optional, lets wrong answers repeat, and saves mid-case", () => 
   expect(g.claims.conflicts).toEqual([{ island: host, result: null }]);
   land(g, "Alibi");
   ask("Call everyone in");
+  expect(card(g, "Alibi").card.speaker?.portrait).toBe("contacts/inherent-vice/room.jpg");
   const wrong = card(g, "Alibi").card.choices.filter((c) => c.after?.includes("Who's next?"));
   expect(wrong).toHaveLength(7);
   for (const a of wrong) {
+    expect(a.who?.portrait).toMatch(/^contacts\/inherent-vice\/[a-z-]+\.jpg$/);
+    expect(a.after).toContain("Lucky\tI knew it.");
     ask(a.says);
     ask(a.says);
     expect(holdingOn(g, host)).toBeFalsy();
@@ -131,6 +134,7 @@ it("spends the flash and the night once and leaves the room open", () => {
   land(g, "Alibi");
   const ask = (s: string) => answer(g, "Alibi", s);
   ask("Call everyone in");
+  expect(card(g, "Alibi").card.speaker?.portrait).toBe("contacts/inherent-vice/room-hurt.jpg");
   const before = g.tick;
   ask("I DID IT");
   expect(g.tick).toBeGreaterThan(before);
@@ -149,10 +153,23 @@ it("spends the flash and the night once and leaves the room open", () => {
   expect(card(g, "Motive").card.text).toContain("jail");
   answer(g, "Motive", "Go on");
   expect(card(g, "Motive").card.text).toContain("black eye");
+  expect(card(g, "Motive").card.speaker?.portrait).toBe("contacts/inherent-vice/magnus-hurt.jpg");
+  expect(contactOn(g, land(g, "Motive"))).toMatchObject({
+    hurt: "contacts/inherent-vice/magnus-hurt.jpg",
+  });
 });
 it("keeps the office exchange optional and lets the player read the case in any order", () => {
   const g = start();
   land(g, "Alibi");
+  expect(card(g, "Alibi").card.speaker?.portrait).toBe("contacts/inherent-vice/office.jpg");
+  for (const [place, portrait] of [
+    ["In the street", "street"],
+    ["The next desk", "dot"],
+  ] as const) {
+    answer(g, "Alibi", place);
+    expect(card(g, "Alibi").card.speaker?.portrait).toBe(`contacts/inherent-vice/${portrait}.jpg`);
+    answer(g, "Alibi", "Back");
+  }
   for (const s of ["The letter", "The description", "Petty cash", "The case file", "Insurance"]) {
     answer(g, "Alibi", s);
     expect(card(g, "Alibi").card.choices[0]?.says).toBe("Back");
@@ -320,6 +337,9 @@ it("brings the first passer-by back from a save and spends an unanswered flash",
   obey(g, { type: "conversation", scene: "next", choice: 0 });
   const after = copy(g);
   expect(conversation(after)?.text).toBe("Sure it isn't, Dock.");
+  expect(faceForSpeaker(after, "A passer-by")?.person.portrait).toBe(
+    "contacts/inherent-vice/passer.jpg",
+  );
   obey(after, { type: "conversation", scene: "next" });
   const motive = land(after, "Motive");
   obey(after, { type: "claim", how: "agreement" });
@@ -330,7 +350,7 @@ it("brings the first passer-by back from a save and spends an unanswered flash",
   obey(after, { type: "conversation", scene: "read", island: host });
   obey(after, { type: "conversation", scene: "close" });
   expect(card(copy(after), "Alibi").button).toBeUndefined();
-  expect(contactOn(after, host)?.portrait).toBe("");
+  expect(contactOn(after, host)?.portrait).toBe("contacts/inherent-vice/lucky.jpg");
 });
 it("rejects impossible saved pages and perk combinations", () => {
   const g = settle("Tell him");

@@ -1,14 +1,15 @@
 import { expect, it } from "vitest";
-import { contactOn, moodOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker, moodOn } from "../../src/app/contact";
 import { boatLog } from "../../src/app/flotilla";
 import { needsLevel } from "../../src/content/levels";
+import { greetingFor } from "../../src/content/reception";
 import { startBattle } from "../../src/sim/battle";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { xpFor } from "../../src/sim/experience";
 import { dayOf, embark, embarkInSea, type Game, handlingOf, obey, step } from "../../src/sim/game";
 import { holdingOn, takeIsland, waysOnto } from "../../src/sim/holdings";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { perksOf } from "../../src/sim/sea-memory";
+import { blankSea, perksOf } from "../../src/sim/sea-memory";
 import { frunkle } from "../../src/sim/seas/admiral";
 import { plinth } from "../../src/sim/seas/reasonable";
 import { weatherAt } from "../../src/sim/sky";
@@ -138,7 +139,8 @@ it("starts two seas turnwise with nine named islands, including the hotel market
   expect(g.world.landmarks.find((l) => l.id === "daylight")?.island).toBe(
     shore(g, "Lost Flip-Flop"),
   );
-  for (const i of islands(g)) expect(contactOn(g, i.id)?.portrait).toBe("");
+  for (const i of islands(g))
+    expect(contactOn(g, i.id)?.portrait).toMatch(/^contacts\/mai-tai-town\/[a-z-]+\.jpg$/);
 });
 it("checks the fitted sun deck before the level at Checkout", () => {
   const g = start();
@@ -179,6 +181,7 @@ it.each([true, false])(
     shore(g, "Lost Flip-Flop");
     answer(g, /drink/i);
     shore(g, "Little Umbrella");
+    expect(claimCards(g)[0]?.card.speaker?.portrait).toBe("contacts/mai-tai-town/desmond.jpg");
     expect(
       obey(g, { type: "respond", island: shore(g, "Little Umbrella"), step: 0, choice: 0 }),
     ).toMatchObject([{ why: "short" }]);
@@ -267,6 +270,20 @@ it("defers an ordinary choice without a second flash, bars a remote reply and ke
   shore(g, "Arcadia");
   step(g, []);
   expect(contactOn(load(g), shore(g, "Last Call"))?.line).toContain("Back soon");
+  const bar = contactOn(g, shore(g, "Last Call"));
+  expect(bar?.portrait).toBe("contacts/mai-tai-town/note.jpg");
+  expect(greetingFor("A note on the bar", "warm").tile).toBeNull();
+  expect(faceForSpeaker(g, "Admiral Delphine")?.person.portrait).toBe(
+    "contacts/mai-tai-town/admiral.jpg",
+  );
+});
+it("leaves Pell alone with the ice after the guest checks out", () => {
+  const g = start();
+  g.seas["Over My Dead Body"] = { ...blankSea(), facts: { end: "list", guest: true } };
+  expect(contactOn(g, shore(g, "Checkout"))?.portrait).toBe("contacts/mai-tai-town/empty-ice.jpg");
+  expect(faceForSpeaker(g, "Mr. Pell")?.person.portrait).toBe(
+    "contacts/mai-tai-town/empty-ice.jpg",
+  );
 });
 it("enters the forest once, replayably, moving only the calendar for a real absence", () => {
   const found = new Set<number>();

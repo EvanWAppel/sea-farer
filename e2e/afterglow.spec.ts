@@ -26,7 +26,10 @@ for (const blow of [true, false])
     const button = panel.getByRole("button", { name: "YOU CAN DO IT, NORMAN" });
     await expect(button).toBeVisible();
     await expect(button).toHaveCSS("animation-name", "none");
-    await expect(panel.getByRole("img")).toHaveCount(0);
+    await expect(panel.getByRole("img", { name: /Wibble.*Plongar/ })).toHaveAttribute(
+      "src",
+      /contacts\/afterglow\/wibble-and-plongar\.jpg$/,
+    );
     expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     if (blow) {
       await button.click();
@@ -37,6 +40,10 @@ for (const blow of [true, false])
       await page.keyboard.press("KeyC");
     }
     await expect(panel).toContainText("coat hook");
+    await expect(panel.getByRole("img", { name: /Wibble.*Plongar/ })).toHaveAttribute(
+      "src",
+      new RegExp(`/wibble-and-plongar${blow ? "-bare" : ""}\\.jpg$`),
+    );
     await go.click();
     await go.click();
     await go.click();
@@ -58,6 +65,10 @@ for (const key of ["KeyF", "KeyC"])
     await goToTest(page, { game: () => g, keys: [key] });
     const panel = page.getByRole("dialog");
     await expect(panel).toContainText("Wuuuuuh.");
+    await expect(panel.getByRole("img", { name: /welcoming committee/ })).toHaveAttribute(
+      "src",
+      /contacts\/afterglow\/committee\.jpg$/,
+    );
     await panel.getByRole("button", { name: "Go on", exact: true }).click();
     await expect(panel.getByRole("button", { name: "Run", exact: true })).toBeVisible();
     await panel.getByRole("button", { name: "Wait all afternoon" }).click();

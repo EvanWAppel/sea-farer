@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { testSeas } from "../../src/app/testing";
 import { speechTurns } from "../../src/content/claiming";
 import { OPPOSITE as sea } from "../../src/content/names";
@@ -89,7 +89,8 @@ it("has nine contacts opposite home, even with the chart reversed", () => {
     ].sort(),
   );
   expect(written(g.world, g.region)?.contacts).toHaveLength(9);
-  for (const i of islands) expect(contactOn(g, i.id)?.portrait).toBe("");
+  for (const i of islands)
+    expect(contactOn(g, i.id)?.portrait).toMatch(/^contacts\/breathes-out\/[a-z-]+\.jpg$/);
   expect(copy(g).region).toBe(g.region);
 });
 it("plays the first approach and coat in order, once, even at a quick landing", () => {
@@ -194,6 +195,8 @@ it("keeps the choice open after BOO, then tows from the Light and corks it only 
   answer(g, "Bated");
   expect(perksOf(copy(g)).map((p) => p.name)).toEqual(["Not a Word"]);
   expect(wall(copy(g)).join(" ")).toContain("LIGHTHOUSE MISSING");
+  expect(contactOn(g, land(g, "The Light"))?.portrait).toBe("contacts/breathes-out/submerged.jpg");
+  expect(faceForSpeaker(g, "You")?.person.portrait).toBe("contacts/breathes-out/submerged.jpg");
   expect(g.seas[sea]?.facts.blessing).toBe(true);
   expect(g.seas[sea]?.facts.goose).toBeUndefined();
 });
@@ -472,8 +475,10 @@ it("keeps a house visit distinct from a new opening and a paid ghost civil", () 
   obey(g, { type: "anchor", down: false });
   obey(g, { type: "anchor", down: true });
   expect(contactOn(copy(g), house)?.opening).toContain("window");
+  expect(contactOn(copy(g), house)?.portrait).toBe("contacts/breathes-out/house-window.jpg");
   takeIsland(g, house, "force");
   expect(contactOn(g, house)?.opening).toContain("sling");
+  expect(contactOn(g, house)).toMatchObject({ hurt: "contacts/breathes-out/house-boarded.jpg" });
   const id = land(g, "The Light");
   takeIsland(g, id, "agreement");
   expect(contactOn(g, id)?.opening).toContain("paid ourselves");

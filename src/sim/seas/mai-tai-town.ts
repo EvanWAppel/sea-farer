@@ -1,5 +1,13 @@
 import type { Answer, Speech, Step } from "../../content/claiming";
-import { guests, ingredients, lines, RESORT as R, TOWN, W } from "../../content/seas/mai-tai-words";
+import {
+  emptyBar,
+  guests,
+  ingredients,
+  lines,
+  RESORT as R,
+  TOWN,
+  W,
+} from "../../content/seas/mai-tai-words";
 import { HULL } from "../../content/tuning";
 import { PEOPLE_WORDS } from "../../content/ur-people";
 import { next, seedRng } from "../rng";
@@ -225,7 +233,7 @@ export function local(g: Game, island: string) {
   const m = g.seas[TOWN],
     f = m?.facts;
   if (island === "Last Call") {
-    if (m?.left && f?.ending === "poured") return { name: W.note, line: lines.note };
+    if (m?.left && f?.ending === "poured") return { name: W.note, line: lines.note, ...emptyBar };
     if (!f?.ending) return { line: m?.pressed ? lines.shaker : `${guests[0].greeting} ${W.ask}` };
   }
   if (island === "Proof" && f?.free) return { line: lines.free };
