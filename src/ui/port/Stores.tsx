@@ -13,6 +13,7 @@ import { type Depot, depotHere } from "../../sim/holdings";
 import { localIsland } from "../../sim/industry";
 import { toHand } from "../../sim/port";
 import { Bar } from "../Condition";
+import { Icon } from "../Icon";
 import { Press } from "../Press";
 import { IslandWorks } from "./IslandWorks";
 import { EVERYTHING, type Section } from "./section";
@@ -81,7 +82,7 @@ export function Stores({ game, order }: Section) {
         </h3>
         <Industry game={game} order={order} depot={depot} />
         <p>
-          {SHIP.hold}: {cargoWeight(game.ship)} / {capacity(game)}{" "}
+          <Icon name="hold" /> {SHIP.hold}: {cargoWeight(game.ship)} / {capacity(game)}{" "}
           <Press
             can={cargo.length > 0}
             onPress={() => {
@@ -92,7 +93,7 @@ export function Stores({ game, order }: Section) {
           </Press>
         </p>
         <p>
-          {GOODS.provisions.name} · {rations(game.ship)} / {LOCAL.provisions}
+          <Icon name="food" /> {GOODS.provisions.name} · {rations(game.ship)} / {LOCAL.provisions}
           {game.ship.drive === "diesel" && (
             <>
               {" "}
@@ -105,7 +106,7 @@ export function Stores({ game, order }: Section) {
         <p>
           {LOCAL_WORDS.bunker} · {fuel.coal + fuel.bitumen + fuel.timber} / {LOCAL.fuel} ·{" "}
           {bunkerWords(fuel)}
-          <Bar share={(fuel.coal + fuel.bitumen + fuel.timber) / LOCAL.fuel} />
+          <Bar spot="gauge" share={(fuel.coal + fuel.bitumen + fuel.timber) / LOCAL.fuel} />
         </p>
       )}
       {stays > 0 && <p data-testid="stays">{ASHORE.stays(stays)}</p>}
@@ -242,8 +243,10 @@ export function Industry({ game, order, depot }: Section & { depot: Depot }) {
       <div>
         <button
           type="button"
-          disabled={game.coin < LOCAL.warehouse}
-          onClick={() => order({ type: "warehouse", island: depot.island })}
+          aria-disabled={game.coin < LOCAL.warehouse}
+          onClick={() => {
+            if (game.coin >= LOCAL.warehouse) order({ type: "warehouse", island: depot.island });
+          }}
         >
           {LOCAL_WORDS.warehouse(SUPPLY.storehouse - SUPPLY.room)}
         </button>
@@ -258,8 +261,11 @@ export function Industry({ game, order, depot }: Section & { depot: Depot }) {
             <button
               type="button"
               key={site.id}
-              disabled={game.coin < LOCAL.collector}
-              onClick={() => order({ type: "collector", island: depot.island, site: site.id })}
+              aria-disabled={game.coin < LOCAL.collector}
+              onClick={() => {
+                if (game.coin >= LOCAL.collector)
+                  order({ type: "collector", island: depot.island, site: site.id });
+              }}
             >
               {LOCAL_WORDS.collector(name)}
             </button>

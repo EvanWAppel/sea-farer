@@ -84,11 +84,11 @@ for (const [name, width, height, text] of [
     const nav = await page.locator(".hud header nav").boundingBox();
     expect((nav?.x ?? -1) >= 0 && (nav?.x ?? 0) + (nav?.width ?? 0) <= width).toBe(true);
     // Where there is room for both, the toolbar is beside the card the level is on, not under it.
-    const first = await page.locator(".hud header > .card").first().boundingBox();
+    const first = await page.locator(".hud .card.flotilla").first().boundingBox();
     if (text === 100) expect(Math.abs((nav?.y ?? 0) - (first?.y ?? 99))).toBeLessThanOrEqual(1);
     // Nothing on that card is cut off.
     const cut = await page
-      .locator(".hud header > .card")
+      .locator(".hud .card.flotilla")
       .first()
       .evaluate(
         (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,

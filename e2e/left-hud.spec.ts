@@ -27,9 +27,7 @@ for (const [width, height] of [
     await expect(actions).toHaveCount(2);
     for (const action of await actions.all())
       expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    const instruments = page.locator(
-      ".hud .top > header > .card:not(nav), .hud .helm, .hud .flotilla, .hud .site",
-    );
+    const instruments = page.locator(".hud .helm, .hud .flotilla, .hud .site");
     const boxes = await instruments.evaluateAll((cards) =>
       cards.map((el) => {
         const { left, right, top, bottom } = el.getBoundingClientRect();

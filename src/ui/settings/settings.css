@@ -11,25 +11,26 @@
 
 .settings section {
   display: grid;
-  gap: 0.4rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid rgb(43 58 66 / 30%);
+  gap: var(--s8);
+  padding-top: var(--s8);
+  border-top: 1px solid var(--rule);
 }
 
 /* On the title page as well, where a label usually goes above what it is for. */
 .modal.settings label:not(.volume) {
   display: flex;
-  gap: 0.45rem;
+  gap: var(--s8);
   align-items: baseline;
 }
 
 .settings fieldset {
+  min-width: 0;
   border: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 0.2rem 1.2rem;
+  gap: var(--s4) var(--s16);
 }
 
 .settings legend {
@@ -50,7 +51,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: 0.35rem;
+  gap: var(--s4);
 }
 
 .settings li button {
@@ -58,13 +59,13 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.8rem;
+  gap: var(--s12);
   text-align: left;
 }
 
 .settings li kbd {
   flex: none;
-  font-size: 1rem;
+
   min-width: 1.6rem;
   text-align: center;
   white-space: nowrap;
@@ -81,8 +82,8 @@
 }
 
 .settings li [data-waiting] {
-  outline: 3px solid var(--red);
-  outline-offset: 1px;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 /* In sight wherever on the page the key is, as it says what to do next. */
@@ -91,7 +92,7 @@
   top: calc(-1 * var(--margin, 1.5rem));
   box-sizing: content-box;
   min-height: 1.5em;
-  background: #fffaf0;
+  background: var(--raised);
   z-index: 1;
 }
 

@@ -298,7 +298,7 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
   const face = dialog.locator(".islander");
   await expect(face).toBeInViewport({ ratio: 1 });
   const bottom = await face.evaluate((el) => el.getBoundingClientRect().bottom);
-  const speech = dialog.locator(".speech");
+  const speech = dialog.locator(".turn-body");
   expect(await speech.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(bottom);
   await page.keyboard.press("Enter");
   await expect(dialog).toContainText("SHE MEANS ME!");
@@ -434,4 +434,53 @@ test("Ennan shows the level with the price before fitting steam", async ({ page 
       await expect.poll(async () => (await kept(page)).ship.drive).toBe("steam");
     }
   }
+});
+
+test("Abna fits eighty words and four answers, and a longer turn scrolls alone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const game = inUr();
+  burnTemple(game, isle(game, "Gamesh").id);
+  anchorBy(game, isle(game, "Abna"));
+  await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Nobody must know");
+  await press(page, "Go on");
+  await expect(dialog.locator(".previous")).toContainText("Nobody must know");
+  await expect(dialog.locator(".previous")).toHaveAttribute("aria-hidden", "true");
+  // Exercise the layout with a longer turn without changing a character's lines in the game.
+  await dialog.evaluate((el) => {
+    const body = el.querySelector(".turn-body");
+    const answers = el.querySelector(".responses");
+    const go = answers?.querySelector("button");
+    if (!body || !answers || !go) throw Error("Missing turn");
+    const line = document.createElement("p");
+    line.textContent = "We sailed around the island before coming into the harbour. ".repeat(8);
+    body.replaceChildren(line);
+    answers.replaceChildren(...Array.from({ length: 4 }, () => go.cloneNode(true)));
+  });
+  const body = dialog.locator(".turn-body");
+  const answers = dialog.locator(".responses");
+  for (const part of [body, answers]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+    expect(await part.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  }
+  const before = await answers.boundingBox();
+  await body.evaluate((el) => {
+    el.textContent = (el.textContent ?? "").repeat(3);
+    el.scrollTop = el.scrollHeight;
+  });
+  expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await answers.boundingBox()).toEqual(before);
+  await body.evaluate((el) => {
+    el.textContent = el.textContent?.trim().split(/\s+/).slice(0, 110).join(" ") ?? "";
+  });
+  await answers.evaluate((el) => {
+    el.lastChild?.remove();
+    el.lastChild?.remove();
+  });
+  await expect(answers.locator("button")).toHaveCount(2);
+  expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(answers).toBeInViewport({ ratio: 1 });
 });

@@ -1,11 +1,37 @@
 :root {
   --ink: #2b3a42;
-  --paper: #f3e9d0;
+  --soft: #56646b;
+  --sheet: #faf3e4;
+  --paper: var(--sheet);
+  --raised: #fffaf0;
+  --low: #865608;
+  --rule: color-mix(in srgb, var(--ink) 22%, transparent);
+  --title: 2rem;
+  --heading: 1.5rem;
+  --speech: 1.25rem;
+  --reading: 1.0625rem;
+  --note: 0.9375rem;
+  --label: 0.8125rem;
+  --key: 0.75rem;
+  --s4: 0.25rem;
+  --s8: 0.5rem;
+  --s12: 0.75rem;
+  --s16: 1rem;
+  --s24: 1.5rem;
+  --s32: 2rem;
+  --serif: Alegreya, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: "Alegreya Sans", var(--serif);
+  --notches: repeating-linear-gradient(
+    90deg,
+    var(--low) 0 6px,
+    color-mix(in srgb, var(--low) 60%, var(--sheet)) 6px 8px
+  );
   /* These are the usual ones. src/ui/looks.ts puts the chosen palette over them. */
   --red: #ac3818;
   --glow: #116a65;
   --stripes: repeating-linear-gradient(120deg, var(--red) 0 5px, var(--paper) 5px 6.5px);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--serif);
+  font-variant-numeric: tabular-nums lining-nums;
   /* The player's own size, on top of what the browser is set to. */
   font-size: calc(var(--text, 1) * 100%);
   color: var(--ink);
@@ -34,44 +60,123 @@ body,
   overflow: hidden;
 }
 
+[data-palette="clear"] {
+  --low: #402344;
+}
+body {
+  font-size: var(--reading);
+  line-height: 1.4;
+}
+h3,
+h4 {
+  font-size: var(--speech);
+  line-height: 1.2;
+}
+h2,
+.modal h3 {
+  font-size: var(--heading);
+  line-height: 1.15;
+}
+h1,
+.modal h2 {
+  font-size: var(--title);
+  line-height: 1.1;
+}
+small {
+  font-size: var(--note);
+  line-height: 1.35;
+}
+em {
+  font-style: normal;
+}
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
+  min-width: 0;
+  max-width: 100%;
 }
-
 button {
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--ink);
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: var(--note);
+  line-height: 1.35;
+  padding: var(--s4) var(--s12);
+  min-height: 2.25rem;
+  border: 1.25px solid var(--ink);
   border-radius: 3px;
   background: transparent;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
-
+button:has(> kbd) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s8);
+  text-align: left;
+}
+/* Leave the punctuation in the original accessible name, as inline text. */
+kbd .bracket {
+  opacity: 0;
+}
 button:hover {
-  background: rgb(43 58 66 / 12%);
+  background: rgb(43 58 66 / 10%);
 }
-
-button[aria-pressed="true"],
+button:active {
+  background: rgb(43 58 66 / 20%);
+}
 button.primary {
   background: var(--ink);
-  color: var(--paper);
+  color: var(--sheet);
+}
+button.primary:hover {
+  background: color-mix(in srgb, var(--ink) 90%, white);
+}
+button.primary:active {
+  background: color-mix(in srgb, var(--ink) 80%, white);
+}
+button[aria-pressed="true"] {
+  border-color: var(--glow);
+  box-shadow: inset 5px 0 var(--glow);
+  background-color: color-mix(in srgb, var(--glow) 10%, transparent);
+}
+button:is([data-kind="quiet"], [data-act="abandon"], .quiet) {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+button[data-kind="harm"] {
+  color: var(--red);
+  border-color: var(--red);
 }
 
 :focus-visible {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
-
+.icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .title {
+  overflow-wrap: anywhere;
   height: 100%;
   overflow: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
-  gap: 1rem;
-  padding: 2rem;
+  gap: var(--s16);
+  padding: var(--s32);
   text-align: center;
   background: radial-gradient(
     circle at 50% 45%,
@@ -83,9 +188,7 @@ button.primary {
 }
 
 .title h1 {
-  font-size: clamp(2.6rem, 8vw, 4.6rem);
-  font-weight: 400;
-  font-style: italic;
+  font-size: var(--title);
 }
 
 .tagline {
@@ -94,22 +197,22 @@ button.primary {
 
 .title form {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--s8);
   justify-items: center;
 }
 
 .title label {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--s4);
 }
 
 .title input[type="text"] {
-  padding: 0.45rem 0.6rem;
-  width: 16rem;
+  padding: var(--s8) var(--s8);
+  width: min(16rem, 100%);
   text-align: center;
   border: 1px solid var(--ink);
   border-radius: 3px;
-  background: #fffaf0;
+  background: var(--raised);
 }
 
 .title .file {
@@ -127,7 +230,7 @@ button.primary {
 }
 
 .title .file:focus-within {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -178,21 +281,21 @@ button.primary {
 .hud {
   position: absolute;
   inset: 0;
-  padding: 1rem;
+  padding: var(--s16);
   display: grid;
   /*
    * The toolbar has the first row, and the card beside it goes on into the second. What is on the left
    * at the bottom has the third, and never more of it than that card leaves.
    */
   grid-template: auto minmax(min-content, 1fr) minmax(0, auto) / auto minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--s16);
   pointer-events: none;
 }
 
 .card,
 .modal {
   pointer-events: auto;
-  background: rgb(243 233 208 / 93%);
+  background: var(--sheet);
   border: 1px solid var(--ink);
   border-radius: 4px;
   box-shadow:
@@ -207,10 +310,10 @@ button.primary {
 .hud header .card {
   grid-area: 1 / 1 / 3;
   align-self: start;
-  padding: 0.5rem 0.8rem;
+  padding: var(--s8) var(--s12);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 0.8rem;
+  gap: var(--s8) var(--s12);
   align-items: center;
 }
 
@@ -221,13 +324,7 @@ button.primary {
 .hud header nav.card {
   grid-area: 1 / 2;
   justify-self: end;
-  gap: 0.35rem;
-}
-
-/* A command at its limit keeps keyboard focus. */
-.menu button[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: default;
+  gap: var(--s4);
 }
 
 .hud .top {
@@ -240,12 +337,12 @@ button.primary {
   z-index: 2;
   right: 0;
   top: 0;
-  width: min(23rem, 36vw);
+  width: min(20rem, 36vw);
   max-height: 66cqh;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.5rem;
+  gap: var(--s8);
   overflow: visible;
 }
 .hud .notices [hidden] {
@@ -257,16 +354,13 @@ button.primary {
 }
 .notices .notice-tag {
   text-align: left;
-  border: 1px solid var(--ink);
-  border-left: 0.24rem solid var(--glow);
-  border-radius: 0.18rem;
-  box-shadow: 0 0.1rem 0.25rem #34281030;
 }
 .notice-count {
-  padding: 0.2rem 0.6rem;
+  padding: var(--s4) var(--s8);
   background: var(--paper);
   border: 1px solid var(--ink);
-  font-size: 0.82rem;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 .sea:has(.course) .hud .notices {
   max-height: 29cqh;
@@ -279,16 +373,15 @@ button.primary {
 }
 
 .notices p {
-  padding: 0.5rem 0.9rem;
+  padding: var(--s8) var(--s16);
   text-align: center;
-  font-style: italic;
   background: rgb(243 233 208 / 93%);
   border-block: 1px solid var(--ink);
 }
 
 .notices .notice-tag {
   position: relative;
-  padding-inline-end: 2rem;
+  padding-inline-end: var(--s32);
 }
 
 /* Extend the text label to the paper's edges, leaving its buttons independently clickable. */
@@ -311,8 +404,8 @@ button.primary {
   position: absolute;
   top: 0.15rem;
   right: 0.15rem;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 2rem;
+  height: 2.25rem;
   padding: 0;
   border: none;
   font-style: normal;
@@ -320,44 +413,21 @@ button.primary {
 
 .notice-tag .dismiss::before {
   content: "×";
-  font-size: 1.2rem;
+  font-size: var(--speech);
 }
 
 .helm {
   width: 19.25rem;
-  padding: 0.5rem 0.7rem;
+  padding: var(--s8) var(--s12);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.35rem 0.55rem;
+  gap: var(--s4) var(--s8);
   align-items: center;
 }
 
-.helm .position,
-.helm .depth-line {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.14rem 0.5rem;
-}
-.helm .position {
-  padding-bottom: 0.22rem;
-  border-bottom: 3px double var(--ink);
-}
-.helm .position strong {
-  font-variant: small-caps;
-  letter-spacing: 0.025em;
-}
-.helm .depth-line {
-  border-top: 1px dotted var(--ink);
-  padding-top: 0.16rem;
-  font-size: 0.9em;
-  font-style: italic;
-}
-.helm svg {
-  width: 5.35rem;
-  height: 5.35rem;
+.helm > svg {
+  width: 6.5rem;
+  height: 6.5rem;
 }
 .helm .bezel {
   stroke: var(--ink);
@@ -376,13 +446,14 @@ button.primary {
   text-anchor: middle;
   dominant-baseline: central;
   fill: var(--ink);
-  font:
-    bold 11px Georgia,
-    serif;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: var(--note);
+  scale: calc(1 / var(--text, 1));
+  transform-origin: center;
+  transform-box: fill-box;
 }
-.helm text:first-of-type {
-  fill: var(--red);
-}
+
 .helm[data-trouble] .bezel {
   fill: var(--red);
 }
@@ -399,21 +470,15 @@ button.primary {
     transform: rotate(360deg);
   }
 }
-.hud nav kbd {
-  font: inherit;
-  font-size: 0.78em;
-  border: 1px solid;
-  padding: 0.04em 0.22em;
-  border-radius: 3px;
-}
+
 .hud .quick-clock span {
-  font-variant-numeric: tabular-nums;
-  margin-left: 0.24rem;
-  font-size: 0.88em;
+  font-variant-numeric: tabular-nums lining-nums;
+  margin-left: var(--s4);
+  font-size: var(--note);
 }
 
 .helm .dial {
-  fill: #fffaf0;
+  fill: var(--raised);
   stroke: var(--ink);
   stroke-width: 2;
 }
@@ -432,24 +497,8 @@ button.primary {
   fill: var(--red);
 }
 
-.helm dl {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 0.15rem 0.4rem;
-  overflow-wrap: anywhere;
-}
-
-.helm dd {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.helm dd.wind {
-  color: var(--glow);
-}
-
 .flotilla details > :not(summary) {
-  padding-left: 1rem;
+  padding-left: var(--s16);
 }
 
 .modal::backdrop {
@@ -464,24 +513,22 @@ button.primary {
   height: max-content;
   max-height: calc(100% - 2rem);
   overflow: auto;
-  padding: 1.5rem;
+  padding: var(--s24) min(4vw, var(--s32));
+  overflow-wrap: anywhere;
   display: grid;
-  gap: 0.6rem;
+  gap: var(--s8);
 }
 
 /* Which build this is: the last line of the title page's own card, and of the menu. */
 .version {
-  font-size: 0.8rem;
+  font-size: var(--label);
+  font-family: var(--sans);
   text-align: center;
-}
-
-button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 .site > p {
   font-style: italic;
+  color: var(--soft);
 }
 
 .modal header {
@@ -492,7 +539,6 @@ button:disabled {
 
 .modal header p {
   grid-row: 2;
-  font-style: italic;
 }
 
 .modal header button {
@@ -503,9 +549,10 @@ button:disabled {
 /* What the crew calls a place, on a line of its own under what the chart calls it. Quieter than either. */
 .aka {
   display: block;
-  font-size: 0.85em;
+  font-size: var(--label);
+  font-family: var(--sans);
   font-style: normal;
-  opacity: 0.8;
+  color: var(--soft);
 }
 
 .alarm {
@@ -524,13 +571,13 @@ button:disabled {
   grid-template-rows: subgrid;
   /* The middle card gives way before the outer two leave the screen. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, 21rem) minmax(17rem, 1fr);
-  gap: 1rem;
+  gap: var(--s16);
   align-items: end;
 }
 
 .card h2,
 .card h3 {
-  font-size: 1rem;
+  font-size: var(--reading);
   font-weight: 700;
 }
 
@@ -553,16 +600,44 @@ button:disabled {
 
 .bar {
   height: 6px;
-  margin-top: 0.2rem;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
+  margin-top: var(--s4);
+  background: var(--rule);
   overflow: hidden;
 }
-
 .bar .filled {
   height: 100%;
   background: var(--glow);
   transition: width 0.2s;
+}
+.bar[data-low] .filled,
+.flotilla-readings [data-low] .flotilla-strip > span {
+  background: var(--notches);
+}
+.state dt {
+  grid-column: 2;
+  font-size: var(--label);
+  font-weight: 500;
+}
+.state dd {
+  font-weight: 700;
+  min-width: 0;
+}
+[data-low],
+.state dt:has(+ dd [data-low]),
+.state dd:has([data-low]) {
+  color: var(--low);
+}
+.state :is(dt:has(+ dd [data-alarm="true"]), dd:has([data-alarm="true"])) {
+  color: var(--red);
+}
+
+dl.state {
+  display: grid;
+  gap: var(--s4);
+  font: inherit;
+  font-family: var(--sans);
+  font-size: var(--note);
+  line-height: 1.35;
 }
 
 /* Something is wrong with it: striped as well as red. */
@@ -593,7 +668,7 @@ button:disabled {
 .site dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.3rem 0.8rem;
+  gap: var(--s4) var(--s12);
 }
 
 .manifest .goods {
@@ -601,18 +676,18 @@ button:disabled {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 0.8rem;
+  gap: var(--s4) var(--s12);
 }
 
 .manifest .goods button {
-  padding: 0 0.3rem;
+  padding: 0 var(--s4);
   border: 0;
   color: var(--red);
 }
 
 .trades {
   border-top: 1px solid var(--ink);
-  padding-top: 0.4rem;
+  padding-top: var(--s8);
 }
 
 .trades .gift {
@@ -641,30 +716,16 @@ button:disabled {
   height: 11px;
 }
 
-/*
- * The player's level, with a short bar for how far it is to the next. It has a row of the card to
- * itself and adds nothing to the card's width, so the toolbar keeps its place beside the card.
- */
-.hud .level {
+/* The player’s level and progress toward the next one. */
+.hud button.level {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 0.4rem;
-  width: 0;
-  min-width: 100%;
-  padding: 0.1rem 0.4rem;
+  gap: 0 var(--s4);
   text-align: left;
-  font-size: 0.92rem;
 }
-
-/* With no empire line, this button supplies the chart card's intrinsic width. */
-.hud:not([data-sailing]) .level:only-child {
-  width: max-content;
-  max-width: 100%;
-}
-
 .hud .level .bar {
-  width: 3rem;
+  width: 2rem;
   margin-top: 0;
 }
 
@@ -683,17 +744,17 @@ button:disabled {
   inset: 0 auto auto 50%;
   translate: -50%;
   margin: 0;
-  padding: 0 0.6rem;
+  padding: 0 var(--s8);
   border: 0;
   border-radius: 0 0 3px 3px;
   overflow: visible;
   pointer-events: none;
   user-select: none;
   background: var(--red);
-  color: var(--paper);
-  font-size: 0.6rem;
+  color: var(--sheet);
+  font-size: var(--key);
   font-weight: 700;
-  line-height: 0.7rem;
+  line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -701,9 +762,9 @@ button:disabled {
 
 .site {
   width: 100%;
-  padding: 0.7rem 0.9rem;
+  padding: var(--s12) var(--s16);
   display: grid;
-  gap: 0.5rem;
+  gap: var(--s8);
   text-align: center;
 }
 
@@ -718,10 +779,33 @@ button:disabled {
 }
 
 /* Ships looked over: alongside, and in a fight. */
-.state {
+
+.state .measure {
+  position: relative;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.3rem 0.8rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s4);
+  align-items: center;
+  padding-left: calc(var(--s16) + var(--s8));
+}
+.state .measure .icon {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.state .measure dd {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+  align-items: center;
+}
+.state .measure .bar {
+  order: -1;
+  flex: 1 0 2rem;
+  margin: 0;
 }
 
 .flotilla summary {
@@ -732,7 +816,7 @@ button:disabled {
   grid-area: 1 / 2 / -1 / 3;
   inset-inline: 0;
   display: grid;
-  gap: 0.9rem;
+  gap: var(--s16);
   align-items: end;
 }
 
@@ -740,8 +824,8 @@ button:disabled {
 .boat:not(:last-child) {
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 0 0.8rem;
-  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  gap: 0 var(--s12);
+  padding: var(--s8) var(--s8) var(--s8) var(--s16);
   text-align: left;
 }
 
@@ -757,7 +841,6 @@ button:disabled {
 
 .boat:not(:last-child) strong {
   font-weight: 400;
-  font-style: italic;
 }
 
 .boat:not(:last-child) button {
@@ -774,6 +857,12 @@ button:disabled {
   color: var(--red);
 }
 
+:root button:is(:disabled, [aria-disabled="true"]) {
+  border: 1.25px dashed var(--soft);
+  color: var(--soft);
+  background: transparent;
+  cursor: default;
+}
 .unseen {
   position: absolute;
   width: 1px;
@@ -799,7 +888,7 @@ button:disabled {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 1rem;
+    gap: var(--s16);
   }
   .hud[data-chart] .here {
     position: static;
@@ -816,16 +905,16 @@ button:disabled {
 /* A window with just room for the toolbar beside where the ship is, if its buttons sit closer. */
 @container sea (max-width: 75rem) {
   .hud {
-    column-gap: 0.6rem;
+    column-gap: var(--s8);
   }
 
   .hud header nav.card {
-    padding-inline: 0.6rem;
-    gap: 0.25rem;
+    padding-inline: var(--s8);
+    gap: var(--s4);
   }
 
   .hud nav button {
-    padding-inline: 0.4rem;
+    padding-inline: var(--s8);
   }
 }
 
@@ -836,7 +925,7 @@ button:disabled {
 @container sea (max-width: 62rem) {
   .hud {
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 15rem) minmax(0, 1fr) minmax(0, 16rem);
-    gap: 0.9rem;
+    gap: var(--s16);
   }
 
   .hud footer {
@@ -847,12 +936,12 @@ button:disabled {
   .hud header nav.card {
     grid-area: 1 / 1 / auto / -1;
     justify-content: space-between;
-    padding: 0.4rem 0.5rem;
-    gap: 0.25rem;
+    padding: var(--s8) var(--s8);
+    gap: var(--s4);
   }
 
   .hud nav button {
-    padding-inline: 0.3rem;
+    padding-inline: var(--s4);
   }
 
   .hud header .card:not(nav) {
@@ -864,17 +953,18 @@ button:disabled {
     grid-area: 2 / 2 / auto / -1;
     position: static;
     justify-self: end;
-    width: min(100%, 23rem);
+    width: min(100%, 20rem);
     max-height: 30cqh;
-    gap: 0.28rem;
+    gap: var(--s4);
     align-self: start;
   }
   .hud .notices .notice-tag {
-    padding-block: 0.25rem;
-    font-size: 0.9rem;
+    padding-block: var(--s4);
+    font-size: var(--note);
   }
   .hud .notice-count {
-    font-size: 0.72rem;
+    font-size: var(--label);
+    font-family: var(--sans);
   }
   .hud .notices:has(.envoy) {
     max-height: 36cqh;
@@ -884,7 +974,7 @@ button:disabled {
   }
   .hud .side .flotilla-expand {
     align-self: center;
-    min-height: 2rem;
+    min-height: 2.25rem;
   }
   .hud .side .card.flotilla,
   .hud .side .card.flotilla ol {
@@ -895,7 +985,7 @@ button:disabled {
   .hud .low,
   .hud .side {
     display: grid;
-    gap: 0.9rem;
+    gap: var(--s16);
     align-self: end;
     max-height: calc(100% + 10px);
     overflow: auto;
@@ -910,7 +1000,7 @@ button:disabled {
 
   .hud .side {
     grid-area: 3 / 3;
-    scroll-padding-block: 0.35rem;
+    scroll-padding-block: var(--s4);
     pointer-events: auto;
   }
   .hud .side .card.flotilla ol {
@@ -932,22 +1022,6 @@ button:disabled {
     max-width: none;
   }
 
-  .hud .helm {
-    padding: 0.36rem 0.5rem;
-    font-size: 0.89rem;
-    gap: 0.3rem;
-  }
-
-  .helm svg {
-    width: 3.9rem;
-    height: 3.9rem;
-  }
-  .helm dl {
-    font-size: 0.88rem;
-    min-width: 0;
-    gap: 0.15rem 0.5rem;
-  }
-
   .hud .here {
     position: static;
     max-height: none;
@@ -960,5 +1034,28 @@ button:disabled {
 
   .hud .legend {
     max-height: 40cqh;
+  }
+}
+
+.title > *,
+.title form,
+.title label {
+  min-width: 0;
+  max-width: 100%;
+}
+@container sea (max-width: 30rem) {
+  .modal:not(.port) > header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s8);
+  }
+  .modal .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal .choice > span {
+    flex-wrap: wrap;
   }
 }

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type BoatLog, boatLog } from "../app/flotilla";
 import { officialName, officialRegion } from "../app/places";
@@ -10,6 +11,8 @@ import { levelOf, progressOf } from "../sim/experience";
 import { regionOf } from "../sim/regions";
 import { rank } from "../sim/roster";
 import type { Game } from "../sim/state";
+import { isLow } from "./Condition";
+import { Icon } from "./Icon";
 import { paper } from "./paper";
 import { FlagshipWatch, ShipDetails } from "./ShipCard";
 import { useScrolls } from "./scrolls";
@@ -20,6 +23,7 @@ interface Props {
   game: Game;
   selected: number | null | undefined;
   onSelect: (id: number | null) => void;
+  summary?: ComponentChildren;
   wide?: boolean;
 }
 
@@ -130,11 +134,16 @@ function Details({
   );
 }
 
+export function watchGauges(row: BoatLog, fleet: boolean) {
+  return fleet ? row.gauges : row.gauges.filter((g) => g.share !== null);
+}
+
 function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row: BoatLog }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const { called, progress } = row;
   const select = useRef<HTMLButtonElement>(null);
+  const gauges = watchGauges(row, game.captains.length > 0);
   const active = selected === row.id;
   const flagship = row.id === null ? session : undefined;
   useLayoutEffect(() => {
@@ -166,16 +175,28 @@ function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row
           </span>
         </span>
         <span class="flotilla-readings" id={`${id}-readings`}>
-          {row.gauges.map(({ spot, name, share, value, alarm, hint }) => (
+          {gauges.map(({ spot, name, share, value, alarm, hint }) => (
             <span
               key={spot}
+              data-low={isLow(spot, share, alarm) || undefined}
               data-spot={flagship && spot}
               data-testid={flagship && spot === "hold" ? "hold" : undefined}
               data-alarm={alarm || undefined}
               title={hint}
             >
-              {name}
+              <Icon
+                name={
+                  spot === "rig"
+                    ? row.sailing
+                      ? "sails"
+                      : "engine"
+                    : spot === "gauge"
+                      ? "fuel"
+                      : spot
+                }
+              />
               <Strip share={share} />
+              <span class="gauge-name">{name}</span>
               <b>{value}</b>
             </span>
           ))}
@@ -230,6 +251,7 @@ export function Flotilla(props: Props) {
       aria-label={W.title}
       style={wide ? undefined : paper("flotilla")}
     >
+      {props.summary}
       <button
         type="button"
         class="flotilla-heading"

@@ -19,3 +19,10 @@ export const FLOTILLA = {
   details: (name: string) => `Details for ${name}`,
   home: (region: string) => `Home region · ${region}`,
 } as const;
+
+/** Notch a condition or supply gauge at this much left, unless already in alarm. */
+export const LOW_SHARE = 0.5;
+
+/** Existing alarm points on the ship inspection and battle cards. */
+export const RAGGED = 35;
+export const CREW_ALARM = 0.5;

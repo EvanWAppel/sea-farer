@@ -1238,3 +1238,30 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-155 · 2027-01-01 · Type and the sea's plate *(draft for Evan)*
+
+Evan chose Alegreya for names and reading, Alegreya Sans for controls, labels and figures,
+and the same light paper and burnt edges in every sea. Load the five faces with the game
+before showing the first page. Resolve them from the game module and include the icon
+paths in the interface so both work from the shared library. Leave the chart lettering alone. Use each sea's
+plate behind the compass and harbour names and around a portrait. Fall back to the
+Reasonable Sea's teal. Use deep plum for Low on the clear palette. It stays apart from
+Good and Bad under all three colour vision checks.
+
+Show the level and flotilla together. Leave out the empty fuel gauge under sail unless
+there are other ships to line up with it. Measure food against the provisions the ship
+can carry. Notch low bars at half, with existing alarms taking priority. Give urgent
+notices and raiders the warning mark, starting advice and weather tips the lamp, other
+news the letter. At phone width put the watch and compass in a scrolling column below
+the ship. Keep the split at large type where there is room for it.
+
+Keep just the last line for the eye, while the conversation is open and there is room.
+Leave the answers in place and let their list scroll too if the answers alone are too
+tall. Treat 34 pixels as the market row's minimum so the 36-pixel buttons fit. Keep
+work and island actions under Ashore in the key guide, full pages under Pages and
+the remaining controls under Sailing. Leave the fight's own key list together.
+Use the current crew against berths aboard and against the starting crew in a fight.
+Keep the log and End turn outside the scrolling orders. Give a side that overflows its
+own keyboard stop. In a small window let the lists on the empire and powers pages sit
+above their details.

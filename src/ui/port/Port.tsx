@@ -73,7 +73,7 @@ export function Port(props: Props) {
     <Modal class="visit" label={island.name} onClose={props.onLeave}>
       <h2>{island.name}</h2>
       <CrewName says={crewCallsIt(game, island.id)} />
-      <GreetingPage person={person} mood={moodOn(game, island.id)}>
+      <GreetingPage game={game} island={island.id} person={person} mood={moodOn(game, island.id)}>
         <Topics game={game} island={island.id} name={person.name} />
         <UrShop game={game} order={props.order} island={island.id} />
         <button type="button" class="primary" data-first onClick={props.onLeave}>

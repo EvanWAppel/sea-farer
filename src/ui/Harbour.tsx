@@ -160,18 +160,18 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
     );
   return (
     <section class="card site" style={paper(name)} aria-label={name}>
-      <h2>
-        {owner && <Sign of={owner.by} />} {name}
-      </h2>
-      {level && (
-        <strong class="level" data-testid="home-level">
-          {level}
-        </strong>
-      )}
-      <p>
-        <CrewName says={crew} />
-        {about}
-      </p>
+      <div class="place-name">
+        <h2>
+          {owner && <Sign of={owner.by} />} {name}
+        </h2>
+        {level && (
+          <strong class="level" data-testid="home-level">
+            {level}
+          </strong>
+        )}
+      </div>
+      <CrewName says={crew} />
+      <p class="remark">{about}</p>
       <div class="ways">{children}</div>
     </section>
   );

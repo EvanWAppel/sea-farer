@@ -2,8 +2,7 @@
 .modal:has(.exchange) {
   --portrait: 820px;
   --spread: min(76rem, 1720px);
-  --speech: 1.25rem;
-  --room: max(45dvh, 100dvh - 10rem);
+  --room: max(11rem, 100dvh - 9rem);
   --small-portrait: min(22dvh, 14rem);
 }
 

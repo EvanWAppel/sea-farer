@@ -1,47 +1,61 @@
 /* Ashore. The page of a harbour scrolls by itself, so that its name, its tabs and what was last said
    stay in view, and it is the same size whichever page is open. */
 .modal.port {
-  /* How tall the drawing of the place is. The dialog is taller by that much, where the screen is. */
-  --picture: 150px;
-  --gap: 0.8rem;
-  width: min(66rem, calc(100% - 2rem));
-  height: min(calc(46rem + var(--picture) + var(--gap)), calc(100% - 2rem));
+  --picture: 84px;
+  --gap: var(--s8);
+  width: min(72rem, calc(100% - 2rem));
+  height: min(54rem, calc(100% - 2rem));
   display: flex;
   flex-direction: column;
   gap: var(--gap);
   padding-bottom: 0;
   overflow: auto;
+  container: harbour / inline-size;
 }
-
 .port > :not(.page) {
   flex: none;
 }
-
-/* The place, drawn across the top. */
-.port > .picture {
-  /* Not laid over everything, as the chart's own canvas is. */
+.modal.port .harbour-strip {
+  grid-template-columns: minmax(12rem, 30%) minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--ink);
+}
+.harbour-strip .plate {
+  padding: var(--s8) var(--s16);
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+}
+.harbour-strip .picture {
   position: static;
   width: 100%;
   height: var(--picture);
-  border: 1px solid var(--ink);
-  border-radius: 2px;
+  min-width: 0;
 }
-
-/* Lower where the screen is, since the page under it needs the room more: low enough on the lowest
-   that a debt can still be settled without scrolling down to it. */
-@media (max-height: 860px) {
-  .modal.port {
-    --picture: 120px;
-    --gap: 0.4rem;
+.port .harbour-strip button {
+  grid-area: 1 / 3;
+  margin-left: var(--s12);
+}
+.port .shore-news,
+.market [data-testid="news"] {
+  font-style: italic;
+  color: var(--soft);
+}
+.port > .said {
+  font-size: var(--note);
+  line-height: 1.35;
+}
+@container harbour (width < 40rem) {
+  .modal.port .harbour-strip {
+    grid-template-columns: 1fr;
+  }
+  .port .harbour-strip button {
+    grid-area: auto;
+    margin: 0;
+  }
+  .port .recipes li {
+    flex-wrap: wrap;
   }
 }
-
-@media (max-height: 720px) {
-  .modal.port {
-    --picture: 80px;
-  }
-}
-
 .port .page {
   /* With no room to scroll by itself, on a low screen or with large text, the whole dialog does. */
   flex: 1 0 16rem;
@@ -56,12 +70,14 @@
   /* Two columns, or one where two would be too narrow for the size of the text. */
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 2rem;
+  gap: var(--s16) var(--s32);
   align-items: flex-start;
   align-content: flex-start;
 }
 
 .port .page > * {
+  min-width: 0;
+  max-width: 100%;
   flex: 1 1 26rem;
 }
 
@@ -70,18 +86,17 @@
 }
 
 .port h3 {
-  font-weight: 400;
-  font-style: italic;
-  font-size: 1.2rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: var(--speech);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s8);
 }
 
 .port table {
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: var(--s8);
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .port th {
@@ -91,11 +106,12 @@
 
 .port td,
 .port th {
-  padding: 0.15rem 0.3rem;
+  padding: var(--s4) var(--s4);
 }
 
 .port thead th {
-  font-size: 0.85rem;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .port .recipes {
@@ -103,12 +119,12 @@
   padding: 0;
   display: grid;
   /* How far one is from the next, with a line between: closer in the workshop. */
-  gap: var(--apart, 0.6rem);
+  gap: var(--apart, var(--s8));
 }
 
 .port .recipes li {
   display: flex;
-  gap: 0.8rem;
+  gap: var(--s12);
   align-items: center;
   justify-content: space-between;
 }
@@ -118,104 +134,76 @@
 }
 
 .port .recipes p {
-  font-size: 0.9rem;
+  font-size: var(--note);
 }
 
 .port .needs span {
-  margin-right: 0.7rem;
+  margin-right: var(--s12);
   white-space: nowrap;
 }
 
 .port .job {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--s8);
   font-weight: 700;
-}
-
-.port h2 {
-  font-weight: 400;
-  font-style: italic;
 }
 
 .port h3 em,
 .port h4 em {
   font-weight: 400;
-  font-size: 0.95rem;
-  margin-left: 0.5rem;
+  font-size: var(--note);
+  margin-left: var(--s8);
 }
 
 .port h4 {
-  font-size: 1rem;
-  margin-block: 0.6rem 0.2rem;
-}
-
-.port button[aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.port button[aria-disabled="true"]:hover {
-  background: transparent;
-}
-
-/* The reason a button is out of use has to be readable, so its name and its edge fade alone. */
-.port .choice[aria-disabled="true"],
-.port .choice[aria-disabled="true"] small {
-  opacity: 1;
-}
-
-.port .choice[aria-disabled="true"] small {
-  color: var(--ink);
+  font-size: var(--reading);
+  margin-block: var(--s8) var(--s4);
 }
 
 .port .bar-to {
-  color: var(--red);
+  color: var(--soft);
 }
 
 .port .called {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--s8);
 }
 
 .port .figures {
-  font-size: 0.92rem;
+  font-size: var(--note);
 }
 
 .port .figures > div,
 .port .compare {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .port .figures > div {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px dotted rgb(43 58 66 / 35%);
+  gap: var(--s16);
+  border-bottom: 1px solid var(--rule);
 }
 
 .port .recipes .ways {
   display: flex;
-  gap: 0.3rem;
+  gap: var(--s4);
 }
 
 .port .people + p {
-  margin-top: 0.8rem;
+  margin-top: var(--s12);
 }
 
 .port .facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.2rem 0.8rem;
-}
-
-.port .facts dt {
-  font-style: italic;
+  gap: var(--s4) var(--s12);
 }
 
 .port .picks h3 {
-  margin-block: 0.3rem 0;
+  margin-block: var(--s4) 0;
 }
 
 .port .page section > .choices {
-  margin-block: 0.7rem;
+  margin-block: var(--s12);
 }
 
 .port .choices.one {
@@ -223,17 +211,16 @@
 }
 
 .port .compare {
-  font-size: 0.92rem;
+  font-size: var(--note);
 }
 
 .port .compare caption {
   text-align: left;
-  font-style: italic;
 }
 
 .port .compare th,
 .port .compare td {
-  padding: 0.08rem 0.3rem 0.08rem 0;
+  padding: var(--s4) var(--s4) var(--s4) 0;
 }
 
 .port .compare .better {
@@ -246,12 +233,13 @@
 
 .port .compare i {
   font-style: normal;
-  font-size: 0.75em;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .port .page > div:not(.picks) {
   display: grid;
-  gap: 1.2rem;
+  gap: var(--s16);
 }
 
 /* Goods, aboard and ashore: the stores of home or of an island. Its lists go by its own width. */
@@ -265,8 +253,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 1rem;
-  border-bottom: 1px solid var(--ink);
+  gap: 0 var(--s16);
+  border-bottom: 1px solid var(--rule);
   margin-bottom: 2px;
 }
 
@@ -279,7 +267,7 @@
 .port .halves {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0 2.5rem;
+  gap: 0 var(--s32);
   align-items: start;
 }
 
@@ -328,18 +316,39 @@
 
 .port .move {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--s4);
 }
 
-/* Small, and still big enough to hit: 24 pixels each way at the least. */
-.port .move button,
-.port .hold-line button {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0 0.45rem;
-  line-height: 1.35;
+.port .move button {
+  min-width: 26px;
+  min-height: 1.625rem;
+  padding: 0 var(--s4);
 }
-
+.port .hold-line,
+.port .halves .count {
+  font-family: var(--sans);
+  font-size: var(--note);
+  font-weight: 700;
+}
+.port .hold-line h3 {
+  font-family: var(--serif);
+}
+.port .halves tbody tr {
+  border-top: 1px solid var(--rule);
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  :root .port .halves tr:not(:hover, :focus-within) .move button {
+    border-color: transparent;
+  }
+}
+@container goods (width < 19rem) {
+  .port .move {
+    flex-direction: column;
+  }
+  .port .move button {
+    white-space: normal;
+  }
+}
 /*
  * Too narrow for a good on one line: its name, and under it what is aboard and what is ashore, in
  * columns that are the same for every good and for the headings over them.
@@ -356,12 +365,11 @@
   }
 
   .port .halves tbody tr {
-    padding-block: 0.15rem;
+    padding-block: var(--s4);
   }
 
   .port .halves tbody th {
     grid-column: 1 / -1;
-    font-style: italic;
   }
 
   .port .halves thead th {
@@ -377,7 +385,7 @@
 .port .workshop {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
+  gap: var(--s8);
   container: workshop / inline-size;
   /* The stores reach into this, for the outline of whatever has the focus in them. */
   padding-inline: 4px;
@@ -389,7 +397,7 @@
   /* Room for the outline of whatever has the focus. */
   padding: 0 4px 4px;
   margin-inline: -4px;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
 }
 
 /*
@@ -422,7 +430,7 @@
 .port .bench {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.2rem 2rem;
+  gap: var(--s16) var(--s32);
   align-items: start;
 }
 
@@ -436,37 +444,37 @@
 .port .offer .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.4rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.5rem;
+  gap: var(--s4) var(--s8);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s8);
 }
 
 /* What can be made is set close, so that the first screen shows three of them under the stores. */
 .port .offer {
-  --apart: 0.4rem;
+  --apart: var(--s8);
   line-height: 1.25;
 }
 
 .port .offer .stands-about {
-  font-size: 0.9rem;
-  margin-bottom: 0.7rem;
+  font-size: var(--note);
+  margin-bottom: var(--s12);
 }
 
 /* What is built at home, under what home is: as far from it as any heading is from what is over it. */
 .port .offer section {
-  margin-top: 1.2rem;
+  margin-top: var(--s16);
 }
 
 /* Not to be had yet. What it would take is still worth reading. */
 .port .recipes .locked > em {
   white-space: nowrap;
-  padding: 0.2rem 0.5rem;
+  padding: var(--s4) var(--s8);
   border: 1px dashed var(--ink);
   border-radius: 3px;
 }
 
 .port .recipes details {
-  font-size: 0.9rem;
+  font-size: var(--note);
 }
 
 .port .recipes summary {
@@ -477,11 +485,10 @@
 
 .port .queue {
   --slot: 2.15rem;
-  --rule: color-mix(in srgb, var(--ink) 36%, transparent);
   container: queue / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
+  gap: var(--s8);
 }
 
 .port .queue h3 {
@@ -489,9 +496,8 @@
 }
 
 .port .queue h4 {
-  margin-block: 0.3rem 0;
-  font-style: italic;
-  font-weight: 400;
+  margin-block: var(--s4) 0;
+  font-weight: 700;
 }
 
 .port .queue ol,
@@ -499,7 +505,7 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.25rem;
+  gap: var(--s4);
 }
 
 /* Each unit of height uses one space. The bar on the left marks the divisions. */
@@ -508,65 +514,48 @@
   display: flex;
   align-items: center;
   min-height: calc(var(--spaces) * var(--slot));
-  gap: 0.4rem;
-  padding: 0.15rem 0.3rem 0.15rem 0.65rem;
-  border-radius: 0.18rem;
-  box-shadow: inset 0 0 0 1px var(--rule);
-  background: color-mix(in srgb, var(--paper) 60%, transparent);
-  font-size: 0.88rem;
-  font-variant-numeric: tabular-nums;
+  gap: var(--s8);
+  padding: var(--s4) var(--s4) var(--s4) var(--s12);
+  border-top: 1px solid var(--rule);
+  font-size: var(--note);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .port .recipes li + li {
-  border-top: 1px dotted rgb(43 58 66 / 35%);
+  border-top: 1px solid var(--rule);
   padding-top: var(--apart, 0.6rem);
 }
 
-.port .queue li::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  width: 0.28rem;
-  height: 100%;
-  background: repeating-linear-gradient(
-    to bottom,
-    currentColor 0 calc(var(--slot) - 1px),
-    transparent calc(var(--slot) - 1px) var(--slot)
-  );
-  border-radius: 0.18rem 0 0 0.18rem;
-}
-
 .port .queue li[data-working] {
-  background: color-mix(in srgb, var(--glow) 9%, transparent);
-}
-.port .queue li[data-working]::before {
-  color: var(--glow);
+  background: var(--raised);
+  box-shadow: inset 5px 0 var(--glow);
 }
 
 .port .queue-line {
   display: flex;
+  flex-wrap: wrap;
   flex: 1;
   align-items: baseline;
-  gap: 0.36rem;
+  gap: var(--s4);
   min-width: 0;
   white-space: nowrap;
 }
 
 .port .queue-line strong,
 .port .queue-line span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .port .queue-line span {
   margin-left: auto;
-  font-size: 0.82rem;
-  font-style: italic;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .port .queue .queue-line small {
   flex: none;
-  font-size: 0.78rem;
+  font-size: var(--label);
+  font-family: var(--sans);
   color: var(--glow);
 }
 
@@ -615,40 +604,43 @@
 }
 
 .port .queue .rules {
-  font-size: 0.86rem;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .port .queue .ways {
   display: flex;
-  gap: 0.16rem;
+  gap: var(--s4);
 }
 
 .port .queue button {
-  min-height: max(24px, 1.5rem);
-  padding: 0.12rem 0.35rem;
+  min-height: 2.25rem;
+  padding: var(--s4) var(--s4);
   white-space: nowrap;
 }
 
 .port .queue button[data-act]:not([data-act="abandon"]) {
   width: max(24px, 1.4rem);
   padding: 0;
-  font-size: 1rem;
-}
-.port .queue button[data-act="off"] {
-  color: var(--red);
+  font-size: var(--reading);
 }
 
 @container queue (max-width: 22rem) {
   .port .queue li {
-    font-size: 0.82rem;
-    gap: 0.22rem;
-    padding-inline: 0.48rem 0.16rem;
+    flex-wrap: wrap;
+    font-size: var(--label);
+    font-family: var(--sans);
+    gap: var(--s4);
+    padding-inline: var(--s8) var(--s4);
   }
   .port .queue-line {
-    gap: 0.22rem;
+    flex-basis: 100%;
+    white-space: normal;
+    gap: var(--s4);
   }
   .port .queue-line :is(small, span) {
-    font-size: 0.74rem;
+    font-size: var(--label);
+    font-family: var(--sans);
   }
   .port .queue button[data-act]:not([data-act="abandon"]) {
     width: max(24px, 1.1rem);
@@ -666,14 +658,14 @@
   white-space: normal;
 }
 .port .queue .twice p {
-  margin-bottom: 0.3rem;
+  margin-bottom: var(--s4);
 }
 
 /* Ships laid up here, on the ship's page: the list, and the one picked beside it. */
 .port .laid-up {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 2rem;
+  gap: var(--s16) var(--s32);
   align-items: flex-start;
 }
 
@@ -683,5 +675,5 @@
 
 /* The workshop's own tabs are lower than the page's, which are over them. */
 .port .offer .tabs button {
-  padding-block: 0.25rem;
+  padding-block: var(--s4);
 }

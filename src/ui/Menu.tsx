@@ -8,7 +8,7 @@ import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { TEST_WORDS } from "../content/test-games";
-import { HUD, KEYS, TITLE } from "../content/text";
+import { HUD, MENU_KEYS, TITLE } from "../content/text";
 import { PLACES } from "../content/tuning";
 import { VERSION } from "../content/version";
 import { useKeys } from "./keys";
@@ -62,7 +62,12 @@ export function Menu(props: Props) {
     ...(machine ? [AT_WORKS.key] : []),
   ];
   // The same everywhere.
-  const keys = [...(fighting ? inFight : KEYS), SETTINGS.sound.key];
+  const groups = fighting
+    ? [{ title: "", keys: [...inFight, SETTINGS.sound.key] }]
+    : MENU_KEYS.map(({ title, keys }, i) => ({
+        title,
+        keys: i === 0 ? [...keys, SETTINGS.sound.key] : keys,
+      }));
   return (
     <Modal label={HUD.menu} class="menu" onClose={onClose}>
       <header>
@@ -106,14 +111,21 @@ export function Menu(props: Props) {
         </div>
         <section class="menu-keys">
           <h3>{SETTINGS.keys.title}</h3>
-          <dl>
-            {keys.map(([key, does]) => (
-              <div key={key}>
-                <dt>{shown(key)}</dt>
-                <dd>{does}</dd>
-              </div>
-            ))}
-          </dl>
+          {groups.map(({ title, keys }) => (
+            <div key={title}>
+              {title && <h4>{title}</h4>}
+              <dl>
+                {keys.map(([key, does]) => (
+                  <div key={key}>
+                    <dt>
+                      <kbd>{shown(key)}</kbd>
+                    </dt>
+                    <dd>{does}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
         </section>
       </div>
     </Modal>

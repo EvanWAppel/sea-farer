@@ -13,7 +13,7 @@ import { HELM_WORDS as W } from "../content/helm";
 import { HULLS } from "../content/hulls";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { LOCAL_WORDS } from "../content/reasonable";
-import { DEPTH_NAMES, HUD, SITE } from "../content/text";
+import { DEPTH_NAMES, HUD, SHIP, SITE } from "../content/text";
 import { depthHere } from "../sim/deeps";
 import { draftOf } from "../sim/depths";
 import { isSailing } from "../sim/drives";
@@ -34,8 +34,10 @@ import { NoticeTag, Said } from "./empire/Said";
 import { Flotilla } from "./Flotilla";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
+import { Icon } from "./Icon";
 import { Key, useKeys } from "./keys";
 import { paper } from "./paper";
+import { plateFor } from "./plate";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { SkyLine } from "./SkyLine";
@@ -116,7 +118,10 @@ export function Hud(props: Props) {
       let n = 0;
       const edge = Number.parseFloat(getComputedStyle(stack).maxHeight);
       for (const card of cards.toReversed()) {
-        if (stack.scrollHeight <= edge + 1) break;
+        // A tall first notice can scroll on its own. Give it room before showing later cards.
+        const first = cards[0];
+        if (stack.scrollHeight <= edge + 1 && first && first.scrollHeight <= first.clientHeight + 1)
+          break;
         if (card === cards[0] && !stack.querySelector(".envoy")) break;
         card.hidden = true;
         count.hidden = false;
@@ -150,13 +155,37 @@ export function Hud(props: Props) {
   const home = inPort(game) ? null : bearingTo(islandById(game.world, game.home));
   const others = wanted.map((id) => bearingTo(islandById(game.world, id)));
   const danger = compassTrouble(game);
+  const sailing = !chartOpen && !legend;
+  const level = <Level game={game} onOpen={props.onRecord} />;
+  const empire = <EmpireLine game={game} onOpen={props.onEmpire} />;
+  const coin = (
+    <span class="purse" data-testid="coin">
+      <Icon name="coin" /> {SHIP.coin(game.coin)}
+    </span>
+  );
   const fleet = (
-    <Flotilla session={session} game={game} selected={props.selected} onSelect={props.onSelect} />
+    <Flotilla
+      summary={
+        sailing ? (
+          <div class="watch-top">
+            {level}
+            {empire}
+            {coin}
+          </div>
+        ) : (
+          coin
+        )
+      }
+      session={session}
+      game={game}
+      selected={props.selected}
+      onSelect={props.onSelect}
+    />
   );
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
-    const isToolbar = (e.target as Element).closest(".top > header") !== null;
+    const isToolbar = (e.target as Element).closest(".top > header,.watch-top") !== null;
     if (!isToolbar || e.detail === 0) ignoreSoon(e);
   };
 
@@ -169,10 +198,12 @@ export function Hud(props: Props) {
     >
       <div class="top">
         <header>
-          <div class="card" style={paper("where")}>
-            <Level game={game} onOpen={props.onRecord} />
-            <EmpireLine game={game} onOpen={props.onEmpire} />
-          </div>
+          {!sailing && (
+            <div class="card" style={paper("where")}>
+              {level}
+              {empire}
+            </div>
+          )}
           <nav class="card" style={paper("toolbar")} aria-label={W.controls}>
             <button
               type="button"
@@ -185,7 +216,7 @@ export function Hud(props: Props) {
               }}
               data-testid="pause"
             >
-              {session.paused ? W.paused : HUD.pause}{" "}
+              {session.paused ? W.paused : <Icon name="pause" />}{" "}
               <span data-testid="clock-speed">{W.speed(session.speed)}</span>
             </button>
             {chartOpen && (
@@ -295,7 +326,7 @@ export function Hud(props: Props) {
           {(chartOpen || legend) && fleet}
           {legend && <Legend captains={game.captains.length > 0} draft={draftOf(game.ship)} />}
           <div class="card helm" style={paper("helm")} data-trouble={danger || undefined}>
-            <div class="position">
+            <div class="position plate" style={plateFor(officialRegion(game, game.region))}>
               <strong data-testid="region">{officialRegion(game, game.region)}</strong>
               <span data-testid="day">
                 {HUD.day} {dayOf(game)}
@@ -319,11 +350,12 @@ export function Hud(props: Props) {
               }
             />
             <dl>
-              <dt>{HUD.heading}</dt>
+              <dt class="unseen">{HUD.heading}</dt>
               <dd data-testid="heading">{bearing(ship.heading)}°</dd>
-              <dt>{HUD.wind}</dt>
+              <dt class="unseen">{HUD.wind}</dt>
               <dd class="wind">
-                {Math.round(wind.strength * 100)}%, <span data-testid="wind">{windWords}</span>
+                <Icon name="wind" /> {Math.round(wind.strength * 100)}%,{" "}
+                <span data-testid="wind">{windWords}</span>
               </dd>
               <dt class="wide" data-testid="status">
                 {status}
@@ -334,7 +366,9 @@ export function Hud(props: Props) {
               </dd>
             </dl>
             <div class="depth-line">
-              <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
+              <span data-testid="depth">
+                <Icon name="depth" /> {DEPTH_NAMES[depthHere(game)]}
+              </span>
               {danger && <strong class="alarm">{W.troubled}</strong>}
             </div>
           </div>
@@ -380,7 +414,7 @@ function Level({ game, onOpen }: { game: Session["game"]; onOpen: () => void }) 
   return (
     <button type="button" class="level" data-testid="player-level" onClick={onOpen}>
       <span>
-        {level} <Key of="I" />
+        <Icon name="star" /> {level} <Key of="I" />
       </span>
       {/* The bar in words, for whoever can't see it. */}
       <span class="unseen">{says}</span>

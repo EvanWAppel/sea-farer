@@ -16,7 +16,8 @@ import { UR_SHOP } from "../content/ur-goods";
 import { bunker, diesel, freight, rations } from "../sim/cargo";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
-import { Hands, ShortHanded } from "./Condition";
+import { Bar, Hands, isLow, ShortHanded } from "./Condition";
+import { Icon } from "./Icon";
 
 /** Keep supplies and immediate warnings visible with the flagship gauges. */
 export function FlagshipWatch({ session }: { session: Session }) {
@@ -25,7 +26,9 @@ export function FlagshipWatch({ session }: { session: Session }) {
   return (
     <div class="watch">
       <div class="supplies">
-        <span>
+        <Bar spot="food" share={rations(ship) / LOCAL.provisions} alarm={ship.hungry} />
+        <span data-low={isLow("food", rations(ship) / LOCAL.provisions, ship.hungry) || undefined}>
+          <Icon name="food" />
           {SHIP.food}{" "}
           <b data-testid="provisions-hold">
             {rations(ship)}/{LOCAL.provisions}
@@ -39,7 +42,6 @@ export function FlagshipWatch({ session }: { session: Session }) {
                 : SHIP.foodFor(foodDays(game))}
           </span>
         </span>
-        <span data-testid="coin">{SHIP.coin(game.coin)}</span>
       </div>
       <ShortHanded ship={ship} effects={effectsOf(game)} />
       {ship.hull < HULL.patch.upTo && (

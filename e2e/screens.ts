@@ -5,9 +5,10 @@ import { HULLS } from "../src/content/hulls";
 import { HELP, type LessonId } from "../src/content/lessons";
 import { QUEUE_WORDS } from "../src/content/levels";
 import type { PerkId } from "../src/content/perks";
+import { SETTINGS } from "../src/content/settings-words";
 import { LANDMARKS } from "../src/content/tales";
 import { TOP_LEVEL, xpFor } from "../src/sim/experience";
-import { newGame, obey } from "../src/sim/game";
+import { embark, newGame, obey } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf } from "../src/sim/regions";
 import type { Game } from "../src/sim/state";
@@ -17,7 +18,7 @@ import { neighbours } from "../test/helpers/dealings";
 import { empireOf } from "../test/helpers/empire";
 import { addBoat, joinBattle, meet } from "../test/helpers/fight";
 import { layUp } from "../test/helpers/fleet";
-import { anchorBy, anchorHome } from "../test/helpers/game";
+import { anchorBy, anchorClear, anchorHome } from "../test/helpers/game";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { hubGame } from "../test/helpers/hub";
 import { gameInPort } from "../test/helpers/ports";
@@ -138,6 +139,18 @@ export const SCREENS = {
   "sea-hub": { game: () => hubGame(1) },
   chart: { game: wide, keys: ["KeyM"] },
   menu: { game: () => newGame("Trivet Major"), keys: ["Escape"] },
+  settings: { game: () => newGame("Trivet Major"), keys: ["Escape"], press: SETTINGS.title },
+  talk: {
+    game: () => {
+      const game = embark("contacts");
+      game.player = "Nell Gull";
+      const land = game.world.islands.find((i) => i.name === "Birch Landing");
+      if (!land || !anchorClear(game, land)) throw Error("No berth at Birch Landing");
+      land.seen = true;
+      return game;
+    },
+    keys: ["KeyC"],
+  },
   help: { game: () => newGame("Trivet Major"), keys: ["Escape"], press: HELP.title },
   lesson: { game: () => newGame("Trivet Major"), taught: [], settle: 2200 },
   "home-ship": { game: richHome, keys: ["KeyF"], tab: 0 },

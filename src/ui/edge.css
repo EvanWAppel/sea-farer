@@ -6,8 +6,8 @@
 .edge:not(:last-child) {
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 0 0.8rem;
-  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  gap: 0 var(--s12);
+  padding: var(--s8) var(--s8) var(--s8) var(--s16);
   text-align: left;
 }
 
@@ -20,8 +20,7 @@
 }
 
 .edge:not(:last-child) strong {
-  font-style: italic;
-  font-size: 0.92rem;
+  font-size: var(--note);
 }
 
 .edge:not(:last-child) button {

@@ -11,39 +11,38 @@
 .port > .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.4rem;
-  border-bottom: 1px solid var(--ink);
+  gap: var(--s4) var(--s8);
+  border-bottom: 1px solid var(--rule);
 }
 
 .tabs button {
   text-align: left;
-  line-height: 1.2;
-  border-bottom: 0;
-  border-radius: 3px 3px 0 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 4px solid transparent;
+  color: var(--soft);
+  padding-inline: var(--s4);
 }
-
 .tabs button[aria-selected="true"] {
-  background: var(--ink);
-  color: var(--paper);
+  color: var(--ink);
+  border-color: currentColor;
 }
-
 .tabs small {
-  display: block;
-  font-style: italic;
+  font-size: var(--label);
+  font-weight: 500;
 }
-
 /* Things to pick one of, on the empire screen and in a shipyard. */
 .picks,
 .picks .group {
   display: grid;
   align-content: start;
-  gap: 0.4rem;
+  gap: var(--s8);
 }
 
 .picks button {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.1rem 0.8rem;
+  gap: var(--s4) var(--s12);
   text-align: left;
   line-height: 1.25;
 }
@@ -54,25 +53,22 @@
 }
 
 .picks .bar {
-  margin-block: 0.1rem 0.2rem;
+  margin-block: var(--s4) var(--s4);
 }
 
 .picks button[aria-selected="true"] {
-  background: #fffaf0;
-  box-shadow: inset 5px 0 0 var(--ink);
-  padding-left: 1rem;
+  background: var(--raised);
+  box-shadow: inset 5px 0 0 var(--glow);
+  padding-left: var(--s16);
 }
 
-.picks .left {
-  font-style: italic;
-}
 .empire-line {
   flex-basis: 100%;
   display: grid;
   text-align: left;
   line-height: 1.25;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.92rem;
+  padding: var(--s4) var(--s8);
+  font-size: var(--note);
 }
 
 .notices .raiders {
@@ -82,14 +78,14 @@
 
 .notices button {
   pointer-events: auto;
-  padding: 0 0.5rem;
+  padding: 0 var(--s8);
   white-space: nowrap;
 }
 
 .site .ways {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--s8);
   justify-content: center;
 }
 
@@ -98,45 +94,33 @@
 }
 
 .brief .ways > button {
-  padding-inline: 0.4rem;
+  padding-inline: var(--s8);
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .modal.claim {
   width: min(38rem, calc(100% - 2rem));
-  gap: 1rem;
+  gap: var(--s16);
 }
 
 .claim h2,
 .empire h2 {
-  font-weight: 400;
-  font-style: italic;
+  font-weight: 700;
 }
 
 .way {
   display: grid;
-  gap: 0.6rem;
+  gap: var(--s8);
   border-top: 1px solid var(--ink);
-  padding-top: 0.8rem;
+  padding-top: var(--s12);
 }
 
 .way dl,
 .empire dl {
   display: grid;
   grid-template-columns: 6.2rem 1fr;
-  gap: 0.25rem 0.8rem;
-}
-
-.way dt,
-.empire dt {
-  font-style: italic;
-}
-
-.way button[aria-disabled="true"] {
-  cursor: default;
-  border-color: rgb(43 58 66 / 35%);
-  color: rgb(43 58 66 / 62%);
+  gap: var(--s4) var(--s12);
 }
 
 .way button[aria-disabled="true"]:hover {
@@ -146,7 +130,7 @@
 /* A bar with a notch where each stage begins. */
 .stability {
   position: relative;
-  height: 9px;
+  height: 6px;
 }
 
 .stability i {
@@ -157,7 +141,7 @@
 }
 
 .stability[data-stage="grumbling"] .filled {
-  background: repeating-linear-gradient(90deg, #8a5f12 0 6px, var(--paper) 6px 7.5px);
+  background: var(--notches);
 }
 
 .stability[data-stage="raids"] .filled,
@@ -170,7 +154,7 @@
 }
 
 .ashore .stability {
-  margin-block: 0.2rem 0.4rem;
+  margin-block: var(--s4) var(--s8);
 }
 
 /* The list and the page beside it scroll by themselves, so the header and both stay in view. */
@@ -178,7 +162,7 @@
   width: min(66rem, calc(100% - 2rem));
   max-height: min(48rem, calc(100% - 2rem));
   grid-template: auto minmax(0, 1fr) / 1.15fr 1fr;
-  gap: 1rem 1.5rem;
+  gap: var(--s16) var(--s24);
   overflow: hidden;
 }
 
@@ -201,15 +185,15 @@
 .empire .fleet {
   list-style: none;
   padding: 0;
-  margin-top: 0.4rem;
+  margin-top: var(--s8);
   display: grid;
-  gap: 0.6rem;
+  gap: var(--s8);
 }
 
 .empire .fleet li {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.1rem 0.8rem;
+  gap: var(--s4) var(--s12);
 }
 
 .empire .fleet small {
@@ -223,7 +207,7 @@
 .empire .more {
   display: grid;
   align-content: start;
-  gap: 1.2rem;
+  gap: var(--s16);
   padding: 6px;
 }
 
@@ -231,27 +215,26 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-weight: 400;
-  font-style: italic;
-  font-size: 1.2rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: var(--speech);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s8);
 }
 
 .empire h3 em {
-  font-size: 0.9rem;
+  font-size: var(--note);
 }
 
 .empire h4 {
-  margin-top: 0.7rem;
-  font-size: 1rem;
+  margin-top: var(--s12);
+  font-size: var(--reading);
 }
 
 .empire .forces {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 0.7rem;
-  font-variant-numeric: tabular-nums;
+  margin-bottom: var(--s12);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .empire .forces th {
@@ -273,7 +256,7 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.6rem;
+  gap: var(--s8);
 }
 
 .empire .first {
@@ -282,7 +265,7 @@
 
 /* Under what is said about all of them. */
 .empire p + .regions {
-  margin-top: 0.6rem;
+  margin-top: var(--s8);
 }
 
 .empire .regions p {
@@ -291,8 +274,8 @@
 }
 
 .empire .regions li[data-ours="true"] {
-  border-left: 3px solid var(--red);
-  padding-left: 0.6rem;
+  border-left: 3px solid var(--glow);
+  padding-left: var(--s8);
 }
 
 .empire .picks {
@@ -309,49 +292,41 @@
   }
 }
 
-.with-contact .conversation {
-  border-top: 1px solid var(--ink);
-  padding: 1.25rem 0.35rem 0.35rem;
+.claim-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  gap: var(--s24);
+  border-top: 1px solid var(--rule);
 }
-.claim .ask,
-.claim .ask .choice {
+.claim-ways .way {
+  border: 0;
+  align-content: start;
+}
+.claim .ask {
   grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
-}
-.claim .ask p {
-  line-height: 1.36;
-}
-.with-contact .conversation h3 {
-  color: var(--glow);
-  font-size: 1.2em;
-  margin-bottom: 0.35rem;
-}
-.with-contact .conversation p {
-  font-size: 1.17em;
-  line-height: 1.36;
+  padding: 0;
+  border: 0;
 }
 .with-contact .conversation .scene {
-  font-size: 1em;
-  font-style: italic;
-  margin-bottom: 0.7rem;
+  margin-bottom: var(--s8);
 }
 @media (max-width: 38rem) {
   .modal.claim.with-contact {
-    padding: 0.6rem;
+    padding: var(--s8);
   }
   .claim .ask .welcome-ashore {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.4rem;
+    gap: var(--s8);
     padding: 0;
   }
   .modal.claim.with-contact header {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: var(--s8);
   }
   .with-contact .way dl {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.65rem;
+    gap: var(--s12);
   }
   .with-contact .way dt {
     font-weight: bold;
@@ -366,5 +341,33 @@
   50% {
     box-shadow: 0 0 0.9rem 0.2rem var(--glow);
     filter: brightness(1.16);
+  }
+}
+
+.stage[data-stage="grumbling"] {
+  color: var(--low);
+}
+.stage[data-stage="raids"],
+.stage[data-stage="unrest"] {
+  color: var(--red);
+}
+@container sea (max-width: 48rem) {
+  .modal.empire {
+    grid-template: auto auto auto / minmax(0, 1fr);
+    overflow: auto;
+  }
+  .empire :is(.picks, .first) {
+    max-height: 14rem;
+  }
+  .empire .more {
+    overflow: visible;
+  }
+  .empire .picks button,
+  .empire .fleet li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .empire h3,
+  .empire .regions p {
+    flex-wrap: wrap;
   }
 }

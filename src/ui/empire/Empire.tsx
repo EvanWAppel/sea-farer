@@ -107,7 +107,7 @@ function IslandLine({ island }: { island: IslandReport }) {
   return (
     <>
       <strong>{name}</strong>
-      <span class="stage">
+      <span class="stage" data-stage={stage}>
         {STAGE_WORDS[stage]} <b>{Math.round(stability)}</b>
       </span>
       <Stability at={stability} stage={stage} />

@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/alegreya':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/alegreya-sans':
+        specifier: ^6.0.2
+        version: 6.0.2
       preact:
         specifier: ^11.3.0
         version: 11.3.0
@@ -101,6 +107,12 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/alegreya-sans@6.0.2':
+    resolution: {integrity: sha512-SyUKcLGB7xQSEvB6SwToAGcVvTfSXo4KoZvUraBn6TyGE6OJRLotlLdyC9Lz1r3uDSdxRY1TrXo1NBQYg1KIeg==}
+
+  '@fontsource/alegreya@6.0.2':
+    resolution: {integrity: sha512-yuIrSgA9fekScOR1A3X2ZVI28FRYqwnfmb1CIVxyuQViGMUpA7QJmO4/vvSZgdya1UrAof4vS1jGjxLG0osCbg==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -698,6 +710,10 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.12':
     optional: true
+
+  '@fontsource/alegreya-sans@6.0.2': {}
+
+  '@fontsource/alegreya@6.0.2': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
