@@ -1,5 +1,23 @@
 import { spoken } from "../dialogue";
 export const SEA = "Blue Murder";
+export const pictures = {
+  picnic: {
+    path: "outcomes/blue-murder/picnic.jpg",
+    description: "Corm holds a sandwich beside the open lid in the wicker man’s leg.",
+  },
+  asleep: {
+    path: "outcomes/blue-murder/asleep.jpg",
+    description: "Queen Skathe snores on deck with her head on a coil of rope.",
+  },
+  packed: {
+    path: "outcomes/blue-murder/packed.jpg",
+    description: "Queen Skathe stands aboard with nine axes and a turnip.",
+  },
+  crabs: {
+    path: "outcomes/blue-murder/crabs.jpg",
+    description: "Queen Skathe beams as one of the marching crabs salutes her.",
+  },
+};
 export const locals = [
   {
     island: "Highwater",

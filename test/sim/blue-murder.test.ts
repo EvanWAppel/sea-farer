@@ -184,6 +184,34 @@ function open(ending?: number) {
   land(g, host);
   return copy(g);
 }
+
+it("shows the picnic after cutting the lid, the crabs on the beach and the packing on either voyage", () => {
+  const g = start();
+  land(g, "Wicker");
+  answer(
+    g,
+    "Wicker",
+    "Good morning. I was just passing, and I couldn't help noticing. That's the finest picnic basket I've ever seen.",
+  );
+  const lunch = card(g, "Wicker").card.choices[0];
+  expect(lunch.says).toBe("Cut a lid and have lunch");
+  expect(lunch.after).toContain("mustard");
+  expect.soft(lunch.picture?.path).toBe("outcomes/blue-murder/picnic.jpg");
+
+  const voyage = open(0);
+  const crabs = card(voyage, host).card.choices.find((a) => a.says === "YOU AND WHOSE ARMY?");
+  expect(crabs?.after).toContain("in ranks");
+  expect.soft(crabs?.picture?.path).toBe("outcomes/blue-murder/crabs.jpg");
+  answer(voyage, host, "Explain a holiday");
+  const aboard = card(voyage, host).card.choices.find((a) => a.says === "Take her aboard");
+  expect(aboard?.after).toContain("nine axes and a turnip");
+  expect.soft(aboard?.picture?.path).toBe("outcomes/blue-murder/packed.jpg");
+  answer(voyage, host, "Send her by boat");
+  voyage.tick += ticksIn(rules.voyage);
+  passClaims(voyage);
+  expect(blueMurder.message?.(voyage)?.face?.portrait).toBe("outcomes/blue-murder/packed.jpg");
+});
+
 it("withholds the holiday if a finished town loses an island", () => {
   const g = open(0);
   const id = land(g, "Checkout");
@@ -219,6 +247,7 @@ it("offers only a fight and a one-use crab army without the town, then lets Skat
   const c = card(g, host);
   expect(c.card.turns?.join(" ")).toContain("WISH YOU WERE HERE");
   expect(c.card.choices.map((a) => a.says)).toEqual(["Fight Skathe", "YOU AND WHOSE ARMY?"]);
+  expect(c.card.choices[0].picture).toBeUndefined();
   answer(g, host, 1);
   expect(card(copy(g), host).button).toBeUndefined();
   expect(talk(g, atLanding(g))).toContain("Ranks!");
@@ -233,6 +262,7 @@ it("offers only a fight and a one-use crab army without the town, then lets Skat
   const events = obey(g, { type: "battle", act: { do: "board", at: 1 } });
   expect(events).toContainEqual(expect.objectContaining({ type: "battle-over", how: "won" }));
   obey(g, { type: "spoils", choose: "release", take: {} });
+  expect(blueMurder.message?.(g)?.face?.portrait).toBe("outcomes/blue-murder/asleep.jpg");
   expect(talk(g, atSea(g))).toContain("Three days!");
   expect(perksOf(copy(g)).map((p) => p.name)).toEqual(["Seeing Blue"]);
   expect(holdingOn(g, c.island)).toBeTruthy();
