@@ -43,7 +43,11 @@ export function effectsWith(game: Company, ship: Manned): Effects {
 /** Everything in force aboard: strange trades, fittings, people, perks and the crew's standing, added up. */
 export function effectsOf(game: Company & { ship: Manned }): Effects {
   const effects = effectsWith(game, game.ship);
-  if ("seas" in game) for (const sea of SEA_CLAIMS) sea.effects?.(game as Game, effects);
+  if ("seas" in game)
+    for (const sea of SEA_CLAIMS) {
+      if (!sea.effects || !(game as Game).seas[sea.sea]) continue;
+      sea.effects(game as Game, effects);
+    }
   return effects;
 }
 

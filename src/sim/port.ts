@@ -21,6 +21,7 @@ import { type Depot, depotHere, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
+import { closed, dayOff } from "./seas/blue-effects";
 import { firebrand } from "./seas/kopekiya-water";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 import { effectsOf, endTrade } from "./trades";
@@ -28,11 +29,14 @@ import { atCoast, islandById } from "./world";
 
 /** At anchor beside home, where the stores and the workshop are. */
 export function atHome(game: Game): boolean {
-  return game.ship.anchored && atCoast(islandById(game.world, game.home), game.ship);
+  return (
+    !dayOff(game) && game.ship.anchored && atCoast(islandById(game.world, game.home), game.ship)
+  );
 }
 
-/** Whether an island belongs to somebody the player is at war with. No port there does anything. */
+/** Harbours close during war with their owner or on our day off. */
 export function isShut(game: Game, island: number): boolean {
+  if (closed(game, island)) return true;
   const theirs = domainOn(game, island);
   return theirs !== null && powerOf(game, theirs.by).terms.kind === "war";
 }

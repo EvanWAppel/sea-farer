@@ -24,6 +24,7 @@ import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerBand, regionOf } from "./regions";
 import { loyalEverywhere, written } from "./sea-memory";
+import { dayOff } from "./seas/blue-effects";
 import { treeStopped } from "./seas/reasonable";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
@@ -326,6 +327,16 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
     const garden = gardens[holding.island] ?? 0;
     const tended = game.offices.open.includes(region);
     const place = { region, ours: ours[region] === true, tended, garden, strain };
+    if (dayOff(game)) {
+      eat(
+        holding,
+        appetite(holding, place) * days,
+        holding.link === null ? holding.stores : game.stores,
+      );
+      if (holding.meal >= 1) holding.meal = 0;
+      if (holding.building) holding.building.ready += ticksIn(days);
+      continue;
+    }
     tend(game, holding, place, days, events);
     if (hasRevolted(game, holding)) events.push(...revolt(game, holding));
   }

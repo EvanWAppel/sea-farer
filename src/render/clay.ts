@@ -1,5 +1,6 @@
 import { PLATE } from "../content/claiming";
 import { SEA } from "../content/seas/neighbours";
+import { SEA as PLEASURE } from "../content/seas/pleasure";
 import { DISC } from "../content/tuning";
 import { CLAY as C, UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import { VIEW } from "../content/view";
@@ -11,6 +12,7 @@ import { type Camera, inView } from "./camera";
 import { cutToDisc } from "./cells";
 import { siteSpot } from "./illustrations";
 import { quarters } from "./neighbours";
+import { veins } from "./pleasure";
 import { scatter } from "./scatter";
 
 type Pen = CanvasRenderingContext2D;
@@ -58,6 +60,7 @@ export function drawPlates(
     ctx.globalAlpha = opacity ?? PLATE.opacity;
     ctx.fillStyle = wash;
     ctx.fill(path);
+    if (sea.name === PLEASURE) veins(ctx, sea, radius, camera);
     ctx.globalAlpha = PLATE.opacity;
     ctx.strokeStyle = ink;
     let n = 0;

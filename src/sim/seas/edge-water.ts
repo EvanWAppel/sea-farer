@@ -6,6 +6,7 @@ import type { Handling, Ship } from "../sailing";
 import { remember, written } from "../sea-memory";
 import { type Game, type GameEvent, ticksIn } from "../state";
 import { regionAt } from "../world";
+import { getUp } from "./afterglow";
 
 export function stopAtRail(g: Game, at: Vec) {
   if (!g.seas[MARKET]?.facts.rail) return;
@@ -95,8 +96,10 @@ export function marketWater(g: Game, region = regionAt(g.world, g.ship).id): Gam
     ship.hands > Math.max(1, g.people.length) &&
     next(g.rng) < EDGE.riderLoss
   ) {
+    const was = ship.hands;
     ship.hands--;
     say(EDGE.hand);
+    events.push(...getUp(g, ship, was));
   }
   if (tick % (EDGE.traffic * TICKS_PER_SECOND) === 0) {
     const { heading, speed } = ship;

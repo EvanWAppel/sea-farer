@@ -7,6 +7,7 @@ import { bandOf } from "../regions";
 import { next } from "../rng";
 import { type Boat, type Fighter, type Game, type GameEvent, ticksIn } from "../state";
 import { founder } from "../wrecks";
+import { outcome as greenwoodOutcome } from "./greenwood";
 
 export function frunkle(g: Game, boat: Boat): GameEvent[] | undefined {
   const f = g.seas[TOWN]?.facts;
@@ -14,7 +15,7 @@ export function frunkle(g: Game, boat: Boat): GameEvent[] | undefined {
   g.meeting = null;
   founder(g, boat);
   if (f.foe === boat.id) f.done = true;
-  return [{ type: "claim-log", text: W.rescue }];
+  return [{ type: "claim-log", text: greenwoodOutcome(g) === "skelly" ? W.wave : W.rescue }];
 }
 export function beatenAdmiral(g: Game, beaten: Fighter[]) {
   const f = g.seas[TOWN]?.facts;

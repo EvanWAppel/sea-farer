@@ -10,6 +10,7 @@ import { levelOf } from "./experience";
 import { clearWaterNear } from "./field";
 import { dist } from "./geometry";
 import { anchorOf } from "./handling";
+import { landAtAnchor } from "./landing";
 import type { hail } from "./meeting";
 import { walkOut } from "./people";
 import { sailorOf, steerFor } from "./pilot";
@@ -33,6 +34,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     const owner = c ?? game;
     const course = owner.course;
     if (!course?.harvest) return refuse("not-now");
+    const wasAnchored = ship.anchored;
     stop(ship);
     ship.anchored = canAnchor(game.world, ship, c ? 1 : anchorOf(game));
     if (ship.anchored) ship.speed = 0;
@@ -43,6 +45,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     } else {
       game.work = null;
       delete game.course;
+      if (ship.anchored && !wasAnchored) return landAtAnchor(game, false);
     }
     return [];
   }
@@ -112,7 +115,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     const events = walkOut(game);
     game.work = null;
     game.course = course;
-    pilotCourse(game, game.ship, course, true);
+    events.push(...pilotCourse(game, game.ship, course, true));
     return events;
   }
   if (c.loyalty <= 0) return refuse("goodwill");
@@ -133,12 +136,13 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
 }
 
 /** Replot several times a second. The usual physics still govern sail, depth, weather and the coast. */
-export function pilotCourse(game: Game, ship: Ship, course: Course, first = false) {
+export function pilotCourse(game: Game, ship: Ship, course: Course, first = false): GameEvent[] {
   if (course.harvest) {
+    const arrived = course.arrived && ship.anchored;
     approachSite(game, ship, siteById(game.world, course.harvest.site), course);
-    return;
+    return ship === game.ship && course.arrived && !arrived ? landAtAnchor(game, false) : [];
   }
-  if (course.arrived) return;
+  if (course.arrived) return [];
   if (course.chase !== undefined) {
     const target = game.boats.find((b) => b.id === course.chase);
     if (
@@ -147,7 +151,7 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
       regionAt(game.world, target.ship).id !== islandById(game.world, game.home).region
     ) {
       finishPursuit(game, ship, course);
-      return;
+      return [];
     }
     Object.assign(course, { x: target.ship.x, y: target.ship.y });
     if (levelOf(game) < LOCAL.hailLevel && dist(ship, course) <= TRAFFIC.hail + LOCAL.arrival)
@@ -158,13 +162,14 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
     if (ship.anchored) ship.speed = 0;
     if (ship === game.ship) delete game.course;
     else course.arrived = true;
-    return;
+    return ship === game.ship && ship.anchored ? landAtAnchor(game) : [];
   }
-  if (!first && game.tick % LOCAL.interval !== 0) return;
+  if (!first && game.tick % LOCAL.interval !== 0) return [];
   const sailor = sailorOf(game, ship);
   sailor.draft = sailingAccess(game.world, ship);
   const { rudder } = steerFor(sailor, course);
   Object.assign(ship, { sail: course.speed, rudder, anchored: false });
+  return [];
 }
 
 function finishPursuit(game: Game, ship: Ship, course: Course) {

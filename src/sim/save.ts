@@ -1,13 +1,19 @@
-import { SEA_CLAIMS } from "../content/claiming";
+import { ARCADIA } from "../content/arcadia";
+import { SEA_CLAIMS, speechTurns } from "../content/claiming";
 import { PLACE } from "../content/place-words";
 import { PLANET } from "../content/planet";
+import { HOST } from "../content/seas/afterglow";
+import { INN } from "../content/seas/greenwood";
+import { locals } from "../content/seas/neighbours-words";
 import { TEST_WORDS } from "../content/test-games";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
-import { recordClaim } from "./claiming";
+import { barToAnswer, recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
+import { conflictAt, remember, written } from "./sea-memory";
+import { atSwitch } from "./seas/afterglow";
 import type { Game } from "./state";
 import { raiseRock } from "./story";
 import { atCoast } from "./world";
@@ -36,6 +42,44 @@ export function writeSave(game: Game, played?: number, edition?: "dev" | "stable
       ? { ...game, memory: undefined, seas: { ...game.seas, [UR_GAMESH]: game.memory } }
       : game,
   });
+}
+
+// Earlier offers could be saved mid-speech, before the player committed on Go on.
+// Close only an old, valid prompt whose terms have changed. The offer remains open.
+function oldOffer(g: Game) {
+  const { read } = g.memory;
+  const { reply } = g.claims;
+  const island = read?.island ?? reply?.island;
+  const land = g.world.islands.find((i) => i.id === island);
+  if (!land || !g.claims.conflicts.some((c) => c.island === island && c.result === null))
+    return false;
+  const conflict = conflictAt(g.world, land);
+  if (!conflict) return false;
+  if (land.name === HOST) {
+    const offer = atSwitch(g, conflict, []);
+    if (!offer?.turns) return false;
+    if (read)
+      return (
+        !g.memory.active && Number.isInteger(read.turn) && !!speechTurns(offer.turns)[read.turn]
+      );
+  } else if (land.name !== INN && land.name !== locals[0].island) return false;
+  if (
+    read ||
+    !reply ||
+    reply.step !== "conflict" ||
+    Object.keys(reply).length !== 3 ||
+    !Number.isInteger(reply.choice) ||
+    g.battle ||
+    g.meeting ||
+    g.tale ||
+    g.hub.stage === "asking"
+  )
+    return false;
+  const answer =
+    land.name === HOST && reply.choice === conflict.choices.length
+      ? written(g.world, land.region)?.button
+      : conflict.choices[reply.choice];
+  return !!answer?.after && !barToAnswer(g, land.id, answer, "conflict");
 }
 
 /**
@@ -68,6 +112,11 @@ export function parseSave(text: string, asTest = false): Game {
   }
   let fault = findFault(game);
   const opened = game as Game;
+  if ((fault === "reading" || fault === "reply") && oldOffer(opened)) {
+    opened.memory.read = null;
+    opened.claims.reply = null;
+    fault = findFault(opened);
+  }
   // Retaking Gamesh used to autosave the first turn of a speech the king doesn't have.
   if (fault === "conversation" && opened.ship.anchored) {
     const { active, read } = opened.memory;
@@ -87,20 +136,34 @@ export function parseSave(text: string, asTest = false): Game {
   }
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   // A newly written sea can name old islands without changing their ids or save format.
+  // A generated planet can share a chart name and even the frozen seed prefix.
+  const frozen =
+    opened.seed.startsWith(PLANET.mark) &&
+    opened.world.islands.some((i) => i.id === opened.home && i.name === ARCADIA);
   for (const sea of SEA_CLAIMS) {
-    if (!sea.former || !sea.chart) continue;
+    if (!frozen || !sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
+    if (!region) continue;
+    if (sea.home && sea.home !== ARCADIA) continue;
     if (
-      !region ||
-      (sea.home && opened.world.islands.find((i) => i.id === opened.home)?.name !== sea.home)
+      sea.former === sea.sea &&
+      (!opened.world.regions.some((r) => r.name === UR_GAMESH) ||
+        opened.world.islands.some((i) => i.region === region.id && i.name === sea.conflict?.island))
     )
       continue;
-    if (!opened.seed.startsWith(PLANET.mark)) continue;
     region.name = sea.sea;
     sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
-      if (held) recordClaim(opened, land, held.how);
+      if (!held) continue;
+      recordClaim(opened, land, held.how);
+      // A home port may already record its occupation in onClaim.
+      if (
+        !sea.all &&
+        sea.conflict?.island === land.name &&
+        !sea.conflict.occupied?.(opened, land.id)
+      )
+        remember(opened, sea).facts.priorHost = land.id;
     }
     const problem = findFault(opened);
     if (problem) throw new SaveError(`That save is damaged (${problem}).`);

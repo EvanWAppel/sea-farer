@@ -1,4 +1,4 @@
-import { startBattle } from "./battle";
+import { breakOff, startBattle } from "./battle";
 import { clearWater, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
@@ -9,13 +9,14 @@ import { inPort } from "./port";
 import { defeat } from "./powers";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
+import { syncRoster } from "./roster";
 import { challenge } from "./sea-battle";
-import { perksOf, remember } from "./sea-memory";
+import { localMemory, perksOf, remember, written } from "./sea-memory";
 import { weatherAt } from "./sky";
 import type { Game } from "./state";
 import { ending } from "./temples";
 import { playerTitle } from "./titles";
-import { atCoast } from "./world";
+import { atCoast, regionAt } from "./world";
 
 function fight(game: Game, island: number, name: string, build: Build) {
   const boat = fitOut(game, game.rng, "pirate", "middling", build, metAt(game, island, build.kind));
@@ -29,9 +30,11 @@ function fight(game: Game, island: number, name: string, build: Build) {
 function makeTools() {
   return {
     playerTitle,
+    syncRoster,
     newShip,
     crossingAt,
     atCoast,
+    regionAt,
     fight,
     loseShip,
     get perksOf() {
@@ -39,6 +42,7 @@ function makeTools() {
     },
     fitOut,
     startBattle,
+    breakOff,
     roomFor,
     clearWater,
     isWithin,
@@ -48,6 +52,8 @@ function makeTools() {
     challenge,
     inPort,
     passQueues,
+    localMemory,
+    written,
     remember,
     weatherAt,
     ending,

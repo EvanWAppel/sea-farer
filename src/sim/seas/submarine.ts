@@ -146,7 +146,7 @@ export function passDive(g: Game, tools: SeaTools): GameEvent[] {
     g.ship.hull <= 0 ||
     (state.surface && g.boats.some((b) => hostile(g, b) && dist(sub, b.ship) < r.reach))
   ) {
-    tools.loseShip(g);
+    tools.loseShip(g, "battle");
     return [...events, { type: "sunk" }];
   }
   return events;

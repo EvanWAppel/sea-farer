@@ -50,6 +50,9 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 export interface Step extends Card<Answer> {
   /** Leaving after hearing the last line can change the next visit. */
   onLeave?: (game: Game) => void;
+  tilt?: number;
+  /** Stay on this card through its last turn. */
+  locked?: boolean;
   pickup?: string;
   /** This performance must be heard to the end. Leaving restarts it. */
   skip?: string;
@@ -96,11 +99,14 @@ export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
     shore: string | undefined,
     tools: SeaTools,
   ) => Step | undefined;
-  force?: { as: string; name: string; log: string };
+  /** Without an ending, force takes the island and leaves the decision open. */
+  force?: { as?: string; name: string; log: string };
 }
 
 export interface Speech {
   speaker?: string;
+  /** Optional speaker for each original line, before splitting into turns. */
+  speakers?: readonly string[];
   scene?: string;
   lines: readonly string[];
   answers?: readonly { label: string; reply: readonly string[] }[];
@@ -164,7 +170,7 @@ export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] |
 export interface SeaClaims {
   sea: string;
   former?: string;
-  /** Runs on new charts. With former, also updates older frozen saves under that name. */
+  /** With former, also updates older frozen saves. Pass a preferred ID to add for new seats. */
   chart?: (world: World, add: typeof import("../sim/story").raiseRock) => void;
   /** Added with former on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
@@ -178,6 +184,8 @@ export interface SeaClaims {
   contacts?: readonly IslandContact[];
   /** Choose the speaker before looking up memories. */
   contact?: (game: Game, person: IslandContact) => IslandContact;
+  /** A visitor from another story can take over for the usual contact. */
+  standIn?: (game: Game, person: IslandContact) => IslandContact | undefined;
   /** Adjust the opening and remembered line for the chosen speaker. */
   welcome?: (
     game: Game,
@@ -194,8 +202,11 @@ export interface SeaClaims {
   visit?: (
     game: Game,
     island: number,
+    tools: SeaTools,
   ) => (Speech & { label: string; kind?: "inspect" }) | undefined;
-  aboard?: (game: Game) => (Speech & { kind?: "encounter" }) | undefined;
+  aboard?: (game: Game, tools: SeaTools) => (Speech & { kind?: "encounter" }) | undefined;
+  /** A passenger can keep a named encounter from interrupting the voyage. */
+  safePassage?: (game: Game, speaker: string) => boolean;
   message?: (game: Game) => Speech | undefined;
   replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
   onTalk?: (
@@ -261,6 +272,12 @@ export interface SeaClaims {
   absorbHit?: (game: Game) => boolean;
   opposition?: (game: Game, boat: Boat, effects: Effects) => void;
   victory?: (game: Game, boat: Boat) => void;
+  /** Every ship lost, even before the first visit, if the conflict host exists. */
+  onLoss?: (
+    game: Game,
+    cause: string,
+    remember: () => import("../sim/sea-memory").SeaMemory,
+  ) => void;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

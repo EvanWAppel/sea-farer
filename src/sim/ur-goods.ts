@@ -12,6 +12,7 @@ import { canAfford, isShut, pay } from "./port";
 import { fitDrive } from "./refits";
 import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
+import { closed } from "./seas/blue-effects";
 import { type Command, type Game, type GameEvent, type Refusal, refuse, secondsOf } from "./state";
 import { hasTemple, templeStands } from "./temples";
 import { effectsWith } from "./trades";
@@ -26,11 +27,13 @@ function waresOn(game: Game, island: number) {
     : local;
 }
 export function offersOn(game: Game, island: number): UrPurchase[] {
+  if (closed(game, island)) return [];
   const offers = waresOn(game, island).filter((w): w is UrPurchase => typeof w === "string");
   if (hasTemple(game.world, island) && templeStands(game, island)) offers.unshift("bitumen");
   return offers;
 }
 export function salesOn(game: Game, island: number) {
+  if (closed(game, island)) return [];
   return waresOn(game, island)
     .filter((w): w is Sale => typeof w !== "string" && (!w.available || w.available(game)))
     .map((w) => ({

@@ -1,4 +1,4 @@
-import { buySub, hasSub } from "../../sim/seas/dive";
+import { buySub, hasSub, lostSub } from "../../sim/seas/dive";
 import * as sim from "../../sim/seas/the-united";
 import type { Answer, Sale, SeaClaims, Step } from "../claiming";
 import {
@@ -51,6 +51,7 @@ export const united: SeaClaims = {
   visitWhenShut: true,
   canOffer: sim.canOffer,
   onClaim: sim.onClaim,
+  onLoss: lostSub,
   onAnswer: sim.onAnswer,
   onTick: sim.onTick,
   beforeLanding: "remember",

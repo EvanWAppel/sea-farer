@@ -407,7 +407,8 @@ function faultInMemory(game: Game): Fault {
       (i) =>
         claims.forced.includes(i.id) &&
         (["Tell Ushmu", "Qarit", "Abna"].includes(i.name) ||
-          game.seas["The Reasonable Sea"]?.facts.apology === i.id),
+          game.seas["The Reasonable Sea"]?.facts.apology === i.id ||
+          game.seas.Pleasure?.facts[`sorry${i.id}`] === true),
     )
     .map((i) => i.id);
   if (
@@ -576,11 +577,18 @@ function faultInClaims(game: Rec): Fault {
   }
   if (!distinct(things, names)) return "things";
   if (!entries(conflicts, 2)) return "conflicts";
-  // A former chart can credit a home port even before its conflict opens.
+  // A former chart can credit a host even before its conflict opens.
   const occupied = new Set<number>();
   const g = game as unknown as Game;
-  for (const [id, story] of stories)
-    if (g.seas && story && !("steps" in story) && story.occupied?.(g, id)) occupied.add(id);
+  for (const land of world.islands) {
+    const sea = written(world, land.region);
+    if (!sea?.conflict || sea.all || sea.conflict.island !== land.name) continue;
+    if (
+      (g.seas && sea.conflict.occupied?.(g, land.id)) ||
+      (sea.former && sea.chart && g.seas?.[sea.sea]?.facts?.priorHost === land.id)
+    )
+      occupied.add(land.id);
+  }
   const king = conflicts.find((c) => temples.includes(c.island as number));
   if (burned.length > 1 && king?.result !== "burned") return "temples";
   if (king?.result === "kept") {
@@ -601,7 +609,10 @@ function faultInClaims(game: Rec): Fault {
       !sea ||
       (!sea.all && island === home) ||
       (result === null
-        ? !sea.all && !occupied.has(land.id) && holdings.some((h) => h.island === island)
+        ? !sea.all &&
+          !(story.force && !story.force.as) &&
+          !occupied.has(land.id) &&
+          holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
           !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
@@ -613,7 +624,18 @@ function faultInClaims(game: Rec): Fault {
     ...occupied,
     ...problems.filter((p) => p.claimed).map((p) => p.island),
     ...conflicts
-      .filter((c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})))
+      .filter((c) => {
+        const story = stories.get(c.island as number);
+        return (
+          story &&
+          !("steps" in story) &&
+          (c.result !== null ||
+            (story.force &&
+              !story.force.as &&
+              (holdings.some((h) => h.island === c.island) ||
+                (Array.isArray(forced) && forced.includes(c.island)))))
+        );
+      })
       .map((c) => c.island),
   ];
   for (const ruler of world.islands) {

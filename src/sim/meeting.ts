@@ -20,6 +20,7 @@ import { meet, powerOf } from "./powers";
 import { reasonable } from "./reasonableSea";
 import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
+import { curse } from "./seas/join";
 import { inspection } from "./seas/kopekiya-water";
 import {
   type Boat,
@@ -199,7 +200,10 @@ export function payToll(game: Game): GameEvent[] {
   const papers = inspection(game, boat);
   end(game, boat);
   if (papers) return [{ type: "claim-log", text: notices.dismissed }];
-  return [{ type: "parted", boat: boat.id }];
+  return [
+    { type: "parted", boat: boat.id },
+    ...(paid && boat.kind === "pirate" ? curse(game, boat.id) : []),
+  ];
 }
 
 /** What a boat asks for one of a good, and what it gives, in whole coins. Rounded their way. */

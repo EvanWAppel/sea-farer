@@ -510,7 +510,13 @@ export const afterglow: SeaClaims = {
       ],
     },
   ],
-  conflict: { island: HOST, prepare: atSwitch, text: lines.plea, choices: [switchOff, leaveOn] },
+  conflict: {
+    island: HOST,
+    where: { sea: SEA },
+    prepare: atSwitch,
+    text: lines.plea,
+    choices: [switchOff, leaveOn],
+  },
   button: {
     says: "YOU CAN DO IT, NORMAN",
     unseen: true,

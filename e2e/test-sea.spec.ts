@@ -29,6 +29,16 @@ test("begin in a chosen sea, go straight to an island, and start the sea again",
   await page.getByRole("button", { name: TEST_WORDS.choose }).press("Enter");
   const seas = page.locator(".test-seas");
   await expect(seas.getByRole("button")).toHaveCount(testSeas().length);
+  for (const name of [
+    "The Place It Breathes Out",
+    "Blue Murder",
+    "Inherent Vice",
+    "Over My Dead Body",
+    "Pleasure",
+    "The Asylum",
+    "The United",
+  ])
+    await expect(seas.getByRole("button", { name })).toHaveCount(1);
   await page.screenshot({ path: "shots/test-sea-title.png", fullPage: true });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";

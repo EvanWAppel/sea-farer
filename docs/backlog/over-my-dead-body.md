@@ -1,6 +1,6 @@
 # Over My Dead Body
 
-**Status: Ready.** First pass agreed 2027-01-01 ("keep it all and lets see how it plays"). The name is a working one. Build it after
+**Status: Done,** built on the night of 2026-12-31 (facbed1, D-169). Evan still has it to play. First pass agreed 2027-01-01 ("keep it all and lets see how it plays"). The name is a working one. Build it after
 [the new disc](new-disc.md), which opens the deep to a frigate, [claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which
 it adds to. It also changes people in [Tena](tena.md), [Mai Tai Town](mai-tai-town.md), [The Afterglow](afterglow.md),
 [The Neighbours](neighbours.md) and [Much Obliged](much-obliged.md). Each of those changes is built once both seas are.

@@ -1,10 +1,15 @@
 export { afterglow } from "./seas/afterglow";
 export { asylum } from "./seas/asylum";
 export { bleedingEdge } from "./seas/bleeding-edge";
+export { blueMurder } from "./seas/blue-murder";
+export { breathesOut } from "./seas/breathes-out";
 export { greenwood } from "./seas/greenwood";
+export { inherentVice } from "./seas/inherent-vice";
 export { kopekiya } from "./seas/kopekiya";
 export { maiTaiTown } from "./seas/mai-tai-town";
 export { neighbours } from "./seas/neighbours";
+export { overMyDeadBody } from "./seas/over-my-dead-body";
+export { pleasure } from "./seas/pleasure";
 export { reasonable } from "./seas/reasonable";
 export { smallHours } from "./seas/small-hours";
 export { tena } from "./seas/tena";

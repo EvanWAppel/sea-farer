@@ -22,8 +22,7 @@ import { pay } from "./port";
 import { passQueues } from "./queue";
 import { fightChallenge } from "./raids";
 import { landOf } from "./regions";
-import { challengeAt, conflictAt, perksOf, remember, written } from "./sea-memory";
-import { localMemory } from "./sea-talk";
+import { challengeAt, conflictAt, localMemory, perksOf, remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { passHoldings } from "./stability";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
@@ -109,7 +108,7 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
       m.heard = m.heard.filter((id) => id !== land.id);
     }
   }
-  if (how === "force" && story && "force" in story && story.force) {
+  if (how === "force" && story && "force" in story && story.force?.as) {
     const conflict = claims.conflicts.find((c) => c.island === land.id);
     if (conflict?.result === null) {
       conflict.result = story.force.as;
@@ -395,7 +394,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       memory.pressed = true;
       const events: GameEvent[] = answer.log ? [{ type: "claim-log", text: answer.log }] : [];
       if (here.button.result === "kills") {
-        loseShip(game);
+        loseShip(game, sea.sea);
         return [...events, { type: "sunk" }];
       }
       if (here.button.result === "refused") return events;

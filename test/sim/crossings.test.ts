@@ -14,6 +14,7 @@ import { dist, type Vec } from "../../src/sim/geometry";
 import { takeIsland } from "../../src/sim/holdings";
 import { sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { conflictAt } from "../../src/sim/sea-memory";
 import { ticksIn } from "../../src/sim/state";
 import { wearBoats } from "../../src/sim/storm";
 import { fitness } from "../../src/sim/waterway";
@@ -303,8 +304,10 @@ it("allows home from every sea without opening the other side beyond the ship's 
       const shelf = watersOf(g.world).shelves[to.id];
       if (!shelf) throw Error("missing shelf");
       expect(reachableWaters(g.world, g.ship).has(shelf)).toBe(can);
+      // A course to where the ship is already lands there, and the place may have something to say.
+      const events = obey(g, { type: "course", id: null, to, speed: 1 });
       expect(
-        obey(g, { type: "course", id: null, to, speed: 1 }),
+        events.filter((e) => from !== to || e.type === "refused"),
         `${from.name} to ${to.name}`,
       ).toEqual(can ? [] : [{ type: "refused", why: "too-deep" }]);
     }
@@ -333,7 +336,8 @@ it.each([18, 20])(
   "sends a cutter from the farthest sea straight home to patrol sea %i",
   (region) => {
     const g = embark("gap");
-    const islands = emptyIslands(g);
+    // A warlord's seat (now including Highwater) cannot be a patrol outpost yet.
+    const islands = emptyIslands(g).filter((i) => !conflictAt(g.world, i));
     const a = islands.find((i) => i.region === 19);
     const b = islands.find((i) => i.region === region);
     if (!a || !b) throw Error("missing outpost");

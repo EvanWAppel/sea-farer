@@ -17,6 +17,7 @@ import { atLanding, conversation, optionsHere } from "../../src/sim/ur-people";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
 import { END, sent, spoils } from "../helpers/stakes";
+import { pourOut } from "../helpers/warlords";
 
 const inn = "Twisted Pines Inn";
 const names = [
@@ -422,4 +423,28 @@ it("turns up the motel search and the fee only for the named perks", () => {
   expect(
     conflict.prepare?.(g, conflict, ["Bureaucrat", "Iconoclast"]).choices[0].costs,
   ).toBeUndefined();
+});
+
+it("charges for either survivor while Delphine hunts, and stops when she is beaten", () => {
+  const g = start();
+  pourOut(g);
+  hold(g);
+  for (const answer of card(reload(g), inn).card.choices.slice(0, 2))
+    expect(answer.costs?.coin).toBeGreaterThan(0);
+  const m = g.seas["Mai Tai Town"];
+  if (!m) throw Error("missing hunt");
+  m.facts.done = true;
+  expect(card(reload(g), inn).card.choices[0].costs).toBeUndefined();
+});
+
+it("reopens an old reply if Delphine's new fee is out of reach", () => {
+  const g = embark("old room");
+  pourOut(g);
+  hold(g);
+  const island = land(g, inn);
+  g.claims.reply = { island, step: "conflict", choice: 0 };
+  const back = reload(g);
+  expect(back.claims.reply).toBeNull();
+  expect(back.coin).toBe(g.coin);
+  expect(card(back, inn).card.choices[0].costs?.coin).toBeGreaterThan(g.coin);
 });

@@ -32,6 +32,7 @@ import { drawAsylum } from "./asylum";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import { drawMarket } from "./bleeding-edge";
+import { drawBlueMurder } from "./blue-murder";
 import {
   chartShip,
   drawBoatFlags,
@@ -40,6 +41,7 @@ import {
   drawFlagshipName,
   drawShip,
 } from "./boats";
+import { drawBeam } from "./breathes-out";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
@@ -72,6 +74,7 @@ import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
 import { drawSitePictures } from "./illustrations";
+import { drawVice } from "./inherent-vice";
 import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
@@ -91,7 +94,9 @@ import {
 import { drawQuays, quarterKey } from "./neighbours";
 import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
+import { drawJoin } from "./over-my-dead-body";
 import { forgetVessels } from "./paint";
+import { drawTender } from "./pleasure";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
 import { scatter } from "./scatter";
@@ -339,6 +344,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
   drawQuays(ctx, game, camera);
+  drawBlueMurder(ctx, game, camera, show);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))
@@ -352,10 +358,13 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawGreenwood(ctx, game, camera);
+  drawTender(ctx, game, camera);
   drawNight(ctx, time, game);
   drawMarket(ctx, art, scene, show);
+  drawVice(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
+  drawBeam(ctx, art, game, camera, show);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
   useScreen();
@@ -381,6 +390,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawVisitors(ctx, game, scene.ship, camera);
   drawBoats(ctx, scene.boats, game, camera);
   drawShip(ctx, shown, game, camera.zoom, scene.ship.drive);
+  drawJoin(ctx, art, game, camera);
 
   useScreen();
   if (whole) drawRoutes(ctx, game, camera);

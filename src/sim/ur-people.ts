@@ -283,9 +283,15 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
   let question = -1;
   function add(speaker: string, s: Speech) {
     // Once answered, count the original lines before the reply so older saves still line up.
-    const turns = choice === null || question >= 0 ? speechTurns(s.lines) : s.lines;
-    for (const [i, text] of turns.entries())
-      lines.push({ speaker, text, ...(!i && s.scene ? { scene: s.scene } : {}) });
+    for (const [i, line] of s.lines.entries()) {
+      const turns = choice === null || question >= 0 ? speechTurns([line]) : [line];
+      for (const [j, text] of turns.entries())
+        lines.push({
+          speaker: s.speakers?.[i] ?? speaker,
+          text,
+          ...(!i && !j && s.scene ? { scene: s.scene } : {}),
+        });
+    }
     if (s.answers) {
       question = lines.length - 1;
       answers = s.answers;
@@ -572,6 +578,7 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
     // A long offer can be opened again. Spend its button only on leaving the last turn.
     const read = m.read;
     const card = read && claimCards(g).find((c) => c.island === read.island);
+    if (card?.card.locked) return refuse("engaged");
     if (read && card && !card.card.turns?.[read.turn + 1]) {
       card.card.onLeave?.(g);
       if (card.button) {

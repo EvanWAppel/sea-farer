@@ -1,6 +1,6 @@
 # Blue Murder
 
-**Status: Ready.** Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (d48d113, D-167). Evan still has it to play. Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, [Mai Tai Town](mai-tai-town.md), where
 one ending happens, and [Tena](tena.md), which teaches the player something they need here.
 

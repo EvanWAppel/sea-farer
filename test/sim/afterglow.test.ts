@@ -23,6 +23,7 @@ import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
 import { contrast } from "../helpers/sight";
+import { invite, respondAt, visitIsland } from "../helpers/warlords";
 
 const sea = "The Afterglow";
 const rim = embark("four");
@@ -293,6 +294,11 @@ it("glow cargo is safe, a nuclear crew gets sick anywhere, rests, relapses, then
   g.ship.anchored = false;
   pass();
   expect(g.seas[sea]?.facts.sick).toBeUndefined();
+  anchorBy(g, landOf(g, g.home));
+  g.ship.anchored = false;
+  pass();
+  expect(g.region).toBe(home.region);
+  expect(copy(g).seas[sea]?.facts.sick).toBeUndefined();
 });
 it("a lost chase leaves the switch off, a retry at sea gives All Clear, gardens and no glow for sale", () => {
   let g = all("force");
@@ -312,6 +318,9 @@ it("a lost chase leaves the switch off, a retry at sea gives All Clear, gardens 
     passClaims(g);
   }
   expect(g.claims.conflicts[0]?.result).toBeNull();
+  const away = copy(g);
+  visitIsland(away, "Arcadia");
+  expect(claimCards(away).some((c) => c.island === find(g, "Well Away").id)).toBe(false);
   expect(claimCards(copy(g))[0]?.card.choices.map((a) => a.says)).toEqual(["Chase Plongar"]);
   answer(g);
   const { x, y } = g.seas[sea]?.facts ?? {};
@@ -515,3 +524,58 @@ it("keeps the stranger greeting ahead of Dud’s local introduction", () => {
   expect(welcome).toMatch(/^Hello, Nell! /);
   expect(welcome).toContain("FREE FRUNKLE");
 });
+
+it("keeps the switch and the retry on the Afterglow shelf", () => {
+  const g = all();
+  const island = find(g, "Well Away").id;
+  visit(g, "Arcadia");
+  const switchOff = { type: "respond", step: "conflict", island, choice: 0 } as const;
+  expect(claimCards(copy(g)).some((c) => c.island === island)).toBe(false);
+  expect(obey(g, switchOff)[0]?.type).toBe("refused");
+  expect(copy(g).seas[sea]?.facts.off).toBeUndefined();
+  visit(g, "The Pile");
+  answer(g);
+  expect(pursuit(copy(g))).toBeDefined();
+});
+
+it("requires both signatures and gives Plongar a longer start for a Bureaucrat", () => {
+  const g = all();
+  invite(g, "Blankograd");
+  respondAt(g, "Blankograd");
+  for (const name of ["Slukh", "Nakhod", "Ochered"]) {
+    respondAt(g, "Blankograd", 0, name);
+  }
+  respondAt(g, "Blankograd");
+  visitIsland(g, "Well Away");
+  const chase = copy(g);
+  answer(g, 1);
+  expect(copy(g).seas[sea]?.settled).toBeNull();
+  answer(g, 1);
+  expect(copy(g).seas[sea]?.facts.blessing).toBe(true);
+  const plain = all();
+  visit(plain, "Well Away");
+  for (const game of [plain, chase]) answer(game, 0);
+  const lead = (game: Game) => {
+    const target = pursuit(game);
+    if (!target) throw Error("no chase");
+    return dist(game.ship, target);
+  };
+  expect(lead(chase)).toBeGreaterThan(lead(plain));
+});
+
+it.each(["read", "reply"])(
+  "opens an old remote switch %s without deciding for the player",
+  (mode) => {
+    const g = all();
+    const island = find(g, "Well Away").id;
+    if (mode === "read") g.memory.read = { island, turn: 1 };
+    else g.claims.reply = { island, step: "conflict", choice: 0 };
+    visitIsland(g, "Arcadia");
+    const back = copy(g);
+    expect(back.memory.read).toBeNull();
+    expect(back.claims.reply).toBeNull();
+    visitIsland(back, "Well Away");
+    expect(claimCards(back)[0]?.card.choices).toHaveLength(3);
+    expect(back.seas[sea]?.facts.off).toBeUndefined();
+  },
+);

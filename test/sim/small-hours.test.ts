@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { contactOn } from "../../src/app/contact";
 import { partyOf, startBattle } from "../../src/sim/battle";
-import { fitOut } from "../../src/sim/boats";
+import { accost, fitOut } from "../../src/sim/boats";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { xpFor } from "../../src/sim/experience";
 import { embark, embarkInSea, type Game, obey, step as sail } from "../../src/sim/game";
@@ -13,7 +13,9 @@ import { lightAt } from "../../src/sim/sky";
 import { isNight, ticksIn } from "../../src/sim/state";
 import { burnTemple } from "../../src/sim/temples";
 import { atLanding, atSea, conversation } from "../../src/sim/ur-people";
+import { addBoat } from "../helpers/battle";
 import { anchorBy } from "../helpers/game";
+import { invite, pourOut, respondAt, winRide } from "../helpers/warlords";
 
 const sea = "The Small Hours";
 function begin(seed = "midnight") {
@@ -376,6 +378,7 @@ it("rejects a spurious battle flag, a forged blessing or an impossible berry cou
     fighting: g.nextBoat,
     blessing: true,
     scene: "goat",
+    [`letOff:${g.region}`]: true,
     line: 10,
   })) {
     f[key] = value;
@@ -440,4 +443,108 @@ it("keeps Grug and his hostile ship in the Small Hours when a decision is put of
   expect(claimCards(g).some((c) => c.island === flue)).toBe(false);
   land(g, "Tinder");
   expect(cardAt(g, "Flue").step).toBe("conflict");
+});
+
+it.each([1, 2])("offers a refill with %i kissberries left before feeding Bertram", (left) => {
+  const g = begin();
+  land(g, "Log");
+  choose(g, "Log");
+  land(g, "Lintel");
+  choose(g, "Log");
+  land(g, "Pantry");
+  for (let n = 10; n > left; n--) choose(g, "Log");
+  land(g, "Lintel");
+  expect(cardAt(g, "Log").card.choices[0]?.says).toBe("Pick kissberries");
+  choose(g, "Log");
+  expect(reload(g).seas[sea]?.facts.berries).toBe(10);
+});
+
+function apologise(g: Game) {
+  ready(g);
+  choose(g, "Flue", 1);
+  for (let n = 0; n < 3; n++) choose(g, "Flue", 2);
+}
+it("never sends Good Riddance monsters after Let Off", () => {
+  const g = begin();
+  apologise(g);
+  g.memory.introduced = true;
+  obey(g, { type: "conversation", scene: "aboard" });
+  while (g.memory.active) expect(obey(g, { type: "conversation", scene: "next" })).toEqual([]);
+  expect(g.seas[sea]?.facts.scene).toBeUndefined();
+  land(g, "Abna");
+  g.ship.anchored = false;
+  for (let day = 1; day <= 100; day++) {
+    g.tick = ticksIn(day);
+    passClaims(g);
+  }
+  expect(g.seas[sea]?.facts.soreUntil).toBeUndefined();
+  expect(g.seas[sea]?.facts.weakerUntil).toBeUndefined();
+});
+
+it("asks for a fourth line after Handrail", () => {
+  const g = begin();
+  winRide(g, 0);
+  land(g, "Flue");
+  apologise(g);
+  expect(reload(g).seas[sea]?.settled).toBeNull();
+  expect(cardAt(g, "Flue").card.choices[2]?.says).toBe("Grug do it again if chimney nice.");
+  choose(g, "Flue", 2);
+  expect(reload(g).seas[sea]?.facts.ending).toBe("forgiven");
+});
+
+it("lets the first Kopekiyan inspection go, just once across a save", () => {
+  const g = embark("fine");
+  invite(g, "Flue");
+  respondAt(g, "Flue", 1);
+  for (let n = 0; n < 3; n++) respondAt(g, "Flue", 2);
+  land(g, "Nul");
+  g.gender = "man";
+  g.ship.anchored = false;
+  const coin = g.coin;
+  const inspect = (game: Game) => accost(game, addBoat(game, { x: game.ship.x + 50 }));
+  inspect(g);
+  if (g.meeting) obey(g, { type: "pay-toll" });
+  expect(g.coin).toBe(coin);
+  const saved = parseSave(writeSave(g));
+  inspect(saved);
+  expect(saved.meeting?.toll).toBeGreaterThan(0);
+});
+
+it("reads out the drink instead of the biscuit and offers only true confessions", () => {
+  const g = begin();
+  pourOut(g);
+  land(g, "Coalhole");
+  const offered = () => cardAt(reload(g), "Coalhole").card.choices.map((c) => c.after);
+  const drink = "She'd waited all her life for that drink. You *shit*.";
+  expect.soft(offered()).toEqual([drink]);
+  respondAt(g, "Holdfast", 1);
+  respondAt(g, "Brake", 1);
+  land(g, "Coalhole");
+  expect(offered()).toEqual([
+    drink,
+    "They had names. They'd only just picked them.",
+    "A plant. You made a *plant* cry.",
+  ]);
+});
+
+it("lists the forged order and the bed, including on the first quay", () => {
+  const g = begin();
+  invite(g, "Blankograd");
+  respondAt(g, "Blankograd", 1);
+  for (const host of ["Nul", "Kopirka", "Pechat"]) respondAt(g, "Blankograd", 0, host);
+  invite(g, "Twisted Pines Inn");
+  respondAt(g, "Twisted Pines Inn", 1);
+  land(g, "Coalhole");
+  const forged = "'Reclassified as heating fuel.' I've gone all shivery.";
+  expect(cardAt(reload(g), "Coalhole").card.choices.map((c) => c.after)).toEqual([
+    forged,
+    "You knew. Did you know? Don't tell me. Do tell me.",
+  ]);
+  obey(g, { type: "conversation", scene: "ashore" });
+  const lines = [];
+  while (g.memory.active) {
+    lines.push(conversation(g)?.text);
+    expect(obey(g, { type: "conversation", scene: "next" })).toEqual([]);
+  }
+  expect(lines.join(" ")).toContain(forged);
 });

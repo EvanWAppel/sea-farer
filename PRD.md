@@ -140,20 +140,23 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the calendar in a moment. Each of eight islands supplies one ingredient.
   Mix them at Last Call. Serving the drink sends the guests home and earns
   Last Orders. Pouring it out earns On the House and puts Admiral Delphine
-  on the player's trail in the warlords' seas. Beat her or fetch the eight
-  again and give her the drink. Drinking it yourself costs a ship and leaves
-  the choice open. The squall comes at four even when the party is over.
+  on the player's trail in the warlords' seas. Every blessing is harder to win
+  while she hunts. Beat her or fetch the eight again and give her the drink.
+  Drinking it yourself costs a ship and leaves the choice open. The squall
+  comes at four even when the party is over.
 
 - **Free Frunkle** (D-159). Let the monster out of the vat at Proof and it
-  sometimes wrecks an attacker. Look for the extra line on the wet brick
-  at Tell Ushmu and on the plinth once the Reasonable Sea has its inscription.
+  sometimes wrecks an attacker. A Skeptic puts it down to a wave. Look for
+  the extra line wherever FREE FRUNKLE appears, including on the plinth
+  once the Reasonable Sea has its inscription.
 
 - **Kopekiya** (D-160). Two seas widdershins of Arcadia, a grey form covers
   [nine islands](docs/backlog/kopekiya.md). Fenya meets the player on the first landing.
   Fish up SHOES and return it at Nakhod. Kotel sells cheap coal and a steam engine.
-  Zoya writes a resume at Nul. Dodge drifting ice and answer inspectors until the
-  sea is settled. With all eight other islands held, collect the missing files for
-  Odarka or have Zoya's order copied and stamped. Both choices give Blankograd.
+  Zoya writes a resume at Nul. Recruit Osip as an ordinary hand at Kopirka.
+  Dodge drifting ice and answer inspectors until the sea is settled. With all
+  eight other islands held, collect the missing files for Odarka or have Zoya's
+  order copied and stamped. Both choices give Blankograd.
   Bureaucrat helps with patrols and treaties. Firebrand brings cheaper hands and
   warm towers. Older games keep What the Tide Kept.
 
@@ -182,9 +185,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   apology wins round one person after force or starts Grug’s poem.
 
 - **Grug’s blessing** (D-163). Hold the eight islands round Flue. Beat Grug at sea
-  for Good Riddance or help him apologise for Let Off. Morning comes and all nine
-  doors open. **BURN THE GOAT** also wins Flue and the blessing. It stays dark,
-  the player gets neither perk and the monsters follow them to other seas.
+  for Good Riddance or help him apologise for Let Off. A wary Grug asks for a
+  fourth line. Let Off excuses the first offence in each sea, including a
+  Kopekiyan inspection. Morning comes and all nine doors open. **BURN THE GOAT**
+  also wins Flue and the blessing. It stays dark, the player gets neither
+  perk and the monsters follow them to other seas.
   Older charts keep The Long Downward.
 
 - **[The Afterglow](docs/backlog/afterglow.md)** (D-164). Four seas turnwise, the chart
@@ -193,18 +198,62 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Hold the eight islands outside Well Away by agreement, purchase or force. Teen Wibble
   finds the switch even if the player never helped her. Norman's button takes everybody's
   eyebrows and leaves the choice open. Leave the machine on for cheap glow and Second
-  Wind. Each hand killed in battle gets up once. Switch it off and chase Plongar down
-  for All Clear. The chase can be tried again. The ruins become gardens, glow sales
+  Wind. Each hand lost in battle or overboard on the Ride gets up once. Make
+  the choice on the Afterglow shelf. Switch off and chase Plongar down for
+  All Clear. Retry there if he escapes. The ruins become gardens, glow sales
   stop and the Attendants think less of the player. Either ending gives Well Away
   and one blessing. Earlier charts keep their old islands.
 
 - **[The Neighbours](docs/backlog/neighbours.md)** (D-165). Four seas widdershins of
   Arcadia, four peoples have drawn a quarter of the chart apiece. Ask any of them
   about the ladder. Hold the eight islands round Between and Magda Mostly offers
-  her job. Take it for Common Enemy, loyal islands and a bad name abroad. Beat her
+  her job. A wary Magda wants a signature or brings a tougher ship. Take the
+  job for Common Enemy, loyal islands and a bad name abroad. Beat her
   with four quarrelling guests for Good Neighbour, mixed crews and letters asking
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
+
+- **[The Place It Breathes Out](docs/backlog/breathes-out.md)** (D-166). Opposite
+  Arcadia, a lighthouse turns over a black chart. Each time the player washes up,
+  another ghost joins the others in the lamp room. Hold the eight islands round
+  Bated and read Agnes Hark’s file. Beat her and answer the water for On Speaking
+  Terms. Ask for wind once each visit, at the risk of being heard when creeping up
+  on a ship. Or tow the lighthouse to the Mouth for Not a Word. Ships notice the
+  player later and the player’s fleet goes slower outside the Reasonable Sea.
+  Either ending gives Bated and one blessing. BOO leaves the choice open and the
+  sea with hiccups. Older frozen charts keep their holdings and gain Bated.
+
+- **[Blue Murder](docs/backlog/blue-murder.md)** (D-167). Five seas widdershins
+  of Arcadia, Queen Skathe fights the tide twice a day. Low water bares rocks
+  and paths between islands. Tena teaches the song for Refrain. Hold the seven
+  islands round Highwater and challenge Skathe for Seeing Blue, or finish
+  Mai Tai Town and keep it to take her there for Day Off. A boat can take
+  her instead. Either way the player gets Highwater and one blessing.
+  YOU AND WHOSE ARMY? brings crabs and leaves the choice open.
+
+- **[Inherent Vice](docs/backlog/inherent-vice.md)** (D-168). A frigate can reach
+  Alibi and Motive in the deep. Lucky Strake has a case and a wall of evidence
+  drawn from the player's travels. Hold Motive to call everyone into his office.
+  The case can wait. Settling it gives Alibi, one of the eight deep settlements
+  and either Case Closed or Open Question. There is no warlord here.
+  Watch for a grey boat, the Interchange and a painted horizon.
+
+- **[Over My Dead Body](docs/backlog/over-my-dead-body.md)** (D-169). In the deep,
+  Curfew is always at midnight and Glare is always at noon. Describe Countess
+  Ottoline to Meret or buy or take Curfew. Carry six letters between the two
+  islands or leave the rest in a biscuit tin. At Glare, sit down to dinner.
+  Give the Callers a list of people you have met for Friends in Old Places.
+  The people they kill are gone for good. Their islands keep working. Make
+  everybody a member for Card-Carrying and choose a nip or a wrap. Either
+  choice gives Glare and settles one sea in the deep. I CAN'T DIE EITHER
+  costs the ship and leaves the choice open.
+
+- **[Pleasure](docs/backlog/pleasure.md)** (D-170). In the deep, follow the carpenter
+  into the black house on Tender. Find the kindness in three torments and thank
+  the Order for each. SCRUM MEETING takes six hours and settles nothing. Thank
+  Dame Agony for Many Thanks or tell her for Sincerely. Force gets the island
+  early and hurts Twinge. Only the choice settles the sea. Josette goes home to
+  Arcadia, for good or for a fortnight. Clara writes.
 
 - **[The Asylum](docs/backlog/asylum.md)** (D-174). Anchor at any of the nine islands
   in the Attendants' inner sea to be admitted. Leave with a clipboard. At Welcome,
@@ -224,9 +273,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   wrecks across the disc and raises harbour prices. Never Better keeps islands
   loyal and substitutes official reports until the player visits.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-174, D-175). Going ashore in the Reasonable Sea,
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-170, D-174, D-175).
+  Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours, The Asylum or The United brings a greeting.
+  The Afterglow, The Neighbours, The Place It Breathes Out, Blue Murder, Inherent Vice,
+  Over My Dead Body, Pleasure, The Asylum or The United brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -444,7 +495,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the chart, click a destination for half ahead or double-click for full ahead. The coast still
   limits speed. Aim for the water off a clicked shore. Take the helm to cancel a plotted
   course. Allow the same crossings as at the helm and warn of a battering before
-  setting out. A captain waits there until the player resumes orders (§9).
+  setting out. A flagship dropping anchor on arrival counts as a landing just
+  as it does at the helm. A captain waits there until the player resumes orders (§9).
 
 ### Power
 
@@ -731,8 +783,9 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Asylum and The United
-  use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
+  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, The Asylum and
+  The United use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -818,8 +871,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
   fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
-  still costs the hand, the skiff or all provisions aboard. **Begin in another sea** lists the eleven other rim seas first, then
-  written deep and inner seas, including The Asylum and The United. A test begun in Ur-Gamesh can go straight to
+  still costs the hand, the skiff or all provisions aboard. A test begun in Ur-Gamesh can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
@@ -829,8 +881,10 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   only as the kind of game it is. A file saved from a test game is a record: its name and its
   contents say what it is, and nothing opens it. The title page offers test games when the page
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
-  to begin, to carry on with, or to delete, asked twice. While one is played, a
-  label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
+  to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
+  offers the eleven other rim seas in distance order, then the written deep and inner seas
+  with a frigate (D-168 to D-170, D-174, D-175). While one is played, a label at the top edge of the window says
+  "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.
 - Run two independent local copies for playtesting. Dev reloads on edits. The stable copy

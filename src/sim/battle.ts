@@ -20,6 +20,7 @@ import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { rules as blue } from "../content/seas/blue-murder-words";
 import { sea as hours, rules as monsters } from "../content/seas/small-hours-words";
 import { T, TENA } from "../content/seas/tena";
 import type { Effects } from "../content/trades";
@@ -62,6 +63,10 @@ import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
 import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
+import { painted, rested, seeingBlue } from "./seas/blue-effects";
+import { bite } from "./seas/breathes-out-water";
+import { luck } from "./seas/join";
+import { drifting } from "./seas/pleasure";
 import {
   type Aim,
   type Battle,
@@ -117,6 +122,8 @@ export function partyOf(game: Game, fighter: Fighter): Party {
     };
   }
   const base = effectsAboard(ship);
+  base.aim *= luck(game, fighter.boat);
+  if (fighter.side === "you") rested(game, base);
   const effects =
     visit?.enemy === fighter.boat && Number(visit.weakerUntil) > game.tick
       ? { ...base, hurt: base.hurt / monsters.weak }
@@ -137,14 +144,14 @@ export const isBuilt = (game: Game, { boat }: Pick<Fighter, "boat">): boolean =>
 /** The same ship, with who sails it. */
 export function entrantOf(game: Game, fighter: Fighter): Entrant {
   const ship = shipOf(game, fighter);
-  if (fighter.boat === null) return { ship, boat: null };
+  if (fighter.boat === null) return { ship, boat: null, ...(painted(game) && { painted: true }) };
   const { name, kind } = boatById(game, fighter.boat);
   return { ship, boat: { name, kind } };
 }
 
-const copyOf = ({ ship, boat }: Entrant): Entrant => ({
+const copyOf = ({ ship, ...rest }: Entrant): Entrant => ({
   ship: { ...ship, hold: { ...ship.hold }, gear: [...ship.gear] },
-  boat,
+  ...rest,
 });
 
 /** The fight going on. Asking for one when there is none is a mistake in the code. */
@@ -175,7 +182,13 @@ const isGone = ({ out }: Fighter) => out === "fled" || out === "sunk";
  * Turn a meeting, or a refusal to have one, into a fight on the sea around the two ships, with
  * whoever is near enough to join in on either side. `below` is a fight about the machine, and beside it.
  */
-export function startBattle(game: Game, boat: number, first: Side, below = false): GameEvent[] {
+export function startBattle(
+  game: Game,
+  boat: number,
+  first: Side,
+  below = false,
+  { alone, guard }: { alone?: boolean; guard?: number } = {},
+): GameEvent[] {
   const { ship } = game;
   const foe = boatById(game, boat);
   if (first === "them") {
@@ -184,7 +197,8 @@ export function startBattle(game: Game, boat: number, first: Side, below = false
     if (rescue) return rescue;
   }
   const theirs = foe.ship;
-  const { you: mine, them: pack } = sidesFor(game, foe);
+  const { you: mine, them: pack } = alone ? { you: [], them: [] } : sidesFor(game, foe);
+  if (guard !== undefined) pack.unshift(boatById(game, guard));
   const { places, ...field } = below
     ? fieldBelow(game, 1 + mine.length)
     : fieldAround(game, ship, theirs);
@@ -255,7 +269,8 @@ function drivenBy(game: Game, { boat }: Fighter, ship: Ship): number {
 export function movesFor(game: Game, fighter: Fighter): number {
   const { ship, effects } = partyOf(game, fighter);
   const driven = drivenBy(game, fighter, ship);
-  const hull = ship.hull < HULL.holed ? HULL.drag : 1;
+  const hull =
+    ship.hull < HULL.holed && !(fighter.side === "you" && seeingBlue(game)) ? HULL.drag : 1;
   const own = fighter.boat === null ? 1 : (classOf(game, fighter.boat).built?.moves ?? 1);
   const share = rigShare(ship) * handsShare(ship, effects) * driven * hull * own;
   return Math.max(1, Math.floor(HULLS[ship.kind].moves * share));
@@ -387,6 +402,7 @@ export function isHooked(game: Game, side: Side, at: Hex): boolean {
 export function canFlee(game: Game, who: number): boolean {
   const battle = battleOf(game);
   const fighter = fighterAt(battle, who);
+  if (fighter.side === "you" && seeingBlue(game)) return false;
   if (fighter.out !== null || fighter.acted || !facesOut(fighter)) return false;
   if (isHooked(game, fighter.side, fighter.at)) return false;
   const { moves, most } = fighter;
@@ -625,7 +641,19 @@ export function boardOdds(game: Game, who: number, at: number): number | null {
   const captain = boarder.boat === null ? undefined : boatById(game, boarder.boat).captain;
   const riders = boarder.side === "you" && f?.ending === "mandate" ? T.board : 1;
   const warriors = captain !== undefined && captain === f?.sarnai ? T.warriors : 1;
-  return railOdds({ ...ours, hands: ours.hands * riders * warriors }, ship, target.braced, effects);
+  return railOdds(
+    {
+      ...ours,
+      hands:
+        ours.hands *
+        riders *
+        warriors *
+        (boarder.side === "you" && seeingBlue(game) ? blue.board : 1),
+    },
+    ship,
+    target.braced,
+    effects,
+  );
 }
 
 // Acting
@@ -842,7 +870,7 @@ function board(game: Game, who: number, at: number, events: GameEvent[]): Refusa
     Party,
   ];
   const had = [ours.ship.hands, theirs.ship.hands] as const;
-  const won = next(game.rng) < odds;
+  const won = next(game.rng) < odds + bite(game, theirs.ship, events);
   const [winner, loser] = won ? [ours, theirs] : [theirs, ours];
   const share = ({ ship, effects }: Party, of: number) =>
     shareOf(game.rng, ship.hands, of * effects.fells);
@@ -864,7 +892,10 @@ function board(game: Game, who: number, at: number, events: GameEvent[]): Refusa
 function strikeIfThin(game: Game, who: number, events: GameEvent[]): void {
   const battle = battleOf(game);
   const fighter = fighterAt(battle, who);
-  const enough = fighter.boat === null ? 0 : fighter.began * STRIKE.hands;
+  const enough =
+    fighter.boat === null || (fighter.side === "you" && seeingBlue(game))
+      ? 0
+      : fighter.began * STRIKE.hands;
   if (shipOf(game, fighter).hands <= enough) strikeColours(battle, who, events);
 }
 
@@ -930,6 +961,7 @@ export function fight(game: Game, act: BattleAct): GameEvent[] {
 function playSide(game: Game, side: Side, events: GameEvent[]): boolean {
   const battle = battleOf(game);
   for (const who of stillIn(battle, side)) {
+    if (drifting(game, fighterAt(battle, who).boat)) continue;
     takeTurn(game, who);
     if (playOut(game, who, events)) return true;
   }
@@ -1001,7 +1033,7 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     const since = standDown(game, false);
     forgetSunk(game);
     for (const boat of boatsIn(game)) calm(game, boat);
-    loseShip(game);
+    loseShip(game, "battle");
     return over("lost", since);
   }
   if (out === "fled") {
@@ -1104,6 +1136,12 @@ function partCompany(game: Game, held: boolean): GameEvent[] {
   castOff(game);
   regroup(game, mine);
   return events;
+}
+
+/** A timed challenge can end without a winner or any spoils. */
+export function breakOff(game: Game): GameEvent[] {
+  lesson(game, null);
+  return [{ type: "battle-over", how: "they-fled" }, ...partCompany(game, false)];
 }
 
 const isFighting = (game: Game, { id }: Boat) => battleOf(game).fighters.some((f) => f.boat === id);

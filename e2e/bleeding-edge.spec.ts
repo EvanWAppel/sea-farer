@@ -107,3 +107,24 @@ test("outlast Loosi, hear the bet pay out, and put up the rail", async ({ page }
     )
     .toBe(true);
 });
+
+test("arriving on a plotted course records Flicker's clue before going ashore", async ({
+  page,
+}) => {
+  const sea = testSeas().find((s) => s.name === MARKET);
+  if (!sea) throw Error(MARKET);
+  const game = embarkInSea("arrival", sea.id);
+  game.memory.introduced = true;
+  game.seas[MARKET] = { ...blankSea(), arrived: true };
+  const land = game.world.islands.find((i) => i.name === "Flicker");
+  if (!land) throw Error("no Flicker");
+  anchorBy(game, land);
+  game.ship.anchored = false;
+  game.course = { x: game.ship.x, y: game.ship.y, speed: 1 };
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  await expect(page.getByRole("dialog")).toContainText("FREE FRUNKLE");
+  const saved = parseSave(await page.evaluate((k) => localStorage.getItem(k) ?? "", TEST), true);
+  expect(saved.ship.anchored).toBe(true);
+  expect(saved.seas[MARKET]?.facts.Flicker).toBe(true);
+});

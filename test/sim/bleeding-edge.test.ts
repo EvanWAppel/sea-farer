@@ -22,6 +22,7 @@ import { startInSea } from "../../src/sim/testing";
 import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { invite, pourOut, visitIsland } from "../helpers/warlords";
 
 const sea = "The Bleeding Edge";
 const islands = [
@@ -597,4 +598,38 @@ it("earns trust sooner under Handrail only at later harbours", () => {
   };
   expect(goodwill(0, true)).toBeGreaterThan(goodwill(1, true));
   expect(goodwill(0, false)).toBe(goodwill(1, false));
+});
+
+it("requires a fifth hold while Delphine hunts", () => {
+  const g = start();
+  pourOut(g);
+  invite(g, "Slurp");
+  for (let n = 0; n < 5; n++) answer(g, "Slurp");
+  const early = reload(g);
+  answer(early, "Slurp", 1);
+  expect(reload(early).seas[sea]?.facts.won).toBeUndefined();
+  answer(g, "Slurp");
+  answer(g, "Slurp", 1);
+  expect(reload(g).seas[sea]?.facts.won).toBe("ride");
+});
+
+it("brings an ordinary hand back from the Ride once under Second Wind", () => {
+  let g = settled(1);
+  invite(g, "Well Away");
+  answer(g, "Well Away", 1);
+  visitIsland(g, "Slurp");
+  g.ship.anchored = false;
+  const hands = g.ship.hands;
+  const overboard = () => {
+    for (let i = 0; i < 200; i++) {
+      g.tick += ticksIn(1);
+      if (marketWater(g).some((e) => e.type === "claim-log" && e.text === EDGE.hand)) return;
+    }
+    throw Error("no casualty");
+  };
+  overboard();
+  g = reload(g);
+  expect(g.ship.hands).toBe(hands);
+  overboard();
+  expect(reload(g).ship.hands).toBe(hands - 1);
 });

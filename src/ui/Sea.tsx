@@ -423,8 +423,12 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
         return;
       }
       // The browser closes a dialog on a third Esc, whatever is held with it.
-      if (e.code === "Escape" && screen === "claim" && (game.claims.reply || firstLanding(game)))
-        e.preventDefault();
+      const locked =
+        screen === "claim" &&
+        (game.claims.reply ||
+          firstLanding(game) ||
+          (game.memory.read && claimCards(game).some((c) => c.card.locked)));
+      if (e.code === "Escape" && locked) e.preventDefault();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { code } = meant(e);
       if (code !== "KeyX") session.stopWaiting();
@@ -432,11 +436,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
         e.preventDefault();
         return;
       }
-      if (
-        screen === "claim" &&
-        (game.claims.reply || firstLanding(game)) &&
-        (code === "Escape" || code === CLOSES.claim)
-      ) {
+      if (locked && (code === "Escape" || code === CLOSES.claim)) {
         e.preventDefault();
         return;
       }

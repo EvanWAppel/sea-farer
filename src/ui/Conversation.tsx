@@ -10,6 +10,7 @@ import type { Command, Game } from "../sim/state";
 import { conversation, mooredSkiff, optionsHere } from "../sim/ur-people";
 import { atCoast } from "../sim/world";
 import { Choice } from "./Choice";
+import { narration } from "./inherent-vice";
 import { Modal } from "./Modal";
 import { ignoreRepeats } from "./settle";
 import { Exchange, Turn, usePreviousLine } from "./Welcome";
@@ -81,7 +82,7 @@ export function Conversation({ game, order }: Props) {
                   <em>{page.scene}</em>
                 </p>
               )}
-              <p>{page.text}</p>
+              <p>{narration(page.text)}</p>
             </div>
           </Turn>
           <div class="responses">

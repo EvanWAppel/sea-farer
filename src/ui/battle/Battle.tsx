@@ -39,7 +39,9 @@ import { worksIn } from "../../app/works";
 import { TOGETHER } from "../../content/company-words";
 import { BATTLE, MEETING } from "../../content/fight-words";
 import { AT_WORKS } from "../../content/hub-words";
+import { labels as pleasure } from "../../content/seas/pleasure";
 import type { Reach } from "../../sim/battle";
+import { nearest } from "../../sim/seas/pleasure";
 import type { BattleAct, Command, Target } from "../../sim/state";
 import { effectsOf } from "../../sim/trades";
 import { Says } from "../keys";
@@ -341,6 +343,11 @@ export function Battle(props: Props) {
           )}
           {playing && <em>{BATTLE.skip}</em>}
         </p>
+        {live && nearest(game) !== undefined && (
+          <button type="button" onClick={() => order({ type: "thanks" })}>
+            {pleasure.perk}
+          </button>
+        )}
         <button type="button" onClick={onMenu}>
           {BATTLE.menu}
         </button>

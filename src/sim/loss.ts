@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { HULLS } from "../content/hulls";
 import { START } from "../content/tuning";
 import { newShip } from "./berth";
@@ -7,7 +8,7 @@ import { canReach } from "./depths";
 import { dist } from "./geometry";
 import { isShut } from "./port";
 import { seedRng } from "./rng";
-import { lostSub } from "./seas/dive";
+import { remember } from "./sea-memory";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
@@ -32,9 +33,11 @@ function nearestPort(game: Game): Island {
 }
 
 /** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
-export function loseShip(game: Game): void {
-  lostSub(game);
+export function loseShip(game: Game, cause = "lost-over-rim"): void {
   game.losses++;
+  for (const sea of SEA_CLAIMS)
+    if (sea.onLoss && game.world.islands.some((i) => i.name === sea.conflict?.island))
+      sea.onLoss(game, cause, () => remember(game, sea));
   const { world } = game;
   delete game.course;
   game.ship = newShip(world, nearestPort(game), secondsOf(game), START.washedUp, "skiff");

@@ -170,6 +170,14 @@ it("keeps Nadia at Datum when the market shuts, and keeps the quay quiet during 
   obey(g, back);
   expect(atSea(g)).toBe("ashore");
 });
+it("loses the submarine and records one cannon death at the lighthouse", () => {
+  const g = setup();
+  seaTools().loseShip(g, "battle");
+  const loaded = parseSave(writeSave(g), true);
+  expect(loaded.seas[UNITED]?.facts.lost).toBe(true);
+  expect(loaded.seas["The Place It Breathes Out"]?.facts.cannon).toBe(1);
+});
+
 it("rejects a broken saved helm and loses the sub with a surfaced crew", () => {
   const g = setup();
   obey(g, dive);
@@ -191,6 +199,8 @@ it("rejects a broken saved helm and loses the sub with a surfaced crew", () => {
   expect(diver(g)).toBeUndefined();
   expect(state.lost).toBe(true);
   expect(parseSave(writeSave(g), true).losses).toBe(1);
+  expect(g.seas["The Place It Breathes Out"]?.facts.cannon).toBe(1);
+  expect(g.seas["The Place It Breathes Out"]?.facts.edge).toBeUndefined();
 });
 it("finds a clear wreck off a shore in every sea and never fires at home", () => {
   const g = setup();

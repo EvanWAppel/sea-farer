@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { claimCards } from "../../src/sim/claiming";
 import { pilotCourse } from "../../src/sim/course";
 import { canGetTo } from "../../src/sim/deeps";
 import { watersOf } from "../../src/sim/depths";
@@ -7,12 +8,14 @@ import { dist, polar } from "../../src/sim/geometry";
 import { reasonable } from "../../src/sim/reasonableSea";
 import { land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { atLanding, conversation } from "../../src/sim/ur-people";
 import { islandById } from "../../src/sim/world";
 import { alongside, command } from "../helpers/captains";
 import { homeBorder } from "../helpers/deeps";
 import { addBoat } from "../helpers/fight";
 import { commission } from "../helpers/routes";
 import { sale, shipping } from "../helpers/shipping";
+import { respondAt, visitIsland } from "../helpers/warlords";
 
 it("sails on a click until the player takes the helm or reaches the waypoint", () => {
   const { game } = shipping();
@@ -156,4 +159,63 @@ it("a captain gives up a chase beyond the shallows even within the home sea", ()
   pilotCourse(g, boat.ship, c.course);
   expect(c.course.chase).toBeUndefined();
   expect(c.course.arrived).toBe(true);
+});
+
+function arrive(g: ReturnType<typeof embark>, name: string, immediate: boolean) {
+  const island = visitIsland(g, name);
+  const { x, y } = g.ship;
+  g.ship.anchored = false;
+  if (!immediate) g.ship.x += 250;
+  const events = obey(g, { type: "course", id: null, to: { x, y }, speed: 1 });
+  if (!immediate) {
+    expect(g.course).toBeDefined();
+    Object.assign(g.ship, { x, y });
+    events.push(...step(g, []));
+  }
+  expect(g.ship.anchored).toBe(true);
+  expect(g.course).toBeUndefined();
+  return { island, events };
+}
+it.each([false, true])(
+  "remembers Teen on a plotted visit before admission (immediate %s)",
+  (immediate) => {
+    const g = embark("foreign landing");
+    arrive(g, "The Pile", immediate);
+    expect(parseSave(writeSave(g)).seas["The Asylum"]?.facts.metTeen).toBe(true);
+  },
+);
+
+it("counts both clues on a plotted course, including an immediate arrival", () => {
+  const g = embark("stake");
+  respondAt(g, "Odds");
+  const a = arrive(g, "Flicker", false);
+  const b = arrive(g, "Last Look", true);
+  const odds = visitIsland(g, "Odds");
+  expect(claimCards(parseSave(writeSave(g))).some((c) => c.island === odds.id)).toBe(true);
+  for (const { events } of [a, b]) expect(events.some((e) => e.type === "claim-log")).toBe(true);
+});
+it.each([
+  ["Nul", "Pechat", "visit"],
+  ["Flue", "Tinder", "door"],
+  ["Between", "Sniff", "land"],
+] as const)("records the next automatic anchor after landing at %s", (first, name, key) => {
+  const g = embark("auto");
+  visitIsland(g, first);
+  obey(g, { type: "anchor", down: true });
+  const scene = atLanding(g);
+  if (scene) {
+    obey(g, { type: "conversation", scene });
+    while (g.memory.active) {
+      const page = conversation(g);
+      obey(g, {
+        type: "conversation",
+        scene: "next",
+        ...(page?.answers.length ? { choice: 0 } : {}),
+      });
+    }
+  }
+  const { island } = arrive(g, name, false);
+  const sea = g.world.regions[island.region];
+  if (!sea) throw Error(name);
+  expect(parseSave(writeSave(g)).seas[sea.name]?.facts[key + island.id]).toBe(true);
 });
