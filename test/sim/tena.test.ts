@@ -173,6 +173,28 @@ it("puts the monster aboard when asked, wakes it in a crossing and returns it fo
   expect(save(g).claims.things).toEqual(["Enkhe's map of the hub"]);
 });
 
+it("saves Sarnai's picture and hires her only on Go on", () => {
+  const g = begin();
+  g.gender = "neither";
+  const island = shore(g, "Gants");
+  const c = claimCards(g).find((c) => c.island === island);
+  if (!c) throw Error("Gants");
+  const choice = c.card.choices.findIndex((a) => a.says === "Take Sarnai on");
+  const cmd = { type: "respond", island, step: c.step, choice } as const;
+  expect(obey(g, cmd)).toEqual([]);
+  expect(g.captains).toHaveLength(0);
+  const back = save(g);
+  expect(back.claims.reply).toEqual({ island, step: c.step, choice });
+  const pending = claimCards(back).find((c) => c.island === island)?.card.choices[choice];
+  expect(pending?.after).toBeUndefined();
+  expect(pending?.picture).toEqual({
+    path: "outcomes/tena/sarnai.jpg",
+    description: expect.stringMatching(/Sarnai/),
+  });
+  expect(obey(back, cmd)).toMatchObject([{ type: "captain-hired" }]);
+  expect(back.captains).toMatchObject([{ name: "Sarnai" }]);
+});
+
 it("takes Sarnai only as Neither, without claiming Gants, and keeps Oyuna", () => {
   const g = begin();
   const id = shore(g, "Gants");

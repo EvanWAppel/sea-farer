@@ -254,7 +254,7 @@ export function encounter(g: Game): (Speech & { kind: "encounter" }) | undefined
     sea.difficulty < R.warlords
   )
     return;
-  const fight = { label: W.fight, reply: [] };
+  const fight = { label: W.fight, reply: [], picture: outcomes.fight };
   const give = { label: W.give, reply: [lines.even], picture: outcomes.even };
   return {
     kind: "encounter",

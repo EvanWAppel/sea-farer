@@ -78,6 +78,13 @@ for (const die of [false, true])
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     if (die) {
       await button.press("Enter");
+      await expect(dialog.getByRole("img")).toHaveAttribute(
+        "src",
+        /outcomes\/greenwood\/coin\.jpg$/,
+      );
+      await expect(dialog).toContainText("That one didn't count. On that, we agree.");
+      expect((await saved(page)).losses).toBe(0);
+      await dialog.getByRole("button", { name: "Go on" }).click();
       await expect.poll(async () => (await saved(page)).losses).toBe(1);
       expect((await saved(page)).claims.conflicts[0]?.result).toBeNull();
       return;

@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
-import { embark, embarkInSea, obey } from "../src/sim/game";
+import { embark, embarkInSea, obey, step } from "../src/sim/game";
 import { parseSave } from "../src/sim/save";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
+import { respondAt } from "../test/helpers/warlords";
 import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 const sea = "Mai Tai Town";
@@ -95,6 +96,31 @@ for (const serve of [true, false])
       )
       .toBe(serve ? "served" : "poured");
   });
+test("Fight waits for Go on at the admiral's broadside", async ({ page }) => {
+  const game = start("Last Call");
+  const host = claimAround(game, "Last Call");
+  respondAt(game, host.name); // Mix the drink.
+  respondAt(game, host.name, 1); // Pour it out.
+  const away = game.world.regions[host.region + 1];
+  if (!away) throw Error("no warlord");
+  Object.assign(game.ship, { x: away.x, y: away.y, anchored: false });
+  game.region = away.id;
+  step(game, []);
+  await choose(page, { motion: "less" });
+  await goToTest(page, { game: () => game });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Fight" }).click();
+  await expect(dialog.getByRole("img", { name: /Delphine/ })).toHaveAttribute(
+    "src",
+    /outcomes\/mai-tai-town\/fight\.jpg$/,
+  );
+  await expect(dialog).toHaveAccessibleDescription(/Delphine/);
+  await expect(dialog).not.toContainText("drop on the bar");
+  await expect(dialog.getByRole("button", { name: "Go on" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("turn")).toBeVisible();
+});
+
 test("freeing Frunkle updates the wet brick at Tell Ushmu", async ({ page }) => {
   const game = start("Proof");
   await choose(page);

@@ -208,6 +208,29 @@ it("holds the choice and the fatal button through a reload and a wreck", () => {
   expect(card(reload(again), inn).button).toBeUndefined();
   expect(card(again, inn).card.choices).toHaveLength(2);
 });
+it("shows the coin and the existing line before losing the ship exactly once", () => {
+  const g = start();
+  hold(g);
+  const { island, step, card: page } = card(g, inn);
+  for (const [choice] of (page.turns ?? []).entries())
+    expect(obey(g, { type: "conversation", scene: "read", choice })).toEqual([]);
+  const choice = page.choices.findIndex((a) => a.says === "I'M GOING FIRST!");
+  const cmd = { type: "respond", island, step, choice } as const;
+  expect(obey(g, cmd)).toEqual([]);
+  expect(g.losses).toBe(0);
+  const back = reload(g);
+  expect(back.claims.reply).toEqual({ island, step, choice });
+  const line = "That one didn't count. On that, we agree.";
+  expect(card(back, inn).button).toMatchObject({
+    picture: { path: "outcomes/greenwood/coin.jpg" },
+    after: line,
+    log: line,
+  });
+  expect(obey(back, cmd)).toEqual([{ type: "claim-log", text: line }, { type: "sunk" }]);
+  expect(obey(back, cmd)).toMatchObject([{ type: "refused" }]);
+  expect(back.losses).toBe(1);
+  expect(back.seas.Greenwood?.pressed).toBe(true);
+});
 it.each([
   ["Skelly", "mulch", "Believer"],
   ["Mulch", "skelly", "Skeptic"],

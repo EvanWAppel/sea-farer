@@ -14,7 +14,7 @@ import { Choice } from "./Choice";
 import { narration } from "./inherent-vice";
 import { Modal } from "./Modal";
 import { ignoreRepeats } from "./settle";
-import { Exchange, Turn, usePreviousLine } from "./Welcome";
+import { Exchange, PictureReply, Turn, usePreviousLine } from "./Welcome";
 
 interface Props {
   game: Game;
@@ -55,6 +55,8 @@ export function Conversation({ game, order }: Props) {
   const next = (choice?: number) => {
     order({ type: "conversation", scene: "next", ...(choice === undefined ? {} : { choice }) });
   };
+  if (page.picture && !page.text)
+    return <PictureReply label={page.speaker} picture={page.picture} go={() => next()} />;
   return (
     <Modal
       key={`${cursor.scene}-${cursor.turn}-${cursor.choice}`}

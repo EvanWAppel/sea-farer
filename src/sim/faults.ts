@@ -76,7 +76,7 @@ import { UR_CONTACTS } from "../content/ur-gamesh";
 import { MEMORIES } from "../content/ur-people";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
-import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
+import { barToAnswer, claimCards, firstLanding, hasReply, storyOn } from "./claiming";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom, recordedHands } from "./fittings";
 import { oldWayTo, wayTo } from "./fleets";
@@ -598,7 +598,7 @@ function faultInReply(game: Game): Fault {
   const answer = claimCards(game).find((c) => c.island === island && c.step === step)?.card.choices[
     choice
   ];
-  return answer?.after && !barToAnswer(game, island, answer, step) ? null : "reply";
+  return answer && hasReply(answer) && !barToAnswer(game, island, answer, step) ? null : "reply";
 }
 
 /** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */

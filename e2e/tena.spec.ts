@@ -41,6 +41,19 @@ test("Oyuna takes Sarnai's place in the portrait at Gants", async ({ page }) => 
   expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
   await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Take Sarnai on" }).click();
+  await expect(dialog.getByRole("img", { name: /Sarnai stands/ })).toHaveAttribute(
+    "src",
+    /outcomes\/tena\/sarnai\.jpg$/,
+  );
+  await expect(dialog).toHaveAccessibleDescription(/Sarnai stands/);
+  await expect(dialog).not.toContainText("God Throne Nell!");
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(TEST_WORDS.resume) }).click();
+  const go = dialog.getByRole("button", { name: "Go on" });
+  await expect(go).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(go).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(dialog).toContainText("Oyuna");
   await expect(dialog.getByRole("img", { name: /Oyuna/ })).toHaveAttribute(
     "src",

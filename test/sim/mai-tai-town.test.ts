@@ -401,6 +401,41 @@ it("stops wandering and party boats after serving, pays the resort either way an
   expect(boatLog(b).activity).toMatch(/cheerful/);
   expect(moodOn(a, shore(a, "Erubat"))).toBe("warm");
 });
+it("holds the admiral's broadside through a save until Go on starts the fight", () => {
+  const g = start();
+  g.memory.introduced = true;
+  end(g, false);
+  const away = g.world.regions[region + 1];
+  if (!away) throw Error("no warlord");
+  Object.assign(g.ship, { x: away.x, y: away.y, anchored: false });
+  g.region = away.id;
+  step(g, []);
+  const scene = atSea(g);
+  if (!scene) throw Error("no admiral");
+  expect(obey(g, { type: "conversation", scene })).toEqual([]);
+  const go = { type: "conversation", scene: "next" } as const;
+  while (g.memory.active && !conversation(g)?.answers.length) expect(obey(g, go)).toEqual([]);
+  expect(conversation(g)?.answers[0]?.label).toBe("Fight");
+  expect(obey(g, { ...go, choice: 0 })).toEqual([]);
+  expect(g.seas[sea]?.facts.fight).toBeUndefined();
+  const back = load(g);
+  expect(conversation(back)).toMatchObject({
+    text: "",
+    answers: [],
+    picture: {
+      path: "outcomes/mai-tai-town/fight.jpg",
+      description: expect.stringMatching(/Delphine/),
+    },
+  });
+  expect(obey(back, { type: "conversation", scene: "close" })).toMatchObject([
+    { type: "refused", why: "engaged" },
+  ]);
+  expect(back.battle).toBeNull();
+  expect(obey(back, go)).toEqual([]);
+  expect(back.seas[sea]?.facts.fight).toBe(true);
+  step(back, []);
+  expect(back.battle).toBeTruthy();
+});
 it("keeps the admiral in warlord waters and accepts a fresh round after eight personal visits", () => {
   const g = start();
   g.memory.introduced = true;

@@ -300,7 +300,6 @@ export const pictures = {
     description:
       "Beyond the brass keys, a single empty chair faces the door with a folded card on its seat.",
   },
-  // The captain choices have no reply page yet.
   locked: {
     path: "outcomes/asylum/captain-locked.jpg",
     description: "The captain scowls through the bars at the keys hanging from the lock.",

@@ -59,7 +59,19 @@ vi.mock("../../src/content/claiming", async (original) => ({
           island: "Birch Landing",
           keepAsking: true,
           hurt: "contacts/hurt.jpg",
-          steps: [{ text: "Help?", choices: [{ says: "Yes" }] }],
+          steps: [
+            {
+              text: "Help?",
+              choices: [
+                { says: "Yes" },
+                {
+                  says: "Pay",
+                  costs: { coin: 1 },
+                  picture: { path: "coin.jpg", description: "A coin." },
+                },
+              ],
+            },
+          ],
         },
       ],
       conflict: {
@@ -86,6 +98,29 @@ const answer = (game: Game, island: number, step: number | "conflict", choice = 
   obey(game, { type: "respond", island, step, choice });
 const buy = (game: Game) => obey(game, { type: "claim", how: "agreement" });
 const save = (game: Game) => parseSave(writeSave(game));
+
+it("holds a picture alone for Go on, rechecking the price and the exact choice", () => {
+  const { game, id } = visit(BIRCH);
+  game.coin = 0;
+  expect(answer(game, id, 0, 1)).toMatchObject([{ type: "refused", why: "no-coin" }]);
+  expect(game.claims.reply).toBeNull();
+  game.coin = 1;
+  expect(answer(game, id, 0, 1)).toEqual([]);
+  expect(game.coin).toBe(1);
+  expect(game.claims.reply).toEqual({ island: id, step: 0, choice: 1 });
+  const back = save(game);
+  expect(obey(back, { type: "conversation", scene: "close" })).toMatchObject([
+    { type: "refused", why: "engaged" },
+  ]);
+  expect(answer(back, id, 0)).toMatchObject([{ type: "refused", why: "engaged" }]);
+  back.coin = 0;
+  expect(answer(back, id, 0, 1)).toMatchObject([{ type: "refused", why: "no-coin" }]);
+  expect(back.claims.reply).toEqual(game.claims.reply);
+  back.coin = 1;
+  expect(answer(back, id, 0, 1)[0]?.type).toBe("claimed");
+  expect(back.coin).toBe(0);
+  expect(back.claims.reply).toBeNull();
+});
 
 it("saves each turn of a 120-word errand on another island, respecting sentences and the slash", () => {
   const { game, id } = visit();

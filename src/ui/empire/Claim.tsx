@@ -21,7 +21,7 @@ import { Key } from "../keys";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
-import { Exchange, GreetingPage, Topics, Turn, WelcomeAshore } from "../Welcome";
+import { Exchange, GreetingPage, PictureReply, Topics, Turn, WelcomeAshore } from "../Welcome";
 
 interface Props {
   session: Session;
@@ -112,6 +112,15 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       select(next.island);
     }
   };
+  if (reply && said?.picture && !said.after)
+    return (
+      <PictureReply
+        label={title}
+        picture={said.picture}
+        ignoreSoon={ignoreSoon}
+        go={() => answer({ type: "respond", ...reply })}
+      />
+    );
   const speaker = said?.who ?? current?.card.speaker;
   const host = current && !speaker && !said?.unseen ? contactOn(game, current.host) : null;
   const voice = said?.unseen ? null : (speaker ?? host);

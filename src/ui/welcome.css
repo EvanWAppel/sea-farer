@@ -76,6 +76,11 @@
 .exchange:not(:has(> figure)) {
   gap: var(--s8);
 }
+.exchange > #outcome {
+  width: 100%;
+  max-height: var(--room);
+  object-fit: contain;
+}
 .exchange .place {
   padding: var(--s8) var(--s12);
 }
