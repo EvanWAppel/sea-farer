@@ -50,20 +50,26 @@ interface WaysProps<Way> {
   name: string;
   legend: string;
   ways: readonly Way[];
-  at: Way;
+  at: Way | null;
   says: (way: Way) => string;
   onPick: (way: Way) => void;
 }
 
 /** One of a few. */
-function Ways<Way extends string | number>(props: WaysProps<Way>) {
+export function Ways<Way extends string | number>(props: WaysProps<Way>) {
   const { name, legend, ways, at, says, onPick } = props;
   return (
     <fieldset>
       <legend>{legend}</legend>
       {ways.map((way) => (
         <label key={way}>
-          <input type="radio" name={name} checked={way === at} onChange={() => onPick(way)} />
+          <input
+            type="radio"
+            name={name}
+            required={at === null}
+            checked={way === at}
+            onChange={() => onPick(way)}
+          />
           {says(way)}
         </label>
       ))}

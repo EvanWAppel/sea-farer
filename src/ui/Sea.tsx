@@ -652,7 +652,17 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       {sound}
       {screen === "settings" && (
         <Keys.Provider value={fighting ? "fight" : "sea"}>
-          <Settings onClose={() => show("menu")} />
+          <Settings
+            onClose={() => show("menu")}
+            character={{
+              game,
+              onPick: (gender) => {
+                game.gender = gender;
+                save();
+                refresh(undefined);
+              },
+            }}
+          />
         </Keys.Provider>
       )}
       {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}

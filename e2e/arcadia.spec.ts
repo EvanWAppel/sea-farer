@@ -7,8 +7,31 @@ async function namePlayer(page: Page, name: string) {
   await page.getByRole("button", { name: TITLE.start }).click();
   const field = page.getByLabel("Character name");
   await field.fill(name);
+  await page.getByRole("radio", { name: "Woman", exact: true }).check();
   await field.press("Enter");
 }
+
+test("a name alone cannot take the player ashore", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: TITLE.start }).click();
+  const field = page.getByLabel("Character name");
+  await field.fill("Jo");
+  const choice = page.getByRole("group", { name: "Gender" });
+  await expect(choice.getByRole("radio", { checked: true })).toHaveCount(0);
+  const land = page.getByRole("button", { name: "Go ashore" });
+  await expect(land).toBeDisabled();
+  await field.press("Enter");
+  await expect(field).toBeVisible();
+  await choice.getByRole("radio", { name: "Man", exact: true }).check();
+  await expect(land).toBeEnabled();
+  await land.click();
+  await page.getByRole("button", { name: /^No, thank you/ }).click();
+  await expect(page.getByTestId("status")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("radio", { name: "Man", exact: true })).toBeChecked();
+});
 
 test("the declaration and Clara's answer precede the first lesson", async ({ page }) => {
   await namePlayer(page, "  Nell Gull  ");

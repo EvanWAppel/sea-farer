@@ -241,10 +241,24 @@
   gap: 1rem;
 }
 
-.title .naming label,
+.title .naming form > label,
 .title .naming input[type="text"] {
   width: 100%;
   min-width: 0;
+}
+
+.naming fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+  border: 0;
+}
+
+.title .naming fieldset label {
+  display: flex;
+  align-items: center;
 }
 
 .naming button:disabled {

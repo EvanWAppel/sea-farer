@@ -61,7 +61,7 @@ export type SeaKey = keyof typeof ACTIONS.sea;
 export const SETTINGS = {
   title: "Settings",
   /** What they apply to. */
-  about: "These are kept in this browser, and are the same for every game in it.",
+  about: "The settings below are kept in this browser and apply to every game.",
   close: "Done",
   lessons: {
     title: "Being told things",

@@ -13,6 +13,11 @@ const effectsIn = ({ effects }: Pick<Perk, "effects">) =>
   Object.entries(effects) as [keyof Effects, number][];
 
 describe("perks", () => {
+  it("uses they for whoever is at the helm", () => {
+    expect(PERKS.weave.remark).toMatch(/\bthey're drunk\b/i);
+    expect(PERKS.weave.remark).not.toMatch(/\bhelmsman\b/i);
+  });
+
   it("come in pairs, one pair at each level from the second to the last, and no perk in two", () => {
     expect(PERK_PAIRS.map((pair) => pair.level)).toEqual(
       Array.from({ length: TOP_LEVEL - 1 }, (_, i) => i + 2),

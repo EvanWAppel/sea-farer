@@ -66,6 +66,7 @@ export async function startGame(page: Page, name = "Marin", help = false): Promi
   await page.getByRole("button", { name: TITLE.start, exact: true }).click();
   const field = page.getByLabel("Character name");
   await field.fill(name);
+  await page.getByRole("radio", { name: "Neither" }).check();
   await field.press("Enter");
   await page
     .getByRole("dialog", { name: /Arcadia/ })

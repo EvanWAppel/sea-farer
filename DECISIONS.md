@@ -1045,3 +1045,15 @@ and costs a scroll on arrival. Keep the small lesson card and chart card.
 Follow the speaker even away from home. Temmet brings Qarit's reception and any
 injury with her to Clara's. Use Clara's calm face on the beach, in letters and
 on the step. Give a speaker with no picture the space for words.
+
+## D-149 · 2026-12-31 · The player's gender *(draft for Evan)*
+
+Leave all three buttons clear beside the name. Older saves open as Neither so the
+player can go straight back to sea. Use the same starting value for test games and
+bots that skip the beach. Save gender with the character. Show it above the browser
+settings only while playing, with the current title and pronoun beside the name.
+Save each change at once. An unnamed character still has a title in Settings.
+
+Keep the level cap and the terms of conquest in D-125. The six higher ranks wait
+for higher levels. The crew say “Whoever's steering, they're drunk” in case it's
+the player at the helm. Mr. Pellet is the false name given to the Bureau.
