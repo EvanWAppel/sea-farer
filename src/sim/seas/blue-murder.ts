@@ -1,4 +1,5 @@
 import type { Answer, SeaClaims, Speech, Step } from "../../content/claiming";
+import { spoken } from "../../content/dialogue";
 import type { perks } from "../../content/seas/blue-murder";
 import {
   asks,
@@ -68,7 +69,7 @@ export function compare(g: Game): Step {
   const free = diaries(g.seed);
   const turns = [
     asks.Thrice,
-    ...diaryLines.map((line, i) => [line, l.free, free[i]?.join(", ")].join(" · ")),
+    ...diaryLines.map((line, i) => [line, [l.free, free[i]?.join(", ")].join(" · ")].join("\n")),
   ];
   const choices: Answer[] = l.days.map((says) =>
     free.every((row) => row.includes(says))
@@ -90,7 +91,7 @@ export function lesson(g: Game): Step | undefined {
     choices: [
       {
         says: l.teach,
-        after: [w.kettle, w.duet, w.saga].join(" "),
+        after: [w.kettle, w.duet, w.saga].join("\n"),
         log: [hum && l.hum, sarnai(g) && l.captain].filter(Boolean).join(" "),
       },
     ],
@@ -233,7 +234,7 @@ export const prepare: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]>
   const turns = explain.flatMap((lines, i) => {
     const piece = locals[i - 1];
     if (i >= 2 && (!piece || !earned(g, piece.island))) return [];
-    return [lines.map((line, n) => `${n % 2 ? l.queen : l.you} · ${line}`).join(" ")];
+    return [lines.map((line, n) => spoken(n % 2 ? l.queen : l.you, line)).join("\n")];
   });
   if (town(g)?.ending === "poured") turns.push(w.trap);
   turns.push(w.mark);
@@ -258,7 +259,7 @@ export const prepare: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]>
       : [
           {
             says: l.aboard,
-            after: [w.packed, sarnai(g) && l.agreement].filter(Boolean).join(" "),
+            after: [w.packed, sarnai(g) && l.agreement].filter(Boolean).join("\n"),
             act(g) {
               const f = memory(g).facts;
               delete f.explaining;
@@ -337,7 +338,7 @@ function notice(g: Game): (Speech & { key: string }) | undefined {
     return {
       key: "victory",
       speaker,
-      lines: [w.beaten, `${l.watch} · ${w.crew}`, l.after, w.victory],
+      lines: [w.beaten, spoken(l.watch, w.crew), l.after, w.victory],
     };
   if (f.landed)
     return {
@@ -345,9 +346,9 @@ function notice(g: Game): (Speech & { key: string }) | undefined {
       speaker,
       lines: [
         w.ashore,
-        `${l.lenny} · ${w.lenny}`,
-        `${l.pell} · ${w.pell}`,
-        `${l.chair} · ${w.chair}`,
+        spoken(l.lenny, w.lenny),
+        spoken(l.pell, w.pell),
+        spoken(l.chair, w.chair),
         w.blessing,
         ...(!earned(g, "Froth") ? [l.nap] : []),
         ...(!earned(g, "Wicker") ? [l.picnic] : []),

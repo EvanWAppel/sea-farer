@@ -237,6 +237,11 @@ function ready(kind: "leviathan" | "frigate") {
   }
   visit(g, "Welcome");
   pick(g, "Not yet");
+  expect(
+    claimCards(g)
+      .flatMap((c) => c.card.choices)
+      .find((a) => a.says === "Get everybody out")?.after,
+  ).toBe(`Still waiting · ${patients.join(", ")}`);
   pick(g, "Get everybody out");
   return g;
 }
@@ -248,6 +253,12 @@ for (const [kind, ending] of [
     let g = ready(kind);
     for (const name of patients) {
       visit(g, name);
+      const reply = claimCards(g)
+        .flatMap((c) => c.card.choices)
+        .find((a) => a.says === "Take them aboard")?.after;
+      const launches = name === "Welcome" || (kind === "frigate" && name === "Nothing Wrong");
+      if (launches) expect(reply).toBeUndefined();
+      else expect(reply).toMatch(/^Still waiting · /);
       pick(g, "Take them aboard");
       if (name === "Welcome" || (kind === "frigate" && name === "Nothing Wrong")) {
         g.tick++;

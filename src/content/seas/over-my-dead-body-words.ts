@@ -1,3 +1,4 @@
+import { spoken } from "../dialogue";
 export const SEA = "Over My Dead Body";
 export const CURFEW = "Curfew";
 export const GLARE = "Glare";
@@ -89,7 +90,7 @@ export const countess = voice("Countess Ottoline"),
   painter = voice("Meret"),
   valet = voice("Crimp"),
   join = voice("The Join");
-export const speak = (who: { name: string }, line: string) => `${who.name} · ${line}`;
+export const speak = (who: { name: string }, line: string) => spoken(who.name, line);
 export const rules = {
   offset: 394,
   noon: 0.33,
@@ -208,7 +209,7 @@ export const words = {
   wall: "Read the east wall",
   kitchen: "Go to the kitchen",
   reason: "Meret's column",
-  decline: "Both · We'd rather not.",
+  decline: spoken("Both", "We'd rather not."),
   sniff: "Ottoline sniffs at a hand who got up again and lets him go.",
   card: "A nip helps you see at night. You squint at noon. A wrap keeps off scrap-sickness. You're slow to start in rain.",
   sewn: "Tuya can find all eighteen slippers. They're sewn on.",

@@ -39,11 +39,17 @@ function heard(g: Game, id: number) {
   const m = g.seas[HILT];
   return m?.answers[id] !== undefined || m?.facts[`heard${id}`] === true;
 }
-function ready(g: Game) {
+function ready(g: Game, pending?: number) {
   return locals.slice(1).every((c) => {
     const land = g.world.islands.find((i) => i.name === c.island);
-    return land && heard(g, land.id) && g.holdings.some((h) => h.island === land.id);
+    return (
+      land &&
+      (land.id === pending || (heard(g, land.id) && g.holdings.some((h) => h.island === land.id)))
+    );
   });
+}
+export function noteAfter(g: Game, id: number) {
+  return !facts(g)?.note && ready(g, id) ? { after: w.note, unseen: true } : {};
 }
 export function invitation(g: Game) {
   if (memory(g).facts.note || !ready(g)) return;
@@ -66,7 +72,10 @@ export function activities(
   if (!m) return [];
   if (g.world.regions[g.region]?.name === HILT && m.facts.blocked && !g.ship.anchored)
     return [
-      { island: shop.island, card: { text: l.guards, choices: [{ says: l.bow, act: clear }] } },
+      {
+        island: shop.island,
+        card: { text: l.guards, choices: [{ says: l.bow, after: l.blink, act: clear }] },
+      },
     ];
   if (
     !here ||
@@ -81,7 +90,11 @@ export function activities(
   const text = person === jiro ? w.tome.sword : person === offence ? w.isobe.sword : w.hatano.sword;
   const card: Step =
     m.facts.asking === here.id
-      ? { speaker: person, text, choices: [{ says: l.quiet, act: confide }] }
+      ? {
+          speaker: person,
+          text,
+          choices: [{ says: l.quiet, ...noteAfter(g, here.id), act: confide }],
+        }
       : {
           speaker: person,
           text:

@@ -4,7 +4,7 @@ import { recordReport } from "../../src/app/record";
 import { Session } from "../../src/app/session";
 import { VIEW } from "../../src/content/powers";
 import { UR_CONTACTS } from "../../src/content/ur-gamesh";
-import { SEA_PERKS, VOICES } from "../../src/content/ur-story";
+import { FIRE_LOG, SEA_PERKS, VOICES } from "../../src/content/ur-story";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { passTerms } from "../../src/sim/dealings";
 import { watersOf } from "../../src/sim/depths";
@@ -167,7 +167,10 @@ it("gets three different clean returns and puts the final stroke in the log", ()
   const command = answersFor(g, ask(g, "Hursan"))[0]?.command;
   if (!command) throw Error("overboard");
   session.order(command);
-  expect(session.notices.some((n) => n.text.includes("breaststroke"))).toBe(true);
+  expect(ask(save(g), "Hursan").card.choices[0].after).toContain("breaststroke");
+  session.order(command);
+  expect(session.heard.some((n) => n.text.includes("breaststroke"))).toBe(true);
+  expect(session.notices.some((n) => n.text.includes("breaststroke"))).toBe(false);
   expect(holdingOn(save(g), id)).toBeTruthy();
 });
 it("hears Pirrig aboard and lands the claim on leaving the shelf", () => {
@@ -561,4 +564,21 @@ it("refuses both test shortcuts at the altar", () => {
   const refused = [{ type: "refused", why: "engaged" }];
   expect(levelUp(g)).toEqual(refused);
   expect(testIsland(g, island)).toEqual(refused);
+});
+
+it.each([false, true])("holds the fire across a reload and records it once (altar %s)", (altar) => {
+  const g = embark("embers");
+  const island = visit(g, "Dubbar");
+  if (altar) choose(g, "Dubbar", 1);
+  const command = answersFor(g, ask(g, "Dubbar"))[0]?.command;
+  if (!command) throw Error("no brazier");
+  expect(obey(g, command)).toEqual([]);
+  expect(g.claims.burned).toEqual([]);
+  const session = new Session(save(g));
+  expect(session.game.claims.reply).toMatchObject({ island, choice: 0 });
+  session.order(command);
+  expect(save(session.game).claims.burned).toEqual([island]);
+  expect(session.heard.filter((n) => n.text === FIRE_LOG)).toHaveLength(1);
+  expect(session.notices.some((n) => n.text === FIRE_LOG)).toBe(false);
+  expect(obey(session.game, command)).toMatchObject([{ type: "refused" }]);
 });

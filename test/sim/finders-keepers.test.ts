@@ -479,6 +479,11 @@ it("lets the new owner claim an empty trader and never its crew", () => {
   const label = `Label ${b.name}`;
   expect(claimCards(g).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(label);
   b.ship.hands = 0;
+  expect(
+    claimCards(g)
+      .flatMap((c) => c.card.choices)
+      .find((a) => a.says === label)?.after,
+  ).toBe(label);
   answer(g, label);
   expect(reopen(g).laidUp.some((l) => l.called === b.name)).toBe(true);
 });

@@ -1,3 +1,4 @@
+import { spoken } from "../dialogue";
 export const SEA = "Pleasure",
   TENDER = "Tender";
 export const rules = {
@@ -34,8 +35,8 @@ export const sources = {
   poured: "Mai Tai Town",
 };
 export const labels = {
-  bernard: "Bernard. ",
-  said: (name: string, line: string) => `${name}. ${line}`,
+  bernard: "Bernard",
+  said: spoken,
   fingerUp: "He has one finger up.",
   skepticName: "Skeptic",
   well: "Tell Ushmu",
@@ -194,7 +195,7 @@ export const story = {
     },
   ],
   nice: "She wrote to me that you'd been to some awful-sounding places, and they'd all been nice. I thought, oh. It's not only me, then.",
-  fire: '"Left a bit!" "Again!" "Oh, the *windows!*"',
+  fire: '"Left a bit!"\n"Again!"\n"Oh, the *windows!*"',
   surrender:
     "You have knocked down the east wing. There was a draught in there that took me nine years. I have nothing left to teach you. Take it. Take all of it. Would you do the kitchen?",
   hole: "We've left the hole. We have our tea in front of it.",
@@ -209,7 +210,7 @@ export const story = {
   meeting: [
     "The others are wheeled in for it, so that there are enough people.",
     "Everybody stands up, so that it'll be quick.",
-    '"Stands up. And when may they sit down?" "When it\'s finished." "And when is it finished?" She has begun to write this down.',
+    '"Stands up. And when may they sit down?"\n"When it\'s finished."\n"And when is it finished?"\nShe has begun to write this down.',
     "Yesterday I suffered a splinter. Today I am going to suffer the same splinter. There is nothing in my way.",
     "Yesterday I was blocked by Geoffrey.",
     '"Could we take that one *outside* the meeting?" (There is a long silence. Somebody moans with admiration.)',

@@ -73,7 +73,7 @@ export const lines = {
     "You have eight islands and one pair of eyes. I have done the sum. You were not looking at six of them when I passed. You have been declared abandoned. Please remain where you are.",
   wait: "You may have until the end of the quarter. I do not say which quarter.",
   horizon:
-    '"Is that an island?" "Yes." "Is it getting bigger?" "...Full sail! Full fucking everything!"',
+    '"Is that an island?"\n"Yes."\n"Is it getting bigger?"\n"...Full sail! Full fucking everything!"',
   together: "ITEMIIIIIIIIIZE!",
   budget: "We're over budget, ma'am! We were over budget at lunch!",
   jam: "You have landed on an island that is doing thirty knots. You have a boot. There is a large hole marked DO NOT PUT A BOOT IN HERE.",

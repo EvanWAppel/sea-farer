@@ -322,7 +322,7 @@ it("a lost chase leaves the switch off, a retry at sea gives All Clear, gardens 
   visitIsland(away, "Arcadia");
   expect(claimCards(away).some((c) => c.island === find(g, "Well Away").id)).toBe(false);
   expect(claimCards(copy(g))[0]?.card.choices.map((a) => a.says)).toEqual(["Chase Plongar"]);
-  answer(g);
+  expect(answer(g)).toContain("I'm not running!");
   const { x, y } = g.seas[sea]?.facts ?? {};
   expect(typeof x).toBe("number");
   Object.assign(g.ship, { x, y, anchored: false });
@@ -521,7 +521,7 @@ it("keeps the stranger greeting ahead of Dud’s local introduction", () => {
   g.player = "Nell";
   g.seas["The Reasonable Sea"] = { ...blankSea(), facts: { inscription: "mine" } };
   const welcome = contactOn(g, visit(g, "Dud"))?.opening;
-  expect(welcome).toMatch(/^Hello, Nell! /);
+  expect(welcome).toMatch(/^Hello, Nell!\n/);
   expect(welcome).toContain("FREE FRUNKLE");
 });
 

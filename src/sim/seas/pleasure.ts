@@ -64,7 +64,7 @@ export function jar(g: Game): Speech {
   return {
     speaker: l.order,
     scene: s.quay,
-    lines: [s.jar, l.bernard + s.bernard],
+    lines: [s.jar, l.said(l.bernard, s.bernard)],
     answers: [l.open, l.leave].map((label, i) => ({
       label,
       reply: [...(i ? [l.carpenter] : []), ...arrival(g)],
@@ -541,7 +541,7 @@ export function activities(g: Game, tools: SeaTools, here: Island | undefined) {
     const card: Step = {
       text: s.jar,
       where: "anywhere",
-      choices: [{ says: l.open, after: arrival(g).join(" "), act: (g, _id, t) => toTender(g, t) }],
+      choices: [{ says: l.open, after: arrival(g).join("\n"), act: (g, _id, t) => toTender(g, t) }],
     };
     return [{ island: TENDER, card }];
   }

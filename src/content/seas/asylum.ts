@@ -69,7 +69,7 @@ export const hearing: Step = {
   choices: [
     {
       says: "Hold the hearing here",
-      after: [solve.hearing, solve.sorry, solve.discharged].join(" "),
+      after: [solve.hearing, solve.sorry, solve.discharged].join("\n"),
     },
     { says: W.stamped, after: W.stamp, use: "blank", log: united.form },
   ],
@@ -145,7 +145,7 @@ export const asylum: SeaClaims = {
         {
           text: ask.bright,
           choices: [
-            { says: "Give him a splinter", after: [solve.splinter, solve.applause].join(" ") },
+            { says: "Give him a splinter", after: [solve.splinter, solve.applause].join("\n") },
           ],
         },
       ],
@@ -155,7 +155,7 @@ export const asylum: SeaClaims = {
       steps: [
         {
           text: ask.linnet,
-          choices: [{ says: "Let go", after: [solve.string, solve.mast].join(" ") }],
+          choices: [{ says: "Let go", after: [solve.string, solve.mast].join("\n") }],
         },
       ],
     },
@@ -178,12 +178,12 @@ export const asylum: SeaClaims = {
           instead: sim.gus,
           choices: [
             { says: "Play honestly", next: 1 },
-            { says: "Lose on purpose", after: [solve.aces, solve.gus].join(" ") },
+            { says: "Lose on purpose", after: [solve.aces, solve.gus].join("\n") },
           ],
         },
         {
           text: "You win a hand. It doesn't count.",
-          choices: [{ says: "Play on", after: [solve.aces, solve.gus].join(" ") }],
+          choices: [{ says: "Play on", after: [solve.aces, solve.gus].join("\n") }],
         },
       ],
     },
@@ -207,7 +207,7 @@ export const asylum: SeaClaims = {
     says: "KILL shit",
     result: "works",
     as: "unplugged",
-    after: [house.plug, house.picture, house.thanks, house.dot].join(" "),
+    after: [house.plug, house.picture, house.thanks, house.dot].join("\n"),
     log: house.name,
   },
   wares: {

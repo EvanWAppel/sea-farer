@@ -143,6 +143,9 @@ it.each(["force", "buy"])(
       expect(card(g).card.choices[0]?.says).toMatch(/sword/i);
       answer(g);
       expect(card(g).card.text).toMatch(/bamboo|scabbard|string/);
+      if (name === three.at(-1))
+        expect(card(g).card.choices[0].after).toContain("Please come by the back door.");
+      else expect(card(g).card.choices[0].after).toBeUndefined();
       answer(g);
       expect(g.claims.problems.find((p) => p.island === id)?.step).not.toBeNull();
       expect(claimCards(g)).toEqual([]);

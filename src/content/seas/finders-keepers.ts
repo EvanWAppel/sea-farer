@@ -145,7 +145,7 @@ export const findersKeepers: SeaClaims = {
           text: L.bidwell,
           turns: [L.bidwell, L.gone],
           choices: [
-            { says: "Going, going, fucked off!", after: [L.shout, L.hammer, L.mind].join(" ") },
+            { says: "Going, going, fucked off!", after: [L.shout, L.hammer, L.mind].join("\n") },
           ],
         },
       ],
@@ -191,7 +191,7 @@ export const findersKeepers: SeaClaims = {
         {
           text: L.roz,
           turns: [L.roz, L.race],
-          choices: [{ says: "Declare a race", after: `${L.gears} ${L.won}` }],
+          choices: [{ says: "Declare a race", after: [L.gears, L.won].join("\n") }],
         },
       ],
     },
@@ -200,7 +200,7 @@ export const findersKeepers: SeaClaims = {
       steps: [
         {
           text: L.mother,
-          choices: [{ says: "Take the mitten and ask around", after: `${L.knit} ${L.tie}` }],
+          choices: [{ says: "Take the mitten and ask around", after: [L.knit, L.tie].join("\n") }],
         },
       ],
     },

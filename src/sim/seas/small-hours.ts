@@ -1,4 +1,5 @@
 import type { Answer, SeaClaims, Speech, Step } from "../../content/claiming";
+import { spoken } from "../../content/dialogue";
 import { GOOD_IDS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { MARKET } from "../../content/seas/bleeding-edge";
@@ -40,7 +41,7 @@ function memoryOf(g: Game) {
 const facts = (g: Game) => memoryOf(g).facts;
 const log = (text: string): GameEvent => ({ type: "claim-log", text });
 const voice = (name: string) => ({ name, portrait: "", description: name });
-const say = ([person, text]: readonly [string, string]) => `${person} · ${text}`;
+const say = ([person, text]: readonly [string, string]) => spoken(person, text);
 function crimes(g: Game) {
   type Crime = keyof typeof W.confessions;
   const list: Crime[] = [];

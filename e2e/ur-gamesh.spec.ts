@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
 import { REFUSED } from "../src/content/text";
-import { SEA_PERKS } from "../src/content/ur-story";
+import { FIRE_LOG, SEA_PERKS } from "../src/content/ur-story";
 import { losePassengers } from "../src/sim/claiming";
 import { xpFor } from "../src/sim/experience";
 import { embarkInSea, type Game } from "../src/sim/game";
@@ -65,7 +65,10 @@ test("the first landing burns the temple, and the contact has something to say",
   await page.waitForTimeout(450);
   await page.keyboard.press("KeyF");
   await press(page, "Burn the fucker to the ground!");
-  // Back aboard, while it burns.
+  await expect(dialog).toContainText(FIRE_LOG);
+  await expect(dialog.locator(".islander img")).toHaveAttribute("src", /temple-fire\.jpg$/);
+  await press(page, "Go on");
+  await expect(page.locator("[data-notice]").filter({ hasText: FIRE_LOG })).toHaveCount(0);
   await expect(dialog).toBeHidden();
   await page.keyboard.press("KeyF");
   await expect(dialog).toContainText("You should have seen your face");
@@ -103,6 +106,7 @@ for (const [end, says] of [
     await press(page, "Go on");
     await press(page, end === "burned" ? "Burn every temple" : "Keep the sacrifices");
     if (end === "kept") await press(page, "Travellers");
+    else await expect(page.getByRole("dialog")).toContainText(FIRE_LOG);
     await press(page, "Go on");
     await expect
       .poll(async () => (await kept(page)).claims)
@@ -337,6 +341,21 @@ test("Dakku waits for Go on at 200% text on a phone, even after a reload", async
   const dialog = page.getByRole("dialog");
   const take = dialog.getByRole("button", { name: "Take the trousers to sea" });
   await press(page, "Kick over a brazier");
+  await expect(dialog).toContainText(FIRE_LOG);
+  await expect.poll(async () => (await kept(page)).claims.reply?.step).toBe("welcome");
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).click();
+  await expect(dialog).toContainText(FIRE_LOG);
+  const picture = dialog.locator(".islander img");
+  await expect(picture).toHaveAttribute("src", /temple-fire\.jpg$/);
+  await expect(picture).toHaveAccessibleName(/temple/i);
+  await expect
+    .poll(() => picture.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(dialog.getByRole("button")).toHaveCount(1);
+  await press(page, "Go on");
+  await expect.poll(async () => (await kept(page)).claims.burned).toHaveLength(1);
+  await expect(page.locator("[data-notice]").filter({ hasText: FIRE_LOG })).toHaveCount(0);
   await expect(dialog).toBeHidden();
   await page.keyboard.press("KeyF");
   await expect(dialog).toContainText("You should have seen your face");

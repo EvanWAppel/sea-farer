@@ -26,12 +26,17 @@ interface Card<T> extends Pick<Tale, "text"> {
   choices: readonly [T, ...T[]];
 }
 
+export interface OutcomePicture {
+  path: string;
+  description: string;
+}
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   quiet?: boolean;
   /** Independent business or one leg of an errand. Does not settle a claim. */
   load?: { good: Good; amount: number; coin: number };
   bar?: (game: Game) => Refusal | null;
   after?: string;
+  picture?: OutcomePicture;
   /** A repeatable or intermediate action. Pays any costs and leaves the claim open. */
   act?: (game: Game, island: number, tools: SeaTools) => GameEvent[];
   /** A full night passes in this scene. */
@@ -112,7 +117,12 @@ export interface Speech {
   speakers?: readonly string[];
   scene?: string;
   lines: readonly string[];
-  answers?: readonly { label: string; reply: readonly string[]; backAboard?: boolean }[];
+  answers?: readonly {
+    label: string;
+    reply: readonly string[];
+    picture?: OutcomePicture;
+    backAboard?: boolean;
+  }[];
 }
 export type TalkKind =
   | "why"
@@ -138,7 +148,7 @@ export interface Recollection {
   topics?: Record<string, string>;
   greetings?: Record<string, string>;
 }
-export type Button = Pick<Answer, "as" | "says" | "log" | "after" | "unseen"> & {
+export type Button = Pick<Answer, "as" | "says" | "log" | "after" | "unseen" | "picture"> & {
   at: "altar" | "conflict" | { island: string; step: number };
   result: "refused" | "kills" | "works";
   untilWon?: boolean;
@@ -341,14 +351,17 @@ export function speechTurns(lines: readonly string[]): string[] {
     for (const part of line.split(" / ")) {
       let turn = "";
       let words = 0;
-      for (const sentence of part.split(/(?<=[.!?]["'”’]?)\s+/)) {
-        const count = sentence.split(/\s+/).length;
+      for (const sentence of part.split(/(?<=[.!?]["'”’]?) +|(?=\n)/)) {
+        // Count the former separator too, so old saves still open on the same turn.
+        const count = sentence.trim().split(/\s+/).length + Number(sentence.includes("\t"));
         if (turn && words + count > WORDS_PER_TURN) {
           turns.push(turn);
           turn = "";
           words = 0;
         }
-        turn = turn ? `${turn} ${sentence}` : sentence;
+        turn = turn
+          ? turn + (sentence.startsWith("\n") ? sentence : ` ${sentence}`)
+          : sentence.replace(/^\n/, "");
         words += count;
       }
       turns.push(turn);

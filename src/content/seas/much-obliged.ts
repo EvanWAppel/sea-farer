@@ -59,20 +59,20 @@ export const muchObliged: SeaClaims = {
         {
           text: w.nan,
           turns: [locals[3].greeting, w.nan, w.giant],
-          choices: [{ says: w.wind, after: [w.dropped, w.arms].join(" ") }],
+          choices: [{ says: w.wind, after: [w.dropped, w.arms].join("\n") }],
         },
       ],
     },
     {
       island: "Swoon",
-      steps: [{ text: w.gerald, choices: [{ says: w.armour, after: [w.go, w.women].join(" ") }] }],
+      steps: [{ text: w.gerald, choices: [{ says: w.armour, after: [w.go, w.women].join("\n") }] }],
     },
     {
       island: "Margin",
       steps: [
         {
           text: w.guy,
-          choices: [{ says: "Carry it the last yard", after: [w.daisy, labels.trip].join(" ") }],
+          choices: [{ says: "Carry it the last yard", after: [w.daisy, labels.trip].join("\n") }],
         },
       ],
     },
@@ -83,7 +83,7 @@ export const muchObliged: SeaClaims = {
     {
       island: "Favour",
       steps: [
-        { text: w.joan, choices: [{ says: w.return, after: [w.silence, w.washed].join(" ") }] },
+        { text: w.joan, choices: [{ says: w.return, after: [w.silence, w.washed].join("\n") }] },
       ],
     },
     {
@@ -94,7 +94,7 @@ export const muchObliged: SeaClaims = {
           instead(g) {
             return { ...this, turns: [graffiti(g, labels.page).join(" "), w.spacing, w.fig] };
           },
-          choices: [{ says: w.walls, after: [w.edges, w.abbot].join(" ") }],
+          choices: [{ says: w.walls, after: [w.edges, w.abbot].join("\n") }],
         },
       ],
     },
@@ -130,7 +130,7 @@ export const muchObliged: SeaClaims = {
     at: "conflict",
     says: "THROW THE SNAIL",
     result: "refused",
-    after: [w.tap, w.scream, w.windAgain].join(" "),
+    after: [w.tap, w.scream, w.windAgain].join("\n"),
   },
   perks: {
     line: { name: "Next in Line", does: "Knights come to your defence. Wages go up." },

@@ -143,9 +143,9 @@ export const EDGE = {
   kind: "It lets go, one frond at a time. The last one pats the anchor twice.",
   cruel:
     "It goes very still. Then every float on it pops, slowly, one after another, while looking at you.",
-  bowl: '"Please! Please, we\'ve got plans!" "We\'ve only just met each other!" "I\'m the long one! Tell them about me!"',
+  bowl: '"Please! Please, we\'ve got plans!"\n"We\'ve only just met each other!"\n"I\'m the long one! Tell them about me!"',
   freed:
-    '"We\'re in the sea!" "We\'re noodles! What do we *do* in the sea?" "Swim, you slippery bastards!"',
+    '"We\'re in the sea!"\n"We\'re noodles! What do we *do* in the sea?"\n"Swim, you slippery bastards!"',
   eaten: "Oh. Oh, it's *warm* in here.",
   chair: "Nobody says anything. Somebody has turned your chair to face the wall.",
   dare: "Eight islands! I haven't got eight of anything. I had eight chairs, and I had a feeling about one of them. Come and ride with me. Right along the edge, as close as you like. First one to turn in is a coward, and gets to say what happens next. No. The other one does.",
@@ -155,7 +155,8 @@ export const EDGE = {
   pim: "Great fucking Brian. Somebody said it. Thirty years. Put the lid on, everybody, and come out here and look at who it was.",
   over: "The edge? Yes, the greatest thing a sailor can do is ride the edge for as long as their balls can take it. Me, without balls, I can ride it all the way around to New Year. You? Not so much.",
   lean: "Isn't it lovely? Lean out! Lean *out!* You can see right down its skirt!",
-  cheer: '"That\'s them!" "That\'s the one who didn\'t eat us!" "Hold on, you beautiful bastard!"',
+  cheer:
+    '"That\'s them!"\n"That\'s the one who didn\'t eat us!"\n"Hold on, you beautiful bastard!"',
   early:
     "You did well! I could see you thinking, though. That's what does it. You lasted nearly as long as my hat.",
   lost: "I lost? I *lost!* Oh, that's horrible. Oh, I love it. Does everybody feel like this? Do it again. No, don't. Tully! TULLY!",
@@ -345,8 +346,8 @@ export const bleedingEdge: SeaClaims = {
     motifs: ["M-7 12L0 -9M3 13L9 -5M-4 17H7", "M-9 6H9L4 12H-4ZM-2 3Q-6 -2 -1 -6M3 3L8 -9"],
   },
   contacts: neighbours.map((p) => ({
-    wary: `(A long look.) ${p.greeting}`,
-    warm: `(A wave.) ${p.greeting}`,
+    wary: `(A long look.)\n${p.greeting}`,
+    warm: `(A wave.)\n${p.greeting}`,
     ...p,
   })),
   memories: Object.fromEntries(
@@ -366,7 +367,7 @@ export const bleedingEdge: SeaClaims = {
   },
   welcome: (game, person, _perks, island) => {
     const words = greeting(game, island);
-    return { ...words, opening: [person.opening, words.opening].filter(Boolean).join(" ") };
+    return { ...words, opening: [person.opening, words.opening].filter(Boolean).join("\n") };
   },
   beforeLanding: "remember",
   onAnchor: foundClue,

@@ -269,6 +269,7 @@ export function business(g: Game, island: string, card?: Step): Step | undefined
   if (island === moll.island && necklace(g)) {
     const choice: Answer = {
       says: l.take,
+      after: w.necklace,
       act(game) {
         memory(game).facts.necklace = true;
         game.claims.things.push(EDEN.necklace);
@@ -303,6 +304,7 @@ export function activities(g: Game): ReturnType<NonNullable<SeaClaims["activitie
         choices: [
           {
             says: l.horn,
+            after: l.blast,
             act(game) {
               memory(game).facts.horn = game.tick + r.horn * hz;
               return [log(l.blast)];
@@ -320,6 +322,7 @@ export function activities(g: Game): ReturnType<NonNullable<SeaClaims["activitie
         choices: [
           {
             says: l.push,
+            after: w.shove,
             act(game) {
               const f = memory(game).facts;
               f.used = game.region;

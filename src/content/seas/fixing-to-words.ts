@@ -1,3 +1,4 @@
+import { spoken } from "../dialogue";
 export const SEA = "Fixing To";
 export const OURS = "Ours",
   THEIRS = "Theirs";
@@ -163,7 +164,7 @@ export const W = {
   thirtyOne:
     "'Twas woven by the fireflies / From starlight and from dew, / And never was a bedsheet, / Or a thing the wind blew through.",
   one: "We came here in a boat, I think. / It's nice when it's not raining. / Hm hm hm hm, hm hm hm hm, / I don't know the next bit.",
-  passing: '"Mr. President." "Mr. President."',
+  passing: '"Mr. President."\n"Mr. President."',
   sign: "THERE IS NOTHING UNDER THIS FLAG. DO NOT LOOK. DO NOT LEAN.",
   enemy: "Her. Over there. In the cardigan.",
   take: 'He takes it with both hands. "I got you," he says. "Go on. I got you."',
@@ -231,7 +232,7 @@ export const W = {
     "Every rocking chair stops. It is quiet enough to hear the water under the floor. Nobody on Ours has ever heard it before.",
   onions:
     "Bernard went ashore for onions and came back with nine recipes, each of which is the only one.",
-  bernard: "Bernard · I've never heard you say that before. I thought you were poorly.",
+  bernard: spoken("Bernard", "I've never heard you say that before. I thought you were poorly."),
   askH: "Ask Harlan",
   askP: "Ask Purl",
   askT: "Ask Tiny",

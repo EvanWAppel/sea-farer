@@ -20,6 +20,13 @@ import {
 
 export { breath, HILT, jiro, labels, noOffence, offence, print, rules, shop };
 
+function confidence(text: string, says: string): Step {
+  return {
+    text,
+    choices: [{ says }],
+    instead: (g, id) => ({ text, choices: [{ says, ...sim.noteAfter(g, id) }] }),
+  };
+}
 const notice = { name: "The ninth", description: "Redeemable", portrait: "" };
 export const contest: Step[] = moments.map(({ text, right, wrong, after }, index) => {
   const miss = (says: string) => ({ says, after: labels.wrong, act: sim.retry });
@@ -96,7 +103,7 @@ export const upToTheHilt: SeaClaims = {
           text: w.isobe.melon,
           choices: [{ says: "Does he ever ask how you are?", after: w.isobe.grievance, next: 2 }],
         },
-        { text: w.isobe.sword, choices: [{ says: "Write it down" }] },
+        confidence(w.isobe.sword, "Write it down"),
       ],
     },
     {
@@ -114,7 +121,7 @@ export const upToTheHilt: SeaClaims = {
             },
           ],
         },
-        { text: w.hatano.caterer, choices: [{ says: labels.quiet }] },
+        confidence(w.hatano.caterer, labels.quiet),
       ],
     },
     {

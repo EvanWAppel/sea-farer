@@ -33,11 +33,13 @@ function launch(g: Game, f: Facts) {
   f.launched = true;
   return [note(way.fleet), note(way.shout), note(W.run)];
 }
+function readyToLaunch(g: Game, left: string[]) {
+  return !left.length || (g.ship.kind === "frigate" && left.length === load(g));
+}
 function board(g: Game, shore: string, f: Facts) {
   f[`aboard:${shore}`] = true;
   const left = waiting(f);
-  if (!left.length || (g.ship.kind === "frigate" && left.length === load(g)))
-    return [note(way.patients), ...launch(g, f)];
+  if (readyToLaunch(g, left)) return [note(way.patients), ...launch(g, f)];
   return [note(W.waiting(left))];
 }
 export function wayOut(
@@ -112,6 +114,7 @@ export function wayOut(
       choices: [
         {
           says: W.out,
+          after: W.waiting(waiting(f)),
           act: () => {
             const held = g.holdings.filter(
               (h) =>
@@ -133,10 +136,17 @@ export function wayOut(
   if (!big(g)) return;
   if (f.retry) return { text: way.lost, choices: [{ says: W.retry, act: () => launch(g, f) }] };
   if (!waiting(f).includes(shore)) return;
+  const left = waiting(f).filter((name) => name !== shore);
   return {
     where: { island: shore },
     text: W.waiting(waiting(f)),
-    choices: [{ says: W.collect, act: () => board(g, shore, f) }],
+    choices: [
+      {
+        says: W.collect,
+        ...(!readyToLaunch(g, left) && { after: W.waiting(left) }),
+        act: () => board(g, shore, f),
+      },
+    ],
   };
 }
 

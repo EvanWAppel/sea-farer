@@ -417,3 +417,39 @@ The game uses the choices below. The [ledger](../DECISIONS.md) gives the details
 D-180 allows one box at a time. If the Company takes a box, the player buys another at Stumpage and then wins the first back with the receipt, the ship carries two.
 
 **Recommended:** Keep both. The player paid for both.
+
+### 56. Which silent decisions need a line?
+
+D-186 shows an existing reply, log entry or reported perk. These decisions
+have no immediate words of their own on at least one route. A later answer,
+the next leg of an errand and a changed island can still show the result.
+
+| Sea | Where the words run out |
+| --- | --- |
+| The Reasonable Sea | Look for Gordon at Lignite Mountain, Prop up the roof and take Gordon, Take the necklace, Go back. |
+| Ur-Gamesh | Take pickles, Take a comb, Take a lamp, Take something to read, Take the trousers to sea. |
+| Mai Tai Town | Buy Lenny another drink, Tell him he's dead, Chip round him while he talks, Let a hand taste the rum, Pay Mr. Lime's bill, Take the mint and taking each ingredient again. |
+| Greenwood | A belt?, Put it on the ship, Take the letter, Get the bucket, Invite the others, Have tea. |
+| The Afterglow | Run, Sign the promise to leave it on. |
+| The Small Hours | Find the stowaway, Sit on your hands, Take the spare apology. At sea, Fight them off, Outrun them and Put up with it. |
+| The Place It Breathes Out | Spend the night, Go and lose it, Take the line, Pick up the line, Say nothing. |
+| Blue Murder | Send her by boat, Put her ashore. |
+| The Neighbours | Take the jars to Chop, Take the hat to Evermore, Ask all four peoples about the ladder, Ask Uzgash at Doily. Settle the argument, the patrol answers and the replies to letters. |
+| The Bleeding Edge | No at Eh?, Look for clues, Tell Loosi at Slurp. |
+| Kopekiya | Hold her place, Say something filthy. |
+| Tena | Race clockwise round Dzuun, Finish the race, Put the cup on its shelf, Take all nine sailing, Bring them ashore, Tell her, Keep the secret. |
+| Inherent Vice | Morning. |
+| Over My Dead Body | Take the letter to Glare. |
+| Pleasure | Leave it when the jar can be opened later, Take Josette to Tender. |
+| Fixing To | Sit down, Leave it with Dwight, She's meant to do that. |
+| Much Obliged | Come back later, Pay the toll, Turn back, Decline. |
+| Finders Keepers | Offer the deck, Go to the auction, Hand her the note. Cut the line, Scrape off the receipts, Label cargo, Throw the necklace overboard. |
+| The Asylum | Hang the ENGAGED sign, lock up, let go or release a captain. |
+| The United | Go on after the light goes out, Skip applause. |
+| Not Amused | Take Pip past the last buoy. |
+| Up to the Hilt | Write it down and Keep it to yourself before the third confidence. |
+| Letters and reasons | The letters home from Ur-Gamesh, Over My Dead Body, Fixing To and Up to the Hilt and the reasons given to Meret and Purl lead to other pages or later post. |
+
+**Recommended:** Keep collecting things, leaving and waiting for post quiet.
+Give Sarnai’s two answers, the three decisions about prisoners and the
+monster’s visit a line each first. Leave the later consequences in place.

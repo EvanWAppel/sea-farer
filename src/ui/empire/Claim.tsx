@@ -16,6 +16,7 @@ import { holdingOn, premium } from "../../sim/holdings";
 import { written } from "../../sim/sea-memory";
 import { islandById } from "../../sim/world";
 import { Choice } from "../Choice";
+import { narration } from "../inherent-vice";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
@@ -59,7 +60,11 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const { reply } = game.claims;
   const { read } = game.memory;
   const current =
-    cards.find((c) => c.island === (reply?.island ?? selected ?? read?.island)) ?? cards[0];
+    cards.find((c) =>
+      reply
+        ? c.island === reply.island && c.step === reply.step
+        : c.island === (selected ?? read?.island),
+    ) ?? cards[0];
   const turn = current && read?.island === current.island ? read.turn : 0;
   const pastGreeting =
     !!current &&
@@ -110,18 +115,26 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const speaker = said?.who ?? current?.card.speaker;
   const host = current && !speaker && !said?.unseen ? contactOn(game, current.host) : null;
   const voice = said?.unseen ? null : (speaker ?? host);
-  const mood = current && !speaker ? moodOn(game, current.host) : null;
+  const mood = current && !speaker && !said?.unseen ? moodOn(game, current.host) : null;
   if (reply && said?.after) {
+    const teller = said.who?.name ?? voice?.name ?? title;
     return (
       <Modal key="reply" class="claim with-contact" label={title} locked onClose={onClose}>
         <h2 class="unseen">{title}</h2>
         <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
-          <Exchange game={game} island={current?.host} person={voice} mood={mood}>
+          <Exchange
+            picture={said.picture}
+            label={teller}
+            game={game}
+            island={current?.host}
+            person={voice}
+            mood={mood}
+          >
             <header class="speaker">
-              <h3>{voice?.name ?? title}</h3>
-              {mood && <small>· {WELCOME[mood]}</small>}
+              <h3>{teller}</h3>
+              {mood && <small>{WELCOME[mood]}</small>}
             </header>
-            <Turn previous={history.current} speaker={voice?.name ?? title}>
+            <Turn previous={history.current} speaker={teller}>
               {voice ? (
                 <WelcomeAshore
                   named
@@ -129,7 +142,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                   mood={mood}
                 />
               ) : (
-                <p>{said.after}</p>
+                <p>{narration(said.after ?? "")}</p>
               )}
             </Turn>
             <div class="responses">
@@ -217,7 +230,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
           >
             <header class="speaker">
               <h3>{voice?.name ?? title}</h3>
-              {mood && <small>· {WELCOME[mood]}</small>}
+              {mood && <small>{WELCOME[mood]}</small>}
             </header>
             <Turn previous={history.current} speaker={voice?.name ?? title}>
               <div
@@ -229,14 +242,18 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                 }
               >
                 {!turn && !pastGreeting && current.card.scene && (
-                  <p class="scene">{current.card.scene}</p>
+                  <p class="scene">{narration(current.card.scene ?? "")}</p>
                 )}
                 {localGreeting ? (
                   <div class="conversation">
-                    {!pastGreeting && contact.scene && <p class="scene">{contact.scene}</p>}
-                    {!pastGreeting && <p>“{contact.greeting}”</p>}
-                    {!greetingOnly && <p>{text}</p>}
-                    {!greetingOnly && current.card.more && <p>{current.card.more}</p>}
+                    {!pastGreeting && contact.scene && (
+                      <p class="scene">{narration(contact.scene ?? "")}</p>
+                    )}
+                    {!pastGreeting && <p>“{narration(contact.greeting)}”</p>}
+                    {!greetingOnly && <p>{narration(text ?? "")}</p>}
+                    {!greetingOnly && current.card.more && (
+                      <p>{narration(current.card.more ?? "")}</p>
+                    )}
                     <Topics game={game} island={current.host} name={contact.name} />
                   </div>
                 ) : voice ? (
@@ -249,13 +266,15 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                     }
                     mood={mood}
                   >
-                    {greet && !pastGreeting && !greetingOnly && <p>{text}</p>}
-                    {!greetingOnly && current.card.more && <p>{current.card.more}</p>}
+                    {greet && !pastGreeting && !greetingOnly && <p>{narration(text ?? "")}</p>}
+                    {!greetingOnly && current.card.more && (
+                      <p>{narration(current.card.more ?? "")}</p>
+                    )}
                   </WelcomeAshore>
                 ) : (
                   <>
-                    <p>{text}</p>
-                    {current.card.more && <p>{current.card.more}</p>}
+                    <p>{narration(text ?? "")}</p>
+                    {current.card.more && <p>{narration(current.card.more ?? "")}</p>}
                   </>
                 )}
               </div>
@@ -393,12 +412,12 @@ function Conversation({
       <div class="conversation">
         <header class="speaker">
           <h3>{contact.name}</h3>
-          <small>· {WELCOME[mood]}</small>
+          <small>{WELCOME[mood]}</small>
         </header>
         {mood !== "neutral" && line === contact.greeting && (
           <p class="scene">{greetingFor(contact.name, mood).line}</p>
         )}
-        {contact.scene && <p class="scene">{contact.scene}</p>}
+        {contact.scene && <p class="scene">{narration(contact.scene ?? "")}</p>}
         <p>“{line}”</p>
       </div>
       {children}

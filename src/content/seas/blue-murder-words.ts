@@ -1,3 +1,4 @@
+import { spoken } from "../dialogue";
 export const SEA = "Blue Murder";
 export const locals = [
   {
@@ -38,12 +39,12 @@ export const locals = [
     scene: "One hill with three cottages on it, each with its own weather",
     description: "Hepzie, Maudlin and Griss, who are witches",
     greeting:
-      "“Who's that?” “Is it the eighteenth already?” “It's not *for* you, Griss. Nothing's for you.”",
-    holiday: "“She's gone *away?*” “Where's away?” “Do they do a Thursday?”",
+      "“Who's that?”\n“Is it the eighteenth already?”\n“It's not *for* you, Griss. Nothing's for you.”",
+    holiday: "“She's gone *away?*”\n“Where's away?”\n“Do they do a Thursday?”",
     beaten:
-      "“We saw it in the cauldron.” “We saw it out the window.” “We saw fuck all, Griss was stood in front.”",
+      "“We saw it in the cauldron.”\n“We saw it out the window.”\n“We saw fuck all, Griss was stood in front.”",
     crabs:
-      "“We didn't do that.” “We might have done that.” “Somebody left the lid off, and I'm saying nothing, *Maudlin*.”",
+      "“We didn't do that.”\n“We might have done that.”\n“Somebody left the lid off, and I'm saying nothing, *Maudlin*.”",
   },
   {
     island: "Froth",
@@ -111,7 +112,7 @@ export const locals = [
     scene: "A hall full of benches, and nobody on them",
     description: "Cuthwin, a bard, face down in his harp",
     greeting:
-      "I'll sing you the First Battle of the Beach. 'The sea came in, and she struck it, and...' (He is asleep.)",
+      "I'll sing you the First Battle of the Beach. 'The sea came in, and she struck it, and...'\n(He is asleep.)",
     holiday:
       "I've a new one. It's about a duck. It goes on a pond, and then it gets off the pond. Nobody dies. There were big men crying. They made me do it *four fucking times*.",
     beaten:
@@ -134,9 +135,9 @@ export const ebba = {
     "I've been bitten on both feet by the same crab. He did the left, he waited for the order, and then he did the right. He's very well trained. I've written to his commanding officer.",
 };
 export const diaryLines = [
-  "Hepzie · Mondays is toads. Tuesdays is getting over the toads.",
-  "Maudlin · I can't do a full moon, I'm a completely different person.",
-  "Griss · I've put 'curse Maudlin' every Friday. I can move it. I'd rather not.",
+  spoken("Hepzie", "Mondays is toads. Tuesdays is getting over the toads."),
+  spoken("Maudlin", "I can't do a full moon, I'm a completely different person."),
+  spoken("Griss", "I've put 'curse Maudlin' every Friday. I can move it. I'd rather not."),
 ];
 export const explain = [
   ["You need a holiday.", "Is it far? Is it well defended?"],
@@ -164,14 +165,14 @@ export const charge = [
   "They go round you. Somebody says “'Scuse me.”",
   "They hit the sea with axes. They hit it with hammers. One man is biting it.",
   "Everybody cheers. Somebody is carried up the beach on a shield. He is only tired, but he doesn't know the word.",
-  "Queen Skathe · That's the morning done! Same again tonight! Who's the dry one?",
-  "The crew · Captain, do we... is that *our* sea they're fighting? Whose side are we on?",
+  spoken("Queen Skathe", "That's the morning done! Same again tonight! Who's the dry one?"),
+  spoken("The crew", "Captain, do we... is that *our* sea they're fighting? Whose side are we on?"),
 ];
 export const asks = {
   Leftover:
     "My grandfather's grandfather's grandfather followed the plan. Nine hundred years, and two hundred men with bad backs. There is one left over. We have taken the circle down and put it up again, twice, and there is always one left over. It is lying in the grass, and we walk round it, and nobody says. We have begun to suspect the plan.",
   Thrice:
-    "“We three ought to meet again.” “We said that last time.” “When was last time?” “That was *your* fucking wedding, Hepzie.”",
+    "“We three ought to meet again.”\n“We said that last time.”\n“When was last time?”\n“That was *your* fucking wedding, Hepzie.”",
   Froth:
     "He's not had a wink since the lambs came. They all say, ooh, the rage is on him, and they give him a wide road. I'm his mother. I know that face. He had that face when he was three. He says he's not tired. He's just headbutted a cow and burst into tears. I can't get near him. Get him lying down, and get somebody to sing him something *dull*.",
   Soak: "They're very respectful about it. They find a hand, and there's a shout, and out I come. They wash me. They sing. They say that I was somebody. And then I'm in a fucking *box*, and I've to walk all the way back, in the dark, in a nightie. I only got in for ten minutes. Could you tell them that there's someone in?",
@@ -192,7 +193,7 @@ export const words = {
   queue:
     "They form a queue. It is the first thing that they have ever queued for. It goes round the circle once, and stops being a queue.",
   evening:
-    "“Well.” “Well.” “This is nice.” “Shall we do it again?” “When?” (Nobody says anything for a long time.)",
+    "“Well.”\n“Well.”\n“This is nice.”\n“Shall we do it again?”\n“When?”\n(Nobody says anything for a long time.)",
   oswin: "I'M NOT TIRED! I'M NOT TIRED! I'M NOT... I'm just going to shout from down here.",
   sleep: "'The sea came in, and she struck it, and...' (They are both asleep. So is the bosun.)",
   shh: "Shh. Look at him. Forty stone, and never hurt a soul that didn't come near him.",
@@ -233,7 +234,7 @@ export const words = {
   loss: "You fought well! You were very wet! Come back tomorrow, I can do a quarter to three.",
   beaten:
     "Oh. I'm... going over. Oh, that's... it's *soft* down here. Why did nobody say it was...",
-  crew: "“Is she dead?” “She's snoring.” “Get her a blanket.” “You get her a fucking blanket.”",
+  crew: "“Is she dead?”\n“She's snoring.”\n“Get her a blanket.”\n“You get her a fucking blanket.”",
   victory:
     "Three days! Who held the sea? *They* did? All six? Look at them, they can't look at me, they're that proud. Good lads. Take the blessing, take a pilot. Get off my beach, I'm late.",
   out: "The tide goes out. It keeps going out. You can see things that nobody was meant to see. Then, a long way off, there is a clicking.",

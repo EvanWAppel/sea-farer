@@ -73,8 +73,18 @@
   padding: var(--s12);
   max-width: 100%;
 }
-.exchange figure:not(:has(.islander)) {
-  grid-area: 2 / 1;
+.exchange:not(:has(> figure)) {
+  gap: var(--s8);
+}
+.exchange .place {
+  padding: var(--s8) var(--s12);
+}
+.story-line {
+  display: block;
+}
+.story-line > strong {
+  color: var(--soft);
+  font-weight: 700;
 }
 .exchange .islander {
   margin: auto;
@@ -82,13 +92,15 @@
   border-color: var(--plate-words);
   outline: 0;
 }
-.exchange figcaption {
+.exchange figcaption,
+.exchange .place {
   margin-top: var(--s8);
   font-family: var(--sans);
   font-size: var(--note);
   line-height: 1.35;
 }
-.exchange figcaption strong {
+.exchange figcaption strong,
+.exchange .place strong {
   display: block;
   font-family: var(--serif);
   font-size: var(--heading);
@@ -107,7 +119,7 @@
   max-height: var(--room);
   overflow: auto;
 }
-.speech:has(> .responses) {
+.exchange > figure + .speech:has(> .responses) {
   height: var(--room);
   grid-template-rows: auto minmax(3rem, 1fr) auto;
 }

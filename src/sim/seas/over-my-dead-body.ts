@@ -219,7 +219,7 @@ export const dinner: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]> 
       return {
         ...card,
         turns: [
-          `${w.player} · ${W.propose}`,
+          speak({ name: w.player }, W.propose),
           speak(king, W.wise),
           speak(countess, W.cloaks),
           w.card,
@@ -287,7 +287,7 @@ function supper(g: Game, f: SeaMemory["facts"]): Speech {
     if (p.id !== "elf") wrapped += p.id === "sons" ? r.sons : 1;
     const line =
       p.id === "sons"
-        ? [W.dad, W.bandages, W.mine, W.money].join(" ")
+        ? [W.dad, W.bandages, W.mine, W.money].join("\n")
         : p.id === "quill"
           ? w.forms
           : W[p.id];
@@ -379,8 +379,8 @@ export const activities: NonNullable<SeaClaims["activities"]> = (g, _tools, here
           deferAfterClaim: true,
           where: "anywhere",
           choices: [
-            { says: w.night, act: callWeather("midnight") },
-            { says: w.day, act: callWeather("noon") },
+            { says: w.night, after: w.night, act: callWeather("midnight") },
+            { says: w.day, after: w.day, act: callWeather("noon") },
           ],
         },
       },

@@ -508,3 +508,14 @@ it("keeps long requests separate from the greeting and the Osips speak for all f
       expect(turn.split(/\s+/).length).toBeLessThanOrEqual(62);
   }
 });
+
+it("shows just the files still missing before committing the collection", () => {
+  const g = eight("agreement");
+  expect(find(g, "Organize it")?.card.choices[0].after).toContain("Slukh");
+  answer(g, "Organize it");
+  land(g, "Nakhod");
+  const text = find(g, "Take the file")?.card.choices[0].after;
+  expect(text).toContain("Slukh");
+  expect(text).not.toContain("Nakhod");
+  expect(answer(g, "Take the file")).toContainEqual({ type: "claim-log", text });
+});

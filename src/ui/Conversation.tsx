@@ -68,19 +68,20 @@ export function Conversation({ game, order }: Props) {
         <Exchange
           game={game}
           island={game.world.islands.find((i) => atCoast(i, game.ship))?.id}
+          picture={page.picture}
           person={face?.person}
           mood={face?.mood ?? null}
           label={page.speaker}
         >
           <header class="speaker">
             <h2>{page.speaker}</h2>
-            {face?.mood && <small>· {WELCOME[face.mood]}</small>}
+            {face?.mood && <small>{WELCOME[face.mood]}</small>}
           </header>
           <Turn previous={previous} speaker={page.speaker}>
             <div id="turn" aria-live="polite" aria-atomic="true">
               {page.scene && (
                 <p>
-                  <em>{page.scene}</em>
+                  <em>{narration(page.scene)}</em>
                 </p>
               )}
               <p>{narration(page.text)}</p>

@@ -1,5 +1,6 @@
 import type { Answer, Conflict, SeaClaims, Step, TalkKind } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { spoken } from "../../content/dialogue";
 import {
   BACK,
   BLINK,
@@ -83,7 +84,10 @@ export function welcome(g: Game, contact: Contact, perks: readonly string[], id:
   const greeting =
     words.join(" ") ||
     (known
-      ? [people.Frank.greeting, people["The other one"].greeting].join(" ")
+      ? [
+          spoken(W.frank, people.Frank.greeting),
+          spoken(W.liar, people["The other one"].greeting),
+        ].join("\n")
       : contact.greeting);
   const opening = [
     contact.opening,
@@ -182,7 +186,9 @@ export function blink(g: Game, _id: number, tools: SeaTools, sea: SeaClaims): St
         {
           says: W.signOther,
           remember: 0,
-          after: [L.falsehood, L.afterLiar, L.afterFrank].join(" "),
+          after: [L.falsehood, spoken(W.liar, L.afterLiar), spoken(W.frank, L.afterFrank)].join(
+            "\n",
+          ),
         },
         ...doors,
       ],
@@ -293,14 +299,14 @@ export function chase(
         ],
       };
     case "label": {
-      const tell = { ...c.choices[0], after: [L.read, L.baby, L.years, L.queue, L.bun].join(" ") };
+      const tell = { ...c.choices[0], after: [L.read, L.baby, L.years, L.queue, L.bun].join("\n") };
       return {
         text: L.lot,
         turns: [L.lot, L.number],
         hideButton,
         choices: [
           tell,
-          { ...c.choices[1], says: W.silent, after: `${L.silent} ${W.books(g.gender)}` },
+          { ...c.choices[1], says: W.silent, after: [L.silent, W.books(g.gender)].join("\n") },
           ...(g.claims.things.includes(links.note) ? [{ ...tell, says: links.hand }] : []),
         ],
       };

@@ -189,7 +189,9 @@ it("keeps the altar, the reed and the reply on the page, with no other way past 
   page().press("Accept your fate");
   expect(page()).toMatchObject({ locked: true, buttons: ["Burn the fucker to the ground!"] });
   page().press("Burn the fucker to the ground!");
-  // The temple is alight, so it's back aboard. The lake can wait for the next landing.
+  expect(onClose).not.toHaveBeenCalled();
+  expect(page(0).buttons).toEqual(["Go on"]);
+  page(0).press("Go on");
   expect(onClose).toHaveBeenCalledOnce();
   onClose.mockClear();
   page().press("Blow bubbles through a reed");
@@ -217,9 +219,10 @@ it("puts both lines beside the priest and leaves only the scene in plain type", 
 it("has Ilshu laugh about the fire on the next landing, until there is business to do", () => {
   const { page, game, island } = landing("Dubbar");
   page().press("Kick over a brazier");
+  page(0).press("Go on");
   expect(page()).toMatchObject({
     face: "Ilshu",
-    mood: "· Neutral",
+    mood: "Neutral",
     plain: ["Ilshu turns half a broken tablet round. It fits this way too."],
     speech: [
       AFTER_FIRE,
@@ -250,6 +253,7 @@ it("has Ilshu laugh about the fire on the next landing, until there is business 
 it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   const { page } = landing("Abna");
   page().press("Kick over a brazier");
+  page(0).press("Go on");
   for (const words of ["Nobody must know", "SHE MEANS ME!", "He got off the altar"]) {
     expect(page().speech.join(" ")).toContain(words);
     page().press("Go on");
@@ -259,6 +263,7 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   expect(page()).toMatchObject({ face: "Pirrig", portrait: "contacts/pirrig.jpg", mood: null });
   const trousers = landing("Hursan").page;
   trousers().press("Kick over a brazier");
+  trousers(0).press("Go on");
   expect(trousers().speech).toEqual([AFTER_FIRE, "You ran like a deer. I used to know some deer."]);
   expect(trousers().speech.join(" ").split(/\s+/).length).toBeLessThanOrEqual(62);
   trousers().press("Go on");

@@ -14,6 +14,7 @@ import {
 import { canBuyBox } from "../../sim/seas/things";
 import type { Answer, Problem, SeaClaims, Step } from "../claiming";
 import type { Contact } from "../contacts";
+import { spoken } from "../dialogue";
 import { GOODS } from "../goods";
 import { SEA_LEVELS } from "../levels";
 import { TICKS_PER_SECOND as second } from "../tuning";
@@ -155,12 +156,18 @@ export const agents = {
   crew: "Was that a— No. It had fucking pillows. No.",
 };
 const party = [
-  "Bev · Oh, you came. You all came. And you've brought a plate, you needn't have brought a plate. Sorry. Give me a minute. It's the steam. Sit down, you lovely fucking weirdos.",
-  "Gary · The jam! I *said* there'd be jam!",
-  "Ramón · She has a goat's milk cheese. I'm fine. I'm fine. I'll be outside.",
-  "Wendell · She gave me the good chair and I've gone all over it. She said it would dry. She said it would *dry*.",
-  "Mulch · I have questions for our host. How long has she been real?",
-  "Skelly · I see a woman and a cake. I'll be taking a sample of the cake.",
+  spoken(
+    "Bev",
+    "Oh, you came. You all came. And you've brought a plate, you needn't have brought a plate. Sorry. Give me a minute. It's the steam. Sit down, you lovely fucking weirdos.",
+  ),
+  spoken("Gary", "The jam! I *said* there'd be jam!"),
+  spoken("Ramón", "She has a goat's milk cheese. I'm fine. I'm fine. I'll be outside."),
+  spoken(
+    "Wendell",
+    "She gave me the good chair and I've gone all over it. She said it would dry. She said it would *dry*.",
+  ),
+  spoken("Mulch", "I have questions for our host. How long has she been real?"),
+  spoken("Skelly", "I see a woman and a cake. I'll be taking a sample of the cake."),
 ];
 
 export const GREEN = {
@@ -172,10 +179,14 @@ export const GREEN = {
   sign: "Twisted Pines Inn · FREE FRUNKLE",
   bear: "A bear, probably",
   trousers: "Trousers, probably",
-  search: `Skelly · ${agents.search} Mulch · ${agents.fan} You get the matches back on the way out.`,
+  search: [
+    spoken("Skelly", agents.search),
+    spoken("Mulch", agents.fan),
+    "You get the matches back on the way out.",
+  ].join("\n"),
   warning: {
     says: "Warn them",
-    after: `Mulch · ${agents.warnMulch} Skelly · ${agents.warnSkelly}`,
+    after: [spoken("Mulch", agents.warnMulch), spoken("Skelly", agents.warnSkelly)].join("\n"),
     defer: true,
   },
   charged: "A large bag of coin for the blessing.",
@@ -218,7 +229,9 @@ const contacts: Contact[] = [
   {
     ...local(INN, "The Buried Ear", "Mulch", GREEN.sign),
     name: GREEN.agents,
-    greeting: `Mulch · ${lines.Mulch.greeting} Skelly · ${lines.Skelly.greeting}`,
+    greeting: [spoken("Mulch", lines.Mulch.greeting), spoken("Skelly", lines.Skelly.greeting)].join(
+      "\n",
+    ),
   },
   local(
     "Porchlight",
@@ -260,8 +273,8 @@ const contacts: Contact[] = [
   local("Slice", "The Expected Choir", "Wendell", "A squonk. A diner with its lights on."),
 ];
 for (const c of contacts) {
-  c.wary = `A step back. ${c.greeting}`;
-  c.warm = `A step closer. ${c.greeting}`;
+  c.wary = ["A step back.", c.greeting].join("\n");
+  c.warm = ["A step closer.", c.greeting].join("\n");
 }
 const guests = contacts.filter((c) => c.island !== INN && c.name !== "Bev");
 export const invitations = guests.map((c) => c.island);
@@ -281,7 +294,7 @@ const finish = (
   return {
     says,
     take: extra,
-    after: [before, "agree" in person && person.agree].filter(Boolean).join(" "),
+    after: [before, "agree" in person && person.agree].filter(Boolean).join("\n"),
   };
 };
 function ask(island: string, first: Step, ...rest: Step[]): Problem {
@@ -387,18 +400,18 @@ const conflict = {
   scene:
     "Room 6. Tingling Hands, the coin-operated vibrating bed. A cold pizza with black olives on the table beside it.",
   text: agents.mulch,
-  turns: [`Mulch · ${agents.mulch}`, `Skelly · ${agents.skelly}`],
+  turns: [spoken("Mulch", agents.mulch), spoken("Skelly", agents.skelly)],
   choices: [
     {
       says: "Mulch first",
       as: "skelly",
-      after: `${bed} Skelly · ${agents.blessSkelly}`,
+      after: [bed, spoken("Skelly", agents.blessSkelly)].join("\n"),
       unseen: true,
     },
     {
       says: "Skelly first",
       as: "mulch",
-      after: `${bed} Mulch · ${agents.blessMulch}`,
+      after: [bed, spoken("Mulch", agents.blessMulch)].join("\n"),
       unseen: true,
     },
   ],

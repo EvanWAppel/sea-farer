@@ -2,6 +2,7 @@ import * as water from "../../sim/seas/join";
 import * as story from "../../sim/seas/over-my-dead-body";
 import { ARCADIA } from "../arcadia";
 import type { SeaClaims, Step } from "../claiming";
+import { spoken } from "../dialogue";
 import {
   CURFEW,
   countess,
@@ -23,7 +24,7 @@ function describe(index: 0 | 1 | 2): Step {
     where: { island: GLARE },
     speaker: painter,
     text,
-    turns: index ? [text] : [`${king.name} · ${W.lend}`, text],
+    turns: index ? [text] : [spoken(king.name, W.lend), text],
     choices: [
       { says: "Kind", after: kind, next: index + 2 },
       { says: "Plain", after: plain, next: index + 2 },

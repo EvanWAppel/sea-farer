@@ -12,6 +12,7 @@ import {
 } from "../../sim/seas/afterglow";
 import { gone } from "../../sim/seas/guests";
 import type { Answer, SeaClaims } from "../claiming";
+import { spoken } from "../dialogue";
 import { SEA_LEVELS } from "../levels";
 import { things } from "./things";
 export const SEA = "The Afterglow";
@@ -198,8 +199,8 @@ export const locals = [
 export const lines = {
   greeting: "The welcoming committee",
   together: { name: "Teen Wibble and Plongar the Relentless", description: HOST, portrait: "" },
-  plongar: (s: string) => `Plongar. ${s}`,
-  wibble: (s: string) => `Teen Wibble. ${s}`,
+  plongar: (s: string) => spoken("Plongar", s),
+  wibble: (s: string) => spoken("Teen Wibble", s),
   wait: "Wait all afternoon",
   run: "Run",
   welcome: "Wuuuuuh... welcome. Sorry. It's a long word.",
@@ -552,8 +553,13 @@ export const afterglow: SeaClaims = {
     unseen: true,
     at: "conflict",
     result: "works",
-    after:
-      "It is the most beautiful thing that anybody here has ever seen. Then the dust settles, and it all looks exactly the same. The crew. Has anybody else... oh, you as well. Oh, that's not a good look on you, Captain.",
+    after: [
+      "It is the most beautiful thing that anybody here has ever seen. Then the dust settles, and it all looks exactly the same.",
+      spoken(
+        audience.name,
+        "Has anybody else... oh, you as well. Oh, that's not a good look on you, Captain.",
+      ),
+    ].join("\n"),
   },
   perks: {
     off: { name: "All Clear", does: "Plongar's blessing. Gardens grow where glow used to be." },

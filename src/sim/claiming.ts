@@ -282,7 +282,7 @@ export function claimCards(game: Game): ClaimCard[] {
       };
       card = {
         ...card,
-        text: [pending.text, card.text].join(" "),
+        text: [pending.text, card.text].join("\n"),
         ...(card.turns && { turns: [pending.text, ...card.turns] }),
         choices: [price(card.choices[0]), ...card.choices.slice(1).map(price)],
       };
@@ -355,7 +355,30 @@ export function claimCards(game: Game): ClaimCard[] {
         entry.card = { ...entry.card, choices: [...entry.card.choices, entry.button] };
       }
     }
-    const { card } = entry;
+    // Keep the same button object in both places. Its identity controls one-off effects.
+    function withReply(answer: Answer): Answer {
+      if (
+        answer.after ||
+        answer.load ||
+        answer.defer === "challenge" ||
+        (answer === entry.button && entry.button.result === "kills")
+      )
+        return answer;
+      const perk =
+        entry.step === "conflict" && !answer.act && !answer.defer && answer.as
+          ? sea?.perks?.[answer.as]
+          : undefined;
+      const after = answer.log || (perk && [perk.name, perk.does].join(". "));
+      if (!after) return answer;
+      if (answer === entry.button) {
+        entry.button = { ...entry.button, after };
+        return entry.button;
+      }
+      return { ...answer, after };
+    }
+    const [head, ...rest] = entry.card.choices;
+    const card: Step = { ...entry.card, choices: [withReply(head), ...rest.map(withReply)] };
+    entry.card = card;
     if (
       turns.length > 1 ||
       entry.button ||

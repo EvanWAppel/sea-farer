@@ -221,6 +221,7 @@ export const notices = {
   osip: "Osip",
   spare: "Osip joins the crew.",
   papers: "Take the order to the Osips at Kopirka.",
+  forge: "Go to Zoya at Nul.",
   copies: "Take the three copies to Grisha at Pechat.",
   file: (names: string[]) =>
     names.length ? `Missing files at ${names.join(", ")}.` : "Take the files to Blankograd.",
@@ -237,10 +238,16 @@ export const notices = {
 };
 
 export const files = ["Nakhod", "Ochered", "Slukh"];
-export const fileStep = (island: string): Step => ({
+export const fileStep = (island: string, left: string[]): Step => ({
   where: { island },
   text: "A missing file.",
-  choices: [{ says: "Take the file", act: (g) => beginFiles(g, island) }],
+  choices: [
+    {
+      says: "Take the file",
+      after: notices.file(left.filter((name) => name !== island)),
+      act: (g) => beginFiles(g, island),
+    },
+  ],
 });
 export const filed: Step = {
   where: { island: "Blankograd" },
@@ -251,12 +258,24 @@ export const forge: Step[] = [
   {
     where: { island: "Nul" },
     text: words.order,
-    choices: [{ says: "Write the order", act: (g) => mark(g, "written", notices.papers) }],
+    choices: [
+      {
+        says: "Write the order",
+        after: notices.papers,
+        act: (g) => mark(g, "written", notices.papers),
+      },
+    ],
   },
   {
     where: { island: "Kopirka" },
     text: words.order,
-    choices: [{ says: "Make three copies", act: (g) => mark(g, "copied", notices.copies) }],
+    choices: [
+      {
+        says: "Make three copies",
+        after: notices.copies,
+        act: (g) => mark(g, "copied", notices.copies),
+      },
+    ],
   },
   {
     where: { island: "Pechat" },
@@ -451,13 +470,15 @@ export const kopekiya: SeaClaims = {
     choices: [
       {
         says: "Organize it",
+        after: notices.file(files),
         as: "organized",
         act: (g) => mark(g, "organizing", notices.file(files)),
       },
       {
         says: "Forge the document",
+        after: notices.forge,
         as: "forged",
-        act: (g) => mark(g, "forging", "Go to Zoya at Nul."),
+        act: (g) => mark(g, "forging", notices.forge),
       },
     ],
   },

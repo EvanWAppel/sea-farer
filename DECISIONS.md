@@ -2642,3 +2642,30 @@ Reg can finish box nine at Scuttle from his new office. At Late keep
 At Uulen use “Nine quiet tombs.” after the sons go. Use **Go on** for
 both. Keep the extra cost when the problem has come back. Trade starts
 again on settlement.
+
+## D-186 · 2027-01-01 · Who said it and what came of it *(draft for Evan)*
+
+Keep the words as strings. A newline starts a line and `spoken` puts a tab
+between a name and the words. Set the name in bold soft ink and read it
+first. Leave unnamed voices unnamed. Keep the dots on signs, accounts and
+old pages. Count the old separator when fitting a speech to a turn, so
+that an old bookmark still has somewhere to go.
+
+Without a picture put the place, sea and crew’s name above the speaker.
+Let the button follow the words. An outcome picture takes the portrait’s
+place on the same plate. Use one picture for all three fires. Its description
+is “The temple burns behind the crew on the steps.” Keep the priest’s line
+about the doors at Gamesh and give the crew the next line.
+
+Use the existing reply and its saved choice. Where there was only a log
+line or a perk, show those words and spend the choice on **Go on**.
+Work out changing answers from the current game, including the route of
+a chase and a copy of the dice for a joust. Only the answer that goes
+through changes the game. Keep the log in **What has happened** for
+the session. Leave a different notice, such as a new invitation, intact.
+There is no new save field.
+
+[The picture list](docs/PORTRAITS.md#what-comes-of-each-decision) counts
+each button once at an encounter, including intermediate decisions and
+letters. Count a lasting change to a life, an island or the sea as big.
+[Some answers have no line of their own](docs/QUESTIONS.md#56-which-silent-decisions-need-a-line).

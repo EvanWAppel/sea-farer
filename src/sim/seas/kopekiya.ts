@@ -91,7 +91,7 @@ export function conflictHere(
   if (!f?.organizing) return initial;
   const left = files.filter((name) => !f[name]);
   if (!left.length) return filed;
-  return shore && left.includes(shore) ? fileStep(shore) : undefined;
+  return shore && left.includes(shore) ? fileStep(shore, left) : undefined;
 }
 export function finishHere(g: Game, { island, step }: ClaimResponse, { syncRoster }: SeaTools) {
   const f = facts(g);

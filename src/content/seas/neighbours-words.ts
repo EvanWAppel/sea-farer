@@ -168,7 +168,7 @@ export const words = {
     "First prize. I'm going to hang it where everybody can see, and not say a word, and it's going to fucking kill me.",
   bench: "(They are looking straight ahead. One of them has a sandwich. He hasn't dared.)",
   united:
-    '"Four days." "Four days." "And no announcement." "There\'s never a fucking announcement!" "Do you want half of this?"',
+    '"Four days."\n"Four days."\n"And no announcement."\n"There\'s never a fucking announcement!"\n"Do you want half of this?"',
   late: "They appear to be united against me. I had allowed no time for that.",
   orcTest: "Sage, starch and only the one towel. Textbook orc.",
   dwarfTest:
@@ -180,11 +180,11 @@ export const words = {
     "It's easy work. You get up, you go outside, and everybody agrees about you. I did it with bins. You won't need bins. There's a garden. You'd be good at it. You've got a very annoying walk.",
   take: "Here's your blessing, here's a pilot, and here's the bell they ring when they want to shout at you. Orcs ring twice. I'm going to lie face down in the garden, and if anybody wants me, I've moved.",
   crowd:
-    '"Is that the one?" "That\'s the one." "Look at the state of it." "I\'ve never agreed with an elf before. It\'s lovely."',
+    '"Is that the one?"\n"That\'s the one."\n"Look at the state of it."\n"I\'ve never agreed with an elf before. It\'s lovely."',
   fight:
     "Share? Share? They can't share a fucking horizon! Show me. Put all four on one boat and come at me. If it floats, I'll eat the door. I'll eat all four doors.",
   argue:
-    '"He\'s loading it wrong!" "She\'s humming!" "Who had the good rammer?" "I lent it to him!"',
+    '"He\'s loading it wrong!"\n"She\'s humming!"\n"Who had the good rammer?"\n"I lent it to him!"',
   lose: "There. Go home. You lasted longer than the last treaty, and that was on cake.",
   beaten:
     "It floated. I watched them. They hated every minute, and it fucking floated. Thirty years I've been lying awake, holding four doors shut. Take the blessing. Take the pilot. I need to sit down. I need to find out what I like.",
@@ -193,7 +193,7 @@ export const words = {
     "Nobody speaks. A dwarf looks at an elf. An orc puts down his tea. Somewhere a goblin checks the time, and hits somebody.",
   morning:
     "Everybody is sitting on the quay, holding steaks to their faces. They are Thistledown's steaks. Somebody is putting up bunting.",
-  mostly: '"Mostly." "Mostly what?" "That\'s what they all ask."',
+  mostly: '"Mostly."\n"Mostly what?"\n"That\'s what they all ask."',
 } as const;
 
 export const asks = {

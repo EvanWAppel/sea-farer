@@ -78,5 +78,6 @@ test("the sons get one button and leave both choices open", async ({ page }) => 
   await expect(button).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Declare them conquered" })).toBeVisible();
   await dialog.getByRole("button", { name: "Inherit the mandate of God" }).click();
+  await next.click();
   await expect(dialog).toHaveCount(0);
 });

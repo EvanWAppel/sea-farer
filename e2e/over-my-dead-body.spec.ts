@@ -70,4 +70,5 @@ for (const ending of ["list", "card", "check"])
       await expect(pick("A nip")).toBeVisible();
       await pick("A wrap").click();
     }
+    await next.click();
   });

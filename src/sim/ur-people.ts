@@ -286,7 +286,12 @@ export function rememberedGreeting(g: Game, id: number) {
 }
 export const heronHere = (g: Game, id: number) => landOf(g, id).name === "Qarit" && away(g);
 
-type Line = { speaker: string; text: string; scene?: string };
+type Line = {
+  picture?: import("../content/claiming").OutcomePicture;
+  speaker: string;
+  text: string;
+  scene?: string;
+};
 function dialogue(g: Game, { scene, choice }: Cursor) {
   const m = g.memory,
     end = ending(g);
@@ -309,8 +314,9 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     if (s.answers) {
       question = lines.length - 1;
       answers = s.answers;
-      for (const text of choice === null ? [] : speechTurns(answers[choice]?.reply ?? []))
-        lines.push({ speaker, text });
+      const reply = choice === null ? undefined : answers[choice];
+      for (const text of speechTurns(reply?.reply ?? []))
+        lines.push({ speaker, text, ...(reply?.picture && { picture: reply.picture }) });
     }
   }
   function recall(id: number) {

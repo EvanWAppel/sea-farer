@@ -194,6 +194,7 @@ function labels(g: Game, t: SeaTools, shore?: Island) {
       continue;
     choices.push({
       says: W.labelShip(b.name),
+      after: W.labelShip(b.name),
       act() {
         const why = t.sendHome(g, b);
         if (why) return [{ type: "refused", why }];

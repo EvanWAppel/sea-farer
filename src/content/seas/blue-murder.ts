@@ -1,6 +1,7 @@
 import { painted } from "../../sim/seas/blue-effects";
 import * as sim from "../../sim/seas/blue-murder";
 import type { SeaClaims } from "../claiming";
+import { spoken } from "../dialogue";
 import { SEA_LEVELS } from "../levels";
 import {
   asks,
@@ -43,8 +44,8 @@ export const blueMurder: SeaClaims = {
   chart: sim.chart,
   contacts: locals.map((c) => ({
     ...c,
-    wary: `A step back. ${c.greeting}`,
-    warm: `A step closer. ${c.greeting}`,
+    wary: `A step back.\n${c.greeting}`,
+    warm: `A step closer.\n${c.greeting}`,
   })),
   colours: { plate: ink.paint, words: ink.rock },
   plate: { wash: ink.hide, ink: ink.paint, opacity: 0.66, motifs: [ink.spiral, ink.print] },
@@ -61,7 +62,7 @@ export const blueMurder: SeaClaims = {
         {
           text: asks.Leftover,
           choices: [
-            { says: "Show him how to sit on the bench", after: [w.bench, w.queue].join(" ") },
+            { says: "Show him how to sit on the bench", after: [w.bench, w.queue].join("\n") },
           ],
         },
       ],
@@ -83,7 +84,7 @@ export const blueMurder: SeaClaims = {
             {
               says: "Ask Cuthwin to sing",
               who: locals[7],
-              after: [w.sleep, `Edda · ${w.shh}`].join(" "),
+              after: [w.sleep, spoken("Edda", w.shh)].join("\n"),
             },
           ],
         },
@@ -142,7 +143,7 @@ export const blueMurder: SeaClaims = {
     at: "conflict",
     says: "YOU AND WHOSE ARMY?",
     unseen: true,
-    after: [w.out, w.crabs].join(" "),
+    after: [w.out, w.crabs].join("\n"),
     log: w.crabs,
     result: "works",
   },

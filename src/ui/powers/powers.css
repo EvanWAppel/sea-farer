@@ -310,7 +310,7 @@
   align-items: baseline;
 }
 
-.heard li span {
+.heard li > span {
   display: flex;
   gap: var(--s4);
 }

@@ -78,7 +78,7 @@ export function greeting(g: Game, id: number) {
         : person?.greeting;
     } else if (m.settled === null) line = EDGE.wick;
   }
-  return { opening: open.filter(Boolean).join(" "), ...(line && { line }) };
+  return { opening: open.filter(Boolean).join("\n"), ...(line && { line }) };
 }
 
 function nerve(g: Game, actions: SeaTools) {
@@ -115,7 +115,7 @@ export function dinner(g: Game, here: boolean, actions: SeaTools): Step | null {
       EDGE.margin(n + 1, water(g, n)),
     ]
       .filter(Boolean)
-      .join(" ");
+      .join("\n");
     return {
       text,
       hideButton: true,

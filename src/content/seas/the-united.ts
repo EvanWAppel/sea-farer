@@ -35,7 +35,7 @@ const sub: Sale = {
   fitted: hasSub,
   fit: (g, t) => buySub(g, t.remember(g, united).facts),
 };
-const vote = [s.leader, s.sink, s.ballot, w.ballot].join(" ");
+const vote = [s.leader, s.sink, s.ballot, w.ballot].join("\n");
 export const united: SeaClaims = {
   sea: UNITED,
   former: "The Damp Quarter",
@@ -93,7 +93,7 @@ export const united: SeaClaims = {
         {
           text: ada.ask,
           choices: [
-            act(s.writing, [s.bath, s.guards].join(" ")),
+            act(s.writing, [s.bath, s.guards].join("\n")),
             { ...act("Use the form", s.form), use: "blank", log: w.form },
           ],
         },
@@ -103,7 +103,7 @@ export const united: SeaClaims = {
       island: tilda.island,
       steps: [
         { text: tilda.ask, choices: [{ says: "Race him", next: 1 }] },
-        { text: s.race, choices: [act("Stand up", [s.feet, s.handstand].join(" "))] },
+        { text: s.race, choices: [act("Stand up", [s.feet, s.handstand].join("\n"))] },
       ],
     },
     {
@@ -119,7 +119,10 @@ export const united: SeaClaims = {
       island: ilinca.island,
       steps: [
         { text: ilinca.ask, choices: [{ says: "Ask below", after: w.under, next: 1 }] },
-        { text: w.laugh, choices: [act("Play the record", [s.balcony, s.face, s.sash].join(" "))] },
+        {
+          text: w.laugh,
+          choices: [act("Play the record", [s.balcony, s.face, s.sash].join("\n"))],
+        },
       ],
     },
     {
@@ -130,7 +133,7 @@ export const united: SeaClaims = {
         { text: "Row K. His back is turned.", choices: [{ says: "Pass the word", next: 3 }, jar] },
         {
           text: "Verse forty-one.",
-          choices: [act("Play dead", [s.row, s.seats, s.corpse].join(" ")), jar],
+          choices: [act("Play dead", [s.row, s.seats, s.corpse].join("\n")), jar],
         },
       ],
     },
@@ -139,7 +142,7 @@ export const united: SeaClaims = {
       steps: [
         {
           text: besnik.ask,
-          choices: [act("Build it round the palace", [s.brick, s.outside].join(" "))],
+          choices: [act("Build it round the palace", [s.brick, s.outside].join("\n"))],
         },
       ],
     },
@@ -171,7 +174,7 @@ export const united: SeaClaims = {
     says: "THERE'S ONLY ONE CHAIR",
     result: "refused",
     unseen: true,
-    after: [s.chair, s.round].join(" "),
+    after: [s.chair, s.round].join("\n"),
   },
   conflict: {
     island: "Datum",
@@ -179,8 +182,8 @@ export const united: SeaClaims = {
     occupied: (g, island) => sim.occupied(g) && g.claims.conflicts.some((c) => c.island === island),
     text: f.girl,
     choices: [
-      { ...act(w.plain, [f.yes, f.said, f.names].join(" ")), as: "plain" },
-      { ...act(w.better, [f.no, f.names].join(" ")), as: "better" },
+      { ...act(w.plain, [f.yes, f.said, f.names].join("\n")), as: "plain" },
+      { ...act(w.better, [f.no, f.names].join("\n")), as: "better" },
     ],
   },
   perks: { plain: { name: w.plain, does: w.paper }, better: { name: w.better, does: w.usual } },

@@ -19,6 +19,7 @@ import { DUST } from "../content/ur-dangers";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
+import { claimCards } from "../sim/claiming";
 import { dangerAhead, depthRisk, forecast, tooDeepAt } from "../sim/deeps";
 import { crossingAt, depthAt } from "../sim/depths";
 import { burnsFuel } from "../sim/drives";
@@ -42,6 +43,7 @@ import {
   type TaleId,
 } from "../sim/state";
 import { stormBy, stormOn, unsafeAtAnchor } from "../sim/storm";
+import { conversation } from "../sim/ur-people";
 import {
   answerTo,
   type Crewed,
@@ -757,6 +759,7 @@ export class Session {
         break;
       }
       case "claim-log":
+        this.#hear(event.text, []);
         this.notify(event.text, LONG_NOTICE_MS);
         break;
       case "claimed":
@@ -1338,6 +1341,14 @@ export class Session {
     // Asked before they go: afterwards there is no telling whose they were.
     this.#lender = lenderOn(this.game, command);
     this.#cutOff = cutOffBy(this.game, command);
+    const pending = this.game.claims.reply;
+    const shown =
+      pending && command.type === "respond"
+        ? claimCards(this.game).find((c) => c.island === pending.island && c.step === pending.step)
+            ?.card.choices[pending.choice]?.after
+        : command.type === "conversation" && command.scene === "next"
+          ? conversation(this.game)?.text
+          : undefined;
     const events = obey(this.game, command);
     if (command.type === "test-island" && events[0]?.type !== "refused") {
       this.#before = null;
@@ -1353,6 +1364,8 @@ export class Session {
       if (event.type === "refused") {
         const broke = this.#isBroke(command, event.why);
         this.#report(event, broke ? MEETING.broke : whyRefused(command, event.why, this.game));
+      } else if (event.type === "claim-log" && shown?.includes(event.text)) {
+        this.#hear(event.text, []);
       } else this.#report(event);
     }
     this.#recall(events, command, aboutIsland);

@@ -1,6 +1,7 @@
 import { gone } from "../../sim/seas/guests";
 import * as sim from "../../sim/seas/neighbours";
 import type { Answer, SeaClaims, Step } from "../claiming";
+import { spoken } from "../dialogue";
 import { SEA_LEVELS } from "../levels";
 import { asks, locals, words as w } from "./neighbours-words";
 import { links } from "./sea-links";
@@ -102,7 +103,7 @@ export const labels = {
   attack: "Fight",
   rock: "Rocks along the tear!",
   rumour: "We've heard about your towels.",
-  guest: (name: string, reason: string) => `${name} · ${reason}`,
+  guest: spoken,
   patrolName: "Patrol",
   firstMorning: "The first morning",
 };

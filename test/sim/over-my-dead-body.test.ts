@@ -457,7 +457,7 @@ it("keeps both deep perks and gives Dot the same speaker as the island page", ()
   expect(contactOn(h, id)?.name).toBe("Bodkin");
   const arrival = obey(h, { type: "anchor", down: true });
   expect(arrival).toContainEqual(
-    expect.objectContaining({ type: "claim-log", text: expect.stringContaining("Dot · Bodkin") }),
+    expect.objectContaining({ type: "claim-log", text: expect.stringContaining("Dot\tBodkin") }),
   );
 });
 it("keeps lies harmless, and does not offer strangers or a crew who got up once", () => {

@@ -73,7 +73,7 @@ export function welcome(g: Game, { island, opening: intro }: Contact) {
     typeof reg === "number" && lines.ruling[reg],
   ]
     .filter(Boolean)
-    .join(" ");
+    .join("\n");
   return { opening };
 }
 function findId(g: Game, name: string) {
@@ -81,10 +81,23 @@ function findId(g: Game, name: string) {
   if (!land) throw Error("missing Afterglow island");
   return land.id;
 }
-export function atSwitch(g: Game, initial: Conflict, perks: readonly string[]): Step | undefined {
+export function atSwitch(
+  g: Game,
+  initial: Conflict,
+  perks: readonly string[],
+  _shore?: string,
+  tools?: SeaTools,
+): Step | undefined {
   const m = g.seas[SEA];
   if (!m || m.facts.x !== undefined) return;
-  if (m.facts.off) return { text: lines.escaped, choices: [{ says: lines.again, defer: true }] };
+  if (m.facts.off) {
+    // Preview the same route without starting the chase until Go on.
+    const after = tools && startChase(g, {}, tools);
+    return {
+      text: lines.escaped,
+      choices: [{ says: lines.again, defer: true, ...(after && { after }) }],
+    };
+  }
   const coat = m.answers[findId(g, PILE)] === undefined ? [lines.coat] : [];
   const turns = [...coat, lines.switch, lines.warn, lines.plea];
   const choices = initial.choices;
@@ -114,7 +127,7 @@ export function answerHere(g: Game, { step, choice }: ClaimResponse, tools: SeaT
   const f = m.facts;
   f.off = true;
   delete f.signed;
-  return startChase(g, f, tools);
+  return [note(startChase(g, f, tools))];
 }
 
 // Find open water from this landing, favouring a run along the rim.
@@ -127,7 +140,7 @@ function startChase(
     sea = g.world.regions.find((r) => r.name === SEA);
   if (!sea) throw Error("missing Afterglow");
   const shelf = watersOf(g.world).shelves[sea.id];
-  if (!shelf || !isWithin(shelf, g.ship.x, g.ship.y)) return [note(lines.escaped)];
+  if (!shelf || !isWithin(shelf, g.ship.x, g.ship.y)) return lines.escaped;
 
   const along = Math.atan2(sea.y, sea.x) + Math.PI / 2;
   const perks = perksOf(g).map((p) => p.name);
@@ -160,7 +173,7 @@ function startChase(
       });
     }
   }
-  return [note(f.x === undefined ? lines.escaped : lines.flee)];
+  return f.x === undefined ? lines.escaped : lines.flee;
 }
 export function pursuit(g: Game) {
   const f = facts(g);

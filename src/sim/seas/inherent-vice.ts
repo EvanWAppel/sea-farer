@@ -1,5 +1,6 @@
 import type { Answer, Speaker, Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { spoken } from "../../content/dialogue";
 import { OPPOSITE } from "../../content/names";
 import {
   ALIBI,
@@ -87,12 +88,16 @@ export function welcome(g: Game, c: Contact) {
 }
 function room(): Step {
   const choices: Answer[] = confessions.map((who) => ({
-    ...go(who.says, "room", `${who.line} ${Lucky.description} · ${w.wrong}`),
+    ...go(
+      who.says,
+      "room",
+      [spoken(who.name, who.line), spoken(Lucky.description, w.wrong)].join("\n"),
+    ),
     who,
   }));
   choices.splice(3, 0, {
     says: p.name,
-    after: [p.drop, w.cup, p.cloth, w.kitchen].join(" "),
+    after: [p.drop, w.cup, p.cloth, spoken(Lucky.description, w.kitchen)].join("\n"),
     unseen: true,
     act(g) {
       Object.assign(facts(g), { named: true, page: "landing" });
@@ -150,7 +155,7 @@ function office(g: Game, main?: Step): Step {
         choices: [go(ask, `legs${index + 2}`), back],
         hideButton: true,
       };
-    return read(Lucky, legs[10], `${Dot.name} · ${legs[11]}`, legs[12]);
+    return read(Lucky, legs[10], spoken(Dot.name, legs[11]), legs[12]);
   }
   const clues = p.clues;
   switch (page) {

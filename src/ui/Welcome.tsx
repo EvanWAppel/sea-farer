@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { topicsOn } from "../app/contact";
 import { crewCallsIt, officialName, officialRegion } from "../app/places";
-import { CLAIM_WORDS } from "../content/claiming";
+import { CLAIM_WORDS, type OutcomePicture } from "../content/claiming";
 import { greetingFor, WELCOME, type Welcome } from "../content/reception";
 import { EDEN, lines, OLD_MAN, SEA } from "../content/seas/reasonable";
 import { treeStopped } from "../sim/seas/reasonable";
@@ -109,7 +109,7 @@ export function Turn({
     <section class="turn-body" ref={ref} aria-label={speaker} data-speaker={speaker}>
       {previous && (
         <p ref={old} class="previous" aria-hidden="true">
-          {previous}
+          {narration(previous)}
         </p>
       )}
       {children}
@@ -118,6 +118,7 @@ export function Turn({
 }
 
 export function Exchange({
+  picture,
   person,
   mood,
   label = person?.name,
@@ -125,6 +126,7 @@ export function Exchange({
   island,
   children,
 }: Location & {
+  picture?: OutcomePicture | undefined;
   person: Face | null | undefined;
   mood: Welcome | null;
   label?: string;
@@ -136,18 +138,31 @@ export function Exchange({
         island === undefined ? game.region : islandById(game.world, island).region,
       )
     : SEA;
+  const place = game && island !== undefined && (
+    <>
+      <strong>{officialName(game, island)}</strong>
+      {sea} · {crewCallsIt(game, island)}
+    </>
+  );
   return (
     <div class="exchange">
-      {(person?.portrait || (game && island !== undefined)) && (
+      {picture || person?.portrait ? (
         <figure class="plate" style={plateFor(sea)}>
-          {person?.portrait && <Portrait person={person} mood={mood ?? "neutral"} />}
-          {game && island !== undefined && (
-            <figcaption>
-              <strong>{officialName(game, island)}</strong>
-              {sea} · {crewCallsIt(game, island)}
-            </figcaption>
+          {picture ? (
+            <span class="islander">
+              <img src={portraitUrl({ portrait: picture.path })} alt={picture.description} />
+            </span>
+          ) : (
+            person && <Portrait person={person} mood={mood ?? "neutral"} />
           )}
+          {place && <figcaption>{place}</figcaption>}
         </figure>
+      ) : (
+        place && (
+          <header class="plate place" style={plateFor(sea)}>
+            {place}
+          </header>
+        )
       )}
       {/* biome-ignore lint/a11y/useSemanticElements: The group includes the story as well as the answers. */}
       <div class="speech" role="group" aria-label={label} ref={useScrolls<HTMLDivElement>()}>
@@ -168,7 +183,7 @@ export function WelcomeAshore({
     <div class="greeting">
       {!named && (
         <header class="speaker">
-          <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
+          <strong>{person.name}</strong> {mood && <small>{WELCOME[mood]}</small>}
         </header>
       )}
       {person.membership && (
@@ -193,7 +208,7 @@ export function WelcomeAshore({
           )}
         </svg>
       )}
-      {person.opening && <p class="scene">{person.opening}</p>}
+      {person.opening && <p class="scene">{narration(person.opening)}</p>}
       {person.line !== "" && (
         <p>{narration(person.line ?? greetingFor(person.name, mood ?? "neutral").line)}</p>
       )}
@@ -230,7 +245,7 @@ export function Topics({ game, island, name }: { game: Game; island: number; nam
       {entries.map(([topic, text]) => (
         <details key={topic}>
           <summary>{topic}</summary>
-          <p>{text}</p>
+          <p>{narration(text)}</p>
         </details>
       ))}
     </>

@@ -86,13 +86,13 @@ The island menu covers the current sea. A test begun in Ur-Gamesh also offers Ar
 4. Use **Esc → Go straight to an island → Birch Landing**, then **E**, **F** for Beth's welcome.
 5. Close with **Esc** and press **C** for the claim.
 6. In a fresh test game choose **Begin in another sea → Ur-Gamesh**.
-7. Jump to Abna, press **E**, **F**, burn the temple and press **F** again.
+7. Jump to Abna, press **E**, **F**, burn the temple, choose **Go on** and press **F** again.
 8. Check the compass, nameplates and answers at phone width too.
 
 ### Try the bigger pictures with Pirrig aboard (D-148, D-146)
 
 1. In dev choose **Begin in another sea → Ur-Gamesh**, then **Esc → Go straight to an island → Abna**. Press **E**, then **F**.
-2. Choose **Kick over a brazier**. After the fire press **F** again for Sister Belet.
+2. Choose **Kick over a brazier → Go on**. After the fire press **F** again for Sister Belet.
 3. Try **Go on** and the answers at 200% text and at phone width. Choose **Take Pirrig aboard and sail out past the Gatherers**.
 4. Before leaving the sea, press **C**, buy Abna or take it by force, then land again.
 5. Belet still puts him under the floor. In a new game check Clara on the beach and at home.
@@ -120,7 +120,7 @@ The island menu covers the current sea. A test begun in Ur-Gamesh also offers Ar
 ### Play both endings of Ur-Gamesh, again (D-146, T-U04)
 
 1. In dev choose **Begin in another sea → Ur-Gamesh**.
-2. Use **Esc → Go straight to an island**, then **E** to anchor and **F** to land. Choose **Kick over a brazier**. After the fire, land again.
+2. Use **Esc → Go straight to an island**, then **E** to anchor and **F** to land. Choose **Kick over a brazier → Go on**. After the fire, land again.
 3. Claim the eight islands other than Gamesh, then answer the king.
 4. Use the same menu to go to **Arcadia**, answer Bernard and Clara, then **E**, **F** for the back room.
 5. Sail turnwise back to Ur-Gamesh and visit Tell Ushmu, Qarit, Abna and Dubbar.
@@ -132,14 +132,14 @@ For the new conversations see [Ur-Gamesh, again](backlog/ur-gamesh-people.md). P
 ### Read the longer requests in Ur-Gamesh (D-147)
 
 1. In dev choose **Begin in another sea → Ur-Gamesh**, then **Esc → Go straight to an island → Hursan**.
-2. Press **E** to anchor and **F** to land. Choose **Kick over a brazier**, then press **F** again.
+2. Press **E** to anchor and **F** to land. Choose **Kick over a brazier → Go on**, then press **F** again.
 3. Press **Go on** after Dakku's greeting and again after the trousers come back ironed. Reload before taking them.
 4. Try Qarit and Abna at 200% text too. Say where a turn feels too long.
 
 ### Buy Qarit back (D-146)
 
 1. Choose **Begin in another sea → Ur-Gamesh**, then **Esc → Go straight to an island → Qarit**. Press **E**, then **F**.
-2. Choose **Kick over a brazier**, land again and choose **Tempt it off with a fish**.
+2. Choose **Kick over a brazier → Go on**, land again and choose **Tempt it off with a fish**.
 3. Go ashore and choose **Let this island go → Let it go for good**.
 4. After five days press **C**, buy Qarit and land again.
 5. Temmet should skip the speech about the heron still being there.
@@ -517,3 +517,12 @@ For the new conversations see [Ur-Gamesh, again](backlog/ur-gamesh-people.md). P
 2. Stay afloat there for three days without sighting Tender.
 3. Hear Bernard and Hod, choose **Leave it**, save and resume. Press **C → Open the jar**.
 4. Check that the ship anchors at Tender and **F** brings Dame Agony.
+
+### See the fire and hear both agents (D-186)
+
+1. Choose **Begin in another sea → Ur-Gamesh**, then **Esc → Go straight to an island → Hursan**. Press **E**, then **F**.
+2. Choose **Kick over a brazier**. Leave the fire on the page, reload and choose **Carry on the test game**.
+3. Look for the burning temple and the crew's account. Choose **Go on**. The fire should appear once in **O → What has happened** and stay off the map notices. Land again for Dakku.
+4. In a fresh test try **Accept your fate → Burn the fucker to the ground!**. Try **Burn every temple** at Gamesh after holding the other eight islands.
+5. Choose **Begin in another sea → Greenwood**, then **Esc → Go straight to an island → Twisted Pines Inn**. Press **E**, then **F**.
+6. At 1280×800 and 390×844 check the names above Gary and **Go on** just below his words. Go on for the sign, Mulch and Skelly, each on a separate line.

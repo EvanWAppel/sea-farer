@@ -10,6 +10,7 @@ import {
   validTown,
 } from "../../sim/seas/mai-tai-town";
 import type { SeaClaims } from "../claiming";
+import { spoken } from "../dialogue";
 import { DRIVES, REFITS } from "../drives";
 import { guests, lines, RESORT as R, TOWN, W } from "./mai-tai-words";
 
@@ -74,7 +75,7 @@ export const maiTaiTown: SeaClaims = {
         {
           text: lines.clerk,
           scene: "A dead guest is lying on the ice.",
-          turns: [lines.clerk, `The dead guest · ${lines.guest}`],
+          turns: [lines.clerk, spoken("The dead guest", lines.guest)],
           choices: [
             { says: "Tell him he's dead", give: ["ice"] },
             { says: "Chip round him while he talks", give: ["ice"] },

@@ -1,5 +1,6 @@
 import type { Answer, Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { spoken } from "../../content/dialogue";
 import {
   answers,
   attempts,
@@ -344,7 +345,7 @@ function presidents(g: Game, ready: boolean): Step {
   ] as const;
   const text = [W.stepCount(n), n === 1 ? W.wet : "", ready ? W.meeting : "", line]
     .filter(Boolean)
-    .join(" · ");
+    .join("\n");
   return {
     text,
     scene: room,
@@ -376,13 +377,7 @@ export function meeting(g: Game, conflict: Conflict): Step | undefined {
       ...conflict,
       speaker: speaker(odalee),
       hideButton: true,
-      turns: [
-        graffiti(g, W.lift).join(" "),
-        [purl, W.under].join(" · "),
-        W.nineSteps,
-        W.looks,
-        W.whose,
-      ],
+      turns: [graffiti(g, W.lift).join(" "), spoken(purl, W.under), W.nineSteps, W.looks, W.whose],
       choices: [
         { ...conflict.choices[0], after: W.rhyme },
         { says: W.nobodyLabel, as: "corrected", after: W.six },
@@ -420,7 +415,7 @@ export function meeting(g: Game, conflict: Conflict): Step | undefined {
         tryIt(attempts[2]),
         {
           says: W.unknown,
-          after: [W.water, W.neither].join(" "),
+          after: [W.water, W.neither].join("\n"),
           act: (g) => {
             const f = memory(g).facts;
             f.quiet = true;

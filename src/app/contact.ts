@@ -93,13 +93,13 @@ export function contactOn(game: Game, island: number) {
       ? {
           ...CLARA,
           ...localWords,
-          opening: [news, absence, PEOPLE_WORDS.garden].filter(Boolean).join(" "),
+          opening: [news, absence, PEOPLE_WORDS.garden].filter(Boolean).join("\n"),
         }
       : {
           ...CLARA,
           ...localWords,
           ...((absence || news) && {
-            opening: [news, absence, localWords?.opening].filter(Boolean).join(" "),
+            opening: [news, absence, localWords?.opening].filter(Boolean).join("\n"),
           }),
         };
   const info = localMemory(game, island);
@@ -148,7 +148,7 @@ export function contactOn(game: Game, island: number) {
   const intro =
     [strangerGreeting(game, island), opening, contact.opening, localWords?.opening]
       .filter(Boolean)
-      .join(" ") || undefined;
+      .join("\n") || undefined;
   const perks = perksOf(game).map((p) => p.name);
   const label = perks.includes("Skeptic") && skepticLabels[contact.name];
   const visit = sea?.welcome?.(
@@ -179,7 +179,7 @@ export function contactOn(game: Game, island: number) {
         game.inner.broken.includes(region) && BLOCKADE.remembered,
       ]
         .filter(Boolean)
-        .join(" ") || undefined,
+        .join("\n") || undefined,
   };
   return afterForce(game, island, person);
 }

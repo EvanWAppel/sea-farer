@@ -1,5 +1,6 @@
 import type { Conflict, Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { spoken } from "../../content/dialogue";
 import { agents, GREEN, INN, invitations, lines, SEA, WATER } from "../../content/seas/greenwood";
 import { DAY_SECONDS, TICKS_PER_SECOND } from "../../content/tuning";
 import type { ClaimResponse, Game, GameEvent } from "../state";
@@ -51,17 +52,17 @@ export function welcome(g: Game, c: Contact, perks: readonly string[]): Partial<
       opening: [
         GREEN.sign,
         perks.includes("Firebrand") && GREEN.search,
-        warning && lines.Mulch.warning,
-        warning && lines.Skelly.warning,
+        warning && spoken("Mulch", lines.Mulch.warning),
+        warning && spoken("Skelly", lines.Skelly.warning),
       ]
         .filter(Boolean)
-        .join(" "),
+        .join("\n"),
       line: end === "beaten" ? agents.beaten : c.greeting,
     };
   }
   const person = lines[name as keyof typeof lines];
   return {
-    opening: [scene, warning && "warning" in person && person.warning].filter(Boolean).join(" "),
+    opening: [scene, warning && "warning" in person && person.warning].filter(Boolean).join("\n"),
     ...(end === "skelly" &&
       name !== "Bev" && { name: name === "Slacks" ? GREEN.trousers : GREEN.bear }),
   };
@@ -75,7 +76,7 @@ export function decide(g: Game, conflict: Conflict, perks: readonly string[]): S
   const price = charge ? { costs: { coin: GREEN.fee } } : {};
   return {
     text: conflict.text,
-    scene: [conflict.scene, charge && GREEN.charged].filter(Boolean).join(" "),
+    scene: [conflict.scene, charge && GREEN.charged].filter(Boolean).join("\n"),
     turns: conflict.turns ?? [conflict.text],
     choices: [
       { ...first, ...price },

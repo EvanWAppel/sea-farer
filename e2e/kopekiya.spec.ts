@@ -89,6 +89,7 @@ test("the stamp is legible at double text with motion off and leaves the ordinar
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(button).toHaveCount(0);
   await panel.getByRole("button", { name: "Hand back SHOES" }).click();
+  await panel.getByRole("button", { name: "Go on" }).click();
   await expect
     .poll(
       async () =>
@@ -108,6 +109,7 @@ for (const choice of ["Organize it", "Forge the document"]) {
     await page.keyboard.press("Escape");
     await page.keyboard.press("KeyC");
     await panel.getByRole("button", { name: choice }).click();
+    await panel.getByRole("button", { name: "Go on" }).click();
     await expect(panel).toHaveCount(0);
     const saved = parseSave(
       await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST),

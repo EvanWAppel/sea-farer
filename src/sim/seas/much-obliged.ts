@@ -197,14 +197,14 @@ export function resume(g: Game): Step {
   return {
     text: w.lady,
     turns: [...turns, ...read],
-    choices: [{ says: l.show, after: [w.sword, w.reapply].join(" "), log: l.sword }],
+    choices: [{ says: l.show, after: [w.sword, w.reapply].join("\n"), log: l.sword }],
   };
 }
 export function lists(g: Game): Step {
   return {
     text: w.fanshaw,
     turns: [w.fanshaw, w.titles],
-    choices: [{ says: title(g, w.emperor), after: [w.weeps, w.happy].join(" ") }],
+    choices: [{ says: title(g, w.emperor), after: [w.weeps, w.happy].join("\n") }],
   };
 }
 function distress(g: Game, island: number, tools: SeaTools): GameEvent[] {
@@ -253,6 +253,7 @@ export function business(g: Game, place: string, main?: Step): Step | undefined 
       choices: [
         {
           says: l.lists,
+          after: next({ ...g.rng }) < r.win ? l.prize : l.miss,
           act: (game) => {
             if (next(game.rng) >= r.win) return [log(l.miss)];
             game.coin += r.prize;

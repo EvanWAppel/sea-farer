@@ -331,7 +331,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Charts with The Buried Hand keep their four islands and holdings under the new
   names. **Begin in another sea** lists both stopovers after the inner seas.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-177).
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-177, D-186).
   Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
   The Afterglow, The Neighbours, The Place It Breathes Out, Blue Murder, Inherent Vice,
@@ -339,7 +339,14 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   The United, Not Amused or Up to the Hilt brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
-  goes above the words. Purchase and force run across the page below. A harbour
+  goes above the words. Without a picture the place, sea and crew's name for the
+  island go above the words. The buttons follow the last line.
+  Each speaker starts a line with their name in bold. Signs and stage directions
+  have lines of their own. A story decision with a result to report waits on
+  **Go on**. Resume brings back the reply. The result goes into **What has happened**
+  once, without repeating the same line over the chart. A picture of the outcome
+  takes the portrait's place. The first fire and the burning of all the temples
+  show the burning temple while the crew tells what happened. Purchase and force run across the page below. A harbour
   greets the player on its first tab. The chart keeps its small round portraits.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.

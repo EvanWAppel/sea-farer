@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { type Step, speechTurns } from "../../src/content/claiming";
+import { SEA_CLAIMS, type Step, speechTurns } from "../../src/content/claiming";
 import { AFTER_FIRE, UR_CONTACTS } from "../../src/content/ur-gamesh";
 import { ASKS } from "../../src/content/ur-people";
-import { LANDING, STORY } from "../../src/content/ur-story";
+import { FIRE_LOG, LANDING, RITES, STORY } from "../../src/content/ur-story";
 
 const entry = readFileSync("docs/backlog/saying-more.md", "utf8");
 const replacements = [...entry.matchAll(/^\| (.+?) \| "(.+?)" \| "(.+?)" \|$/gm)];
@@ -58,3 +58,33 @@ it.each(replacements.map(([, who, before, after]) => ({ who, before, after })))(
     expect(script.some((line) => line.endsWith(` · ${before}`))).toBe(false);
   },
 );
+
+it("checks every outcome picture against the public files", () => {
+  const paths = new Set<string>();
+  function visit(value: unknown) {
+    if (!value || typeof value !== "object") return;
+    if ("picture" in value && typeof value.picture === "object" && value.picture) {
+      const { path, description } = value.picture as { path: string; description: string };
+      expect(description.trim()).not.toBe("");
+      paths.add(path);
+    }
+    for (const child of Object.values(value)) visit(child);
+  }
+  visit([LANDING, RITES, SEA_CLAIMS]);
+  expect(paths).toContain("contacts/temple-fire.jpg");
+  for (const path of paths) expect(readFileSync(`public/${path}`).length).toBeGreaterThan(0);
+});
+
+it("keeps the crew's account and picture at all three fires", () => {
+  for (const choice of [
+    LANDING.welcome.choices[0],
+    LANDING.altar.choices[0],
+    RITES.offer.choices[1],
+  ]) {
+    expect(choice).toMatchObject({
+      after: expect.stringContaining(FIRE_LOG),
+      unseen: true,
+      picture: { path: "contacts/temple-fire.jpg" },
+    });
+  }
+});

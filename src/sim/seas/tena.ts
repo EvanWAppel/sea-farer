@@ -1,6 +1,7 @@
 import { LOYALTY } from "../../content/captains";
 import type { Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
+import { spoken } from "../../content/dialogue";
 import { GOOD_IDS, GOODS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { VIEW } from "../../content/powers";
@@ -124,9 +125,9 @@ export function activities(
     f = m?.facts;
   if (m?.pressed && m.settled === null && tena.conflict && !sonsGone(g)) {
     const turns = [
-      ...(posed(g) ? [T.nomi + words.chin] : []),
-      T.children + words.sons.join(" "),
-      T.attendant + words.tuya,
+      ...(posed(g) ? [spoken(T.nomi, words.chin)] : []),
+      spoken(T.children, words.sons.join("\n")),
+      spoken(T.attendant, words.tuya),
       tena.conflict.text,
     ];
     list.push({ island: "Ordan", replace: true, card: { ...tena.conflict, turns } });
@@ -162,10 +163,10 @@ export function activities(
           {
             says: T.give,
             costs: { coin: T.pocketMoney },
-            after: words.paid.join(" "),
+            after: words.paid.join("\n"),
             act: (g) => sendAway(g, false),
           },
-          { says: T.refuse, after: words.refused.join(" "), act: (g) => sendAway(g, true) },
+          { says: T.refuse, after: words.refused.join("\n"), act: (g) => sendAway(g, true) },
         ],
       },
     });
@@ -176,7 +177,7 @@ export function activities(
         text: T.sing,
         where: "anywhere",
         speaker: { name: g.player ?? T.sing, portrait: "", description: "" },
-        choices: [{ says: T.sing, act: () => [log(T.music)] }],
+        choices: [{ says: T.sing, after: T.music, act: () => [log(T.music)] }],
       },
     });
   return list;

@@ -266,7 +266,7 @@ it("sells black sails without a funeral, slows the ship and remembers witnesses 
   );
   expect(effectsOf(g).speed).toBe(speed);
   g.battle = null;
-  choose(g, "Crape", "Raise black sails");
+  expect(choose(g, "Crape", "Raise black sails")).toBe("The black sails are up.");
   expect(isHunter(g, pirate)).toBe(true);
   expect(isHunter(g, addBoat(g))).toBe(false);
   g.tick += ticksIn(1);
@@ -377,7 +377,7 @@ it("restores full speed on lowering black sails", () => {
   shore(g, "Crape");
   const speed = effectsOf(g).speed;
   obey(g, { type: "sea-buy", item: "black-sails" });
-  choose(g, "Crape", "Lower black sails");
+  expect(choose(g, "Crape", "Lower black sails")).toBe("The black sails are down.");
   expect(effectsOf(copy(g)).speed).toBe(speed);
 });
 it("stops describing enforcement after the anniversary service", () => {

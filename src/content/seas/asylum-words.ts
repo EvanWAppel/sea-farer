@@ -115,7 +115,7 @@ export const voices = {
     dead: "You'd think it'd stop, wouldn't you, when the thing's gone. You'd think there'd just be a space. It doesn't. You'll be stood somewhere nice, with a drink. You'll feel it when it rains.",
   },
   Gus: {
-    greeting: '(The chair is empty.) "Sit down. Not *there*. Jesus. That\'s Colin."',
+    greeting: '(The chair is empty.)\n"Sit down. Not *there*. Jesus. That\'s Colin."',
     open: "I've got four people who can see me. *Four*. One of them's a kid. She looked right at me and said, 'Why's he got no shoes on?' I've not had shoes for nine years, and nobody fucking *said*. She's given me a *horse*.",
     keys: "You've got a fella in Cell Nine making somebody up. He's started leaving him half his bread. I'm not jealous. I know how it goes, that's all. They let you out, and then where's *he?* What's he like, this new one? Is he fucking *taller?*",
     dead: "I had a look for her afterwards. Where I go. She's not there. So somebody must have thought that she was *real*.",
@@ -164,11 +164,11 @@ export const teen = {
 } as const;
 export const admit = {
   quay: "There are four people in white, with their arms out. One of them has a blanket. It is a nice blanket.",
-  who: '"There we are. Who have we got here?" "I\'m a captain. I own forty islands." "Of *course* we do."',
+  who: '"There we are. Who have we got here?"\n"I\'m a captain. I own forty islands."\n"Of *course* we do."',
   emperor:
-    '"And how long have we been God Emperor?" "Since lunch." He writes it down. He writes down "lunch".',
-  deny: '"I\'m not a patient." "They all say that."',
-  agree: '"All right, I *am* a patient." "Oh, *well* done."',
+    '"And how long have we been God Emperor?"\n"Since lunch."\nHe writes it down. He writes down "lunch".',
+  deny: '"I\'m not a patient."\n"They all say that."',
+  agree: '"All right, I *am* a patient."\n"Oh, *well* done."',
   silent: '"Withdrawn," he says, and he writes that down too.',
   gown: "It is very soft. You have been in it for an hour, and you have been offered cocoa twice. You are frightened by how much you don't mind.",
   clipboard: "Somebody has put it down on a windowsill. You pick it up.",
@@ -176,7 +176,7 @@ export const admit = {
   crew: "We've come to break you... why've you got a *clipboard?* Why are they fucking *bowing?*",
 } as const;
 export const ask = {
-  tobiah: '"WE\'RE FINE!" "WHAT?" "WE\'RE *FINE!*" "YOU\'VE GOT *WHAT?*"',
+  tobiah: '"WE\'RE FINE!"\n"WHAT?"\n"WE\'RE *FINE!*"\n"YOU\'VE GOT *WHAT?*"',
   ambrose:
     "I got four years for the burglary, and that's fair, I was *in* the chimney. But the hearing's on Observation. And to get there you've to go out of the gate, and that's escaping. So I set off in good time, and they bring me back and give me ten more for it. I've done that six times. I've had sixty for the *punctuality*. Couldn't somebody just hold it here? I'd sit wherever you like.",
   winifred:
@@ -198,7 +198,7 @@ export const solve = {
     "I said, we're *fine*. All of us. It cleared up. Nineteen *years* ago, on a Sunday. I ran down here to tell them, and they all ran back. Have you any idea how long I've been shouting that? I've got ever such a good voice now. Nobody's ever heard me do it quiet.",
   dinner:
     "There is a chair for you. There has been a chair for you every night for nineteen years. Somebody has kept it dusted.",
-  crew: '"I\'m moving in." "You can\'t move in." "I\'m a fucking *leper*, Captain."',
+  crew: '"I\'m moving in."\n"You can\'t move in."\n"I\'m a fucking *leper*, Captain."',
   hearing: "Ambrose Latch. Are you sorry?",
   sorry:
     "I'm a *terrible* burglar. I've been caught sixty-one times. I'm the sorriest bastard you'll ever meet.",
@@ -238,7 +238,7 @@ export const house = {
   dot: "It goes.",
   afterwards:
     "You wait to feel something. You give it a fair while. The vine is still there, holding out the spoon.",
-  crew: '"Is it done? Do you feel better?" "No." "No. You don\'t fucking look it."',
+  crew: '"Is it done? Do you feel better?"\n"No."\n"No. You don\'t fucking look it."',
 } as const;
 export const way = {
   invite:
@@ -263,7 +263,7 @@ export const way = {
     "She takes down a volume of the minutes. She takes down another. There are forty of them, all in beautiful handwriting.",
   ill: "Oh dear. How long have *we* been like this?",
   bed: 'One by one they put down their pens, take off their shoes and get into the beds. "These are *dreadful*," says somebody in the dark. "Why did nobody *say?*"',
-  rest: '"What do we do now?" "You have a lie-down. And then you go home." "...Is that *all?*"',
+  rest: '"What do we do now?"\n"You have a lie-down. And then you go home."\n"...Is that *all?*"',
   choice:
     "The building is empty, and so are the beds. There is a hook by the door with every key on it.",
   open: "You turn the doormat round.",

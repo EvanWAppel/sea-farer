@@ -135,7 +135,7 @@ export function deliver(g: Game, _id: number, tools: SeaTools): Step | undefined
     return {
       text: w.ashore,
       where: { island: i.name },
-      choices: [{ says: w.sheepHere, take: [w.yellow] }],
+      choices: [{ says: w.sheepHere, after: i.id === g.home ? w.bow : w.sheep, take: [w.yellow] }],
     };
 }
 export const answer: NonNullable<SeaClaims["onAnswer"]> = (g, { island, step, choice }, tools) => {
@@ -217,6 +217,7 @@ export const activities: NonNullable<SeaClaims["activities"]> = (g) => {
         choices: [
           {
             says: up ? w.lower : w.raise,
+            after: up ? w.lowered : w.raised,
             act(game) {
               const f = memory(game).facts;
               if (up) delete f.raised;

@@ -80,6 +80,7 @@ for (const carve of [true, false])
       return;
     }
     await button.press("Enter");
+    await panel.getByRole("button", { name: "Go on" }).click();
     await expect
       .poll(
         async () =>

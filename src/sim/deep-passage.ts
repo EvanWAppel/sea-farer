@@ -1,5 +1,6 @@
 import { SEA_CLAIMS, type Speech } from "../content/claiming";
 import { DEEP, type Giver, PILOTS } from "../content/deep";
+import { spoken } from "../content/dialogue";
 import { HULLS } from "../content/hulls";
 import { labels as skathe } from "../content/seas/blue-murder-words";
 import { PEOPLE_WORDS } from "../content/ur-people";
@@ -54,9 +55,9 @@ export function noteBlessings(g: Game, events: GameEvent[]) {
     const previous = g.deep.order.at(-1);
     const who = giver(g, sea);
     const text = !previous
-      ? `${who} · ${DEEP.first}`
+      ? spoken(who, DEEP.first)
       : previous === "The Bleeding Edge" && sea === "The Afterglow"
-        ? `${who} · ${DEEP.sauce}`
+        ? spoken(who, DEEP.sauce)
         : DEEP.heard(who, giver(g, previous));
     events.push({ type: "claim-log", text });
     g.deep.order.push(sea);

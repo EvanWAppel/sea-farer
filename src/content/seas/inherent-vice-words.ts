@@ -1,3 +1,4 @@
+import { spoken } from "../dialogue";
 export const SEA = "Inherent Vice";
 export const ALIBI = "Alibi";
 export const MOTIVE = "Motive";
@@ -121,8 +122,8 @@ export const words = {
   cross:
     "She crossed the street. She didn't know why. Maybe it was the heat. Maybe it was the other side of the fucking street. Morning, Dock.",
   name: "Sure it isn't, Dock.",
-  men: '"He looked at the other man and thought, *what an arse*." "He heard that." "He knew he had."',
-  milk: "\"Nobody's asked me what I'm thinking.\" She goes to see about the milk.",
+  men: '"He looked at the other man and thought, *what an arse*."\n"He heard that."\n"He knew he had."',
+  milk: "\"Nobody's asked me what I'm thinking.\"\nShe goes to see about the milk.",
   policy:
     "Not covered: INHERENT VICE, being whatever was wrong with the thing before anybody touched it.",
   knees:
@@ -138,7 +139,7 @@ export const words = {
     "She leaned on the piano like it owed her money. It did. What'll you have, Dock? It's gin. That's not a question either.",
   buck: "He had a smile you could park a boat in. Dock! Ever thought about *owning a door?*",
   fern: '"Mmf mm mmf." (She takes the pins out.) "She was a woman of few words. Arms up. Who\'s been feeding you?"',
-  extras: '"Rhubarb." "Rhubarb." "I said to her, rhubarb." "You *didn\'t*."',
+  extras: '"Rhubarb."\n"Rhubarb."\n"I said to her, rhubarb."\n"You *didn\'t*."',
   walt: "It's a lovely street. Good neighbours. I only ever see them from the one side. Mr. Lavish said it was 'open plan'. I go in of an evening, and I shut the door, and I stand there. I don't like to fucking complain, but when it rains I get wet *indoors*. I'd like a wall. I'd like to hang something on it. And I've got to go round that street, you see, with my shopping, because it's the only way back to the front.",
   room: 'He goes in. He shuts the door. After a while he opens it again. "Sorry. I just wanted to come *out*."',
   pilot: (name: string) => `${name} waits at the pier pretending not to know you.`,
@@ -151,8 +152,11 @@ export const words = {
   landing:
     "I put a hat on, and I sat across from him for an hour. I told him that she was gone, and nobody had noticed. He said, 'That's terrible. What kind of a man?' And then he asked me to send in Dot.",
   wants: "I did know, when I bought the veil.",
-  tell: '"She had legs that... Dot? Those are *your* legs." "They go all the way down, Lucky."',
-  keep: '"Whoever she is, Dock, she\'s long gone." "Yes," says Dot, with her coat on. "I think so too."',
+  tell: [
+    spoken(people.Lucky.name, '"She had legs that... Dot? Those are *your* legs."'),
+    spoken(people.Dot.name, '"They go all the way down, Lucky."'),
+  ].join("\n"),
+  keep: '"Whoever she is, Dock, she\'s long gone."\n"Yes," says Dot, with her coat on. "I think so too."',
   closing:
     "There was nobody in the room but me and the hat stand. I said goodnight, Dot. It didn't say anything. It never does.",
   arrest:
@@ -275,7 +279,7 @@ export const narrated = [
   words.cross.split(" Morning")[0],
   words.coral.split(" What'll")[0],
   words.buck.split(" Dock!")[0],
-  words.men,
+  ...words.men.split("\n"),
   words.pier,
   "She was a woman of few words.",
 ].filter((s): s is string => !!s);

@@ -205,13 +205,13 @@ export const nadia = {
   torpedo: "You get one. So don't get angry till you're sure.",
   lost: "You came up for air, didn't you? That's what they're all doing up there. Look where it's got them.",
   boots:
-    '"We thought you\'d drowned." "Were you sad?" "We\'d done the list, Captain. I was having your boots."',
+    '"We thought you\'d drowned."\n"Were you sad?"\n"We\'d done the list, Captain. I was having your boots."',
 } as const;
 export const applause = [
-  '"\'The United.\' The United what?" "It doesn\'t say." "Did nobody ask?" "I expect that somebody did."',
+  '"\'The United.\' The United what?"\n"It doesn\'t say."\n"Did nobody ask?"\n"I expect that somebody did."',
   "Everybody is clapping. You wave. They clap harder. You have only come about the water.",
   "They are all smiling, and all of them are looking at each other. Nobody wants to be first.",
-  '"Captain, how do we stop?" "I don\'t know." "My hands are fucking bleeding, Captain."',
+  '"Captain, how do we stop?"\n"I don\'t know."\n"My hands are fucking bleeding, Captain."',
   'A small girl stops. She looks at her hands, and she puts them in her pockets. "I\'m bored," she says.',
   "It goes very quiet. Everybody waits. A gull walks along the wall. Nothing happens. It goes on not happening for some time.",
   '"Well, fuck me," he says, and sits down on a bollard.',
@@ -219,23 +219,23 @@ export const applause = [
 export const scenes = {
   flame:
     '"Eleven years." He looks at it. He licks his finger and thumb. "Eleven fucking years." Psst.',
-  dark: '"Oh," says somebody. "He\'s retired." "Has he? That\'s nice." "We should have a vote." "Can we do that?"',
+  dark: '"Oh," says somebody. "He\'s retired."\n"Has he? That\'s nice."\n"We should have a vote."\n"Can we do that?"',
   breakfast:
     '"I was resting my eyes!" It has been nineteen votes to none. For the first time since he took over, he breathes out. It takes a while. There is a great deal of him.',
   honest: '"Be honest," he says. He has never once meant it.',
   doors: "The doors are quite good.",
-  fine: '"Quite?" "They\'re fine." "You hate it. You may say so. I have been hated by the finest minds of..." "No, no. It\'s fine."',
+  fine: '"Quite?"\n"They\'re fine."\n"You hate it. You may say so. I have been hated by the finest minds of..."\n"No, no. It\'s fine."',
   brush:
     "He's put down his brush. He's put down his brush. Eleven years of bridges. And it was 'fine' that did it. Fine! I had four hundred adjectives. Do you want a job?",
   writing: "Has he put it in writing?",
-  bath: '"HAVE YOU PUT IT IN WRITING?" "I\'M IN THE BATH!" She thinks about it. "No," she says. "He hasn\'t." She takes off her hat.',
+  bath: '"HAVE YOU PUT IT IN WRITING?"\n"I\'M IN THE BATH!"\nShe thinks about it.\n"No," she says. "He hasn\'t."\nShe takes off her hat.',
   guards: "One by one they look at the door, and at each other, and at the time.",
   race: "You have swallowed some water, and you are losing badly. You put your foot down. You stand up.",
   feet: "It is up to your knees. There are two thousand people watching. In front of you a pair of feet is going away at great speed, upside down.",
   handstand: '"Nine seconds," she writes. "Handstand."',
   post: '"Post for Bonifaz!" Four thousand people say "That\'s me."',
   photo:
-    '"Name?" says the man on the door. "Bonifaz!" "You and everybody else, mate. Have you got anything with a photo on it?"',
+    '"Name?" says the man on the door.\n"Bonifaz!"\n"You and everybody else, mate. Have you got anything with a photo on it?"',
   balcony:
     "He raises his hand. The record starts. It is one person, trying not to. Then it's two. Then it's all of them.",
   face: "You will remember it when you are old. It looks like somebody who has gone down a step that wasn't there.",
@@ -244,7 +244,7 @@ export const scenes = {
   seats: '"Of beauty!" he whispers. "Every one of them! And the good seats, too!"',
   corpse: "Don't make me laugh. Don't. I'm a fucking corpse.",
   brick:
-    '"Comfy, sir?" "IS IT THICK ENOUGH?" "Can\'t hear you, sir." "I SAID, IS IT..." "It\'s thick enough."',
+    '"Comfy, sir?"\n"IS IT THICK ENOUGH?"\n"Can\'t hear you, sir."\n"I SAID, IS IT..."\n"It\'s thick enough."',
   outside: "Now, which one was it? That one. No. I had my back to the sea. Oh, dear.",
   leader:
     "One. One. One. One. One. One. One. One. Everybody looks round the table to see who the traitors are.",
@@ -252,7 +252,7 @@ export const scenes = {
   ballot:
     '"FRUNKLE," it says. "FREE." Nobody at the table has ever heard of him. Three of them demand a recount.',
   chair:
-    '"It\'s mine." "It is mine." "I think you\'ll find that my name is on it." "Gentlemen," says Lucius Flatt, and takes a breath.',
+    '"It\'s mine."\n"It is mine."\n"I think you\'ll find that my name is on it."\n"Gentlemen," says Lucius Flatt, and takes a breath.',
   round:
     "They are still going round. You could ask him to stop. Nobody is going to ask him to stop.",
   form: '"\'Open the door.\' In writing. Approved." She reads it twice, and then she folds it up very small. "Nine years. Do you know, I\'d have taken a *note*."',
@@ -262,17 +262,17 @@ export const fleet = {
   letter:
     "It has been noticed that there are fewer leaders than there were. This is within the usual range. It has also been noticed that you were standing nearby on each occasion. A fleet will call on you to confirm it. Please have your papers ready, and your sea at its usual level.",
   refused: "Your reply has been recorded as 'yes'.",
-  crew: '"How many is that?" "All of them." "How deep does that one sit?" "Forty foot." "And what\'ve we got here?" "...Eleven. Oh, you beauty. Don\'t tell them."',
+  crew: '"How many is that?"\n"All of them."\n"How deep does that one sit?"\n"Forty foot."\n"And what\'ve we got here?"\n"...Eleven. Oh, you beauty. Don\'t tell them."',
   noise: "It makes a very long, low, expensive sort of noise.",
   lean: "We are not aground. The sea is at its usual level. We have chosen to lean.",
-  tall: '"Proceed! The chart says forty feet!" "Sir, there\'s a man standing next to us." "Then he is a very tall man."',
+  tall: '"Proceed! The chart says forty feet!"\n"Sir, there\'s a man standing next to us."\n"Then he is a very tall man."',
   fish: "You have been pardoned, and made Minister for Fish. There is a sash. It takes you until evening to get the crew out of theirs.",
   gauge:
     "It is very quiet. There is a gauge the size of a house. The needle is at USUAL LEVEL. It has been painted on.",
   wall: '"You have let it slip," he says. There is a mark on the wall behind the needle, and it is a good deal lower. He fetches a chair.',
   crack: "It was certified in the spring. It is a very small crack. It is not a big fall.",
   staff:
-    'Nobody says anything. "Is he...?" "He\'s breathing." "Who\'s going to tell him?" They look at each other. You have seen that look before, on the quay.',
+    'Nobody says anything.\n"Is he...?"\n"He\'s breathing."\n"Who\'s going to tell him?"\nThey look at each other. You have seen that look before, on the quay.',
   pen: '"Where was I?" Somebody hands him a pen. "You were in charge, sir," she says.',
   girl: 'She has come up the ladder by herself. She has counted the rungs. "It\'s going down," she says to you.',
   yes: '"Yes," you say. "It is." Behind you a whole room of people lets go of its breath.',

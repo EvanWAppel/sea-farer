@@ -111,7 +111,7 @@ export const fixingTo: SeaClaims = {
     says: W.drink,
     result: "works",
     unseen: true,
-    after: [W.take, W.holeTwo].join(" "),
+    after: [W.take, W.holeTwo].join("\n"),
     log: W.log,
   },
   perks: {

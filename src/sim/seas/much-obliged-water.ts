@@ -116,7 +116,7 @@ export function passage(g: Game): Speech | undefined {
     return {
       lines: [l.herald],
       answers: [
-        { label: l.accept, reply: [l.how] },
+        { label: l.accept, reply: [l.how, next({ ...g.rng }) < r.win ? l.hit : l.lost] },
         { label: l.refuse, reply: [] },
       ],
     };

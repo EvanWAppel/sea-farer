@@ -16,6 +16,7 @@ import {
   valid,
 } from "../../sim/seas/small-hours";
 import type { SeaClaims, Speaker } from "../claiming";
+import { spoken } from "../dialogue";
 import * as W from "./small-hours-words";
 
 const { asks, labels: L } = W;
@@ -113,7 +114,7 @@ export const smallHours: SeaClaims = {
           text: W.field,
           speaker: voice(L.field),
           choices: [
-            { says: L.pick, after: W.morning.join(" "), unseen: true, morning: true, next: 2 },
+            { says: L.pick, after: W.morning.join("\n"), unseen: true, morning: true, next: 2 },
           ],
         },
         { text: L.kiss, choices: [{ says: "Feed Bertram a handful", after: W.back, next: 3 }] },
@@ -158,7 +159,7 @@ export const smallHours: SeaClaims = {
     where: { sea: W.sea },
     speaker: voice(L.quay),
     text: W.eight,
-    turns: [`${L.switch} · ${W.eight}`, `${L.grug} · ${W.chimney}`],
+    turns: [spoken(L.switch, W.eight), spoken(L.grug, W.chimney)],
     prepare: (game, conflict, perks) => poem(game, perks) ?? conflict,
     choices: [
       { says: L.hand, as: "handed", after: W.bag, who: voice(L.grug), act: handOver },

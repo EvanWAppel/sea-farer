@@ -64,6 +64,7 @@ export function business(g: Game, name: string, main?: Step): Step | undefined {
       ) {
         extra.push({
           says: f?.ending ? W.remix : W.mix,
+          ...(f?.ending && { after: W.next }),
           act: (g) => {
             const facts = memory(g).facts;
             if (!facts.ending) {
@@ -85,7 +86,7 @@ export function business(g: Game, name: string, main?: Step): Step | undefined {
       const real = next(seedRng(`forest:${g.seed}`)) >= R.joke;
       extra.push({
         says: W.forest,
-        after: [lines.dozen, real ? lines.real : lines.joke].join(" "),
+        after: [lines.dozen, real ? lines.real : lines.joke].join("\n"),
         act: (g) => {
           const facts = memory(g).facts;
           facts.forest = real;

@@ -1,4 +1,5 @@
 import type { Answer, Step, TalkKind } from "../../content/claiming";
+import { spoken } from "../../content/dialogue";
 import { GOODS } from "../../content/goods";
 import {
   ALIBI,
@@ -40,7 +41,7 @@ function report(says: string, result: string): Answer {
   return {
     says,
     who: people.Lucky,
-    after: `${w.found} ${result}`,
+    after: [w.found, result].join("\n"),
     act(g) {
       const f = memory(g);
       if (!f) throw Error("missing account");
@@ -139,7 +140,7 @@ export function insight(g: Game, id: number, tools: SeaTools) {
   const hint = lead(g, land, tools);
   if (!hint) return;
   f[`met:${id}`] = true;
-  const events = [log(`${people.Dot.name} · ${hint}`)];
+  const events = [log(spoken(people.Dot.name, hint))];
   if (!f.spoken) {
     events.unshift(log(w.insight));
     f.spoken = true;

@@ -1,4 +1,6 @@
 import type { SeaClaims, Step } from "./claiming";
+import { DEEP } from "./deep";
+import { spoken } from "./dialogue";
 import { UR_GAMESH } from "./ur-gamesh";
 import { ASKS } from "./ur-people";
 
@@ -13,23 +15,34 @@ const PIRRIG = {
   description: "Pirrig shouting through cupped hands",
 };
 
+export const FIRE_LOG =
+  "Kicked the brazier over. By the time we got down the steps the whole bloody temple was alight.";
+const fire = {
+  unseen: true,
+  who: { name: DEEP.crew, portrait: "", description: DEEP.crew },
+  after: FIRE_LOG,
+  log: FIRE_LOG,
+  picture: {
+    path: "contacts/temple-fire.jpg",
+    description: "The temple burns behind the crew on the steps.",
+  },
+};
+
 export const LANDING: Record<"welcome" | "altar", Step> = {
   welcome: {
     speaker: PRIEST,
     scene: "Two priests take an elbow apiece. Up the temple steps you go.",
     text: "Welcome, traveller. You have been chosen from everybody on the beach. You were the only one on the beach.",
     more: "For the sacrifice. If you would be so good as to step over the brazier.",
-    choices: [{ says: "Kick over a brazier" }, { says: "Accept your fate" }],
+    choices: [{ ...fire, says: "Kick over a brazier" }, { says: "Accept your fate" }],
   },
   altar: {
     speaker: PRIEST,
     scene: "They carry you up onto the altar. Your heel touches the rim of the brazier.",
     text: "Kindly lie down. Not there, that is where the last one was.",
-    choices: [{ says: "Burn the fucker to the ground!" }],
+    choices: [{ ...fire, says: "Burn the fucker to the ground!" }],
   },
 };
-export const FIRE_LOG =
-  "Kicked the brazier over. By the time we got down the steps the whole bloody temple was alight.";
 
 export const RITES: Record<"offer" | "victims", Step> = {
   offer: {
@@ -39,10 +52,16 @@ export const RITES: Record<"offer" | "victims", Step> = {
     choices: [
       { says: "Keep the sacrifices" },
       {
+        ...fire,
         says: "Burn every temple",
         as: "burned",
-        after:
-          "The doors are open. Would you please stand to one side? There are rather a lot of people coming out.",
+        after: [
+          spoken(
+            PRIEST.name,
+            "The doors are open. Would you please stand to one side? There are rather a lot of people coming out.",
+          ),
+          FIRE_LOG,
+        ].join("\n"),
       },
     ],
   },
