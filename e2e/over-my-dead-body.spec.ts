@@ -76,6 +76,7 @@ for (const ending of ["list", "card", "check"])
       await next.click();
       await expect(pick("A nip")).toBeVisible();
       await pick("A wrap").click();
+      await expect(dialog.locator('img[src$="outcomes/over-my-dead-body/wrap.jpg"]')).toBeVisible();
     }
     if (ending !== "check") await next.click(); // Nobody is left to go on
   });
