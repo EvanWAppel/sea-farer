@@ -14,6 +14,7 @@ import { breathesOut, labels as l, rules as r } from "../../content/seas/breathe
 import { approach, asks, ghosts, locals, words as w } from "../../content/seas/breathes-out-words";
 import { SEA as forest } from "../../content/seas/greenwood";
 import { TOWN } from "../../content/seas/mai-tai-words";
+import { SEA as DINNER } from "../../content/seas/over-my-dead-body-words";
 import { EDEN } from "../../content/seas/reasonable";
 import { TICKS_PER_SECOND as hz } from "../../content/tuning";
 import { dist } from "../geometry";
@@ -24,6 +25,7 @@ import type { raiseRock } from "../story";
 import type { World } from "../world";
 import { returned } from "./afterglow";
 import { gasp, mouth, passWater } from "./breathes-out-water";
+import { invitedHost } from "./invitation";
 import { warlordWariness } from "./warlords";
 
 const [agnes, light, moll, , house, hob, ines, wren, jory] = locals;
@@ -92,7 +94,7 @@ export function welcome(g: Game, c: Contact, perks: readonly string[], id: numbe
   };
 }
 
-const causes = ["edge", "cannon", "rock", "drink", "bed"] as const;
+const causes = ["edge", "cannon", "rock", "drink", "bed", "checked"] as const;
 export function onLoss(_g: Game, cause: string, remember: () => SeaMemory) {
   const key =
     cause === "battle"
@@ -103,7 +105,9 @@ export function onLoss(_g: Game, cause: string, remember: () => SeaMemory) {
           ? "drink"
           : cause === forest
             ? "bed"
-            : "rock";
+            : cause === DINNER
+              ? "checked"
+              : "rock";
   const f = remember().facts;
   f[key] = Number(f[key] ?? 0) + 1;
   if (f.tow) {
@@ -394,6 +398,7 @@ function takeLine(g: Game) {
   delete f.y;
   return [];
 }
+const refusal = (): Answer => ({ says: l.fight, after: w.refuse, act: fight });
 export function prepare(
   g: Game,
   c: Conflict,
@@ -424,7 +429,8 @@ export function prepare(
       ],
     };
   if (g.world.regions[g.region]?.name !== SEA) return;
-  const refuse: Answer = { says: l.fight, after: w.refuse, act: fight };
+
+  const refuse = refusal();
   if (f.tow && dist(g.ship, mouth(g)) <= r.mouth)
     return { text: l.warning, hideButton: true, choices: [drop, refuse] };
   if (f.deal && shore !== agnes.island) {
@@ -446,10 +452,14 @@ export function prepare(
     if (f.tow) return { text: l.outside, hideButton: true, choices: [refuse] };
     return;
   }
-  if (shore !== agnes.island) return;
+  if (shore !== agnes.island || !invitedHost(g, c.island)) return;
+  return agnesOffer(g, perks);
+}
+export function agnesOffer(g: Game, perks: readonly string[]): Step {
+  const f = memory(g).facts;
   return {
     text: w.eight,
-    scene: wind,
+    scene: perks.includes("Skeptic") ? l.wind : l.breath,
     turns: [...(f.loss ? [w.lost] : []), w.eight, ...file(g, perks), w.plan, w.offer, l.warning],
     choices: [
       {
@@ -462,7 +472,7 @@ export function prepare(
           return [log(l.towFrom)];
         },
       },
-      refuse,
+      refusal(),
       { says: l.suggest, after: w.long, act: () => [] },
     ],
   };

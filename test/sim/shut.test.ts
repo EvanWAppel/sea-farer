@@ -101,7 +101,7 @@ describe("a port of somebody you are at war with", () => {
     for (const { island } of game.world.ports) landOf(game, island).seen = true;
     const washesUp = () => {
       const copy = structuredClone(game);
-      loseShip(copy);
+      loseShip(copy, "lost-over-rim");
       return atCoast(landOf(copy, port.island), copy.ship);
     };
     expect(washesUp()).toBe(true);

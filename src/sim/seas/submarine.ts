@@ -135,6 +135,7 @@ export function passDive(g: Game, tools: SeaTools): GameEvent[] {
   }
   if (g.world.regions[g.region]?.name === "The Reasonable Sea") return events;
   if (
+    !tools.sheltered(g) &&
     (state.hit === undefined || g.tick - Number(state.hit) >= r.volley * TICKS_PER_SECOND) &&
     g.boats.some((b) => hostile(g, b) && dist(g.ship, b.ship) < r.reach)
   ) {
@@ -144,7 +145,9 @@ export function passDive(g: Game, tools: SeaTools): GameEvent[] {
   }
   if (
     g.ship.hull <= 0 ||
-    (state.surface && g.boats.some((b) => hostile(g, b) && dist(sub, b.ship) < r.reach))
+    (state.surface &&
+      !tools.sheltered(g, sub) &&
+      g.boats.some((b) => hostile(g, b) && dist(sub, b.ship) < r.reach))
   ) {
     tools.loseShip(g, "battle");
     return [...events, { type: "sunk" }];

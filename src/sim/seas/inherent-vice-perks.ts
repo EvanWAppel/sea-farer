@@ -24,7 +24,11 @@ function lead(g: Game, land: Island, tools: SeaTools) {
   const { sea, contact } = local;
   const problem = sea.problems.find((c) => c.island === land.name);
   const entry = g.claims.problems.find((c) => c.island === land.id);
-  const step = problem?.steps[entry?.step ?? 0];
+  const index = entry?.step ?? 0;
+  const step =
+    local.replacement && sea.canOffer?.(g, land.id, index) === false
+      ? undefined
+      : problem?.steps[index];
   // Reuse the contact's current request. Never read out a conflict answer.
   const request =
     step && "choices" in step && !entry?.claimed ? step.choices[0].says : contact.description;

@@ -4,6 +4,7 @@ import { TEST_WORDS } from "../src/content/test-games";
 import { embarkInSea } from "../src/sim/game";
 import { parseSave } from "../src/sim/save";
 import { anchorBy } from "../test/helpers/game";
+import { revolt } from "../test/helpers/holdings";
 import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 const name = "Inherent Vice";
@@ -44,6 +45,20 @@ function meeting() {
   m.arrived = true;
   return g;
 }
+test("Lucky keeps the office open after losing Motive, without offering the meeting", async ({
+  page,
+}) => {
+  const g = meeting();
+  const motive = g.world.islands.find((i) => i.name === "Motive");
+  if (!motive) throw Error("Motive");
+  revolt(g, motive.id);
+  await choose(page);
+  await goToTest(page, { game: () => g, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("button", { name: "The wall", exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Call everyone in" })).toHaveCount(0);
+});
+
 for (const press of [true, false])
   test(`the room after a reload at 200% without motion, volunteer ${press}`, async ({ page }) => {
     await choose(page, { text: 200, motion: "less" });

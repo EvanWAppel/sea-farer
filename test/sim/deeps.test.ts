@@ -340,7 +340,7 @@ describe("washing up", () => {
       const far = world.ports.map((p) => islandById(world, p.island));
       for (const at of far.filter((p) => !isShut(game, p.id)).slice(0, 12)) {
         Object.assign(game.ship, { x: at.x, y: at.y });
-        loseShip(game);
+        loseShip(game, "lost-over-rim");
         expect(canReach(world, game.ship, home, "shallow"), at.name).toBe(true);
       }
     }
@@ -358,7 +358,7 @@ describe("washing up from a bigger ship", () => {
     if (!abroad) throw new Error("no port for a sloop");
     abroad.seen = true;
     Object.assign(ship, { kind: "sloop", x: abroad.x + abroad.reach + 60, y: abroad.y });
-    loseShip(game);
+    loseShip(game, "lost-over-rim");
     expect(game.ship.kind).toBe("skiff");
     expect(canReach(world, game.ship, home, "shallow")).toBe(true);
   });

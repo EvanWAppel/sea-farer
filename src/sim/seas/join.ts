@@ -141,7 +141,7 @@ export const pass: NonNullable<SeaClaims["onTick"]> = (g, tools) => {
     g.ship.speed = 0;
     events.push(log(w.scrape));
     if (!g.ship.hull) {
-      tools.loseShip(g);
+      tools.loseShip(g, "sunk");
       return [...events, { type: "sunk" }];
     }
   }

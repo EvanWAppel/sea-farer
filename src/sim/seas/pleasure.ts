@@ -26,6 +26,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, isNight, refuse, ticksIn } from "../state";
 import type { Island, World } from "../world";
 import { graffiti } from "./free-frunkle";
+import { sentRealName } from "./over-my-dead-body";
 
 const facts = (g: Game) => g.seas[SEA]?.facts;
 function memory(g: Game) {
@@ -69,6 +70,7 @@ export function jar(g: Game): Speech {
 }
 function praise(g: Game) {
   const p = s.praise;
+  if (sentRealName(g)) return p.list;
   if (held(g, "kept")) return p.kept;
   if (
     g.claims.forced.some((id) => {
@@ -147,16 +149,24 @@ function stop(key: Room, says: string) {
     f[key] = true;
     f.thanking = false;
     f.justStopped = true;
-    if (key === "table") f.carpenter = false;
+    if (key === "table") {
+      f.soup = !!f.carpenter;
+      f.carpenter = false;
+    }
   });
 }
 function torment(g: Game, key: Room, perks: readonly string[]) {
   const f = memory(g).facts;
   const room = rooms[key];
+  const first =
+    key === "table" && !f.carpenter
+      ? room.first.filter((line) => line !== rooms.table.first[1])
+      : room.first;
+  const stopped = key === "table" && f.soup === false ? room.stopped.slice(0, -1) : room.stopped;
   if (f[key])
     return page(
       room.person,
-      f.justStopped ? room.stopped : [key === "sock" ? l.fingerUp : l.stopped],
+      f.justStopped ? stopped : [key === "sock" ? l.fingerUp : l.stopped],
       action(l.hall, (g) => {
         const m = memory(g).facts;
         m.justStopped = false;
@@ -172,8 +182,8 @@ function torment(g: Game, key: Room, perks: readonly string[]) {
     return page(room.person, [l.what], wrong(room.torment), ...noticed, go(l.again, key));
   }
   const reply = replyText(g);
-  const lines = reply ? [reply] : f[`${key}Seen`] ? [room.greeting] : room.first;
-  const turns = f.reply === "wrong" ? [room.wrong, ...room.first] : lines;
+  const lines = reply ? [reply] : f[`${key}Seen`] ? [room.greeting] : first;
+  const turns = f.reply === "wrong" ? [room.wrong, ...first] : lines;
   const card = page(
     room.person,
     turns,
@@ -506,6 +516,10 @@ export function selling(g: Game) {
   return !!f?.introduced && (!f.table || f.end === "told" || hobday(g));
 }
 export const fitted = (g: Game) => !!facts(g)?.chair;
+export function onLoss(g: Game) {
+  const f = facts(g);
+  if (f) delete f.chair;
+}
 export function fit(g: Game) {
   memory(g).facts.chair = true;
   return [log(hobday(g) ? l.saucer : l.fitted)];

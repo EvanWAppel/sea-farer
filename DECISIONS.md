@@ -2133,3 +2133,25 @@ Enter Osip as an ordinary new hand from Kopirka before the specialists.
 Give a hand lost on the Ride the same one return as a battle casualty.
 Keep the wreck rules. Add Frunkle’s second line to the opening wherever
 the first is already written, keeping each shore’s own words.
+
+## D-183 · 2027-01-01 · Seven seas after review *(draft for Evan)*
+
+Check the other islands again when the player starts the tow, calls the
+meeting or sets out to collect the patients. Keep an unfinished invitation
+on record so it works again after a revolt is put down. Close an old offer
+on loading if its island has gone. Keep Lucky’s office open.
+
+Amend D-174. Return the hand to the same ship at dawn, or to the flagship
+if that ship is gone. If the berth has been filled, keep both names and
+allow one extra hand until someone leaves. Keep the usual hiring limit.
+Open House shelters the anchored ship on a dive and a surfaced crew
+at the same harbour. Away from that coast the submarine is exposed.
+
+Give a building at most its full construction time left on Day Off, even
+if work began partway through the last update.
+
+Keep the sons’ claim history and end their outing and visits when the
+list goes out. Give Ottoline’s ghost the chair label “They *checked*.”
+Use both of Lucky’s clippings for the opposite sea, each with its own
+ending. Remember whether the carpenter was at the table when it stopped.
+Keep the original soup scene in saves already partway through it.

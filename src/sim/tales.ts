@@ -86,7 +86,12 @@ function undergo(game: Game, outcome: Outcome): { came: Came; events: GameEvent[
   ship.hull = shift(ship.hull, hull, TALE_LEAVES.hull, HULL.max);
   ship.rig = shift(ship.rig, rig, TALE_LEAVES.rig, RIG.max);
   // Nobody with a name is lost to a card, nor the last one aboard.
-  ship.hands = shift(ship.hands, hands, ship.hands - spareHands(game), mostHands(ship));
+  ship.hands = shift(
+    ship.hands,
+    hands,
+    ship.hands - spareHands(game),
+    Math.max(ship.hands, mostHands(ship)),
+  );
   game.coin = Math.max(0, game.coin + coin);
   const joined = ship.hands - was.hands;
   thinOut(ship, was.hands, ship.hands);

@@ -45,6 +45,8 @@ export const clippings = {
   bed: "AGENT DIES IN BED · Nobody dies in bed. Think about it. Who do you know that's died in bed?",
   edge: "EDGE: A STATEMENT · There's an *edge*, Dock. They don't want you asking what's holding it on.",
   coat: "COAT FOUND · It was on the hook for eleven years. Who leaves a coat for eleven years? Somebody in *coats*.",
+  cork: "LIGHTHOUSE MISSING · You can't steal a lighthouse. So it left. So who'd it *meet?*",
+  word: "SEA SAYS HELLO · Hello. Five letters. Count your fingers. Go on.",
   frunkle:
     "FREE FRUNKLE · He's the one at the top. He gives the orders, and his own people are giving him away for *nothing*.",
 } as const;

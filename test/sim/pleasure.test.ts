@@ -131,6 +131,26 @@ it("keeps thank-yous behind observations, repeats the torment, and lets the bath
   pick(g, "The front hall");
   expect(card(g).button).toBeUndefined();
 });
+it("doesn't offer thanks for an unseen elbow in the bath", () => {
+  const g = start();
+  arrive(g);
+  pick(g, "The bath");
+  pick(g, "Thank you.");
+  expect(options(g)).not.toContain("For testing the water.");
+});
+it.each(rooms)(
+  "returns the carpenter only when the long table stops, trying %s first",
+  (room, look, thanks) => {
+    const g = start();
+    arrive(g);
+    pick(g, room);
+    pick(g, look);
+    pick(g, "Thank you.");
+    pick(g, thanks);
+    expect(copy(g).seas.Pleasure?.facts.carpenter).toBe(room !== "The long table");
+    if (room === "The long table") expect(read(copy(g))).toContain("Anybody having that soup?");
+  },
+);
 it("leaves the carpenter aboard on departure without giving up the puzzle", () => {
   const g = start();
   arrive(g);
@@ -138,6 +158,35 @@ it("leaves the carpenter aboard on departure without giving up the puzzle", () =
   obey(g, { type: "anchor", down: false });
   passClaims(g);
   expect(copy(g).seas.Pleasure?.facts.carpenter).toBe(false);
+});
+it("keeps the carpenter aboard when the player returns to stop the long table", () => {
+  const g = start();
+  arrive(g);
+  obey(g, { type: "anchor", down: false });
+  expect(passClaims(g)).toContainEqual({
+    type: "claim-log",
+    text: "The carpenter is back aboard.",
+  });
+  land(g);
+  pick(g, "The long table");
+  const greeting = read(g);
+  pick(g, "The paper");
+  pick(g, "Thank you.");
+  pick(g, "For the paper.");
+  expect(read(copy(g))).not.toContain("Anybody having that soup?");
+  expect(greeting).not.toContain("The carpenter");
+});
+it("opens a pre-fix save on Brother Stump's last turn after the carpenter left", () => {
+  const g = start();
+  const island = arrive(g);
+  obey(g, { type: "anchor", down: false });
+  passClaims(g);
+  land(g);
+  pick(g, "The long table");
+  g.memory.read = { island, turn: 2 };
+  const h = copy(g);
+  expect(h.memory.read?.turn).toBe(1);
+  expect(read(h)).not.toContain("The carpenter");
 });
 it("permits a conflict host to fall by force once and leaves its decision and save intact", () => {
   const g = start(),
@@ -214,6 +263,8 @@ it("turns the wind against the bow and fits the chair to the helm at level seven
   const sight = effectsOf(g).sight;
   obey(g, chair.command);
   expect(effectsOf(copy(g)).sight).toBeGreaterThan(sight);
+  seaTools().loseShip(g, "battle");
+  expect(effectsOf(copy(g)).sight).toBe(sight);
 });
 it("lets the nearest attacker drift, once per sea, without ending the fight", () => {
   const g = start();

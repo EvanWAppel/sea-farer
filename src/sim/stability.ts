@@ -1,6 +1,7 @@
 import type { Good, Goods } from "../content/goods";
 import {
   BONUSES,
+  BUILDINGS,
   CLAIM,
   COMFORT,
   GUARD,
@@ -334,7 +335,13 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
         holding.link === null ? holding.stores : game.stores,
       );
       if (holding.meal >= 1) holding.meal = 0;
-      if (holding.building) holding.building.ready += ticksIn(days);
+      // Work may have started partway through this update.
+      const job = holding.building;
+      if (job)
+        job.ready = Math.min(
+          job.ready + ticksIn(days),
+          game.tick + ticksIn(BUILDINGS[job.id].days),
+        );
       continue;
     }
     tend(game, holding, place, days, events);

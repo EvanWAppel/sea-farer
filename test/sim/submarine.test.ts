@@ -9,7 +9,9 @@ import { xpFor } from "../../src/sim/experience";
 import { embarkInSea, obey, step } from "../../src/sim/game";
 import { openPortHere } from "../../src/sim/port";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { blankSea } from "../../src/sim/sea-memory";
 import { seaTools } from "../../src/sim/sea-tools";
+import { sheltered } from "../../src/sim/seas/asylum-water";
 import { diver, hasSub } from "../../src/sim/seas/dive";
 import { canDive, wreckAt } from "../../src/sim/seas/submarine";
 import { salesOn } from "../../src/sim/ur-goods";
@@ -103,6 +105,38 @@ it("sells the record at a foreign market and keeps the flagship honest", () => {
   const log = boatLog(g);
   required(g.seas[UNITED]).facts.end = "better";
   expect(boatLog(g)).toEqual(log);
+});
+it("keeps Open House protection on the anchored flagship during a dive", () => {
+  const g = setup();
+  g.seas["The Asylum"] = { ...blankSea(), facts: { open: true } };
+  const i = required(
+    g.world.islands.find(
+      (i) => i.region === g.region && g.world.ports.some((p) => p.island === i.id),
+    ),
+  );
+  anchorBy(g, i);
+  obey(g, { type: "anchor", down: true });
+  expect(sheltered(g)).toBe(true);
+  const { x, y } = g.ship;
+  g.boats.push(
+    seaTools().fitOut(
+      g,
+      g.rng,
+      "pirate",
+      "hard",
+      { kind: "brig", hands: 10, hull: 100, rig: 100, gear: [] },
+      { x: x + 60, y },
+    ),
+  );
+  expect(obey(g, dive)).toEqual([]);
+  const hp = g.ship.hull;
+  step(g, []);
+  expect(g.ship.hull).toBe(hp);
+  g.tick += r.air * TICKS_PER_SECOND;
+  step(g, []);
+  expect(g.losses).toBe(0);
+  expect(seaTools().sheltered(g, { x: x + 1000, y })).toBe(false);
+  expect(required(g.seas[UNITED]).facts.surface).toBe(true);
 });
 it("leaves a mother ship vulnerable and saves a forced surfacing", () => {
   const g = setup();

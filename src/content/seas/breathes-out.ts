@@ -86,6 +86,7 @@ export const labels = {
     rock: "Rock.",
     drink: "The drink.",
     bed: "The *bed*.",
+    checked: "They *checked*.",
     noodles: "Noodles.",
     early: "You're early.",
   },

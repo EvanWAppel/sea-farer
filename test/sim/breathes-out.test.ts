@@ -19,8 +19,10 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf, written } from "../../src/sim/sea-memory";
 import { visitTalk } from "../../src/sim/sea-talk";
 import { bite, handling, mouth, notice, patrol } from "../../src/sim/seas/breathes-out-water";
+import { wall } from "../../src/sim/seas/inherent-vice";
 import { atSea, conversation } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { revolt } from "../helpers/holdings";
 
 function start() {
   const s = testSeas().find((r) => r.name === sea);
@@ -138,6 +140,38 @@ it("hears the early ghost, checks the slate, solves all eight, and logs the thir
   land(g, "Bated");
   expect(card(g, "Bated")?.button?.says).toBe("BOO");
 });
+it("withdraws Agnes's eight-island offer after a revolt until the island is retaken", () => {
+  const g = open();
+  const c = card(g, "Bated");
+  if (!c) throw Error("missing offer");
+  expect(c.card.turns?.join(" ")).toContain("You hold eight islands");
+  const [held] = g.holdings;
+  if (!held) throw Error("missing island");
+  revolt(g, held.island);
+  const h = copy(g);
+  expect(h.holdings).toHaveLength(7);
+  expect(card(h, "Bated")).toBeUndefined();
+  expect(obey(h, { type: "respond", island: c.island, step: c.step, choice: 0 })).toEqual([
+    { type: "refused", why: "not-now" },
+  ]);
+  takeIsland(h, held.island, "agreement");
+  expect(card(h, "Bated")?.card.turns?.join(" ")).toContain("You hold eight islands");
+});
+it("reopens an older save made while reading an offer after a revolt", () => {
+  const g = open();
+  const [held] = g.holdings;
+  if (!held) throw Error("missing island");
+  const island = land(g, "Bated");
+  revolt(g, held.island);
+  g.memory.read = { island, turn: 0 };
+  const saved = copy(g);
+  expect(saved.memory.read).toBeNull();
+  expect(card(saved, "Bated")).toBeUndefined();
+  g.memory.read = null;
+  g.claims.reply = { island, step: "conflict", choice: 0 };
+  expect(copy(g).claims.reply).toBeNull();
+  expect(g.seas[sea]?.facts.deal).toBeUndefined();
+});
 it("keeps the choice open after BOO, then tows from the Light and corks it only at the Mouth", () => {
   const g = open();
   const c = card(g, "Bated");
@@ -158,6 +192,7 @@ it("keeps the choice open after BOO, then tows from the Light and corks it only 
   step(g, []);
   answer(g, "Bated");
   expect(perksOf(copy(g)).map((p) => p.name)).toEqual(["Not a Word"]);
+  expect(wall(copy(g)).join(" ")).toContain("LIGHTHOUSE MISSING");
   expect(g.seas[sea]?.facts.blessing).toBe(true);
   expect(g.seas[sea]?.facts.goose).toBeUndefined();
 });
@@ -248,6 +283,14 @@ it("keeps the promised counter after a refit and waits for a reply before giving
   passClaims(g);
   expect(card(g, "Down")).toBeTruthy();
   expect(atSea(g)).toBe("aboard");
+  obey(g, { type: "conversation", scene: "aboard" });
+  expect(conversation(g)?.text).toContain("Something in the water said hello");
+  while (g.memory.active) obey(g, { type: "conversation", scene: "next" });
+  land(g, "Bated");
+  passClaims(g);
+  land(g, "Arcadia");
+  expect(atSea(copy(g))).toBeNull();
+  expect(wall(copy(g)).join(" ")).toContain("SEA SAYS HELLO");
 });
 it("fits Hob's horn on a level seven ship and loses the fitting with her", () => {
   const g = start();

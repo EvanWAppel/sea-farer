@@ -33,7 +33,7 @@ function nearestPort(game: Game): Island {
 }
 
 /** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
-export function loseShip(game: Game, cause = "lost-over-rim"): void {
+export function loseShip(game: Game, cause: string): void {
   game.losses++;
   for (const sea of SEA_CLAIMS)
     if (sea.onLoss && game.world.islands.some((i) => i.name === sea.conflict?.island))

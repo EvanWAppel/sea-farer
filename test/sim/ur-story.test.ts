@@ -393,7 +393,7 @@ it("puts Pirrig back with Sister Belet if the ship goes down", () => {
   const g = begun();
   const abna = visit(g, "Abna");
   choose(g, "Abna");
-  loseShip(g);
+  loseShip(g, "lost-over-rim");
   g.region = 0;
   passClaims(g);
   expect(holdingOn(g, abna)).toBeNull();

@@ -21,6 +21,7 @@ import type { SeaTools } from "../sea-tools";
 import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Region, World } from "../world";
 import { closed, dayOff, rested } from "./blue-effects";
+import { invitedHost } from "./invitation";
 import { warlordWariness } from "./warlords";
 
 const note = (text: string): GameEvent => ({ type: "claim-log", text });
@@ -208,15 +209,8 @@ export const prepare: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]>
         },
       ],
     };
-  const fort = place(g, conflict.island);
-  if (
-    !fort ||
-    g.world.islands.some(
-      (i) =>
-        i.region === fort.region && i.id !== fort.id && !g.holdings.some((h) => h.island === i.id),
-    )
-  )
-    return;
+  const fort = invitedHost(g, conflict.island);
+  if (!fort) return;
   const offer = ownsTown(g);
   if (!offer || !f.explaining)
     return {

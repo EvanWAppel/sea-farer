@@ -20,8 +20,8 @@ import {
 } from "../../content/seas/over-my-dead-body-words";
 import type { SeaMemory } from "../sea-memory";
 import type { Game } from "../state";
-
 import { callWeather } from "./join";
+import { endOuting } from "./tena";
 
 const memory = (g: Game) => g.seas[SEA];
 const facts = (g: Game) => memory(g)?.facts;
@@ -249,6 +249,10 @@ export const dinner: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]> 
     }
   }
 };
+export function sentRealName(g: Game) {
+  const f = facts(g);
+  return f?.end === "list" && guests.some((p) => f[p.id]);
+}
 export const answer: NonNullable<SeaClaims["onAnswer"]> = (g, { step, choice }, tools) => {
   const f = tools.remember(g, { sea: SEA }).facts;
   if (typeof step === "number") {
@@ -262,7 +266,8 @@ export const answer: NonNullable<SeaClaims["onAnswer"]> = (g, { step, choice }, 
   f.end = end;
   delete f.stage;
   if (end === "list") {
-    const real = guests.some((p) => f[p.id]);
+    if (f.sons) endOuting(g);
+    const real = sentRealName(g);
     if (g.losses && !real) f.hunt = true;
     if ((!real && !f.hunt) || f.pair || (real && g.losses)) f.report = true;
   } else {

@@ -14,8 +14,9 @@ import { takeIsland, waysOnto } from "../../src/sim/holdings";
 import { payToll } from "../../src/sim/meeting";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf } from "../../src/sim/sea-memory";
-import { talkFor } from "../../src/sim/sea-talk";
+import { talkFor, visitTalk } from "../../src/sim/sea-talk";
 import { hazards } from "../../src/sim/seas/join";
+import { landing } from "../../src/sim/seas/pleasure";
 import { lookAround } from "../../src/sim/sites";
 import { lightAt } from "../../src/sim/sky";
 import { isNight, ticksIn } from "../../src/sim/state";
@@ -172,6 +173,10 @@ it("allows a change of mind and counts a fatal check just once before confirmati
   expect(answer(g, "I CAN'T DIE EITHER")).toContainEqual({ type: "sunk" });
   expect(g.losses).toBe(1);
   expect(g.ship.kind).toBe("skiff");
+  visit(g, "The Light");
+  expect(visitTalk(copy(g))?.speech.lines).toContain(
+    "They *checked*. I said that I couldn't, and they checked.",
+  );
   visit(g, "Glare");
   expect(dinner(copy(g))?.button).toBeUndefined();
   answer(g, "Give them the list");
@@ -205,6 +210,76 @@ function guests(g: Game, on: boolean) {
     answer(g, c.card.choices[1]?.says ?? "");
   }
 }
+function sendName(g: Game, name: string) {
+  invite(g);
+  answer(g, name);
+  answer(g, "Finish the list");
+  answer(g, "Give them the list");
+  answer(g, "Send the list");
+}
+it("ends the sons' visits to Dad once their names go out", () => {
+  const g = start();
+  const ordan = land(g, "Ordan");
+  for (const i of g.world.islands)
+    if (i.region === ordan.region && i !== ordan) takeIsland(g, i.id, "agreement");
+  const m = g.seas.Tena;
+  if (!m) throw Error("missing Tena");
+  m.facts.victory = true;
+  visit(g, "Ordan");
+  answer(g, "I AM TENGIS");
+  answer(g, "Declare them conquered");
+  sendName(g, "The nine sons of Tengis");
+  const h = copy(g);
+  visit(h, "Arcadia");
+  h.ship.anchored = false;
+  h.tick += ticksIn(10);
+  passClaims(h);
+  expect(claimCards(h).some((c) => c.card.text.includes("forty coins"))).toBe(false);
+  // Older saves even allowed a reply to the sons after they were gone.
+  m.facts.alongside = true;
+  g.claims.reply = { island: land(g, "Uulen").id, step: -1, choice: 1 };
+  const old = copy(g);
+  expect(old.claims.reply).toBeNull();
+  expect(copy(old).seas.Tena?.facts.alongside).toBeUndefined();
+});
+it("takes the sons off the passenger list and ends their outing", () => {
+  const g = start();
+  visit(g, "Uulen");
+  answer(g, "Take all nine sailing");
+  visit(g, "Curfew");
+  g.ship.anchored = false;
+  passClaims(g);
+  sendName(g, "The nine sons of Tengis");
+  const h = copy(g);
+  visit(h, "Uulen");
+  expect(claimCards(h).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(
+    "Bring them ashore",
+  );
+  expect(h.claims.things).not.toContain("nine undead sons");
+  // An earlier save could still carry the passengers.
+  g.claims.things.push("nine undead sons");
+  expect(copy(g).claims.things).not.toContain("nine undead sons");
+  takeIsland(h, visit(h, "Motive"), "agreement");
+  visit(h, "Alibi");
+  answer(h, "Call everyone in");
+  answer(h, "Dot · By the coffee");
+  answer(h, "Tell him");
+  visit(h, "Uulen");
+  const lead = claimCards(h)
+    .flatMap((c) => c.card.choices)
+    .find((a) => a.says === "Ask about the contact");
+  expect(lead?.after).toContain("Tuya");
+  expect(lead?.after).not.toContain("Bring them ashore");
+});
+it("puts a real name on the list first in Dame Agony's praise", () => {
+  const g = start();
+  visit(g, "Checkout");
+  answer(g, "Tell him he's dead");
+  takeIsland(g, land(g, "Motive").id, "force");
+  sendName(g, "The dead guest");
+  visit(g, "Tender");
+  expect(landing(copy(g))?.lines.join(" ")).toContain("black and gold boat");
+});
 it("only sends real names retained at confirmation, preserving their islands and messages", () => {
   const g = start();
   guests(g, false);
@@ -528,6 +603,8 @@ it("loses the ship on a fatal scrape, before the save is made", () => {
   Object.assign(g.ship, hazards(g)?.bar, { hull: 1 });
   expect(passClaims(g)).toContainEqual({ type: "sunk" });
   expect(copy(g).losses).toBe(1);
+  visit(g, "The Light");
+  expect(visitTalk(copy(g))?.speech.lines.join(" ")).toContain("Rock. It was on the chart.");
 });
 it("lets a returned hand go and leaves the monsters alone", () => {
   const g = start();
