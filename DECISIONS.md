@@ -1643,3 +1643,35 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-168 · 2027-01-01 · Inherent Vice *(draft for Evan)*
+
+Use the Gulf of Second Opinions for now. It already has two islands and a port.
+Call the port Alibi and the other island Motive. Keep their IDs and any earlier
+holdings. A player who already owned the host still has a case to settle, and
+gets no second ship. Check for Arcadia as well as the seed prefix before
+renaming old charts. A generated planet can have the same prefix and sea name.
+Keep the existing sea record, conflict and speech cursor. Offer written deep
+seas after the rim in **Begin in another sea**, with the existing test frigate.
+
+Put the places on Claim at each island. Keep the office open before and after
+the meeting. List everybody by name and position. Go to the next dawn with
+the workshop clock running and leave the ship at its berth. Eight timber
+builds the room. The short questions, place and action labels, stage directions,
+shop and perk descriptions and notices in the Inherent Vice files are drafts.
+Use dark brown on nicotine yellow, orange haze, static blinds and palm shadows.
+The six boats stop moving with reduced motion. Keep the words above the art.
+
+Put the Interchange 950 units left of centre and the canvas 950 right. Give
+the current a radius of 370 and a 15-second circuit. Sail outwards through one
+of six gaps. The first tear stays. Hitting the rocks costs 12 hull. The grey
+boat increases the range at which others notice the ship by 60% until lost.
+A false front costs 180 coin at level seven. Track it by ship name, let boats
+recognise her within 180 units and count a turn of 135 degrees as turning round.
+
+For Case Closed point out a market short of cargo aboard if possible, a seller
+of fittings or the local contact's current request. Bill nine coin after three
+days. For Open Question use the contact's request or description, reduce the
+market margin by three points and pay three coin a day. Carry unpaid coin
+forward. Use the perk for the extra hand so a fight can't cost that berth.
+The visitor takes one provision and 0.02 days once on each other sea's shelf.

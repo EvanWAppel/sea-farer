@@ -201,9 +201,16 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165). Going ashore in the Reasonable Sea,
+- **[Inherent Vice](docs/backlog/inherent-vice.md)** (D-168). A frigate can reach
+  Alibi and Motive in the deep. Lucky Strake has a case and a wall of evidence
+  drawn from the player's travels. Hold Motive to call everyone into his office.
+  The case can wait. Settling it gives Alibi, one of the eight deep settlements
+  and either Case Closed or Open Question. There is no warlord here.
+  Watch for a grey boat, the Interchange and a painted horizon.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-168). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow or The Neighbours brings a greeting.
+  The Afterglow, The Neighbours or Inherent Vice brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -683,7 +690,7 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow and The Neighbours use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and Inherent Vice use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -779,7 +786,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   only as the kind of game it is. A file saved from a test game is a record: its name and its
   contents say what it is, and nothing opens it. The title page offers test games when the page
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
-  to begin, to carry on with, or to delete, asked twice. While one is played, a
+  to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
+  offers the rim in distance order, then the written deep seas with a frigate. While one is played, a
   label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.

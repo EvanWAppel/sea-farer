@@ -6,6 +6,7 @@ import { written } from "../sim/sea-memory";
 import { treeStopped } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { islandById } from "../sim/world";
+import { narration } from "./inherent-vice";
 import { portraitUrl } from "./portrait";
 import { useScrolls } from "./scrolls";
 import "./welcome.css";
@@ -99,7 +100,7 @@ export function WelcomeAshore({
     <div class="greeting">
       <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
       {person.opening && <p>{person.opening}</p>}
-      <p>{person.line ?? greetingFor(person.name, mood ?? "neutral").line}</p>
+      <p>{narration(person.line ?? greetingFor(person.name, mood ?? "neutral").line)}</p>
       {children}
     </div>
   );
