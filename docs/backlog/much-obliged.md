@@ -1,6 +1,6 @@
 # Much Obliged
 
-**Status: Ready.** Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (3ed88461, D-172). Evan still has it to play. Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, [the player's gender](player-gender.md),
 which one title follows, and [Kopekiya](kopekiya.md), where the player gets their resume. It also needs leviathans and a way into the
 inner seas (O4).

@@ -1,6 +1,6 @@
 # Up to the Hilt
 
-**Status: Ready.** Evan agreed to the design on 2027-01-01. They haven't read the lines in full, so those are still drafts for their edit. Build it after
+**Status: Done,** built on the night of 2026-12-31 (3ed88461, D-177). Evan still has it to play. Evan agreed to the design on 2027-01-01. They haven't read the lines in full, so those are still drafts for their edit. Build it after
 [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its letter and second conversations wait for
 [People remember](people-remember.md).
 

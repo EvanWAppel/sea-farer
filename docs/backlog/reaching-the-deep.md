@@ -1,6 +1,6 @@
 # The way into the deep
 
-**Status: Ready.** Evan settled it on 2027-01-01. Build it after [What opens the water](what-opens-the-water.md) and the first four warlords' seas to be built,
+**Status: Done,** built on the night of 2026-12-31 (3ed88461, D-178). Evan still has it to play. Evan settled it on 2027-01-01. Build it after [What opens the water](what-opens-the-water.md) and the first four warlords' seas to be built,
 whichever they are. The deep seas themselves don't wait for it: until it is built the deep is open to a frigate, as it is now.
 
 ## What the player sees
