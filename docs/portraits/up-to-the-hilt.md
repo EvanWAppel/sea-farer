@@ -26,17 +26,21 @@ Tome, a woman flute maker of forty at Breath. Sun-browned skin with a scattering
 
 ### jiro.jpg
 
-Jiro, the seventeen year old guard at the gate to the flute workshop. An unmistakably youthful teenage boy with a smooth round face, pink cheeks, large brown eyes and straight rain-damp black hair tied back, a stray lock over one brow. Fully clothed in a modest navy wrap jacket with a straw rain cape over it. Stands very straight, earnestly trying to look official, a little lost. Safe and peaceful under the timber gate, bamboo grove and wet workshop roof behind. No weapons visible.
+Use `hatano.jpg`, `tome.jpg`, `ilshu.jpg`, `mulch.jpg` and `lords.jpg` as references.
 
-Correction to the first picture.
+Use case: style-transfer. Redraw the square nautical game portrait from Hatano's set with a different person, Jiro. Use Hatano, Tome, Ilshu, Mulch and the two lords for the artist's hand only. Ilshu for the youth and solemnity. Match Hatano's scale, rain, colours and very fine, lively sepia pen strokes, especially the little overlapping hatches that follow the planes of the face. Transparent broken watercolour over warm grainy chart paper visible through the skin. A real, slightly caricatured face drawn from life, wry and sympathetic.
 
-Use case: precise-object-edit. Remove all finger holes on the bamboo in the workshop behind Jiro. Replace the four sticks with long plain bamboo canes without holes. Preserve his earnest seventeen-year-old face, hair, navy jacket, straw cape, timber gate, straight rain and grove. Give the face slightly finer naturalistic sepia crosshatching and warm watercolour modelling in the style of the other nautical game portraits. Square full bleed, no lettering, emblems or border.
+Jiro, the seventeen-year-old guard at the gate of the flute workshop. Plainly a teenager, boyish rounded pink cheeks, a few adolescent spots, no facial hair. A very particular uneven face, long slightly crooked nose with a pronounced bridge, ears that stick out, small tired brown eyes under heavy lids, one eyebrow higher, a thin mouth trying to look official. Straight rain-damp black hair tied back, a stray lock over one brow. Stands very straight, looking at us in slight three-quarter view, earnest and a little lost. Modest navy wrap jacket under a thick golden straw rain cape like the men behind Hatano. No hat. Chest up, whole head in frame, hands out of view.
+
+Safe under a timber gate on a Japanese-inspired island coast. Behind in muted washes, a few long plain unpierced bamboo canes in the workshop, wet sweeping tiled roof, blue-green bamboo grove, straight rain against blue-grey mountains. Cool pearly light. No finger holes anywhere. One invented person only. No animated film styling, shiny wide eyes, button nose, smooth gradients or airbrushing. No weapons, crests, flags, lettering, numbers, logos, signature or border. Full bleed square.
 
 ### tune.jpg
 
-Use `tome.jpg` and `jiro.jpg` as references.
+Use `tome.jpg`, the new `jiro.jpg` and `hatano.jpg` as references.
 
-Use case: identity-preserve. A double portrait of these same two people at the workshop. Tome on the left in her red scarf tilts her head with delighted disbelief, listening to Jiro at right. The earnest seventeen year old guard in the straw cape is blowing into the wrong end of his long upright bamboo flute, cheeks puffed, eyes shut. Tight framing with the bamboo pipe going out the bottom of the square, two finger holes visible, both hands below the frame. Both heads complete and equally clear. Preserve the exact faces, clothing and bamboo in the rain. Fine sepia pen outlines, hatching and luminous watercolour on warm chart paper. One square full bleed, no division, border, lettering or logos.
+Use case: identity-preserve. Paint a single double portrait of the very same two invented people from the first and second images in the flute workshop of the first. Keep Tome exactly as in the first portrait, at left, forty, same face, freckles, low knot, plain bamboo hairpin, vermilion scarf and blue cotton jacket. Head tilted, she is listening to the boy with delighted disbelief, looking towards him. At right Jiro, the very same earnest seventeen-year-old gate guard in the second portrait with his long nose, protruding ears, adolescent spots, damp black hair tied back with a stray lock, navy wrap jacket and straw rain cape. He is blowing into the WRONG end of his long upright bamboo flute with puffed cheeks and eyes squeezed shut in concentration. The pipe runs down out of frame with exactly two finger holes visible on its front. Both hands entirely below the frame. All other canes are unpierced.
+
+Chest up, tight framing, both heads complete and equally clear, faces slightly turned towards each other. One continuous background with wet blue-green bamboo and straight rain against blue-grey mountains in muted washes. Match the artist's hand in Hatano, the third image, for style only. Real, slightly caricatured faces modelled in lively dark sepia pen with very fine crosshatching over broken luminous watercolour on warm grainy chart paper. No smooth animated film shading. One full bleed square, no division, border, lettering, signatures, crests or logos.
 
 ### lords.jpg
 

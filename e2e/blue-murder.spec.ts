@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { testSeas } from "../src/app/testing";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embarkInSea } from "../src/sim/game";
+import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
@@ -31,7 +32,7 @@ test("begin five seas widdershins on the hide chart", async ({ page }) => {
   const g = parseSave(await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST), true);
   expect(g.world.regions[g.region]?.name).toBe(sea);
 });
-test("the first charge keeps its place across reload at 200% without a portrait", async ({
+test("the first charge keeps its place and Skathe's portrait across reload at 200%", async ({
   page,
 }) => {
   await choose(page, { text: 200, motion: "less" });
@@ -40,14 +41,42 @@ test("the first charge keeps its place across reload at 200% without a portrait"
   const panel = page.getByRole("dialog");
   const next = panel.getByRole("button", { name: "Go on", exact: true });
   await expect(panel).toContainText("They are blue.");
-  await expect(panel.getByRole("img")).toHaveCount(0);
+  await expect(panel).toHaveAccessibleName("The army");
+  const queen = panel.getByRole("img", { name: /Skathe/ });
+  await expect(queen).toHaveAttribute("src", /\/contacts\/blue-murder\/skathe\.jpg$/);
+  await expect(queen).toHaveJSProperty("naturalWidth", 820);
   await next.click();
   await page.reload();
   await page.getByRole("button", { name: new RegExp(TEST_WORDS.resume) }).click();
   await expect(panel).toContainText("They go round you.");
+  await expect(queen).toBeVisible();
   expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
   for (let turn = 0; turn < 4; turn++) await next.click();
   await expect(panel).toContainText("Whose side are we on?");
+});
+test("Ebba speaks for Highwater after the crabs while Skathe sleeps", async ({ page }) => {
+  const g = start("Highwater");
+  const fort = claimAround(g, "Highwater");
+  const conflict = g.claims.conflicts.find((c) => c.island === fort.id);
+  if (!conflict) throw Error("missing Highwater conflict");
+  conflict.result = "beaten";
+  takeIsland(g, fort.id, "agreement");
+  g.seas[sea] = {
+    ...blankSea(),
+    arrived: true,
+    pressed: true,
+    seen: true,
+    settled: g.tick,
+    facts: { end: "beaten", blessing: true },
+  };
+  g.deep.order.push(sea);
+  await choose(page);
+  await goToTest(page, { game: () => g, keys: ["KeyF"] });
+  const panel = page.getByRole("dialog", { name: "Ebba" });
+  await expect(panel).toContainText("both feet");
+  const ebba = panel.getByRole("img", { name: /Ebba/ });
+  await expect(ebba).toHaveAttribute("src", /\/contacts\/blue-murder\/ebba\.jpg$/);
+  await expect(ebba).toHaveJSProperty("naturalWidth", 820);
 });
 for (const press of [true, false])
   test(`Skathe's postcard and one flashing choice, pressed ${press}`, async ({ page }) => {

@@ -108,6 +108,8 @@ export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
 
 export interface Speech {
   speaker?: string;
+  /** Illustration for the main speaker, even when the heading names a place or group. */
+  picture?: Pick<Speaker, "portrait" | "description">;
   /** Optional speaker for each original line, before splitting into turns. */
   speakers?: readonly string[];
   scene?: string;
@@ -193,6 +195,8 @@ export interface SeaClaims {
   plate?: "clay" | { wash: string; ink: string; opacity?: number; motifs: readonly string[] };
 
   contacts?: readonly IslandContact[];
+  /** People who speak in this sea's conversations without being island contacts. */
+  speakers?: readonly Speaker[];
   /** Choose the speaker before looking up memories. */
   contact?: (game: Game, person: IslandContact) => IslandContact;
   /** A visitor from another story can take over for the usual contact. */

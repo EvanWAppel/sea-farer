@@ -23,11 +23,14 @@ for (const key of ["KeyF", "KeyC"])
     await goToTest(page, { game: () => game, keys: [key] });
     const panel = page.getByRole("dialog", { name: "On the quay" });
     await expect(panel).toContainText("somebody *awful*");
-    await expect(panel.locator("img")).toHaveCount(0);
+    const quay = panel.getByRole("img", { name: /Switch.*Grug/ });
+    await expect(quay).toHaveAttribute("src", /\/contacts\/small-hours\/quay\.jpg$/);
+    await expect(quay).toHaveJSProperty("naturalWidth", 820);
     await panel.getByRole("button", { name: "Go on" }).click();
     await page.reload();
     await page.getByRole("button", { name: /Carry on the test game/ }).click();
     await expect(panel).toContainText("round the corner");
+    await expect(quay).toBeVisible();
     for (let turn = 0; turn < 6; turn++) await panel.getByRole("button", { name: "Go on" }).click();
     await expect(panel).toHaveCount(0);
     await page.keyboard.press("Escape");

@@ -102,6 +102,10 @@ for (const doors of [true, false])
       }
     }
     await expect(dialog).toContainText(doors ? "my *boots*" : "at the back");
+    const jiro = dialog.getByRole("img", { name: /Jiro/ });
+    await expect(jiro).toHaveAttribute("src", /\/contacts\/up-to-the-hilt\/jiro\.jpg$/);
+    await expect(jiro).toHaveJSProperty("naturalWidth", 820);
     await button("I don't know.").click();
     await expect(dialog).toContainText(doors ? "you haven't" : "my hand on my sword");
+    await expect(jiro).toBeVisible();
   });

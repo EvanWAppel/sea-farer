@@ -5,6 +5,7 @@ import { SEA_LEVELS } from "../levels";
 import {
   asks,
   charge,
+  ebba,
   labels as l,
   locals,
   nap,
@@ -51,7 +52,8 @@ export const blueMurder: SeaClaims = {
   })),
   colours: { plate: ink.paint, words: ink.rock },
   plate: { wash: ink.hide, ink: ink.paint, opacity: 0.66, motifs: [ink.spiral, ink.print] },
-  first: { speaker: l.army, lines: charge },
+  speakers: [ebba],
+  first: { speaker: l.army, picture: locals[0], lines: charge },
   beforeClaim: "always",
   contact: sim.contact,
   welcome: sim.welcome,

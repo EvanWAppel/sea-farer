@@ -17,6 +17,12 @@ import {
   why,
 } from "./not-amused-words";
 
+const pip = {
+  name: w.pip,
+  portrait: "contacts/not-amused/pip.jpg",
+  description: "Pip, a boy of nine in a black coat and white collar, bites his lip on the quay.",
+};
+
 function amends(name: keyof typeof hurts, label: string) {
   const { force, won } = hurts[name];
   return { force: [force], amends: { label, costs: { coin: 25 }, lines: [won] } };
@@ -59,6 +65,7 @@ function mail(side: 1 | 2) {
 }
 export const notAmused: SeaClaims = {
   sea: SEA,
+  speakers: [pip],
   former: "The Expected Hill",
   chartOrder: 176,
   chart: local.chart,
@@ -160,12 +167,7 @@ export const notAmused: SeaClaims = {
           where: "anywhere",
           scene: notices.buoy,
           text: w.hat,
-          speaker: {
-            name: w.pip,
-            portrait: "contacts/not-amused/pip.jpg",
-            description:
-              "Pip, a boy of nine in a black coat and white collar, bites his lip on the quay.",
-          },
+          speaker: pip,
           choices: [
             {
               says: "Let Pip laugh",

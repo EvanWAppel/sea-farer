@@ -59,6 +59,7 @@ export const upToTheHilt: SeaClaims = {
     motifs: ["M4 0v55 M16 23v57 M28 9v36 M39 0v69 M51 32v40 M63 6v58 M75 0v28"],
   },
   contacts: locals,
+  speakers: [jiro],
   peaceful: true,
   landing: sim.landing,
   beforeClaim: "always",

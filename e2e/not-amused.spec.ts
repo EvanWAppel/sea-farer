@@ -86,4 +86,7 @@ for (const open of [true, false])
     await expect(page.getByRole("dialog", { name: "Pip" })).toContainText(
       open ? "She went all red" : "She's different",
     );
+    const pip = panel.getByRole("img", { name: /Pip/ });
+    await expect(pip).toHaveAttribute("src", /\/contacts\/not-amused\/pip\.jpg$/);
+    await expect(pip).toHaveJSProperty("naturalWidth", 820);
   });
