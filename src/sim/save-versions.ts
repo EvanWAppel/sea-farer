@@ -4,11 +4,13 @@ import { GOOD_IDS } from "../content/goods";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { blessings, firstPorch } from "./deep-passage";
 import { faultInShip, isRecord } from "./faults";
+import { placeOf, wayTo } from "./fleets";
 import { postGuards } from "./inner";
 import { freshNeon } from "./neon";
 import { blankSea } from "./sea-memory";
-import type { Game } from "./state";
+import { type Game, type Leg, ticksIn } from "./state";
 import { freshMemory } from "./ur-people";
+import { regionAt } from "./world";
 
 // Full inventories only. Manifests, orders and the home market are partial.
 function inventories(game: Record<string, unknown>) {
@@ -242,7 +244,7 @@ function openWater(game: unknown) {
 
 /** Island sightings also come from rumours and maps. Use physical visits, or
  * the ship still being inside the line. A crossing with no trace isn't dated. */
-function rememberDeep(game: unknown) {
+export function rememberDeep(game: unknown, innerOnly = false) {
   addLongBoxes(game);
   if (!isRecord(game) || !isRecord(game.world) || !isRecord(game.seas) || !isRecord(game.ship))
     return game;
@@ -255,9 +257,43 @@ function rememberDeep(game: unknown) {
       (r.ring === "stopover" && Math.hypot(Number(r.x), Number(r.y)) < DEEP.line),
   );
   const seas = game.seas;
-  const ships = [...rows(game.laidUp), ...rows(game.captains)];
+  const captains = rows(game.captains);
+  const ships = [...rows(game.laidUp), ...captains];
   const world = game.world;
-  const ship = game.ship;
+  if (
+    !Array.isArray(world.regions) ||
+    !world.regions.length ||
+    ![world.regions, world.islands, game.powers].every((v) => Array.isArray(v) && v.every(isRecord))
+  )
+    return game;
+  const g = game as unknown as Game;
+  // On a leg, island is the destination. In sight the boat is authoritative.
+  // Elsewhere recover the position on the old track, before rerouting the fleet.
+  const positions: { x: number; y: number }[] = [g.ship];
+  const boats = rows(game.boats);
+  const ports = new Set(rows(world.islands).map((i) => i.id));
+  for (const c of captains) {
+    const boat = boats.find((b) => b.captain === c.id);
+    const ship = isRecord(boat?.ship) ? boat.ship : c.ship;
+    if (!isRecord(ship)) continue;
+    if (boat || c.course) positions.push({ x: Number(ship.x), y: Number(ship.y) });
+    else if (
+      isRecord(c.leg) &&
+      ports.has(c.leg.from) &&
+      ports.has(c.island) &&
+      (ship.kind === "frigate" || ship.kind === "leviathan")
+    ) {
+      const leg = c.leg as unknown as Leg;
+      const to = c.island as number;
+      // A saved rim voyage can predate the rim flag. Match its booked duration.
+      const rim =
+        leg.rim ||
+        (leg.pace && leg.lands - leg.left === ticksIn(wayTo(g, leg.from, to, "deep") / leg.pace));
+      positions.push(placeOf(g, { ...leg, to }, rim ? "deep" : "ocean"));
+    }
+  }
+  const locations = positions.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  const occupied = locations.map((p) => regionAt(g.world, p).id);
   const visited = (areas: typeof regions) => {
     const beyond = (id: unknown) => areas.some((r) => r.id === id);
     const lands = new Set(
@@ -267,32 +303,45 @@ function rememberDeep(game: unknown) {
     );
     return (
       beyond(game.region) ||
+      occupied.some(beyond) ||
+      rows(world.landmarks).some((m) => m.told && lands.has(m.island)) ||
       [game.visitedMarkets, game.claimedSkiffs].some(
         (ids) => Array.isArray(ids) && ids.some((id) => lands.has(id)),
       ) ||
-      [...rows(game.holdings), ...ships].some((h) => lands.has(h.island)) ||
+      [...rows(game.holdings), ...ships].some((h) => !h.leg && !h.course && lands.has(h.island)) ||
       [game.ship, ...ships.map((h) => h.ship)].some(
         (s) => isRecord(s) && isRecord(s.logbook) && lands.has(s.logbook.port),
       ) ||
       ships.some((h) => isRecord(h.leg) && lands.has(h.leg.from)) ||
       rows(world.relics).some((r) => typeof r.until === "number" && beyond(r.region)) ||
       rows(world.hazards).some((h) => h.met && beyond(h.region)) ||
-      areas.some((r) => typeof r.name === "string" && isRecord(seas[r.name]))
+      areas.some((r) => {
+        const m = typeof r.name === "string" && seas[r.name];
+        if (!isRecord(m) || !isRecord(m.facts)) return false;
+        // Some seas create the entry as soon as the ship crosses the line.
+        // Laughter is on sale everywhere and Teen can be met at The Pile.
+        const facts = Object.keys(m.facts);
+        return (
+          (!facts.length &&
+            SEA_CLAIMS.some((s) => s.sea === r.name && s.beforeLanding === "remember")) ||
+          m.arrived ||
+          m.seen ||
+          m.settled != null ||
+          [m.heard, m.bought, m.won, m.second].some((ids) => Array.isArray(ids) && ids.length) ||
+          facts.some((key) => key !== "record" && key !== "metTeen")
+        );
+      })
     );
   };
   const legacy =
     visited(regions) ||
-    Math.hypot(Number(ship.x), Number(ship.y)) < DEEP.line ||
+    locations.some((p) => Math.hypot(p.x, p.y) < DEEP.line) ||
     (isRecord(game.hub) && typeof game.hub.tries === "number" && game.hub.tries > 0);
-  const g = game as unknown as Game;
   const open = regions.flatMap((r) =>
     r.ring === "inner" && typeof r.id === "number" && visited([r]) ? [r.id] : [],
   );
-  if (
-    ![world.regions, world.islands, game.powers].every((v) => Array.isArray(v) && v.every(isRecord))
-  )
-    return game;
   g.inner = { guards: postGuards(g), open, broken: [], sellers: [], launched: false };
+  if (innerOnly) return g;
   g.deep = { order: [], legacy, sent: false, lost: false, shore: null };
   if (Object.values(seas).every((m) => isRecord(m) && isRecord(m.facts)))
     g.deep.order = [...blessings(g)];
@@ -303,7 +352,7 @@ function rememberDeep(game: unknown) {
     g.deep.entered = g.tick;
   // A captain already bound for another rim harbour keeps the booked dates.
   if (!legacy && g.deep.order.length < DEEP.count) {
-    for (const c of rows(game.captains)) {
+    for (const c of captains) {
       if (
         isRecord(c.leg) &&
         isRecord(c.ship) &&

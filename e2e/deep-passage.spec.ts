@@ -63,6 +63,7 @@ test("the fourth harbour sees the ship off once, including after Skip and reload
   await expect(panel).toContainText("Four warlords in a row");
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel).toContainText("look at Hod and go home.");
+  await expect(panel).toContainText(DEEP.home(["Doyle", "Spit", "Mr. Cope"], "Hod"));
   await panel.getByRole("button", { name: "Skip" }).click();
   await expect
     .poll(async () => {

@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { BLOCKADE } from "../src/content/breaking-in";
+import { BLOCKADE, LINES } from "../src/content/breaking-in";
 import { LEGEND } from "../src/content/power-words";
 import { givePassage } from "../src/sim/deep-passage";
+import { xpFor } from "../src/sim/experience";
 import { embark, newGame, obey, step } from "../src/sim/game";
 import { missingSeas } from "../src/sim/inner";
 import { syncRoster } from "../src/sim/roster";
 import { parseSave } from "../src/sim/save";
 import { approach } from "../test/helpers/breaking-in";
-import { clearTheSky } from "../test/helpers/game";
+import { anchorBy, clearTheSky } from "../test/helpers/game";
 import { choose, goToTest, TEST } from "./test-game";
 
 test("skip the launch and check the deep seas left on the chart", async ({ page }) => {
@@ -34,6 +35,27 @@ test("skip the launch and check the deep seas left on the chart", async ({ page 
   await expect(page.getByRole("region", { name: LEGEND.title })).toContainText(
     BLOCKADE.missing(missingSeas(g)),
   );
+});
+
+test("a diesel refit alone brings Bev to the launch after reload", async ({ page }) => {
+  await choose(page, { motion: "less" });
+  const g = embark("engine", "sail", true);
+  g.memory.introduced = true;
+  g.player = "Nell";
+  g.xp = xpFor(9);
+  const yard = g.world.islands.find((i) => i.name === "Stumpage");
+  if (!yard) throw Error("missing yard");
+  anchorBy(g, yard);
+  g.region = yard.region;
+  expect(obey(g, { type: "sea-buy", drive: "diesel" })).toContainEqual(
+    expect.objectContaining({ type: "refitted" }),
+  );
+  g.jobs.push({ hull: "leviathan", called: "Saturday", ticks: 1 });
+  step(g, []);
+  await goToTest(page, { game: () => g });
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("Bev");
+  await expect(panel).toContainText(LINES.Bev);
 });
 
 test("resume after spoils and take the ship through under full power", async ({ page }) => {

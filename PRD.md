@@ -818,10 +818,12 @@ Pratchett's terms (G1).
 
 - **[The way into the deep](docs/backlog/reaching-the-deep.md)** (D-178). Win any four
   warlords' blessings. The chart counts them. The fourth sends a pilot for the whole fleet.
-  When you have a frigate, all four see you off at the fourth harbour. The pilot stays
+  A frigate in command, laid up or with a captain brings all four to the fourth
+  harbour. If Skathe sends her blessing by post, that's Last Call. The pilot stays
   through shipwrecks and takes no berth or pay. Without a pilot you lose a day beyond
   sight of the rim and come out off the shore you left, all hands and stores intact.
-  The inner stops count as deep. Older games with a record of going in keep the way open.
+  The inner stops count as deep. Older games keep the way open wherever your ship
+  or a captain's has been. A destination alone or news from afar doesn't count.
 - **[The way into the inner seas](docs/backlog/breaking-in.md)** (D-179). Build a
   leviathan at level nine in a shipyard or take one in a fight. The first goes down
   the slip at the yard, or at home for a prize. The ship and engine sellers you bought
@@ -831,6 +833,7 @@ Pratchett's terms (G1).
   into any one of the four lines, fight and hold full ahead. A smaller ship turns
   back unharmed. A beaten leviathan comes back holed and afloat. That side stays open
   to the fleet's ocean ships once through. Older voyages keep the sides they visited.
+  Captains sail round closed sides to enter by the open side of their destination.
   Sail round inside or leave by any side. Breaking a line doesn't defeat the power.
 - Controlling 12 of the 24 seas outside the hub unseals it (D-046).
 - The hub is a final contest against whoever else is still standing, and against the machine.

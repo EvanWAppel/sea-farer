@@ -1,9 +1,12 @@
 import { expect, it } from "vitest";
+import { barWords } from "../../src/app/trial";
 import { DEEP, PILOTS } from "../../src/content/deep";
 import { rules as join } from "../../src/content/seas/over-my-dead-body-words";
+import { SHELF } from "../../src/content/tuning";
 import { UR_GAMESH } from "../../src/content/ur-gamesh";
+import { passBeasts } from "../../src/sim/beasts";
 import { passClaims } from "../../src/sim/claiming";
-import { isTooDeep, setOut, whereabouts } from "../../src/sim/convoy";
+import { captainCrossing, isTooDeep, setOut, whereabouts } from "../../src/sim/convoy";
 import {
   blessings,
   deepPilot,
@@ -16,16 +19,18 @@ import {
 } from "../../src/sim/deep-passage";
 import { watersOf } from "../../src/sim/depths";
 import { embark, embarkInSea, obey, step } from "../../src/sim/game";
+import { inside } from "../../src/sim/inner";
 import { loseShip } from "../../src/sim/loss";
 import { onRim } from "../../src/sim/regions";
+import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { MIGRATIONS } from "../../src/sim/save-versions";
 import { blankSea } from "../../src/sim/sea-memory";
 import { talkFor } from "../../src/sim/sea-talk";
 import { type Game, ticksIn } from "../../src/sim/state";
 import { atSea, conversation } from "../../src/sim/ur-people";
-import { atCoast, islandById } from "../../src/sim/world";
-import { anchorBy } from "../helpers/game";
+import { atCoast, islandById, regionAt } from "../../src/sim/world";
+import { anchorBy, clearTheSky } from "../helpers/game";
 import { commission } from "../helpers/routes";
 
 function ship() {
@@ -345,4 +350,115 @@ it("keeps an old answer on the same line when four settlements add a pilot", () 
     expect(file.game.seas[UR_GAMESH].active).toEqual(g.memory.active);
     expect(file.game.deep).toEqual(g.deep);
   }
+});
+
+it("loses even a leviathan for a full day without a pilot", () => {
+  const g = ship();
+  g.ship.kind = "leviathan";
+  const before = g.tick;
+  sailIn(g);
+  expect(g.deep.lost).toBe(true);
+  expect(g.tick - before).toBe(ticksIn(1));
+});
+
+it.each(["captain", "laid up"])("sees off a frigate already owned (%s)", (at) => {
+  const g = embark("quay");
+  if (at === "captain") commission(g, g.home, {}, { kind: "frigate" });
+  else
+    g.laidUp.push({
+      ship: { ...g.ship, kind: "frigate" },
+      called: "Saturday",
+      island: g.home,
+      ready: g.tick,
+      how: "kept",
+    });
+  for (const sea of names.slice(0, 4)) bless(g, sea);
+  expect(passageSpeech(g)).toBeDefined();
+});
+it("sends just the first three pilots home", () => {
+  const g = ship();
+  for (const sea of names.slice(0, 4)) bless(g, sea);
+  expect(passageSpeech(g)?.lines[1]).toBe(DEEP.home(["Doyle", "Spit", "Mr. Cope"], "Hod"));
+});
+
+it("holds the send-off for Skathe's posted blessing in Mai Tai Town", () => {
+  const g = ship();
+  for (const sea of names.slice(0, 3)) bless(g, sea);
+  anchorBy(g, islandById(g.world, g.home));
+  g.seas["Blue Murder"] = { ...blankSea(), facts: { boat: g.tick + 1 } };
+  const fort = g.world.islands.find((i) => i.name === "Highwater");
+  if (!fort) throw Error("missing Highwater");
+  g.claims.conflicts.push({ island: fort.id, result: null });
+  step(g, []);
+  expect(g.deep.order[3]).toBe("Blue Murder");
+  expect(passageSpeech(g)?.scene).toContain("Last Call. On the quay");
+});
+
+it("puts a lost brig off the shore she left even after sailing round to Brake", () => {
+  const g = clearTheSky(embark("voyage"));
+  const shore = g.world.islands.find((i) => i.name === "Slurp"),
+    land = g.world.islands.find((i) => i.name === "Brake");
+  if (!shore || !land) throw Error("missing shore");
+  anchorBy(g, shore);
+  g.region = shore.region;
+  Object.assign(g.ship, { kind: "brig", hands: 16, drive: "diesel" });
+  g.ship.hold.oil = 30;
+  obey(g, { type: "anchor", down: false });
+  const angle = Math.atan2(land.y, land.x),
+    radius = SHELF.ocean.outer + 1;
+  Object.assign(g.ship, {
+    x: radius * Math.cos(angle),
+    y: radius * Math.sin(angle),
+    heading: angle + Math.PI,
+    sail: 2,
+    speed: 120,
+  });
+  g.region = regionAt(g.world, g.ship).id;
+  for (let i = 0; i < 1200 && !g.deep.lost && !g.losses; i++) step(g, []);
+  expect(g.deep.lost).toBe(true);
+  expect(atCoast(shore, g.ship)).toBe(true);
+});
+
+it.each([
+  [23000, 13195, true],
+  [38000, 38349, false],
+] as const)("the Visitor cannot carry a frigate past the line at %i", (y, s, legacy) => {
+  const g = clearTheSky(embark("ride"));
+  Object.assign(g.ship, { x: 0, y, kind: "frigate", hands: 20, anchored: false });
+  g.deep.legacy = legacy;
+  g.region = regionAt(g.world, g.ship).id;
+  g.rng = { s };
+  passBeasts(g, 15 / ticksIn(1));
+  const b = g.beasts[0];
+  if (b?.kind !== "visitor") throw Error("missing Visitor");
+  expect(canAnchor(g.world, b)).toBe(true);
+  const past = () =>
+    legacy ? inside(regionAt(g.world, g.ship)) : Math.hypot(g.ship.x, g.ship.y) < DEEP.line;
+  g.tick = b.until - 1;
+  Object.assign(g.ship, { x: b.x, y: b.y, anchored: true });
+  g.region = regionAt(g.world, g.ship).id;
+  expect(past()).toBe(false);
+  const events = step(g, []);
+  expect(events.some((e) => e.type === "carried-off")).toBe(true);
+  expect(past()).toBe(false);
+  if (legacy) expect(JSON.stringify(events)).toContain("Nobody fires.");
+  else {
+    expect(g.deep.lost).toBe(true);
+    expect(g.tick).toBe(b.until - 1 + ticksIn(1));
+  }
+  step(g, []);
+  expect(past()).toBe(false);
+});
+
+it("tells an ocean captain about the missing pilot at the order and checks actual movement too", () => {
+  const g = ship();
+  const c = commission(g, g.home, {}, { kind: "frigate" });
+  const from = { x: 0, y: DEEP.line + 1 };
+  Object.assign(g.ship, { x: 0, y: DEEP.line - 1 });
+  expect(barWords(g, { type: "order-captain", id: c.id, order: { kind: "escort" } })).toBe(
+    DEEP.warning(0),
+  );
+  const vessel = { ...c.ship, x: 0, y: g.ship.y };
+  expect(captainCrossing(g, c, vessel, from)).toMatchObject({ type: "captain-idle" });
+  expect(vessel.y).toBe(from.y);
 });

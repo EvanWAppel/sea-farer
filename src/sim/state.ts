@@ -48,6 +48,8 @@ export interface Game {
     open: number[];
     broken: number[];
     sellers: Seller[];
+    /** Bev or Dunmore has sold an engine, but neither has sold a bigger ship yet. */
+    dieselOnly?: true;
     launched: boolean;
     yard?: "Temmet" | "Batu";
     launch?: { island: number; called: string };

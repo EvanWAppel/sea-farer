@@ -36,6 +36,7 @@ import {
   sameWaters,
 } from "./depths";
 import { barToFit, mostHands } from "./fittings";
+import { guidedCourse } from "./fleets";
 import { easyPrey, hunting, standDownGatherers } from "./gatherers";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { LARGE, sailorOf, steerFor } from "./pilot";
@@ -834,6 +835,14 @@ function target(game: Game, boat: Boat): Vec | null {
       return null;
     }
     boat.bound = destination(game, boat, ship);
+  }
+  if (
+    boat.captain !== undefined &&
+    boat.bound?.island != null &&
+    helmAccess(game, ship) === "ocean"
+  ) {
+    const way = guidedCourse(game.world, ship, boat.bound);
+    if (way.length > TRAFFIC.sight) return way.at(TRAFFIC.sight);
   }
   return boat.bound;
 }

@@ -14,7 +14,7 @@ import { VERSION } from "../content/version";
 import { barToAnswer, recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
-import { addLongBoxes, MIGRATIONS, SAVE_VERSION } from "./save-versions";
+import { addLongBoxes, MIGRATIONS, rememberDeep, SAVE_VERSION } from "./save-versions";
 import { conflictAt, perksOf, remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { atSwitch } from "./seas/afterglow";
@@ -149,6 +149,8 @@ export function parseSave(text: string, asTest = false): Game {
     game.memory = game.seas[UR_GAMESH];
     delete game.seas[UR_GAMESH];
   }
+  // The interim pilot build wrote this format before it had blockades.
+  if (isRecord(game) && game.inner === undefined && isRecord(game.deep)) rememberDeep(game, true);
   let fault = findFault(game);
   const opened = game as Game;
   if ((fault === "reading" || fault === "reply") && oldOffer(opened)) {

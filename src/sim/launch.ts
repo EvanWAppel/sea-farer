@@ -17,16 +17,20 @@ function comes(g: Game, who: Seller) {
 export function sold(g: Game, shore: Island, what: string) {
   const who = (Object.keys(SELLERS) as Seller[]).find((k) => SELLERS[k] === shore.name);
   const { sellers } = g.inner;
-  if (!who || sellers.includes(who)) return;
+  if (!who) return;
   const big = who === "Bev" || who === "Dunmore";
   if (big) {
-    if (what !== "brig" && what !== "frigate") return;
-    if (!sellers.includes("Bev") && !sellers.includes("Dunmore") && !g.inner.launched) {
+    const first = !sellers.includes("Bev") && !sellers.includes("Dunmore");
+    if (what === "diesel") {
+      if (first && !g.inner.launched) g.inner.dieselOnly = true;
+    } else if (what !== "brig" && what !== "frigate") return;
+    else if ((first || g.inner.dieselOnly) && !g.inner.launched) {
+      delete g.inner.dieselOnly;
       if (comes(g, "Temmet")) g.inner.yard = "Temmet";
       else if (comes(g, "Batu")) g.inner.yard = "Batu";
     }
   } else if (what !== { Temmet: "sloop", Batu: "horse", Ennan: "steam" }[who]) return;
-  sellers.push(who);
+  if (!sellers.includes(who)) sellers.push(who);
 }
 
 export function launchSpeech(g: Game): Speech | undefined {
@@ -52,13 +56,15 @@ export function launchSpeech(g: Game): Speech | undefined {
     if (who === "Ennan") add(SLIP.mother, LINES.mother);
   }
   if (!speakers.length) return { speakers: [SLIP.yard], lines: [scene] };
-  if (guests[0] && guests.length < sellers.length) add(guests[0], LINES.absent);
+  if (guests[0] && sellers.some((who) => who !== "Temmet" && !guests.includes(who)))
+    add(guests[0], LINES.absent);
   return { scene, speakers, lines };
 }
 
 export function finishLaunch(g: Game) {
   if (g.inner.yard) delete g.inner.yard;
   else {
+    delete g.inner.dieselOnly;
     g.inner.launched = true;
     delete g.inner.launch;
   }

@@ -20,7 +20,7 @@ import { awayFromShip, firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
-import { lostAtSea, noteBlessings } from "./deep-passage";
+import { crossingBar, lostAtSea, noteBlessings } from "./deep-passage";
 import { depthRisk, passDepth, passLeak, returningHome, tooDeepAt } from "./deeps";
 import { passDrive } from "./drives";
 import { heed, passEvents, rest } from "./events";
@@ -256,7 +256,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
   settleFuel(game.ship);
   const anchored = game.ship.anchored && game.ship;
   const events = carryOut(game, command);
-  if (anchored === game.ship && !game.ship.anchored && HULLS[game.ship.kind].draft === "ocean") {
+  if (anchored === game.ship && !game.ship.anchored) {
     const land = game.world.islands.find((i) => atCoast(i, game.ship));
     const sea = land && game.world.regions[land.region];
     if (land && sea && onRim(sea)) game.deep.shore = land.id;
@@ -570,8 +570,11 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
   stopAtRail(game, ship);
-  const line = blockade(game, from);
-  if (line) return game.battle ? [...events, ...line] : atLine(game, [...events, ...line]);
+  const bar = crossingBar(game, ship, from, ship);
+  if (bar === "blockade") {
+    events.push(...blockade(game, from));
+    return game.battle ? events : atLine(game, events);
+  }
   if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > game.tick);
   const far = dist(from, ship);
   events.push(...gain(game, (far / LEVELS.mile) * LEVELS.earns.sailed));
@@ -579,7 +582,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 
   const spare = ship.hull < HULL.holed && returningHome(game, from);
   const sailed = game.tick;
-  const lost = lostAtSea(game, from);
+  const lost = lostAtSea(game, from, bar);
   const depth = lost ? [] : passDepth(game, risk, from);
   if (lost || depth.some((e) => e.type === "turned-back")) {
     if (lost) game.tick += ticksIn(DEEP.days) - 1;
@@ -587,16 +590,9 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push(...depth);
     // The crossing charged the flagship through this tick. Run the intervening
     // ticks in order, including the one just sailed, without another helm turn.
-    const until = game.tick;
-    for (let tick = sailed; tick <= until; tick++) {
-      game.tick = tick;
-      if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > tick);
-      passSky(game);
-      passWorld(game, events, true, lost);
-      events.push(...passBoats(game, false));
-    }
-    return events;
+    return passDelay(game, events, sailed, lost);
   }
+  const sailedTo = { x: ship.x, y: ship.y };
   events.push(...passDrive(game), ...passWater(game));
   if (hit) events.push(...collide(game, hit));
   events.push(...passIce(game), ...weather(game));
@@ -622,6 +618,19 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
   passWorld(game, events, false);
+  // A tow or the Visitor can move her after the helm has had its turn.
+  if (game.ship === ship && (ship.x !== sailedTo.x || ship.y !== sailedTo.y)) {
+    const late = crossingBar(game, ship, sailedTo, ship);
+    if (late === "blockade") {
+      events.push(...blockade(game, sailedTo));
+      return events;
+    }
+    if (lostAtSea(game, sailedTo, late)) {
+      game.region = regionAt(world, ship).id;
+      game.tick += ticksIn(DEEP.days) - 1;
+      return passDelay(game, events, sailed + 1, true);
+    }
+  }
   if (game.ship.drive === "steam") settleFuel(game.ship);
 
   // A raid can have cost the player that ship.
@@ -643,6 +652,18 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (!isHeld(game) && game.tick % SLOW_TICKS === 0) {
     events.push(...passTales(game));
     if (!isHeld(game)) events.push(...passEvents(game, SLOW_TICKS / ticksIn(1)));
+  }
+  return events;
+}
+
+function passDelay(game: Game, events: GameEvent[], first: number, lost: boolean) {
+  const until = game.tick;
+  for (let tick = first; tick <= until; tick++) {
+    game.tick = tick;
+    if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > tick);
+    passSky(game);
+    passWorld(game, events, true, lost);
+    events.push(...passBoats(game, false));
   }
   return events;
 }
