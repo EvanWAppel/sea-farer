@@ -103,6 +103,29 @@ test("a choice is made with the keyboard alone, by pressing one button twice", a
   await expect(waiting(page)).toHaveText(/1 choice waiting/);
 });
 
+test("a slow computer doesn't make a double click a choice", async ({ page }) => {
+  await open(page, atLevel(2));
+  await page.getByTestId("player-level").click();
+  const { rations } = PERKS;
+  await button(page, RECORD.choose, rations.name).evaluate((el) => {
+    // The page is busy for longer than presses are ignored for, and then gets the second click.
+    el.addEventListener("click", () => {
+      const until = performance.now() + 20;
+      while (performance.now() < until);
+    });
+    const second = new MouseEvent("click", { bubbles: true, detail: 2 });
+    (el as HTMLElement).click();
+    setTimeout(() => {
+      const until = performance.now() + 600;
+      while (performance.now() < until);
+      const now = document.activeElement?.closest("button") ?? el;
+      (now.isConnected ? now : el).dispatchEvent(second);
+    });
+  });
+  await page.waitForTimeout(900);
+  await expect(button(page, RECORD.sure, rations.name)).toBeVisible();
+});
+
 test("a double click chooses nothing, and two clicks do", async ({ page }) => {
   await open(page, atLevel(2));
   await page.getByTestId("player-level").click();

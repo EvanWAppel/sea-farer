@@ -505,7 +505,13 @@ export const BOARD = {
   log: "#4f301f",
   fog: "rgba(242,244,233,0.38)",
   rain: "rgba(33,64,66,0.26)",
-  blur: "blur(3px)",
+  /** Where the trees of a photo nobody has checked are drawn again. */
+  blur: [
+    [-3, -1],
+    [-1, 2],
+    [1, -2],
+    [3, 1],
+  ],
   detail: 0.14,
   signZoom: 0.5,
   text: 12,

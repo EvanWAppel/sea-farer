@@ -85,6 +85,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
 
   const spoils = page.getByRole("dialog", { name: /yours to decide about/ });
   for (let round = 1; round <= 30; round++) {
+    await page.waitForTimeout(450); // or an order given at once would be taken for impatience
     await playTurn(page);
     if (round <= 3) await page.screenshot({ path: `shots/voyage-4-round-${round}.png` });
     if (!(await turn.innerText()).includes("Your turn")) break;

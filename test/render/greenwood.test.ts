@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { BOARD } from "../../src/content/seas/greenwood";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { drawGreenwood } from "../../src/render/greenwood";
@@ -26,7 +27,8 @@ it("pins a blurred photo without losing the island, only on the corkboard", () =
     drawChart(ctx, art, { game, camera, ship: game.ship, boats: [], wake: [], dpr: 1 });
     return log;
   };
-  expect(paint()).toContain("filter=blur(3px)");
+  const faint = `globalAlpha=${1 / BOARD.blur.length}`;
+  expect(paint()).toContain(faint);
   const pins = () => {
     const { ctx, log } = fakeCanvas();
     drawGreenwood(ctx, game, camera);
@@ -38,7 +40,7 @@ it("pins a blurred photo without losing the island, only on the corkboard", () =
   inn.seen = true;
   expect(paint().some((s) => s.includes("FREE FRUNKLE"))).toBe(true);
   for (const island of game.world.islands) if (island.region === inn.region) island.seen = true;
-  expect(pins()).toContain("filter=blur(3px)");
+  expect(pins()).toContain(faint);
   const { ctx, log } = fakeCanvas();
   drawGreenwood(ctx, game, viewFor(game.ship, 0.62, 0, 1280, 800));
   expect(log).toEqual([]);
@@ -48,7 +50,7 @@ it("pins a blurred photo without losing the island, only on the corkboard", () =
   const restored = parseSave(writeSave(game), game.testing);
   const shot = fakeCanvas();
   drawGreenwood(shot.ctx, restored, viewFor(inn, 1, 0, 320, 240));
-  expect(shot.log).not.toContain("filter=blur(3px)");
+  expect(shot.log).not.toContain(faint);
   expect(shot.log.some((s) => s.includes("FREE FRUNKLE"))).toBe(true);
 });
 it("shows Slice on its own shore alongside the orchard encounter", () => {

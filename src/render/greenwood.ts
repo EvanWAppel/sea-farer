@@ -12,24 +12,26 @@ function photo(ctx: Pen, blur: boolean, tilt: number) {
   ctx.rotate(tilt);
   ctx.fillStyle = B.paper;
   ctx.fillRect(-28, -21, 56, 47);
-  if (blur) ctx.filter = B.blur;
   ctx.fillStyle = B.picture;
   ctx.fillRect(-24, -17, 48, 34);
   ctx.fillStyle = B.trees;
-  for (const [x, y] of [
-    [-15, -6],
-    [10, -9],
-    [-5, -14],
-    [2, -3],
-    [17, 0],
-  ] as const) {
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 7, 13);
-    ctx.lineTo(x + 7, 13);
-    ctx.fill();
-    ctx.fillRect(x - 1, 12, 2, 5);
-  }
+  // Out of focus is the same trees, faint, a little apart. A blur filter took a third of a second a frame.
+  if (blur) ctx.globalAlpha = 1 / B.blur.length;
+  for (const [dx, dy] of blur ? B.blur : [[0, 0] as const])
+    for (const [x, y] of [
+      [-15, -6],
+      [10, -9],
+      [-5, -14],
+      [2, -3],
+      [17, 0],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(x + dx, y + dy);
+      ctx.lineTo(x + dx - 7, 13 + dy);
+      ctx.lineTo(x + dx + 7, 13 + dy);
+      ctx.fill();
+      ctx.fillRect(x + dx - 1, 12 + dy, 2, 5);
+    }
   ctx.restore();
   ctx.fillStyle = B.pin;
   ctx.beginPath();

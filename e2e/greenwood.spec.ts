@@ -17,7 +17,7 @@ test("Begin in another sea offers Greenwood and Gary greets the first landing", 
     .press("Enter");
   await expect(page.getByTestId("status")).toBeVisible();
   await page.waitForTimeout(600);
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Menu/ }).press("Enter");
   await page.getByText(TEST_WORDS.visit).press("Enter");
   await page.getByRole("button", { name: "Twisted Pines Inn", exact: true }).press("Enter");
   await expect(page.getByRole("dialog")).toBeHidden();

@@ -9,15 +9,18 @@ const SETTLE_MS = 400;
  */
 export function useSettle() {
   const moved = useRef(Number.NEGATIVE_INFINITY);
-  const isSettling = () => performance.now() - moved.current < SETTLE_MS;
+  const isSettling = (at = performance.now()) => at - moved.current < SETTLE_MS;
   return {
     settle: () => {
       moved.current = performance.now();
     },
-    isSettling,
-    /** For `onClickCapture` on whatever holds the buttons. A button pressed with a key clicks as well. */
+    isSettling: () => isSettling(),
+    /**
+     * For `onClickCapture` on whatever holds the buttons. A button pressed with a key clicks as well.
+     * It goes by when the click was made: a slow computer may take a while to get round to it.
+     */
     ignoreSoon: (e: Event) => {
-      if (isSettling()) e.stopPropagation();
+      if (isSettling(e.timeStamp)) e.stopPropagation();
     },
   };
 }

@@ -61,3 +61,6 @@ everywhere (`global`). Check scalar `facts` with `valid`. Perks affect `loyal`,
 Copy [registry](../test/sim/sea-registry.test.ts), sim, render and browser tests.
 Check routes, mid-speech saves, 200% text and reduced motion. Use `claimAround`
 for eight-claim fixtures. Preserve save version and replay hash.
+
+Canvas work runs every frame. Never use `ctx.filter`: eleven blurred shapes took a third
+of a second, and Safari has no canvas filters. Draw soft things faint, a few times over.

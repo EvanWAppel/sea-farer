@@ -36,8 +36,10 @@ test("Sarnai and Oyuna speak without portraits", async ({ page }) => {
   await expect(dialog).toContainText("God Throne Nell!");
   await expect(dialog.getByRole("img")).toHaveCount(0);
   expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+  await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Take Sarnai on" }).click();
   await expect(dialog).toContainText("Oyuna");
+  await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Find out" }).click();
   await expect(dialog).toContainText("birthday cake for Oyuna");
 });
@@ -46,6 +48,9 @@ test("Saruul's second turn survives a reload", async ({ page }) => {
   await goToTest(page, { game: () => start("Dzuun"), keys: ["KeyC"] });
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog).toContainText("only got the one direction");
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog.getByRole("button", { name: /^Race clockwise/ })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: new RegExp(TEST_WORDS.resume) }).click();
   await expect(dialog).toContainText("wrong side of me");
