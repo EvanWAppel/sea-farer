@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { PEOPLE_NAMES } from "../content/crew";
 import { SERVICE } from "../content/roster";
 import { LANDING } from "../content/tuning";
@@ -50,6 +51,7 @@ function enlist(game: Game, origin: number, n: number): Hand {
   let name = drawn;
   let suffix = 2;
   while (taken(name)) name = SERVICE.namesake(drawn, suffix++);
+  for (const sea of SEA_CLAIMS) origin = sea.recruit?.(game, origin, n) ?? origin;
   return { name, origin, xp: 0 };
 }
 

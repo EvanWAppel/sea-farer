@@ -106,6 +106,13 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   sacrifices grants Devout and leaves the player to supply travellers or prisoners. Both
   decisions hand over Gamesh and change how the powers receive the player. The perk
   takes no level choice. See the [dialogue](docs/ur-gamesh-words.md).
+- **[The Neighbours](docs/backlog/neighbours.md)** (D-165). Four seas widdershins of
+  Arcadia, four peoples have drawn a quarter of the chart apiece. Ask any of them
+  about the ladder. Hold the eight islands round Between and Magda Mostly offers
+  her job. Take it for Common Enemy, loyal islands and a bad name abroad. Beat her
+  with four quarrelling guests for Good Neighbour, mixed crews and letters asking
+  for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
+  starts a yearly holiday and leaves the choice open. Older charts keep their names.
 - **People remember** (P10, D-146). Bernard came with the boat. He takes no berth or
   wage and stays through a wreck. The cook for hire is his mate. After Ur-Gamesh Bernard
   wants to know why, and Ilshu files the answer. Clara writes twice. Land at Arcadia
@@ -115,7 +122,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
   sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
-- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea and Ur-Gamesh, going ashore brings a greeting.
+- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea, Ur-Gamesh and The Neighbours, going ashore brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour

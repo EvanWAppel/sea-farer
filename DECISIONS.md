@@ -1251,3 +1251,45 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-165 · 2026-12-31 · The Neighbours *(draft for Evan)*
+
+On new charts name the fourth rim sea widdershins after the landmarks have
+been placed. Pair the eight shores by row and then west to east. Add Between
+at (−124, 380) from the centre in clear water. Its crew name is Four Doors.
+Keep the landmark. Use cream on brown for the nameplate (11.42 to 1) and
+draw the torn quarters, rocks and small scenes in ink. Bring the pair back
+to the bench every third day. Show the bunting for a day every 365 days
+from the brawl. Tell the next morning in the log without advancing the clock.
+
+Ask the official on anchoring. Count distinct harbours for the crew’s remark.
+Use F for the ladder and the lace, C for errands and Magda’s offer. Keep the
+four answers even if asked before Evermore. Try four doors in any order,
+starting over on a repeat. Two questions at the fair. Put the pantry note,
+Nib’s reaction and Pock’s last line in the log. Let all four blame
+“one of the others” for the wall without saying who wrote on it. Amends cost
+50 coin. Keep the grudge until paid, then use the ending at ordinary warmth.
+
+Use a brig for Magda and a sloop for patrols, both with guns and muskets
+within 350 units. The offer follows the player. The fight stays in this sea.
+The four visitors take no berths and argue at the start and every three
+rounds. Use ordinary battle losses and spoils. Rotate the patrol daily and
+check origins on the muster. A rock within 45 units costs eight hull, at
+most once per 0.02 days. The lace costs 140 coin at level five. Give it
+30% more rail strength wherever the player goes, with no slot needed.
+
+Common Enemy keeps local stability at least at the starting outpost value.
+Add five points to strangers’ margins and greet warily until the third
+anchoring. Exempt home, holdings and markets visited before the decision.
+For Good Neighbour rotate new hands through the four home islands. A mixed
+watch gathers 10% faster. Cycle the five letters six days apart. Offer
+“Take turns.” or “Ask Magda.” Put off a letter and the sender’s island
+sulks until answered. Use Between for unsigned mail. Ask again in two days.
+
+Keep the existing sea record and speech cursor. Add hooks for putting a sea
+on the chart, anchoring and sailing, extra visits and messages, battle
+challenges, loyalty, reception, prices, recruitment and equipment. Spend
+a one-off button on answering or closing its last turn so reopening a long
+offer cannot bring it back. The short labels, questions, replies, patrols,
+sale, perk descriptions, notices and wary and warm lines in
+`src/content/seas/neighbours.ts` and `neighbours-words.ts` are drafts.

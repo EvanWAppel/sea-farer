@@ -1,9 +1,14 @@
+import type { takeIsland } from "../sim/holdings";
+import type { challenge } from "../sim/sea-battle";
 import type { ClaimResponse, Game, GameEvent } from "../sim/state";
+import type { withRock } from "../sim/story";
+import type { World } from "../sim/world";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
 import type { Tale, TaleChoice } from "./talk";
+import type { Effects } from "./trades";
 import type { UrPurchase } from "./ur-goods";
 
 export interface Speaker {
@@ -23,6 +28,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   after?: string;
   /** A full night passes in this scene. */
   morning?: boolean;
+  /** The answer starts a fight. The result waits for a win. */
+  challenge?: boolean;
   remember?: number;
   unseen?: boolean;
   who?: Speaker;
@@ -89,6 +96,20 @@ export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
 export type Ware =
   UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
 export interface SeaClaims {
+  prepare?: (world: World, add: typeof withRock) => void;
+  onSail?: (game: Game) => GameEvent[];
+  onAnchor?: (game: Game, island: number) => void;
+  onBattle?: (game: Game, events: GameEvent[], take: typeof takeIsland) => GameEvent[];
+  /** Extra conversations can use the same saved cursor and words-only page. */
+  visit?: (game: Game, island: number) => (Speech & { label: string }) | undefined;
+  landing?: (game: Game, island: number) => Speech | undefined;
+  message?: (game: Game) => Speech | undefined;
+  replyToMessage?: (game: Game, choice: number | null, start: typeof challenge) => GameEvent[];
+  loyal?: (game: Game) => boolean;
+  effects?: (game: Game, effects: Effects) => void;
+  wary?: (game: Game, island: number) => boolean;
+  markup?: (game: Game, island: number) => number;
+  recruit?: (game: Game, origin: number, n: number) => number | undefined;
   former?: string;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
@@ -105,7 +126,7 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   first?: Speech;
-  onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
+  onAnswer?: (game: Game, answer: ClaimResponse, start: typeof challenge) => GameEvent[];
   valid?: (game: Game) => boolean;
   onTick?: (game: Game) => GameEvent[];
   onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;

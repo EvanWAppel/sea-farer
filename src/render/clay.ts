@@ -1,13 +1,16 @@
 import { PLATE } from "../content/claiming";
+import { SEA } from "../content/seas/neighbours";
 import { DISC } from "../content/tuning";
 import { CLAY as C, UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import { VIEW } from "../content/view";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
 import { written } from "../sim/sea-memory";
+import type { Game } from "../sim/state";
 import { coastRadius, type Island, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
 import { cutToDisc } from "./cells";
 import { siteSpot } from "./illustrations";
+import { quarters } from "./neighbours";
 import { scatter } from "./scatter";
 
 type Pen = CanvasRenderingContext2D;
@@ -38,7 +41,12 @@ export function platesOf(world: World, cells: Vec[][]) {
     ];
   });
 }
-export function drawPlates(ctx: Pen, plates: ReturnType<typeof platesOf>, camera: Camera) {
+export function drawPlates(
+  ctx: Pen,
+  plates: ReturnType<typeof platesOf>,
+  camera: Camera,
+  game: Game,
+) {
   for (const { sea, radius, path, ink, wash, motifs } of plates) {
     if (!inView(camera, sea, radius)) continue;
     ctx.save();
@@ -46,6 +54,7 @@ export function drawPlates(ctx: Pen, plates: ReturnType<typeof platesOf>, camera
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
     ctx.clip(path);
+    if (sea.name === SEA) quarters(ctx, game, sea, radius, camera);
     ctx.globalAlpha = PLATE.opacity;
     ctx.fillStyle = wash;
     ctx.fill(path);

@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import { HARBOUR_MARKET } from "../content/harbour";
 import { CLAIM } from "../content/holdings";
@@ -137,7 +138,9 @@ export function homeMarket({ harbour }: Pick<Game, "harbour">): Market | null {
 export function termsFor(game: Game, market: Market): Market {
   const island =
     "island" in market && typeof market.island === "number" ? market.island : game.home;
-  const change = priceChange(game, island);
+  const change =
+    priceChange(game, island) +
+    SEA_CLAIMS.reduce((sum, s) => sum + (s.markup?.(game, island) ?? 0), 0);
   return change ? { ...market, cut: Math.max(0, PORTS.cut + change) } : market;
 }
 

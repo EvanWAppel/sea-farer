@@ -515,13 +515,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
             session={session}
             scene={session.scene}
             keys={ownKeys}
-            covered={screen !== null}
+            covered={screen !== null || !!game.memory.active}
             problem={problem}
             order={order}
             refresh={() => refresh(undefined)}
             onMenu={() => show("menu")}
             lesson={lessons.card}
           />
+          {game.memory.active && <Conversation game={game} order={order} />}
         </Keys.Provider>
       ) : (
         <>

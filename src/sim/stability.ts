@@ -22,6 +22,7 @@ import { bewary, roomAt } from "./holdings";
 import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerBand, regionOf } from "./regions";
+import { written } from "./sea-memory";
 import { treeStopped } from "./seas/reasonable";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
@@ -375,7 +376,11 @@ function tend(game: Game, holding: Holding, place: Place, days: number, events: 
   if (isWorking(holding)) make(game, holding, SUPPLY.makes * days - grown, spare);
   finish(game, holding, events);
   const change = driftOf(game, holding, place) * days;
-  holding.stability = Math.max(0, Math.min(STABILITY.max, holding.stability + change));
+  const loyal = written(game.world, place.region)?.loyal?.(game);
+  holding.stability = Math.max(
+    loyal ? STABILITY.start.outpost : 0,
+    Math.min(STABILITY.max, holding.stability + change),
+  );
   restage(game, holding, events);
 }
 
