@@ -65,7 +65,8 @@ describe("a crew's standing", () => {
 
   it("is in force on whichever ship it is, for the player and for a captain, and nothing when green", () => {
     const game = newGame("standing");
-    expect(effectsOf(game)).toBe(NO_EFFECTS);
+    expect(effectsOf(game)).toEqual(NO_EFFECTS);
+    expect(effectsOf(game)).not.toBe(NO_EFFECTS); // seas change what they are given
     game.ship.xp = 800;
     expect(effectsOf(game)).toEqual({ ...NO_EFFECTS, ...OLD?.effects });
     expect(effectsAboard({ gear: [], xp: 300 })).toEqual({ ...NO_EFFECTS, ...SEASONED?.effects });
