@@ -9,11 +9,14 @@ import { holdingOn, takeIsland } from "../../src/sim/holdings";
 import { invest, passCollectors } from "../../src/sim/industry";
 import { loseShip } from "../../src/sim/loss";
 import { marketHere, priceOf, termsFor } from "../../src/sim/market";
+import { link } from "../../src/sim/network";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { perksOf } from "../../src/sim/sea-memory";
-import { madeOn } from "../../src/sim/stability";
+import { plinth } from "../../src/sim/seas/reasonable";
+import { appetiteOf, madeOn } from "../../src/sim/stability";
 import { ticksIn } from "../../src/sim/state";
 import { anchorBy } from "../helpers/game";
+import { shipping } from "../helpers/shipping";
 
 const home = "The Reasonable Sea",
   mine = "Lignite Mountain",
@@ -120,19 +123,45 @@ it("keeps Gordon obtainable after taking both islands, without combat or a secon
 });
 it.each([0, 1])("keeps the night once, including skip %i, and saves the morning", (choice) => {
   const g = start();
+  const island = land(g, mine).id;
+  takeIsland(g, island, "outpost");
+  expect(link(g, island, g.home)).toEqual([]);
+  g.stores.provisions = 1;
   visit(g, monument);
   answer(g, monument, choice);
   expect(g.tick).toBe(ticksIn(1));
+  expect(save(g).stores.provisions).toBe(0);
   expect(claimCards(save(g))[0]?.card.text).toBe("Did anything happen?");
   answer(g, monument, choice);
   expect(claimCards(save(g))).toEqual([]);
+});
+it.each([
+  [0, 1],
+  [1, 1],
+  [1, 0.5],
+])("feeds linked islands at the statue, choice %i for %f days", (choice, elapsed) => {
+  const { game, a } = shipping();
+  expect(link(game, a.island, game.home)).toEqual([]);
+  visit(game, monument);
+  game.tick = ticksIn(1 - elapsed);
+  const { perDay, grows } = appetiteOf(game, a);
+  expect(perDay).toBeGreaterThan(grows);
+  const before = game.stores.provisions - a.meal;
+  answer(game, monument, choice);
+  expect(game.tick).toBe(ticksIn(1));
+  expect(game.stores.provisions - a.meal).toBeCloseTo(before - elapsed * (perDay - grows));
 });
 it.each([0, 1])("the tree after a purchase, answer %i", (choice) => {
   const g = start();
   const id = visit(g, tree);
   takeIsland(g, id, "agreement");
+  const timber = g.world.sites.find((s) => s.island === id && s.kind === "timber");
+  if (!timber) throw Error("missing timber");
+  const stock = timber.stock;
+  expect(stock).toBeGreaterThan(0);
   answer(g, tree);
   answer(g, tree, choice);
+  expect(timber.stock).toBe(choice === 0 ? 0 : stock);
   expect(madeOn(g, id).includes("timber")).toBe(choice === 1);
   g.coin = 200;
   expect(invest(g, { good: "timber" })).toEqual([]);
@@ -190,13 +219,16 @@ it("never writes history when previewing a purchase", () => {
 });
 it("settles for each inscription once, with a permanent price and a short sulk", () => {
   const g = start();
+  expect(plinth(g)).not.toContain("FREE FRUNKLE");
   holdAll(g);
   const copy = save(g);
+  expect(plinth(copy)).not.toContain("FREE FRUNKLE");
   const choices = claimCards(copy)[0]?.card.choices;
   expect(choices).toHaveLength(9);
   for (const [choice, a] of (choices ?? []).entries()) {
     const test = save(copy);
     answer(test, monument, choice);
+    expect(plinth(test)).toContain("FREE FRUNKLE");
     expect(save(test).holdings).toHaveLength(7);
     expect(test.claims.conflicts[0]?.result).toBe(a.as);
     expect(claimCards(test).some((c) => c.step === "conflict")).toBe(false);

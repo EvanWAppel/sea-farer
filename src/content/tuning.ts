@@ -1,6 +1,8 @@
 /** Every number a playtest might change. Distances are world units, times are game seconds. */
 
 export const TICKS_PER_SECOND = 30;
+/** Slow things, like eating and regrowing, are worked out this often. */
+export const SLOW_TICKS = TICKS_PER_SECOND / 2;
 export const DAY_SECONDS = 240;
 
 /** Longest planet name; anything past it is ignored. */

@@ -16,7 +16,7 @@ import { holdOdds, militiaOf } from "./raids";
 import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
-import { type Access, turnBetween } from "./waterway";
+import { type Access, highest, turnBetween } from "./waterway";
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
@@ -27,7 +27,13 @@ interface Course {
   at: (gone: number) => Vec;
 }
 
-function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: Access): Course {
+function courseFrom(
+  game: Pick<Game, "world">,
+  from: number,
+  to: number,
+  draft: Access,
+  legacy = false,
+): Course {
   const a = landOf(game, from);
   const b = landOf(game, to);
   const straight = dist(a, b);
@@ -44,10 +50,13 @@ function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: 
       ? Math.min(ra, rb, outer + short)
       : REALM.hub;
   const start = Math.atan2(a.y, a.x);
+  // Both ways out of the farthest rim sea lead home, even for a weak ship.
+  const sea = game.world.regions[a.region];
+  const eitherWay = !legacy && sea?.ring === "rim" && sea.difficulty === highest;
   const turn = turnBetween(
     a,
     b,
-    a.region === b.region || Math.min(ra, rb) < outer ? "ocean" : draft,
+    eitherWay || a.region === b.region || Math.min(ra, rb) < outer ? "ocean" : draft,
   );
   // Seen from the hub, how far round each tangent point is from its end of the way.
   const [out, back] = [Math.acos(Math.min(1, radius / ra)), Math.acos(Math.min(1, radius / rb))];
@@ -73,6 +82,10 @@ export const wayTo = (
   to: number,
   draft: Access = "ocean",
 ): number => courseFrom(game, from, to, draft).length;
+
+/** Only for checking arrival dates saved before both routes home were open. */
+export const oldWayTo = (game: Pick<Game, "world">, from: number, to: number, draft: Access) =>
+  courseFrom(game, from, to, draft, true).length;
 
 type Voyage = Pick<Fleet, "from" | "to" | "left" | "lands">;
 

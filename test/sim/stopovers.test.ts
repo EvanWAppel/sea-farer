@@ -12,9 +12,9 @@ import { captainCrossing } from "../../src/sim/convoy";
 import { canPlot, forecast, passCrossing, passDepth, returningHome } from "../../src/sim/deeps";
 import { crossingAt, depthAt, watersOf } from "../../src/sim/depths";
 import { thePlanet } from "../../src/sim/frozen";
-import { embark } from "../../src/sim/game";
+import { embark, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
-import { takeIsland } from "../../src/sim/holdings";
+import { barTo, claimsHere, takeIsland } from "../../src/sim/holdings";
 import { marketHere } from "../../src/sim/market";
 import { freshNeon } from "../../src/sim/neon";
 import { link, tradeBoat } from "../../src/sim/network";
@@ -27,6 +27,27 @@ import { channelTo, coastRadius, regionAt, type World } from "../../src/sim/worl
 import { command } from "../helpers/captains";
 import { seaOf } from "../helpers/difficulty";
 import { anchorBy } from "../helpers/game";
+import { emptyIslands } from "../helpers/holdings";
+
+it("offers the same claims on empty stopover land as on an unwritten rim island", () => {
+  const claims = (region: number) => {
+    const g = embark("gap");
+    g.ship.gear = ["muskets"];
+    const island = emptyIslands(g).find((i) => i.region === region);
+    if (!island) throw Error("missing empty island");
+    anchorBy(g, island);
+    expect(barTo(g, island.id, "force")).toBeNull();
+    const offers = claimsHere(g)
+      .filter((c) => c.island === island.id)
+      .map((c) => c.how);
+    expect(offers).toContain("outpost");
+    const events = obey(g, { type: "assault" });
+    if (offers.includes("force")) expect(events.some((e) => e.type === "refused")).toBe(false);
+    else expect(events).toEqual([{ type: "refused", why: "not-now" }]);
+    return offers;
+  };
+  expect(claims(25)).toEqual(claims(15));
+});
 
 function original(world: World, sites: number) {
   const before = {

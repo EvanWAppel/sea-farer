@@ -155,6 +155,8 @@ it("keeps every good through a break and relink, even above the new limit", () =
   const { game, a, b } = chain();
   const limit = room(game, game.home);
   expect(obey(game, { type: "warehouse", island: a.island })).toEqual([]);
+  expect(room(game, game.home)).toBeGreaterThan(limit);
+  expect(room(game, b.island)).toBe(room(game, game.home));
   game.stores.timber = limit + 7;
   game.ship.hold = noGoods({ ore: 4 });
   const before = total(game);
@@ -176,6 +178,29 @@ it("keeps every good through a break and relink, even above the new limit", () =
   expect(total(copy)).toEqual(before);
   expect(parseSave(writeSave(copy))).toEqual(copy);
 });
+
+it.each(["sale", "patrol", "none"])(
+  "retires a version 28 workshop delivery, suspended order %s",
+  (pending) => {
+    const { game, a } = shipping();
+    const order =
+      pending === "sale"
+        ? sale(game)
+        : pending === "patrol"
+          ? { kind: "patrol", region: game.region }
+          : null;
+    commission(game, game.home);
+    const file = JSON.parse(writeSave(game));
+    file.version = 28;
+    const captain = file.game.captains[0];
+    captain.order = { kind: "supply", from: game.home, to: a.island, workshop: true };
+    if (order) captain.after = order;
+    const opened = parseSave(JSON.stringify(file));
+    expect(opened.captains[0]?.order).toEqual(order);
+    expect(opened.captains[0]).not.toHaveProperty("after");
+    expect(parseSave(writeSave(opened))).toEqual(opened);
+  },
+);
 
 it("opens old hauling orders once, without counting the cargo twice or retiring a seller", () => {
   const { game, a, b } = shipping();

@@ -540,7 +540,7 @@ export function volleyDamage(game: Game, at: number, shots: readonly Shot[]) {
   return { hull, rig: rig ? combined() : 0, hands: rig ? 0 : combined() };
 }
 
-/** Stay with the chosen enemy. Otherwise take the nearest in reach, or just the nearest. */
+/** Stay with the chosen enemy. Otherwise prefer a shot while ending the turn can fire. */
 export function aimedAt(game: Game, who: number): number {
   const battle = battleOf(game);
   const us = fighterAt(battle, who);
@@ -548,6 +548,11 @@ export function aimedAt(game: Game, who: number): number {
   if (us.enemy !== undefined && foes.includes(us.enemy)) return us.enemy;
   const far = (i: number) => hexDistance(us.at, fighterAt(battle, i).at);
   foes.sort((a, b) => far(a) - far(b));
+  const { target } = us;
+  if (!us.acted && target !== "hold") {
+    const shot = foes.find((i) => volleyFor(game, who, i, target).length > 0);
+    if (shot !== undefined) return shot;
+  }
   return (
     foes.find(
       (i) => boardOdds(game, who, i) !== null || volleyFor(game, who, i, "rig").length > 0,

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  aimedAt,
   battleOf,
+  boardOdds,
   fight,
   fighterAt,
   shotOdds,
@@ -24,6 +26,22 @@ const shots = (events: GameEvent[], who = 0) =>
 const end = (game: Game) => fight(game, { do: "end" });
 
 describe("one volley", () => {
+  it("fires at the only enemy in arc even with another close enough to board", () => {
+    const game = crowd([{ fighter: { at: { q: 1, r: 0 } } }, beside], [], {
+      ...broadside,
+      ship: { gear: ["guns"] },
+    });
+    expect(fighterAt(battleOf(game), 0).enemy).toBeUndefined();
+    expect(boardOdds(game, 0, 1)).not.toBeNull();
+    expect(volleyFor(game, 0, 1, "ship")).toHaveLength(0);
+    expect(volleyFor(game, 0, 2, "ship")).toHaveLength(1);
+    const quiet = structuredClone(game);
+    fight(quiet, { do: "aim", target: "hold" });
+    expect(aimedAt(quiet, 0)).toBe(1);
+    fight(quiet, { do: "aim", target: "ship" });
+    expect(aimedAt(quiet, 0)).toBe(2);
+    expect(shots(end(game))).toMatchObject([{ at: 2, by: "guns" }]);
+  });
   it("turns into range of the side guns and fires them with every musket on ending", () => {
     const game = crowd([{ fighter: { at: { q: 0, r: 2 } } }], [{}], broadside);
     const me = fighterAt(battleOf(game), 0);
