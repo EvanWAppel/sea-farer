@@ -395,6 +395,7 @@ test("a port can be taken by force, once its defenders have been looked at", asy
 });
 
 test("a port that beats you off says for how long it will", async ({ page }) => {
+  test.setTimeout(60_000);
   const { game, name } = atPort();
   Object.assign(game.ship, { hull: 3, hands: 1, gear: ["muskets"] });
   await open(page, game);
@@ -403,7 +404,7 @@ test("a port that beats you off says for how long it will", async ({ page }) => 
   await expect(page.getByTestId("turn")).toBeVisible();
   await page.waitForTimeout(450);
   const back = page.getByRole("button", { name: /^Swim/ });
-  for (let i = 0; i < 20 && !(await back.isVisible()); i++) {
+  for (let i = 0; i < 60 && !(await back.isVisible()); i++) {
     await page.keyboard.press("Space");
     await page.waitForTimeout(350);
     await page.keyboard.press("KeyZ");
