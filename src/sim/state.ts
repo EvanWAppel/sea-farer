@@ -617,6 +617,7 @@ export interface ClaimResponse {
 export type Command =
   | ConversationCommand
   | { type: "sea-buy"; drive: DriveId }
+  | { type: "sea-buy"; item: string }
   | { type: "ur-buy"; what: UrPurchase }
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }

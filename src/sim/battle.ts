@@ -56,6 +56,7 @@ import { mourn } from "./people";
 import { savePart } from "./refits";
 import { next, type Rng } from "./rng";
 import type { Ship } from "./sailing";
+import { getUp } from "./seas/afterglow";
 import {
   type Aim,
   type Battle,
@@ -789,6 +790,10 @@ function finishTurn(game: Game, who: number, events: GameEvent[]): boolean {
 function countHands(game: Game, who: number, was: number, events: GameEvent[]): void {
   const fighter = fighterAt(battleOf(game), who);
   if (fighter.boat === null && game.ship.hands < was) events.push(...mourn(game, was));
+  if (fighter.boat !== null) {
+    const boat = boatById(game, fighter.boat);
+    if (boat.captain !== undefined) events.push(...getUp(game, boat.ship, was));
+  }
 }
 
 function board(game: Game, who: number, at: number, events: GameEvent[]): Refusal | null {

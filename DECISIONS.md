@@ -1251,3 +1251,40 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-164 · 2027-01-01 · The Afterglow *(draft for Evan)*
+
+The fourth shelf had eight islands. Keep the shelf, channels, island numbers and old
+saves. Add Lid (The Hatch) on new charts only, a circle of radius 100 at −600, −500
+from the sea's centre. Give Plongar the distant island. Number the figures in the
+entry's order. Use dark ink on orange, turquoise water, smiles and arrows. Mark
+the chalk on the chart too. Enlarge the crater by 15%. Fade through white once
+in 1.8 seconds, with no fade under reduced motion. These settings and the draft
+action labels, questions, stage cues, ruling names, warnings, shop and perk text
+are in `src/content/seas/afterglow.ts`. Keep the entry's words for each greeting
+and use shorter extracts for the other two moods.
+
+Keep the sea's facts in the existing record. Supply simulation functions when a
+sea runs, to avoid loading the registry in a circle. Allow extra islets, repeat
+landings, greetings by outcome, work finishing during talk, effects before the
+first landing, shops with goods and fittings, and a choice that stays open for
+a second signature or a chase. The welcome also comes before a local claim.
+Waiting advances the queues by a quarter day. Give up to 30 provisions, as many
+as fit. Two remarks balance Norman. A hymn and a march cost nothing to try.
+
+A core costs 1,800 coin and four glow. Ida takes 350 coin at level 5 under O2c.
+Lead costs 5% speed. Use a radius of 345 around lit ruins and the storms already
+on the chart for warm rain. After eight seconds of exposure, lose 25% speed
+until anchored in harbour. A glowing ship is spotted 50% farther off at night.
+Keep the lining by ship name and the second life by muster name. Reserve those
+names against reuse. A returned hand keeps their work and costs three points of
+welcome at foreign markets while aboard. Leave actual goodwill alone.
+
+Treat local glow as a plentiful export while the machine runs. Stop sales and
+the local dangers on switching off. Award the gardens, Well Away and the
+blessing on catching Plongar. The Attendants lose five points of regard.
+Use the longest clear run up to 1,600 on the shelf, trying along the rim first.
+Plongar starts 215 ahead, 335 for a Devout, sails at 62 and pauses five seconds
+for each throw. Chairs and anchor slow the ship by 28% for 1.5 seconds within
+65. Catch him within 100. Other boats leave the chase alone. A lost chase
+reopens Claim without reopening the switch.

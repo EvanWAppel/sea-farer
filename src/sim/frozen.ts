@@ -4,6 +4,7 @@ import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
 import * as seas from "../content/seas";
 import { MARKS, type MarkId } from "../content/tales";
+import { ISLANDS } from "../content/tuning";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
@@ -90,6 +91,18 @@ export function thePlanet(): { world: World; realms: Realms } {
     const sea = world.regions.find((r) => r.name === entry.former);
     if (!sea) throw Error(`Missing sea for ${entry.sea}`);
     sea.name = entry.sea;
+    for (const { name, nick, x, y, radius } of entry.islets ?? [])
+      world.islands.push({
+        id: world.islands.length,
+        region: sea.id,
+        name,
+        nick,
+        x: sea.x + x,
+        y: sea.y + y,
+        reach: radius,
+        coast: Array(ISLANDS.coastPoints).fill(radius),
+        seen: false,
+      });
   }
   for (const contact of CONTACTS) {
     if (!contact.former) continue;

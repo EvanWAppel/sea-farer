@@ -6,6 +6,7 @@ import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
 import { landOf } from "./regions";
 import { remember, resultOf, seaMemory, written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { type Game, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { atCoast } from "./world";
@@ -83,6 +84,15 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
       kind: "first",
     };
   const local = localMemory(g, island);
+  const visit = !offer && sea.landing?.(g, island);
+  if (visit)
+    return {
+      sea,
+      island,
+      speaker: visit.speaker ?? local?.contact.name ?? W.captain,
+      speech: visit,
+      kind: "first",
+    };
   if (!m || !local?.history) return;
   const { contact, history } = local;
   const base = { sea, island, speaker: contact.name };
@@ -158,5 +168,5 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
       else m.heard.push(island);
     }
   }
-  sea.onTalk?.(g, kind, island, choice);
+  return sea.onTalk?.(g, kind, island, choice, seaTools()) ?? [];
 }

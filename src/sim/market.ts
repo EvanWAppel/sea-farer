@@ -15,6 +15,7 @@ import { atHome, noPort, openPortHere } from "./port";
 import { meet } from "./powers";
 import { bandOf } from "./regions";
 import { int, next, pick, type Rng, seedRng } from "./rng";
+import { glowTerms } from "./seas/afterglow";
 import { priceChange } from "./seas/reasonable";
 import { weighted } from "./sites";
 import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
@@ -138,6 +139,14 @@ export function termsFor(game: Game, market: Market): Market {
   const island =
     "island" in market && typeof market.island === "number" ? market.island : game.home;
   const change = priceChange(game, island);
+  const glow = glowTerms(game, island);
+  if (glow === "closed") market = { ...market, usual: { ...market.usual, glow: 0 } };
+  if (glow === "cheap" && !market.makes.includes("glow"))
+    market = {
+      ...market,
+      makes: [...market.makes, "glow"],
+      lacks: market.lacks.filter((g) => g !== "glow"),
+    };
   return change ? { ...market, cut: Math.max(0, PORTS.cut + change) } : market;
 }
 
@@ -280,10 +289,11 @@ export function trade(
   most: number,
   budget = game.coin,
 ): GameEvent[] {
+  market = termsFor(game, market);
   const has = market.stock[good];
   if (has === undefined || !dealsIn(market, good)) return [];
   const deal = reckon(
-    termsFor(game, market),
+    market,
     good,
     way,
     way === "buy" ? most : Math.min(hold[good], most),

@@ -22,11 +22,17 @@ export function UrShop({ game, order, island }: Section & { island: number }) {
         const why = barToDrive(game, w);
         return (
           <Choice
-            key={w.drive}
+            key={"drive" in w ? w.drive : w.item}
             name={w.name}
             says={[W.costs(W.coin(w.coin)), w.about, why && REFUSED[why]].filter(Boolean).join(" ")}
             can={!why}
-            onChoose={() => order({ type: "sea-buy", drive: w.drive })}
+            onChoose={() =>
+              order(
+                "drive" in w
+                  ? { type: "sea-buy", drive: w.drive }
+                  : { type: "sea-buy", item: w.item },
+              )
+            }
           />
         );
       })}

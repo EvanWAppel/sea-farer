@@ -20,6 +20,7 @@ import { pay } from "./port";
 import { passQueues } from "./queue";
 import { landOf } from "./regions";
 import { conflictAt, remember, written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { burnTemple, hasTemple } from "./temples";
@@ -167,12 +168,13 @@ export function claimCards(game: Game): ClaimCard[] {
           hasTemple(world, island) && (claims.rites === "offer" || claims.rites === "victims")
             ? claims.rites
             : "conflict";
-        cards.unshift({
-          island,
-          host: island,
-          step,
-          card: step === "conflict" ? conflict : RITES[step],
-        });
+        const card =
+          step !== "conflict"
+            ? RITES[step]
+            : conflict.stage
+              ? conflict.stage(game, conflict, seaTools())
+              : conflict;
+        if (card) cards.unshift({ island, host: island, step, card });
       }
     }
     if (!story || !("steps" in story)) continue;
@@ -299,7 +301,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       }
       if (here.button.result === "refused") return events;
       if (!answer.as && step !== "altar")
-        return [...events, ...(sea.onAnswer?.(game, { island, step, choice }) ?? [])];
+        return [...events, ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? [])];
     }
   }
   if (step === "welcome" || step === "altar") {
@@ -330,13 +332,14 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       for (const power of game.powers)
         power.view = Math.max(-VIEW.most, Math.min(VIEW.most, power.view + perk.view[power.id]));
     }
+    if (answer.defer) return sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? [];
     open.result = answer.as ?? true;
     memory.settled = game.tick;
     if (hasTemple(world, island)) standDownGatherers(game);
     const perk = sea.perks?.[String(open.result)];
     return [
       ...(sea.all ? [] : takeIsland(game, island, "agreement")),
-      ...(sea.onAnswer?.(game, { island, step, choice }) ?? []),
+      ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []),
       ...(answer.log ? [{ type: "claim-log" as const, text: answer.log }] : []),
       ...(perk ? [{ type: "claim-log" as const, text: `${perk.name}. ${perk.does}` }] : []),
     ];
@@ -364,7 +367,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
     }
     events.push(...passClaims(game));
   }
-  events.push(...(sea.onAnswer?.(game, { island, step, choice }) ?? []));
+  events.push(...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []));
   if (entry.step === null && !entry.claimed && game.home !== island && !holdingOn(game, island))
     events.push(...takeIsland(game, island, "agreement"));
   return events;
@@ -385,7 +388,8 @@ export function passClaims(game: Game): GameEvent[] {
   const { rites } = claims;
   const events: GameEvent[] = [];
   for (const sea of SEA_CLAIMS)
-    if (sea.onTick && game.seas[sea.sea]) events.push(...sea.onTick(game));
+    if (sea.onTick && (sea.beforeLanding || game.seas[sea.sea]))
+      events.push(...sea.onTick(game, seaTools()));
   if (rites === "travellers" || rites === "prisoners") {
     const days = ticksIn(VOICES.missingDays);
     if (tick % days === 0) {

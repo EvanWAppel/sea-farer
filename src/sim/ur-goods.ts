@@ -10,6 +10,7 @@ import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
 import { canAfford, pay } from "./port";
 import { fitDrive } from "./refits";
 import { written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { type Game, type GameEvent, type Refusal, refuse, secondsOf } from "./state";
 import { hasTemple, templeStands } from "./temples";
 import { effectsWith } from "./trades";
@@ -26,22 +27,34 @@ export function offersOn(game: Game, island: number): UrPurchase[] {
 }
 type DriveOffer = Exclude<Ware, UrPurchase>;
 export function drivesOn(game: Game, island: number) {
-  return waresOn(game, island).filter((w): w is DriveOffer => typeof w !== "string");
+  return waresOn(game, island).filter(
+    (w): w is DriveOffer => typeof w !== "string" && (!w.available || w.available(game)),
+  );
 }
-export function barToDrive(game: Game, { drive, level, coin }: DriveOffer): Refusal | null {
-  if (game.ship.drive === drive) return "fitted";
+export function barToDrive(game: Game, offer: DriveOffer): Refusal | null {
+  const { coin, level, goods } = offer;
+  if ("drive" in offer ? game.ship.drive === offer.drive : offer.fitted(game)) return "fitted";
   if (levelOf(game) < level) return "level";
-  if (cargoWeight({ ...game.ship, drive }) > capacity(game)) return "too-heavy";
+  if (goods && !canAfford(game, goods)) return "short";
+  if ("drive" in offer && cargoWeight({ ...game.ship, drive: offer.drive }) > capacity(game))
+    return "too-heavy";
   return game.coin < coin ? "no-coin" : null;
 }
-export function buyDrive(game: Game, drive: DriveId): GameEvent[] {
+export function buyDrive(game: Game, wanted: DriveId | { item: string }): GameEvent[] {
   const here = game.ship.anchored && game.world.islands.find((i) => atCoast(i, game.ship));
   if (!here) return refuse("not-now");
-  const offer = drivesOn(game, here.id).find((w) => w.drive === drive);
+  const offer = drivesOn(game, here.id).find((w) =>
+    typeof wanted === "string"
+      ? "drive" in w && w.drive === wanted
+      : "item" in w && w.item === wanted.item,
+  );
   if (!offer) return refuse("not-now");
   const why = barToDrive(game, offer);
   if (why) return refuse(why);
   game.coin -= offer.coin;
+  if (offer.goods) pay(game, offer.goods);
+  if ("item" in offer) return offer.fit(game, seaTools());
+  const { drive } = offer;
   return [...fitDrive(game, drive), { type: "refitted", called: game.called, drive }];
 }
 

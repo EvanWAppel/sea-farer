@@ -400,7 +400,7 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
     case "aboard":
     case "ashore":
     case "amends":
-      finishTalk(g, scene, choice);
+      events.push(...finishTalk(g, scene, choice));
       break;
     case "intro":
       m.introduced = true;

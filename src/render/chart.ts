@@ -26,6 +26,7 @@ import type { Boat } from "../sim/state";
 import { ending, isBurned } from "../sim/temples";
 import { fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
+import { drawAfterglow, drawBlast } from "./afterglow";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import {
@@ -333,6 +334,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   useScreen();
   const neon = drawNeon(ctx, game, camera);
   useWorld();
+  drawAfterglow(ctx, scene);
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
@@ -389,6 +391,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ctx.arc(at.x, at.y, LABEL.pin, 0, TAU);
     ctx.fill();
   }
+  drawBlast(ctx, scene);
   return { ...off, camera, shown, neon };
 }
 

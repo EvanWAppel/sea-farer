@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
-import { askAshore } from "../app/contact";
+import { askAshore, welcomeBeforeClaim } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
@@ -192,6 +192,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     session.held = next !== null;
     session.aside = null;
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });
+    if (next === "claim" && welcomeBeforeClaim(game)) next = "port";
     const landing = next === "port" && !firstLanding(game) ? atLanding(game) : null;
     if (landing) session.order({ type: "conversation", scene: landing });
     const target = next === "port" && !landing && askAshore(game) ? "claim" : next;

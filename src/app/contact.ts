@@ -20,7 +20,8 @@ import {
 } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
 import { resultOf, written } from "../sim/sea-memory";
-import { localMemory } from "../sim/sea-talk";
+import { localMemory, talkFor } from "../sim/sea-talk";
+import { wariness } from "../sim/seas/afterglow";
 import { localLine, sulking } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { ending } from "../sim/temples";
@@ -101,11 +102,15 @@ export function contactOn(game: Game, island: number) {
         ? (history?.grudge ?? history?.force?.[0])
         : sea && history?.greetings?.[String(resultOf(game, sea))];
   const welcome = strangerGreeting(game, island);
+  const visit = sea?.welcome?.(game, name);
   const person = contact && {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
     ...localWords,
-    opening: [welcome, opening, localWords?.opening].filter(Boolean).join(" ") || undefined,
+    ...visit,
+    opening:
+      [welcome, opening, localWords?.opening, visit?.opening].filter(Boolean).join(" ") ||
+      undefined,
   };
   return person ? afterForce(game, island, person) : null;
 }
@@ -151,8 +156,10 @@ function reception(game: Game, island: number): Welcome {
   if (localMemory(game, island)?.m?.won.includes(island)) return "neutral";
   if (game.claims.forced.includes(island)) return "wary";
   const market = portOn(game, island);
-  if (market)
-    return market.goodwill < 0 ? "wary" : market.goodwill >= CLAIM.goodwill ? "warm" : "neutral";
+  if (market) {
+    const goodwill = market.goodwill - wariness(game, islandById(game.world, island).region);
+    return goodwill < 0 ? "wary" : goodwill >= CLAIM.goodwill ? "warm" : "neutral";
+  }
   const local = holdingOn(game, island);
   if (!local) return "neutral";
   return local.stability < STABILITY.falls.grumbling
@@ -160,6 +167,15 @@ function reception(game: Game, island: number): Welcome {
     : local.stability >= STABILITY.start.outpost
       ? "warm"
       : "neutral";
+}
+
+export function welcomeBeforeClaim(game: Game) {
+  const visit = talkFor(game, "ashore");
+  return (
+    visit?.kind === "first" &&
+    !!visit.sea.landing &&
+    !game.claims.conflicts.some((c) => c.result === null)
+  );
 }
 
 export const askAshore = (game: Game) =>

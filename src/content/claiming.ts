@@ -1,6 +1,8 @@
+import type { SeaTools } from "../sim/sea-tools";
 import type { ClaimResponse, Game, GameEvent } from "../sim/state";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
+import type { Goods } from "./goods";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
 import type { Tale, TaleChoice } from "./talk";
@@ -28,6 +30,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   who?: Speaker;
   log?: string;
   as?: string;
+  /** Leave a conflict open for a later step or a feat at sea. */
+  defer?: boolean;
   give?: readonly string[];
   take?: readonly string[];
   /** Zero-based. Without a next step this settles the problem. */
@@ -63,7 +67,9 @@ export interface Problem extends Contact {
   mark?: "dust" | "sleeve";
 }
 
-export interface Conflict extends Contact, Card<Answer> {}
+export interface Conflict extends Contact, Card<Answer> {
+  stage?: (game: Game, initial: Conflict, tools: SeaTools) => Step | null;
+}
 
 export interface Speech {
   speaker?: string;
@@ -81,15 +87,35 @@ export interface Recollection {
   topics?: Record<string, string>;
   greetings?: Record<string, string>;
 }
-export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
+export type Button = Pick<Answer, "as" | "says" | "log" | "after" | "unseen"> & {
   at: "altar" | "conflict" | { island: string; step: number };
   result: "refused" | "kills" | "works";
   untilWon?: boolean;
 };
 export type Ware =
-  UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
+  | UrPurchase
+  | ({
+      level: number;
+      name: string;
+      about: string;
+      coin: number;
+      goods?: Partial<Goods>;
+      available?: (game: Game) => boolean;
+    } & (
+      | { drive: DriveId }
+      | {
+          item: string;
+          fitted: (game: Game) => boolean;
+          fit: (game: Game, tools: SeaTools) => GameEvent[];
+        }
+    ));
 export interface SeaClaims {
   former?: string;
+  /** Small round islands added on new charts, relative to the sea centre. */
+  islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
+  welcome?: (game: Game, island: string) => { opening?: string; line?: string };
+  landing?: (game: Game, island: number) => Speech | undefined;
+  beforeLanding?: boolean;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */
@@ -105,10 +131,16 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   first?: Speech;
-  onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
+  onAnswer?: (game: Game, answer: ClaimResponse, tools: SeaTools) => GameEvent[];
   valid?: (game: Game) => boolean;
-  onTick?: (game: Game) => GameEvent[];
-  onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
+  onTick?: (game: Game, tools: SeaTools) => GameEvent[];
+  onTalk?: (
+    game: Game,
+    kind: string,
+    island: number | undefined,
+    choice: number | null,
+    tools: SeaTools,
+  ) => undefined | GameEvent[];
   onClaim?: (game: Game, island: number) => void;
   canOffer?: (game: Game, island: number, step: number) => boolean;
 

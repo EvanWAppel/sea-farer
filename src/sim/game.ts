@@ -338,7 +338,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     case "settle":
       return settle(game, command.trade);
     case "sea-buy":
-      return buyDrive(game, command.drive);
+      return buyDrive(game, "drive" in command ? command.drive : { item: command.item });
     case "ur-buy":
       return buyOnShore(game, command.what);
     case "buy":
@@ -563,7 +563,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
 function passWorld(game: Game, events: GameEvent[], away: boolean) {
   rememberPassage(game);
-  if (game.claims.problems.length) events.push(...passClaims(game));
+  events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     if (!away) {
