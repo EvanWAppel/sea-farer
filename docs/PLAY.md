@@ -1,7 +1,8 @@
 # What to play
 
-`cd ~/Documents/sea-farer/.worktrees/night && pnpm install && pnpm dev`<br>
-Once #51 is merged, use `git switch main && git pull` in the main folder instead. Open the address it prints. Choose **Begin a test game** at home or **Begin in another sea**. Play these six first.<br>
+`cd ~/Documents/sea-farer/.worktrees/night && pnpm install && pnpm exec vite --port 5190`<br>
+The spare port leaves the server already running on 5173, and its saved games, alone.
+Once #51 is merged, use `git switch main && git pull && pnpm install && pnpm dev` in the main folder instead. Open the address it prints. Choose **Begin a test game** at home or **Begin in another sea**. Play these six first.<br>
 **1.** [Ur-Gamesh](#play-both-endings-of-ur-gamesh-again-d-146-t-u04) tests who remembers your choices. **2.** [The statue](#name-the-statue-d-156) shows how the neighbours react.<br>
 **3.** [A broadside](#fire-a-broadside-d-150) checks what fires. **4.** [The network](#play-the-trade-network-d-153) shows what reaches home.<br>
 **5.** [The Bleeding Edge](#play-the-bleeding-edge-d-162) tests a warlord’s bargain. **6.** [The blockade](#launch-her-and-break-a-blockade-d-179) tests the way into the inner seas.
