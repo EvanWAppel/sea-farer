@@ -1,6 +1,6 @@
 # Saying more at sea
 
-**Status: Ready.** Asked for by Evan, 2027-01-01. Words only, so it can be built at any point, before or after
+**Status: Done,** built on the night of 2026-12-31 (fa22ac9, D-147). Evan still has it to play. Asked for by Evan, 2027-01-01. Words only, so it can be built at any point, before or after
 [Saying more](saying-more.md).
 
 ## What the player sees

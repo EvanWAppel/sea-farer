@@ -1,6 +1,6 @@
 # Battles that do what you meant
 
-**Status: Ready.** Interviewed 2026-12-31. It needs nothing else, and nothing else waits for it. Build the firing first, then
+**Status: Done,** built on the night of 2026-12-31 (8d1fb6b, D-150). Evan still has it to play. Interviewed 2026-12-31. It needs nothing else, and nothing else waits for it. Build the firing first, then
 do the review.
 
 ## What the player sees

@@ -1,16 +1,14 @@
 .trade-boat {
-  position: absolute;
-  z-index: 3;
-  top: 18%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 2rem);
   background: var(--paper);
   color: var(--ink);
   border: 3px double currentColor;
-  padding: 0.8rem 1rem;
+  padding: 0.6rem 0.9rem;
   box-shadow: 0 0.3rem 1rem #0003;
+  overflow: auto;
+  min-height: 6rem;
+}
+.network {
+  min-width: 0;
 }
 .trade-choice {
   display: flex;
@@ -19,8 +17,16 @@
   align-items: center;
   margin: 0.45rem 0;
 }
+.trade-choice label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+}
 .trade-choice select {
   font: inherit;
+  min-width: 0;
   max-width: 100%;
   color: inherit;
   background: var(--paper);

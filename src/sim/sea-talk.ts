@@ -25,8 +25,7 @@ export function mail(g: Game, sea: SeaClaims, kind: "why" | "letter" | "reply"):
   if (!set || !m) return;
   const source = kind === "reply" ? { lines: set.replies[m.letter ?? -1] ?? [] } : set[kind];
   const speaker = source.speaker ?? (kind === "why" ? W.cook : W.clara);
-  const lines = source.lines.map((l) => l.replace("[character name]", () => g.player ?? W.captain));
-  return { sea, kind, speaker, speech: { ...source, lines } };
+  return { sea, kind, speaker, speech: source };
 }
 function away(g: Game, name: string) {
   const region = g.world.regions.find((r) => r.name === name);

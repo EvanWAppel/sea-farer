@@ -1,6 +1,6 @@
 # The trade network
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md). It doesn't depend on
+**Status: Done,** built on the night of 2026-12-31 (b4e6def, D-153). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md). It doesn't depend on
 [Ur-Gamesh](ur-gamesh.md).
 
 ## What the player sees
