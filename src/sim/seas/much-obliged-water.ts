@@ -84,6 +84,7 @@ export function sail(g: Game): GameEvent[] {
     return [];
   }
   if (
+    g.seas[SEA]?.arrived &&
     !f.end &&
     fleet(g) > 0 &&
     g.tick >= Number(f.nextKnight ?? 0) &&

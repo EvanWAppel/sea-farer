@@ -7,10 +7,10 @@ import { testSeas } from "../../src/app/testing";
 import { rules } from "../../src/content/seas/much-obliged-words";
 import { DISC } from "../../src/content/tuning";
 import { boardOdds, fight } from "../../src/sim/battle";
-import { newShip } from "../../src/sim/berth";
 import { hiredCount, passCaptains } from "../../src/sim/captains";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { xpFor } from "../../src/sim/experience";
+import { mostHands } from "../../src/sim/fittings";
 import { isFree } from "../../src/sim/fleets";
 import { embark, embarkInSea, newGame, obey, step } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
@@ -449,9 +449,26 @@ it("reports the raised daily rates to crews and captains, and pays them", () => 
   expect(captain.owed).toBeCloseTo(payroll(g));
   expect(g.people[0]?.owed).toBeCloseTo(crewReport(g).wages);
 });
+it("sends no herald before the first glove has been thrown", () => {
+  const met = (arrived: boolean) => {
+    const g = start();
+    g.seas[name] = { ...blankSea(), arrived };
+    const sea = g.world.regions[g.region];
+    if (!sea) throw Error(name);
+    Object.assign(g.ship, { x: sea.x + rules.patrolRadius, y: sea.y, anchored: false });
+    for (let n = 0; n < 40 && !passage(g); n++) {
+      g.tick += ticksIn(rules.patrolDays);
+      sail(g);
+    }
+    return passage(g) !== undefined;
+  };
+  expect(met(true)).toBe(true);
+  expect(met(false)).toBe(false);
+});
 it("leaves sunk ships out of the next joust, even after reopening", () => {
   const g = start();
-  g.ship = { ...newShip("frigate"), x: g.ship.x, y: g.ship.y };
+  g.ship.kind = "frigate";
+  g.ship.hands = mostHands(g.ship);
   for (const i of g.world.islands)
     if (i.region === g.region && i.name !== castle) takeIsland(g, i.id, "force");
   at(g, castle);
