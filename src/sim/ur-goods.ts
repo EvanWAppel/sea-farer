@@ -8,6 +8,7 @@ import { capacity, cargoWeight, roomFor } from "./cargo";
 import { levelAtSea, levelOf } from "./experience";
 import { barToFit } from "./fittings";
 import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
+import { sold } from "./launch";
 import { canAfford, isShut, pay } from "./port";
 import { fitDrive } from "./refits";
 import { remember, written } from "./sea-memory";
@@ -93,6 +94,7 @@ export function buyAtSea(game: Game, command: Extract<Command, { type: "sea-buy"
   game.coin -= sale.coin;
   if (sale.goods) pay(game, sale.goods);
   if ("fit" in sale) return sale.fit(game, seaTools());
+  sold(game, here, "drive" in sale ? sale.drive : sale.item);
   if ("drive" in sale)
     return [
       ...fitDrive(game, sale.drive),
@@ -178,6 +180,7 @@ export function buyOnShore(game: Game, what: UrPurchase): GameEvent[] {
   if (why) return refuse(why);
   const coin = UR_PRICES[what];
   game.coin -= coin;
+  sold(game, here, what);
   switch (what) {
     case "lamp":
       ship.gear.push("bigLamp");

@@ -217,6 +217,7 @@ function finish(game: Game, depot: Depot, job: Job): GameEvent[] {
   const at = islandById(game.world, island);
   const ship = { ...newShip(game.world, at, secondsOf(game), 0, hull), hands: 0 };
   game.laidUp.push({ called, ship, island, ready: game.tick, how: "kept" });
+  if (hull === "leviathan" && !game.inner.launched) game.inner.launch ??= { island, called };
   return [{ type: "launched", called, hull, island }, ...earned];
 }
 

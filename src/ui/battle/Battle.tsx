@@ -41,6 +41,7 @@ import { BATTLE, MEETING } from "../../content/fight-words";
 import { AT_WORKS } from "../../content/hub-words";
 import { labels as pleasure } from "../../content/seas/pleasure";
 import type { Reach } from "../../sim/battle";
+import { guardHail } from "../../sim/inner";
 import { nearest } from "../../sim/seas/pleasure";
 import type { BattleAct, Command, Target } from "../../sim/state";
 import { effectsOf } from "../../sim/trades";
@@ -443,13 +444,15 @@ export function Battle(props: Props) {
           {props.lesson}
           {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
             <p class="aim">
-              {works
-                ? AT_WORKS.rule(works.needs)
-                : company
-                  ? ruleIn(scene)
-                  : guns
-                    ? BATTLE.aimGuns
-                    : BATTLE.aim}
+              {game.inner.ram
+                ? guardHail(game, game.inner.ram.side)
+                : works
+                  ? AT_WORKS.rule(works.needs)
+                  : company
+                    ? ruleIn(scene)
+                    : guns
+                      ? BATTLE.aimGuns
+                      : BATTLE.aim}
             </p>
           )}
         </section>

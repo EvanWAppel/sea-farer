@@ -48,7 +48,7 @@ export function levelUp(game: Game): GameEvent[] {
   return [{ type: "level", level }];
 }
 
-/** The title offers the rim, the whole deep and the written inner seas. A restart can be farther in. */
+/** The title offers the rim, the whole deep and all inner seas. A restart can be farther in. */
 export function startInSea(game: Game, region: number): void {
   const { world, ship, sky } = game;
   const sea = world.regions[region];
@@ -59,7 +59,11 @@ export function startInSea(game: Game, region: number): void {
   game.player = freshName(game);
   game.taught = [...LESSON_IDS];
   game.firstDrive = false;
-  ship.kind = onRim(sea) ? "brig" : "frigate";
+  ship.kind = onRim(sea) ? "brig" : sea.ring === "inner" ? "leviathan" : "frigate";
+  if (sea.ring === "inner") {
+    game.inner.open.push(region);
+    game.inner.launched = true;
+  }
   if (!onRim(sea)) givePassage(game);
   ship.drive = "diesel";
   ship.gear = [...gear];

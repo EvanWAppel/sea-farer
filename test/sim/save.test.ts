@@ -78,6 +78,8 @@ describe("saved games", () => {
       }),
     ).toBe(true);
     file.game.deep.legacy = true;
+    // D-179. The older fleet has already been into two inner seas.
+    file.game.inner.open = [1, 4];
     file.game.claimedSkiffs = file.game.holdings.map((h: { island: number }) => h.island);
     expect(game).toEqual({ ...file.game, gender: "neither" });
     for (const gender of ["man", "woman", "neither"] as const) {

@@ -12,6 +12,7 @@ import { CREW, DAYLIGHT, DISC, HULL, SEED_LENGTH, SLOW_TICKS, START } from "../c
 import { fight, startBattle, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
+import { afterGuard, blockade, runLine } from "./blockade";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
@@ -33,6 +34,7 @@ import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
+import { postGuards } from "./inner";
 import { landAtAnchor } from "./landing";
 import { loseShip, lostCargo } from "./loss";
 import { buy, passPorts, sell } from "./market";
@@ -166,6 +168,7 @@ function begin(
     holdings: [],
     memory: freshMemory(),
     seas: {},
+    inner: { guards: {}, open: [], broken: [], sellers: [], launched: false },
     deep: { order: [], legacy: false, sent: false, lost: false, shore: null },
     claims: {
       problems: [],
@@ -202,6 +205,7 @@ function begin(
   };
   topUp(game);
   Object.assign(game, seatPowers(game, realms));
+  game.inner.guards = postGuards(game);
   fillSky(game);
   home.seen = true;
   if (sea !== undefined) startInSea(game, sea);
@@ -308,6 +312,14 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     // Whatever this is about, it may be the end of it.
     rest(game);
   }
+  if (
+    game.inner.ram &&
+    !game.battle &&
+    command.type !== "sail" &&
+    command.type !== "rudder" &&
+    command.type !== "learn"
+  )
+    return refuse("engaged");
   if (diver(game) && !isHeld(game)) return diveOrder(game, command, seaTools());
   if (ASHORE.has(command.type) && firstLanding(game)) return refuse("engaged");
   switch (command.type) {
@@ -480,6 +492,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
 
 /** Once a fight over an island is done with, somebody has the island. The same goes for the hub. */
 function settled(game: Game, events: GameEvent[]): GameEvent[] {
+  if (game.inner.ram) return [...events, ...afterGuard(game, events)];
   if (game.hub.fight && !game.battle) return [...events, ...settleHub(game, events)];
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
@@ -532,16 +545,33 @@ export function step(game: Game, commands: readonly Command[], view?: Watched): 
   return events;
 }
 
+/** At the line, time passes for the rest of the world without another encounter. */
+function atLine(game: Game, events: GameEvent[]) {
+  if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > game.tick);
+  passSky(game);
+  passWorld(game, events, true, true);
+  events.push(...passBoats(game, false));
+  return events;
+}
+
 function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   const events = commands.flatMap((c) => obey(game, c));
   if (isHeld(game)) return events;
   const { ship, world } = game;
+  if (game.inner.ram) {
+    game.tick++;
+    events.push(...runLine(game));
+    if (!game.inner.ram) meetNeighbours(game);
+    return atLine(game, events);
+  }
   const from = { x: ship.x, y: ship.y };
   if (game.course) events.push(...pilotCourse(game, ship, game.course));
   const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
   stopAtRail(game, ship);
+  const line = blockade(game, from);
+  if (line) return game.battle ? [...events, ...line] : atLine(game, [...events, ...line]);
   if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > game.tick);
   const far = dist(from, ship);
   events.push(...gain(game, (far / LEVELS.mile) * LEVELS.earns.sailed));

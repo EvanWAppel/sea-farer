@@ -1,4 +1,5 @@
 import type { BoatKind } from "../content/boats";
+import type { Guard, Seller } from "../content/breaking-in";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
 import type { Giver } from "../content/deep";
@@ -42,6 +43,16 @@ export interface Game {
   /** The existing conversation cursor and Ur-Gamesh API. Saved under Ur-Gamesh with the other seas. */
   memory: Memory;
   seas: Record<string, SeaMemory>;
+  inner: {
+    guards: Record<number, Guard>;
+    open: number[];
+    broken: number[];
+    sellers: Seller[];
+    launched: boolean;
+    yard?: "Temmet" | "Batu";
+    launch?: { island: number; called: string };
+    ram?: { side: number; foe: number; progress: number; from: Vec; to: Vec };
+  };
   deep: {
     order: Giver[];
     legacy: boolean;

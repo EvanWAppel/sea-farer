@@ -509,7 +509,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   iron strakes or both, up to six. A cutter under sail carries more than a steam skiff but has
   to tack in the next sea. A diesel brig with strakes can go right round the rim.
   Crossing the ocean takes at least a frigate and a way into the deep (§11).
-  The inner seas are where canon expects a leviathan to earn its keep.
+  A leviathan has to break a blockade before a frigate can enter by that side (§11).
 - **Crew** is a headcount at first: start with three, hire more at port. More hands means more muskets,
   stronger boarding, faster gathering, and being able to sail a bigger ship at all. Named people
   arrive in M5.
@@ -802,8 +802,17 @@ Pratchett's terms (G1).
   through shipwrecks and takes no berth or pay. Without a pilot you lose a day beyond
   sight of the rim and come out off the shore you left, all hands and stores intact.
   The inner stops count as deep. Older games with a record of going in keep the way open.
-- **Today** a frigate that gets through can sail on into the inner seas. Controlling
-  12 of the 24 seas outside the hub unseals it (D-046).
+- **[The way into the inner seas](docs/backlog/breaking-in.md)** (D-179). Build a
+  leviathan at level nine in a shipyard or take one in a fight. The first goes down
+  the slip at the yard, or at home for a prize. The ship and engine sellers you bought
+  from come unless you took their island by force and haven't won them round.
+  You can skip the launch. It costs nothing.
+- Settle every deep sea written so far. The chart lists what's left. Sail a leviathan
+  into any one of the four lines, fight and hold full ahead. A smaller ship turns
+  back unharmed. A beaten leviathan comes back holed and afloat. That side stays open
+  to the fleet's ocean ships once through. Older voyages keep the sides they visited.
+  Sail round inside or leave by any side. Breaking a line doesn't defeat the power.
+- Controlling 12 of the 24 seas outside the hub unseals it (D-046).
 - The hub is a final contest against whoever else is still standing, and against the machine.
 - Winning gives you the planet. You can keep playing.
 - **In canon** (G5a, O1–O6), settle a sea's conflict to finish it. Win over any four of the
@@ -948,8 +957,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
   to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
   offers the eleven other rim seas in distance order, then all eight deep seas with a frigate,
-  four blessings and Hod (D-178), the four inner seas (D-172 to D-175) and the two written
-  stopovers (D-176, D-177). While one is played, a label at the top edge of the window says
+  four blessings and Hod (D-178), then all four inner seas with the pilot, a leviathan
+  and that side open (D-179), and the two written stopovers (D-176, D-177). While one is
+  played, a label at the top edge of the window says
   "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.

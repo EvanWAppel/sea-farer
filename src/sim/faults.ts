@@ -1,5 +1,6 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
+import { BLOCKADE, GUARDS, SELLERS } from "../content/breaking-in";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
@@ -67,6 +68,7 @@ import {
   RIG,
   SITES,
   STOPOVERS,
+  TICKS_PER_SECOND,
   UNEASE,
 } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
@@ -224,6 +226,7 @@ export function findFault(game: unknown): Fault {
     faultInEvents(game) ??
     faultInSky(game) ??
     faultInLocal(game) ??
+    faultInInner(game as unknown as Game) ??
     faultInSeas(game as unknown as Game) ??
     faultInMemory(game as unknown as Game) ??
     faultInReply(game as unknown as Game)
@@ -330,6 +333,46 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
       next = links.get(next);
     }
   }
+  return null;
+}
+
+function faultInInner(g: Game): Fault {
+  const i = g.inner;
+  const sides = g.world.regions.filter((r) => r.ring === "inner").map((r) => r.id);
+  if (
+    !isRecord(i) ||
+    !isRecord(i.guards) ||
+    sides.some((id) => !oneOf(i.guards[id], Object.keys(GUARDS))) ||
+    !distinct(Object.values(i.guards), Object.keys(GUARDS)) ||
+    !flag(i.launched) ||
+    !distinct(i.sellers, Object.keys(SELLERS)) ||
+    !distinct(i.open, sides) ||
+    !distinct(i.broken, i.open) ||
+    (i.yard !== undefined && !oneOf(i.yard, ["Temmet", "Batu"])) ||
+    (i.launch !== undefined &&
+      (!isRecord(i.launch) ||
+        i.launched ||
+        !text(i.launch.called) ||
+        !g.world.islands.some((r) => r.id === i.launch?.island)))
+  )
+    return "inner";
+  const ram = i.ram;
+  if (
+    ram !== undefined &&
+    (!isRecord(ram) ||
+      !oneOf(ram.side, sides) ||
+      i.open.includes(ram.side) ||
+      g.ship.kind !== "leviathan" ||
+      !count(ram.foe) ||
+      !count(ram.progress, BLOCKADE.seconds * TICKS_PER_SECOND - 1) ||
+      !isRecord(ram.from) ||
+      !point(ram.from) ||
+      !isRecord(ram.to) ||
+      !point(ram.to) ||
+      (ram.from.x === ram.to.x && ram.from.y === ram.to.y) ||
+      (g.battle && !g.battle.fighters.some((f) => f.side === "them" && f.boat === ram.foe)))
+  )
+    return "inner";
   return null;
 }
 

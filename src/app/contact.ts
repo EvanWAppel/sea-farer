@@ -1,4 +1,5 @@
 import { ARCADIA, CLARA } from "../content/arcadia";
+import { BLOCKADE } from "../content/breaking-in";
 import { type Answer, CLAIM_WORDS, SEA_CLAIMS } from "../content/claiming";
 import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
@@ -149,8 +150,15 @@ export function contactOn(game: Game, island: number) {
     ...localWords,
     ...(sea?.sea === TOWN && townLine(game, name)),
     opening:
-      [news, scenery, inscription(game, name, scenery), absence].filter(Boolean).join(" ") ||
-      undefined,
+      [
+        news,
+        scenery,
+        inscription(game, name, scenery),
+        absence,
+        game.inner.broken.includes(region) && BLOCKADE.remembered,
+      ]
+        .filter(Boolean)
+        .join(" ") || undefined,
   };
   return afterForce(game, island, person);
 }

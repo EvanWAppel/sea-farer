@@ -14,6 +14,7 @@ import {
   WRECKAGE,
 } from "../content/battle";
 import { BOATS, type BoatClass, TRAFFIC } from "../content/boats";
+import { BLOCKADE } from "../content/breaking-in";
 import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { DRIVING } from "../content/drives";
@@ -26,6 +27,7 @@ import { sea as hours, rules as monsters } from "../content/seas/small-hours-wor
 import { T, TENA } from "../content/seas/tena";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
+import { newName } from "./boats";
 import { captainById } from "./captains";
 import { addedWeight, capacity, cargoWeight, noGoods, roomFor, roomIn } from "./cargo";
 import { regroup, sidesFor, standDown } from "./company";
@@ -815,6 +817,7 @@ function fire(game: Game, who: number, at: number, shots: Shot[], events: GameEv
     fireWeapon(game, who, at, party, shot, events);
     countHands(game, at, was, events);
   }
+  if (game.inner.ram && party.ship === game.ship && party.ship.hull < HULL.holed) return;
   if (party.ship.hull === 0) goDown(battle, at, events);
   else strikeIfThin(game, at, events);
 }
@@ -1041,6 +1044,13 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     ({ side, boat }) => (side === "you" && boat !== null && boatById(game, boat).captain) || [],
   );
   const { out } = fighterAt(battle, 0);
+  // The line drives her off before an ordinary defeat can cost the ship.
+  if (game.inner.ram && (game.ship.hull < HULL.holed || out === "struck" || out === "sunk")) {
+    game.ship.hull = Math.max(BLOCKADE.afloat, Math.min(game.ship.hull, HULL.holed - 1));
+    game.ship.hands = Math.max(1, game.ship.hands);
+    lesson(game, false);
+    return over("fled", partCompany(game, false));
+  }
   if (out === "struck" || out === "sunk") {
     lesson(game, false);
     const since = standDown(game, false);
@@ -1211,6 +1221,19 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   for (const id of GOOD_IDS) {
     from.hold[id] -= goods[id];
     to.hold[id] += goods[id];
+  }
+  if (
+    (choose === "send" || choose === "commandeer") &&
+    boat.ship.kind === "leviathan" &&
+    !game.inner.launched &&
+    !game.inner.launch
+  ) {
+    boat.name = newName(game, game.rng);
+    if (choose === "send") {
+      const kept = game.laidUp.find((b) => b.ship === boat.ship);
+      if (kept) kept.called = boat.name;
+    }
+    game.inner.launch = { island: game.home, called: boat.name };
   }
   battle.fighters.splice(place, 1);
   for (const f of battle.fighters) delete f.enemy;

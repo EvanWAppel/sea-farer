@@ -13,6 +13,7 @@ import { callHome, placeOf, trackOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { handlingFor } from "./handling";
 import { depotHere, depotOn, holdingOn } from "./holdings";
+import { barred } from "./inner";
 import { calls } from "./itinerary";
 import { reasonable } from "./reasonableSea";
 import { bandOrHub, easyAtHub, landOf, onRim } from "./regions";
@@ -138,7 +139,8 @@ export function sailDays(game: Game, captain: Captain, to: number, from = captai
 
 /** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
 export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
-  if (needsGuide(game, landOf(game, to))) return;
+  const target = landOf(game, to);
+  if (needsGuide(game, target) || barred(game, captain.ship, landOf(game, from), target)) return;
   const pace = dailyPace(captain);
   const access = routeAccess(game, captain.ship);
   const days = wayTo(game, from, to, access) / pace;
@@ -188,6 +190,11 @@ export function captainCrossing(
   from: Vec,
   ticks = 1,
 ): GameEvent | null {
+  if (barred(game, ship, from, ship)) {
+    Object.assign(ship, { x: from.x, y: from.y, sail: 0, speed: 0, turn: 0, rudder: 0 });
+    putBack(game, captain, ship, captain.leg?.from ?? captain.island);
+    return { type: "captain-idle", id: captain.id, why: "deep" };
+  }
   const { course } = captain;
   const c = crossingAt(game.world, ship);
   if (!c) {
@@ -206,6 +213,12 @@ export function captainCrossing(
     return { type: "captain-sunk", name: captain.name, called: captain.called };
   }
   if (!back) return null;
+  putBack(game, captain, ship);
+  return { type: "turned-back" };
+}
+
+function putBack(game: Game, captain: Captain, ship: Ship, port?: number) {
+  const { course } = captain;
   captain.ready = game.tick + ticksIn(ROUGH.turnDays);
   captain.putBack = true;
   const { x, y, heading } = ship;
@@ -221,9 +234,8 @@ export function captainCrossing(
   else {
     captain.order = null;
     captain.leg = null;
-    captain.island = nearestIsland(game, ship, ship);
+    captain.island = port ?? nearestIsland(game, ship, ship);
   }
-  return { type: "turned-back" };
 }
 
 export function crossingOnLeg(game: Game, captain: Captain, ticks: number) {
@@ -423,6 +435,6 @@ export function routeAccess(game: Game, ship: Ship, leg?: Leg) {
   return draft === "ocean" && (leg ? leg.rim : withoutGuide(game)) ? "deep" : draft;
 }
 export function canRoute(game: Game, ship: Ship, from: Vec, to: Vec) {
-  if (needsGuide(game, to)) return false;
+  if (needsGuide(game, to) || barred(game, ship, from, to)) return false;
   return canPlot(game.world, ship, from, to);
 }
