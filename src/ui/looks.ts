@@ -23,6 +23,7 @@ export function useLooks(): void {
   useLayoutEffect(() => {
     const { style, dataset } = document.documentElement;
     style.setProperty("--text", String(text / 100));
+    dataset.palette = palette;
     dataset.motion = still ? "less" : "all";
     style.setProperty("--red", PALETTES[palette].red);
     style.setProperty("--glow", PALETTES[palette].words);

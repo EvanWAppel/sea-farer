@@ -2,7 +2,7 @@
   background: var(--paper);
   color: var(--ink);
   border: 3px double currentColor;
-  padding: 0.6rem 0.9rem;
+  padding: var(--s12) var(--s16);
   box-shadow: 0 0.3rem 1rem #0003;
   overflow: auto;
   min-height: 6rem;
@@ -13,14 +13,14 @@
 .trade-choice {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: var(--s8);
   align-items: center;
-  margin: 0.45rem 0;
+  margin: var(--s8) 0;
 }
 .trade-choice label {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: var(--s4);
   min-width: 0;
   max-width: 100%;
 }
@@ -30,19 +30,19 @@
   max-width: 100%;
   color: inherit;
   background: var(--paper);
-  padding: 0.3rem;
+  padding: var(--s4);
   border: 1px solid currentColor;
 }
 .network summary {
   cursor: pointer;
   font-weight: bold;
-  margin-block: 0.5rem;
+  margin-block: var(--s8);
 }
 .network .recipes li {
   display: flex;
-  gap: 0.6rem;
+  gap: var(--s8);
   justify-content: space-between;
   align-items: center;
   border-top: 1px dotted currentColor;
-  padding-block: 0.5rem;
+  padding-block: var(--s8);
 }

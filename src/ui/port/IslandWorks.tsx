@@ -46,8 +46,11 @@ export function IslandWorks({ game, order, depot }: Section & { depot: Depot }) 
               ) : (
                 <button
                   type="button"
-                  disabled={game.coin < LOCAL.facility}
-                  onClick={() => order({ type: "collector", island: depot.island, good })}
+                  aria-disabled={game.coin < LOCAL.facility}
+                  onClick={() => {
+                    if (game.coin >= LOCAL.facility)
+                      order({ type: "collector", island: depot.island, good });
+                  }}
                 >
                   {LOCAL_WORDS.facility(good)}
                 </button>

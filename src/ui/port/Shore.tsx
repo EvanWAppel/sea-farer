@@ -2,13 +2,16 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { contactOn, moodOn, strangerGreeting } from "../../app/contact";
 import { noteFor, type PageId } from "../../app/pages";
+import { officialRegion } from "../../app/places";
 import { PAGES } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
 import type { Game } from "../../sim/game";
+import { islandById } from "../../sim/world";
 import { CrewName } from "../CrewName";
 import { Tabs } from "../empire/Tabs";
 import { Key, Says } from "../keys";
 import { Modal } from "../Modal";
+import { plateFor } from "../plate";
 import { GreetingPage, Topics } from "../Welcome";
 
 interface Props {
@@ -51,17 +54,24 @@ export function Shore(props: Props) {
   });
   return (
     <Modal label={name} class="port" onClose={onLeave}>
-      {picture}
-      <header>
-        <h2>{name}</h2>
-        <p>
+      <header class="harbour-strip">
+        <div
+          class="plate"
+          style={plateFor(officialRegion(game, islandById(game.world, props.island).region))}
+        >
+          <h2>{name}</h2>
           <CrewName says={crew} />
-          {!person && strangerGreeting(game, props.island)} {about}
-        </p>
+        </div>
+        {picture}
         <button type="button" class="primary" data-first onClick={onLeave}>
           {PORT.leave} <Key of="F" />
         </button>
       </header>
+      {(!person || about) && (
+        <p class="shore-news">
+          {!person && strangerGreeting(game, props.island)} {about}
+        </p>
+      )}
       {tabs.length > 1 && <Tabs tabs={tabs} at={page} onPick={setPage} />}
       <p class="said" role="status" data-testid="said">
         <Says text={says} />
@@ -79,7 +89,12 @@ export function Shore(props: Props) {
         }}
       >
         {person && page === pages[0] && (
-          <GreetingPage person={person} mood={moodOn(game, props.island)}>
+          <GreetingPage
+            game={game}
+            island={props.island}
+            person={person}
+            mood={moodOn(game, props.island)}
+          >
             <Topics game={game} island={props.island} name={person.name} />
           </GreetingPage>
         )}

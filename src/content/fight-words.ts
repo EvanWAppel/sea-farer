@@ -100,6 +100,8 @@ export const BATTLE = {
   holed: "holed and slow",
   log: "What has happened",
   orders: "Orders",
+  steer: "Steer",
+  instead: "Or do this instead",
 
   port: "Left",
   ahead: "Ahead",

@@ -148,6 +148,7 @@ export function boatLog(game: Game, captain?: Captain) {
     called,
     hull: HULLS[ship.kind].name,
     drive: DRIVES[ship.drive].name,
+    sailing: ship.drive === "sail",
     gauges: readings(game, captain),
     activity: activity(game, captain),
     progress: captain ? legProgress(game, captain) : null,

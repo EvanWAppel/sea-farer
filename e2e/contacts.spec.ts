@@ -113,8 +113,13 @@ test("Beth welcomes the player ashore and keeps the claim conversation separate"
   for (const way of ["agreement", "force"]) {
     const box = await panel.getByTestId(`claim-${way}`).boundingBox();
     expect(box?.y).toBeGreaterThan(rect.y + rect.height);
-    expect(box?.width).toBeGreaterThan(rect.width * 2);
+    expect(box?.width).toBeGreaterThan(rect.width * 0.85);
+    expect(box?.width).toBeLessThan(rect.width * 1.3);
   }
+  const ways = await panel
+    .locator(".claim-ways .way")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  expect(new Set(ways).size).toBe(1);
   await page.screenshot({ path: "shots/beth.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await panel.evaluate((p) => p.scrollWidth - p.clientWidth)).toBe(0);

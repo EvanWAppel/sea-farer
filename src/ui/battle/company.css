@@ -1,25 +1,28 @@
 /* A fight with more than two ships in it. Nothing here touches one ship against one. */
-.battle[data-company] {
-  grid-template-columns: minmax(0, 1fr) min(35rem, 50%);
+@media (width >= 640px) {
+  .battle[data-company] {
+    grid-template-columns: minmax(0, 1fr) min(35rem, 50%);
+  }
 }
 
 .battle[data-company] aside {
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
+  gap: var(--s4);
+  padding: var(--s8) var(--s12);
 }
 
 .fighters.company {
-  gap: 0.8rem;
+  gap: var(--s12);
 }
 
 .company .side {
   display: grid;
   align-content: start;
-  gap: 0.3rem;
+  gap: var(--s4);
 }
 
 .company h4 {
-  font-size: 0.75rem;
+  font-size: var(--label);
+  font-family: var(--sans);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -30,17 +33,17 @@
 
 .battle[data-company] .orders,
 .battle[data-company] .orders .acts {
-  gap: 0.3rem;
+  gap: var(--s4);
 }
 
 .battle[data-company] .orders .choice {
-  padding: 0.2rem 0.4rem;
+  padding: var(--s4) var(--s8);
 }
 
 /* Whose turn it is and who is aimed at have an edge each, and say so in words as well. */
 .company .fighter {
   position: relative;
-  padding: 0.15rem 0.4rem 0.25rem;
+  padding: var(--s4) var(--s8) var(--s4);
   border-left: 3px solid rgb(43 58 66 / 20%);
 }
 
@@ -58,35 +61,44 @@
   border-left-color: var(--red);
 }
 
+.company .fighter[data-full="false"] {
+  border-top: 1px solid var(--rule);
+}
+.company .fighter:where([data-full="false"]) p {
+  display: inline;
+  margin-left: var(--s4);
+}
 .company .fighter[data-out] {
-  opacity: 0.65;
+  color: var(--soft);
 }
 
 .company .fighter h3 {
   display: inline;
-  font-size: 0.95rem;
+  font-size: var(--note);
 }
 
 .company .marks {
   display: inline;
-  margin-left: 0.4rem;
-  font-size: 0.78rem;
+  margin-left: var(--s8);
+  font-size: var(--label);
+  font-family: var(--sans);
   font-weight: 700;
 }
 
 .company .fighter > p {
-  margin: 0;
-  font-size: 0.78rem;
+  margin-block: 0;
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .company .fighter > .marks {
-  margin-left: 0.4rem;
+  margin-left: var(--s8);
   font-style: normal;
 }
 
 .company .state {
   clear: both;
-  gap: 0.1rem 0.6rem;
+  gap: var(--s4) var(--s8);
 }
 
 .company .aim-at {
@@ -110,17 +122,17 @@
 
 .company .leave {
   float: right;
-  padding: 0 0.35rem;
-  font-size: 0.72rem;
+  padding: 0 var(--s4);
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .company .leave[aria-disabled="true"] {
   cursor: default;
-  opacity: 0.7;
 }
 
 .battle[data-company] .orders h3 {
-  font-size: 0.95rem;
+  font-size: var(--note);
 }
 
 .battle[data-company] .orders .acts {
@@ -128,8 +140,17 @@
 }
 
 /* The names are longer than one ship's would be. */
-.battle[data-company] > header {
-  grid-template-columns: auto 1fr auto;
+@container battle (width > 50rem) {
+  .battle[data-company] aside:has(.orders) .fighters {
+    max-height: 50%;
+    flex-shrink: 0;
+  }
+  .battle[data-company] .log {
+    flex-basis: 3.25rem;
+  }
+  .battle[data-company] > header {
+    grid-template-columns: auto 1fr auto;
+  }
 }
 
 .battle[data-company] > header p {
@@ -160,7 +181,8 @@
 }
 
 .field .name .state {
-  font-size: 0.84em;
+  font-size: var(--label);
+  font-family: var(--sans);
   font-weight: 700;
 }
 
@@ -171,7 +193,7 @@
 
 .fates {
   display: grid;
-  gap: 0.15rem;
+  gap: var(--s4);
   padding: 0;
   list-style: none;
 }
@@ -184,7 +206,7 @@
 .spoils > header:has(.fates) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.2rem 1.8rem;
+  gap: var(--s4) var(--s32);
 }
 
 .spoils > header:has(.fates) > * {
@@ -199,20 +221,20 @@
 
 /* With all that above them, the five choices still have to be seen at once on a small screen. */
 .spoils:has(.fates) .ways {
-  gap: 0.35rem;
+  gap: var(--s4);
 }
 
 .spoils:has(.fates) .ways label {
-  padding: 0.3rem 0.6rem;
-  gap: 0 0.5rem;
-  font-size: 0.88rem;
+  padding: var(--s4) var(--s8);
+  gap: 0 var(--s8);
+  font-size: var(--note);
 }
 
 @container battle (min-width: 56.01rem) {
   .modal.spoils:has(.fates) {
     grid-template-columns: 30rem minmax(0, 1fr);
-    row-gap: 0.7rem;
-    padding: 1.1rem 1.5rem;
+    row-gap: var(--s12);
+    padding: var(--s16) var(--s24);
   }
 }
 
@@ -225,12 +247,8 @@
     justify-content: start;
   }
 
-  .fighters.company {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .battle[data-company] .orders .acts {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .spoils > header:has(.fates) {

@@ -7,6 +7,7 @@ import type { Effects } from "../../content/trades";
 import { effectsAboard } from "../../sim/trades";
 import { Arms } from "../Arms";
 import { ShipState } from "../Condition";
+import { useScrolls } from "../scrolls";
 
 interface Props {
   scene: Scene;
@@ -29,7 +30,7 @@ interface Props {
 /** Every ship in the fight, theirs and yours, each always in the same place. */
 export function Cards(props: Props) {
   return (
-    <div class="fighters company">
+    <section class="fighters company" ref={useScrolls<HTMLElement>()} aria-label={BATTLE.strength}>
       {(["them", "you"] as const).map((side) => (
         <section key={side} class="side" aria-label={TOGETHER.sides[side]}>
           <h4 data-side={side}>{TOGETHER.sides[side]}</h4>
@@ -38,7 +39,7 @@ export function Cards(props: Props) {
           ))}
         </section>
       ))}
-    </div>
+    </section>
   );
 }
 

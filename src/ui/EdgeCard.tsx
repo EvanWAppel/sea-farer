@@ -32,8 +32,10 @@ export function EdgeCard({ session, order }: Props) {
             <button
               type="button"
               class="primary"
-              disabled={give.bar !== null}
-              onClick={() => order(give.order)}
+              aria-disabled={give.bar !== null}
+              onClick={() => {
+                if (give.bar === null) order(give.order);
+              }}
             >
               {give.says} <Key of="B" />
             </button>

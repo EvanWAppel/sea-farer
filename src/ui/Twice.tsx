@@ -31,7 +31,7 @@ export function Twice({ name, about, keep, sure, onSure, listed = false, childre
   const inside = asked ? (
     <>
       <p>{about}</p>
-      <button type="button" key="keep" class="primary" onClick={() => setAsked(false)}>
+      <button type="button" key="keep" onClick={() => setAsked(false)}>
         {keep}
       </button>{" "}
       <button

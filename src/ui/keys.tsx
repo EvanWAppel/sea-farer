@@ -60,5 +60,12 @@ export function Says({ text }: { text: string }) {
 
 /** The key for something, after its name on a button. Named by where it is to begin with. */
 export function Key({ of }: { of: string }) {
-  return <>({useKeys().shown(of)})</>;
+  const { shown } = useKeys();
+  return (
+    <kbd>
+      <span class="bracket">(</span>
+      {shown(of)}
+      <span class="bracket">)</span>
+    </kbd>
+  );
 }

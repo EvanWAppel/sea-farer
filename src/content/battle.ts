@@ -3,6 +3,9 @@ import type { BoatKind } from "./boats";
 import type { Good } from "./goods";
 import type { HullId } from "./hulls";
 
+/** Convert the battle SVG's hexes to the coordinate system used by its type. */
+export const TYPE_PER_HEX = 40;
+
 export const FIELD = {
   /** Hexes from the middle of the map to its edge. */
   radius: 8,

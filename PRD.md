@@ -569,8 +569,13 @@ Pratchett's terms (G1).
   Show the level beside the price before a purchase. Anyone can talk to the seller.
 - A **living nautical chart**: inked coastlines, contour lines, compass roses and annotations that
   move, with ancient technology showing through as light.
-- Group sailing instruments at the left and keep the activity card compact. Preserve the split
-  layout at narrow widths, large text sizes and on the whole chart.
+- Set names and reading in Alegreya, buttons, figures and labels in Alegreya Sans. Pack both
+  with the game. Scale the six sizes with the player's settings. Keep the chart's lettering (D-155).
+- Each sea colours the plate behind its name and the harbour's, and around a portrait. Use the
+  Reasonable Sea's colours until a sea has its own. Keep the light paper and burnt edges (D-155).
+- Group the level and flotilla, the nearby places and the compass at the left. Split them at
+  large text sizes and on the whole chart. On a phone's width leave the middle clear for sailing.
+  Omit unused fuel on a lone flagship. Keep the dash in a fleet (D-155).
 - Esc opens a full page of sailing controls, including speed, chart, zoom, ship,
   empire, powers and captains. Keep quick pause and menu access at sea. Group region,
   day and depth with the compass, heading and wind. The compass spins while an eldritch

@@ -64,12 +64,11 @@ export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
       )}
       {page === "patrol" && (
         <div class="choices one">
-          {patrolsFor(game, captain).map(({ region, name, says, raids }, i) => (
+          {patrolsFor(game, captain).map(({ region, name, says, raids }) => (
             <Choice
               key={region}
               name={ORDERING.patrol.name(name)}
               says={[says, ...raids].join(" ")}
-              primary={i === 0}
               onChoose={() => give({ kind: "patrol", region })}
             />
           ))}
@@ -77,13 +76,13 @@ export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
       )}
       {page === "raid" && (
         <div class="choices one">
-          {raidsFor(game, captain).map(({ on, name, target, says, can }, i) => (
+          {raidsFor(game, captain).map(({ on, name, target, says, can }) => (
             <Choice
               key={on}
               name={name}
               says={`${target}. ${says}`}
               can={can}
-              primary={i === 0}
+              kind="harm"
               onChoose={() => give({ kind: "raid", on })}
             />
           ))}
@@ -132,7 +131,13 @@ function Kinds(props: Omit<Props, "settle"> & { willing: boolean; onPage: (page:
         pressed={is("escort")}
         onChoose={() => onOrder({ kind: "escort" })}
       />
-      <Choice name={names.raid} {...raid} pressed={is("raid")} onChoose={() => onPage("raid")} />
+      <Choice
+        name={names.raid}
+        kind="harm"
+        {...raid}
+        pressed={is("raid")}
+        onChoose={() => onPage("raid")}
+      />
       <Choice
         name={ORDERING.idle.name}
         says={idleWords(captain)}

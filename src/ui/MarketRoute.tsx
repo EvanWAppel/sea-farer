@@ -174,7 +174,13 @@ function TradeTerms({
       ) : (
         (captain.order || captain.course) && <em>{SHIPPING.replace}</em>
       )}
-      <button type="button" onClick={() => onAssign(captain.id, order)} disabled={!!warning}>
+      <button
+        type="button"
+        onClick={() => {
+          if (!warning) onAssign(captain.id, order);
+        }}
+        aria-disabled={!!warning}
+      >
         {W.assign}
       </button>
     </>

@@ -48,6 +48,7 @@ import "./battle.css";
 import { Cards } from "./Cards";
 import "./company.css";
 import "./machine.css";
+import { isScrolling, useScrolls } from "../scrolls";
 import { Fates } from "./Fates";
 import { Field } from "./Field";
 import { FighterCard } from "./FighterCard";
@@ -212,6 +213,7 @@ export function Battle(props: Props) {
     if (!live) return false;
     if (presses && document.activeElement?.matches("button")) return false;
     if (e.code in ARROWS) {
+      if (isScrolling() && (e.code === "ArrowUp" || e.code === "ArrowDown")) return false;
       const way = ARROWS[e.code as keyof typeof ARROWS];
       if (plan?.pinned && (way === "left" || way === "right")) spin(plan, way === "left" ? -1 : 1);
       else look(way);
@@ -299,6 +301,9 @@ export function Battle(props: Props) {
     refresh();
   };
   // Whoever it began with, whatever becomes of them.
+  const report = useScrolls<HTMLElement>();
+  const fighters = useScrolls<HTMLElement>();
+  const balanceBox = useScrolls<HTMLElement>();
   const leading = useRef(calledIn(scene, shipsOf(scene, "them")[0] as number));
   const works = worksIn(scene);
   const [turnOf, side] = whoseTurn(scene, playing, live);
@@ -339,16 +344,6 @@ export function Battle(props: Props) {
         <button type="button" onClick={onMenu}>
           {BATTLE.menu}
         </button>
-        <div class="balance" data-testid="balance">
-          <span>
-            {MEETING.them} · {BATTLE.strength} {balance.them.toFixed(1)}{" "}
-            <b>{balance.losses.them}</b>
-          </span>
-          <strong>{balance.words}</strong>
-          <span>
-            {MEETING.you} · {BATTLE.strength} {balance.you.toFixed(1)} <b>{balance.losses.you}</b>
-          </span>
-        </div>
         <span class="unseen" role="status" aria-atomic="true" data-testid="round-balance">
           {announcement}
         </span>
@@ -395,32 +390,62 @@ export function Battle(props: Props) {
         )}
       </div>
       <aside>
-        {problem && (
-          <p class="problem" role="alert">
-            {problem}
-          </p>
-        )}
-        {company ? (
-          <Cards
-            scene={scene}
-            live={live}
-            done={done}
-            who={who}
-            aimed={aimed}
-            effects={effects.current}
-            isLeft={isLeft}
-            onAim={(i) => {
-              setAim(i);
-              map.current?.focus();
-            }}
-            onLeave={leaveAlone}
-          />
-        ) : (
-          <div class="fighters">
-            <FighterCard ship={them} />
-            <FighterCard ship={you} effects={effects.current} />
-          </div>
-        )}
+        <section class="report" ref={report} aria-label={BATTLE.strength}>
+          <section
+            aria-label={BATTLE.strength}
+            ref={balanceBox}
+            class="balance"
+            data-testid="balance"
+          >
+            <span>
+              {MEETING.them} · {BATTLE.strength} {balance.them.toFixed(1)}{" "}
+              <b>{balance.losses.them}</b>
+            </span>
+            <strong>{balance.words}</strong>
+            <span>
+              {MEETING.you} · {BATTLE.strength} {balance.you.toFixed(1)} <b>{balance.losses.you}</b>
+            </span>
+          </section>
+
+          {problem && (
+            <p class="problem" role="alert">
+              {problem}
+            </p>
+          )}
+          {company ? (
+            <Cards
+              scene={scene}
+              live={live}
+              done={done}
+              who={who}
+              aimed={aimed}
+              effects={effects.current}
+              isLeft={isLeft}
+              onAim={(i) => {
+                setAim(i);
+                map.current?.focus();
+              }}
+              onLeave={leaveAlone}
+            />
+          ) : (
+            <section class="fighters" ref={fighters} aria-label={BATTLE.strength}>
+              <FighterCard ship={them} />
+              <FighterCard ship={you} effects={effects.current} />
+            </section>
+          )}
+          {props.lesson}
+          {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
+            <p class="aim">
+              {works
+                ? AT_WORKS.rule(works.needs)
+                : company
+                  ? ruleIn(scene)
+                  : guns
+                    ? BATTLE.aimGuns
+                    : BATTLE.aim}
+            </p>
+          )}
+        </section>
         {session.ended !== null && !playing ? (
           <section class="over">
             <Ending session={session} sunk={scene.fighters[0]?.out === "sunk"} fates={fates} />
@@ -456,18 +481,6 @@ export function Battle(props: Props) {
             onSail={sail}
             onEnd={end}
           />
-        )}
-        {props.lesson}
-        {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
-          <p class="aim">
-            {works
-              ? AT_WORKS.rule(works.needs)
-              : company
-                ? ruleIn(scene)
-                : guns
-                  ? BATTLE.aimGuns
-                  : BATTLE.aim}
-          </p>
         )}
         <Log scene={scene} />
       </aside>
