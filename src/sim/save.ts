@@ -1,11 +1,15 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { PLACE } from "../content/place-words";
+import { PLANET } from "../content/planet";
 import { TEST_WORDS } from "../content/test-games";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
+import { recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import type { Game } from "./state";
+import { withRock } from "./story";
 import { atCoast } from "./world";
 
 export { SAVE_VERSION } from "./save-versions";
@@ -82,6 +86,21 @@ export function parseSave(text: string, asTest = false): Game {
     }
   }
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
+  // A newly written sea can name old islands without changing their ids or save format.
+  for (const sea of SEA_CLAIMS) {
+    if (!sea.former || !sea.chart) continue;
+    const region = opened.world.regions.find((r) => r.name === sea.former);
+    if (!region) continue;
+    region.name = sea.sea;
+    if (!opened.seed.startsWith(PLANET.mark)) continue;
+    sea.chart(opened.world, region.id, withRock);
+    for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
+      const held = opened.holdings.find((h) => h.island === land.id);
+      if (held) recordClaim(opened, land, held.how);
+    }
+    const problem = findFault(opened);
+    if (problem) throw new SaveError(`That save is damaged (${problem}).`);
+  }
   if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);

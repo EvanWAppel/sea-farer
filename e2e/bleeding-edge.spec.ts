@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+import { testSeas } from "../src/app/testing";
+import { MARKET } from "../src/content/seas/bleeding-edge";
+import { TEST_WORDS } from "../src/content/test-games";
+import { embarkInSea } from "../src/sim/game";
+import { takeIsland } from "../src/sim/holdings";
+import { parseSave } from "../src/sim/save";
+import { anchorBy } from "../test/helpers/game";
+import { choose, goToTest, TEST } from "./test-game";
+
+test("start in the market and see Loosi fall at Flicker", async ({ page }) => {
+  await choose(page, { motion: "less", text: 200 });
+  await page.goto("/?test");
+  await page.getByRole("button", { name: TEST_WORDS.choose }).click();
+  await page.getByRole("button", { name: new RegExp(MARKET) }).click();
+  await expect(page.getByTestId("status")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await page.getByText(TEST_WORDS.visit).click();
+  await page.getByRole("button", { name: "Flicker", exact: true }).click();
+  await page.keyboard.press("KeyE");
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("balcony");
+  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog).toContainText("in my noodles");
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog).toContainText("FREE FRUNKLE");
+});
+
+function dinner() {
+  const sea = testSeas().find((s) => s.name === MARKET);
+  if (!sea) throw Error(MARKET);
+  const g = embarkInSea("palace", sea.id);
+  g.memory.introduced = true;
+  for (const land of g.world.islands.filter((i) => i.region === sea.id)) {
+    if (land.name === "Slurp") anchorBy(g, land);
+    else takeIsland(g, land.id, "agreement");
+  }
+  return g;
+}
+
+test("Loosi waits at dinner and the sauce button stays still at double text", async ({ page }) => {
+  await choose(page, { motion: "less", text: 200 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await goToTest(page, { game: dinner, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  const button = panel.getByRole("button", { name: "YOUR SAUCE SUCKS" });
+  await expect(button).toHaveCSS("animation-name", "none");
+  expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("KeyC");
+  await button.press("Enter");
+  await expect(panel).toContainText("The music stops");
+  await panel.getByRole("button", { name: "Go on" }).click();
+  await expect
+    .poll(
+      async () =>
+        parseSave(await page.evaluate((k) => localStorage.getItem(k) ?? "", TEST), true).battle
+          ?.stage,
+    )
+    .toBe("fight");
+});
+
+test("outlast Loosi, hear the bet pay out, and put up the rail", async ({ page }) => {
+  await choose(page);
+  await goToTest(page, { game: dinner, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  const press = async (name: string) => panel.getByRole("button", { name, exact: true }).click();
+  await press("Ride with Loosi");
+  for (let turn = 0; turn < 4; turn++) await press("Hold on");
+  await expect(panel).toContainText("Loosi has turned in");
+  await press("Turn in");
+  await press("Go on");
+  await expect(panel).toContainText("I'm ruined");
+  await press("Go on");
+  await expect(panel).toContainText("A whole fortune");
+  await press("Go on");
+  await press("Put up a rail");
+  await expect
+    .poll(
+      async () =>
+        parseSave(await page.evaluate((k) => localStorage.getItem(k) ?? "", TEST), true).seas[
+          MARKET
+        ]?.facts.rail,
+    )
+    .toBe(true);
+});

@@ -56,6 +56,7 @@ import { mourn } from "./people";
 import { savePart } from "./refits";
 import { next, type Rng } from "./rng";
 import type { Ship } from "./sailing";
+import { luckyShot } from "./seas/bleeding-edge";
 import {
   type Aim,
   type Battle,
@@ -761,6 +762,7 @@ function fireWeapon(
     hits++;
     if (fells > 0 && next(game.rng) < fells) struck++;
   }
+  if (hits < shots) luckyShot(game, at, events);
   const felled = Math.min(target.hands, struck);
   target.hands -= felled;
   const note = { what: "fired", who, at, ...(by === "muskets" ? {} : { by }), aim } as const;

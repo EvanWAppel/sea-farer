@@ -213,7 +213,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       return;
     if (screen !== null) return;
     invited.current = game.claims.conflicts.length;
-    if (!screen && game.claims.conflicts.some((c) => c.result === null)) show("claim");
+    if (!screen && claimCards(game).some((c) => c.step === "conflict")) show("claim");
   });
   const order = (command: Command) => {
     const was = game.memory.active?.scene;

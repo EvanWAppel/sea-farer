@@ -304,13 +304,14 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
   game.holdings.push(holding);
   game.claimedSkiffs ??= [];
   if (!game.claimedSkiffs.includes(island)) game.claimedSkiffs = [...game.claimedSkiffs, island];
-  recordClaim(game, land, how);
+  const invitation = recordClaim(game, land, how);
   game.domains = game.domains.filter((d) => d.island !== island);
   // Whoever was on the way to attack its last owner had plans for them, not for you.
   disband(game, (f) => f.to === island && f.why === "attack");
   const port = portOn(game, island);
   if (port) handOver(game, port);
   const events: GameEvent[] = [{ type: "claimed", island, how }];
+  if (invitation) events.push({ type: "claim-log", text: invitation });
   let earned: number = LEVELS.earns.claimed;
   if (!had && controls(game, region)) {
     events.push({ type: "region-won", region });

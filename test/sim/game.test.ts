@@ -191,6 +191,10 @@ describe("replay and saves", () => {
       ...game.boats.map((b) => b.ship.hold),
     ];
     for (const goods of inventories) expect(goods.bitumen).toBe(0);
+    // D-162. Compare the rest of the generated disc under the old chart name.
+    const market = before.world.regions.find((r) => r.name === "The Bleeding Edge");
+    expect(market?.difficulty).toBe(3);
+    if (market) market.name = "The Audible Edge";
     const old = JSON.stringify(before, (key, value) =>
       key === "departure" || key === "putBack" || (key === "bitumen" && value === 0)
         ? undefined

@@ -4,8 +4,9 @@ import { CREW } from "../content/tuning";
 import { PEOPLE_WORDS } from "../content/ur-people";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
-import { daysOwed, rolesOpen, signOnFee, wageOf } from "../sim/people";
+import { daysOwed, rolesOpen, signOnFee, wageOf, willing } from "../sim/people";
 import { openPortHere } from "../sim/port";
+import { crewMood } from "../sim/seas/edge-water";
 import type { Game, Person } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { doingWords, personDoes } from "./ships";
@@ -39,7 +40,10 @@ function reportOn(person: Person): PersonReport {
 }
 
 /** Whoever is looking for a berth here. Nobody can sign on in a port that is shut to the player. */
-export const seekerHere = (game: Game): Person | null => openPortHere(game)?.berth?.person ?? null;
+export const seekerHere = (game: Game): Person | null => {
+  const person = openPortHere(game)?.berth?.person;
+  return person && willing(game, person) ? person : null;
+};
 
 export interface CrewReport {
   cook: string | null;
@@ -67,7 +71,7 @@ export function crewReport(game: Game): CrewReport {
   const effects = effectsOf(game);
   const seeker = seekerHere(game);
   return {
-    cook: game.memory.introduced ? PEOPLE_WORDS.aboard : null,
+    cook: crewMood(game) ?? (game.memory.introduced ? PEOPLE_WORDS.aboard : null),
     hands: ship.hands,
     least: leastHands(ship.kind, effects),
     most: mostHands(ship),
@@ -76,7 +80,7 @@ export function crewReport(game: Game): CrewReport {
     people: people.map(reportOn),
     seeking: seeker && {
       ...reportOn(seeker),
-      fee: CREW_WORDS.fee(signOnFee(seeker), wageOf(seeker)),
+      fee: CREW_WORDS.fee(signOnFee(seeker, game), wageOf(seeker)),
     },
     nobody: nobodyHere(game),
   };

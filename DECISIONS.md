@@ -1238,3 +1238,48 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-162 · 2027-01-01 · The Bleeding Edge *(draft for Evan)*
+
+Keep the eight island numbers in order from Ladle Row to Brake. Add Slurp
+346 east and 200 north of the sea's centre, clear of the crossings. Call it
+Loosi's Soup Bowl for short. The old nickname Hush becomes Hush Now to keep
+the chart unambiguous. On opening a save with the former sea name, apply the
+same chart and credit its holdings. Generated worlds keep their own islands.
+Use the existing sea record and leave the save version alone. Check the new
+name and difficulty separately before comparing the old replay fingerprint.
+
+Offer dinner at Slurp, with an invitation in the log. Count each clue on
+anchoring. Give Wick the pencil in the conversation. Use the existing claim
+page for the Ride. Each turn uses one more unit of water than the last. Give
+the player 28, plus 14 for a keel. Loosi holds for four turns, one more each
+for Devout and Bureaucrat, one less for Iconoclast, at most six. On a fall
+use her boast from QUOTES.md and the ordinary loss. Give Tully and Bettany
+a turn apiece. For the fight send a brig with 24 hands, two guns, a chaser,
+strakes and 85 rig. A miss mends three rig. Keep the blessing with the result.
+
+Use the yard levels and ship values. Start the keel at 144, strakes at 132,
+brig at 450, diesel at 180 and frigate at 950. Use the existing launch and
+home berth rules. At Hush keep one sealed minute at a time, 40 coin at
+level 5. Use the same sea shops for hulls, fittings and single purchases.
+Let a staged conflict defer the invitation, hold intermediate answers and
+give a reply only on the first press. Pass battle, loss and perk lookups to
+the sea at play time to keep the registry free of startup work.
+
+Use brave for daredevils. Edge Riders pay them 60%, shake four pursuers
+in five within 4,400 of any edge and risk a spare ordinary hand on 4% of
+days sailing here. With Handrail, later harbours gain goodwill a quarter
+faster. Start the rail 36 inside the rim and the pull 18% stronger here.
+With a rail, leave 8% of normal pull when sailing inwards so the current
+cannot pin the player or a captain against the rail.
+Try a crossing every 20 seconds with four seconds' warning, even odds,
+three or six hull at most and one left afloat. Unkind kelp catches the
+first time and on 40% of later passes within 475 of the farm. Eight
+seconds at 55% speed. Double the chance of new signs from 14% to 28%
+after telling Loosi. Flicker has this sea's one permanent sign.
+
+Use pink on plum for the nameplate, cyan and pink tubes, rain and running
+reflections on black. Keep the faces blank for the artist. The short action
+labels, stage directions, invitation, directions to Eh?, crew reports,
+sailing warnings, Ride counts, rigging notice, shop tags, perk descriptions
+and the words about Loosi beyond the rail are drafts in the sea's content.

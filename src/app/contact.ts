@@ -51,11 +51,13 @@ export function strangerGreeting(game: Game, island: number) {
 
 export function contactOn(game: Game, island: number) {
   const { name, region } = islandById(game.world, island);
-  const localWords = localLine(
-    game,
-    name,
-    island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
-  );
+  const localWords =
+    written(game.world, region)?.greeting?.(game, island) ??
+    localLine(
+      game,
+      name,
+      island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
+    );
   if (island === game.home && name === ARCADIA)
     return game.memory.guest !== null && ending(game) === "burned"
       ? { ...CLARA, ...localWords, opening: PEOPLE_WORDS.garden }

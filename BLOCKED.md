@@ -84,3 +84,7 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 - [x] **Island pay (T-R48).** The island covers idle local crews between orders.
 
 - [ ] 🟡 **See a sign (D-152).** In dev choose **Begin in another sea → Ur-Gamesh**. Use **Esc → Go straight to an island** to visit the islands in turn. Look just above each north shore at the starting zoom. If the sea has none, use **Esc → Start this sea again** for fresh luck. Check the crew asks just once, even after saving and coming back.
+
+- [ ] 🟡 **Play The Bleeding Edge (D-162).** In dev choose **Begin in another sea → The Bleeding Edge**, then **Esc → Go straight to an island → Flicker**. Anchor with E, land with F and open Claim with C. Tell Loosi at Slurp. Try Hush then Eh?, and Brake for the yard. Look for clues on any two of Flicker, Slurp, Last Look and Ladle Row before going back to Odds. Hold all eight, return to Slurp and press C. Hold on four turns and turn in. Try the sauce on a second voyage.
+- [ ] 🟡 **Paint the nine faces of The Bleeding Edge (D-162).** Loosi Fatwad, Pim, Wick, Mrs. Ottershaw, Bettany, Tully, Fizz, Old Marrow and Dunmore still speak on words-only pages.
+- [ ] **What else should the market remember (D-162)?** Recommend keeping the supplied greetings and returns until Evan gives the reasons, letters, words after purchase or force and any offers to make amends for these people.

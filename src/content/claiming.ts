@@ -35,13 +35,14 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 }
 
 export interface Step extends Card<Answer> {
+  hideButton?: boolean;
   /** Alternatives at other places while this step stays open. */
   elsewhere?: readonly Step[];
   /** Default to anchoring at the contact's own island. */
   where?: { island: string } | { sea: string } | "deep" | "anywhere";
   /** Game days from reaching this step. Add a race or other skill test as another gate here. */
   days?: number;
-  instead?: (game: Game, island: number) => Step | undefined;
+  instead?: (game: Game, island: number, actions: SeaActions) => Step | undefined;
 }
 
 interface Contact {
@@ -63,7 +64,11 @@ export interface Problem extends Contact {
   mark?: "dust" | "sleeve";
 }
 
-export interface Conflict extends Contact, Card<Answer> {}
+export interface Conflict extends Contact, Card<Answer> {
+  invitation?: string;
+  /** Return null while away, or an intermediate card before the ending. */
+  stage?: (game: Game, here: boolean, actions: SeaActions) => Step | null;
+}
 
 export interface Speech {
   speaker?: string;
@@ -85,16 +90,44 @@ export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
   at: "altar" | "conflict" | { island: string; step: number };
   result: "refused" | "kills" | "works";
   untilWon?: boolean;
+  onceAfter?: string;
 };
-export type Ware =
-  UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
+export type Sale = { level: number; name: string; about: string; coin: number; short?: string } & (
+  | { drive: DriveId }
+  | {
+      item: string;
+      gives:
+        | { hull: import("./hulls").HullId }
+        | { gear: import("./goods").Gear }
+        | { fact: string; line: string };
+    }
+);
+export type Ware = UrPurchase | Sale;
+/** Passed at play time so registration never has to load the simulation. */
+export interface SeaActions {
+  perksOf: typeof import("../sim/sea-memory").perksOf;
+  loseShip: typeof import("../sim/loss").loseShip;
+  fight: (
+    game: Game,
+    island: number,
+    name: string,
+    build: import("../sim/boats").Build,
+  ) => GameEvent[];
+}
 export interface SeaClaims {
   former?: string;
+  chart?: (
+    world: Game["world"],
+    region: number,
+    add: typeof import("../sim/story").withRock,
+  ) => void;
+  greeting?: (game: Game, island: number) => { line?: string; opening?: string };
+  onAnchor?: (game: Game, island: number) => GameEvent[];
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */
   colours?: { plate: string; words: string };
-  plate?: "clay" | { wash: string; ink: string; motifs: readonly string[] };
+  plate?: "clay" | { wash: string; ink: string; opacity?: number; motifs: readonly string[] };
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
   peaceful?: boolean;
@@ -105,7 +138,7 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   first?: Speech;
-  onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
+  onAnswer?: (game: Game, answer: ClaimResponse, actions: SeaActions) => GameEvent[];
   valid?: (game: Game) => boolean;
   onTick?: (game: Game) => GameEvent[];
   onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;

@@ -16,6 +16,7 @@ import { following } from "./reasonableSea";
 import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
+import { marketHandling } from "./seas/edge-water";
 import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
 import { tollOf } from "./storm";
@@ -109,6 +110,7 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const { ship } = game;
   const own = handlingFor(ship, isNight(game), effectsOf(game), paceNow(ship));
   const handling = handlingIn(game, at, own);
+  marketHandling(game, at, handling);
   if (hasBonus(game, game.region, "pilots"))
     handling[isSailing(ship) ? "speed" : "thrust"] *= BONUSES.pilots.speed;
   // Out of its depth it wallows, whether it is sails or an engine that drives it.

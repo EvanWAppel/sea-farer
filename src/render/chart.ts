@@ -28,6 +28,7 @@ import { fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
+import { drawMarket } from "./bleeding-edge";
 import {
   chartShip,
   drawBoatFlags,
@@ -328,6 +329,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawNight(ctx, time);
+  drawMarket(ctx, art, scene, show);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
   useScreen();

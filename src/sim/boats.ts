@@ -43,6 +43,7 @@ import { awayFromHome, reasonable } from "./reasonableSea";
 import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
+import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
 import { gather, weighted } from "./sites";
 import {
   type Boat,
@@ -133,8 +134,13 @@ export function passBoats(game: Game, canHail = true): GameEvent[] {
     else if (decide) events.push(...think(game, boat, canHail));
     // Whatever it bumps into, it knew was there.
     const { x, y } = ship;
-    if (!ship.anchored) sail(ship, around(world, ship), time, handlingIn(game, boat, night));
+    if (!ship.anchored) {
+      const how = handlingIn(game, boat, night);
+      if (captain) marketHandling(game, ship, how, ship);
+      sail(ship, around(world, ship), time, how);
+    }
     if (captain) {
+      stopAtRail(game, ship);
       const result = captainCrossing(game, captain, ship, { x, y });
       if (result) {
         events.push(result);
@@ -716,7 +722,7 @@ const isOnPatrol = (game: Game, { captain }: Boat): boolean =>
 
 /** Whether this boat would stop the player, and thinks it could. */
 function likesItsChances(game: Game, boat: Boat): boolean {
-  if (isShy(game, boat) || !isSafe(game.ship)) return false;
+  if (isShy(game, boat) || !isSafe(game.ship) || shakes(game, boat.id)) return false;
   if (game.tick < game.quiet) return false;
   if (boat.kind === "gatherer") return hunting(game) && !inPort(game);
   // In easy waters, even they are ashamed to rob the unarmed.

@@ -9,6 +9,7 @@ import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
 import type { Site } from "./sites";
+import { withRock } from "./story";
 import type { Island, Region, WindPattern, World } from "./world";
 
 /**
@@ -97,6 +98,10 @@ export function thePlanet(): { world: World; realms: Realms } {
     if (!island) throw Error(`Missing island for ${contact.name}`);
     island.name = contact.island;
     if (contact.nick) island.nick = contact.nick;
+  }
+  for (const entry of Object.values(seas)) {
+    const sea = world.regions.find((r) => r.name === entry.sea);
+    if (sea) entry.chart?.(world, sea.id, withRock);
   }
   // Whatever a landmark is called by now, its island is called as well.
   for (const { id, island } of world.landmarks)

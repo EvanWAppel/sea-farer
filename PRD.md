@@ -115,7 +115,16 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
   sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
-- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea and Ur-Gamesh, going ashore brings a greeting.
+- **The Bleeding Edge** (D-162). Three seas widdershins, the night market has nine
+  islands. On the first landing Loosi falls into dinner. Hold the eight islands around
+  Slurp by agreement, purchase or force, then go to Slurp. Outlast Loosi on the Ride
+  or insult the sauce and beat her at sea. Only the Ride pays Bettany. Both wins
+  give a blessing and the choice of Handrail or Edge Rider. The rail stops the
+  player's ships in this sea. Edge Riders can lose a chase at any edge and sometimes
+  lose a hand here. Watch for joyriders and silent ships crossing the bow.
+  See [The Bleeding Edge](docs/backlog/bleeding-edge.md).
+- **Island contacts** (D-122, D-133, D-148, D-162). Going ashore in the Reasonable Sea,
+  Ur-Gamesh or The Bleeding Edge brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -163,6 +172,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 - **Pink neon** (D-152). Any sea can have one sign reading “LOOSI IS A GREAT RIDE”.
   It comes and goes out of sight. It shows at local scale on a charted shore, even when
   looking around far from the ship. The crew asks “Who the fuck is Loosi?” once.
+  Flicker also has its own permanent sign and FREE FRUNKLE. Tell Loosi about the
+  missing R for more signs around the world (D-162).
 
 ## 4. Sailing
 
@@ -351,6 +362,10 @@ Every ship has a separate provisions hold. Steamers and diesel ships also carry 
 outside the cargo hold. Only overflow counts against cargo capacity. A refit that
 changes the fuel type waits until any displaced goods fit in cargo.
 Each drive handles weather differently (§4). All numbers are start values (D-073).
+
+At Brake, Dunmore sells an edge keel, strengthened hull, brig, diesel engine
+and frigate for coin, without a shipyard. The ships start under sail at Brake.
+The brig and diesel need level 5 and the frigate level 7 (D-162).
 
 In Ur-Gamesh the priests sell bitumen at each standing temple. A fire opens a pit
 there instead. Temmet on Qarit takes bitumen to tar a hull at level 2 and sells a
