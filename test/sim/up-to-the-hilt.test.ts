@@ -94,6 +94,22 @@ function beach() {
   expect(card(g).card.turns?.join(" ")).toContain("Tired.");
   return g;
 }
+it("shows the open racks on Oribe's reply and the armies when the umpire takes over", () => {
+  const g = beach();
+  const { island, step, card: opening } = card(g);
+  const doors = opening.choices.findIndex((c) => c.says === "Open the doors");
+  obey(g, { type: "respond", island, step, choice: doors });
+  expect(g.claims.reply?.choice).toBe(doors);
+  expect.soft(card(g).card.choices[doors]?.picture?.path).toBe("outcomes/up-to-the-hilt/doors.jpg");
+
+  const h = beach();
+  const choices = card(h).card.choices;
+  const hold = choices.findIndex((c) => c.says === "Hold the battle");
+  const path = "outcomes/up-to-the-hilt/battle.jpg";
+  expect.soft(choices[hold]?.picture?.path).toBe(path);
+  answer(h, hold);
+  expect(card(h).card.speaker?.portrait).toBe(path);
+});
 it("shows Jiro at the gate and with Tome when he plays", () => {
   const g = begin();
   land(g, "Breath");
@@ -176,7 +192,11 @@ function battle(g: Game) {
   ]) {
     const c = card(g);
     expect(c.button).toBeUndefined();
-    expect(c.card.speaker?.portrait).toBe("contacts/up-to-the-hilt/lords.jpg");
+    expect(c.card.speaker?.portrait).toBe(
+      good === "Nobody may draw until the rain stops."
+        ? "outcomes/up-to-the-hilt/battle.jpg"
+        : "contacts/up-to-the-hilt/lords.jpg",
+    );
     const right = c.card.choices.findIndex((a) => a.says === good);
     expect(right).toBeGreaterThanOrEqual(0);
     for (const wrong of [0, 1, 2].filter((n) => n !== right)) {

@@ -1,0 +1,29 @@
+# Up to the Hilt
+
+Built-in imagegen. Save the squares in `public/outcomes/up-to-the-hilt`. The portraits are in `public/contacts/up-to-the-hilt`. Use `public/contacts/temple-fire.jpg` last for both scenes. Each prompt starts with this paragraph.
+
+Use case: illustration-story. Paint one SQUARE 1:1 full bleed story scene for the same nautical game. Keep the exact people and clothes from the Up to the Hilt references. Use the last reference, temple-fire.jpg, only for narrative staging and the artist's hand. Lively dark sepia pen outlines, very fine hatching following the planes of faces, luminous broken watercolour on warm grainy chart paper. Wry, sympathetic, drawn from life. Wider than a portrait, whole heads well inside the frame, expressions clear at 300 pixels across. A Japanese-inspired island coast in cool pearly morning light, long straight rain against blue-grey mountains, indigo with a touch of vermilion. All adults, fully dressed, entirely fictional. No resemblance to real people, actors, rulers or existing characters. No player, bare blades, violence, crests, flags, lettering, numbers, logos, signature or border.
+
+### doors.jpg
+
+Use `storeroom.jpg`, `oribe.jpg`, `lords.jpg` and `temple-fire.jpg` as references.
+
+The doors have gone back. Look through the wide open timber double doors of the first reference into the absurdly deep storeroom. Rows and rows of horizontal sheathed swords in tall wooden racks recede to a distant rainy window. A little cream paper ticket tied with string to every hilt. Only the unmarked backs of the tickets face us, absolutely blank. A warm shaft of light across the nearest pair of tickets.
+
+At left just inside the doorway, Mrs. Oribe stands aside, face turned away from the men, eyes lowered, lips pressed together. The very same sixty-eight-year-old pawnbroker from the first two references with her broad kind lined face, silver bun, wooden comb, indigo jacket and cream work apron. At right two rain-soaked ordinary warriors have come in from the beach. Plain straw rain capes like the soldiers behind the lords in the third reference. No hats. One big ruddy middle-aged man leans close to the rack, eyebrows lifting in astonishment as he reads the ticket beside his own. A thin one cranes over his shoulder, ears scarlet, mouth barely open. Neither can look at the other. Nobody is speaking. Three distinct faces, waist up, hands out of sight. Leave a clear view down the long aisle. No lords, tea, fire or priests.
+
+The man nearest the rack looked like Lord Hatano. Edit the first picture using it as the only reference.
+
+Use case: precise-object-edit. Change ONLY the face and hair of the stocky adult warrior nearest the rack on the right. He needs to be a clearly different person from the lord he resembles. Make him a younger, completely clean-shaven, broad square-jawed working man in his thirties with a full head of wet black hair in a low knot, thick black eyebrows, a short blunt nose, big ears and rosy cheeks. No moustache, no beard, no receding hairline. Keep his intent astonished gaze right at the nearest ticket, raised brows, posture, rain drops and straw cape. Everything else exactly as it is, especially the other two faces, deep ranks of swords with absolutely blank cream tickets, light, colour, composition, fine sepia hatching and luminous watercolour. Keep the full bleed square, no lettering, numbers or border.
+
+### battle.jpg
+
+Use `lords.jpg`, `isobe.jpg`, `hatano.jpg` and `temple-fire.jpg` as references.
+
+The umpire's view along a wide lane of wet sand between TWO immense armies on the beach at Redeemable. Both sides have taken up position with hands on hilts. Nobody has the faintest idea what to do next. Pull well back from the first reference. Make the two opposing ranks the subject. They face INWARD across the empty sand, each line of conical straw hats and thick golden straw rain capes diminishing into the rain, blue-grey surf and mountains at the far end. Pale reflections and little circles of rain on the sand. All the men are standing rigidly still, their swords completely sheathed.
+
+At the head of the left rank, Lord Isobe in his tall folded black hat, pointed grey beard and indigo robe edged with vermilion, tiny white plum blossom on his shoulder. Opposite him at the head of the right rank, stout Lord Hatano with his little topknot, drooping grey moustache and slate robe with pale lapels. Match the faces and clothes from references one to three exactly. Show both lords to mid-thigh, in three-quarter view across the gap. Chins up, brows ferociously knitted, both stealing a sidelong glance at us for instructions. Each has one hand resting on the wrapped hilt of a single sheathed sword at his belt, the other tucked away in his sleeve. No sword drawn, no bamboo visible. Let us see the nearest soldiers behind them trying very hard to look just as fierce. No banners, buildings, fire or priests.
+
+Two soldiers crowded the edges. Edit the first picture using it as the only reference.
+
+Use case: precise-object-edit. Preserve this exact full bleed SQUARE painting, including both foreground lords, their expressions, hats, clothes and sheathed swords. Tidy the background ranks. Remove the two cropped soldiers at the extreme left and right edges OUTSIDE the lords, replacing them with the continuing rainy mountains and sea so the lords are silhouetted against clear rain. Keep both long ranks of soldiers BETWEEN the lords. Give the nearest few straw-hatted soldiers distinct faces, for example one round-faced clean-shaven man with raised eyebrows, one thin man with a worried frown, each trying very hard to look fierce. Leave all other details intact, especially the glistening empty sand, straight rain and fine sepia hatching on luminous watercolour. All heads completely in frame. No writing, emblems, flags or border.

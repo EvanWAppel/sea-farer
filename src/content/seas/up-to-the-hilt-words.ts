@@ -345,6 +345,18 @@ export const lords = {
     "Lord Isobe and Lord Hatano eye each other across the wet beach between their armies.",
   portrait: "contacts/up-to-the-hilt/lords.jpg",
 };
+export const pictures = {
+  doors: {
+    path: "outcomes/up-to-the-hilt/doors.jpg",
+    description:
+      "Mrs. Oribe looks down as two warriors read the tickets on the racks of pawned swords.",
+  },
+  battle: {
+    path: "outcomes/up-to-the-hilt/battle.jpg",
+    description:
+      "Two armies face each other on the rainy beach with their hands on their sword hilts.",
+  },
+};
 export const print = { land: "#c5d2d5", ink: "#18384c", seal: "#ae3029", outline: 4, stamp: 10 };
 export const rules = {
   level: SEA_LEVELS[5],

@@ -89,6 +89,7 @@ for (const doors of [true, false])
       await go.click();
     } else {
       await button("Hold the battle").click();
+      await expect(dialog.getByRole("img")).toHaveAttribute("src", /\/battle\.jpg$/);
       for (const [wrong, right] of [
         ["Begin!", "Nobody may draw until the rain stops."],
         ["Was that it?", "I have never seen anything so fast."],
