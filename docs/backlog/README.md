@@ -49,7 +49,7 @@ rules.
 | 39 | [Saying more](saying-more.md), the longer lines for Ur-Gamesh, with or after Ur-Gamesh, again | Done, 34bb679 (D-147) |
 | 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Ready. Evan hasn't read its lines |
 | 41 | [The way into the inner seas](breaking-in.md), after the way into the deep and the deep seas that are written | Ready |
-| 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Ready |
+| 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Done, caaf3ff, but for number keys on answers (D-155) |
 | 43 | [Saying more at sea](saying-more-at-sea.md), longer lines for boats, captains, envoys and event cards, at any time | Done, fa22ac9 (D-147) |
 | 50 | [Pass It On](pass-it-on.md), the Inca stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 | 51 | [Untouched](untouched.md), the Amazonian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
