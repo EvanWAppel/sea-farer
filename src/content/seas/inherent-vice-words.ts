@@ -312,7 +312,22 @@ export const narrated = [
   "She was a woman of few words.",
 ].filter((s): s is string => !!s);
 
+export const pictures = {
+  room: {
+    path: "outcomes/inherent-vice/walt.jpg",
+    description: "Walt smiles as he comes out of his new room, his shopping on a chair behind him.",
+  },
+  partners: {
+    path: "outcomes/inherent-vice/partners.jpg",
+    description: "Dot points to a button on their desk and Lucky stares at her in surprise.",
+  },
+  coat: {
+    path: "outcomes/inherent-vice/coat.jpg",
+    description: "Dot walks out in her blue coat while Lucky looks the other way.",
+  },
+};
+
 export const verdicts = [
-  { says: "Tell him", as: "closed", after: words.tell, unseen: true },
-  { says: "Keep her secret", as: "open", after: words.keep, unseen: true },
+  { says: "Tell him", as: "closed", after: words.tell, unseen: true, picture: pictures.partners },
+  { says: "Keep her secret", as: "open", after: words.keep, unseen: true, picture: pictures.coat },
 ] as const;

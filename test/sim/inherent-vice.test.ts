@@ -112,6 +112,33 @@ it("keeps clues optional, lets wrong answers repeat, and saves mid-case", () => 
   }
   expect(copy(g).seas[sea]?.seen).toBe(true);
 });
+it("shows Walt's room and both endings of the case on their replies", () => {
+  const g = start();
+  function picture(g: Game, island: string, says: string, file: string) {
+    const c = card(g, island);
+    const choice = c.card.choices.findIndex((a) => a.says === says);
+    const cmd = { type: "respond", island: c.island, step: c.step, choice } as const;
+    expect(obey(g, cmd), says).toEqual([]);
+    expect(g.claims.reply).toMatchObject({ choice });
+    expect.soft(card(copy(g), island).card.choices[choice], says).toMatchObject({
+      after: expect.any(String),
+      picture: {
+        path: `outcomes/inherent-vice/${file}.jpg`,
+        description: expect.stringMatching(/\S/),
+      },
+    });
+  }
+  land(g, "Motive");
+  answer(g, "Motive", "Watch the street");
+  answer(g, "Motive", "The last door on the left");
+  picture(g, "Motive", "Build a room", "walt");
+  answer(g, "Motive", "Build a room");
+  land(g, "Alibi");
+  answer(g, "Alibi", "Call everyone in");
+  answer(g, "Alibi", "Dot · By the coffee");
+  picture(copy(g), "Alibi", "Tell him", "partners");
+  picture(g, "Alibi", "Keep her secret", "coat");
+});
 for (const end of ["Tell him", "Keep her secret"])
   it(`saves the choice and awards just one perk: ${end}`, () => {
     const g = start();
