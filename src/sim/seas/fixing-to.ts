@@ -19,6 +19,7 @@ import {
 import type { SeaTools } from "../sea-tools";
 import type { ClaimResponse, Game, GameEvent } from "../state";
 import type { World } from "../world";
+import { graffiti } from "./free-frunkle";
 
 function islandById(world: World, id: number) {
   const island = world.islands.find((i) => i.id === id);
@@ -375,7 +376,13 @@ export function meeting(g: Game, conflict: Conflict): Step | undefined {
       ...conflict,
       speaker: speaker(odalee),
       hideButton: true,
-      turns: [W.lift, [purl, W.under].join(" · "), W.nineSteps, W.looks, W.whose],
+      turns: [
+        graffiti(g, W.lift).join(" "),
+        [purl, W.under].join(" · "),
+        W.nineSteps,
+        W.looks,
+        W.whose,
+      ],
       choices: [
         { ...conflict.choices[0], after: W.rhyme },
         { says: W.nobodyLabel, as: "corrected", after: W.six },

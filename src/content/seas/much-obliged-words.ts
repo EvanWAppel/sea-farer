@@ -416,6 +416,7 @@ export const labels = {
   sword: "The Lady's sword. Your crew boards more easily.",
 };
 export const ink = {
+  lineHeight: 22,
   gold: "#d7a634",
   paper: "#fff0c2",
   dark: "#412239",

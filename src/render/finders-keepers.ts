@@ -5,6 +5,7 @@ import { purchasePrice } from "../sim/claiming";
 import { TAU, type Vec } from "../sim/geometry";
 import { air, shelter } from "../sim/seas/finders-flight";
 import { account } from "../sim/seas/finders-water";
+import { graffiti } from "../sim/seas/free-frunkle";
 import { type Game, secondsOf } from "../sim/state";
 import type { Camera } from "./camera";
 import { inView } from "./camera";
@@ -125,7 +126,9 @@ export function drawCompany(ctx: Pen, art: ChartArt, g: Game, cam: Camera) {
     const ticketed = !f?.[`visited:${i.id}`];
     if (port || ticketed || i.name === SALE) {
       const title = port ? PORT : i.name === SALE ? W.frunkle : M.lot(lot + 1);
-      ticket(i, title, -M.lift);
+      const lines = i.name === SALE ? graffiti(g, title) : [title];
+      for (const [n, line] of lines.entries())
+        ticket(i, line, -M.lift - (lines.length - 1 - n) * M.ticket);
     }
     if (moved) ticket(i, moved, M.lift);
     else if (ticketed && !port) ticket(i, M.price(purchasePrice(g, i.id)), M.lift);

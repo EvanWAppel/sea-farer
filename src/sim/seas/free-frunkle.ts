@@ -2,8 +2,8 @@ import { FRUNKLE } from "../../content/seas/free-frunkle";
 import { TOWN } from "../../content/seas/mai-tai-words";
 import type { Game } from "../state";
 
-export function graffiti(g: Game) {
-  return g.seas[TOWN]?.facts.free ? [FRUNKLE.first, FRUNKLE.after] : [FRUNKLE.first];
+export function graffiti(g: Game, first = FRUNKLE.first): [string] | [string, string] {
+  return g.seas[TOWN]?.facts.free ? [first, FRUNKLE.after] : [first];
 }
 export function inscription(g: Game, island: string, opening?: string) {
   // Some seas already put the first line in their own sign or scenery.

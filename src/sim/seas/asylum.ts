@@ -18,6 +18,7 @@ import { dist } from "../geometry";
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import { canHang, cells, prison, settle } from "./asylum-water";
+import { graffiti } from "./free-frunkle";
 
 export const facts = (g: Game) => g.seas[SEA]?.facts;
 export const note = (text: string): GameEvent => ({ type: "claim-log", text });
@@ -83,7 +84,7 @@ export function welcome(g: Game, person: Contact, _perks: readonly string[], isl
   const opening = [
     person.opening,
     person.island === W.welcome && g.seas[SEA]?.arrived && W.doctor,
-    person.island === "Nothing Wrong" && W.prescription,
+    person.island === "Nothing Wrong" && graffiti(g, W.prescription).join(" "),
     sign && (staff ? W.denial : W.sign),
     person.island === W.welcome && f?.keys && (cells(g).length ? W.hiss : W.silent),
     person.island === HOST && f?.pirrig && W.pirrig,

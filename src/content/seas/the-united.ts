@@ -1,4 +1,5 @@
 import { buySub, hasSub, lostSub } from "../../sim/seas/dive";
+import { graffiti } from "../../sim/seas/free-frunkle";
 import * as sim from "../../sim/seas/the-united";
 import type { Answer, Sale, SeaClaims, Step } from "../claiming";
 import {
@@ -144,7 +145,25 @@ export const united: SeaClaims = {
     },
     {
       island: pardoe.island,
-      steps: [{ text: pardoe.ask, choices: [{ ...act("Hold an election", vote), log: w.ballot }] }],
+      steps: [
+        {
+          text: pardoe.ask,
+          choices: [{ ...act("Hold an election", vote), log: w.ballot }],
+          instead(g) {
+            const [choice] = this.choices;
+            return {
+              ...this,
+              choices: [
+                {
+                  ...choice,
+                  after: graffiti(g, vote).join(" "),
+                  log: graffiti(g, w.ballot).join(" "),
+                },
+              ],
+            };
+          },
+        },
+      ],
     },
   ],
   button: {

@@ -5,6 +5,7 @@ import { TICKS_PER_SECOND as hz } from "../content/tuning";
 import { VIEW } from "../content/view";
 import { dist, polar, TAU, wrap } from "../sim/geometry";
 import { beacon, mouth, patrol, rocks } from "../sim/seas/breathes-out-water";
+import { graffiti } from "../sim/seas/free-frunkle";
 import type { Game } from "../sim/state";
 import type { Camera } from "./camera";
 import type { ChartArt } from "./chart";
@@ -159,7 +160,8 @@ export function drawBeam(
   ctx.restore();
   if (m?.arrived) {
     const offset = polar(angle, Math.max(r.projection, r.letter * look.text * px * 5));
-    ctx.fillText(l.beam, source.x + offset.x, source.y + offset.y);
+    for (const [n, line] of graffiti(g, l.beam).entries())
+      ctx.fillText(line, source.x + offset.x, source.y + offset.y + n * r.letter * look.text * px);
   }
   ctx.restore();
 }

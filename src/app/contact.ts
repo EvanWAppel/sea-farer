@@ -5,6 +5,7 @@ import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
+import { skepticLabels } from "../content/seas/greenwood";
 import { TOWN, lines as townLines } from "../content/seas/mai-tai-words";
 import { EDEN, SEA } from "../content/seas/reasonable";
 import { TALE_WORDS } from "../content/tales";
@@ -136,10 +137,12 @@ export function contactOn(game: Game, island: number) {
     [strangerGreeting(game, island), opening, contact.opening, localWords?.opening]
       .filter(Boolean)
       .join(" ") || undefined;
+  const perks = perksOf(game).map((p) => p.name);
+  const label = perks.includes("Skeptic") && skepticLabels[contact.name];
   const visit = sea?.welcome?.(
     game,
     { ...contact, opening: intro, ...(remembered && { line: remembered }) },
-    perksOf(game).map((p) => p.name),
+    perks,
     island,
   );
   const scenery = visit?.opening ?? intro;
@@ -147,6 +150,7 @@ export function contactOn(game: Game, island: number) {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
     ...visit,
+    ...(label && { description: label }),
     ...localWords,
     ...(sea?.sea === TOWN && townLine(game, name)),
     opening:
@@ -154,6 +158,7 @@ export function contactOn(game: Game, island: number) {
         news,
         scenery,
         inscription(game, name, scenery),
+        label,
         absence,
         game.inner.broken.includes(region) && BLOCKADE.remembered,
       ]

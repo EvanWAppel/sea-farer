@@ -20,6 +20,7 @@ import { type ClaimResponse, type Game, type GameEvent, secondsOf, ticksIn } fro
 import type { raiseRock } from "../story";
 import type { World } from "../world";
 import { lance } from "./fittings";
+import { graffiti } from "./free-frunkle";
 import { answerHail, fleet, mural, passage, rites } from "./much-obliged-water";
 
 export function chart(world: World, add: typeof raiseRock) {
@@ -95,7 +96,7 @@ export function visit(g: Game, id: number) {
     lines.push(
       locals[3][f?.caught ? "line" : f?.end === "line" || f?.end === "curse" ? f.end : "greeting"],
     );
-  if (place === "Blot") lines.push(l.page, w.spacing);
+  if (place === "Blot") lines.push(graffiti(g, l.page).join(" "), w.spacing);
   if (place === CASTLE) {
     lines.push(clues[CASTLE]);
     if (f?.end === "curse" && !f.caught)
