@@ -206,9 +206,19 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165). Going ashore in the Reasonable Sea,
+- **[Much Obliged](docs/backlog/much-obliged.md)** (D-172). Eleven knights
+  challenge the player on their first landing in the nobles’ inner sea. Hold
+  eight islands to joust for High Dudgeon. Each costs Ribbersheath ships.
+  Winning takes his castle. THROW THE SNAIL moves it and leaves the joust open.
+  Let the line move up for help from knights and higher wages, or take the curse
+  for interest and another life aboard. The edge still takes the ship. The snail
+  can end the curse. Settling Swoon brings The Distress. Send Brother Fig from
+  Blot to paint [in the margins](docs/backlog/marginalia.md) across the disc.
+  A wet snail points the way the real one went.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-172). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow or The Neighbours brings a greeting.
+  The Afterglow, The Neighbours or Much Obliged brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -625,10 +635,14 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 
 ## 10. Rivals
 
-- **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
+- **Four powers with diplomacy.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
   remaining island. It falls when it loses its last one.
+- **The nobles** (D-172) patrol Much Obliged and send a herald before inheriting
+  weak islands elsewhere. They leave the Reasonable Sea and the player’s claims
+  alone. They fall when the player wins High Dudgeon, even if the choice about
+  the snail waits. The hub still opens by the rule in §11.
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
@@ -700,7 +714,7 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow and The Neighbours use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and Much Obliged use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -785,7 +799,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
-  fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
+  fishes up SHOES and makes the stops for Odarka. The test picker lists written
+  deep and inner seas after the eleven rim destinations. Start Much Obliged in a
+  frigate. At Forty Kings the Lady still wants Zoya’s resume. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an

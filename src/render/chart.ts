@@ -76,6 +76,7 @@ import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
+import { manuscript } from "./much-obliged";
 import {
   type Box,
   firstLine,
@@ -328,6 +329,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
   drawQuays(ctx, game, camera);
+  manuscript(ctx, game, camera, show);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))

@@ -80,6 +80,6 @@ export function perksOf(g: Game) {
   return SEA_CLAIMS.flatMap((sea) => {
     const result = resultOf(g, sea);
     const perk = result && sea.perks?.[String(result)];
-    return perk ? [perk] : [];
+    return perk && (!perk.active || perk.active(g)) ? [perk] : [];
   });
 }

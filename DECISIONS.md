@@ -1737,3 +1737,50 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-172 · 2027-01-01 · Much Obliged and Brother Fig *(draft for Evan)*
+
+Use the unseated Sea of Adequate Tranquility on Arcadia’s chart. Keep eight
+shore IDs and the port at Lists. Add High Dudgeon at (−910, 510) from the
+centre. When mending an old chart, reuse a missing rock’s current chart ID
+if free. A later chart may already have added a higher one. Keep the sea
+record and save version. Record the castle won separately so putting off
+the choice neither loses it nor pays twice. Stop the curse perk on capture.
+Offer written inner and deep seas after the eleven rim starts in test games.
+
+Use cream on plum (12.23 to 1), gold, green vines, a rabbit and a monk.
+Show a crown on noble shores. Keep the castle at the other end after it runs.
+Use the words-only sheet and count years in the gallery until the art comes.
+Use the last three true rows in the resume table, fewer if that is all there
+is. Allow three days for the post. Keep Zoya’s dates line on Nul pending Evan.
+
+Keep the nobles’ patrols and inheritances in their sea record so they can
+fall at the castle without changing the four older powers’ diplomacy. Look
+for a domain below one strength every fourteen days after contact. Allow
+two days after the herald and check again. Start with twelve ships. Arrears
+costs three extra. Two circular chains cost twenty coin each. Try a challenge
+half the time, at most every 0.12 day. Multiply by 1.5 for the mandate and
+halve for the Firebrand. The smaller joust pays 25 coin half the time.
+Lists sells the lance for 240 at level eight. It does 18 hull damage.
+The sword adds a fifth to boarding strength. Give The Distress a brig,
+grapnels, muskets and 35% more boarding strength.
+
+Require two hits in three passes. Start at 78% for a leviathan, 37% for
+a frigate. Deduct nine points for a bent lance. On the third pass deduct
+five per ship left after the knights intervene. The Distress holds off two
+if escorting. Sink one per attempt, two with her. Show “Senior” on crew
+jobs and “Senior Captain” on the roll. Raise wages by a fifth. Knights add
+two to defence and strike for 16 on round two.
+
+Revive with one hull and at least one hand. Pay two coin per holding per
+day and subtract a quarter point of stability. Give a year of 365 days,
+a letter every 25 and a snail 220 chart units a day. Warn at 120 and 50
+and give at least 0.06 day to get away. Give Fig one wall per sea, tried
+every half day at 36%, using a separate seed. Favour snails on 55% of
+draws, otherwise choose from all nine. Leave a brush one time in five.
+Dry a trail after two days. Keep a seen drawing a day after departure.
+
+Use the cause of a loss as well as the ship’s position. A story can send
+the player over the edge while the ship is still on the chart. The Ride
+in The Bleeding Edge needs to pass that cause at the join. Show the revival
+notice and keep surviving crew off the list of the lost after other defeats.

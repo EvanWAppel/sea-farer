@@ -15,6 +15,7 @@ import { inPort, noPort, openPortHere, portHere } from "./port";
 import { int, next, pick, range } from "./rng";
 import { getUp, returned } from "./seas/afterglow";
 import { slowDeparture } from "./seas/mai-tai-town";
+import { wageRate } from "./seas/much-obliged-water";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import { islandById } from "./world";
 
@@ -127,7 +128,10 @@ export function passPeople(game: Game, days: number): GameEvent[] {
   const areLate = () => people.some((p) => daysOwed(p) >= PEOPLE.late);
   const were = areLate();
   for (const person of people)
-    person.owed = Math.min(wageOf(person) * PEOPLE.owed, person.owed + wageOf(person) * days);
+    person.owed = Math.min(
+      wageOf(person) * PEOPLE.owed,
+      person.owed + wageOf(person) * days * wageRate(game),
+    );
   payday(game);
   return !were && areLate() ? [{ type: "unpaid" }] : [];
 }

@@ -19,6 +19,7 @@ import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { labels as court, SEA as MUCH, rules as nobles } from "../content/seas/much-obliged-words";
 import { sea as hours, rules as monsters } from "../content/seas/small-hours-words";
 import { T, TENA } from "../content/seas/tena";
 import type { Effects } from "../content/trades";
@@ -621,7 +622,15 @@ export function boardOdds(game: Game, who: number, at: number): number | null {
   const captain = boarder.boat === null ? undefined : boatById(game, boarder.boat).captain;
   const riders = boarder.side === "you" && f?.ending === "mandate" ? T.board : 1;
   const warriors = captain !== undefined && captain === f?.sarnai ? T.warriors : 1;
-  return railOdds({ ...ours, hands: ours.hands * riders * warriors }, ship, target.braced, effects);
+  const court = game.seas[MUCH]?.facts;
+  const sword = who === 0 && court?.sword ? nobles.sword : 1;
+  const distress = captain !== undefined && captain === court?.distress ? nobles.fighters : 1;
+  return railOdds(
+    { ...ours, hands: ours.hands * riders * warriors * sword * distress },
+    ship,
+    target.braced,
+    effects,
+  );
 }
 
 // Acting
@@ -693,6 +702,16 @@ function sailAlong(
     else tell(battle, events, { what: "turned", who, facing });
   const { at, facing, cost } = places.at(-1) as Place;
   Object.assign(fighter, { at, facing, moves: fighter.moves - cost });
+  if (who === 0 && path.at(-1) === "ahead" && game.seas[MUCH]?.facts.lance) {
+    const bow = ahead(at, facing);
+    const enemy = stillIn(battle, "them").find((i) => sameHex(fighterAt(battle, i).at, bow));
+    if (enemy !== undefined) {
+      const hit = shipOf(game, fighterAt(battle, enemy));
+      hit.hull = Math.max(0, hit.hull - nobles.ram);
+      events.push({ type: "claim-log", text: court.ram });
+      if (!hit.hull) goDown(battle, enemy, events);
+    }
+  }
   return null;
 }
 

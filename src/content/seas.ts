@@ -3,6 +3,7 @@ export { bleedingEdge } from "./seas/bleeding-edge";
 export { greenwood } from "./seas/greenwood";
 export { kopekiya } from "./seas/kopekiya";
 export { maiTaiTown } from "./seas/mai-tai-town";
+export { muchObliged } from "./seas/much-obliged";
 export { neighbours } from "./seas/neighbours";
 export { reasonable } from "./seas/reasonable";
 export { smallHours } from "./seas/small-hours";

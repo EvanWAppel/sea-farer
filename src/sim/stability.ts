@@ -12,6 +12,7 @@ import {
 } from "../content/holdings";
 import { ANSWERS } from "../content/hub";
 import { LEVELS } from "../content/levels";
+import { rules as nobles } from "../content/seas/much-obliged-words";
 import { OLD_MAN } from "../content/seas/reasonable";
 import { T, TENA } from "../content/seas/tena";
 import { SITE_KINDS } from "../content/sites";
@@ -24,6 +25,7 @@ import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerBand, regionOf } from "./regions";
 import { written } from "./sea-memory";
+import { cursed } from "./seas/much-obliged-water";
 import { treeStopped } from "./seas/reasonable";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
@@ -350,7 +352,8 @@ export function tithesOf(game: Game): number {
   const gifts = regions.filter(({ id }) => ours[id] && bonusOf(id) === "tithe");
   const machine = game.hub.answer === "keep" ? ANSWERS.keep.coin : 0;
   const gifted = paying.length * SUPPLY.tithe + gifts.length * BONUSES.tithe.coin;
-  return gifted + duesOf(game) + machine;
+  const interest = cursed(game) ? game.holdings.length * nobles.interest : 0;
+  return gifted + duesOf(game) + machine + interest;
 }
 
 function payTithes(game: Game, days: number, ours: readonly boolean[]): void {
@@ -380,7 +383,7 @@ function tend(game: Game, holding: Holding, place: Place, days: number, events: 
   complain(game, holding, events);
   if (isWorking(holding)) make(game, holding, SUPPLY.makes * days - grown, spare);
   finish(game, holding, events);
-  const change = driftOf(game, holding, place) * days;
+  const change = (driftOf(game, holding, place) - (cursed(game) ? nobles.resentment : 0)) * days;
   const loyal = written(game.world, place.region)?.loyal?.(game);
   holding.stability = Math.max(
     loyal ? STABILITY.start.outpost : 0,

@@ -83,6 +83,8 @@ export interface Problem extends Contact {
 }
 
 export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
+  /** The host can fall before the final decision. */
+  taken?: (game: Game) => boolean;
   invitation?: string;
   /** Return no card when the current leg cannot be offered here. */
   prepare?: (
@@ -235,7 +237,7 @@ export interface SeaClaims {
 
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
   memories?: Record<string, Recollection>;
-  perks?: Record<string, { name: string; does: string }>;
+  perks?: Record<string, { name: string; does: string; active?: (game: Game) => boolean }>;
   loyal?: (game: Game) => boolean;
   effects?: (game: Game, effects: Effects) => void;
   wary?: (game: Game, island: number) => boolean;

@@ -15,6 +15,7 @@ import { powerOf } from "./powers";
 import { holdOdds, militiaOf } from "./raids";
 import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
+import { nobleShore } from "./seas/much-obliged-water";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
 import { type Access, highest, turnBetween } from "./waterway";
 
@@ -213,7 +214,10 @@ export function landFleets(game: Game): GameEvent[] {
 
 /** Nobody's, and no harbour, whose people would have something to say about it. */
 export const isFree = (game: Game, island: number): boolean =>
-  !domainOn(game, island) && !holdingOn(game, island) && !portOn(game, island);
+  !domainOn(game, island) &&
+  !holdingOn(game, island) &&
+  !portOn(game, island) &&
+  !nobleShore(game, island);
 
 /** A cargo is worth nothing in a port that is an enemy's by now, whoever that is. */
 function unloadCargo(game: Game, { by, from, to }: Fleet): void {
@@ -230,6 +234,7 @@ export const cargoWorth = (game: Game, by: PowerId, from: number, to: number): n
 
 /** An attack meets whatever is there now, which may be nobody, or somebody it has no quarrel with. */
 function storm(game: Game, fleet: Fleet): GameEvent[] {
+  if (nobleShore(game, fleet.to)) return [];
   const { by, to, strength } = fleet;
   const theirs = domainOn(game, to);
   const power = powerOf(game, by);

@@ -6,6 +6,7 @@ import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
 import { recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
+import { thePlanet } from "./frozen";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import type { Game } from "./state";
@@ -91,9 +92,21 @@ export function parseSave(text: string, asTest = false): Game {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
+    // A generated planet can still give this name to a different sea.
+    if (sea.home && opened.world.islands.find((i) => i.id === opened.world.home)?.name !== sea.home)
+      continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
-    sea.chart(opened.world, raiseRock);
+    // A later chart may already be present. Restore the missing shore's
+    // original id if it is still free, without moving any surviving island.
+    const chart = thePlanet().world;
+    sea.chart(opened.world, (world, point) => {
+      const original = chart.islands.find((i) => i.x === point.x && i.y === point.y);
+      const free = original && !world.islands.some((i) => i.id === original.id);
+      const rock = raiseRock(world, point);
+      if (free) rock.id = original.id;
+      return rock;
+    });
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
       if (held) recordClaim(opened, land, held.how);

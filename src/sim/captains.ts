@@ -8,6 +8,7 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { SEA } from "../content/seas/much-obliged-words";
 import { TENA } from "../content/seas/tena";
 import { CREW } from "../content/tuning";
 import { beingPutBack, crossingOnLeg, isTooDeep, letGo } from "./convoy";
@@ -26,6 +27,7 @@ import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
 import { eat, land, sailOn } from "./routes";
 import type { Ship } from "./sailing";
+import { wageRate } from "./seas/much-obliged-water";
 import {
   type Applicant,
   type Captain,
@@ -106,7 +108,9 @@ export const mostCaptains = (game: Pick<Game, "xp">): number =>
 
 export function hiredCount(game: Game) {
   const free = game.seas[TENA]?.facts.sarnai;
-  return game.captains.filter((c) => !c.islander && c.id !== free).length;
+  return game.captains.filter(
+    (c) => !c.islander && c.id !== free && c.id !== game.seas[SEA]?.facts.distress,
+  ).length;
 }
 
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
@@ -317,7 +321,7 @@ function payday(game: Game, days: number): void {
   for (const captain of game.captains) {
     if (!islandPays(captain)) {
       const wage = captainWage(captain, captain.ship);
-      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days * wageRate(game));
     }
     due ||= captain.owed >= 1;
   }

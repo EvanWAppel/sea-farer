@@ -1,0 +1,136 @@
+import * as sim from "../../sim/seas/much-obliged";
+import * as water from "../../sim/seas/much-obliged-water";
+import { ARCADIA } from "../arcadia";
+import type { SeaClaims } from "../claiming";
+import { CASTLE, ink, labels, locals, rules, SEA, shores, words as w } from "./much-obliged-words";
+
+export const muchObliged: SeaClaims = {
+  sea: SEA,
+  home: ARCADIA,
+  former: "Sea of Adequate Tranquility",
+  chart: sim.chart,
+  colours: { plate: ink.dark, words: ink.paper },
+  plate: {
+    wash: ink.paper,
+    ink: ink.dark,
+    opacity: 0.42,
+    motifs: ["M-8 0Q0 -12 8 0Q0 12 -8 0M0 -6V6", "M-9 4H9L7 -4L3 1L0 -7L-3 1L-7 -4Z"],
+  },
+  contacts: shores.map((shore, i) => {
+    const local = locals[i < 3 ? i : i + 1];
+    if (!local) throw Error("Missing noble");
+    return {
+      ...shore,
+      name: i === 4 ? labels.guy : local.name,
+      greeting: i === 4 ? w.bow : local.greeting,
+      portrait: "",
+    };
+  }),
+  contact: sim.contact,
+  first: sim.first,
+  firstAtAnchor: true,
+  beforeClaim: "always",
+  landing: sim.landing,
+  onTalk: sim.onTalk,
+  aboard: sim.aboard,
+  onAnchor: sim.anchor,
+  visit: sim.visit,
+  beforeLanding: "remember",
+  onTick: water.tick,
+  onSail: water.sail,
+  onBattle: water.battle,
+  onAnswer: sim.finish,
+  onClaim: sim.claimed,
+  business: sim.business,
+  valid: sim.valid,
+  problems: [
+    {
+      island: "Forty Kings",
+      steps: [{ text: w.lady, instead: sim.resume, choices: [{ says: labels.show }] }],
+    },
+    {
+      island: "Tilt",
+      steps: [
+        {
+          text: w.nan,
+          turns: [locals[3].greeting, w.nan, w.giant],
+          choices: [{ says: w.wind, after: [w.dropped, w.arms].join(" ") }],
+        },
+      ],
+    },
+    {
+      island: "Swoon",
+      steps: [{ text: w.gerald, choices: [{ says: w.armour, after: [w.go, w.women].join(" ") }] }],
+    },
+    {
+      island: "Margin",
+      steps: [
+        {
+          text: w.guy,
+          choices: [{ says: "Carry it the last yard", after: [w.daisy, labels.trip].join(" ") }],
+        },
+      ],
+    },
+    {
+      island: "Lists",
+      steps: [{ text: w.fanshaw, instead: sim.lists, choices: [{ says: w.emperor }] }],
+    },
+    {
+      island: "Favour",
+      steps: [
+        { text: w.joan, choices: [{ says: w.return, after: [w.silence, w.washed].join(" ") }] },
+      ],
+    },
+    {
+      island: "Blot",
+      steps: [
+        {
+          text: w.fig,
+          turns: [labels.page, w.spacing, w.fig],
+          choices: [{ says: w.walls, after: [w.edges, w.abbot].join(" ") }],
+        },
+      ],
+    },
+    {
+      island: "Arrears",
+      steps: [{ text: w.marjory, choices: [{ says: w.date, after: w.inflation }] }],
+    },
+  ],
+  wares: {
+    Lists: [
+      {
+        item: "lance",
+        name: "Lance",
+        level: rules.level,
+        coin: rules.lance,
+        about: "Ram a ship by sailing up to it, bow first.",
+        gives: { fact: "lance", line: "A lance for the bowsprit." },
+      },
+    ],
+  },
+  conflict: {
+    island: CASTLE,
+    invitation: labels.invite,
+    text: w.beaten,
+    prepare: sim.joust,
+    taken: sim.defeated,
+    choices: [
+      { as: "line", says: "Let the snail have him", after: w.money.replaceAll(" / ", " ") },
+      { as: "curse", says: "Take the curse off him", after: w.coat },
+    ],
+  },
+  button: {
+    at: "conflict",
+    says: "THROW THE SNAIL",
+    result: "refused",
+    after: [w.tap, w.scream, w.windAgain].join(" "),
+  },
+  perks: {
+    line: { name: "Next in Line", does: "Knights come to your defence. Wages go up." },
+    curse: {
+      name: "Long Live Me",
+      does: "Get up where you fell. Collect interest from every island. Watch out for the snail.",
+      active: water.cursed,
+    },
+  },
+};
