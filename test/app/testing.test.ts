@@ -94,23 +94,27 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven rim names nearest first, then written deep seas and stopovers", () => {
+  it("offers the eleven rim names nearest first, then written deep seas, inner seas and stopovers", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
     const deep = world.regions.filter((r) => r.ring === "deep" && written(world, r.id));
+    const inner = world.regions.filter((r) => r.ring === "inner" && written(world, r.id));
     const choices = testSeas();
     expect(choices.map((c) => c.name)).toEqual([
       ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
       ...deep.map((r) => r.name),
+      ...inner.map((r) => r.name),
       "Not Amused",
       "Up to the Hilt",
     ]);
     expect(choices.slice(11, 11 + deep.length).map((c) => c.name)).toContain("Fixing To");
+    expect(inner.map((r) => r.name)).toContain("Finders Keepers");
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
     expect(choices[10]?.distance).toContain("six seas");
     expect(choices.slice(11).map((c) => c.distance)).toEqual([
       ...deep.map(() => "the deep"),
+      ...inner.map(() => "Inner sea"),
       "Stopover",
       "Stopover",
     ]);

@@ -1784,6 +1784,50 @@ results, warnings, ship and reward descriptions, the two bits of travelling
 news, the visitors after Mine and the reply remembering both answers.
 They live with the supplied lines in fixing-to-words.ts.
 
+## D-173 · 2027-01-01 · Finders Keepers *(draft for Evan)*
+
+Give the Company’s old sea, The Long Pause, its new name on the frozen disc.
+Keep the seat at Provisional Kettle. Add Back in Five (The Pram) in the first
+clear berth 3,500 out. If the player already owns that seat, leave the holding
+there as Back in Five and put Going Concern (The Engines) in the new berth.
+Keep island IDs, the generic sea record and the save version. Append written
+deep and inner seas after the eleven rim choices in the test game.
+
+Use cream on rust (8.89 to 1), ticket prices at the current purchase price
+and a still chart with motion off. Move the coast, sites and moored ship
+together in a circle of radius 110 every 90 seconds. Take six times as long
+after the choice. Use the words-only page. Leave out the parts of the
+ending and swap lines about help the player never gave.
+
+Use E for the quay and C for requests, raids, flight and the chase. Sell the
+ship straight back for 18 coin, collecting any shortfall when the player has
+it. Use two separate seeded draws at Blink. Mr. Nett charges 4, Lot 12 costs
+3 and the corks cost 6 provisions. An afternoon takes a quarter day. Give
+the crew 72% speed until morning. Show the cloud and its shade on the chart.
+
+Give the raiders their own turns on Claim so their accounts can end a fight
+before anyone sinks. Start with ten barges, less one per holding and sinking.
+Add one per 250 of cargo outside the chase. Try every 0.15 day, twice as long
+for a Bureaucrat. Charge 18 per shot, 55 per hole and 25 per hand, with a
+60% premium for a Firebrand. Three holes sink a barge. Spikes wear down over
+365 days. Take a quarter on a loss. Charge 12 hull to outrun the escort and
+28 to ram in a leviathan, 65 in a frigate. Give six seconds before a tow,
+then six to cut it free. Charge 5 each time after that. Paper costs 40% speed.
+
+Sell Maud’s chair on the first visit for 9,500, or 1,700 to recover it at
+auction. Keep one per ship by ship name. Count a hired escort as the guard.
+Use four bearings, 750 a leg, 9,000 fuel, 3,000 sight and 400 to read a hold.
+Reserve the return trip. A hostile gunner can shoot down a low flight.
+
+Return receipts to the home stores. Return 40% of later cargo losses, rounded
+up, and two salvage per hull after three days. Narrow the harbour spread
+by three points. Keep the wet necklace separate from Lisa’s heavy one.
+Count a boat with no hands as empty and stock above the usual amount as
+cargo left on the quay. Use the prize crew and berth rules. Lose four points
+of standing per label. Give an unguarded laid-up ship away from home waters
+and an owned harbour a quarter chance daily of losing cargo, then a fitting.
+Keep the short controls, ledger, labels and notices in the sea’s content.
+
 ## D-176 · 2027-01-01 · Not Amused *(draft for Evan)*
 
 Keep The Expected Hill's shelf, crossings, port, sites and three island numbers.
@@ -1861,3 +1905,11 @@ Use the same sea count for Dwight, news and both once-per-sea rewards
 (G3d). Otherwise a stopover gives another use, and declaring Redeemable
 solved can stop its trade for good. The shop has no separate errand to
 finish. Keep Harlan’s and Purl’s single greetings in all three moods.
+
+Joining D-173, put written inner seas between the deep and the stops.
+Keep “the deep” for Fixing To, the label already in play. “Deep sea”
+had no written sea to label on the Company branch. Keep “Inner sea”
+for Finders Keepers. On new charts Back in Five is 197 and Composure
+is 198. A chart that already has Composure at 197 keeps it. Append the
+Company’s new shore after it. Keep the nine supplied Company greetings
+in all three moods.

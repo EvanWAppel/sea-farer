@@ -2,9 +2,11 @@ import { expect, it } from "vitest";
 import { SEA_CLAIMS } from "../../src/content/claiming";
 import { embark, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
+import { freshNeon } from "../../src/sim/neon";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { written } from "../../src/sim/sea-memory";
 import { salesOn } from "../../src/sim/ur-goods";
+import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy } from "../helpers/game";
 import { beforeComposure } from "../helpers/not-amused";
 
@@ -12,14 +14,11 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
   const { world } = embark("round the rim");
   const ids = new Set(world.islands.map((i) => i.id));
   const stops = world.islands.filter((i) => world.regions[i.region]?.ring === "stopover");
-  expect(stops.map((i) => i.id)).toEqual([...Array.from({ length: 40 }, (_, i) => 153 + i), 197]);
-  expect(stops.find((i) => i.id === 197)?.name).toBe("Composure");
-  expect([193, 194, 195, 196].map((id) => world.islands.find((i) => i.id === id)?.name)).toEqual([
-    "Lid",
-    "Tinder",
-    "Between",
-    "Slurp",
-  ]);
+  expect(stops.map((i) => i.id)).toEqual([...Array.from({ length: 40 }, (_, i) => 153 + i), 198]);
+  expect(stops.find((i) => i.id === 198)?.name).toBe("Composure");
+  expect(
+    [193, 194, 195, 196, 197].map((id) => world.islands.find((i) => i.id === id)?.name),
+  ).toEqual(["Lid", "Tinder", "Between", "Slurp", "Back in Five"]);
   expect(new Set(SEA_CLAIMS.map((s) => s.sea)).size).toBe(SEA_CLAIMS.length);
   const keys = SEA_CLAIMS.flatMap((s) => Object.keys(s.perks ?? {}));
   expect(new Set(keys).size).toBe(keys.length);
@@ -45,6 +44,7 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
     "Greenwood",
     "The Afterglow",
     "The Neighbours",
+    "Finders Keepers",
   ]) {
     const region = world.regions.find((r) => r.name === name);
     if (!region) throw Error(name);
@@ -53,6 +53,24 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
     expect(islands).toHaveLength(9);
     expect(sea?.contacts?.map((c) => c.island).sort()).toEqual(islands.map((i) => i.name).sort());
   }
+});
+
+it("keeps Composure at 197 on a chart that had the stopover before the Company", () => {
+  const g = embark("the palace came first");
+  beforeFinders(g);
+  const palace = g.world.islands.find((i) => i.name === "Composure");
+  const seat = g.world.islands.find((i) => i.name === "Provisional Kettle");
+  if (!palace || !seat) throw Error("missing shore");
+  palace.id = 197;
+  g.neon = freshNeon(g.seed, g.world.islands);
+  takeIsland(g, seat.id, "agreement");
+  const again = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(again.holdings).toEqual(g.holdings);
+  expect(again.world.islands.find((i) => i.id === seat.id)?.name).toBe("Back in Five");
+  expect(again.world.islands.filter((i) => i.id >= 197).map((i) => [i.id, i.name])).toEqual([
+    [197, "Composure"],
+    [198, "Going Concern"],
+  ]);
 });
 
 it("keeps both an inherited porch and a bought shop while their conflicts are open", () => {

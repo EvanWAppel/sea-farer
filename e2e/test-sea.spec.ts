@@ -33,6 +33,12 @@ test("begin in a chosen sea, go straight to an island, and start the sea again",
   await expect(seas.getByRole("button")).toHaveText(
     choices.map(({ name, distance }) => `${name} ${distance}`),
   );
+  await expect(seas.getByRole("button")).toContainText([
+    "Fixing To the deep",
+    "Finders Keepers Inner sea",
+    "Not Amused Stopover",
+    "Up to the Hilt Stopover",
+  ]);
   await page.screenshot({ path: "shots/test-sea-title.png", fullPage: true });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";

@@ -3,10 +3,12 @@ import { clearWater, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
 import { crossingAt, isWithin, watersOf } from "./depths";
+import { sendHome } from "./fleet";
 import { barToTaking, takeIsland } from "./holdings";
 import { loseShip } from "./loss";
-import { priceOf, termsFor } from "./market";
+import { priceOf, termsFor, warm } from "./market";
 import { inPort } from "./port";
+import { defeat } from "./powers";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
 import { countsAsSea } from "./regions";
@@ -15,7 +17,7 @@ import { perksOf, remember, resultOf, seaMemory, written } from "./sea-memory";
 import { weatherAt } from "./sky";
 import type { Game } from "./state";
 import { ending } from "./temples";
-import { atCoast } from "./world";
+import { atCoast, regionAt } from "./world";
 
 function fight(game: Game, island: number, name: string, build: Build) {
   const boat = fitOut(game, game.rng, "pirate", "middling", build, metAt(game, island, build.kind));
@@ -31,6 +33,13 @@ function makeTools() {
     priceOf,
     termsFor,
     newShip,
+    regionAt,
+    defeat,
+    sendHome,
+    warmPort(game: Game, id: number, by: number) {
+      const port = game.world.ports.find((p) => p.island === id);
+      if (port) warm(port, by);
+    },
     crossingAt,
     atCoast,
     fight,

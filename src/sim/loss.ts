@@ -1,3 +1,5 @@
+import { SEA_CLAIMS } from "../content/claiming";
+import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { START } from "../content/tuning";
 import { newShip } from "./berth";
@@ -30,8 +32,14 @@ function nearestPort(game: Game): Island {
   );
 }
 
+export function lostCargo(game: Game, good: Good, n: number) {
+  if (n > 0)
+    for (const sea of SEA_CLAIMS) if (game.seas[sea.sea]) sea.onLoss?.(game, { [good]: n });
+}
+
 /** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
 export function loseShip(game: Game): void {
+  for (const sea of SEA_CLAIMS) if (game.seas[sea.sea]) sea.onLoss?.(game);
   game.losses++;
   const { world } = game;
   delete game.course;

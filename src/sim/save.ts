@@ -90,12 +90,16 @@ export function parseSave(text: string, asTest = false): Game {
   for (const sea of SEA_CLAIMS) {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
-    if (!region) continue;
+    if (
+      !region ||
+      (sea.home && opened.world.islands.find((i) => i.id === opened.home)?.name !== sea.home)
+    )
+      continue;
     // The generated deep still uses these names on unrelated islands.
     if (region.ring === "deep" && !opened.seed.startsWith(PLANET.mark)) continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
-    sea.chart(opened.world, raiseRock);
+    sea.chart(opened.world, raiseRock, opened.holdings);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
       if (held) recordClaim(opened, land, held.how);

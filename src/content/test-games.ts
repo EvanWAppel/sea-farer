@@ -33,6 +33,7 @@ export const TEST_WORDS = {
   stopover: "Stopover",
   choose: "Begin in another sea",
   deep: "the deep",
+  inner: "Inner sea",
   distance: (steps: number, turnwise: boolean, opposite: boolean) =>
     `${counts[steps]} ${steps === 1 ? "sea" : "seas"} ${opposite ? "either way" : turnwise ? "turnwise" : "widdershins"}`,
   visit: "Go straight to an island",

@@ -161,8 +161,12 @@ export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] |
 export interface SeaClaims {
   sea: string;
   former?: string;
-  /** Runs on new charts. With former, also updates older frozen saves under that name. */
-  chart?: (world: World, add: typeof import("../sim/story").raiseRock) => void;
+  /** With former, also update older frozen charts. Only saves supply existing holdings. */
+  chart?: (
+    world: World,
+    add: typeof import("../sim/story").raiseRock,
+    holdings?: Game["holdings"],
+  ) => void;
   /** Added with former on new charts, relative to the sea centre. */
   islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
   combineShores?: { from: string; onto: string } | { landmark: MarkId; onto: string };
@@ -217,6 +221,12 @@ export interface SeaClaims {
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
   peaceful?: boolean;
+  /** No raids on claims and no rival capture of the conflict host. */
+  protectedClaims?: boolean;
+  /** Away from the helm. Return the sole card first in activities with no shore. */
+  away?: (game: Game) => boolean;
+  /** A partial cargo loss, or the whole ship when cargo is omitted. */
+  onLoss?: (game: Game, cargo?: Partial<Goods>) => void;
   localTerms?: boolean;
   button?: Button;
   /** Story items given on a visit, outside the ordered problem steps. */

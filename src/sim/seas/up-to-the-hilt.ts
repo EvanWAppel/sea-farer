@@ -1,16 +1,18 @@
 import type { Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import {
   breath,
-  contest,
   HILT,
   jiro,
   labels as l,
+  locals,
+  moments,
   noOffence,
+  notices,
   offence,
   rules as r,
   shop,
-} from "../../content/seas/up-to-the-hilt";
-import { locals, notices, words as w } from "../../content/seas/up-to-the-hilt-words";
+  words as w,
+} from "../../content/seas/up-to-the-hilt-words";
 import { dist } from "../geometry";
 import { next } from "../rng";
 import type { SeaTools } from "../sea-tools";
@@ -106,7 +108,7 @@ function confide(g: Game, id: number) {
   f[`heard${id}`] = true;
   return note(g);
 }
-export function prepare(g: Game, initial: Conflict) {
+export function prepare(g: Game, initial: Conflict, contest: readonly Step[]) {
   if (!ready(g)) return;
   const m = memory(g);
   if (typeof m.facts.moment === "number") return contest[m.facts.moment];
@@ -259,7 +261,7 @@ export function valid(g: Game) {
   return (
     f.end === (end ?? undefined) &&
     (!f.blocked || (Number.isFinite(f.x) && Number.isFinite(f.y))) &&
-    (f.moment === undefined || (!end && typeof f.moment === "number" && !!contest[f.moment])) &&
+    (f.moment === undefined || (!end && typeof f.moment === "number" && !!moments[f.moment])) &&
     (f.swords === undefined ||
       (typeof f.swords === "number" &&
         Number.isInteger(f.swords) &&

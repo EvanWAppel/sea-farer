@@ -163,10 +163,19 @@ export function firstLanding({ ship, world, claims }: Game) {
 
 export const compulsory = (step: Response["step"]) => step === "welcome" || step === "altar";
 
+export const awayFromShip = (game: Game) => SEA_CLAIMS.find((s) => s.away?.(game));
+
 /** All the asks that can be answered here, including errands for someone elsewhere. */
 export function claimCards(game: Game): ClaimCard[] {
   const cards: ClaimCard[] = [];
   if (game.battle) return cards;
+  const away = awayFromShip(game);
+  if (away) {
+    const activity = away.activities?.(game, seaTools(), undefined)[0];
+    const island = activity && worldIsland(game, activity.island, away.sea);
+    if (island && activity)
+      return [{ island: island.id, host: island.id, step: -1, card: activity.card }];
+  }
   const { claims, world } = game;
   const shore = game.ship.anchored ? world.islands.find((i) => atCoast(i, game.ship)) : undefined;
   const first = firstLanding(game);
@@ -276,10 +285,7 @@ export function claimCards(game: Game): ClaimCard[] {
   // One cursor per island. Optional business can continue after the claim.
   for (const sea of SEA_CLAIMS) {
     for (const { island: name, card, replace } of sea.activities?.(game, seaTools(), shore) ?? []) {
-      const land =
-        typeof name === "number"
-          ? landOf(game, name)
-          : world.islands.find((i) => i.name === name && world.regions[i.region]?.name === sea.sea);
+      const land = worldIsland(game, name, sea.sea);
       if (!land) continue;
       const entry = cards.find((c) => c.island === land.id);
       if (entry)
@@ -333,6 +339,12 @@ export function claimCards(game: Game): ClaimCard[] {
     if (turns.length > 1 || entry.button || card.pickup) entry.card = { ...card, turns };
   }
   return cards.sort((a, b) => last(a) - last(b));
+}
+
+function worldIsland(game: Game, name: string | number, sea: string) {
+  return typeof name === "number"
+    ? landOf(game, name)
+    : game.world.islands.find((i) => i.name === name && game.world.regions[i.region]?.name === sea);
 }
 
 export function readRequest(game: Game, { card, island }: ClaimCard) {

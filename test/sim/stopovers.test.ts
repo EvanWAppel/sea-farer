@@ -82,7 +82,7 @@ it("opens both old stopovers together and keeps their holdings and island IDs on
     expect(copy.seas[sea]?.bought).toContain(id);
     expect(copy.holdings.some((h) => h.island === id)).toBe(true);
   }
-  expect(copy.world.islands.filter((i) => i.name === "Composure").map((i) => i.id)).toEqual([197]);
+  expect(copy.world.islands.filter((i) => i.name === "Composure").map((i) => i.id)).toEqual([198]);
 });
 
 it("keeps the seeded additions fixed too", () => {

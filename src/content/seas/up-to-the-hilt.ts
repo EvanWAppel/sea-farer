@@ -1,53 +1,25 @@
 import * as sim from "../../sim/seas/up-to-the-hilt";
 import type { SeaClaims, Speech, Step } from "../claiming";
-import { SEA_LEVELS } from "../levels";
-import { TICKS_PER_SECOND } from "../tuning";
-import { battleWhy, doorsWhy, locals, memories, moments, words as w } from "./up-to-the-hilt-words";
+import {
+  battleWhy,
+  breath,
+  doorsWhy,
+  HILT,
+  jiro,
+  labels,
+  locals,
+  memories,
+  moments,
+  noOffence,
+  offence,
+  print,
+  rules,
+  shop,
+  words as w,
+} from "./up-to-the-hilt-words";
 
-export const HILT = "Up to the Hilt";
-export const [shop, offence, noOffence, breath] = locals;
-export const jiro = { name: "Jiro", description: "At the gate", portrait: "" };
-export const print = { land: "#c5d2d5", ink: "#18384c", seal: "#ae3029", outline: 4, stamp: 10 };
-export const rules = {
-  level: SEA_LEVELS[5],
-  sword: 45,
-  plenty: 30,
-  few: 3,
-  boarding: 0.05,
-  talk: 0.4,
-  match: 0.2,
-  bluff: 0.35,
-  day: 9 / 24,
-  channel: 500,
-  clear: 900,
-  wait: 3 * TICKS_PER_SECOND,
-  squall: 35 * TICKS_PER_SECOND,
-  slow: 0.45,
-};
-export const labels = {
-  ask: "Ask about the sword",
-  quiet: "Keep it to yourself",
-  light: "Lord Isobe has a cold. His light is on.",
-  report: "Tell Lord Hatano his light is on",
-  melon: "Lord Hatano sends a melon.",
-  wrong: "Four thousand hands tighten and nobody breathes.",
-  bow: "Bow first",
-  blink: "The guards blink.",
-  guards:
-    "Guard boats from both sides block the channel and stare. Hold still until they blink, or bow first.",
-  rain: "A squall comes straight down.",
-  late: "They've called the bluff. No shooting this round.",
-  gone: "They back down without a shot.",
-  visitors: {
-    doors: "The two lords are on holiday together. They bow to everybody, including the gulls.",
-    battle:
-      "Mrs. Oribe sits on the harbour wall with her shoes off, and tells Clara that she's in umbrellas.",
-  },
-  ferry: "The ferry for the battle.",
-  prompt: "Prompt",
-  nib: "Nib",
-  arcadia: "Arcadia",
-};
+export { breath, HILT, jiro, labels, noOffence, offence, print, rules, shop };
+
 const notice = { name: "The ninth", description: "Redeemable", portrait: "" };
 export const contest: Step[] = moments.map(({ text, right, wrong, after }, index) => {
   const miss = (says: string) => ({ says, after: labels.wrong, act: sim.retry });
@@ -163,7 +135,7 @@ export const upToTheHilt: SeaClaims = {
   conflict: {
     island: shop.island,
     where: { island: shop.island },
-    prepare: sim.prepare,
+    prepare: (g, initial) => sim.prepare(g, initial, contest),
     text: w.beach,
     turns: [
       w.note,

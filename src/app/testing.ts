@@ -19,7 +19,7 @@ export const offersTests = (dev: boolean, search: string): boolean =>
 export function testSeas() {
   const { world } = thePlanet();
   const rim = world.regions.filter((r) => r.ring === "rim");
-  const group = (ring: "deep" | "stopover") =>
+  const group = (ring: "deep" | "inner" | "stopover") =>
     world.regions
       .filter((r) => r.ring === ring && written(world, r.id))
       .map(({ id, name, difficulty }) => ({ id, name, difficulty, distance: TEST_WORDS[ring] }));
@@ -36,7 +36,7 @@ export function testSeas() {
       ),
     }))
     .sort((a, b) => a.difficulty - b.difficulty)
-    .concat(group("deep"), group("stopover"));
+    .concat(group("deep"), group("inner"), group("stopover"));
 }
 
 export function restartTest(game: Game): Game {

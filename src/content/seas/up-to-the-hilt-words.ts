@@ -1,3 +1,6 @@
+import { SEA_LEVELS } from "../levels";
+import { TICKS_PER_SECOND } from "../tuning";
+
 export const words = {
   oribe: {
     war: "The ninth. They've put up *notices*. I've known every one of those boys since he was too short to see over the counter, and they're going to walk on to that beach, all of them, and then what? What happens when somebody says go? I lie there at night and I count them. I get to about nine hundred, and then I get up and polish.",
@@ -317,4 +320,49 @@ export const battleWhy = {
       reply: ["That's what I'd have said. I'd have had my hand on my sword when I said it."],
     },
   ],
+};
+
+export const HILT = "Up to the Hilt";
+export const [shop, offence, noOffence, breath] = locals;
+export const jiro = { name: "Jiro", description: "At the gate", portrait: "" };
+export const print = { land: "#c5d2d5", ink: "#18384c", seal: "#ae3029", outline: 4, stamp: 10 };
+export const rules = {
+  level: SEA_LEVELS[5],
+  sword: 45,
+  plenty: 30,
+  few: 3,
+  boarding: 0.05,
+  talk: 0.4,
+  match: 0.2,
+  bluff: 0.35,
+  day: 9 / 24,
+  channel: 500,
+  clear: 900,
+  wait: 3 * TICKS_PER_SECOND,
+  squall: 35 * TICKS_PER_SECOND,
+  slow: 0.45,
+};
+export const labels = {
+  ask: "Ask about the sword",
+  quiet: "Keep it to yourself",
+  light: "Lord Isobe has a cold. His light is on.",
+  report: "Tell Lord Hatano his light is on",
+  melon: "Lord Hatano sends a melon.",
+  wrong: "Four thousand hands tighten and nobody breathes.",
+  bow: "Bow first",
+  blink: "The guards blink.",
+  guards:
+    "Guard boats from both sides block the channel and stare. Hold still until they blink, or bow first.",
+  rain: "A squall comes straight down.",
+  late: "They've called the bluff. No shooting this round.",
+  gone: "They back down without a shot.",
+  visitors: {
+    doors: "The two lords are on holiday together. They bow to everybody, including the gulls.",
+    battle:
+      "Mrs. Oribe sits on the harbour wall with her shoes off, and tells Clara that she's in umbrellas.",
+  },
+  ferry: "The ferry for the battle.",
+  prompt: "Prompt",
+  nib: "Nib",
+  arcadia: "Arcadia",
 };

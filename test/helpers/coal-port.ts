@@ -1,4 +1,5 @@
 import { embark } from "../../src/sim/game";
+import { waysOnto } from "../../src/sim/holdings";
 import { islandById } from "../../src/sim/world";
 import { anchorBy } from "./game";
 import { hold } from "./holdings";
@@ -13,6 +14,7 @@ export function coalPort(away = false) {
       i.id !== home &&
       (i.region !== start.region) === away &&
       world.regions[i.region]?.ring !== "hub" &&
+      (!away || waysOnto(game, i.id).includes("outpost")) &&
       !world.ports.some((p) => p.island === i.id) &&
       world.sites.some((s) => s.island === i.id),
   );

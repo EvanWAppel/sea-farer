@@ -351,6 +351,20 @@ it("doesn't count stopovers as extra seas for declarations or corrections", () =
     expect.objectContaining({ says: expect.stringContaining("Take back") }),
   );
 });
+it("keeps the Company's mitten until the declared quay's errand is finished", () => {
+  const g = start();
+  settle(g, "Mine.");
+  const id = dock(g, "Back in Five");
+  answer(g, "Back in Five", "Declare it solved");
+  const held = copy(g);
+  expect(holdingOn(held, id)).toBeTruthy();
+  expect(held.claims.things).not.toContain("TIE");
+  held.tick += ticksIn(1);
+  answer(held, "Back in Five", "Take the mitten and ask around");
+  const solved = copy(held);
+  expect(solved.claims.things.filter((t) => t === "TIE")).toHaveLength(1);
+  expect(solved.holdings.filter((h) => h.island === id)).toHaveLength(1);
+});
 it("keeps errands open until the declared island's problem really is solved", () => {
   const g = start();
   settle(g, "Mine.");

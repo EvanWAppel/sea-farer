@@ -3,6 +3,7 @@ import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../content/depth-art";
 import { LOG_DRIFT, RUNOFF } from "../content/drawing";
 import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { PORT } from "../content/seas/finders-words";
 import { chart as HOURS } from "../content/seas/small-hours-words";
 import { print as block, HILT } from "../content/seas/up-to-the-hilt";
 import { CONTINENT } from "../content/tales";
@@ -54,6 +55,7 @@ import {
   platesOf,
 } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { drawCompany } from "./finders-keepers";
 import { quilt } from "./fixing-to";
 import { drawBrick } from "./free-frunkle";
 import { drawGreenwood } from "./greenwood";
@@ -322,7 +324,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const drawn = needsRoom(camera.zoom) ? [known, ...game.holdings.map((h) => h.island)] : [];
   art.land.draw(ctx, [key, ...game.claims.burned, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
-    drawLand(to, inside(cam), game, cam.zoom);
+    drawLand(
+      to,
+      inside(cam).filter((a) => a.island.name !== PORT),
+      game,
+      cam.zoom,
+    );
   });
   useWorld();
   // Under the night, like the land they stand on, and under every mark and flag.
@@ -350,6 +357,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   quilt(ctx, art.plates, scene);
   drawMarket(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
+  drawCompany(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
@@ -514,7 +522,11 @@ function drawWaterLines(
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
   }
-  drawDepths(ctx, near, px);
+  drawDepths(
+    ctx,
+    near.filter((a) => a.island.name !== PORT),
+    px,
+  );
   drawSoundings(ctx, { camera, game }, art.bands, px, ornaments);
   ctx.restore();
 }

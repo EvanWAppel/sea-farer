@@ -26,7 +26,7 @@ import { ANSWERS } from "../content/hub";
 import { ATTACK, FORCE } from "../content/power-words";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed } from "../sim/battle";
-import { purchasePrice, storyOn } from "../sim/claiming";
+import { awayFromShip, purchasePrice, storyOn } from "../sim/claiming";
 import {
   askingPrice,
   type Claim,
@@ -76,7 +76,8 @@ const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
 
 /** A harbour, a holding or a visit to a contact on an open shore. */
 export const canLand = (game: Game): boolean =>
-  depotHere(game) !== null || openPortHere(game) !== null || visitHere(game) !== null;
+  !awayFromShip(game) &&
+  (depotHere(game) !== null || openPortHere(game) !== null || visitHere(game) !== null);
 
 /** How many hands it would take for an island to feel safe, walls included. */
 export function handsWanted(game: Game, { island, buildings }: Holding): number {
@@ -507,6 +508,7 @@ function warOver(game: Game, island: number): string | null {
 
 /** Every way to claim something here. With two islands in reach, each way means the nearer one. */
 export function offersHere(game: Game): Offer[] {
+  if (awayFromShip(game)) return [];
   const claims = claimsHere(game);
   return claims
     .filter((c, i) => claims.findIndex((o) => o.how === c.how) === i)
