@@ -24,7 +24,7 @@
 
 /* Across the whole of it, under what it says in words. */
 .record header .to-next,
-.record header .said {
+.record header .saying {
   grid-column: 1 / -1;
   grid-row: auto;
 }
@@ -33,13 +33,19 @@
   margin-top: var(--s8);
 }
 
-/* A line of it is kept, so that nothing moves when there is something to say. */
-.record header .said {
-  min-height: 2.4rem;
+/* The line that is said lies over the longest one there is, so nothing moves when it comes. */
+.record header .saying {
+  display: grid;
   margin-top: var(--s8);
 }
 
-.record header .said:empty {
+.record header .saying > p {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.record header .said:empty,
+.record header .room {
   visibility: hidden;
 }
 

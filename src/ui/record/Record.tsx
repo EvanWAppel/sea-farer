@@ -49,6 +49,9 @@ export function PlayerRecord({ session, order, onClose }: Props) {
   };
   const pair = waiting.flatMap(({ of }) => (of.some((p) => p.id === armed) ? of : []));
   const [is, other] = [pair.find((p) => p.id === armed), pair.find((p) => p.id !== armed)];
+  const longest = waiting
+    .flatMap(({ of: [a, b] }) => (a && b ? [RECORD.again(a.name, b.name)] : []))
+    .reduce((long, line) => (line.length > long.length ? line : long), "");
   const title = next ? RECORD.next(next.level) : RECORD.last;
   return (
     <Modal label={RECORD.title} class="record" onClose={onClose}>
@@ -63,9 +66,15 @@ export function PlayerRecord({ session, order, onClose }: Props) {
         <div class="to-next" aria-hidden="true">
           <Bar share={share} />
         </div>
-        <p class="said" role="status" data-testid="said">
-          {is && other ? RECORD.again(is.name, other.name) : session.aside}
-        </p>
+        <div class="saying">
+          <p class="said" role="status" data-testid="said">
+            {is && other ? RECORD.again(is.name, other.name) : session.aside}
+          </p>
+          {/* Room for the longest of them, or pressing a button would move it from under the mouse. */}
+          <p class="said room" aria-hidden="true">
+            {longest}
+          </p>
+        </div>
       </header>
       {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
       <div

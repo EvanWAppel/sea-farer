@@ -126,6 +126,35 @@ test("a slow computer doesn't make a double click a choice", async ({ page }) =>
   await expect(button(page, RECORD.sure, rations.name)).toBeVisible();
 });
 
+for (const [width, text, spacing] of [
+  [1280, 100, 0],
+  [1280, 100, 0.6],
+  [1024, 100, 0.3],
+  [1280, 200, 0],
+] as const)
+  test(`a button pressed once stays where it is: ${width}, ${text}%, ${spacing}px wider`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.addInitScript(
+      (text) => localStorage.setItem("sea-farer:settings", JSON.stringify({ text })),
+      text,
+    );
+    await open(page, atLevel(2));
+    // Another computer's letters are a little wider.
+    await page.addStyleTag({ content: `* { letter-spacing: ${spacing}px !important; }` });
+    await page.getByTestId("player-level").click();
+    const { rations } = PERKS;
+    const before = button(page, RECORD.choose, rations.name);
+    await before.scrollIntoViewIfNeeded();
+    const top = (await before.boundingBox())?.y;
+    await before.click();
+    expect((await button(page, RECORD.sure, rations.name).boundingBox())?.y).toBeCloseTo(
+      top ?? 0,
+      0,
+    );
+  });
+
 test("a slow double click is still one", async ({ page }) => {
   await open(page, atLevel(2));
   await page.getByTestId("player-level").click();
