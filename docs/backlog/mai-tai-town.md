@@ -1,6 +1,6 @@
 # Mai Tai Town
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
+**Status: Done,** built on the night of 2026-12-31 (290a6df, D-159). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
 stands on, and [claiming an island](claiming.md).
 
 ## What the player sees

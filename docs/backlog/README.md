@@ -14,18 +14,18 @@ rules.
 | 5 | [The trade network](trade-network.md), after the new disc | Done, b4e6def (D-153) |
 | 5a | [Stopovers](stopovers.md), the islands only, after claiming an island | Done, 9296cd4 (D-154) |
 | 6 | [The player's gender](player-gender.md) | Done, c5b7792 (D-149) |
-| 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
+| 7 | [Tena](tena.md), after claiming an island and the player's gender | Done, 290a6df (D-158) |
 | 8 | [BURN IT DOWN](burn-it-down.md), after the new disc | Done, 8385c85 (D-156) |
-| 9 | [Kopekiya](kopekiya.md), after claiming an island, the player's gender and BURN IT DOWN | Ready |
-| 10 | [Mai Tai Town](mai-tai-town.md), after claiming an island | Ready |
-| 11 | [Free Frunkle](free-frunkle.md), after Mai Tai Town | Ready |
-| 12 | [Greenwood](greenwood.md), after claiming an island and BURN IT DOWN | Ready |
+| 9 | [Kopekiya](kopekiya.md), after claiming an island, the player's gender and BURN IT DOWN | Done, 290a6df (D-160) |
+| 10 | [Mai Tai Town](mai-tai-town.md), after claiming an island | Done, 290a6df (D-159) |
+| 11 | [Free Frunkle](free-frunkle.md), after Mai Tai Town | Done, 290a6df (D-159) |
+| 12 | [Greenwood](greenwood.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-161) |
 | 13 | [The Reasonable Sea](reasonable-sea.md), after claiming an island and BURN IT DOWN | Done, 8385c85 (D-156) |
 | 14 | [LOOSI IS A GREAT RIDE](great-ride.md), after the new disc | Done, b918953, but for the higher rate, which waits for The Bleeding Edge (D-152) |
-| 15 | [The Bleeding Edge](bleeding-edge.md), after claiming an island, BURN IT DOWN and LOOSI IS A GREAT RIDE | Ready |
-| 16 | [The Small Hours](small-hours.md), after claiming an island and BURN IT DOWN | Ready |
-| 17 | [The Afterglow](afterglow.md), after claiming an island and BURN IT DOWN | Ready |
-| 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Ready |
+| 15 | [The Bleeding Edge](bleeding-edge.md), after claiming an island, BURN IT DOWN and LOOSI IS A GREAT RIDE | Done, 290a6df (D-162) |
+| 16 | [The Small Hours](small-hours.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-163) |
+| 17 | [The Afterglow](afterglow.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-164) |
+| 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Done, 290a6df (D-165) |
 | 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
 | 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
 | 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya. It can be reached now | Ready |
