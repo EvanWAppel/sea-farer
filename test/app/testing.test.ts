@@ -3,7 +3,6 @@ import { Session } from "../../src/app/session";
 import { levelUp, offersTests, restartTest, testSeas } from "../../src/app/testing";
 import { barTo, whyRefused } from "../../src/app/trial";
 import { foodDays } from "../../src/app/words";
-import { SEA_CLAIMS } from "../../src/content/claiming";
 import { LEVEL_WORDS } from "../../src/content/levels";
 import { TALES } from "../../src/content/tales";
 import { TEST_WORDS } from "../../src/content/test-games";
@@ -94,15 +93,12 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven rim seas in order, then the whole deep and the written inner seas", () => {
+  it("offers the eleven rim seas in order, then the whole deep and all inner seas", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
     const choices = testSeas();
     const farther = world.regions
-      .filter(
-        (r) =>
-          r.ring === "deep" || (r.ring === "inner" && SEA_CLAIMS.some((s) => s.sea === r.name)),
-      )
+      .filter((r) => r.ring === "deep" || r.ring === "inner")
       .sort((a, b) => a.difficulty - b.difficulty);
     expect(choices.slice(11).map((c) => c.name)).toContain("The Asylum");
     expect(choices.slice(11).map((c) => c.name)).toContain("The United");

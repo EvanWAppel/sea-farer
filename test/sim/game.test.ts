@@ -136,6 +136,16 @@ describe("replay and saves", () => {
     ["spring-tide", "cf9c0c87d94947ab15fb5c044e56b7193d98fd8a8b54ae3229e43323b551f2a0"],
   ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
+    const guards = Object.fromEntries(
+      game.world.regions
+        .filter((r) => r.ring === "inner")
+        .map((r) => [
+          r.id,
+          game.powers.find((p) =>
+            game.world.islands.some((i) => i.region === r.id && p.seat === i.id),
+          )?.id ?? "nobles",
+        ]),
+    );
     const ticks = ticksIn(3);
     for (let i = 0; i < ticks; i++)
       step(
@@ -153,7 +163,9 @@ describe("replay and saves", () => {
     // D-153 adds fields only to holdings, and neither voyage claims an island.
     expect(game.holdings).toEqual([]);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
-    const { claims, memory, gender, neon, seas, deep, ...before } = game;
+    const { claims, memory, gender, neon, seas, deep, inner, ...before } = game;
+    // D-179. Neither skiff has met a seller or a blockade.
+    expect(inner).toEqual({ guards, open: [], broken: [], sellers: [], launched: false });
     // D-178. Neither skiff made for the deep.
     expect(deep).toEqual({ legacy: false, order: [], sent: false, lost: false, shore: null });
     // D-156. Generated voyages have no authored sea history.

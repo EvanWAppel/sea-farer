@@ -8,6 +8,7 @@ import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
 import type { Notice, Session } from "../app/session";
 import { bearing } from "../app/words";
+import { BLOCKADE } from "../content/breaking-in";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { HELM_WORDS as W } from "../content/helm";
 import { HULLS } from "../content/hulls";
@@ -393,7 +394,7 @@ export function Hud(props: Props) {
                 <span data-testid="wind">{windWords}</span>
               </dd>
               <dt class="wide" data-testid="status">
-                {status}
+                {game.inner.ram && ship.sail !== 2 ? BLOCKADE.run : status}
               </dt>
               <dd class="speed">
                 <strong data-testid="speed">{(ship.speed / 10).toFixed(1)}</strong> {HUD.knots}

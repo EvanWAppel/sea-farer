@@ -32,6 +32,7 @@ import { passageSpeech } from "./deep-passage";
 import { isWithin, watersOf } from "./depths";
 import { mostHands } from "./fittings";
 import { offerFor } from "./fleet";
+import { finishLaunch, launchSpeech } from "./launch";
 import { spareHands } from "./people";
 import { inPort } from "./port";
 import { passQueues } from "./queue";
@@ -57,6 +58,7 @@ type Option = "rope" | "stores" | "skiff" | "truth";
 export type Scene =
   | SeaScene
   | Option
+  | "launch"
   | "passage"
   | "intro"
   | "why"
@@ -158,9 +160,16 @@ export function rememberPassage(g: Game) {
 }
 
 export const isAboard = (scene: Scene) =>
-  ["passage", "intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
+  ["launch", "passage", "intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
 export function atSea(g: Game): Scene | null {
   if (diver(g)) return null;
+  if (g.inner.ram) return null;
+  if (
+    !g.battle &&
+    (g.inner.yard || g.inner.launch) &&
+    (!g.memory.active || g.memory.active.scene === "launch")
+  )
+    return "launch";
   if (specialMessage(g)) return "message";
   if (!g.battle && (!g.memory.active || g.memory.active.scene === "passage") && passageSpeech(g))
     return "passage";
@@ -311,6 +320,11 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     if (line) add(contact.name, { lines: [line] });
   }
   switch (scene) {
+    case "launch": {
+      const speech = launchSpeech(g);
+      if (speech) add(W.cook, speech);
+      break;
+    }
     case "passage": {
       const speech = passageSpeech(g);
       if (speech) add(W.cook, speech);
@@ -446,6 +460,9 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
   const island = here(g);
   m.active = null;
   switch (scene) {
+    case "launch":
+      finishLaunch(g);
+      break;
     case "passage":
       if (g.deep.lost) g.deep.lost = false;
       else g.deep.sent = true;
@@ -568,7 +585,8 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
     m.active = null;
     return [];
   }
-  if (scene === "close" && c?.scene === "passage" && !g.deep.lost) return finish(g, c);
+  if (scene === "close" && (c?.scene === "launch" || (c?.scene === "passage" && !g.deep.lost)))
+    return finish(g, c);
   if (m.read && scene !== "read" && scene !== "close") return refuse("engaged");
   if (c && scene !== "next") return refuse("engaged");
   if (scene === "read") {

@@ -9,6 +9,7 @@ import type { Depth } from "../../content/tuning";
 import { GAP, type Holder, LINES } from "../../render/borders";
 import { INK, POWER_INK, RED, SEA_INK } from "../../render/ink";
 import { deepWarning } from "../../sim/deep-passage";
+import { innerWarning } from "../../sim/inner";
 import type { Game } from "../../sim/state";
 import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
@@ -35,6 +36,7 @@ export function Legend({
       <h2>{LEGEND.title}</h2>
       <p>{CROSSINGS.legend}</p>
       {warning && <p>{warning}</p>}
+      {game && <p>{innerWarning(game)}</p>}
       {draft !== "ocean" && <p>{CROSSINGS.ocean}</p>}
       <ul>
         <li>

@@ -4,6 +4,7 @@ import { GOOD_IDS } from "../content/goods";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { blessings } from "./deep-passage";
 import { faultInShip, isRecord } from "./faults";
+import { postGuards } from "./inner";
 import { freshNeon } from "./neon";
 import { blankSea } from "./sea-memory";
 import type { Game } from "./state";
@@ -244,30 +245,45 @@ function rememberDeep(game: unknown) {
       r.ring === "hub" ||
       (r.ring === "stopover" && Math.hypot(Number(r.x), Number(r.y)) < DEEP.line),
   );
-  const beyond = (id: unknown) => regions.some((r) => r.id === id);
-  const lands = new Set(
-    rows(game.world.islands)
-      .filter((i) => beyond(i.region))
-      .map((i) => i.id),
-  );
   const seas = game.seas;
   const ships = [...rows(game.laidUp), ...rows(game.captains)];
+  const world = game.world;
+  const ship = game.ship;
+  const visited = (areas: typeof regions) => {
+    const beyond = (id: unknown) => areas.some((r) => r.id === id);
+    const lands = new Set(
+      rows(world.islands)
+        .filter((i) => beyond(i.region))
+        .map((i) => i.id),
+    );
+    return (
+      beyond(game.region) ||
+      [game.visitedMarkets, game.claimedSkiffs].some(
+        (ids) => Array.isArray(ids) && ids.some((id) => lands.has(id)),
+      ) ||
+      [...rows(game.holdings), ...ships].some((h) => lands.has(h.island)) ||
+      [game.ship, ...ships.map((h) => h.ship)].some(
+        (s) => isRecord(s) && isRecord(s.logbook) && lands.has(s.logbook.port),
+      ) ||
+      ships.some((h) => isRecord(h.leg) && lands.has(h.leg.from)) ||
+      rows(world.relics).some((r) => typeof r.until === "number" && beyond(r.region)) ||
+      rows(world.hazards).some((h) => h.met && beyond(h.region)) ||
+      areas.some((r) => typeof r.name === "string" && isRecord(seas[r.name]))
+    );
+  };
   const legacy =
-    beyond(game.region) ||
-    Math.hypot(Number(game.ship.x), Number(game.ship.y)) < DEEP.line ||
-    [game.visitedMarkets, game.claimedSkiffs].some(
-      (ids) => Array.isArray(ids) && ids.some((id) => lands.has(id)),
-    ) ||
-    [...rows(game.holdings), ...ships].some((h) => lands.has(h.island)) ||
-    [game.ship, ...ships.map((h) => h.ship)].some(
-      (s) => isRecord(s) && isRecord(s.logbook) && lands.has(s.logbook.port),
-    ) ||
-    ships.some((h) => isRecord(h.leg) && lands.has(h.leg.from)) ||
-    (isRecord(game.hub) && typeof game.hub.tries === "number" && game.hub.tries > 0) ||
-    rows(game.world.relics).some((r) => typeof r.until === "number" && beyond(r.region)) ||
-    rows(game.world.hazards).some((h) => h.met && beyond(h.region)) ||
-    regions.some((r) => typeof r.name === "string" && isRecord(seas[r.name]));
+    visited(regions) ||
+    Math.hypot(Number(ship.x), Number(ship.y)) < DEEP.line ||
+    (isRecord(game.hub) && typeof game.hub.tries === "number" && game.hub.tries > 0);
   const g = game as unknown as Game;
+  const open = regions.flatMap((r) =>
+    r.ring === "inner" && typeof r.id === "number" && visited([r]) ? [r.id] : [],
+  );
+  if (
+    ![world.regions, world.islands, game.powers].every((v) => Array.isArray(v) && v.every(isRecord))
+  )
+    return game;
+  g.inner = { guards: postGuards(g), open, broken: [], sellers: [], launched: false };
   g.deep = { order: [], legacy, sent: false, lost: false, shore: null };
   if (Object.values(seas).every((m) => isRecord(m) && isRecord(m.facts)))
     g.deep.order = [...blessings(g)];

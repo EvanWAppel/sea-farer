@@ -38,6 +38,19 @@ describe("the chart", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
   afterAll(() => vi.unstubAllGlobals());
 
+  it("takes only the broken lines off the chart", () => {
+    const g = newGame("inward");
+    const draw = () => drawing(g, 0.36, 1);
+    const shut = draw();
+    const sides = g.world.regions.filter((r) => r.ring === "inner").map((r) => r.id);
+    const first = sides.shift();
+    if (first === undefined) throw Error("no inner seas");
+    g.inner.open.push(first);
+    const one = draw();
+    expect(one.length).toBeLessThan(shut.length);
+    g.inner.open.push(...sides);
+    expect(draw().length).toBeLessThan(one.length);
+  });
   it("has mild survey notes near Arcadia", () => {
     const log = drawing(newGame("notes"), 0.36, 0);
     const seen = (word: string) => log.some((line) => line.startsWith(`fillText(${word},`));

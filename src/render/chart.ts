@@ -32,6 +32,7 @@ import { drawAsylum } from "./asylum";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import { drawMarket } from "./bleeding-edge";
+import { drawBlockades, linesOfGuard } from "./blockade";
 import { drawBlueMurder } from "./blue-murder";
 import {
   chartShip,
@@ -135,6 +136,7 @@ export interface ChartArt {
   plates: ReturnType<typeof platesOf>;
   clay: ReturnType<typeof clayOf>;
   borders: BorderArt[];
+  blockades: ReturnType<typeof linesOfGuard>;
   /** Where it is how deep. */
   bands: Bands;
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
@@ -219,6 +221,7 @@ export function prepareChart(world: World): ChartArt {
     plates: platesOf(world, cells),
     clay: clayOf(world, cells),
     borders: lines,
+    blockades: linesOfGuard(world, cells),
     bands: bandsOf(world),
     regions: cells.map(cutToDisc),
     islands,
@@ -373,6 +376,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawAfterglow(ctx, scene);
   drawAsylum(ctx, scene);
   drawRim(ctx, scene, show, px);
+  drawBlockades(ctx, game, camera, art.blockades);
   soundings(ctx, game, camera);
   drawReach(ctx, scene, px);
   useScreen();

@@ -103,7 +103,7 @@ export function Conversation({ game, order }: Props) {
                 {CLAIM_WORDS.continue}
               </button>
             )}
-            {cursor.scene === "passage" && !game.deep.lost && (
+            {(cursor.scene === "launch" || (cursor.scene === "passage" && !game.deep.lost)) && (
               <button type="button" onClick={() => order({ type: "conversation", scene: "close" })}>
                 {DEEP.skip}
               </button>

@@ -53,7 +53,7 @@ it("puts Observation at the Attendants' seat in a playable nine-island inner sea
   expect(islands).toHaveLength(9);
   expect(testSeas().find((s) => s.name === sea?.name)?.id).toBe(seat.region);
   startInSea(g, seat.region);
-  expect(g.ship.kind).toBe("frigate");
+  expect(g.ship.kind).toBe("leviathan");
 });
 
 const sea = "The Asylum";

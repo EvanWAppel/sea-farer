@@ -2167,3 +2167,34 @@ the previous giver. At the quay use the local successor with a note.
 Call Grug's stand-in the keeper of Flue. The short stage directions,
 speaker labels, Skip, word from one warlord to the next and the stop
 at the Join are for Evan's ear. Mr. Cope keeps his hat down.
+
+## D-179 · 2027-01-01 · Breaking in *(draft for Evan)*
+
+Count the deep seas with a story on this planet. A settlement on the first
+tick counts. Check at the line so a prize or a ship built early can wait.
+Give each inner stop's approaches to the nearer power. Keep the flags at
+the original seats even if a power moves. Use the named seas first, then
+the seats, with the nobles on the spare side. Give the lines different
+colours and pennants, a ship every 165 units, 34 across or 13 pixels on
+the chart. Give each one brig to fight at 180, with guns and either
+strakes, a second battery, muskets or a chaser. Use the ordinary spoils.
+
+Stop 160 short and make for a point 160 inside. Keep the heading for the
+player. Four seconds together at full ahead get her through. Slowing
+starts the run again. Fire costs three hull a second even while stopped.
+A defeat puts her back holed with at least 25 hull and one hand.
+Fleeing or changing to the brig gives up the attempt. Captains turned
+back get the usual delay. Remember a breach at the local quays
+without changing who holds the seat. Keep old visits separate from
+breaches. Use the same evidence of a visit as D-178, one sea at a time.
+Extend the unreleased save format 34. Give inner starts the pilot and
+count the launch as over.
+
+Record sales when the money changes hands. Old ships say nothing about
+who sold them. Temmet gets first look under the bigger ship if both
+can come. Batu gets a stage direction alone. The first seller present
+in order of purchase speaks once for anyone missing. Keep the words
+as supplied. With nobody coming, show the naming alone. Use a ship's
+usual new name for a prize, and show the scene at home without moving
+the player. The yard, the stage directions, the reminders on chart and
+helm and “They remember you breaking their blockade.” are for Evan's ear.

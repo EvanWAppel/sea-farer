@@ -2,7 +2,6 @@ import { TEST_WORDS } from "../content/test-games";
 import { levelOf, TOP_LEVEL } from "../sim/experience";
 import { thePlanet } from "../sim/frozen";
 import type { Game } from "../sim/game";
-import { written } from "../sim/sea-memory";
 import { testBar } from "../sim/testing";
 import { regionAt } from "../sim/world";
 import { freshGame } from "./luck";
@@ -35,7 +34,7 @@ export function testSeas() {
     .concat(
       world.regions
         .flatMap(({ id, name, difficulty, ring }) =>
-          ring === "deep" || (ring === "inner" && written(world, id))
+          ring === "deep" || ring === "inner"
             ? [{ id, name, difficulty, distance: TEST_WORDS[ring] }]
             : [],
         )
