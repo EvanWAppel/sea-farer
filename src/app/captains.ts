@@ -53,6 +53,7 @@ import { toPatrol, toRaid } from "./passage";
 import { officialName, officialRegion } from "./places";
 import { shortOf } from "./powers";
 import { aboardOf, conditionOf, crewStanding, fleetOf, gearWords, placeName } from "./ships";
+import { official, remoteShip } from "./the-united";
 import { whyNot } from "./trial";
 import { daysUntil, listed } from "./words";
 
@@ -316,22 +317,25 @@ export interface CaptainReport extends HabitReport {
 
 export function captainReport(game: Game, captain: Captain): CaptainReport {
   const { id, name, called, ship, order, owed } = captain;
+  const report = remoteShip(game, captain) ? official(ship.hungry ? "food" : "well") : null;
   const { name: standing, does, next } = crewStanding(ship);
   const rate = CAPTAIN_WORDS.wage(captainWage(captain, ship));
   return {
     ...habitReport(name, habitOf(captain)),
     id,
     ship: CAPTAIN_WORDS.shipOf(called, hullName(ship.kind)),
-    condition: conditionOf(ship),
-    crew: `${standing}. ${does} ${next}.`,
+    condition: report ?? conditionOf(ship),
+    crew: report ?? `${standing}. ${does} ${next}.`,
     fitted: gearWords(ship.gear),
-    aboard: aboardOf(ship),
+    aboard: report ?? aboardOf(ship),
     where: whereWords(game, captain),
     order: !order && captain.course ? ROUTE.manual : orderWords(game, order),
     wage: islandPays(captain) ? islandPay(rate) : rate,
-    owed: CAPTAIN_WORDS.owed(owed, daysBehind(captain)),
-    late: isLate(captain),
-    mood: moodReport(game, captain),
+    owed: report ?? CAPTAIN_WORDS.owed(owed, daysBehind(captain)),
+    late: !report && isLate(captain),
+    mood: report
+      ? { is: "content", name: report, at: LOYALTY.most, reasons: [], until: null }
+      : moodReport(game, captain),
     offer: offerFrom(game, captain),
   };
 }

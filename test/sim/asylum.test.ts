@@ -5,6 +5,7 @@ import { bedOf } from "../../src/app/sounds";
 import { testSeas } from "../../src/app/testing";
 import { SEA_CLAIMS } from "../../src/content/claiming";
 import { wards } from "../../src/content/seas/asylum-words";
+import { locals } from "../../src/content/seas/the-united-words";
 import { DAYLIGHT, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { fight, partyOf, startBattle } from "../../src/sim/battle";
 import { claimCards, passClaims } from "../../src/sim/claiming";
@@ -434,6 +435,28 @@ it("credits earlier claims including a held Observation without inventing an end
   const loaded = save(g);
   expect(loaded.holdings.some((h) => h.island === host.id)).toBe(true);
   expect(save(loaded).claims.conflicts).toContainEqual({ island: host.id, result: null });
+});
+
+it("credits Observation alone on a former chart and leaves The Damp Quarter untouched", () => {
+  const g = embark("older inner seas");
+  const observation = land(g, "Observation");
+  const datum = land(g, "Datum");
+  for (const [host, name, contacts] of [
+    [observation, "Lower Paperwork", wards],
+    [datum, "The Damp Quarter", locals],
+  ] as const) {
+    const region = g.world.regions[host.region];
+    if (!region) throw Error(name);
+    region.name = name;
+    for (const c of contacts) land(g, c.island).name = c.former;
+    takeIsland(g, host.id, "force");
+  }
+  const loaded = save(save(g));
+  expect(land(loaded, "Observation").id).toBe(observation.id);
+  expect(land(loaded, "Clerk's Elbow").id).toBe(datum.id);
+  expect(loaded.world.regions[datum.region]?.name).toBe("The Damp Quarter");
+  expect(loaded.claims.conflicts).toEqual([]);
+  expect(loaded.claims.forced).toEqual([observation.id]);
 });
 
 it("gives shelter even in a closed foreign port at war", () => {

@@ -576,16 +576,11 @@ function faultInClaims(game: Rec): Fault {
   }
   if (!distinct(things, names)) return "things";
   if (!entries(conflicts, 2)) return "conflicts";
-  const earlier = world.islands
-    .filter((i) => {
-      const sea = written(world, i.region);
-      return (
-        sea?.conflict?.beforeChoice &&
-        sea.conflict.island === i.name &&
-        (game as unknown as Game).seas?.[sea.sea]?.facts?.claimedHost === i.id
-      );
-    })
-    .map((i) => i.id);
+  // A former chart can credit a home port even before its conflict opens.
+  const occupied = new Set<number>();
+  const g = game as unknown as Game;
+  for (const [id, story] of stories)
+    if (g.seas && story && !("steps" in story) && story.occupied?.(g, id)) occupied.add(id);
   const king = conflicts.find((c) => temples.includes(c.island as number));
   if (burned.length > 1 && king?.result !== "burned") return "temples";
   if (king?.result === "kept") {
@@ -606,7 +601,7 @@ function faultInClaims(game: Rec): Fault {
       !sea ||
       (!sea.all && island === home) ||
       (result === null
-        ? !sea.all && !earlier.includes(land.id) && holdings.some((h) => h.island === island)
+        ? !sea.all && !occupied.has(land.id) && holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
           !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
@@ -615,12 +610,12 @@ function faultInClaims(game: Rec): Fault {
       return "conflict";
   }
   const taken = [
-    ...earlier.map((island) => ({ island })),
-    ...problems.filter((p) => p.claimed),
-    ...conflicts.filter(
-      (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),
-    ),
-  ].map((p) => p.island);
+    ...occupied,
+    ...problems.filter((p) => p.claimed).map((p) => p.island),
+    ...conflicts
+      .filter((c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})))
+      .map((c) => c.island),
+  ];
   for (const ruler of world.islands) {
     if (!conflictAt(world, ruler)) continue;
     const sea = written(world, ruler.region);

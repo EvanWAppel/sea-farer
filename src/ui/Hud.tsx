@@ -42,6 +42,7 @@ import { plateFor } from "./plate";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { SkyLine } from "./SkyLine";
+import { Submarine } from "./Submarine";
 import { useScrolls } from "./scrolls";
 import "./sailing-hud.css";
 import type { Settling } from "./settle";
@@ -287,6 +288,7 @@ export function Hud(props: Props) {
 
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="notices" role="group" aria-label={HUD.notices} ref={notices}>
+          <Submarine game={game} order={props.onOrder} />
           {envoy && (
             <Envoy
               envoy={envoy}

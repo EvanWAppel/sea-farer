@@ -28,7 +28,6 @@ function fight(game: Game, island: number, name: string, build: Build) {
 // Sea definitions load before the simulation. Supply these only when a hook runs.
 function makeTools() {
   return {
-    defeat,
     playerTitle,
     newShip,
     crossingAt,
@@ -45,6 +44,7 @@ function makeTools() {
     isWithin,
     watersOf,
     takeIsland,
+    defeat,
     challenge,
     inPort,
     passQueues,

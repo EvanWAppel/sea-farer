@@ -79,7 +79,6 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
   if (!story && !sea.onClaim && !sea.conflict) return;
   const m = remember(game, sea);
   if (story) {
-    if ("beforeChoice" in story && story.beforeChoice) m.facts.claimedHost = land.id;
     if ("steps" in story) {
       const entry = progress(game, land.id);
       // Only the first claim can be payment for settling the problem. A later agreement costs coin.

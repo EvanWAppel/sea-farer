@@ -7,6 +7,7 @@ import { canReach } from "./depths";
 import { dist } from "./geometry";
 import { isShut } from "./port";
 import { seedRng } from "./rng";
+import { lostSub } from "./seas/dive";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
@@ -32,6 +33,7 @@ function nearestPort(game: Game): Island {
 
 /** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
 export function loseShip(game: Game): void {
+  lostSub(game);
   game.losses++;
   const { world } = game;
   delete game.course;

@@ -18,7 +18,7 @@ import { canAfford, owned, pay, toHand } from "./port";
 import { powerOf } from "./powers";
 import { savePart } from "./refits";
 import { controls } from "./regions";
-import { written } from "./sea-memory";
+import { loyalEverywhere, written } from "./sea-memory";
 import {
   type Domain,
   type Game,
@@ -279,6 +279,10 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     throw new Error(`island ${island} can't be taken`);
   const { region } = land;
   const had = controls(game, region);
+  const stability = Math.max(
+    STABILITY.start[how],
+    loyalEverywhere(game) ? STABILITY.start.outpost : 0,
+  );
   const holding: Holding = {
     link: null,
     linkedAt: null,
@@ -287,8 +291,8 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     since: game.tick,
     stores: noGoods(),
     jobs: [],
-    stability: STABILITY.start[how],
-    stage: stageAt(STABILITY.start[how]),
+    stability,
+    stage: stageAt(stability),
     warned: game.tick,
     garrison: how === "outpost" ? CLAIM.hands : 0,
     buildings: [],

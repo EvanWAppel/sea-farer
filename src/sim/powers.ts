@@ -165,8 +165,12 @@ function keepSeats(game: Game): GameEvent[] {
 }
 
 /** A written home port can end a power even when it still holds outposts. */
-export function defeat(game: Game, id: PowerId): GameEvent[] {
+export function defeat(game: Game, id: PowerId, terms: "keep" | "reset" = "keep"): GameEvent[] {
   const power = powerOf(game, id);
+  if (terms === "reset") {
+    power.wants = null;
+    power.terms = { kind: "neutral", tribute: null, until: null };
+  }
   if (power.seat === null) return [];
   game.domains = game.domains.filter((d) => d.by !== id);
   power.seat = null;

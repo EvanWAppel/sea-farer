@@ -226,9 +226,10 @@ export const asylum: SeaClaims = {
   canOffer: sim.canOffer,
   activities: sim.activities,
   onAnswer: sim.answer,
+  onClaim: sim.onClaim,
   conflict: {
     island: HOST,
-    beforeChoice: true,
+    occupied: (g, island) => sim.facts(g)?.claimedHost === island,
     invitation: way.invite,
     text: way.choice,
     prepare: water.wayOut,

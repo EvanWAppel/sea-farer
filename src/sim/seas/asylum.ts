@@ -179,6 +179,11 @@ export function activities(...[g, , here]: Parameters<NonNullable<SeaClaims["act
   }
   return cards;
 }
+// Older charts may already hold Observation before any of the other wards.
+export function onClaim(g: Game, island: number) {
+  const f = facts(g);
+  if (f && asName(island, g) === HOST) f.claimedHost = island;
+}
 export function answer(g: Game, { island, step, choice }: ClaimResponse, tools: SeaTools) {
   const m = tools.remember(g, asylum),
     f = m.facts;

@@ -69,6 +69,7 @@ import { asPercent } from "./orders";
 import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { queueLine } from "./queue";
+import { official, remote } from "./the-united";
 import { daysUntil, listed, listGoods, namesOf, wordsFor } from "./words";
 
 const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
@@ -261,6 +262,29 @@ function leavingOf(game: Game, holding: Holding): string | null {
 
 function reportOn(game: Game, holding: Holding): IslandReport {
   const { island, garrison } = holding;
+  if (remote(game, island)) {
+    const text = official(holding.raid ? "attack" : isHungry(holding, game) ? "food" : "well");
+    return {
+      island,
+      name: [officialName(game, island), text].join(" · "),
+      region: officialRegion(game, regionOf(game, island)),
+      stability: STABILITY.max,
+      stage: "calm",
+      leaving: null,
+      forces: [],
+      net: 0,
+      food: text,
+      eats: "",
+      hungry: false,
+      hands: "",
+      buildings: buildingsOn(game, holding),
+      makes: "",
+      workshop: null,
+      captains: callersAt(game, island),
+      raid: null,
+      worst: null,
+    };
+  }
   const forces = forcesOn(game, holding);
   const { perDay, grows, given, lasts } = appetiteOf(game, holding);
   const wants = handsWanted(game, holding);
@@ -379,6 +403,8 @@ export function empireLine(
   for (const holding of worstFirst(game)) {
     const worst = worstOn(game, holding);
     if (!worst) continue;
+    if (remote(game, holding.island))
+      return { count, worst: reportOn(game, holding).name, bad: false };
     const bad = holding.stage !== "calm" || holding.raid !== null;
     return { count, worst: EMPIRE.worst(officialName(game, holding.island), worst.label), bad };
   }

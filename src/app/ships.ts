@@ -51,6 +51,7 @@ import { islandById } from "../sim/world";
 import { lenderOf } from "./company";
 import { bunkerWords, goesBy, rigWords } from "./drives";
 import { crewName, officialName } from "./places";
+import { official, remote } from "./the-united";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, listed, wordsFor } from "./words";
 
@@ -285,9 +286,11 @@ export function fleetOf(game: Game): Berthed[] {
     called: laid.called,
     hull: laid.ship.kind,
     how: laid.how,
-    standing: readiness(game, laid, laid.island !== here),
-    condition: `${conditionOf(laid.ship)} ${STANDING_WORDS.brief(standingOf(laid.ship).name)}`,
-    aboard: aboardOf(laid.ship),
+    standing: remote(game, laid.island) ? official() : readiness(game, laid, laid.island !== here),
+    condition: remote(game, laid.island)
+      ? official()
+      : `${conditionOf(laid.ship)} ${STANDING_WORDS.brief(standingOf(laid.ship).name)}`,
+    aboard: remote(game, laid.island) ? official() : aboardOf(laid.ship),
     fitted: gearWords(laid.ship.gear),
     island: laid.island,
     place: placeName(game, laid.island),

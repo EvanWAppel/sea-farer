@@ -34,8 +34,12 @@ export function testSeas() {
     .sort((a, b) => a.difficulty - b.difficulty)
     .concat(
       world.regions
-        .filter((r) => r.ring === "inner" && written(world, r.id))
-        .map(({ id, name, difficulty }) => ({ id, name, difficulty, distance: TEST_WORDS.inner })),
+        .flatMap(({ id, name, difficulty, ring }) =>
+          (ring === "inner" || ring === "deep") && written(world, id)
+            ? [{ id, name, difficulty, distance: TEST_WORDS[ring] }]
+            : [],
+        )
+        .sort((a, b) => a.difficulty - b.difficulty),
     );
 }
 
