@@ -19,6 +19,7 @@ import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
 import { pace } from "./seas/afterglow";
+import { asleep } from "./seas/asylum-water";
 import { handling as breathHandling, shoved } from "./seas/breathes-out-water";
 import { marketHandling } from "./seas/edge-water";
 import { swamped, wearing } from "./seas/greenwood";
@@ -136,6 +137,6 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const speed = share * pace(game) * resortPace(game);
   handling.speed *= speed;
   handling.thrust *= speed;
-  if (swamped(game)) return { ...handling, speed: 0, thrust: 0 };
+  if (swamped(game) || asleep(game)) return { ...handling, speed: 0, thrust: 0 };
   return stormed(game, at, ship, handling);
 }

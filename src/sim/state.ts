@@ -630,6 +630,7 @@ export interface ClaimResponse {
 }
 export type Command =
   | ConversationCommand
+  | { type: "submarine"; action: "dive" | "fire" | "return" }
   | { type: "sea-buy"; drive: DriveId }
   | { type: "sea-buy"; item: string }
   | { type: "ur-buy"; what: UrPurchase }

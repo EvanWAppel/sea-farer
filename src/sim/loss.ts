@@ -37,7 +37,7 @@ export function loseShip(game: Game, cause = "lost-over-rim"): void {
   game.losses++;
   for (const sea of SEA_CLAIMS)
     if (sea.onLoss && game.world.islands.some((i) => i.name === sea.conflict?.island))
-      sea.onLoss(game, cause, remember(game, sea));
+      sea.onLoss(game, cause, () => remember(game, sea));
   const { world } = game;
   delete game.course;
   game.ship = newShip(world, nearestPort(game), secondsOf(game), START.washedUp, "skiff");

@@ -19,6 +19,7 @@ import { orderWords, whereWords } from "./captains";
 import { gaugeOf, goesBy, helmWords } from "./drives";
 import { harvestStatus } from "./harvest";
 import { officialName } from "./places";
+import { official, remoteShip } from "./the-united";
 import { listGoods } from "./words";
 
 /** The current crossing only. A diverted ship has no running port clock. */
@@ -143,6 +144,8 @@ function activity(game: Game, captain?: Captain): string {
 export function boatLog(game: Game, captain?: Captain) {
   const { ship, called } = captain ?? game;
   const { logbook } = ship;
+  const report =
+    captain && remoteShip(game, captain) ? official(ship.hungry ? "food" : "well") : null;
   const skipper = captain ?? game.flotilla?.captain;
   const route = captain?.order ? orderWords(game, captain.order) : null;
   return {
@@ -151,15 +154,19 @@ export function boatLog(game: Game, captain?: Captain) {
     hull: HULLS[ship.kind].name,
     drive: DRIVES[ship.drive].name,
     sailing: ship.drive === "sail",
-    gauges: readings(game, captain),
-    activity: [activity(game, captain), !captain && crewState(game)].filter(Boolean).join(" · "),
-    progress: captain ? legProgress(game, captain) : null,
+    gauges: report ? [] : readings(game, captain),
+    activity:
+      report ?? [activity(game, captain), !captain && crewState(game)].filter(Boolean).join(" · "),
+    progress: captain && !report ? legProgress(game, captain) : null,
     orders: route && captain?.course ? [SHIPPING.paused, route].join(" · ") : route,
     port: officialName(game, logbook?.port ?? captain?.island ?? game.home),
-    xp: logbook?.xp ?? 0,
-    captain: skipper ? { name: skipper.name, xp: skipper.xp ?? 0, origin: skipper.origin } : null,
-    crew: logbook?.crew.map((h) => ({ ...h, name: crewName(game, h.name) })) ?? [],
-    cargo: listGoods(freight(ship)) || SHIP.empty,
+    xp: report ? 0 : (logbook?.xp ?? 0),
+    captain:
+      skipper && !report
+        ? { name: skipper.name, xp: skipper.xp ?? 0, origin: skipper.origin }
+        : null,
+    crew: report ? [] : (logbook?.crew.map((h) => ({ ...h, name: crewName(game, h.name) })) ?? []),
+    cargo: report ?? (listGoods(freight(ship)) || SHIP.empty),
   };
 }
 export type BoatLog = ReturnType<typeof boatLog>;

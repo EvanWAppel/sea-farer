@@ -1,4 +1,4 @@
-import type { BattleOutcome, Speech, TalkKind } from "../../content/claiming";
+import type { BattleOutcome, Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import {
   door,
   guests,
@@ -15,6 +15,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { raiseRock } from "../story";
 import type { World } from "../world";
+import { warlordWariness } from "./warlords";
 
 export function chart(world: World, add: typeof raiseRock) {
   const sea = world.regions.filter((s) => s.ring === "rim").at(-r.distance);
@@ -161,6 +162,32 @@ export function effects(g: Game, mod: Effects) {
   )
     mod.gather *= r.gather;
 }
+export function offerJob(g: Game, conflict: Conflict, perks: readonly string[]): Step {
+  if (!warlordWariness(g, perks)) return conflict;
+  const [job, ...others] = conflict.choices;
+  if (memory(g).paper)
+    return {
+      ...conflict,
+      text: w.offer,
+      turns: [w.offer],
+      hideButton: true,
+      choices: [{ ...job, says: l.sign }, ...others],
+    };
+  return {
+    ...conflict,
+    choices: [
+      {
+        says: job.says,
+        act: (game) => {
+          memory(game).paper = true;
+          return [];
+        },
+      },
+      ...others,
+    ],
+  };
+}
+
 function quarrel(g: Game) {
   const f = memory(g);
   f.argument = true;
@@ -169,7 +196,7 @@ function quarrel(g: Game) {
 export function onAnswer(
   g: Game,
   { island, step, choice }: ClaimResponse,
-  { challenge }: SeaTools,
+  { challenge, perksOf }: SeaTools,
 ): GameEvent[] {
   const f = memory(g);
   if (local(g, island) === locals[5] && typeof step === "number") {
@@ -181,8 +208,19 @@ export function onAnswer(
     f.holiday = g.tick;
     return [];
   }
+  delete f.paper;
   if (choice === 1) {
-    const fight = challenge(g, l.fight, "brig", ["guns", "muskets"], r.range);
+    const hard = warlordWariness(
+      g,
+      perksOf(g).map((p) => p.name),
+    );
+    const fight = challenge(
+      g,
+      l.fight,
+      "brig",
+      hard ? ["guns", "muskets", "strakes"] : ["guns", "muskets"],
+      r.range,
+    );
     f.foe = fight.id;
     quarrel(g);
     return fight.events;
@@ -375,6 +413,7 @@ export function valid(g: Game) {
     if (/^land\d+$/.test(key) && local(g, Number(key.slice(4)))) continue;
     if (/^brawl\d+$/.test(key) && m.pressed && local(g, Number(key.slice(5)))) continue;
     if (key === "ladder" && end) continue;
+    if (key === "paper" && !end && !f.foe) continue;
     if (
       [
         "argument",

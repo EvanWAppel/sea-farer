@@ -7,6 +7,7 @@ import { dist, polar, TAU, type Vec } from "../geometry";
 import type { SeaMemory } from "../sea-memory";
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, isNight, ticksIn } from "../state";
+import { warlordWariness } from "./warlords";
 
 const note = (text: string): GameEvent => ({ type: "claim-log", text });
 const facts = (g: Game) => g.seas[SEA]?.facts;
@@ -73,20 +74,14 @@ function findId(g: Game, name: string) {
   if (!land) throw Error("missing Afterglow island");
   return land.id;
 }
-export function atSwitch(
-  g: Game,
-  initial: Conflict,
-  _perks: readonly string[],
-  _shore: string | undefined,
-  { ending }: SeaTools,
-): Step | undefined {
+export function atSwitch(g: Game, initial: Conflict, perks: readonly string[]): Step | undefined {
   const m = g.seas[SEA];
   if (!m || m.facts.x !== undefined) return;
   if (m.facts.off) return { text: lines.escaped, choices: [{ says: lines.again, defer: true }] };
   const coat = m.answers[findId(g, PILE)] === undefined ? [lines.coat] : [];
   const turns = [...coat, lines.switch, lines.warn, lines.plea];
   const choices = initial.choices;
-  const sign = ending(g) === "kept";
+  const sign = !perks.includes("Iconoclast") && warlordWariness(g, perks, true) > 0;
   const promise = m.facts.signed
     ? { ...choices[1], says: lines.twice }
     : { says: lines.sign, defer: true };
@@ -119,7 +114,7 @@ export function answerHere(g: Game, { step, choice }: ClaimResponse, tools: SeaT
 function startChase(
   g: Game,
   f: SeaMemory["facts"],
-  { watersOf, isWithin, ending, clearWater }: SeaTools,
+  { watersOf, isWithin, perksOf, clearWater }: SeaTools,
 ) {
   const c = A.chase,
     sea = g.world.regions.find((r) => r.name === SEA);
@@ -129,7 +124,13 @@ function startChase(
 
   const along = Math.atan2(sea.y, sea.x) + Math.PI / 2;
   let longest = 0;
-  const lead = ending(g) === "kept" ? c.wary : c.lead;
+  const lead = warlordWariness(
+    g,
+    perksOf(g).map((p) => p.name),
+    true,
+  )
+    ? c.wary
+    : c.lead;
   for (let i = 0; i < c.directions; i++) {
     const angle = along + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * TAU) / c.directions;
     const v = polar(angle, 1);

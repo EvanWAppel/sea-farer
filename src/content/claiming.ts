@@ -1,6 +1,6 @@
 import type { Build } from "../sim/boats";
 import type { SeaTools } from "../sim/sea-tools";
-import type { ClaimResponse, Game, GameEvent, Refusal } from "../sim/state";
+import type { Boat, ClaimResponse, Game, GameEvent, Refusal } from "../sim/state";
 import type { World } from "../sim/world";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
@@ -48,6 +48,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 }
 
 export interface Step extends Card<Answer> {
+  /** Leaving after hearing the last line can change the next visit. */
+  onLeave?: (game: Game) => void;
   tilt?: number;
   /** Stay on this card through its last turn. */
   locked?: boolean;
@@ -87,6 +89,8 @@ export interface Problem extends Contact {
 
 export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
   invitation?: string;
+  /** A home port can fall before the final answer. */
+  occupied?: (game: Game, island: number) => boolean;
   /** Return no card when the current leg cannot be offered here. */
   prepare?: (
     game: Game,
@@ -189,7 +193,7 @@ export interface SeaClaims {
     perks: readonly string[],
     island: number,
   ) => Partial<IslandContact>;
-  first?: Speech | ((game: Game) => Speech);
+  first?: Speech | ((game: Game, tools: SeaTools) => Speech);
   firstAtAnchor?: boolean;
   landing?: (game: Game, island: number) => Speech | undefined;
   /** Use "always" to speak even when a conflict is open. */
@@ -231,6 +235,10 @@ export interface SeaClaims {
   button?: Button;
   /** Story items given on a visit, outside the ordered problem steps. */
   gifts?: readonly string[];
+  /** The local seller can be reached without entering a shut market. */
+  visitWhenShut?: boolean;
+  /** An item sold at open markets throughout the disc. */
+  marketWare?: Sale;
   wares?: Record<string, readonly Ware[]>;
   canOffer?: (game: Game, island: number, step: number) => boolean;
   /** Offer extra cards or choices, including away from shore. */
@@ -248,6 +256,7 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   loyal?: (game: Game) => boolean;
+  loyalEverywhere?: (game: Game) => boolean;
   effects?: (game: Game, effects: Effects) => void;
   wary?: (game: Game, island: number) => boolean;
   markup?: (game: Game, island: number) => number;
@@ -255,10 +264,20 @@ export interface SeaClaims {
 
   onFish?: (game: Game) => GameEvent[];
   onSail?: (game: Game) => GameEvent[];
+  /** Foreign islands that start this sea's memory on arrival. */
+  rememberAt?: readonly string[];
   /** Called once for each remembered sea, even at a foreign island. */
   onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
+  sheltered?: (game: Game) => boolean;
+  absorbHit?: (game: Game) => boolean;
+  opposition?: (game: Game, boat: Boat, effects: Effects) => void;
+  victory?: (game: Game, boat: Boat) => void;
   /** Every ship lost, even before the first visit, if the conflict host exists. */
-  onLoss?: (game: Game, cause: string, memory: import("../sim/sea-memory").SeaMemory) => void;
+  onLoss?: (
+    game: Game,
+    cause: string,
+    remember: () => import("../sim/sea-memory").SeaMemory,
+  ) => void;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

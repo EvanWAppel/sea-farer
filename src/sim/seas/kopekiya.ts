@@ -18,6 +18,7 @@ import {
   show,
 } from "../../content/seas/kopekiya";
 import { mostHands } from "../fittings";
+import type { SeaTools } from "../sea-tools";
 import type { ClaimResponse, Game, GameEvent, Refusal } from "../state";
 
 function facts(g: Game) {
@@ -91,7 +92,7 @@ export function conflictHere(
   if (!left.length) return filed;
   return shore && left.includes(shore) ? fileStep(shore) : undefined;
 }
-export function finishHere(g: Game, { island, step }: ClaimResponse) {
+export function finishHere(g: Game, { island, step }: ClaimResponse, { syncRoster }: SeaTools) {
   const f = facts(g);
   const name = g.world.islands.find((i) => i.id === island)?.name;
   if (step === "conflict") {
@@ -104,7 +105,13 @@ export function finishHere(g: Game, { island, step }: ClaimResponse) {
     delete f.folder;
     f.shoes = true;
   }
-  if (name === "Kopirka") g.ship.hands++;
+  if (name === "Kopirka") {
+    syncRoster(g);
+    const crew = g.ship.logbook?.crew;
+    if (!crew) throw Error("missing muster");
+    crew.splice(g.ship.hands - g.people.length, 0, { name: notices.osip, origin: island, xp: 0 });
+    g.ship.hands++;
+  }
   if (name === "Kotel" && g.claims.problems.some((p) => p.island === island && p.step === null))
     f.pilot = true;
   return [];

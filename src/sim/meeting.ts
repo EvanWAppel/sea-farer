@@ -92,7 +92,7 @@ export function offenceOf(game: Game, boat: Boat, how: "attacked" | "robbed"): n
 }
 
 /** Hold it against the player, if there is anything to hold. */
-function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
+export function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
   const by = offenceOf(game, boat, how);
   if (boat.flag && by > 0) offend(game, boat.flag, by);
 }

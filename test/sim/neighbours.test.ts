@@ -20,6 +20,7 @@ import { ticksIn } from "../../src/sim/state";
 import { effectsOf } from "../../src/sim/trades";
 import { atLanding, atSea, conversation, optionsHere, type Scene } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { visitIsland, winRide } from "../helpers/warlords";
 
 const sea = "The Neighbours";
 function start() {
@@ -515,4 +516,66 @@ it("records Pechat and Magda's foreign visit once on the same anchoring", () => 
   } finally {
     anchor.mockRestore();
   }
+});
+
+it("withholds Lady Saelind's answer until the goblins have spoken too", () => {
+  const g = start();
+  const id = land(g, "Evermore");
+  talk(g, atLanding(g));
+  answer(g, "Evermore");
+  for (const name of ["Downstairs", "Evermore", "Hushabye"]) {
+    land(g, name);
+    talk(g, "visit");
+  }
+  land(g, "Evermore");
+  expect(claimCards(copy(g)).some((c) => c.island === id)).toBe(false);
+});
+
+it("stops new patrols after taking Magda's job even with foreign hands aboard", () => {
+  const g = open();
+  answer(g, "Between");
+  talk(g, atSea(g));
+  const hand = g.ship.logbook?.crew[0];
+  if (!hand) throw Error("no hand");
+  hand.origin = land(g, "Prompt");
+  g.ship.anchored = false;
+  for (let n = 0; n < 4; n++) {
+    g.tick += ticksIn(rules.patrolDays);
+    step(g, []);
+    expect(g.seas[sea]?.facts.patrol).toBeUndefined();
+  }
+});
+
+it("requires Magda's job in writing after Handrail", () => {
+  const g = open();
+  winRide(g, 0);
+  visitIsland(g, "Between");
+  answer(g, "Between");
+  const saved = copy(g);
+  expect(saved.seas[sea]?.settled).toBeNull();
+  expect(claimCards(saved)[0]?.card.choices[0].says).toContain("Sign");
+  answer(saved, "Between");
+  expect(copy(saved).seas[sea]?.facts.end).toBe("job");
+});
+
+it("gives Magda tougher armour after Handrail", () => {
+  const g = open();
+  winRide(g, 0);
+  visitIsland(g, "Between");
+  answer(g, "Between", 1);
+  const saved = copy(g);
+  const foe = saved.boats.find((b) => b.id === saved.seas[sea]?.facts.foe);
+  expect(foe?.ship.gear).toContain("strakes");
+});
+
+it("reopens an old unsigned job reply on Magda's new terms", () => {
+  const g = open();
+  winRide(g, 0);
+  const island = visitIsland(g, "Between").id;
+  g.claims.reply = { island, step: "conflict", choice: 0 };
+  const back = copy(g);
+  expect(back.claims.reply).toBeNull();
+  expect(back.seas[sea]?.settled).toBeNull();
+  g.claims.reply.choice = 99;
+  expect(() => copy(g)).toThrow(/reply/);
 });

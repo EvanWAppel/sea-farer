@@ -1,6 +1,6 @@
 # The Asylum
 
-**Status: Ready.** Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (f0f8bd3, D-174). Evan still has it to play. Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, and [The Afterglow](afterglow.md), where
 Teen Wibble lives. It also needs leviathans and a way into the inner seas (O4).
 

@@ -81,6 +81,7 @@ export const labels = {
   fitted: "The lace is on the rail.",
   noCoin: "Not enough coin.",
   fight: "Magda Mostly",
+  sign: "Sign for the job",
   watch: "The crew of four",
   settle: "Settle the argument",
   patrols: ["Dwarf patrol", "Elf patrol", "Orc patrol", "Goblin patrol"],
@@ -270,6 +271,7 @@ export const neighbours: SeaClaims = {
   ],
   conflict: {
     island: magda.island,
+    prepare: sim.offerJob,
     text: w.eight,
     turns: [w.eight, w.offer],
     scene: labels.wall,

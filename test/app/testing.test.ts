@@ -3,6 +3,7 @@ import { Session } from "../../src/app/session";
 import { levelUp, offersTests, restartTest, testSeas } from "../../src/app/testing";
 import { barTo, whyRefused } from "../../src/app/trial";
 import { foodDays } from "../../src/app/words";
+import { SEA_CLAIMS } from "../../src/content/claiming";
 import { LEVEL_WORDS } from "../../src/content/levels";
 import { TALES } from "../../src/content/tales";
 import { TEST_WORDS } from "../../src/content/test-games";
@@ -93,22 +94,34 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven rim names in order, then all eight deep seas", () => {
+  it("offers the eleven rim seas in order, then the whole deep and the written inner seas", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
     const choices = testSeas();
+    const farther = world.regions
+      .filter(
+        (r) =>
+          r.ring === "deep" || (r.ring === "inner" && SEA_CLAIMS.some((s) => s.sea === r.name)),
+      )
+      .sort((a, b) => a.difficulty - b.difficulty);
+    expect(choices.slice(11).map((c) => c.name)).toContain("The Asylum");
+    expect(choices.slice(11).map((c) => c.name)).toContain("The United");
+    expect(choices.slice(11).map((c) => c.distance)).toEqual(
+      farther.map((r) => (r.ring === "deep" ? "The deep" : "Inner sea")),
+    );
     expect(choices.map((c) => c.name)).toEqual([
       ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
-      ...world.regions.filter((r) => r.ring === "deep").map((r) => r.name),
+      ...farther.map((r) => r.name),
     ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
     expect(choices[10]?.distance).toContain("six seas");
     const deep = world.regions.filter((r) => r.ring === "deep");
-    expect(choices.slice(11)).toEqual(
+    expect(choices.slice(11, 11 + deep.length)).toEqual(
       deep.map(({ id, name, difficulty }) => ({ id, name, difficulty, distance: "The deep" })),
     );
-    expect(choices.at(-1)?.distance).toBe("The deep");
+    expect(choices[10 + deep.length]?.distance).toBe("The deep");
+    expect(choices.at(-1)?.distance).toBe("Inner sea");
   });
 
   it("restarts where the ship is now, with fresh luck and the story still to come", () => {

@@ -1983,6 +1983,157 @@ Murder’s problems and perks at play time so either module can load first.
 Keep the one picker and check for Bated and prior ownership on the same
 saved chart.
 
+## D-174 · 2027-01-01 · The Asylum *(draft for Evan)*
+
+Use the nine existing islands of Lower Paperwork in the order in the entry,
+with Observation at the Attendants’ seat, Nearer Pudding. Keep the island
+numbers. Rename only on the old planet with Arcadia and credit earlier
+holdings, including Observation. Keep the sea record, save version and
+replay fingerprint. Allow a sea to take its home port before the player
+decides its future. Reading the handbook also discharges the Attendants
+abroad. Add written inner seas after the eleven rim choices in the test game.
+
+Use plum and white for the nameplate, stitched white padding, five crayons
+and a still grain beside the words. Use the wave sound for the television,
+up to 0.8, with 0.12 per prisoner at the quay. Put the fog 1,280 east and
+720 north of centre, radius 540. Give the crew eight seconds before sleep.
+Give the launch five seconds to reach a ship at anchor. It takes a regular
+hand, leaving at least one aboard. Return them to their ship at dawn if
+there is room. Put the wreck 360 beyond Phantom towards the centre,
+within reach at 180. A quarter day for admission, three days for Teen’s
+letter and 365 days between New Years. Count anchoring at the Pile as
+meeting Teen. Keep Grisha’s issue of the blank and record its use here.
+Rest clears hunger. Linnet adds half as much sight again. Quilting costs
+650 from the first visit, absorbs three hits a fight and costs 6% speed.
+Remember it by ship name.
+
+Count the padded fleet separately from ordinary battles so nobody takes
+damage. Start with 48, less one per island, six fewer for Devout or six
+more for Iconoclast. Lose one ship per 60 sailed. Sail at least 360 even
+on the second trip. Use C for the blankets and guns. Five seconds between
+volleys, three ships per shot, one second to throw the blankets off.
+Each layer costs 22% of the remaining speed. Three put a frigate to sleep,
+four a leviathan. Keep the head count through a loss and retry at any ward.
+
+Leaving the coast ends a visit. Open House feeds the crew, gives up to ten
+provisions and mends eight points each of hull and rig. Shelter applies at
+war even if trade is shut. Count one more provision per holding per day.
+Visiting Hours uses C to hold or release a captain, identified by ship.
+Each prisoner takes one provision a day, costs two points with every power
+and cuts their flag’s aim by 15% while held. Use the boat kind for an
+unflagged ship. Carry the news to each harbour at anchor. Charge 3% more
+there per known prisoner until release.
+
+Share hooks for shelter, hits, hostile aim and defeated boats. Give first
+landings and anchoring the usual tools, including title and defeat. Let a
+foreign landing start a memory. Always copy bare hull effects before a sea
+changes them. The short choices, directions, prices, descriptions, signs,
+shoe bill, card, chair, news and log notices in the two content files and
+the test label “Inner sea” are drafts. Keep the supplied speeches whole
+in content and use the usual sentence breaks on the page.
+
+## D-175 · 2027-01-01 · The United *(draft for Evan)*
+
+Use The Damp Quarter on new charts. Keep all ten shores, ports and IDs.
+Clerk's Elbow becomes Datum. Leave older charts as drawn. Add written deep
+and inner seas after the eleven rim choices in the test game. Use cream on
+red (9.34 to 1), twelve rays and a paper coast at 148% of the real one.
+Keep the coast and ladder in sight so the player can land. Show a folded
+corner after each claim. No moving paper. Use the words-only page.
+
+On the first anchor offer Go on or Skip applause. Put the television,
+lodgers, kitchen wall, Drab's desk and Nadia's questions under At the hatch
+on F. Even a closed market leaves the hatch open. Use C for the problems.
+Give Vera one mild review, praise and abuse. Come back a day later for
+another try. Whisper past rows G and K, waiting when Flatt turns. Keep the
+form and the jar with their sellers' seas until spent. Sell the record at
+open markets for 30 coin and give it through the hatch for nothing. Keep
+the list of lodgers even through a lost claim. Count early purchases and
+conquests of Vacancies automatically when the eighth lodger arrives.
+
+Start the Bureau with eleven ships and take one away per island held. Offer
+Show the flag or Not yet. Lead the two left across different banks. Pencil in
+eleven feet at (400, 400) and (1200, −800) and six at (−1200, 800) from the
+sea centre. Officially forty. The frigate draws seven, the leviathan ten.
+Warn at 490, run aground at 155, wear eight points and back off. The guns
+take 17 or five every four seconds. Spare the ship the last shot. Leaving
+the sea or losing a claim also ends the attempt. Grounded ships stay.
+Five ships parade daily, 115 apart. Allow 67 to cut through. Take three
+quarters of a day to turn and chase at 40 units a second.
+
+Take Datum at Go to the office and end the Bureau's holdings and wars then.
+Remember leaving at the girl's question so the chair doesn't break twice.
+Plain Soundings adds 5% to prices. Show one wreck per sea and use 40, 120
+and 600 feet for the three depth bands outside the banks. Never Better uses
+the outpost starting stability as a floor, even on a new conquest. Show
+official reports away from shore or farther than 140 from a captain's ship.
+Keep the real stores, crew and damage. A captain leaving gets the empty
+ship report. Keep the fire line for when remote fires exist.
+
+The rim's seller table ends at level seven. Try level nine and 8,000 coin
+for Nadia. Keep the submarine with the ship's name. Give it 90 seconds of
+air and two speeds, 90 and 180. Warn when the trip back at half speed would
+take the air left. Remember each 330-unit square surveyed. Find a wreck
+within sight and take one salvage within 140, delivered on return within
+140 of the ship if there's room. Name the nearest other boat in range (380)
+on the fire button. Hit a frigate or leviathan for 65 and smaller boats for
+110. A hostile boat within 140 takes eight hull every four seconds from
+the unattended ship. A hit on the surfaced submarine sinks it.
+
+All of this fits the existing sea facts and speech cursor. Share the hooks
+for leaving a finished speech, taking the home port before the answer,
+defeating a power, loyalty everywhere, a purchase fitted by its seller,
+a sale at every market and a visit while a market is shut. Keep the helm,
+air and torpedo in the same save as the ship. Keep the ordinary attack
+penalty for a torpedo, even on first contact.
+
+Joining D-174 and D-175, use one occupied check with each sea's own
+record. Observation can be on an older chart before the other wards fall.
+Datum needs the office and an open or settled conflict. Share the defeat
+order. The Bureau clears its demands and returns to neutral. The Attendants
+keep their terms. Neither power falls twice.
+
+Keep the 89 earlier greeting rows and add nine for The Asylum and ten for
+The United. As in D-159, each new speaker has one supplied greeting for all
+three moods. Leave both Vacancies and Datum out of the eight claims that
+set up the election in the browser test.
+
+Joining the rim, deep and inner seas, keep “The deep” from D-169 and
+“Inner sea” for the last two starts. Keep each home port's own record
+when crediting old claims. A plotted stop at the Pile counts for Teen.
+Tell each sea once when a ship goes down. Only start a sea's record if
+it has something to remember. Enemy fire during a dive counts as a lost
+fight at the lighthouse.
+
+## D-181 · 2027-01-01 · Landings and the warlords’ terms *(draft for Evan)*
+
+Count a flagship dropping anchor on a plotted course exactly as at the helm.
+Let a standing order keep its own choice of work. A captain landing alone
+learns nothing for the player.
+
+Count Bureaucrat, Devout, Handrail and a hunt still on. Loosi adds a turn
+for each reason up to her usual limit, less one for an Iconoclast. The
+others ask once. Use Greenwood’s existing fee. Plongar likes a rail, so it
+doesn’t count against the player there. Keep the exceptions for an
+Iconoclast in each sea. Keep Plongar’s choice and retries on his shelf
+so there is water for the chase.
+
+When Magda wants it in writing, repeat her offer with **Sign for the job**.
+Leave the fight open. Give her brig iron strakes for the harder fight.
+Keep the signature and the inspections in the seas’ existing facts.
+In an older save, close an unfinished offer that no longer applies and
+let the player choose again. Don’t spend coin or decide on their behalf.
+
+Use the first true confession in the list on the quay and offer all true
+ones at Coalhole, in that order. Spend Let Off on the first inspection
+that would cost coin in each sea. Keep the inspector’s “Good day.”
+Neither goes free already. A pirate’s demand is no fine.
+
+Enter Osip as an ordinary new hand from Kopirka before the specialists.
+Give a hand lost on the Ride the same one return as a battle casualty.
+Keep the wreck rules. Add Frunkle’s second line to the opening wherever
+the first is already written, keeping each shore’s own words.
+
 ## D-178 · 2027-01-01 · The way into the deep *(draft for Evan)*
 
 Take the seven gifts from the sea records. Keep the order they arrive

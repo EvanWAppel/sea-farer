@@ -186,6 +186,11 @@ export const asks = {
 export const confessions = {
   kept: "'People kept vanishing.' That's the whole entry. Oh, that's *good*.",
   burned: "Nine temples. Was anybody cold?",
+  forged: "'Reclassified as heating fuel.' I've gone all shivery.",
+  poured: "She'd waited all her life for that drink. You *shit*.",
+  bed: "You knew. Did you know? Don't tell me. Do tell me.",
+  noodles: "They had names. They'd only just picked them.",
+  kelp: "A plant. You made a *plant* cry.",
   biscuit:
     "'Took the last biscuit, blamed the cook.' It's thin. I'll take it. I'll fucking take it.",
 } as const;
@@ -338,6 +343,11 @@ export const labels = {
   biscuit: "I blamed the cook.",
   kept: "I kept the sacrifices.",
   burned: "I burned the temples.",
+  forged: "Forged the order in Kopekiya",
+  poured: "Poured out the drink in Mai Tai Town",
+  bed: "Put Mulch or Skelly in the bed first",
+  noodles: "Ate the noodles in The Bleeding Edge",
+  kelp: "Broke up cruelly with the kelp",
   quay: "On the quay",
   son: "The son",
   crew: "The crew",

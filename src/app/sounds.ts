@@ -11,6 +11,7 @@ import { inPort } from "../sim/port";
 import { bandOrHub } from "../sim/regions";
 import { currentShare } from "../sim/relics";
 import { beamAt, type Hazard, tideAt } from "../sim/rim";
+import { hiss } from "../sim/seas/asylum-water";
 import { siteById } from "../sim/sites";
 import { isHeld, isNight, secondsOf } from "../sim/state";
 import type { IslandEvent } from "./news";
@@ -415,6 +416,7 @@ export function bedOf(session: Session): Record<BedId, Strength> {
   all.wind = { level: share(wind * sails * shelter), tone: share(wind) };
   all.sea = { level: share((0.45 + 0.55 * wind) * shelter), tone: share(wind * shelter) };
   all.hull = even(ship.speed / 150);
+  all.wave = even(hiss(game));
   all.quay = even(port ? 1 : ship.anchored ? 0.4 : 0);
   for (const hazard of game.world.hazards) {
     const near = nearness(hazard, game);

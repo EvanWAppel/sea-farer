@@ -35,6 +35,8 @@ test("begin in a chosen sea, go straight to an island, and start the sea again",
     "Inherent Vice",
     "Over My Dead Body",
     "Pleasure",
+    "The Asylum",
+    "The United",
   ])
     await expect(seas.getByRole("button", { name })).toHaveCount(1);
   await page.screenshot({ path: "shots/test-sea-title.png", fullPage: true });

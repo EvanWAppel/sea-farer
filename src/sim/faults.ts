@@ -601,16 +601,18 @@ function faultInClaims(game: Rec): Fault {
   }
   if (!distinct(things, names)) return "things";
   if (!entries(conflicts, 2)) return "conflicts";
-  const priorHosts = world.islands.filter((land) => {
+  // A former chart can credit a host even before its conflict opens.
+  const occupied = new Set<number>();
+  const g = game as unknown as Game;
+  for (const land of world.islands) {
     const sea = written(world, land.region);
-    return (
-      sea?.former &&
-      sea.chart &&
-      !sea.all &&
-      sea.conflict?.island === land.name &&
-      (game as unknown as Game).seas?.[sea.sea]?.facts?.priorHost === land.id
-    );
-  });
+    if (!sea?.conflict || sea.all || sea.conflict.island !== land.name) continue;
+    if (
+      (g.seas && sea.conflict.occupied?.(g, land.id)) ||
+      (sea.former && sea.chart && g.seas?.[sea.sea]?.facts?.priorHost === land.id)
+    )
+      occupied.add(land.id);
+  }
   const king = conflicts.find((c) => temples.includes(c.island as number));
   if (burned.length > 1 && king?.result !== "burned") return "temples";
   if (king?.result === "kept") {
@@ -633,7 +635,7 @@ function faultInClaims(game: Rec): Fault {
       (result === null
         ? !sea.all &&
           !(story.force && !story.force.as) &&
-          !priorHosts.some((host) => host.id === island) &&
+          !occupied.has(land.id) &&
           holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
@@ -643,21 +645,23 @@ function faultInClaims(game: Rec): Fault {
       return "conflict";
   }
   const taken = [
-    ...priorHosts.map(({ id }) => ({ island: id })),
-    ...problems.filter((p) => p.claimed),
-    ...conflicts.filter((c) => {
-      const story = stories.get(c.island as number);
-      return (
-        story &&
-        !("steps" in story) &&
-        (c.result !== null ||
-          (story.force &&
-            !story.force.as &&
-            (holdings.some((h) => h.island === c.island) ||
-              (Array.isArray(forced) && forced.includes(c.island)))))
-      );
-    }),
-  ].map((p) => p.island);
+    ...occupied,
+    ...problems.filter((p) => p.claimed).map((p) => p.island),
+    ...conflicts
+      .filter((c) => {
+        const story = stories.get(c.island as number);
+        return (
+          story &&
+          !("steps" in story) &&
+          (c.result !== null ||
+            (story.force &&
+              !story.force.as &&
+              (holdings.some((h) => h.island === c.island) ||
+                (Array.isArray(forced) && forced.includes(c.island)))))
+        );
+      })
+      .map((c) => c.island),
+  ];
   for (const ruler of world.islands) {
     if (!conflictAt(world, ruler)) continue;
     const sea = written(world, ruler.region);

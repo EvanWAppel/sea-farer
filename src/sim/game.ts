@@ -33,6 +33,7 @@ import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
+import { landAtAnchor } from "./landing";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
@@ -43,7 +44,7 @@ import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
 import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } from "./port";
 import { meetNeighbours, passPowers, type Realms, seatPowers } from "./powers";
-import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
+import { abandonJob, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
 import { reasonable } from "./reasonableSea";
 import { orderRefit } from "./refits";
@@ -56,11 +57,13 @@ import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { passageOfAdmiral } from "./seas/admiral";
 import { dayOff } from "./seas/blue-effects";
+import { diver } from "./seas/dive";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
 import { thank } from "./seas/pleasure";
-import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { diveOrder, passDive } from "./seas/submarine";
+import { lookAround, passSites, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
@@ -297,6 +300,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     // Whatever this is about, it may be the end of it.
     rest(game);
   }
+  if (diver(game) && !isHeld(game)) return diveOrder(game, command, seaTools());
   if (ASHORE.has(command.type) && firstLanding(game)) return refuse("engaged");
   switch (command.type) {
     case "conversation":
@@ -322,23 +326,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
-      meetNeighbours(game);
-      const arrivals: GameEvent[] = [];
-      const landing = game.world.islands.find((i) => atCoast(i, ship));
-      if (landing)
-        for (const sea of SEA_CLAIMS) {
-          if (!sea.onAnchor) continue;
-          if (game.world.regions[landing.region]?.name === sea.sea) remember(game, sea);
-          if (game.seas[sea.sea])
-            arrivals.push(...(sea.onAnchor(game, landing.id, seaTools()) ?? []));
-        }
-      // Anchoring at a place to work means getting to work. What the queue has made is handed over
-      // even if time is stopped, or it would look as if it were still waiting to be made.
-      return [
-        ...arrivals,
-        ...collect(game),
-        ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
-      ];
+      return landAtAnchor(game);
     }
     case "work":
       if ("id" in command) return giveCourse(game, command);
@@ -475,6 +463,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return feed(game, command.relic);
     case "test-level":
       return levelUp(game);
+    case "submarine":
+      return diveOrder(game, command, seaTools());
     case "test-island":
       return testIsland(game, command.island);
   }
@@ -537,7 +527,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (isHeld(game)) return events;
   const { ship, world } = game;
   const from = { x: ship.x, y: ship.y };
-  if (game.course) pilotCourse(game, ship, game.course);
+  if (game.course) events.push(...pilotCourse(game, ship, game.course));
   const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
@@ -599,6 +589,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   }
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
+  if (diver(game)) return [...events, ...passBoats(game, false)];
   const admiral = passageOfAdmiral(game);
   if (admiral) events.push(...startBattle(game, admiral.id, "them"));
   if (isHeld(game)) return events;
@@ -614,7 +605,10 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
 function passWorld(game: Game, events: GameEvent[], away: boolean, lost = false) {
   rememberPassage(game);
-  if (!lost) events.push(...passClaims(game));
+  if (!lost) {
+    if (diver(game)) events.push(...passDive(game, seaTools()));
+    events.push(...passClaims(game));
+  }
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     if (!away) {

@@ -217,6 +217,7 @@ export const notices = {
   back: "Shoes are back on every foot.",
   stamp: "Grisha stamps your hand. APPROVED.",
   pilot: "The pilot light stays lit. The boiler stays cold.",
+  osip: "Osip",
   spare: "Osip joins the crew.",
   papers: "Take the order to the Osips at Kopirka.",
   copies: "Take the three copies to Grisha at Pechat.",

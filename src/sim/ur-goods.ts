@@ -1,4 +1,4 @@
-import type { Sale } from "../content/claiming";
+import { type Sale, SEA_CLAIMS } from "../content/claiming";
 import { HULLS, type HullId } from "../content/hulls";
 import { needsLevel } from "../content/levels";
 import { TAR, UR_PRICES, type UrPurchase } from "../content/ur-goods";
@@ -8,7 +8,7 @@ import { capacity, cargoWeight, roomFor } from "./cargo";
 import { levelAtSea, levelOf } from "./experience";
 import { barToFit } from "./fittings";
 import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
-import { canAfford, pay } from "./port";
+import { canAfford, isShut, pay } from "./port";
 import { fitDrive } from "./refits";
 import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
@@ -20,7 +20,11 @@ import { atCoast, type Island, islandById } from "./world";
 
 function waresOn(game: Game, island: number) {
   const land = islandById(game.world, island);
-  return written(game.world, land.region)?.wares?.[land.name] ?? [];
+  const local = written(game.world, land.region)?.wares?.[land.name] ?? [];
+  return (game.home === island && game.harbour.market) ||
+    (game.world.ports.some((p) => p.island === island) && !isShut(game, island))
+    ? [...local, ...SEA_CLAIMS.flatMap((s) => s.marketWare ?? [])]
+    : local;
 }
 export function offersOn(game: Game, island: number): UrPurchase[] {
   if (closed(game, island)) return [];
@@ -83,7 +87,7 @@ export function buyAtSea(game: Game, command: Extract<Command, { type: "sea-buy"
       ? "drive" in command && w.drive === command.drive
       : "item" in command && w.item === command.item,
   );
-  if (!sale || !sea) return refuse("not-now");
+  if (!sale || (!sea && !("fit" in sale))) return refuse("not-now");
   const why = barToSale(game, here.id, sale);
   if (why) return refuse(why);
   game.coin -= sale.coin;
@@ -100,6 +104,7 @@ export function buyAtSea(game: Game, command: Extract<Command, { type: "sea-buy"
     game.ship.gear.push(gives.gear);
     return [];
   }
+  if (!sea) throw Error("missing sea");
   remember(game, sea).facts[gives.fact] = true;
   return [{ type: "claim-log", text: gives.line }];
 }

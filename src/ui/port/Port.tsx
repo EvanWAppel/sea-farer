@@ -114,7 +114,12 @@ function Home({ session, order, onLeave }: Props) {
           {page === "workshop" && (
             <Workshop {...at} say={(text) => session.tell(text)} kind={kind} onKind={setKind} />
           )}
-          {page === "market" && market && <Market {...at} port={market} />}
+          {page === "market" && market && (
+            <>
+              <Market {...at} port={market} />
+              <UrShop {...at} island={game.home} />
+            </>
+          )}
         </>
       )}
     </Shore>

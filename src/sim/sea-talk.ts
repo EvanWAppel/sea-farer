@@ -85,7 +85,7 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   if (!sea || sea.sea === UR_GAMESH) return;
   const m = seaMemory(g, sea.sea);
   if (!offer && sea.first && !m?.arrived) {
-    let speech = typeof sea.first === "function" ? sea.first(g) : sea.first;
+    let speech = typeof sea.first === "function" ? sea.first(g, seaTools()) : sea.first;
     const pilot = deepPilot(g);
     if (pilot && sea.sea === "Inherent Vice")
       speech = {

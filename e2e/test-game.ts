@@ -14,11 +14,12 @@ export const REAL = "sea-farer:save";
 
 /** Eight claims leave the player ten XP short of level four. Allow for the voyage
  * there so sighting the shore doesn't open the level card over the test's first key. */
-export function claimAround(game: Game, name: string) {
+export function claimAround(game: Game, name: string, leaveOut?: string) {
   const host = game.world.islands.find((i) => i.name === name);
   if (!host) throw Error(name);
   for (const land of game.world.islands)
-    if (land.region === host.region && land !== host) takeIsland(game, land.id, "agreement");
+    if (land.region === host.region && land !== host && land.name !== leaveOut)
+      takeIsland(game, land.id, "agreement");
   game.xp = Math.max(game.xp, xpFor(4));
   return host;
 }

@@ -48,7 +48,7 @@ export function levelUp(game: Game): GameEvent[] {
   return [{ type: "level", level }];
 }
 
-/** The title offers the rim and all eight deep seas. A restart can be farther in. */
+/** The title offers the rim, the whole deep and the written inner seas. A restart can be farther in. */
 export function startInSea(game: Game, region: number): void {
   const { world, ship, sky } = game;
   const sea = world.regions[region];

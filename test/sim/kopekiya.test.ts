@@ -132,6 +132,11 @@ it.each([1, 2, 3, 4])("takes Osip %i as just one hand", (n) => {
   const hands = g.ship.hands;
   answer(g, `Osip ${n}`);
   expect(save(g).ship.hands).toBe(hands + 1);
+  expect(save(g).ship.logbook?.crew).toContainEqual({
+    name: "Osip",
+    origin: land(g, "Kopirka"),
+    xp: 0,
+  });
   expect(find(g, `Osip ${n}`)).toBeUndefined();
 });
 it("plays the six other problems, keeping the correction and pilot separate from the heating", () => {

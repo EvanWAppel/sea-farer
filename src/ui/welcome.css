@@ -240,3 +240,10 @@
   background: radial-gradient(ellipse, #ffd9ab99, transparent 72%);
   mix-blend-mode: screen;
 }
+
+/* Welcome's television. A still grain leaves the words and the blank legible. */
+.turn-body[data-speaker="shit"] {
+  white-space: pre-wrap;
+  border-inline-start: var(--s16) solid transparent;
+  border-image: repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 8 repeat;
+}

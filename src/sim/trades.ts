@@ -2,7 +2,7 @@ import { SEA_CLAIMS } from "../content/claiming";
 import { ROLES, TRAITS } from "../content/crew";
 import type { Gear } from "../content/goods";
 import { PERKS } from "../content/perks";
-import { type Effects, NO_EFFECTS, TRADE_IDS, TRADES, type Trade } from "../content/trades";
+import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
 import { type Band, UNEASE } from "../content/tuning";
 import { crewEffects } from "./crews";
 import { canGetTo } from "./deeps";
@@ -42,11 +42,10 @@ export function effectsWith(game: Company, ship: Manned): Effects {
 
 /** Everything in force aboard: strange trades, fittings, people, perks and the crew's standing, added up. */
 export function effectsOf(game: Company & { ship: Manned }): Effects {
-  let effects = effectsWith(game, game.ship);
+  const effects = effectsWith(game, game.ship);
   if ("seas" in game)
     for (const sea of SEA_CLAIMS) {
       if (!sea.effects || !(game as Game).seas[sea.sea]) continue;
-      if (effects === NO_EFFECTS) effects = { ...effects };
       sea.effects(game as Game, effects);
     }
   return effects;

@@ -9,6 +9,7 @@ import { dayOf, embark, embarkInSea, type Game, handlingOf, obey, step } from ".
 import { holdingOn, takeIsland, waysOnto } from "../../src/sim/holdings";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { perksOf } from "../../src/sim/sea-memory";
+import { frunkle } from "../../src/sim/seas/admiral";
 import { plinth } from "../../src/sim/seas/reasonable";
 import { weatherAt } from "../../src/sim/sky";
 import { ticksIn } from "../../src/sim/state";
@@ -17,6 +18,7 @@ import { atLanding, atSea, conversation } from "../../src/sim/ur-people";
 import { addBoat } from "../helpers/battle";
 import { anchorBy, clearTheSky } from "../helpers/game";
 import { END, order, over, post, spoils } from "../helpers/stakes";
+import { invite } from "../helpers/warlords";
 
 const sea = "Mai Tai Town";
 const region = embark("turnwise").region + 2;
@@ -486,4 +488,73 @@ it("keeps the hunt after retreat, then ends it when Delphine strikes", () => {
   expect(g.boats.some((b) => b.name === "Admiral Delphine")).toBe(false);
   g.tick += ticksIn(1);
   expect(atSea(g)).toBeNull();
+});
+
+it("keeps everyone aboard after pouring the drink away", () => {
+  const g = start();
+  end(g, false);
+  for (let hour = 1; hour <= 120; hour++) {
+    g.tick = ticksIn(hour / 24);
+    passClaims(g);
+  }
+  expect(load(g).seas[sea]?.facts.missing).toBeFalsy();
+});
+
+it("keeps the hunt after beating an unrelated pirate", () => {
+  const g = start();
+  end(g, false);
+  shore(g, "Twisted Pines Inn");
+  const pirate = addBoat(g, { x: g.ship.x + 200 });
+  startBattle(g, pirate.id, "you");
+  const foe = g.battle?.fighters.find((f) => f.boat === pirate.id);
+  if (!foe) throw Error("no pirate");
+  foe.out = "struck";
+  expect(over(order(g, { do: "brace" }))).toEqual(["won"]);
+  expect(g.seas[sea]?.facts.done).toBeFalsy();
+});
+
+it("adds Frunkle's second line at each rim inscription only after release", () => {
+  const g = start();
+  const places = [
+    "Tolgai",
+    "Pechat",
+    "Twisted Pines Inn",
+    "Flicker",
+    "Dud",
+    "Between",
+    "Lintel",
+    "Upstanding",
+    "The Light",
+  ];
+  for (const name of places) {
+    const opening = contactOn(g, shore(g, name))?.opening ?? "";
+    expect.soft(opening, name).toContain("FREE FRUNKLE");
+    expect.soft(opening, name).not.toContain("ABOUT FUCKING TIME");
+  }
+  shore(g, "Proof");
+  answer(g, /Free Frunkle/);
+  const saved = load(g);
+  for (const name of places) {
+    const opening = contactOn(saved, shore(saved, name))?.opening ?? "";
+    expect.soft(opening.match(/FREE FRUNKLE/g), name).toHaveLength(1);
+    expect.soft(opening.match(/ABOUT FUCKING TIME/g), name).toHaveLength(1);
+  }
+});
+
+it("calls Frunkle's rescue a wave for a Skeptic", () => {
+  const g = start();
+  invite(g, "Twisted Pines Inn");
+  answer(g, /Mulch first/);
+  shore(g, "Proof");
+  answer(g, /Free Frunkle/);
+  shore(g, "Nul");
+  const boat = addBoat(g, { x: g.ship.x + 50 });
+  for (let n = 0; n < 100; n++) {
+    const events = frunkle(g, boat);
+    if (!events) continue;
+    expect(g.wrecks.some((w) => w.id === boat.id)).toBe(true);
+    expect(events).toEqual([{ type: "claim-log", text: "a wave, probably" }]);
+    return;
+  }
+  throw Error("no rescue");
 });

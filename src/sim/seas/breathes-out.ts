@@ -24,6 +24,7 @@ import type { raiseRock } from "../story";
 import type { World } from "../world";
 import { returned } from "./afterglow";
 import { gasp, mouth, passWater } from "./breathes-out-water";
+import { warlordWariness } from "./warlords";
 
 const [agnes, light, moll, , house, hob, ines, wren, jory] = locals;
 const find = (g: Game, name: string) => g.world.islands.find((i) => i.name === name);
@@ -92,7 +93,7 @@ export function welcome(g: Game, c: Contact, perks: readonly string[], id: numbe
 }
 
 const causes = ["edge", "cannon", "rock", "drink", "bed"] as const;
-export function onLoss(_g: Game, cause: string, m: SeaMemory) {
+export function onLoss(_g: Game, cause: string, remember: () => SeaMemory) {
   const key =
     cause === "battle"
       ? "cannon"
@@ -103,7 +104,7 @@ export function onLoss(_g: Game, cause: string, m: SeaMemory) {
           : cause === forest
             ? "bed"
             : "rock";
-  const f = m.facts;
+  const f = remember().facts;
   f[key] = Number(f[key] ?? 0) + 1;
   if (f.tow) {
     delete f.tow;
@@ -176,20 +177,13 @@ function counter(g: Game) {
       ? "strakes"
       : "copper";
 }
-function strict(g: Game, perks: readonly string[]) {
-  const admiral = g.seas[TOWN]?.facts;
-  return (
-    perks.some((p) => ["Devout", "Bureaucrat", "Handrail"].includes(p)) ||
-    (admiral?.ending === "poured" && !admiral.done)
-  );
-}
 function file(g: Game, perks: readonly string[]) {
   const other = g.holdings
     .map((h) => g.world.islands.find((i) => i.id === h.island))
     .find((i) => i && g.world.regions[i.region]?.name !== SEA);
   return [
     l.counter[counter(g)],
-    ...(strict(g, perks) ? [l.hard] : []),
+    ...(warlordWariness(g, perks) ? [l.hard] : []),
     ...(other ? [l.note(other.name)] : []),
     ...(perks.includes("Iconoclast") ? [l.matches] : []),
     ...(perks.includes("Common Enemy") ? [l.respect] : []),
@@ -367,7 +361,7 @@ export function onAnswer(g: Game, { island, step, choice }: ClaimResponse): Game
 
 function fight(g: Game, _id: number, t: SeaTools) {
   const f = memory(g).facts;
-  const hard = strict(
+  const hard = warlordWariness(
     g,
     t.perksOf(g).map((p) => p.name),
   );
@@ -464,7 +458,7 @@ export function prepare(
         act(game) {
           const facts = memory(game).facts;
           facts.deal = true;
-          facts.long = strict(game, perks);
+          facts.long = warlordWariness(game, perks) > 0;
           return [log(l.towFrom)];
         },
       },

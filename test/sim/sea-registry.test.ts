@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { TRAFFIC } from "../../src/content/boats";
 import { SEA_CLAIMS } from "../../src/content/claiming";
+import { wards } from "../../src/content/seas/asylum-words";
 import { passBoats } from "../../src/sim/boats";
 import { embark, embarkInSea, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
@@ -115,6 +116,31 @@ it("restores missing seats without renumbering an older frozen chart", () => {
     ["Slurp", 197],
   ]);
   expect(new Set(opened.world.islands.map((i) => i.id)).size).toBe(opened.world.islands.length);
+});
+
+it("credits a held inner port and a deep host once on the same older chart", () => {
+  const g = embark("old inner and deep");
+  for (const [name, former] of [
+    ["The Asylum", "Lower Paperwork"],
+    ["Pleasure", "Waters Previously Mentioned"],
+  ] as const) {
+    const region = g.world.regions.find((r) => r.name === name);
+    const sea = region && written(g.world, region.id);
+    const host = g.world.islands.find((i) => i.name === sea?.conflict?.island);
+    if (!region || !sea || !host) throw Error(name);
+    region.name = former;
+    for (const i of g.world.islands.filter((i) => i.region === region.id))
+      i.name = wards.find((c) => c.island === i.name)?.former ?? "Old port";
+    takeIsland(g, host.id, "force");
+  }
+  const opened = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(opened.holdings).toEqual(g.holdings);
+  expect(opened.claimedSkiffs).toEqual(g.claimedSkiffs);
+  const asylum = opened.seas["The Asylum"]?.facts;
+  expect(asylum?.claimedHost).toBe(g.holdings[0]?.island);
+  expect(asylum?.priorHost).toBeUndefined();
+  expect(opened.seas.Pleasure?.facts.priorHost).toBe(g.holdings[1]?.island);
+  expect(opened.claims.conflicts).toEqual([{ island: g.holdings[1]?.island, result: null }]);
 });
 
 it("restores Bated and a held deep host together just once", () => {

@@ -14,6 +14,7 @@ import {
   WRECKAGE,
 } from "../content/battle";
 import { BOATS, type BoatClass, TRAFFIC } from "../content/boats";
+import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
@@ -120,13 +121,15 @@ export function partyOf(game: Game, fighter: Fighter): Party {
           : effects,
     };
   }
-  const base = { ...effectsAboard(ship) };
+  const base = effectsAboard(ship);
   base.aim *= luck(game, fighter.boat);
   if (fighter.side === "you") rested(game, base);
   const effects =
     visit?.enemy === fighter.boat && Number(visit.weakerUntil) > game.tick
       ? { ...base, hurt: base.hurt / monsters.weak }
       : base;
+  if (fighter.side === "them")
+    for (const sea of SEA_CLAIMS) sea.opposition?.(game, boatById(game, fighter.boat), effects);
   const { built } = classOf(game, fighter.boat);
   if (!built) return { ship, effects };
   return { ship, effects: { ...effects, fells: 0, hurt: effects.hurt * built.hurt } };
@@ -189,6 +192,7 @@ export function startBattle(
   const { ship } = game;
   const foe = boatById(game, boat);
   if (first === "them") {
+    if (SEA_CLAIMS.some((sea) => sea.sheltered?.(game))) return [];
     const rescue = frunkle(game, foe);
     if (rescue) return rescue;
   }
@@ -818,6 +822,7 @@ function fireWeapon(
   let struck = 0;
   for (let i = 0; i < shots; i++) {
     if (next(game.rng) >= chance) continue;
+    if (target === game.ship && SEA_CLAIMS.some((sea) => sea.absorbHit?.(game))) continue;
     hits++;
     if (fells > 0 && next(game.rng) < fells) struck++;
   }
@@ -1045,6 +1050,11 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     // More for whoever was stronger, as they were when it began. Nothing for seeing them run.
     const beaten = [...sunk, ...struck].reduce((sum, f) => sum + strengthBegun(game, f), 0);
     const won = isTended || beaten > 0;
+    if (won)
+      for (const f of [...sunk, ...struck]) {
+        if (f.boat !== null)
+          for (const sea of SEA_CLAIMS) sea.victory?.(game, boatById(game, f.boat));
+      }
     if (won) beatenAdmiral(game, [...sunk, ...struck]);
     lesson(game, won);
     const earned = won ? gain(game, LEVELS.earns.won + LEVELS.earns.wonBy * beaten) : [];

@@ -28,6 +28,7 @@ import type { Watched } from "../sim/neon";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, isLeaking, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
+import { diver } from "../sim/seas/dive";
 import { siteById } from "../sim/sites";
 import {
   type BattleAct,
@@ -1019,7 +1020,7 @@ export class Session {
     this.notices = this.notices.flatMap((n) => {
       const captains = n.captains?.filter(still);
       if (!n.captains || !captains || captains.length === n.captains.length) return [n];
-      return captains.length === 0 ? [] : [{ ...n, ...captainNews(captains), captains }];
+      return captains.length === 0 ? [] : [{ ...n, ...captainNews(captains, this.game), captains }];
     });
     this.#ofCaptains = this.#ofCaptains.filter(still);
     if (this.#busy || this.adrift || this.notices.some((n) => n.ship)) return;
@@ -1034,7 +1035,7 @@ export class Session {
       ];
       this.#ofCaptains = this.#ofCaptains.filter((t) => t.kind !== kind);
       this.notices = this.notices.filter((n) => n !== up);
-      const { text, urgent: bad } = captainNews(captains);
+      const { text, urgent: bad } = captainNews(captains, this.game);
       if (bad) this.speed = 1;
       this.notify(text, bad ? LONG_NOTICE_MS : NOTICE_MS, { captains, urgent: bad });
     }
@@ -1376,7 +1377,7 @@ export class Session {
   }
 
   trimSail(by: 1 | -1): void {
-    const now = this.game.ship.sail;
+    const now = diver(this.game)?.power ?? this.game.ship.sail;
     const set = Math.min(2, Math.max(0, now + by)) as Sail;
     if (set !== now) this.order({ type: "sail", set });
   }

@@ -48,6 +48,7 @@ import {
   talkFor,
   visitTalk,
 } from "./sea-talk";
+import { diver } from "./seas/dive";
 import { type Game, type GameEvent, isNight, type Refusal, refuse, ticksIn } from "./state";
 import { ending, hasTemple } from "./temples";
 import { atCoast, type Island } from "./world";
@@ -159,6 +160,7 @@ export function rememberPassage(g: Game) {
 export const isAboard = (scene: Scene) =>
   ["passage", "intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
 export function atSea(g: Game): Scene | null {
+  if (diver(g)) return null;
   if (specialMessage(g)) return "message";
   if (!g.battle && (!g.memory.active || g.memory.active.scene === "passage") && passageSpeech(g))
     return "passage";
@@ -591,9 +593,12 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
     const read = m.read;
     const card = read && claimCards(g).find((c) => c.island === read.island);
     if (card?.card.locked) return refuse("engaged");
-    if (read && card?.button && !card.card.turns?.[read.turn + 1]) {
-      const sea = written(g.world, landOf(g, read.island).region);
-      if (sea) remember(g, sea).seen = true;
+    if (read && card && !card.card.turns?.[read.turn + 1]) {
+      card.card.onLeave?.(g);
+      if (card.button) {
+        const sea = written(g.world, landOf(g, read.island).region);
+        if (sea) remember(g, sea).seen = true;
+      }
     }
     m.read = null;
     return [];

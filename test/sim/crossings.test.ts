@@ -304,8 +304,10 @@ it("allows home from every sea without opening the other side beyond the ship's 
       const shelf = watersOf(g.world).shelves[to.id];
       if (!shelf) throw Error("missing shelf");
       expect(reachableWaters(g.world, g.ship).has(shelf)).toBe(can);
+      // A course to where the ship is already lands there, and the place may have something to say.
+      const events = obey(g, { type: "course", id: null, to, speed: 1 });
       expect(
-        obey(g, { type: "course", id: null, to, speed: 1 }),
+        events.filter((e) => from !== to || e.type === "refused"),
         `${from.name} to ${to.name}`,
       ).toEqual(can ? [] : [{ type: "refused", why: "too-deep" }]);
     }

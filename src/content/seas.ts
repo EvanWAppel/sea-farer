@@ -1,4 +1,5 @@
 export { afterglow } from "./seas/afterglow";
+export { asylum } from "./seas/asylum";
 export { bleedingEdge } from "./seas/bleeding-edge";
 export { blueMurder } from "./seas/blue-murder";
 export { breathesOut } from "./seas/breathes-out";
@@ -12,4 +13,5 @@ export { pleasure } from "./seas/pleasure";
 export { reasonable } from "./seas/reasonable";
 export { smallHours } from "./seas/small-hours";
 export { tena } from "./seas/tena";
+export { united } from "./seas/the-united";
 export { urGamesh } from "./seas/ur-gamesh";

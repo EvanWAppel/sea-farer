@@ -140,20 +140,23 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the calendar in a moment. Each of eight islands supplies one ingredient.
   Mix them at Last Call. Serving the drink sends the guests home and earns
   Last Orders. Pouring it out earns On the House and puts Admiral Delphine
-  on the player's trail in the warlords' seas. Beat her or fetch the eight
-  again and give her the drink. Drinking it yourself costs a ship and leaves
-  the choice open. The squall comes at four even when the party is over.
+  on the player's trail in the warlords' seas. Every blessing is harder to win
+  while she hunts. Beat her or fetch the eight again and give her the drink.
+  Drinking it yourself costs a ship and leaves the choice open. The squall
+  comes at four even when the party is over.
 
 - **Free Frunkle** (D-159). Let the monster out of the vat at Proof and it
-  sometimes wrecks an attacker. Look for the extra line on the wet brick
-  at Tell Ushmu and on the plinth once the Reasonable Sea has its inscription.
+  sometimes wrecks an attacker. A Skeptic puts it down to a wave. Look for
+  the extra line wherever FREE FRUNKLE appears, including on the plinth
+  once the Reasonable Sea has its inscription.
 
 - **Kopekiya** (D-160). Two seas widdershins of Arcadia, a grey form covers
   [nine islands](docs/backlog/kopekiya.md). Fenya meets the player on the first landing.
   Fish up SHOES and return it at Nakhod. Kotel sells cheap coal and a steam engine.
-  Zoya writes a resume at Nul. Dodge drifting ice and answer inspectors until the
-  sea is settled. With all eight other islands held, collect the missing files for
-  Odarka or have Zoya's order copied and stamped. Both choices give Blankograd.
+  Zoya writes a resume at Nul. Recruit Osip as an ordinary hand at Kopirka.
+  Dodge drifting ice and answer inspectors until the sea is settled. With all
+  eight other islands held, collect the missing files for Odarka or have Zoya's
+  order copied and stamped. Both choices give Blankograd.
   Bureaucrat helps with patrols and treaties. Firebrand brings cheaper hands and
   warm towers. Older games keep What the Tide Kept.
 
@@ -182,9 +185,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   apology wins round one person after force or starts Grug’s poem.
 
 - **Grug’s blessing** (D-163). Hold the eight islands round Flue. Beat Grug at sea
-  for Good Riddance or help him apologise for Let Off. Morning comes and all nine
-  doors open. **BURN THE GOAT** also wins Flue and the blessing. It stays dark,
-  the player gets neither perk and the monsters follow them to other seas.
+  for Good Riddance or help him apologise for Let Off. A wary Grug asks for a
+  fourth line. Let Off excuses the first offence in each sea, including a
+  Kopekiyan inspection. Morning comes and all nine doors open. **BURN THE GOAT**
+  also wins Flue and the blessing. It stays dark, the player gets neither
+  perk and the monsters follow them to other seas.
   Older charts keep The Long Downward.
 
 - **[The Afterglow](docs/backlog/afterglow.md)** (D-164). Four seas turnwise, the chart
@@ -193,15 +198,17 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Hold the eight islands outside Well Away by agreement, purchase or force. Teen Wibble
   finds the switch even if the player never helped her. Norman's button takes everybody's
   eyebrows and leaves the choice open. Leave the machine on for cheap glow and Second
-  Wind. Each hand killed in battle gets up once. Switch it off and chase Plongar down
-  for All Clear. The chase can be tried again. The ruins become gardens, glow sales
+  Wind. Each hand lost in battle or overboard on the Ride gets up once. Make
+  the choice on the Afterglow shelf. Switch off and chase Plongar down for
+  All Clear. Retry there if he escapes. The ruins become gardens, glow sales
   stop and the Attendants think less of the player. Either ending gives Well Away
   and one blessing. Earlier charts keep their old islands.
 
 - **[The Neighbours](docs/backlog/neighbours.md)** (D-165). Four seas widdershins of
   Arcadia, four peoples have drawn a quarter of the chart apiece. Ask any of them
   about the ladder. Hold the eight islands round Between and Magda Mostly offers
-  her job. Take it for Common Enemy, loyal islands and a bad name abroad. Beat her
+  her job. A wary Magda wants a signature or brings a tougher ship. Take the
+  job for Common Enemy, loyal islands and a bad name abroad. Beat her
   with four quarrelling guests for Good Neighbour, mixed crews and letters asking
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
@@ -248,10 +255,29 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   early and hurts Twinge. Only the choice settles the sea. Josette goes home to
   Arcadia, for good or for a fortnight. Clara writes.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-170). Going ashore in the Reasonable Sea,
+- **[The Asylum](docs/backlog/asylum.md)** (D-174). Anchor at any of the nine islands
+  in the Attendants' inner sea to be admitted. Leave with a clipboard. At Welcome,
+  hear out the patient, then sign, walk out or pull the plug. Teen Wibble at the
+  Pile has more to say. Hold the eight islands round Observation and take the
+  patients through the padded fleet in a leviathan or in two frigate trips.
+  Read the handbook at Observation to defeat the Attendants. The choice can wait.
+  Open House gives food, repairs and shelter in every harbour, even at war.
+  Visiting Hours lets you lock up beaten captains and release them again.
+
+- **[The United](docs/backlog/the-united.md)** (D-175). On new charts the Bureau's
+  inner sea has ten islands. The posters peel as the eight dictators move to
+  Vacancies. Once all eight arrive, hold an election there. THERE'S ONLY ONE
+  CHAIR leaves the music playing and the vote open. Hold all nine islands round
+  Datum and lead the Bureau's ships over the sandbanks. Reach the office to beat
+  the Bureau. The girl will wait for an answer. Plain Soundings shows depths and
+  wrecks across the disc and raises harbour prices. Never Better keeps islands
+  loyal and substitutes official reports until the player visits.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-170, D-174, D-175).
+  Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
   The Afterglow, The Neighbours, The Place It Breathes Out, Blue Murder, Inherent Vice,
-  Over My Dead Body or Pleasure brings a greeting.
+  Over My Dead Body, Pleasure, The Asylum or The United brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -469,7 +495,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the chart, click a destination for half ahead or double-click for full ahead. The coast still
   limits speed. Aim for the water off a clicked shore. Take the helm to cancel a plotted
   course. Allow the same crossings as at the helm and warn of a battering before
-  setting out. A captain waits there until the player resumes orders (§9).
+  setting out. A flagship dropping anchor on arrival counts as a landing just
+  as it does at the helm. A captain waits there until the player resumes orders (§9).
 
 ### Power
 
@@ -535,6 +562,16 @@ level for ships, engines and fittings (O2c). For goods of that kind only a selle
 the levels from one to six seas out are 2, 3, 5, 5, 6 and 7, except for nuclear power.
 Supplies, repairs and hiring need no level. Captures and things already owned are yours
 at any level. Hull, drive and fittings decide what a ship can cross.
+
+### Submarines (D-175)
+
+Nadia sells a submarine through the hatch at every quay in The United. A ship
+carries one. Dive from the flagship and use the helm to explore while she waits
+at anchor, exposed to attack. Watch the air, mark depths and bring a small find
+back from a wreck. Each dive gives one torpedo. Firing counts as attacking the
+target. It won't fire in the Reasonable Sea. The submarine stays within the
+same sea, clear of the deep, the hub and the edge. Return to the ship to trade
+or claim an island.
 
 ## 7. Meeting other boats
 
@@ -671,7 +708,10 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
   The Unmoored start on the far rim. They expand, trade, fight each other and take weak
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
-  remaining island. It falls when it loses its last one.
+  remaining island. It falls when it loses its last one. Reading the handbook at
+  Observation discharges the Attendants even if they still hold islands abroad (D-174).
+  Taking Datum after grounding the fleet defeats the Bureau even if it still holds
+  other islands (D-175).
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
@@ -750,8 +790,8 @@ Pratchett's terms (G1).
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
   Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
-  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body and Pleasure use the
-  words-only page.
+  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, The Asylum and
+  The United use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -830,14 +870,14 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   0.13.0. Only passing merges receive release tags. Keep the build number on
   the title screen, in the menu and in saved games. The save format number
   changes separately when the data shape changes.
-- **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
-  hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
-  begun and never changed afterwards. Its coin and the stores at home are topped up after every
+- **Test games** (D-080, D-174, D-175) let you try a thing without first playing for the
+  hours it takes to earn it. A test game is an ordinary game that carries a mark,
+  set when it is begun and never changed afterwards. Its coin and the stores at home are topped up after every
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
   fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
-  still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
+  still costs the hand, the skiff or all provisions aboard. A test begun in Ur-Gamesh can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
@@ -848,8 +888,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   contents say what it is, and nothing opens it. The title page offers test games when the page
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
   to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
-  offers the other rim seas in distance order, then all eight deep seas with a frigate,
-  four blessings and Hod (D-178). While one is played, a label at the top edge of the window says
+  offers the eleven other rim seas in distance order, then all eight deep seas with a frigate,
+  four blessings and Hod (D-178), and the written inner seas (D-174, D-175). While one is played, a label at the top edge of the window says
   "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.

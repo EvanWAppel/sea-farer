@@ -41,6 +41,7 @@ export function blankSea(): SeaMemory {
     facts: {},
   };
 }
+export const loyalEverywhere = (game: Game) => SEA_CLAIMS.some((s) => s.loyalEverywhere?.(game));
 export const written = (world: World, region: number) =>
   SEA_CLAIMS.find(
     (s) =>
