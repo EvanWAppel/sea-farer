@@ -5,7 +5,7 @@
 
 export const HUB = { region: "The Middle of Things", island: "The Stopper" };
 
-export const AUDIBLE = "The Audible Edge";
+export const AUDIBLE = "The Bleeding Edge";
 export const OPPOSITE = "The Place It Breathes Out";
 
 export const REGION_NAMES = {

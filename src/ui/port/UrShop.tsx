@@ -3,7 +3,7 @@ import { needsLevel } from "../../content/levels";
 import { REFUSED } from "../../content/text";
 import { TAR, UR_PRICES, UR_SHOP as W } from "../../content/ur-goods";
 import { isBurned } from "../../sim/temples";
-import { barToDrive, barToPurchase, drivesOn, offersOn, purchaseLevel } from "../../sim/ur-goods";
+import { barToPurchase, barToSale, offersOn, purchaseLevel, salesOn } from "../../sim/ur-goods";
 import { heronHere } from "../../sim/ur-people";
 import { Choice } from "../Choice";
 import { Offers } from "../Conversation";
@@ -12,21 +12,21 @@ import type { Section } from "./section";
 export function UrShop({ game, order, island }: Section & { island: number }) {
   const offers = offersOn(game, island);
   const pit = isBurned(game, island);
-  const drives = drivesOn(game, island);
+  const drives = salesOn(game, island);
   if (!pit && !offers.length && !drives.length) return <Offers game={game} order={order} />;
   return (
     <section>
       <Offers game={game} order={order} />
       {(pit || offers.length > 0) && <p>{W.aboard(game.ship.hold.bitumen, game.coin)}</p>}
       {drives.map((w) => {
-        const why = barToDrive(game, w);
+        const why = barToSale(game, island, w);
         return (
           <Choice
-            key={w.drive}
+            key={w.name}
             name={w.name}
             says={[W.costs(W.coin(w.coin)), w.about, why && REFUSED[why]].filter(Boolean).join(" ")}
             can={!why}
-            onChoose={() => order({ type: "sea-buy", drive: w.drive })}
+            onChoose={() => order(w.command)}
           />
         );
       })}

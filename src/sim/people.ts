@@ -8,6 +8,7 @@ import {
   TRAITS,
   type Trait,
 } from "../content/crew";
+import { EDGE, MARKET } from "../content/seas/bleeding-edge";
 import { mostHands } from "./fittings";
 import { dist } from "./geometry";
 import { inPort, noPort, openPortHere, portHere } from "./port";
@@ -24,8 +25,16 @@ export function wageOf({ role, trait }: Pick<Person, "role" | "trait">): number 
   return ROLES[role].wage * wage;
 }
 
+export const willing = (game: Game, person: Person) =>
+  person.trait !== "brave" || game.seas[MARKET]?.facts.rail !== true;
+
 /** Coin to sign somebody on. */
-export const signOnFee = (person: Person): number => Math.ceil(wageOf(person) * PEOPLE.signOn);
+export const signOnFee = (person: Person, game?: Game): number =>
+  Math.ceil(
+    wageOf(person) *
+      PEOPLE.signOn *
+      (person.trait === "brave" && game?.seas[MARKET]?.facts.rail === false ? EDGE.fee : 1),
+  );
 
 /** How many days behind with their pay the player is. */
 export const daysOwed = (person: Person): number => person.owed / wageOf(person);
@@ -43,11 +52,11 @@ export function signOn(game: Game): GameEvent[] {
   const port = openPortHere(game);
   if (!port) return refuse(noPort(game));
   const { berth } = port;
-  if (!berth?.person) return refuse("no-hands");
+  if (!berth?.person || !willing(game, berth.person)) return refuse("no-hands");
   const { person } = berth;
   if (people.some((p) => p.role === person.role)) return refuse("fitted");
   if (ship.hands >= mostHands(ship)) return refuse("crew-full");
-  const fee = signOnFee(person);
+  const fee = signOnFee(person, game);
   if (game.coin < fee) return refuse("no-coin");
   game.coin -= fee;
   ship.hands++;

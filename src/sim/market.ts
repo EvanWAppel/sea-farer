@@ -4,6 +4,7 @@ import { CLAIM } from "../content/holdings";
 import { LEVELS } from "../content/levels";
 import { PORTS } from "../content/ports";
 import { type NewsId, OPINION } from "../content/powers";
+import { EDGE, MARKET as NIGHT_MARKET } from "../content/seas/bleeding-edge";
 import { SITE_KINDS } from "../content/sites";
 import { type Band, SITES } from "../content/tuning";
 import { roomFor } from "./cargo";
@@ -13,7 +14,7 @@ import { dist } from "./geometry";
 import { domainOn } from "./holdings";
 import { atHome, noPort, openPortHere } from "./port";
 import { meet } from "./powers";
-import { bandOf } from "./regions";
+import { bandOf, landOf } from "./regions";
 import { int, next, pick, type Rng, seedRng } from "./rng";
 import { priceChange } from "./seas/reasonable";
 import { weighted } from "./sites";
@@ -261,7 +262,12 @@ export function warm(port: Port, by: number): void {
 function thank(game: Game, port: Port, good: Good, way: Way, coin: number): void {
   const liked = port.makes.includes(good) === (way === "buy");
   const rate = CLAIM.trade + (port.lacks.includes(good) ? CLAIM.wanted : 0);
-  warm(port, coin * rate * (liked ? 1 : -1));
+  const trust =
+    game.seas[NIGHT_MARKET]?.facts.rail &&
+    (game.world.regions[landOf(game, port.island).region]?.difficulty ?? 0) > EDGE.difficulty
+      ? EDGE.trust
+      : 1;
+  warm(port, coin * rate * (liked ? trust : -1));
   // Whoever holds the place feels the same, a little.
   const theirs = domainOn(game, port.island);
   if (theirs) {

@@ -99,7 +99,11 @@ function teach(g: Game): GameEvent[] {
   } else f.lesson = next;
   return [];
 }
-export function activities(g: Game, { atCoast, newShip }: SeaTools) {
+export function activities(
+  g: Game,
+  { newShip }: SeaTools,
+  at: Game["world"]["islands"][number] | undefined,
+) {
   const list: { island: string; card: Step; replace?: boolean }[] = [];
   const m = g.seas[TENA],
     f = m?.facts;
@@ -112,7 +116,7 @@ export function activities(g: Game, { atCoast, newShip }: SeaTools) {
     ];
     list.push({ island: "Ordan", replace: true, card: { ...tena.conflict, turns } });
   }
-  const here = g.ship.anchored && g.world.islands.find((i) => atCoast(i, g.ship))?.name;
+  const here = at?.name;
   if (here === "Gants" && g.gender === "neither" && f?.sarnai === undefined)
     list.push({
       island: here,

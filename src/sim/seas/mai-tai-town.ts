@@ -228,7 +228,7 @@ export function local(g: Game, island: string) {
   }
   if (island === "Proof" && f?.free) return { line: lines.free };
 }
-export function encounter(g: Game): Speech | undefined {
+export function encounter(g: Game): (Speech & { kind: "encounter" }) | undefined {
   const m = g.seas[TOWN],
     f = m?.facts;
   const sea = g.world.regions[g.region];
@@ -244,7 +244,12 @@ export function encounter(g: Game): Speech | undefined {
     return;
   const answers = [{ label: W.fight, reply: [] as string[] }];
   if (f.secondDrink) answers.push({ label: W.give, reply: [lines.even] });
-  return { speaker: W.admiral, lines: [f.retry ? W.hail : lines.admiral], answers };
+  return {
+    kind: "encounter",
+    speaker: W.admiral,
+    lines: [f.retry ? W.hail : lines.admiral],
+    answers,
+  };
 }
 export function finishEncounter(
   g: Game,

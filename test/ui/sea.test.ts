@@ -77,6 +77,37 @@ it.each(["Dzuun", "Checkout"])("opens the right first conversation on Claim at %
   }
 });
 
+it.each(["Flicker", "Lintel"])("opens Claim or the first quay scene at %s", (name) => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const game = embark("first landing");
+  game.memory.introduced = true;
+  const island = game.world.islands.find((i) => i.name === name);
+  if (!island) throw Error(name);
+  anchorBy(game, island);
+  game.region = island.region;
+  const tree = Sea({ game, keeper: new Keeper(1), onLeave: vi.fn(), onRestart: vi.fn() });
+  const claim = propsIn(tree).find((p) => p.onClaim)?.onClaim;
+  if (typeof claim !== "function") throw Error("Missing Claim");
+  claim();
+  expect(game.memory.active?.scene ?? null).toBe(name === "Lintel" ? "ashore" : null);
+});
+
+it("keeps the comb on Land when it comes before Lenny at Checkout", () => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const game = embark("comb");
+  const island = game.world.islands.find((i) => i.name === "Checkout");
+  if (!island) throw Error("Checkout");
+  anchorBy(game, island);
+  game.region = island.region;
+  game.memory.introduced = game.memory.comb = true;
+  const tree = Sea({ game, keeper: new Keeper(1), onLeave: vi.fn(), onRestart: vi.fn() });
+  const claim = propsIn(tree).find((p) => p.onClaim)?.onClaim;
+  if (typeof claim !== "function") throw Error("missing claim action");
+  claim();
+  expect(game.memory.active).toBeNull();
+  expect(game.memory.comb).toBe(true);
+});
+
 it("the Settings handler saves a gender change without losing any experience", () => {
   vi.stubGlobal("localStorage", new FakeStorage());
   const game = embark("earned");

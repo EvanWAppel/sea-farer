@@ -12,7 +12,7 @@ import { perksOf } from "../../src/sim/sea-memory";
 import { plinth } from "../../src/sim/seas/reasonable";
 import { weatherAt } from "../../src/sim/sky";
 import { ticksIn } from "../../src/sim/state";
-import { drivesOn } from "../../src/sim/ur-goods";
+import { salesOn } from "../../src/sim/ur-goods";
 import { atLanding, atSea, conversation } from "../../src/sim/ur-people";
 import { addBoat } from "../helpers/battle";
 import { anchorBy, clearTheSky } from "../helpers/game";
@@ -138,6 +138,13 @@ it("starts two seas turnwise with nine named islands, including the hotel market
   );
   for (const i of islands(g)) expect(contactOn(g, i.id)?.portrait).toBe("");
 });
+it("checks the fitted sun deck before the level at Checkout", () => {
+  const g = start();
+  shore(g, "Checkout");
+  g.ship.drive = "solar";
+  expect(obey(g, { type: "sea-buy", drive: "solar" })).toMatchObject([{ why: "fitted" }]);
+});
+
 it("meets Lenny on any first landing, saves mid-turn, and sells the sun deck on the first visit at level three", () => {
   for (const i of islands(start())) {
     const g = start();
@@ -147,7 +154,9 @@ it("meets Lenny on any first landing, saves mid-turn, and sells the sun deck on 
     expect(conversation(load(g))?.speaker).toBe("Lenny");
     while (g.memory.active) obey(g, { type: "conversation", scene: "next" });
     const hotel = shore(g, "Checkout");
-    expect(drivesOn(g, hotel).find((w) => w.name === "sun deck")?.about).toContain(needsLevel(3));
+    expect(salesOn(g, hotel).find((w) => "drive" in w && w.name === "sun deck")?.about).toContain(
+      needsLevel(3),
+    );
     expect(atLanding(g)).toBeNull();
     const solar = { type: "sea-buy", drive: "solar" } as const;
     expect(obey(g, solar)).toMatchObject([{ why: "level" }]);

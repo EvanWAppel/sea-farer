@@ -90,7 +90,7 @@ function joinedBy(world: Land, at: Vec, from: Region): Region | undefined {
 }
 
 /** A small round island with a few bumps in it. */
-function raiseRock(world: Land, { x, y }: Vec): Island {
+export function raiseRock(world: Land, { x, y }: Vec): Island {
   const coast = Array.from({ length: ISLANDS.coastPoints }, (_, i) => {
     const angle = (i / ISLANDS.coastPoints) * TAU;
     const bump = 0.86 + 0.09 * Math.sin(3 * angle + 1) + 0.05 * Math.sin(5 * angle);

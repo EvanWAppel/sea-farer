@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { contactOn } from "../../src/app/contact";
 import { Session } from "../../src/app/session";
 import { HULLS } from "../../src/content/hulls";
+import { needsLevel } from "../../src/content/levels";
 import { greetingFor } from "../../src/content/reception";
 import { AFTER_FIRE } from "../../src/content/ur-gamesh";
 import { UR_SHOP } from "../../src/content/ur-goods";
@@ -186,6 +187,26 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
     portrait: "contacts/trousers.jpg",
     mood: null,
   });
+});
+
+it("keeps Chimeg’s lesson open when the cup is put away", () => {
+  const { game, page, island, onClose } = landing("Suun");
+  game.claims.problems.push({ island: island.id, step: 1, since: game.tick, claimed: false });
+  page().press("Put the cup on its shelf");
+  expect(onClose).not.toHaveBeenCalled();
+  expect(page().buttons).toContain("Learn throat singing");
+});
+
+it("shows the level once for the sun deck at Checkout", () => {
+  const { game, island } = landing("Checkout");
+  const shop = UrShop({ game, island: island.id, order: vi.fn() });
+  const offer = toChildArray(shop.props.children).find(
+    (c) =>
+      isValidElement(c) && c.type === Choice && "name" in c.props && c.props.name === "sun deck",
+  );
+  if (!isValidElement(offer) || !("says" in offer.props) || typeof offer.props.says !== "string")
+    throw Error("missing sun deck");
+  expect(offer.props.says.split(needsLevel(3))).toHaveLength(2);
 });
 
 it("leaves Temmet out of the sloop offer while the heron minds the shop", () => {

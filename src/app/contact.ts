@@ -54,11 +54,13 @@ export function strangerGreeting(game: Game, island: number) {
 
 export function contactOn(game: Game, island: number) {
   const { name, region } = islandById(game.world, island);
-  const localWords = localLine(
-    game,
-    name,
-    island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
-  );
+  const localWords =
+    written(game.world, region)?.greeting?.(game, island) ??
+    localLine(
+      game,
+      name,
+      island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
+    );
   const absence =
     game.seas[TOWN]?.facts.forest &&
     (island === game.home || holdingOn(game, island)) &&

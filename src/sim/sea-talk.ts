@@ -4,6 +4,7 @@ import { UR_GAMESH } from "../content/ur-gamesh";
 import { PEOPLE_TIME, PEOPLE_WORDS as W } from "../content/ur-people";
 import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
+import { passQueues } from "./queue";
 import { landOf } from "./regions";
 import { remember, resultOf, seaMemory, written } from "./sea-memory";
 import { type Game, ticksIn } from "./state";
@@ -12,7 +13,16 @@ import { atCoast } from "./world";
 
 export type SeaScene = "aboard" | "ashore" | "amends";
 type Kind =
-  "why" | "letter" | "reply" | "first" | "force" | "bought" | "second" | "amends" | "encounter";
+  | "visit"
+  | "why"
+  | "letter"
+  | "reply"
+  | "first"
+  | "force"
+  | "bought"
+  | "second"
+  | "amends"
+  | "encounter";
 interface Talk {
   sea: SeaClaims;
   speaker: string;
@@ -42,14 +52,17 @@ export function noteDeparture(g: Game) {
 export function aboard(g: Game) {
   for (const sea of SEA_CLAIMS) {
     const m = seaMemory(g, sea.sea);
-    const speech = m && sea.encounter?.(g);
-    if (speech && !away(g, g.world.regions[g.region]?.name ?? ""))
-      return {
-        sea,
-        kind: "encounter",
-        speaker: speech.speaker ?? W.captain,
-        speech,
-      } satisfies Talk;
+    const speech = m && sea.aboard?.(g);
+    if (speech) {
+      const kind = speech.kind ?? "visit";
+      if (kind === "visit" || !away(g, g.world.regions[g.region]?.name ?? ""))
+        return {
+          sea,
+          kind,
+          speaker: speech.speaker ?? (kind === "visit" ? W.cook : W.captain),
+          speech,
+        } satisfies Talk;
+    }
     if (!sea.people || sea.sea === UR_GAMESH || !m || m.replied || m.settled === null) continue;
     const kind =
       m.reason === null
@@ -83,14 +96,16 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   const sea = written(g.world, land.region);
   if (!sea || sea.sea === UR_GAMESH) return;
   const m = seaMemory(g, sea.sea);
-  if (!offer && sea.first && !m?.arrived)
+  if (!offer && sea.first && !m?.arrived) {
+    const speech = typeof sea.first === "function" ? sea.first(g) : sea.first;
     return {
       sea,
       island,
-      speaker: sea.first.speaker ?? W.captain,
-      speech: sea.first,
+      speaker: speech.speaker ?? W.captain,
+      speech,
       kind: "first",
     };
+  }
   const local = localMemory(g, island);
   if (!m || !local?.history) return;
   const { contact, history } = local;
@@ -143,6 +158,7 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
   const m = remember(g, sea);
   switch (kind) {
     case "encounter":
+    case "visit":
       break;
     case "why":
       m.reason = choice;
@@ -169,5 +185,5 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
       else m.heard.push(island);
     }
   }
-  sea.onTalk?.(g, kind, island, choice);
+  sea.onTalk?.(g, kind, island, choice, passQueues);
 }

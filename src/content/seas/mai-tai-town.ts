@@ -11,7 +11,6 @@ import {
 } from "../../sim/seas/mai-tai-town";
 import type { SeaClaims } from "../claiming";
 import { DRIVES, REFITS } from "../drives";
-import { needsLevel } from "../levels";
 import { guests, lines, RESORT as R, TOWN, W } from "./mai-tai-words";
 
 const [delphine, lenny] = guests;
@@ -32,8 +31,8 @@ export const maiTaiTown: SeaClaims = {
       "M-24 0 q6 12 12 0 t12 0 t12 0 t12 0",
     ],
   },
+  firstOnClaim: "ashore",
   first: {
-    beforeClaim: true,
     speaker: lenny.name,
     scene: "Lenny is drunk on the beach.",
     lines: ["See that forest on Lost Flip-Flop? Nobody gets out.", lenny.greeting],
@@ -52,9 +51,10 @@ export const maiTaiTown: SeaClaims = {
       {
         name: "sun deck",
         drive: "solar",
+        fittedFirst: true,
         level: REFITS.solar.level,
         coin: R.solar,
-        about: `${needsLevel(REFITS.solar.level)} ${DRIVES.solar.about}`,
+        about: DRIVES.solar.about,
       },
     ],
   },
@@ -154,6 +154,7 @@ export const maiTaiTown: SeaClaims = {
   ],
   conflict: {
     island: delphine.island,
+    stage: (game, here) => (here && ready(game) ? undefined : null),
     text: W.ready,
     choices: [
       { says: "Serve it", as: "served", after: delphine.served },
@@ -174,9 +175,8 @@ export const maiTaiTown: SeaClaims = {
   visit,
   onClaim: collect,
   onAnswer: finish,
-  settleHere: ready,
   onTick: passTown,
   valid: validTown,
-  encounter,
+  aboard: encounter,
   onTalk: finishEncounter,
 };

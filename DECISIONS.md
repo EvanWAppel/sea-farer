@@ -1346,3 +1346,107 @@ keep track of the dancing. Neither visit at sea counts as going ashore.
 Keep the seventeen original speakers in the greeting snapshot and add the
 nine from each sea. Each new contact has one greeting across all three
 moods until the expression sheets arrive.
+
+## D-162 · 2027-01-01 · The Bleeding Edge *(draft for Evan)*
+
+Keep the eight island numbers in order from Ladle Row to Brake. Add Slurp
+346 east and 200 north of the sea's centre, clear of the crossings. Call it
+Loosi's Soup Bowl for short. The old nickname Hush becomes Hush Now to keep
+the chart unambiguous. On opening a save with the former sea name, apply the
+same chart and credit its holdings. Generated worlds keep their own islands.
+Use the existing sea record and leave the save version alone. Check the new
+name and difficulty separately before comparing the old replay fingerprint.
+
+Offer dinner at Slurp, with an invitation in the log. Count each clue on
+anchoring. Give Wick the pencil in the conversation. Use the existing claim
+page for the Ride. Each turn uses one more unit of water than the last. Give
+the player 28, plus 14 for a keel. Loosi holds for four turns, one more each
+for Devout and Bureaucrat, one less for Iconoclast, at most six. On a fall
+use her boast from QUOTES.md and the ordinary loss. Give Tully and Bettany
+a turn apiece. For the fight send a brig with 24 hands, two guns, a chaser,
+strakes and 85 rig. A miss mends three rig. Keep the blessing with the result.
+
+Use the yard levels and ship values. Start the keel at 144, strakes at 132,
+brig at 450, diesel at 180 and frigate at 950. Use the existing launch and
+home berth rules. At Hush keep one sealed minute at a time, 40 coin at
+level 5. Use the same sea shops for hulls, fittings and single purchases.
+Let a staged conflict defer the invitation, hold intermediate answers and
+give a reply only on the first press. Pass battle, loss and perk lookups to
+the sea at play time to keep the registry free of startup work.
+
+Use brave for daredevils. Edge Riders pay them 60%, shake four pursuers
+in five within 4,400 of any edge and risk a spare ordinary hand on 4% of
+days sailing here. With Handrail, later harbours gain goodwill a quarter
+faster. Start the rail 36 inside the rim and the pull 18% stronger here.
+With a rail, leave 8% of normal pull when sailing inwards so the current
+cannot pin the player or a captain against the rail.
+Try a crossing every 20 seconds with four seconds' warning, even odds,
+three or six hull at most and one left afloat. Unkind kelp catches the
+first time and on 40% of later passes within 475 of the farm. Eight
+seconds at 55% speed. Double the chance of new signs from 14% to 28%
+after telling Loosi. Flicker has this sea's one permanent sign.
+
+Use pink on plum for the nameplate, cyan and pink tubes, rain and running
+reflections on black. Keep the faces blank for the artist. The short action
+labels, stage directions, invitation, directions to Eh?, crew reports,
+sailing warnings, Ride counts, rigging notice, shop tags, perk descriptions
+and the words about Loosi beyond the rail are drafts in the sea's content.
+
+## D-163 · 2026-12-31 · The Small Hours *(draft for Evan)*
+
+Keep the old disc in old games. On new charts use The Long Downward’s eight
+islands, keep the landmark under its island’s new name and raise Tinder at
+(24206, 39686) in clear water. The crossings stay put. Keep the doors, berries,
+poem, blessing and visits in the sea record. The quay reads the Ur-Gamesh
+decision or the biscuit. Take Herschel’s one spare after witnessing his apology.
+Use it for a forced island or the first honest line. Keep Grug’s invitation on
+his own sea so his frigate can never turn up in Arcadia (P2).
+
+Use dark blue #102347 and gilt #ffda83. Anchor to open a door. At dawn open
+them all. Draw the next goat half as big again. Show the whole sweep of a rock
+with motion off. Each rock moves 95 units either way each day. A hit takes
+eight hull, leaves at least one and gives 0.08 day to get clear. Light reaches
+560 units. Tinder’s big lamp takes a gadget place, costs 300 coin at level six
+and reaches 1050. Keep it out of random finds.
+
+Pick ten berries, give three to Bertram and allow a refill below three so
+eating one cannot block the errand. Go round the memories in order. Give five
+coin now and on returning at least three days after the last present. Draw one
+of eleven sons from the game seed. Use the three habits we have. Give Peg a
+short button for the better verse. Reuse the third line’s two wrong answers
+when a Devout owes a fourth. The short labels, nicknames, notices, inspection,
+stick, complaint about the windows and perk descriptions are drafts in
+`src/content/seas/small-hours*.ts` and `src/content/ur-goods.ts`.
+
+Grug has a fully manned frigate. Try a monster once a day under way elsewhere
+at 12%. Fighting it off or outrunning it ends the visit. Putting up with it
+costs 0.08 day and one item if there is one. With Good Riddance pick a pursuer
+three times in four if there is one. It takes a third more damage. Otherwise a
+sore hand costs a tenth of the ship’s aim. Either wears off in a day. Under
+Let Off a ship that strikes keeps a quarter of each good, rounded up.
+
+Joining D-162 and D-163, let each sea choose whether Claim opens its first
+landing speech. The quay opens on either key. The market keeps Claim free
+for dinner. Name landmarks before contacts so the calendar keeps its island
+names. Add Tinder with the contacts and Slurp afterwards. Share the battle
+result and report the end of spoils separately so Let Off takes its share
+once and Loosi’s ship stays until the player deals with the prize.
+Keep the planet fingerprints by checking the new name and position before
+comparing under the old name. Use The Folding Stool in the story tests
+because the crew now calls Log The Stool.
+Check all eighteen new contacts in the greeting snapshot. The nine in
+The Small Hours use their supplied greeting for all three moods until
+Evan gives them other lines.
+
+Joining D-158, D-159, D-162 and D-163, keep one first-landing flag, one clock,
+one list of optional activities and one way for a choice to act without settling.
+Let the host defer a conflict until the ship is there and the drink is mixed.
+Check for a first press in the same hook that changes Ogdo’s reply. Keep
+Delphine’s hail on the shelf and let the monsters visit anywhere. Show a shop
+level once. If Frunkle wrecks Loosi’s ship as she attacks, report the sinking
+to her duel so the save keeps the result and drops the missing opponent.
+
+Keep each shore’s order of business. At Checkout, Claim leaves the comb
+for Land and an installed sun deck takes precedence over its level. In The
+Small Hours the quay waits its turn behind the comb and the spare errands
+wait for Claim to reopen. On Suun the lesson stays open after the cup.

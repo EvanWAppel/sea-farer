@@ -4,6 +4,7 @@ export { BIRCH, HOME_CONTACTS, LIGNITE, MONUMENT, OLD_MAN } from "./seas/reasona
 export interface Contact {
   island: string;
   former?: string;
+  rock?: { x: number; y: number };
   nick?: string;
   scene?: string;
   name: string;

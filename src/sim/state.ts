@@ -13,6 +13,7 @@ import type { PerkId } from "../content/perks";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { Product } from "../content/reasonable";
 import type { BeastKind } from "../content/rim";
+import { sea as smallHours } from "../content/seas/small-hours-words";
 import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
@@ -617,6 +618,7 @@ export interface ClaimResponse {
 export type Command =
   | ConversationCommand
   | { type: "sea-buy"; drive: DriveId }
+  | { type: "sea-buy"; item: string }
   | { type: "ur-buy"; what: UrPurchase }
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }
@@ -941,8 +943,18 @@ export function dayOf(game: Pick<Game, "tick"> & Partial<Pick<Game, "seas">>): n
   return Math.floor(daysOf(game)) + 1 + skipped;
 }
 
-export function isNight(game: Pick<Game, "tick">): boolean {
-  return daysOf(game) % 1 >= DAYLIGHT;
+export function longNight(game: Partial<Pick<Game, "seas">>, region: string | undefined) {
+  if (region !== smallHours) return false;
+  const end = game.seas?.[smallHours]?.facts.ending;
+  return !end || end === "goat";
+}
+export function isNight(
+  game: Pick<Game, "tick"> & Partial<Pick<Game, "seas" | "region" | "world">>,
+): boolean {
+  return (
+    daysOf(game) % 1 >= DAYLIGHT ||
+    (game.region !== undefined && longNight(game, game.world?.regions[game.region]?.name))
+  );
 }
 
 /** Whether time at sea is stopped, waiting for the player to finish something. */

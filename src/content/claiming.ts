@@ -21,9 +21,16 @@ interface Card<T> extends Pick<Tale, "text"> {
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
-  /** An optional action alongside the island problem, never a claim. */
-  act?: (game: Game, island: number) => GameEvent[];
   after?: string;
+  /** A repeatable or intermediate action. Pays any costs and leaves the claim open. */
+  act?: (
+    game: Game,
+    island: number,
+    combat: {
+      fitOut: typeof import("../sim/boats").fitOut;
+      startBattle: typeof import("../sim/battle").startBattle;
+    },
+  ) => GameEvent[];
   /** A full night passes in this scene. */
   morning?: boolean;
   remember?: number;
@@ -41,13 +48,16 @@ export interface Step extends Card<Answer> {
   pickup?: string;
   /** This performance must be heard to the end. Leaving restarts it. */
   skip?: string;
+  hideButton?: boolean;
+  /** Leave this optional card for the next opening of Claim. */
+  deferAfterClaim?: boolean;
   /** Alternatives at other places while this step stays open. */
   elsewhere?: readonly Step[];
   /** Default to anchoring at the contact's own island. */
   where?: { island: string } | { sea: string } | "deep" | "anywhere";
   /** Game days from reaching this step. Add a race or other skill test as another gate here. */
   days?: number;
-  instead?: (game: Game, island: number) => Step | undefined;
+  instead?: (game: Game, island: number, actions: SeaActions) => Step | undefined;
 }
 
 interface Contact {
@@ -69,7 +79,11 @@ export interface Problem extends Contact {
   mark?: "dust" | "sleeve";
 }
 
-export interface Conflict extends Contact, Card<Answer> {}
+export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
+  invitation?: string;
+  /** Return null to defer, undefined for the opening card, or the current step. */
+  stage?: (game: Game, here: boolean, actions: SeaActions) => Step | null | undefined;
+}
 
 export interface Speech {
   speaker?: string;
@@ -92,10 +106,26 @@ export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
   at: "altar" | "conflict" | { island: string; step: number };
   result: "refused" | "kills" | "works";
   untilWon?: boolean;
-  reply?: (game: Game) => string;
+  reply?: (game: Game) => string | undefined;
 };
-export type Ware =
-  UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
+export type Sale = { level: number; name: string; about: string; coin: number; short?: string } & (
+  | { drive: DriveId; fittedFirst?: boolean }
+  | {
+      item: string;
+      gives:
+        | { hull: import("./hulls").HullId }
+        | { gear: import("./goods").Gear }
+        | { fact: string; line: string };
+    }
+);
+export type Ware = UrPurchase | Sale;
+export type BattleOutcome = Extract<GameEvent, { type: "battle-over" }>["how"] | "spoils";
+/** Passed at play time so registration never has to load the simulation. */
+export interface SeaActions {
+  perksOf: typeof import("../sim/sea-memory").perksOf;
+  loseShip: typeof import("../sim/loss").loseShip;
+  fight: (game: Game, island: number, name: string, build: Build) => GameEvent[];
+}
 /** Pass world services at play time to keep the chart and the registry independent at startup. */
 export interface SeaTools {
   atCoast: typeof import("../sim/world").atCoast;
@@ -104,11 +134,18 @@ export interface SeaTools {
 }
 export interface SeaClaims {
   former?: string;
+  chart?: (
+    world: Game["world"],
+    region: number,
+    add: typeof import("../sim/story").raiseRock,
+  ) => void;
+  greeting?: (game: Game, island: number) => { line?: string; opening?: string };
+  onAnchor?: (game: Game, island: number) => GameEvent[];
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */
   colours?: { plate: string; words: string };
-  plate?: "clay" | { wash: string; ink: string; motifs: readonly string[] };
+  plate?: "clay" | { wash: string; ink: string; opacity?: number; motifs: readonly string[] };
   /** A sea with no ruler needs every island, including the host of the conflict. */
   all?: boolean;
   peaceful?: boolean;
@@ -118,9 +155,12 @@ export interface SeaClaims {
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
-  first?: Speech & { beforeClaim?: boolean };
   contact?: (game: Game, person: IslandContact) => IslandContact;
-  activities?: (game: Game, tools: SeaTools) => { island: string; card: Step; replace?: boolean }[];
+  activities?: (
+    game: Game,
+    tools: SeaTools,
+    here: import("../sim/world").Island | undefined,
+  ) => { island: string | number; card: Step; replace?: boolean }[];
   challenge?: {
     text: string;
     says: string;
@@ -130,16 +170,28 @@ export interface SeaClaims {
     won: string;
     lost: string;
   };
-  onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
-  valid?: (game: Game) => boolean;
-  onTick?: (game: Game, tools: SeaTools) => GameEvent[];
   /** Story items given on a visit, outside the ordered problem steps. */
   gifts?: readonly string[];
   visit?: (game: Game, island: string, problem?: Step) => Step | undefined;
-  settleHere?: (game: Game) => boolean;
-  encounter?: (game: Game) => Speech | undefined;
   beforeLanding?: "unrecorded" | "remember";
-  onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
+  first?: Speech | ((game: Game) => Speech);
+  firstOnClaim?: "ashore" | "port";
+  aboard?: (game: Game) => (Speech & { kind?: "encounter" }) | undefined;
+  onBattle?: (
+    game: Game,
+    how: BattleOutcome,
+    claim: typeof import("../sim/holdings").takeIsland,
+  ) => GameEvent[];
+  onAnswer?: (game: Game, answer: ClaimResponse, actions: SeaActions) => GameEvent[];
+  valid?: (game: Game) => boolean;
+  onTick?: (game: Game, tools: SeaTools) => GameEvent[];
+  onTalk?: (
+    game: Game,
+    kind: string,
+    island: number | undefined,
+    choice: number | null,
+    pass: typeof import("../sim/queue").passQueues,
+  ) => void;
   onClaim?: (game: Game, island: number) => void;
   canOffer?: (game: Game, island: number, step: number) => boolean;
 

@@ -1,4 +1,5 @@
 import { ARCADIA } from "../content/arcadia";
+import { SEA_CLAIMS } from "../content/claiming";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
@@ -35,7 +36,7 @@ import { thePlanet } from "./frozen";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
-import { abandon, build, claim, station } from "./holdings";
+import { abandon, build, claim, station, takeIsland } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
 import { loseShip } from "./loss";
@@ -56,7 +57,9 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { remember, written } from "./sea-memory";
 import { passageOfAdmiral } from "./seas/admiral";
+import { marketWater, stopAtRail } from "./seas/edge-water";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -74,9 +77,9 @@ import { addStories } from "./story";
 import { choose, passTales } from "./tales";
 import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
-import { buyDrive, buyOnShore } from "./ur-goods";
+import { buyAtSea, buyOnShore } from "./ur-goods";
 import { talk as converse, freshMemory, rememberPassage } from "./ur-people";
-import { generateWorld, islandById, regionAt, type World } from "./world";
+import { atCoast, generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
 export { handlingOf } from "./handling";
@@ -246,6 +249,13 @@ const ASHORE: ReadonlySet<Command["type"]> = new Set([
 export function obey(game: Game, command: Command): GameEvent[] {
   settleFuel(game.ship);
   const events = carryOut(game, command);
+  // An opponent taking the first turn can finish a fight in the order that starts it.
+  const end = events.find((e) => e.type === "battle-over");
+  const how =
+    end?.how ?? (!game.battle && events.some((e) => e.type === "spoils") ? "spoils" : null);
+  if (how)
+    for (const sea of SEA_CLAIMS)
+      if (game.seas[sea.sea]) events.push(...(sea.onBattle?.(game, how, takeIsland) ?? []));
   settleFuel(game.ship);
   topUp(game);
   if (events[0]?.type !== "refused") syncRoster(game);
@@ -295,19 +305,25 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       delete game.course;
       ship.sail = command.set;
       return command.set > 0 ? weighAnchor(game) : [];
-    case "anchor":
+    case "anchor": {
       delete game.course;
       if (!command.down) return weighAnchor(game);
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       meetNeighbours(game);
+      const land = game.world.islands.find((i) => atCoast(i, ship));
+      const sea = land && written(game.world, land.region);
+      if (sea?.onAnchor) remember(game, sea);
+      const landed = land && sea?.onAnchor?.(game, land.id);
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
       return [
+        ...(landed ?? []),
         ...collect(game),
         ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
       ];
+    }
     case "work":
       if ("id" in command) return giveCourse(game, command);
       if (game.course?.harvest) delete game.course;
@@ -339,7 +355,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     case "settle":
       return settle(game, command.trade);
     case "sea-buy":
-      return buyDrive(game, command.drive);
+      return buyAtSea(game, command);
     case "ur-buy":
       return buyOnShore(game, command.what);
     case "buy":
@@ -503,6 +519,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
+  stopAtRail(game, ship);
   if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > game.tick);
   const far = dist(from, ship);
   events.push(...gain(game, (far / LEVELS.mile) * LEVELS.earns.sailed));
@@ -545,6 +562,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 
   // A raid can have cost the player that ship.
   const region = regionAt(world, game.ship).id;
+  events.push(...marketWater(game, region));
   if (region !== game.region) {
     game.region = region;
     meetNeighbours(game);

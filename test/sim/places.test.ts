@@ -66,7 +66,12 @@ describe("a new planet", () => {
     ["seed-7", 1602771892],
     ["", 4030200733],
   ])("is where it was: %j", (seed, was) => {
-    expect(landmarks(generateWorld(seed))).toBe(was);
+    const world = generateWorld(seed);
+    // D-162 renamed the sea three places widdershins. Compare under its original name.
+    const market = world.regions.filter((r) => r.ring === "rim")[9];
+    expect(market).toMatchObject({ name: "The Bleeding Edge", difficulty: 3 });
+    if (market) market.name = "The Audible Edge";
+    expect(landmarks(world)).toBe(was);
   });
 
   it.each([

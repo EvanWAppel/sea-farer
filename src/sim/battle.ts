@@ -19,6 +19,7 @@ import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { sea as hours, rules as monsters } from "../content/seas/small-hours-words";
 import { T, TENA } from "../content/seas/tena";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
@@ -58,6 +59,7 @@ import { savePart } from "./refits";
 import { next, type Rng } from "./rng";
 import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
+import { luckyShot } from "./seas/bleeding-edge";
 import {
   type Aim,
   type Battle,
@@ -101,8 +103,22 @@ export interface Party {
 
 export function partyOf(game: Game, fighter: Fighter): Party {
   const ship = shipOf(game, fighter);
-  if (fighter.boat === null) return { ship, effects: effectsOf(game) };
-  const effects = effectsAboard(ship);
+  const visit = game.seas[hours]?.facts;
+  if (fighter.boat === null) {
+    const effects = effectsOf(game);
+    return {
+      ship,
+      effects:
+        Number(visit?.soreUntil) > game.tick
+          ? { ...effects, aim: effects.aim * monsters.crew }
+          : effects,
+    };
+  }
+  const base = effectsAboard(ship);
+  const effects =
+    visit?.enemy === fighter.boat && Number(visit.weakerUntil) > game.tick
+      ? { ...base, hurt: base.hurt / monsters.weak }
+      : base;
   const { built } = classOf(game, fighter.boat);
   if (!built) return { ship, effects };
   return { ship, effects: { ...effects, fells: 0, hurt: effects.hurt * built.hurt } };
@@ -771,6 +787,7 @@ function fireWeapon(
     hits++;
     if (fells > 0 && next(game.rng) < fells) struck++;
   }
+  if (hits < shots) luckyShot(game, at, events);
   const felled = Math.min(target.hands, struck);
   target.hands -= felled;
   const note = { what: "fired", who, at, ...(by === "muskets" ? {} : { by }), aim } as const;

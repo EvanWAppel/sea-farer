@@ -194,8 +194,10 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });
     const scene =
       (next === "port" || next === "claim") && !firstLanding(game) ? atLanding(game) : null;
+    const talk = next === "claim" && scene ? talkFor(game, "ashore") : undefined;
+    const first = talk?.kind === "first" && talk.sea.firstOnClaim;
     const landing =
-      next === "port" || (scene === "ashore" && talkFor(game, "ashore")?.sea.first?.beforeClaim)
+      next === "port" || first === "port" || (first === "ashore" && scene === "ashore")
         ? scene
         : null;
     if (landing) session.order({ type: "conversation", scene: landing });

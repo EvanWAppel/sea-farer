@@ -26,6 +26,7 @@ import { bandOf, bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
 import { treeStopped } from "./seas/reasonable";
+import { sight } from "./seas/small-hours";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
 import { coastRadius, type Island, type Region, regionAt, type World } from "./world";
@@ -510,7 +511,8 @@ export function passSites(game: Game, days: number): void {
 
 /** Chart whatever the ship can see from here. */
 export function lookAround(game: Game): { islands: number; sites: number } {
-  const far = SIGHT.island * effectsOf(game).sight;
+  const far = sight(game, SIGHT.island * effectsOf(game).sight);
+  const near = sight(game, SIGHT.site);
   const { islands, sites } = game.world;
   const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
   const seen = { islands: 0, sites: 0 };
@@ -520,7 +522,7 @@ export function lookAround(game: Game): { islands: number; sites: number } {
     seen.islands++;
   }
   for (const site of sites) {
-    if (site.known || dist(site, game.ship) >= SIGHT.site || isPassing(game, site)) continue;
+    if (site.known || dist(site, game.ship) >= near || isPassing(game, site)) continue;
     site.known = true;
     seen.sites++;
   }

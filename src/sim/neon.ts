@@ -1,4 +1,5 @@
 import { NEON } from "../content/neon";
+import { MARKET } from "../content/seas/bleeding-edge";
 import { SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { dist, type Vec } from "./geometry";
 import { next, pick, type Rng, seedRng } from "./rng";
@@ -40,6 +41,7 @@ export function freshNeon(seed: string, islands: Pick<Island, "id" | "region">[]
 export function passNeon(game: Game, view?: Watched): void {
   if (game.tick % (NEON.seconds * TICKS_PER_SECOND)) return;
   const { neon, ship, world } = game;
+  const appear = game.seas[MARKET]?.facts.moreSigns ? NEON.ordered : NEON.appear;
   const sight = SIGHT.island * effectsOf(game).sight;
   const lit: number[] = [];
   for (const sea of shores(world.islands)) {
@@ -53,8 +55,7 @@ export function passNeon(game: Game, view?: Watched): void {
       (view &&
         Math.abs(view.x - at.x) <= view.halfWidth + at.reach &&
         Math.abs(view.y - at.y) <= view.halfHeight + at.reach);
-    if (current ? watched || roll >= NEON.disappear : !watched && roll < NEON.appear)
-      lit.push(at.id);
+    if (current ? watched || roll >= NEON.disappear : !watched && roll < appear) lit.push(at.id);
   }
   neon.islands = lit;
 }

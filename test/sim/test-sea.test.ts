@@ -22,14 +22,16 @@ const { world } = thePlanet();
 const rim = world.regions.filter((r) => r.ring === "rim" && r.difficulty > 0);
 
 describe("starting out in another sea", () => {
-  it.each(rim)("starts afloat in daylight, fit for the rim, in sea $id", ({ id }) => {
+  it.each(rim)("starts afloat in local light, fit for the rim, in sea $id", ({ id }) => {
     const game = embarkInSea("daylight", id);
     const { ship, world, sky } = game;
     expect(game.testing).toBe(true);
     expect(game.region).toBe(id);
     expect(regionAt(world, ship).id).toBe(id);
-    expect(isNight(game)).toBe(false);
-    expect(lightAt(game, ship)).toBeGreaterThan(0);
+    const dark = world.regions[id]?.name === "The Small Hours";
+    expect(isNight(game)).toBe(dark);
+    if (dark) expect(lightAt(game, ship)).toBe(0);
+    else expect(lightAt(game, ship)).toBeGreaterThan(0);
     expect(nearEdge(ship)).toBe(false);
     expect(tooDeepAt(game)).toBe(0);
     expect(world.islands.some((i) => atCoast(i, ship))).toBe(false);

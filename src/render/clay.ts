@@ -39,16 +39,17 @@ export function platesOf(world: World, cells: Vec[][]) {
   });
 }
 export function drawPlates(ctx: Pen, plates: ReturnType<typeof platesOf>, camera: Camera) {
-  for (const { sea, radius, path, ink, wash, motifs } of plates) {
+  for (const { sea, radius, path, ink, wash, opacity, motifs } of plates) {
     if (!inView(camera, sea, radius)) continue;
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
     ctx.clip(path);
-    ctx.globalAlpha = PLATE.opacity;
+    ctx.globalAlpha = opacity ?? PLATE.opacity;
     ctx.fillStyle = wash;
     ctx.fill(path);
+    ctx.globalAlpha = PLATE.opacity;
     ctx.strokeStyle = ink;
     let n = 0;
     for (let x = sea.x - radius; x < sea.x + radius; x += PLATE.gap) {

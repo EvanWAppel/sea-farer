@@ -9,7 +9,7 @@ import { reasonable } from "./reasonableSea";
 import { bandOrHub } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { weighted } from "./sites";
-import { type Game, ticksIn } from "./state";
+import { type Game, longNight, ticksIn } from "./state";
 import { inUr } from "./temples";
 import { islandById, regionAt } from "./world";
 
@@ -155,7 +155,11 @@ export function sunAt(tick: number): number {
 }
 
 /** Sunlight at a place now, from 0 to 1. */
-export function lightAt(game: Pick<Game, "sky" | "tick" | "world">, at: Vec): number {
+export function lightAt(
+  game: Pick<Game, "sky" | "tick" | "world"> & Partial<Pick<Game, "seas">>,
+  at: Vec,
+): number {
+  if (longNight(game, regionAt(game.world, at).name)) return 0;
   const sun = sunAt(game.tick);
   if (sun === 0) return 0;
   const { cloud, force } = weatherAt(game, at);

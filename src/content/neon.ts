@@ -6,6 +6,7 @@ export const NEON = {
   seconds: 15,
   initial: 0.35,
   appear: 0.14,
+  ordered: 0.28,
   disappear: 0.26,
   /** Local chart only. Distances below are in CSS pixels at ordinary text size. */
   zoom: 0.5,
