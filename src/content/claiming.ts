@@ -188,8 +188,9 @@ export interface SeaClaims {
   visit?: (
     game: Game,
     island: number,
+    tools: SeaTools,
   ) => (Speech & { label: string; kind?: "inspect" }) | undefined;
-  aboard?: (game: Game) => (Speech & { kind?: "encounter" }) | undefined;
+  aboard?: (game: Game, tools: SeaTools) => (Speech & { kind?: "encounter" }) | undefined;
   message?: (game: Game) => Speech | undefined;
   replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
   onTalk?: (
@@ -244,6 +245,7 @@ export interface SeaClaims {
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
   onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  onLoss?: (game: Game, cause: string, memory: import("../sim/sea-memory").SeaMemory) => void;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Run onTick without a record globally, locally, or after creating a local record. */
   beforeLanding?: "global" | "unrecorded" | "remember";

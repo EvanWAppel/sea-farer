@@ -176,6 +176,12 @@ export const FITTINGS = {
     effects: { needs: 0.7, sight: 0.9 },
   },
 
+  foghorn: {
+    name: "Foghorn",
+    about: "Small craft keep clear. Everybody hears it.",
+    slot: "gadget",
+    found: true,
+  },
   bigLamp: {
     name: "Big lamp",
     about: "Lights more of the chart in fog and dark.",
@@ -198,7 +204,7 @@ export const FITTING_IDS = Object.keys(FITTINGS) as FittingId[];
 /** The ones that can only be found. */
 export const GADGET_IDS = FITTING_IDS.filter((id) => {
   const { slot, part }: Fitting = FITTINGS[id];
-  return slot === "gadget" && !part && id !== "bigLamp";
+  return slot === "gadget" && !part && id !== "bigLamp" && id !== "foghorn";
 });
 
 /** Where gadgets turn up. */

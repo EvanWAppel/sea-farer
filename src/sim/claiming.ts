@@ -393,7 +393,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       memory.pressed = true;
       const events: GameEvent[] = answer.log ? [{ type: "claim-log", text: answer.log }] : [];
       if (here.button.result === "kills") {
-        loseShip(game);
+        loseShip(game, sea.sea);
         return [...events, { type: "sunk" }];
       }
       if (here.button.result === "refused") return events;
