@@ -12,7 +12,7 @@ import {
 import type { SeaClaims } from "../claiming";
 import { spoken } from "../dialogue";
 import { DRIVES, REFITS } from "../drives";
-import { guests, lines, RESORT as R, TOWN, W } from "./mai-tai-words";
+import { guests, lines, outcomes, RESORT as R, TOWN, W } from "./mai-tai-words";
 
 const [delphine, lenny] = guests;
 export const maiTaiTown: SeaClaims = {
@@ -164,11 +164,24 @@ export const maiTaiTown: SeaClaims = {
       shore === conflict.island && ready(game) ? conflict : undefined,
     text: W.ready,
     choices: [
-      { says: "Serve it", as: "served", after: delphine.served },
-      { says: "Pour it out and say it needs something", as: "poured", after: delphine.poured },
+      { says: "Serve it", as: "served", after: delphine.served, picture: outcomes.served },
+      {
+        says: "Pour it out and say it needs something",
+        as: "poured",
+        after: delphine.poured,
+        picture: outcomes.poured,
+      },
     ],
   },
-  button: { at: "conflict", says: "DRINK IT MYSELF", result: "kills", log: lines.died },
+  button: {
+    at: "conflict",
+    says: "DRINK IT MYSELF",
+    result: "kills",
+    log: lines.died,
+    after: lines.died,
+    unseen: true,
+    picture: outcomes.shaker,
+  },
   perks: {
     served: {
       name: "Last Orders",

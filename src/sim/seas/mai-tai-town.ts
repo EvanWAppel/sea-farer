@@ -4,6 +4,7 @@ import {
   guests,
   ingredients,
   lines,
+  outcomes,
   RESORT as R,
   TOWN,
   W,
@@ -117,6 +118,7 @@ export function business(g: Game, name: string, main?: Step): Step | undefined {
         extra.push({
           says: W.free,
           after: lines.free,
+          picture: outcomes.free,
           act: (g) => {
             memory(g).facts.free = true;
             return [];
@@ -252,13 +254,13 @@ export function encounter(g: Game): (Speech & { kind: "encounter" }) | undefined
     sea.difficulty < R.warlords
   )
     return;
-  const answers = [{ label: W.fight, reply: [] as string[] }];
-  if (f.secondDrink) answers.push({ label: W.give, reply: [lines.even] });
+  const fight = { label: W.fight, reply: [] };
+  const give = { label: W.give, reply: [lines.even], picture: outcomes.even };
   return {
     kind: "encounter",
     speaker: W.admiral,
     lines: [f.retry ? W.hail : lines.admiral],
-    answers,
+    answers: f.secondDrink ? [fight, give] : [fight],
   };
 }
 export function finishEncounter(
