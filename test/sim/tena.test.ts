@@ -412,3 +412,18 @@ it.each([0, 1])("keeps Oyuna's own greeting after settling Tena (%i)", (n) => {
     line: expect.stringContaining(n ? "She'd stand" : "our own chief's captain"),
   });
 });
+
+it("stops the raids at sea after Ogdo's choice", () => {
+  const g = begin();
+  for (const name of names.slice(1)) takeIsland(g, shore(g, name), "agreement");
+  const m = g.seas.Tena;
+  if (!m) throw Error("missing Tena");
+  m.facts.victory = true;
+  shore(g, "Ordan");
+  answer(g, "Ordan", 0);
+  g.ship.anchored = false;
+  g.ship.hold = noGoods({ timber: 2 });
+  g.tick = ticksIn(1);
+  passClaims(g);
+  expect(g.ship.hold.timber).toBe(2);
+});

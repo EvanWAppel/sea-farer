@@ -21,6 +21,7 @@ import type { SeaTools } from "../sea-tools";
 import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Region, World } from "../world";
 import { closed, dayOff, rested } from "./blue-effects";
+import { warlordWariness } from "./warlords";
 
 const note = (text: string): GameEvent => ({ type: "claim-log", text });
 const land = (g: Game, id: number) => g.world.islands.find((i) => i.id === id);
@@ -172,9 +173,7 @@ export const onTalk: NonNullable<SeaClaims["onTalk"]> = (g, kind, id) => {
 };
 
 const wary = (g: Game, p: readonly string[]) =>
-  !p.includes("Iconoclast") &&
-  (p.some((x) => ["Bureaucrat", "Devout", "Handrail"].includes(x)) ||
-    (town(g)?.ending === "poured" && !town(g)?.done));
+  !p.includes("Iconoclast") && warlordWariness(g, p) > 0;
 export const explainHoliday: NonNullable<Answer["act"]> = (g) => {
   delete memory(g).facts.guest;
   memory(g).facts.explaining = true;

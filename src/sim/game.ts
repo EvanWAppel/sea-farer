@@ -31,6 +31,7 @@ import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
+import { landAtAnchor } from "./landing";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
@@ -41,7 +42,7 @@ import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
 import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } from "./port";
 import { meetNeighbours, passPowers, type Realms, seatPowers } from "./powers";
-import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
+import { abandonJob, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
 import { reasonable } from "./reasonableSea";
 import { orderRefit } from "./refits";
@@ -56,7 +57,7 @@ import { dayOff } from "./seas/blue-effects";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
-import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { lookAround, passSites, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
@@ -75,7 +76,7 @@ import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { buyAtSea, buyOnShore } from "./ur-goods";
 import { talk as converse, freshMemory, rememberPassage } from "./ur-people";
-import { atCoast, generateWorld, islandById, regionAt, type World } from "./world";
+import { generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
 export { handlingOf } from "./handling";
@@ -309,23 +310,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
-      meetNeighbours(game);
-      const arrivals: GameEvent[] = [];
-      const landing = game.world.islands.find((i) => atCoast(i, ship));
-      if (landing)
-        for (const sea of SEA_CLAIMS) {
-          if (!sea.onAnchor) continue;
-          if (game.world.regions[landing.region]?.name === sea.sea) remember(game, sea);
-          if (game.seas[sea.sea])
-            arrivals.push(...(sea.onAnchor(game, landing.id, seaTools()) ?? []));
-        }
-      // Anchoring at a place to work means getting to work. What the queue has made is handed over
-      // even if time is stopped, or it would look as if it were still waiting to be made.
-      return [
-        ...arrivals,
-        ...collect(game),
-        ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
-      ];
+      return landAtAnchor(game);
     }
     case "work":
       if ("id" in command) return giveCourse(game, command);
@@ -518,7 +503,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (isHeld(game)) return events;
   const { ship, world } = game;
   const from = { x: ship.x, y: ship.y };
-  if (game.course) pilotCourse(game, ship, game.course);
+  if (game.course) events.push(...pilotCourse(game, ship, game.course));
   const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;

@@ -1,6 +1,9 @@
 import type { Answer, SeaClaims, Speech, Step } from "../../content/claiming";
 import { GOOD_IDS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
+import { MARKET } from "../../content/seas/bleeding-edge";
+import { SEA as KOPEKIYA } from "../../content/seas/kopekiya";
+import { TOWN } from "../../content/seas/mai-tai-words";
 import * as W from "../../content/seas/small-hours-words";
 import { HULL, RIG } from "../../content/tuning";
 import { UR_GAMESH } from "../../content/ur-gamesh";
@@ -16,6 +19,8 @@ import {
   ticksIn,
 } from "../state";
 import type { Island } from "../world";
+import { outcome as greenwoodOutcome } from "./greenwood";
+import { warlordWariness } from "./warlords";
 
 function ending(g: Game) {
   const result = g.claims.conflicts.find(
@@ -35,20 +40,43 @@ const facts = (g: Game) => memoryOf(g).facts;
 const log = (text: string): GameEvent => ({ type: "claim-log", text });
 const voice = (name: string) => ({ name, portrait: "", description: name });
 const say = ([person, text]: readonly [string, string]) => `${person} · ${text}`;
-function crime(g: Game) {
-  return ending(g) ?? "biscuit";
+function crimes(g: Game) {
+  type Crime = keyof typeof W.confessions;
+  const list: Crime[] = [];
+  const temples = ending(g);
+  if (temples) list.push(temples);
+  if (g.seas[KOPEKIYA]?.facts.forged) list.push("forged");
+  if (g.seas[TOWN]?.facts.ending === "poured") list.push("poured");
+  const survivor = greenwoodOutcome(g);
+  if (survivor === "mulch" || survivor === "skelly") list.push("bed");
+  const edge = g.seas[MARKET]?.facts;
+  if (edge?.freed === false) list.push("noodles");
+  if (edge?.kind === false) list.push("kelp");
+  const [first = "biscuit", ...rest] = list;
+  return [first, ...rest] as const;
 }
 export function first(g: Game): Speech {
   const lines = W.quay.map(say);
-  lines.splice(2, 0, say([W.labels.switch, W.confessions[crime(g)]]));
+  lines.splice(2, 0, say([W.labels.switch, W.confessions[crimes(g)[0]]]));
   return { speaker: W.labels.quay, scene: W.festival, lines };
 }
 export function confess(g: Game): Step {
-  const key = crime(g);
+  const [first, ...rest] = crimes(g);
+  const choice = (key: keyof typeof W.confessions) => ({
+    says: W.labels[key],
+    after: W.confessions[key],
+  });
   return {
     text: W.asks["Mr. Switch"],
-    choices: [{ says: W.labels[key], after: W.confessions[key] }],
+    choices: [choice(first), ...rest.map(choice)],
   };
+}
+export function letOff(g: Game) {
+  const f = g.seas[W.sea]?.facts;
+  const key = `letOff:${g.region}`;
+  if (f?.ending !== "forgiven" || f[key]) return false;
+  f[key] = true;
+  return true;
 }
 export function contest(g: Game): Step {
   const L = W.labels;
@@ -219,11 +247,12 @@ export function startPoem(g: Game) {
   facts(g).line = 0;
   return [];
 }
-export function poem(g: Game): Step | undefined {
+export function poem(g: Game, perks: readonly string[]): Step | undefined {
   const f = g.seas[W.sea]?.facts;
   if (typeof f?.line !== "number") return;
   const index = f.line;
-  const last = ending(g) === "kept" ? W.poem.length : W.poem.length - 1;
+  const fourth = !perks.includes("Iconoclast") && warlordWariness(g, perks) > 0;
+  const last = fourth ? W.poem.length : W.poem.length - 1;
   const [text, pretty, lie, honest] = W.poem[index] ?? [
     W.labels.soot,
     W.poem[2][1],
@@ -243,7 +272,7 @@ export function poem(g: Game): Step | undefined {
       says: honest,
       who,
       after: W.honest,
-      ...(index === last ? { as: "forgiven" } : { act: advance }),
+      ...(index >= last ? { as: "forgiven" } : { act: advance }),
     },
     { says: W.labels.hand, who: voice(W.labels.grug), after: W.bag, act: handOver },
   ];
@@ -434,6 +463,13 @@ export function valid(g: Game) {
     v === undefined || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max);
   return (
     f.ending === (result ?? undefined) &&
+    Object.keys(f).every(
+      (key) =>
+        !key.startsWith("letOff:") ||
+        (result === "forgiven" &&
+          f[key] === true &&
+          g.world.regions.some((r) => key === `letOff:${r.id}`)),
+    ) &&
     f.blessing === (result ? true : undefined) &&
     m.pressed === (result === "goat") &&
     count(f.berries, W.rules.berries) &&

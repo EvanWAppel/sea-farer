@@ -5,6 +5,7 @@ import { thePlanet } from "../src/sim/frozen";
 import { embarkInSea } from "../src/sim/game";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
+import { winRide } from "../test/helpers/warlords";
 import { choose, claimAround, goToTest } from "./test-game";
 
 const name = "The Neighbours";
@@ -71,3 +72,22 @@ for (const brawl of [true, false])
     await next.click();
     await expect(dialog).toContainText("You bought my island.");
   });
+
+test("Magda waits for a signature after Loosi gets her rail", async ({ page }) => {
+  const sea = thePlanet().world.regions.find((r) => r.name === name);
+  if (!sea) throw Error("missing sea");
+  const game = embarkInSea("paper", sea.id);
+  game.memory.introduced = true;
+  game.seas[name] = { ...blankSea(), arrived: true };
+  winRide(game, 0);
+  anchorBy(game, claimAround(game, "Between"));
+  game.region = sea.id;
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await dialog.getByRole("button", { name: "Take Magda's job" }).click();
+  await expect(dialog.getByRole("button", { name: "Make them share" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Sign for the job" }).click();
+  await expect(dialog).toContainText("Here's your blessing");
+});

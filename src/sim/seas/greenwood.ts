@@ -2,10 +2,10 @@ import type { Conflict, Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
 import { agents, GREEN, INN, invitations, lines, SEA, WATER } from "../../content/seas/greenwood";
 import { DAY_SECONDS, TICKS_PER_SECOND } from "../../content/tuning";
-
 import type { ClaimResponse, Game, GameEvent } from "../state";
+import { warlordWariness } from "./warlords";
 
-const outcome = (g: Game) =>
+export const outcome = (g: Game) =>
   g.claims.conflicts.find((c) => islandName(g, c.island) === INN)?.result;
 
 const day = DAY_SECONDS * TICKS_PER_SECOND;
@@ -70,8 +70,7 @@ export function decide(g: Game, conflict: Conflict, perks: readonly string[]): S
   const m = g.seas[SEA];
   const canWarn =
     m && !m.facts.warned && Object.keys(GREEN.clues).some((name) => m.facts[`clue:${name}`]);
-  const charge =
-    !perks.includes("Iconoclast") && (perks.includes("Devout") || perks.includes("Bureaucrat"));
+  const charge = !perks.includes("Iconoclast") && warlordWariness(g, perks) > 0;
   const [first, ...others] = conflict.choices;
   const price = charge ? { costs: { coin: GREEN.fee } } : {};
   return {

@@ -13,7 +13,7 @@ import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { POWERS, type PowerId } from "../content/powers";
-import { RULES, words } from "../content/seas/kopekiya";
+import { notices, RULES, words } from "../content/seas/kopekiya";
 import { type Band, CREW, type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { GATHERERS } from "../content/ur-dangers";
 import { startBattle } from "./battle";
@@ -49,7 +49,7 @@ import { handling as breathHandling, cleared, notice } from "./seas/breathes-out
 import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
 import { fog } from "./seas/greenwood";
 import { inspector, patrolRange } from "./seas/kopekiya-water";
-import { sight as litSight } from "./seas/small-hours";
+import { letOff, sight as litSight } from "./seas/small-hours";
 import { gather, weighted } from "./sites";
 import {
   type Boat,
@@ -767,6 +767,10 @@ export function accost(game: Game, boat: Boat): GameEvent[] {
   if (papers && game.gender === "neither") {
     leaveBe(game, boat);
     return [{ type: "claim-log", text: words.neither }];
+  }
+  if (papers && letOff(game)) {
+    leaveBe(game, boat);
+    return [{ type: "claim-log", text: notices.dismissed }];
   }
   const toll = papers ? RULES.fine : Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));
   game.meeting = { boat: boat.id, by: "them", toll, talked: false, demanded: false };

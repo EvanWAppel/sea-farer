@@ -109,4 +109,12 @@ test("freeing Frunkle updates the wet brick at Tell Ushmu", async ({ page }) => 
   await goToTest(page, { game: () => saved, keys: ["KeyF"] });
   await expect(dialog).toContainText("FREE FRUNKLE");
   await expect(dialog).toContainText("ABOUT FUCKING TIME");
+  const statue = saved.world.islands.find((i) => i.name === "Tolgai");
+  if (!statue) throw Error("no statue");
+  saved.seas.Tena = { ...blankSea(), arrived: true };
+  anchorBy(saved, statue);
+  saved.region = statue.region;
+  await goToTest(page, { game: () => saved, keys: ["KeyF"] });
+  await expect(dialog).toContainText("FREE FRUNKLE");
+  await expect(dialog).toContainText("ABOUT FUCKING TIME");
 });

@@ -182,6 +182,7 @@ export const W = {
   pool: "Fetch the missing hand",
   back: "Back aboard.",
   lounge: "By the pool.",
+  wave: "a wave, probably",
   rescue: "Frunkle wrecked the ship coming for us.",
   rum: "Only the sober get rum. The tasting is compulsory. Who's drinking?",
   taste: (name: string) => `Let ${name} taste it`,

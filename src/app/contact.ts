@@ -125,6 +125,7 @@ export function contactOn(game: Game, island: number) {
     perksOf(game).map((p) => p.name),
     island,
   );
+  const scenery = visit?.opening ?? intro;
   const person = {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
@@ -132,8 +133,7 @@ export function contactOn(game: Game, island: number) {
     ...localWords,
     ...(sea?.sea === TOWN && townLine(game, name)),
     opening:
-      [visit?.opening ?? intro, inscription(game, name), absence].filter(Boolean).join(" ") ||
-      undefined,
+      [scenery, inscription(game, name, scenery), absence].filter(Boolean).join(" ") || undefined,
   };
   return afterForce(game, island, person);
 }

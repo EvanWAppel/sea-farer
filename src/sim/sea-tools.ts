@@ -8,6 +8,7 @@ import { loseShip } from "./loss";
 import { inPort } from "./port";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
+import { syncRoster } from "./roster";
 import { challenge } from "./sea-battle";
 import { perksOf, remember } from "./sea-memory";
 import { weatherAt } from "./sky";
@@ -26,6 +27,7 @@ function fight(game: Game, island: number, name: string, build: Build) {
 // Sea definitions load before the simulation. Supply these only when a hook runs.
 function makeTools() {
   return {
+    syncRoster,
     newShip,
     crossingAt,
     atCoast,

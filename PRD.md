@@ -140,20 +140,23 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the calendar in a moment. Each of eight islands supplies one ingredient.
   Mix them at Last Call. Serving the drink sends the guests home and earns
   Last Orders. Pouring it out earns On the House and puts Admiral Delphine
-  on the player's trail in the warlords' seas. Beat her or fetch the eight
-  again and give her the drink. Drinking it yourself costs a ship and leaves
-  the choice open. The squall comes at four even when the party is over.
+  on the player's trail in the warlords' seas. Every blessing is harder to win
+  while she hunts. Beat her or fetch the eight again and give her the drink.
+  Drinking it yourself costs a ship and leaves the choice open. The squall
+  comes at four even when the party is over.
 
 - **Free Frunkle** (D-159). Let the monster out of the vat at Proof and it
-  sometimes wrecks an attacker. Look for the extra line on the wet brick
-  at Tell Ushmu and on the plinth once the Reasonable Sea has its inscription.
+  sometimes wrecks an attacker. A Skeptic puts it down to a wave. Look for
+  the extra line wherever FREE FRUNKLE appears, including on the plinth
+  once the Reasonable Sea has its inscription.
 
 - **Kopekiya** (D-160). Two seas widdershins of Arcadia, a grey form covers
   [nine islands](docs/backlog/kopekiya.md). Fenya meets the player on the first landing.
   Fish up SHOES and return it at Nakhod. Kotel sells cheap coal and a steam engine.
-  Zoya writes a resume at Nul. Dodge drifting ice and answer inspectors until the
-  sea is settled. With all eight other islands held, collect the missing files for
-  Odarka or have Zoya's order copied and stamped. Both choices give Blankograd.
+  Zoya writes a resume at Nul. Recruit Osip as an ordinary hand at Kopirka.
+  Dodge drifting ice and answer inspectors until the sea is settled. With all
+  eight other islands held, collect the missing files for Odarka or have Zoya's
+  order copied and stamped. Both choices give Blankograd.
   Bureaucrat helps with patrols and treaties. Firebrand brings cheaper hands and
   warm towers. Older games keep What the Tide Kept.
 
@@ -182,9 +185,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   apology wins round one person after force or starts Grug’s poem.
 
 - **Grug’s blessing** (D-163). Hold the eight islands round Flue. Beat Grug at sea
-  for Good Riddance or help him apologise for Let Off. Morning comes and all nine
-  doors open. **BURN THE GOAT** also wins Flue and the blessing. It stays dark,
-  the player gets neither perk and the monsters follow them to other seas.
+  for Good Riddance or help him apologise for Let Off. A wary Grug asks for a
+  fourth line. Let Off excuses the first offence in each sea, including a
+  Kopekiyan inspection. Morning comes and all nine doors open. **BURN THE GOAT**
+  also wins Flue and the blessing. It stays dark, the player gets neither
+  perk and the monsters follow them to other seas.
   Older charts keep The Long Downward.
 
 - **[The Afterglow](docs/backlog/afterglow.md)** (D-164). Four seas turnwise, the chart
@@ -193,15 +198,17 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Hold the eight islands outside Well Away by agreement, purchase or force. Teen Wibble
   finds the switch even if the player never helped her. Norman's button takes everybody's
   eyebrows and leaves the choice open. Leave the machine on for cheap glow and Second
-  Wind. Each hand killed in battle gets up once. Switch it off and chase Plongar down
-  for All Clear. The chase can be tried again. The ruins become gardens, glow sales
+  Wind. Each hand lost in battle or overboard on the Ride gets up once. Make
+  the choice on the Afterglow shelf. Switch off and chase Plongar down for
+  All Clear. Retry there if he escapes. The ruins become gardens, glow sales
   stop and the Attendants think less of the player. Either ending gives Well Away
   and one blessing. Earlier charts keep their old islands.
 
 - **[The Neighbours](docs/backlog/neighbours.md)** (D-165). Four seas widdershins of
   Arcadia, four peoples have drawn a quarter of the chart apiece. Ask any of them
   about the ladder. Hold the eight islands round Between and Magda Mostly offers
-  her job. Take it for Common Enemy, loyal islands and a bad name abroad. Beat her
+  her job. A wary Magda wants a signature or brings a tougher ship. Take the
+  job for Common Enemy, loyal islands and a bad name abroad. Beat her
   with four quarrelling guests for Good Neighbour, mixed crews and letters asking
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
@@ -444,7 +451,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   the chart, click a destination for half ahead or double-click for full ahead. The coast still
   limits speed. Aim for the water off a clicked shore. Take the helm to cancel a plotted
   course. Allow the same crossings as at the helm and warn of a battering before
-  setting out. A captain waits there until the player resumes orders (§9).
+  setting out. A flagship dropping anchor on arrival counts as a landing just
+  as it does at the helm. A captain waits there until the player resumes orders (§9).
 
 ### Power
 

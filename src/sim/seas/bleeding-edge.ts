@@ -6,6 +6,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { raiseRock } from "../story";
 import type { World } from "../world";
+import { warlordWariness } from "./warlords";
 
 function landOf(g: Game, id: number) {
   const land = g.world.islands.find((i) => i.id === id);
@@ -81,12 +82,9 @@ export function greeting(g: Game, id: number) {
 }
 
 function nerve(g: Game, actions: SeaTools) {
-  let turns: number = EDGE.hold;
-  for (const perk of actions.perksOf(g)) {
-    if (perk.name === "Devout" || perk.name === "Bureaucrat") turns += EDGE.favour;
-    if (perk.name === "Iconoclast") turns -= EDGE.favour;
-  }
-  return Math.min(EDGE.limit, turns);
+  const perks = actions.perksOf(g).map((p) => p.name);
+  const extra = warlordWariness(g, perks) - Number(perks.includes("Iconoclast"));
+  return Math.min(EDGE.limit, EDGE.hold + extra * EDGE.favour);
 }
 const used = (n: number) => (n * (n + 1)) / 2;
 function water(g: Game, n: number) {

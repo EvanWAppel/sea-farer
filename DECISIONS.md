@@ -1851,3 +1851,32 @@ uses the ID, append after its highest one. Otherwise restoring Slurp after
 Bated moves Loosi’s choice to 198. Use ordinary shores for patrol outposts
 and the earlier unwritten sea for the inventory test. Highwater now waits
 for Skathe’s choice and every rim sea has a story.
+
+## D-168 · 2027-01-01 · Landings and the warlords’ terms *(draft for Evan)*
+
+Count a flagship dropping anchor on a plotted course exactly as at the helm.
+Let a standing order keep its own choice of work. A captain landing alone
+learns nothing for the player.
+
+Count Bureaucrat, Devout, Handrail and a hunt still on. Loosi adds a turn
+for each reason up to her usual limit, less one for an Iconoclast. The
+others ask once. Use Greenwood’s existing fee. Plongar likes a rail, so it
+doesn’t count against the player there. Keep the exceptions for an
+Iconoclast in each sea. Keep Plongar’s choice and retries on his shelf
+so there is water for the chase.
+
+When Magda wants it in writing, repeat her offer with **Sign for the job**.
+Leave the fight open. Give her brig iron strakes for the harder fight.
+Keep the signature and the inspections in the seas’ existing facts.
+In an older save, close an unfinished offer that no longer applies and
+let the player choose again. Don’t spend coin or decide on their behalf.
+
+Use the first true confession in the list on the quay and offer all true
+ones at Coalhole, in that order. Spend Let Off on the first inspection
+that would cost coin in each sea. Keep the inspector’s “Good day.”
+Neither goes free already. A pirate’s demand is no fine.
+
+Enter Osip as an ordinary new hand from Kopirka before the specialists.
+Give a hand lost on the Ride the same one return as a battle casualty.
+Keep the wreck rules. Add Frunkle’s second line to the opening wherever
+the first is already written, keeping each shore’s own words.
