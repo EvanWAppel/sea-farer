@@ -6,6 +6,43 @@ export const harlan = "Harlan Boon",
   odalee = "Odalee Crisp",
   tiny = "Tiny Mabry",
   dwight = "Dwight Pickett";
+export const porchFaces = [
+  {
+    name: harlan,
+    portrait: "contacts/fixing-to/harlan.jpg",
+    description: "Harlan Boon leans forward in a rocking chair beside the roped-off flag.",
+  },
+  {
+    name: odalee,
+    portrait: "contacts/fixing-to/odalee.jpg",
+    description: "Odalee Crisp sings as she sews a tiny porch onto a gold flag.",
+  },
+  {
+    name: tiny,
+    portrait: "contacts/fixing-to/tiny.jpg",
+    description: "Tiny Mabry in a stained apron beside the barbecue pit and a small dog.",
+  },
+  {
+    name: dwight,
+    portrait: "contacts/fixing-to/dwight.jpg",
+    description: "Dwight Pickett holds a drink by the four steps still above water.",
+  },
+  {
+    name: purl,
+    portrait: "contacts/fixing-to/purl.jpg",
+    description: "Purl Tansy rocks with her ledger on her lap and oil cans along the rail.",
+  },
+];
+export const standingPurl = {
+  name: purl,
+  portrait: "contacts/fixing-to/purl-hurt.jpg",
+  description: "Purl Tansy stands beside the broken chair with a splinter in her bandaged hand.",
+};
+export function porchFace(name: string) {
+  const person = porchFaces.find((face) => face.name === name);
+  if (!person) throw Error(`Missing porch portrait for ${name}`);
+  return person;
+}
 export const ledger = [
   ["Harlan Boon", "Cover it with something nice", "Got a flag. Can't get at the hole now"],
   ["Harlan Boon", "Everybody stand at the other end", "Other end went down"],

@@ -27,7 +27,10 @@ test("a deep start brings the jar to Tender and saves the opening at 200%", asyn
   await page.keyboard.press("KeyE");
   const panel = page.getByRole("dialog", { name: "The Order" });
   await expect(panel).toContainText("OPEN OTHER END");
-  await expect(panel.locator("img")).toHaveCount(0);
+  await expect(panel.getByRole("img", { name: /Order/ })).toHaveAttribute(
+    "src",
+    /\/pleasure\/order\.jpg$/,
+  );
   await panel.getByRole("button", { name: "Go on" }).click();
   await page.reload();
   await page.getByRole("button", { name: /Carry on the test game/ }).click();
@@ -63,6 +66,10 @@ test("the chair stays level and SCRUM MEETING stays still at double text size", 
   const scrum = button("SCRUM MEETING");
   await expect(scrum).toHaveCount(0);
   await button("The long table").click();
+  await expect(panel.getByRole("img", { name: /Brother Stump.*carpenter/ })).toHaveAttribute(
+    "src",
+    /\/pleasure\/table\.jpg$/,
+  );
   await expect(panel.locator("#request")).toHaveCSS("rotate", "none");
   await next.click();
   await next.click();
@@ -107,6 +114,10 @@ test("after departure the long table stops without the carpenter", async ({ page
   await button("The long table").click();
   await button("Go on").click();
   await expect(panel).toContainText("Brother Stump. Eleven");
+  await expect(panel.getByRole("img", { name: /Brother Stump/ })).toHaveAttribute(
+    "src",
+    /\/pleasure\/stump\.jpg$/,
+  );
   await button("The paper").click();
   await button("Thank you.").click();
   await button("For the paper.").click();

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { testSeas } from "../../src/app/testing";
 import { pleasure, rules } from "../../src/content/seas/pleasure";
 import { story } from "../../src/content/seas/pleasure-words";
@@ -110,6 +111,29 @@ it("starts in the deep with a frigate and only Tender", () => {
     expect.objectContaining({ name: "Pleasure", id: g.region, distance: "The deep" }),
   );
 });
+it("shows the Order, the carpenter and the people in each room", () => {
+  const g = start();
+  const id = arrive(g);
+  expect(contactOn(g, id)?.portrait).toBe("contacts/pleasure/agony.jpg");
+  for (const [name, file] of [
+    ["The Order", "order"],
+    ["The carpenter", "carpenter"],
+  ] as const)
+    expect(faceForSpeaker(g, name)?.person.portrait).toBe(`contacts/pleasure/${file}.jpg`);
+  for (const [room, file] of [
+    ["The sock room", "chafe"],
+    ["The bath", "tepid"],
+    ["The back stairs", "twinge"],
+    ["The long table", "table"],
+  ] as const) {
+    pick(g, room);
+    const speaker = card(g).card.speaker;
+    if (!speaker) throw Error(room);
+    expect(speaker.portrait).toBe(`contacts/pleasure/${file}.jpg`);
+    expect(speaker.description).toContain(speaker.name);
+    pick(g, "The front hall");
+  }
+});
 it("keeps thank-yous behind observations, repeats the torment, and lets the bath drain", () => {
   const g = start();
   arrive(g);
@@ -169,6 +193,7 @@ it("keeps the carpenter aboard when the player returns to stop the long table", 
   });
   land(g);
   pick(g, "The long table");
+  expect(card(g).card.speaker?.portrait).toBe("contacts/pleasure/stump.jpg");
   const greeting = read(g);
   pick(g, "The paper");
   pick(g, "Thank you.");
@@ -195,7 +220,10 @@ it("permits a conflict host to fall by force once and leaves its decision and sa
   takeIsland(g, id, "force");
   expect(copy(g).claims.conflicts).toContainEqual({ island: id, result: null });
   expect(say(g, atSea(g))).toContain("east wing");
+  expect(contactOn(g, id)).not.toHaveProperty("hurt");
+  expect(faceForSpeaker(g, "Twinge")?.person.portrait).toBe("contacts/pleasure/twinge-sling.jpg");
   pick(g, "The back stairs");
+  expect(card(g).card.speaker?.portrait).toBe("contacts/pleasure/twinge-sling.jpg");
   pick(g, "About your arm");
   pick(g, "Write to Clara");
   expect(copy(g).seas.Pleasure?.won).toEqual([id]);
@@ -480,11 +508,13 @@ it("keeps Josette's round trip optional, with the conversation in Arcadia and th
   obey(g, cmd);
   if (g.claims.reply) obey(g, cmd);
   g.tick += ticksIn(2);
-  land(g);
+  const id = land(g);
+  expect(contactOn(g, id)?.portrait).toBe("contacts/pleasure/hobday.jpg");
   expect(options(g)).toContain("Mr. Chafe");
   pick(g, "Mr. Chafe");
   expect(read(g)).toContain("same coat");
   land(g, "Arcadia");
+  expect(card(g).card.speaker?.portrait).toBe("contacts/pleasure/josette.jpg");
   expect(read(g)).toContain("Mother");
   pick(g, "Take Josette to Tender");
   expect(copy(g).seas.Pleasure?.facts.trip).toBe("out");
@@ -515,6 +545,7 @@ it("keeps Josette's answers in Arcadia after a forced claim and closes her visit
   pick(g, "Thank Dame Agony");
   say(g, atSea(g));
   land(g, "Arcadia");
+  expect(card(g).card.speaker?.portrait).toBe("contacts/pleasure/josette-sling.jpg");
   pick(g, "About your arm");
   pick(g, "No");
   expect(read(copy(g))).toContain("horrible");

@@ -8,10 +8,12 @@ import {
   ledger,
   OURS,
   odalee,
+  porchFace,
   purl,
   rules,
   SEA,
   second,
+  standingPurl,
   THEIRS,
   tiny,
   W,
@@ -33,7 +35,11 @@ export function memory(g: Game) {
   if (!m) throw Error(SEA);
   return m;
 }
-const speaker = (name: string) => ({ name, portrait: "", description: "" });
+function speaker(g: Game, name: string) {
+  return name === purl && g.claims.forced.some((id) => islandById(g.world, id).name === THEIRS)
+    ? standingPurl
+    : porchFace(name);
+}
 function row(g: Game, what: string, result: string) {
   const f = memory(g).facts;
   const n = Number(f.rows ?? 0);
@@ -243,7 +249,7 @@ function testimony(g: Game, who: string): Step {
               W.piano,
             ];
   return {
-    speaker: speaker(who),
+    speaker: speaker(g, who),
     text: lines.join(" "),
     turns: lines,
     hideButton: true,
@@ -269,7 +275,7 @@ export function business(g: Game, island: string, main?: Step): Step | undefined
     if (main) return main;
     if (f?.end)
       return {
-        speaker: speaker(odalee),
+        speaker: speaker(g, odalee),
         text: f.end === "doubt" ? W.rhyme : W.six,
         choices: [
           { says: W.roomLabel, after: f.end === "doubt" ? W.anthem : W.one, act: () => [] },
@@ -281,7 +287,7 @@ export function business(g: Game, island: string, main?: Step): Step | undefined
   if (main) return f?.salted ? { ...main, text: [W.again, W.salt].join(" ") } : main;
   if (f?.sitting && !f.quiet)
     return {
-      speaker: speaker(purl),
+      speaker: speaker(g, purl),
       text: W.emmett,
       turns: [W.emmett, W.still, W.lend],
       choices: [
@@ -296,7 +302,7 @@ export function business(g: Game, island: string, main?: Step): Step | undefined
     };
   if (f?.quiet && !f[purl]) {
     if (f.askingPurl === purl) return testimony(g, purl);
-    return { speaker: speaker(purl), text: W.porch, choices: [hear(purl, W.askP)] };
+    return { speaker: speaker(g, purl), text: W.porch, choices: [hear(purl, W.askP)] };
   }
 }
 function presidents(g: Game, ready: boolean): Step {
@@ -348,7 +354,7 @@ function presidents(g: Game, ready: boolean): Step {
   return {
     text,
     scene: room,
-    speaker: speaker(who),
+    speaker: speaker(g, who),
     hideButton: true,
     choices: [
       choice(W.agree, W.delighted),
@@ -374,7 +380,7 @@ export function meeting(g: Game, conflict: Conflict): Step | undefined {
   if (f.safe)
     return {
       ...conflict,
-      speaker: speaker(odalee),
+      speaker: speaker(g, odalee),
       hideButton: true,
       turns: [
         graffiti(g, W.lift).join(" "),
@@ -392,7 +398,7 @@ export function meeting(g: Game, conflict: Conflict): Step | undefined {
   if (!f.read) return presidents(g, true);
   if (!f.question)
     return {
-      speaker: speaker(harlan),
+      speaker: speaker(g, harlan),
       text: W.page,
       turns: [
         W.laugh,

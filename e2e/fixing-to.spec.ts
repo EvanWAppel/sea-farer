@@ -56,7 +56,10 @@ test("sit down on Theirs, then resume Emmett's story at 200%", async ({ page }) 
   await page.keyboard.press("Escape");
   await page.keyboard.press("KeyC");
   const claim = page.getByRole("dialog");
-  await expect(claim.locator("img")).toHaveCount(0);
+  await expect(claim.getByRole("img", { name: /Purl/ })).toHaveAttribute(
+    "src",
+    /\/fixing-to\/purl\.jpg$/,
+  );
   await claim.getByRole("button", { name: "Sit down", exact: true }).click();
   await expect(claim).toContainText("Emmett's chair");
   await claim.getByRole("button", { name: "Go on" }).click();

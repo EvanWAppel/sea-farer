@@ -3,6 +3,7 @@ import { captainsAllowed } from "../../src/app/captains";
 import { contactOn } from "../../src/app/contact";
 import { gaugeOf, helmWords } from "../../src/app/drives";
 import { testSeas } from "../../src/app/testing";
+import { greetingFor } from "../../src/content/reception";
 import { boardOdds } from "../../src/sim/battle";
 import { captainBill } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
@@ -49,9 +50,22 @@ it("starts a test game one sea widdershins with all nine contacts", () => {
     g.world.regions[g.region]?.name,
     ...g.world.islands.filter((i) => i.region === g.region).map((i) => i.name),
   ]).toEqual(["Tena", ...names]);
-  for (const name of names) {
+  const portraits = [
+    "ogdo",
+    "saruul",
+    "munkha",
+    "nomi",
+    "chimeg",
+    "batu",
+    "enkhe",
+    "tuya",
+    "sarnai",
+  ];
+  for (const [index, name] of names.entries()) {
     const id = shore(g, name);
-    expect(contactOn(g, id)?.portrait).toBe("");
+    const person = contactOn(g, id);
+    expect(person?.portrait).toBe(`contacts/tena/${portraits[index]}.jpg`);
+    expect(person?.description).toContain(person?.name);
     expect(atLanding(g)).toBe("ashore");
   }
   expect(obey(g, { type: "conversation", scene: "ashore" })).toEqual([]);
@@ -104,6 +118,8 @@ it.each([0, 1])("settles the lease and birthday both ways (%i), the shift, pose 
   for (const name of ["Khevt", "Gants", "Boroo", "Tolgai", "Suun"]) {
     const id = shore(g, name);
     answer(g, name);
+    if (name === "Khevt")
+      expect(claimCards(g)[0]?.card.speaker?.portrait).toBe("contacts/tena/horse.jpg");
     if (["Gants", "Khevt", "Suun"].includes(name)) answer(g, name, name === "Suun" ? 0 : n);
     expect(holdingOn(save(g), id)).toBeTruthy();
   }
@@ -178,8 +194,11 @@ it("takes Sarnai only as Neither, without claiming Gants, and keeps Oyuna", () =
   expect(copy.captains).toMatchObject([{ name: "Sarnai", ship: { drive: "horse" } }]);
   expect(contactOn(copy, id)).toMatchObject({
     name: "Oyuna",
+    portrait: "contacts/tena/oyuna.jpg",
+    description: expect.stringContaining("Oyuna"),
     line: expect.stringContaining("Still conquering"),
   });
+  expect(greetingFor("Oyuna", "warm").tile).toBeNull();
   answer(copy, "Gants");
   expect(claimCards(copy)[0]?.card.text).toContain("Oyuna");
   answer(copy, "Gants", 1);
@@ -385,6 +404,7 @@ it("lets only the sons ask for forty and never takes the money twice", () => {
   passClaims(g);
   const c = claimCards(g).find((c) => c.card.text.includes("forty coins"));
   if (!c) throw Error("missing sons");
+  expect(c.card.speaker?.portrait).toBe("contacts/tena/sons.jpg");
   const cmd = { type: "respond", island: c.island, step: c.step, choice: 0 } as const;
   obey(g, cmd);
   expect(g.coin).toBe(80);

@@ -345,6 +345,78 @@ export const rooms = {
     ],
   },
 } as const;
+export const dameFace = {
+  name: labels.dame,
+  portrait: "contacts/pleasure/agony.jpg",
+  description: "Dame Agony holds the visitors' book on the quay below the black house.",
+};
+export const hobdayFace = {
+  name: labels.hobday,
+  portrait: "contacts/pleasure/hobday.jpg",
+  description: "Mr. Hobday waits by the bell with his little case and a feather duster.",
+};
+const faces = [
+  dameFace,
+  hobdayFace,
+  {
+    name: labels.order,
+    portrait: "contacts/pleasure/order.jpg",
+    description: "The Order in black leather coats behind a single pickle in a jar.",
+  },
+  {
+    name: labels.man,
+    portrait: "contacts/pleasure/carpenter.jpg",
+    description: "The carpenter grins over his soup with a napkin tucked under his chin.",
+  },
+  {
+    name: rooms.sock.person,
+    portrait: "contacts/pleasure/chafe.jpg",
+    description: "Mr. Chafe holds a dripping sock over two barrels of water.",
+  },
+  {
+    name: rooms.bath.person,
+    portrait: "contacts/pleasure/tepid.jpg",
+    description: "Miss Tepid tests the bath with a red, chapped elbow.",
+  },
+  {
+    name: rooms.table.person,
+    portrait: "contacts/pleasure/stump.jpg",
+    description: "Brother Stump has a folded slip of paper in his cuff at the long table.",
+  },
+  {
+    name: labels.twinge,
+    portrait: "contacts/pleasure/twinge.jpg",
+    description: "Twinge carries towels past her writing paper on the back stairs.",
+  },
+  {
+    name: labels.josette,
+    portrait: "contacts/pleasure/josette.jpg",
+    description: "Josette sits in the sun under the vines at home in Arcadia.",
+  },
+];
+
+export function pleasureFace(name: string, hurt = false, together = false) {
+  if (together && name === rooms.table.person)
+    return {
+      name,
+      portrait: "contacts/pleasure/table.jpg",
+      description: "Brother Stump sits beside the carpenter, whose cheeks are full of bread.",
+    };
+  if (hurt && name === labels.twinge)
+    return {
+      name,
+      portrait: "contacts/pleasure/twinge-sling.jpg",
+      description: "Twinge wears a sling. Her towels and letter rest on the stairs.",
+    };
+  if (hurt && name === labels.josette)
+    return {
+      name,
+      portrait: "contacts/pleasure/josette-sling.jpg",
+      description: "Josette sits in the sun at home with her arm in a sling.",
+    };
+  return faces.find((face) => face.name === name);
+}
+
 export const people = {
   stopped: {
     why: {
