@@ -6,6 +6,7 @@ import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew
 import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
+import { GENDER_IDS } from "../content/gender";
 import {
   type Gear,
   GOOD_IDS,
@@ -170,6 +171,7 @@ export function findFault(game: unknown): Fault {
       /[\r\n]/.test(name))
   )
     return "player name";
+  if (!oneOf(game.gender, GENDER_IDS)) return "gender";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";

@@ -151,7 +151,9 @@ describe("replay and saves", () => {
       );
     expect(game.tick).toBe(ticks);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
-    const { claims, memory, ...before } = game;
+    const { claims, memory, gender, ...before } = game;
+    // D-149. No beach choice was made in this replay.
+    expect(gender).toBe("neither");
     // D-146 adds what people remember. Bernard is waiting for a word.
     expect(memory).toEqual({ ...freshMemory(), evening: true });
     expect(claims).toEqual({

@@ -7,25 +7,22 @@ import { playerTitle, titleAt } from "../../src/sim/titles";
 import { fakeCanvas } from "../helpers/canvas";
 import { SCREEN } from "../helpers/view";
 
-it("assigns each five player levels a rank, never God Emperor by XP", () => {
-  for (const [i, title] of [
-    "the wanderer",
-    "peregrine",
-    "boss",
-    "Baron",
-    "Count",
-    "Duke",
-    "Prince",
-    "King",
-    "Emperor",
-  ].entries()) {
-    for (let level = i * 5 + 1; level <= i * 5 + 5; level++) expect(titleAt(level)).toBe(title);
+it.each([
+  ["man", "Baron", "Count", "Duke", "Prince", "King", "Emperor"],
+  ["woman", "Baroness", "Countess", "Duchess", "Princess", "Queen", "Empress"],
+  ["neither", "Holder", "Reckoner", "Grace", "Heir", "Crown", "Throne"],
+] as const)("assigns each five levels a rank for %s, never conquest by XP", (gender, ...ranks) => {
+  for (const [i, title] of ["the wanderer", "peregrine", "boss", ...ranks].entries()) {
+    for (let level = i * 5 + 1; level <= i * 5 + 5; level++)
+      expect(titleAt(level, gender)).toBe(title);
   }
-  expect(titleAt(999)).toBe("Emperor");
+  expect(titleAt(999, gender)).toBe(ranks.at(-1));
 });
 
 it("requires every claimable island and no surviving rival, even at level one", () => {
   const game = embark("conquest");
+  game.gender = "man";
+  game.player = "Nell";
   const rival = game.domains[0];
   if (!rival) throw Error("no rivals");
   game.domains = [];
@@ -35,7 +32,17 @@ it("requires every claimable island and no surviving rival, even at level one", 
     takeIsland(game, i.id, "force");
   }
   game.xp = 0;
-  expect(playerTitle(game)).toBe("God Emperor");
+  for (const [gender, title] of [
+    ["man", "God Emperor"],
+    ["woman", "God Empress"],
+    ["neither", "God Throne"],
+  ] as const) {
+    game.gender = gender;
+    expect(playerTitle(game)).toBe(title);
+    const { ctx, log } = fakeCanvas();
+    drawFlagshipName(ctx, game.ship, game, { ...SCREEN, x: game.ship.x, y: game.ship.y, zoom: 1 });
+    expect(log.some((line) => line.includes(`Nell ${title},`))).toBe(true);
+  }
   game.domains.push(rival);
   expect(playerTitle(game)).toBe("the wanderer");
 });

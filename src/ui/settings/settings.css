@@ -36,6 +36,10 @@
   font-weight: 700;
 }
 
+.settings .signature {
+  overflow-wrap: anywhere;
+}
+
 .settings .keys section {
   border: 0;
   padding: 0;

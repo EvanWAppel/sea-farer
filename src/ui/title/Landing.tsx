@@ -1,28 +1,31 @@
 import { useState } from "preact/hooks";
 import { ARRIVAL, CLARA } from "../../content/arcadia";
+import type { Gender } from "../../content/gender";
 import { TITLE } from "../../content/text";
 import { PLAYER_NAME_LENGTH } from "../../content/tuning";
+import { GenderChoice } from "../GenderChoice";
 import { Modal } from "../Modal";
 import { portraitUrl } from "../portrait";
 import { ignoreRepeats } from "../settle";
 
 interface Props {
   onClose: () => void;
-  onAnswer: (name: string, lessons: boolean) => void;
+  onAnswer: (name: string, gender: Gender, lessons: boolean) => void;
 }
 
 /** Until Clara has an answer there is no running clock or save to leave behind. */
 export function Landing({ onClose, onAnswer }: Props) {
   const [name, setName] = useState("");
+  const [gender, setGender] = useState<Gender | null>(null);
   const [ashore, land] = useState(false);
   const player = name.trim();
-  if (!ashore)
+  if (!ashore || !gender)
     return (
       <Modal class="naming" label={TITLE.start} onClose={onClose}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (player) land(true);
+            if (player && gender) land(true);
           }}
         >
           <label>
@@ -37,8 +40,9 @@ export function Landing({ onClose, onAnswer }: Props) {
             />
           </label>
           <small>{ARRIVAL.hint}</small>
+          <GenderChoice gender={gender} onPick={setGender} />
           <div class="also">
-            <button type="submit" class="primary" disabled={!player}>
+            <button type="submit" class="primary" disabled={!player || !gender}>
               {ARRIVAL.land}
             </button>
             <button type="button" onClick={onClose}>
@@ -65,10 +69,10 @@ export function Landing({ onClose, onAnswer }: Props) {
           <p>“{CLARA.reply}”</p>
         </div>
         <div class="answers">
-          <button type="button" class="primary" onClick={() => onAnswer(player, true)}>
+          <button type="button" class="primary" onClick={() => onAnswer(player, gender, true)}>
             {ARRIVAL.yes}
           </button>
-          <button type="button" onClick={() => onAnswer(player, false)}>
+          <button type="button" onClick={() => onAnswer(player, gender, false)}>
             {ARRIVAL.no}
           </button>
         </div>

@@ -3,6 +3,7 @@ import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
 import type { DriveId, StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
+import type { Gender } from "../content/gender";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
 import type { AnswerId } from "../content/hub";
@@ -52,6 +53,7 @@ export interface Game {
   seed: string;
   /** Games begun without the beach scene may have no named player. */
   player: string | null;
+  gender: Gender;
   rng: Rng;
   tick: number;
   world: World;

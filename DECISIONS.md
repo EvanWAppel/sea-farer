@@ -1015,3 +1015,15 @@ empty one laid up at Qarit by name and use the same check for crew and cargo as 
 This keeps the flagship and its people safe. Belet takes all food aboard, even in a
 test game. Holding the rope and sitting with Immer move daylight on to dusk. At night
 there's no daylight left to spend.
+
+## D-149 · 2026-12-31 · The player's gender *(draft for Evan)*
+
+Leave all three buttons clear beside the name. Older saves open as Neither so the
+player can go straight back to sea. Use the same starting value for test games and
+bots that skip the beach. Save gender with the character. Show it above the browser
+settings only while playing, with the current title and pronoun beside the name.
+Save each change at once. An unnamed character still has a title in Settings.
+
+Keep the level cap and the terms of conquest in D-125. The six higher ranks wait
+for higher levels. The crew say “Whoever's steering, they're drunk” in case it's
+the player at the helm. Mr. Pellet is the false name given to the Bureau.

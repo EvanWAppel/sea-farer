@@ -310,11 +310,12 @@ export function Title({ left, onPlay }: Props) {
       {landing && (
         <Landing
           onClose={() => land(false)}
-          onAnswer={(player, lessons) => {
+          onAnswer={(player, gender, lessons) => {
             land(false);
             attempt(() => {
               const game = freshGame("sail", ships);
               game.player = player;
+              game.gender = gender;
               change({ lessons });
               begin(game);
             });

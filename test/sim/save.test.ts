@@ -41,9 +41,9 @@ import { battleGame, meetingGame, richGame } from "../helpers/saves";
 type Loose = any;
 
 describe("the first saves on the redrawn disc", () => {
-  it("writes version 26 without a switch for all-shallow seas", () => {
+  it("writes the current version without a switch for all-shallow seas", () => {
     const file = JSON.parse(writeSave(newGame("today")));
-    expect(file.version).toBe(26);
+    expect(file.version).toBe(SAVE_VERSION);
     expect(file.game.world).not.toHaveProperty("depths");
   });
 
@@ -62,6 +62,27 @@ describe("the first saves on the redrawn disc", () => {
 
 describe("saved games", () => {
   const savedAtSea = writeSave(richGame());
+
+  it("opens a game from before the beach choice as neither, keeping all progress", () => {
+    const file = JSON.parse(savedAtSea);
+    file.version = SAVE_VERSION - 1;
+    file.game.player = "Nell";
+    delete file.game.gender;
+    const game = parseSave(JSON.stringify(file));
+    expect(game).toEqual({ ...file.game, gender: "neither" });
+    for (const gender of ["man", "woman", "neither"] as const) {
+      game.gender = gender;
+      expect(parseSave(writeSave(game))).toEqual({ ...file.game, gender });
+    }
+  });
+
+  it("rejects missing and unknown genders in current saves", () => {
+    const file = JSON.parse(savedAtSea);
+    for (const gender of [undefined, null, "", "toString", "other"]) {
+      file.game.gender = gender;
+      expect(() => parseSave(JSON.stringify(file))).toThrow(/gender/);
+    }
+  });
 
   it("keeps the rim out of reach of a skiff", () => {
     const { world, home, ship } = parseSave(writeSave(newGame("rich")));

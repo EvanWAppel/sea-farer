@@ -65,7 +65,7 @@ export const PERKS = {
   weave: {
     name: "Hard to hit",
     does: "Their shots hit 6% less often.",
-    remark: "The helmsman's drunk. Turns out nobody can aim at that.",
+    remark: "Whoever's steering, they're drunk. Turns out nobody can aim at that.",
     effects: { dodge: 0.94 },
   },
   // Level 6: cheap in port, or not needing one.

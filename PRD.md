@@ -74,8 +74,10 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   The frozen chart was generated from Brim Proper. Regions, islands, sites and landmarks stay
   put. Weather, events, other boats and fights vary.
   The generator remains available for tests and bots.
-- **The beach at Arcadia** (D-121). The player names their character before landing on the
-  home island, formerly Mild Biscuit, in the Reasonable Sea. Arcadia has enough of everything.
+- **The beach at Arcadia** (D-121, D-149). Before landing, the player gives a name and chooses
+  Man, Woman or Neither. The game uses “they” for Neither. Changing gender in Settings takes
+  effect at once for that character and keeps everything earned. Older saves open as Neither.
+  Arcadia, formerly Mild Biscuit, is the home island in the Reasonable Sea. It has enough of everything.
   Other powers have never found it worth conquering. Clara, a cheerful, guileless farm woman
   of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
   her tutorial cards. The player can stop them on any card and turn them back on in Settings.
@@ -118,11 +120,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Dark mine runoff streams from Lignite Mountain. Logs drift from two river mouths at
   Birch Landing. Both effects leave yields and sailing unchanged. Saved games keep their chart names,
   visits, ownership and completed stories.
-- **Flagship identity** (D-125). Label the flagship with its ship name and, underneath,
+- **Flagship identity** (D-125, D-149). Label the flagship with its ship name and, underneath,
   the character’s name and title. Five levels each give the wanderer, peregrine and boss.
-  Level 12 remains the cap. Reserve Baron, Count, Duke, Prince, King and Emperor in that
-  order for later levels. Holding every claimable island with no surviving rival power
-  grants God Emperor at any level.
+  Level 12 remains the cap. The [six later ranks and the conquest title](docs/backlog/player-gender.md#decided)
+  follow the character’s gender. Holding every claimable island with no surviving rival power
+  grants God Emperor, God Empress or God Throne at any level.
 - **Depth** (D-136, D-137). The seas are shallow at the rim, deepest in the broad belt of
   ocean in the middle, then shallow again toward the hub. Each group of islands has a
   shallow shelf, with deeper water between shelves. Darker water means greater depth.

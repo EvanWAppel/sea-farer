@@ -137,6 +137,7 @@ function begin(
   const game: Game = {
     seed,
     player: null,
+    gender: "neither",
     visitedMarkets: [],
     rng: seedRng(`play:${seed}`),
     tick,
