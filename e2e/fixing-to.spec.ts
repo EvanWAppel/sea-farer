@@ -182,7 +182,9 @@ test("Reg can reopen trade at Scuttle after Plongar is gone", async ({ page }) =
   await choose(page, { motion: "less" });
   await goToTest(page, { game: () => g, keys: ["KeyC"] });
   const panel = page.getByRole("dialog");
-  await panel.getByRole("button", { name: "Go on", exact: true }).click();
+  const go = panel.getByRole("button", { name: "Go on", exact: true });
+  await go.click(); // It has come back worse
+  await go.click(); // Box nine
   await panel.getByRole("button", { name: "Dead", exact: true }).click();
   await panel.getByRole("button", { name: /Put a dash in box nine/ }).click();
   await panel.getByRole("button", { name: "Go on", exact: true }).click();

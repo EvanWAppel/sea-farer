@@ -52,7 +52,9 @@ it("keeps words and answers together beside one portrait, and omits missing art"
   for (const portrait of [CLARA.portrait, ""]) {
     const exchange = Exchange({ person: { ...CLARA, portrait }, mood: "neutral", children });
     const parts = toChildArray(exchange.props.children).filter(isValidElement);
-    expect(parts.filter((part) => part.type === Portrait)).toHaveLength(portrait ? 1 : 0);
+    const plate = parts.find((part) => part.type === "figure");
+    const faces = toChildArray(plate?.props.children).filter(isValidElement);
+    expect(faces.filter((part) => part.type === Portrait)).toHaveLength(portrait ? 1 : 0);
     expect(parts.find((part) => part.type === "div")?.props.children).toEqual(children);
   }
 });
