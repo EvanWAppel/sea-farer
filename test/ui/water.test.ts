@@ -44,12 +44,20 @@ it("shows the crossing number without a demand when the ship is fit", () => {
   const at = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
   expect(paragraphs(g, at)).toContain(CROSSINGS.needs(1));
   expect(paragraphs(g, at)).toContain("She is one step short. She will be battered.");
-  const second = watersOf(g.world).crossings[1];
+  const second = watersOf(g.world).legs[1];
   if (!second) throw Error("missing second");
   const mid = { x: (second.start.x + second.end.x) / 2, y: (second.start.y + second.end.y) / 2 };
   expect(paragraphs(g, mid)).toContain("She is too weak. The sea will turn her back.");
   Object.assign(g.ship, { x: second.to.x, y: second.to.y });
   expect(paragraphs(g, mid)).toContain("She will be battered.");
+  const onward = watersOf(g.world).legs[2];
+  if (!onward) throw Error("missing second leg");
+  expect(
+    paragraphs(g, {
+      x: (onward.start.x + onward.end.x) / 2,
+      y: (onward.start.y + onward.end.y) / 2,
+    }),
+  ).toContain("She is too weak. The sea will turn her back.");
   g.ship.kind = "cutter";
   expect(paragraphs(g, at)).toEqual(["Crossing 1.", "She is fit for this crossing."]);
 });

@@ -1,6 +1,7 @@
 import { HULLS, type HullId } from "../content/hulls";
 import { DEPTHS, type Depth, PILOT, SHELF } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { onRim } from "./regions";
 import { next, seedRng } from "./rng";
 import { isRich, type Site } from "./sites";
 import {
@@ -47,12 +48,21 @@ interface Chart {
   parts: readonly number[];
 }
 
+interface Stop {
+  shelf: Shelf;
+  exposed: number;
+  legs: Crossing[];
+}
+
 export interface Waters {
   shelves: readonly Shelf[];
   /** Where the ocean begins, round the hub. */
   ocean: Outline;
   outer: Pool;
+  /** Twelve whole gaps for navigation and wear. Each chart leg has its own forecast. */
   crossings: readonly Crossing[];
+  legs: readonly Crossing[];
+  stops: ReadonlyMap<Crossing, Stop>;
   charts: Map<string, Chart>;
 }
 
@@ -64,19 +74,20 @@ export interface Crossing {
   length: number;
   roughness: number;
 }
-function stretches(world: Land, shelves: Shelf[]): Crossing[] {
+export function shorePoint(s: Shelf, angle: number) {
+  const off = polar(angle, coastRadius(s, angle));
+  return { x: s.x + off.x, y: s.y + off.y };
+}
+
+function stretches(world: Land, shelves: Shelf[]) {
   const rim = world.regions.filter((r) => r.ring === "rim");
-  return rim.map((a, i) => {
+  const crossings = rim.map((a, i) => {
     const b = rim[(i + 1) % rim.length] as Region;
     const from = shelves[a.id] as Shelf,
       to = shelves[b.id] as Shelf;
     const heading = Math.atan2(b.y - a.y, b.x - a.x);
-    const shore = (s: Shelf, angle: number) => {
-      const off = polar(angle, coastRadius(s, angle));
-      return { x: s.x + off.x, y: s.y + off.y };
-    };
-    const start = shore(from, heading),
-      end = shore(to, heading + Math.PI);
+    const start = shorePoint(from, heading),
+      end = shorePoint(to, heading + Math.PI);
     return {
       from,
       to,
@@ -86,6 +97,21 @@ function stretches(world: Land, shelves: Shelf[]): Crossing[] {
       roughness: Math.max(a.difficulty, b.difficulty),
     };
   });
+  const stops = new Map<Crossing, Stop>();
+  for (const r of world.regions) {
+    if (r.ring !== "stopover" || !onRim(r)) continue;
+    const gap = crossings.at(crossingIndex(r));
+    if (!gap) continue;
+    const stop = shelves[r.id] as Shelf;
+    const heading = Math.atan2(gap.to.y - gap.from.y, gap.to.x - gap.from.x);
+    const end = shorePoint(stop, heading + Math.PI);
+    const start = shorePoint(stop, heading);
+    const first = { ...gap, to: stop, end, length: dist(gap.start, end) };
+    const second = { ...gap, from: stop, start, length: dist(start, gap.end) };
+    stops.set(gap, { shelf: stop, exposed: first.length + second.length, legs: [first, second] });
+  }
+  const legs = crossings.flatMap((gap) => stops.get(gap)?.legs ?? [gap]);
+  return { crossings, stops, legs };
 }
 // ---- Drawing the lines
 
@@ -176,7 +202,7 @@ export function watersOf(world: Land): Waters {
     shelves,
     ocean: oceanLine(SHELF.ocean.inner),
     outer: { ...oceanLine(SHELF.ocean.outer), outside: true },
-    crossings: stretches(world, shelves),
+    ...stretches(world, shelves),
     charts: new Map<string, Chart>(),
   };
   known.set(world.islands, waters);
@@ -336,7 +362,7 @@ function chartOf(world: Land, draft: Access): Chart {
       // The fit stretches form one continuous arc through Arcadia. Only
       // shelves whose centres bound that arc can join it.
       const sea = world.regions[i];
-      if (b.outside && limit < highest && sea?.ring === "rim" && sea.difficulty > limit) continue;
+      if (b.outside && limit < highest && sea && onRim(sea) && sea.difficulty > limit) continue;
       const place = joinOf(a, b);
       if (!place) continue;
       joins[i]?.set(j, place);

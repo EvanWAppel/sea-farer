@@ -255,8 +255,9 @@ describe("the points at sea it lists", () => {
   const home = islandById(world, world.home).region;
   const list = freePoints();
 
-  it("are thirty, some in every region but the hub's", () => {
-    const outer = world.regions.filter((r) => r.ring !== "hub");
+  it("are thirty, some in every sea but the hub and none in stopovers", () => {
+    const outer = world.regions.filter((r) => r.ring !== "hub" && r.ring !== "stopover");
+    expect(outer).toHaveLength(24);
     expect(list.map((l) => l.region)).toEqual(outer.map((r) => r.name));
     expect(list.flatMap((l) => l.points)).toHaveLength(30);
     for (const { region, points } of list) expect(points.length, region).toBeGreaterThan(0);

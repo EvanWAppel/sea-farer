@@ -5,7 +5,7 @@ import { levelOf } from "./experience";
 import { fittingOf } from "./fittings";
 import { type Depot, harbourHere } from "./holdings";
 import { barToQueue, enqueue } from "./queue";
-import { regionOf } from "./regions";
+import { onRim, regionOf } from "./regions";
 import type { Ship } from "./sailing";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 
@@ -13,9 +13,7 @@ import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 
 export function fitsHere(game: Game, island: number, drive: DriveId) {
   const region = game.world.regions[regionOf(game, island)];
-  return (
-    region !== undefined && (region.ring !== "rim" || region.difficulty >= DRIVE_DISTANCE[drive])
-  );
+  return region !== undefined && (!onRim(region) || region.difficulty >= DRIVE_DISTANCE[drive]);
 }
 
 /** What stands in the way of ordering this here, or null if nothing does. */

@@ -19,7 +19,7 @@ import { spareHands } from "./people";
 import { clearAhead, edgeRisk } from "./pilot";
 import { atHome, isShut } from "./port";
 import { reasonable } from "./reasonableSea";
-import { bandOrHub, regionOf } from "./regions";
+import { bandOrHub, onRim, regionOf } from "./regions";
 import { next, range } from "./rng";
 import { weighted } from "./sites";
 import { dayOf, type Game, type GameEvent, isNight, ticksIn } from "./state";
@@ -88,7 +88,7 @@ export function placesNow(game: Game): Place[] {
   );
   const places: Place[] = ["sea"];
   const sea = world.regions[region];
-  if (sea?.ring === "rim" && bandOrHub(sea) === "hard") places.push("rim");
+  if (sea && onRim(sea) && bandOrHub(sea) === "hard") places.push("rim");
   if (isNear) places.push("ship");
   return places;
 }

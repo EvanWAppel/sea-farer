@@ -4,6 +4,7 @@ import { shipMarks } from "../render/captains";
 import { storeMark } from "../render/chart";
 import { isSailable } from "../sim/depths";
 import { dist, type Vec } from "../sim/geometry";
+import { onRim } from "../sim/regions";
 import { isPassing } from "../sim/sites";
 import type { Boat, Command, Game } from "../sim/state";
 import { accessOf } from "../sim/waterway";
@@ -29,7 +30,7 @@ export function chartClick(
 ): Picked | null {
   const home = islandById(game.world, game.home).region;
   const inside = (p: Vec) => regionAt(game.world, p).id === home;
-  const rim = (p: Vec) => regionAt(game.world, p).ring === "rim";
+  const rim = (p: Vec) => onRim(regionAt(game.world, p));
   const stranded = (id: number | null, at: Vec) => {
     const vessel = id === null ? game.ship : game.captains.find((c) => c.id === id)?.ship;
     return vessel && !isSailable(game.world, at, accessOf(vessel));

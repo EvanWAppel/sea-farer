@@ -7,6 +7,7 @@ import {
   canReach,
   crossingAt,
   depthAt,
+  isWithin,
   passageTo,
   reachedFrom,
   watersOf,
@@ -112,7 +113,11 @@ it("charges for the whole way between shelves, in both directions and at each hu
         const at = (i + Math.min(stride, ticks - i) / 2) / ticks;
         ship.x = start.x + at * (end.x - start.x);
         ship.y = start.y + at * (end.y - start.y);
-        if (crossingAt(world, ship) !== c) throw Error("gap in crossing");
+        // The whole-gap rate is unchanged. Inside a stop's shelf the ship gets a rest.
+        const stop = watersOf(world).stops.get(c)?.shelf;
+        const sheltered = stop && isWithin(stop, ship.x, ship.y);
+        if (crossingAt(world, ship) !== (sheltered ? undefined : c)) throw Error("gap in crossing");
+        if (sheltered) expect(tooDeepAt(game)).toBe(0);
         if (i === 0) expect(handlingOf(game).speed / base).toBeCloseTo(share);
         // Measure the uncapped rate separately from refusal and the homeward floor.
         ship.hull -=

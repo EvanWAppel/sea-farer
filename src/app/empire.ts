@@ -45,7 +45,7 @@ import { duesIn, duesOf, isTended, officeIn, officePay, payLasts, whyShut } from
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
-import { bonusOf, controls, holdsRegion, outerBand, regionOf } from "../sim/regions";
+import { bonusOf, controls, countsAsSea, holdsRegion, outerBand, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
 import { written } from "../sim/sea-memory";
 import {
@@ -315,7 +315,8 @@ export function officeWords(game: Game, region: number): string | null {
 export function regionReports(game: Game): RegionReport[] {
   const at = (island: number) => regionOf(game, island);
   const ids = [...new Set([at(game.home), ...game.holdings.map((h) => at(h.island))])];
-  const reports = ids.map((region) => {
+  const seas = ids.filter((id) => countsAsSea(game.world.regions[id]));
+  const reports = seas.map((region) => {
     const here = game.holdings.filter((h) => at(h.island) === region);
     const unrest = here.filter((h) => h.stage === "unrest").length;
     const home = at(game.home) === region;
