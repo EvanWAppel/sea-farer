@@ -417,6 +417,26 @@ it("lets only the sons ask for forty and never takes the money twice", () => {
   expect(claimCards(copy).some((c) => c.card.text.includes("forty coins"))).toBe(true);
 });
 
+it.each([
+  ["Declare them conquered", "conquered"],
+  ["Inherit the mandate of God", "mandate"],
+])("shows the picture on Ogdo's reply to %s", (says, file) => {
+  const g = begin();
+  for (const name of names.slice(1)) takeIsland(g, shore(g, name), "agreement");
+  const m = g.seas.Tena;
+  if (!m) throw Error("missing history");
+  m.facts.victory = true;
+  const island = shore(g, "Ordan");
+  const choice = claimCards(g)[0]?.card.choices.findIndex((a) => a.says === says) ?? -1;
+  const reply = { island, step: "conflict", choice } as const;
+  expect(obey(g, { type: "respond", ...reply })).toEqual([]);
+  expect(g.claims.reply).toEqual(reply);
+  expect(claimCards(g)[0]?.card.choices[choice]).toMatchObject({
+    says,
+    picture: { path: `outcomes/tena/${file}.jpg` },
+  });
+});
+
 it.each([0, 1])("keeps Oyuna's own greeting after settling Tena (%i)", (n) => {
   const g = begin();
   for (const name of names.slice(1)) takeIsland(g, shore(g, name), "agreement");
