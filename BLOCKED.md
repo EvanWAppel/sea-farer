@@ -8,6 +8,7 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 ## Pull request #51
 
 - [ ] 🟡 **Play #51.** Follow the first six routes in [What to play](docs/PLAY.md). Say what dragged or broke and whether you want changes before merging.
+- [ ] 🟡 **Check Gary and the agents (D-187).** In dev choose **Begin in another sea → Greenwood**, then **Esc → Go straight to an island → Twisted Pines Inn**. Press **E**, **F** and **Go on**. Check [the other portraits](docs/PLAY.md#play-greenwood-d-161) and [the temple fire](public/contacts/temple-fire.jpg).
 - [ ] 🟡 **Answer the [questions for Evan](docs/QUESTIONS.md).** In chat, reply with the numbers you disagree with and your changes. Include D-numbers for the last table. Say if the rest stand.
 - [ ] 🔴 **Merge #51 after playing it.** Review the checks and any fixes you requested. If satisfied, open pull request #51 and choose **Create a merge commit** into `main`, or give explicit approval in chat.
 - [ ] 🟡 **Supply the missing portraits and backdrops.** Use [the picture list](docs/PORTRAITS.md) to choose the extra speakers and supply the drawings for `public/contacts`. Say when they are ready to connect.

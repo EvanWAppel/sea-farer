@@ -1,4 +1,5 @@
 import { CONTACTS } from "./contacts";
+import { GREEN } from "./seas/greenwood";
 import { UR_CONTACTS } from "./ur-gamesh";
 
 /** The top row of each sheet is wary. The bottom row is warm. */
@@ -72,6 +73,9 @@ export const WELCOME = { wary: "Wary", neutral: "Neutral", warm: "Warm" } as con
 export function greetingFor(name: string, mood: Welcome) {
   const lines = GREETINGS[name];
   if (!lines) {
+    // These display names have their own line on the contact and no expression sheet.
+    if ([GREEN.mulch, GREEN.skelly, GREEN.bear, GREEN.trousers].includes(name))
+      return { line: "", tile: null };
     const person = CONTACTS.find((c) => c.name === name);
     if (!person) throw Error(`Missing greetings for ${name}`);
     return {

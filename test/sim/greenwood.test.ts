@@ -46,7 +46,24 @@ it("starts a test voyage three seas turnwise with all nine Greenwood islands", (
     g.world.regions[g.region]?.name,
     ...g.world.islands.filter((i) => i.region === g.region).map((i) => i.name),
   ]).toEqual(["Greenwood", ...names]);
-  for (const name of names) expect(contactOn(g, land(g, name))?.portrait).toBe("");
+  const portraits = [
+    "agents",
+    "gary",
+    "doug",
+    "bev",
+    "ramon",
+    "slacks",
+    "maureen",
+    "clement",
+    "wendell",
+  ];
+  for (const [index, name] of names.entries()) {
+    const contact = contactOn(g, land(g, name));
+    if (!contact || !("scene" in contact)) throw Error(`missing scene at ${name}`);
+    expect(contact.portrait).toBe(`contacts/${portraits[index]}.jpg`);
+    expect(contact.description).toMatch(/\S/);
+    expect(contact.description).not.toBe(contact.scene);
+  }
 });
 it("retains the sawmill port, the orchard and all references to coasts", () => {
   const g = start();
@@ -182,6 +199,10 @@ it.each([
   expect(contactOn(copy, land(copy, inn))?.name).toContain(
     survivor === "mulch" ? "Mulch" : "Skelly",
   );
+  const agent = contactOn(copy, land(copy, inn));
+  expect(agent?.portrait).toBe(`contacts/${survivor}.jpg`);
+  expect(agent?.description).toContain(agent?.name);
+  expect(agent?.description).not.toContain(first);
   expect(contactOn(copy, land(copy, "Lovelorn"))?.line).toContain("Wendell");
   expect(contactOn(copy, land(copy, "Inseam"))?.name).toBe(
     perk === "Skeptic" ? "Trousers, probably" : "Slacks",

@@ -25,9 +25,15 @@ test("Begin in another sea offers Greenwood and Gary greets the first landing", 
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("I foresee terrible events!");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  const gary = dialog.getByRole("img", { name: /Gary/ });
+  await expect(gary).toHaveAttribute("src", /\/contacts\/gary\.jpg$/);
+  await expect(gary).toHaveJSProperty("naturalWidth", 820);
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("FREE FRUNKLE");
+  await expect(dialog.getByRole("img", { name: /Mulch.*Skelly/ })).toHaveAttribute(
+    "src",
+    /\/contacts\/agents\.jpg$/,
+  );
   const lines = dialog.locator(".greeting .story-line");
   const mulch = lines.filter({ hasText: "You came by sea" });
   const skelly = lines.filter({ hasText: "I'm told you are a sea captain" });
@@ -99,40 +105,8 @@ test("Claim hears Gary then Bev at Stumpage even with Plongar waiting", async ({
   await expect(dialog).toContainText("black olives");
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("Kettle's on");
+  await expect(dialog.getByRole("img", { name: /Bev/ })).toHaveAttribute(
+    "src",
+    /\/contacts\/bev\.jpg$/,
+  );
 });
-
-for (const size of [
-  { width: 1280, height: 800 },
-  { width: 390, height: 844 },
-])
-  test(`Gary's words fit without a picture at ${size.width}×${size.height}`, async ({ page }) => {
-    await choose(page);
-    await page.setViewportSize(size);
-    const game = embarkInSea("lamp", embark("chart").region + 3);
-    const inn = game.world.islands.find((i) => i.name === "Twisted Pines Inn");
-    if (!inn) throw Error("missing inn");
-    anchorBy(game, inn);
-    await goToTest(page, { game: () => game, keys: ["KeyF"] });
-    const dialog = page.getByRole("dialog");
-    const header = dialog.locator("header.place");
-    await expect(header).toContainText(inn.name);
-    await expect(header).toContainText("Greenwood");
-    await expect(header).toContainText(inn.nick);
-    await expect(dialog.getByRole("img")).toHaveCount(0);
-    const turn = dialog.locator("#turn");
-    const button = dialog.getByRole("button", { name: "Go on" });
-    await expect(turn).toContainText("black olives");
-    for (const part of [dialog, header, turn, button]) {
-      await expect(part).toBeInViewport({ ratio: 1 });
-      expect(
-        await part.evaluate(
-          (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
-        ),
-      ).toBe(true);
-    }
-    const gap =
-      (await button.evaluate((el) => el.getBoundingClientRect().top)) -
-      (await turn.evaluate((el) => el.getBoundingClientRect().bottom));
-    expect(gap).toBeGreaterThanOrEqual(0);
-    expect(gap).toBeLessThan(40);
-  });

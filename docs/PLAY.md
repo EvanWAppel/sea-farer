@@ -156,9 +156,10 @@ For the new conversations see [Ur-Gamesh, again](backlog/ur-gamesh-people.md). P
 ### Play Greenwood (D-161)
 
 1. In dev choose **Begin in another sea → Greenwood**, then **Esc → Go straight to an island → Twisted Pines Inn**.
-2. Press **E** to anchor, **F** to meet Gary, then **Go on → Read the guest book**. Visit Stumpage for Bev's shop.
+2. Press **E** to anchor, **F** to meet Gary, then **Go on** to see both agents and **Read the guest book**. Visit Stumpage for Bev's shop.
 3. Use **C** for errands, help all seven neighbours and return to Stumpage for tea.
 4. Hold all eight islands outside the inn, warn the agents, put them off with **Esc** and use **C** to choose again.
+5. Send one agent first and go ashore at the inn again. Only the survivor should be in the picture (D-187).
 
 ### Play The Afterglow (D-164)
 

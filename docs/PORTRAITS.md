@@ -29,13 +29,13 @@ Keep the 17 neutral JPEGs. Replace the two rows on each sheet with **34 separate
 
 ## Rim, turnwise from Arcadia
 
+[Greenwood](CONTACTS.md#greenwood) has its neutral portraits, including the agents together and apart. The wary and warm drawings are still to come.
+
 | Sea | Who | What to show | Size |
 | --- | --- | --- | --- |
 | [Mai Tai Town](backlog/mai-tai-town.md) | Delphine, Lenny, Mr. Pell and the dead guest | Delphine behind the bar and as admiral. Lenny with his glass on the beach by the forest. Hotel desk, guest on ice and the empty ice after he goes. | 820 × 820 |
 | Mai Tai Town | Posy, Big Desmond, Old Marguerite, Bram | Paper umbrella workshop with Desmond under an umbrella. Distillery vat and citrus groves. | 820 × 820 |
 | Mai Tai Town | Sister Prudence, Duke Wahoo, Hildy and Gert | Silent retreat, singer on the sand with mint in his lapel, pool and altar with the orange. | 820 × 820 |
-| [Greenwood](backlog/greenwood.md) | Agent Mulch, Agent Skelly, Gary, Doug, Bev | Buzzing motel sign, moth man at the lamp, blurry bigfoot with guinea pigs, tidy sawmill. | 820 × 820 |
-| Greenwood | Ramón, Slacks, Maureen, Clement, Wendell | Locked goat pens. Empty trousers on the path with the patch on the wearer’s left knee. Knitted trees, frog at the writing desk by the pond, squonk at the diner. | 820 × 820 |
 | [The Afterglow](backlog/afterglow.md) | Plongar the Relentless, Teen Wibble, both Dr. Fennimores, Nev | Gaff through Plongar in the double bunker. Machinery at The Pile. Two heads on one body in the divided lab. Four arms at the glove shop. | 820 × 820 |
 | The Afterglow | Mr. Quill, Doreen, Reg, Ida, Norman | Desk at Late, round hatch at Lid, Scuttle, ticking meter at Tick. Norman is a bomb on the crater stage with FREE FRUNKLE. After Norman draw everyone except Reg and Norman again without eyebrows. | 820 × 820 |
 | [The Small Hours](backlog/small-hours.md) | Warlord Grug, Peg, Mittens, Mr. Switch | Soot and chimneys at Flue. Horse’s skull in a sheet at Lintel. Church-sized cat at Darn. Horns, chains and dusty birch at Coalhole. | 820 × 820 |

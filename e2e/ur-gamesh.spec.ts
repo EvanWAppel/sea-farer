@@ -25,6 +25,33 @@ function inUr(): Game {
   if (!rim) throw new Error("no Ur-Gamesh");
   return embarkInSea("altar", rim.id);
 }
+/** Nobody has drawn Ilku. His page is as tall as his words, and the button follows them. */
+async function fitsWithoutPicture(page: Page) {
+  const before = page.viewportSize();
+  const dialog = page.getByRole("dialog");
+  const turn = dialog.locator("#turn");
+  const button = dialog.getByRole("button", { name: "Go on" });
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const part of [dialog, dialog.locator("header.place"), turn, button]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+      expect(
+        await part.evaluate(
+          (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
+        ),
+      ).toBe(true);
+    }
+    const gap =
+      (await button.evaluate((el) => el.getBoundingClientRect().top)) -
+      (await turn.evaluate((el) => el.getBoundingClientRect().bottom));
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(40);
+  }
+  if (before) await page.setViewportSize(before);
+}
 const isle = (game: Game, name: string) => {
   const found = game.world.islands.find((i) => i.name === name);
   if (!found) throw new Error(`no ${name}`);
@@ -154,6 +181,7 @@ for (const [end, says] of [
     await expect(dialog).toHaveAccessibleName(end === "kept" ? "Temmet" : "Ilku");
     await expect(dialog.locator(".exchange #turn")).toBeVisible();
     await expect(dialog.locator(".islander")).toHaveCount(end === "kept" ? 1 : 0);
+    if (end === "burned") await fitsWithoutPicture(page);
     await press(page, "Go on");
     await press(page, end === "kept" ? "I don't know where he is." : "What will you do now?");
     await press(page, "Go on");

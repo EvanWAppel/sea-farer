@@ -111,3 +111,79 @@ Pirrig, a gleeful runaway shouting through both hands cupped around a wide open 
 #### trousers.jpg
 
 A single empty pair of freshly washed ochre linen trousers hanging by two wooden pegs at the waistband on a rope clothesline over the blue sea. Front view, the fly facing us. One neat square rust red cloth patch with a tidy row of light stitches around its edges on the wearer’s left knee, on the RIGHT side of the picture. The other leg is plain. Both hems flutter over the waves. Show the entire garment filling the square, with a distant headland in pale washes. No people, faces or other laundry.
+
+## Greenwood
+
+Built-in imagegen. The neutral portraits used `clara.jpg`, `herschel.jpg` and `hadda.jpg` in `public/contacts` for style. Each prompt starts with this paragraph except for Slacks and the two solo agents.
+
+Use case: illustration-story. Paint a square full bleed portrait for the same nautical game as Clara, Herschel and Hadda. Use those portraits for style alone. Match the lively dark sepia pen outlines, fine hatching and luminous watercolour on warm grainy chart paper. Expressive, wry, drawn from life. Chest up, whole head in frame, large readable face, neutral towards the player. Greenwood is rainy, with black firs in coastal fog behind in muted blue-green washes. Entirely original designs. No resemblance to real people, actors, film or series characters. No border, lettering, signatures, symbols or logos.
+
+### gary.jpg
+
+Gary, the Moth Man of Greenwood, at Porchlight. He hasn't slept for six years. A broad upright moth with charcoal fluff, a tawny fur ruff like a greatcoat, two feathery antennae, folded dusk-patterned moth wings rising past his shoulders. Very large garnet red eyes with pinpoints of reflected lamplight, exhausted lower lids, a small singed nose, a worried mouth just opening to prophesy something dreadful about a pizza. He is turning back towards us, caught circling the single brilliant amber porch lamp on a wet timber post beside him. Clear gap between lamp and face. No pizza. Both antennae in frame.
+
+### agents.jpg
+
+A double portrait of two invented middle-aged motel investigators shoulder to shoulder, looking straight at us. On the left, Agent Mulch, a stocky balding man with cinnamon skin, short dark curls over his ears, a small neat black moustache, round wire spectacles, wide earnest eyes and lifted eyebrows. Rumpled olive raincoat over a brown suit and a small rust bow tie. On the right, Agent Skelly, a tall lean woman with dark brown skin, sharply sculpted cheekbones, cropped silver curls, one sceptical raised eyebrow, lips firmly closed, crisp dark teal suit with a cream shirt. Dry official dignity. Behind them the low timber motel with a lit row of identical doors, and the buzzing neon outline of a bent pine tree on the motel sign, no words or numbers. Both heads equally large and complete.
+
+### mulch.jpg
+
+The reference was `agents.jpg`.
+
+Use case: identity-preserve. Turn the paired game portrait into a single chest-up portrait. Preserve the exact face, clothing, the rainy timber motel and its glowing bent pine sign, the sepia pen hatching, watercolour and warm chart paper. Enlarge and centre the remaining person, head fully inside the square, neutral towards the player. Full bleed, no other people, no lettering, numbers, logos or borders. Original fictional character, no real or screen likeness.
+
+Agent Mulch alone, the man on the left with round glasses and a rust bow tie. Earnest, his brows raised in anticipation. Remove the woman entirely.
+
+### skelly.jpg
+
+The reference was `agents.jpg`.
+
+Use case: identity-preserve. Turn the paired game portrait into a single chest-up portrait. Preserve the exact face, clothing, the rainy timber motel and its glowing bent pine sign, the sepia pen hatching, watercolour and warm chart paper. Enlarge and centre the remaining person, head fully inside the square, neutral towards the player. Full bleed, no other people, no lettering, numbers, logos or borders. Original fictional character, no real or screen likeness.
+
+Agent Skelly alone, the woman on the right with cropped silver curls and a dark teal suit. A level gaze, one eyebrow raised in doubt. Remove the man entirely.
+
+### doug.jpg
+
+Doug of Blurry Point. A hulking, shaggy chestnut bigfoot, broad ape-like nose, small deep-set eyes and enormous solemn brow, critically appraising a show judge. His pride and joy are two beautifully groomed guinea pigs, one tricolour and one long-haired cream, side by side on a green baize judging table right under his chin in the foreground. Hands below table. The visual joke must be obvious: ONLY Doug himself, every part of his face and his fur, is intrinsically blurry, soft out of focus wet-on-wet watercolour, features still legible, ink bleeding sideways at his edges. The little pigs, their whiskers, the wooden hutches and tiny fenced show ring behind are in perfect crisp focus.
+
+### bev.jpg
+
+Bev of Stumpage, the utterly ordinary woman everybody is terrified of. A practical sawmill owner in her early sixties. Fair, broad, pink-cheeked, soft grey hair pinned up carelessly, a pencil behind one ear, green eyes, fine smile lines. Worn red checked work shirt under a faded blue apron with sawdust on the bib. A small hopeful closed-mouth smile as she looks up to see whether this visitor will stay for tea. In the foreground a squat steaming enamel kettle with a black handle and a china cup on the windowsill. Behind her a very tidy timber sawmill with neat stacks of cut boards and logs beside the water. No other people, nothing uncanny.
+
+### ramon.jpg
+
+Ramón, a gaunt upright chupacabra at Goatless, trying very hard to look away from the goats. A doglike grey-green creature with big bat ears held slightly askew, wrinkly nearly hairless hide, a ridge of short dark spines down his nape, long thin dark muzzle, two small white fangs, and anxious amber eyes glancing sideways. Faded indigo work shirt with a heavy ring of mismatched brass keys hooked onto a chest pocket. Behind him one empty wooden pen and a second pen with a couple of placid goats well behind a gate fastened with an absurd number of large brass padlocks. Rueful, no menace, nothing happening to the goats. Ears fully in frame.
+
+One correction to the first picture.
+
+Use case: precise-object-edit. Correct the duplicated pupil in the eye on the right of this image. Each of his two eyes must have exactly ONE amber iris and ONE black pupil, both eyes looking to the right of the picture at the goats. Remove the extra iris close to the bridge of the nose in the right side of the picture. Preserve the rest of Ramón, the keys, goats, padlocks, rainy coast, full bleed square and the same ink and watercolour style exactly. No text.
+
+### slacks.jpg
+
+The reference was `trousers.jpg`.
+
+Use case: identity-preserve. Redraw this garment in a new place in the same nautical game. Lively sepia pen outlines, fine hatching and luminous watercolour on warm chart paper, background in muted washes. Square full bleed, no border, lettering, marks of writing or logos.
+
+Slacks, the very same empty ochre linen trousers, now upright on their own in the middle of a long straight well-trodden wet path between black firs fading into coastal fog at Inseam, Greenwood. Front view with the fly facing us. One knee turned towards us, the other bent as they pause mid-stride, waistband cocked expectantly. Show the hollow waistband and both empty hems just above the ground and their soft shadow on the path. Preserve the one square rust-red patch with pale running stitches on the wearer's LEFT knee, on the RIGHT of the picture. Other leg plain. No belt, no clothesline, no pegs, no people, body parts, heads, faces, arms, shoes or feet. Entire garment fills most of the square.
+
+### maureen.jpg
+
+Maureen, the Cardigan Devil. An upright middle-aged goatlike lady with a long cream muzzle, two curved ridged horns fully in the picture, soft russet goat hair, horizontal pupils, alert ears, and a pair of folded little brown bat wings visible behind her shoulders. She is sizing us up for knitwear over little half-moon reading glasses, mouth pursed in professional concentration. Thick home-knitted cranberry cable cardigan with big wooden buttons. A ball of golden yarn and a pair of wooden knitting needles tucked into the breast pocket. Behind her, several unmistakable fir trunks dressed in snug striped knitted sleeves in varied colours, stretching way up the trees. No hands in view.
+
+### clement.jpg
+
+Clement, the Frog of Lovelorn. An upright adult green pond frog and a very particular gentleman, seated at his wooden writing desk by a pond. Olive-speckled skin, wide pale throat, prominent gold eyes with horizontal pupils. A meticulous plum brocade waistcoat with every little brass button done up, immaculate cream shirt and soft neckcloth. He has just looked up, lips delicately pursed, hopeful and slightly embarrassed, wondering if he has said too much. Quill in an inkpot and a sealed blank envelope on the desk in the foreground. Lily pads and a small red postbox on a post by the water behind. No writing on anything, hands out of view.
+
+### wendell.jpg
+
+Wendell, the squonk who makes the pizzas at Slice. A stout, tender-hearted adult woodland beast with loose, deeply wrinkled tawny hide, a few little warts, a tuft of damp bristles, floppy round ears and a short drooping snout. He looks up at the lone customer, trying to be professional. Huge soft brown eyes welling up, distinct rivulets of tears spilling over both cheeks and collecting in a small puddle on the counter. Faded blue shirt, flour-dusted white cook's apron, checked tea towel over one shoulder. Behind him a cosy lit diner, amber hanging lights, red booth and rain-streaked picture window. A pizza topped with rings of black olives on a plate at the edge of the counter. Hands out of view. Funny and sympathetic.
+
+## Ur-Gamesh temple fire
+
+Built-in imagegen with `public/contacts/priest.jpg` as the reference.
+
+### temple-fire.jpg
+
+Use case: illustration-story. Draw one square full bleed story scene for the same nautical game. Match the priest portrait for both priests’ clothing, the brazier, the stepped temple behind him and for lively sepia pen outlines, fine hatching and luminous watercolour on warm chart paper. Original fictional faces, no likeness of any actor, real person or screen character. No border, lettering, signature or logos.
+
+Seen from the crew's eye level at the bottom of the broad staircase, looking UP. The great stepped ochre mud-brick ziggurat of Ur-Gamesh fills the square, its high temple well alight, bright sweeping orange flames pouring from the roof and door at the summit, smoke blowing sideways against sky. The lower steps are clear and safe. Two adult priests in lapis blue robes with gold fringes and matching plain round blue cloth caps are running DOWN towards us, knees high, each gathering up his own skirts in both fists to keep from tripping, their sandals showing. One is the priest in the reference with his deadpan composure suddenly gone, the second a lean clean-shaven older man with a long nose and grey hair, eyebrows arched in comic dismay. Show both whole figures, clearly separated, at slightly different heights on the stairs, faces readable. In the near foreground, very clearly visible on a step, the single little bronze stemmed brazier from the reference lies tipped right over on its side, with a few scattered coals. Both wear identical plain priestly robes with long gold fringe. No crowns, embroidery, jewels, royal clothes or king. A funny undignified retreat in bright daylight, nobody hurt, no flames near the priests, no other people or foreground heads.
