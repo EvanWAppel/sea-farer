@@ -12,6 +12,7 @@ import { GOOD_IDS, GOODS } from "../content/goods";
 import { VIEW } from "../content/powers";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { FIRE_LOG, LANDING, RITES, SEA_PERKS, VOICES } from "../content/ur-story";
+import { roomFor } from "./cargo";
 import { depthAt, isWithin, watersOf } from "./depths";
 import { standDownGatherers } from "./gatherers";
 import { barToTaking, holdingOn, takeIsland } from "./holdings";
@@ -144,6 +145,7 @@ export const compulsory = (step: Response["step"]) => step === "welcome" || step
 export function claimCards(game: Game): ClaimCard[] {
   const cards: ClaimCard[] = [];
   const { claims, world } = game;
+  const shore = game.ship.anchored ? world.islands.find((i) => atCoast(i, game.ship)) : undefined;
   const first = firstLanding(game);
   if (first) {
     const step = claims.altar === null ? "welcome" : "altar";
@@ -167,12 +169,20 @@ export function claimCards(game: Game): ClaimCard[] {
           hasTemple(world, island) && (claims.rites === "offer" || claims.rites === "victims")
             ? claims.rites
             : "conflict";
-        cards.unshift({
-          island,
-          host: island,
-          step,
-          card: step === "conflict" ? conflict : RITES[step],
-        });
+        const card: Step | undefined =
+          step !== "conflict"
+            ? RITES[step]
+            : sea.conflictHere
+              ? sea.conflictHere(game, conflict, shore?.name)
+              : conflict;
+        if (card && (!card.where || ready(game, land, card, 0))) {
+          const where = card.where;
+          const host =
+            typeof where === "object" && "island" in where
+              ? world.islands.find((i) => i.name === where.island)?.id
+              : island;
+          cards.unshift({ island, host: host ?? island, step, card });
+        }
       }
     }
     if (!story || !("steps" in story)) continue;
@@ -197,6 +207,15 @@ export function claimCards(game: Game): ClaimCard[] {
         ? world.islands.find((i) => i.name === where.island)?.id
         : island;
     cards.push({ island, host: host ?? island, step, card });
+  }
+  // An errand or sale can outlive the local problem, even on a purchased island.
+  if (shore) {
+    const extra = written(world, shore.region)?.business?.(game, shore.name);
+    if (extra) {
+      const local = cards.find((c) => c.island === shore.id && typeof c.step === "number");
+      if (local) local.card = { ...local.card, choices: [...local.card.choices, ...extra.choices] };
+      else cards.push({ island: shore.id, host: shore.id, step: 0, card: extra });
+    }
   }
   // What isn't tied to an island waits until whoever is here has been heard.
   const last = ({ card: { where }, step }: ClaimCard) =>
@@ -243,6 +262,13 @@ export function barToAnswer(
   answer: Answer,
   step: Response["step"] = 0,
 ) {
+  const blocked = answer.bar?.(game);
+  if (blocked) return blocked;
+  if (answer.action) return null;
+  if (answer.load) {
+    const { coin, amount, good } = answer.load;
+    return game.coin < coin ? "no-coin" : roomFor(game, good) < amount ? "hold-full" : null;
+  }
   if (compulsory(step)) return null;
   if (typeof step !== "number")
     return holdingOn(game, island) || game.home === island ? null : barToTaking(game, island);
@@ -301,6 +327,13 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       if (!answer.as && step !== "altar")
         return [...events, ...(sea.onAnswer?.(game, { island, step, choice }) ?? [])];
     }
+  }
+  if (answer.action) return answer.action(game);
+  if (answer.load) {
+    const { coin, amount, good } = answer.load;
+    game.coin -= coin;
+    game.ship.hold[good] += amount;
+    return [{ type: "bought", good, amount, coin }];
   }
   if (step === "welcome" || step === "altar") {
     if (step === "welcome" && choice === 1) {

@@ -3,6 +3,7 @@ import { GOODS, type Good } from "../content/goods";
 import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { LOCAL } from "../content/reasonable";
+import { notices } from "../content/seas/kopekiya";
 import { startBattle } from "./battle";
 import { confront, hostile, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { fitsOn, roomFor, roomIn } from "./cargo";
@@ -18,6 +19,7 @@ import { meet, powerOf } from "./powers";
 import { reasonable } from "./reasonableSea";
 import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
+import { inspection } from "./seas/kopekiya-water";
 import {
   type Boat,
   boatById,
@@ -96,6 +98,14 @@ function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
 /** Hear of somewhere new, or what they are paying somewhere, or failing that, hear something. */
 export function talk(game: Game): GameEvent[] {
   const { meeting } = game;
+  if (meeting?.toll != null) {
+    const boat = boatById(game, meeting.boat);
+    const papers = inspection(game, boat);
+    if (papers) {
+      end(game, boat);
+      return [{ type: "claim-log", text: game.gender === "neither" ? papers : notices.dismissed }];
+    }
+  }
   // Nobody makes conversation while waiting to be paid.
   if (!meeting || meeting.toll !== null || meeting.talked) return refuse("not-now");
   meeting.talked = true;
@@ -183,7 +193,9 @@ export function payToll(game: Game): GameEvent[] {
   const paid = Math.min(meeting.toll, game.coin);
   game.coin -= paid;
   boat.coin += paid;
+  const papers = inspection(game, boat);
   end(game, boat);
+  if (papers) return [{ type: "claim-log", text: notices.dismissed }];
   return [{ type: "parted", boat: boat.id }];
 }
 

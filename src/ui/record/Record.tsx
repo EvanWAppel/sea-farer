@@ -7,6 +7,7 @@ import type { PerkId } from "../../content/perks";
 import { RECORD } from "../../content/record-words";
 import type { Command } from "../../sim/game";
 import { perksOf } from "../../sim/sea-memory";
+import { resume } from "../../sim/seas/kopekiya-water";
 import { Bar } from "../Condition";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
@@ -27,6 +28,7 @@ export function PlayerRecord({ session, order, onClose }: Props) {
   const comfort = useMemo(() => comfortOf(game), [game]);
   const { level, share, says, next, waiting, chosen } = report;
   const earned = perksOf(game);
+  const papers = resume(game);
   /** The one whose button has been pressed once. The next press on it is for good. */
   const [armed, arm] = useState<PerkId | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -129,6 +131,7 @@ export function PlayerRecord({ session, order, onClose }: Props) {
         </section>
         <section aria-label={RECORD.chosen} data-testid="chosen">
           <h3>{RECORD.chosen}</h3>
+          {papers && <p>{papers}</p>}
           {!earned.length && chosen.length === 0 ? (
             <p>{RECORD.noneChosen}</p>
           ) : (

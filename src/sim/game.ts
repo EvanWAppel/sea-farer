@@ -56,6 +56,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { anchorHere, passIce } from "./seas/kopekiya-water";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -304,6 +305,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
       return [
+        ...anchorHere(game),
         ...collect(game),
         ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
       ];
@@ -527,7 +529,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   }
   events.push(...passDrive(game));
   if (hit) events.push(...collide(game, hit));
-  events.push(...weather(game));
+  events.push(...passIce(game), ...weather(game));
   passSky(game);
   events.push(...passStorms(game));
   events.push(...depth);

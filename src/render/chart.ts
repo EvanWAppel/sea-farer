@@ -67,6 +67,7 @@ import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
 import { drawSitePictures } from "./illustrations";
 import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
+import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
@@ -328,6 +329,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawNight(ctx, time);
+  drawForm(ctx, game, art, camera, show);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
   useScreen();
@@ -905,6 +907,7 @@ function drawNames(
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
   const write = (text: string, x: number, y: number, region: number) => {
+    if (formName(ctx, game, text, x, y, region)) return;
     if (region === art.clay?.sea.id) return clayName(ctx, text, x, y);
     ctx.globalAlpha = 0.8;
     ctx.lineWidth = 4;

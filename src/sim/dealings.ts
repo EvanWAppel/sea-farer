@@ -21,6 +21,7 @@ import { entersHome } from "./reasonableSea";
 import { controlled, landOf } from "./regions";
 import { makePeace } from "./rivalry";
 import { int, next, pick, seedRng } from "./rng";
+import { opinion } from "./seas/kopekiya";
 import {
   type Demand,
   type Game,
@@ -82,7 +83,7 @@ function drift(game: Game, days: number): void {
   const perk = seaPerk(game);
   for (const power of game.powers) {
     if (power.terms.kind === "unaware") continue;
-    const usual = VIEW.starts[power.id] + (perk?.view[power.id] ?? 0);
+    const usual = VIEW.starts[power.id] + (perk?.view[power.id] ?? 0) + opinion(game, power.id);
     power.view += (usual - power.view) * OPINION.fades * days;
   }
   if (game.holdings.length === 0) return;

@@ -1238,3 +1238,42 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-160 · 2026-12-31 · Kopekiya *(draft for Evan)*
+
+Fit [Kopekiya](docs/backlog/kopekiya.md) to What the Tide Kept on new charts. There
+were ten islands. Put the smallest one's fibre on the opposite shore of Sapog,
+which already had fibre. That keeps the two ports, every site, the other island
+ids and the crossings. Put Blankograd on the large island and Kotel by the coal.
+Keep the crew's old names. Leave old charts alone. Give the nameplate ivory
+letters on slate. On the grey form use red boxes, black bars until the first
+anchoring and fixed-width type. Snow stands still with motion off. The ice
+keeps its real position so the player can steer. Start with eighteen paths,
+clear of shore, and five hull points a second under way in ice.
+
+Use **F** or **C** for the first visit. Show bare feet by the ship. Count a load
+the flagship fishes as one catch and put SHOES in the third net. Keep Fenya's
+errand after purchase or force, even across the choice. Forging puts shoes on
+even if the player still has the folder. Stamp the player on first anchoring at
+Pechat. Keep one blank form at a time. Put the free resume under **I** with the
+player's name, claims on record and ships lost. Read these afresh each time.
+Use an ordinary berth and hand for Osip, name him in the log and keep which
+Osip in the answer. Let the player make room before picking. Sell four coal
+at a time for one coin and use the usual level two and 200 coin for steam.
+
+Odarka waits until the eighth claim. Start the chosen errand then, with no
+perk or handover until the last stop. Collect files in any order. Use the
+existing sea record for the papers, visits, choice and errands. A shore can
+offer business alongside a problem or after it. A load for sale checks hold
+space and coin. A conflict can have stops of its own. The short labels,
+directions, queue and match prompts, stamp, notices, wary and warm greetings,
+resume headings and perk descriptions in the sea file are drafts.
+
+Use local pirate stops for inspections until settlement. Start at twelve
+coin, with the ordinary rules for a short purse and a fight. Talking works
+every time. Give the three filing powers ten points more trust for Bureaucrat
+or ten fewer for Firebrand, both now and in the long run. Keep the Unmoored
+out of it. Bureaucrats get a short greeting from traders and miss the painter,
+namesake and auction offers. Keep ordinary trade. For a Firebrand halve the
+patrol chase distance and charge three quarters to sign on ordinary hands,
+rounded up. Keep other seas' perks.

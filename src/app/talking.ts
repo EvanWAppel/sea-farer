@@ -5,12 +5,14 @@ import { GOODS } from "../content/goods";
 import { AT_WORKS } from "../content/hub-words";
 import { ATTACK } from "../content/power-words";
 import { NEWS } from "../content/powers";
+import { notices } from "../content/seas/kopekiya";
 import { GATHERERS } from "../content/ur-dangers";
 import { boatInReach } from "../sim/boats";
 import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
 import { bandOrHubHere, easyAtHub, landOf } from "../sim/regions";
+import { bureaucrat, inspection } from "../sim/seas/kopekiya-water";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
 import { chartedName } from "./places";
 import { shortOf } from "./powers";
@@ -46,6 +48,9 @@ const metBy = (game: Game): Boat => {
 export function openingLine(game: Game): string {
   const boat = metBy(game);
   if (boat.captain !== undefined) return oneOf(AT_SEA.greeting, game, boat.id);
+  const papers = inspection(game, boat);
+  if (papers) return papers;
+  if (boat.kind === "trader" && bureaucrat(game)) return notices.short;
   if (boat.kind === "gatherer") return GATHERERS.hail;
   const { greeting, toll } = MEETING_WORDS;
   return oneOf(game.meeting?.by === "them" ? toll.lines : greeting[mannerOf(boat)], game, boat.id);

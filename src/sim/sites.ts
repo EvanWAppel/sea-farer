@@ -25,6 +25,7 @@ import { dist, polar, TAU, type Vec } from "./geometry";
 import { bandOf, bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
+import { written } from "./sea-memory";
 import { treeStopped } from "./seas/reasonable";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
@@ -422,7 +423,13 @@ export function gather(
   ship.hold[good] += 1;
   recordHarvest(game, ship);
   settleFuel(ship);
-  return [...notice(game, site, effects.unease, captain), ...gain(game, LEVELS.earns.gathered)];
+  const catchLog =
+    !captain && site.kind === "fish" ? written(game.world, site.region)?.onFish?.(game) : undefined;
+  return [
+    ...(catchLog ?? []),
+    ...notice(game, site, effects.unease, captain),
+    ...gain(game, LEVELS.earns.gathered),
+  ];
 }
 
 /** The site takes note of what was just taken from it. */

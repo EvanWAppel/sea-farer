@@ -99,7 +99,7 @@ export function contactOn(game: Game, island: number) {
       ? contact.greeting
       : game.claims.forced.includes(island) && m?.heard.includes(island)
         ? (history?.grudge ?? history?.force?.[0])
-        : sea && history?.greetings?.[String(resultOf(game, sea))];
+        : sea && (history?.greetings?.[String(resultOf(game, sea))] ?? sea.greeting?.(game, name));
   const welcome = strangerGreeting(game, island);
   const person = contact && {
     ...contact,

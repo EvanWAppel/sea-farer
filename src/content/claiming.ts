@@ -1,6 +1,7 @@
-import type { ClaimResponse, Game, GameEvent } from "../sim/state";
+import type { ClaimResponse, Game, GameEvent, Refusal } from "../sim/state";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
+import type { Good } from "./goods";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
 import type { Tale, TaleChoice } from "./talk";
@@ -20,6 +21,10 @@ interface Card<T> extends Pick<Tale, "text"> {
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
+  /** Independent business or one leg of an errand. Does not settle a claim. */
+  load?: { good: Good; amount: number; coin: number };
+  action?: (game: Game) => GameEvent[];
+  bar?: (game: Game) => Refusal | null;
   after?: string;
   /** A full night passes in this scene. */
   morning?: boolean;
@@ -89,6 +94,11 @@ export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
 export type Ware =
   UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
 export interface SeaClaims {
+  combineShores?: { from: string; onto: string };
+  onFish?: (game: Game) => GameEvent[];
+  business?: (game: Game, island: string) => Step | undefined;
+  conflictHere?: (game: Game, initial: Conflict, shore: string | undefined) => Step | undefined;
+  greeting?: (game: Game, name: string) => string | undefined;
   former?: string;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;

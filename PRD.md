@@ -106,6 +106,14 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   sacrifices grants Devout and leaves the player to supply travellers or prisoners. Both
   decisions hand over Gamesh and change how the powers receive the player. The perk
   takes no level choice. See the [dialogue](docs/ur-gamesh-words.md).
+- **Kopekiya** (D-160). Two seas widdershins of Arcadia, a grey form covers
+  [nine islands](docs/backlog/kopekiya.md). Fenya meets the player on the first landing.
+  Fish up SHOES and return it at Nakhod. Kotel sells cheap coal and a steam engine.
+  Zoya writes a resume at Nul. Dodge drifting ice and answer inspectors until the
+  sea is settled. With all eight other islands held, collect the missing files for
+  Odarka or have Zoya's order copied and stamped. Both choices give Blankograd.
+  Bureaucrat helps with patrols and treaties. Firebrand brings cheaper hands and
+  warm towers. Older games keep What the Tide Kept.
 - **People remember** (P10, D-146). Bernard came with the boat. He takes no berth or
   wage and stays through a wreck. The cook for hire is his mate. After Ur-Gamesh Bernard
   wants to know why, and Ilshu files the answer. Clara writes twice. Land at Arcadia
@@ -115,7 +123,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
   sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
-- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea and Ur-Gamesh, going ashore brings a greeting.
+- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea, Ur-Gamesh and Kopekiya, going ashore brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -659,7 +667,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
-  as fetched, though each errand can still be run to see its scene. Making amends in Ur-Gamesh
+  as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
+  fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an

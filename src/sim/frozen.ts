@@ -4,12 +4,13 @@ import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
 import * as seas from "../content/seas";
 import { MARKS, type MarkId } from "../content/tales";
+import { polar } from "./geometry";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
 import type { Site } from "./sites";
-import type { Island, Region, WindPattern, World } from "./world";
+import { coastRadius, type Island, type Region, type WindPattern, type World } from "./world";
 
 /**
  * A planet that is kept as it was made, so that the generator can change and it won't (D-071, T-1007).
@@ -101,5 +102,21 @@ export function thePlanet(): { world: World; realms: Realms } {
   // Whatever a landmark is called by now, its island is called as well.
   for (const { id, island } of world.landmarks)
     (world.islands[island] as Island).name = MARKS[id].name;
+  for (const entry of Object.values(seas))
+    if (entry.combineShores) combineShores(world, entry.combineShores);
   return { world, realms: frozen.realms };
+}
+
+// The frozen chart has two small fibre islands. Keep both sites on opposite shores of Sapog.
+// Keep island ids, ports and the shape of the shelf, including the crossings, intact.
+function combineShores(world: World, { from, onto }: { from: string; onto: string }) {
+  const spare = world.islands.find((i) => i.name === from);
+  const coast = world.islands.find((i) => i.name === onto);
+  const site = world.sites.find((s) => s.island === spare?.id);
+  const existing = world.sites.find((s) => s.island === coast?.id);
+  if (!spare || !coast || !site || !existing) throw Error("Missing shore");
+  const angle = Math.atan2(coast.y - existing.y, coast.x - existing.x);
+  const off = polar(angle, coastRadius(coast, angle));
+  Object.assign(site, { island: coast.id, x: coast.x + off.x, y: coast.y + off.y });
+  world.islands = world.islands.filter((i) => i !== spare);
 }
