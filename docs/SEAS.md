@@ -1,5 +1,7 @@
 # Adding a sea
 
+Add new [play routes](PLAY.md), [questions](QUESTIONS.md) and [missing pictures](PORTRAITS.md) to those lists. Keep one summary per list in `BLOCKED.md`.
+
 Export [SeaClaims](../src/content/claiming.ts) from `src/content/seas/<sea>.ts`
 through [seas.ts](../src/content/seas.ts). Keep words and numbers in content.
 In `src/sim/seas/<sea>.ts` use type-only claiming imports and

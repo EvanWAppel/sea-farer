@@ -881,7 +881,7 @@ Pratchett's terms (G1).
   Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
   Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, Fixing To, Much Obliged,
   Finders Keepers, The Asylum, The United, Not Amused and Up to the Hilt use the words-only page.
-  The rest of the art is drawn in code.
+  See the [missing portraits and backdrops](docs/PORTRAITS.md). The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
   is heavier, the summit has a spot height, the steep side is shaded with hachures, and the line
@@ -966,7 +966,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
   fishes up SHOES and makes the stops for Odarka. In Not Amused the player still takes
-  Pip past the last buoy and finds the sheep a home. Start Much Obliged in a frigate.
+  Pip past the last buoy and finds the sheep a home. Start Much Obliged in a leviathan.
   At Forty Kings the Lady still wants Zoya’s resume. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a

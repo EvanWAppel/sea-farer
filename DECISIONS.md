@@ -2022,7 +2022,8 @@ both answers, applies the new answer and lets Clara reply again. Offer
 corrections where the problem began, and letters and reasons where the sea
 asks why or at its main island. Keep the words too when one answer number
 can stand for several crew members. Keep the ending, past exchanges and
-losses. The two open questions are in BLOCKED.md.
+losses. See [the cost of a correction](docs/QUESTIONS.md#13-what-should-changing-a-paid-answer-in-fixing-to-cost)
+and [the ledger and anthem](docs/QUESTIONS.md#42-should-fixing-to-include-all-112-ledger-rows-and-all-forty-verses-of-the-anthem).
 
 Draft words cover directions, room and answer labels, the ledger and short
 results, warnings, ship and reward descriptions, the two bits of travelling
