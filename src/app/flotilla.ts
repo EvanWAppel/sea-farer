@@ -79,7 +79,10 @@ function fuel(ship: Ship): Reading {
     name,
     alarm,
     hint,
-    value: ship.drive === "solar" ? W.percent(ship.charge) : String(ship.hold.oil),
+    value:
+      ship.drive === "solar"
+        ? W.percent(ship.charge)
+        : String(ship.drive === "horse" ? ship.hold.provisions : ship.hold.oil),
     share: gauge.share,
   };
 }

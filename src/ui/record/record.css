@@ -121,12 +121,8 @@
   gap: var(--s8);
 }
 
-.record .more:focus-visible:has(.perk) {
-  outline: none;
-}
-.record .more:focus-visible .pair:first-of-type .perk:first-of-type button {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+.record .more:focus-visible {
+  outline-offset: -5px;
 }
 @container sea (max-width: 30rem) {
   .record dl > div {

@@ -31,6 +31,18 @@ export function useSettle() {
 }
 export type Settling = ReturnType<typeof useSettle>;
 
+/** All turns share the sea's capture handler. A replacement dialog can put a new
+ * answer at exactly the same spot, even if the two buttons have the same name. */
+export function usePageClicks() {
+  const first = useRef<HTMLDialogElement | null>(null);
+  return (event: MouseEvent) => {
+    if (!event.detail) return;
+    const page = (event.target as Element).closest("dialog");
+    if (event.detail === 1) first.current = page;
+    else if (page !== first.current) event.stopPropagation();
+  };
+}
+
 /** For `onKeyDownCapture`, where one button takes another's place: a key held down presses only the first. */
 export function ignoreRepeats(e: KeyboardEvent): void {
   if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();

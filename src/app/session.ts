@@ -196,6 +196,8 @@ export class Session {
   /** Stopped by an open menu, whatever the player's own pause says. */
   held = false;
   notices: Notice[] = [];
+  /** Timed cards that fit on the last HUD layout. Headless sessions have no height limit. */
+  visibleNotices?: ReadonlySet<number>;
   wake: Vec[] = [];
   watched: Watched | undefined;
   /** The warning to show while the rim is a danger. */
@@ -400,7 +402,8 @@ export class Session {
     if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
     // A hidden one waits its turn.
-    for (const n of this.shown) n.left -= ms;
+    for (const n of this.shown)
+      if (!n.urgent || !this.visibleNotices || this.visibleNotices.has(n.id)) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
     const { isWaiting } = this;

@@ -151,6 +151,12 @@ button[data-kind="harm"] {
   color: var(--red);
   border-color: var(--red);
 }
+button[data-kind="harm"]:hover {
+  background: rgb(43 58 66 / 4%);
+}
+button[data-kind="harm"]:active {
+  background: rgb(43 58 66 / 8%);
+}
 
 :focus-visible {
   outline: 3px solid var(--ink);

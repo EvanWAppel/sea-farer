@@ -356,7 +356,13 @@ export function claimCards(game: Game): ClaimCard[] {
       }
     }
     const { card } = entry;
-    if (turns.length > 1 || entry.button || card.pickup) entry.card = { ...card, turns };
+    if (
+      turns.length > 1 ||
+      entry.button ||
+      card.pickup ||
+      game.memory.facts.pastGreeting === entry.island
+    )
+      entry.card = { ...card, turns };
   }
   return cards.sort((a, b) => last(a) - last(b));
 }
@@ -450,6 +456,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
   const bar = barToAnswer(game, island, answer, step);
   if (bar) return refuse(bar);
   game.memory.read = null;
+  delete game.memory.facts.pastGreeting;
   const { reply } = claims;
   if (reply) {
     if (reply.island !== island || reply.step !== step || reply.choice !== choice)

@@ -1,6 +1,7 @@
 import { type ComponentChildren, isValidElement, toChildArray } from "preact";
 import { expect, it, vi } from "vitest";
 import { contactOn } from "../../src/app/contact";
+import { crewCallsIt, officialRegion } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { HULLS } from "../../src/content/hulls";
 import { needsLevel } from "../../src/content/levels";
@@ -8,13 +9,17 @@ import { greetingFor } from "../../src/content/reception";
 import { AFTER_FIRE } from "../../src/content/ur-gamesh";
 import { UR_SHOP } from "../../src/content/ur-goods";
 import { COURTESY, LANDING } from "../../src/content/ur-story";
+import { claimCards } from "../../src/sim/claiming";
 import { xpFor } from "../../src/sim/experience";
-import { embark } from "../../src/sim/game";
-import { holdingOn } from "../../src/sim/holdings";
+import { embark, obey } from "../../src/sim/game";
+import { holdingOn, takeIsland } from "../../src/sim/holdings";
+import { link } from "../../src/sim/network";
+import { parseSave, writeSave } from "../../src/sim/save";
+import { burnTemple } from "../../src/sim/temples";
 import { Choice } from "../../src/ui/Choice";
 import { Claim } from "../../src/ui/empire/Claim";
 import { UrShop } from "../../src/ui/port/UrShop";
-import { WelcomeAshore } from "../../src/ui/Welcome";
+import { Exchange, Turn, WelcomeAshore } from "../../src/ui/Welcome";
 import { anchorBy } from "../helpers/game";
 
 let state: unknown[], slot: number;
@@ -29,19 +34,19 @@ vi.mock("preact/hooks", async (original) => ({
       },
     ];
   },
-  useRef: (current: unknown) => ({ current }),
+  useRef: (current: unknown) => (state[slot++] ??= { current }),
+  useLayoutEffect: vi.fn(),
 }));
 
-function landing(name: string) {
+function landing(name: string, game = embark("reed")) {
   state = [];
-  const game = embark("reed");
   const session = new Session(game);
   const island = game.world.islands.find((i) => i.name === name);
   if (!island) throw Error(name);
   anchorBy(game, island);
   const onClose = vi.fn(),
     onLand = vi.fn();
-  function page() {
+  function page(expectedFaces = 1) {
     slot = 0;
     const node = Claim({ session, onClose, onLand, order: (c) => session.order(c) });
     const clicks = new Map<string, () => void>();
@@ -50,6 +55,7 @@ function landing(name: string) {
       plain: string[] = [];
     let mood: string | null = null;
     let portrait = "";
+    let previous: string | undefined;
     function visit(tree: ComponentChildren, lines = plain) {
       for (const n of toChildArray(tree)) {
         if (!isValidElement(n)) continue;
@@ -60,6 +66,7 @@ function landing(name: string) {
           onChoose: () => void;
         };
         if (n.type === Choice) clicks.set(props.name, props.onChoose);
+        if (n.type === Turn) previous = (n.props as Parameters<typeof Turn>[0]).previous;
         if (n.type === "button") clicks.set(String(props.children), props.onClick);
         if (n.type === WelcomeAshore) {
           const welcome = n.props as Parameters<typeof WelcomeAshore>[0];
@@ -74,11 +81,12 @@ function landing(name: string) {
       }
     }
     visit(node.props.children);
-    expect(faces).toHaveLength(1);
+    expect(faces).toHaveLength(expectedFaces);
     return {
       locked: node.props.locked,
       face: faces[0],
       portrait,
+      previous,
       mood,
       speech,
       plain,
@@ -92,6 +100,84 @@ function landing(name: string) {
   }
   return { page, game, island, onClose, onLand };
 }
+
+function dakku() {
+  const here = landing("Hursan");
+  const king = here.game.world.islands.find((i) => i.name === "Gamesh");
+  if (!king) throw Error("no Gamesh");
+  burnTemple(here.game, king.id);
+  expect(obey(here.game, { type: "conversation", scene: "read" })).toEqual([]);
+  return here;
+}
+
+it("keeps Dakku's first request across a reload, distinct from his greeting", () => {
+  const { game, page } = dakku();
+  const before = writeSave(game);
+  const greeting = page().speech;
+  page().press("Go on");
+  const request = page().speech;
+  expect(request[0]).toMatch(/^I used to run with the deer/);
+  const resumed = landing("Hursan", parseSave(writeSave(game)));
+  expect(resumed.page().speech).toEqual(request);
+  resumed.page().press("Go on");
+  expect(resumed.game.memory.read?.turn).toBe(1);
+  expect(landing("Hursan", parseSave(before)).page().speech).toEqual(greeting);
+});
+
+it("remembers a split greeting only until the following request has been read", () => {
+  const { page } = dakku();
+  const greeting = page().speech.at(-1);
+  page().press("Go on");
+  expect(page().previous).toBe(greeting);
+  const request = page().speech.at(-1);
+  page().press("Go on");
+  expect(page().previous).toBe(request);
+});
+
+it("keeps the Docent's night scene above the morning question", () => {
+  const { game, page } = landing("Monument Island");
+  const mine = game.world.islands.find((i) => i.name === "Lignite Mountain");
+  if (!mine) throw Error("missing mine");
+  takeIsland(game, mine.id, "outpost");
+  link(game, mine.id, game.home);
+  const choice = claimCards(game)[0]?.card.choices.find((a) => a.says === "Watch until morning");
+  if (!choice?.after) throw Error("no night scene");
+  page(0).press(choice.says);
+  expect(game.claims.reply).toBeTruthy();
+  page(0).press("Go on");
+  expect(page().previous).toBe(choice.after);
+});
+
+it("names Dzuun, its sea and the crew's name even without Saruul's picture", () => {
+  const { game, island } = landing("Dzuun");
+  obey(game, { type: "conversation", scene: "read" });
+  slot = 0;
+  const claim = Claim({
+    session: new Session(game),
+    order: vi.fn(),
+    onClose: vi.fn(),
+    onLand: vi.fn(),
+  });
+  function visible(tree: ComponentChildren): string {
+    return toChildArray(tree)
+      .map((n) => {
+        if (!isValidElement(n)) return String(n);
+        if (n.type === Exchange)
+          return visible(Exchange(n.props as Parameters<typeof Exchange>[0]));
+        const props = n.props as { class?: string; children?: ComponentChildren };
+        return props.class === "unseen" ? "" : visible(props.children);
+      })
+      .join(" ");
+  }
+  const text = visible(claim.props.children);
+  for (const words of [
+    "Saruul",
+    island.name,
+    officialRegion(game, island.region),
+    crewCallsIt(game, island.id),
+  ])
+    expect(text).toContain(words);
+});
 
 it("keeps the altar, the reed and the reply on the page, with no other way past the altar or reply", () => {
   const { page, game, island, onClose, onLand } = landing("Zamug");
@@ -251,4 +337,15 @@ it("gives Clara her own greeting page before the single-turn surrender", () => {
   page().press("Go on");
   expect(page().speech).toEqual([expect.stringContaining("I've brought the good one")]);
   expect(page().buttons).toContain("Accept the surrender");
+});
+
+it("reopens even a single-turn request after the greeting and greets again on a new visit", () => {
+  const { game, page } = landing("Arcadia");
+  const greeting = page().speech;
+  page().press("Go on");
+  const request = page().speech;
+  const resumed = landing("Arcadia", parseSave(writeSave(game)));
+  expect(resumed.page().speech).toEqual(request);
+  expect(obey(resumed.game, { type: "conversation", scene: "close" })).toEqual([]);
+  expect(landing("Arcadia", resumed.game).page().speech).toEqual(greeting);
 });

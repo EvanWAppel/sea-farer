@@ -34,7 +34,6 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const { game } = session;
   const [accepted, setAccepted] = useState<Contact | null>(null);
   const [selected, select] = useState<number>();
-  const [pastGreeting, setPastGreeting] = useState(false);
   const { settle, ignoreSoon } = useSettle();
   const history = useRef<string | undefined>(undefined);
   if (accepted?.accepted) {
@@ -62,6 +61,10 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const current =
     cards.find((c) => c.island === (reply?.island ?? selected ?? read?.island)) ?? cards[0];
   const turn = current && read?.island === current.island ? read.turn : 0;
+  const pastGreeting =
+    !!current &&
+    read?.island === current.island &&
+    game.memory.facts.pastGreeting === current.island;
   const text = current?.card.turns?.[turn] ?? current?.card.text;
   const more = current?.card.turns?.[turn + 1];
   const locked = !!reply || !!current?.card.locked || (!!current && compulsory(current.step));
@@ -79,10 +82,10 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     : first
       ? CLAIMING.title(officialName(game, first.island))
       : CLAIM_WORDS.pending;
+  const said = reply && current?.card.choices[reply.choice];
   const answer = (command: Extract<Command, { type: "respond" }>) => {
-    setPastGreeting(false);
     if (compulsory(command.step)) settle();
-    history.current = text;
+    history.current = said?.after ?? current?.card.more ?? text;
     order(command);
     if (game.claims.reply) return;
     // Nobody stops to chat beside a burning temple, and the trousers can wait to be asked about.
@@ -104,7 +107,6 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       select(next.island);
     }
   };
-  const said = reply && current?.card.choices[reply.choice];
   const speaker = said?.who ?? current?.card.speaker;
   const host = current && !speaker && !said?.unseen ? contactOn(game, current.host) : null;
   const voice = said?.unseen ? null : (speaker ?? host);
@@ -154,18 +156,19 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const person = first && contactOn(game, first.island);
   const contact: Contact | null = person && "greeting" in person ? person : null;
   const localGreeting = local && greet && contact && current.host === first?.island;
-  // The welcome can change with the visit. Keep the saved turn tied to the request.
-  const greetingOnly =
-    greet &&
-    !pastGreeting &&
-    host &&
-    needsGreetingPage(
-      localGreeting ? undefined : host.opening,
-      localGreeting
+  const greeting =
+    greet && !pastGreeting && host
+      ? localGreeting
         ? contact.greeting
-        : (host.line ?? greetingFor(host.name, mood ?? "neutral").line),
+        : (host.line ?? greetingFor(host.name, mood ?? "neutral").line)
+      : undefined;
+  const greetingOnly =
+    greeting !== undefined &&
+    needsGreetingPage(
+      localGreeting ? undefined : host?.opening,
+      greeting,
       text,
-      current.card.more,
+      current?.card.more,
     );
   const choose = ({ how, island }: Offer) => {
     if (contact?.accepted && how === "outpost" && island === first?.island) {
@@ -267,7 +270,14 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                   class="primary"
                   data-first
                   onClick={() => {
-                    if (greetingOnly) return setPastGreeting(true);
+                    if (greetingOnly) {
+                      history.current = greeting;
+                      return order({
+                        type: "conversation",
+                        scene: "request",
+                        island: current.island,
+                      });
+                    }
                     history.current = text;
                     order({
                       type: "conversation",
@@ -308,7 +318,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
             type="button"
             key={c.island}
             onClick={() => {
-              setPastGreeting(false);
+              history.current = undefined;
               if (read) order({ type: "conversation", scene: "close" });
               if (c.card.turns) order({ type: "conversation", scene: "read", island: c.island });
               select(c.island);

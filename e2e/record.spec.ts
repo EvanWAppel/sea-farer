@@ -62,6 +62,7 @@ test("a choice is made with the keyboard alone, by pressing one button twice", a
     `Level 3 ${RECORD.forGood}`,
   ]);
   const { hands, rations } = PERKS;
+  await expect(button(page, RECORD.choose, hands.name)).toBeFocused();
   // For whoever can't see the page: what the page is, and what each button would bring.
   await expect(record(page).getByRole("group", { name: RECORD.about })).toBeVisible();
   for (const { name, does } of [hands, rations])
@@ -93,8 +94,9 @@ test("a choice is made with the keyboard alone, by pressing one button twice", a
   await expect(said(page)).toHaveText(RECORD.done(rations.name));
   await expect(record(page).getByTestId("pair-2")).toBeHidden();
   await expect(record(page).getByTestId("chosen")).toContainText(rations.name);
-  // The keyboard still has a place on the page.
-  await expect(record(page).locator(".more")).toBeFocused();
+  // The next choice has both the ring and the keyboard.
+  await expect(button(page, RECORD.choose, PERKS.lookout.name)).toBeFocused();
+  await expect(button(page, RECORD.choose, PERKS.lookout.name)).toHaveCSS("outline-width", "3px");
   await shot(page, "chosen");
 
   // The same key closes it, and the HUD has one fewer.
