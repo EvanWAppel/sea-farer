@@ -17,7 +17,7 @@ import { ticksIn } from "../../src/sim/state";
 import { atSea, conversation } from "../../src/sim/ur-people";
 import { islandById } from "../../src/sim/world";
 import { anchorBy } from "../helpers/game";
-import { required } from "../helpers/the-united";
+import { required, waitAtDatum } from "../helpers/the-united";
 
 const name = "The United";
 it("keeps one portrait per island and uses the postwoman's own line when she gets her name back", () => {
@@ -172,6 +172,22 @@ function nine() {
   expect(visitTalk(g)?.speech.lines.join(" ")).toContain("FRUNKLE");
   return g;
 }
+it.each([
+  ["Plain Soundings", "plain-soundings"],
+  ["Never Better", "never-better"],
+])("shows the picture for %s on the reply at Datum", (label, file) => {
+  const game = nine();
+  waitAtDatum(game, at(game, "Datum"));
+  const g = copy(game);
+  const { island, step, card } = required(claimCards(g)[0]);
+  const choice = card.choices.findIndex((a) => a.says === label);
+  obey(g, { type: "respond", island, step, choice });
+  expect(g.claims.reply).toEqual({ island, step, choice });
+  expect(claimCards(g)[0]?.card.choices[choice]?.picture).toMatchObject({
+    path: `outcomes/the-united/${file}.jpg`,
+    description: expect.stringMatching(/\S/),
+  });
+});
 it.each(["Plain Soundings", "Never Better"])(
   "takes Datum before deciding on %s and saves both stages",
   (ending) => {
