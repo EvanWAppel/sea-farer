@@ -53,6 +53,7 @@ import {
   platesOf,
 } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { quilt } from "./fixing-to";
 import { drawBrick } from "./free-frunkle";
 import { drawGreenwood } from "./greenwood";
 import { drawHamlets } from "./hamlets";
@@ -342,6 +343,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawGreenwood(ctx, game, camera);
   drawNight(ctx, time, game);
+  quilt(ctx, art.plates, scene);
   drawMarket(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);

@@ -3,13 +3,13 @@ import { clearWater, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
 import { crossingAt, isWithin, watersOf } from "./depths";
-import { takeIsland } from "./holdings";
+import { barToTaking, takeIsland } from "./holdings";
 import { loseShip } from "./loss";
 import { inPort } from "./port";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
 import { challenge } from "./sea-battle";
-import { perksOf, remember } from "./sea-memory";
+import { perksOf, remember, resultOf, seaMemory, written } from "./sea-memory";
 import { weatherAt } from "./sky";
 import type { Game } from "./state";
 import { ending } from "./temples";
@@ -45,6 +45,10 @@ function makeTools() {
     inPort,
     passQueues,
     remember,
+    barToTaking,
+    written,
+    seaMemory,
+    resultOf,
     weatherAt,
     ending,
   };

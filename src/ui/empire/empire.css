@@ -333,6 +333,24 @@
   }
 }
 
+.claim .responses .choice[data-kind="quiet"]:has(+ [data-kind="quiet"]) {
+  font-size: var(--label);
+}
+:root:not([data-motion="less"])
+  .claim
+  .responses
+  .choice[data-kind="quiet"]:has(+ [data-kind="quiet"]):not(:focus) {
+  animation: consider 0.45s step-end;
+}
+@keyframes consider {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 :root:not([data-motion="less"]) .claim [data-pulse] .choice,
 :root:not([data-motion="less"]) .claim .choice[data-pulse] {
   animation: brazier 2.4s ease-in-out infinite;

@@ -82,7 +82,7 @@ import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
-import { blankSea, challengeAt, conflictAt, resultOf, written } from "./sea-memory";
+import { blankSea, challengeAt, conflictAt, resultOf, unfinished, written } from "./sea-memory";
 import { type Game, type Supply, ticksIn } from "./state";
 import { ending, hasTemple, inUr } from "./temples";
 import { freshMemory, validCursor } from "./ur-people";
@@ -515,7 +515,17 @@ function faultInClaims(game: Rec): Fault {
   const { claims } = game;
   if (!isRecord(claims) || Object.keys(claims).length !== 8) return "claims";
   const { problems, things, forced, conflicts, burned, altar, rites } = claims;
-  const { world, home, tick, holdings } = game as unknown as Game;
+  const { world, home, tick, holdings, seas } = game as unknown as Game;
+  // A port may already have been held when its sea first acquired a conflict.
+  const earlier = (id: unknown) => {
+    const land = world.islands.find((i) => i.id === id);
+    const sea = land && written(world, land.region);
+    return (
+      sea?.conflict &&
+      sea.conflict.island === land?.name &&
+      seas?.[sea.sea]?.facts?.priorHost === id
+    );
+  };
   const stories = new Map(world.islands.map((i) => [i.id, storyOn(world, i.id)]));
   const ids = world.islands
     .filter((i) => stories.get(i.id) && world.regions[i.region]?.ring !== "hub")
@@ -552,6 +562,8 @@ function faultInClaims(game: Rec): Fault {
   const names: string[] = [];
   for (const sea of SEA_CLAIMS)
     if (sea.gifts && (game as unknown as Game).seas?.[sea.sea]) names.push(...sea.gifts);
+  const declared = (id: unknown) =>
+    typeof id === "number" && !!unfinished(game as unknown as Game, id);
   for (const { island, step, since, claimed } of problems) {
     const story = stories.get(island as number);
     if (
@@ -561,7 +573,9 @@ function faultInClaims(game: Rec): Fault {
       !flag(claimed) ||
       (island === home && claimed) ||
       (step !== null && !count(step, story.steps.length - 1)) ||
-      (island !== home && !claimed && (step === null || holdings.some((h) => h.island === island)))
+      (island !== home &&
+        !claimed &&
+        (step === null || (!declared(island) && holdings.some((h) => h.island === island))))
     )
       return "problem";
     if (temples.includes(island as number) && !burned.length) return "before the fire";
@@ -596,7 +610,7 @@ function faultInClaims(game: Rec): Fault {
       !sea ||
       (!sea.all && island === home) ||
       (result === null
-        ? !sea.all && holdings.some((h) => h.island === island)
+        ? !sea.all && !earlier(island) && holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
           !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
@@ -605,7 +619,8 @@ function faultInClaims(game: Rec): Fault {
       return "conflict";
   }
   const taken = [
-    ...problems.filter((p) => p.claimed),
+    ...problems.filter((p) => p.claimed || declared(p.island)),
+    ...world.islands.filter((i) => earlier(i.id)).map((i) => ({ island: i.id })),
     ...conflicts.filter(
       (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),
     ),
