@@ -83,7 +83,9 @@
   display: block;
 }
 .story-line > strong {
+  margin-inline-end: 0.35em;
   color: var(--soft);
+  font-style: normal;
   font-weight: 700;
 }
 .exchange .islander {
