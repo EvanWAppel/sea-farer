@@ -104,6 +104,7 @@ test("outlast Loosi, hear the bet pay out, and put up the rail", async ({ page }
   await expect(panel).toContainText("A whole fortune");
   await press("Go on");
   await press("Put up a rail");
+  await expect(panel.locator(".islander img")).toHaveAttribute("src", /bleeding-edge\/rail\.jpg$/);
   await press("Go on");
   await expect
     .poll(

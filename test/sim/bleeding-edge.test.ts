@@ -429,11 +429,37 @@ it("lets the warlord attack again after flight and gives the choice without a pa
   expect(contactOn(won, host)?.opening).toContain(EDGE.batch);
 });
 
-function settled(choice: number) {
+function outlastLoosi() {
   const g = dinner();
   answer(g, "Slurp");
   for (let n = 0; n < 4; n++) answer(g, "Slurp");
   answer(g, "Slurp", 1);
+  return g;
+}
+it.each([
+  ["Brake", "Put the noodles back in the sea", "freed"],
+  ["Brake", "Eat them", "eaten"],
+  ["Slurp", "Put up a rail", "rail"],
+  ["Slurp", "Keep the Ride", "ride"],
+] as const)("shows the picture at %s after choosing %s", (name, says, file) => {
+  const g = name === "Brake" ? start() : outlastLoosi();
+  if (name === "Brake") shore(g, name);
+  const card = claimCards(g)[0];
+  if (!card) throw Error(says);
+  const choice = card.card.choices.findIndex((a) => a.says === says);
+  expect(obey(g, { type: "respond", island: card.island, step: card.step, choice })).toEqual([]);
+  expect(g.claims.reply).toMatchObject({ choice });
+  expect(claimCards(reload(g))[0]?.card.choices[choice]).toMatchObject({
+    after: expect.any(String),
+    picture: {
+      path: `outcomes/bleeding-edge/${file}.jpg`,
+      description: expect.stringMatching(/\S/),
+    },
+  });
+});
+
+function settled(choice: number) {
+  const g = outlastLoosi();
   answer(g, "Slurp", choice);
   return g;
 }
