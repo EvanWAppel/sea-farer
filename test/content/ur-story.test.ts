@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { SEA_CLAIMS, type Step, speechTurns } from "../../src/content/claiming";
 import { AFTER_FIRE, UR_CONTACTS } from "../../src/content/ur-gamesh";
-import { ASKS } from "../../src/content/ur-people";
+import { ASKS, ROPE, TEMMET } from "../../src/content/ur-people";
 import { FIRE_LOG, LANDING, RITES, STORY } from "../../src/content/ur-story";
 
 const entry = readFileSync("docs/backlog/saying-more.md", "utf8");
@@ -70,21 +70,41 @@ it("checks every outcome picture against the public files", () => {
     }
     for (const child of Object.values(value)) visit(child);
   }
-  visit([LANDING, RITES, SEA_CLAIMS]);
+  visit([LANDING, RITES, SEA_CLAIMS, ROPE, TEMMET]);
   expect(paths).toContain("contacts/temple-fire.jpg");
   for (const path of paths) expect(readFileSync(`public/${path}`).length).toBeGreaterThan(0);
 });
 
-it("keeps the crew's account and picture at all three fires", () => {
-  for (const choice of [
-    LANDING.welcome.choices[0],
-    LANDING.altar.choices[0],
-    RITES.offer.choices[1],
-  ]) {
-    expect(choice).toMatchObject({
-      after: expect.stringContaining(FIRE_LOG),
-      unseen: true,
-      picture: { path: "contacts/temple-fire.jpg" },
-    });
-  }
+it.each([
+  ["Kick over a brazier", LANDING.welcome.choices[0], "contacts/temple-fire.jpg"],
+  ["Burn the fucker to the ground!", LANDING.altar.choices[0], "contacts/temple-fire.jpg"],
+  ["Burn every temple", RITES.offer.choices[1], "outcomes/ur-gamesh/open-doors.jpg"],
+] as const)("keeps the crew's account and shows the fire after %s", (says, choice, path) => {
+  expect(choice).toMatchObject({
+    says,
+    after: expect.stringContaining(FIRE_LOG),
+    unseen: true,
+    picture: { path },
+  });
+});
+
+it.each([
+  ["Pass round cups for the last of it", "outcomes/ur-gamesh/shoe.jpg"],
+  ["Offer him a pint and haul him up", "outcomes/ur-gamesh/pint.jpg"],
+  ["Take Pirrig aboard and sail out past the Gatherers", "outcomes/ur-gamesh/barrel.jpg"],
+  ["Travellers", "outcomes/ur-gamesh/travellers.jpg"],
+  ["My prisoners from fights", "outcomes/ur-gamesh/prisoners.jpg"],
+])("shows the result of %s on its reply", (label, path) => {
+  const choices = [RITES.victims, ...STORY.problems.flatMap((problem) => problem.steps)].flatMap(
+    (step) => ("aboard" in step ? [] : step.choices),
+  );
+  const choice = choices.find((choice) => choice.says === label);
+  expect(choice).toMatchObject({ after: expect.any(String), picture: { path } });
+});
+
+it.each([
+  ["I'll pick him. There's a berth.", TEMMET.answers[0], "outcomes/ur-gamesh/immer.jpg"],
+  ["He stays.", ROPE.answers[0], "outcomes/ur-gamesh/rope.jpg"],
+] as const)("shows the result of %s on its reply", (label, answer, path) => {
+  expect(answer).toMatchObject({ label, reply: [expect.any(String)], picture: { path } });
 });

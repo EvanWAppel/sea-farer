@@ -358,6 +358,7 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
   }
   await press(page, "Take Pirrig aboard and sail out past the Gatherers");
   await expect(dialog).toContainText("I'M ESCAPING!");
+  await expect(face.locator("img")).toHaveAttribute("src", /outcomes\/ur-gamesh\/barrel\.jpg$/);
 });
 
 test("Dakku waits for Go on at 200% text on a phone, even after a reload", async ({ page }) => {
