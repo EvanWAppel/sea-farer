@@ -135,7 +135,7 @@ it("has Ilshu laugh about the fire on the next landing, until there is business 
     speech: [
       AFTER_FIRE,
       "I'd made out your receipt and everything. Do you know how long clay takes to dry?",
-      "It is either the name of our god or it needs more leeks.",
+      "Somebody dropped it. I have a receipt to say that it wasn't me. The pieces go together two ways, and we have been singing one of them on feast days for nine generations. It is either the name of our god or it needs more leeks. You aren't from here. You had better say.",
     ],
   });
   game.claims.problems.push({ island: island.id, step: 1, since: game.tick, claimed: false });
@@ -165,6 +165,10 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   expect(page()).toMatchObject({ face: "Pirrig", portrait: "contacts/pirrig.jpg", mood: null });
   const trousers = landing("Hursan").page;
   trousers().press("Kick over a brazier");
+  expect(trousers().speech.at(-1)).toMatch(/^I used to run with the deer.*fucking ironed\.$/);
+  expect(trousers().buttons).not.toContain("Take the trousers to sea");
+  trousers().press("Go on");
+  expect(trousers().speech).toEqual(["Get them out past the shallows. Deep water. Please."]);
   trousers().press("Take the trousers to sea");
   expect(trousers()).toMatchObject({
     face: "Ship's log",

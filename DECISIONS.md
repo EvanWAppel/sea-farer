@@ -1016,3 +1016,15 @@ empty one laid up at Qarit by name and use the same check for crew and cargo as 
 This keeps the flagship and its people safe. Belet takes all food aboard, even in a
 test game. Holding the rope and sitting with Immer move daylight on to dusk. At night
 there's no daylight left to spend.
+
+## D-147 · 2026-12-31 · Saying more in Ur-Gamesh *(draft for Evan)*
+
+Allow 62 words in a turn so Dakku can finish the story about the trousers before
+he asks for deep water. Count the speech on its own. Keep each marked break and
+fit whole sentences in between. Temmet gets a pause before she tells you about
+her nan. On a phone put the portrait above the words so they get the full width.
+
+Let a fresh press move straight on. Holding a key down still advances only once.
+Keep the pause that guards the altar. Save the island whose problem is being
+read, even on an errand elsewhere. Once the player has answered, count the
+original turns before the reply so a save made on that reply still opens there.

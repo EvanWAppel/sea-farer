@@ -24,6 +24,8 @@ export function Modal({ label, class: name, onClose, children, locked, described
     latest = opener;
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLElement>("[data-first]")?.focus();
+    // Focus Go on for the keyboard, but let someone reading a long turn start at the top.
+    if (describedBy && dialog.current) dialog.current.scrollTop = 0;
   }, []);
   // The dialog is removed rather than closed, so the browser won't hand focus back by itself. Only once
   // it has gone, because nothing behind an open one can take it.

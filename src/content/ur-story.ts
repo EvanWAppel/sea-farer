@@ -105,6 +105,10 @@ export const SHOPPING = ["pickles", "a comb", "a lamp", "something to read"];
 function errand(island: string, item: string, text: string): Step {
   return { where: { island }, text, choices: [{ says: `Take ${item}`, give: [item], next: 1 }] };
 }
+const dakku = [
+  "I used to run with the deer. Then they sent a lady up the mountain with some soap, and it was a very nice week, and I came down in trousers. The deer won't look at me. I threw them in the sea. A fisherman brought them back, washed. I threw them down a hole. A child brought them back, fucking ironed.",
+  "Get them out past the shallows. Deep water. Please.",
+] as const;
 const logbook = {
   name: "Ship's log",
   portrait: "contacts/trousers.jpg",
@@ -135,7 +139,7 @@ export const STORY: SeaClaims = {
   conflict: {
     island: "Gamesh",
     scene: "King Shumeb sends for you. He stands up and turns slowly round.",
-    text: "Two-thirds of me is god. The insurers want to know which third isn't. You've got eyes. Pick.",
+    text: "Two-thirds of me is god. It's on the money. The insurers have been, and they'll only cover the third that isn't, and they want to know which it is. I've asked everybody here. They all look at the fucking ceiling. You've burned a temple down, you're not shy. You've got eyes. Pick.",
     choices: [
       { says: "The legs", after: "I fucking knew it." },
       { says: "The middle", after: "That's my favourite third." },
@@ -173,22 +177,22 @@ export const STORY: SeaClaims = {
             errand(
               "Shikkar",
               "pickles",
-              "For the well? Here. Tell Hadda I want the jar. I don't care how far down it is.",
+              "For the well? Well, I'm flattered. Those are onions, and those are eggs, and I don't know what those are, but they were my aunt's. Tell Hadda I want the jar. I don't care how far down it is.",
             ),
             errand(
               "Qarit",
               "a comb",
-              "Wide teeth at one end, fine at the other. Can't say fairer, not knowing what it's got for hair.",
+              "I've never done one for a god. Wide teeth at one end, fine at the other, and I've taken the corners off, in case it's got a tender head. Can't say fairer, not knowing what it's got for hair.",
             ),
             errand(
               "Erubat",
               "a lamp",
-              "Fill it when it gets down there. It'll be bloody empty by then if you fill it here.",
+              "Best lamp in the shop. It hardly leaks at all, upside down. Fill it when it gets down there. It'll be bloody empty by then if you fill it here. And if there's any complaint, tell it there's room on the wall.",
             ),
             errand(
               "Dubbar",
               "something to read",
-              "The first volume of a murder trial. If they want the verdict, send up a bigger bucket.",
+              "I was up most of the night choosing. One doesn't know what it likes. This is the first volume of a murder trial. There is a goat in it. If they want the verdict, send up a bigger bucket.",
             ),
           ],
         },
@@ -221,18 +225,19 @@ export const STORY: SeaClaims = {
       steps: [
         {
           scene: "A bubble breaks the skin of the bitumen. Kubbat inclines an ear.",
-          text: "It says you owe it forty coins. It says it's been very patient.",
+          text: "It says you owe it forty coins. I did say, they've only just tied up, they can't owe anybody yet. It said that's what they all say. I only translate. It says it's been very patient.",
           choices: [
             { says: "Blow bubbles through a reed", next: 1 },
             {
               says: "Pay the lake",
               costs: { coin: 40 },
-              after: "I'll see it gets the money. Takes a while for a coin to sink. You can go.",
+              after:
+                "I'll see it gets the money. Don't wait for the splash. It takes a coin about a week to sink in this, and it likes to watch them go. You can go.",
             },
           ],
         },
         {
-          text: "One little bubble for a question. Two for an insult. Take your thumb off the end.",
+          text: "It's quite easy. One little bubble for a question, and two for an insult. Three is for a death in the family, so watch your breathing. Take your thumb off the end.",
           choices: [
             { says: "Ask what the debt is for", next: 2 },
             {
@@ -247,7 +252,8 @@ export const STORY: SeaClaims = {
           choices: [
             {
               says: "Blow two bubbles",
-              after: "It says you've got a filthy mouth, and we'll call it even.",
+              after:
+                "It says you've got a filthy mouth. It says nobody's talked to it like that since the last translator, and it misses him. We'll call it even.",
             },
             { says: "Ask again", next: 1 },
           ],
@@ -260,18 +266,19 @@ export const STORY: SeaClaims = {
         {
           scene:
             "They're drowning a man in beer. He's drinking it. The tide in the vat has gone out a good six inches.",
-          text: "He's been in there since Thursday. He's asked for salted nuts.",
+          text: "It's ever so peaceful, usually. They go under with a smile. This one went under, and he came up again, and he said it wanted more hops. He's been in there since Thursday. And now he's asked for salted nuts.",
           choices: [
             { says: "Send the crew in to help him drink", next: 1 },
             { says: "Fish him out", next: 2 },
           ],
         },
         {
-          text: "Your lot are up to their ankles now. He's down on all fours. God, he's competitive.",
+          text: "Your lot are up to their ankles now, and one of them's crying about a dog. He's down on all fours. He's doing the corners. God, he's competitive.",
           choices: [
             {
               says: "Pass round cups for the last of it",
-              after: "Dry as a bone. He wants to know what time we open.",
+              after:
+                "Dry as a bone. I've never seen the bottom of it before. There's a shoe. He's shaken everybody's hand, and he wants to know what time we open.",
             },
             {
               says: "Pass the nuts",
@@ -286,7 +293,7 @@ export const STORY: SeaClaims = {
             {
               says: "Offer him a pint and haul him up",
               after:
-                "Got him. He's sitting on the steps with his pint, wringing his shirt out into it.",
+                "Got him. He's sitting on the steps with his pint, wringing his shirt out into it. He says he's never been made so welcome. I didn't know where to fucking look.",
             },
             { says: "Send in the crew instead", next: 1 },
           ],
@@ -298,7 +305,7 @@ export const STORY: SeaClaims = {
       steps: [
         {
           scene: "Ilshu turns half a broken tablet round. It fits this way too.",
-          text: "It is either the name of our god or it needs more leeks.",
+          text: "Somebody dropped it. I have a receipt to say that it wasn't me. The pieces go together two ways, and we have been singing one of them on feast days for nine generations. It is either the name of our god or it needs more leeks. You aren't from here. You had better say.",
           choices: [
             {
               says: "File it as a name",
@@ -318,7 +325,7 @@ export const STORY: SeaClaims = {
         {
           scene:
             "One complaint runs the length of the wall. It continues round the corner in smaller letters.",
-          text: "That one's from my mother. She's in the back. She wants her fucking money back.",
+          text: "Cranks, mostly, that wall. Not that one. That one's from my mother. I sold her a pan in the spring, family price, and it had a bit of a hole in it. She's in the back. She's been in the back since the spring. She wants her fucking money back.",
           choices: [
             {
               says: "Refund her",
@@ -335,7 +342,7 @@ export const STORY: SeaClaims = {
             {
               says: "Wait for him to say it",
               after:
-                "Mum. I'm sorry I sold you a pan with a hole in it. Oh, fuck me. She's crying. I'm crying.",
+                "Mum. I'm sorry I sold you a pan with a hole in it. I knew about the hole. I sold it to you because I knew you'd say it was lovely. Oh, fuck me. She's crying. I'm crying.",
             },
           ],
         },
@@ -345,8 +352,8 @@ export const STORY: SeaClaims = {
       island: "Hursan",
       steps: [
         {
-          text: "I threw them in the sea. A fisherman brought them back, washed. I threw them down a hole. A child brought them back, fucking ironed.",
-          more: "Get them out past the shallows. Deep water. Please.",
+          text: dakku[0],
+          turns: dakku,
           choices: [{ says: "Take the trousers to sea", next: 1 }],
         },
         returned(

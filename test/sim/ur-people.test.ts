@@ -911,3 +911,41 @@ it.each(["Tell Ushmu", "Qarit", "Abna"])(
     expect(contactOn(save(g), id)).toMatchObject({ line: person.greeting });
   },
 );
+it("keeps Temmet's marked break even when her first turn needs a second page", () => {
+  const g = start();
+  visit(g, "Qarit");
+  const turns = claimCards(g)[0]?.card.turns;
+  expect(turns).toEqual([
+    expect.stringMatching(/It shits like a heron\.$/),
+    expect.stringMatching(/^But my nan saw Lal-Lal/),
+    expect.stringMatching(/^If it's a bird/),
+  ]);
+});
+
+it("keeps Belet's answers after her last sentence and opens an earlier save on her reply", () => {
+  const g = start();
+  visit(g, "Abna");
+  answer(g, "Abna", 0);
+  visit(g, "Arcadia");
+  step(g, []);
+  settle(g, "kept");
+  home(g);
+  visit(g, "Abna");
+  expect(obey(g, { type: "conversation", scene: "second" })).toEqual([]);
+  const pages: string[] = [];
+  while (!conversation(g)?.answers.length) {
+    const page = conversation(g);
+    if (!page) throw Error("missing Belet");
+    pages.push(page.text);
+    expect(obey(g, { type: "conversation", scene: "next" })).toEqual([]);
+  }
+  expect(pages.every((line) => line.split(" ").length <= 62)).toBe(true);
+  expect(conversation(g)?.text).toContain("I'm asking you not to look down.");
+  expect(obey(g, { type: "conversation", scene: "next", choice: 1 })).toEqual([]);
+  const reply = conversation(g);
+  expect(reply?.text).toContain("done escaping");
+  expect(conversation(save(g))).toEqual(reply);
+  // The first reply used to follow the greeting and four authored turns.
+  g.memory.active = { scene: "second", choice: 1, turn: 5 };
+  expect(conversation(save(g))).toEqual(reply);
+});
