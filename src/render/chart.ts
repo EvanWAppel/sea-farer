@@ -73,6 +73,7 @@ import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
 import { drawSitePictures } from "./illustrations";
+import { drawVice } from "./inherent-vice";
 import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
@@ -92,7 +93,9 @@ import {
 import { drawQuays, quarterKey } from "./neighbours";
 import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
+import { drawJoin } from "./over-my-dead-body";
 import { forgetVessels } from "./paint";
+import { drawTender } from "./pleasure";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
 import { scatter } from "./scatter";
@@ -344,8 +347,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawGreenwood(ctx, game, camera);
+  drawTender(ctx, game, camera);
   drawNight(ctx, time, game);
   drawMarket(ctx, art, scene, show);
+  drawVice(ctx, art, scene, show);
   calendar(ctx, art, game, camera);
   drawForm(ctx, game, art, camera, show);
   drawBeam(ctx, art, game, camera, show);
@@ -372,6 +377,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawVisitors(ctx, game, scene.ship, camera);
   drawBoats(ctx, scene.boats, game, camera);
   drawShip(ctx, shown, game, camera.zoom, scene.ship.drive);
+  drawJoin(ctx, art, game, camera);
 
   useScreen();
   if (whole) drawRoutes(ctx, game, camera);

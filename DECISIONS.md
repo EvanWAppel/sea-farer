@@ -1851,3 +1851,134 @@ uses the ID, append after its highest one. Otherwise restoring Slurp after
 Bated moves Loosi’s choice to 198. Use ordinary shores for patrol outposts
 and the earlier unwritten sea for the inventory test. Highwater now waits
 for Skathe’s choice and every rim sea has a story.
+
+## D-168 · 2027-01-01 · Inherent Vice *(draft for Evan)*
+
+Use the Gulf of Second Opinions for now. It already has two islands and a port.
+Call the port Alibi and the other island Motive. Keep their IDs and any earlier
+holdings. A player who already owned the host still has a case to settle, and
+gets no second ship. Check for Arcadia as well as the seed prefix before
+renaming old charts. A generated planet can have the same prefix and sea name.
+Keep the existing sea record, conflict and speech cursor. Offer written deep
+seas after the rim in **Begin in another sea**, with the existing test frigate.
+
+Put the places on Claim at each island. Keep the office open before and after
+the meeting. List everybody by name and position. Go to the next dawn with
+the workshop clock running and leave the ship at its berth. Eight timber
+builds the room. The short questions, place and action labels, stage directions,
+shop and perk descriptions and notices in the Inherent Vice files are drafts.
+Use dark brown on nicotine yellow, orange haze, static blinds and palm shadows.
+The six boats stop moving with reduced motion. Keep the words above the art.
+
+Put the Interchange 950 units left of centre and the canvas 950 right. Give
+the current a radius of 370 and a 15-second circuit. Sail outwards through one
+of six gaps. The first tear stays. Hitting the rocks costs 12 hull. The grey
+boat increases the range at which others notice the ship by 60% until lost.
+A false front costs 180 coin at level seven. Track it by ship name, let boats
+recognise her within 180 units and count a turn of 135 degrees as turning round.
+
+For Case Closed point out a market short of cargo aboard if possible, a seller
+of fittings or the local contact's current request. Bill nine coin after three
+days. For Open Question use the contact's request or description, reduce the
+market margin by three points and pay three coin a day. Carry unpaid coin
+forward. Use the perk for the extra hand so a fight can't cost that berth.
+The visitor takes one provision and 0.02 days once on each other sea's shelf.
+
+## D-169 · 2027-01-01 · Over My Dead Body *(draft for Evan)*
+
+Use Thursday Water and both of its islands. Put Curfew west, Glare east
+and the Join halfway between their centres, 394 east of the sea's centre.
+That leaves both anchorages on their own side. Clip the two washes over
+the ship and under the names. Use ink and gold for the nameplate.
+
+Keep the sea record and the save version. A frozen chart that already
+owns Glare keeps it. Record the old claim, then settle the question
+without giving a second island or boat. Check the home island before
+renaming a sea on an old chart. Add written deep seas after the eleven
+rim choices in the test menu. Keep the existing frigate start.
+
+Use F for the post, the kitchen and the east wall. Use C for the painting,
+dinner and borrowed weather. Start the post at Curfew and offer the tin
+there and at each delivery. Keep the three brush strokes in words. A chair
+costs 50 coin to put right. The short descriptions, painting answers, post
+and kinder readings, Clara's mail, amends, directions, dinner links, supper
+details, greetings, log lines, shop and perk words in the two content files
+and “In the deep” are drafts.
+
+Use an answered errand or a claim as a record of meeting the speaker.
+For the guest require his answer at Checkout, for the sons a sailing
+or Tena's button. Delivering the hat counts for Saelind. Keep only the
+names still on the page at confirmation. For membership remember everyone
+eligible that evening. Count the nine separately in Hetsut's total and
+leave out the honorary card. A change of contact leaves the holding,
+boat, errands and blessings alone. Use the usual second visit rule, once
+another sea has an ending. Meret records the reason for either ending.
+
+The Callers sail a brig with eight hands, guns and muskets. Bring it
+alongside at 320, with the player first and no supporting ships. Keep
+the Reasonable Sea safe under P2. Borrow weather for a fifth of a day.
+Triple sight and halve incoming aim at noon. A nip gives half as much
+sight again at night and costs 15 percent at noon. A wrap holds exposure
+below sickness and costs 20 percent of speed in rain below 20.
+
+Warn at 180. A bat bite within 60 costs a quarter of speed and gathering
+for three tenths of a day. Sand moves 140 every quarter day outside 950,
+stops the ship and takes seven hull within 55. The line blinds for 0.006
+day. The big lamp doubles the lit radius from 600. Fit the curse to a
+ship by name at level seven for 400 coin. For seven days a pirate taking
+a toll has half aim and a follower stealing provisions gets no second
+helping. Keep the figures in the sea's content.
+
+Joining D-168 and D-169, keep “The deep” for both starts. The picker
+already checks that label. Keep all four island IDs and use one record
+of prior ownership per sea. Both detective perks use the island page’s
+choice of speaker, so a lead at Evermore can name Bodkin after the
+Callers have been. Pass the shared tools to `onAnchor` and keep the words
+used by both a sea and its hooks apart from the registry. Otherwise
+loading the hooks first can read a greeting before it exists.
+
+## D-170 · 2027-01-01 · Pleasure *(draft for Evan)*
+
+Use Waters Previously Mentioned for now. It already has one island. Keep
+its id, coast and old claims and draw Tender over it in cream and black,
+with red and blue branches, numbered labels and two rows of bones. Leave
+generated charts alone. List written deep seas after the rim in test games.
+Start the jar on the quay until the deep has a pilot (G5a).
+
+Keep the rooms, observations and answers in the sea record. Save the reply
+by key so an edit to a line won't spoil a save. Keep the carpenter on the
+rolls. Leaving resets the room and the wet sock and brings him back without
+changing the clues. Either the paper or the seats will do at the table.
+Force can take a conflict island without settling it. Let a speech change
+speaker and a page tip or keep the player until the last turn. Count Mondays
+seven days apart from the meeting. Send the answer about the arm three days
+after signing. Count Josette's fortnight from the choice and another finished
+sea from the number of settled conflicts then.
+
+Try 180 coin and level seven for the chair, 15% more sight and 3% less
+gathering. Try three rounds for a minute of drifting, one day to make
+amends with a contact who knows, and one black boat per sea after leaving.
+It mends eight hull points and cuts gathering by 15% for a tenth of a day.
+Try seven damage on touching a row and earshot of 340 at night. Tired hands
+do 85% of the work. Keep the prices, positions and sizes in content.
+
+The new words name the deep in the menu, the rooms, things to look at,
+questions to ask and thanks to give. Short notices cover the carpenter,
+the wet sock, the sling, the meeting, Josette's trip, the chair, both perks,
+the boat and the three dangers. Use “The pleasure is mine” as the ending
+title, after the player has found the answer.
+
+Joining D-168 to D-170, keep one test picker and one check for a frozen
+chart. Tender uses the same record of prior ownership as Alibi and Glare.
+It can also fall by force before the choice. Either way keep the first
+boat. Keep Pleasure's names and rules with its words so its hooks can
+load before the registry.
+
+Joining D-166 through D-170, give named fights one set of options. The
+Callers sail alone with eight hands. The warlords can bring a guard.
+Copy each ship’s effects before applying luck and rest. Traders and hunters
+use the same sight range. Apply the grey boat or false front first, then
+quiet or sound. A foghorn still carries through a disguise. Look up Blue
+Murder’s problems and perks at play time so either module can load first.
+Keep the one picker and check for Bated and prior ownership on the same
+saved chart.

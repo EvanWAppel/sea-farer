@@ -9,11 +9,11 @@ import { inPort } from "./port";
 import { passQueues } from "./queue";
 import { metAt } from "./raids";
 import { challenge } from "./sea-battle";
-import { perksOf, remember } from "./sea-memory";
+import { localMemory, perksOf, remember, written } from "./sea-memory";
 import { weatherAt } from "./sky";
 import type { Game } from "./state";
 import { ending } from "./temples";
-import { atCoast } from "./world";
+import { atCoast, regionAt } from "./world";
 
 function fight(game: Game, island: number, name: string, build: Build) {
   const boat = fitOut(game, game.rng, "pirate", "middling", build, metAt(game, island, build.kind));
@@ -29,6 +29,7 @@ function makeTools() {
     newShip,
     crossingAt,
     atCoast,
+    regionAt,
     fight,
     loseShip,
     get perksOf() {
@@ -45,6 +46,8 @@ function makeTools() {
     challenge,
     inPort,
     passQueues,
+    localMemory,
+    written,
     remember,
     weatherAt,
     ending,

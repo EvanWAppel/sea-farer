@@ -224,9 +224,34 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   her instead. Either way the player gets Highwater and one blessing.
   YOU AND WHOSE ARMY? brings crabs and leaves the choice open.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-167). Going ashore in the Reasonable Sea,
+- **[Inherent Vice](docs/backlog/inherent-vice.md)** (D-168). A frigate can reach
+  Alibi and Motive in the deep. Lucky Strake has a case and a wall of evidence
+  drawn from the player's travels. Hold Motive to call everyone into his office.
+  The case can wait. Settling it gives Alibi, one of the eight deep settlements
+  and either Case Closed or Open Question. There is no warlord here.
+  Watch for a grey boat, the Interchange and a painted horizon.
+
+- **[Over My Dead Body](docs/backlog/over-my-dead-body.md)** (D-169). In the deep,
+  Curfew is always at midnight and Glare is always at noon. Describe Countess
+  Ottoline to Meret or buy or take Curfew. Carry six letters between the two
+  islands or leave the rest in a biscuit tin. At Glare, sit down to dinner.
+  Give the Callers a list of people you have met for Friends in Old Places.
+  The people they kill are gone for good. Their islands keep working. Make
+  everybody a member for Card-Carrying and choose a nip or a wrap. Either
+  choice gives Glare and settles one sea in the deep. I CAN'T DIE EITHER
+  costs the ship and leaves the choice open.
+
+- **[Pleasure](docs/backlog/pleasure.md)** (D-170). In the deep, follow the carpenter
+  into the black house on Tender. Find the kindness in three torments and thank
+  the Order for each. SCRUM MEETING takes six hours and settles nothing. Thank
+  Dame Agony for Many Thanks or tell her for Sincerely. Force gets the island
+  early and hurts Twinge. Only the choice settles the sea. Josette goes home to
+  Arcadia, for good or for a fortnight. Clara writes.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-170). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours, The Place It Breathes Out or Blue Murder brings a greeting.
+  The Afterglow, The Neighbours, The Place It Breathes Out, Blue Murder, Inherent Vice,
+  Over My Dead Body or Pleasure brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -719,7 +744,8 @@ Pratchett's terms (G1).
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
   Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
-  Breathes Out and Blue Murder use the words-only page.
+  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body and Pleasure use the
+  words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -815,8 +841,10 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   only as the kind of game it is. A file saved from a test game is a record: its name and its
   contents say what it is, and nothing opens it. The title page offers test games when the page
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
-  to begin, to carry on with, or to delete, asked twice. While one is played, a
-  label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
+  to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
+  offers the other rim seas in distance order, then the written deep seas with a frigate
+  (D-168 to D-170). While one is played, a label at the top edge of the window says
+  "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.
 - Run two independent local copies for playtesting. Dev reloads on edits. The stable copy

@@ -15,27 +15,39 @@ export function challenge(
   kind: HullId,
   gear: Gear[],
   range: number,
-  escort?: { name: string; kind: HullId; gear: Gear[]; range?: number },
-  conditions: { band?: Band; rig?: number } = {},
+  options: {
+    alone?: boolean;
+    hands?: number;
+    escort?: { name: string; kind: HullId; gear: Gear[]; range?: number } | undefined;
+    band?: Band;
+    rig?: number;
+  } = {},
 ) {
-  function prepare(name: string, kind: HullId, gear: Gear[], distance = range) {
+  function prepare(
+    name: string,
+    kind: HullId,
+    gear: Gear[],
+    distance = range,
+    hands: number = HULLS[kind].maxHands,
+  ) {
     const hull = HULLS[kind];
     const at = clearWaterNear(g.world, g.ship, hull.radius, distance);
     const boat = fitOut(
       g,
       g.rng,
       "patrol",
-      conditions.band ?? bandOf(regionAt(g.world, at)),
-      { kind, hands: hull.maxHands, gear, hull: HULL.max, rig: conditions.rig ?? RIG.max },
+      options.band ?? bandOf(regionAt(g.world, at)),
+      { kind, hands, gear, hull: HULL.max, rig: options.rig ?? RIG.max },
       at,
     );
     boat.name = name;
     g.boats.push(boat);
     return boat;
   }
-  const boat = prepare(name, kind, gear);
+  const { alone = false, hands, escort } = options;
+  const boat = prepare(name, kind, gear, range, hands);
   delete g.course;
-  if (!escort) return { id: boat.id, events: startBattle(g, boat.id, "you") };
-  const guard = prepare(escort.name, escort.kind, escort.gear, escort.range);
-  return { id: boat.id, guard: guard.id, events: startBattle(g, boat.id, "you", false, guard.id) };
+  if (!escort) return { id: boat.id, events: startBattle(g, boat.id, "you", false, { alone }) };
+  const guard = prepare(escort.name, escort.kind, escort.gear, escort.range).id;
+  return { id: boat.id, guard, events: startBattle(g, boat.id, "you", false, { guard }) };
 }

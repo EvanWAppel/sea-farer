@@ -1,11 +1,14 @@
 import { expect, it } from "vitest";
+import { TRAFFIC } from "../../src/content/boats";
 import { SEA_CLAIMS } from "../../src/content/claiming";
-import { embark, obey } from "../../src/sim/game";
+import { passBoats } from "../../src/sim/boats";
+import { embark, embarkInSea, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
 import { freshNeon } from "../../src/sim/neon";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { written } from "../../src/sim/sea-memory";
+import { blankSea, written } from "../../src/sim/sea-memory";
 import { salesOn } from "../../src/sim/ur-goods";
+import { addBoat } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
 
 it("keeps one chart and distinct contacts, landmarks and perks for both sides of the rim", () => {
@@ -53,6 +56,34 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
   }
 });
 
+it("opens all three deep stories on an older chart without giving any host twice", () => {
+  const g = embark("two old ports");
+  const hosts = [];
+  for (const [name, former, host, count] of [
+    ["Inherent Vice", "Gulf of Second Opinions", "Alibi", 2],
+    ["Over My Dead Body", "Thursday Water", "Glare", 2],
+    ["Pleasure", "Waters Previously Mentioned", "Tender", 1],
+  ] as const) {
+    const sea = g.world.regions.find((r) => r.name === name);
+    if (!sea) throw Error(name);
+    sea.name = former;
+    const islands = g.world.islands.filter((i) => i.region === sea.id);
+    expect(islands).toHaveLength(count);
+    for (const i of islands) {
+      expect(i.id).toBeLessThan(153);
+      if (i.name === host) hosts.push(i.id);
+      i.name = `Old ${i.id}`;
+      takeIsland(g, i.id, "force");
+    }
+  }
+  expect(hosts).toHaveLength(3);
+  const opened = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(opened.seas.Pleasure?.facts.priorHost).toBe(hosts[2]);
+  expect(opened.holdings).toEqual(g.holdings);
+  expect(opened.claimedSkiffs).toEqual(g.claimedSkiffs);
+  expect(opened.claims.conflicts).toEqual(hosts.map((island) => ({ island, result: null })));
+});
+
 it("restores missing seats without renumbering an older frozen chart", () => {
   const g = embark("older seats");
   const edge = g.world.regions.find((r) => r.name === "The Bleeding Edge");
@@ -84,6 +115,46 @@ it("restores missing seats without renumbering an older frozen chart", () => {
     ["Slurp", 197],
   ]);
   expect(new Set(opened.world.islands.map((i) => i.id)).size).toBe(opened.world.islands.length);
+});
+
+it("restores Bated and a held deep host together just once", () => {
+  const g = embark("old rim and deep");
+  const host = g.world.islands.find((i) => i.name === "Tender");
+  const sea = host && g.world.regions[host.region];
+  if (!host || !sea) throw Error("missing Tender");
+  sea.name = "Waters Previously Mentioned";
+  host.name = "Old port";
+  takeIsland(g, host.id, "agreement");
+  g.world.islands = g.world.islands.filter((i) => i.name !== "Bated");
+  g.neon = freshNeon(g.seed, g.world.islands);
+
+  const opened = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(opened.world.islands.filter((i) => i.name === "Bated").map((i) => i.id)).toEqual([197]);
+  expect(opened.seas.Pleasure?.facts.priorHost).toBe(host.id);
+  expect(opened.claims.conflicts).toEqual([{ island: host.id, result: null }]);
+  expect(opened.holdings).toEqual(g.holdings);
+});
+
+it("hides behind a false front until the trader hears the foghorn", () => {
+  const sea = embark("chart").world.regions.find((r) => r.name === "Inherent Vice");
+  if (!sea) throw Error("missing sea");
+  const g = embarkInSea("horn", sea.id);
+  const enemy = g.powers[0];
+  if (!enemy) throw Error("missing power");
+  enemy.terms.kind = "war";
+  const trader = addBoat(g, "trader", { kind: "brig", x: g.ship.x + 900 }, { flag: enemy.id });
+  g.tick += TRAFFIC.think - ((g.tick + trader.id) % TRAFFIC.think);
+  const vice = blankSea();
+  g.seas["Inherent Vice"] = vice;
+  vice.facts[`front:${g.called}`] = g.ship.heading;
+  const quiet = structuredClone(g);
+  const horn = blankSea();
+  g.seas["The Place It Breathes Out"] = horn;
+  horn.facts.horn = g.tick + 1;
+  passBoats(quiet);
+  passBoats(g);
+  expect(quiet.boats.find((b) => b.id === trader.id)?.mood).toBe("sailing");
+  expect(trader.mood).toBe("fleeing");
 });
 
 it("keeps the Small Hours doors local while the Neighbours count foreign visits once", () => {

@@ -64,6 +64,8 @@ import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
 import { painted, rested, seeingBlue } from "./seas/blue-effects";
 import { bite } from "./seas/breathes-out-water";
+import { luck } from "./seas/join";
+import { drifting } from "./seas/pleasure";
 import {
   type Aim,
   type Battle,
@@ -118,7 +120,8 @@ export function partyOf(game: Game, fighter: Fighter): Party {
           : effects,
     };
   }
-  const base = effectsAboard(ship);
+  const base = { ...effectsAboard(ship) };
+  base.aim *= luck(game, fighter.boat);
   if (fighter.side === "you") rested(game, base);
   const effects =
     visit?.enemy === fighter.boat && Number(visit.weakerUntil) > game.tick
@@ -181,7 +184,7 @@ export function startBattle(
   boat: number,
   first: Side,
   below = false,
-  guard?: number,
+  { alone, guard }: { alone?: boolean; guard?: number } = {},
 ): GameEvent[] {
   const { ship } = game;
   const foe = boatById(game, boat);
@@ -190,7 +193,7 @@ export function startBattle(
     if (rescue) return rescue;
   }
   const theirs = foe.ship;
-  const { you: mine, them: pack } = sidesFor(game, foe);
+  const { you: mine, them: pack } = alone ? { you: [], them: [] } : sidesFor(game, foe);
   if (guard !== undefined) pack.unshift(boatById(game, guard));
   const { places, ...field } = below
     ? fieldBelow(game, 1 + mine.length)
@@ -953,6 +956,7 @@ export function fight(game: Game, act: BattleAct): GameEvent[] {
 function playSide(game: Game, side: Side, events: GameEvent[]): boolean {
   const battle = battleOf(game);
   for (const who of stillIn(battle, side)) {
+    if (drifting(game, fighterAt(battle, who).boat)) continue;
     takeTurn(game, who);
     if (playOut(game, who, events)) return true;
   }

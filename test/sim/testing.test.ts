@@ -432,6 +432,7 @@ describe("the mark", () => {
     const island = emptyIslands(game)[0]?.id ?? -1;
     return {
       "sea-buy": { type: "sea-buy", drive: "solar" },
+      thanks: { type: "thanks" },
       "ur-buy": { type: "ur-buy", what: "tar" },
       "buy-skiff": { type: "buy-skiff", drive: "solar" },
       "first-drive": { type: "first-drive", drive: "solar" },
