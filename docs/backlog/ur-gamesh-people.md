@@ -1,6 +1,6 @@
 # Ur-Gamesh, again
 
-**Status: Ready.** Agreed with Evan 2027-01-01. Build it after [Ur-Gamesh](ur-gamesh.md), which it adds to, and before
+**Status: Done,** built on the night of 2026-12-31 (ee4ac2f, D-146). Evan still has it to play. Agreed with Evan 2027-01-01. Build it after [Ur-Gamesh](ur-gamesh.md), which it adds to, and before
 the next sea. It is the test of [People remember](people-remember.md).
 
 ## What the player sees

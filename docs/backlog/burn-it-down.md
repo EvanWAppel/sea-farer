@@ -1,6 +1,6 @@
 # BURN IT DOWN
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), with or before
+**Status: Done,** built on the night of 2026-12-31 (8385c85, D-156). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), with or before
 [Kopekiya](kopekiya.md), which has its first appearance.
 
 ## What the player sees

@@ -1,6 +1,6 @@
 # What opens the water
 
-**Status: Ready.** Evan settled it on 2027-01-01. Build it after [the new disc](new-disc.md) and [Ur-Gamesh](ur-gamesh.md), which
+**Status: Done,** built on the night of 2026-12-31 (8c4bdd8, D-151). Evan still has it to play. Evan settled it on 2027-01-01. Build it after [the new disc](new-disc.md) and [Ur-Gamesh](ur-gamesh.md), which
 are done, and before [Stopovers](stopovers.md), which rely on it. It is the first piece of a larger plan for how the player moves round
 the map. The rest of that plan is still being interviewed.
 

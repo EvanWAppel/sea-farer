@@ -1,6 +1,6 @@
 # Bigger pictures
 
-**Status: Ready.** Interviewed 2026-12-31. Build it before the next sea, so that each one is drawn to fit.
+**Status: Done,** built on the night of 2026-12-31 (1eb12c0, D-148), but for the redrawn faces. Evan still has it to play. Interviewed 2026-12-31. Build it before the next sea, so that each one is drawn to fit.
 
 ## What the player sees
 
