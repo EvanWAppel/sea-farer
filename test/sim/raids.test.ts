@@ -565,6 +565,28 @@ describe("while a raid is being fought", () => {
 });
 
 describe("attacking a free port", () => {
+  it.each([
+    ["play:Trivet Major", "ship", "won"],
+    ["play:Trivet Major", "rig", "lost"],
+    ["port held", "ship", "lost"],
+    ["port held", "rig", "lost"],
+  ] as const)(
+    "settles the lone hand's assault within 20 turns (%s, %s)",
+    (luck, target, result) => {
+      const { game } = gameInPort("Trivet Major");
+      game.rng = seedRng(luck);
+      Object.assign(game.ship, { hull: 3, rig: 70, hands: 1, gear: ["muskets"] });
+      Object.assign(game.ship.hold, { timber: 5, canvas: 4 });
+      expect(ofType(attack(game), "battle-joined")).toHaveLength(1);
+      const events: GameEvent[] = [];
+      for (let i = 0; i < 20 && game.battle?.stage === "fight"; i++) {
+        if (i === 1 && target === "rig") order(game, { do: "aim", target });
+        events.push(...order(game, { do: "end" }));
+      }
+      expect(over(events)).toEqual([result]);
+    },
+  );
+
   it("needs a free port, muskets, and a port that isn't ready for it", () => {
     const { game, port, island } = atPort({ ...CUTTER, gear: [] });
     const expectRefusal = (why: Parameters<typeof refuse>[0]) => {

@@ -1201,6 +1201,8 @@ rest of a save, including paid work waiting at home, can stand as it is.
 
 Put a refused ship 100 units inside the shelf on the line between the two
 seas, facing in, stopped. She spends no fuel or supplies for the half day.
+If a helm key is still down when she comes back, resume steering on the
+next frame. Leave the sails down until the player raises them.
 For the flagship, run the world's ticks in order. Other crews eat and trade,
 the queues work and the sky moves. Leave the flagship out of encounters
 until she is back. Pirrig stays aboard. Either way off the shelf keeps the
