@@ -251,7 +251,17 @@ export const fileStep = (island: string, left: string[]): Step => ({
 export const filed: Step = {
   where: { island: "Blankograd" },
   text: "The heating form turns up.",
-  choices: [{ says: "File the papers", as: "organized", log: "Heating approved for spring." }],
+  choices: [
+    {
+      says: "File the papers",
+      as: "organized",
+      log: "Heating approved for spring.",
+      picture: {
+        path: "outcomes/kopekiya/spring.jpg",
+        description: "Odarka holds up the approved heating form beside a frozen radiator.",
+      },
+    },
+  ],
 };
 export const forge: Step[] = [
   {
@@ -279,7 +289,19 @@ export const forge: Step[] = [
   {
     where: { island: "Pechat" },
     text: words.order,
-    choices: [{ says: "Approve the order", after: "Approved.", as: "forged", log: words.order }],
+    choices: [
+      {
+        says: "Approve the order",
+        after: "Approved.",
+        as: "forged",
+        log: words.order,
+        picture: {
+          path: "outcomes/kopekiya/fuel.jpg",
+          description:
+            "Grisha looks past the stamped order at a bundle of files burning in the stove.",
+        },
+      },
+    ],
   },
 ];
 
@@ -309,7 +331,15 @@ function speaker(name: string) {
   if (!person) throw Error(`Missing Kopekiya speaker: ${name}`);
   return { name, portrait: person.portrait, description: person.description };
 }
-const osip = (n: number): Answer => ({ says: `Osip ${n}`, bar: checkBerth, log: notices.spare });
+const osip = (n: number): Answer => ({
+  says: `Osip ${n}`,
+  bar: checkBerth,
+  log: notices.spare,
+  picture: {
+    path: "outcomes/kopekiya/berth.jpg",
+    description: "One Osip sits on his new bunk while the other three peer in at him.",
+  },
+});
 const retry = (says: string): Answer => ({ says, next: 1, after: words.out });
 
 export const kopekiya: SeaClaims = {
@@ -367,7 +397,21 @@ export const kopekiya: SeaClaims = {
       island: "Nakhod",
       hurt: "contacts/kopekiya/fenya-hurt.jpg",
       keepAsking: true,
-      steps: [{ text: "SHOES", choices: [{ says: "Hand back SHOES", log: notices.back }] }],
+      steps: [
+        {
+          text: "SHOES",
+          choices: [
+            {
+              says: "Hand back SHOES",
+              log: notices.back,
+              picture: {
+                path: "outcomes/kopekiya/shoes.jpg",
+                description: "Fenya hugs the dripping folder and stares down at her shoes.",
+              },
+            },
+          ],
+        },
+      ],
     },
     {
       island: "Sapog",
