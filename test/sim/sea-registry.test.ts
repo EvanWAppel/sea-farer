@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { SEA_CLAIMS } from "../../src/content/claiming";
 import { embark, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
+import { freshNeon } from "../../src/sim/neon";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { written } from "../../src/sim/sea-memory";
 import { salesOn } from "../../src/sim/ur-goods";
@@ -12,12 +13,9 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
   const ids = new Set(world.islands.map((i) => i.id));
   const stops = world.islands.filter((i) => world.regions[i.region]?.ring === "stopover");
   expect(stops.map((i) => i.id)).toEqual(Array.from({ length: 40 }, (_, i) => 153 + i));
-  expect([193, 194, 195, 196].map((id) => world.islands.find((i) => i.id === id)?.name)).toEqual([
-    "Lid",
-    "Tinder",
-    "Between",
-    "Slurp",
-  ]);
+  expect(
+    [193, 194, 195, 196, 197].map((id) => world.islands.find((i) => i.id === id)?.name),
+  ).toEqual(["Lid", "Tinder", "Between", "Slurp", "Bated"]);
   expect(new Set(SEA_CLAIMS.map((s) => s.sea)).size).toBe(SEA_CLAIMS.length);
   const keys = SEA_CLAIMS.flatMap((s) => Object.keys(s.perks ?? {}));
   expect(new Set(keys).size).toBe(keys.length);
@@ -43,14 +41,49 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
     "Greenwood",
     "The Afterglow",
     "The Neighbours",
+    "The Place It Breathes Out",
+    "Blue Murder",
   ]) {
     const region = world.regions.find((r) => r.name === name);
     if (!region) throw Error(name);
     const sea = written(world, region.id);
     const islands = world.islands.filter((i) => i.region === region.id);
-    expect(islands).toHaveLength(9);
+    expect(islands).toHaveLength(name === "Blue Murder" ? 8 : 9);
     expect(sea?.contacts?.map((c) => c.island).sort()).toEqual(islands.map((i) => i.name).sort());
   }
+});
+
+it("restores missing seats without renumbering an older frozen chart", () => {
+  const g = embark("older seats");
+  const edge = g.world.regions.find((r) => r.name === "The Bleeding Edge");
+  if (!edge) throw Error("missing market");
+  edge.name = "The Audible Edge";
+  const bated = g.world.islands.find((i) => i.name === "Bated");
+  if (!bated) throw Error("missing seat");
+  g.world.islands = g.world.islands.filter((i) => i.name !== "Slurp" && i.name !== "Bated");
+  g.neon = freshNeon(g.seed, g.world.islands);
+  const reopen = () => parseSave(writeSave(parseSave(writeSave(g))));
+  const seats = (game: typeof g) =>
+    game.world.islands
+      .filter((i) => i.name === "Slurp" || i.name === "Bated")
+      .sort((a, b) => a.id - b.id)
+      .map((i) => [i.name, i.id]);
+  const expected = [
+    ["Slurp", 196],
+    ["Bated", 197],
+  ];
+  expect(seats(reopen())).toEqual(expected);
+  g.world.islands.push(bated);
+  expect(seats(reopen())).toEqual(expected);
+
+  // An older chart may already use Slurp's ID. Keep the existing island there.
+  bated.id = 196;
+  const opened = reopen();
+  expect(seats(opened)).toEqual([
+    ["Bated", 196],
+    ["Slurp", 197],
+  ]);
+  expect(new Set(opened.world.islands.map((i) => i.id)).size).toBe(opened.world.islands.length);
 });
 
 it("keeps the Small Hours doors local while the Neighbours count foreign visits once", () => {

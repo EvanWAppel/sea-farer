@@ -52,6 +52,7 @@ import { canAnchor, type Impact, sail } from "./sailing";
 import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { passageOfAdmiral } from "./seas/admiral";
+import { dayOff } from "./seas/blue-effects";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
@@ -315,7 +316,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
         for (const sea of SEA_CLAIMS) {
           if (!sea.onAnchor) continue;
           if (game.world.regions[landing.region]?.name === sea.sea) remember(game, sea);
-          if (game.seas[sea.sea]) arrivals.push(...(sea.onAnchor(game, landing.id) ?? []));
+          if (game.seas[sea.sea])
+            arrivals.push(...(sea.onAnchor(game, landing.id, seaTools()) ?? []));
         }
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
@@ -647,6 +649,7 @@ function eat(game: Game, days: number): GameEvent[] {
     ship.meal -= 1;
     ship.hold.provisions -= 1;
   }
+  if (dayOff(game) && ship.meal >= 1) ship.meal = 0;
   const hungry = ship.meal >= 1;
   ship.meal = Math.min(ship.meal, 1);
   if (hungry === ship.hungry) return [];

@@ -216,9 +216,17 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Either ending gives Bated and one blessing. BOO leaves the choice open and the
   sea with hiccups. Older frozen charts keep their holdings and gain Bated.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-166). Going ashore in the Reasonable Sea,
+- **[Blue Murder](docs/backlog/blue-murder.md)** (D-167). Five seas widdershins
+  of Arcadia, Queen Skathe fights the tide twice a day. Low water bares rocks
+  and paths between islands. Tena teaches the song for Refrain. Hold the seven
+  islands round Highwater and challenge Skathe for Seeing Blue, or finish
+  Mai Tai Town and keep it to take her there for Day Off. A boat can take
+  her instead. Either way the player gets Highwater and one blessing.
+  YOU AND WHOSE ARMY? brings crabs and leaves the choice open.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-167). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours or The Place It Breathes Out brings a greeting.
+  The Afterglow, The Neighbours, The Place It Breathes Out or Blue Murder brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -710,8 +718,8 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and The Place It
-  Breathes Out use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
+  Breathes Out and Blue Murder use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line

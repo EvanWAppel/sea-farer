@@ -1,6 +1,6 @@
 import type { Gear } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
-import { HULL, RIG } from "../content/tuning";
+import { type Band, HULL, RIG } from "../content/tuning";
 import { startBattle } from "./battle";
 import { fitOut } from "./boats";
 import { clearWaterNear } from "./field";
@@ -15,17 +15,18 @@ export function challenge(
   kind: HullId,
   gear: Gear[],
   range: number,
-  escort?: { name: string; kind: HullId; gear: Gear[] },
+  escort?: { name: string; kind: HullId; gear: Gear[]; range?: number },
+  conditions: { band?: Band; rig?: number } = {},
 ) {
-  function prepare(name: string, kind: HullId, gear: Gear[]) {
+  function prepare(name: string, kind: HullId, gear: Gear[], distance = range) {
     const hull = HULLS[kind];
-    const at = clearWaterNear(g.world, g.ship, hull.radius, range);
+    const at = clearWaterNear(g.world, g.ship, hull.radius, distance);
     const boat = fitOut(
       g,
       g.rng,
       "patrol",
-      bandOf(regionAt(g.world, at)),
-      { kind, hands: hull.maxHands, gear, hull: HULL.max, rig: RIG.max },
+      conditions.band ?? bandOf(regionAt(g.world, at)),
+      { kind, hands: hull.maxHands, gear, hull: HULL.max, rig: conditions.rig ?? RIG.max },
       at,
     );
     boat.name = name;
@@ -35,6 +36,6 @@ export function challenge(
   const boat = prepare(name, kind, gear);
   delete g.course;
   if (!escort) return { id: boat.id, events: startBattle(g, boat.id, "you") };
-  const guard = prepare(escort.name, escort.kind, escort.gear);
+  const guard = prepare(escort.name, escort.kind, escort.gear, escort.range);
   return { id: boat.id, guard: guard.id, events: startBattle(g, boat.id, "you", false, guard.id) };
 }

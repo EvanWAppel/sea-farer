@@ -5,7 +5,7 @@ import { OPPOSITE } from "../names";
 import { asks, locals, pages, words as w } from "./breathes-out-words";
 
 export const rules = {
-  seat: { x: 0, y: -1800 },
+  seat: { id: 197, x: 0, y: -1800 },
   centre: { x: 500, y: -1900 },
   mouth: 145,
   line: 260,

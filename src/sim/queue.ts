@@ -13,6 +13,7 @@ import { barToImprove, reachLevel } from "./harbour";
 import { type Depot, depotHere, depotOn, shelve } from "./holdings";
 import { canAfford, pay } from "./port";
 import { barToRefit, fitDrive, fitsHere, savePart } from "./refits";
+import { dayOff } from "./seas/blue-effects";
 import {
   type Game,
   type GameEvent,
@@ -179,6 +180,7 @@ export function abandonJob(game: Game, which: number): GameEvent[] {
  */
 export function passQueues(game: Game): GameEvent[] {
   // Every tick, and most of them with nothing on any queue.
+  if (dayOff(game)) return [];
   const busy = queues(game);
   if (busy.length === 0) return [];
   const events: GameEvent[] = [];

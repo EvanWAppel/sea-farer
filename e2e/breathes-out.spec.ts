@@ -4,10 +4,9 @@ import { OPPOSITE } from "../src/content/names";
 import { TEST_WORDS } from "../src/content/test-games";
 import { HUD } from "../src/content/text";
 import { embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest } from "./test-game";
+import { choose, claimAround, goToTest } from "./test-game";
 
 test("begin opposite home and see the coat before meeting the ghosts", async ({ page }) => {
   await choose(page, { text: 200, motion: "less" });
@@ -49,10 +48,7 @@ for (const press of [true, false])
     const game = embarkInSea("slippers", sea.id);
     game.memory.introduced = true;
     game.seas[OPPOSITE] = { ...blankSea(), arrived: true };
-    for (const i of game.world.islands.filter((i) => i.region === sea.id)) {
-      if (i.name === "Bated") anchorBy(game, i);
-      else takeIsland(game, i.id, "agreement");
-    }
+    anchorBy(game, claimAround(game, "Bated"));
     await page.setViewportSize({ width: 390, height: 844 });
     await choose(page, { text: 200, motion: "less" });
     await goToTest(page, { game: () => game, keys: ["KeyC"] });

@@ -47,7 +47,7 @@ export function chart(world: World, add: typeof raiseRock) {
     if (!c) throw Error("missing contact");
     i.name = c.island;
   }
-  Object.assign(add(world, { x: sea.x + r.seat.x, y: sea.y + r.seat.y }), {
+  Object.assign(add(world, { x: sea.x + r.seat.x, y: sea.y + r.seat.y }, r.seat.id), {
     name: agnes.island,
     nick: l.nick,
   });

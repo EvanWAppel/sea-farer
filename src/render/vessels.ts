@@ -3,6 +3,7 @@ import { BOAT_ART, BOAT_WASH } from "../content/boat-art";
 import type { DriveId } from "../content/drives";
 import type { Gear } from "../content/goods";
 import type { HullId } from "../content/hulls";
+import { ink as blue } from "../content/seas/blue-murder";
 import { RIG } from "../content/tuning";
 import type { Sail, Ship } from "../sim/sailing";
 import { engineMarks, smokeMarks, wearOf } from "./engines";
@@ -18,7 +19,7 @@ import { holed, patched } from "./wounds";
  */
 
 /** Whose it is. Red is the player's, and a pirate's under red cloth and a long black flag. */
-export type Livery = "player" | "honest" | "pirate";
+export type Livery = "painted" | "player" | "honest" | "pirate";
 
 /** Everything about a boat that shows. */
 export interface Vessel {
@@ -41,7 +42,7 @@ export interface Vessel {
 export function toneOf(tone: Tone, livery: Livery): string {
   switch (tone) {
     case "hull":
-      return livery === "honest" ? INK : RED;
+      return livery === "painted" ? blue.paint : livery === "honest" ? INK : RED;
     case "cloth":
       return livery === "pirate" ? RED_CLOTH : CLOTH;
     case "deck":
