@@ -2,6 +2,8 @@ import type { Answer, Conflict, Step } from "../../content/claiming";
 import { VIEW } from "../../content/powers";
 import { A, asylum } from "../../content/seas/asylum";
 import { HOST, SEA, W, wards, way } from "../../content/seas/asylum-words";
+import { labels as peat } from "../../content/seas/blue-murder-words";
+import { things } from "../../content/seas/things";
 import type { Effects } from "../../content/trades";
 import { HULL, TICKS_PER_SECOND as HZ, RIG } from "../../content/tuning";
 import { mostHands } from "../fittings";
@@ -200,14 +202,22 @@ export function fog(g: Game) {
 }
 export function launchAt(g: Game) {
   const f = facts(g);
-  if (!here(g) || !isNight(g) || f?.read || !g.ship.anchored) return;
+  if (!here(g) || !isNight(g) || f?.read || f?.passed || !g.ship.anchored) return;
   const distance = Math.max(0, 1 - Number(f?.round ?? 0) / (HZ * A.roundSeconds)) * A.roundRadius;
   return { x: g.ship.x + distance, y: g.ship.y };
+}
+function atRisk(g: Game) {
+  const f = facts(g);
+  return !f?.away && !f?.passed && g.ship.hands > Math.max(1, g.people.length);
+}
+export function canHang(g: Game) {
+  return !facts(g)?.engaged && g.claims.things.includes(peat.sign) && atRisk(g) && !!launchAt(g);
 }
 function night(g: Game, f: Facts, tools: SeaTools) {
   const s = g.ship;
   if (!isNight(g)) {
     delete f.round;
+    delete f.passed;
     if (!f.away) return [];
     const ship = [g, ...g.laidUp, ...g.captains].find((b) => b.called === f.away)?.ship ?? g.ship;
     if (!ship.logbook && f.hand) tools.syncRoster(g);
@@ -225,9 +235,14 @@ function night(g: Game, f: Facts, tools: SeaTools) {
     delete f.round;
     return [];
   }
-  if (f.away || s.hands <= Math.max(1, g.people.length)) return [];
+  if (!atRisk(g)) return [];
   f.round = Number(f.round ?? 0) + 1;
   if (f.round < HZ * A.roundSeconds) return [];
+  if (f.engaged && g.claims.things.includes(peat.sign)) {
+    f.passed = true;
+    delete f.round;
+    return [note(things.round)];
+  }
   f.away = g.called;
   const hand = s.logbook?.crew.find((h) => !h.specialist);
   if (hand && s.logbook) {

@@ -535,7 +535,7 @@ export const bleedingEdge: SeaClaims = {
       {
         item: "silence",
         gives: {
-          fact: "silence",
+          thing: "silence",
           line: "That's one minute, sealed on Tuesday at four in the morning, when even the gentleman in Six was holding his breath. Don't shake it. Somebody shook one once, and all that came out was a cough.",
         },
         level: 5,

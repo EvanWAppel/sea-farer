@@ -20,6 +20,7 @@ export const GOODS = {
   coal: { name: "Coal", weight: 1, value: 3 },
   bitumen: { name: "Bitumen", weight: 1, value: 6 },
   oil: { name: "Oil", weight: 1, value: 8 },
+  longBox: { name: "Bev's long box", weight: 2, value: 40 },
 } as const;
 
 export type Good = keyof typeof GOODS;

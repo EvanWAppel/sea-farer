@@ -20,6 +20,7 @@ import {
 } from "../state";
 import type { Island } from "../world";
 import { outcome as greenwoodOutcome } from "./greenwood";
+import { available, carrying, receive } from "./things";
 import { warlordWariness } from "./warlords";
 
 function ending(g: Game) {
@@ -154,7 +155,7 @@ export function extra(g: Game, here: Island | undefined) {
   if (
     here?.name === "Lignite Mountain" &&
     home?.answers[here.id] !== undefined &&
-    home.facts.spare === undefined
+    available(g, "spare")
   ) {
     cards.push({
       island: here.id,
@@ -164,16 +165,13 @@ export function extra(g: Game, here: Island | undefined) {
         choices: [
           {
             says: L.signed,
-            act: () => {
-              home.facts.spare = true;
-              return [];
-            },
+            act: () => receive(g, "spare"),
           },
         ],
       },
     });
   }
-  if (here && home?.facts.spare === true && g.claims.forced.includes(here.id)) {
+  if (here && home && carrying(g, "spare") && g.claims.forced.includes(here.id)) {
     const sea = g.world.regions[here.region]?.name;
     const memory = sea === UR_GAMESH ? g.memory : sea && g.seas[sea];
     if (memory && !memory.won.includes(here.id))
@@ -186,11 +184,11 @@ export function extra(g: Game, here: Island | undefined) {
             {
               says: L.use,
               after: W.apology,
+              use: "spare",
               act: () => {
                 if (!memory.heard.includes(here.id)) memory.heard.push(here.id);
                 memory.won.push(here.id);
                 home.facts.apology = here.id;
-                home.facts.spare = false;
                 return [log(L.used)];
               },
             },
@@ -276,8 +274,7 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
     },
     { says: W.labels.hand, who: voice(W.labels.grug), after: W.bag, act: handOver },
   ];
-  const home = g.seas["The Reasonable Sea"];
-  if (index === 0 && home?.facts.spare === true)
+  if (index === 0 && carrying(g, "spare"))
     return {
       text,
       speaker: voice(W.labels.grug),
@@ -286,8 +283,8 @@ export function poem(g: Game, perks: readonly string[]): Step | undefined {
         {
           says: W.labels.use,
           after: W.good,
+          use: "spare",
           act: () => {
-            home.facts.spare = false;
             advance();
             return [log(W.labels.used)];
           },

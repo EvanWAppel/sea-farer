@@ -230,7 +230,7 @@ export function boatPrices(good: Good): { asks: number; gives: number } {
 export function barter(game: Game, way: "buy" | "sell", good: Good, amount: number): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   const boat = boatById(game, game.meeting.boat);
-  if (good === "bitumen" || boat.kind !== "trader") return refuse("not-now");
+  if (good === "bitumen" || good === "longBox" || boat.kind !== "trader") return refuse("not-now");
   if (isEnemy(game, boat)) return refuse("at-war");
   const { asks, gives } = boatPrices(good);
   const mine = game.ship.hold;

@@ -22,7 +22,7 @@ const review: Step = {
   ],
 };
 const act = (says: string, after: string): Answer => ({ says, after, unseen: true });
-const jar: Answer = { ...act("Open the jar", s.jar), log: w.jar, remember: 1 };
+const jar: Answer = { ...act("Open the jar", s.jar), use: "silence", log: w.jar, remember: 1 };
 const pass: Answer = { says: "Pass the word", next: 1 };
 const spotted: Answer = { says: "Pass it while he looks", after: w.glance, next: 0 };
 const sub: Sale = {
@@ -93,7 +93,7 @@ export const united: SeaClaims = {
           text: ada.ask,
           choices: [
             act(s.writing, [s.bath, s.guards].join(" ")),
-            { ...act("Use the form", s.form), log: w.form },
+            { ...act("Use the form", s.form), use: "blank", log: w.form },
           ],
         },
       ],

@@ -14,6 +14,7 @@ import { fitDrive } from "./refits";
 import { remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { closed } from "./seas/blue-effects";
+import { available, receive } from "./seas/things";
 import { type Command, type Game, type GameEvent, type Refusal, refuse, secondsOf } from "./state";
 import { hasTemple, templeStands } from "./temples";
 import { effectsWith } from "./trades";
@@ -66,16 +67,17 @@ export function barToSale(game: Game, island: number, sale: Sale): Refusal | nul
     if (cargoWeight({ ...game.ship, drive }) > capacity(game)) return "too-heavy";
   } else if ("gives" in sale) {
     const { gives } = sale;
-    const sea = written(game.world, islandById(game.world, island).region);
-    const bar =
-      "hull" in gives
-        ? shipBar(game, gives.hull)
-        : "gear" in gives
-          ? barToFit(game.ship, gives.gear)
-          : sea && game.seas[sea.sea]?.facts[gives.fact]
-            ? "fitted"
-            : null;
-    if (bar) return bar;
+    if ("good" in gives) {
+      if (!roomFor(game, gives.good)) return "hold-full";
+    } else if ("thing" in gives) {
+      if (!available(game, gives.thing)) return "fitted";
+    } else if ("fact" in gives) {
+      const sea = written(game.world, islandById(game.world, island).region);
+      if (sea && game.seas[sea.sea]?.facts[gives.fact]) return "fitted";
+    } else {
+      const bar = "hull" in gives ? shipBar(game, gives.hull) : barToFit(game.ship, gives.gear);
+      if (bar) return bar;
+    }
   }
   return game.coin < sale.coin ? "no-coin" : null;
 }
@@ -107,7 +109,10 @@ export function buyAtSea(game: Game, command: Extract<Command, { type: "sea-buy"
     return [];
   }
   if (!sea) throw Error("missing sea");
-  remember(game, sea).facts[gives.fact] = true;
+  const m = remember(game, sea);
+  if ("good" in gives) game.ship.hold[gives.good]++;
+  else if ("thing" in gives) receive(game, gives.thing);
+  else m.facts[gives.fact] = true;
   return [{ type: "claim-log", text: gives.line }];
 }
 function launch(game: Game, here: Island, what: HullId): GameEvent[] {

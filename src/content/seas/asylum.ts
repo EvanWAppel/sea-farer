@@ -3,6 +3,7 @@ import * as water from "../../sim/seas/asylum-water";
 import { ARCADIA } from "../arcadia";
 import type { SeaClaims, Step } from "../claiming";
 import { ask, HOST, house, rules, SEA, solve, voices, W, wards, way } from "./asylum-words";
+import { words as united } from "./the-united-words";
 
 export const A = {
   afternoon: 0.25,
@@ -70,9 +71,8 @@ export const hearing: Step = {
       says: "Hold the hearing here",
       after: [solve.hearing, solve.sorry, solve.discharged].join(" "),
     },
-    { says: W.stamped, after: W.stamp },
+    { says: W.stamped, after: W.stamp, use: "blank", log: united.form },
   ],
-  instead: sim.hearing,
 };
 export const asylum: SeaClaims = {
   sea: SEA,

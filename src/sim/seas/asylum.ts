@@ -13,10 +13,11 @@ import {
   W,
   wards,
 } from "../../content/seas/asylum-words";
+import { things } from "../../content/seas/things";
 import { dist } from "../geometry";
 import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
-import { cells, prison, settle } from "./asylum-water";
+import { canHang, cells, prison, settle } from "./asylum-water";
 
 export const facts = (g: Game) => g.seas[SEA]?.facts;
 export const note = (text: string): GameEvent => ({ type: "claim-log", text });
@@ -119,10 +120,6 @@ export function aboard(g: Game): Speech | undefined {
   if (typeof f.died === "number" && !f.letter && g.tick - f.died >= ticksIn(A.letter))
     return { speaker: W.teen, lines: [...(!f.metTeen ? [W.unknown] : []), teen.letter] };
 }
-export function hearing(this: Step, g: Game) {
-  if (!g.seas.Kopekiya?.facts.blank || facts(g)?.stamped)
-    return { ...this, choices: [this.choices[0]] as const };
-}
 export function gus(this: Step, g: Game, _id: number, tools: SeaTools) {
   if (tools.perksOf(g).some((p) => p.name === "Skeptic"))
     return { ...this, turns: [W.skeptic, W.hurt, ask.gus] };
@@ -146,7 +143,23 @@ export function canOffer(g: Game, id: number, step: number) {
 export function activities(...[g, , here]: Parameters<NonNullable<SeaClaims["activities"]>>) {
   const f = facts(g);
   if (!f) return [];
-  const cards = prison(g);
+  const cards: ReturnType<NonNullable<SeaClaims["activities"]>> = prison(g);
+  if (canHang(g))
+    cards.push({
+      island: here?.id ?? HOST,
+      card: {
+        text: W.round,
+        choices: [
+          {
+            says: things.hang,
+            act: () => {
+              f.engaged = true;
+              return [];
+            },
+          },
+        ],
+      },
+    });
   if (here?.name === "The Pile" && f.house) {
     const choices: Answer[] = [];
     for (const key of Object.keys(W.ask) as (keyof typeof W.ask)[]) {

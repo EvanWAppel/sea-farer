@@ -1,5 +1,5 @@
 import * as sim from "../../sim/seas/breathes-out";
-import type { SeaClaims, Step } from "../claiming";
+import type { Answer, SeaClaims, Step } from "../claiming";
 import { SEA_LEVELS } from "../levels";
 import { OPPOSITE } from "../names";
 import { asks, locals, pages, words as w } from "./breathes-out-words";
@@ -137,6 +137,14 @@ export const labels = {
   sandwich: "The goose eats a sandwich.",
 };
 const [agnes, light, moll, oriel, house, hob, ines, wren, jory] = locals;
+const jar: Answer = {
+  says: labels.jar,
+  use: "silence",
+  after: w.jar,
+  log: labels.opened,
+  morning: true,
+  remember: 0,
+};
 const page = ([text, bad, good]: (typeof pages)[number], index: number): Step => {
   return {
     text,
@@ -213,10 +221,10 @@ export const breathesOut: SeaClaims = {
     {
       island: hob.island,
       steps: [
-        { text: asks.hob, choices: [{ says: "Ask him to miss one night", next: 1 }] },
+        { text: asks.hob, choices: [{ says: "Ask him to miss one night", next: 1 }, jar] },
         {
           text: "One silent night",
-          choices: [{ says: "Listen with Hob", morning: true, after: w.silent }],
+          choices: [{ says: "Listen with Hob", morning: true, after: w.silent }, jar],
         },
       ],
     },

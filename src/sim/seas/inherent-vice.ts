@@ -304,7 +304,7 @@ export function valid(g: Game) {
   return Object.entries(f).every(([key, v]) => {
     if (key === "end" || key === "page") return true;
     if (["lost", "fishing", "inside", "named", "jail"].includes(key)) return typeof v === "boolean";
-    if (["heading", "hole", "angle"].includes(key) || key.startsWith("front:"))
+    if (["heading", "hole", "angle", "cleared"].includes(key) || key.startsWith("front:"))
       return typeof v === "number";
     if (key === "priorHost") return g.world.islands.some((i) => i.id === v && i.name === ALIBI);
     if (key === "earned" || key === "owed")

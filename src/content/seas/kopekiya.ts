@@ -10,6 +10,7 @@ import {
   mark,
   valid,
 } from "../../sim/seas/kopekiya";
+import { receive } from "../../sim/seas/things";
 import type { Answer, SeaClaims, Step } from "../claiming";
 import { REFITS } from "../drives";
 
@@ -277,7 +278,7 @@ export const show: Answer = {
 export const blank: Answer = {
   says: "Take a blank form",
   after: words.blank,
-  act: (g) => mark(g, "blank"),
+  act: (g) => receive(g, "blank"),
 };
 export const coal: Answer = {
   says: "Buy coal",

@@ -1,8 +1,10 @@
 import { LEVELS } from "../../content/levels";
 import { places as p, rules as r, SEA } from "../../content/seas/inherent-vice-words";
+import { things } from "../../content/seas/things";
 import { HULL, TICKS_PER_SECOND } from "../../content/tuning";
 import { dist, polar, TAU, type Vec, wrap } from "../geometry";
 import type { Game, GameEvent } from "../state";
+import { hornUntil } from "./things";
 
 export const offset = (a: Vec, b: Vec) => ({ x: a.x + b.x, y: a.y + b.y });
 const local = (g: Game) => g.world.regions[g.region]?.name === SEA;
@@ -62,7 +64,16 @@ export function water(g: Game) {
   }
   // The six gaps stay put. The current carries the ship past them even under bare poles.
   const distance = dist(ship, centre);
-  if (distance <= c.radius || (typeof f.angle === "number" && distance <= c.radius + c.clear)) {
+  const caught =
+    distance <= c.radius || (typeof f.angle === "number" && distance <= c.radius + c.clear);
+  const until = hornUntil(g);
+  if (until <= g.tick) delete f.cleared;
+  if (caught && until > g.tick) {
+    if (f.cleared !== until) say(things.interchange);
+    f.cleared = until;
+    f.lost = true;
+    delete f.angle;
+  } else if (caught) {
     if (typeof f.angle !== "number") {
       say(p.turn);
       if (!f.lost) say(p.lost);

@@ -33,6 +33,7 @@ import {
   written,
 } from "./sea-memory";
 import { seaTools } from "./sea-tools";
+import { carrying, spend } from "./seas/things";
 import { passHoldings } from "./stability";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
@@ -323,6 +324,14 @@ export function claimCards(game: Game): ClaimCard[] {
   for (const entry of cards) {
     const land = landOf(game, entry.island);
     const sea = written(world, land.region);
+    // Optional items follow the ordinary answer. Keep the index stable
+    // through a saved reply, spending only when the player accepts it.
+    const [firstChoice, ...extra] = entry.card.choices;
+    if (extra.some((a) => a.use && !carrying(game, a.use)))
+      entry.card = {
+        ...entry.card,
+        choices: [firstChoice, ...extra.filter((a) => !a.use || carrying(game, a.use))],
+      };
     const button = sea?.button;
     const at = button?.at;
     const turns = speechTurns(entry.card.turns ?? [entry.card.text]);
@@ -465,6 +474,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
         return [...events, ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? [])];
     }
   }
+  if (answer.use) spend(game, answer.use);
   if (answer.act) {
     if (answer.costs) {
       pay(game, answer.costs.goods ?? {});

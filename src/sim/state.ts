@@ -651,8 +651,7 @@ export type Command =
   | { type: "work"; on: boolean }
   | { type: "patch" }
   | { type: "jettison"; good: Good; amount: number }
-  | { type: "store"; good: Good; amount: number }
-  | { type: "load"; good: Good; amount: number }
+  | { type: "store" | "load"; good: Good; amount: number }
   /** The whole hold into the stores in reach, from the deck. */
   | { type: "stow" }
   /** These three put an item on the queue of the place the ship is at: craft, build-ship and improve. */
@@ -668,8 +667,7 @@ export type Command =
   | { type: "hire" }
   | { type: "settle"; trade: TradeId }
   /** In any port. */
-  | { type: "buy"; good: Good; amount: number }
-  | { type: "sell"; good: Good; amount: number }
+  | { type: "buy" | "sell"; good: Good; amount: number }
   /** At sea, with another boat. */
   | { type: "hail"; boat: number }
   | { type: "talk" }

@@ -97,7 +97,9 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
 export function barterRows(game: Game, boat: Boat): Row[] {
   const { hold } = boat.ship;
 
-  return GOOD_IDS.filter((g) => g !== "bitumen" && hold[g] + game.ship.hold[g] > 0).map((good) => {
+  return GOOD_IDS.filter(
+    (g) => g !== "bitumen" && g !== "longBox" && hold[g] + game.ship.hold[g] > 0,
+  ).map((good) => {
     const { asks, gives } = boatPrices(good);
     const limit = fitsOn(boat.ship, roomIn(boat.ship), good);
     return rowFor(game, good, hold[good], limit, {

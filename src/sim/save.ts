@@ -14,7 +14,7 @@ import { VERSION } from "../content/version";
 import { barToAnswer, recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
-import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
+import { addLongBoxes, MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import { conflictAt, perksOf, remember, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { atSwitch } from "./seas/afterglow";
@@ -132,6 +132,13 @@ export function parseSave(text: string, asTest = false): Game {
     throw new SaveError("That save comes from a newer version of Sea Farer.");
   if (version < 23) throw new BeforeRedrawError(PLACE.beforeRedraw);
   let game = file.game;
+  if (
+    version === SAVE_VERSION &&
+    isRecord(game) &&
+    isRecord(game.stores) &&
+    !("longBox" in game.stores)
+  )
+    addLongBoxes(game);
   for (; version < SAVE_VERSION; version++) {
     const migrate = MIGRATIONS[version];
     if (!migrate) throw new SaveError(`That save is too old to open (version ${version}).`);

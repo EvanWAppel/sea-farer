@@ -18,6 +18,7 @@ import {
   W,
   words as w,
 } from "../../content/seas/over-my-dead-body-words";
+import { things } from "../../content/seas/things";
 import type { SeaMemory } from "../sea-memory";
 import type { Game } from "../state";
 import { callWeather } from "./join";
@@ -343,7 +344,7 @@ export const arrival: NonNullable<SeaClaims["onAnchor"]> = (g, id) => {
 };
 export const activities: NonNullable<SeaClaims["activities"]> = (g, _tools, here) => {
   const f = facts(g);
-  if (here?.name === CURFEW && g.claims.things.includes(r.box) && !f?.box)
+  if (here?.name === CURFEW && (g.ship.hold.longBox || g.claims.things.includes(r.box)) && !f?.box)
     return [
       {
         island: CURFEW,
@@ -354,8 +355,10 @@ export const activities: NonNullable<SeaClaims["activities"]> = (g, _tools, here
               says: w.thanks,
               after: W.box,
               act: (g, id, tools) => {
-                g.claims.things = g.claims.things.filter((t) => t !== r.box);
-                return mark({ box: true })(g, id, tools);
+                if (g.ship.hold.longBox) g.ship.hold.longBox--;
+                else g.claims.things = g.claims.things.filter((t) => t !== r.box);
+                mark({ box: true })(g, id, tools);
+                return [{ type: "claim-log", text: things.delivered }];
               },
             },
           ],

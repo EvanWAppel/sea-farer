@@ -4,6 +4,7 @@ import { HULL } from "../../content/tuning";
 import { PEOPLE_WORDS } from "../../content/ur-people";
 import { next, seedRng } from "../rng";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
+import { available, receive } from "./things";
 
 const memory = (g: Game) => {
   const m = g.seas[TOWN];
@@ -123,14 +124,11 @@ export function business(g: Game, name: string, main?: Step): Step | undefined {
             },
           });
       }
-      if (held(g, name) && !f?.bottle)
+      if (held(g, name) && available(g, "bottle"))
         extra.push({
           says: W.thanks,
           after: lines.bottle,
-          act: (g) => {
-            memory(g).facts.bottle = true;
-            return [];
-          },
+          act: (g) => receive(g, "bottle"),
         });
       break;
     case "Lounger":

@@ -626,12 +626,12 @@ describe("a rich game", () => {
     }
   });
 
-  it("may have a market at home with anything in it but salvage, glow, oil and bitumen, which it never has", () => {
+  it("may have a market at home with anything in it but salvage, glow, oil, bitumen and long boxes, which it never has", () => {
     const game = richGame();
     expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual(
       GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good as never)).sort(),
     );
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen", "longBox"]);
     Object.assign(game.harbour.market ?? {}, { timber: 0, metal: 900 });
     expect(parseSave(writeSave(game))).toEqual(game);
   });

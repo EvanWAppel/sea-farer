@@ -296,7 +296,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Pile has more to say. Hold the eight islands round Observation and take the
   patients through the padded fleet in a leviathan or in two frigate trips.
   Read the handbook at Observation to defeat the Attendants. The choice can wait.
-  The night round brings its hand back at dawn. If someone filled the berth,
+  Hang Peat’s other ENGAGED sign to let the night round pass. Otherwise it
+  brings its hand back at dawn. If someone filled the berth,
   both stay aboard and hiring waits for a vacancy.
   Open House gives food, repairs and shelter in every harbour, even at war.
   Visiting Hours lets you lock up beaten captains and release them again.
@@ -588,6 +589,16 @@ The player can outrun them, pay a toll or fight under the usual rules (D-144).
 At Stumpage in Greenwood, Bev fits iron strakes at level 3 for 150 coin and diesel
 at level 5 for 400. She sells a sailing brig at level 5 for 450 and a sailing
 frigate at level 7 for 950. No shipyard of the player's is needed (D-161).
+
+### [Things that matter in another sea](docs/backlog/things-between-seas.md) (D-180)
+
+A spare apology, a good bottle, a blank form and a jar of silence each
+work once. Go back for another after using one. Herschel only wrote one
+spare. These things and Peat’s sign stay with the player through a wreck.
+Bitumen for Jory’s bell and Bev’s long box for Ottoline travel as cargo.
+Bev sells the box at level 5 for 40 coin. Tinder’s lamp lights both dark
+seas. Hob’s horn clears the Interchange and opens a gap in a Bureau parade.
+The ordinary ways through stay open.
 
 ### Experience and levels
 

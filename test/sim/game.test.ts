@@ -204,13 +204,18 @@ describe("replay and saves", () => {
       ...game.world.ports.flatMap((p) => [p.stock, p.usual]),
       ...game.boats.map((b) => b.ship.hold),
     ];
-    for (const goods of inventories) expect(goods.bitumen).toBe(0);
+    for (const goods of inventories) {
+      expect(goods.bitumen).toBe(0);
+      expect(goods.longBox).toBe(0); // D-180. Neither voyage buys from Bev.
+    }
     // D-162. Compare the rest of the generated disc under the old chart name.
     const market = before.world.regions.find((r) => r.name === "The Bleeding Edge");
     expect(market?.difficulty).toBe(3);
     if (market) market.name = "The Audible Edge";
     const old = JSON.stringify(before, (key, value) =>
-      key === "departure" || key === "putBack" || (key === "bitumen" && value === 0)
+      key === "departure" ||
+      key === "putBack" ||
+      ((key === "bitumen" || key === "longBox") && value === 0)
         ? undefined
         : value,
     );

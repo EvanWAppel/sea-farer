@@ -1,7 +1,6 @@
 import type { Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
 import { STABILITY } from "../../content/holdings";
-
 import {
   applause,
   fleet as f,
@@ -20,6 +19,7 @@ import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state
 import type { Region, World } from "../world";
 import { diver, validDive } from "./dive";
 import { invitedHost } from "./invitation";
+import { sounding } from "./things";
 
 function islandById(world: World, id: number) {
   const land = world.islands.find((i) => i.id === id);
@@ -153,10 +153,6 @@ export function onClaim(g: Game, id: number) {
 export function business(g: Game, island: string, card?: Step): Step | undefined {
   if (!card) return;
   const options = card.choices;
-  if (island === "Engaged" && !g.seas.Kopekiya?.facts.blank)
-    return { ...card, choices: [options[0]] };
-  if (island === "Row C" && !g.seas["The Bleeding Edge"]?.facts.silence)
-    return { ...card, choices: [options[0], ...options.slice(1, -1)] };
   if (island === "Ovation" && facts(g)?.record && options[0].next === 1)
     return { ...card, choices: [{ says: w.laugh, next: 1 }] };
   return card;
@@ -173,9 +169,6 @@ export function onAnswer(g: Game, { island, step, choice }: ClaimResponse): Game
         h.stability = Math.max(h.stability, STABILITY.start.outpost);
       }
   }
-  if (land.name === "Engaged" && choice) delete g.seas.Kopekiya?.facts.blank;
-  if (land.name === "Row C" && memory(g)?.answers[island] === 1)
-    delete g.seas["The Bleeding Edge"]?.facts.silence;
   if (land.name === "Ovation") delete state.record;
   return [];
 }
@@ -250,10 +243,17 @@ export function parade(g: Game, sea: Region): Vec[] {
   const x = sea.x + (2 * t - 1) * r.march,
     y = sea.y + r.paradeY;
 
-  return Array.from({ length: r.column }, (_, i) => ({
-    x: Number(state?.px ?? x) - i * r.spacing,
-    y: Number(state?.py ?? y),
-  }));
+  const clear =
+    !state?.turn &&
+    sounding(g) &&
+    g.region === sea.id &&
+    Math.abs(g.ship.y - y) < r.spacing &&
+    g.ship.x <= x + r.gap &&
+    g.ship.x >= x - (r.column - 1) * r.spacing - r.gap;
+  return Array.from({ length: r.column }, (_, i) => {
+    const px = Number(state?.px ?? x) - i * r.spacing;
+    return { x: clear ? px + (px >= g.ship.x ? r.gap : -r.gap) : px, y: Number(state?.py ?? y) };
+  });
 }
 function lose(g: Game) {
   delete record(g).chase;
@@ -309,6 +309,7 @@ function sail(g: Game, sea: Region): GameEvent[] {
   if (
     !ship.anchored &&
     !state.turn &&
+    !sounding(g) &&
     !state.office &&
     parade(g, sea).some((p) => dist(p, ship) < r.gap)
   ) {

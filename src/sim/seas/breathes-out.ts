@@ -267,14 +267,6 @@ export function business(g: Game, island: string, card?: Step): Step | undefined
       : { text: w.necklace, choices: [choice] };
   }
   if (!card) return;
-  if (island === hob.island && g.seas[MARKET]?.facts.silence)
-    return {
-      ...card,
-      choices: [
-        ...card.choices,
-        { says: l.jar, after: w.jar, log: l.opened, morning: true, remember: 0 },
-      ],
-    };
   if (island === jory.island && card.text === asks.jory && g.ship.hold.bitumen > 0)
     return {
       ...card,
@@ -356,7 +348,6 @@ export function onAnswer(g: Game, { island, step, choice }: ClaimResponse): Game
     f.winner = title;
   }
   if (person === wren) f.goose = true;
-  if (person === hob && choice === 1) delete g.seas[MARKET]?.facts.silence;
   const events = [log(person.clue)];
   if (person === moll) events.push(log(l.hat));
   if (Object.keys(m.answers).length === r.clueCount) events.push(log(l.log));

@@ -10,6 +10,25 @@ import { blankSea } from "./sea-memory";
 import type { Game } from "./state";
 import { freshMemory } from "./ur-people";
 
+// Full inventories only. Manifests, orders and the home market are partial.
+function inventories(game: Record<string, unknown>) {
+  const rows = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
+  const all = [game.stores, ...rows(game.holdings).map((h) => h.stores)];
+  for (const owner of [game, ...rows(game.boats), ...rows(game.laidUp), ...rows(game.captains)])
+    if (isRecord(owner.ship)) all.push(owner.ship.hold);
+  if (isRecord(game.world))
+    for (const port of rows(game.world.ports)) all.push(port.stock, port.usual);
+  return all.filter(isRecord);
+}
+
+export function addLongBoxes(game: unknown) {
+  if (!isRecord(game)) return;
+  const all = inventories(game);
+  // Also recognise early builds of the unreleased save format. A single
+  // missing count in a game which has boxes is still a damaged inventory.
+  if (all.every((goods) => !("longBox" in goods))) for (const goods of all) goods.longBox = 0;
+}
+
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
 export const SAVE_VERSION = 34;
 
@@ -23,20 +42,7 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   23: (game) => game,
   24: (game) => {
     if (!isRecord(game)) return game;
-    // Full inventories only. Manifests, orders and the home market are partial.
-    const empty = (goods: unknown) => {
-      if (isRecord(goods)) goods.bitumen = 0;
-    };
-    const rows = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
-    for (const owner of [game, ...rows(game.boats), ...rows(game.laidUp), ...rows(game.captains)]) {
-      if (isRecord(owner.ship)) empty(owner.ship.hold);
-    }
-    for (const depot of [game, ...rows(game.holdings)]) empty(depot.stores);
-    if (isRecord(game.world))
-      for (const port of rows(game.world.ports)) {
-        empty(port.stock);
-        empty(port.usual);
-      }
+    for (const goods of inventories(game)) goods.bitumen = 0;
     return {
       ...game,
       claims: {
@@ -111,6 +117,8 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   },
   // Each island keeps its own shelves until the player chooses its first link.
   28: (game) => {
+    // The supply migration checks holds against today’s cargo list.
+    addLongBoxes(game);
     if (!isRecord(game)) return game;
     const rows = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : []);
     for (const h of rows(game.holdings)) {
@@ -235,6 +243,7 @@ function openWater(game: unknown) {
 /** Island sightings also come from rumours and maps. Use physical visits, or
  * the ship still being inside the line. A crossing with no trace isn't dated. */
 function rememberDeep(game: unknown) {
+  addLongBoxes(game);
   if (!isRecord(game) || !isRecord(game.world) || !isRecord(game.seas) || !isRecord(game.ship))
     return game;
   const rows = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : []);

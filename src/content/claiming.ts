@@ -7,6 +7,7 @@ import type { DriveId } from "./drives";
 import type { Good, Goods } from "./goods";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
+import type { Thing } from "./seas/things";
 import type { MarkId } from "./tales";
 import type { Tale, TaleChoice } from "./talk";
 import type { Effects } from "./trades";
@@ -42,6 +43,7 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   as?: string;
   /** Leave the conflict open. A challenge also requires a fight in the host sea. */
   defer?: boolean | "challenge";
+  use?: Thing;
   give?: readonly string[];
   take?: readonly string[];
   /** Zero-based. Without a next step this settles the problem. */
@@ -158,6 +160,8 @@ export type Sale = {
       gives:
         | { hull: import("./hulls").HullId }
         | { gear: import("./goods").Gear }
+        | { good: Good; line: string }
+        | { thing: Thing; line: string }
         | { fact: string; line: string };
     }
   | {

@@ -20,6 +20,7 @@ import {
 import { mostHands } from "../fittings";
 import type { SeaTools } from "../sea-tools";
 import type { ClaimResponse, Game, GameEvent, Refusal } from "../state";
+import { available } from "./things";
 
 function facts(g: Game) {
   const m = g.seas[SEA];
@@ -70,7 +71,7 @@ function errands(g: Game, island: string): Step | undefined {
   if (island === "Pechat") {
     const choices: Answer[] = [];
     if (f?.resume && !f.approved) choices.push(show);
-    if (!f?.blank) choices.push(blank);
+    if (available(g, "blank")) choices.push(blank);
     if (choices.length)
       return { text: notices.approved, choices: choices as [Answer, ...Answer[]] };
   }

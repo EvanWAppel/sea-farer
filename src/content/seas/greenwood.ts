@@ -11,9 +11,13 @@ import {
   validate,
   welcome,
 } from "../../sim/seas/greenwood";
+import { canBuyBox } from "../../sim/seas/things";
 import type { Answer, Problem, SeaClaims, Step } from "../claiming";
 import type { Contact } from "../contacts";
+import { GOODS } from "../goods";
+import { SEA_LEVELS } from "../levels";
 import { TICKS_PER_SECOND as second } from "../tuning";
+import { things } from "./things";
 
 export const SEA = "Greenwood";
 export const INN = "Twisted Pines Inn";
@@ -448,6 +452,15 @@ export const greenwood = {
         about: "Level 5. Burns oil.",
       },
       "frigate",
+      {
+        item: "box",
+        name: things.box,
+        level: SEA_LEVELS[3],
+        coin: GOODS.longBox.value,
+        about: GOODS.longBox.name,
+        available: canBuyBox,
+        gives: { good: "longBox", line: things.bev },
+      },
     ],
   },
   canOffer: available,

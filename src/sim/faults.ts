@@ -1106,12 +1106,10 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by the usual stock. The priests keep their own account.
-    !makes.includes("bitumen") &&
-    !lacks.includes("bitumen") &&
+    // Prices divide by the usual stock. The priests and Bev sell separately.
     GOOD_IDS.every((id) =>
-      id === "bitumen"
-        ? usual[id] === 0 && stock[id] === 0
+      id === "bitumen" || id === "longBox"
+        ? !makes.includes(id) && !lacks.includes(id) && usual[id] === 0 && stock[id] === 0
         : usual[id] > 0 || (id === "oil" && stock[id] === 0),
     );
   return ports.every(okPort) ? null : "ports";

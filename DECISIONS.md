@@ -2501,3 +2501,26 @@ once the player has all three confidences and holds all three islands.
 A link made while a declared problem is back keeps the goods on the island
 until the problem is settled. Let Clara answer a correction even if her
 guest has already been. Keep the visit on record.
+
+## D-180 · 2027-01-01 · Things between seas *(draft for Evan)*
+
+Keep one-use gifts in the giving sea’s existing record. Check there when
+showing the choices and spend the gift on the last Go on. A missing entry
+allows another. Keep a spent mark for Herschel. At Proof, thank Marguerite
+again for a replacement. Offer the bottle at any stage of Norman’s nerves.
+At Late it brings the mourners in and Quill still gets his say.
+
+Bev charges 40 coin at level five. The box weighs two, like timber. Keep
+one at a time until delivered and replace a lost one at the sawmill.
+Only Bev sells it. Ordinary cargo rules let it move with the hold, go
+ashore, get stolen or sink. Add zero to older inventories in save format
+34. Keep accepting the earlier pocket box at Curfew.
+
+Hang Peat’s sign at anchor when the night round could take a hand.
+It stays up and the round passes once a night. Use the horn’s existing
+fifteen seconds for both openings. The crew speaks once per blast at the
+Interchange. Move the parade apart by its usual clearance on either side.
+
+New labels and log notes are “Buy a long box”, “Gave Ottoline the box.”,
+“Open Marguerite’s bottle”, “Opened Marguerite’s bottle.” and “Hang the
+ENGAGED sign”. Use Ada’s existing log note for Ambrose too.

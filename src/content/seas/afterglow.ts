@@ -9,8 +9,9 @@ import {
   validHere,
   welcome,
 } from "../../sim/seas/afterglow";
-import type { SeaClaims } from "../claiming";
+import type { Answer, SeaClaims } from "../claiming";
 import { SEA_LEVELS } from "../levels";
+import { things } from "./things";
 export const SEA = "The Afterglow";
 export const HOST = "Well Away";
 export const PILE = "The Pile";
@@ -241,6 +242,15 @@ const appeal = "I demand an appeal! He's always been like this. I was there.";
 const wrong = "That's a hymn! That's what they'd want me to think!";
 const audience = { name: "The crew", description: "Dud", portrait: "" };
 const norman = { name: "Norman", description: "Dud", portrait: "" };
+const quill = { name: "Mr. Quill", description: "Late", portrait: "" };
+const bottle: Answer = {
+  says: things.open,
+  after: things.norman,
+  who: norman,
+  use: "bottle",
+  log: things.opened,
+  remember: 0,
+};
 const nerves =
   "Hello. I'm Norman. I'm a bomb. ...That was it! That was the whole fucking thing! I did it!";
 const dash =
@@ -400,7 +410,15 @@ export const afterglow: SeaClaims = {
       steps: [
         {
           text: "I have sent nineteen invitations, one for each year. Everyone replied that they would see me at work. And they did, and they said good morning, and nobody brought a flower. I do not want a fuss. I should like somebody to say that I was punctual, and I should like to be there.",
-          choices: [{ says: "Hold the funeral in working hours", next: 1 }],
+          choices: [
+            { says: "Hold the funeral in working hours", next: 1 },
+            {
+              ...bottle,
+              who: quill,
+              after: things.quill,
+              next: 1,
+            },
+          ],
         },
         {
           scene: "The rest of Late has come.",
@@ -409,7 +427,7 @@ export const afterglow: SeaClaims = {
           choices: [
             {
               says: "Let him say a few words",
-              who: { name: "Mr. Quill", description: "Late", portrait: "" },
+              who: quill,
               after:
                 "I shall be brief. I was born, I was prompt, and I have prepared some slides. This is my desk. This is my desk from the side. There will be time for questions, as none of us has anywhere to be.",
               log: "A mourner, in the fourth hour. He's got a lot to say, for a dead man. I'm dead as well, and I'm fucking exhausted.",
@@ -479,6 +497,7 @@ export const afterglow: SeaClaims = {
           choices: [
             { says: "Take a breath", next: 1 },
             { says: "They're waiting", next: 2 },
+            bottle,
           ],
         },
         {
@@ -492,6 +511,7 @@ export const afterglow: SeaClaims = {
               unseen: true,
             },
             { says: "You're on", after: nerves, who: norman },
+            bottle,
           ],
         },
         {
@@ -505,6 +525,7 @@ export const afterglow: SeaClaims = {
               after: "Oh, I'm ticking. Am I ticking? Is that Ida? Tell me that's Ida.",
               next: 0,
             },
+            bottle,
           ],
         },
       ],

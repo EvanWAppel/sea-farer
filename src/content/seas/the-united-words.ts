@@ -255,8 +255,8 @@ export const scenes = {
     '"It\'s mine." "It is mine." "I think you\'ll find that my name is on it." "Gentlemen," says Lucius Flatt, and takes a breath.',
   round:
     "They are still going round. You could ask him to stop. Nobody is going to ask him to stop.",
-  form: '"\'Open the door.\' In writing. Approved." She reads it twice, and then she folds it up very small. "Nine years. Do you know, I\'d have taken a note."',
-  jar: "Nobody move. Is that it? Is that what it sounds like when he isn't? There's a man in row G crying. Get up. Quietly. Get your coat. Get your fucking coat.",
+  form: '"\'Open the door.\' In writing. Approved." She reads it twice, and then she folds it up very small. "Nine years. Do you know, I\'d have taken a *note*."',
+  jar: "Nobody move. Is that it? Is that what it sounds like when he isn't? There's a man in row G crying. Get up. Quietly. Get your coat. Get your fucking *coat*.",
 } as const;
 export const fleet = {
   letter:

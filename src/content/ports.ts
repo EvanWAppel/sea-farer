@@ -43,6 +43,7 @@ export const PORTS = {
     coal: 24,
     bitumen: 0,
     oil: 12,
+    longBox: 0,
   } satisfies Record<Good, number>,
   /** How likely a port is to deal in oil. The others neither have it nor want it. */
   oil: { easy: 0, middling: 0.4, hard: 0.8 },

@@ -9,6 +9,7 @@ import type { Handling, Ship } from "../sailing";
 import type { SeaMemory } from "../sea-memory";
 import type { SeaTools } from "../sea-tools";
 import type { Boat, Game, GameEvent } from "../state";
+import { sounding } from "./things";
 
 const log = (text: string): GameEvent => ({ type: "claim-log", text });
 export function mouth(g: Game) {
@@ -76,12 +77,12 @@ export function handling(g: Game, at: Vec, ship: Ship, h: Handling, own = true) 
 }
 export function notice(g: Game, range: number) {
   const f = g.seas[SEA]?.facts;
-  if (Number(f?.horn) > g.tick || Number(f?.loud) > g.tick) return Math.max(range, r.audible);
+  if (sounding(g) || Number(f?.loud) > g.tick) return Math.max(range, r.audible);
   return quietHere(g) ? range * r.notice : range;
 }
 export function cleared(g: Game, b: Boat) {
   return (
-    Number(g.seas[SEA]?.facts.horn) > g.tick &&
+    sounding(g) &&
     b.captain === undefined &&
     (b.ship.kind === "skiff" || b.ship.kind === "cutter") &&
     dist(g.ship, b.ship) < r.audible
