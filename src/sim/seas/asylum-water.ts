@@ -399,6 +399,7 @@ export function prison(g: Game): { island: number; card: Step }[] {
         {
           says: W.lock(String(name)),
           picture: pictures.locked,
+          pictureOnly: true,
           act: () => {
             delete f[key];
             f[`captive:${id}`] = name;
@@ -406,10 +407,15 @@ export function prison(g: Game): { island: number; card: Step }[] {
             return [];
           },
         },
-        { says: W.leave(String(name)), picture: pictures.free, act: free },
+        { says: W.leave(String(name)), picture: pictures.free, pictureOnly: true, act: free },
       );
     } else if (key.startsWith("captive:"))
-      choices.push({ says: W.release(String(name)), picture: pictures.free, act: free });
+      choices.push({
+        says: W.release(String(name)),
+        picture: pictures.free,
+        pictureOnly: true,
+        act: free,
+      });
   }
   return choices.length
     ? [
