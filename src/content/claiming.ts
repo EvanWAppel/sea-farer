@@ -23,6 +23,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   after?: string;
   /** A full night passes in this scene. */
   morning?: boolean;
+  /** Leave a conflict open after this answer. */
+  defer?: boolean;
   remember?: number;
   unseen?: boolean;
   who?: Speaker;
@@ -63,7 +65,10 @@ export interface Problem extends Contact {
   mark?: "dust" | "sleeve";
 }
 
-export interface Conflict extends Contact, Card<Answer> {}
+export interface Conflict extends Contact, Card<Answer> {
+  prepare?: (game: Game, conflict: Conflict, perks: readonly string[]) => Step;
+  force?: { as: string; name: string; log: string };
+}
 
 export interface Speech {
   speaker?: string;
@@ -90,6 +95,14 @@ export type Ware =
   UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
 export interface SeaClaims {
   former?: string;
+  shareLandmark?: { id: string; island: string };
+  inspect?: (game: Game, island: number) => (Speech & { label: string }) | undefined;
+  visit?: (game: Game, island: number) => Speech | undefined;
+  welcome?: (
+    game: Game,
+    contact: IslandContact,
+    perks: readonly string[],
+  ) => Partial<IslandContact>;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */

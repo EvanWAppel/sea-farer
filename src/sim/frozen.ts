@@ -4,11 +4,13 @@ import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
 import * as seas from "../content/seas";
 import { MARKS, type MarkId } from "../content/tales";
+import { dist, TAU } from "./geometry";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
 import type { Site } from "./sites";
+import { shore } from "./sites";
 import type { Island, Region, WindPattern, World } from "./world";
 
 /**
@@ -101,5 +103,25 @@ export function thePlanet(): { world: World; realms: Realms } {
   // Whatever a landmark is called by now, its island is called as well.
   for (const { id, island } of world.landmarks)
     (world.islands[island] as Island).name = MARKS[id].name;
+  // An authored shore can host a landmark from the extra island on the generated chart.
+  // Keep its encounter, its gathering sites and every other island's original id.
+  for (const { shareLandmark: share } of Object.values(seas)) {
+    if (!share) continue;
+    const mark = world.landmarks.find((m) => m.id === share.id);
+    const host = world.islands.find((i) => i.name === share.island);
+    if (!host || !mark || world.ports.some((p) => p.island === mark.island))
+      throw Error("Missing or occupied landmark");
+    for (const site of world.sites.filter((s) => s.island === mark.island)) {
+      const near = world.sites.filter((s) => s.island === host.id);
+      const gap = (p: { x: number; y: number }) => Math.min(...near.map((s) => dist(p, s)));
+      const at = host.coast
+        .map((_, n) => shore(host, (n * TAU) / host.coast.length))
+        .sort((a, b) => gap(b) - gap(a))[0];
+      if (!at) throw Error("Missing shore");
+      Object.assign(site, at, { island: host.id });
+    }
+    world.islands = world.islands.filter((i) => i.id !== mark.island);
+    mark.island = host.id;
+  }
   return { world, realms: frozen.realms };
 }

@@ -17,7 +17,7 @@ import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } fr
 import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
-import { written } from "./sea-memory";
+import { conflictAt, written } from "./sea-memory";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -163,6 +163,9 @@ function contest(
   const at = metAt(game, stake.island, (known?.ship ?? build).kind);
   const band = outerBand(game, island.region);
   const boat = known ?? fitOut(game, rng, SENT[stake.what], band, build, at);
+  const defenders = stake.what === "assault" && conflictAt(game.world, island)?.force;
+  if (defenders && game.claims.conflicts.some((c) => c.island === island.id && c.result === null))
+    boat.name = defenders.name;
   if (flag) boat.flag = flag;
   Object.assign(boat.ship, at, { heading: Math.atan2(ship.y - at.y, ship.x - at.x) });
   if (known) Object.assign(known, { kind: SENT.raid, mood: "sailing" });
@@ -302,7 +305,11 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   const theirs = domainOn(game, island);
   if (!failed) {
     if (theirs) offend(game, theirs.by, OPINION.taken);
-    return takeIsland(game, island, "force");
+    const defenders = conflictAt(game.world, landOf(game, island))?.force;
+    const open = game.claims.conflicts.some((c) => c.island === island && c.result === null);
+    const taken = takeIsland(game, island, "force");
+    if (open && defenders) taken.push({ type: "claim-log", text: defenders.log });
+    return taken;
   }
   if (theirs) weaken(game, theirs, sent as Boat);
   bewary(game, island, ASSAULT.wary);

@@ -455,8 +455,10 @@ it("places home first when two sea names compete for the same opening", () => {
 it("draws a line from an island to its distant name", () => {
   vi.stubGlobal("Path2D", FakePath);
   const g = structuredClone(game);
-  const far = g.world.islands.find((i) => i.name === "The Grateful Well");
+  const far = g.world.islands.find((i) => i.name === "Stumpage");
   if (!far) throw Error("missing island");
+  // Keep the longer label from before Greenwood to force the distant layout.
+  far.name = "The Grateful Well";
   const camera = viewFor(far, 0.06, 0, 1280, 800);
   const { ctx, log } = fakeCanvas();
   const chart = prepareChart(g.world);

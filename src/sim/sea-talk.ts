@@ -10,13 +10,24 @@ import { type Game, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { atCoast } from "./world";
 
-export type SeaScene = "aboard" | "ashore" | "amends";
-type Kind = "why" | "letter" | "reply" | "first" | "force" | "bought" | "second" | "amends";
+export type SeaScene = "aboard" | "ashore" | "amends" | "inspect";
+type Kind =
+  | "inspect"
+  | "visit"
+  | "why"
+  | "letter"
+  | "reply"
+  | "first"
+  | "force"
+  | "bought"
+  | "second"
+  | "amends";
 interface Talk {
   sea: SeaClaims;
   speaker: string;
   kind: Kind;
   speech: Speech;
+  label?: string;
   island?: number;
 }
 export function mail(g: Game, sea: SeaClaims, kind: "why" | "letter" | "reply"): Talk | undefined {
@@ -67,13 +78,26 @@ export function localMemory(g: Game, id: number) {
   if (!sea || !contact) return;
   return { sea, contact, history: sea.memories?.[contact.name], m: seaMemory(g, sea.sea) };
 }
-function ashore(g: Game, offer: boolean): Talk | undefined {
+function ashore(g: Game, offer: boolean, inspect = false): Talk | undefined {
   const land = g.ship.anchored && g.world.islands.find((i) => atCoast(i, g.ship));
   if (!land) return;
   const island = land.id;
   const sea = written(g.world, land.region);
   if (!sea || sea.sea === UR_GAMESH) return;
   const m = seaMemory(g, sea.sea);
+  if (inspect) {
+    const speech = sea.inspect?.(g, island);
+    return (
+      speech && {
+        sea,
+        island,
+        speech,
+        label: speech.label,
+        speaker: speech.speaker ?? land.name,
+        kind: "inspect",
+      }
+    );
+  }
   if (!offer && sea.first && !m?.arrived)
     return {
       sea,
@@ -82,6 +106,9 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
       speech: sea.first,
       kind: "first",
     };
+  const visit = !offer && sea.visit?.(g, island);
+  if (visit)
+    return { sea, island, speech: visit, speaker: visit.speaker ?? land.name, kind: "visit" };
   const local = localMemory(g, island);
   if (!m || !local?.history) return;
   const { contact, history } = local;
@@ -121,7 +148,14 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   }
 }
 export function talkFor(g: Game, scene: SeaScene) {
-  return scene === "aboard" ? aboard(g) : ashore(g, scene === "amends");
+  return scene === "aboard" ? aboard(g) : ashore(g, scene === "amends", scene === "inspect");
+}
+export function beforeBusiness(g: Game) {
+  const kind = talkFor(g, "ashore")?.kind;
+  return kind === "first" || kind === "visit";
+}
+export function inspectLabel(g: Game) {
+  return ashore(g, false, true)?.label;
 }
 export function amendsLabel(g: Game) {
   const talk = ashore(g, true);
@@ -133,6 +167,9 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
   const { sea, kind, island, speaker } = talk;
   const m = remember(g, sea);
   switch (kind) {
+    case "visit":
+    case "inspect":
+      break;
     case "why":
       m.reason = choice;
       break;

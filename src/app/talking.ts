@@ -11,6 +11,7 @@ import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
 import { bandOrHubHere, easyAtHub, landOf } from "../sim/regions";
+import { seaRemark } from "../sim/seas/greenwood-water";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
 import { chartedName } from "./places";
 import { shortOf } from "./powers";
@@ -48,7 +49,12 @@ export function openingLine(game: Game): string {
   if (boat.captain !== undefined) return oneOf(AT_SEA.greeting, game, boat.id);
   if (boat.kind === "gatherer") return GATHERERS.hail;
   const { greeting, toll } = MEETING_WORDS;
-  return oneOf(game.meeting?.by === "them" ? toll.lines : greeting[mannerOf(boat)], game, boat.id);
+  const line = oneOf(
+    game.meeting?.by === "them" ? toll.lines : greeting[mannerOf(boat)],
+    game,
+    boat.id,
+  );
+  return [line, seaRemark(game, boat)].filter(Boolean).join(" ");
 }
 
 /** An island they know of. If the ship can't get there, they say so, and what could. */
