@@ -371,7 +371,11 @@ function fight(g: Game, _id: number, t: SeaTools) {
     "frigate",
     ["muskets", "guns", "guns", "chaser", counter(g)],
     r.range,
-    hard ? { name: l.escort, kind: "brig", gear: ["guns", "guns", "muskets"] } : undefined,
+    {
+      escort: hard
+        ? { name: l.escort, kind: "brig", gear: ["guns", "guns", "muskets"] }
+        : undefined,
+    },
   );
   f.foe = battle.id;
   if (battle.guard !== undefined) f.guard = battle.guard;

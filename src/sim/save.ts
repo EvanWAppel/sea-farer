@@ -1,3 +1,4 @@
+import { ARCADIA } from "../content/arcadia";
 import { SEA_CLAIMS, speechTurns } from "../content/claiming";
 import { PLACE } from "../content/place-words";
 import { PLANET } from "../content/planet";
@@ -11,7 +12,7 @@ import { barToAnswer, recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
-import { conflictAt, written } from "./sea-memory";
+import { conflictAt, remember, written } from "./sea-memory";
 import { atSwitch } from "./seas/afterglow";
 import type { Game } from "./state";
 import { raiseRock } from "./story";
@@ -135,10 +136,15 @@ export function parseSave(text: string, asTest = false): Game {
   }
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   // A newly written sea can name old islands without changing their ids or save format.
+  // A generated planet can share a chart name and even the frozen seed prefix.
+  const frozen =
+    opened.seed.startsWith(PLANET.mark) &&
+    opened.world.islands.some((i) => i.id === opened.home && i.name === ARCADIA);
   for (const sea of SEA_CLAIMS) {
-    if (!sea.former || !sea.chart) continue;
+    if (!frozen || !sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
+    if (sea.home && sea.home !== ARCADIA) continue;
     if (
       sea.former === sea.sea &&
       (!opened.world.regions.some((r) => r.name === UR_GAMESH) ||
@@ -146,11 +152,14 @@ export function parseSave(text: string, asTest = false): Game {
     )
       continue;
     region.name = sea.sea;
-    if (!opened.seed.startsWith(PLANET.mark)) continue;
     sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
-      if (held) recordClaim(opened, land, held.how);
+      if (!held) continue;
+      // A newly reserved shore may already have been taken under its old name.
+      if (!sea.all && sea.conflict?.island === land.name)
+        remember(opened, sea).facts.priorHost = land.id;
+      recordClaim(opened, land, held.how);
     }
     const problem = findFault(opened);
     if (problem) throw new SaveError(`That save is damaged (${problem}).`);

@@ -32,14 +32,14 @@ rules.
 | 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
 | 23 | [Bigger pictures](big-pictures.md), before the next sea | Done, 1eb12c0, but for the redrawn faces (D-148) |
 | 24 | [Battles that do what you meant](battles.md), at any time | Done, 8d1fb6b (D-150) |
-| 25 | [Inherent Vice](inherent-vice.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Ready |
+| 25 | [Inherent Vice](inherent-vice.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Done, facbed1 (D-168) |
 | 26 | [Finders Keepers](finders-keepers.md), after claiming an island, the player's gender and BURN IT DOWN. It can be reached now | Ready |
 | 27 | [The Asylum](asylum.md), after claiming an island, BURN IT DOWN and The Afterglow. It can be reached now | Ready |
 | 28 | [The United](the-united.md), after claiming an island and BURN IT DOWN. It can be reached now | Ready |
-| 29 | [Over My Dead Body](over-my-dead-body.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Ready |
+| 29 | [Over My Dead Body](over-my-dead-body.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Done, facbed1 (D-169) |
 | 30 | [People remember](people-remember.md), the rules and the writing guide for every sea | Ready, as far as the test in 31 |
 | 31 | [Ur-Gamesh, again](ur-gamesh-people.md), after Ur-Gamesh and before the next sea | Done, ee4ac2f (D-146) |
-| 32 | [Pleasure](pleasure.md), after claiming an island and BURN IT DOWN. A frigate can reach it now. Its letters and second conversations wait for People remember | Ready |
+| 32 | [Pleasure](pleasure.md), after claiming an island and BURN IT DOWN. A frigate can reach it now. Its letters and second conversations wait for People remember | Done, facbed1 (D-170) |
 | 33 | [Fixing To](fixing-to.md), after claiming an island and BURN IT DOWN. A frigate can reach it now. Its letters and second conversations wait for People remember | Ready, with its rewards to be balanced |
 | 34 | [Not Amused](not-amused.md), the Victorian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Ready. Evan hasn't read its lines |
 | 35 | [What opens the water](what-opens-the-water.md), after Ur-Gamesh and before Stopovers | Done, 8c4bdd8 (D-151) |

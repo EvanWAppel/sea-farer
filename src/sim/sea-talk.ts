@@ -1,11 +1,10 @@
 import { SEA_CLAIMS, type SeaClaims, type Speech, type TalkKind } from "../content/claiming";
-import { CONTACTS } from "../content/contacts";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { PEOPLE_TIME, PEOPLE_WORDS as W } from "../content/ur-people";
 import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
 import { landOf } from "./regions";
-import { remember, resultOf, seaMemory, written } from "./sea-memory";
+import { localMemory, remember, resultOf, seaMemory, written } from "./sea-memory";
 import { seaTools } from "./sea-tools";
 import { type Game, ticksIn } from "./state";
 import { barToChoose } from "./tales";
@@ -75,14 +74,6 @@ export function aboard(g: Game) {
       if (talk) return talk;
     }
   }
-}
-export function localMemory(g: Game, id: number) {
-  const land = landOf(g, id),
-    sea = written(g.world, land.region);
-  const original = CONTACTS.find((c) => c.island === land.name);
-  const contact = original && (sea?.contact?.(g, original) ?? original);
-  if (!sea || !contact) return;
-  return { sea, contact, history: sea.memories?.[contact.name], m: seaMemory(g, sea.sea) };
 }
 function ashore(g: Game, offer: boolean): Talk | undefined {
   const land = g.ship.anchored && g.world.islands.find((i) => atCoast(i, g.ship));

@@ -1,5 +1,5 @@
 import type { Answer, SeaClaims, Speech, Step } from "../../content/claiming";
-import { blueMurder, perks } from "../../content/seas/blue-murder";
+import type { perks } from "../../content/seas/blue-murder";
 import {
   asks,
   diaryLines,
@@ -277,17 +277,18 @@ export const prepare: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]>
   };
 };
 
-function settle(g: Game, end: keyof typeof perks, { takeIsland }: SeaTools) {
+function settle(g: Game, end: keyof typeof perks, { takeIsland, written }: SeaTools) {
   const m = memory(g),
     f = m.facts;
   const host = place(g, ebba.island);
   const open = g.claims.conflicts.find((c) => c.island === host?.id && c.result === null);
   if (!open) throw Error("missing conflict");
+  const perk = host && written(g.world, host.region)?.perks?.[end];
+  if (!perk) throw Error("missing sea perk");
   open.result = end;
   m.settled = g.tick;
   f.blessing = true;
   f.end = end;
-  const perk = perks[end];
   return [...takeIsland(g, open.island, "agreement"), note(`${perk.name}. ${perk.does}`)];
 }
 export const onAnchor: NonNullable<SeaClaims["onAnchor"]> = (g, id, tools) => {
@@ -427,9 +428,10 @@ export const activities: NonNullable<SeaClaims["activities"]> = (g, tools, here)
       },
     ];
   }
-  if (g.world.regions[here.region]?.name !== SEA || !tide(g).low) return [];
+  const sea = tools.written(g.world, here.region);
+  if (sea?.sea !== SEA || !tide(g).low) return [];
   // The crew walks to the next contact. The ship stays at anchor.
-  return blueMurder.problems.slice(0, 2).flatMap((problem) => {
+  return sea.problems.slice(0, 2).flatMap((problem) => {
     if (here.name !== ebba.island) return [];
     const i = place(g, problem.island);
     if (!i || g.claims.problems.some((p) => p.island === i.id && p.claimed)) return [];
@@ -447,17 +449,13 @@ export const fight: NonNullable<Answer["act"]> = (g, _id, { challenge, perksOf }
     g,
     perksOf(g).map((p) => p.name),
   );
-  const battle = challenge(
-    g,
-    l.queen,
-    "frigate",
-    ["muskets", "guns", "grapnels"],
-    r.fight,
-    hard
+  const battle = challenge(g, l.queen, "frigate", ["muskets", "guns", "grapnels"], r.fight, {
+    escort: hard
       ? { name: l.escort, kind: "sloop", gear: ["muskets", "guns"], range: r.escort }
       : undefined,
-    { band: "hard", rig: tide(g).slow ? r.rig : RIG.max },
-  );
+    band: "hard",
+    rig: tide(g).slow ? r.rig : RIG.max,
+  });
   f.foe = battle.id;
   if (battle.guard !== undefined) f.escort = battle.guard;
   f.shout = true;

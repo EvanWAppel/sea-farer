@@ -1,6 +1,6 @@
 # Pleasure
 
-**Status: Ready.** First pass agreed 2027-01-01, with a new name and a new button from Evan. Build it after [the new disc](new-disc.md), which
+**Status: Done,** built on the night of 2026-12-31 (facbed1, D-170). Evan still has it to play. First pass agreed 2027-01-01, with a new name and a new button from Evan. Build it after [the new disc](new-disc.md), which
 opens the deep to a frigate, [claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it adds to. Clara's letters and the
 second conversations need [People remember](people-remember.md), and wait for it.
 

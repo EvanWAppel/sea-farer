@@ -57,6 +57,7 @@ import { dayOff } from "./seas/blue-effects";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { passWater } from "./seas/greenwood-water";
 import { passIce } from "./seas/kopekiya-water";
+import { thank } from "./seas/pleasure";
 import { lookAround, passSites, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -213,6 +214,7 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "attack",
   "part",
   "battle",
+  "thanks",
   "spoils",
   "choose",
   "learn",
@@ -364,6 +366,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return attack(game);
     case "part":
       return part(game);
+    case "thanks":
+      return thank(game);
     case "battle":
       return settled(game, fight(game, command.act));
     case "spoils":

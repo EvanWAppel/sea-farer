@@ -64,7 +64,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const turn = current && read?.island === current.island ? read.turn : 0;
   const text = current?.card.turns?.[turn] ?? current?.card.text;
   const more = current?.card.turns?.[turn + 1];
-  const locked = !!reply || (!!current && compulsory(current.step));
+  const locked = !!reply || !!current?.card.locked || (!!current && compulsory(current.step));
   const offers = locked ? [] : offersHere(game);
   const [first] = offers;
   if (!first && !current) throw new Error("there is nothing to claim here");
@@ -217,7 +217,14 @@ export function Claim({ session, order, onClose, onLand }: Props) {
               {mood && <small>· {WELCOME[mood]}</small>}
             </header>
             <Turn previous={history.current} speaker={voice?.name ?? title}>
-              <div id="request">
+              <div
+                id="request"
+                style={
+                  current.card.tilt && document.documentElement.dataset.motion === "all"
+                    ? { rotate: `${current.card.tilt}deg` }
+                    : undefined
+                }
+              >
                 {!turn && !pastGreeting && current.card.scene && (
                   <p class="scene">{current.card.scene}</p>
                 )}
@@ -293,7 +300,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
         </section>
       )}
       {cards
-        .filter((c) => c !== current)
+        .filter((c) => !locked && c !== current)
         .map((c) => (
           <button
             type="button"

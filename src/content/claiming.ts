@@ -48,6 +48,9 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 }
 
 export interface Step extends Card<Answer> {
+  tilt?: number;
+  /** Stay on this card through its last turn. */
+  locked?: boolean;
   pickup?: string;
   /** This performance must be heard to the end. Leaving restarts it. */
   skip?: string;
@@ -92,11 +95,14 @@ export interface Conflict extends Contact, Card<Answer>, Pick<Step, "where"> {
     shore: string | undefined,
     tools: SeaTools,
   ) => Step | undefined;
-  force?: { as: string; name: string; log: string };
+  /** Without an ending, force takes the island and leaves the decision open. */
+  force?: { as?: string; name: string; log: string };
 }
 
 export interface Speech {
   speaker?: string;
+  /** Optional speaker for each original line, before splitting into turns. */
+  speakers?: readonly string[];
   scene?: string;
   lines: readonly string[];
   answers?: readonly { label: string; reply: readonly string[] }[];
@@ -174,6 +180,8 @@ export interface SeaClaims {
   contacts?: readonly IslandContact[];
   /** Choose the speaker before looking up memories. */
   contact?: (game: Game, person: IslandContact) => IslandContact;
+  /** A visitor from another story can take over for the usual contact. */
+  standIn?: (game: Game, person: IslandContact) => IslandContact | undefined;
   /** Adjust the opening and remembered line for the chosen speaker. */
   welcome?: (
     game: Game,

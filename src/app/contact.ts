@@ -20,8 +20,8 @@ import {
   storyOn,
 } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
-import { perksOf, resultOf, written } from "../sim/sea-memory";
-import { localMemory, visitTalk } from "../sim/sea-talk";
+import { localMemory, perksOf, resultOf, written } from "../sim/sea-memory";
+import { visitTalk } from "../sim/sea-talk";
 import { wariness } from "../sim/seas/afterglow";
 import { inscription } from "../sim/seas/free-frunkle";
 import { friendly, local as townLine } from "../sim/seas/mai-tai-town";
@@ -74,6 +74,7 @@ export function contactOn(game: Game, island: number) {
         }
       : { ...CLARA, ...localWords, ...(absence && { opening: absence }) };
   const info = localMemory(game, island);
+  if (info?.replacement) return info.contact;
   const contact = info?.contact ?? CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
   if (local && heronHere(game, island))
@@ -222,6 +223,6 @@ export function answersFor(game: Game, { card, island, step }: ClaimCard) {
       command: { type: "respond" as const, island, step, choice },
     };
   });
-  if (compulsory(step)) return answers;
+  if (compulsory(step) || card.locked) return answers;
   return [...answers, { name: CLAIMING.leave, says: "", can: true, command: null }];
 }
