@@ -89,8 +89,10 @@ test("Moll's note has its own button at Tideline", async ({ page }) => {
   anchorBy(g, beach);
   await choose(page, { text: 200, motion: "less" });
   await goToTest(page, { game: () => g, keys: ["KeyF"] });
-  await page.getByRole("button", { name: "Take the note", exact: true }).click();
   const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Go ashore", exact: true }).click();
+  const note = page.getByRole("button", { name: "Take the note", exact: true });
+  await note.click();
   await expect(panel).toContainText("sixty-one years old");
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel).toContainText("Back in five minutes.");
