@@ -9,6 +9,7 @@ import {
   MOTIVE,
   places as p,
   people,
+  portraits,
   SEA,
   verdicts,
   words as w,
@@ -85,10 +86,15 @@ function line(g: Game, person: typeof Lucky | typeof Dot | typeof Magnus) {
 export function welcome(g: Game, c: Contact) {
   return { line: line(g, c.island === MOTIVE ? Magnus : Lucky) };
 }
-function room(): Step {
+function motiveTakenByForce(g: Game) {
+  const id = g.world.islands.find((i) => i.name === MOTIVE)?.id;
+  return id !== undefined && g.claims.forced.includes(id);
+}
+function room(g: Game): Step {
+  const forced = motiveTakenByForce(g);
   const choices: Answer[] = confessions.map((who) => ({
-    ...go(who.says, "room", `${who.line} ${Lucky.description} · ${w.wrong}`),
-    who,
+    ...go(who.says, "room", `${who.line} ${Lucky.name.split(" ")[0]} · ${w.wrong}`),
+    who: forced && who.name === Magnus.name ? { ...who, ...portraits.magnusHurt } : who,
   }));
   choices.splice(3, 0, {
     says: p.name,
@@ -104,7 +110,7 @@ function room(): Step {
   return {
     text: w.crowd,
     scene: p.chairs,
-    speaker: Lucky,
+    speaker: { ...Lucky, ...(forced ? portraits.roomHurt : portraits.room) },
     choices: [first, ...others, go(p.leave, "office")],
   };
 }
@@ -121,7 +127,7 @@ function office(g: Game, main?: Step): Step {
     hideButton: true,
   });
   if (main) {
-    if (page === "room") return room();
+    if (page === "room") return room(g);
     if (page === "dawn")
       return { text: w.dawn, scene: p.jail, speaker: Lucky, choices: [go(p.return, "arrest")] };
     if (page === "arrest")
@@ -150,7 +156,7 @@ function office(g: Game, main?: Step): Step {
         choices: [go(ask, `legs${index + 2}`), back],
         hideButton: true,
       };
-    return read(Lucky, legs[10], `${Dot.name} · ${legs[11]}`, legs[12]);
+    return read({ ...Lucky, ...portraits.office }, legs[10], `${Dot.name} · ${legs[11]}`, legs[12]);
   }
   const clues = p.clues;
   switch (page) {
@@ -186,7 +192,7 @@ function office(g: Game, main?: Step): Step {
       return read(confessions[6], w.pier, ...(pilot ? [w.pilot(pilot.name)] : []));
     }
     case "street":
-      return read({ name: p.streetTalk, portrait: "", description: p.town }, w.men);
+      return read({ name: p.streetTalk, ...portraits.street }, w.men);
   }
   const scene =
     f?.end === "closed" ? p.partners : f?.end === "open" ? p.office : `${p.town}. ${p.coffee}`;
@@ -194,7 +200,7 @@ function office(g: Game, main?: Step): Step {
   const turns: string[] = [text];
   if (outcome(g, "Greenwood") === "skelly") turns.push(w.skeptic);
   return {
-    speaker: Lucky,
+    speaker: f?.end === "open" ? Lucky : { ...Lucky, ...portraits.office },
     scene,
     text,
     turns,
@@ -223,9 +229,11 @@ export function business(g: Game, island: string, main?: Step): Step | undefined
   if (island === ALIBI) return office(g, main);
   if (island !== MOTIVE) return;
   const m = g.seas[SEA];
+  const forced = motiveTakenByForce(g);
+  const speaker = forced ? { ...Magnus, ...portraits.magnusHurt } : Magnus;
   if (m?.pressed && !m.facts.jail)
     return {
-      speaker: Magnus,
+      speaker,
       text: Magnus.arrest,
       choices: [
         {
@@ -238,7 +246,6 @@ export function business(g: Game, island: string, main?: Step): Step | undefined
       ],
     };
   const id = g.world.islands.find((i) => i.name === island)?.id;
-  const forced = id !== undefined && g.claims.forced.includes(id);
   const scene = forced ? p.forced : id !== undefined && m?.bought.includes(id) ? p.bought : p.shot;
   const side: [Answer, Answer] = [
     {
@@ -250,7 +257,7 @@ export function business(g: Game, island: string, main?: Step): Step | undefined
     { says: p.backLot, unseen: true, after: [p.sign, ...graffiti(g)].join(" · "), act: () => [] },
   ];
   if (main) return { ...main, choices: [...main.choices, ...side] };
-  return { text: scene, speaker: Magnus, turns: [scene, line(g, Magnus)], choices: side };
+  return { text: scene, speaker, turns: [scene, line(g, Magnus)], choices: side };
 }
 export function finish(g: Game, answer: ClaimResponse, { passQueues }: SeaTools) {
   const events: GameEvent[] = [];

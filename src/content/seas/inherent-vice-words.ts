@@ -4,8 +4,8 @@ export const MOTIVE = "Motive";
 export const people = {
   Lucky: {
     name: "Lucky Strake",
-    portrait: "",
-    description: "Lucky",
+    portrait: "contacts/inherent-vice/lucky.jpg",
+    description: "Lucky Strake leans over his desk by the telephone, hat tipped back.",
     greeting:
       "They walked in like a bill I'd already paid. They had salt on their boots and somebody else's trouble in their hat. Sit down, Dock. I said that out loud, didn't I? I always fucking do.",
     closed:
@@ -16,8 +16,8 @@ export const people = {
   },
   Dot: {
     name: "Dot",
-    portrait: "",
-    description: "Dot",
+    portrait: "contacts/inherent-vice/dot.jpg",
+    description: "Dot sits at her typewriter with a coffee, brown hair curled under her ears.",
     greeting: "He's in. He'll tell you he isn't. Milk?",
     closed: "It says Speck and Strake on the door now. He asked me what the Speck was for.",
     open: "I left him a note to say that I'd gone. He's filed it. I taught him how to file.",
@@ -25,8 +25,8 @@ export const people = {
   },
   Magnus: {
     name: "Magnus Ought",
-    portrait: "",
-    description: "Magnus Ought",
+    portrait: "contacts/inherent-vice/magnus.jpg",
+    description: "Magnus Ought in a tiny green hat beside a camera and a street of false fronts.",
     greeting:
       "He strode towards the stranger, a colossus in a small hat. You! Can you walk from there to *there?* Not like that. Like a person.",
     closed:
@@ -34,6 +34,28 @@ export const people = {
     open: "Everybody's asking who the dame was. I've had three actresses in, all claiming it, all weeping. I said, leave it, darling. Never show them the back of the house.",
     arrest:
       "You broke out of my *jail?* I had that door made by a man who does *banks*. Nobody has ever gone round the back of my jail. Was it good? Were you *desperate?* Did anybody get it?",
+  },
+} as const;
+export const portraits = {
+  office: {
+    portrait: "contacts/inherent-vice/office.jpg",
+    description: "Lucky Strake and Dot at neighbouring desks in the light from the blinds.",
+  },
+  street: {
+    portrait: "contacts/inherent-vice/street.jpg",
+    description: "Two men pass in the street and look back at each other.",
+  },
+  room: {
+    portrait: "contacts/inherent-vice/room.jpg",
+    description: "Eight people crowd into Lucky’s office for coffee and questions.",
+  },
+  roomHurt: {
+    portrait: "contacts/inherent-vice/room-hurt.jpg",
+    description: "Eight people crowd into Lucky’s office. Magnus has a black eye.",
+  },
+  magnusHurt: {
+    portrait: "contacts/inherent-vice/magnus-hurt.jpg",
+    description: "Magnus Ought stands by his camera with a black eye.",
   },
 } as const;
 export const clippings = {
@@ -54,50 +76,50 @@ export const clippings = {
 export const confessions = [
   {
     name: "Coral Vermouth",
-    portrait: "",
-    description: "Coral Vermouth",
+    portrait: "contacts/inherent-vice/coral.jpg",
+    description: "Coral Vermouth in red satin leans on the piano at the Second Opinion.",
     says: "Coral Vermouth · At the piano",
     line: "All right! I can't sing! I open my mouth, and it's like a gate! It's Morris! He's under the stage! I pass him down a sandwich in the slow ones! He's been under the fucking stage for *nine years!* (From under the floor: \"Evening.\")",
   },
   {
     name: "Buck Lavish",
-    portrait: "",
-    description: "Buck Lavish",
+    portrait: "contacts/inherent-vice/buck.jpg",
+    description: "Buck Lavish grins beside a blue door propped up on the set.",
     says: "Buck Lavish · By the door",
     line: "I sold the same house to eleven people! It was only a *door!* I sold some of them the *knocker!* There's a lady in Kopekiya who thinks she's got a *garden!* I told her it was round the back!",
   },
   {
     name: "Magnus Ought",
-    portrait: "",
-    description: "Magnus Ought",
+    portrait: "contacts/inherent-vice/magnus.jpg",
+    description: "Magnus Ought in a tiny green hat beside a camera and a street of false fronts.",
     says: "Magnus Ought · By the window",
     line: "There is nothing in the camera. There has never been anything in the camera. It was so expensive, you see, and when I opened it up there was a sort of spring. I didn't want to *say*. I've made nine pictures.",
   },
   {
     name: "Fern",
-    portrait: "",
-    description: "Fern",
+    portrait: "contacts/inherent-vice/fern.jpg",
+    description: "Fern peers over her glasses in wardrobe, three pins between her lips.",
     says: "Fern · By the coats",
     line: "I take the trousers in. Everybody's. A quarter of an inch a month. They think they're getting *fat*. They go without pudding. I've watched a grown man turn down a pie, and I've *smiled*.",
   },
   {
     name: "Walt",
-    portrait: "",
-    description: "Walt",
+    portrait: "contacts/inherent-vice/walt.jpg",
+    description: "Walt stands at his door with a leaking bag of shopping.",
     says: "Walt · At the letterbox",
     line: "I've been using next door's letterbox. I haven't got a back to mine. They go straight through and blow down the beach. I did mean to tell them. It's only bills.",
   },
   {
     name: "Lucky Strake",
-    portrait: "",
-    description: "Lucky",
+    portrait: "contacts/inherent-vice/lucky.jpg",
+    description: "Lucky Strake leans over his desk by the telephone, hat tipped back.",
     says: "Lucky · At his desk",
     line: "Me? I thought about it, Dock. I don't rule out a man because I shave him. I followed myself for a week. I was clean. Lonely, but clean. I lost him at the pier.",
   },
   {
     name: "The man from the pier",
-    portrait: "",
-    description: "The man from the pier",
+    portrait: "contacts/inherent-vice/pier.jpg",
+    description: "The man on the pier glances sideways, his fishing line dangling without a hook.",
     says: "The man from the pier · By the stairs",
     line: '"I\'m not really fishing." Nobody asks him anything else.',
   },
@@ -246,6 +268,11 @@ export const places = {
   turn: "The Interchange. Six currents, all that hooting. Steer out through a gap.",
   crash: "Through the painted horizon. Rocks behind it.",
   hq: "Headquarters · Sandwich shop",
+};
+export const passer = {
+  name: places.passer,
+  portrait: "contacts/inherent-vice/passer.jpg",
+  description: "A passer-by in a yellow dress looks back as she crosses the street.",
 };
 export const rules = {
   timber: 8,

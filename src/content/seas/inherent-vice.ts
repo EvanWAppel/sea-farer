@@ -15,6 +15,7 @@ import {
   MOTIVE,
   places as p,
   people,
+  portraits,
   rules,
   SEA,
   verdicts,
@@ -70,6 +71,7 @@ export const inherentVice: SeaClaims = {
   problems: [
     {
       island: MOTIVE,
+      hurt: portraits.magnusHurt.portrait,
       steps: [
         {
           scene: p.street,

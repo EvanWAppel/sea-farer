@@ -207,13 +207,18 @@ export const breathesOut: SeaClaims = {
         { text: asks.oriel, choices: [{ says: "Sit in for her", next: 1 }] },
         {
           text: asks.dole,
-          speaker: { name: "Mr. Dole", description: "On the step", portrait: "" },
+          speaker: {
+            name: "Mr. Dole",
+            description: "The front step shows through Mr. Dole and his new coat.",
+            portrait: "contacts/breathes-out/dole.jpg",
+          },
           choices: [{ says: w.fortune, after: w.dole }],
         },
       ],
     },
     {
       island: house.island,
+      hurt: "contacts/breathes-out/house-boarded.jpg",
       steps: [
         { text: asks.tibb, choices: [{ says: "Read The Little Shed", next: 1 }] },
         ...pages.map(page),

@@ -1,7 +1,16 @@
-import type { Conflict, Speech, Step, TalkKind } from "../../content/claiming";
+import type { Answer, Conflict, Speech, Step, TalkKind } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
 import { VIEW } from "../../content/powers";
-import { A, afterglow, HOST, lines, locals, PILE, SEA } from "../../content/seas/afterglow";
+import {
+  A,
+  afterglow,
+  HOST,
+  lines,
+  locals,
+  PILE,
+  SEA,
+  withoutBrows,
+} from "../../content/seas/afterglow";
 import { TICKS_PER_SECOND as HZ } from "../../content/tuning";
 import { dist, polar, TAU, type Vec } from "../geometry";
 import type { SeaMemory } from "../sea-memory";
@@ -74,7 +83,10 @@ export function welcome(g: Game, { island, opening: intro }: Contact) {
   ]
     .filter(Boolean)
     .join(" ");
-  return { opening };
+  return {
+    opening,
+    ...(m?.pressed && island !== "Scuttle" && island !== "Dud" && withoutBrows(person)),
+  };
 }
 function findId(g: Game, name: string) {
   const land = g.world.islands.find((i) => i.name === name);
@@ -87,14 +99,16 @@ export function atSwitch(g: Game, initial: Conflict, perks: readonly string[]): 
   if (m.facts.off) return { text: lines.escaped, choices: [{ says: lines.again, defer: true }] };
   const coat = m.answers[findId(g, PILE)] === undefined ? [lines.coat] : [];
   const turns = [...coat, lines.switch, lines.warn, lines.plea];
-  const choices = initial.choices;
+  const choices: [Answer, ...Answer[]] = [...initial.choices];
+  if (m.pressed && choices[1]?.who)
+    choices[1] = { ...choices[1], who: withoutBrows(choices[1].who) };
   const sign = !perks.includes("Iconoclast") && warlordWariness(g, perks, true) > 0;
   const promise = m.facts.signed
     ? { ...choices[1], says: lines.twice }
     : { says: lines.sign, defer: true };
   return {
     text: initial.text,
-    speaker: lines.together,
+    speaker: m.pressed ? withoutBrows(lines.together) : lines.together,
     turns: turns.map((s, i) => (i === turns.length - 1 ? lines.plongar(s) : lines.wibble(s))),
     choices: sign ? [choices[0], promise] : choices,
   };

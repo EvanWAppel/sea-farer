@@ -11,7 +11,7 @@ import {
   welcome,
 } from "../../sim/seas/afterglow";
 import { gone } from "../../sim/seas/guests";
-import type { Answer, SeaClaims } from "../claiming";
+import type { Answer, SeaClaims, Speaker } from "../claiming";
 import { SEA_LEVELS } from "../levels";
 import { things } from "./things";
 export const SEA = "The Afterglow";
@@ -67,8 +67,9 @@ export const locals = [
     island: "Well Away",
     former: "The Other Hill",
     name: "Plongar the Relentless",
-    portrait: "",
-    description: "Plongar the Relentless, with the gaff still in him",
+    portrait: "contacts/afterglow/plongar.jpg",
+    description:
+      "Plongar the Relentless flinches inside the double bunker, a gaff through his padded coat.",
     scene: "A bunker inside a bunker, as far from everything as it could be put",
     greeting:
       "Who's that? Is it sharp? Are you sharp? Stand over there. Further. There's a second fucking bunker, stand in that.",
@@ -82,8 +83,8 @@ export const locals = [
     island: "The Pile",
     former: "The Breathing Tooth",
     name: "Teen Wibble",
-    portrait: "",
-    description: "Teen Wibble, the greatest tinkerer on the rim, who has looked everywhere",
+    portrait: "contacts/afterglow/wibble.jpg",
+    description: "Teen Wibble scowls beside the half-buried machine, her coat hanging behind her.",
     scene: "Old machinery, half buried, humming one note",
     greeting:
       "I can build an engine out of a bucket. I can't find one switch. Don't help. You've got the face of somebody who helps.",
@@ -97,8 +98,9 @@ export const locals = [
     island: "Peer Review",
     former: "The Other Ear",
     name: "Dr. Fennimore and Dr. Fennimore",
-    portrait: "",
-    description: "Dr. Fennimore and Dr. Fennimore, two heads on one body",
+    portrait: "contacts/afterglow/fennimores.jpg",
+    description:
+      "Dr. Fennimore and Dr. Fennimore share one lab coat and glare across the dividing line.",
     scene: "A laboratory with a line painted down the middle",
     greeting:
       "Welcome to my laboratory. My laboratory. He's a growth. I'm a growth? I had the hat first, you prick.",
@@ -112,8 +114,8 @@ export const locals = [
     island: "Elbow",
     former: "The Breathing Choir",
     name: "Nev",
-    portrait: "",
-    description: "Nev, a mutant with four arms, three of them his",
+    portrait: "contacts/afterglow/nev.jpg",
+    description: "Nev studies the red mitten on his fourth arm. The other three wear green.",
     scene: "A glove shop that sells them in fours",
     greeting: "Three of these are mine. That one just turned up. Don't lend it money.",
     wary: "Don't lend it money.",
@@ -126,8 +128,8 @@ export const locals = [
     island: "Late",
     former: "The Smiling Engine",
     name: "Mr. Quill",
-    portrait: "",
-    description: "Mr. Quill, dead nineteen years, who has never missed a day of work",
+    portrait: "contacts/afterglow/quill.jpg",
+    description: "Mr. Quill glows faintly behind stacks of papers at his desk.",
     scene: "A street of offices, all open, all staffed by the dead",
     greeting: "Good morning. Please take a number. I'm afraid I'm dead, but I can see you at ten.",
     wary: "Please take a number.",
@@ -139,8 +141,8 @@ export const locals = [
   {
     island: "Lid",
     name: "Doreen",
-    portrait: "",
-    description: "Doreen, who has been under it for thirty years",
+    portrait: "contacts/afterglow/doreen.jpg",
+    description: "Doreen peers from under the round lid of her shelter in a field.",
     scene: "One round hatch in a field",
     greeting: "Password! There isn't one! That's how I know you're a fucking liar!",
     wary: "That's how I know you're a fucking liar!",
@@ -153,8 +155,8 @@ export const locals = [
     island: "Scuttle",
     former: "The Unfinished Choir",
     name: "Reg",
-    portrait: "",
-    description: "Reg, a cockroach who sells life insurance",
+    portrait: "contacts/afterglow/reg.jpg",
+    description: "Reg, a cockroach in a suit, beams over a tidy stack of forms.",
     scene: "A very small, very clean office",
     greeting:
       "Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom.",
@@ -168,8 +170,9 @@ export const locals = [
     island: "Tick",
     former: "The Buried Hill",
     name: "Ida",
-    portrait: "",
-    description: "Ida, whose danger-meter has never stopped ticking",
+    portrait: "contacts/afterglow/ida.jpg",
+    description:
+      "Ida stares wide-eyed above a ticking meter as signs point in opposite directions.",
     scene: "Signs saying DANGER, all pointing at each other",
     greeting:
       "Don't move! It's ticking! It was ticking before you came! It's been ticking since I fucking got it!",
@@ -183,8 +186,8 @@ export const locals = [
     island: "Dud",
     former: "The Smiling Well",
     name: "Norman",
-    portrait: "",
-    description: "Norman, an unexploded bomb",
+    portrait: "contacts/afterglow/norman.jpg",
+    description: "Norman, a nervous bomb in a bow tie, faces the microphone on the crater stage.",
     scene: "A crater with nothing wrong with it, and a stage",
     greeting:
       "Oh, God, people. Hello. I'm a bomb. I had that written down, and it still came out wrong.",
@@ -197,7 +200,11 @@ export const locals = [
 ];
 export const lines = {
   greeting: "The welcoming committee",
-  together: { name: "Teen Wibble and Plongar the Relentless", description: HOST, portrait: "" },
+  together: {
+    name: "Teen Wibble and Plongar the Relentless",
+    description: "Teen Wibble stands by the switch while Plongar recoils in the bunker doorway.",
+    portrait: "contacts/afterglow/wibble-and-plongar.jpg",
+  },
   plongar: (s: string) => `Plongar. ${s}`,
   wibble: (s: string) => `Teen Wibble. ${s}`,
   wait: "Wait all afternoon",
@@ -240,11 +247,37 @@ export const lines = {
   lined: "Lead lining fitted. The crew is safe.",
   debris: "Watch the chairs and the anchor. Somebody's picked up the cook.",
 };
+export const committee = {
+  name: lines.greeting,
+  portrait: "contacts/afterglow/committee.jpg",
+  description: "The welcoming committee glows green in the rain. A woman holds out a casserole.",
+};
+
+export function withoutBrows(face: Speaker) {
+  return {
+    name: face.name,
+    portrait: face.portrait.replace(".jpg", "-bare.jpg"),
+    description: `${face.description} The eyebrows are gone.`,
+  };
+}
+
 const appeal = "I demand an appeal! He's always been like this. I was there.";
 const wrong = "That's a hymn! That's what they'd want me to think!";
-const audience = { name: "The crew", description: "Dud", portrait: "" };
-const norman = { name: "Norman", description: "Dud", portrait: "" };
-const quill = { name: "Mr. Quill", description: "Late", portrait: "" };
+const audience = {
+  name: "The crew",
+  description: "Two of the crew whisper in the audience at Dud.",
+  portrait: "contacts/afterglow/crew.jpg",
+};
+const norman = {
+  name: "Norman",
+  description: "Norman, a nervous bomb in a bow tie, faces the microphone on the crater stage.",
+  portrait: "contacts/afterglow/norman.jpg",
+};
+const quill = {
+  name: "Mr. Quill",
+  description: "Mr. Quill glows faintly behind stacks of papers at his desk.",
+  portrait: "contacts/afterglow/quill.jpg",
+};
 const punctual = "He was punctual.";
 const bottle: Answer = {
   says: things.open,
@@ -270,7 +303,12 @@ const switchOff = {
 };
 const leaveOn = {
   says: "Leave it on",
-  who: { name: "Plongar the Relentless", description: HOST, portrait: "" },
+  who: {
+    name: "Plongar the Relentless",
+    description:
+      "Plongar the Relentless flinches inside the double bunker, a gaff through his padded coat.",
+    portrait: "contacts/afterglow/plongar.jpg",
+  },
   as: "on",
   after:
     "You'd do that? For me? You had your hand on it. I could see you through the keyhole, I've got a keyhole for it. Nobody's ever not killed me before. Here's your blessing. Here's a pilot. He's dead too, but he's got a fucking wonderful sense of direction.",
@@ -399,12 +437,21 @@ export const afterglow: SeaClaims = {
           choices: [{ says: "Ask the fourth arm", next: 1 }],
         },
         {
-          speaker: { name: "The fourth arm", description: "A note", portrait: "" },
+          speaker: {
+            name: "The fourth arm",
+            description: "The fourth arm slides a note across the counter with its red mitten.",
+            portrait: "contacts/afterglow/fourth-arm.jpg",
+          },
           text: "SUNDAYS OFF. ONE GLOVE, GOOD ONE. HE STOPS CALLING ME 'THAT'.",
           choices: [
             {
               says: "Shake on it",
-              who: { name: "Nev", description: "Elbow", portrait: "" },
+              who: {
+                name: "Nev",
+                description:
+                  "Nev studies the red mitten on his fourth arm. The other three wear green.",
+                portrait: "contacts/afterglow/nev.jpg",
+              },
               after:
                 "You shook its hand? It let you? Nineteen years we've shared a shoulder. It's never let me shake its hand.",
             },
@@ -429,7 +476,11 @@ export const afterglow: SeaClaims = {
         },
         {
           scene: "The rest of Late has come.",
-          speaker: { name: "The mourners", description: "Late", portrait: "" },
+          speaker: {
+            name: "The mourners",
+            description: "Three smiling mourners glow in the street outside the offices at Late.",
+            portrait: "contacts/afterglow/mourners.jpg",
+          },
           text: punctual,
           instead: (g) =>
             gone(g, "quill") ? { text: punctual, choices: [{ says: "Go on" }] } : undefined,

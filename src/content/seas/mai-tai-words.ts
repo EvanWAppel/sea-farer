@@ -4,8 +4,8 @@ export const guests = [
     island: "Last Call",
     former: "The Breathing Witness",
     name: "Delphine",
-    description: "The bar",
-    portrait: "",
+    description: "Delphine watches from behind the bar, a shaker and limes in front of her.",
+    portrait: "contacts/mai-tai-town/delphine.jpg",
     greeting:
       "Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night.",
     served:
@@ -17,8 +17,8 @@ export const guests = [
     island: "Lost Flip-Flop",
     former: "The Day Light",
     name: "Lenny",
-    description: "The beach, and the forest",
-    portrait: "",
+    description: "Lenny grins over a salt-rimmed glass on the beach by the forest.",
+    portrait: "contacts/mai-tai-town/lenny.jpg",
     greeting:
       "Some people say that there's a woman to blame, but I know it's some undersea abomination.",
     served:
@@ -30,8 +30,8 @@ export const guests = [
     island: "Checkout",
     former: "The Hollow Window",
     name: "Mr. Pell",
-    description: "The hotel",
-    portrait: "",
+    description: "Mr. Pell stands at the hotel desk while the dead guest chats from a bed of ice.",
+    portrait: "contacts/mai-tai-town/pell.jpg",
     greeting: "Welcome. Here is your wristband. It does not come off.",
     served:
       "Everyone has checked out. I had to look up how. There is a page for it in the manual, and it had never been cut. I have four hundred wristbands in a drawer. They do not come off, and yet there they are.",
@@ -42,8 +42,8 @@ export const guests = [
     island: "Little Umbrella",
     former: "The Buried Tooth",
     name: "Posy",
-    description: "A workshop of paper umbrellas",
-    portrait: "",
+    description: "Posy leans over rows of tiny paper umbrellas drying in her workshop.",
+    portrait: "contacts/mai-tai-town/posy.jpg",
     greeting: "Mind the little ones, they're drying. Mind that one especially, he bites.",
     served:
       "Four hundred umbrellas and not one bastard drink to put them in. I've been putting them out on the sand at night. In the morning some of them have moved. So that's nice, somebody's using them.",
@@ -54,8 +54,8 @@ export const guests = [
     island: "Proof",
     former: "The Forgiving Relative",
     name: "Old Marguerite",
-    description: "A distillery with one huge vat",
-    portrait: "",
+    description: "Old Marguerite bellows beside the steaming rum vat.",
+    portrait: "contacts/mai-tai-town/marguerite.jpg",
     greeting: "Shut up, Frunkle, you fat wet bastard! Sorry, love. It's for the flavour. Taste?",
     served:
       "Nobody left to drink it. I still do my two hours in the morning. I told him he was a bloated sack of eels, and it just sort of hung there. I still swear at the vat. It's company.",
@@ -66,8 +66,8 @@ export const guests = [
     island: "Sour Point",
     former: "The Forgiving Well",
     name: "Bram",
-    description: "Citrus groves",
-    portrait: "",
+    description: "Bram stands guard over a lime in the citrus grove.",
+    portrait: "contacts/mai-tai-town/bram.jpg",
     greeting: "That's not a lime, that's Mr. Lime. He was here before the hotel, and he tips.",
     served:
       "Quiet, isn't it? No music, no one being sick in the lemons. You can hear the fruit thinking. I used to wonder what about. It's mostly shit.",
@@ -78,8 +78,8 @@ export const guests = [
     island: "Almond Joyless",
     former: "The Buried Relative",
     name: "Sister Prudence",
-    description: "A plain, silent retreat",
-    portrait: "",
+    description: "Sister Prudence peers over her glasses in the quiet courtyard.",
+    portrait: "contacts/mai-tai-town/prudence.jpg",
     greeting: "Welcome. Kindly don't enjoy the view.",
     served:
       "They have all gone home miserable. One of them wept on the jetty and said that it would never be the same. It is the best day we have ever had. We shall say no more about it.",
@@ -90,8 +90,8 @@ export const guests = [
     island: "Encore",
     former: "The Listening Choir",
     name: "Duke Wahoo",
-    description: "A stage on the sand",
-    portrait: "",
+    description: "Duke Wahoo at the beach microphone with mint pinned to his lapel.",
+    portrait: "contacts/mai-tai-town/duke.jpg",
     greeting: "This one's called 'Another One'. It's the only one.",
     served:
       "I played it to an empty beach. All nineteen verses. There was a crab, and he left at the key change. Tough crowd. Better than the last lot.",
@@ -102,13 +102,22 @@ export const guests = [
     island: "Lounger",
     former: "The Inverted Appointment",
     name: "Hildy and Gert",
-    description: "A pool, and an altar beside it",
-    portrait: "",
+    description: "Hildy and Gert grin beside the pool, an orange on the altar between them.",
+    portrait: "contacts/mai-tai-town/hildy-and-gert.jpg",
     greeting: "Guess how old we are. Go on. Guess. He's scared, Gert.",
     served: "We went home. It was gone. The whole fucking town. Lovely pool here, though.",
     poured: "Forever young. Forever by the pool. My arse is stuck to this chair, Hildy.",
   },
 ] as const;
+export const emptyIce = {
+  name: guests[2].name,
+  portrait: "contacts/mai-tai-town/empty-ice.jpg",
+  description: "Mr. Pell looks at the empty bed of ice beside his desk.",
+};
+export const emptyBar = {
+  portrait: "contacts/mai-tai-town/note.jpg",
+  description: "A note stands on the empty bar beside the shaker and limes.",
+};
 export const lines = {
   dozen: "There you are! You were in there a dozen years.",
   joke: "Nah, I'm fucking with you. You were gone about as long as a piss. I've not even finished this drink. You should see your face, though, you'd gone all grateful.",
@@ -210,4 +219,9 @@ export const W = {
   fight: "Fight",
   give: "Give her the drink",
   hail: "Where's my drink?",
+};
+export const admiral = {
+  name: W.admiral,
+  portrait: "contacts/mai-tai-town/admiral.jpg",
+  description: "Admiral Delphine watches from the deck in a coat with coral braid.",
 };

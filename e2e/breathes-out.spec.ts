@@ -35,7 +35,10 @@ test("begin opposite home and see the coat before meeting the ghosts", async ({ 
   await expect(panel).toContainText("Captain. Are you...");
   await go.click();
   await page.keyboard.press("KeyC");
-  await expect(panel.getByRole("img")).toHaveCount(0);
+  await expect(panel.getByRole("img", { name: /ghost/i })).toHaveAttribute(
+    "src",
+    /contacts\/breathes-out\/ghosts\.jpg$/,
+  );
   await expect(panel).toContainText("Is that what we look like");
   await go.click();
   await panel.getByRole("button", { name: "Spend the night" }).click();

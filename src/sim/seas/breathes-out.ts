@@ -59,6 +59,9 @@ export function chart(world: World, add: typeof raiseRock) {
 export function first(g: Game) {
   return { speaker: l.crew, lines: approach.slice(Number(g.seas[SEA]?.facts.approach ?? 0)) };
 }
+export function submerged(g: Game, speaker: string) {
+  return speaker === light.name && g.seas[SEA]?.facts.end === "cork" ? light.submerged : undefined;
+}
 export function welcome(g: Game, c: Contact, perks: readonly string[], id: number) {
   const person = local(g, id);
   if (!person) return {};
@@ -75,7 +78,10 @@ export function welcome(g: Game, c: Contact, perks: readonly string[], id: numbe
   if (end === "word" || end === "cork") line = person[end];
   else if (m?.pressed) line = person.boo;
   const visit = Number(f?.house ?? 0);
+  const change = person === house && visit > 1 ? (visit - 2) % l.house.length : undefined;
   return {
+    ...submerged(g, person.name),
+    ...(change !== undefined && house.visits[change]),
     scene,
     line,
     opening: [
@@ -86,7 +92,7 @@ export function welcome(g: Game, c: Contact, perks: readonly string[], id: numbe
       scene,
       end === "cork" && l.ceiling,
       end !== "word" && person !== agnes && person !== ines && person !== house && l.hush,
-      person === house && visit > 1 && l.house[(visit - 2) % l.house.length],
+      change !== undefined && l.house[change],
       person === house && g.claims.forced.includes(id) && l.boarded,
       person === light && perks.includes("Skeptic") && l.coat,
     ]

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { contactOn, moodOn, welcomeBeforeClaim } from "../../src/app/contact";
+import { contactOn, faceForSpeaker, moodOn, welcomeBeforeClaim } from "../../src/app/contact";
 import { boatLog } from "../../src/app/flotilla";
 import { SEA_CLAIMS } from "../../src/content/claiming";
 import { DAYLIGHT, REGIONS, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -39,13 +39,17 @@ const islands = [
   "Tick",
   "Dud",
 ];
-it("starts four seas turnwise with nine words-only visits, ruins and Plongar", () => {
+it("starts four seas turnwise with nine illustrated visits, ruins and Plongar", () => {
   const g = embarkInSea("casserole", region);
+  expect(faceForSpeaker(g, "The welcoming committee")?.person.portrait).toBe(
+    "contacts/afterglow/committee.jpg",
+  );
   const here = g.world.islands.filter((i) => i.region === region);
   expect(here).toHaveLength(9);
   expect(g.world.regions[g.region]).toMatchObject({ name: sea, difficulty: 4 });
   expect(here.map((i) => i.name).sort()).toEqual([...islands].sort());
-  for (const land of here) expect(contactOn(g, land.id)?.portrait).toBe("");
+  for (const land of here)
+    expect(contactOn(g, land.id)?.portrait).toMatch(/^contacts\/afterglow\/[a-z-]+\.jpg$/);
   expect(g.world.sites.some((s) => s.region === region && s.kind === "glow")).toBe(true);
 });
 
@@ -217,6 +221,16 @@ it("takes every problem to the switch, with retries, shanty, deferral and a sing
   expect(g.losses).toBe(0);
   expect(contactOn(g, find(g, "Dud").id)?.opening).toContain("FREE FRUNKLE");
   expect(contactOn(g, host)?.opening).toContain("eyebrows");
+  for (const name of islands) {
+    const face = contactOn(g, find(g, name).id);
+    expect(face?.portrait.endsWith("-bare.jpg")).toBe(!["Scuttle", "Dud"].includes(name));
+  }
+  expect(claimCards(g)[0]?.card.speaker?.portrait).toBe(
+    "contacts/afterglow/wibble-and-plongar-bare.jpg",
+  );
+  expect(claimCards(g)[0]?.card.choices[1]?.who?.portrait).toBe(
+    "contacts/afterglow/plongar-bare.jpg",
+  );
   answer(g, 1);
   expect(perksOf(copy(g)).map((p) => p.name)).toEqual(["Second Wind"]);
   for (const n of islands) expect(contactOn(g, find(g, n).id)?.line).toBeTruthy();
@@ -514,6 +528,7 @@ it("shows the level on Ida's price and lets the crew describe Norman", () => {
   visit(g, "Dud");
   answer(g);
   expect(claimCards(g)[0]?.card.speaker?.name).toBe("The crew");
+  expect(claimCards(g)[0]?.card.speaker?.portrait).toBe("contacts/afterglow/crew.jpg");
 });
 
 it("keeps the stranger greeting ahead of Dud’s local introduction", () => {
