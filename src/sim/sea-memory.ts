@@ -1,4 +1,5 @@
 import { SEA_CLAIMS, type SeaClaims } from "../content/claiming";
+import { CONTACTS } from "../content/contacts";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { landOf } from "./regions";
 import type { Game } from "./state";
@@ -50,11 +51,30 @@ export const written = (world: World, region: number) =>
 export function seaMemory(g: Game, name: string): SeaMemory | undefined {
   return name === UR_GAMESH ? g.memory : g.seas[name];
 }
-export function remember(g: Game, sea: SeaClaims) {
+export function remember(g: Game, sea: Pick<SeaClaims, "sea">) {
   if (sea.sea === UR_GAMESH) return g.memory;
   const memory = g.seas[sea.sea] ?? blankSea();
   g.seas[sea.sea] = memory;
   return memory;
+}
+export function localMemory(g: Game, id: number) {
+  const land = landOf(g, id),
+    sea = written(g.world, land.region);
+  const original = CONTACTS.find((c) => c.island === land.name);
+  const contact = original && (sea?.contact?.(g, original) ?? original);
+  if (!sea || !contact) return;
+  for (const source of SEA_CLAIMS) {
+    const standIn = source.standIn && g.seas[source.sea] && source.standIn(g, contact);
+    if (standIn)
+      return {
+        sea,
+        contact: standIn,
+        replacement: true,
+        history: undefined,
+        m: seaMemory(g, sea.sea),
+      };
+  }
+  return { sea, contact, history: sea.memories?.[contact.name], m: seaMemory(g, sea.sea) };
 }
 export function conflictAt(world: World, land: Island) {
   const s = written(world, land.region);

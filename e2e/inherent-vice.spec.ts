@@ -2,10 +2,9 @@ import { expect, test } from "@playwright/test";
 import { testSeas } from "../src/app/testing";
 import { TEST_WORDS } from "../src/content/test-games";
 import { embarkInSea } from "../src/sim/game";
-import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest, TEST } from "./test-game";
+import { choose, claimAround, goToTest, TEST } from "./test-game";
 
 const name = "Inherent Vice";
 test("start in the deep and visit the street at double text size", async ({ page }) => {
@@ -37,10 +36,7 @@ function meeting() {
   const start = testSeas().find((s) => s.name === name);
   if (!start) throw Error(name);
   const g = embarkInSea("coffee", start.id);
-  const motive = g.world.islands.find((i) => i.name === "Motive");
-  const host = g.world.islands.find((i) => i.name === "Alibi");
-  if (!motive || !host) throw Error("missing island");
-  takeIsland(g, motive.id, "agreement");
+  const host = claimAround(g, "Alibi");
   anchorBy(g, host);
   g.memory.introduced = true;
   const m = g.seas[name];

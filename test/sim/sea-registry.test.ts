@@ -53,6 +53,32 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
   }
 });
 
+it("opens both deep stories on an older chart without giving either host twice", () => {
+  const g = embark("two old ports");
+  const hosts = [];
+  for (const [name, former, host] of [
+    ["Inherent Vice", "Gulf of Second Opinions", "Alibi"],
+    ["Over My Dead Body", "Thursday Water", "Glare"],
+  ] as const) {
+    const sea = g.world.regions.find((r) => r.name === name);
+    if (!sea) throw Error(name);
+    sea.name = former;
+    const islands = g.world.islands.filter((i) => i.region === sea.id);
+    expect(islands).toHaveLength(2);
+    for (const i of islands) {
+      expect(i.id).toBeLessThan(153);
+      if (i.name === host) hosts.push(i.id);
+      i.name = `Old ${i.id}`;
+      takeIsland(g, i.id, "force");
+    }
+  }
+  expect(hosts).toHaveLength(2);
+  const opened = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(opened.holdings).toEqual(g.holdings);
+  expect(opened.claimedSkiffs).toEqual(g.claimedSkiffs);
+  expect(opened.claims.conflicts).toEqual(hosts.map((island) => ({ island, result: null })));
+});
+
 it("keeps the Small Hours doors local while the Neighbours count foreign visits once", () => {
   const g = embark("foreign shores");
   const anchor = (name: string) => {

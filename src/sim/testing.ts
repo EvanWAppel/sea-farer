@@ -47,7 +47,7 @@ export function levelUp(game: Game): GameEvent[] {
   return [{ type: "level", level }];
 }
 
-/** The title offers the rim. A restart can also be farther in, across the ocean. */
+/** The title offers the rim and written deep seas. A restart can be farther in. */
 export function startInSea(game: Game, region: number): void {
   const { world, ship, sky } = game;
   const sea = world.regions[region];

@@ -213,9 +213,19 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   and either Case Closed or Open Question. There is no warlord here.
   Watch for a grey boat, the Interchange and a painted horizon.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-168). Going ashore in the Reasonable Sea,
+- **[Over My Dead Body](docs/backlog/over-my-dead-body.md)** (D-169). In the deep,
+  Curfew is always at midnight and Glare is always at noon. Describe Countess
+  Ottoline to Meret or buy or take Curfew. Carry six letters between the two
+  islands or leave the rest in a biscuit tin. At Glare, sit down to dinner.
+  Give the Callers a list of people you have met for Friends in Old Places.
+  The people they kill are gone for good. Their islands keep working. Make
+  everybody a member for Card-Carrying and choose a nip or a wrap. Either
+  choice gives Glare and settles one sea in the deep. I CAN'T DIE EITHER
+  costs the ship and leaves the choice open.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-168, D-169). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours or Inherent Vice brings a greeting.
+  The Afterglow, The Neighbours, Inherent Vice or Over My Dead Body brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -707,7 +717,8 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and Inherent Vice use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, Inherent Vice
+  and Over My Dead Body use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -804,7 +815,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   contents say what it is, and nothing opens it. The title page offers test games when the page
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
   to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
-  offers the rim in distance order, then the written deep seas with a frigate. While one is played, a
+  offers the other rim seas in distance order, then the written deep seas with a frigate. While one is played, a
   label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.

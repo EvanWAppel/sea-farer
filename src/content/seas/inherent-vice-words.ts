@@ -275,3 +275,8 @@ export const narrated = [
   words.pier,
   "She was a woman of few words.",
 ].filter((s): s is string => !!s);
+
+export const verdicts = [
+  { says: "Tell him", as: "closed", after: words.tell, unseen: true },
+  { says: "Keep her secret", as: "open", after: words.keep, unseen: true },
+] as const;

@@ -1,5 +1,4 @@
 import { LEVELS } from "../../content/levels";
-import { inherentVice } from "../../content/seas/inherent-vice";
 import { places as p, rules as r, SEA } from "../../content/seas/inherent-vice-words";
 import { HULL, TICKS_PER_SECOND } from "../../content/tuning";
 import { dist, polar, TAU, type Vec, wrap } from "../geometry";
@@ -15,7 +14,7 @@ export function fitted(g: Game) {
   return typeof g.seas[SEA]?.facts[front(g)] === "number";
 }
 export function fit(g: Game, { remember }: import("../sea-tools").SeaTools): GameEvent[] {
-  remember(g, inherentVice).facts[front(g)] = g.ship.heading;
+  remember(g, { sea: SEA }).facts[front(g)] = g.ship.heading;
   return [{ type: "claim-log", text: p.fitted }];
 }
 

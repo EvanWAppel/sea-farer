@@ -97,6 +97,7 @@ export function parseSave(text: string, asTest = false): Game {
     if (!frozen || !sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
+    if (sea.home && sea.home !== ARCADIA) continue;
     region.name = sea.sea;
     sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {

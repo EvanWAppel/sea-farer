@@ -1,6 +1,5 @@
-import type { Answer, SeaClaims, Step, TalkKind } from "../../content/claiming";
+import type { Answer, Step, TalkKind } from "../../content/claiming";
 import { GOODS } from "../../content/goods";
-import * as registry from "../../content/seas";
 import {
   ALIBI,
   places as p,
@@ -16,19 +15,14 @@ import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Island } from "../world";
 import { checkFront } from "./inherent-vice-water";
 
-function written(world: Game["world"], id: number): SeaClaims | undefined {
-  return Object.values(registry).find((s) => s.sea === world.regions[id]?.name);
-}
-
 const log = (text: string): GameEvent => ({ type: "claim-log", text });
 const memory = (g: Game) => g.seas[SEA]?.facts;
 const bill = (region: number) => `bill:${region}`;
-function lead(g: Game, land: Island) {
-  const sea = written(g.world, land.region);
-  const original = sea?.contacts?.find((c) => c.island === land.name);
-  if (!original) return;
-  const contact = sea?.contact?.(g, original) ?? original;
-  const problem = sea?.problems.find((c) => c.island === land.name);
+function lead(g: Game, land: Island, tools: SeaTools) {
+  const local = tools.localMemory(g, land.id);
+  if (!local) return;
+  const { sea, contact } = local;
+  const problem = sea.problems.find((c) => c.island === land.name);
   const entry = g.claims.problems.find((c) => c.island === land.id);
   const step = problem?.steps[entry?.step ?? 0];
   // Reuse the contact's current request. Never read out a conflict answer.
@@ -49,7 +43,7 @@ function report(says: string, result: string): Answer {
     },
   };
 }
-export function enquiries(g: Game, _tools: SeaTools, here?: Island) {
+export function enquiries(g: Game, tools: SeaTools, here?: Island) {
   const f = memory(g);
   if (
     f?.end !== "closed" ||
@@ -73,7 +67,7 @@ export function enquiries(g: Game, _tools: SeaTools, here?: Island) {
     report(p.buyer, [buyer.name, GOODS[good].name].join(" · ")),
   ];
   for (const island of nearest) {
-    const parts = written(g.world, island.region)?.wares?.[island.name];
+    const parts = tools.written(g.world, island.region)?.wares?.[island.name];
     const part = parts?.find((s) =>
       typeof s === "string"
         ? s === "lamp" || s === "strakes"
@@ -89,7 +83,7 @@ export function enquiries(g: Game, _tools: SeaTools, here?: Island) {
     break;
   }
   if (here) {
-    const info = lead(g, here);
+    const info = lead(g, here, tools);
     if (info) choices.push(report(p.contact, info));
   }
   const card: Step = { text: p.looking, speaker: people.Lucky, choices, where: "anywhere" };
@@ -131,12 +125,12 @@ export function talked(
   g.ship.hold.provisions = Math.max(0, g.ship.hold.provisions - r.bite);
   return events;
 }
-export function insight(g: Game, id: number) {
+export function insight(g: Game, id: number, tools: SeaTools) {
   const f = memory(g);
   if (f?.end !== "open" || f[`met:${id}`]) return;
   const land = g.world.islands.find((i) => i.id === id);
   if (!land) return;
-  const hint = lead(g, land);
+  const hint = lead(g, land, tools);
   if (!hint) return;
   f[`met:${id}`] = true;
   const events = [log(`${people.Dot.name} · ${hint}`)];

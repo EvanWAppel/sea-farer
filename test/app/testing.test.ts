@@ -10,6 +10,7 @@ import { TEST_WORDS } from "../../src/content/test-games";
 import { REFUSED } from "../../src/content/text";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { embark, type Game, newGame } from "../../src/sim/game";
+import { written } from "../../src/sim/sea-memory";
 import { atCoast } from "../../src/sim/world";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
 import { hubGame } from "../helpers/hub";
@@ -107,6 +108,10 @@ describe("the sea in a test game", () => {
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
     expect(choices[10]?.distance).toContain("six seas");
+    const deep = world.regions.filter((r) => r.ring === "deep" && written(world, r.id));
+    expect(choices.slice(11)).toEqual(
+      deep.map(({ id, name, difficulty }) => ({ id, name, difficulty, distance: "The deep" })),
+    );
     expect(choices.at(-1)?.distance).toBe("The deep");
   });
 

@@ -17,14 +17,11 @@ import {
   people,
   rules,
   SEA,
+  verdicts,
   words as w,
 } from "./inherent-vice-words";
 
 const { Lucky, Magnus } = people;
-export const verdicts = [
-  { says: "Tell him", as: "closed", after: w.tell, unseen: true },
-  { says: "Keep her secret", as: "open", after: w.keep, unseen: true },
-] as const;
 
 export const inherentVice: SeaClaims = {
   sea: SEA,

@@ -174,6 +174,8 @@ export interface SeaClaims {
   contacts?: readonly IslandContact[];
   /** Choose the speaker before looking up memories. */
   contact?: (game: Game, person: IslandContact) => IslandContact;
+  /** A visitor from another story can take over for the usual contact. */
+  standIn?: (game: Game, person: IslandContact) => IslandContact | undefined;
   /** Adjust the opening and remembered line for the chosen speaker. */
   welcome?: (
     game: Game,
@@ -245,7 +247,7 @@ export interface SeaClaims {
   onFish?: (game: Game) => GameEvent[];
   onSail?: (game: Game) => GameEvent[];
   /** Called once for each remembered sea, even at a foreign island. */
-  onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  onAnchor?: (game: Game, island: number, tools: SeaTools) => GameEvent[] | undefined;
   onBattle?: (game: Game, how: BattleOutcome, tools: SeaTools) => GameEvent[];
   /** Before a record exists, run globally, run locally unrecorded, or remember the sea locally. */
   beforeLanding?: "global" | "unrecorded" | "remember";

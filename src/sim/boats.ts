@@ -48,6 +48,7 @@ import { hasLead, pursuit, visibility } from "./seas/afterglow";
 import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
 import { fog } from "./seas/greenwood";
 import { noticeRange } from "./seas/inherent-vice-water";
+import { weather as calledWeather } from "./seas/join";
 import { inspector, patrolRange } from "./seas/kopekiya-water";
 import { sight as litSight } from "./seas/small-hours";
 import { gather, weighted } from "./sites";
@@ -690,7 +691,7 @@ function isBound(game: Game, { captain, bound }: Boat): boolean {
 
 function moodNow(game: Game, boat: Boat): Boat["mood"] {
   const { mood, kind } = boat;
-  if (pursuit(game)) return "sailing";
+  if (pursuit(game) || calledWeather(game) === "midnight") return "sailing";
   if (mood === "fleeing" && isShy(game, boat)) return "fleeing";
   // Traders keep clear of anybody their power is at war with.
   if (kind === "trader" && isEnemy(game, boat)) {
@@ -749,6 +750,7 @@ function likesItsChances(game: Game, boat: Boat): boolean {
 
 /** It has caught up with the player. Pirates want money, and patrols don't want to talk. */
 export function confront(game: Game, boat: Boat): GameEvent[] {
+  if (calledWeather(game) === "midnight") return [];
   if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
   if (!patrolRange(game, boat)) return [];
   if (boat.kind !== "patrol") return accost(game, boat);

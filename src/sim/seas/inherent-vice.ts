@@ -1,6 +1,5 @@
 import type { Answer, Speaker, Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
-import { verdicts } from "../../content/seas/inherent-vice";
 import {
   ALIBI,
   clippings,
@@ -10,6 +9,7 @@ import {
   places as p,
   people,
   SEA,
+  verdicts,
   words as w,
 } from "../../content/seas/inherent-vice-words";
 import type { SeaTools } from "../sea-tools";

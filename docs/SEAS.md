@@ -2,8 +2,9 @@
 
 Export one [SeaClaims](../src/content/claiming.ts) from `src/content/seas/<sea>.ts`
 through [seas.ts](../src/content/seas.ts). Keep words and numbers in content.
-Write pure hooks in `src/sim/seas/<sea>.ts`. Import claiming types only. Read
-content and use [SeaTools](../src/sim/sea-tools.ts) inside functions to avoid cycles.
+Write pure hooks in `src/sim/seas/<sea>.ts`. Import claiming types and the words
+file. Use [SeaTools](../src/sim/sea-tools.ts) for `written(world, region)` and
+`remember(game, { sea: SEA })` to avoid importing your own definition.
 
 ## Chart order
 
@@ -14,8 +15,10 @@ coal and append stopovers 153–192. Each pass follows registry order.
 2. Name landmarks before `contacts`. A contact’s `former` renames an island.
    Its `rock` adds one at absolute coordinates (Tinder).
 3. Run `chart(world, add)` without `former` (Between), then with it (Slurp).
-   Name what `add(world, point)` returns. Only `former` plus `chart` updates
-   older frozen charts and credits holdings. Saves never acquire stopovers.
+   Name what `add(world, point)` returns. Lid through Slurp keep IDs 193–196.
+   Append new islands after Slurp in decision order. D-168 and D-169 reuse islands.
+   Only `former` plus `chart` updates older frozen charts. Accept `facts.priorHost`
+   in `valid` for an existing claim on the host. Saves never acquire stopovers.
 4. `combineShores` moves sites from `from` or `landmark` to `onto` within one sea.
    Leave ports alone. Story places follow. **Use IDs. Positions change.**
 
@@ -24,7 +27,9 @@ Use `plate` for chart art, `colours` for [UI plates](backlog/ui-polish.md)
 
 ## Talk
 
-- `contact` selects the speaker before memory lookup. `welcome` edits greetings.
+- `contact` picks the speaker. `welcome` edits greetings. A remembered sea’s
+  `standIn` replaces the speaker and bypasses both their memories and `welcome`.
+  Use `tools.localMemory(game, id)` for leads.
   Key `memories` by speaker, `people` and `perks` by ending. Use ` / ` between
   turns and `[character name]` in speech.
 - Use `first` once (`firstAtAnchor` opens automatically), `landing` on returns.
@@ -52,7 +57,7 @@ Use `plate` for chart art, `colours` for [UI plates](backlog/ui-polish.md)
 
 ## Sailing
 
-`onSail` and `onFish` are local. Remembered seas receive `onAnchor` even abroad,
+`onSail` and `onFish` are local. Remembered seas receive `onAnchor(game, id, tools)` even abroad,
 `onBattle` for rounds, results and final spoils, and `onTick` each claims pass.
 Before recording, use `beforeLanding` locally (`remember` or `unrecorded`) or
 everywhere (`global`). Check scalar `facts` with `valid`. Perks affect `loyal`,
@@ -60,7 +65,6 @@ everywhere (`global`). Check scalar `facts` with `valid`. Perks affect `loyal`,
 
 Copy [registry](../test/sim/sea-registry.test.ts), sim, render and browser tests.
 Check routes, mid-speech saves, 200% text and reduced motion. Use `claimAround`
-for eight-claim fixtures. Preserve save version and replay hash.
+for fixtures that claim every island around a host. Preserve save version and replay hash.
 
-Canvas work runs every frame. Never use `ctx.filter`: eleven blurred shapes took a third
-of a second, and Safari has no canvas filters. Draw soft things faint, a few times over.
+Never use `ctx.filter`. Safari lacks canvas filters. Repeat faint shapes for soft edges.
