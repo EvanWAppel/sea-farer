@@ -13,9 +13,11 @@ import { warlordWariness } from "./warlords";
 const note = (text: string): GameEvent => ({ type: "claim-log", text });
 const facts = (g: Game) => g.seas[SEA]?.facts;
 const here = (g: Game) => g.world.regions[g.region]?.name === SEA;
-export function canOffer(g: Game, id: number) {
+export function canOffer(g: Game, id: number, _step: number, tools: SeaTools) {
   const name = g.world.islands.find((i) => i.id === id)?.name;
-  return !(name === "Scuttle" && gone(g, "plongar")) && !(name === "Late" && gone(g, "quill"));
+  if ((name === "Scuttle" && gone(g, "plongar")) || (name === "Late" && gone(g, "quill")))
+    return tools.tradePaused(g, id);
+  return true;
 }
 export function landing(g: Game, island: number): Speech | undefined {
   const f = facts(g);

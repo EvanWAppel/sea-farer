@@ -5,10 +5,15 @@ import {
   contact,
   passTena,
   settle,
+  sonsGone,
   tengis,
   validTena,
 } from "../../sim/seas/tena";
 import type { SeaClaims, Step } from "../claiming";
+import { words as callers } from "./over-my-dead-body-words";
+
+const quietTombs: Step["instead"] = (g) =>
+  sonsGone(g) ? { text: callers.quietTombs, choices: [{ says: "Go on" }] } : undefined;
 export const TENA = "Tena";
 export const locals = [
   {
@@ -393,10 +398,12 @@ export const tena: SeaClaims = {
       steps: [
         {
           text: words.asks.Tuya,
+          instead: quietTombs,
           choices: [{ says: "Take all nine sailing", next: 1, give: [T.passengers] }],
         },
         {
           text: "Nine out. Nine back.",
+          instead: quietTombs,
           choices: [{ says: "Bring them ashore", take: [T.passengers] }],
         },
       ],

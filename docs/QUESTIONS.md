@@ -74,11 +74,11 @@ A label works on a ship with no hands. Ordinary traffic has no regular occasion 
 
 **Recommended:** Give crews brief shore leave at a quay.
 
-### 12. How should Tuya settle the Uulen outing if the nine sons disappear first?
+### 12. Is this how the Uulen outing should end if the nine sons disappear first?
 
-The list ends their outing and visits. The player can still buy or take Uulen.
+Tuya now accepts the quiet tombs on the next visit, which settles the errand. She says an existing line, “Nine quiet tombs.”, under a plain **Go on**. At Late the one with the casserole finishes the funeral the same way with “He was punctual.”
 
-**Recommended:** Let Tuya accept the quiet tombs on the next visit and settle the errand.
+**Recommended:** Keep both endings. Write a longer line for each if you want one.
 
 ### 13. What should changing a paid answer in Fixing To cost?
 

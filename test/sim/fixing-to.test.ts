@@ -12,7 +12,7 @@ import { loseShip } from "../../src/sim/loss";
 import { link, tradeBoat } from "../../src/sim/network";
 import { passQueues } from "../../src/sim/queue";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { blankSea, perksOf, written } from "../../src/sim/sea-memory";
+import { blankSea, perksOf, tradePaused, written } from "../../src/sim/sea-memory";
 import { talkFor } from "../../src/sim/sea-talk";
 import { layout } from "../../src/sim/seas/finders-keepers";
 import { leak } from "../../src/sim/seas/fixing-to-water";
@@ -811,4 +811,156 @@ it.each([
   dock(h, "Arcadia");
   expect(talk(h, "aboard")).toContain("forty verses");
   expect(talk(copy(h), "aboard")).toContain(news);
+});
+
+function sendCallers(g: Game, name: string) {
+  takeIsland(g, dock(g, "Curfew"), "agreement");
+  talk(g, "visit", 1);
+  dock(g, "Glare");
+  for (const s of ["Sit down", name, "Finish the list", "Give them the list", "Send the list"])
+    answer(g, "Glare", s);
+}
+
+it.each([
+  ["Scuttle", "Plongar the Relentless", "Reg"],
+  ["Late", "Mr. Quill", "The one with the casserole"],
+])(
+  "lets the new contact at %s settle the returned problem and restart trade",
+  (place, guest, who) => {
+    const g = start();
+    settle(g, "Mine.");
+    const id = dock(g, place);
+    if (place === "Late") answer(g, place, "Hold the funeral in working hours");
+    answer(g, place, "Declare it solved");
+    for (const i of g.world.islands)
+      if (i.region === g.region && i.id !== id && i.name !== "Well Away")
+        takeIsland(g, i.id, "agreement");
+    dock(g, "Well Away");
+    answer(g, "Well Away", "Leave it on");
+    sendCallers(g, guest);
+    g.tick += ticksIn(2);
+    dock(g, place);
+    const h = copy(g);
+    expect(contactOn(h, id)?.name).toBe(who);
+    expect(tradePaused(h, id)).toBe(true);
+    if (place === "Scuttle") answer(h, place, "Dead");
+    const last = card(h, place).card.choices[0];
+    expect(last.costs?.coin).toBeGreaterThan(0);
+    expect(last.who?.name).not.toBe("Mr. Quill");
+    answer(h, place, place === "Scuttle" ? "Put a dash in box nine" : "Go on");
+    expect(tradePaused(copy(h), id)).toBe(false);
+    expect(holdingOn(h, id)).toBeTruthy();
+  },
+);
+
+it("lets Tuya settle the returned problem after the sons leave during their outing", () => {
+  const g = start();
+  settle(g, "Mine.");
+  const id = dock(g, "Uulen");
+  answer(g, "Uulen", "Declare it solved");
+  g.tick += ticksIn(1);
+  answer(g, "Uulen", "Take all nine sailing");
+  sendCallers(g, "The nine sons of Tengis");
+  dock(g, "Uulen");
+  const h = copy(g);
+  expect(tradePaused(h, id)).toBe(true);
+  const last = card(h, "Uulen").card.choices[0];
+  expect(last.says).not.toBe("Bring them ashore");
+  expect(last.costs?.coin).toBeGreaterThan(0);
+  answer(h, "Uulen", "Go on");
+  expect(tradePaused(copy(h), id)).toBe(false);
+});
+
+it("Bodkin keeps the returned ladder errand at Evermore", () => {
+  const g = start();
+  settle(g, "Mine.");
+  const id = dock(g, "Evermore");
+  talk(g, "ashore");
+  answer(g, "Evermore", "Ask all four peoples about the ladder");
+  answer(g, "Evermore", "Declare it solved");
+  sendCallers(g, "Lady Saelind");
+  g.tick += ticksIn(1);
+  expect(tradePaused(g, id)).toBe(true);
+  for (const place of ["Chop", "Doily", "Prompt", "Evermore"]) {
+    dock(g, place);
+    talk(g, "visit");
+  }
+  answer(g, "Evermore", "Tell Bodkin about the ladder");
+  expect(tradePaused(copy(g), id)).toBe(false);
+});
+
+function corrections(g: Game, name: string) {
+  return claimCards(g)
+    .filter((c) => c.island === land(g, name).id)
+    .flatMap((c) => c.card.choices.map((a) => a.says))
+    .filter((s) => s.startsWith("Take back"));
+}
+it.each([
+  ["Good Behaviour", "Hold the hearing here", "Use the stamped form"],
+  ["Engaged", "Has he put it in writing?", "Use the form"],
+  ["Moan", "Listen with Hob", "Open the jar"],
+])("cannot correct an answer at %s to spend a missing gift", (name, ordinary, gift) => {
+  const g = start();
+  settle(g, "Nobody's.");
+  dock(g, name);
+  if (name === "Moan") answer(g, name, "Ask him to miss one night");
+  answer(g, name, ordinary);
+  expect(corrections(copy(g), name).some((s) => s.endsWith(gift))).toBe(false);
+});
+
+it("spends a form on the last Go on of a correction, leaving none for Ada", () => {
+  const g = start();
+  settle(g, "Nobody's.");
+  const name = "Good Behaviour";
+  dock(g, name);
+  answer(g, name, "Hold the hearing here");
+  dock(g, "Pechat");
+  answer(g, "Pechat", "Take a blank form");
+  dock(g, name);
+  const { island, step, card: c } = card(g, name);
+  const choice = c.choices.findIndex((a) => a.says.endsWith("Use the stamped form"));
+  const cmd = { type: "respond", island, step, choice } as const;
+  expect(obey(g, cmd)).toEqual([]);
+  const h = copy(g);
+  expect(h.claims.reply).toMatchObject({ choice });
+  expect(h.seas.Kopekiya?.facts.blank).toBe(true);
+  obey(h, cmd);
+  expect(h.seas["The Asylum"]?.facts.stamped).toBe(true);
+  dock(h, "Engaged");
+  expect(card(h, "Engaged").card.choices.map((a) => a.says)).not.toContain("Use the form");
+});
+
+it("correcting a discharge to a hearing does not give the form back", () => {
+  const g = start();
+  settle(g, "Nobody's.");
+  dock(g, "Pechat");
+  answer(g, "Pechat", "Take a blank form");
+  const name = "Good Behaviour";
+  dock(g, name);
+  answer(g, name, "Use the stamped form");
+  answer(g, name, String(corrections(g, name).find((s) => s.endsWith("Hold the hearing here"))));
+  expect(copy(g).seas.Kopekiya?.facts.blank).toBeUndefined();
+  expect(g.seas["The Asylum"]?.facts.stamped).toBeFalsy();
+});
+
+it.each([true, false])("remembers whether Hob's first answer spent a jar (%s)", (opened) => {
+  const g = start();
+  settle(g, "Nobody's.");
+  g.xp = xpFor(7);
+  g.coin = 2000;
+  dock(g, "Hush");
+  expect(obey(g, { type: "sea-buy", item: "silence" })[0]?.type).toBe("claim-log");
+  dock(g, "Moan");
+  const jar = "Open the jar",
+    listen = "Listen with Hob";
+  if (!opened) answer(g, "Moan", "Ask him to miss one night");
+  answer(g, "Moan", opened ? jar : listen);
+  const options = corrections(copy(g), "Moan");
+  expect(options).toEqual([
+    opened
+      ? "Take back “Open the jar” · Listen with Hob"
+      : "Take back “Listen with Hob” · Open the jar",
+  ]);
+  answer(g, "Moan", String(options[0]));
+  expect(copy(g).seas["The Bleeding Edge"]?.facts.silence).toBeUndefined();
 });

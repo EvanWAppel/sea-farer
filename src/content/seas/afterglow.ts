@@ -10,6 +10,7 @@ import {
   validHere,
   welcome,
 } from "../../sim/seas/afterglow";
+import { gone } from "../../sim/seas/guests";
 import type { Answer, SeaClaims } from "../claiming";
 import { SEA_LEVELS } from "../levels";
 import { things } from "./things";
@@ -244,6 +245,7 @@ const wrong = "That's a hymn! That's what they'd want me to think!";
 const audience = { name: "The crew", description: "Dud", portrait: "" };
 const norman = { name: "Norman", description: "Dud", portrait: "" };
 const quill = { name: "Mr. Quill", description: "Late", portrait: "" };
+const punctual = "He was punctual.";
 const bottle: Answer = {
   says: things.open,
   after: things.norman,
@@ -428,7 +430,9 @@ export const afterglow: SeaClaims = {
         {
           scene: "The rest of Late has come.",
           speaker: { name: "The mourners", description: "Late", portrait: "" },
-          text: "He was punctual.",
+          text: punctual,
+          instead: (g) =>
+            gone(g, "quill") ? { text: punctual, choices: [{ says: "Go on" }] } : undefined,
           choices: [
             {
               says: "Let him say a few words",

@@ -579,3 +579,32 @@ it("reopens an old unsigned job reply on Magda's new terms", () => {
   g.claims.reply.choice = 99;
   expect(() => copy(g)).toThrow(/reply/);
 });
+
+it("skips Saelind's letter after the Callers take her", () => {
+  const g = win();
+  const curfew = land(g, "Curfew");
+  g.region = landOf(g, curfew).region;
+  takeIsland(g, curfew, "agreement");
+  talk(g, "visit", 1);
+  land(g, "Glare");
+  for (const label of [
+    "Sit down",
+    "Lady Saelind",
+    "Finish the list",
+    "Give them the list",
+    "Send the list",
+  ]) {
+    const card = claimCards(g).find((c) => c.step === "conflict");
+    if (!card) throw Error("missing list");
+    answer(
+      g,
+      "Glare",
+      card.card.choices.findIndex((a) => a.says === label),
+    );
+  }
+  g.region = landOf(g, land(g, "Arcadia")).region;
+  for (const phrase of ["bins", "towel", "ladder"]) {
+    g.tick += ticksIn(rules.letterDays);
+    expect(talk(g, atSea(g))).toContain(phrase);
+  }
+});

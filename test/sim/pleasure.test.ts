@@ -600,3 +600,15 @@ it("hears from a patient only after finishing The Asylum since Tender", () => {
   pick(v, "Dame Agony");
   expect(read(copy(v))).toContain("pay for the air");
 });
+
+it("does not send the jar offshore once Tender has been found", () => {
+  const g = start("Inherent Vice");
+  land(g, "Motive");
+  obey(g, { type: "anchor", down: false });
+  passClaims(g);
+  const tender = g.world.islands.find((i) => i.name === "Tender");
+  if (!tender) throw Error("missing Tender");
+  tender.seen = true;
+  g.tick += ticksIn(3);
+  expect(atSea(copy(g))).toBeNull();
+});

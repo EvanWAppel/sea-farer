@@ -270,6 +270,8 @@ it("takes the sons off the passenger list and ends their outing", () => {
     .find((a) => a.says === "Ask about the contact");
   expect(lead?.after).toContain("Tuya");
   expect(lead?.after).not.toContain("Bring them ashore");
+  answer(h, "Go on");
+  expect(copy(h).holdings.some((x) => x.island === land(h, "Uulen").id)).toBe(true);
 });
 it("puts a real name on the list first in Dame Agony's praise", () => {
   const g = start();
@@ -816,4 +818,16 @@ it("doesn't let I Stand Corrected speak for the empty ice", () => {
       .flatMap((c) => c.card.choices.map((a) => a.says))
       .join(" "),
   ).not.toContain("Chip round him");
+});
+
+it("the committee stops following when the casserole takes Quill's desk", () => {
+  const g = start();
+  visit(g, "Lid");
+  talk(g, "ashore", 1);
+  guests(g, true);
+  sendName(g, "Mr. Quill");
+  const h = copy(g);
+  expect(h.seas["The Afterglow"]?.facts.following).toBe(true);
+  visit(h, "Tick");
+  expect(talkFor(h, "ashore")).toBeUndefined();
 });

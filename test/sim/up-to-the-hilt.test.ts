@@ -434,7 +434,7 @@ it("waits for all three claims even when all three confidences are known", () =>
   });
 });
 
-it("brings the purchased sword to Skathe and Jiro's answer to Ebba", () => {
+it.each([true, false])("Ebba quotes Jiro after a sword sale (inspected %s)", (inspect) => {
   const g = beach();
   answer(g);
   talk(g, atSea(g), 1);
@@ -445,7 +445,7 @@ it("brings the purchased sword to Skathe and Jiro's answer to Ebba", () => {
   const m = blankSea();
   h.seas["Blue Murder"] = m;
   m.arrived = true;
-  expect(talk(h, atLanding(h))).toContain("his fucking *taxes?*");
+  if (inspect) expect(talk(h, atLanding(h))).toContain("his fucking *taxes?*");
   for (const i of h.world.islands)
     if (i.region === h.region && i.id !== id) takeIsland(h, i.id, "agreement");
   answer(h);
