@@ -99,7 +99,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   and Sister Belet can each be won round once and will then be civil. See
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). Each turn waits for the player
   and survives a save.
-- **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
+- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea and Ur-Gamesh, going ashore brings a greeting.
+  Where the speaker has a portrait, the words and answers scroll on the left and the
+  picture stays on the right. On a narrow page or at double text size the picture
+  goes above the words. Purchase and force run across the page below. A harbour
+  greets the player on its first tab. The chart keeps its small round portraits.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.
   Use local goodwill for a wary, neutral or warm reception, and stability at holdings

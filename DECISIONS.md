@@ -1015,3 +1015,20 @@ empty one laid up at Qarit by name and use the same check for crew and cargo as 
 This keeps the flagship and its people safe. Belet takes all food aboard, even in a
 test game. Holding the rope and sitting with Immer move daylight on to dusk. At night
 there's no daylight left to spend.
+
+## D-148 · 2026-12-31 · Bigger pictures *(draft for Evan)*
+
+Give the words and answers their own scroll beside the portrait. Use a page up to
+76 rem wide, capped at 1,720 pixels, and enlarge the words by a quarter. Below
+54 rem of usable width, including at double text size, put the face above the
+words and give it at most 22% of the window height or 14 rem, whichever is less.
+The calm picture sets the 820 pixel limit for every mood until the sheets are
+redrawn. Keep the bruise and plaster in proportion to the frame.
+
+Put the greeting first on the harbour's opening tab. Leave a glimpse of the work
+below it. That keeps the drawing of the place, gives the market the whole width
+and costs a scroll on arrival. Keep the small lesson card and chart card.
+
+Follow the speaker even away from home. Temmet brings Qarit's reception and any
+injury with her to Clara's. Use Clara's calm face on the beach, in letters and
+on the step. Give a speaker with no picture the space for words.

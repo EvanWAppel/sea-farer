@@ -1,0 +1,13 @@
+/* The calm portraits are all square. The old expression sheets share their display limit. */
+.modal:has(.exchange) {
+  --portrait: 820px;
+  --spread: min(76rem, 1720px);
+  --speech: 1.25rem;
+  --room: max(45dvh, 100dvh - 10rem);
+  --small-portrait: min(22dvh, 14rem);
+}
+
+/* Leave a glimpse of the market or the ship below the greeting. */
+.port .exchange {
+  --room: min(88cqh, 60dvh);
+}

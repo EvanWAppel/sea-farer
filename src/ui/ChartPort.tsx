@@ -87,7 +87,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
         </button>
       </header>
       {(depot || port) && <Picture place={place} label={island.name} />}
-      {person && <WelcomeAshore person={person} mood={moodOn(game, id)} />}
+      {person && <WelcomeAshore compact person={person} mood={moodOn(game, id)} />}
       <div class="quay">
         <span>
           {sites.length ? [W.supplies, ...sites.map((g) => GOODS[g].name)].join(" · ") : W.noSites}

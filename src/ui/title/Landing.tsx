@@ -3,8 +3,8 @@ import { ARRIVAL, CLARA } from "../../content/arcadia";
 import { TITLE } from "../../content/text";
 import { PLAYER_NAME_LENGTH } from "../../content/tuning";
 import { Modal } from "../Modal";
-import { portraitUrl } from "../portrait";
 import { ignoreRepeats } from "../settle";
+import { Exchange } from "../Welcome";
 
 interface Props {
   onClose: () => void;
@@ -51,29 +51,30 @@ export function Landing({ onClose, onAnswer }: Props) {
 
   return (
     <Modal key="beach" class="beach" label={ARRIVAL.beach} onClose={onClose}>
-      <img src={portraitUrl(CLARA)} alt={CLARA.description} />
-      <div class="exchange" onKeyDownCapture={ignoreRepeats}>
-        <h2 tabIndex={-1} data-first>
-          {ARRIVAL.beach}
-        </h2>
-        <div>
-          <h3>{player}</h3>
-          <p>“{ARRIVAL.claim(player)}”</p>
+      <Exchange person={CLARA} mood="neutral">
+        <div class="beach-words" onKeyDownCapture={ignoreRepeats}>
+          <h2 tabIndex={-1} data-first>
+            {ARRIVAL.beach}
+          </h2>
+          <div>
+            <h3>{player}</h3>
+            <p>“{ARRIVAL.claim(player)}”</p>
+          </div>
+          <div>
+            <h3>{CLARA.name}</h3>
+            <p>“{CLARA.reply}”</p>
+          </div>
+          <div class="answers">
+            <button type="button" class="primary" onClick={() => onAnswer(player, true)}>
+              {ARRIVAL.yes}
+            </button>
+            <button type="button" onClick={() => onAnswer(player, false)}>
+              {ARRIVAL.no}
+            </button>
+          </div>
+          <small>{ARRIVAL.help}</small>
         </div>
-        <div>
-          <h3>{CLARA.name}</h3>
-          <p>“{CLARA.reply}”</p>
-        </div>
-        <div class="answers">
-          <button type="button" class="primary" onClick={() => onAnswer(player, true)}>
-            {ARRIVAL.yes}
-          </button>
-          <button type="button" onClick={() => onAnswer(player, false)}>
-            {ARRIVAL.no}
-          </button>
-        </div>
-        <small>{ARRIVAL.help}</small>
-      </div>
+      </Exchange>
     </Modal>
   );
 }

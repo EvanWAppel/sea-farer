@@ -67,14 +67,26 @@ test("Herschel won't accept an unpaid claim", async ({ page }) => {
 test("Beth welcomes the player ashore and keeps the claim conversation separate", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const faces: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/contacts/")) faces.push(new URL(request.url()).pathname);
+  });
   const game = visit("Birch Landing");
   await open(page, game);
+  expect(faces).toEqual([]);
   await page.keyboard.press("KeyF");
   await expect(page.getByRole("dialog")).toBeVisible();
   const welcome = page.getByTestId("welcome");
   await expect(welcome.getByRole("img", { name: /Beth/ })).toBeVisible();
   await expect(welcome).toContainText("If you see any logs");
   await expect(page.getByTestId("claim-agreement")).toHaveCount(0);
+  const face = welcome.locator(".islander");
+  await expect(face).toBeInViewport({ ratio: 1 });
+  expect(await face.evaluate((el) => el.clientWidth)).toBeGreaterThan(300);
+  await expect.poll(() => faces).toEqual(["/contacts/beth.jpg"]);
+  await page.getByRole("tab").last().click();
+  await expect(welcome).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("KeyC");
   const panel = page.getByRole("dialog", { name: "Claiming Birch Landing" });
@@ -84,9 +96,28 @@ test("Beth welcomes the player ashore and keeps the claim conversation separate"
   await panel.getByRole("img", { name: /Beth/ }).evaluate((img: HTMLImageElement) => img.decode());
   await expect(panel.getByTestId("claim-agreement")).toBeVisible();
   await expect(panel.getByTestId("claim-force")).toBeVisible();
+  const picture = panel.locator(".islander");
+  const rect = await picture.boundingBox();
+  if (!rect) throw Error("missing Beth");
+  expect(rect.width).toBeGreaterThan(480);
+  expect(rect.width).toBeCloseTo(rect.height, 0);
+  expect(
+    await panel.locator(".conversation").evaluate((el) => el.getBoundingClientRect().right),
+  ).toBeLessThan(rect.x);
+  for (const way of ["agreement", "force"]) {
+    const box = await panel.getByTestId(`claim-${way}`).boundingBox();
+    expect(box?.y).toBeGreaterThan(rect.y + rect.height);
+    expect(box?.width).toBeGreaterThan(rect.width * 2);
+  }
   await page.screenshot({ path: "shots/beth.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await panel.evaluate((p) => p.scrollWidth - p.clientWidth)).toBe(0);
+  const stacked = await picture.boundingBox();
+  if (!stacked) throw Error("missing Beth");
+  expect(stacked.width).toBeLessThan(rect.width);
+  expect(
+    await panel.locator(".conversation").evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThan(stacked.y + stacked.height);
 });
 
 test("a sighted harbour offers a course but withholds trade and stores before the first anchorage", async ({
@@ -120,6 +151,9 @@ test("a sighted harbour offers a course but withholds trade and stores before th
     450 + (island.y - game.ship.y) * VIEW.zoom.start,
   );
   await expect(panel.getByRole("table")).toBeVisible();
+  const thumbnail = panel.locator(".islander");
+  await expect(thumbnail).toHaveCSS("border-radius", "50%");
+  expect(await thumbnail.evaluate((el) => el.clientWidth)).toBeLessThan(100);
   await expect(assign).toBeVisible();
   await expect(panel.getByText("Island stores")).toHaveCount(0);
   await panel.getByRole("button", { name: "Claim options" }).click();
