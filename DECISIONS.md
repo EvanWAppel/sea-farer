@@ -1982,3 +1982,37 @@ quiet or sound. A foghorn still carries through a disguise. Look up Blue
 Murder’s problems and perks at play time so either module can load first.
 Keep the one picker and check for Bated and prior ownership on the same
 saved chart.
+
+## D-178 · 2027-01-01 · The way into the deep *(draft for Evan)*
+
+Take the seven gifts from the sea records. Keep the order they arrive
+in, since two deals can be made with the clock stopped. For old ties
+use the order in the entry. The fourth names the pilot for the fleet.
+Remember the quay too. Skathe can give her blessing in Mai Tai Town.
+For an old gift or one given at sea use the giver's seat. Show the
+quay once the player owns a frigate or leviathan, even one laid up or
+with a captain. Leave the ship where it is.
+
+Put the line one island sight range inside the outer edge of the ocean.
+The nearest sea can change before a ship leaves the rim. Count only
+inward crossings. A lost ship spends a day away, with the world still
+running and nothing taken from the hold. Put her off the last rim shore
+she weighed anchor at, or the nearest one if we have no departure.
+Captains keep to the rim until the fourth gift. Keep the track a captain
+started on even if the pilot joins halfway round. Put old rim orders
+on the same route and keep their dates.
+
+In an old game count the ship's position, a berth, market, claim, ship
+or holding beyond the rim, a sea record there, a hazard met, a machine
+running or a descent at the hub. Maps and gossip can mark an island as
+seen. A trip out and back that left no trace can't be told from a game
+that stayed on the rim. Keep the way open on evidence alone. Move a
+saved reply along with the new line at the pier or the jar.
+
+Deep starts and bots that need the crossing get the first four gifts
+in the table and Hod, with the farewells over. Leave every island and
+choice open. Use the ship's notices for the first gift and word from
+the previous giver. At the quay use the local successor with a note.
+Call Grug's stand-in the keeper of Flue. The short stage directions,
+speaker labels, Skip, word from one warlord to the next and the stop
+at the Join are for Evan's ear. Mr. Cope keeps his hat down.

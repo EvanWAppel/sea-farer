@@ -1,5 +1,6 @@
 import { faceForSpeaker } from "../app/contact";
 import { CLAIM_WORDS } from "../content/claiming";
+import { DEEP } from "../content/deep";
 import { CLAIMING } from "../content/empire-words";
 import { BARS } from "../content/fleet-words";
 import { WELCOME } from "../content/reception";
@@ -100,6 +101,11 @@ export function Conversation({ game, order }: Props) {
             ) : (
               <button type="button" data-first class="primary" onClick={() => next()}>
                 {CLAIM_WORDS.continue}
+              </button>
+            )}
+            {cursor.scene === "passage" && !game.deep.lost && (
+              <button type="button" onClick={() => order({ type: "conversation", scene: "close" })}>
+                {DEEP.skip}
               </button>
             )}
             {page.answers.some((a) => a.bar === "crew-full") && (

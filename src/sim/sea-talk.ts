@@ -1,6 +1,8 @@
 import { SEA_CLAIMS, type SeaClaims, type Speech, type TalkKind } from "../content/claiming";
+import { DEEP } from "../content/deep";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { PEOPLE_TIME, PEOPLE_WORDS as W } from "../content/ur-people";
+import { deepPilot } from "./deep-passage";
 import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
 import { landOf } from "./regions";
@@ -83,7 +85,20 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   if (!sea || sea.sea === UR_GAMESH) return;
   const m = seaMemory(g, sea.sea);
   if (!offer && sea.first && !m?.arrived) {
-    const speech = typeof sea.first === "function" ? sea.first(g) : sea.first;
+    let speech = typeof sea.first === "function" ? sea.first(g) : sea.first;
+    const pilot = deepPilot(g);
+    if (pilot && sea.sea === "Inherent Vice")
+      speech = {
+        ...speech,
+        speakers: [pilot.name, speech.speaker ?? W.captain],
+        lines: [DEEP.vice, ...speech.lines],
+      };
+    if (pilot && sea.sea === "Pleasure")
+      speech = {
+        ...speech,
+        speakers: [...speech.lines.map(() => speech.speaker ?? W.captain), pilot.name],
+        lines: [...speech.lines, DEEP.jar],
+      };
     return {
       sea,
       island,

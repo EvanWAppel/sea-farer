@@ -1,6 +1,7 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { Giver } from "../content/deep";
 import type { DriveId, StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
 import type { Gender } from "../content/gender";
@@ -41,6 +42,14 @@ export interface Game {
   /** The existing conversation cursor and Ur-Gamesh API. Saved under Ur-Gamesh with the other seas. */
   memory: Memory;
   seas: Record<string, SeaMemory>;
+  deep: {
+    order: Giver[];
+    legacy: boolean;
+    sent: boolean;
+    lost: boolean;
+    shore: number | null;
+    quay?: number;
+  };
   claims: {
     /** Null step means settled. A purchase or assault can claim the island without settling it. */
     problems: { island: number; step: number | null; since: number; claimed: boolean }[];
@@ -280,6 +289,8 @@ export interface Captain {
 export type Leg = Pick<Fleet, "from" | "left" | "lands"> & {
   /** World units per day at departure, before eating into the cargo. */
   pace?: number;
+  /** An unguided frigate follows the rim for this whole leg. */
+  rim?: true;
   /** The cargo's origin, if a diversion brought the ship to another island. */
   loaded?: number;
 };

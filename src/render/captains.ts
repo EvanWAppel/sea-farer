@@ -1,9 +1,8 @@
 import { VIEW } from "../content/view";
-import { whereabouts } from "../sim/convoy";
+import { routeAccess, whereabouts } from "../sim/convoy";
 import type { Vec } from "../sim/geometry";
 import type { Boat, Captain, Course, Game } from "../sim/state";
 import type { Access } from "../sim/waterway";
-import { accessOf } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
 import { label } from "./holdings";
 import { GLOW, INK, PAPER, RED } from "./ink";
@@ -74,7 +73,7 @@ export function drawCaptains(
   for (const { id, leg, island, order, course, ship } of game.captains) {
     // An escort who is in sight is only ever on the way to the player.
     if (!leg || course || (order?.kind === "escort" && met.has(id))) continue;
-    const points = courseOf(game, { ...leg, to: island }, accessOf(ship)).map((at) =>
+    const points = courseOf(game, { ...leg, to: island }, routeAccess(game, ship, leg)).map((at) =>
       toScreen(camera, at),
     );
     ctx.strokeStyle = RED;
@@ -157,7 +156,7 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
   const runs = new Map<string, { from: number; to: number; draft: Access }>();
   for (const { order, ship } of game.captains)
     if (order?.kind === "supply") {
-      const draft = accessOf(ship);
+      const draft = routeAccess(game, ship);
       const leg = { from: Math.min(order.from, order.to), to: Math.max(order.from, order.to) };
       runs.set([leg.from, leg.to, JSON.stringify(draft)].join(" "), { ...leg, draft });
     }

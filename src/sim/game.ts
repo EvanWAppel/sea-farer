@@ -1,5 +1,6 @@
 import { ARCADIA } from "../content/arcadia";
 import { SEA_CLAIMS } from "../content/claiming";
+import { DEEP } from "../content/deep";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
@@ -18,6 +19,7 @@ import { firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
+import { lostAtSea, noteBlessings } from "./deep-passage";
 import { depthRisk, passDepth, passLeak, returningHome, tooDeepAt } from "./deeps";
 import { passDrive } from "./drives";
 import { heed, passEvents, rest } from "./events";
@@ -45,6 +47,7 @@ import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
 import { reasonable } from "./reasonableSea";
 import { orderRefit } from "./refits";
+import { onRim } from "./regions";
 import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
@@ -159,6 +162,7 @@ function begin(
     holdings: [],
     memory: freshMemory(),
     seas: {},
+    deep: { order: [], legacy: false, sent: false, lost: false, shore: null },
     claims: {
       problems: [],
       things: [],
@@ -242,7 +246,13 @@ const ASHORE: ReadonlySet<Command["type"]> = new Set([
  */
 export function obey(game: Game, command: Command): GameEvent[] {
   settleFuel(game.ship);
+  const anchored = game.ship.anchored && game.ship;
   const events = carryOut(game, command);
+  if (anchored === game.ship && !game.ship.anchored && HULLS[game.ship.kind].draft === "ocean") {
+    const land = game.world.islands.find((i) => atCoast(i, game.ship));
+    const sea = land && game.world.regions[land.region];
+    if (land && sea && onRim(sea)) game.deep.shore = land.id;
+  }
   // An opponent taking the first turn can finish a fight in the order that starts it.
   const end = events.find((e) => e.type === "battle-over");
   const how =
@@ -259,6 +269,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
   settleFuel(game.ship);
   topUp(game);
   if (events[0]?.type !== "refused") syncRoster(game);
+  noteBlessings(game, events);
   return events;
 }
 
@@ -477,6 +488,7 @@ function settled(game: Game, events: GameEvent[]): GameEvent[] {
 
 function weighAnchor(game: Game): GameEvent[] {
   const events = walkOut(game);
+
   game.ship.anchored = false;
   game.work = null;
   return events;
@@ -512,7 +524,10 @@ function patch(game: Game): GameEvent[] {
 export function step(game: Game, commands: readonly Command[], view?: Watched): GameEvent[] {
   const before = game.tick;
   const events = advance(game, commands);
-  if (game.tick !== before) passNeon(game, view);
+  if (game.tick !== before) {
+    passNeon(game, view);
+    if (game.claims.conflicts.length) noteBlessings(game, events);
+  }
   syncRoster(game, true);
   return events;
 }
@@ -534,8 +549,10 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 
   const spare = ship.hull < HULL.holed && returningHome(game, from);
   const sailed = game.tick;
-  const depth = passDepth(game, risk, from);
-  if (depth.some((e) => e.type === "turned-back")) {
+  const lost = lostAtSea(game, from);
+  const depth = lost ? [] : passDepth(game, risk, from);
+  if (lost || depth.some((e) => e.type === "turned-back")) {
+    if (lost) game.tick += ticksIn(DEEP.days) - 1;
     game.region = regionAt(world, ship).id;
     events.push(...depth);
     // The crossing charged the flagship through this tick. Run the intervening
@@ -545,7 +562,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
       game.tick = tick;
       if (game.wrecks.length) game.wrecks = game.wrecks.filter((w) => w.until > tick);
       passSky(game);
-      passWorld(game, events, true);
+      passWorld(game, events, true, lost);
       events.push(...passBoats(game, false));
     }
     return events;
@@ -595,9 +612,9 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 }
 
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
-function passWorld(game: Game, events: GameEvent[], away: boolean) {
+function passWorld(game: Game, events: GameEvent[], away: boolean, lost = false) {
   rememberPassage(game);
-  events.push(...passClaims(game));
+  if (!lost) events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     if (!away) {

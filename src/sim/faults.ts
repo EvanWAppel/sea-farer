@@ -4,6 +4,7 @@ import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/cap
 import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
+import { DEEP, PILOTS } from "../content/deep";
 import { DRIVE_IDS, type DriveId, REFIT_IDS, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
@@ -181,6 +182,17 @@ export function findFault(game: unknown): Fault {
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
+  const d = game.deep;
+  if (
+    !isRecord(d) ||
+    !flag(d.legacy) ||
+    !flag(d.lost) ||
+    !flag(d.sent) ||
+    !distinct(d.order, Object.keys(PILOTS)) ||
+    (d.sent && d.order.length < DEEP.count) ||
+    !(d.shore === null || count(d.shore))
+  )
+    return "deep";
   return (
     faultInWorld(game) ??
     faultInNeon(game) ??
@@ -389,6 +401,18 @@ function faultInSeas(g: Game): Fault {
         return "seas";
     }
   }
+  // Only authored charts have the conflicts that back the order. Generated bot charts have none.
+  if (
+    !g.testing &&
+    g.deep.order.some((name) => {
+      const host = SEA_CLAIMS.find((s) => s.sea === name)?.conflict?.island;
+      return !g.seas[name]?.facts.blessing && g.world.islands.some((i) => i.name === host);
+    })
+  )
+    return "deep";
+  if (g.deep.shore !== null && !g.world.islands.some((i) => i.id === g.deep.shore)) return "deep";
+  if (g.deep.quay !== undefined && !g.world.islands.some((i) => i.id === g.deep.quay))
+    return "deep";
   return null;
 }
 
@@ -1465,6 +1489,7 @@ function faultInCaptains(game: Rec): Fault {
     if (
       !isRecord(l) ||
       !oneOf(l.from, islands) ||
+      (l.rim !== undefined && l.rim !== true) ||
       (l.loaded !== undefined && !oneOf(l.loaded, islands)) ||
       !count(l.left, now) ||
       !count(l.lands, AGES) ||
@@ -1475,7 +1500,12 @@ function faultInCaptains(game: Rec): Fault {
     // A damaged ship going round the ocean may need longer than a power's
     // fleet. Check its actual voyage at the pace it made when it left.
     if (!num(l.pace, RICH) || l.pace <= 0 || faultInShip(ship, 1) !== null) return false;
-    const route = [game as unknown as Game, l.from as number, to, accessOf(ship as Ship)] as const;
+    const route = [
+      game as unknown as Game,
+      l.from as number,
+      to,
+      l.rim ? "deep" : accessOf(ship as Ship),
+    ] as const;
     // The saved dates still govern position and landfall after the route is tuned.
     const expected = Math.max(2 * TRAFFIC.think, ticksIn(wayTo(...route) / l.pace));
     const duration = l.lands - l.left;

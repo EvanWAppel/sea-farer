@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
 import { RADIUS, ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { keepCompany, passBoats } from "../../src/sim/boats";
+import { givePassage } from "../../src/sim/deep-passage";
 import { canGetTo, crossingWear, tooDeepAt } from "../../src/sim/deeps";
 import {
   canReach,
@@ -84,7 +85,11 @@ it("counts the drive and one set of strakes, with the ocean reserved for frigate
   for (const kind of ["frigate", "leviathan"] as const) {
     Object.assign(game.ship, { kind, drive: "sail", gear: [] });
     expect(fitness(game.ship)).toBe(6);
+    expect(canGetTo(game, deep)).toBe(false);
+    givePassage(game);
     expect(canGetTo(game, deep)).toBe(true);
+    game.deep.order = [];
+    game.deep.sent = false;
   }
 });
 

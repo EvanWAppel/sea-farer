@@ -355,7 +355,9 @@ export function Hud(props: Props) {
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
           {(chartOpen || legend) && fleet}
-          {legend && <Legend captains={game.captains.length > 0} draft={draftOf(game.ship)} />}
+          {legend && (
+            <Legend game={game} captains={game.captains.length > 0} draft={draftOf(game.ship)} />
+          )}
           <div class="card helm" style={paper("helm")} data-trouble={danger || undefined}>
             <div class="position plate" style={plateFor(officialRegion(game, game.region))}>
               <strong data-testid="region">{officialRegion(game, game.region)}</strong>

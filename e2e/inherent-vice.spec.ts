@@ -19,6 +19,8 @@ test("start in the deep and visit the street at double text size", async ({ page
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.keyboard.press("KeyE");
   const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Keep her straight.");
+  await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog.locator("em")).toContainText("She crossed the street.");
   await dialog.getByRole("button", { name: "That's not my name." }).click();
   await expect(dialog).toContainText("Sure it isn't, Dock.");

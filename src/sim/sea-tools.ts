@@ -2,6 +2,7 @@ import { breakOff, startBattle } from "./battle";
 import { clearWater, newShip } from "./berth";
 import { type Build, fitOut } from "./boats";
 import { roomFor } from "./cargo";
+import { deepPilot } from "./deep-passage";
 import { crossingAt, isWithin, watersOf } from "./depths";
 import { takeIsland } from "./holdings";
 import { loseShip } from "./loss";
@@ -27,6 +28,7 @@ function fight(game: Game, island: number, name: string, build: Build) {
 function makeTools() {
   return {
     newShip,
+    deepPilot,
     crossingAt,
     atCoast,
     regionAt,

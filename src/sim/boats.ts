@@ -23,7 +23,7 @@ import { edgeOver, handlingIn, isFollowing, isGuarding, keepStation, withPlayer 
 import { beingPutBack, callCaptains, callFleets, captainCrossing, isOnErrand } from "./convoy";
 import { pilotCourse } from "./course";
 import { hasSailed } from "./crews";
-import { sailingAccess } from "./deeps";
+import { helmAccess } from "./deeps";
 import {
   bandsPast,
   canReach,
@@ -675,7 +675,7 @@ function think(game: Game, boat: Boat, canHail: boolean): GameEvent[] {
           {
             ...sailorOf(game, ship),
             world: around(game.world, ship),
-            draft: boat.captain !== undefined ? sailingAccess(game.world, ship) : draftFor(boat),
+            draft: boat.captain !== undefined ? helmAccess(game, ship) : draftFor(boat),
           },
           to,
         )

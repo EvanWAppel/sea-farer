@@ -1,5 +1,6 @@
 import { HULLS } from "../content/hulls";
 import { type Depth, DISC, HULL, ROUGH, TICKS_PER_SECOND, TOO_DEEP } from "../content/tuning";
+import { needsGuide, withoutGuide } from "./deep-passage";
 import {
   type Crossing,
   canReach,
@@ -34,7 +35,8 @@ const startOf = (game: Pick<Game, "world" | "ship">): Vec =>
   fitStart(game.world, game.ship, accessOf(game.ship));
 
 /** Whether the player's ship can get to a place without going into water too deep for it. */
-export const canGetTo = (game: Pick<Game, "world" | "ship">, to: Vec): boolean =>
+export const canGetTo = (game: Game | Pick<Game, "world" | "ship">, to: Vec): boolean =>
+  (!("deep" in game) || !needsGuide(game, to)) &&
   canReach(game.world, startOf(game), to, accessOf(game.ship));
 
 /** The least fitness that opens the way. Zero for a local trip or a passage governed by depth. */
@@ -288,4 +290,10 @@ export function passDepth(game: Game, was: DepthRisk, from: Vec): GameEvent[] {
   }
   if (before >= HULL.holed && ship.hull < HULL.holed) events.push({ type: "holed" });
   return events;
+}
+
+/** Keep plotted rim passages on the rim even when a straight chord would cut across the deep. */
+export function helmAccess(game: Game, ship: Ship) {
+  const access = sailingAccess(game.world, ship);
+  return access === "ocean" && withoutGuide(game) ? "deep" : access;
 }

@@ -28,6 +28,7 @@ import {
 import { SHOPPING } from "../content/ur-story";
 import { weightOf } from "./cargo";
 import { claimCards, readRequest } from "./claiming";
+import { passageSpeech } from "./deep-passage";
 import { isWithin, watersOf } from "./depths";
 import { mostHands } from "./fittings";
 import { offerFor } from "./fleet";
@@ -55,6 +56,7 @@ type Option = "rope" | "stores" | "skiff" | "truth";
 export type Scene =
   | SeaScene
   | Option
+  | "passage"
   | "intro"
   | "why"
   | "letter"
@@ -155,9 +157,11 @@ export function rememberPassage(g: Game) {
 }
 
 export const isAboard = (scene: Scene) =>
-  ["intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
+  ["passage", "intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
 export function atSea(g: Game): Scene | null {
   if (specialMessage(g)) return "message";
+  if (!g.battle && (!g.memory.active || g.memory.active.scene === "passage") && passageSpeech(g))
+    return "passage";
   if (g.ship.anchored && !g.battle) {
     const first = talkFor(g, "ashore");
     if (first?.kind === "first" && first.sea.firstAtAnchor) return "ashore";
@@ -305,6 +309,11 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     if (line) add(contact.name, { lines: [line] });
   }
   switch (scene) {
+    case "passage": {
+      const speech = passageSpeech(g);
+      if (speech) add(W.cook, speech);
+      break;
+    }
     case "intro":
       add(W.cook, INTRO);
       break;
@@ -435,6 +444,10 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
   const island = here(g);
   m.active = null;
   switch (scene) {
+    case "passage":
+      if (g.deep.lost) g.deep.lost = false;
+      else g.deep.sent = true;
+      break;
     case "aboard":
     case "ashore":
     case "inspect":
@@ -553,6 +566,7 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
     m.active = null;
     return [];
   }
+  if (scene === "close" && c?.scene === "passage" && !g.deep.lost) return finish(g, c);
   if (m.read && scene !== "read" && scene !== "close") return refuse("engaged");
   if (c && scene !== "next") return refuse("engaged");
   if (scene === "read") {

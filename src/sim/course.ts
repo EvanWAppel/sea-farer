@@ -4,7 +4,7 @@ import { LOCAL } from "../content/reasonable";
 import { DISC } from "../content/tuning";
 import { approachSite, siteBerth } from "./approach";
 import { beingPutBack, boatFor, boatOfCaptain, nearestIsland, setOut, whereabouts } from "./convoy";
-import { canGetTo, canPlot, sailingAccess } from "./deeps";
+import { canGetTo, canPlot, helmAccess, sailingAccess } from "./deeps";
 import { fitStart } from "./depths";
 import { levelOf } from "./experience";
 import { clearWaterNear } from "./field";
@@ -162,7 +162,7 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
   }
   if (!first && game.tick % LOCAL.interval !== 0) return;
   const sailor = sailorOf(game, ship);
-  sailor.draft = sailingAccess(game.world, ship);
+  sailor.draft = helmAccess(game, ship);
   const { rudder } = steerFor(sailor, course);
   Object.assign(ship, { sail: course.speed, rudder, anchored: false });
 }

@@ -1,4 +1,5 @@
 import type { Answer, SeaClaims } from "../../content/claiming";
+import { DEEP, PILOTS } from "../../content/deep";
 
 import {
   CURFEW,
@@ -120,6 +121,20 @@ export const pass: NonNullable<SeaClaims["onTick"]> = (g, tools) => {
   if (f.side !== undefined && f.side !== side) {
     f.blind = g.tick + ticksIn(r.blind);
     events.push(log(w.blind));
+    const pilot = tools.deepPilot(g);
+    if (
+      pilot &&
+      !f.stopped &&
+      !g.ship.anchored &&
+      Math.abs(g.ship.x - here.x - r.offset) < r.warning
+    ) {
+      f.stopped = true;
+      Object.assign(g.ship, { speed: 0, sail: 0, rudder: 0, turn: 0 });
+      delete g.course;
+      events.push(
+        log(DEEP.join(pilot.name) + (pilot === PILOTS["The Afterglow"] ? ` ${DEEP.hat}` : "")),
+      );
+    }
   }
   f.side = side;
   function warn(key: string, close: boolean, line: string) {

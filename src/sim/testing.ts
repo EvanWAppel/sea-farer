@@ -5,6 +5,7 @@ import { LOCAL } from "../content/reasonable";
 import { TEST_GAME } from "../content/test-games";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { berth, moor } from "./berth";
+import { givePassage } from "./deep-passage";
 import { tooDeepAt } from "./deeps";
 import { levelOf, TOP_LEVEL, xpFor } from "./experience";
 import { nearEdge } from "./fields";
@@ -47,7 +48,7 @@ export function levelUp(game: Game): GameEvent[] {
   return [{ type: "level", level }];
 }
 
-/** The title offers the rim and written deep seas. A restart can be farther in. */
+/** The title offers the rim and all eight deep seas. A restart can be farther in. */
 export function startInSea(game: Game, region: number): void {
   const { world, ship, sky } = game;
   const sea = world.regions[region];
@@ -59,6 +60,7 @@ export function startInSea(game: Game, region: number): void {
   game.taught = [...LESSON_IDS];
   game.firstDrive = false;
   ship.kind = onRim(sea) ? "brig" : "frigate";
+  if (!onRim(sea)) givePassage(game);
   ship.drive = "diesel";
   ship.gear = [...gear];
   ship.hands = HULLS[ship.kind].maxHands;

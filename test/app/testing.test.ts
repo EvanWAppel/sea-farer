@@ -3,14 +3,12 @@ import { Session } from "../../src/app/session";
 import { levelUp, offersTests, restartTest, testSeas } from "../../src/app/testing";
 import { barTo, whyRefused } from "../../src/app/trial";
 import { foodDays } from "../../src/app/words";
-import { SEA_CLAIMS } from "../../src/content/claiming";
 import { LEVEL_WORDS } from "../../src/content/levels";
 import { TALES } from "../../src/content/tales";
 import { TEST_WORDS } from "../../src/content/test-games";
 import { REFUSED } from "../../src/content/text";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { embark, type Game, newGame } from "../../src/sim/game";
-import { written } from "../../src/sim/sea-memory";
 import { atCoast } from "../../src/sim/world";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
 import { hubGame } from "../helpers/hub";
@@ -95,20 +93,18 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven rim names in order, then written deep seas", () => {
+  it("offers the eleven rim names in order, then all eight deep seas", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
     const choices = testSeas();
     expect(choices.map((c) => c.name)).toEqual([
       ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
-      ...world.regions
-        .filter((r) => r.ring === "deep" && SEA_CLAIMS.some((s) => s.sea === r.name))
-        .map((r) => r.name),
+      ...world.regions.filter((r) => r.ring === "deep").map((r) => r.name),
     ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
     expect(choices[10]?.distance).toContain("six seas");
-    const deep = world.regions.filter((r) => r.ring === "deep" && written(world, r.id));
+    const deep = world.regions.filter((r) => r.ring === "deep");
     expect(choices.slice(11)).toEqual(
       deep.map(({ id, name, difficulty }) => ({ id, name, difficulty, distance: "The deep" })),
     );

@@ -31,7 +31,10 @@ test("a deep start brings the jar to Tender and saves the opening at 200%", asyn
   await page.reload();
   await page.getByRole("button", { name: /Carry on the test game/ }).click();
   await expect(panel).toContainText("onions");
-  await panel.getByRole("button", { name: "Open the jar" }).click();
+  await panel.getByRole("button", { name: "Go on" }).click();
+  const pilot = page.getByRole("dialog", { name: "Hod" });
+  await expect(pilot).toContainText("I'd leave that alone.");
+  await pilot.getByRole("button", { name: "Open the jar" }).click();
   await expect(panel).toContainText("A bell tolls");
 });
 

@@ -224,7 +224,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   her instead. Either way the player gets Highwater and one blessing.
   YOU AND WHOSE ARMY? brings crabs and leaves the choice open.
 
-- **[Inherent Vice](docs/backlog/inherent-vice.md)** (D-168). A frigate can reach
+- **[Inherent Vice](docs/backlog/inherent-vice.md)** (D-168). A piloted frigate can reach
   Alibi and Motive in the deep. Lucky Strake has a case and a wall of evidence
   drawn from the player's travels. Hold Motive to call everyone into his office.
   The case can wait. Settling it gives Alibi, one of the eight deep settlements
@@ -434,8 +434,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Add one for steam, solar or horse paddles, two for diesel or nuclear, and one if the hull has tar,
   iron strakes or both, up to six. A cutter under sail carries more than a steam skiff but has
   to tack in the next sea. A diesel brig with strakes can go right round the rim.
-  Crossing the ocean takes at least a frigate. The inner seas are where canon expects a
-  leviathan to earn its keep. A frigate can reach them today (§11).
+  Crossing the ocean takes at least a frigate and a way into the deep (§11).
+  The inner seas are where canon expects a leviathan to earn its keep.
 - **Crew** is a headcount at first: start with three, hire more at port. More hands means more muskets,
   stronger boarding, faster gathering, and being able to sail a bigger ship at all. Named people
   arrive in M5.
@@ -699,8 +699,14 @@ Pratchett's terms (G1).
 
 ## 11. Winning
 
-- **Today** controlling 12 of the 24 seas outside the hub unseals it (D-046). A frigate
-  can already sail into the deep. No pilot, blessings or faction victory are required.
+- **[The way into the deep](docs/backlog/reaching-the-deep.md)** (D-178). Win any four
+  warlords' blessings. The chart counts them. The fourth sends a pilot for the whole fleet.
+  When you have a frigate, all four see you off at the fourth harbour. The pilot stays
+  through shipwrecks and takes no berth or pay. Without a pilot you lose a day beyond
+  sight of the rim and come out off the shore you left, all hands and stores intact.
+  The inner stops count as deep. Older games with a record of going in keep the way open.
+- **Today** a frigate that gets through can sail on into the inner seas. Controlling
+  12 of the 24 seas outside the hub unseals it (D-046).
 - The hub is a final contest against whoever else is still standing, and against the machine.
 - Winning gives you the planet. You can keep playing.
 - **In canon** (G5a, O1–O6), settle a sea's conflict to finish it. Win over any four of the
@@ -842,8 +848,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   contents say what it is, and nothing opens it. The title page offers test games when the page
   runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
   to begin, to carry on with, or to delete, asked twice. **Begin in another sea**
-  offers the other rim seas in distance order, then the written deep seas with a frigate
-  (D-168 to D-170). While one is played, a label at the top edge of the window says
+  offers the other rim seas in distance order, then all eight deep seas with a frigate,
+  four blessings and Hod (D-178). While one is played, a label at the top edge of the window says
   "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, game backend, database, tracking or API keys.

@@ -2,6 +2,7 @@ import type { FittingId } from "../content/fittings";
 import { GOODS, type Good } from "../content/goods";
 import type { HullId } from "../content/hulls";
 import { TICKS_PER_SECOND } from "../content/tuning";
+import { givePassage } from "../sim/deep-passage";
 import { newGame, step } from "../sim/game";
 import { sailToward } from "../sim/pilot";
 import { repairBill } from "../sim/port";
@@ -37,6 +38,7 @@ const LIMIT = 25 * 60 * TICKS_PER_SECOND;
 /** Sail from home to a site everybody knows about, work it until it minds or the hold is full, and go home. */
 export function trip(seed: string, { kind, hands, gear }: Outfit, site: number): Trip {
   const game = newGame(seed);
+  givePassage(game);
   const { ship, world } = game;
   Object.assign(ship, { kind, hands, gear: [...gear] });
   const packed = hands * PACKED;

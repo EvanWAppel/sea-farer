@@ -3,6 +3,7 @@ import { TICKS_PER_SECOND } from "../content/tuning";
 import { newShip } from "../sim/berth";
 import { passCaptains } from "../sim/captains";
 import { passTerms } from "../sim/dealings";
+import { givePassage } from "../sim/deep-passage";
 import { type Game, newGame, step } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { holdingOn, takeIsland } from "../sim/holdings";
@@ -70,6 +71,7 @@ export function arm(
   limit = 90,
   game: Game = newGame(seed),
 ): { game: Game; me: Landlord } {
+  givePassage(game);
   const me = newLandlord({ islands: 0, ways: [], builds: [] });
   while (game.tick < limit * MINUTE && !game.ship.gear.includes("muskets")) turn(game, me);
   return { game, me };

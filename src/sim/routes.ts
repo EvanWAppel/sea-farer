@@ -6,7 +6,7 @@ import { rules as blue } from "../content/seas/blue-murder-words";
 import { CREW, DAY_SECONDS, HULL, RIG } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "./captains";
 import { fitsOn, settleFuel } from "./cargo";
-import { boatOfCaptain, endLeg, goHome, isTooDeep, sailDays, setOut } from "./convoy";
+import { boatOfCaptain, endLeg, goHome, isTooDeep, routeAccess, sailDays, setOut } from "./convoy";
 import { hasFought } from "./crews";
 import { wayTo } from "./fleets";
 import { turnBack } from "./forays";
@@ -19,7 +19,6 @@ import type { Ship } from "./sailing";
 import { dayOff, holiday } from "./seas/blue-effects";
 import { type Captain, type Game, type GameEvent, type Supply, ticksIn } from "./state";
 import { effectsAboard } from "./trades";
-import { accessOf } from "./waterway";
 
 /** Where captains go, and what they carry there (T-702). They are numbers in a list, as fleets are. */
 
@@ -210,7 +209,7 @@ function watch(game: Game, captain: Captain, region: number): void {
   // Away from there, they are here to be mended, and may as well have all of it done.
   if (ship.hull < HULL.max && isHarbour(game, island)) return;
   const bases = islandsOf(game).filter((id) => regionOf(game, id) === region);
-  const distance = (to: number) => wayTo(game, island, to, accessOf(ship));
+  const distance = (to: number) => wayTo(game, island, to, routeAccess(game, ship));
   setOut(
     game,
     captain,

@@ -8,12 +8,23 @@ import { LOCAL_WORDS } from "../../content/reasonable";
 import type { Depth } from "../../content/tuning";
 import { GAP, type Holder, LINES } from "../../render/borders";
 import { INK, POWER_INK, RED, SEA_INK } from "../../render/ink";
+import { deepWarning } from "../../sim/deep-passage";
+import type { Game } from "../../sim/state";
 import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
 /** What the flags and lines on the whole chart mean. For one that can go anywhere there is no line on the sea. */
-export function Legend({ captains, draft }: { captains: boolean; draft: Depth }) {
+export function Legend({
+  captains,
+  draft,
+  game,
+}: {
+  captains: boolean;
+  draft: Depth;
+  game?: Game;
+}) {
+  const warning = game && deepWarning(game);
   return (
     <section
       class="card legend"
@@ -23,6 +34,8 @@ export function Legend({ captains, draft }: { captains: boolean; draft: Depth })
     >
       <h2>{LEGEND.title}</h2>
       <p>{CROSSINGS.legend}</p>
+      {warning && <p>{warning}</p>}
+      {draft !== "ocean" && <p>{CROSSINGS.ocean}</p>}
       <ul>
         <li>
           <svg class="sign" viewBox="-15 -21 16 13" aria-hidden="true">

@@ -15,6 +15,7 @@ import { captainRoom, passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { crewFor, edgeOver, sidesFor, withPlayer, withThem } from "../../src/sim/company";
 import { callCaptains, nearestIsland } from "../../src/sim/convoy";
+import { givePassage } from "../../src/sim/deep-passage";
 import { findFault } from "../../src/sim/faults";
 import { sendHome } from "../../src/sim/fleet";
 import { chooseAct } from "../../src/sim/foe";
@@ -66,6 +67,7 @@ function leaveAlone(game: Game): void {
 /** At sea by home, in company with one captain. */
 function together(ship = {}, rest: Partial<Omit<Captain, "ship">> = {}) {
   const game = openSea(gameAt({ x: 3000, y: 0 }));
+  givePassage(game);
   game.ship.gear = ["muskets"];
   const captain = command(game, ship, rest);
   return { game, captain, boat: alongside(game, captain) };
@@ -730,6 +732,7 @@ describe("raiding", () => {
   /** At war with the Bureau, with a captain at home, sound and fed, told to have at them. */
   function raider(ship = {}) {
     const game = neighbours();
+    givePassage(game);
     atWar(game, "bureau");
     game.stores = noGoods({ provisions: 200 });
     const captain = command(
@@ -753,6 +756,8 @@ describe("raiding", () => {
     give(game, "bureau", deep.id, 2);
     expect(quarry()).toBe(near.id);
     c.ship.kind = "frigate";
+    expect(quarry()).toBe(far.id);
+    givePassage(game);
     expect(quarry()).toBe(deep.id);
   });
 

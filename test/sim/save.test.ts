@@ -70,6 +70,14 @@ describe("saved games", () => {
     delete file.game.gender;
     const game = parseSave(JSON.stringify(file));
     // D-153 gives each island already claimed its boat.
+    // D-178. The older fleet already holds land beyond the rim.
+    expect(
+      file.game.holdings.some(({ island }: { island: number }) => {
+        const i = game.world.islands.find((i) => i.id === island);
+        return i && ["deep", "inner"].includes(game.world.regions[i.region]?.ring ?? "");
+      }),
+    ).toBe(true);
+    file.game.deep.legacy = true;
     file.game.claimedSkiffs = file.game.holdings.map((h: { island: number }) => h.island);
     expect(game).toEqual({ ...file.game, gender: "neither" });
     for (const gender of ["man", "woman", "neither"] as const) {

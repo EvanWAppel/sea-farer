@@ -123,3 +123,13 @@ it("reports no storm over the Reasonable Sea", () => {
   addWeather(g, at);
   expect(hover(g, at)).toBeNull();
 });
+
+it("warns a frigate in the chart key and over the deep before she goes in", () => {
+  const game = embark("map");
+  game.ship.kind = "frigate";
+  const sea = game.world.regions.find((r) => r.ring === "deep");
+  if (!sea) throw Error("Missing sea");
+  const words = "You need a pilot. You have 0 of 4 blessings.";
+  expect(paragraphs(game, sea)).toContain(words);
+  expect(elements(Legend({ captains: false, draft: "ocean", game }), "p")).toContain(words);
+});

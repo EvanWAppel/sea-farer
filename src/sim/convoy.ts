@@ -5,6 +5,7 @@ import { HULLS } from "../content/hulls";
 import { DAY_SECONDS, DISC, ROUGH } from "../content/tuning";
 import { classFor, fitOut, isEnemy, isSafe, match, roadstead, sightOf } from "./boats";
 import { hasSailed } from "./crews";
+import { needsGuide, withoutGuide } from "./deep-passage";
 import { canPlot, crossingNeeded, passCrossing, reachableWaters } from "./deeps";
 import { crossingAt, depthAt, watersOf } from "./depths";
 import { clearWaterNear } from "./field";
@@ -14,7 +15,7 @@ import { handlingFor } from "./handling";
 import { depotHere, depotOn, holdingOn } from "./holdings";
 import { calls } from "./itinerary";
 import { reasonable } from "./reasonableSea";
-import { bandOrHub, easyAtHub, landOf } from "./regions";
+import { bandOrHub, easyAtHub, landOf, onRim } from "./regions";
 import { seedRng } from "./rng";
 import type { Ship } from "./sailing";
 import {
@@ -23,6 +24,7 @@ import {
   type Fleet,
   type Game,
   type GameEvent,
+  type Leg,
   type Order,
   ticksIn,
 } from "./state";
@@ -131,22 +133,33 @@ function dailyPace({ ship, habit }: Captain): number {
 
 /** Days it would take a captain to get to an island, with the ship as it is. */
 export function sailDays(game: Game, captain: Captain, to: number, from = captain.island): number {
-  return wayTo(game, from, to, accessOf(captain.ship)) / dailyPace(captain);
+  return wayTo(game, from, to, routeAccess(game, captain.ship)) / dailyPace(captain);
 }
 
 /** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
 export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
+  if (needsGuide(game, landOf(game, to))) return;
   const pace = dailyPace(captain);
-  const days = wayTo(game, from, to, accessOf(captain.ship)) / pace;
+  const access = routeAccess(game, captain.ship);
+  const days = wayTo(game, from, to, access) / pace;
   // Never there already, so that there is a way to be on.
   const lands = game.tick + Math.max(2 * TRAFFIC.think, ticksIn(days));
-  Object.assign(captain, { island: to, leg: { from, left: game.tick, lands, pace } });
+  Object.assign(captain, {
+    island: to,
+    leg: {
+      from,
+      left: game.tick,
+      lands,
+      pace,
+      ...(accessOf(captain.ship) === "ocean" && access === "deep" && { rim: true }),
+    },
+  });
 }
 
 /** The end of a captain's way, if they are on one. The crew has learnt what there was to learn on it. */
 export function endLeg(game: Game, captain: Captain): void {
   const { ship, leg, island } = captain;
-  if (leg) hasSailed(ship, wayTo(game, leg.from, island, accessOf(ship)));
+  if (leg) hasSailed(ship, wayTo(game, leg.from, island, routeAccess(game, ship, leg)));
   captain.leg = null;
 }
 
@@ -155,7 +168,7 @@ export const whereabouts = (game: Game, { leg, island, course, ship }: Captain):
   course
     ? ship
     : leg
-      ? placeOf(game, { ...leg, to: island }, accessOf(ship))
+      ? placeOf(game, { ...leg, to: island }, routeAccess(game, ship, leg))
       : landOf(game, island);
 
 export function selectedVessel(game: Game, captain?: Captain): Ship {
@@ -216,7 +229,7 @@ export function captainCrossing(
 export function crossingOnLeg(game: Game, captain: Captain, ticks: number) {
   const { leg, ship, island } = captain;
   if (!leg || captain.course || boatOfCaptain(game, captain) || !ticks) return null;
-  const track = trackOf(game, { ...leg, to: island }, accessOf(ship));
+  const track = trackOf(game, { ...leg, to: island }, routeAccess(game, ship, leg));
   const at = track(game.tick);
   return captainCrossing(
     game,
@@ -228,20 +241,24 @@ export function crossingOnLeg(game: Game, captain: Captain, ticks: number) {
 }
 
 /** The island nearest a place, leaving out the hub, where nobody goes. */
-export function nearestIsland({ world }: Pick<Game, "world">, at: Vec, ship?: Ship): number {
+export function nearestIsland(game: Game, at: Vec, ship?: Ship): number {
+  const { world } = game;
+  const rim = ship && withoutGuide(game);
   const reachable = ship && accessOf(ship) !== "ocean" ? reachableWaters(world, ship, at) : null;
   const shelves = reachable && watersOf(world).shelves;
   let best = -1;
   let nearest = Number.POSITIVE_INFINITY;
   for (const island of world.islands) {
     const d = dist(island, at);
+    const sea = world.regions[island.region];
+    if (rim && sea && !onRim(sea)) continue;
     if (d >= nearest || world.regions[island.region]?.ring === "hub") continue;
     const shelf = shelves?.[island.region];
     if (reachable && (!shelf || !reachable.has(shelf))) continue;
     best = island.id;
     nearest = d;
   }
-  return best < 0 && ship ? nearestIsland({ world }, at) : best;
+  return best < 0 && ship ? nearestIsland(game, at) : best;
 }
 
 /** Every island of the player's, home first. */
@@ -270,7 +287,7 @@ function stopsFor(game: Game, order: Order): Vec[] {
 
 export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
   const from = orderFrom(game, captain);
-  const canGet = (at: Vec) => canPlot(game.world, captain.ship, from, at);
+  const canGet = (at: Vec) => canRoute(game, captain.ship, from, at);
   const stops = stopsFor(game, order);
   return order.kind === "supply" ? !stops.every(canGet) : stops.length > 0 && !stops.some(canGet);
 }
@@ -278,7 +295,7 @@ export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
 /** On a run every call must be possible. For a raid any target will do. */
 export function orderNeeds(game: Game, captain: Captain, order: Order): number {
   const from = orderFrom(game, captain);
-  const stops = stopsFor(game, order).filter((at) => !canPlot(game.world, captain.ship, from, at));
+  const stops = stopsFor(game, order).filter((at) => !canRoute(game, captain.ship, from, at));
   const needs = stops.map((at) => crossingNeeded(game.world, from, at) || Infinity);
   return order.kind === "supply" ? Math.max(...needs) : Math.min(...needs);
 }
@@ -287,10 +304,10 @@ export function orderNeeds(game: Game, captain: Captain, order: Order): number {
 export function harbourNear(game: Game, island: number, ship?: Ship): number {
   const all = islandsOf(game).filter((id) => depotOn(game, id)?.harbour);
   const from = landOf(game, island);
-  const open = ship ? all.filter((id) => canPlot(game.world, ship, from, landOf(game, id))) : all;
+  const open = ship ? all.filter((id) => canRoute(game, ship, from, landOf(game, id))) : all;
   const choices = open.length ? open : all;
 
-  const far = (id: number) => wayTo(game, island, id, ship && accessOf(ship));
+  const far = (id: number) => wayTo(game, island, id, ship && routeAccess(game, ship));
   return choices.reduce((best, id) => (far(id) < far(best) ? id : best));
 }
 
@@ -398,4 +415,14 @@ function keepPlace(game: Game, captain: Captain, boat: Boat): void {
 export function letGo(game: Game, captain: Captain): void {
   game.captains = game.captains.filter((c) => c !== captain);
   game.boats = game.boats.filter((b) => b.captain !== captain.id);
+}
+
+/** The dates and the track must still agree if a pilot comes aboard mid-voyage. */
+export function routeAccess(game: Game, ship: Ship, leg?: Leg) {
+  const draft = accessOf(ship);
+  return draft === "ocean" && (leg ? leg.rim : withoutGuide(game)) ? "deep" : draft;
+}
+export function canRoute(game: Game, ship: Ship, from: Vec, to: Vec) {
+  if (needsGuide(game, to)) return false;
+  return canPlot(game.world, ship, from, to);
 }

@@ -286,6 +286,8 @@ it("brings the first passer-by back from a save and spends an unanswered flash",
   land(g, "Alibi");
   expect(atSea(g)).toBe("ashore");
   obey(g, { type: "conversation", scene: "ashore" });
+  expect(conversation(g)?.text).toContain("Keep her straight.");
+  obey(g, { type: "conversation", scene: "next" });
   obey(g, { type: "conversation", scene: "next", choice: 0 });
   const after = copy(g);
   expect(conversation(after)?.text).toBe("Sure it isn't, Dock.");
@@ -321,6 +323,8 @@ it("pins a discovery at The Pile before the chase", () => {
 
 it("fits the scene, greeting and each turn on Motive and charges real timber", () => {
   const g = { ...start(), testing: false };
+  // An ordinary voyage already in the deep keeps access without the test game's gifts.
+  Object.assign(g.deep, { order: [], sent: false, legacy: true });
   const id = land(g, "Motive");
   const c = card(g, "Motive");
   const first = [

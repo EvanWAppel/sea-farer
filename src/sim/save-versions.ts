@@ -1,13 +1,16 @@
 import { SEA_CLAIMS } from "../content/claiming";
+import { DEEP } from "../content/deep";
 import { GOOD_IDS } from "../content/goods";
 import { UR_GAMESH } from "../content/ur-gamesh";
+import { blessings } from "./deep-passage";
 import { faultInShip, isRecord } from "./faults";
 import { freshNeon } from "./neon";
 import { blankSea } from "./sea-memory";
+import type { Game } from "./state";
 import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -211,6 +214,7 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
     return next;
   },
   32: keepPlanet,
+  33: rememberDeep,
 };
 
 /** D-154 adds a ring value and allows departures from it. Old voyages keep their entire world. */
@@ -225,4 +229,70 @@ function openWater(game: unknown) {
   if (!isRecord(game)) return game;
   if (game.firstDrive === true) game.firstDrive = false;
   return game;
+}
+
+/** Island sightings also come from rumours and maps. Use physical visits, or
+ * the ship still being inside the line. A crossing with no trace isn't dated. */
+function rememberDeep(game: unknown) {
+  if (!isRecord(game) || !isRecord(game.world) || !isRecord(game.seas) || !isRecord(game.ship))
+    return game;
+  const rows = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : []);
+  const regions = rows(game.world.regions).filter(
+    (r) =>
+      r.ring === "deep" ||
+      r.ring === "inner" ||
+      r.ring === "hub" ||
+      (r.ring === "stopover" && Math.hypot(Number(r.x), Number(r.y)) < DEEP.line),
+  );
+  const beyond = (id: unknown) => regions.some((r) => r.id === id);
+  const lands = new Set(
+    rows(game.world.islands)
+      .filter((i) => beyond(i.region))
+      .map((i) => i.id),
+  );
+  const seas = game.seas;
+  const ships = [...rows(game.laidUp), ...rows(game.captains)];
+  const legacy =
+    beyond(game.region) ||
+    Math.hypot(Number(game.ship.x), Number(game.ship.y)) < DEEP.line ||
+    [game.visitedMarkets, game.claimedSkiffs].some(
+      (ids) => Array.isArray(ids) && ids.some((id) => lands.has(id)),
+    ) ||
+    [...rows(game.holdings), ...ships].some((h) => lands.has(h.island)) ||
+    [game.ship, ...ships.map((h) => h.ship)].some(
+      (s) => isRecord(s) && isRecord(s.logbook) && lands.has(s.logbook.port),
+    ) ||
+    ships.some((h) => isRecord(h.leg) && lands.has(h.leg.from)) ||
+    (isRecord(game.hub) && typeof game.hub.tries === "number" && game.hub.tries > 0) ||
+    rows(game.world.relics).some((r) => typeof r.until === "number" && beyond(r.region)) ||
+    rows(game.world.hazards).some((h) => h.met && beyond(h.region)) ||
+    regions.some((r) => typeof r.name === "string" && isRecord(seas[r.name]));
+  const g = game as unknown as Game;
+  g.deep = { order: [], legacy, sent: false, lost: false, shore: null };
+  if (Object.values(seas).every((m) => isRecord(m) && isRecord(m.facts)))
+    g.deep.order = [...blessings(g)];
+  // A captain already bound for another rim harbour keeps the booked dates.
+  if (!legacy && g.deep.order.length < DEEP.count) {
+    for (const c of rows(game.captains)) {
+      if (
+        isRecord(c.leg) &&
+        isRecord(c.ship) &&
+        (c.ship.kind === "frigate" || c.ship.kind === "leviathan")
+      )
+        c.leg.rim = true;
+    }
+  }
+  // A reply after the new pilot line moves one turn along.
+  const memory = game.memory ?? seas[UR_GAMESH];
+  const cursor = isRecord(memory) && isRecord(memory.active) ? memory.active : null;
+  const here = regions.find((r) => r.id === g.region)?.name;
+  if (
+    g.deep.order.length >= DEEP.count &&
+    cursor?.scene === "ashore" &&
+    typeof cursor.turn === "number" &&
+    (here === "Inherent Vice" || (here === "Pleasure" && cursor.choice !== null)) &&
+    !g.seas[here]?.arrived
+  )
+    cursor.turn++;
+  return g;
 }
