@@ -34,8 +34,8 @@ rules.
 | 24 | [Battles that do what you meant](battles.md), at any time | Done, 8d1fb6b (D-150) |
 | 25 | [Inherent Vice](inherent-vice.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Done, facbed1 (D-168) |
 | 26 | [Finders Keepers](finders-keepers.md), after claiming an island, the player's gender and BURN IT DOWN. It can be reached now | Ready |
-| 27 | [The Asylum](asylum.md), after claiming an island, BURN IT DOWN and The Afterglow. It can be reached now | Ready |
-| 28 | [The United](the-united.md), after claiming an island and BURN IT DOWN. It can be reached now | Ready |
+| 27 | [The Asylum](asylum.md), after claiming an island, BURN IT DOWN and The Afterglow. It can be reached now | Done, f0f8bd3 (D-174) |
+| 28 | [The United](the-united.md), after claiming an island and BURN IT DOWN. It can be reached now | Done, f0f8bd3 (D-175) |
 | 29 | [Over My Dead Body](over-my-dead-body.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Done, facbed1 (D-169) |
 | 30 | [People remember](people-remember.md), the rules and the writing guide for every sea | Ready, as far as the test in 31 |
 | 31 | [Ur-Gamesh, again](ur-gamesh-people.md), after Ur-Gamesh and before the next sea | Done, ee4ac2f (D-146) |
