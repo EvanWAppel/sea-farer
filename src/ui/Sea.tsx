@@ -32,6 +32,7 @@ import {
 } from "../render/view";
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
+import { talkFor } from "../sim/sea-talk";
 import { atLanding, atSea, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
@@ -191,6 +192,10 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     session.held = next !== null;
     session.aside = null;
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });
+    if (next === "claim") {
+      const talk = talkFor(game, "ashore");
+      if (talk?.kind === "first" && talk.sea.firstOnClaim) next = "port";
+    }
     const landing = next === "port" && !firstLanding(game) ? atLanding(game) : null;
     if (landing) session.order({ type: "conversation", scene: landing });
     const target = next === "port" && !landing && askAshore(game) ? "claim" : next;

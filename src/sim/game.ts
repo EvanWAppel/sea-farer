@@ -1,4 +1,5 @@
 import { ARCADIA } from "../content/arcadia";
+import { SEA_CLAIMS } from "../content/claiming";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
@@ -35,7 +36,7 @@ import { thePlanet } from "./frozen";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
-import { abandon, build, claim, station } from "./holdings";
+import { abandon, build, claim, station, takeIsland } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
 import { loseShip } from "./loss";
@@ -57,7 +58,6 @@ import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { remember, written } from "./sea-memory";
-import { afterDuel } from "./seas/bleeding-edge";
 import { marketWater, stopAtRail } from "./seas/edge-water";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
@@ -248,6 +248,13 @@ const ASHORE: ReadonlySet<Command["type"]> = new Set([
 export function obey(game: Game, command: Command): GameEvent[] {
   settleFuel(game.ship);
   const events = carryOut(game, command);
+  // An opponent taking the first turn can finish a fight in the order that starts it.
+  const end = events.find((e) => e.type === "battle-over");
+  const how =
+    end?.how ?? (!game.battle && events.some((e) => e.type === "spoils") ? "spoils" : null);
+  if (how)
+    for (const sea of SEA_CLAIMS)
+      if (game.seas[sea.sea]) events.push(...(sea.onBattle?.(game, how, takeIsland) ?? []));
   settleFuel(game.ship);
   topUp(game);
   if (events[0]?.type !== "refused") syncRoster(game);
@@ -456,7 +463,6 @@ function carryOut(game: Game, command: Command): GameEvent[] {
 
 /** Once a fight over an island is done with, somebody has the island. The same goes for the hub. */
 function settled(game: Game, events: GameEvent[]): GameEvent[] {
-  afterDuel(game, events);
   if (game.hub.fight && !game.battle) return [...events, ...settleHub(game, events)];
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
@@ -575,7 +581,9 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
 /** During a refusal the flagship is out of play. Other ships and islands keep their clocks. */
 function passWorld(game: Game, events: GameEvent[], away: boolean) {
   rememberPassage(game);
-  if (game.claims.problems.length) events.push(...passClaims(game));
+  const local = written(game.world, game.region);
+  if (local?.onAnchor && !game.seas[local.sea]) remember(game, local);
+  if (game.claims.problems.length || local?.onAnchor) events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     if (!away) {

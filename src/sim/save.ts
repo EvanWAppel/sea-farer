@@ -9,7 +9,7 @@ import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import type { Game } from "./state";
-import { withRock } from "./story";
+import { raiseRock } from "./story";
 import { atCoast } from "./world";
 
 export { SAVE_VERSION } from "./save-versions";
@@ -93,7 +93,7 @@ export function parseSave(text: string, asTest = false): Game {
     if (!region) continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
-    sea.chart(opened.world, region.id, withRock);
+    sea.chart(opened.world, region.id, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
       if (held) recordClaim(opened, land, held.how);

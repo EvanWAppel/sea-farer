@@ -3,6 +3,7 @@ import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../content/depth-art";
 import { LOG_DRIFT, RUNOFF } from "../content/drawing";
 import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { chart as HOURS } from "../content/seas/small-hours-words";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
@@ -91,6 +92,7 @@ import { scatter } from "./scatter";
 import { drawSeaOrnaments } from "./seaOrnaments";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
+import { calendar, lamplight } from "./small-hours";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
 import { drawWeather, forgetWeather } from "./weather";
 
@@ -328,8 +330,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawPassing(ctx, scene, time, px);
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
-  drawNight(ctx, time);
+  drawNight(ctx, time, game);
   drawMarket(ctx, art, scene, show);
+  calendar(ctx, art, game, camera);
 
   // Lit after dark, beneath every mark, label and ship the player can act on.
   useScreen();
@@ -814,7 +817,7 @@ function drawLitWater(ctx: CanvasRenderingContext2D, { camera, game }: Scene, ti
 }
 
 /** Dusk, night and dawn, as a wash over the sea. */
-function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
+function drawNight(ctx: CanvasRenderingContext2D, time: number, game: Game): void {
   const FADE = 0.06;
   const share = (time / DAY_SECONDS) % 1;
   // Count a night's small hours as the end of the day before, so it runs from dusk to dawn in one go.
@@ -823,7 +826,9 @@ function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
   // The game starts in daylight, not at the end of a night that never was.
   if (dark <= 0 || time < DAY_SECONDS / 2) return;
   ctx.globalAlpha = dark * 0.34;
-  ctx.fillStyle = NIGHT;
+  ctx.fillStyle = game.ship.gear.includes("bigLamp")
+    ? lamplight(ctx, game, NIGHT, HOURS.lamp)
+    : NIGHT;
   ctx.beginPath();
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fill();

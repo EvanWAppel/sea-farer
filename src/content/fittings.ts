@@ -176,6 +176,12 @@ export const FITTINGS = {
     effects: { needs: 0.7, sight: 0.9 },
   },
 
+  bigLamp: {
+    name: "Big lamp",
+    about: "Lights more of the chart in fog and dark.",
+    slot: "gadget",
+    found: true,
+  },
   // What a nuclear engine is made round.
   core: {
     name: "The warm box",
@@ -192,7 +198,7 @@ export const FITTING_IDS = Object.keys(FITTINGS) as FittingId[];
 /** The ones that can only be found. */
 export const GADGET_IDS = FITTING_IDS.filter((id) => {
   const { slot, part }: Fitting = FITTINGS[id];
-  return slot === "gadget" && !part;
+  return slot === "gadget" && !part && id !== "bigLamp";
 });
 
 /** Where gadgets turn up. */

@@ -10,6 +10,7 @@ import { embark } from "../../src/sim/game";
 import { next } from "../../src/sim/rng";
 import { Chart } from "../../src/ui/Chart";
 import { Sea } from "../../src/ui/Sea";
+import { anchorBy } from "../helpers/game";
 import { FakeStorage } from "../helpers/storage";
 
 const effects: (() => void)[] = [];
@@ -54,6 +55,21 @@ function propsIn(tree: ComponentChildren): Record<string, unknown>[] {
     return [props, ...propsIn(props.children)];
   });
 }
+
+it.each(["Flicker", "Lintel"])("opens Claim or the first quay scene at %s", (name) => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const game = embark("first landing");
+  game.memory.introduced = true;
+  const island = game.world.islands.find((i) => i.name === name);
+  if (!island) throw Error(name);
+  anchorBy(game, island);
+  game.region = island.region;
+  const tree = Sea({ game, keeper: new Keeper(1), onLeave: vi.fn(), onRestart: vi.fn() });
+  const claim = propsIn(tree).find((p) => p.onClaim)?.onClaim;
+  if (typeof claim !== "function") throw Error("Missing Claim");
+  claim();
+  expect(game.memory.active?.scene ?? null).toBe(name === "Lintel" ? "ashore" : null);
+});
 
 it("the Settings handler saves a gender change without losing any experience", () => {
   vi.stubGlobal("localStorage", new FakeStorage());

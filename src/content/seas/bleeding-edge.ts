@@ -1,5 +1,6 @@
 import {
   afterAnswer,
+  afterDuel,
   chart,
   dinner,
   foundClue,
@@ -347,6 +348,7 @@ export const bleedingEdge: SeaClaims = {
   greeting,
   onAnchor: foundClue,
   onAnswer: afterAnswer,
+  onBattle: afterDuel,
   canOffer: offer,
   valid: validMarket,
   problems: [

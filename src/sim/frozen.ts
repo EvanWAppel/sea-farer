@@ -9,7 +9,7 @@ import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
 import type { Site } from "./sites";
-import { withRock } from "./story";
+import { raiseRock } from "./story";
 import type { Island, Region, WindPattern, World } from "./world";
 
 /**
@@ -92,7 +92,17 @@ export function thePlanet(): { world: World; realms: Realms } {
     if (!sea) throw Error(`Missing sea for ${entry.sea}`);
     sea.name = entry.sea;
   }
+  // A written sea may give the island its own name and keep the landmark.
+  for (const { id, island } of world.landmarks)
+    (world.islands[island] as Island).name = MARKS[id].name;
   for (const contact of CONTACTS) {
+    if (contact.rock) {
+      Object.assign(raiseRock(world, contact.rock), {
+        name: contact.island,
+        nick: contact.nick ?? contact.island,
+      });
+      continue;
+    }
     if (!contact.former) continue;
     const island = world.islands.find((i) => i.name === contact.former);
     if (!island) throw Error(`Missing island for ${contact.name}`);
@@ -101,10 +111,7 @@ export function thePlanet(): { world: World; realms: Realms } {
   }
   for (const entry of Object.values(seas)) {
     const sea = world.regions.find((r) => r.name === entry.sea);
-    if (sea) entry.chart?.(world, sea.id, withRock);
+    if (sea) entry.chart?.(world, sea.id, raiseRock);
   }
-  // Whatever a landmark is called by now, its island is called as well.
-  for (const { id, island } of world.landmarks)
-    (world.islands[island] as Island).name = MARKS[id].name;
   return { world, realms: frozen.realms };
 }

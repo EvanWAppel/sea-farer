@@ -151,6 +151,7 @@ export const compulsory = (step: Response["step"]) => step === "welcome" || step
 /** All the asks that can be answered here, including errands for someone elsewhere. */
 export function claimCards(game: Game): ClaimCard[] {
   const cards: ClaimCard[] = [];
+  if (game.battle) return cards;
   const { claims, world } = game;
   const first = firstLanding(game);
   if (first) {
@@ -169,25 +170,17 @@ export function claimCards(game: Game): ClaimCard[] {
     const island = land.id;
     const story = storyOn(world, island);
     const conflict = conflictAt(world, land);
-    if (conflict) {
+    if (conflict && (!conflict.where || ready(game, land, conflict, 0))) {
       if (claims.conflicts.some((c) => c.island === island && c.result === null)) {
         const step =
           hasTemple(world, island) && (claims.rites === "offer" || claims.rites === "victims")
             ? claims.rites
             : "conflict";
-        const card =
+        const stage =
           step === "conflict"
-            ? conflict.stage
-              ? conflict.stage(game, game.ship.anchored && atCoast(land, game.ship), actions)
-              : conflict
+            ? conflict.stage?.(game, game.ship.anchored && atCoast(land, game.ship), actions)
             : RITES[step];
-        if (!card) continue;
-        cards.unshift({
-          island,
-          host: island,
-          step,
-          card,
-        });
+        if (stage !== null) cards.unshift({ island, host: island, step, card: stage ?? conflict });
       }
     }
     if (!story || !("steps" in story)) continue;
@@ -213,6 +206,14 @@ export function claimCards(game: Game): ClaimCard[] {
         : island;
     cards.push({ island, host: host ?? island, step, card });
   }
+  const at = game.ship.anchored ? world.islands.find((i) => atCoast(i, game.ship)) : undefined;
+  for (const sea of SEA_CLAIMS)
+    for (const { island, card } of sea.extra?.(game, at) ?? []) {
+      const existing = cards.find((c) => c.island === island);
+      if (existing)
+        existing.card = { ...existing.card, choices: [...existing.card.choices, ...card.choices] };
+      else cards.push({ island, host: island, step: -1, card });
+    }
   // What isn't tied to an island waits until whoever is here has been heard.
   const last = ({ card: { where }, step }: ClaimCard) =>
     Number(
@@ -260,7 +261,7 @@ export function barToAnswer(
   answer: Answer,
   step: Response["step"] = 0,
 ) {
-  if (compulsory(step)) return null;
+  if (compulsory(step) || answer.perform) return null;
   if (typeof step !== "number")
     return holdingOn(game, island) || game.home === island ? null : barToTaking(game, island);
   if (game.home === island) return null;
@@ -328,6 +329,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
         return [...events, ...(sea.onAnswer?.(game, { island, step, choice }, actions) ?? [])];
     }
   }
+  if (answer.perform) return answer.perform(game, { fitOut, startBattle });
   if (step === "welcome" || step === "altar") {
     if (step === "welcome" && choice === 1) {
       claims.altar = island;

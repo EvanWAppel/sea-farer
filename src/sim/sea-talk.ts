@@ -4,6 +4,7 @@ import { UR_GAMESH } from "../content/ur-gamesh";
 import { PEOPLE_TIME, PEOPLE_WORDS as W } from "../content/ur-people";
 import { isWithin, watersOf } from "./depths";
 import { pay } from "./port";
+import { passQueues } from "./queue";
 import { landOf } from "./regions";
 import { remember, resultOf, seaMemory, written } from "./sea-memory";
 import { type Game, ticksIn } from "./state";
@@ -11,7 +12,8 @@ import { barToChoose } from "./tales";
 import { atCoast } from "./world";
 
 export type SeaScene = "aboard" | "ashore" | "amends";
-type Kind = "why" | "letter" | "reply" | "first" | "force" | "bought" | "second" | "amends";
+type Kind =
+  "visit" | "why" | "letter" | "reply" | "first" | "force" | "bought" | "second" | "amends";
 interface Talk {
   sea: SeaClaims;
   speaker: string;
@@ -41,6 +43,8 @@ export function noteDeparture(g: Game) {
 export function aboard(g: Game) {
   for (const sea of SEA_CLAIMS) {
     const m = seaMemory(g, sea.sea);
+    const speech = m && sea.aboard?.(g);
+    if (speech) return { sea, kind: "visit" as const, speaker: speech.speaker ?? W.cook, speech };
     if (!sea.people || sea.sea === UR_GAMESH || !m || m.replied || m.settled === null) continue;
     const kind =
       m.reason === null
@@ -73,14 +77,16 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
   const sea = written(g.world, land.region);
   if (!sea || sea.sea === UR_GAMESH) return;
   const m = seaMemory(g, sea.sea);
-  if (!offer && sea.first && !m?.arrived)
+  if (!offer && sea.first && !m?.arrived) {
+    const speech = typeof sea.first === "function" ? sea.first(g) : sea.first;
     return {
       sea,
       island,
-      speaker: sea.first.speaker ?? W.captain,
-      speech: sea.first,
+      speaker: speech.speaker ?? W.captain,
+      speech,
       kind: "first",
     };
+  }
   const local = localMemory(g, island);
   if (!m || !local?.history) return;
   const { contact, history } = local;
@@ -132,6 +138,8 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
   const { sea, kind, island, speaker } = talk;
   const m = remember(g, sea);
   switch (kind) {
+    case "visit":
+      break;
     case "why":
       m.reason = choice;
       break;
@@ -157,5 +165,5 @@ export function finishTalk(g: Game, scene: SeaScene, choice: number | null) {
       else m.heard.push(island);
     }
   }
-  sea.onTalk?.(g, kind, island, choice);
+  sea.onTalk?.(g, kind, island, choice, passQueues);
 }

@@ -1,9 +1,9 @@
-import type { SeaActions, Step } from "../../content/claiming";
+import type { BattleOutcome, SeaActions, Step } from "../../content/claiming";
 import { NEON } from "../../content/neon";
 import { bleedingEdge, clues, EDGE, MARKET } from "../../content/seas/bleeding-edge";
 import { HULL, RIG } from "../../content/tuning";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
-import type { withRock } from "../story";
+import type { raiseRock } from "../story";
 import type { World } from "../world";
 
 function landOf(g: Game, id: number) {
@@ -17,7 +17,7 @@ function memory(g: Game) {
   return m;
 }
 
-export function chart(world: World, region: number, add: typeof withRock) {
+export function chart(world: World, region: number, add: typeof raiseRock) {
   const centre = world.regions[region];
   const contacts = bleedingEdge.contacts;
   if (!centre || !contacts) throw Error(MARKET);
@@ -30,12 +30,9 @@ export function chart(world: World, region: number, add: typeof withRock) {
     if (!person) throw Error(MARKET);
     land.name = person.island;
   }
-  const next = add(world, { x: centre.x + EDGE.palace.x, y: centre.y + EDGE.palace.y });
-  const seat = next.islands.at(-1);
-  if (!seat) throw Error(MARKET);
+  const seat = add(world, { x: centre.x + EDGE.palace.x, y: centre.y + EDGE.palace.y });
   seat.name = "Slurp";
   seat.nick = EDGE.nick;
-  world.islands = next.islands;
 }
 
 export function foundClue(g: Game, id: number): GameEvent[] {
@@ -168,15 +165,13 @@ export function afterAnswer(
     return [];
   }
   f.foe = g.nextBoat;
-  const events = actions.fight(g, island, EDGE.boat, {
+  return actions.fight(g, island, EDGE.boat, {
     kind: "brig",
     gear: ["guns", "guns", "chaser", "strakes"],
     hands: EDGE.hands,
     hull: HULL.max,
     rig: EDGE.rig,
   });
-  afterDuel(g, events);
-  return events;
 }
 export function validMarket(g: Game) {
   const m = g.seas[MARKET];
@@ -244,11 +239,10 @@ export function luckyShot(g: Game, at: number, events: GameEvent[]) {
   }
 }
 
-export function afterDuel(g: Game, events: GameEvent[]) {
+export function afterDuel(g: Game, how: BattleOutcome): GameEvent[] {
   const f = g.seas[MARKET]?.facts;
-  if (typeof f?.foe !== "number") return;
-  const end = events.find((e) => e.type === "battle-over");
-  if (end && (end.how === "won" || end.how === "they-sank")) {
+  if (typeof f?.foe !== "number") return [];
+  if (how === "won" || how === "they-sank") {
     f.won = "fight";
     f.fightAt = g.tick;
   }
@@ -256,4 +250,5 @@ export function afterDuel(g: Game, events: GameEvent[]) {
     g.boats = g.boats.filter((b) => b.id !== f.foe);
     delete f.foe;
   }
+  return [];
 }

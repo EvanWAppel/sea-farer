@@ -206,6 +206,40 @@ it.each([0, 1])("can turn in early, retry, outlast Loosi, and choose ending %i",
   expect(g.claims.conflicts[0]?.result).toBe(choice ? "ride" : "rail");
   for (const name of islands) expect(contactOn(g, shore(g, name))?.line).toBeTruthy();
 });
+it("keeps both invitations, blessings and perks separate on one voyage", () => {
+  const g = dinner();
+  const flue = g.world.islands.find((i) => i.name === "Flue");
+  if (!flue) throw Error("Missing Flue");
+  for (const land of g.world.islands)
+    if (land.region === flue.region && land !== flue) takeIsland(g, land.id, "agreement");
+  const invitations = (game: Game) =>
+    claimCards(game)
+      .filter((c) => c.step === "conflict")
+      .map((c) => c.button?.says);
+  expect(invitations(g)).toEqual(["YOUR SAUCE SUCKS"]);
+  shore(g, "Flue");
+  expect(invitations(g)).toEqual(["BURN THE GOAT"]);
+  answer(g, "Flue", 1);
+  answer(g, "Flue", 2);
+  shore(g, "Slurp");
+  const back = reload(g);
+  expect(invitations(back)).toEqual(["YOUR SAUCE SUCKS"]);
+  answer(back, "Slurp");
+  for (let turn = 0; turn < EDGE.hold; turn++) answer(back, "Slurp");
+  answer(back, "Slurp", 1);
+  answer(back, "Slurp", 1);
+  shore(back, "Flue");
+  answer(back, "Flue", 2);
+  answer(back, "Flue", 2);
+  const saved = reload(back);
+  for (const name of [sea, "The Small Hours"]) expect(saved.seas[name]?.facts.blessing).toBe(true);
+  expect(
+    records
+      .perksOf(saved)
+      .map((p) => p.name)
+      .sort(),
+  ).toEqual(["Edge Rider", "Let Off"]);
+});
 it("loses the ship by hanging on too long", () => {
   const g = dinner();
   for (let n = 0; n < 12 && !g.losses; n++) answer(g, "Slurp");

@@ -118,6 +118,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   sixty words and ends at a sentence or a marked break (D-147). The opening and
   greeting get a page of their own if the first turn won't fit. Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
+
 - **The Bleeding Edge** (D-162). Three seas widdershins, the night market has nine
   islands. On the first landing Loosi falls into dinner. Hold the eight islands around
   Slurp by agreement, purchase or force, then go to Slurp. Outlast Loosi on the Ride
@@ -126,8 +127,21 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   player's ships in this sea. Edge Riders can lose a chase at any edge and sometimes
   lose a hand here. Watch for joyriders and silent ships crossing the bow.
   See [The Bleeding Edge](docs/backlog/bleeding-edge.md).
-- **Island contacts** (D-122, D-133, D-148, D-162). Going ashore in the Reasonable Sea,
-  Ur-Gamesh or The Bleeding Edge brings a greeting.
+
+- **[The Small Hours](docs/backlog/small-hours.md)** (D-163). Five seas turnwise,
+  the night before the New Year Festival has lasted eleven years. Anchor to open
+  a numbered door. Tinder sells a big lamp to help you see the moving rocks.
+  Ask Bertram on Log about kissberries, then go to Lintel. The field costs one night.
+  A berry eaten later brings back one memory wherever you are. Herschel’s spare
+  apology wins round one person after force or starts Grug’s poem.
+- **Grug’s blessing** (D-163). Hold the eight islands round Flue. Beat Grug at sea
+  for Good Riddance or help him apologise for Let Off. Morning comes and all nine
+  doors open. **BURN THE GOAT** also wins Flue and the blessing. It stays dark,
+  the player gets neither perk and the monsters follow them to other seas.
+  Older charts keep The Long Downward.
+
+- **Island contacts** (D-122, D-133, D-148, D-162, D-163). Going ashore in the Reasonable Sea,
+  Ur-Gamesh, The Bleeding Edge or The Small Hours brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
