@@ -4,20 +4,24 @@ import { DRIVE_IDS } from "../../src/content/drives";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { CREW, ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { passBoats } from "../../src/sim/boats";
-import { passCaptains } from "../../src/sim/captains";
+import { orderCaptain, passCaptains } from "../../src/sim/captains";
 import { setOut, whereabouts } from "../../src/sim/convoy";
 import { forecast, passDepth, reachableWaters } from "../../src/sim/deeps";
 import { type Crossing, crossingAt, depthAt, watersOf } from "../../src/sim/depths";
 import { cargoWorth, sendFleet } from "../../src/sim/fleets";
 import { embark, obey, step } from "../../src/sim/game";
 import { dist, type Vec } from "../../src/sim/geometry";
+import { takeIsland } from "../../src/sim/holdings";
+import { sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { wearBoats } from "../../src/sim/storm";
 import { fitness } from "../../src/sim/waterway";
-import { regionAt } from "../../src/sim/world";
+import { islandById, regionAt } from "../../src/sim/world";
 import { alongside, command } from "../helpers/captains";
 import { clearTheSky } from "../helpers/game";
+import { emptyIslands } from "../helpers/holdings";
+import { commission, passFor } from "../helpers/routes";
 import { addWeather } from "../helpers/weather";
 
 function outward(c: Crossing) {
@@ -325,6 +329,50 @@ it("returns an engined ship before burning fuel on the refused tick", () => {
   expect(g.ship.hold).toEqual(hold);
 });
 
+it.each([18, 20])(
+  "sends a cutter from the farthest sea straight home to patrol sea %i",
+  (region) => {
+    const g = embark("gap");
+    const islands = emptyIslands(g);
+    const a = islands.find((i) => i.region === 19);
+    const b = islands.find((i) => i.region === region);
+    if (!a || !b) throw Error("missing outpost");
+    takeIsland(g, a.id, "outpost");
+    takeIsland(g, b.id, "outpost");
+    const c = commission(g, a.id, {}, { kind: "cutter" });
+    c.ship.hold.provisions = 10;
+    expect(orderCaptain(g, c.id, { kind: "patrol", region })).toEqual([]);
+    sailOn(g, c, 0);
+    expect(c.island).toBe(b.id);
+    if (!c.leg) throw Error("missing patrol voyage");
+    expect(parseSave(writeSave(g)).captains[0]?.leg).toEqual(c.leg);
+    const events = passFor(g, c.leg.lands / ticksIn(1) + 0.1);
+    expect(events.map((e) => e.type)).not.toContain("captain-sunk");
+    expect(c.ship.hull).toBeGreaterThan(0);
+    expect(c.leg).toBeNull();
+    expect(c.island).toBe(b.id);
+  },
+);
+
+it("opens a cutter's patrol saved with the old long route from sea 19", () => {
+  const g = embark("gap");
+  takeIsland(g, 103, "outpost");
+  takeIsland(g, 95, "outpost");
+  const c = commission(
+    g,
+    95,
+    {
+      order: { kind: "patrol", region: 18 },
+      leg: { from: 103, left: 0, lands: 68890, pace: 23760 },
+    },
+    { kind: "cutter" },
+  );
+  expect(parseSave(writeSave(g)).captains[0]?.leg).toEqual(c.leg);
+  if (!c.leg) throw Error("missing old voyage");
+  c.leg.lands++;
+  expect(() => parseSave(writeSave(g))).toThrow(/captains/);
+});
+
 it("keeps a captain's sailing skiff on the rim on a long voyage home", () => {
   const g = embark("long way");
   const gap = watersOf(g.world).crossings[4];
@@ -376,6 +424,37 @@ it("does not arrest the ordinary leak of a fit ship sailing out", () => {
   step(g, []);
   expect(g.ship.hull).toBeLessThan(0.5);
 });
+
+it.each(["the meridian", "Arcadia"])(
+  "spares a leaking skiff plotting home to %s",
+  (destination) => {
+    const g = clearTheSky(embark("home"));
+    const home = islandById(g.world, g.home);
+    const sea = g.world.regions.find(
+      (r) => r.ring === "rim" && r.difficulty === 2 && r.x * home.x < 0,
+    );
+    if (!sea) throw Error("missing departure sea");
+    const gap = watersOf(g.world).crossings.find(
+      (c) => c.roughness === sea.difficulty && [c.from.region, c.to.region].includes(sea.id),
+    );
+    if (!gap) throw Error("missing crossing");
+    const { at, heading } = outward(gap);
+    Object.assign(g.ship, at(gap.length + 10), {
+      heading: heading + Math.PI,
+      hull: 0.001,
+      sail: 2,
+      speed: 100,
+      anchored: false,
+    });
+    g.region = sea.id;
+    expect(depthAt(g.world, g.ship)).toBe("shallow");
+    const to = { x: destination === "Arcadia" ? home.x : 0, y: home.y };
+    expect(obey(g, { type: "course", id: null, to, speed: 2 })).toEqual([]);
+    step(g, []);
+    expect(g.losses).toBe(0);
+    expect(g.ship.hull).toBe(0.001);
+  },
+);
 
 it("keeps the last fraction of hull during a homeward tack back into the departure shallows", () => {
   const g = clearTheSky(embark("tack home"));

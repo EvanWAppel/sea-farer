@@ -163,6 +163,18 @@ test("a double press ends one turn and not the next ship's as well", async ({ pa
   await expect(turn(page)).toContainText(/Their turn: the/);
 });
 
+test("the end button offers the broadside past a ship close enough to board", async ({ page }) => {
+  const game = crowd(
+    [{ fighter: { at: { q: 1, r: 0 } } }, { fighter: { at: { q: -1, r: 2 } } }],
+    [],
+    { ship: { gear: ["guns"] }, fighter: { at: { q: 0, r: 0 }, facing: 0 } },
+  );
+  await open(page, game, "turn");
+  await expect(aimAt(page, HERON)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^Fire at the ship and end the turn/ }).click();
+  await expect(log(page)).toContainText(HERON);
+});
+
 test("aim by mouse on the map, on a card, and by its key", async ({ page }) => {
   const big: Entry = { ship: { kind: "brig", hands: 24 } };
   await open(page, crowd([big, big, big], [{}, {}]), "turn");

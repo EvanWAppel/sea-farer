@@ -205,7 +205,8 @@ export function returningHome({ world, ship, course }: Game, from: Vec) {
     onRim(end) &&
     (start.difficulty > end.difficulty ||
       (start.difficulty === end.difficulty && start.ring === "rim" && end.ring === "stopover")) &&
-    towardHome(world, ship, from, course, start.difficulty)
+    // Arcadia's islands straddle the meridian where the two ways home meet.
+    (end.difficulty === 0 || towardHome(world, ship, from, course, start.difficulty))
   );
 }
 

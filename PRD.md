@@ -615,8 +615,9 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - Captains patrol a region, escort you, raid or sell at market. Select a ship to see its
   captain, port, passage and market orders, including during a diversion. The network
   replaces supply runs, chosen cargo between your islands, circuits and workshop deliveries.
-  When an older game opens, put the cargo of those runs into shared stock and leave the
-  captains idle. Keep selling voyages and all other orders.
+  When an older game opens, put the cargo of those runs into shared stock. Resume any
+  selling voyage, patrol, escort or raid interrupted by a workshop delivery. Otherwise
+  leave the hauler idle. Keep selling voyages and all other orders.
 - They have names, wages and habits. They can be sunk, bought off or promoted.
 - **Passages** (D-136, D-137). Check a captain's ship against the crossings and depth
   on its route. Out of sight it follows the navigable arc, allowing for its pace at

@@ -136,7 +136,12 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
         boat.ship.hold = { ...hold };
         delete boat.ship.bunkeredTimber;
       }
-      c.order = null;
+      // A workshop delivery could interrupt a voyage that still has a job to do.
+      const after = c.after;
+      c.order =
+        isRecord(after) && after.kind === "supply" && after.market === undefined
+          ? null
+          : (after ?? null);
       c.leg = null;
       c.ready = game.tick;
       delete c.course;

@@ -74,7 +74,7 @@ import { cargoWeight } from "./cargo";
 import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
-import { wayTo } from "./fleets";
+import { oldWayTo, wayTo } from "./fleets";
 import { settledGamesh } from "./gatherers";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
@@ -1451,14 +1451,13 @@ function faultInCaptains(game: Rec): Fault {
     // A damaged ship going round the ocean may need longer than a power's
     // fleet. Check its actual voyage at the pace it made when it left.
     if (!num(l.pace, RICH) || l.pace <= 0 || faultInShip(ship, 1) !== null) return false;
-    const distance = wayTo(game as unknown as Game, l.from as number, to, accessOf(ship as Ship));
+    const route = [game as unknown as Game, l.from as number, to, accessOf(ship as Ship)] as const;
     // The saved dates still govern position and landfall after the route is tuned.
-    const expected = Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
+    const expected = Math.max(2 * TRAFFIC.think, ticksIn(wayTo(...route) / l.pace));
     const duration = l.lands - l.left;
-    return (
-      duration >= expected / CAPTAINS.routeTolerance &&
-      duration <= expected * CAPTAINS.routeTolerance
-    );
+    if (duration > expected * CAPTAINS.routeTolerance)
+      return duration === ticksIn(oldWayTo(...route) / l.pace);
+    return duration >= expected / CAPTAINS.routeTolerance;
   };
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;

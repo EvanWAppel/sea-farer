@@ -10,6 +10,7 @@ import {
 } from "../content/claiming";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { VIEW } from "../content/powers";
+import { SLOW_TICKS } from "../content/tuning";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { FIRE_LOG, LANDING, RITES, SEA_PERKS, VOICES } from "../content/ur-story";
 import { roomFor } from "./cargo";
@@ -24,6 +25,7 @@ import { landOf } from "./regions";
 import { challengeAt, conflictAt, perksOf, remember, written } from "./sea-memory";
 import { localMemory } from "./sea-talk";
 import { seaTools } from "./sea-tools";
+import { passHoldings } from "./stability";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { burnTemple, hasTemple } from "./temples";
@@ -477,6 +479,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
     const morning = game.tick - (game.tick % ticksIn(1)) + ticksIn(1);
     while (game.tick < morning) {
       game.tick++;
+      if (game.tick % SLOW_TICKS === 0) events.push(...passHoldings(game, SLOW_TICKS / ticksIn(1)));
       events.push(...passQueues(game));
     }
     events.push(...passClaims(game));

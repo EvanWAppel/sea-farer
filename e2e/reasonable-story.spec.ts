@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { TEST_GAME } from "../src/content/test-games";
 import { embark } from "../src/sim/game";
 import { takeIsland } from "../src/sim/holdings";
+import { link } from "../src/sim/network";
 import { parseSave } from "../src/sim/save";
 import { anchorBy } from "../test/helpers/game";
 import { choose, goToTest, TEST } from "./test-game";
@@ -34,6 +36,11 @@ test("Clara can surrender after lessons are turned down", async ({ page }) => {
 });
 test("the night is words only and the Docent asks in the morning", async ({ page }) => {
   const { game, shore } = start();
+  const mine = shore("Lignite Mountain");
+  takeIsland(game, mine.id, "outpost");
+  expect(link(game, mine.id, game.home)).toEqual([]);
+  // Above the test game's automatic refill so the meal is visible in the morning save.
+  game.stores.provisions = TEST_GAME.goods + 1;
   shore("Monument Island");
   await choose(page);
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
@@ -43,6 +50,13 @@ test("the night is words only and the Docent asks in the morning", async ({ page
   await expect(dialog.getByRole("img")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("Did anything happen?");
+  await expect
+    .poll(
+      async () =>
+        parseSave(await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST), true).stores
+          .provisions,
+    )
+    .toBe(TEST_GAME.goods);
 });
 for (const carve of [true, false])
   test(`the plinth at 200% with motion off, carve ${carve}`, async ({ page }) => {

@@ -6,6 +6,7 @@ import { between, type Facing, hexDistance, isAbeam } from "../../src/sim/hex";
 import type { Ship } from "../../src/sim/sailing";
 import type { Battle, BattleAct, Fighter, Game } from "../../src/sim/state";
 import { hex, meetAtSea, type Post, setBattle } from "../helpers/battle";
+import { crowd } from "../helpers/company";
 import { below } from "../helpers/hub";
 
 /** A position with the computer (fighter 1) to move, on open water with the wind blowing east. */
@@ -36,6 +37,22 @@ function turnOf(game: Game): BattleAct[] {
 const did = (acts: BattleAct[], what: BattleAct["do"]) => acts.find((a) => a.do === what);
 
 describe("the opponent", () => {
+  it("passes up a clear shot on orders to hold fire", () => {
+    const game = crowd(
+      [{ fighter: { at: hex(-1, 2) } }],
+      [
+        {
+          fighter: { at: hex(0, 0), facing: 0, moves: 0 },
+          ship: { kind: "cutter", hands: 8, gear: ["guns", "muskets"] },
+        },
+      ],
+      { fighter: { at: hex(-2, 0) } },
+      { turn: 2 },
+    );
+    expect(chooseAct(game, 2).do).toBe("fire");
+    fight(game, { do: "aim", target: "hold" });
+    expect(chooseAct(game, 2).do).not.toBe("fire");
+  });
   it("boards when that will win it", () => {
     const game = position(
       { at: hex(0, 0), facing: 1, ship: { hands: 1 } },

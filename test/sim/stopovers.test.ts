@@ -11,9 +11,9 @@ import { ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { captainCrossing } from "../../src/sim/convoy";
 import { canPlot, forecast, passCrossing, passDepth, returningHome } from "../../src/sim/deeps";
 import { crossingAt, depthAt, watersOf } from "../../src/sim/depths";
-import { embark } from "../../src/sim/game";
+import { embark, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
-import { takeIsland } from "../../src/sim/holdings";
+import { claimsHere, takeIsland } from "../../src/sim/holdings";
 import { marketHere } from "../../src/sim/market";
 import { freshNeon } from "../../src/sim/neon";
 import { link, tradeBoat } from "../../src/sim/network";
@@ -26,6 +26,18 @@ import { channelTo, coastRadius, regionAt } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { seaOf } from "../helpers/difficulty";
 import { anchorBy } from "../helpers/game";
+import { emptyIslands } from "../helpers/holdings";
+
+it("offers only an outpost on empty stopover land, and the command agrees", () => {
+  const g = embark("gap");
+  g.ship.gear = ["muskets"];
+  const island = emptyIslands(g).find((i) => i.region === 25);
+  if (!island) throw Error("missing empty island");
+  anchorBy(g, island);
+  const offers = claimsHere(g).filter((c) => c.island === island.id);
+  expect(offers.map((c) => c.how)).toEqual(["outpost"]);
+  expect(obey(g, { type: "assault" })).toEqual([{ type: "refused", why: "not-now" }]);
+});
 
 it("keeps the seeded additions fixed too", () => {
   const w = embark("stops").world;

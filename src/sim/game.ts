@@ -7,15 +7,7 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { PLANET } from "../content/planet";
 import { EDEN } from "../content/seas/reasonable";
-import {
-  CREW,
-  DAYLIGHT,
-  DISC,
-  HULL,
-  SEED_LENGTH,
-  START,
-  TICKS_PER_SECOND,
-} from "../content/tuning";
+import { CREW, DAYLIGHT, DISC, HULL, SEED_LENGTH, SLOW_TICKS, START } from "../content/tuning";
 import { fight, startBattle, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
@@ -88,9 +80,6 @@ import { salvage } from "./wrecks";
 export { handlingOf } from "./handling";
 export type { Command, Game, GameEvent } from "./state";
 export { dayOf, isNight, secondsOf } from "./state";
-
-/** Slow things, like eating and regrowing, are worked out this often. */
-const SLOW_TICKS = TICKS_PER_SECOND / 2;
 
 /**
  * What a player begins: a game on the planet everybody plays on (D-071), with luck of its own. The
