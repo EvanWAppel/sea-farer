@@ -575,6 +575,14 @@ function faultInClaims(game: Rec): Fault {
   }
   if (!distinct(things, names)) return "things";
   if (!entries(conflicts, 2)) return "conflicts";
+  const priorHosts = SEA_CLAIMS.flatMap((sea) => {
+    const prior = (game as unknown as Game).seas?.[sea.sea]?.facts?.priorHost;
+    if (!sea.former || !sea.chart || !sea.conflict || typeof prior !== "number") return [];
+    const land = world.islands.find((i) => i.id === prior);
+    return land && land.name === sea.conflict.island && world.regions[land.region]?.name === sea.sea
+      ? [prior]
+      : [];
+  });
   const king = conflicts.find((c) => temples.includes(c.island as number));
   if (burned.length > 1 && king?.result !== "burned") return "temples";
   if (king?.result === "kept") {
@@ -595,7 +603,9 @@ function faultInClaims(game: Rec): Fault {
       !sea ||
       (!sea.all && island === home) ||
       (result === null
-        ? !sea.all && holdings.some((h) => h.island === island)
+        ? !sea.all &&
+          !priorHosts.includes(island as number) &&
+          holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
           !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
@@ -604,6 +614,7 @@ function faultInClaims(game: Rec): Fault {
       return "conflict";
   }
   const taken = [
+    ...priorHosts.map((island) => ({ island })),
     ...problems.filter((p) => p.claimed),
     ...conflicts.filter(
       (c) => c.result !== null && !("steps" in (stories.get(c.island as number) ?? {})),

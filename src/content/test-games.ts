@@ -31,6 +31,7 @@ export const TEST_WORDS = {
     "from your games.",
   begin: "Begin a test game",
   choose: "Begin in another sea",
+  deep: "In the deep",
   distance: (steps: number, turnwise: boolean, opposite: boolean) =>
     `${counts[steps]} ${steps === 1 ? "sea" : "seas"} ${opposite ? "either way" : turnwise ? "turnwise" : "widdershins"}`,
   visit: "Go straight to an island",

@@ -172,6 +172,8 @@ export interface SeaClaims {
   contacts?: readonly IslandContact[];
   /** Choose the speaker before looking up memories. */
   contact?: (game: Game, person: IslandContact) => IslandContact;
+  /** A visitor from another story can take over for the usual contact. */
+  standIn?: (game: Game, person: IslandContact) => IslandContact | undefined;
   /** Adjust the opening and remembered line for the chosen speaker. */
   welcome?: (
     game: Game,

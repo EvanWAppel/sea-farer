@@ -61,6 +61,7 @@ import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
 import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
+import { luck } from "./seas/join";
 import {
   type Aim,
   type Battle,
@@ -115,7 +116,8 @@ export function partyOf(game: Game, fighter: Fighter): Party {
           : effects,
     };
   }
-  const base = effectsAboard(ship);
+  const base = { ...effectsAboard(ship) };
+  base.aim *= luck(game, fighter.boat);
   const effects =
     visit?.enemy === fighter.boat && Number(visit.weakerUntil) > game.tick
       ? { ...base, hurt: base.hurt / monsters.weak }
@@ -172,7 +174,13 @@ const isGone = ({ out }: Fighter) => out === "fled" || out === "sunk";
  * Turn a meeting, or a refusal to have one, into a fight on the sea around the two ships, with
  * whoever is near enough to join in on either side. `below` is a fight about the machine, and beside it.
  */
-export function startBattle(game: Game, boat: number, first: Side, below = false): GameEvent[] {
+export function startBattle(
+  game: Game,
+  boat: number,
+  first: Side,
+  below = false,
+  alone = false,
+): GameEvent[] {
   const { ship } = game;
   const foe = boatById(game, boat);
   if (first === "them") {
@@ -180,7 +188,7 @@ export function startBattle(game: Game, boat: number, first: Side, below = false
     if (rescue) return rescue;
   }
   const theirs = foe.ship;
-  const { you: mine, them: pack } = sidesFor(game, foe);
+  const { you: mine, them: pack } = alone ? { you: [], them: [] } : sidesFor(game, foe);
   const { places, ...field } = below
     ? fieldBelow(game, 1 + mine.length)
     : fieldAround(game, ship, theirs);

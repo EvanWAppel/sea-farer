@@ -13,6 +13,7 @@ import type { PerkId } from "../content/perks";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { Product } from "../content/reasonable";
 import type { BeastKind } from "../content/rim";
+import { SEA as divided, rules as join } from "../content/seas/over-my-dead-body-words";
 import { sea as smallHours } from "../content/seas/small-hours-words";
 import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
@@ -949,8 +950,10 @@ export function longNight(game: Partial<Pick<Game, "seas">>, region: string | un
   return !end || end === "goat";
 }
 export function isNight(
-  game: Pick<Game, "tick"> & Partial<Pick<Game, "seas" | "region" | "world">>,
+  game: Pick<Game, "tick"> & Partial<Pick<Game, "seas" | "region" | "world" | "ship">>,
 ): boolean {
+  const region = game.region === undefined ? undefined : game.world?.regions[game.region];
+  if (region?.name === divided && game.ship) return game.ship.x < region.x + join.offset;
   return (
     daysOf(game) % 1 >= DAYLIGHT ||
     (game.region !== undefined && longNight(game, game.world?.regions[game.region]?.name))

@@ -1,4 +1,5 @@
 import { RESORT, TOWN } from "../content/seas/mai-tai-words";
+import { SEA as divided, rules as join } from "../content/seas/over-my-dead-body-words";
 import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { UR_GAMESH } from "../content/ur-gamesh";
@@ -159,8 +160,9 @@ export function lightAt(
   game: Pick<Game, "sky" | "tick" | "world"> & Partial<Pick<Game, "seas">>,
   at: Vec,
 ): number {
-  if (longNight(game, regionAt(game.world, at).name)) return 0;
-  const sun = sunAt(game.tick);
+  const region = regionAt(game.world, at);
+  if (longNight(game, region.name)) return 0;
+  const sun = region.name === divided ? Number(at.x >= region.x + join.offset) : sunAt(game.tick);
   if (sun === 0) return 0;
   const { cloud, force } = weatherAt(game, at);
   return sun * (1 - Math.max(SUN.dims.cloud * cloud, SUN.dims.storm * force));

@@ -90,6 +90,7 @@ import {
 import { drawQuays, quarterKey } from "./neighbours";
 import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
+import { drawJoin } from "./over-my-dead-body";
 import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
@@ -368,6 +369,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawVisitors(ctx, game, scene.ship, camera);
   drawBoats(ctx, scene.boats, game, camera);
   drawShip(ctx, shown, game, camera.zoom, scene.ship.drive);
+  drawJoin(ctx, art, game, camera);
 
   useScreen();
   if (whole) drawRoutes(ctx, game, camera);

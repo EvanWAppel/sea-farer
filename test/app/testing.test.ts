@@ -9,6 +9,7 @@ import { TEST_WORDS } from "../../src/content/test-games";
 import { REFUSED } from "../../src/content/text";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { embark, type Game, newGame } from "../../src/sim/game";
+import { written } from "../../src/sim/sea-memory";
 import { atCoast } from "../../src/sim/world";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
 import { hubGame } from "../helpers/hub";
@@ -93,16 +94,18 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven chart names, nearest first each way, with the opposite sea once", () => {
+  it("offers the eleven rim names in order, then the written deep seas", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
     const choices = testSeas();
-    expect(choices.map((c) => c.name)).toEqual(
-      [1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
-    );
+    const deep = world.regions.filter((r) => r.ring === "deep" && written(world, r.id));
+    expect(choices.map((c) => c.name)).toEqual([
+      ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
+      ...deep.map((r) => r.name),
+    ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
-    expect(choices.at(-1)?.distance).toContain("six seas");
+    expect(choices[10]?.distance).toContain("six seas");
   });
 
   it("restarts where the ship is now, with fresh luck and the story still to come", () => {

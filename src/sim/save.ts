@@ -8,6 +8,7 @@ import { recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
+import { remember } from "./sea-memory";
 import type { Game } from "./state";
 import { raiseRock } from "./story";
 import { atCoast } from "./world";
@@ -91,12 +92,18 @@ export function parseSave(text: string, asTest = false): Game {
     if (!sea.former || !sea.chart) continue;
     const region = opened.world.regions.find((r) => r.name === sea.former);
     if (!region) continue;
+    if (sea.home && !opened.world.islands.some((i) => i.id === opened.home && i.name === sea.home))
+      continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
     sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
-      if (held) recordClaim(opened, land, held.how);
+      if (!held) continue;
+      // A player could already own the ruler's island before it had a story.
+      if (!sea.all && sea.conflict?.island === land.name)
+        remember(opened, sea).facts.priorHost = land.id;
+      recordClaim(opened, land, held.how);
     }
     const problem = findFault(opened);
     if (problem) throw new SaveError(`That save is damaged (${problem}).`);

@@ -27,6 +27,7 @@ import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
 import { written } from "./sea-memory";
 import { fog } from "./seas/greenwood";
+import { weather as calledWeather } from "./seas/join";
 import { treeStopped } from "./seas/reasonable";
 import { sight } from "./seas/small-hours";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
@@ -520,7 +521,7 @@ export function passSites(game: Game, days: number): void {
 /** Chart whatever the ship can see from here. */
 export function lookAround(game: Game): { islands: number; sites: number } {
   const far = sight(game, SIGHT.island * effectsOf(game).sight * fog(game));
-  const near = sight(game, SIGHT.site * fog(game));
+  const near = calledWeather(game) === "noon" ? far : sight(game, SIGHT.site * fog(game));
   const { islands, sites } = game.world;
   const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
   const seen = { islands: 0, sites: 0 };

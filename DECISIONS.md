@@ -1643,3 +1643,48 @@ For the engine and helm tests, check full nuclear thrust first, then wait
 at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
+
+## D-169 · 2027-01-01 · Over My Dead Body *(draft for Evan)*
+
+Use Thursday Water and both of its islands. Put Curfew west, Glare east
+and the Join halfway between their centres, 394 east of the sea's centre.
+That leaves both anchorages on their own side. Clip the two washes over
+the ship and under the names. Use ink and gold for the nameplate.
+
+Keep the sea record and the save version. A frozen chart that already
+owns Glare keeps it. Record the old claim, then settle the question
+without giving a second island or boat. Check the home island before
+renaming a sea on an old chart. Add written deep seas after the eleven
+rim choices in the test menu. Keep the existing frigate start.
+
+Use F for the post, the kitchen and the east wall. Use C for the painting,
+dinner and borrowed weather. Start the post at Curfew and offer the tin
+there and at each delivery. Keep the three brush strokes in words. A chair
+costs 50 coin to put right. The short descriptions, painting answers, post
+and kinder readings, Clara's mail, amends, directions, dinner links, supper
+details, greetings, log lines, shop and perk words in the two content files
+and “In the deep” are drafts.
+
+Use an answered errand or a claim as a record of meeting the speaker.
+For the guest require his answer at Checkout, for the sons a sailing
+or Tena's button. Delivering the hat counts for Saelind. Keep only the
+names still on the page at confirmation. For membership remember everyone
+eligible that evening. Count the nine separately in Hetsut's total and
+leave out the honorary card. A change of contact leaves the holding,
+boat, errands and blessings alone. Use the usual second visit rule, once
+another sea has an ending. Meret records the reason for either ending.
+
+The Callers sail a brig with eight hands, guns and muskets. Bring it
+alongside at 320, with the player first and no supporting ships. Keep
+the Reasonable Sea safe under P2. Borrow weather for a fifth of a day.
+Triple sight and halve incoming aim at noon. A nip gives half as much
+sight again at night and costs 15 percent at noon. A wrap holds exposure
+below sickness and costs 20 percent of speed in rain below 20.
+
+Warn at 180. A bat bite within 60 costs a quarter of speed and gathering
+for three tenths of a day. Sand moves 140 every quarter day outside 950,
+stops the ship and takes seven hull within 55. The line blinds for 0.006
+day. The big lamp doubles the lit radius from 600. Fit the curse to a
+ship by name at level seven for 400 coin. For seven days a pirate taking
+a toll has half aim and a follower stealing provisions gets no second
+helping. Keep the figures in the sea's content.

@@ -74,6 +74,7 @@ export function contactOn(game: Game, island: number) {
         }
       : { ...CLARA, ...localWords, ...(absence && { opening: absence }) };
   const info = localMemory(game, island);
+  if (info?.replacement) return info.contact;
   const contact = info?.contact ?? CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
   if (local && heronHere(game, island))

@@ -4,6 +4,7 @@ export { greenwood } from "./seas/greenwood";
 export { kopekiya } from "./seas/kopekiya";
 export { maiTaiTown } from "./seas/mai-tai-town";
 export { neighbours } from "./seas/neighbours";
+export { overMyDeadBody } from "./seas/over-my-dead-body";
 export { reasonable } from "./seas/reasonable";
 export { smallHours } from "./seas/small-hours";
 export { tena } from "./seas/tena";

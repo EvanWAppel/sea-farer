@@ -201,9 +201,19 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
   starts a yearly holiday and leaves the choice open. Older charts keep their names.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165). Going ashore in the Reasonable Sea,
+- **[Over My Dead Body](docs/backlog/over-my-dead-body.md)** (D-169). In the deep,
+  Curfew is always at midnight and Glare is always at noon. Describe Countess
+  Ottoline to Meret or buy or take Curfew. Carry six letters between the two
+  islands or leave the rest in a biscuit tin. At Glare, sit down to dinner.
+  Give the Callers a list of people you have met for Friends in Old Places.
+  The people they kill are gone for good. Their islands keep working. Make
+  everybody a member for Card-Carrying and choose a nip or a wrap. Either
+  choice gives Glare and settles one sea in the deep. I CAN'T DIE EITHER
+  costs the ship and leaves the choice open.
+
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-169). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow or The Neighbours brings a greeting.
+  The Afterglow, The Neighbours or Over My Dead Body brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -683,7 +693,7 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow and The Neighbours use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and Over My Dead Body use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -763,7 +773,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   the title screen, in the menu and in saved games. The save format number
   changes separately when the data shape changes.
 - **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
-  hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
+  hours it takes to earn it. **Begin in another sea** lists the other rim seas and
+  the written seas in the deep. In the deep the player starts in a frigate.
+  A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts

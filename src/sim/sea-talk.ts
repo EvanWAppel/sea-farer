@@ -76,6 +76,17 @@ export function localMemory(g: Game, id: number) {
   const original = CONTACTS.find((c) => c.island === land.name);
   const contact = original && (sea?.contact?.(g, original) ?? original);
   if (!sea || !contact) return;
+  for (const source of SEA_CLAIMS) {
+    const standIn = source.standIn && g.seas[source.sea] && source.standIn(g, contact);
+    if (standIn)
+      return {
+        sea,
+        contact: standIn,
+        replacement: true,
+        history: undefined,
+        m: seaMemory(g, sea.sea),
+      };
+  }
   return { sea, contact, history: sea.memories?.[contact.name], m: seaMemory(g, sea.sea) };
 }
 function ashore(g: Game, offer: boolean): Talk | undefined {
