@@ -1,3 +1,4 @@
+import { CONTACTS } from "../content/contacts";
 import type { Good, Goods } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
 import { LEVELS, QUEUE } from "../content/levels";
@@ -237,7 +238,25 @@ export function waysOnto(game: Game, island: number): readonly Holding["how"][] 
     return ["agreement", "force"];
   }
   if (domainOn(game, island)) return ["force"];
-  return portOn(game, island) ? ["agreement", "force"] : ["outpost"];
+  if (portOn(game, island)) return ["agreement", "force"];
+  return emptyShore(game, island) ? ["outpost", "force"] : ["outpost"];
+}
+
+/** Ports and garrisons have defenders. Some older contacts have no written problem. */
+export function emptyShore(game: Game, island: number): boolean {
+  const { name } = islandById(game.world, island);
+  return (
+    !portOn(game, island) &&
+    !domainOn(game, island) &&
+    !storyOn(game.world, island) &&
+    !CONTACTS.some((c) => c.island === name)
+  );
+}
+
+/** Peaceful seas and bare shores have nobody to send into battle. */
+export function showOfArms(game: Game, island: number): boolean {
+  const { region } = islandById(game.world, island);
+  return !!written(game.world, region)?.peaceful || emptyShore(game, island);
 }
 
 /** The ways the island the ship is anchored at could be claimed, and what stands in the way of each. */

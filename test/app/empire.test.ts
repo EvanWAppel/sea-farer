@@ -406,6 +406,18 @@ describe("ways to claim an island", () => {
     expect(new Set(bars.map((bar) => CLAIMING.bars[bar](facts))).size).toBe(bars.length);
   });
 
+  it("offers a show of arms without a militia on an empty shore", () => {
+    const { game } = gameByEmptyIsland();
+    game.ship.gear = ["muskets"];
+    expect(offersHere(game).find((o) => o.how === "force")).toMatchObject({
+      costs: CLAIMING.showOfForce,
+      bar: null,
+      defenders: null,
+      company: null,
+      war: null,
+    });
+  });
+
   it("says which goods are missing for an outpost, and nothing once they are there", () => {
     const { game } = gameByEmptyIsland();
     game.ship.hold.planks = 2;
@@ -496,7 +508,11 @@ describe("ways to claim an island", () => {
       [150, island],
     ] as const) {
       bringAlongside(game, other.id, gap);
-      expect(offersHere(game).map((o) => o.island)).toEqual([nearer.id]);
+      // Only the first shore has no contact. Each way goes to its nearest eligible island.
+      expect(offersHere(game).map(({ island, how }) => [island, how])).toEqual([
+        [nearer.id, "outpost"],
+        [island.id, "force"],
+      ]);
     }
   });
 

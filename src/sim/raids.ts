@@ -14,7 +14,17 @@ import { clearWaterNear } from "./field";
 import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
-import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } from "./holdings";
+import {
+  barTo,
+  bewary,
+  claimsHere,
+  domainOn,
+  emptyShore,
+  holdingOn,
+  resent,
+  showOfArms,
+  takeIsland,
+} from "./holdings";
 import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
@@ -285,11 +295,11 @@ function muster(game: Game, island: number): { build: Build; rng: Rng } {
 
 /** How strong the defenders of a free port are, or of an island of a power's. */
 export function militiaOf(game: Game, island: number): number {
-  return strengthOf(muster(game, island).build);
+  return emptyShore(game, island) ? 0 : strengthOf(muster(game, island).build);
 }
 
 /**
- * Attack the island the ship is anchored at: a free port, or anything a power holds, which is war,
+ * A show of arms claims an empty shore at once. A fight for a power’s island means war,
  * whatever was agreed. Winning the fight takes the island.
  */
 export function assault(game: Game): GameEvent[] {
@@ -301,7 +311,7 @@ export function assault(game: Game): GameEvent[] {
   const region = regionOf(game, island);
   const by = domainOn(game, island)?.by;
   resent(game, region);
-  if (written(game.world, region)?.peaceful) return takeIsland(game, island, "force");
+  if (showOfArms(game, island)) return takeIsland(game, island, "force");
   scatter(game);
   const events: GameEvent[] = [];
   if (by) {

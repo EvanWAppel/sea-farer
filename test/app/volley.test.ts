@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balanceOf } from "../../src/app/balance";
+import { looksLike } from "../../src/app/dealing";
 import { flashOf } from "../../src/app/log";
 import { endingFor, ordersFor } from "../../src/app/orders";
 import { sceneOf, volleyAt } from "../../src/app/replay";
@@ -72,6 +73,36 @@ describe("ending a turn", () => {
   });
 });
 describe("the balance", () => {
+  it("replaces the verdict with the work left and next push, even between turns", () => {
+    const game = gameOf();
+    const scene = sceneOf(game);
+    scene.works = { at: { q: 0, r: 0 }, done: 2, needs: 6 };
+    const words = () => balanceOf(scene, effectsOf(game)).words;
+    expect(words()).toBe("4 jobs left. Push next round.");
+    scene.round++;
+    scene.works.done = 5;
+    expect(words()).toBe("1 job left. Push this round.");
+  });
+  it("counts served guns beside muskets in both warnings without changing the combat rating", () => {
+    const guns = Array<"guns">(5).fill("guns");
+    const game = crowd(
+      [{ ship: { kind: "leviathan", hands: 42, gear: ["muskets", ...guns] } }],
+      [],
+      { ship: { kind: "leviathan", hands: 80, gear: guns } },
+    );
+    const foe = game.boats[0];
+    if (!foe) throw Error("no opponent");
+    const check = () => balanceOf(sceneOf(game), effectsOf(game));
+    expect(strengthOf(foe.ship)).toBeCloseTo(47.6);
+    expect(check().words).toBe("Even");
+    expect(looksLike(game, foe.ship)).toBe("About your size");
+    foe.ship.hands = 4;
+    const all = check().them;
+    foe.ship.gear = ["muskets", "guns"];
+    expect(check().them).toBe(all);
+    foe.ship.hands = 1;
+    expect(check().them).toBe(1);
+  });
   it("uses the same strength as a meeting and counts only ships still fighting", () => {
     const game = crowd([{}, {}], [{ ship: { gear: ["muskets"], hands: 8, kind: "cutter" } }]);
     game.people = [{ name: "Ada Pell", role: "surgeon", trait: "noble", owed: 0 }];

@@ -23,7 +23,7 @@ import { dealsIn, type Market, termsFor } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
-import { strengthNow, strengthOf } from "../sim/strength";
+import { strengthOf } from "../sim/strength";
 import { effectsOf } from "../sim/trades";
 import { most, type Prices, pricesAt } from "./prices";
 import { daysUntil, wordsFor } from "./words";
@@ -33,7 +33,8 @@ export function looksLike(
   game: Pick<Game, "ship" | "people" | "perks" | "trades">,
   them: Ship,
 ): string {
-  return wordsFor(strengthOf(them) / strengthNow(game), LOOKS);
+  const you = strengthOf(game.ship, effectsOf(game), "warning");
+  return wordsFor(strengthOf(them, undefined, "warning") / you, LOOKS);
 }
 
 /** One good that could change hands: how much each side has, and what could be moved for how much. */

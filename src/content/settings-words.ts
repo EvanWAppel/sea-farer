@@ -1,3 +1,6 @@
+/** In reading order, including the tenth answer at the plinth. */
+export const ANSWER_KEYS = "1234567890";
+
 /** What each key does, by where it is to begin with. The ones that nobody can move aren't here. */
 export const ACTIONS = {
   sea: {
@@ -26,10 +29,10 @@ export const ACTIONS = {
     Equal: "Zoom in",
     Minus: "Zoom out",
     KeyR: "Back to the ship, when looking elsewhere",
-    Digit1: "Usual speed. The first choice on a card",
+    Digit1: "Usual speed. The first answer",
     Digit2: "Twice the speed. The second choice",
     Digit3: "Four times the speed. The third choice",
-    Digit4: "The fourth choice on a card",
+    Digit4: "The fourth answer",
     KeyL: "Put away what is being explained",
     KeyJ: "Sound off, or on again",
   },
@@ -50,7 +53,7 @@ export const ACTIONS = {
     KeyT: "Aim at the next of them",
     Digit8: "Leave a captain to it, this turn",
     Digit9: "Leave a captain to it for the whole fight",
-    Digit0: "Work on the machine",
+    Digit0: "Work on the machine or stop pursuit",
     KeyL: "Put away what is being explained",
     KeyJ: "Sound off, or on again",
   },

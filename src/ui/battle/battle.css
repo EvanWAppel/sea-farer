@@ -87,6 +87,8 @@
   text-align: right;
 }
 .balance strong {
+  max-width: 20ch;
+  text-align: center;
   font-size: var(--reading);
 }
 
@@ -720,7 +722,7 @@
   }
   .balance strong {
     grid-area: 1 / 1 / 2 / -1;
-    text-align: center;
+    max-width: none;
   }
 }
 @media (width < 640px) {

@@ -83,7 +83,7 @@ import { oldWayTo, wayTo } from "./fleets";
 import { settledGamesh } from "./gatherers";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
-import { waysOnto } from "./holdings";
+import { showOfArms, waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
@@ -832,7 +832,8 @@ function faultInStake(game: Rec): Fault {
       !held &&
       stake.island !== game.home &&
       islandIds(world as Rec).includes(stake.island) &&
-      (waysOnto(game as unknown as Game, stake.island as number).includes("force") ||
+      ((waysOnto(game as unknown as Game, stake.island as number).includes("force") &&
+        !showOfArms(game as unknown as Game, stake.island as number)) ||
         !!challengeAt(game as unknown as Game, stake.island as number)));
   const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";

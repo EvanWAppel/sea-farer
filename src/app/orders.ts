@@ -7,10 +7,12 @@ import {
   battleOf,
   boardOdds,
   canFlee,
+  canStopPursuit,
   facesOut,
   fighterAt,
   isHooked,
   mendable,
+  movesFor,
   type Reach,
   reachOf,
   type Shot,
@@ -107,6 +109,7 @@ export type OrderId =
   | "mend-rig"
   | "mend-hull"
   | "run"
+  | "stop"
   | "leave"
   | "always"
   | "tend";
@@ -285,7 +288,12 @@ export function ordersFor(game: Game, scene: Scene, at = firstTarget(game, scene
     );
     const safe = part === "hull" && !holed;
     const about = (says: string) => (safe ? `${says}. ${BATTLE.hullSafe}` : says);
-    const says = by > 0 ? about(BATTLE.mends(by)) : null;
+    let says = by > 0 ? about(BATTLE.mends(by)) : null;
+    if (says && part === "rig" && worksOf(you) === "sails") {
+      const fighter = fighterAt(battleOf(game), who);
+      const extra = movesFor(game, fighter, by) - movesFor(game, fighter);
+      says += `. ${BATTLE.mendMoves(extra)}`;
+    }
     return order(`mend-${part}`, key, name, { do: "mend", part }, says, about(why.mended));
   };
   const board = boardOdds(game, who, at);
@@ -311,6 +319,7 @@ export function ordersFor(game: Game, scene: Scene, at = firstTarget(game, scene
   return [
     // It is what everybody is here for, so it comes first.
     ...(tend ? [order("tend", tend.key, tend.name, { do: "tend" }, tend.says, tend.not)] : []),
+    ...(canStopPursuit(game) ? [STOP] : []),
     fire("rig", "1"),
     fire("ship", "2"),
     order(
@@ -336,6 +345,15 @@ export function ordersFor(game: Game, scene: Scene, at = firstTarget(game, scene
     ...(isCaptains ? LEAVING : []),
   ];
 }
+
+const STOP: Order = {
+  id: "stop",
+  key: BATTLE.stopKey,
+  name: BATTLE.stop,
+  says: BATTLE.stopDoes,
+  can: true,
+  act: { do: "stop" },
+};
 
 /** Leaving a captain to it. Nobody else can sail the player's own ship. */
 const LEAVING: readonly Order[] = [

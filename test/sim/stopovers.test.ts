@@ -18,6 +18,7 @@ import { marketHere } from "../../src/sim/market";
 import { freshNeon } from "../../src/sim/neon";
 import { link, tradeBoat } from "../../src/sim/network";
 import { passNews } from "../../src/sim/news";
+import { militiaOf } from "../../src/sim/raids";
 import { bonusOf, controlled, controls, hasBonus } from "../../src/sim/regions";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
@@ -33,15 +34,24 @@ import { beforeComposure } from "../helpers/not-amused";
 const unboxed = (key: string, value: unknown) =>
   key === "longBox" && value === 0 ? undefined : value;
 
-it("offers only an outpost on empty stopover land, and the command agrees", () => {
+it("offers a show of arms on empty stopover land, and the command agrees", () => {
   const g = embark("gap");
   g.ship.gear = ["muskets"];
   const island = emptyIslands(g).find((i) => i.region === 25);
   if (!island) throw Error("missing empty island");
   anchorBy(g, island);
   const offers = claimsHere(g).filter((c) => c.island === island.id);
-  expect(offers.map((c) => c.how)).toEqual(["outpost"]);
-  expect(obey(g, { type: "assault" })).toEqual([{ type: "refused", why: "not-now" }]);
+  expect(offers.map((c) => c.how)).toEqual(["outpost", "force"]);
+  expect(militiaOf(g, island.id)).toBe(0);
+  expect(obey(g, { type: "assault" })).toContainEqual({
+    type: "claimed",
+    island: island.id,
+    how: "force",
+  });
+  expect(g.battle).toBeNull();
+  expect(parseSave(writeSave(g)).holdings).toContainEqual(
+    expect.objectContaining({ island: island.id, how: "force", garrison: 0 }),
+  );
 });
 
 function originalStops() {

@@ -273,13 +273,14 @@ function drivenBy(game: Game, { boat }: Fighter, ship: Ship): number {
 }
 
 /** The movement this ship gets in a turn, in the state it is in. */
-export function movesFor(game: Game, fighter: Fighter): number {
+export function movesFor(game: Game, fighter: Fighter, mendRig = 0): number {
   const { ship, effects } = partyOf(game, fighter);
   const driven = drivenBy(game, fighter, ship);
   const hull =
     ship.hull < HULL.holed && !(fighter.side === "you" && seeingBlue(game)) ? HULL.drag : 1;
   const own = fighter.boat === null ? 1 : (classOf(game, fighter.boat).built?.moves ?? 1);
-  const share = rigShare(ship) * handsShare(ship, effects) * driven * hull * own;
+  const share =
+    rigShare({ rig: ship.rig + mendRig }) * handsShare(ship, effects) * driven * hull * own;
   return Math.max(1, Math.floor(HULLS[ship.kind].moves * share));
 }
 
@@ -703,6 +704,16 @@ function carryOut(
     } else fighter.target = act.target;
     return null;
   }
+  if (act.do === "stop") {
+    if (!canStopPursuit(game)) return "not-now";
+    for (const i of stillIn(battle, "them")) {
+      const other = fighterAt(battle, i);
+      other.out = "fled";
+      other.moves = 0;
+      tell(battle, events, { what: "fled", who: i });
+    }
+    return null;
+  }
   if (fighter.acted) return "not-now";
   const why = takeAction(game, who, act, events);
   if (why === null) fighter.acted = true;
@@ -748,7 +759,7 @@ function sailAlong(
 function takeAction(
   game: Game,
   who: number,
-  act: Exclude<BattleAct, { do: "end" | "sail" | "aim" | "leave-to-them" }>,
+  act: Exclude<BattleAct, { do: "end" | "sail" | "aim" | "leave-to-them" | "stop" }>,
   events: GameEvent[],
 ): Refusal | null {
   const battle = battleOf(game);
@@ -855,6 +866,19 @@ function fireWeapon(
     target[aim] -= lost;
     tell(battle, events, { ...note, shots, hits, lost, ...(felled > 0 ? { felled } : {}) });
   }
+}
+
+/** The first opponent is the ship the rest follow, just as when they decide to run. */
+export function canStopPursuit(game: Game): boolean {
+  const { battle } = game;
+  if (battle?.stage !== "fight" || battle.works) return false;
+  const leader = fighterAt(battle, 1);
+  return (
+    (leader.out === "sunk" || leader.out === "struck") &&
+    leader.boat !== null &&
+    boatById(game, leader.boat).kind === "pirate" &&
+    stillIn(battle, "them").length > 0
+  );
 }
 
 /** Everybody ends the turn this way, including a captain left to it. */

@@ -314,6 +314,15 @@ async function seesAll(dialog: Locator): Promise<void> {
     await expect(label).toBeInViewport({ ratio: 1 });
 }
 
+test("the pirate leader is a prize even if the others get away", async ({ page }) => {
+  const game = crowd([{ ship: { hands: 3 }, fighter: { out: "struck" } }, {}], [], {
+    fighter: { acted: true },
+  });
+  await open(page, game, "turn");
+  await page.getByRole("button", { name: /^Stop pursuit/ }).click();
+  await expect(page.getByRole("dialog", { name: SPOILS_WORDS.title(APOLOGY) })).toBeVisible();
+});
+
 test("two beaten ships, one after the other", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const struck: Entry = { ship: { hands: 3 }, fighter: { out: "struck" } };

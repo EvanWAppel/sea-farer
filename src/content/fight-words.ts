@@ -145,6 +145,11 @@ export const BATTLE = {
   mendRig: { sails: "Mend the sails", engine: "Mend the engine" },
   mendHull: "Mend the hull",
   mends: better,
+  mendMoves: (n: number) =>
+    `${n === 0 ? "No extra moves" : n === 1 ? "1 extra move" : `${n} extra moves`} next turn if wind and crew hold`,
+  stopKey: "0",
+  stop: "Stop pursuit",
+  stopDoes: "Win the fight and keep any prizes. The others get away.",
   /** Added for the hull, or somebody will brace for a hole that isn't coming. */
   hullSafe: "Muskets can't hurt it",
   run: "Run for it",

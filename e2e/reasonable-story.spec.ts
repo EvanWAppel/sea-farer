@@ -20,6 +20,28 @@ function start() {
   };
   return { game, shore };
 }
+test("Enter turns the page and numbers choose only the answers on it", async ({ page }) => {
+  const { game, shore } = start();
+  shore("Arcadia");
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("button", { name: "Go on" })).toBeFocused();
+  await page.keyboard.press("Digit1");
+  await expect(panel).toContainText("I put your empire out of the rain.");
+  await page.keyboard.press("Enter");
+  const answer = panel.getByRole("button", { name: "Accept the surrender" });
+  await expect(answer.locator("kbd")).toHaveText("1");
+  await expect(answer).toHaveAttribute("aria-keyshortcuts", "1");
+  await panel.evaluate((el) => el.appendChild(document.createElement("input")).focus());
+  await page.keyboard.press("Digit1");
+  await expect(panel.locator("input")).toHaveValue("1");
+  await answer.focus();
+  await page.keyboard.press("Digit9");
+  await expect(answer).toBeVisible();
+  await page.keyboard.press("Numpad1");
+  await expect(panel).toContainText("People do like money");
+});
 test("Clara can surrender after lessons are turned down", async ({ page }) => {
   const { game, shore } = start();
   shore("Arcadia");
@@ -71,6 +93,7 @@ for (const carve of [true, false])
     const button = panel.getByRole("button", { name: "CARVE MY NAME ON IT", exact: true });
     await expect(button).toBeVisible();
     await expect(button).toHaveCSS("animation-name", "none");
+    await expect(panel.getByRole("button", { name: "Not now" }).locator("kbd")).toHaveText("0");
     expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     if (!carve) {
       await page.keyboard.press("Escape");

@@ -322,6 +322,24 @@ test("the keyboard goes back to what opened the page, however many answers that 
   await expect(ashore).toBeFocused();
 });
 
+test("the fourth answer at Gamesh leaves without deciding", async ({ page }) => {
+  const game = inUr();
+  const king = isle(game, "Gamesh");
+  burnTemple(game, isle(game, "Zamug").id);
+  for (const island of game.world.islands)
+    if (island.region === king.region && island.id !== king.id)
+      takeIsland(game, island.id, "agreement");
+  anchorBy(game, king);
+  await goToTest(page, { game: () => game });
+  await press(page, /^Carry on/);
+  await press(page, /^Decide the fate of Gamesh/);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".responses kbd")).toHaveText(["1", "2", "3", "4"]);
+  await expect(dialog.locator(".responses button").last()).toContainText("Not now");
+  await page.keyboard.press("Digit4");
+  await expect(dialog).toBeHidden();
+});
+
 test("Belet's turns keep focus and survive reload at 200% text", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const game = inUr();
@@ -412,7 +430,7 @@ test("Dakku waits for Go on at 200% text on a phone, even after a reload", async
   await expect(dialog).toContainText("Still in the shallows");
 });
 
-test("Belet's long account and all three answers fit a phone at 200% text", async ({ page }) => {
+function beletsAccount() {
   const game = inUr();
   const abna = isle(game, "Abna");
   burnTemple(game, isle(game, "Gamesh").id);
@@ -436,7 +454,23 @@ test("Belet's long account and all three answers fit a phone at 200% text", asyn
     replied: true,
     guest: 0,
   });
-  await goToTest(page, { game: () => game });
+  return game;
+}
+
+test("Belet accepts the third answer by number and ignores a fourth", async ({ page }) => {
+  await goToTest(page, { game: beletsAccount, keys: ["KeyF"] });
+  const dialog = page.getByRole("dialog");
+  for (let turn = 0; turn < 5; turn++) await press(page, "Go on");
+  const keys = dialog.locator(".responses kbd");
+  await expect(keys).toHaveText(["1", "2", "3"]);
+  await page.keyboard.press("Digit4");
+  await expect(keys).toHaveCount(3);
+  await page.keyboard.press("Digit3");
+  await expect(dialog).toContainText("HELLO! Sorry. Hello.");
+});
+
+test("Belet's long account and all three answers fit a phone at 200% text", async ({ page }) => {
+  await goToTest(page, { game: beletsAccount });
   await page.setViewportSize({ width: 360, height: 740 });
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog");
