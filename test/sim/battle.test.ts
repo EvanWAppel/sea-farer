@@ -1033,7 +1033,10 @@ describe("any legal play", () => {
     );
     const ports = planet.world.ports.filter((p) => islands.some((i) => i.id === p.island));
     const world = { ...planet.world, islands, ports, sites: [], landmarks: [] };
-    const game: Game = { ...planet, world, rng: seedRng(`dice ${seed}`), boats: [], nextBoat: 1 };
+    const lit = planet.neon.islands.filter((id) => islands.some((i) => i.id === id));
+    const neon = { ...planet.neon, islands: lit };
+    const dice = seedRng(`dice ${seed}`);
+    const game: Game = { ...planet, world, neon, rng: dice, boats: [], nextBoat: 1 };
     const place = { x: island.x + island.reach + 60, y: island.y };
     const ship = () => {
       const kind = pick(rng, ["skiff", "cutter"] as const);
