@@ -30,6 +30,7 @@ export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
 /** Remove the land and everything to gather, for tests about wind and water only. */
 export function openSea(game: Game): Game {
   game.world.islands = game.world.islands.filter((i) => i.id === game.home);
+  game.neon.islands = game.neon.islands.filter((id) => id === game.home);
   game.world.sites = [];
   game.world.ports = [];
   game.world.landmarks = [];

@@ -70,6 +70,7 @@ import {
   nameBoxes,
   type SeaName,
 } from "./names";
+import { drawNeon } from "./neon";
 import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
@@ -311,6 +312,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawNight(ctx, time);
 
+  // Lit after dark, beneath every mark, label and ship the player can act on.
+  useScreen();
+  const neon = drawNeon(ctx, game, camera);
   useWorld();
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
@@ -367,7 +371,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ctx.arc(at.x, at.y, LABEL.pin, 0, TAU);
     ctx.fill();
   }
-  return { ...off, camera, shown };
+  return { ...off, camera, shown, neon };
 }
 
 /** What the sea is to the ship: on the whole chart, how far it can get as well. */

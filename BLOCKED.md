@@ -72,3 +72,5 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 - [x] **Earlier tests (T-R47).** Evan approved checking capped collisions and stacked
   notices. Keep coverage of the maximum damage, sinking and keyboard dismissal.
 - [x] **Island pay (T-R48).** The island covers idle local crews between orders.
+
+- [ ] 🟡 **See a sign (D-152).** In dev choose **Begin in another sea → Ur-Gamesh**. Use **Esc → Go straight to an island** to visit the islands in turn. Look just above each north shore at the starting zoom. If the sea has none, use **Esc → Start this sea again** for fresh luck. Check the crew asks just once, even after saving and coming back.

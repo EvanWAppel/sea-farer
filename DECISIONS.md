@@ -1015,3 +1015,26 @@ empty one laid up at Qarit by name and use the same check for crew and cargo as 
 This keeps the flagship and its people safe. Belet takes all food aboard, even in a
 test game. Holding the rope and sitting with Immer move daylight on to dusk. At night
 there's no daylight left to spend.
+
+## D-152 · 2027-01-01 · LOOSI IS A GREAT RIDE *(draft for Evan)*
+
+Give each sea a 35% chance of a sign at the start. Every 15 seconds of game time
+an empty sea has a 14% chance of getting one on a randomly chosen island. A sign
+already up has a 26% chance of coming down. Keep the first rate throughout. Nobody
+can tell Loosi yet, so the later rate waits for The Bleeding Edge.
+
+Pass up a change if the crew can see the island or the last view of the chart
+could show even part of the sign. Allow for large type and a player looking
+somewhere far from the ship. Draw both lots for each sea every time, even then,
+so looking at one sea can't change the luck of another. Keep the signs, their
+own generator and whether the crew has asked in the save. Give an older game
+the same opening draw as a new game with its seed. Use “signs” to identify this
+part of a damaged save.
+
+Stand the sign above the north shore, away from the flag and the name. At 0.5
+pixels per world unit and closer, use a steady pink light on a dark board,
+204 by 32 pixels at ordinary text size. Enlarge it with the text as far as
+the width of the screen allows. Leave it off the distant chart. Keep
+the marks and ships in front. Give the whole line to a screen reader and let
+the crew ask once the whole sign fits on screen at sea and there's room for
+the notice without pushing another one out.

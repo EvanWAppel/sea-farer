@@ -151,7 +151,17 @@ describe("replay and saves", () => {
       );
     expect(game.tick).toBe(ticks);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
-    const { claims, memory, ...before } = game;
+    const { claims, memory, neon, ...before } = game;
+    // D-152 gives the signs their own luck. Nobody reads one in a headless replay.
+    expect(neon).toEqual(
+      seed === "trade-winds"
+        ? { rng: { s: 774083626 }, islands: [0, 41, 93, 152], asked: false }
+        : {
+            rng: { s: 678059499 },
+            islands: [8, 37, 40, 45, 46, 55, 81, 88, 99, 111, 115, 121, 132, 147],
+            asked: false,
+          },
+    );
     // D-146 adds what people remember. Bernard is waiting for a word.
     expect(memory).toEqual({ ...freshMemory(), evening: true });
     expect(claims).toEqual({

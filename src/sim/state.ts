@@ -18,6 +18,7 @@ import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/
 import type { UrPurchase } from "../content/ur-goods";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
+import type { Neon } from "./neon";
 import type { Rng } from "./rng";
 import type { Flotilla } from "./roster";
 import type { Rudder, Sail, Ship } from "./sailing";
@@ -53,6 +54,7 @@ export interface Game {
   /** Games begun without the beach scene may have no named player. */
   player: string | null;
   rng: Rng;
+  neon: Neon;
   tick: number;
   world: World;
   home: number;

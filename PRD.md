@@ -138,6 +138,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   region is good for before you anchor.
 - **Discovery.** You start with a rough chart: regions and the rim are drawn, the rest is blank. Islands
   appear once sighted, and their sites once you have been close.
+- **Pink neon** (D-152). Any sea can have one sign reading “LOOSI IS A GREAT RIDE”.
+  It comes and goes out of sight. It shows at local scale on a charted shore, even when
+  looking around far from the ship. The crew asks “Who the fuck is Loosi?” once.
 
 ## 4. Sailing
 
