@@ -35,8 +35,8 @@ export function Legend({
     >
       <h2>{LEGEND.title}</h2>
       <p>{CROSSINGS.legend}</p>
-      {warning && <p>{warning}</p>}
-      {game && <p>{innerWarning(game)}</p>}
+      {/* One way in at a time: what an inner sea asks is no use to somebody who can't reach the deep. */}
+      {warning ? <p>{warning}</p> : game && <p>{innerWarning(game)}</p>}
       {draft !== "ocean" && <p>{CROSSINGS.ocean}</p>}
       <ul>
         <li>

@@ -18,7 +18,7 @@ import { neighbours } from "../test/helpers/dealings";
 import { empireOf } from "../test/helpers/empire";
 import { addBoat, joinBattle, meet } from "../test/helpers/fight";
 import { layUp } from "../test/helpers/fleet";
-import { anchorBy, anchorClear, anchorHome } from "../test/helpers/game";
+import { anchorBy, anchorClear, anchorHome, ordinaryWaters } from "../test/helpers/game";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { hubGame } from "../test/helpers/hub";
 import { gameInPort } from "../test/helpers/ports";
@@ -73,6 +73,7 @@ function busy(): Game {
 export function wide(): Game {
   // A hundred days on, when they have regions of their own.
   const game = settled("Trivet Major", 100);
+  ordinaryWaters(game.world);
   hold(game, emptyIslands(game).find((i) => i.region === landOf(game, game.home).region)?.id ?? 0);
   for (const island of game.world.islands) island.seen = true;
   raid(game);

@@ -89,6 +89,9 @@
 }
 
 @container sea (min-width: 62.01rem) and (min-height: 49rem) {
+  .low:has(> .legend) {
+    gap: var(--s8);
+  }
   .legend {
     line-height: 1.1;
     padding: var(--s4) var(--s8);
