@@ -3,6 +3,7 @@ import { BOAT_ART, BOAT_WASH } from "../content/boat-art";
 import type { DriveId } from "../content/drives";
 import type { Gear } from "../content/goods";
 import type { HullId } from "../content/hulls";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { RIG } from "../content/tuning";
 import type { Sail, Ship } from "../sim/sailing";
 import { engineMarks, smokeMarks, wearOf } from "./engines";
@@ -18,7 +19,7 @@ import { holed, patched } from "./wounds";
  */
 
 /** Whose it is. Red is the player's, and a pirate's under red cloth and a long black flag. */
-export type Livery = "player" | "honest" | "pirate";
+export type Livery = "mourning" | "player" | "honest" | "pirate";
 
 /** Everything about a boat that shows. */
 export interface Vessel {
@@ -43,6 +44,7 @@ export function toneOf(tone: Tone, livery: Livery): string {
     case "hull":
       return livery === "honest" ? INK : RED;
     case "cloth":
+      if (livery === "mourning") return mourning.cloth;
       return livery === "pirate" ? RED_CLOTH : CLOTH;
     case "deck":
       return DECK;
@@ -290,7 +292,10 @@ export function marksOf(
   }
   drives("over");
 
-  const moving: Mark[] = drive === "sail" ? sailMarks(kind, trim, sail, share, time, plain) : [];
+  const moving: Mark[] =
+    drive === "sail" || livery === "mourning"
+      ? sailMarks(kind, trim, sail, share, time, plain)
+      : [];
   if (livery === "pirate" && !struck) moving.push(pennant(art, trim.toWind, time));
   if (drive === "sail" && !plain)
     moving.push({

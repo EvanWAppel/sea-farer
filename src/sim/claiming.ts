@@ -230,7 +230,7 @@ export function claimCards(game: Game): ClaimCard[] {
     const shopping = shoppingAfterForce(game, land);
     if (entry?.step === null || (entry?.claimed && !story.keepAsking && !shopping)) continue;
     const step = entry?.step ?? 0;
-    if (sea.canOffer && !sea.canOffer(game, island, step)) continue;
+    if (sea.canOffer && !sea.canOffer(game, island, step, seaTools())) continue;
     const main =
       entry?.claimed && step === 0 && story.afterClaim ? story.afterClaim : story.steps[step];
     if (!main || "aboard" in main) continue;

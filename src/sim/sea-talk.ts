@@ -132,8 +132,9 @@ function ashore(g: Game, offer: boolean): Talk | undefined {
     second &&
     !m.second.includes(island) &&
     g.claims.conflicts.some((c) => {
+      if (!c.result) return false;
       const other = landOf(g, c.island).region;
-      return c.result && other !== land.region && countsAsSea(g.world.regions[other]);
+      return other !== land.region && countsAsSea(g.world.regions[other]);
     })
   ) {
     const answer = m.answers[island];

@@ -6,7 +6,7 @@ import { xpFor } from "../src/sim/experience";
 import { thePlanet } from "../src/sim/frozen";
 import { embarkInSea, obey } from "../src/sim/game";
 import { anchorBy } from "../test/helpers/game";
-import { choose, goToTest } from "./test-game";
+import { choose, claimAround, goToTest } from "./test-game";
 
 const name = "Up to the Hilt";
 test("the stopover is in the picker and Mrs. Oribe speaks without a portrait", async ({ page }) => {
@@ -34,16 +34,9 @@ function beach() {
   if (!region) throw Error("missing stopover");
   const g = embarkInSea("by the back", region.id);
   g.memory.introduced = true;
-  for (const island of ["Offence", "No Offence", "Breath", "Redeemable"]) {
-    const land = g.world.islands.find((i) => i.name === island);
-    if (!land) throw Error(island);
+  // Mrs. Oribe needs all three confidences as well as the claims.
+  const shop = claimAround(g, "Redeemable", (land) => {
     anchorBy(g, land);
-    if (island === "Redeemable") {
-      const m = g.seas[name];
-      if (!m) throw Error("missing stopover memory");
-      m.facts[`met${land.id}`] = true;
-      break;
-    }
     for (let n = 0; n < 4; n++) {
       const c = claimCards(g).find((c) => c.island === land.id);
       if (!c) break;
@@ -51,7 +44,11 @@ function beach() {
       obey(g, cmd);
       if (g.claims.reply) obey(g, cmd);
     }
-  }
+  });
+  anchorBy(g, shop);
+  const m = g.seas[name];
+  if (!m) throw Error("missing stopover memory");
+  m.facts[`met${shop.id}`] = true;
   g.xp = xpFor(5);
   return g;
 }

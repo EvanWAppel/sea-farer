@@ -99,11 +99,14 @@ describe("the sea in a test game", () => {
     const choices = testSeas();
     expect(choices.map((c) => c.name)).toEqual([
       ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
+      "Not Amused",
       "Up to the Hilt",
     ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
     expect(choices[10]?.distance).toContain("six seas");
+    expect(choices[11]?.distance).toBe("Stopover");
+    expect(choices.at(-1)?.distance).toBe("Stopover");
   });
 
   it("restarts where the ship is now, with fresh luck and the story still to come", () => {

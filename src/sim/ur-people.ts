@@ -418,6 +418,7 @@ export function conversation(g: Game) {
   const text = line.text.replaceAll("[character name]", () => g.player ?? W.captain);
   return {
     ...line,
+    ...(c.choice !== null && answers[c.choice]?.backAboard && { backAboard: true }),
     text,
     answers: choices.map(({ label }, i) => ({ label, bar: bar(g, c.scene, i) })),
   };

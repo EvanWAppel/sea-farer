@@ -6,6 +6,7 @@ import type { Game } from "../src/sim/game";
 import { takeIsland } from "../src/sim/holdings";
 import { writeSave } from "../src/sim/save";
 import { ticksIn } from "../src/sim/state";
+import type { Island } from "../src/sim/world";
 import type { Screen } from "./screens";
 
 /** Where the browser keeps the one test game, and the first real one. */
@@ -14,11 +15,15 @@ export const REAL = "sea-farer:save";
 
 /** Eight claims leave the player ten XP short of level four. Allow for the voyage
  * there so sighting the shore doesn't open the level card over the test's first key. */
-export function claimAround(game: Game, name: string) {
+export function claimAround(
+  game: Game,
+  name: string,
+  claim: (land: Island) => void = (land) => takeIsland(game, land.id, "agreement"),
+) {
   const host = game.world.islands.find((i) => i.name === name);
   if (!host) throw Error(name);
   for (const land of game.world.islands)
-    if (land.region === host.region && land !== host) takeIsland(game, land.id, "agreement");
+    if (land.region === host.region && land !== host) claim(land);
   game.xp = Math.max(game.xp, xpFor(4));
   return host;
 }

@@ -65,7 +65,14 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 - **Stopovers** (G3d, D-154). New games have [eleven clusters](docs/backlog/stopovers.md)
   of three or four islands, seven on the rim and four between the inner seas. Sail past
   or stop to mend, trade, gather or fight. Each has the difficulty of the harder sea
-  beside it. Older games keep their chart.
+  beside it. Games begun before stopovers keep their open water.
+
+- **[Not Amused](docs/backlog/not-amused.md)** (D-176) replaces The Expected Hill
+  between The Afterglow and The Small Hours wherever that stopover exists. Crape sells
+  black sails to passing ships. Elsewhere the first landing is King Wilf's funeral.
+  Hold Crape, Long Face and Hold Still to do the dog's voice for Queen Honoria at
+  Composure. Do it in public for Comic Relief or in private for Discreet. Neither
+  the choice nor the four islands count toward the hub.
 
 - **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
   the rim. The first two are easy, the third and fourth middling and the last two hard. The
@@ -214,11 +221,11 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   for Hand on the Hilt and a risky bluff. Mrs. Oribe sells real swords for boarding
   from level six after either ending. The stopover counts towards no other sea.
   Charts with The Buried Hand keep their four islands and holdings under the new
-  names. **Begin in another sea** lists the stopover after the rim.
+  names. **Begin in another sea** lists both stopovers after the rim.
 
-- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-177). Going ashore in the Reasonable Sea,
+- **Island contacts** (D-122, D-133, D-148, D-158 to D-165, D-176, D-177). Going ashore in the Reasonable Sea,
   Ur-Gamesh, Tena, Mai Tai Town, Kopekiya, Greenwood, The Bleeding Edge, The Small Hours,
-  The Afterglow, The Neighbours or Up to the Hilt brings a greeting.
+  The Afterglow, The Neighbours, Not Amused or Up to the Hilt brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -710,8 +717,8 @@ Pratchett's terms (G1).
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
 - Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours and Up to the Hilt
-  use the words-only page.
+  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, Not Amused
+  and Up to the Hilt use the words-only page.
   The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
@@ -796,7 +803,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
   take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
   as fetched, though each errand can still be run to see its scene. In Kopekiya the player still
-  fishes up SHOES and makes the stops for Odarka. Making amends in Ur-Gamesh
+  fishes up SHOES and makes the stops for Odarka. **Begin in another sea** lists
+  written stopovers after the eleven rim seas. In Not Amused the player still takes
+  Pip past the last buoy and finds the sheep a home. Making amends in Ur-Gamesh
   still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
   Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an

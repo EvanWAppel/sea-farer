@@ -33,7 +33,7 @@ import {
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
 import type { Rudder } from "../sim/sailing";
-import { atLanding, atSea, isAboard } from "../sim/ur-people";
+import { atLanding, atSea, conversation, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
 import { Captains } from "./captains/Captains";
@@ -220,8 +220,10 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   });
   const order = (command: Command) => {
     const was = game.memory.active?.scene;
+    const backAboard = was === "ashore" && conversation(game)?.backAboard;
     session.order(command);
-    if (was === "ashore" && !game.memory.active && welcomeBeforeClaim(game))
+    if (backAboard && !game.memory.active) show(null);
+    else if (was === "ashore" && !game.memory.active && welcomeBeforeClaim(game))
       session.order({ type: "conversation", scene: "ashore" });
     // Somebody we bought out may have two things to say on the same landing.
     if (was === "bought" && !game.memory.active && atLanding(game) === "second")

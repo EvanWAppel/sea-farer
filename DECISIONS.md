@@ -1738,6 +1738,42 @@ at rest for scrap-sickness before measuring speed. D-164 applies in open
 water too. Otherwise the ship coasts on the speed it built up before the
 crew fell ill.
 
+## D-176 · 2027-01-01 · Not Amused *(draft for Evan)*
+
+Keep The Expected Hill's shelf, crossings, port, sites and three island numbers.
+Give the port to Crape. Add Composure (The Good Carpet) 1,000 east of centre
+to clear the other islands. Credit earlier holdings through the chart hook.
+All progress fits the sea record. Keep the save version and replay hash.
+Offer written stops after the eleven rim seas. A finished stopover cannot
+unlock a second conversation that calls for another sea.
+
+Use the existing sheet with cream #fff3d6 and ink #171414 (16.61 to 1).
+Use a serif fallback for copperplate and seal unseen islands in red wax.
+Crape cuts sight to 35% inside 410. Two hearses circle at radius 240 every
+48 seconds. Within 64 the ship stops for them. The last buoy marks the shelf
+in the player's direction. Pip's hour advances the queues. Leave the sheep
+by answering at a holding or home. Its contact remembers her there.
+
+Let F at Crape reach the shop before the service. A wrong funeral answer
+ends the visit after the reply. Ask about the King on F even after a purchase
+or assault. Each amends costs 25 coin. Pick between the medals and the King
+looking away. Show the photograph at tea only if found. Keep each right part
+of the voice through a retry. Spend the spare on leaving its page and open
+an unused vault at the public burial. Pip speaks for himself at the school.
+Clara brings word of the visitors in her reply. Mr. Switch reads the player's
+answer at Coalhole. The draft labels, wrong answers, scene and log lines,
+visits, letter replies, shop and perk wording are in the two Not Amused
+content files. Keep both the short retry cue in the log and the full reply.
+
+Black sails cost 250 coin at level one. Hoist them on fitting. Let Claim
+raise or lower them anywhere. Keep them by ship name like the lead lining,
+reserving the name. They give 70% speed. A shot from the flagship lowers
+them. Patrols and toll-takers in battle or within ordinary sight remember
+until the day changes. Comic Relief quadruples positive loyalty drift and
+cuts demand odds and strength for intimidating a power to 70%. Discreet
+gives one current price from the nearest market per island. Pass the usual
+sea tools to checks on errands and to arrivals for coast, shelf and prices.
+
 ## D-177 · 2027-01-01 · Up to the Hilt *(draft for Evan)*
 
 Give The Buried Hand and its four shores their local names wherever the

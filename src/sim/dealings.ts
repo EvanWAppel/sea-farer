@@ -10,6 +10,7 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { captainStrength } from "./captains";
 import { callHome, sendFleet } from "./fleets";
@@ -22,6 +23,7 @@ import { controlled, landOf } from "./regions";
 import { makePeace } from "./rivalry";
 import { int, next, pick, seedRng } from "./rng";
 import { opinion } from "./seas/kopekiya";
+import { comic } from "./seas/not-amused";
 import {
   type Demand,
   type Game,
@@ -179,7 +181,8 @@ function tributeObjection(game: Game, to: PowerId): ReasonId | null {
   const { fear, friend, bitter } = DEALS.bePaid;
   const { view, coin } = powerOf(game, to);
   const others = game.powers.filter((p) => p.id !== to);
-  if (playersMight(game) < mightOf(game, to) * fear) return "unafraid";
+  if (playersMight(game) * (comic(game) ? mourning.demand : 1) < mightOf(game, to) * fear)
+    return "unafraid";
   if (!isNearPlayer(game, to)) return "far";
   if (others.some((p) => p.terms.tribute?.by === "them")) return "others";
   if (others.some((p) => p.toward[to] >= friend && !isGone(game, p.id))) return "friends";
