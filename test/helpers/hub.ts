@@ -1,4 +1,5 @@
 import { REGION } from "../../src/content/holdings";
+import { givePassage } from "../../src/sim/deep-passage";
 import { newGame, obey } from "../../src/sim/game";
 import { type Hex, hexDistance } from "../../src/sim/hex";
 import { hubIsland, regionsHeld } from "../../src/sim/hub";
@@ -70,6 +71,9 @@ export function hubGame(captains = 0, hub: Partial<Hub> = {}): Game {
   anchorBy(game, hubIsland(game));
   Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets", "guns"] });
   Object.assign(game.hub, { stage: "open", ...hub });
+  // Whoever is at the hub came through the deep and an inner sea.
+  givePassage(game);
+  game.inner.open = game.world.regions.filter((r) => r.ring === "inner").map((r) => r.id);
   for (let i = 0; i < captains; i++)
     alongside(
       game,
