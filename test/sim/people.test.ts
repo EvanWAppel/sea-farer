@@ -500,7 +500,7 @@ describe("staying aboard", () => {
 
   it("they are lost with the ship", () => {
     const game = crewed(both());
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(game.people).toEqual([]);
     const sunk = crewed(both());
     sunk.ship.hull = 1e-9;

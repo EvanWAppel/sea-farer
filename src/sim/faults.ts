@@ -83,7 +83,15 @@ import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
-import { blankSea, challengeAt, conflictAt, resultOf, unfinished, written } from "./sea-memory";
+import {
+  blankSea,
+  challengeAt,
+  conflictAt,
+  resultOf,
+  tradePaused,
+  unfinished,
+  written,
+} from "./sea-memory";
 import { type Game, type Supply, ticksIn } from "./state";
 import { ending, hasTemple, inUr } from "./temples";
 import { freshMemory, validCursor } from "./ur-people";
@@ -284,7 +292,8 @@ function faultInWary({ wary, world, home, tick }: Rec): Fault {
   return each && wary.every((w) => soon(w.until, tick as number, most)) ? null : "wary";
 }
 
-function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
+function faultInHoldings(game: Rec): Fault {
+  const { holdings, world, home, tick } = game;
   if (!list(holdings, LIMITS.islands)) return "holdings";
   const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
   const allowed = islands
@@ -308,7 +317,8 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
     if (
       !count(holding.linkedAt, tick as number) ||
       holding.linkedAt < (holding.since as number) ||
-      GOOD_IDS.some((g) => (holding.stores as Goods)[g] !== 0)
+      (GOOD_IDS.some((g) => (holding.stores as Goods)[g] !== 0) &&
+        !tradePaused(game as unknown as Game, holding.island as number))
     )
       return "trade boat";
     let next: unknown = holding.link;
@@ -400,6 +410,15 @@ function faultInMemory(game: Game): Fault {
   const end = ending(game);
   const locals = game.world.islands.filter((i) => hasTemple(game.world, i.id));
   const contacts = locals.map((i) => i.id);
+  // A second letter can still be in the post after Clara's guest has been and gone.
+  const gamesh = locals.find((i) => i.name === "Gamesh");
+  const correction = game.seas["Fixing To"]?.facts;
+  const corrected =
+    gamesh &&
+    m.letter !== null &&
+    correction?.[`used${gamesh.region}`] === gamesh.id &&
+    written(game.world, gamesh.region)?.people?.[String(end)]?.letter.answers?.[m.letter]?.label ===
+      correction[`now${gamesh.region}`];
   const claimed = claims.problems
     .filter((p) => p.claimed && contacts.includes(p.island))
     .map((p) => p.island);
@@ -434,7 +453,7 @@ function faultInMemory(game: Game): Fault {
     (m.reason !== null && (!end || !m.introduced)) ||
     (m.letter !== null && (m.reason === null || !count(m.sent, game.tick))) ||
     (m.letter === null && (m.sent !== null || m.replied)) ||
-    (m.guest !== null && !m.replied) ||
+    (m.guest !== null && !m.replied && !corrected) ||
     !distinct(m.second, contacts) ||
     (m.berthPending &&
       (end !== "burned" ||
@@ -449,7 +468,7 @@ function faultInMemory(game: Game): Fault {
     ((m.comb || m.picnic) &&
       (end !== "kept" ||
         !locals.some((i) => i.name === "Tell Ushmu" && m.second.includes(i.id)))) ||
-    (m.picnic && m.letter !== 2) ||
+    (m.picnic && m.letter !== 2 && !corrected) ||
     !isRecord(m.answers)
   )
     return "memory";

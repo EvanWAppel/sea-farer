@@ -176,3 +176,5 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 - [ ] 🟡 **What do people remember in Much Obliged (D-172)?** I suggest Bernard asks why after the choice at the castle. Please supply the three reasons, Clara’s letters and replies, second visits, news and the cost and words of making amends after force.
 
 - [ ] 🟡 **Check the two inner seas (D-172, D-173).** In dev choose **Begin in another sea → Much Obliged**, then **Esc → Go straight to an island → High Dudgeon**. Anchor with **E**, save during the gloves and resume. Start a fresh test in **Finders Keepers** and visit **Back in Five** the same way. Check that each island has its own contact.
+
+- [ ] 🟡 **Check the claims and the chase (D-182).** In dev choose **Begin in another sea → Finders Keepers**. Use **Esc → Go straight to an island**, **E** to anchor and **C** to claim each of the eight islands around Going Concern. Choose **Run → Outrun the escort → Pull alongside → Ram Going Concern → Unattended**. Leave the Receiver waiting, save and resume. Check **Your islands (T)** for Going Concern, then press **C** to give her an answer.

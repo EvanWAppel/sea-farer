@@ -11,6 +11,7 @@ import { type Game, type GameEvent, ticksIn } from "../state";
 import type { Island } from "../world";
 import { air, flight, landFlight, launch, watchStorm } from "./finders-flight";
 import { cargo, island, local, log, lost, memory, strip } from "./finders-ledger";
+import { fire } from "./not-amused";
 
 const here = (g: Game) => g.world.regions[g.region]?.name === SEA;
 const attended = (g: Game, id: number) => g.holdings.some((h) => h.island === id);
@@ -121,6 +122,7 @@ function tally(g: Game, t: SeaTools, chase: boolean): Step {
       }
       const firing = action === "fire",
         boarding = action === "board";
+      if (firing) fire(g);
       if (action === "dump")
         for (const k of cargo(g.ship.hold)) if (!good || k === good) g.ship.hold[k] = 0;
       if (firing || boarding) events.push(log(firing ? L.hit : L.hand));
@@ -419,7 +421,7 @@ export function valid(g: Game) {
   if (f.airX !== undefined || f.airY !== undefined || f.fuel !== undefined) {
     if (
       !hasGyro(g) ||
-      !g.ship.anchored ||
+      (!g.ship.anchored && !g.battle) ||
       typeof f.airX !== "number" ||
       typeof f.airY !== "number" ||
       typeof f.fuel !== "number" ||

@@ -72,6 +72,7 @@ for (const doors of [true, false])
     await go.click();
     await expect(dialog).toContainText("eyes screwed shut");
     await go.click();
+    await expect(dialog).toContainText("Across the water, Tome has put down her knife to listen.");
     await go.click();
     await expect(button("DRAW!")).toHaveCount(0);
     await expect(button("Hold the battle")).toBeVisible();

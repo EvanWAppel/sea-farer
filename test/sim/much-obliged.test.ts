@@ -175,7 +175,7 @@ it("revives aboard with cargo, pays interest, warns, and finally washes up witho
   expect(perksOf(g).map((p) => p.name)).toEqual(["Long Live Me"]);
   const ship = g.ship;
   ship.hull = 0;
-  loseShip(g);
+  loseShip(g, "sunk");
   expect(g.ship).toBe(ship);
   expect(g.ship.hull).toBeGreaterThan(0);
   const before = g.coin;
@@ -278,6 +278,7 @@ it("fits a level-gated lance and strikes only bow first, with the sword helping 
   game.xp = xpFor(rules.level);
   obey(game, buy);
   const g = meetAtSea();
+  g.called = game.called;
   g.seas[name] = load(game).seas[name] ?? blankSea();
   setBattle(g, { at: hex(0, 0), facing: 0 }, { at: hex(2, 0), facing: 3 });
   const target = g.boats[0];
@@ -525,4 +526,104 @@ it("counts a story's fall over the rim without moving the ship off the chart fir
   expect(g.ship).not.toBe(ship);
   expect(cursed(load(g))).toBe(true);
   expect(facts(g)?.edge).toBe(true);
+});
+
+it("refuses a brig at the joust", () => {
+  const g = start();
+  g.ship.kind = "brig";
+  for (const i of g.world.islands)
+    if (i.region === g.region && i.name !== castle) takeIsland(g, i.id, "agreement");
+  at(g, castle);
+  expect(card(g).card.choices.map((a) => a.says)).not.toContain("Pass 1 of 3");
+});
+it("doesn't accept an unfinished application at Forty Kings", () => {
+  const g = start();
+  at(g, "Forty Kings");
+  g.seas.Kopekiya = { ...blankSea(), facts: { offered: true } };
+  expect(card(g).card.choices.map((a) => a.says)).not.toContain("Show the resume");
+});
+it("gives the player the promised year before the snail moves", () => {
+  const g = win();
+  answer(g, 1);
+  const start = [facts(g)?.x, facts(g)?.y];
+  at(g, "Margin");
+  g.tick += ticksIn(rules.year - 1);
+  passClaims(g);
+  expect([facts(g)?.x, facts(g)?.y]).toEqual(start);
+});
+it("waits for the head start to end before sending travel news", () => {
+  const g = win();
+  answer(g, 1);
+  g.tick += ticksIn(rules.letterDays);
+  expect(JSON.stringify(passClaims(g))).not.toContain("Just passed Greenwood");
+});
+it("never paints wet snails on an old trail", () => {
+  const g = start();
+  at(g, "Blot");
+  answer(g);
+  const f = facts(g);
+  if (!f) throw Error(name);
+  f.end = "curse";
+  for (const region of g.world.regions) {
+    f[`trail:${region.id}`] = g.tick;
+    f[`heading:${region.id}`] = 0;
+  }
+  g.tick += ticksIn(rules.wetDays + rules.artDays);
+  marginalia(g);
+  expect(Object.keys(f).some((k) => k.startsWith("art:"))).toBe(true);
+  expect(Object.keys(f).some((k) => k.startsWith("wet:"))).toBe(false);
+});
+it("doesn't replace The Distress while she is laid up", () => {
+  const g = start();
+  at(g, "Swoon");
+  answer(g);
+  const c = g.captains.find((c) => c.id === facts(g)?.distress);
+  if (!c) throw Error("Ermengard");
+  g.holdings.find((h) => h.island === c.island)?.buildings.push("harbour");
+  expect(obey(g, { type: "pay-off", id: c.id })[0]?.type).toBe("captain-gone");
+  const copy = load(g);
+  expect(claimCards(copy).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(
+    "Call for The Distress",
+  );
+  expect([...copy.laidUp, ...copy.captains].filter((s) => s.called === c.called)).toHaveLength(1);
+});
+it("loses the bowsprit lance when the flagship sinks", () => {
+  const g = start();
+  at(g, "Lists");
+  g.xp = xpFor(rules.level);
+  expect(obey(g, { type: "sea-buy", item: "lance" })[0]?.type).toBe("claim-log");
+  loseShip(g, "sunk");
+  g.boats = meetAtSea().boats;
+  setBattle(g, { at: hex(0, 0), facing: 0 }, { at: hex(2, 0), facing: 3 });
+  const target = g.boats[0]?.ship;
+  if (!target) throw Error("target");
+  const before = target.hull;
+  fight(g, { do: "sail", path: ["ahead"] });
+  expect(target.hull).toBe(before);
+});
+it("lets a funeral through the toll chain", () => {
+  const g = start();
+  at(g, "Crape");
+  obey(g, { type: "sea-buy", item: "black-sails" });
+  expect(g.seas["Not Amused"]?.facts.raised).toBe(g.called);
+  at(g, "Lists");
+  const sea = g.world.regions[g.region];
+  if (!sea) throw Error(name);
+  Object.assign(g.ship, { anchored: false, x: sea.x + rules.chainRadius[0], y: sea.y, sail: 1 });
+  expect.soft(sail(g)).toContainEqual({ type: "claim-log", text: "They take their hats off." });
+  expect(passage(g)).toBeUndefined();
+});
+
+it("keeps an old lance on the ship that brought it into port", () => {
+  const g = start();
+  at(g, "Lists");
+  g.xp = xpFor(rules.level);
+  const f = facts(g);
+  if (!f) throw Error(name);
+  f.lance = true;
+  const saved = load(g);
+  const buy = { type: "sea-buy", item: "lance" } as const;
+  expect(obey(saved, buy)).toEqual([{ type: "refused", why: "fitted" }]);
+  saved.called = "Spare";
+  expect(obey(saved, buy)[0]?.type).toBe("claim-log");
 });

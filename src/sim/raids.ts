@@ -61,15 +61,17 @@ export function holdOdds(defence: number, strength: number): number {
 export const raidOdds = (game: Game, holding: Holding, { strength }: Raid): number =>
   holdOdds(defenceOf(game, holding), strength);
 
+/** H1. Only unwritten waters still use raids on holdings until there are colonies. */
+export function safeClaim(game: Game, region: number) {
+  return game.world.regions[region]?.difficulty === 0 || !!written(game.world, region);
+}
+
 /** Raids gathering, announced, and landing. If the player is near, landing one starts a fight. */
 export function passRaids(game: Game, days: number, away = false): GameEvent[] {
   const events: GameEvent[] = [];
   for (const holding of game.holdings) {
     const region = regionOf(game, holding.island);
-    if (
-      game.world.regions[region]?.difficulty === 0 ||
-      written(game.world, region)?.protectedClaims
-    ) {
+    if (safeClaim(game, region)) {
       if (holding.raid) {
         callHome(game, (f) => f.why === "attack" && f.to === holding.island);
         holding.raid = null;
@@ -101,8 +103,7 @@ function isTried(game: Game, holding: Holding, days: number): boolean {
 /** The same chance, with patrols that come to this share of the guard there should be. */
 function temptation(game: Game, holding: Holding, patrols: number): number {
   const region = regionOf(game, holding.island);
-  if (game.world.regions[region]?.difficulty === 0 || written(game.world, region)?.protectedClaims)
-    return 0;
+  if (safeClaim(game, region)) return 0;
   const short = 1 - Math.min(1, guardOn(game, holding) + patrols);
   return RAIDS.chance[holding.stage] + RAIDS.tempting * short;
 }

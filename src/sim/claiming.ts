@@ -18,6 +18,7 @@ import { depthAt, isWithin, watersOf } from "./depths";
 import { standDownGatherers } from "./gatherers";
 import { barToTaking, holdingOn, takeIsland } from "./holdings";
 import { loseShip } from "./loss";
+import { poolStores } from "./network";
 import { pay } from "./port";
 import { passQueues } from "./queue";
 import { fightChallenge } from "./raids";
@@ -126,12 +127,15 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
   if (!sea.conflict) return;
   const islands = world.islands.filter((i) => i.region === land.region);
   const ruler = islands.find((i) => i.name === sea.conflict?.island);
-  if (!ruler || claims.conflicts.some((c) => c.island === ruler.id)) return;
+  if (!ruler) return;
   if (
     islands.every((i) => (!sea.all && i === ruler) || i.id === game.home || holdingOn(game, i.id))
   ) {
-    claims.conflicts.push({ island: ruler.id, result: null });
-    return sea.conflict.invitation;
+    const open = claims.conflicts.some((c) => c.island === ruler.id);
+    if (!open) claims.conflicts.push({ island: ruler.id, result: null });
+    const { invitation } = sea.conflict;
+    if (typeof invitation === "function") return invitation(game);
+    if (!open) return invitation;
   }
 }
 
@@ -404,6 +408,8 @@ export function barToAnswer(
 function solved(game: Game, entry: Game["claims"]["problems"][number], answer?: Answer) {
   const { island } = entry;
   if (unfinished(game, island)) {
+    const holding = holdingOn(game, island);
+    if (holding?.link != null) poolStores(game, holding);
     entry.claimed = true;
     written(game.world, landOf(game, island).region)?.onClaim?.(game, island, seaTools());
   }
@@ -444,7 +450,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       memory.pressed = true;
       const events: GameEvent[] = answer.log ? [{ type: "claim-log", text: answer.log }] : [];
       if (here.button.result === "kills") {
-        loseShip(game);
+        loseShip(game, "sunk");
         return [...events, { type: "sunk" }];
       }
       if (here.button.result === "refused") return events;

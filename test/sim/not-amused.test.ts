@@ -371,3 +371,17 @@ it("waits for another sea, then gives Pip his own voice and Mr. Switch the answe
     expect(talkFor(copy(g), "ashore")).toBeUndefined();
   }
 });
+
+it("restores full speed on lowering black sails", () => {
+  const g = start();
+  shore(g, "Crape");
+  const speed = effectsOf(g).speed;
+  obey(g, { type: "sea-buy", item: "black-sails" });
+  choose(g, "Crape", "Lower black sails");
+  expect(effectsOf(copy(g)).speed).toBe(speed);
+});
+it("stops describing enforcement after the anniversary service", () => {
+  const g = start();
+  tea(g)("At the anniversary service");
+  expect(say(g, "visit", "About the law")).not.toContain("It isn't a cruel law");
+});

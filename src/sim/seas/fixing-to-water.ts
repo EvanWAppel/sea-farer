@@ -2,6 +2,7 @@ import { dwight, OURS, rules as R, SEA, W } from "../../content/seas/fixing-to-w
 import { HULL, TICKS_PER_SECOND as second } from "../../content/tuning";
 import { dist, TAU, type Vec, wrap } from "../geometry";
 import { type Game, type GameEvent, ticksIn } from "../state";
+import { patch } from "./fittings";
 import { log, memory } from "./fixing-to";
 
 export const dresser = (ours: Vec) => ({ x: ours.x + R.dresserX, y: ours.y + R.dresserY });
@@ -130,8 +131,8 @@ export function tick(g: Game) {
 export function leak(g: Game, events: GameEvent[]) {
   const f = memory(g).facts;
   if (f.mat === g.called && Number(f.until) > g.tick) return R.leak;
-  if (!f.patch) return 1;
-  delete f.patch;
+  if (!patch.fitted(g)) return 1;
+  patch.remove(g);
   f.mat = g.called;
   f.until = g.tick + ticksIn(R.patchDays);
   events.push(log(W.using));

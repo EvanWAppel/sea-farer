@@ -3,6 +3,9 @@ import { askAshore, contactOn } from "../../src/app/contact";
 import { canLand, offersHere } from "../../src/app/empire";
 import { testSeas } from "../../src/app/testing";
 import { GOOD_IDS } from "../../src/content/goods";
+import { terms } from "../../src/content/seas/finders-words";
+import { T } from "../../src/content/seas/tena";
+import { confront } from "../../src/sim/boats";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { embark, embarkInSea, type Game, obey } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
@@ -16,6 +19,9 @@ import { seaTools } from "../../src/sim/sea-tools";
 import { layout } from "../../src/sim/seas/finders-keepers";
 import { ticksIn } from "../../src/sim/state";
 import { choose, show } from "../../src/sim/tales";
+import { regionAt } from "../../src/sim/world";
+import { addBoat } from "../helpers/battle";
+import { command } from "../helpers/captains";
 import { beforeFinders } from "../helpers/finders-keepers";
 import { anchorBy, clearTheSky } from "../helpers/game";
 import { seasoned } from "../helpers/queue";
@@ -187,6 +193,7 @@ it.each(["force", "agreement"] as const)(
     answer(g, "Unattended");
     g = reopen(g);
     expect(g.powers.find((p) => p.id === "salvage")?.seat).toBeNull();
+    expect(g.holdings.some((h) => h.island === land(g, port).id)).toBe(true);
     expect(perksOf(g)).toEqual([]);
     answer(g, how === "force" ? "Tell her" : "Say nothing, and keep the Company");
     expect(reopen(g).holdings).toHaveLength(9);
@@ -251,7 +258,7 @@ it("returns receipts at once and recovers a share of a later loss after several 
   const stored = g.stores.oil;
   answer(g, "Tell her");
   expect(g.stores.oil).toBe(stored + taken);
-  loseShip(g);
+  loseShip(g, "sunk");
   const before = g.stores.oil;
   g.tick += ticksIn(4);
   passClaims(g);
@@ -592,4 +599,83 @@ it("refuses a saved flight over the edge", () => {
   if (!f) throw Error(sea);
   f.airX = 100000;
   expect(() => reopen(g)).toThrow();
+});
+
+it("can reopen a battle begun while the gyrocopter is up", () => {
+  const g = start();
+  visit(g, "No Parking");
+  obey(g, { type: "sea-buy", item: "gyrocopter" });
+  g.ship.x += 650;
+  answer(g, "Take off");
+  confront(g, addBoat(g, { x: g.ship.x + 90, anchored: false }));
+  const hailed = reopen(g);
+  obey(hailed, { type: "attack" });
+  expect(hailed.battle).toBeTruthy();
+  expect(reopen(hailed).battle).toBeTruthy();
+  expect(hailed.seas[sea]?.facts.airX).toBeUndefined();
+  // A save made before the fix still has the flight in progress.
+  const old = hailed.seas[sea];
+  if (!old) throw Error(sea);
+  Object.assign(old.facts, g.seas[sea]?.facts);
+  const loaded = reopen(hailed);
+  expect(loaded.battle).toBeTruthy();
+  expect(loaded.seas[sea]?.facts.airX).toBeUndefined();
+});
+it("stops at the sea boundary and leaves the cargo with the escort captain", () => {
+  const g = start();
+  visit(g, "No Parking");
+  obey(g, { type: "sea-buy", item: "gyrocopter" });
+  command(g);
+  const oil = g.ship.hold.oil;
+  expect(oil).toBeGreaterThan(0);
+  while (regionAt(g.world, { x: g.ship.x + terms.leg, y: g.ship.y }).id === g.region)
+    g.ship.x += terms.leg;
+  answer(g, "Take off");
+  expect(g.ship.hold.oil).toBe(oil);
+  const choices = claimCards(g).flatMap((c) => c.card.choices.map((a) => a.says));
+  expect(choices).toContain("Fly west");
+  expect(choices).not.toContain("Fly east");
+});
+it("lowers black sails when firing at the Company", () => {
+  const g = start();
+  g.region = land(g, "Crape").region;
+  visit(g, "Crape");
+  obey(g, { type: "sea-buy", item: "black-sails" });
+  expect(g.seas["Not Amused"]?.facts.raised).toBe(g.called);
+  g.region = land(g, port).region;
+  visit(g, "Hold This");
+  finishTalk(g, "ashore", null);
+  obey(g, { type: "anchor", down: false });
+  passClaims(g);
+  g.tick += ticksIn(1);
+  passClaims(g);
+  answer(g, "Fire a broadside");
+  expect(g.seas["Not Amused"]?.facts.raised).toBeUndefined();
+});
+it("returns a share of the oil stolen by Tena's horses", () => {
+  const g = start();
+  ending(g, true);
+  g.region = land(g, "Ordan").region;
+  visit(g, "Ordan");
+  obey(g, { type: "anchor", down: false });
+  for (const k of GOOD_IDS) g.ship.hold[k] = 0;
+  g.ship.hold.oil = 20;
+  const before = g.stores.oil;
+  for (let i = 1; i <= 5; i++) {
+    g.tick = i * ticksIn(T.raidDays);
+    passClaims(g);
+  }
+  expect(g.ship.hold.oil).toBe(15);
+  g.tick += ticksIn(4);
+  passClaims(g);
+  expect(g.stores.oil).toBeGreaterThan(before);
+});
+it("keeps the invitation without claiming eight islands after abandoning Dry", () => {
+  const g = start();
+  around(g);
+  obey(g, { type: "abandon", island: land(g, "Dry").id });
+  expect(g.holdings.filter((h) => g.region === regionOf(g, h.island))).toHaveLength(7);
+  const chase = claimCards(reopen(g)).find((c) => c.step === "conflict");
+  expect(chase?.card.text).toContain("You have been declared abandoned.");
+  expect(chase?.card.text).not.toContain("You have eight islands");
 });

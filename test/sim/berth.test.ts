@@ -112,7 +112,7 @@ describe("a boat put beside an island that isn't home", () => {
     const spot = unhindered(game.world, island, secondsOf(game), "skiff");
     const site = siteAt(spot, { island: island.id, region: island.region, known });
     game.world.sites = [site];
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(atCoast(island, game.ship)).toBe(true);
     expect(game.ship.anchored).toBe(true);
     expect(dist(spot, game.ship)).toBeGreaterThan(SITES.reach);

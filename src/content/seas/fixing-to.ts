@@ -1,3 +1,4 @@
+import { patch } from "../../sim/seas/fittings";
 import * as porch from "../../sim/seas/fixing-to";
 import { activities, unfinished } from "../../sim/seas/fixing-to-rewards";
 import { leak, message, reply, sail, tick } from "../../sim/seas/fixing-to-water";
@@ -100,6 +101,7 @@ export const fixingTo: SeaClaims = {
     prepare: porch.meeting,
   },
   onAnswer: porch.onAnswer,
+  onLoss: patch.onLoss,
   onClaim: porch.onClaim,
   onSolved: porch.solved,
   unfinished,
@@ -132,7 +134,7 @@ export const fixingTo: SeaClaims = {
         name: W.patch,
         about: W.about,
         available: (g) => !!g.seas[SEA]?.facts.safe,
-        gives: { fact: "patch", line: W.fitted },
+        ...patch.sale(W.fitted),
       },
     ],
   },

@@ -17,7 +17,7 @@ import { callHome, sendFleet } from "./fleets";
 import { dist } from "./geometry";
 import { holdingOn } from "./holdings";
 import { meet, powerOf } from "./powers";
-import { ashoreOn } from "./raids";
+import { ashoreOn, safeClaim } from "./raids";
 import { entersHome } from "./reasonableSea";
 import { controlled, landOf } from "./regions";
 import { makePeace } from "./rivalry";
@@ -464,7 +464,7 @@ export function launchAt(game: Game, id: PowerId, holding: Holding, strength: nu
   const { island, raid, rested } = holding;
   if (raid || game.tick < rested) return [];
   const to = landOf(game, island);
-  if (game.world.regions[to.region]?.difficulty === 0) return [];
+  if (safeClaim(game, to.region)) return [];
   const [from] = islandsOf(game, id)
     .filter((i) => !entersHome(game.world, i, to))
     .sort((a, b) => dist(a, to) - dist(b, to));

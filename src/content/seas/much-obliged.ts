@@ -1,3 +1,4 @@
+import { lance } from "../../sim/seas/fittings";
 import * as sim from "../../sim/seas/much-obliged";
 import * as water from "../../sim/seas/much-obliged-water";
 import { ARCADIA } from "../arcadia";
@@ -42,6 +43,7 @@ export const muchObliged: SeaClaims = {
   onBattle: water.battle,
   boarding: (g) => (g.seas[SEA]?.facts.sword ? rules.sword : 1),
   onAnswer: sim.finish,
+  onLoss: lance.onLoss,
   onClaim: sim.claimed,
   business: sim.business,
   valid: sim.valid,
@@ -106,7 +108,7 @@ export const muchObliged: SeaClaims = {
         level: rules.level,
         coin: rules.lance,
         about: "Ram a ship by sailing up to it, bow first.",
-        gives: { fact: "lance", line: "A lance for the bowsprit." },
+        ...lance.sale("A lance for the bowsprit."),
       },
     ],
   },

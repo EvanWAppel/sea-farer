@@ -30,12 +30,16 @@ export function link(game: Game, island: number, to: number): GameEvent[] {
   if (!holding || !linksFor(game, island).some((l) => l.island === to)) return refuse("not-now");
   holding.link = to;
   holding.linkedAt = game.tick;
+  if (!tradePaused(game, island)) poolStores(game, holding);
+  return [];
+}
+
+export function poolStores(game: Game, holding: Holding) {
   // Bringing existing goods together can exceed a limit. Only new production waits.
   for (const good of GOOD_IDS) {
     game.stores[good] += holding.stores[good];
     holding.stores[good] = 0;
   }
-  return [];
 }
 
 /** The boat belongs to its island. Its passage is for the chart alone. */

@@ -42,7 +42,7 @@ export function lostCargo(game: Game, good: Good, n: number) {
 }
 
 /** A story can send the player over the rim without first moving the ship. */
-export function loseShip(game: Game, how?: "lost-over-rim" | "sunk" | "foundered"): void {
+export function loseShip(game: Game, how: "lost-over-rim" | "sunk" | "foundered"): void {
   if (how === "lost-over-rim" || Math.hypot(game.ship.x, game.ship.y) > DISC.radius) {
     if (game.world.regions.some((r) => r.name === muchObliged.sea))
       remember(game, muchObliged).facts.edge = true;

@@ -178,6 +178,9 @@ it("draws once, leaves both endings open, retries all three moments and hears Ji
   const g = beach();
   answer(g, 2);
   expect(g.seas[sea]?.pressed).toBe(true);
+  expect(card(save(g)).card.turns).toContain(
+    "Across the water, Tome has put down her knife to listen.",
+  );
   expect(g.claims.conflicts[0]?.result).toBeNull();
   expect(card(save(g)).button).toBeUndefined();
   expect(card(g).card.choices.map((c) => c.says)).toEqual(["Open the doors", "Hold the battle"]);
@@ -277,6 +280,8 @@ it("lets a ship wait for the guards or bow and pass", () => {
   answer(g);
   step(g, []);
   expect(claimCards(g)).toEqual([]);
+  for (let i = 0; i < 120; i++) step(other, []);
+  expect(card(other).card.choices[0]?.says).toBe("Bow first");
   other.ship.sail = 0;
   for (let i = 0; i < 120; i++) step(other, []);
   expect(claimCards(other)).toEqual([]);
@@ -395,4 +400,35 @@ it("rejects extra swords and a broken umpire cursor", () => {
   m.facts.moment = 0;
   m.facts.swords = 1;
   expect(() => save(g)).toThrow("seas");
+});
+
+it("sends Mrs. Oribe's note once on settling the third problem", () => {
+  const g = begin();
+  const log = [];
+  for (const name of three) {
+    land(g, name);
+    for (let i = 0; i < 5 && claimCards(g).length; i++) log.push(...answer(g));
+  }
+  expect(
+    log.filter((e) => e.type === "claim-log" && e.text.includes("Please come by the back door")),
+  ).toHaveLength(1);
+});
+it("waits for all three claims even when all three confidences are known", () => {
+  const g = begin();
+  const log = [];
+  for (const name of three) {
+    const id = land(g, name);
+    takeIsland(g, id, "agreement");
+    log.push(...answer(g), ...answer(g));
+    if (name === three[0]) obey(g, { type: "abandon", island: id });
+  }
+  land(g, shop);
+  expect(g.holdings).toHaveLength(2);
+  expect(claimCards(save(g)).some((c) => c.step === "conflict")).toBe(false);
+  expect.soft(JSON.stringify(log)).not.toContain("Please come by the back door");
+  const again = save(g);
+  expect(takeIsland(again, land(again, "Offence"), "agreement")).toContainEqual({
+    type: "claim-log",
+    text: expect.stringContaining("Please come by the back door"),
+  });
 });

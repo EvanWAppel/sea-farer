@@ -190,7 +190,11 @@ export function blink(g: Game, _id: number, tools: SeaTools, sea: SeaClaims): St
           after: [L.points, W.points(!treasure), L.treasure].join(" "),
           act: act({ looked: true }),
         },
-        { says: W.rain, after: truth ? L.dry : L.wet, act: act({ known: true }) },
+        {
+          says: W.rain,
+          after: truth === (f.end === "found") ? L.wet : L.dry,
+          act: act({ known: true }),
+        },
         ...(f.looked
           ? [{ says: W.anything, after: truth ? W.no : W.yes, act: act({ known: true }) }]
           : []),
@@ -206,6 +210,16 @@ export function blink(g: Game, _id: number, tools: SeaTools, sea: SeaClaims): St
       ...doors,
     ],
   };
+}
+
+// Older saves could defer the choice before the port and mitten changed hands.
+export function claimPrize(g: Game, tools: SeaTools) {
+  const f = g.seas[SEA]?.facts;
+  if (f?.phase !== "label") return [];
+  if (!g.claims.things.includes(W.mitten)) g.claims.things.push(W.mitten);
+  const id = island(g, PORT).id;
+  if (f.end || g.claimedSkiffs?.includes(id) || g.holdings.some((h) => h.island === id)) return [];
+  return tools.takeIsland(g, id, "agreement");
 }
 
 export function chase(
@@ -264,7 +278,7 @@ export function chase(
             says: W.label,
             act(game, _i, t) {
               memory(game).facts.phase = "label";
-              return t.defeat(game, "salvage");
+              return [...t.defeat(game, "salvage"), ...claimPrize(game, t)];
             },
           },
         ],
@@ -281,7 +295,12 @@ export function chase(
       };
     default:
       return {
-        text: c.text,
+        text: g.world.islands.every(
+          (i) =>
+            i.region !== g.region || i.name === PORT || g.holdings.some((h) => h.island === i.id),
+        )
+          ? c.text
+          : L.abandoned,
         choices: [
           stage(W.run, "escort", `${L.horizon} ${L.together}`),
           stage(W.later, "ready", L.wait),

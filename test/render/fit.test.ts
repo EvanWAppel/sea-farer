@@ -9,12 +9,13 @@ import { drawChart, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { type Box, islandLabel, islandNames, nameBoxes, twoLines } from "../../src/render/names";
 import { watersOf } from "../../src/sim/depths";
-import { embark } from "../../src/sim/game";
+import { embark, newGame } from "../../src/sim/game";
+import { safeClaim } from "../../src/sim/raids";
 import { blankSea } from "../../src/sim/sea-memory";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { addHazard } from "../helpers/edge";
-import { clearTheSky } from "../helpers/game";
+import { clearTheSky, ordinaryWaters } from "../helpers/game";
 import { hold, islandsIn } from "../helpers/upkeep";
 
 const pen = { font: "", measureText: (s: string) => ({ width: 6.5 * s.length }) as TextMetrics };
@@ -301,14 +302,17 @@ it("keeps names fixed even if the ship sails across their lettering", () => {
 
 it("counts one player's overlapping pennants without moving the warning off its island", () => {
   vi.stubGlobal("Path2D", FakePath);
-  const g = structuredClone(game);
+  const g = newGame("fit");
+  ordinaryWaters(g.world);
+  for (const island of g.world.islands) island.seen = true;
+  expect(safeClaim(g, g.region)).toBe(false);
   g.domains = [];
   const local = islandsIn(g, g.region);
   for (const id of local) hold(g, id);
   const last = g.holdings.at(-1);
   if (!last) throw Error("no island");
   last.raid = { lands: 10000, strength: 3 };
-  const camera = viewFor(ship, 0.62, 1, 1280, 800);
+  const camera = viewFor(g.ship, 0.62, 1, 1280, 800);
   const { ctx, log } = fakeCanvas();
   drawChart(ctx, prepareChart(g.world), {
     game: g,

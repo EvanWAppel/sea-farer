@@ -6,7 +6,7 @@ import { crossingAt, isWithin, watersOf } from "./depths";
 import { sendHome } from "./fleet";
 import { callHome } from "./fleets";
 import { barToTaking, takeIsland } from "./holdings";
-import { loseShip } from "./loss";
+import { loseShip, lostCargo } from "./loss";
 import { priceOf, termsFor, warm } from "./market";
 import { inPort } from "./port";
 import { defeat } from "./powers";
@@ -46,6 +46,7 @@ function makeTools() {
     callHome,
     fight,
     loseShip,
+    lostCargo,
     get perksOf() {
       return perksOf;
     },

@@ -63,6 +63,8 @@ import type { Ship } from "./sailing";
 import { beatenAdmiral, frunkle } from "./seas/admiral";
 import { getUp } from "./seas/afterglow";
 import { luckyShot } from "./seas/bleeding-edge";
+import { air, landFlight } from "./seas/finders-flight";
+import { lance } from "./seas/fittings";
 import { fire as firedInMourning } from "./seas/not-amused";
 import {
   type Aim,
@@ -182,6 +184,7 @@ export function startBattle(game: Game, boat: number, first: Side, below = false
     const rescue = frunkle(game, foe);
     if (rescue) return rescue;
   }
+  if (air(game)) landFlight(game);
   const theirs = foe.ship;
   const { you: mine, them: pack } = sidesFor(game, foe);
   const { places, ...field } = below
@@ -707,7 +710,7 @@ function sailAlong(
     else tell(battle, events, { what: "turned", who, facing });
   const { at, facing, cost } = places.at(-1) as Place;
   Object.assign(fighter, { at, facing, moves: fighter.moves - cost });
-  if (who === 0 && path.at(-1) === "ahead" && game.seas[MUCH]?.facts.lance) {
+  if (who === 0 && path.at(-1) === "ahead" && lance.fitted(game)) {
     const bow = ahead(at, facing);
     const enemy = stillIn(battle, "them").find((i) => sameHex(fighterAt(battle, i).at, bow));
     if (enemy !== undefined) {
@@ -789,7 +792,7 @@ const isEnemy = (battle: Battle, who: number, at: number) =>
 function fire(game: Game, who: number, at: number, shots: Shot[], events: GameEvent[]): void {
   const battle = battleOf(game);
   const party = partyOf(game, fighterAt(battle, at));
-  if (who === 0) firedInMourning(game, TRAFFIC.sight);
+  if (who === 0) firedInMourning(game);
   for (const shot of shots) {
     const was = party.ship.hands;
     fireWeapon(game, who, at, party, shot, events);
@@ -1021,7 +1024,7 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     const since = standDown(game, false);
     forgetSunk(game);
     for (const boat of boatsIn(game)) calm(game, boat);
-    loseShip(game);
+    loseShip(game, "sunk");
     return over("lost", since);
   }
   if (out === "fled") {
