@@ -1,6 +1,6 @@
 # Things that matter in another sea
 
-**Status: Ready.** Evan agreed the list and the rule on 2027-01-01. Nothing here is built by itself. Each row goes in with whichever of its two seas is
+**Status: Done,** built on the night of 2026-12-31 (2e503d33, D-180), With D-184 and D-185. Rows that wait for a place that isn't written still wait.. Evan still has it to play. Evan agreed the list and the rule on 2027-01-01. Nothing here is built by itself. Each row goes in with whichever of its two seas is
 built second. Rows marked "waits" need a place that isn't written yet.
 
 ## What the player sees

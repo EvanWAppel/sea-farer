@@ -44,7 +44,7 @@ rules.
 | 34 | [Not Amused](not-amused.md), the Victorian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Done, 3ed88461 (D-176) |
 | 35 | [What opens the water](what-opens-the-water.md), after Ur-Gamesh and before Stopovers | Done, 8c4bdd8 (D-151) |
 | 36 | [A leviathan in eight parts](leviathan-parts.md), once all eight deep seas are written | Draft |
-| 37 | [Things that matter in another sea](things-between-seas.md), a row at a time, each with the second of its two seas | Ready |
+| 37 | [Things that matter in another sea](things-between-seas.md), a row at a time, each with the second of its two seas | Done, 2e503d33, With D-184 and D-185. Rows that wait for a place that isn't written still wait. (D-180) |
 | 38 | [The way into the deep](reaching-the-deep.md), after What opens the water and any four warlords' seas | Done, 3ed88461 (D-178) |
 | 39 | [Saying more](saying-more.md), the longer lines for Ur-Gamesh, with or after Ur-Gamesh, again | Done, 34bb679 (D-147) |
 | 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Done, 3ed88461 (D-177) |
