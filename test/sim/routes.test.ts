@@ -1,23 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { CAPTAINS, HABITS, LOYALTY, PATROL, RAIDING, SUPPLY } from "../../src/content/captains";
-import { GOODS, RECIPES } from "../../src/content/goods";
 import { GUARD, RAIDS } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { CREWED } from "../../src/content/standing";
 import { CREW, DAY_SECONDS } from "../../src/content/tuning";
-import { captainRoom, captainStrength } from "../../src/sim/captains";
-import { cargoWeight, noGoods } from "../../src/sim/cargo";
-import { sailDays } from "../../src/sim/convoy";
+import { captainStrength } from "../../src/sim/captains";
+import { noGoods } from "../../src/sim/cargo";
+import { sailDays, setOut } from "../../src/sim/convoy";
 import { playersMight } from "../../src/sim/dealings";
 import { wayTo } from "../../src/sim/fleets";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
 import { leastHands } from "../../src/sim/handling";
-import { depotOn, holdingOn } from "../../src/sim/holdings";
+import { depotOn } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, passRaids, raidChance, raidOdds } from "../../src/sim/raids";
 import { regionOf } from "../../src/sim/regions";
-import { mealsFor, patrolOver, sailOn, wearPatrols } from "../../src/sim/routes";
+import { patrolOver, sailOn, wearPatrols } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { appetiteOf, daysLeft, passHoldings } from "../../src/sim/stability";
+import { daysLeft, passHoldings } from "../../src/sim/stability";
 import { type Captain, type Holding, type Order, ticksIn } from "../../src/sim/state";
 import { effectsAboard } from "../../src/sim/trades";
 import { acrossRim } from "../helpers/deeps";
@@ -38,7 +37,7 @@ function run(some: Partial<Holding> = {}, ship: Partial<Captain["ship"]> = {}) {
   game.industry.push({ island: game.home, warehouses: 8, collectors: [] });
   Object.assign(game.stores, noGoods({ provisions: 500, timber: 200, fibre: 200, ore: 200 }));
   const captain = commission(game, game.home, {}, ship);
-  order(game, captain, { kind: "supply", from: game.home, to });
+  order(game, captain, { kind: "patrol", region: regionOf(game, to) });
   return { game, to, holding, captain };
 }
 
@@ -58,14 +57,14 @@ function toPort(game: Game, captain: Captain): number {
 
 describe("an order", () => {
   it("can be given from anywhere, and taken back", () => {
-    const { game, captain, to } = run();
+    const { game, captain } = run();
     Object.assign(game.ship, { x: 0, y: 5000, anchored: false });
-    const back: Order = { kind: "supply", from: to, to: game.home };
+    const back: Order = { kind: "patrol", region: regionOf(game, game.home) };
     expect(order(game, captain, back)).toEqual([]);
     expect(captain.order).toEqual(back);
     // Theirs to keep, whatever the page does with its own.
-    back.to = -1;
-    expect(captain.order).toEqual({ ...back, to: game.home });
+    back.region = -1;
+    expect(captain.order).toEqual({ ...back, region: regionOf(game, game.home) });
     expect(order(game, captain, null)).toEqual([]);
     expect(captain.order).toBeNull();
   });
@@ -76,10 +75,16 @@ describe("an order", () => {
     const elsewhere = islandsOut(game, "hard")[0] as number;
     const before = structuredClone(game);
     const cases: [Order, string][] = [
-      [{ kind: "supply", from: home, to: elsewhere }, "not-yours"],
-      [{ kind: "supply", from: elsewhere, to: home }, "not-yours"],
-      [{ kind: "supply", from: -1, to: home }, "not-yours"],
-      [{ kind: "supply", from: to, to }, "not-now"],
+      [
+        { kind: "supply", market: { sell: "timber", budget: 0 }, from: home, to: elsewhere },
+        "not-yours",
+      ],
+      [
+        { kind: "supply", market: { sell: "timber", budget: 0 }, from: elsewhere, to: home },
+        "not-yours",
+      ],
+      [{ kind: "supply", market: { sell: "timber", budget: 0 }, from: -1, to: home }, "not-yours"],
+      [{ kind: "supply", market: { sell: "timber", budget: 0 }, from: to, to }, "not-now"],
       [{ kind: "patrol", region: regionOf(game, elsewhere) }, "not-yours"],
       [{ kind: "patrol", region: 999 }, "not-yours"],
       [{ kind: "raid", on: "bureau" }, "not-now"],
@@ -140,6 +145,7 @@ describe("a crossing", () => {
     expect(game.tick - lands).toBeLessThan(ticksIn(HOUR));
     expect(captain.ready - game.tick).toBe(ticksIn(CAPTAINS.turnround));
     const since = game.tick;
+    order(game, captain, { kind: "patrol", region: regionOf(game, game.home) });
     while (!captain.leg) passFor(game, HOUR);
     const stayed = (game.tick - since) / ticksIn(1);
     expect(stayed).toBeGreaterThanOrEqual(CAPTAINS.turnround - 0.01);
@@ -147,148 +153,9 @@ describe("a crossing", () => {
   });
 });
 
-describe("a supply run", () => {
-  it("brings an island food up to the days it is meant to have, and goes back for more", () => {
-    const { game, captain, holding, to } = run();
-    const { perDay, grows } = appetiteOf(game, holding);
-    const wants = Math.ceil((perDay - grows) * SUPPLY.fills);
-    expect(wants).toBeGreaterThan(10);
-    toPort(game, captain);
-    expect(captain.island).toBe(to);
-    // The crew's dinner is reckoned generously, and whatever they left of it goes ashore too.
-    expect(holding.stores.provisions).toBeGreaterThanOrEqual(wants);
-    const dinner = mealsFor(captain.ship, sailDays(game, captain, game.home));
-    const ration = Math.ceil(dinner * SUPPLY.spare);
-    expect(holding.stores.provisions).toBeLessThanOrEqual(wants + ration - Math.floor(dinner));
-    // Nothing but their own dinner is left aboard.
-    expect(captain.ship.hold.provisions).toBe(ration);
-    passFor(game, CAPTAINS.turnround + 0.05);
-    expect(captain).toMatchObject({ island: game.home, leg: { from: to } });
-    toPort(game, captain);
-    passFor(game, CAPTAINS.turnround + 0.05);
-    expect(captain).toMatchObject({ island: to, leg: { from: game.home } });
-  });
-
-  it("goes to where it begins first, from anywhere else", () => {
-    const { game, islands } = archipelago(3);
-    const [from, to, off] = islands as [number, number, number];
-    const captain = commission(game, off);
-    order(game, captain, { kind: "supply", from, to });
-    passFor(game, HOUR);
-    expect(captain).toMatchObject({ island: from, leg: { from: off } });
-  });
-
-  it("leaves days of food where it loads, and brings what is over", () => {
-    const { game, islands, holdings } = archipelago(2);
-    const [from, to] = islands as [number, number];
-    const [garden, bare] = holdings as [Holding, Holding];
-    const keeps = Math.ceil(appetiteOf(game, garden).perDay * SUPPLY.keeps);
-    garden.stores.provisions = keeps + 8;
-    const captain = commission(game, from, { order: { kind: "supply", from, to } });
-    passFor(game, HOUR);
-    expect(garden.stores.provisions).toBe(keeps);
-    expect(captain.ship.hold.provisions).toBe(8);
-    toPort(game, captain);
-    expect(bare.stores.provisions).toBeGreaterThan(0);
-    // With less than that there, they go without.
-    garden.stores.provisions = keeps - 1;
-    toPort(game, captain);
-    passFor(game, CAPTAINS.turnround + 0.05);
-    expect(garden.stores.provisions).toBeGreaterThanOrEqual(keeps - 1);
-    expect(garden.stores.provisions).toBeLessThanOrEqual(keeps);
-  });
-
-  it("brings what the workshop there is using, after the food, and only that", () => {
-    const { game, captain, holding } = run({ buildings: ["workshop"] }, { kind: "brig", hands: 9 });
-    holding.jobs = [{ recipe: "planks", ticks: ticksIn(9) }];
-    toPort(game, captain);
-    const { timber } = RECIPES.planks.needs;
-    expect(holding.stores).toMatchObject({ timber: timber * SUPPLY.batches, ore: 0, fibre: 0 });
-    expect(holding.stores.provisions).toBeGreaterThan(0);
-  });
-
-  it("brings an idle workshop something of everything", () => {
-    const { game, captain, holding } = run({ buildings: ["workshop"] }, { kind: "brig", hands: 9 });
-    toPort(game, captain);
-    const { timber, fibre, ore } = holding.stores;
-    expect(Math.min(timber, fibre, ore)).toBeGreaterThan(0);
-  });
-
-  it("puts food first when there isn't room for all of it", () => {
-    const { game, captain, holding } = run(
-      { buildings: ["workshop"], garrison: 4 },
-      { kind: "sloop" },
-    );
-    passFor(game, HOUR);
-    const { hold: aboard } = captain.ship;
-    expect(captainRoom(captain) - cargoWeight(captain.ship)).toBeLessThan(GOODS.ore.weight);
-    const { perDay, grows } = appetiteOf(game, holding);
-    expect(aboard.provisions).toBeGreaterThanOrEqual(
-      Math.min(captainRoom(captain), Math.ceil((perDay - grows) * SUPPLY.fills)),
-    );
-    expect(cargoWeight(captain.ship)).toBeLessThanOrEqual(captainRoom(captain));
-  });
-
-  it("leaves a workshop at home what it could use itself", () => {
-    const { game, captain } = run({ buildings: ["workshop"] }, { kind: "brig", hands: 9 });
-    const own = RECIPES.planks.needs.timber * SUPPLY.batches;
-    game.stores.timber = own + 2;
-    passFor(game, HOUR);
-    expect(game.stores.timber).toBe(own);
-    expect(captain.ship.hold.timber).toBe(2);
-  });
-
-  it("puts no more ashore than there is room for, and brings the rest back", () => {
-    const { game, captain, holding } = run();
-    passFor(game, HOUR);
-    // Somebody else got there first.
-    holding.stores.provisions = 29;
-    const aboard = captain.ship.hold.provisions;
-    toPort(game, captain);
-    expect(holding.stores.provisions).toBe(30);
-    expect(captain.ship.hold.provisions).toBeGreaterThan(aboard - 5);
-    const before = game.stores.provisions;
-    toPort(game, captain);
-    expect(captain.ship.hold.provisions).toBe(0);
-    expect(game.stores.provisions).toBeGreaterThan(before + 5);
-  });
-
-  it("comes back with anything but food that home has little of", () => {
-    const { game, captain, holding } = run();
-    game.stores.planks = SUPPLY.stocks - 5;
-    game.stores.canvas = SUPPLY.stocks;
-    Object.assign(holding.stores, { planks: 20, canvas: 20, salvage: 9, provisions: 30 });
-    toPort(game, captain);
-    passFor(game, CAPTAINS.turnround + 0.05);
-    expect(captain.ship.hold).toMatchObject({ planks: 5, canvas: 0, salvage: 9 });
-    expect(holding.stores.provisions).toBe(30);
-    toPort(game, captain);
-    expect(game.stores).toMatchObject({ planks: SUPPLY.stocks, salvage: 9 });
-  });
-
-  it("comes back to an island only with what a workshop has made there, or its own could use", () => {
-    const back = (at: Partial<Holding>, home: Partial<Holding>) => {
-      const { game, islands, holdings } = archipelago(2);
-      const [from, to] = islands as [number, number];
-      const [a, b] = holdings as [Holding, Holding];
-      Object.assign(a, home);
-      Object.assign(b, at);
-      Object.assign(b.stores, { planks: 30, metal: 2, salvage: 30, timber: 30 });
-      commission(game, to, { order: { kind: "supply", from, to } });
-      passFor(game, HOUR);
-      const { planks, metal, salvage, timber } = game.captains[0]?.ship.hold ?? noGoods();
-      return { planks, metal, salvage, timber };
-    };
-    const none = { planks: 0, metal: 0, salvage: 0, timber: 0 };
-    expect(back({}, {})).toEqual(none);
-    expect(back({ buildings: ["workshop"] }, {})).toEqual({ ...none, planks: 24, metal: 2 });
-    const { timber } = RECIPES.planks.needs;
-    const wants = { ...none, timber: timber * SUPPLY.batches };
-    expect(back({}, { buildings: ["workshop"] })).toEqual(wants);
-  });
-
+describe("a captain on passage", () => {
   it("feeds the crew from the hold at sea, and goes slower without", () => {
-    const { game, captain, to } = run({}, { hands: 8 });
+    const { game, captain, to } = run({}, { hands: 8, hold: noGoods({ provisions: 30 }) });
     passFor(game, HOUR);
     const days = sailDays(game, { ...captain, island: game.home }, to);
     const before = captain.ship.hold.provisions;
@@ -309,7 +176,7 @@ describe("a supply run", () => {
 
   it("feeds them the same whatever they are told on the way", () => {
     const orders: (Order | null)[] = [
-      { kind: "supply", from: 0, to: 0 },
+      { kind: "supply", market: { sell: "timber", budget: 0 }, from: 0, to: 0 },
       { kind: "escort" },
       { kind: "raid", on: "bureau" },
       null,
@@ -347,11 +214,19 @@ describe("a supply run", () => {
   });
 
   it("makes nothing out of nothing: goods are only moved, or eaten", () => {
-    const { game, captain, holding } = run({ buildings: ["workshop"] });
+    const { game, captain, holding } = run(
+      { buildings: ["workshop"] },
+      { hands: 8, hold: noGoods({ provisions: 40 }) },
+    );
     Object.assign(holding.stores, { planks: 25, metal: 14, glow: 3 });
     const before = allGoods(game);
     let eaten = before.provisions;
     passFor(game, 12, () => {
+      if (!captain.leg)
+        captain.order = {
+          kind: "patrol",
+          region: regionOf(game, captain.island === game.home ? holding.island : game.home),
+        };
       const now = allGoods(game);
       expect({ ...now, provisions: 0 }).toEqual({ ...before, provisions: 0 });
       expect(now.provisions).toBeLessThanOrEqual(eaten);
@@ -377,7 +252,7 @@ describe("an order through water too deep for the ship", () => {
     const { game, islands } = archipelago(1);
     const [to] = islands as [number];
     const captain = commission(game, game.home, {}, { kind: "skiff" });
-    const supply: Order = { kind: "supply", from: game.home, to };
+    const supply: Order = { kind: "patrol", region: regionOf(game, to) };
     expect(order(game, captain, supply)).toEqual(refused("too-deep"));
     // As one is left with who had a bigger ship when it was given.
     captain.order = supply;
@@ -387,41 +262,20 @@ describe("an order through water too deep for the ship", () => {
   });
 });
 
-describe("loading for a supply run", () => {
-  it("puts an old cargo ashore first, to have the room", () => {
-    const { game, captain } = run();
-    captain.ship.hold.glow = 9;
-    passFor(game, 2 * HOUR);
-    expect(captain.leg).not.toBeNull();
-    expect([captain.ship.hold.glow, game.stores.glow]).toEqual([0, 9]);
-    expect(captain.ship.hold.provisions).toBeGreaterThan(0);
-  });
-
-  it("feeds a crew that got there hungry, so that it leaves at its usual pace", () => {
-    const lands = [true, false].map((hungry) => {
-      const { game, islands, holdings } = archipelago(1);
-      const [from] = islands as [number];
-      const [holding] = holdings as [Holding];
-      holding.stores.provisions = 200;
-      const captain = commission(game, from, {}, { hungry, meal: hungry ? 1 : 0 });
-      captain.order = { kind: "supply", from, to: game.home };
-      passFor(game, 2 * HOUR);
-      expect(captain.ship.hold.provisions).toBeGreaterThan(0);
-      return captain.leg?.lands;
-    });
-    expect(lands[0]).toBeGreaterThan(0);
-    expect(lands[0]).toBe(lands[1]);
-  });
-});
-
 describe("losing an island", () => {
   it("ends the orders about it, and no others", () => {
     const { game, islands } = archipelago(3);
     const [a, b, c] = islands as [number, number, number];
     const region = regionOf(game, a);
-    const from = commission(game, b, { order: { kind: "supply", from: a, to: b } });
-    const to = commission(game, b, { order: { kind: "supply", from: b, to: a } });
-    const other = commission(game, b, { order: { kind: "supply", from: b, to: c } });
+    const from = commission(game, b, {
+      order: { kind: "supply", market: { sell: "timber", budget: 0 }, from: a, to: b },
+    });
+    const to = commission(game, b, {
+      order: { kind: "supply", market: { sell: "timber", budget: 0 }, from: b, to: a },
+    });
+    const other = commission(game, b, {
+      order: { kind: "supply", market: { sell: "timber", budget: 0 }, from: b, to: c },
+    });
     const patrol = commission(game, b, { order: { kind: "patrol", region } });
     const escort = commission(game, b, { order: { kind: "escort" } });
     const events = obey(game, { type: "abandon", island: a });
@@ -461,7 +315,7 @@ describe("losing an island", () => {
     for (const lose of losses) {
       const { game, islands, holdings } = archipelago(1, { garrison: 0 });
       const [to] = islands as [number];
-      const order: Order = { kind: "supply", from: game.home, to };
+      const order: Order = { kind: "patrol", region: regionOf(game, to) };
       const { id } = commission(game, game.home, { order });
       const events = lose(game, holdings[0] as Holding);
       expect(ofType(events, "holding-lost")).toHaveLength(1);
@@ -474,8 +328,8 @@ describe("losing an island", () => {
     const [lost, near] = islands as [number, number];
     Object.assign(holdings[1] ?? {}, { buildings: ["harbour"] });
     // From home, which is far enough off that they are still on the way when it goes.
-    const order: Order = { kind: "supply", from: game.home, to: lost };
-    const bound = commission(game, game.home, { order }, { kind: "sloop" });
+    const bound = commission(game, game.home);
+    setOut(game, bound, lost);
     const there = commission(game, lost);
     passFor(game, HOUR);
     expect(bound.island).toBe(lost);
@@ -543,7 +397,11 @@ describe("a patrol", () => {
     expect(with_({ island: home })).toBe(0);
     expect(with_({ order: null })).toBe(0);
     expect(with_({ order: { kind: "escort" } })).toBe(0);
-    expect(with_({ order: { kind: "supply", from: base, to: home } })).toBe(0);
+    expect(
+      with_({
+        order: { kind: "supply", market: { sell: "timber", budget: 0 }, from: base, to: home },
+      }),
+    ).toBe(0);
     expect(with_({ ship: { ...captain.ship, hull: RAIDING.mend - 1 } })).toBe(0);
   });
 
@@ -734,11 +592,12 @@ describe("a captain on the way, saved and loaded", () => {
     const real = newGame("mid-leg");
     // The land has to be a real planet's to be saved, so put everything on one.
     const ids = islandsOut(real, "easy").slice(0, 2);
-    for (const id of ids) hold(real, id, { garrison: 2 });
+    for (const id of ids) hold(real, id, { garrison: 6 });
     Object.assign(real, { coin: 300, tick: ticksIn(20), nextEvent: ticksIn(22) });
     real.stores.provisions = 80;
     const [from, to] = [real.home, ids[0] as number];
-    commission(real, from, { order: { kind: "supply", from, to } });
+    expect(obey(real, { type: "link", island: to, to: from })).toEqual([]);
+    commission(real, from, { order: { kind: "patrol", region: regionOf(real, to) } });
     commission(real, from, { order: { kind: "patrol", region: regionOf(real, to) } });
     commission(real, from, { loyalty: 21 });
     for (let i = 0; i < 700; i++) step(real, []);
@@ -751,7 +610,8 @@ describe("a captain on the way, saved and loaded", () => {
       expect(copy).toEqual(real);
       copy = parseSave(writeSave(copy));
     }
-    expect(holdingOn(real, to)?.stores.provisions).toBeGreaterThan(5);
+    expect(depotOn(real, to)?.stores).toBe(real.stores);
+    expect(real.stores.provisions).toBeGreaterThan(5);
     expect(depotOn(real, from)?.stores.provisions).toBeLessThan(80);
   });
 });

@@ -53,7 +53,7 @@ export const CAPTAIN_WORDS = {
   mood: "Mood",
   shipOf: (called: string, hull: string) => `${called}, ${hullOf(hull)}`,
   orders: {
-    supply: "Supply run",
+    supply: "Trade route",
     patrol: "Patrol",
     escort: "Escort",
     raid: "Raiding",
@@ -62,7 +62,6 @@ export const CAPTAIN_WORDS = {
   moods: { content: "Content", sour: "Unhappy", "for-sale": "Open to offers" },
   /** On the card, and in the list. */
   fullOrder: {
-    supply: (from: string, to: string) => `Supply run, ${from} to ${to}`,
     patrol: (region: string) => `Patrol, ${region}`,
     escort: () => "Escort, with you",
     raid: (them: string) => `Raiding ${them}`,
@@ -148,30 +147,6 @@ export const ORDERING = {
   never: "Never mind",
   /** At sea they finish the crossing first. */
   after: (place: string) => `They get to ${place} first.`,
-  supply: {
-    suggests: (from: string, to: string, lasts: number) =>
-      lasts === Number.POSITIVE_INFINITY
-        ? `${start(from)} to ${to}, for instance`
-        : `${start(to)} needs food most, and has ${lasts < 1 ? "under a day" : days(lasts)} of it`,
-    nowhere: "You hold nothing but home, and it can carry its own.",
-    missing: "Choose at least one good for the outward trip.",
-    from: "Load at",
-    to: "Bring it to",
-    name: (from: string, to: string) => `Carry from ${from} to ${to}`,
-    way: (n: number) => `${start(days(n))} each way.`,
-    first: (place: string, n: number) => `${start(days(n))} to get to ${place} first.`,
-    noFood: (from: string) => `There is no food to spare at ${from}.`,
-    back: "Whatever is made there comes back.",
-    away: (n: number) => `${days(n)} away`,
-    here: "the other end",
-    spare: (goods: string) => `Spare: ${goods || "nothing"}`,
-    lacks: (goods: string) => (goods ? `Short of ${goods}` : "Short of nothing"),
-    homeLacks: "Takes any food, and some of everything",
-    lasts: (n: number) =>
-      n === Number.POSITIVE_INFINITY
-        ? "Feeds itself"
-        : `Food for ${n < 1 ? "under a day" : days(n)}`,
-  },
   patrol: {
     nowhere: "You hold nothing but home, and nobody raids that.",
     about: (region: string) => `Keep watch over ${region}, for instance`,
@@ -333,8 +308,6 @@ export const CAPTAIN_NEWS = {
 /** On the card of an island, and in the list of them. */
 export const ON_ISLAND = {
   title: "Captains",
-  brings: (name: string, from: string, next: number | null) =>
-    `${name} brings supplies from ${from}${next === null ? "" : `, next in ${days(next)}`}`,
   loads: (name: string, to: string) => `${name} loads here for ${to}`,
   patrols: (name: string, adds: number) =>
     `${name} patrols here, and adds ${short(adds)} to its defence`,
@@ -342,11 +315,6 @@ export const ON_ISLAND = {
   mending: (name: string) => `${name} is to patrol here, once the ship is mended`,
   /** After what an island could put up against a raid. */
   counted: (n: number) => `${short(n)} of that is your patrol.`,
-  /** The forecast is of an island that nothing more is brought to. */
-  left: (n: number) =>
-    n < 1
-      ? "Lost within a day without what your captains bring"
-      : `Lost in ${Math.floor(n)} ${Math.floor(n) === 1 ? "day" : "days"} without what your captains bring`,
 } as const;
 
 /** Meeting one at sea. */
@@ -391,7 +359,7 @@ export const AT_SEA = {
 /** What the marks on the chart mean. */
 export const CAPTAIN_LEGEND = {
   captain: "A captain of yours, and where they are bound",
-  route: "A supply run",
+  route: "A trade route",
 } as const;
 
 /** Refusals in words that fit the order. */

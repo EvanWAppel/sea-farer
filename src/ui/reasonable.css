@@ -46,28 +46,13 @@
   font-weight: bold;
   padding: 0.25rem 0;
 }
-.industry > div,
-.freight {
+.industry > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   padding: 0.4rem 0;
 }
-.freight fieldset {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--ink);
-  padding: 0.4rem;
-}
-.freight select {
-  font: inherit;
-  background: var(--paper);
-  color: var(--ink);
-  max-width: 100%;
-  margin-right: 0.25rem;
-}
-
 .hold-line .industry[open] {
   order: 1;
   width: 100%;

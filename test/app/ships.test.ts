@@ -71,14 +71,11 @@ describe("trying an order out", () => {
       barWords(game, {
         type: "order-captain",
         id,
-        order: { kind: "supply", from: game.home, to: ocean.id },
+        order: { kind: "patrol", region: ocean.region },
       }),
     ).toBe("The ocean is too deep. Needs a frigate.");
     const needs = "Crossing 3. Needs a brig, or a sloop with an engine or iron strakes.";
-    for (const order of [
-      { kind: "supply", from: game.home, to: far.id },
-      { kind: "patrol", region: far.region },
-    ] as const)
+    for (const order of [{ kind: "patrol", region: far.region }] as const)
       expect(barWords(game, { type: "order-captain", id, order })).toBe(needs);
     expect(barWords(game, { type: "course", id, to: far, speed: 1 })).toBe(needs);
     Object.assign(game.ship, { x: far.x, y: far.y });

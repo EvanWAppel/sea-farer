@@ -19,6 +19,7 @@ import {
   claimsHere,
   type Depot,
   depotHere,
+  depotOn,
   domainOn,
   holdingOn,
 } from "../sim/holdings";
@@ -84,7 +85,7 @@ const LOT = 0.5;
 /** Strength over the militia's before it asks for an island that way. */
 const LIKES = 1.3;
 
-/** How many captains it wants. In a campaign, one to bring home what each region with an office makes. */
+/** How many captains it wants. A campaign budgets for one per open office. */
 const captainsFor = ({ offices }: Game, { want: { captains = 0, campaign } }: Landlord): number =>
   campaign ? Math.min(captains, offices.open.length) : captains;
 
@@ -152,8 +153,8 @@ function hireHere(game: Game, { project }: Landlord): Command | null {
 /** Look after an island: bring food and hands, and take away what it made. */
 function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
   const { ship } = game;
-  const { stores } = holding;
-  const want = larderFor(game, holding);
+  const stores = holding.link === null ? holding.stores : game.stores;
+  const want = holding.link === null ? larderFor(game, holding) : pantry(game);
   const give = Math.min(want - stores.provisions, spareFood(game));
   if (give >= 1) return { type: "store", good: "provisions", amount: give };
 
@@ -173,6 +174,7 @@ function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
     }
   }
 
+  if (holding.link !== null) return null;
   const extra = stores.provisions - want - 3;
   if (extra >= 1 && roomFor(game, "provisions") >= 1)
     return { type: "load", good: "provisions", amount: extra };
@@ -241,7 +243,7 @@ function atHomeQuay(game: Game, me: Landlord, depot: Depot): Command | null {
 
 /** What has still to be brought to the island a building is for. For anything else, all of it. */
 function owing(game: Game, project: Project | null): Partial<Goods> {
-  const there = project?.what === "build" ? holdingOn(game, project.island)?.stores : undefined;
+  const there = project?.what === "build" ? depotOn(game, project.island)?.stores : undefined;
   const needs = entries(project?.needs ?? {}).map(([g, n]) => [g, n - (there?.[g] ?? 0)] as const);
   return Object.fromEntries(needs.filter(([, n]) => n > 0));
 }

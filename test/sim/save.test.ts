@@ -69,6 +69,8 @@ describe("saved games", () => {
     file.game.player = "Nell";
     delete file.game.gender;
     const game = parseSave(JSON.stringify(file));
+    // D-153 gives each island already claimed its boat.
+    file.game.claimedSkiffs = file.game.holdings.map((h: { island: number }) => h.island);
     expect(game).toEqual({ ...file.game, gender: "neither" });
     for (const gender of ["man", "woman", "neither"] as const) {
       game.gender = gender;
@@ -1135,8 +1137,26 @@ const AT_SEA: Damage[] = [
   ["captains", (g) => (g.captains[0].leg.lands = g.captains[0].leg.left - 1)],
   ["captains", (g) => (g.captains[0].order = "supply")],
   ["captains", (g) => (g.captains[0].order.kind = "sulk")],
-  ["captains", (g) => (g.captains[0].order.to = g.home)],
-  ["captains", (g) => (g.captains[0].order.from = -1)],
+  [
+    "captains",
+    (g) =>
+      (g.captains[0].order = {
+        kind: "supply",
+        from: g.home,
+        to: g.home,
+        market: { sell: "ore", budget: 0 },
+      }),
+  ],
+  [
+    "captains",
+    (g) =>
+      (g.captains[0].order = {
+        kind: "supply",
+        from: -1,
+        to: g.home,
+        market: { sell: "ore", budget: 0 },
+      }),
+  ],
   ["captains", (g) => (g.captains[0].order = { kind: "patrol", region: 999 })],
   ["captains", (g) => (g.captains[0].order = { kind: "raid", on: "nobody" })],
   ["captains", (g) => (g.captains[0].offer.by = "nobody")],

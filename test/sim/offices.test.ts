@@ -5,13 +5,11 @@ import { ANSWERS, type AnswerId } from "../../src/content/hub";
 import { DAY_SECONDS } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
-import { depotOn } from "../../src/sim/holdings";
 import { officeBill, officeIn, officePay, payLasts, whyShut } from "../../src/sim/offices";
 import { powerOf } from "../../src/sim/powers";
 import { passRaids } from "../../src/sim/raids";
 import { controls, regionOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
-import { shortOf } from "../../src/sim/routes";
 import {
   appetiteOf,
   daysLeft,
@@ -191,17 +189,6 @@ describe("a region with an open office", () => {
     expect(ofType(events, "raid")).toMatchObject([{ held: false, lost: { ore: 10 } }]);
     expect(robbed.stability).toBeLessThan(calm);
     expect(game.domains).toMatchObject([{ island: taken.island, by: "salvage" }]);
-  });
-
-  it("wants no supplies brought", () => {
-    const { game, others } = tended();
-    const short = () => {
-      const depot = depotOn(game, others[0].island);
-      return depot && shortOf(game, depot, "provisions");
-    };
-    expect(short()).toBeLessThanOrEqual(0);
-    game.offices.open = [];
-    expect(short()).toBeGreaterThan(0);
   });
 });
 

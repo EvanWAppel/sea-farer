@@ -164,7 +164,7 @@ describe("a crew learns from", () => {
   it("a captain's way, once, when it ends", () => {
     const { game, islands } = archipelago(1);
     const [to] = islands as [number];
-    const order = { kind: "supply", from: game.home, to } as const;
+    const order = { kind: "patrol", region: regionOf(game, to) } as const;
     const captain = commission(game, game.home, { order });
     const far = wayTo(game, game.home, to);
     while (!captain.leg) passFor(game, 0.01);

@@ -1,11 +1,9 @@
-import { LOYALTY } from "../content/captains";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { PLANET } from "../content/planet";
-import { LOCAL } from "../content/reasonable";
 import {
   CREW,
   DAYLIGHT,
@@ -18,16 +16,8 @@ import {
 import { fight, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
-import { christen, newName, passBoats } from "./boats";
-import {
-  dispatch,
-  hireCaptain,
-  matchOffer,
-  orderCaptain,
-  passCaptains,
-  payOff,
-  promote,
-} from "./captains";
+import { christen, passBoats } from "./boats";
+import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
 import { firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
@@ -45,13 +35,14 @@ import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
-import { invest, localIsland, passCollectors } from "./industry";
+import { invest, passCollectors } from "./industry";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { freshNeon, passNeon, type Watched } from "./neon";
+import { link } from "./network";
 import { passNews } from "./news";
-import { dismiss, freshName, passPeople, signOn, walkOut } from "./people";
+import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
 import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } from "./port";
 import { meetNeighbours, passPowers, type Realms, seatPowers } from "./powers";
@@ -251,43 +242,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
   const events = carryOut(game, command);
   settleFuel(game.ship);
   topUp(game);
-  if (events[0]?.type !== "refused") {
-    syncRoster(game);
-    for (const event of events) if (event.type === "claimed") welcomeIsland(game, event.island);
-  }
+  if (events[0]?.type !== "refused") syncRoster(game);
   return events;
-}
-
-function welcomeIsland(game: Game, island: number) {
-  if (!localIsland(game, island)) return;
-  game.claimedSkiffs ??= [];
-  const granted = game.claimedSkiffs;
-  if (granted.includes(island)) return;
-  granted.push(island);
-  const rng = seedRng(`island:${game.seed}:${island}`);
-  const ship = newShip(
-    game.world,
-    islandById(game.world, island),
-    secondsOf(game),
-    START.provisions,
-  );
-  game.captains.push({
-    id: game.nextCaptain++,
-    islander: true,
-    origin: island,
-    island,
-    called: newName(game, rng),
-    name: freshName({ ...game, rng }),
-    habit: LOCAL.localHabit,
-    loyalty: LOYALTY.starts,
-    owed: 0,
-    ship,
-    leg: null,
-    order: null,
-    offer: null,
-    ready: game.tick,
-  });
-  syncRoster(game);
 }
 
 function carryOut(game: Game, command: Command): GameEvent[] {
@@ -400,6 +356,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return settled(game, fight(game, command.act));
     case "spoils":
       return settled(game, takeSpoils(game, command.choose, command.take));
+    case "link":
+      return link(game, command.island, command.to);
     case "claim":
       return claim(game, command.how);
     case "respond":
@@ -409,7 +367,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     case "station":
       return station(game, command.hands);
     case "build":
-      return build(game, command.building);
+      return build(game, command.building, command.island);
     case "improve":
       return improve(game);
     case "build-ship":
@@ -419,9 +377,9 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     case "first-drive":
       return firstDrive(game, command.drive);
     case "warehouse":
-      return invest(game);
+      return invest(game, undefined, command.island);
     case "collector":
-      return invest(game, command);
+      return invest(game, command, command.island);
     case "salvage":
       return salvage(game, command.wreck);
     case "refit":
@@ -450,8 +408,6 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return answer(game, command.to, command.yes);
     case "declare":
       return declare(game, command.on);
-    case "dispatch":
-      return dispatch(game, command.which, command.order);
     case "hire-captain":
       return hireCaptain(game, command.which);
     case "order-captain":

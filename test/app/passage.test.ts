@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { patrolsFor, raidsFor, runWords } from "../../src/app/captains";
+import { patrolsFor, raidsFor } from "../../src/app/captains";
 import { toPatrol, toRaid } from "../../src/app/passage";
 import { officialName } from "../../src/app/places";
 import { RAIDING } from "../../src/content/captains";
@@ -12,7 +12,7 @@ import { type Game, obey } from "../../src/sim/game";
 import { raidOdds } from "../../src/sim/raids";
 import { regionOf } from "../../src/sim/regions";
 import { isWatching, mealsFor } from "../../src/sim/routes";
-import { type Captain, type Order, ticksIn } from "../../src/sim/state";
+import { type Captain, ticksIn } from "../../src/sim/state";
 import { atWar, neighbours } from "../helpers/dealings";
 import { another, commission, passFor } from "../helpers/routes";
 import { hold } from "../helpers/upkeep";
@@ -119,32 +119,6 @@ describe("what a captain sees to before going where they are told", () => {
     ];
     const odds = Math.round(raidOdds(game, holding, holding.raid) * 100);
     expect(raid).toContain(`${odds}% of the time`);
-  });
-
-  it("is counted in when they get to where a supply run begins", () => {
-    const all = realm();
-    for (const place of places)
-      for (const from of ["home", "base", "other"] as const)
-        for (const sails of [false, true]) {
-          const game = another(all.game, "run");
-          const [island, load] = [place, from].map((p) => (p === "home" ? game.home : all[p]));
-          const leg = { from: all.other, left: game.tick, lands: game.tick + ticksIn(0.4) };
-          const busy = { ready: game.tick + ticksIn(0.2) };
-          const captain = commission(game, island as number, sails ? { leg } : busy, {
-            hold: noGoods({ provisions: 20 }),
-          });
-          const to = game.holdings[1]?.island as number;
-          const order: Order = { kind: "supply", from: load as number, to };
-          const { says } = runWords(game, captain, order);
-          obey(game, { type: "order-captain", id: captain.id, order });
-          const took = takes(game, () => !captain.leg && captain.island === load);
-          const about = `${place}, ${from}, ${sails}`;
-          if (island === load && !sails) expect(says, about).not.toContain("first");
-          else {
-            const [, n] = / way\. ([\d.]+) days? to get to .* first/.exec(says) ?? [];
-            expect(Math.abs(Number(n) - took), about).toBeLessThan(0.15);
-          }
-        }
   });
 
   it("is only mending before a raid where they can be mended, or have to be", () => {

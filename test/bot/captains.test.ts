@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { command, layDown, pantry, payroll, servedBy, takeOn } from "../../src/bot/captains";
-import { dueIn } from "../../src/bot/outlook";
+import { newLandlord, rule } from "../../src/bot/empire";
+import { crewFood, dueIn } from "../../src/bot/outlook";
 import { hireFee } from "../../src/sim/captains";
 import { type Game, obey } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
 import { type Holding, ticksIn } from "../../src/sim/state";
+import { coalPort } from "../helpers/coal-port";
 import { layUp } from "../helpers/fleet";
 import { emptyIslands, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
@@ -18,21 +20,28 @@ function told(game: Game, patrols: number) {
 }
 
 describe("a landlord with captains", () => {
-  it("sends each to a different island, the one that can least afford to wait first", () => {
+  it("links its new outpost and leaves food there without sailing home", () => {
+    const { game, island } = coalPort();
+    const me = newLandlord({ islands: 1, ways: ["outpost"], builds: [] });
+    Object.assign(game.ship, { hands: 5, gear: ["muskets"] });
+    game.stores.provisions = 0;
+    const first = rule(game, me);
+    expect(first).toEqual([{ type: "link", island: island.id, to: game.home }]);
+    for (const command of first) expect(obey(game, command)).toEqual([]);
+    game.ship.hold.provisions = crewFood(game) + pantry(game);
+    const next = rule(game, me);
+    expect(next).toContainEqual({ type: "store", good: "provisions", amount: pantry(game) });
+    for (const command of next) expect(obey(game, command)).toEqual([]);
+    expect(game.stores.provisions).toBe(pantry(game));
+  });
+
+  it("links every claim, pools shelves and leaves the fleet free", () => {
     const { game, holdings } = archipelago(3);
-    for (const [i, h] of holdings.entries()) h.stores.provisions = [30, 0, 12][i] as number;
-    const [, hungry, next] = holdings.map((h) => h.island) as [number, number, number];
+    for (const h of holdings) h.stores.provisions = 4;
     commission(game, game.home);
-    commission(game, game.home);
-    const from = game.home;
-    expect(told(game, 0)).toEqual([
-      { kind: "supply", from, to: hungry },
-      { kind: "supply", from, to: next },
-    ]);
-    // Home again, with that one fed and another in want.
-    (holdings[1] as Holding).stores.provisions = 40;
-    (holdings[0] as Holding).stores.provisions = 0;
-    expect(told(game, 0)[0]).toMatchObject({ to: holdings[0]?.island });
+    expect(told(game, 0)).toEqual([null]);
+    expect(game.stores.provisions).toBe(12);
+    expect(holdings.every((h) => h.link !== null)).toBe(true);
   });
 
   it("sets the first of them to a patrol if it wants one, and leaves them at it", () => {
@@ -42,7 +51,7 @@ describe("a landlord with captains", () => {
     const regions = islands.map((id) => regionOf(game, id));
     expect(first).toMatchObject({ kind: "patrol" });
     expect(regions).toContain((first as { region: number }).region);
-    expect(second).toMatchObject({ kind: "supply" });
+    expect(second).toBeNull();
     expect(command(game, 1)).toBeNull();
   });
 
@@ -56,15 +65,16 @@ describe("a landlord with captains", () => {
     expect(dueIn(game, near)).toBeLessThan(0);
     commission(game, game.home);
     told(game, 0);
-    expect(servedBy(game)).toHaveLength(3);
+    expect(servedBy(game)).toHaveLength(4);
     expect(pantry(game)).toBeGreaterThan(0);
     expect(payroll(game)).toBeGreaterThan(0);
     const mine = game.holdings.filter((h) => !servedBy(game).includes(h));
-    expect(mine).toHaveLength(1);
+    expect(mine).toHaveLength(0);
     for (const h of servedBy(game)) {
-      Object.assign(h, { visited: game.tick - ticksIn(20) }).stores.provisions = 12;
+      h.visited = game.tick - ticksIn(20);
+      game.stores.provisions = 60;
       expect(dueIn(game, h)).toBe(Number.POSITIVE_INFINITY);
-      h.stores.provisions = 0;
+      game.stores.provisions = 0;
       expect(dueIn(game, h)).toBeLessThan(0);
     }
   });

@@ -212,7 +212,7 @@ function addEdge(game: Game): void {
   game.hub = { ...game.hub, stage: "open", ready: tick + ticksIn(4), cleared: true, tries: 1 };
 }
 
-/** One captain on the way with supplies, unhappy and with an offer, and one with nothing to do. */
+/** One captain on the way to patrol, unhappy and with an offer, and one with nothing to do. */
 function addCaptains(game: Game, island: number): void {
   const { tick, home } = game;
   const ship = { ...structuredClone(game.ship), kind: "cutter" as const, hands: 5, gear: [] };
@@ -230,7 +230,7 @@ function addCaptains(game: Game, island: number): void {
       called: "Fair Copy",
       island,
       leg: { from: home, left: tick - 400, lands: tick + 3000 },
-      order: { kind: "supply", from: home, to: island },
+      order: { kind: "patrol", region: game.region },
       offer: { by: "bureau", coin: 120, until: tick + ticksIn(1) },
     },
     {

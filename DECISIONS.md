@@ -1080,3 +1080,32 @@ the width of the screen allows. Leave it off the distant chart. Keep
 the marks and ships in front. Give the whole line to a screen reader and let
 the crew ask once the whole sign fits on screen at sea and there's room for
 the notice without pushing another one out.
+
+## D-153 · 2026-12-31 · The trade network *(draft for Evan)*
+
+Arcadia’s stores hold the stock. A linked island keeps no second copy. Start at
+90 of each good and add 60 for each warehouse and each finished storehouse on
+the network. Joining shelves and returning old cargo can take the count over the
+limit. Keep the lot and wait for room. Leave prices, collector rates, garden
+shares and appetites alone. Count all the linked islands in the food forecast.
+An office can still see to a cut-off island. Linked islands draw their share
+even with an office open.
+
+Ask one boat at a time in claim order, once the player is back aboard. Leave
+the helm free. Show straight distances in miles to two places. Put the link
+and improvements on the island’s chart page and under Your islands, with home’s
+improvements there too. Give building orders at anchor on the network. Keep
+each queue where it is. The bot takes the nearest link before patrols. It lands food where it is or
+heads for the nearest linked island it can reach.
+
+Keep a boat by its island number and the time it set off. Draw it at a mile a
+day. Draw the line alone below island scale or under 36 pixels, in sea ink over
+paper, so the names stay clear. Goods never wait for the picture. Keeping the
+boat out of the fleet also keeps it out of a fight and off the payroll.
+
+This ends D-145’s exception for distant claims. Leave the old island captains
+and their ships in the fleet, since the player may have changed their commands,
+crew or hulls. Leave local goods where they are until the first link. Retire
+hauling orders, including diversions and suspended loops. Count a visible
+ship’s cargo only once. Keep the old order tag for sales with a market so
+selling voyages carry on through the change.

@@ -1,7 +1,7 @@
 import { HARBOUR_LEVELS, type HarbourLevel } from "../content/harbour";
-import { depotOn } from "./holdings";
+import { depotHere, depotOn } from "./holdings";
 import { freshStock } from "./market";
-import { atHome } from "./port";
+
 import { barToQueue, enqueue } from "./queue";
 import { type Game, type GameEvent, type Job, type Refusal, refuse } from "./state";
 
@@ -40,7 +40,7 @@ export type ImproveBar = Extract<
  * Only one step is ever on it: the one after can't be asked for until this one is built.
  */
 export function barToImprove(game: Game): ImproveBar | null {
-  if (!atHome(game)) return "not-home";
+  if (depotHere(game)?.stores !== game.stores) return "not-home";
   if (!nextLevel(game)) return "top-level";
   if (improving(game)) return "improving";
   return barToQueue(game, game, { level: game.harbour.level + 1 });

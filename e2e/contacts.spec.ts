@@ -44,6 +44,12 @@ test("Herschel only hands over responsibility after a paid and confirmed claim",
   await page.screenshot({ path: "shots/herschel-claimed.png" });
   await panel.getByRole("button", { name: "Back aboard" }).click();
   await expect(page.getByTestId("empire")).toContainText("1 island");
+  const boat = page.getByTestId("trade-boat");
+  await expect(boat).toContainText("Lignite Mountain");
+  await expect(boat.locator("option")).toHaveCount(1);
+  await expect(boat.locator("option")).toContainText("Arcadia");
+  await boat.getByRole("button", { name: "Link" }).click();
+  await expect(boat).toBeHidden();
   await page.keyboard.press("KeyF");
   await expect(page.getByRole("dialog", { name: "Lignite Mountain" })).toBeVisible();
 });

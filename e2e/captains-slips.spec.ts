@@ -59,7 +59,6 @@ async function enterTwice(page: Page, what: Locator) {
 }
 
 const KINDS = [
-  [/^Supply run/, CAPTAIN_WORDS.orders.supply],
   [/^Patrol/, CAPTAIN_WORDS.orders.patrol],
   [/^Raiding/, CAPTAIN_WORDS.orders.raid],
 ] as const;
@@ -87,7 +86,6 @@ for (const [how, press] of [
     for (const [name, go] of [
       [/^Patrol/, /^Patrol /],
       [/^Raiding/, /^Raid the/],
-      [/^Supply run/, /^Carry from/],
     ] as const) {
       await button(page, name).click();
       await page.waitForTimeout(SETTLED);

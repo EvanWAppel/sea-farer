@@ -1,0 +1,42 @@
+.trade-boat {
+  position: absolute;
+  z-index: 3;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px double currentColor;
+  padding: 0.8rem 1rem;
+  box-shadow: 0 0.3rem 1rem #0003;
+}
+.trade-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.45rem 0;
+}
+.trade-choice select {
+  font: inherit;
+  max-width: 100%;
+  color: inherit;
+  background: var(--paper);
+  padding: 0.3rem;
+  border: 1px solid currentColor;
+}
+.network summary {
+  cursor: pointer;
+  font-weight: bold;
+  margin-block: 0.5rem;
+}
+.network .recipes li {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px dotted currentColor;
+  padding-block: 0.5rem;
+}

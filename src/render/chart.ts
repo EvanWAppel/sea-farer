@@ -71,6 +71,7 @@ import {
   type SeaName,
 } from "./names";
 import { drawNeon } from "./neon";
+import { drawNetwork } from "./network";
 import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
@@ -319,6 +320,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
+  drawNetwork(ctx, game, camera);
   const regions = camera.zoom < VIEW.zoom.islands;
   const labelKey = [camera.width, camera.height, camera.x, camera.y, camera.zoom, look.text].join();
   if (regions && art.labels?.key !== labelKey)

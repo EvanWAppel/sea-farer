@@ -3,14 +3,15 @@ import { captainReport, payroll } from "../../src/app/captains";
 import { payroll as reserve } from "../../src/bot/captains";
 import { CLAIM } from "../../src/content/holdings";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
-import { barToDispatch, captainWage, mostCaptains } from "../../src/sim/captains";
+import { barToHire, captainWage, mostCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { obey } from "../../src/sim/game";
 import { payLasts } from "../../src/sim/offices";
 import { ticksIn } from "../../src/sim/state";
 import { coalPort } from "../helpers/coal-port";
+import { layUp } from "../helpers/fleet";
+import { gameInPort } from "../helpers/ports";
 import { commission, HOUR, passFor } from "../helpers/routes";
-import { shipping } from "../helpers/shipping";
 
 function firstClaim() {
   const { game, island } = coalPort();
@@ -21,8 +22,8 @@ function firstClaim() {
     how: "outpost",
     island: island.id,
   });
-  const [c] = game.captains;
-  if (!c?.islander) throw new Error("Expected a local crew");
+  // A captain retained from before the network.
+  const c = commission(game, island.id, { islander: true, origin: island.id }, { kind: "skiff" });
   return { game, c, wage: captainWage(c, c.ship) };
 }
 
@@ -43,10 +44,10 @@ it("the island covers an idle skiff, including payroll and income projections", 
   expect(payroll(game)).toBe(captainWage(hired, hired.ship));
 });
 
-it("a route costs its ordinary wage and stopping it leaves prior debts payable", () => {
+it("a patrol costs its ordinary wage and stopping it leaves prior debts payable", () => {
   const { game, c, wage } = firstClaim();
   game.coin = 0;
-  c.order = { kind: "supply", from: game.home, to: c.island };
+  c.order = { kind: "patrol", region: game.region };
   c.ready = ticksIn(5);
   expect(payroll(game)).toBe(wage);
   expect(captainReport(game, c).wage).not.toContain("Island pays");
@@ -74,7 +75,7 @@ it("charges for crossings and standing harvest orders but stops at a waiting way
   c.course.harvest = { site: 0, progress: 0 };
   expect(payroll(game)).toBe(wage);
   delete c.course.harvest;
-  c.order = { kind: "supply", from: game.home, to: c.island };
+  c.order = { kind: "patrol", region: game.region };
   expect(payroll(game)).toBe(0);
 });
 
@@ -96,11 +97,13 @@ it.each(HULL_IDS.filter((kind) => kind !== "skiff"))(
 );
 
 it("keeps an island captain in a larger hull outside the hiring cap", () => {
-  const { game, a } = shipping();
-  commission(game, a.island, { islander: true, origin: a.island }, { kind: "cutter" });
+  const { game, port } = gameInPort();
+  game.coin = 500;
+  port.bridge = { captain: { name: "Inez", habit: "early" }, until: game.tick + 10 };
+  layUp(game, "skiff");
+  commission(game, port.island, { islander: true, origin: port.island }, { kind: "cutter" });
   for (let i = 1; i < mostCaptains(game); i++) commission(game, game.home);
-  const order = { kind: "supply", from: game.home, to: a.island } as const;
-  expect(barToDispatch(game, 0, order)).toBeNull();
+  expect(barToHire(game, 0)).toBeNull();
   commission(game, game.home);
-  expect(barToDispatch(game, 0, order)).toBe("level");
+  expect(barToHire(game, 0)).toBe("level");
 });

@@ -11,6 +11,7 @@ import {
 import { inside } from "../src/content/empire-words";
 import type { Game } from "../src/sim/game";
 import { dist } from "../src/sim/geometry";
+import { link } from "../src/sim/network";
 import { powerOf } from "../src/sim/powers";
 import { landOf, regionOf } from "../src/sim/regions";
 import { type Captain, ticksIn } from "../src/sim/state";
@@ -19,7 +20,7 @@ import { atWar, neighbours } from "../test/helpers/dealings";
 import { layUp } from "../test/helpers/fleet";
 import { anchorHome } from "../test/helpers/game";
 import { gameInPort } from "../test/helpers/ports";
-import { archipelago, commission } from "../test/helpers/routes";
+import { commission } from "../test/helpers/routes";
 import { open } from "./open";
 
 let errors: string[] = [];
@@ -79,7 +80,8 @@ function threeCaptains(): Game {
     .sort((a, b) => dist(a, home) - dist(b, home));
   if (!far) throw new Error("nowhere is far enough");
   a.island = far.id;
-  const run = { kind: "supply", from: game.home, to: a.island } as const;
+  const run = { kind: "patrol", region: far.region } as const;
+  for (const h of game.holdings) link(game, h.island, game.home);
   const sailing = {
     from: game.home,
     left: game.tick - ticksIn(0.2),
@@ -116,7 +118,7 @@ test("three captains and a route, on the screen, on the chart and on the islands
   await page.keyboard.press("KeyK");
   const captains = screen(page);
   await expect(captains.getByRole("option")).toHaveCount(3);
-  await expect(captains.getByTestId("fact-orders")).toContainText("Supply run, home to");
+  await expect(captains.getByTestId("fact-orders")).toContainText("Patrol,");
   await expect(captains.getByTestId("fact-where")).toContainText("On the way to");
   await shot(page, "screen");
   expect(await isWhole(page)).toEqual(WHOLE);
@@ -129,7 +131,8 @@ test("three captains and a route, on the screen, on the chart and on the islands
   await expect(captains).toBeHidden();
 
   await page.keyboard.press("KeyM");
-  await expect(page.getByRole("region", { name: "Whose is whose" })).toContainText("A supply run");
+  await expect(page.getByRole("region", { name: "Whose is whose" })).toContainText("A trade route");
+  await expect(page.getByRole("region", { name: "Whose is whose" })).toContainText("Trade link");
   await page.waitForTimeout(700);
   await shot(page, "chart");
   expect(await isWhole(page)).toEqual(WHOLE);
@@ -137,7 +140,7 @@ test("three captains and a route, on the screen, on the chart and on the islands
   const empire = page.getByRole("dialog", { name: "Your islands" });
   const name = officialName(game, game.holdings[0]?.island ?? 0);
   await empire.getByRole("option", { name }).click();
-  await expect(empire.getByTestId("callers")).toContainText("Ada Quill brings supplies from home");
+  await expect(empire.getByTestId("callers")).toContainText("Ada Quill is to patrol here");
   await shot(page, "empire");
 });
 
@@ -154,8 +157,8 @@ test("everything still fits with text twice the size", async ({ page }) => {
   await page.keyboard.press("KeyK");
   await shot(page, "big-screen");
   expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
-  await page.getByRole("button", { name: /^Supply run/ }).click();
-  await shot(page, "big-supply");
+  await page.getByRole("button", { name: /^Patrol/ }).click();
+  await shot(page, "big-patrol");
   expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
 });
 
@@ -199,81 +202,6 @@ test("hiring still fits with text twice the size", async ({ page }) => {
   await page.getByRole("tab", { name: /Crew/ }).click();
   await shot(page, "big-hiring");
   expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
-});
-
-/** Two hungry islands, one of them a short way from home, and a captain at home. */
-function hungry(): { game: Game; near: string } {
-  const { game, holdings } = archipelago(2);
-  anchorHome(game);
-  const [near, far] = holdings as [Held, Held];
-  near.stores.provisions = 1;
-  far.stores.provisions = 9;
-  game.stores.provisions = 80;
-  // Or the crew would stop the hurry to say so.
-  game.ship.hold.provisions = 20;
-  const home = landOf(game, game.home);
-  const land = landOf(game, near.island);
-  Object.assign(land, { x: home.x + home.reach + land.reach + 60, y: home.y, seen: true });
-  commission(game, game.home, { name: "Ada Quill" });
-  return { game, near: land.name };
-}
-
-test("a supply run ordered in a few keys, and carried out", async ({ page }) => {
-  // It is a tenth of a day each way, and a busy computer plays slowly.
-  test.slow();
-  const { game, near } = hungry();
-  await open(page, game);
-  await page.keyboard.press("KeyK");
-  const captains = screen(page);
-  const supply = captains.getByRole("button", { name: /^Supply run/ });
-  await expect(supply).toContainText(`${near} needs food most`);
-  // From the list, past the page itself, and there it is.
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(supply).toBeFocused();
-  await page.keyboard.press("Enter");
-  const go = captains.getByRole("button", { name: `Carry from home to ${near}` });
-  await expect(go).toBeFocused();
-  await shot(page, "supply");
-  expect(await isWhole(page)).toEqual(WHOLE);
-  await settled(page);
-  await page.keyboard.press("Enter");
-  await expect(captains.getByTestId("said")).toContainText("Ada Quill has your letter");
-  await expect(supply).toBeFocused();
-  await expect(supply).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("KeyK");
-
-  const food = async () => {
-    // News of anything else slows the clock again.
-    await page.keyboard.press("Digit3");
-    await page.waitForTimeout(1200);
-    await page.keyboard.press("KeyT");
-    const empire = page.getByRole("dialog", { name: "Your islands" });
-    await empire.getByRole("option", { name: near }).click();
-    const says = await empire.getByTestId("island-food").textContent();
-    await page.keyboard.press("KeyT");
-    return Number.parseFloat(says ?? "");
-  };
-  await expect.poll(food, { timeout: 40_000, intervals: [100] }).toBeGreaterThan(4);
-});
-
-test("the other end of a run picked by mouse, and turned round", async ({ page }) => {
-  const { game } = hungry();
-  const far = game.holdings[1]?.island ?? 0;
-  await open(page, game);
-  await page.getByRole("button", { name: CAPTAIN_WORDS.openIdle(1) }).click();
-  const captains = screen(page);
-  await captains.getByRole("button", { name: /^Supply run/ }).click();
-  await settled(page);
-  await captains.getByTestId(`to-${far}`).click();
-  const name = inside(officialName(game, far));
-  await expect(captains.getByRole("button", { name: `Carry from home to ${name}` })).toBeVisible();
-  await captains.getByTestId(`from-${far}`).click();
-  await captains.getByRole("button", { name: `Carry from ${name} to home` }).click();
-  await expect(captains.getByTestId("fact-orders")).toContainText(`Supply run, ${name} to home`);
-  await settled(page);
-  await captains.getByRole("button", { name: /^Nothing for now/ }).click();
-  await expect(captains.getByTestId("fact-orders")).toContainText(CAPTAIN_WORDS.idle);
 });
 
 test("a patrol over a region with a raid on its way, and a raid of the player's own", async ({
@@ -439,10 +367,10 @@ test("somebody who has had enough can be told nothing, and says so", async ({ pa
   await page.keyboard.press("KeyK");
   const orders = screen(page).getByRole("region", { name: ORDERING.title });
   await expect(orders).toContainText("They have had enough of you");
-  await expect(orders.getByRole("button")).toHaveCount(5);
+  await expect(orders.getByRole("button")).toHaveCount(4);
   await expect(orders.locator("button:not([aria-disabled=true])")).toHaveCount(0);
   await expect(orders.locator("[aria-pressed=true]")).toHaveCount(0);
-  await orders.getByRole("button", { name: /^Supply run/ }).press("Enter");
+  await orders.getByRole("button", { name: /^Patrol/ }).press("Enter");
   await expect(orders).toContainText(ORDERING.title);
   await shot(page, "enough");
 });
@@ -483,22 +411,4 @@ test("nobody is mentioned before there could be a captain", async ({ page }) => 
   await page.keyboard.press("KeyF");
   await page.getByRole("tab", { name: /Crew/ }).click();
   await expect(page.getByText(HIRING.title)).toHaveCount(0);
-});
-
-test("a crewed ship takes timber out and ore home", async ({ page }) => {
-  const { game, near } = hungry();
-  await open(page, game);
-  await page.keyboard.press("KeyK");
-  const captains = screen(page);
-  await settled(page);
-  await captains.getByRole("button", { name: /^Supply run/ }).click();
-  await captains.getByLabel("Choose cargo").check();
-  await captains.getByLabel("Outward 1").selectOption("timber");
-  await captains.getByLabel("Return 1").selectOption("ore");
-  await settled(page);
-  await captains
-    .getByRole("button", { name: new RegExp(`Carry from home to ${inside(near)}`) })
-    .click();
-  await expect(captains.getByTestId("fact-orders")).toContainText("Timber");
-  await expect(captains.getByTestId("fact-orders")).toContainText("Ore");
 });

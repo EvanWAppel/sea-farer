@@ -69,16 +69,31 @@ function extraRoom(game: Game, island: number) {
   );
 }
 
+function networkRoom(game: Game) {
+  let room = SUPPLY.storehouse + extraRoom(game, game.home) + (game.testing ? TEST_GAME.goods : 0);
+  for (const h of game.holdings)
+    if (h.link !== null)
+      room +=
+        extraRoom(game, h.island) +
+        (h.buildings.includes("storehouse") ? SUPPLY.storehouse - SUPPLY.room : 0);
+  return room;
+}
+
 /** The most of any one good kept on an island you hold. */
-export const roomAt = (holding: Pick<Holding, "buildings" | "island">, game?: Game): number =>
-  (holding.buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room) +
-  (game ? extraRoom(game, holding.island) : 0);
+export const roomAt = (
+  holding: Pick<Holding, "buildings" | "island" | "link">,
+  game?: Game,
+): number =>
+  game && holding.link !== null
+    ? networkRoom(game)
+    : (holding.buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room) +
+      (game ? extraRoom(game, holding.island) : 0);
 
 /** The depot on an island, wherever the ship is. Null if the island isn't yours. */
 export function depotOn(game: Game, island: number): Depot | null {
   if (island === game.home) {
     const { stores, jobs } = game;
-    const room = SUPPLY.storehouse + extraRoom(game, island) + (game.testing ? TEST_GAME.goods : 0);
+    const room = networkRoom(game);
     const { yard, benches } = levelOf(game);
     const works = { workshop: true, jobs, benches, harbour: true, yard };
     return { island, stores, holding: null, ...works, room };
@@ -88,7 +103,7 @@ export function depotOn(game: Game, island: number): Depot | null {
   const { stores, jobs, buildings } = holding;
   return {
     island,
-    stores,
+    stores: holding.link === null ? stores : game.stores,
     holding,
     workshop: buildings.includes("workshop"),
     jobs,
@@ -256,6 +271,8 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
   const { region } = land;
   const had = controls(game, region);
   const holding: Holding = {
+    link: null,
+    linkedAt: null,
     island,
     how,
     since: game.tick,
@@ -276,6 +293,8 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     rested: game.tick,
   };
   game.holdings.push(holding);
+  game.claimedSkiffs ??= [];
+  if (!game.claimedSkiffs.includes(island)) game.claimedSkiffs = [...game.claimedSkiffs, island];
   recordClaim(game, land, how);
   game.domains = game.domains.filter((d) => d.island !== island);
   // Whoever was on the way to attack its last owner had plans for them, not for you.
@@ -327,9 +346,18 @@ export function station(game: Game, hands: number): GameEvent[] {
   return [];
 }
 
-export function build(game: Game, building: BuildingId): GameEvent[] {
-  if (building === "office" && depotHere(game)?.island === game.home) return buildAtHome(game);
-  const holding = holdingHere(game);
+/** Island improvements may be ordered from any other depot sharing the same stock. */
+export function reachableDepot(game: Game, island?: number) {
+  const here = depotHere(game);
+  if (!here || island === undefined) return here;
+  const there = depotOn(game, island);
+  return there?.stores === here.stores ? there : null;
+}
+
+export function build(game: Game, building: BuildingId, island?: number): GameEvent[] {
+  const depot = reachableDepot(game, island);
+  if (building === "office" && depot?.island === game.home) return buildAtHome(game);
+  const holding = island === undefined ? holdingHere(game) : depot?.holding;
   if (!holding) return refuse("not-yours");
   // A port comes with a harbour.
   const has =

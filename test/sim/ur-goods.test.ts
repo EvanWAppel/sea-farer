@@ -159,7 +159,9 @@ it("migrates old inventories empty and checks the new values in format 25", () =
       key === "bitumen" ? undefined : value,
     ),
   );
-  expect(parseSave(JSON.stringify({ ...old, version: 24 }))).toEqual(g);
+  // The trade network gives every island already claimed its boat (D-153).
+  const opened = { ...g, claimedSkiffs: [plain.id] };
+  expect(parseSave(JSON.stringify({ ...old, version: 24 }))).toEqual(opened);
   expect(() => parseSave(JSON.stringify(old))).toThrow(/damaged/);
   const port = g.world.ports[0];
   if (!port) throw Error("no port");

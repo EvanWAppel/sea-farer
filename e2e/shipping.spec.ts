@@ -1,80 +1,65 @@
 import { expect, test } from "@playwright/test";
+import { TITLE } from "../src/content/text";
+import { link, linksFor } from "../src/sim/network";
 import { islandById } from "../src/sim/world";
-import { command } from "../test/helpers/captains";
+import { anchorBy } from "../test/helpers/game";
 import { shipping } from "../test/helpers/shipping";
 import { open } from "./open";
 
-test("Assign route sits beside Change and Sell and lists all ships, calls and stores", async ({
-  page,
-}) => {
+test("a trade boat asks once, suggests the nearest port and shares the stock", async ({ page }) => {
   const { game, a, b } = shipping();
-  const other = command(
-    game,
-    {},
-    { order: { kind: "supply", from: game.home, to: a.island }, island: a.island },
-  );
-  b.stores.ore = 13;
+  link(game, a.island, game.home);
+  game.claimedSkiffs = [a.island, b.island];
+  const [near] = linksFor(game, b.island);
+  if (!near) throw Error("Missing trading port");
   await open(page, game);
-  await page.keyboard.press("KeyF");
-  await page.getByTestId("picked").getByRole("button", { name: "Assign route" }).click();
-  const desk = page.getByRole("dialog", { name: "Shipping routes" });
-  await expect(desk).toContainText(game.called);
-  await expect(desk).toContainText(other.called);
-  await expect(desk).toContainText("Tea Clipper");
-  await expect(desk).toContainText(islandById(game.world, a.island).name);
-  await expect(desk).toContainText(islandById(game.world, b.island).name);
-  await expect(desk).toContainText("13");
+  const prompt = page.getByTestId("trade-boat");
+  await expect(prompt).toContainText(islandById(game.world, b.island).name);
+  const choices = prompt.getByRole("combobox");
+  await expect(choices).toHaveValue(String(near.island));
+  await expect(choices.locator("option")).toHaveCount(2);
+  await expect(choices.locator("option").first()).toContainText("miles");
+  await prompt.getByRole("button", { name: "Link" }).click();
+  await expect(prompt).toBeHidden();
+  await page.reload();
+  await page.getByRole("button", { name: TITLE.resume }).click();
+  await expect(page.getByTestId("empire")).toBeVisible();
+  await expect(prompt).toBeHidden();
 });
 
-test("dispatch a spare ship, then start a workshop goal while its loop waits", async ({ page }) => {
+test("change a link and pay for a workshop from another island", async ({ page }) => {
   const { game, a, b } = shipping();
-  a.stores.planks = 3;
+  link(game, a.island, game.home);
+  link(game, b.island, game.home);
+  anchorBy(game, islandById(game.world, a.island));
   await open(page, game);
-  await page.keyboard.press("KeyF");
-  await page.getByTestId("picked").getByRole("button", { name: "Assign route" }).click();
-  const desk = page.getByRole("dialog", { name: "Shipping routes" });
-  await expect(desk).toContainText("coin a day");
-  await desk.getByLabel("Route type").selectOption("repeat");
-  await desk.getByLabel("Delivery amount").fill("4");
-  await desk.getByLabel("Pick up").selectOption("ore");
-  await desk.getByLabel("Return amount").fill("2");
-  await desk.getByRole("button", { name: "Add stop" }).click();
-  await expect(desk.getByLabel("Port of call").nth(1)).toHaveValue(String(b.island));
-  await desk.getByLabel("Delivery rule").nth(1).selectOption("target");
-  await desk.getByRole("button", { name: "Hire and assign" }).click();
-  await expect(desk).toContainText("Route assigned");
-  await expect(desk.getByRole("button", { name: "Cancel route" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(desk).toHaveCount(0);
-  await page.getByRole("button", { name: "Shipping routes" }).click();
-  await desk.getByLabel("Route type").selectOption("workshop");
-  await expect(desk).toContainText("5 planks");
-  await expect(desk).toContainText("4 metal");
-  await desk.getByRole("button", { name: "Assign route" }).click();
-  await expect(desk).toContainText("Resumes after construction");
-  await page.screenshot({ path: "shots/shipping-workshop.png", animations: "disabled" });
-  await page.setViewportSize({ width: 640, height: 480 });
-  expect(await desk.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await desk.getByRole("button", { name: "Cancel route" }).click();
-  await expect(desk.getByRole("button", { name: "Cancel route" })).toHaveCount(0);
+  await page.keyboard.press("KeyT");
+  const panel = page.getByRole("dialog", { name: "Your islands" });
+  const name = islandById(game.world, b.island).name;
+  await panel.getByTestId("island").filter({ hasText: name }).click();
+  await panel.getByLabel("Trade with").selectOption(String(a.island));
+  await panel.getByRole("button", { name: "Change link" }).click();
+  await expect(panel).toContainText("Shared stock");
+  await panel.getByText("Improvements", { exact: true }).click();
+  await panel.getByTestId("building-workshop").getByRole("button").click();
+  await expect(panel.getByTestId("building-workshop").getByRole("button")).toHaveCount(0);
 });
 
-test("set a different loading port and remove a stop without losing the other stop", async ({
-  page,
-}) => {
+test("losing the middle island asks the far boat for a new link", async ({ page }) => {
   const { game, a, b } = shipping();
+  link(game, a.island, game.home);
+  link(game, b.island, a.island);
+  const middle = islandById(game.world, a.island);
+  anchorBy(game, middle);
   await open(page, game);
   await page.keyboard.press("KeyF");
-  await page.getByTestId("picked").getByRole("button", { name: "Assign route" }).click();
-  const desk = page.getByRole("dialog", { name: "Shipping routes" });
-  await desk.getByLabel("Route type").selectOption("repeat");
-  await desk.getByLabel("Load at").selectOption(String(a.island));
-  await desk.getByRole("button", { name: "Add stop" }).click();
-  await expect(desk.getByLabel("Port of call").nth(1)).toHaveValue(String(b.island));
-  await desk.getByRole("button", { name: "Move earlier" }).click();
-  await expect(desk.getByLabel("Port of call").first()).toHaveValue(String(b.island));
-  await desk.getByRole("button", { name: "Move earlier" }).click();
-  await desk.getByRole("button", { name: "Remove stop" }).first().click();
-  await expect(desk.getByLabel("Port of call")).toHaveValue(String(b.island));
-  await page.screenshot({ path: "shots/shipping-routes.png", animations: "disabled" });
+  const ashore = page.getByRole("dialog", { name: middle.name });
+  await ashore.getByRole("button", { name: "Let this island go" }).click();
+  await ashore.getByRole("button", { name: "Let it go for good" }).click();
+  const boat = page.getByTestId("trade-boat");
+  await expect(boat).toContainText(islandById(game.world, b.island).name);
+  await expect(boat.locator("option")).toHaveCount(1);
+  await expect(boat.getByRole("combobox")).toHaveValue(String(game.home));
+  await boat.getByRole("button", { name: "Link" }).click();
+  await expect(boat).toBeHidden();
 });

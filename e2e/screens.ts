@@ -196,7 +196,7 @@ function captainsAbout(): Game {
   anchorHome(game);
   const [a, b] = game.holdings;
   if (!a || !b) throw new Error("neighbours holds nothing");
-  const run = { kind: "supply", from: game.home, to: a.island } as const;
+  const run = { kind: "escort" } as const;
   commission(game, a.island, { name: "Ada Quill", called: "Late Ledger", order: run });
   commission(game, b.island, { name: "Bo Marl", called: "Civil Apology", loyalty: 31, owed: 9 });
   return game;

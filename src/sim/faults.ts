@@ -290,9 +290,25 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
     )
   )
     return "holdings";
+  const links = new Map(holdings.map((h) => [h.island, h.link]));
   for (const holding of holdings) {
     const fault = faultInHolding(holding, tick as number);
     if (fault) return `a holding's ${fault}`;
+    if (holding.link === null) {
+      if (holding.linkedAt !== null) return "trade boat";
+      continue;
+    }
+    if (
+      !count(holding.linkedAt, tick as number) ||
+      holding.linkedAt < (holding.since as number) ||
+      GOOD_IDS.some((g) => (holding.stores as Goods)[g] !== 0)
+    )
+      return "trade boat";
+    let next: unknown = holding.link;
+    for (let hops = 0; next !== home; hops++) {
+      if (hops >= links.size || !links.has(next)) return "trade link";
+      next = links.get(next);
+    }
   }
   return null;
 }
@@ -597,7 +613,7 @@ function faultInStake(game: Rec): Fault {
 }
 
 /** Anybody's ship. Other people's can be left with nobody aboard, after a bad enough fight. */
-function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
+export function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!isRecord(ship)) return "ship";
   const { kind } = ship;
   if (!oneOf(kind, HULL_IDS)) return "ship kind";
@@ -1346,9 +1362,7 @@ function faultInCaptains(game: Rec): Fault {
   for (const c of captains) {
     const ok =
       okApplicant(c) &&
-      (c.pickups === undefined ||
-        (isRecord(c.pickups) &&
-          Object.entries(c.pickups).every(([g, n]) => oneOf(g, GOOD_IDS) && count(n, HEAPS)))) &&
+      c.pickups === undefined &&
       (c.islander === undefined || (c.islander === true && claims.includes(c.origin))) &&
       (c.local === undefined || c.local === true) &&
       okCourse(c.course) &&
@@ -1357,14 +1371,7 @@ function faultInCaptains(game: Rec): Fault {
           c.leg === null &&
           (c.course.from === undefined || oneOf(c.course.from, islands)) &&
           (game.boats as Rec[]).some((b) => b.captain === c.id))) &&
-      (c.after === undefined ||
-        (isRecord(c.order) &&
-          c.order.kind === "supply" &&
-          c.order.workshop === true &&
-          isRecord(c.after) &&
-          c.after.kind === "supply" &&
-          !c.after.workshop &&
-          okOrder(c.after))) &&
+      c.after === undefined &&
       count(c.id) &&
       c.id < nextCaptain &&
       text(c.called) &&

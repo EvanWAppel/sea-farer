@@ -33,6 +33,7 @@ export type Collector = Source & { next: number };
 /** The whole game. Plain data, so it can be saved as it stands. */
 export interface Game {
   flotilla?: Flotilla;
+  /** The islands that have had their boat, including older claims with a fleet skiff. */
   claimedSkiffs?: number[];
   memory: Memory;
   claims: {
@@ -71,7 +72,7 @@ export interface Game {
   wrecks: (Vec & { id: number; name: string; until: number; salvage: number })[];
   /** Ships lost so far. */
   losses: number;
-  /** What is kept at the home port. */
+  /** The shared stock, including home. */
   stores: Goods;
   /**
    * Home's queue: what the workshop, the slip and the builders have been asked for, in the order
@@ -246,10 +247,6 @@ export interface Captain {
   islander?: true;
   local?: true;
   course?: Course;
-  /** The loop suspended by a workshop delivery. */
-  after?: Supply;
-  /** Present from loading to return. These pickups are reserved for the source. */
-  pickups?: Partial<Goods>;
   id: number;
   name: string;
   habit: HabitId;
@@ -279,28 +276,15 @@ export type Leg = Pick<Fleet, "from" | "left" | "lands"> & {
   loaded?: number;
 };
 
-export interface Manifest {
-  out: readonly Good[];
-  back: readonly Good[];
-}
-export interface Drop {
-  island: number;
-  good: Good;
-  amount: number;
-  target: boolean;
-  pickup?: { good: Good; amount: number };
-}
+/** Selling voyage. The saved kind stays compatible with earlier voyages. */
 export interface Supply {
-  market?: { sell: Good; buy?: Good; budget: number };
+  market: { sell: Good; buy?: Good; budget: number };
   kind: "supply";
   from: number;
   to: number;
-  cargo?: Manifest;
-  stops?: Drop[];
-  workshop?: true;
 }
 export type Order =
-  /** Carry what `to` is short of there from `from`, and go back for more. */
+  /** Sell at a visited market. */
   | Supply
   /** Keep raiders off every island the player has in a region. */
   | { kind: "patrol"; region: number }
@@ -418,6 +402,9 @@ export type Job =
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
+  /** The island this boat trades with. Null while waiting for a link. */
+  link: number | null;
+  linkedAt: number | null;
   island: number;
   how: "agreement" | "outpost" | "force";
   /** The tick it was taken. */
@@ -653,20 +640,22 @@ export type Command =
   | { type: "battle"; act: BattleAct }
   /** `take` is cargo to bring along: from their hold when looting, from your old one when commandeering. */
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
+  /** Choose a trade link from anywhere. */
+  | { type: "link"; island: number; to: number }
   /** At anchor beside an island. */
   | { type: "claim"; how: "agreement" | "outpost" }
   | ({ type: "respond" } & ClaimResponse)
   | { type: "assault" }
   | { type: "station"; hands: number }
-  | { type: "build"; building: BuildingId }
-  /** At anchor at home: put the step up to its next level on the queue. */
+  | { type: "build"; island?: number; building: BuildingId }
+  /** At a connected depot: put the step up to its next level on the queue. */
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
   | { type: "buy-skiff"; drive: StarterId }
   | { type: "first-drive"; drive: StarterId }
-  | { type: "warehouse" }
-  | ({ type: "collector" } & Source)
+  | { type: "warehouse"; island?: number }
+  | ({ type: "collector"; island?: number } & Source)
   | { type: "salvage"; wreck: number }
   | { type: "refit"; drive: DriveId }
   | { type: "take-ship"; which: number }
@@ -686,7 +675,6 @@ export type Command =
   | { type: "answer"; to: PowerId; yes: boolean }
   | { type: "declare"; on: PowerId }
   /** At a port with somebody looking for a ship. `which` is a place in the list of ships laid up. */
-  | { type: "dispatch"; which: number; order: Supply }
   | { type: "course"; id: number | null; to: Vec; speed: 1 | 2; site?: number; chase?: number }
   | { type: "work"; on: false; id: number | null }
   | { type: "resume"; id: number | null }

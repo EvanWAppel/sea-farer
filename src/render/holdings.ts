@@ -115,9 +115,9 @@ export function drawRealm(
 }
 
 /** What the chart says is wrong on an island: raiders on their way, or something less. */
-function markOn(holding: Holding): "raid" | "trouble" | null {
+function markOn(game: Game, holding: Holding): "raid" | "trouble" | null {
   if (holding.raid) return "raid";
-  return holding.stage !== "calm" || isHungry(holding) ? "trouble" : null;
+  return holding.stage !== "calm" || isHungry(holding, game) ? "trouble" : null;
 }
 
 /** Flags on the islands held, with whatever is wrong beside them. Names too, on the whole chart. */
@@ -133,7 +133,7 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
   const counts = whole ? flagCounts(placed) : null;
   for (const at of placed) {
     const { holding, x, y } = at;
-    const mark = markOn(holding);
+    const mark = markOn(game, holding);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(size, size);

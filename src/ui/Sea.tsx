@@ -47,6 +47,7 @@ import { ChartPort } from "./ChartPort";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
+import { TradePrompt } from "./Network";
 import "./empire/empire.css";
 import { Hud } from "./Hud";
 import { Below } from "./hub/Below";
@@ -223,7 +224,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     // No time passes in a meeting or a fight, so the autosave below won't come round.
     if (
       session.scene ||
-      ["part", "spoils", "choose", "answer-machine", "respond", "conversation"].includes(
+      ["link", "part", "spoils", "choose", "answer-machine", "respond", "conversation"].includes(
         command.type,
       )
     )
@@ -395,6 +396,13 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     };
 
     const down = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLElement &&
+          e.target.closest(".trade-boat") &&
+          (e.code === "Space" || e.code === "Enter"))
+      )
+        return;
       if (game.memory.active) {
         if (e.code === "Escape") e.preventDefault();
         return;
@@ -492,7 +500,12 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
         // A mouse click leaves focus on the button, where the next Space would press it again.
         // Let go before the button acts, or a dialog it opens would hand the focus back on closing.
         // Clicks made with the keyboard have no detail, and keep their focus.
-        if (e.detail > 0 && !open && document.activeElement instanceof HTMLElement)
+        if (
+          e.detail > 0 &&
+          !open &&
+          !(e.target instanceof HTMLSelectElement) &&
+          document.activeElement instanceof HTMLElement
+        )
           document.activeElement.blur();
       }}
     >
@@ -524,6 +537,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
               show("chart-port");
             }}
           />
+          {!open && <TradePrompt game={game} order={order} />}
           <Hud
             selected={selected}
             onSelect={onSelect}
@@ -636,7 +650,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
             />
           )}
           {screen === "empire" && (
-            <Empire game={game} onShow={pointOut} onClose={() => show(null)} />
+            <Empire game={game} order={order} onShow={pointOut} onClose={() => show(null)} />
           )}
           {screen === "powers" && (
             <Powers session={session} order={order} onClose={() => show(null)} />

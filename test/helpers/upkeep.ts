@@ -15,6 +15,8 @@ const STEP = TICKS_PER_SECOND / 2;
 /** Hold an island, as if it had just been taken by agreement, with nobody and nothing there. */
 export function hold(game: Game, island: number, some: Partial<Holding> = {}): Holding {
   const holding: Holding = {
+    link: null,
+    linkedAt: null,
     island,
     how: "agreement",
     since: game.tick,

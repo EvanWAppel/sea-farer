@@ -481,11 +481,7 @@ describe("the mark", () => {
       propose: { type: "propose", to: "salvage", what: "truce" },
       answer: { type: "answer", to: "salvage", yes: true },
       declare: { type: "declare", on: "salvage" },
-      dispatch: {
-        type: "dispatch",
-        which: 0,
-        order: { kind: "supply", from: game.home, to: island },
-      },
+      link: { type: "link", island, to: game.home },
       course: { type: "course", id: null, to: { x: game.ship.x + 200, y: game.ship.y }, speed: 1 },
       resume: { type: "resume", id: null },
       "hire-captain": { type: "hire-captain", which: 0 },
