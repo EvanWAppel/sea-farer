@@ -108,7 +108,7 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
       m.heard = m.heard.filter((id) => id !== land.id);
     }
   }
-  if (how === "force" && story && "force" in story && story.force) {
+  if (how === "force" && story && "force" in story && story.force?.as) {
     const conflict = claims.conflicts.find((c) => c.island === land.id);
     if (conflict?.result === null) {
       conflict.result = story.force.as;

@@ -93,6 +93,7 @@ import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
 import { drawJoin } from "./over-my-dead-body";
 import { forgetVessels } from "./paint";
+import { drawTender } from "./pleasure";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
 import { scatter } from "./scatter";
@@ -343,6 +344,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawGreenwood(ctx, game, camera);
+  drawTender(ctx, game, camera);
   drawNight(ctx, time, game);
   drawMarket(ctx, art, scene, show);
   drawVice(ctx, art, scene, show);

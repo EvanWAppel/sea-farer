@@ -2,9 +2,16 @@ import { expect, it } from "vitest";
 import { CLARA } from "../../src/content/arcadia";
 import { CONTACTS } from "../../src/content/contacts";
 import { GREETINGS, greetingFor } from "../../src/content/reception";
-import { inherentVice, maiTaiTown, overMyDeadBody, smallHours, tena } from "../../src/content/seas";
+import {
+  inherentVice,
+  maiTaiTown,
+  overMyDeadBody,
+  pleasure,
+  smallHours,
+  tena,
+} from "../../src/content/seas";
 
-it("keeps expression sheets and three greetings except in the five seas with a single greeting", () => {
+it("keeps expression sheets and three greetings except in the six seas with a single greeting", () => {
   const tiles = new Set<string>();
   const single = [tena, maiTaiTown, smallHours];
   for (const sea of single) expect(sea.contacts).toHaveLength(9);
@@ -12,6 +19,8 @@ it("keeps expression sheets and three greetings except in the five seas with a s
     expect(sea.contacts).toHaveLength(2);
     single.push(sea);
   }
+  expect(pleasure.contacts).toHaveLength(1);
+  single.push(pleasure);
   for (const contact of [...CONTACTS, CLARA]) {
     const visits = (["wary", "neutral", "warm"] as const).map((m) => greetingFor(contact.name, m));
     if ("greeting" in contact && single.some((sea) => sea.contacts?.includes(contact))) {
@@ -54,6 +63,7 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Clement | 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'. | A step back. 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'. | 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'. | A step closer. 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'.
     Countess Ottoline | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely. | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely. | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely. | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely.
     Dakku | They gave me trousers. I had a mountain, and they gave me trousers. | If you've brought me shoes you can fuck right off. | They gave me trousers. I had a mountain, and they gave me trousers. | I told a tree about you. Then I had to explain boats. We were up half the night.
+    Dame Agony | You came back. They do. Sit there. No, the *bad* one. | You came back. They do. Sit there. No, the *bad* one. | You came back. They do. Sit there. No, the *bad* one. | You came back. They do. Sit there. No, the *bad* one.
     Delphine | Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night. | Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night. | Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night. | Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night.
     Demeter | You know, we're better than you, right? | I’ve asked the harbourmaster to count the piers when you leave. | Do admire the harbour. You can see all the way to the inferior one. | I’ve put your ship on the cover of our prospectus. It makes the port look busy.
     Doreen | Password! There isn't one! That's how I know you're a fucking liar! | That's how I know you're a fucking liar! | Password! There isn't one! That's how I know you're a fucking liar! | Password! There isn't one!

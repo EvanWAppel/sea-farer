@@ -654,6 +654,7 @@ export type Command =
   | { type: "barter"; way: "buy" | "sell"; good: Good; amount: number }
   | { type: "attack" }
   | { type: "part" }
+  | { type: "thanks" }
   | { type: "battle"; act: BattleAct }
   /** `take` is cargo to bring along: from their hold when looting, from your old one when commandeering. */
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }

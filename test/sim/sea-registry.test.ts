@@ -53,18 +53,19 @@ it("keeps one chart and distinct contacts, landmarks and perks for both sides of
   }
 });
 
-it("opens both deep stories on an older chart without giving either host twice", () => {
+it("opens all three deep stories on an older chart without giving any host twice", () => {
   const g = embark("two old ports");
   const hosts = [];
-  for (const [name, former, host] of [
-    ["Inherent Vice", "Gulf of Second Opinions", "Alibi"],
-    ["Over My Dead Body", "Thursday Water", "Glare"],
+  for (const [name, former, host, count] of [
+    ["Inherent Vice", "Gulf of Second Opinions", "Alibi", 2],
+    ["Over My Dead Body", "Thursday Water", "Glare", 2],
+    ["Pleasure", "Waters Previously Mentioned", "Tender", 1],
   ] as const) {
     const sea = g.world.regions.find((r) => r.name === name);
     if (!sea) throw Error(name);
     sea.name = former;
     const islands = g.world.islands.filter((i) => i.region === sea.id);
-    expect(islands).toHaveLength(2);
+    expect(islands).toHaveLength(count);
     for (const i of islands) {
       expect(i.id).toBeLessThan(153);
       if (i.name === host) hosts.push(i.id);
@@ -72,8 +73,9 @@ it("opens both deep stories on an older chart without giving either host twice",
       takeIsland(g, i.id, "force");
     }
   }
-  expect(hosts).toHaveLength(2);
+  expect(hosts).toHaveLength(3);
   const opened = parseSave(writeSave(parseSave(writeSave(g))));
+  expect(opened.seas.Pleasure?.facts.priorHost).toBe(hosts[2]);
   expect(opened.holdings).toEqual(g.holdings);
   expect(opened.claimedSkiffs).toEqual(g.claimedSkiffs);
   expect(opened.claims.conflicts).toEqual(hosts.map((island) => ({ island, result: null })));
