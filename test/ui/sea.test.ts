@@ -10,13 +10,30 @@ import { newView } from "../../src/render/view";
 import { passDepth } from "../../src/sim/deeps";
 import { watersOf } from "../../src/sim/depths";
 import { xpFor } from "../../src/sim/experience";
-import { embark } from "../../src/sim/game";
+import { embark, embarkInSea, obey } from "../../src/sim/game";
+import { takeIsland } from "../../src/sim/holdings";
 import { next } from "../../src/sim/rng";
+import { blankSea } from "../../src/sim/sea-memory";
+import { burnTemple } from "../../src/sim/temples";
+import { conversation } from "../../src/sim/ur-people";
 import { Chart } from "../../src/ui/Chart";
+import { Choice } from "../../src/ui/Choice";
+import { Conversation } from "../../src/ui/Conversation";
+import { Claim } from "../../src/ui/empire/Claim";
+import { NoticeTag, Said } from "../../src/ui/empire/Said";
+import { Flotilla } from "../../src/ui/Flotilla";
+import { Harbour } from "../../src/ui/Harbour";
+import { fitNotices, Hud } from "../../src/ui/Hud";
+import { TradePrompt } from "../../src/ui/Network";
+import { plateFor } from "../../src/ui/plate";
+import { PlayerRecord } from "../../src/ui/record/Record";
 import { Sea } from "../../src/ui/Sea";
+import { Submarine } from "../../src/ui/Submarine";
+import { Twice } from "../../src/ui/Twice";
 import { pastEdge } from "../helpers/deeps";
 import { anchorBy } from "../helpers/game";
 import { FakeStorage } from "../helpers/storage";
+import { required } from "../helpers/the-united";
 
 const effects: (() => void)[] = [];
 vi.mock("../../src/render/chart", () => ({
@@ -35,6 +52,8 @@ vi.mock("preact/hooks", async (original) => ({
   useEffect: (effect: () => void) => effects.push(effect),
   useLayoutEffect: vi.fn(),
   useMemo: (make: () => unknown) => make(),
+  useContext: () => "sea",
+  useId: () => "test",
   useRef: (current: unknown) => ({ current }),
   useReducer: () => [0, vi.fn()],
   useState: (initial: unknown) => {
@@ -60,6 +79,213 @@ function propsIn(tree: ComponentChildren): Record<string, unknown>[] {
     return [props, ...propsIn(props.children)];
   });
 }
+
+/** Look through the private row and perk components to the controls they actually draw. */
+function controls(tree: ComponentChildren): Record<string, unknown>[] {
+  return toChildArray(tree).flatMap((node) => {
+    if (!isValidElement(node)) return [];
+    const props = node.props as Record<string, unknown> & { children?: ComponentChildren };
+    if (
+      typeof node.type === "function" &&
+      (node.type === Choice || node.type === Twice || props.perk || props.row || props.offer)
+    )
+      return controls((node.type as (p: typeof props) => ComponentChildren)(props));
+    return [{ ...props, tag: node.type }, ...controls(props.children)];
+  });
+}
+
+it("names the current speaker at the head of the conversation", () => {
+  const game = embark("dusk");
+  game.memory.evening = true;
+  obey(game, { type: "conversation", scene: "intro" });
+  const speaker = required(conversation(game)).speaker;
+  const header = controls(Conversation({ game, order: vi.fn() })).find(
+    (p) => p.class === "speaker",
+  );
+  expect(controls(header?.children as ComponentChildren)).toContainEqual(
+    expect.objectContaining({ tag: "h2", children: speaker }),
+  );
+});
+
+it("marks only force as Harm among the ways to claim an island", () => {
+  const game = embark("plinth");
+  anchorBy(game, required(game.world.islands.find((i) => i.name === "Lignite Mountain")));
+  const claim = Claim({
+    session: new Session(game),
+    order: vi.fn(),
+    onClose: vi.fn(),
+    onLand: vi.fn(),
+  });
+  const ways = controls(claim).filter((p) => String(p["data-testid"]).startsWith("claim-"));
+  const harm = ways.filter((p) =>
+    controls(p.children as ComponentChildren).some((c) => c["data-kind"] === "harm"),
+  );
+  expect(harm.map((p) => p["data-testid"])).toEqual(["claim-force"]);
+});
+
+it("starts the keyboard on the earliest waiting perk, with the scroll panel as fallback", () => {
+  const game = embark("choices");
+  const session = new Session(game);
+  const first = () =>
+    controls(PlayerRecord({ session, order: vi.fn(), onClose: vi.fn() })).filter(
+      (p) => p["data-first"],
+    );
+  expect(first()).toMatchObject([{ class: "more" }]);
+  game.xp = xpFor(3);
+  expect(first()).toMatchObject([{ tag: "button", "aria-describedby": "does-hands for-good-2" }]);
+});
+
+it("marks the actual alarm readings in the watch", () => {
+  const game = embark("watch");
+  game.ship.hull = 1;
+  const rows = controls(
+    Flotilla({ game, session: new Session(game), selected: null, onSelect: vi.fn() }),
+  );
+  expect(rows.filter((r) => r["data-alarm"]).map((r) => r["data-spot"])).toEqual(["hull"]);
+});
+
+it("a double click on Go on cannot skip the first request at Hursan", () => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const game = embark("reed");
+  const land = (name: string) => required(game.world.islands.find((i) => i.name === name));
+  anchorBy(game, land("Hursan"));
+  burnTemple(game, land("Gamesh").id);
+  obey(game, { type: "conversation", scene: "read" });
+  const sea = Sea({ game, keeper: new Keeper(1), onLeave: vi.fn(), onRestart: vi.fn() });
+  const session = new Session(game);
+  // Claim stays mounted as one keyed dialog replaces another.
+  const refs: { current: unknown }[] = [];
+  let ref = 0;
+  vi.spyOn(hooks, "useRef").mockImplementation((current) => (refs[ref++] ??= { current }));
+  const start = slot;
+  const page = () => {
+    slot = start;
+    ref = 0;
+    return Claim({ session, onClose: vi.fn(), onLand: vi.fn(), order: (c) => session.order(c) });
+  };
+  const press = (detail: number) => {
+    const dialog = page();
+    const stopped = vi.fn();
+    const e = {
+      detail,
+      timeStamp: performance.now(),
+      target: { closest: () => dialog.key },
+      stopPropagation: stopped,
+    };
+    sea.props.onClickCapture(e);
+    const props = propsIn(dialog);
+    const guard = props.find((p) => p.onClickCapture)?.onClickCapture;
+    if (typeof guard === "function") guard(e);
+    const click = props.find((p) => p.children === "Go on")?.onClick;
+    if (typeof click !== "function") throw Error("missing Go on");
+    if (!stopped.mock.calls.length) click();
+  };
+  press(1);
+  expect(
+    propsIn(page()).some((p) =>
+      (p.person as { line?: string })?.line?.startsWith("I used to run with the deer"),
+    ),
+  ).toBe(true);
+  press(2);
+  expect(game.memory.read?.turn).toBe(0);
+  press(1);
+  expect(game.memory.read?.turn).toBe(1);
+});
+
+it("uses the local compass plate and puts each urgent notice before ordinary news", () => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const game = embark("plate");
+  game.region = required(game.world.regions.find((r) => r.name === "Ur-Gamesh")).id;
+  const sea = Sea({ game, keeper: new Keeper(1), onLeave: vi.fn(), onRestart: vi.fn() });
+  const props = propsIn(sea).find((p) => p.onClaim) as unknown as Parameters<typeof Hud>[0];
+  props.session.notices = [];
+  props.session.notify("Warning", 9000, { urgent: true });
+  props.session.notify("News");
+  const hud = propsIn(Hud(props));
+  expect(hud.find((p) => p.class === "position plate")?.style).toEqual(plateFor("Ur-Gamesh"));
+  expect(hud.flatMap((p) => (p.notice ? [p.notice] : []))).toEqual(props.session.shown);
+});
+
+it("stops the urgent clock behind a trade prompt and spends it when the card fits", () => {
+  const game = embark("plinth");
+  const session = new Session(game);
+  const mine = required(game.world.islands.find((i) => i.name === "Lignite Mountain"));
+  takeIsland(game, mine.id, "outpost");
+  expect(TradePrompt({ game, order: vi.fn() })).toBeTruthy();
+  session.paused = false;
+  session.notices = [];
+  session.notify("Raiders approaching", 9000, { urgent: true, show: [1] });
+  const warning = required(session.shown[0]);
+  const tag = Said({ notice: warning, onShow: vi.fn(), dismiss: vi.fn() });
+  const rendered = NoticeTag(tag.props);
+  const card = {
+    hidden: false,
+    clientHeight: 100,
+    scrollHeight: 100,
+    dataset: { notice: String(rendered.props["data-notice"]) },
+  };
+  const stack = {
+    querySelectorAll: () => [card],
+    querySelector: () => ({}),
+    clientHeight: 160,
+    scrollHeight: 210,
+  };
+  const measure = () => {
+    session.visibleNotices = fitNotices(stack as unknown as HTMLElement, {} as HTMLElement);
+  };
+  measure();
+  expect(card.hidden).toBe(true);
+  for (let i = 0; i < 180; i++) session.frame(50);
+  expect(session.notices).toContain(warning);
+  expect(warning.left).toBe(9000);
+  stack.clientHeight = 300;
+  measure();
+  expect(card.hidden).toBe(false);
+  session.frame(50);
+  expect(warning.left).toBe(8950);
+});
+
+it("gives the trade boat and the pending conflict their own sheets at sea", () => {
+  const game = embark("plinth");
+  for (const land of game.world.islands)
+    if (land.region === game.region && land.id !== game.home)
+      takeIsland(game, land.id, "agreement");
+  game.ship.anchored = false;
+  const cards = propsIn(Harbour({ session: new Session(game), onPort: vi.fn(), onClaim: vi.fn() }));
+  const conflict = cards.find((p) => p.class === "card site");
+  const trade = TradePrompt({ game, order: vi.fn() })?.props;
+  expect.soft(trade?.class).toMatch(/\b(card|paper)\b/);
+  for (const card of [conflict, trade])
+    expect
+      .soft(card?.style)
+      .toMatchObject({ "--card": expect.any(String), "--mark": expect.any(String) });
+});
+
+it("keeps a refused torpedo on the keyboard, explains it and sends no order", () => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const name = "The United";
+  const sea = required(embark("sea").world.regions.find((r) => r.name === name));
+  const game = embarkInSea("forty feet", sea.id);
+  game.memory.introduced = true;
+  game.seas[name] = { ...blankSea(), arrived: true };
+  anchorBy(game, required(game.world.islands.find((i) => i.name === "Overtime")));
+  game.xp = xpFor(9);
+  obey(game, { type: "sea-buy", item: "submarine" });
+  obey(game, { type: "submarine", action: "dive" });
+  const order = vi.fn();
+  const buttons = controls(Submarine({ game, order })).filter((p) => p.tag === "button");
+  expect(buttons).toHaveLength(2);
+  const fire = required(buttons[0]);
+  expect(fire.disabled).toBeFalsy();
+  expect(fire["aria-disabled"]).toBe(true);
+  expect(
+    propsIn(fire.children as ComponentChildren).some((p) => p.children === "No clear shot"),
+  ).toBe(true);
+  (fire.onClick as () => void)();
+  expect(order).not.toHaveBeenCalled();
+  (required(buttons[1]).onClick as () => void)();
+  expect(order).toHaveBeenCalledWith({ type: "submarine", action: "return" });
+});
 
 it.each(["Dzuun", "Checkout"])("opens the right first conversation on Claim at %s", (name) => {
   vi.stubGlobal("localStorage", new FakeStorage());

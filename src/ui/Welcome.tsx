@@ -25,19 +25,13 @@ type Face = {
   opening?: string | undefined;
 };
 
-export function Portrait({
-  person,
-  mood,
-  sea,
-  game,
-  island,
-}: Location & { person: Face; mood: Welcome; sea?: string }) {
+export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
   const tile =
     typeof person.hurt === "string" || mood === "neutral"
       ? null
       : greetingFor(person.name, mood).tile;
   const portrait = typeof person.hurt === "string" ? { portrait: person.hurt } : person;
-  const image = (
+  return (
     <span
       class={
         person.mark
@@ -68,18 +62,6 @@ export function Portrait({
         }
       />
     </span>
-  );
-  if (!sea) return image;
-  return (
-    <figure class="plate" style={plateFor(sea)}>
-      {image}
-      {game && island !== undefined && (
-        <figcaption>
-          <strong>{officialName(game, island)}</strong>
-          {sea} · {crewCallsIt(game, island)}
-        </figcaption>
-      )}
-    </figure>
   );
 }
 
@@ -156,13 +138,16 @@ export function Exchange({
     : SEA;
   return (
     <div class="exchange">
-      {person?.portrait && (
-        <Portrait
-          person={person}
-          mood={mood ?? "neutral"}
-          sea={sea}
-          {...(game && { game, island })}
-        />
+      {(person?.portrait || (game && island !== undefined)) && (
+        <figure class="plate" style={plateFor(sea)}>
+          {person?.portrait && <Portrait person={person} mood={mood ?? "neutral"} />}
+          {game && island !== undefined && (
+            <figcaption>
+              <strong>{officialName(game, island)}</strong>
+              {sea} · {crewCallsIt(game, island)}
+            </figcaption>
+          )}
+        </figure>
       )}
       {/* biome-ignore lint/a11y/useSemanticElements: The group includes the story as well as the answers. */}
       <div class="speech" role="group" aria-label={label} ref={useScrolls<HTMLDivElement>()}>

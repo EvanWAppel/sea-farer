@@ -1,6 +1,36 @@
 import { expect, test } from "@playwright/test";
+import { TEST_WORDS } from "../src/content/test-games";
+import { embark, embarkInSea, obey } from "../src/sim/game";
+import { burnTemple } from "../src/sim/temples";
+import { anchorBy } from "../test/helpers/game";
 import { open } from "./open";
 import { goTo, SCREENS } from "./screens";
+import { goToTest } from "./test-game";
+
+test("a double click and a reload both leave Dakku on his first request", async ({ page }) => {
+  const king = embark("reed").world.islands.find((i) => i.name === "Gamesh");
+  if (!king) throw Error("no Gamesh");
+  const game = embarkInSea("reed", king.region);
+  const shore = game.world.islands.find((i) => i.name === "Hursan");
+  if (!shore) throw Error("no Hursan");
+  burnTemple(game, king.id);
+  anchorBy(game, shore);
+  obey(game, { type: "conversation", scene: "read" });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await goToTest(page, { game: () => game });
+  const dialog = page.getByRole("dialog");
+  const request = dialog.locator("#request");
+  const previous = dialog.locator(".previous");
+  await dialog.getByRole("button", { name: "Go on" }).dblclick();
+  await expect(request).toContainText("I used to run with the deer");
+  await expect(previous).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 380 });
+  await expect(previous).toHaveAttribute("hidden", "");
+  await expect(request).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).press("Enter");
+  await expect(request).toContainText("I used to run with the deer");
+});
 
 for (const [width, height, text] of [
   [1280, 720, 100],

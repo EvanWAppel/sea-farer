@@ -7,6 +7,7 @@ import { depotOn, reachableDepot } from "../sim/holdings";
 import { linksFor } from "../sim/network";
 import type { Holding } from "../sim/state";
 import { Buildings, HomeOffice } from "./empire/Buildings";
+import { paper } from "./paper";
 import { Needs } from "./port/Needs";
 import { Industry } from "./port/Stores";
 import type { Section } from "./port/section";
@@ -51,7 +52,7 @@ export function TradePrompt({ game, order }: Section) {
   const h = game.holdings.find((h) => h.link === null);
   if (!h) return null;
   return (
-    <aside class="trade-boat" data-testid="trade-boat">
+    <aside class="trade-boat paper" style={paper("trade-boat")} data-testid="trade-boat">
       <strong>{W.ask(officialName(game, h.island))}</strong>
       <Trade key={h.island} game={game} order={order} holding={h} />
     </aside>

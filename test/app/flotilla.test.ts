@@ -9,6 +9,18 @@ import { homeSite } from "../helpers/game";
 import { commission } from "../helpers/routes";
 import { sale, shipping } from "../helpers/shipping";
 
+it("counts provisions for the treadmill paddles even with oil aboard", () => {
+  const { game } = shipping();
+  game.ship.drive = "horse";
+  game.ship.hold = noGoods({ provisions: 3 });
+  const fuel = () => boatLog(game).gauges.find((g) => g.spot === "gauge");
+  expect(fuel()).toMatchObject({ name: "Provisions", value: "3" });
+  game.ship.hold.oil++;
+  expect(fuel()?.value).toBe("3");
+  game.ship.hold.provisions--;
+  expect(fuel()?.value).toBe("2");
+});
+
 it("displays the flagship's steam bunker separately from its freight", () => {
   const { game } = shipping();
   Object.assign(game.ship, {

@@ -66,6 +66,8 @@ it("keeps the table and refused buttons readable, even on a stain and in clear c
   expect(css).not.toMatch(/(?:aria-disabled|:disabled)[^{]*\{[^}]*opacity: 0/);
 });
 it("loads just the five local faces before the game appears", () => {
+  expect(token("serif")).toMatch(/^Alegreya,/);
+  expect(token("sans")).toMatch(/^"Alegreya Sans",/);
   const startup = read("src/main.tsx");
   expect(startup.match(/@fontsource[^"]+/g)?.sort()).toEqual(
     [
@@ -82,6 +84,19 @@ it("loads just the five local faces before the game appears", () => {
   expect(startup).toMatch(
     /document.fonts.add[\s\S]*face\.load\([\s\S]*await[\s\S]*\.launch\(root\)/,
   );
+});
+it("uses burnt card edges and draws the keyboard ring in ink with a gap", () => {
+  expect(read("src/ui/paper.css")).toMatch(/border-image: var\(--card\) var\(--slice\)/);
+  expect(base).toMatch(
+    /:focus-visible\s*\{\s*outline: 3px solid var\(--ink\);\s*outline-offset: 2px;/,
+  );
+});
+
+it("keeps speech short across, scrollable down, and answers at least 44px high", () => {
+  const speech = read("src/ui/welcome.css");
+  expect(speech).toMatch(/\.speech p\s*\{\s*max-width: 60ch;/);
+  expect(speech).toMatch(/\.speech \.turn-body,\s*\.speech \.responses\s*\{[^}]*overflow: auto;/);
+  expect(speech).toMatch(/\.speech button\s*\{\s*min-height: 2\.75rem;/);
 });
 it("starts loading the game while the paper is drawn and waits for the faces to launch", () => {
   const startup = read("src/main.tsx");

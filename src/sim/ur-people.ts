@@ -72,7 +72,7 @@ export type Scene =
   | "picnic";
 export type ConversationCommand = {
   type: "conversation";
-  scene: Scene | "next" | "read" | "close";
+  scene: Scene | "next" | "read" | "request" | "close";
   choice?: number;
   island?: number;
 };
@@ -589,13 +589,25 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
   }
   if (scene === "close" && (c?.scene === "launch" || (c?.scene === "passage" && !g.deep.lost)))
     return finish(g, c);
-  if (m.read && scene !== "read" && scene !== "close") return refuse("engaged");
+  if (m.read && scene !== "read" && scene !== "request" && scene !== "close")
+    return refuse("engaged");
   if (c && scene !== "next") return refuse("engaged");
-  if (scene === "read") {
+  if (scene === "read" || scene === "request") {
     const id = island ?? m.read?.island;
     const card = claimCards(g).find((c) => id === undefined || c.island === id);
-    const turns = card?.card.turns;
-    if (!card || !turns || (m.read && card.island !== m.read.island)) return refuse("not-now");
+    if (!card || (m.read && card.island !== m.read.island)) return refuse("not-now");
+    // A separate welcome and the first request both belong to turn zero.
+    // The visit can change the welcome without changing any authored turn numbers.
+    if (scene === "request") {
+      if (m.read?.turn || typeof card.step !== "number" || card.card.speaker)
+        return refuse("not-now");
+      if (!m.read) readRequest(g, card);
+      m.read = { island: card.island, turn: 0 };
+      m.facts.pastGreeting = card.island;
+      return [];
+    }
+    const turns = card.card.turns;
+    if (!turns) return refuse("not-now");
     const turn = choice ?? 0;
     if (
       !Number.isInteger(turn) ||
@@ -605,6 +617,7 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
     )
       return refuse("not-now");
     if (turn === 0) readRequest(g, card);
+    delete m.facts.pastGreeting;
     m.read = { island: card.island, turn };
     return [];
   }
@@ -621,6 +634,7 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
       }
     }
     m.read = null;
+    delete m.facts.pastGreeting;
     return [];
   }
   if (scene !== "next") {

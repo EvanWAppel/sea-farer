@@ -1,6 +1,6 @@
 /* The watch list scrolls under the pennant. A port has room for the full register. */
 .flotilla {
-  --wash: color-mix(in srgb, var(--glow) 10%, transparent);
+  --wash: color-mix(in srgb, var(--glow) 10%, var(--sheet));
   min-width: 0;
   font-size: var(--label);
   font-family: var(--sans);

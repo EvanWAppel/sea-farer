@@ -75,6 +75,14 @@ test("a dive from the flagship and back", async ({ page }) => {
   await goToTest(page, { game: () => game });
   await page.getByRole("button", { name: "Dive", exact: true }).click();
   await expect(page.getByRole("progressbar", { name: "Air" })).toBeVisible();
+  await page.getByRole("button", { name: "Return to ship" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  const fire = page.getByRole("button", { name: /Fire torpedo/ });
+  await expect(fire).toBeFocused();
+  await expect(fire).toHaveAttribute("aria-disabled", "true");
+  await expect(fire).toContainText("No clear shot");
+  await page.keyboard.press("Enter");
+  await expect(fire).toBeFocused();
   await page.getByRole("button", { name: "Return to ship" }).click();
   await expect(page.getByRole("button", { name: "Dive", exact: true })).toBeVisible();
 });

@@ -60,7 +60,11 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   if (!land && !offer)
     return (
       <>
-        {claim && <section class="card site">{claim}</section>}
+        {claim && (
+          <section class="card site" style={paper("claim")}>
+            {claim}
+          </section>
+        )}
         <Nearby session={session} />
       </>
     );

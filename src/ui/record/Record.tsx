@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { comfortOf } from "../../app/empire";
 import { type Choosable, recordReport } from "../../app/record";
 import type { Session } from "../../app/session";
@@ -32,6 +32,10 @@ export function PlayerRecord({ session, order, onClose }: Props) {
   /** The one whose button has been pressed once. The next press on it is for good. */
   const [armed, arm] = useState<PerkId | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (orders)
+      (panel.current?.querySelector<HTMLElement>("[data-first]") ?? panel.current)?.focus();
+  }, [orders]);
   const { settle, ignoreSoon } = useSettle();
   const press = (perk: Choosable) => {
     // Either way, the second half of a double click isn't an answer.
@@ -41,8 +45,6 @@ export function PlayerRecord({ session, order, onClose }: Props) {
       return;
     }
     arm(null);
-    // Its button goes with it, and the keyboard's place would fall to the page.
-    panel.current?.focus();
     order({ type: "perk", id: perk.id });
     count(undefined);
     session.tell(RECORD.done(perk.name));
@@ -84,7 +86,7 @@ export function PlayerRecord({ session, order, onClose }: Props) {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
         tabIndex={0}
         ref={panel}
-        data-first
+        data-first={!waiting.length || undefined}
         onClickCapture={ignoreSoon}
         onKeyDownCapture={ignoreRepeats}
       >
@@ -107,6 +109,7 @@ export function PlayerRecord({ session, order, onClose }: Props) {
                   <Perk
                     key={perk.id}
                     perk={perk}
+                    first={perk === waiting[0]?.of[0]}
                     armed={armed === perk.id}
                     about={`for-good-${level}`}
                     onPress={() => press(perk)}
@@ -165,6 +168,7 @@ export function PlayerRecord({ session, order, onClose }: Props) {
 
 interface PerkProps {
   perk: Choosable;
+  first: boolean;
   /** Whether its button has been pressed once already. */
   armed: boolean;
   /** The id of whatever says that it is for good. */
@@ -175,7 +179,7 @@ interface PerkProps {
 }
 
 /** One of a pair. Its one button is pressed twice: once to say which, and once to say so again. */
-function Perk({ perk, armed, about, onPress, onLeave }: PerkProps) {
+function Perk({ perk, first, armed, about, onPress, onLeave }: PerkProps) {
   const { id, name, does, remark } = perk;
   const says = armed ? RECORD.sure : RECORD.choose;
   return (
@@ -186,6 +190,7 @@ function Perk({ perk, armed, about, onPress, onLeave }: PerkProps) {
       <button
         type="button"
         aria-label={RECORD.button(says, name)}
+        data-first={first || undefined}
         aria-describedby={`does-${id} ${about}`}
         onClick={onPress}
         onBlur={onLeave}

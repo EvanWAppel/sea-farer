@@ -65,13 +65,16 @@
   font-size: var(--speech);
   line-height: 1.5;
 }
-.exchange:has(> figure) {
+.exchange:has(> figure :where(.islander)) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .exchange figure {
   grid-area: 1 / 2;
   padding: var(--s12);
   max-width: 100%;
+}
+.exchange figure:not(:has(.islander)) {
+  grid-area: 2 / 1;
 }
 .exchange .islander {
   margin: auto;
@@ -171,7 +174,7 @@
   padding: 5px;
 }
 @container portraits (width < 54rem) {
-  .exchange:has(> figure) {
+  .exchange:has(> figure :where(.islander)) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s8);
   }

@@ -84,12 +84,13 @@ function wordsUpTo(degrees: number, noSail: number): string {
 
 /** Leave the first card scrollable if even that one won't fit. */
 export function fitNotices(stack: HTMLElement, count: HTMLElement) {
-  const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag"));
+  const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag, [data-notice]"));
   const first = cards[0];
   count.hidden = true;
   count.textContent = "";
   for (const card of cards) card.hidden = false;
-  if (!first) return;
+  const visible = new Set<number>();
+  if (!first) return visible;
   let n = 0;
   for (const card of cards.toReversed()) {
     if (
@@ -102,6 +103,9 @@ export function fitNotices(stack: HTMLElement, count: HTMLElement) {
     count.hidden = false;
     count.textContent = HUD.waitingNotices(++n);
   }
+  for (const card of cards)
+    if (!card.hidden && card.dataset?.notice) visible.add(Number(card.dataset.notice));
+  return visible;
 }
 
 export function Hud(props: Props) {
@@ -156,7 +160,7 @@ export function Hud(props: Props) {
     if (!stack || !count) return;
     const hud = stack.closest<HTMLElement>(".hud");
     const fitCards = () => {
-      fitNotices(stack, count);
+      session.visibleNotices = fitNotices(stack, count);
       if (hud?.hasAttribute("data-chart"))
         hud.style.setProperty(
           "--cards-height",

@@ -40,7 +40,7 @@ import { Conversation } from "./Conversation";
 import { Captains } from "./captains/Captains";
 import { Keys } from "./keys";
 import { isScrolling } from "./scrolls";
-import { useSettle } from "./settle";
+import { usePageClicks, useSettle } from "./settle";
 import { Tale } from "./Tale";
 import { TestVoyage } from "./TestVoyage";
 import "./captains/captains.css";
@@ -170,6 +170,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const { waiting } = session;
   const seen = useRef(waiting);
   const settling = useSettle();
+  const checkPage = usePageClicks();
   useLayoutEffect(() => {
     if (seen.current !== waiting && seen.current !== null) settling.settle();
     seen.current = waiting;
@@ -514,6 +515,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
         if (!(e.target as Element).closest("[data-wait]")) session.stopWaiting();
       }}
       onClickCapture={(e) => {
+        checkPage(e);
         // A mouse click leaves focus on the button, where the next Space would press it again.
         // Let go before the button acts, or a dialog it opens would hand the focus back on closing.
         // Clicks made with the keyboard have no detail, and keep their focus.

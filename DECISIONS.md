@@ -1316,6 +1316,25 @@ level. Eight claims and a sea give 280 experience. Start the browser tests
 of the final choice at level four so that discovering the shore on arrival
 doesn’t open a card before the first key.
 
+On review, count an urgent notice's time only while its card fits. Keep the
+trade question available. Give it and a claim at sea their own sheets. Count
+provisions for treadmill paddles. Use the existing reasons for a refused
+dive, shot or return. Wash Harm with 4% ink under the pointer and 8% when
+pressed. Mix the ship's 10% Good with the sheet so a second wash can't
+darken the first. Both inks stay readable over the darkest stain.
+
+Put the keyboard on the first waiting perk on opening the record and after
+a choice. With none left, use the scrolling panel. Keep the space for the
+confirmation. Drop the second click if the dialog has changed since the
+first. A fresh click or a key can go straight on.
+
+Keep the island of a split greeting in the existing facts beside the shared
+speech cursor until the reader advances, answers or leaves. This keeps the
+first request at turn zero, even when it is the only turn. Old saves without
+that fact still open on the greeting. Keep the last greeting or reply above
+the next turn while it fits. Without a portrait, give the place its caption
+below the conversation and keep the full width for speech.
+
 ## D-156 · 2026-12-31 · The Reasonable Sea and the big button *(draft for Evan)*
 
 Keep each [sea](docs/SEAS.md) behind one registry export. Give the existing Ur-Gamesh
