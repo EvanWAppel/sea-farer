@@ -933,8 +933,12 @@ export function secondsOf(game: Pick<Game, "tick">): number {
 
 const daysOf = (game: Pick<Game, "tick">) => secondsOf(game) / DAY_SECONDS;
 
-export function dayOf(game: Pick<Game, "tick">): number {
-  return Math.floor(daysOf(game)) + 1;
+export function dayOf(game: Pick<Game, "tick"> & Partial<Pick<Game, "seas">>): number {
+  const skipped = Object.values(game.seas ?? {}).reduce(
+    (days, m) => days + Number(m.facts.calendarDays ?? 0),
+    0,
+  );
+  return Math.floor(daysOf(game)) + 1 + skipped;
 }
 
 export function isNight(game: Pick<Game, "tick">): boolean {

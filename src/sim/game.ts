@@ -15,7 +15,7 @@ import {
   START,
   TICKS_PER_SECOND,
 } from "../content/tuning";
-import { fight, takeSpoils } from "./battle";
+import { fight, startBattle, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
@@ -56,6 +56,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
+import { passageOfAdmiral } from "./seas/admiral";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -550,6 +551,9 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push({ type: "entered-region", region });
   }
   // Last, because being hailed stops time. A raid may have stopped it already.
+  if (isHeld(game)) return events;
+  const admiral = passageOfAdmiral(game);
+  if (admiral) events.push(...startBattle(game, admiral.id, "them"));
   if (isHeld(game)) return events;
   events.push(...passBoats(game), ...hailOnArrival(game, hail));
   heed(game, events);

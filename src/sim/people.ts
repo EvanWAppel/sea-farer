@@ -12,6 +12,7 @@ import { mostHands } from "./fittings";
 import { dist } from "./geometry";
 import { inPort, noPort, openPortHere, portHere } from "./port";
 import { int, next, pick, range } from "./rng";
+import { slowDeparture } from "./seas/mai-tai-town";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import { islandById } from "./world";
 
@@ -96,6 +97,7 @@ function payday(game: Game): void {
  * with a hold full of cargo would never get to sell it and pay them.
  */
 export function walkOut(game: Game): GameEvent[] {
+  if (game.ship.anchored && inPort(game)) slowDeparture(game);
   if (game.people.length === 0 || !inPort(game)) return [];
   payday(game);
   const events: GameEvent[] = [];

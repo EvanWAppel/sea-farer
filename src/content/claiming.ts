@@ -39,6 +39,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 
 export interface Step extends Card<Answer> {
   pickup?: string;
+  /** This performance must be heard to the end. Leaving restarts it. */
+  skip?: string;
   /** Alternatives at other places while this step stays open. */
   elsewhere?: readonly Step[];
   /** Default to anchoring at the contact's own island. */
@@ -116,7 +118,7 @@ export interface SeaClaims {
   people?: Record<string, { why: Speech; letter: Speech; replies: readonly (readonly string[])[] }>;
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
-  first?: Speech;
+  first?: Speech & { beforeClaim?: boolean };
   contact?: (game: Game, person: IslandContact) => IslandContact;
   activities?: (game: Game, tools: SeaTools) => { island: string; card: Step; replace?: boolean }[];
   challenge?: {
@@ -131,6 +133,12 @@ export interface SeaClaims {
   onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
   valid?: (game: Game) => boolean;
   onTick?: (game: Game, tools: SeaTools) => GameEvent[];
+  /** Story items given on a visit, outside the ordered problem steps. */
+  gifts?: readonly string[];
+  visit?: (game: Game, island: string, problem?: Step) => Step | undefined;
+  settleHere?: (game: Game) => boolean;
+  encounter?: (game: Game) => Speech | undefined;
+  beforeLanding?: "unrecorded" | "remember";
   onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
   onClaim?: (game: Game, island: number) => void;
   canOffer?: (game: Game, island: number, step: number) => boolean;

@@ -32,6 +32,7 @@ import {
 } from "../render/view";
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
+import { talkFor } from "../sim/sea-talk";
 import { atLanding, atSea, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
@@ -191,9 +192,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     session.held = next !== null;
     session.aside = null;
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });
-    const landing = next === "port" && !firstLanding(game) ? atLanding(game) : null;
+    const scene =
+      (next === "port" || next === "claim") && !firstLanding(game) ? atLanding(game) : null;
+    const landing =
+      next === "port" || (scene === "ashore" && talkFor(game, "ashore")?.sea.first?.beforeClaim)
+        ? scene
+        : null;
     if (landing) session.order({ type: "conversation", scene: landing });
-    const target = next === "port" && !landing && askAshore(game) ? "claim" : next;
+    const target = landing ? "port" : next === "port" && askAshore(game) ? "claim" : next;
     if (target === "claim" && claimCards(game)[0]?.card.turns)
       session.order({ type: "conversation", scene: "read" });
     save();
@@ -212,7 +218,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       return;
     if (screen !== null) return;
     invited.current = game.claims.conflicts.length;
-    if (!screen && game.claims.conflicts.some((c) => c.result === null)) show("claim");
+    if (!screen && claimCards(game).some((c) => c.step === "conflict")) show("claim");
   });
   const order = (command: Command) => {
     const was = game.memory.active?.scene;

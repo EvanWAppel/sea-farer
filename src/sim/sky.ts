@@ -1,3 +1,4 @@
+import { RESORT, TOWN } from "../content/seas/mai-tai-words";
 import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { UR_GAMESH } from "../content/ur-gamesh";
@@ -120,6 +121,13 @@ export function weatherAt(
   at: Vec,
 ): Overhead {
   const over: Overhead = { cloud: 0, strength: 0, force: 0 };
+  const time = tick % ticksIn(1);
+  if (
+    time >= ticksIn(RESORT.squall) &&
+    time < ticksIn(RESORT.clears) &&
+    regionAt(world, at).name === TOWN
+  )
+    return { cloud: 1, strength: RESORT.strength, force: 1 };
   for (const system of nearbyWeather(sky.systems, at)) {
     const felt = feltAt(system, at, tick);
     if (felt === 0) continue;

@@ -127,7 +127,20 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Chimeg teaches throat singing on Suun. At Gants a player who chooses Neither can
   take Sarnai on with her own horse boat at ordinary wages, free of the hiring fee
   and captain limit. Oyuna takes over on shore.
-- **Island contacts** (D-122, D-133, D-148, D-158). In the Reasonable Sea, Ur-Gamesh and Tena, going ashore brings a greeting.
+
+- **Mai Tai Town** (D-159). Two seas turnwise of Arcadia, Lenny meets the player
+  on a seaside postcard. The forest on Lost Flip-Flop can put twelve years on
+  the calendar in a moment. Each of eight islands supplies one ingredient.
+  Mix them at Last Call. Serving the drink sends the guests home and earns
+  Last Orders. Pouring it out earns On the House and puts Admiral Delphine
+  on the player's trail in the warlords' seas. Beat her or fetch the eight
+  again and give her the drink. Drinking it yourself costs a ship and leaves
+  the choice open. The squall comes at four even when the party is over.
+- **Free Frunkle** (D-159). Let the monster out of the vat at Proof and it
+  sometimes wrecks an attacker. Look for the extra line on the wet brick
+  at Tell Ushmu and on the plinth once the Reasonable Sea has its inscription.
+
+- **Island contacts** (D-122, D-133, D-148, D-158, D-159). In the Reasonable Sea, Ur-Gamesh, Tena and Mai Tai Town, going ashore brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -357,7 +370,7 @@ free refit lapses. At your own harbours farther out, refits depend on level and 
 | Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
 | Horse paddles | Provisions. The crew takes over slowly when they run out | Level 1, from Batu at Boroo only |
 | Steam | Coal and bitumen burn equally long. Timber goes half as far | Level 2, one sea out |
-| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Level 3, two seas out |
+| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Level 3, two seas out. Checkout sells it as a sun deck |
 | Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Level 5 at a shipyard outside the Reasonable Sea |
 | Nuclear | Nothing, once fitted | Level 8 with a part from a relic or the hub at a shipyard outside the Reasonable Sea. A future sale in The Afterglow needs no level |
 

@@ -1291,3 +1291,58 @@ strength, costs ten points with the Bureau and brings complaints after ten days
 without another claim. The action labels, descriptions, short scene directions,
 ship names, perk text and notices in `src/content/seas/tena.ts`, the horse drive
 and its warnings are drafts.
+
+## D-159 · 2026-12-31 · Mai Tai Town and Free Frunkle *(draft for Evan)*
+
+Use Nobody’s Turn for the [resort](docs/backlog/mai-tai-town.md). Put the bar and
+hotel at its two ports and keep the Day Light landmark on Lost Flip-Flop. Apply
+the names after placing landmarks so the story and its island stay together.
+Use a peach wash (#ffe2ae), red ink (#9b4732), bunting, striped deckchairs and
+scallops. Put dark teal words (#163e48) on gold (#ffda96). Press the wedges
+into a clay brick on the chart at Tell Ushmu and repeat the words ashore.
+Share the extra line with the settled plinth. Give later islands a list of
+[sites](src/content/seas/free-frunkle.ts) to add to.
+
+Keep one sea record, one speech cursor and the existing story inventory. Allow
+a local errand beside a claim or after it, gifts outside a claim, a choice tied
+to its host, an interruptible performance, weather before landing and a meeting
+aboard. Let Lenny speak first on C as well as F. Send the player back to Last
+Call once all eight are in. Clear spare errand items when the island changes
+hands. Skip starts Duke again. Count the verses in silent turns with a key
+change. Let Bernard or a named hand taste. A thank-you at Proof earns the
+bottle for later. Once Frunkle is out, use Marguerite’s line about missing him.
+Keep the good rum for both drinks. Let the empty bar mix the second one.
+
+Start Lenny’s drink at five coin, Mr. Lime’s bill at 120 and the level-three
+sun deck at 300. Toss a separate seeded coin for Lenny’s joke. Add twelve
+365-day years to the calendar alone. Put beards, tans and cheer in the boat
+log. Let home and other holdings mention the absence. Pay two coin a day
+and give a warm reception from strangers on the rim for Last Orders. Pay
+25 for On the House and halve thrust for half an hour after leaving port.
+
+Each hour under way give a party an 8% chance of boarding. Tell it in the log,
+take up to three hull points down to the leak threshold and stop propulsion
+for half an hour. At anchor with a spare hand give one a 10% chance of going
+to the pool. Keep the hand on the books and cut thrust by a fifth until fetched.
+Warn at three. Start the strength-three squall at four and clear it at five.
+Give a free Frunkle a 15% chance of wrecking the attacker as a fight opens.
+In rim seas three or more crossings out, send Delphine in a fully crewed
+diesel brig with copper, muskets and two guns, 200 units off. Give a day
+between attempts. Use ordinary battle and spoils. She grants no blessing.
+
+The short prompts and replies for Lenny, the errands, mixing, the vat and the
+admiral, the question about Frunkle, action labels, scene descriptions, log
+notices, perk descriptions and brick caption are drafts in the three content
+files. Keep Hildy and Gert’s consecutive lines together. For the old inventory
+test in ur-goods, pick a rim island without a written sea. Its previous pick
+now gives an ingredient. Keep all the checks on the old save.
+
+Joining Tena and Mai Tai Town, keep the first speech on **F** in both seas.
+On **C** Lenny speaks first in Mai Tai Town. In Tena the island's request
+opens straight away. Use one clock for both seas. A rider can raid before
+a landing without leaving a sea record. A party boat needs a record to
+keep track of the dancing. Neither visit at sea counts as going ashore.
+
+Keep the seventeen original speakers in the greeting snapshot and add the
+nine from each sea. Each new contact has one greeting across all three
+moods until the expression sheets arrive.

@@ -1,5 +1,5 @@
 import { LOYALTY } from "../../content/captains";
-import type { SeaClaims, SeaTools, Step } from "../../content/claiming";
+import type { SeaTools, Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
 import { GOOD_IDS, GOODS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
@@ -99,7 +99,7 @@ function teach(g: Game): GameEvent[] {
   } else f.lesson = next;
   return [];
 }
-export const activities: NonNullable<SeaClaims["activities"]> = (g, { atCoast, newShip }) => {
+export function activities(g: Game, { atCoast, newShip }: SeaTools) {
   const list: { island: string; card: Step; replace?: boolean }[] = [];
   const m = g.seas[TENA],
     f = m?.facts;
@@ -161,7 +161,7 @@ export const activities: NonNullable<SeaClaims["activities"]> = (g, { atCoast, n
       },
     });
   return list;
-};
+}
 export function available(g: Game, id: number, step: number) {
   const name = islandById(g.world, id).name;
   const f = g.seas[TENA]?.facts;

@@ -4,6 +4,7 @@ import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
+import { TOWN, lines as townLines } from "../content/seas/mai-tai-words";
 import { EDEN, SEA } from "../content/seas/reasonable";
 import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
@@ -21,6 +22,8 @@ import {
 import { holdingOn, portOn } from "../sim/holdings";
 import { resultOf, written } from "../sim/sea-memory";
 import { localMemory } from "../sim/sea-talk";
+import { inscription } from "../sim/seas/free-frunkle";
+import { friendly, local as townLine } from "../sim/seas/mai-tai-town";
 import { localLine, sulking } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { ending } from "../sim/temples";
@@ -56,10 +59,19 @@ export function contactOn(game: Game, island: number) {
     name,
     island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
   );
+  const absence =
+    game.seas[TOWN]?.facts.forest &&
+    (island === game.home || holdingOn(game, island)) &&
+    game.world.regions[region]?.name !== TOWN &&
+    townLines.absence;
   if (island === game.home && name === ARCADIA)
     return game.memory.guest !== null && ending(game) === "burned"
-      ? { ...CLARA, ...localWords, opening: PEOPLE_WORDS.garden }
-      : { ...CLARA, ...localWords };
+      ? {
+          ...CLARA,
+          ...localWords,
+          opening: [absence, PEOPLE_WORDS.garden].filter(Boolean).join(" "),
+        }
+      : { ...CLARA, ...localWords, ...(absence && { opening: absence }) };
   const info = localMemory(game, island);
   const contact = info?.contact ?? CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
@@ -105,9 +117,11 @@ export function contactOn(game: Game, island: number) {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
     ...localWords,
+    ...(sea?.sea === TOWN && townLine(game, name)),
     opening:
-      [welcome, opening, contact.opening, localWords?.opening].filter(Boolean).join(" ") ||
-      undefined,
+      [welcome, opening, contact.opening, localWords?.opening, inscription(game, name), absence]
+        .filter(Boolean)
+        .join(" ") || undefined,
   };
   return person ? afterForce(game, island, person) : null;
 }
@@ -152,6 +166,8 @@ export function moodOn(game: Game, island: number): Welcome {
 function reception(game: Game, island: number): Welcome {
   if (localMemory(game, island)?.m?.won.includes(island)) return "neutral";
   if (game.claims.forced.includes(island)) return "wary";
+  if (friendly(game, islandById(game.world, island).region) && !holdingOn(game, island))
+    return "warm";
   const market = portOn(game, island);
   if (market)
     return market.goodwill < 0 ? "wary" : market.goodwill >= CLAIM.goodwill ? "warm" : "neutral";

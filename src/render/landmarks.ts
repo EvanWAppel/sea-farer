@@ -1,4 +1,4 @@
-import { MONUMENT } from "../content/contacts";
+import { CONTACTS, MONUMENT } from "../content/contacts";
 import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/tales";
 import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
@@ -299,7 +299,10 @@ export function drawLandmarks(
     const land = landOf(game, island);
     if (!land.seen || !inView(camera, land, land.reach + 120)) continue;
     const { x, y } = toScreen(camera, land);
-    const { name, note } = MARKS[id];
+    const { name: mark, note } = MARKS[id];
+    const name = CONTACTS.some((c) => c.former === mark && c.island === land.name)
+      ? land.name
+      : mark;
     if (!isSmall(id)) {
       if (whole && names?.length === 0) continue;
       const wide = land.reach * camera.zoom;

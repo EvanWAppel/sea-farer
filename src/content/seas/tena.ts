@@ -444,6 +444,7 @@ export const tena: SeaClaims = {
   contact,
   activities,
   canOffer: available,
+  beforeLanding: "unrecorded",
   onTick: passTena,
   onAnswer: settle,
   valid: validTena,
