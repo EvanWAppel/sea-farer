@@ -203,20 +203,62 @@ export const GREEN = {
     ],
   } as Record<string, readonly [string, string]>,
 };
+function picture(file: string, description: string) {
+  return { portrait: `contacts/${file}.jpg`, description };
+}
+const portraits = {
+  Mulch: picture(
+    "mulch",
+    "Agent Mulch peers through round glasses, eyebrows raised above the rims.",
+  ),
+  Skelly: picture("skelly", "Agent Skelly raises one eyebrow beneath short silver curls."),
+  Gary: picture("gary", "The porch lamp shines in the tired red eyes of Gary, the Moth Man."),
+  Doug: picture(
+    "doug",
+    "Doug the bigfoot is a blur. You can count the whiskers on his two guinea pigs.",
+  ),
+  Bev: picture(
+    "bev",
+    "Bev smiles over a steaming kettle. Sawn boards are stacked neatly by the mill.",
+  ),
+  Ramón: picture(
+    "ramon",
+    "Keys hang from Ramón’s shirt as he eyes the goats behind a row of padlocks.",
+  ),
+  Slacks: picture(
+    "slacks",
+    "An empty pair of trousers pauses on the path, a red patch on the left knee.",
+  ),
+  Maureen: picture(
+    "maureen",
+    "Maureen has horns, wings and a red cardigan. Even the trees wear knitted sleeves.",
+  ),
+  Clement: picture(
+    "clement",
+    "Clement, a green frog in a purple waistcoat, sits at his writing desk by the pond.",
+  ),
+  Wendell: picture(
+    "wendell",
+    "Wendell’s tears form a puddle on the diner counter beside a black olive pizza.",
+  ),
+};
 function local(island: string, former: string, name: keyof typeof lines, scene: string): Contact {
   return {
     island,
     former,
     name,
     scene,
-    description: scene,
-    portrait: "",
+    ...portraits[name],
     greeting: lines[name].greeting,
   };
 }
 const contacts: Contact[] = [
   {
     ...local(INN, "The Buried Ear", "Mulch", GREEN.sign),
+    ...picture(
+      "agents",
+      "Agent Mulch looks wide-eyed and Agent Skelly raises an eyebrow under the motel’s neon pine.",
+    ),
     name: GREEN.agents,
     greeting: `Mulch · ${lines.Mulch.greeting} Skelly · ${lines.Skelly.greeting}`,
   },
@@ -477,7 +519,12 @@ export const greenwood = {
   onTalk: heard,
   landing,
   visit: inspect,
-  welcome,
+  welcome(game, contact, perks) {
+    const visit = welcome(game, contact, perks);
+    if (visit.name === GREEN.mulch) return { ...visit, ...portraits.Mulch };
+    if (visit.name === GREEN.skelly) return { ...visit, ...portraits.Skelly };
+    return visit;
+  },
 } satisfies SeaClaims;
 
 export const WATER = {

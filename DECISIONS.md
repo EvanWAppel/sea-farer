@@ -2642,3 +2642,23 @@ Reg can finish box nine at Scuttle from his new office. At Late keep
 At Uulen use “Nine quiet tombs.” after the sons go. Use **Go on** for
 both. Keep the extra cost when the problem has come back. Trade starts
 again on settlement.
+
+## D-187 · 2027-01-01 · Gary and the people of Greenwood *(draft for Evan)*
+
+Give the nine islands eleven neutral pictures. The agents share one until
+one goes first. Use the survivor’s own picture after that and keep both
+after a fight. The survivor and the Skeptic’s labels carry their lines on
+the contact, so they need no separate greeting or expression sheet. Keep
+the same faces on the road when Clement and Wendell answer away from home.
+
+Set warm lamps against wet firs. Gary has the light in his eyes. Mulch
+wears round glasses and a bow tie, Skelly a dark suit and one raised brow.
+The neon pine picks out the motel without lettering. Blur only Doug so
+the guinea pigs show what is wrong. Give Bev the kettle, Ramón the keys,
+Maureen knitted tree trunks, Clement a sealed letter and Wendell the pizza.
+Match Slacks to Dakku’s trousers down to the knee patch. Keep the two
+priests in matching caps so neither can be mistaken for the king.
+
+Use short descriptions of the pictures for screen readers. Keep the
+[prompts](docs/CONTACTS.md#greenwood) with the earlier ones. The
+[temple fire](public/contacts/temple-fire.jpg) is ready for the Ur-Gamesh page.

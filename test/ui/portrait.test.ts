@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { CLARA } from "../../src/content/arcadia";
 import { CONTACTS } from "../../src/content/contacts";
+import { GREEN, INN } from "../../src/content/seas/greenwood";
 import { PEOPLE_WORDS } from "../../src/content/ur-people";
 import { embark } from "../../src/sim/game";
 import { portraitUrl } from "../../src/ui/portrait";
@@ -43,6 +44,31 @@ it("uses the island’s own face and reception for each returning contact", () =
     expect(faceForSpeaker(game, person.name)).toMatchObject({
       person: { name: person.name, portrait: person.portrait },
       mood: "neutral",
+    });
+  }
+});
+
+it.each([
+  ["mulch", INN, GREEN.mulch, "mulch"],
+  ["skelly", INN, GREEN.skelly, "skelly"],
+  ["skelly", "Porchlight", GREEN.bear, "gary"],
+  ["skelly", "Inseam", GREEN.trousers, "slacks"],
+])("keeps the portrait after %s changes the name at %s", (result, island, name, file) => {
+  const game = embark("motel");
+  const inn = game.world.islands.find((i) => i.name === INN);
+  const land = game.world.islands.find((i) => i.name === island);
+  if (!inn || !land) throw Error("missing island");
+  game.claims.conflicts.push({ island: inn.id, result });
+  const person = contactOn(game, land.id);
+  if (!person) throw Error("missing contact");
+  expect(person.name).toBe(name);
+  expect(person.line).toBeTruthy();
+  for (const mood of ["wary", "warm"] as const) {
+    const img = Portrait({ person, mood }).props.children;
+    if (!isValidElement(img)) throw Error("missing portrait");
+    expect(img.props).toMatchObject({
+      alt: person.description,
+      src: expect.stringContaining(`contacts/${file}.jpg`),
     });
   }
 });

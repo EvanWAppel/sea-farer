@@ -25,9 +25,15 @@ test("Begin in another sea offers Greenwood and Gary greets the first landing", 
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("I foresee terrible events!");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  const gary = dialog.getByRole("img", { name: /Gary/ });
+  await expect(gary).toHaveAttribute("src", /\/contacts\/gary\.jpg$/);
+  await expect(gary).toHaveJSProperty("naturalWidth", 820);
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("FREE FRUNKLE");
+  await expect(dialog.getByRole("img", { name: /Mulch.*Skelly/ })).toHaveAttribute(
+    "src",
+    /\/contacts\/agents\.jpg$/,
+  );
   await dialog.getByRole("button", { name: "Read the guest book" }).click();
   await expect(dialog).toContainText("Nobody has signed out");
 });
@@ -88,4 +94,8 @@ test("Claim hears Gary then Bev at Stumpage even with Plongar waiting", async ({
   await expect(dialog).toContainText("black olives");
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("Kettle's on");
+  await expect(dialog.getByRole("img", { name: /Bev/ })).toHaveAttribute(
+    "src",
+    /\/contacts\/bev\.jpg$/,
+  );
 });

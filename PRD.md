@@ -880,8 +880,9 @@ Pratchett's terms (G1).
   the player builds, so a new windmill appears before they leave. The island survey shows local
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
-- Island contacts have illustrated cartoon portraits where available. Tena, Mai Tai Town, Kopekiya,
-  Greenwood, The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
+- Island contacts have illustrated cartoon portraits where available. Greenwood has neutral portraits,
+  including the agents together and each alone (D-187). Tena, Mai Tai Town, Kopekiya,
+  The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
   Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, Fixing To, Much Obliged,
   Finders Keepers, The Asylum, The United, Not Amused and Up to the Hilt use the words-only page.
   See the [missing portraits and backdrops](docs/PORTRAITS.md). The rest of the art is drawn in code.
