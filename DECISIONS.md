@@ -2689,3 +2689,23 @@ priests in matching caps so neither can be mistaken for the king.
 Use short descriptions of the pictures for screen readers. Keep the
 [prompts](docs/CONTACTS.md#greenwood) with the earlier ones. The
 [temple fire](public/contacts/temple-fire.jpg) is ready for the Ur-Gamesh page.
+
+## D-188 · 2027-01-01 · Pictures for the other nineteen seas and stopovers *(draft for Evan)*
+
+Evan approved the Greenwood style and asked for the rest. Paint the other
+nineteen seas and stopovers in it, each in its own light: wet neon at The
+Bleeding Edge, lavender fog at The Asylum. Draw only the neutral face, and
+leave the wary and warm ones until the neutral ones have been played.
+
+Draw a second picture where the story changes somebody. Kopekiya is bruised
+after force, Finders Keepers hold what you swapped and The Afterglow loses
+its eyebrows after Norman. Rejected one picture with an overlay, since a
+bandage over a different pose hides the joke.
+
+Let a conversation name the face it wants, so Pip, Jiro, Ebba and the
+openings named after a place have one too. Keep `face` for who speaks apart
+from `picture` for what came of a choice.
+
+Ship them as 820 × 820 JPEGs of about 300 KB, loaded one at a time when a page
+opens. All 275 pictures in the game come to 86 MB in the repository. Keep the
+prompts beside each other in [docs/portraits](docs/portraits).
