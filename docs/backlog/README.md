@@ -12,7 +12,7 @@ rules.
 | 3 | [Claiming an island](claiming.md), after the new disc | Done, 9227ac1, but for the boats (D-145) |
 | 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Done, 9227ac1 |
 | 5 | [The trade network](trade-network.md), after the new disc | Done, b4e6def (D-153) |
-| 5a | [Stopovers](stopovers.md), the islands only, after claiming an island | Ready |
+| 5a | [Stopovers](stopovers.md), the islands only, after claiming an island | Done, 9296cd4 (D-154) |
 | 6 | [The player's gender](player-gender.md) | Done, c5b7792 (D-149) |
 | 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
 | 8 | [BURN IT DOWN](burn-it-down.md), after the new disc | Done, 8385c85 (D-156) |

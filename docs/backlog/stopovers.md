@@ -1,6 +1,6 @@
 # Stopovers
 
-**Status: Ready.** Evan chose the layout on 2026-12-31. Build it after [the new disc](new-disc.md) and [claiming an island](claiming.md).
+**Status: Done,** built on the night of 2026-12-31 (9296cd4, D-154). Evan still has it to play. Evan chose the layout on 2026-12-31. Build it after [the new disc](new-disc.md) and [claiming an island](claiming.md).
 It puts the islands on the map and nothing more. Each culture gets an entry of its own, one interview at a time.
 
 ## What the player sees
