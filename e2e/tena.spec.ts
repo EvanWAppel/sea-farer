@@ -28,17 +28,24 @@ test("begin in Tena at 200% with motion off", async ({ page }) => {
   const g = parseSave(await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST), true);
   expect(g.world.regions[g.region]?.name).toBe("Tena");
 });
-test("Sarnai and Oyuna speak without portraits", async ({ page }) => {
+test("Oyuna takes Sarnai's place in the portrait at Gants", async ({ page }) => {
   await choose(page, { text: 200, motion: "less" });
   await page.setViewportSize({ width: 390, height: 844 });
   await goToTest(page, { game: () => start("Gants"), keys: ["KeyC"] });
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("God Throne Nell!");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  await expect(dialog.getByRole("img", { name: /Sarnai/ })).toHaveAttribute(
+    "src",
+    /\/tena\/sarnai\.jpg$/,
+  );
   expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
   await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Take Sarnai on" }).click();
   await expect(dialog).toContainText("Oyuna");
+  await expect(dialog.getByRole("img", { name: /Oyuna/ })).toHaveAttribute(
+    "src",
+    /\/tena\/oyuna\.jpg$/,
+  );
   await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Find out" }).click();
   await expect(dialog).toContainText("birthday cake for Oyuna");

@@ -194,8 +194,9 @@ const neighbours = [
     island: "Slurp",
     name: "Loosi Fatwad",
     scene: "A palace of boats lashed together, one of them on fire, which turns out to be useful",
-    description: "Loosi Fatwad, who has never once looked where she was going",
-    portrait: "",
+    description:
+      "Loosi Fatwad laughs over a coin in her noodles. One boat in her palace is on fire.",
+    portrait: "contacts/bleeding-edge/loosi.jpg",
     greeting:
       "Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling.",
     greetings: {
@@ -207,8 +208,8 @@ const neighbours = [
     island: "Ladle Row",
     name: "Pim",
     scene: "Eleven kitchens and one sauce",
-    description: "Pim, the head cook, with a ladle where her left hand was",
-    portrait: "",
+    description: "Pim raises her left arm. A brass ladle takes the place of her hand.",
+    portrait: "contacts/bleeding-edge/pim.jpg",
     greeting:
       "Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain.",
     greetings: {
@@ -220,8 +221,8 @@ const neighbours = [
     island: "Eh?",
     name: "Wick",
     scene: "A nightclub, and nothing else. It is louder than the edge.",
-    description: "Wick, the barman, whom nobody has heard in twenty years",
-    portrait: "",
+    description: "Wick shouts across the nightclub bar under a mirror ball.",
+    portrait: "contacts/bleeding-edge/wick.jpg",
     greeting: "(He is shouting. You can see right down his throat. You can't hear a word.)",
     wary: "(He is shouting. You can't hear a word.)",
     warm: "(He is shouting. You can see right down his throat.)",
@@ -234,8 +235,8 @@ const neighbours = [
     island: "Hush",
     name: "Mrs. Ottershaw",
     scene: "A padded inn that sells silence by the minute",
-    description: "Mrs. Ottershaw, in slippers, who whispers",
-    portrait: "",
+    description: "Mrs. Ottershaw whispers with her pink slippers up on a stool at the padded inn.",
+    portrait: "contacts/bleeding-edge/ottershaw.jpg",
     greeting: "Welcome to Hush. That's four coins. You breathed.",
     greetings: {
       rail: "One can hear so much more now. The gentleman in Six has a *knee*. Eight is thinking about leaving his wife. I have had to ask him to think about it in the garden.",
@@ -246,8 +247,8 @@ const neighbours = [
     island: "Last Look",
     name: "Bettany",
     scene: "A long wall of names, facing the edge",
-    description: "Bettany, who paints up the riders who went over",
-    portrait: "",
+    description: "Bettany has yellow paint on her nose. Flowers line the wall of names.",
+    portrait: "contacts/bleeding-edge/bettany.jpg",
     greeting: "Hold still. How many Ts? I like to get ahead.",
     greetings: {
       rail: "I've put the brushes away. I got them out again. I had a whole yard of wall primed, and nobody to put on it. I'm doing birds. They're shit, but nobody's dead.",
@@ -258,8 +259,8 @@ const neighbours = [
     island: "Odds",
     name: "Tully",
     scene: "A betting house, open all night. It is always night.",
-    description: "Tully, the bookmaker, whose glass eye shows the prices",
-    portrait: "",
+    description: "Stacks of coins glow in Tully's glass eye at the betting house.",
+    portrait: "contacts/bleeding-edge/tully.jpg",
     greeting: "I'll give you nine to one you're lying. About what? That's eleven to one.",
     greetings: {
       rail: "Nobody goes over. Do you know what the odds are on a certainty? There aren't any! It's just a *sentence!* I had a man in here last night trying to put ten on Tuesday. I'm taking bets on the fucking rain!",
@@ -270,8 +271,8 @@ const neighbours = [
     island: "Flicker",
     name: "Fizz",
     scene: "The sign works",
-    description: "Fizz, who makes the signs and is scared of the customer",
-    portrait: "",
+    description: "Fizz looks startled over a coil of pink neon tubing.",
+    portrait: "contacts/bleeding-edge/fizz.jpg",
     greeting:
       "It's meant to say RIDER. The R went. Has she seen it? Don't tell me if she's seen it. Oh, fuck, has she seen it?",
     greetings: {
@@ -283,8 +284,8 @@ const neighbours = [
     island: "Holdfast",
     name: "Old Marrow",
     scene: "A kelp farm, waving when there is no current",
-    description: "Old Marrow, the grower",
-    portrait: "",
+    description: "Old Marrow in an orange coat among the kelp and glass floats.",
+    portrait: "contacts/bleeding-edge/marrow.jpg",
     greeting:
       "She doesn't usually take to people. She hasn't, either. It's your anchor she's after.",
     greetings: {
@@ -296,8 +297,8 @@ const neighbours = [
     island: "Brake",
     name: "Dunmore",
     scene: "A boatyard with a soup counter",
-    description: "Dunmore, who builds the keels and ladles the soup",
-    portrait: "",
+    description: "Dunmore at the boatyard soup counter. Two noodles look out of the bowl.",
+    portrait: "contacts/bleeding-edge/dunmore.jpg",
     greeting:
       "Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully.",
     wary: "Keels on the left, soup on the right.",

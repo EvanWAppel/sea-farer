@@ -19,6 +19,8 @@ export const locals = [
   {
     island: "Ordan",
     name: "Warlord Ogdo",
+    portrait: "contacts/tena/ogdo.jpg",
+    description: "Warlord Ogdo lifts his chin in front of a tower of leaning felt tents.",
     former: "The Smiling Mouth",
     greeting:
       "You stand before Warlord Ogdo, terror of the rim. Mind your head, there's a concubine coming down.",
@@ -30,6 +32,8 @@ export const locals = [
   {
     island: "Dzuun",
     name: "Saruul",
+    portrait: "contacts/tena/saruul.jpg",
+    description: "Saruul leans into a turn, eyes crossed, beside the racetrack.",
     former: "The Buried Mouth",
     greeting: "Hold still. No, all three of you, hold still.",
     conquered:
@@ -40,6 +44,8 @@ export const locals = [
   {
     island: "Khevt",
     name: "Munkha",
+    portrait: "contacts/tena/munkha.jpg",
+    description: "Munkha looks back at a grey horse in the doorway. Two people camp outside.",
     former: "The Unfinished Hill",
     greeting: "Wipe your feet. The horses have just done the floor.",
     conquered:
@@ -50,6 +56,8 @@ export const locals = [
   {
     island: "Tolgai",
     name: "Nomi",
+    portrait: "contacts/tena/nomi.jpg",
+    description: "Nomi has stone dust on her head. The giant statue behind her stops at the knees.",
     former: "The Buried Well",
     greeting: "Magnificent, isn't he? From here down.",
     conquered:
@@ -60,6 +68,8 @@ export const locals = [
   {
     island: "Suun",
     name: "Chimeg",
+    portrait: "contacts/tena/chimeg.jpg",
+    description: "Chimeg holds a cup of frothy milk. Two mares graze behind her.",
     former: "The Inverted Choir",
     greeting: "Have a drink. Have mine. Where's mine? Who the fuck are you?",
     conquered:
@@ -70,6 +80,8 @@ export const locals = [
   {
     island: "Boroo",
     name: "Batu",
+    portrait: "contacts/tena/batu.jpg",
+    description: "Batu looks over his shoulder at the boatyard. A horse works a paddle wheel.",
     former: "The Hollow Witness",
     greeting:
       "Four good horses walking nowhere all day, and you lot sat on deck with legs. It's backwards, is what it is.",
@@ -81,6 +93,8 @@ export const locals = [
   {
     island: "Zurag",
     name: "Enkhe",
+    portrait: "contacts/tena/enkhe.jpg",
+    description: "Enkhe in round glasses beside a toothy red monster on a felt map.",
     former: "The Grateful Choir",
     greeting:
       "This is the hub. That one has teeth on the inside and the outside. We conquered it. You can tell by the arrow.",
@@ -92,6 +106,8 @@ export const locals = [
   {
     island: "Uulen",
     name: "Tuya",
+    portrait: "contacts/tena/tuya.jpg",
+    description: "Tuya clutches a pair of blue slippers beside nine stone tombs.",
     former: "The Scale Model",
     greeting:
       "Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular.",
@@ -103,6 +119,8 @@ export const locals = [
   {
     island: "Gants",
     name: "Sarnai",
+    portrait: "contacts/tena/sarnai.jpg",
+    description: "Sarnai in leather armour with her spear and the warrior women of Gants.",
     former: "The Other Tooth",
     greeting:
       "You steered here? Yourself? With nobody holding your hand? Girls, come and look at this one, he's practically house-trained.",
@@ -195,6 +213,14 @@ export const T = {
   stores: 12,
   captain: "Sarnai",
   deputy: "Oyuna",
+  oyunaPortrait: {
+    portrait: "contacts/tena/oyuna.jpg",
+    description: "Oyuna raises an eyebrow, her warriors on the beach behind her.",
+  },
+  sonsPortrait: {
+    portrait: "contacts/tena/sons.jpg",
+    description: "The nine green-faced sons of Tengis sit looking bored in their boat.",
+  },
   horseBoat: "Sarnai's horse boat",
   monster: "felt monster",
   map: "Enkhe's map of the hub",
@@ -276,13 +302,13 @@ export const tena: SeaClaims = {
       "M-20 0l4 -4m0 8l8 -8m0 8l8 -8m0 8l8 -8m0 8l8 -8m0 8l4 -4M-10 -8L0 -18L10 -8M-10 8L0 18L10 8",
     ],
   },
-  contacts: locals.map(({ island, name, former, greeting }) => ({
+  contacts: locals.map(({ island, name, former, greeting, portrait, description }) => ({
     island,
     name,
     former,
     greeting,
-    portrait: "",
-    description: name,
+    portrait,
+    description,
     opening: sights[island],
   })),
   memories: {
@@ -317,7 +343,11 @@ export const tena: SeaClaims = {
         { text: words.asks.Munkha, choices: [{ says: "Talk to the grey horse", next: 1 }] },
         {
           text: T.lease,
-          speaker: { name: "The grey horse", portrait: "", description: "" },
+          speaker: {
+            name: "The grey horse",
+            portrait: "contacts/tena/horse.jpg",
+            description: "The grey horse looks sideways over two carrots on the sill.",
+          },
           choices: [
             {
               says: "Two carrots for a night indoors",

@@ -6,8 +6,10 @@ import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
 import { greetingFor, type Welcome } from "../content/reception";
 import { beforeAsylum, PILE } from "../content/seas/afterglow";
+import { porchFaces, purl, standingPurl } from "../content/seas/fixing-to-words";
 import { skepticLabels } from "../content/seas/greenwood";
 import { TOWN, lines as townLines } from "../content/seas/mai-tai-words";
+import { SEA as PLEASURE, pleasureFace, TENDER } from "../content/seas/pleasure-words";
 import { EDEN, SEA } from "../content/seas/reasonable";
 import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
@@ -186,6 +188,9 @@ export function contactOn(game: Game, island: number) {
 
 function afterForce(game: Game, island: number, person: Contact) {
   if (game.claims.forced.includes(island)) {
+    // Only Twinge wears a sling after Tender falls.
+    if (person.island === TENDER) return person;
+    if (person.name === purl) return { ...person, ...standingPurl };
     const story = storyOn(game.world, island);
     const mark = written(game.world, islandById(game.world, island).region)?.peaceful
       ? (story && "steps" in story && story.mark) || "sleeve"
@@ -200,7 +205,12 @@ export function faceForSpeaker(game: Game, speaker: string) {
   if (speaker === CLARA.name || speaker === PEOPLE_WORDS.step)
     return { person: CLARA, mood: "neutral" as const };
   const contact = CONTACTS.find((c) => c.name === speaker);
-  if (!contact) return null;
+  if (!contact) {
+    const person =
+      porchFaces.find((face) => face.name === speaker) ??
+      pleasureFace(speaker, !!game.seas[PLEASURE]?.facts.hurt);
+    return person ? { person, mood: "neutral" as const } : null;
+  }
   const island = game.world.islands.find((i) => i.name === contact.island);
   if (!island) throw Error(`Missing island for ${speaker}`);
   return { person: afterForce(game, island.id, contact), mood: reception(game, island.id) };

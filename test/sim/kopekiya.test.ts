@@ -42,11 +42,17 @@ it("starts two seas widdershins, with nine hosts and somewhere to fish", () => {
   ]);
   expect(g.world.regions[id]?.difficulty).toBe(2);
   expect(g.world.sites.some((s) => s.kind === "fish" && s.region === id)).toBe(true);
-  for (const i of here)
+  for (const i of here) {
+    const name = cast[i.name as keyof typeof cast];
+    const file = name === "Osip, Osip and Osip" ? "osips" : name.toLowerCase();
     expect(contactOn(g, i.id)).toMatchObject({
-      name: cast[i.name as keyof typeof cast],
-      portrait: "",
+      name,
+      portrait: `contacts/kopekiya/${file}.jpg`,
+      description: expect.stringContaining(name),
     });
+    g.claims.forced.push(i.id);
+    expect(contactOn(g, i.id)).toMatchObject({ hurt: `contacts/kopekiya/${file}-hurt.jpg` });
+  }
 });
 
 const save = (g: Game) => parseSave(writeSave(g));
@@ -504,6 +510,8 @@ it("keeps long requests separate from the greeting and the Osips speak for all f
     expect(card?.speaker?.name).toBe(
       name === "Kopirka" ? "Osip, Osip, Osip and Osip" : cast[name as keyof typeof cast],
     );
+    const file = name === "Kopirka" ? "four-osips" : cast[name as keyof typeof cast].toLowerCase();
+    expect(card?.speaker?.portrait).toBe(`contacts/kopekiya/${file}.jpg`);
     for (const turn of card?.turns ?? [card?.text ?? ""])
       expect(turn.split(/\s+/).length).toBeLessThanOrEqual(62);
   }

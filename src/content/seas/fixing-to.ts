@@ -3,7 +3,18 @@ import * as porch from "../../sim/seas/fixing-to";
 import { activities, unfinished } from "../../sim/seas/fixing-to-rewards";
 import { leak, message, reply, sail, tick } from "../../sim/seas/fixing-to-water";
 import type { SeaClaims } from "../claiming";
-import { harlan, OURS, purl, rules, SEA, second, THEIRS, W, why } from "./fixing-to-words";
+import {
+  harlan,
+  OURS,
+  porchFace,
+  purl,
+  rules,
+  SEA,
+  second,
+  THEIRS,
+  W,
+  why,
+} from "./fixing-to-words";
 
 function people(i: 0 | 1) {
   const [question, ...options] = why[i];
@@ -43,17 +54,13 @@ export const fixingTo: SeaClaims = {
   contacts: [
     {
       island: OURS,
-      name: harlan,
-      portrait: "",
-      description: W.ours,
+      ...porchFace(harlan),
       greeting: W.helloH,
       scene: W.seat,
     },
     {
       island: THEIRS,
-      name: purl,
-      portrait: "",
-      description: W.theirs,
+      ...porchFace(purl),
       greeting: W.helloP,
       scene: W.porch,
     },

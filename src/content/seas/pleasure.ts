@@ -1,6 +1,6 @@
 import * as house from "../../sim/seas/pleasure";
 import type { SeaClaims } from "../claiming";
-import { labels, people, SEA, story as s, TENDER } from "./pleasure-words";
+import { dameFace, labels, people, SEA, story as s, TENDER } from "./pleasure-words";
 
 export { labels, rules, SEA, sources, TENDER } from "./pleasure-words";
 
@@ -21,10 +21,8 @@ export const pleasure: SeaClaims = {
     {
       island: TENDER,
       scene: s.scene,
-      name: labels.dame,
-      description: s.scene,
+      ...dameFace,
       greeting: s.greeting,
-      portrait: "",
     },
   ],
   firstAtAnchor: true,

@@ -33,8 +33,8 @@ export const hosts = [
     name: "Odarka",
     wary: "Please wait outside.",
     warm: "Please come straight in.",
-    portrait: "",
-    description: "Odarka, the head bureaucrat",
+    portrait: "contacts/kopekiya/odarka.jpg",
+    description: "Odarka clutches a bundle of files below a tower that disappears into cloud.",
     greeting: "The top floor will see you when it is found.",
     after:
       "Shoes are reinstated, as of nine o'clock. Anybody who was wearing them before nine should come forward. The department thanks you, and has opened a file on you. It is a slim one. They always are, at first.",
@@ -50,8 +50,8 @@ export const hosts = [
     name: "Fenya",
     wary: "Leave it on the desk.",
     warm: "I'll keep it in my hand.",
-    portrait: "",
-    description: "Fenya, the clerk who lost the shoes",
+    portrait: "contacts/kopekiya/fenya.jpg",
+    description: "Fenya shows her empty hands in the lost property office.",
     greeting: "I had it in my hand. Then I had only my hand.",
     after:
       "I had looked everywhere except the sea. I had filled in a form to say that I had looked in the sea. I should like that form back, if you come across it.",
@@ -67,8 +67,8 @@ export const hosts = [
     name: "Tolko",
     wary: "Mind the splinters.",
     warm: "Come and see the factory.",
-    portrait: "",
-    description: "Tolko, the foreman, barefoot and furious",
+    portrait: "contacts/kopekiya/tolko.jpg",
+    description: "Tolko scowls with one bare foot up on a crate in the boot factory.",
     greeting:
       "Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter.",
     after:
@@ -85,9 +85,8 @@ export const hosts = [
     name: "Grisha",
     wary: "Keep your hands clear.",
     warm: "Go on. Have a stamp.",
-    portrait: "",
-    description:
-      "Grisha, lazy and checked out, who swings his APPROVED stamp at anything put in front of him. Don't get in the way, he'll approve you too.",
+    portrait: "contacts/kopekiya/grisha.jpg",
+    description: "Grisha rests his hand on the approval stamp between piles of forms.",
     greeting: "Approved. Next. Was that your hand? Approved.",
     after: "Shoes? Didn't read it. Approved.",
     organized:
@@ -102,8 +101,8 @@ export const hosts = [
     name: "Lyuda",
     wary: "The back's that way.",
     warm: "Stand here by me.",
-    portrait: "",
-    description: "Lyuda, forty years in it, with no idea what for",
+    portrait: "contacts/kopekiya/lyuda.jpg",
+    description: "Lyuda in a yellow scarf with a queue winding round the island behind her.",
     greeting: "Maybe we're waiting for shoes.",
     after: "I know it's important.",
     organized:
@@ -118,8 +117,8 @@ export const hosts = [
     name: "Osip, Osip and Osip",
     wary: "No. No. Certainly not.",
     warm: "Come in. Come in. Come in.",
-    portrait: "",
-    description: "Osip, Osip and Osip",
+    portrait: "contacts/kopekiya/osips.jpg",
+    description: "Osip, Osip and Osip in matching scarves in front of three identical towns.",
     greeting: "Welcome. Welcome. Welcome. Sign all three of us.",
     after: "Two shoes. Two shoes. Two shoes. We checked each other.",
     organized: "We have been consolidated. We have been consolidated. Nobody's told me.",
@@ -132,8 +131,8 @@ export const hosts = [
     name: "Marfa",
     wary: "Leave the shovel.",
     warm: "Here. Have the shovel.",
-    portrait: "",
-    description: "Marfa, a stoker who has never stoked",
+    portrait: "contacts/kopekiya/marfa.jpg",
+    description: "Marfa holds a spotless shovel beside an unlit boiler.",
     greeting:
       "Thirty years a stoker and never stoked. Go on, hold the shovel. Everyone likes the shovel.",
     after:
@@ -150,8 +149,8 @@ export const hosts = [
     name: "Yegor",
     wary: "I'm writing this down.",
     warm: "Speak up. I've got a fresh page.",
-    portrait: "",
-    description: "Yegor, who reads the player's words back to them",
+    portrait: "contacts/kopekiya/yegor.jpg",
+    description: "Yegor listens with a pencil behind his ear. People lean out of windows to hear.",
     greeting: "You said 'It's cold.' You said it twice. I've put you down as a complainer.",
     after:
       "When your shoes came back you said a word. I had to look it up. Then I had to ask my sister, and now she isn't speaking to me. It's the best thing I've written down since autumn.",
@@ -167,8 +166,8 @@ export const hosts = [
     name: "Zoya",
     wary: "The dead are out.",
     warm: "I've put the kettle on.",
-    portrait: "",
-    description: "Zoya, dead on paper, so nobody can arrest her. She is the forger.",
+    portrait: "contacts/kopekiya/zoya.jpg",
+    description: "Zoya smiles over her glasses at a desk set with pens, sealing wax and tea.",
     greeting: "I died in spring, it's in the file. Best thing that ever happened to me. Tea?",
     after:
       "The dead don't get shoes. It's in the definition now, they've put it in, it was that bitch in Annexes. I had to forge the left one. It's very good. It squeaks and everything.",
@@ -305,7 +304,11 @@ export const coal: Answer = {
 };
 export const coalPrice = `${RULES.coal} coal for ${RULES.price} coin. Thirty years' worth.`;
 const correction = "Correction to the boot order";
-const speaker = (name: string) => ({ name, portrait: "", description: name });
+function speaker(name: string) {
+  const person = hosts.find((host) => host.name === name);
+  if (!person) throw Error(`Missing Kopekiya speaker: ${name}`);
+  return { name, portrait: person.portrait, description: person.description };
+}
 const osip = (n: number): Answer => ({ says: `Osip ${n}`, bar: checkBerth, log: notices.spare });
 const retry = (says: string): Answer => ({ says, next: 1, after: words.out });
 
@@ -362,11 +365,13 @@ export const kopekiya: SeaClaims = {
   problems: [
     {
       island: "Nakhod",
+      hurt: "contacts/kopekiya/fenya-hurt.jpg",
       keepAsking: true,
       steps: [{ text: "SHOES", choices: [{ says: "Hand back SHOES", log: notices.back }] }],
     },
     {
       island: "Sapog",
+      hurt: "contacts/kopekiya/tolko-hurt.jpg",
       steps: [
         {
           speaker: speaker("Tolko"),
@@ -389,6 +394,7 @@ export const kopekiya: SeaClaims = {
     },
     {
       island: "Pechat",
+      hurt: "contacts/kopekiya/grisha-hurt.jpg",
       steps: [
         {
           speaker: speaker("Grisha"),
@@ -399,6 +405,7 @@ export const kopekiya: SeaClaims = {
     },
     {
       island: "Ochered",
+      hurt: "contacts/kopekiya/lyuda-hurt.jpg",
       steps: [
         {
           speaker: speaker("Lyuda"),
@@ -413,9 +420,15 @@ export const kopekiya: SeaClaims = {
     },
     {
       island: "Kopirka",
+      hurt: "contacts/kopekiya/osips-hurt.jpg",
       steps: [
         {
-          speaker: speaker("Osip, Osip, Osip and Osip"),
+          speaker: {
+            name: "Osip, Osip, Osip and Osip",
+            portrait: "contacts/kopekiya/four-osips.jpg",
+            description:
+              "Four identical Osips in grey hats eye each other across three identical towns.",
+          },
           text: words.osips,
           choices: [osip(1), osip(2), osip(3), osip(4)],
         },
@@ -423,6 +436,7 @@ export const kopekiya: SeaClaims = {
     },
     {
       island: "Kotel",
+      hurt: "contacts/kopekiya/marfa-hurt.jpg",
       steps: [
         {
           speaker: speaker("Marfa"),
@@ -443,6 +457,7 @@ export const kopekiya: SeaClaims = {
     },
     {
       island: "Slukh",
+      hurt: "contacts/kopekiya/yegor-hurt.jpg",
       steps: [
         {
           speaker: speaker("Yegor"),
@@ -453,6 +468,7 @@ export const kopekiya: SeaClaims = {
     },
     {
       island: "Nul",
+      hurt: "contacts/kopekiya/zoya-hurt.jpg",
       steps: [
         {
           speaker: speaker("Zoya"),
@@ -465,6 +481,7 @@ export const kopekiya: SeaClaims = {
   conflict: {
     island: "Blankograd",
     prepare: conflictHere,
+    hurt: "contacts/kopekiya/odarka-hurt.jpg",
     scene: "Filed for the relevant authority.",
     text: words.conflict,
     choices: [

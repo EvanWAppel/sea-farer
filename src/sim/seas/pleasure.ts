@@ -9,8 +9,10 @@ import type {
 import type { Contact } from "../../content/contacts";
 import { DEEP } from "../../content/deep";
 import {
+  hobdayFace,
   labels as l,
   people,
+  pleasureFace,
   rules as r,
   rooms,
   SEA,
@@ -118,8 +120,7 @@ function hobday(g: Game) {
 }
 export function contact(g: Game, c: Contact) {
   const f = facts(g);
-  if (hobday(g))
-    return { ...c, name: l.hobday, greeting: s.dust, line: s.dust, description: s.dark };
+  if (hobday(g)) return { ...c, ...hobdayFace, greeting: s.dust, line: s.dust };
   const greeting =
     f?.end === "stopped" ? s.dark : f?.hurt ? s.hole : f?.end === "told" ? s.light : c.greeting;
   return { ...c, greeting, line: greeting };
@@ -127,9 +128,20 @@ export function contact(g: Game, c: Contact) {
 
 type Room = keyof typeof rooms;
 const keys = Object.keys(rooms) as Room[];
-const voice = (name: string) => ({ name, portrait: "", description: name });
-function page(name: string, lines: readonly string[], ...choices: [Answer, ...Answer[]]): Step {
-  return { speaker: voice(name), text: lines[0] ?? name, turns: lines, choices, hideButton: true };
+function page(
+  g: Game,
+  name: string,
+  lines: readonly string[],
+  ...choices: [Answer, ...Answer[]]
+): Step {
+  const f = facts(g);
+  const together = !!(f?.carpenter || (f?.justStopped && f.soup));
+  const speaker =
+    name === TENDER
+      ? { name, portrait: "", description: name }
+      : pleasureFace(name, !!f?.hurt, together);
+  if (!speaker) throw Error(`Missing portrait for ${name}`);
+  return { speaker, text: lines[0] ?? name, turns: lines, choices, hideButton: true };
 }
 function action(says: string, run: (g: Game) => void): Answer {
   return {
@@ -171,6 +183,7 @@ function torment(g: Game, key: Room, perks: readonly string[]) {
   const stopped = key === "table" && f.soup === false ? room.stopped.slice(0, -1) : room.stopped;
   if (f[key])
     return page(
+      g,
       room.person,
       f.justStopped ? stopped : [key === "sock" ? l.fingerUp : l.stopped],
       action(l.hall, (g) => {
@@ -185,12 +198,13 @@ function torment(g: Game, key: Room, perks: readonly string[]) {
     const noticed = room.notices.flatMap(([, , says, kind], i) =>
       f[key + i] ? [kind ? stop(key, says) : wrong(says)] : [],
     );
-    return page(room.person, [l.what], wrong(room.torment), ...noticed, go(l.again, key));
+    return page(g, room.person, [l.what], wrong(room.torment), ...noticed, go(l.again, key));
   }
   const reply = replyText(g);
   const lines = reply ? [reply] : f[`${key}Seen`] ? [room.greeting] : first;
   const turns = f.reply === "wrong" ? [room.wrong, ...first] : lines;
   const card = page(
+    g,
     room.person,
     turns,
     action(l.thanks, (g) => {
@@ -230,8 +244,9 @@ function arm(g: Game) {
   const m = memory(g);
   return m.facts.hurt && !m.won.length;
 }
-function write() {
+function write(g: Game) {
   return page(
+    g,
     l.twinge,
     [s.write],
     action(l.sign, (g) => {
@@ -249,9 +264,10 @@ function write() {
 }
 function stairs(g: Game) {
   const f = memory(g).facts;
-  if (f.room === "arm") return write();
+  if (f.room === "arm") return write(g);
   if (f.room === "letter") {
     return page(
+      g,
       l.twinge,
       [s.letter],
       hall(),
@@ -260,6 +276,7 @@ function stairs(g: Game) {
   }
   const reply = replyText(g);
   return page(
+    g,
     l.twinge,
     reply ? [reply] : [s.ow, s.towel, ...(arm(g) ? [s.sling] : [])],
     go(l.thanks, "stairs", "thanks"),
@@ -281,10 +298,11 @@ export function prepare(
   if (shore !== TENDER || !f?.introduced) return;
   const key = keys.find((k) => k === f.room);
   if (key) return torment(g, key, perks);
-  if (f.room === "meeting") return { ...page(l.order, s.meeting, hall()), locked: true };
+  if (f.room === "meeting") return { ...page(g, l.order, s.meeting, hall()), locked: true };
   if (f.room === "stairs" || f.room === "letter" || f.room === "arm") return stairs(g);
   if (f.room === "dame") {
     return page(
+      g,
       l.dame,
       [replyText(g) ?? (f.hurt ? s.hole : s.greeting)],
       go(l.wants, "dame", "wants"),
@@ -300,6 +318,7 @@ export function prepare(
   const text = ready ? s.quiet : f.hurt ? s.hole : f.sock ? s.finger : s.greeting;
   const options = keys.map(enter);
   const card = page(
+    g,
     l.dame,
     [text],
     ...(ready ? conflict.choices : ([go(l.ask, "dame")] as const)),
@@ -473,6 +492,7 @@ export function business(g: Game, _name: string, problem?: Step) {
   const reply = replyText(g);
   if (room === "lesson")
     return page(
+      g,
       l.dame,
       [reply ?? s.light],
       hall(),
@@ -482,7 +502,7 @@ export function business(g: Game, _name: string, problem?: Step) {
     const asylum = g.seas["The Asylum"]?.settled;
     const patient =
       f.person === l.dame && !f.asylumDone && asylum != null && asylum >= Number(memory(g).settled);
-    return page(String(f.person), patient ? [reply, s.patient, s.air] : [reply], hall());
+    return page(g, String(f.person), patient ? [reply, s.patient, s.air] : [reply], hall());
   }
   const host = stopped ? (hobday(g) ? l.hobday : TENDER) : l.dame;
   const offers: Answer[] = [];
@@ -507,7 +527,7 @@ export function business(g: Game, _name: string, problem?: Step) {
   if (!first) return;
   const lines = stopped ? [s.dark, ...(hobday(g) ? [s.dust] : [])] : [s.light];
   if (m.pressed) lines.push(stopped ? l.actions : l.againMonday);
-  return { ...page(host, lines, first, ...rest), deferAfterClaim: true };
+  return { ...page(g, host, lines, first, ...rest), deferAfterClaim: true };
 }
 function atHome(g: Game): Step {
   const f = memory(g).facts;
@@ -517,15 +537,16 @@ function atHome(g: Game): Step {
     f.room = "hall";
     delete f.reply;
   });
-  if (f.room === "arm") return write();
+  if (f.room === "arm") return write(g);
   const reply = f.room === "stairs" && replyText(g);
-  if (arm(g)) return page(l.josette, [reply || s.sling], go(l.arm, "arm"));
-  if (reply) return page(l.josette, [reply], close);
+  if (arm(g)) return page(g, l.josette, [reply || s.sling], go(l.arm, "arm"));
+  if (reply) return page(g, l.josette, [reply], close);
   const stopped = f.end === "stopped";
   const lines = [stopped ? l.chair : l.rain];
   if (later(g)) lines.push(stopped ? s.mother : s.bell);
   if (stopped && later(g) && !f.trip)
     return page(
+      g,
       l.josette,
       lines,
       action(l.take, (g) => {
@@ -533,7 +554,7 @@ function atHome(g: Game): Step {
       }),
       close,
     );
-  return page(l.josette, lines, close);
+  return page(g, l.josette, lines, close);
 }
 export function activities(g: Game, tools: SeaTools, here: Island | undefined) {
   const f = facts(g);

@@ -74,7 +74,24 @@ it("starts a test voyage three seas widdershins, with nine named contacts", () =
   startInSea(g, region.id);
   expect(region).toMatchObject({ name: sea, difficulty: 3 });
   expect(local.map((i) => i.name)).toEqual([...islands.slice(1), islands[0]]);
-  for (const i of local) expect(contactOn(g, i.id)?.portrait).toBe("");
+  const portraits = [
+    "loosi",
+    "pim",
+    "wick",
+    "ottershaw",
+    "bettany",
+    "tully",
+    "fizz",
+    "marrow",
+    "dunmore",
+  ];
+  for (const i of local) {
+    const person = contactOn(g, i.id);
+    expect(person?.portrait).toBe(
+      `contacts/bleeding-edge/${portraits[islands.indexOf(i.name)]}.jpg`,
+    );
+    expect(person?.description).toContain(person?.name);
+  }
   expect(reload(g).region).toBe(region.id);
 });
 

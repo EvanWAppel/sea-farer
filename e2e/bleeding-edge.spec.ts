@@ -21,11 +21,17 @@ test("start in the market and see Loosi fall at Flicker", async ({ page }) => {
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("balcony");
-  await expect(dialog.getByRole("img")).toHaveCount(0);
+  const loosi = dialog.getByRole("img", { name: /Loosi/ });
+  await expect(loosi).toHaveAttribute("src", /\/bleeding-edge\/loosi\.jpg$/);
+  await expect(loosi).toHaveJSProperty("naturalWidth", 820);
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("in my noodles");
   await dialog.getByRole("button", { name: "Go on" }).click();
   await expect(dialog).toContainText("FREE FRUNKLE");
+  await expect(dialog.getByRole("img", { name: /Fizz/ })).toHaveAttribute(
+    "src",
+    /\/bleeding-edge\/fizz\.jpg$/,
+  );
 });
 
 function dinner() {

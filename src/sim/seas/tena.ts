@@ -44,7 +44,13 @@ export function contact(g: Game, c: Contact): Contact {
   if (c.island !== "Gants") return c;
   const deputy = g.seas[TENA]?.facts.sarnai !== undefined;
   const greeting = deputy ? words.oyuna[g.gender] : prophecy(g);
-  return { ...c, name: deputy ? T.deputy : T.captain, greeting, line: greeting };
+  return {
+    ...c,
+    ...(deputy && T.oyunaPortrait),
+    name: deputy ? T.deputy : T.captain,
+    greeting,
+    line: greeting,
+  };
 }
 export function birthday(g: Game) {
   const card = tena.problems.find((p) => p.island === "Gants")?.steps[1];
@@ -158,7 +164,7 @@ export function activities(
       card: {
         text: words.money,
         where: "anywhere",
-        speaker: { name: T.sons, portrait: "", description: "" },
+        speaker: { name: T.sons, ...T.sonsPortrait },
         choices: [
           {
             says: T.give,

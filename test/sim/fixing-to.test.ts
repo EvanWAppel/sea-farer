@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactOn } from "../../src/app/contact";
+import { contactOn, faceForSpeaker } from "../../src/app/contact";
 import { testSeas } from "../../src/app/testing";
 import { DAYLIGHT, HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { UR_CONTACTS } from "../../src/content/ur-gamesh";
@@ -116,6 +116,24 @@ it("opens a previous chart, keeps ownership and locks Ours until the choice", ()
   expect(land(loaded, "Ours").id).toBe(id);
   expect(loaded.claims.conflicts).toContainEqual({ island: id, result: null });
 });
+it("shows each President in their room and keeps Dwight's picture on other quays", () => {
+  const g = start();
+  const id = dock(g, "Ours");
+  expect(contactOn(g, id)?.portrait).toBe("contacts/fixing-to/harlan.jpg");
+  for (const [room, file] of [
+    ["Flag room", "odalee"],
+    ["The pit", "tiny"],
+    ["Front steps", "dwight"],
+    ["Seat of Government", "harlan"],
+  ] as const) {
+    ours(g, room);
+    const speaker = card(g, "Ours").card.speaker;
+    if (!speaker) throw Error(room);
+    expect(speaker.portrait).toBe(`contacts/fixing-to/${file}.jpg`);
+    expect(speaker.description).toContain(speaker.name);
+    expect(faceForSpeaker(g, speaker.name)?.person.portrait).toBe(speaker.portrait);
+  }
+});
 it("lets the porch get wet but never disappear and keeps every attempt in Purl's book", () => {
   const g = start();
   dock(g, "Ours");
@@ -133,6 +151,7 @@ it("lets the porch get wet but never disappear and keeps every attempt in Purl's
   theirs(g, "Sit down");
   expect(holdingOn(g, id)).toBeTruthy();
   expect(card(g, "Theirs").card.text).toContain("Emmett");
+  expect(card(g, "Theirs").card.speaker?.portrait).toBe("contacts/fixing-to/purl.jpg");
   const ledger = talkFor(g, "inspect")?.speech.lines.join(" ");
   expect(ledger).toContain("Might be we're on the wrong side of it");
   expect(ledger).toContain(g.player);
@@ -145,6 +164,10 @@ it("takes Theirs without a fight and a squeaky board costs speed only once", () 
   obey(g, { type: "assault" });
   expect(g.battle).toBeNull();
   expect(holdingOn(g, id)?.how).toBe("force");
+  expect(contactOn(g, id)).toMatchObject({
+    portrait: "contacts/fixing-to/purl-hurt.jpg",
+    description: expect.stringContaining("bandaged hand"),
+  });
   expect(talk(g, "ashore")).toContain("Took it");
   expect(contactOn(g, id)?.line).toBe("I'd offer you a seat.");
   expect(talk(g, "amends")).toContain("next room");

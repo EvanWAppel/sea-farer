@@ -48,7 +48,7 @@ for (const [sea, island, lines] of [
   });
 }
 
-test("begin in Kopekiya and meet Fenya on another island with no portrait", async ({ page }) => {
+test("begin in Kopekiya and see Fenya before Tolko at Sapog", async ({ page }) => {
   await choose(page, { text: 200, motion: "less" });
   await page.goto("/?test");
   await page.getByRole("button", { name: TEST_WORDS.choose }).click();
@@ -61,11 +61,18 @@ test("begin in Kopekiya and meet Fenya on another island with no portrait", asyn
   await page.keyboard.press("KeyE");
   await page.keyboard.press("KeyF");
   await expect(panel).toContainText("Kindly look at your feet.");
-  await expect(panel.getByRole("img")).toHaveCount(0);
+  await expect(panel.getByRole("img", { name: /Fenya/ })).toHaveAttribute(
+    "src",
+    /\/kopekiya\/fenya\.jpg$/,
+  );
   await panel.getByRole("button", { name: "Go on" }).click();
   await page.keyboard.press("Escape");
   await page.keyboard.press("KeyC");
   await expect(panel).toContainText("Forty thousand left boots.");
+  await expect(panel.getByRole("img", { name: /Tolko/ })).toHaveAttribute(
+    "src",
+    /\/kopekiya\/tolko\.jpg$/,
+  );
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel.getByRole("button", { name: "Fill in a correction" })).toBeVisible();
 });
