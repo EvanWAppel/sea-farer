@@ -111,9 +111,12 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   wants to know why, and Ilshu files the answer. Clara writes twice. Land at Arcadia
   to meet Temmet or Ilku, then visit the islands again. The contacts remember how the
   player claimed them. Force holds up their second conversations ashore. Hadda, Temmet
-  and Sister Belet can each be won round once and will then be civil. See
+  and Sister Belet can each be won round once and will then be civil. Buying back
+  their islands keeps gifts for amends and skips their purchase speeches if the
+  player already settled their problems. See
   [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
-  sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
+  sixty words and ends at a sentence or a marked break (D-147). The opening and
+  greeting get a page of their own if the first turn won't fit. Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
 - **Greenwood** (D-161). Three seas turnwise of Arcadia, nine islands are pinned to a
   corkboard. Anchor to bring a photo into focus. Watch for fog, drifting logs and a

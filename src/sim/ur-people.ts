@@ -394,7 +394,13 @@ export function conversation(g: Game) {
   const line = lines[c.turn];
   if (!line) return null;
   const choices = c.turn === question && c.choice === null ? answers : [];
-  return { ...line, answers: choices.map(({ label }, i) => ({ label, bar: bar(g, c.scene, i) })) };
+  // Only authored slashes and sentence endings can break a turn.
+  const text = line.text.replaceAll("[character name]", () => g.player ?? W.captain);
+  return {
+    ...line,
+    text,
+    answers: choices.map(({ label }, i) => ({ label, bar: bar(g, c.scene, i) })),
+  };
 }
 
 function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {

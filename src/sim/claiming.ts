@@ -20,6 +20,7 @@ import { pay } from "./port";
 import { passQueues } from "./queue";
 import { landOf } from "./regions";
 import { conflictAt, perksOf, remember, written } from "./sea-memory";
+import { localMemory } from "./sea-talk";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { burnTemple, hasTemple } from "./temples";
@@ -78,14 +79,15 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
       // Only the first claim can be payment for settling the problem. A later agreement costs coin.
       if (
         how !== "force" &&
-        (entry.claimed || entry.step !== null) &&
+        (entry.step !== null ||
+          (entry.claimed && !localMemory(game, land.id)?.history?.boughtOnlyWhileOpen)) &&
         !m.bought.includes(land.id) &&
         !claims.forced.includes(land.id)
       )
         m.bought.push(land.id);
-      entry.claimed = true;
-      // Nobody is waiting for the errand any more.
+      // Only the first claim closes the errand. Later gifts may be for making amends.
       if (
+        !entry.claimed &&
         entry.step !== null &&
         !story.keepAsking &&
         !(how === "force" && land.name === "Tell Ushmu")
@@ -95,6 +97,7 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
           .flatMap((s) => s.choices.flatMap((a) => a.give ?? []));
         claims.things = claims.things.filter((t) => !given.includes(t));
       }
+      entry.claimed = true;
     }
     if (how === "force" && !claims.forced.includes(land.id)) {
       claims.forced.push(land.id);

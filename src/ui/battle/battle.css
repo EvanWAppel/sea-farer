@@ -66,7 +66,8 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0.2rem 1rem;
-  padding: 0.4rem 1rem;
+  /* Leave the strip along the top for the words "Test game". */
+  padding: 0.75rem 1rem 0.4rem;
   border-bottom: 1px solid var(--ink);
 }
 
@@ -569,7 +570,7 @@
 @container battle (width > 50rem) {
   .battle:not([data-company]) > header {
     grid-template-columns: auto 1fr auto;
-    padding-block: 0.25rem;
+    padding-block: 0.7rem 0.2rem;
     line-height: 1.2;
   }
 

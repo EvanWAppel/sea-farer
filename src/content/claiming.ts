@@ -79,6 +79,7 @@ export interface Speech {
 export interface Recollection {
   force?: readonly string[] | undefined;
   bought?: string | undefined;
+  boughtOnlyWhileOpen?: boolean;
   grudge?: string | undefined;
   answers?: readonly string[] | undefined;
   second?: Record<string, Speech>;
@@ -134,6 +135,10 @@ export const SEA_CLAIMS: readonly SeaClaims[] = Object.values(registry);
 
 // Dakku's opening runs two words over sixty before his marked break.
 const WORDS_PER_TURN = 62;
+
+export function needsGreetingPage(...parts: (string | undefined)[]) {
+  return parts.filter(Boolean).join(" ").trim().split(/\s+/).length > WORDS_PER_TURN;
+}
 
 /** Keep every authored break. Fit whole sentences between them. */
 export function speechTurns(lines: readonly string[]): string[] {
