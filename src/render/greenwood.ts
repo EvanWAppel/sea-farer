@@ -1,5 +1,6 @@
 import { BOARD as B, GREEN, INN, SEA, WATER } from "../content/seas/greenwood";
 import { TAU, type Vec } from "../sim/geometry";
+import { graffiti } from "../sim/seas/free-frunkle";
 import { fog } from "../sim/seas/greenwood";
 import { perils, rumours } from "../sim/seas/greenwood-water";
 import { type Game, secondsOf } from "../sim/state";
@@ -44,7 +45,8 @@ function label(ctx: Pen, text: string, y: number) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = B.trees;
-  ctx.fillRect(-w / 2 - 4, y - 9 * look.text, w + 8, 18 * look.text);
+  const height = B.labelHeight * look.text;
+  ctx.fillRect(-w / 2 - 4, y - height / 2, w + 8, height);
   ctx.fillStyle = B.paper;
   ctx.fillText(text, 0, y);
 }
@@ -80,7 +82,8 @@ export function drawGreenwood(ctx: Pen, g: Game, cam: Camera) {
       mark(land, () => {
         photo(ctx, !g.seas[SEA]?.facts[`visit:${land.name}`], land.id % 2 ? 0.09 : -0.09);
         if (land.name === INN && land.seen && cam.zoom >= B.signZoom)
-          label(ctx, GREEN.badge, 28 + 10 * look.text);
+          for (const [n, line] of graffiti(g, GREEN.badge).entries())
+            label(ctx, line, 28 + (10 + n * B.labelHeight) * look.text);
       });
   }
   if (g.region !== sea.id || !inView(cam, g.ship, 0)) return;

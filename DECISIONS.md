@@ -2501,3 +2501,24 @@ once the player has all three confidences and holds all three islands.
 A link made while a declared problem is back keeps the goods on the island
 until the problem is settled. Let Clara answer a correction even if her
 guest has already been. Keep the visit on record.
+
+## D-184 · 2027-01-01 · What follows you round the rim *(draft for Evan)*
+
+Use the titles, the hunt and the order of blessings already kept for D-178
+and D-181. Read them when the player arrives. For a Skeptic use the four
+supplied descriptions on the card and in the opening, as at Soak. Leave
+the names, speech and replacement contacts alone. Nobody needs a new
+memory and the save stays at 34.
+
+Normally Plongar takes the longest clear run on his shelf. For an Edge
+Rider take the run ending nearest the hub among those long enough for his
+head start. This keeps him off the edge without changing his lead or
+taking away a retry.
+
+Use the release at Proof for the second line on every sign. Keep the
+prescription's word order and show the ballot and the porch at their
+usual turns. Keep both lines together in a log or a saved turn. On the
+chart put the reply one line below, using the existing label or ticket
+height and 22 pixels on Brother Fig's page to clear the capital. Give
+Flicker's reply sixteen new colours, one for each letter. Raise the
+auction ticket one row to leave room for its price.

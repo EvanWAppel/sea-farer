@@ -2,6 +2,7 @@ import { A, lines, locals, PRINT as P, SEA } from "../content/seas/afterglow";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { TAU, type Vec } from "../sim/geometry";
 import { litWater, obstacles, pursuit, shines } from "../sim/seas/afterglow";
+import { graffiti } from "../sim/seas/free-frunkle";
 import { reachAt } from "../sim/sky";
 import { regionAt } from "../sim/world";
 import { inView } from "./camera";
@@ -78,7 +79,8 @@ export function drawAfterglow(ctx: Pen, { game: g, camera, ship }: Scene) {
         ctx.fillText(String(n), mark.x, mark.y);
         if (land.name === "Dud") {
           spot(land, (land.reach * (f?.bang !== undefined ? P.larger : 1)) / 2, P.orange);
-          caption(land, lines.frunkle, 0);
+          for (const [n, line] of graffiti(g, lines.frunkle).entries())
+            caption(land, line, n * P.size * unit);
         }
       }
     }

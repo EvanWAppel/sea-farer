@@ -17,6 +17,12 @@ import { TICKS_PER_SECOND as second } from "../tuning";
 
 export const SEA = "Greenwood";
 export const INN = "Twisted Pines Inn";
+export const skepticLabels: Record<string, string> = {
+  Peg: "Somebody in a sheet, probably",
+  Mittens: "A cat, probably",
+  "Mr. Quill": "Tired, probably",
+  Reg: "A beetle, probably",
+};
 export const lines = {
   Mulch: {
     greeting:
@@ -514,5 +520,6 @@ export const BOARD = {
   ],
   detail: 0.14,
   signZoom: 0.5,
+  labelHeight: 18,
   text: 12,
 };

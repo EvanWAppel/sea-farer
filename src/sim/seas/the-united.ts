@@ -19,6 +19,7 @@ import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { Region, World } from "../world";
 import { diver, validDive } from "./dive";
+import { graffiti } from "./free-frunkle";
 import { invitedHost } from "./invitation";
 
 function islandById(world: World, id: number) {
@@ -104,7 +105,7 @@ export function visit(g: Game, id: number) {
         s.sink,
         w.wall,
         s.ballot,
-        w.ballot,
+        graffiti(g, w.ballot).join(" "),
         memory(g)?.pressed ? w.chairs : w.circle,
       );
   } else if (land.name === "Datum" && occupied(g)) {

@@ -1,6 +1,7 @@
 import { CASTLE, ink, labels, rules, SEA } from "../content/seas/much-obliged-words";
 import { VIEW } from "../content/view";
 import { TAU, type Vec } from "../sim/geometry";
+import { graffiti } from "../sim/seas/free-frunkle";
 import { nobleShore, openChains, patrols } from "../sim/seas/much-obliged-water";
 import type { Game } from "../sim/state";
 import { type Camera, inView } from "./camera";
@@ -181,9 +182,11 @@ export function manuscript(ctx: Pen, g: Game, camera: Camera, time: number) {
           ctx.font = `bold italic 13px ${SERIF}`;
           ctx.lineWidth = 3;
           ctx.strokeStyle = ink.dark;
-          ctx.strokeText(labels.page, 0, 0);
           ctx.fillStyle = ink.gold;
-          ctx.fillText(labels.page, 0, 0);
+          for (const [n, line] of graffiti(g, labels.page).entries()) {
+            ctx.strokeText(line, 0, n * ink.lineHeight);
+            ctx.fillText(line, 0, n * ink.lineHeight);
+          }
           ctx.save();
           ctx.translate(-ctx.measureText(labels.page).width / 2, 0);
           ctx.fillStyle = ink.paper;

@@ -2,6 +2,7 @@ import { NEON } from "../content/neon";
 import { EDGE, MARKET } from "../content/seas/bleeding-edge";
 import { TAU } from "../sim/geometry";
 import type { Watched } from "../sim/neon";
+import { graffiti } from "../sim/seas/free-frunkle";
 import type { Game } from "../sim/state";
 import { coastRadius } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
@@ -68,15 +69,19 @@ export function drawNeon(ctx: CanvasRenderingContext2D, game: Game, cam: Camera)
     ctx.textBaseline = "middle";
     ctx.fillText(NEON.sign, 0, 0, width - 4 * inset);
     if (market) {
-      const step = (width - 4 * inset) / EDGE.graffiti.length;
+      const lines = graffiti(game, EDGE.graffiti);
       const back = (at.y + island.reach * cam.zoom - y) / scale + post + h;
       ctx.fillStyle = NEON.board;
-      ctx.fillRect(-w, back - h, width, height);
-      let n = 0;
-      for (const [i, letter] of [...EDGE.graffiti].entries()) {
-        if (letter === " ") continue;
-        ctx.fillStyle = EDGE.letters[n++] ?? NEON.pink;
-        ctx.fillText(letter, (i - (EDGE.graffiti.length - 1) / 2) * step, back, step);
+      ctx.fillRect(-w, back - h, width, height * lines.length);
+      for (const [row, sign] of lines.entries()) {
+        const step = (width - 4 * inset) / sign.length;
+        const colours = row ? EDGE.replyLetters : EDGE.letters;
+        let n = 0;
+        for (const [i, letter] of [...sign].entries()) {
+          if (letter === " ") continue;
+          ctx.fillStyle = colours[n++] ?? NEON.pink;
+          ctx.fillText(letter, (i - (sign.length - 1) / 2) * step, back + row * height, step);
+        }
       }
     }
     ctx.restore();

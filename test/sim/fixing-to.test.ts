@@ -777,3 +777,23 @@ it("keeps an old quilt on the original ship across a change of command", () => {
   saved.called = ship;
   expect(leak(saved, [])).toBeLessThan(1);
 });
+
+it("shows the addition from Proof when the porch comes up", () => {
+  const g = start();
+  dock(g, "Proof");
+  answer(g, "Proof", "Free Frunkle");
+  const h = copy(g);
+  meeting(h);
+  ours(h, "I don't know.");
+  for (const who of ["Tiny", "Odalee", "Harlan"]) {
+    ours(h, `Ask ${who}`);
+    ours(h, "Go on");
+  }
+  dock(h, "Theirs");
+  theirs(h, "Ask Purl");
+  theirs(h, "Go on");
+  dock(h, "Ours");
+  ours(h, "Take the rope");
+  circle(h);
+  expect(card(copy(h), "Ours").card.turns?.[0]).toContain("ABOUT FUCKING TIME");
+});

@@ -123,14 +123,10 @@ function startChase(
   if (!shelf || !isWithin(shelf, g.ship.x, g.ship.y)) return [note(lines.escaped)];
 
   const along = Math.atan2(sea.y, sea.x) + Math.PI / 2;
-  let longest = 0;
-  const lead = warlordWariness(
-    g,
-    perksOf(g).map((p) => p.name),
-    true,
-  )
-    ? c.wary
-    : c.lead;
+  const perks = perksOf(g).map((p) => p.name);
+  const rider = perks.includes("Edge Rider");
+  const lead = warlordWariness(g, perks, true) ? c.wary : c.lead;
+  let best = -Infinity;
   for (let i = 0; i < c.directions; i++) {
     const angle = along + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * TAU) / c.directions;
     const v = polar(angle, 1);
@@ -142,8 +138,13 @@ function startChase(
       if (!isWithin(shelf, x, y)) break;
       distance = d;
     }
-    if (distance > longest && distance > lead) {
-      longest = distance;
+    if (distance <= lead) continue;
+    // Against an Edge Rider prefer the clear run that takes him farthest hubward.
+    const score = rider
+      ? -Math.hypot(g.ship.x + v.x * distance, g.ship.y + v.y * distance)
+      : distance;
+    if (score > best) {
+      best = score;
       Object.assign(f, {
         x: g.ship.x + v.x * lead,
         y: g.ship.y + v.y * lead,
@@ -152,7 +153,7 @@ function startChase(
       });
     }
   }
-  return [note(longest ? lines.flee : lines.escaped)];
+  return [note(f.x === undefined ? lines.escaped : lines.flee)];
 }
 export function pursuit(g: Game) {
   const f = facts(g);

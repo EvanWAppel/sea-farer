@@ -4,6 +4,7 @@ import { dist, TAU, type Vec, wrap } from "../geometry";
 import { type Game, type GameEvent, ticksIn } from "../state";
 import { patch } from "./fittings";
 import { log, memory } from "./fixing-to";
+import { graffiti } from "./free-frunkle";
 
 export const dresser = (ours: Vec) => ({ x: ours.x + R.dresserX, y: ours.y + R.dresserY });
 
@@ -54,7 +55,7 @@ export function sail(g: Game) {
       delete f.arc;
       f.safe = true;
       f.steps = R.restored;
-      return [log(W.lift), log(W.nineSteps)];
+      return [log(graffiti(g, W.lift).join(" ")), log(W.nineSteps)];
     }
     f.angle = angle;
     f.arc = arc;

@@ -174,6 +174,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Hold the other eight islands to settle [Room 6](docs/backlog/greenwood.md) or
   fight both agents. The survivor gives Believer or Skeptic. Force wins the blessing
   alone. Volunteering once costs a wreck and leaves the agents arguing.
+  A Skeptic reads different descriptions on the cards for Mr. Quill, Reg,
+  Peg and Mittens. All four still speak (D-184).
 
 - **The Bleeding Edge** (D-162). Three seas widdershins, the night market has nine
   islands. On the first landing Loosi falls into dinner. Hold the eight islands around
@@ -207,7 +209,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   eyebrows and leaves the choice open. Leave the machine on for cheap glow and Second
   Wind. Each hand lost in battle or overboard on the Ride gets up once. Make
   the choice on the Afterglow shelf. Switch off and chase Plongar down for
-  All Clear. Retry there if he escapes. The ruins become gardens, glow sales
+  All Clear. Against an Edge Rider he heads hubward (D-184). Retry there
+  if he escapes. The ruins become gardens, glow sales
   stop and the Attendants think less of the player. Either ending gives Well Away
   and one blessing. Earlier charts keep their old islands.
 

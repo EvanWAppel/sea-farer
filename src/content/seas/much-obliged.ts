@@ -1,4 +1,5 @@
 import { lance } from "../../sim/seas/fittings";
+import { graffiti } from "../../sim/seas/free-frunkle";
 import * as sim from "../../sim/seas/much-obliged";
 import * as water from "../../sim/seas/much-obliged-water";
 import { ARCADIA } from "../arcadia";
@@ -90,7 +91,9 @@ export const muchObliged: SeaClaims = {
       steps: [
         {
           text: w.fig,
-          turns: [labels.page, w.spacing, w.fig],
+          instead(g) {
+            return { ...this, turns: [graffiti(g, labels.page).join(" "), w.spacing, w.fig] };
+          },
           choices: [{ says: w.walls, after: [w.edges, w.abbot].join(" ") }],
         },
       ],
