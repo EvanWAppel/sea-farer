@@ -75,15 +75,15 @@ export function Orders(props: Props) {
             onChoose={() => onOrder(o)}
           />
         ))}
-        <Choice
-          name={ending.name}
-          hotkey="Space"
-          says={live ? [ending.says, props.unused].join(". ") : BATTLE.waiting}
-          can={live}
-          primary
-          onChoose={onEnd}
-        />
       </div>
+      <Choice
+        name={ending.name}
+        hotkey="Space"
+        says={live ? [ending.says, props.unused].join(". ") : BATTLE.waiting}
+        can={live}
+        primary
+        onChoose={onEnd}
+      />
     </section>
   );
 }

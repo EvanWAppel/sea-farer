@@ -1034,6 +1034,11 @@ even a miss. Count only ships still fighting. Use the same cutoffs as at sea. Be
 of ours they're behind, from six fifths they're ahead. Read the verdict on the first turn the
 player can give orders each round. Let the figures change as the shots are shown.
 
+In a duel put the log above the orders and keep Space at the foot of the panel. Give the log
+at least 5.75rem. Put the repairs and running away on one line and let the numbered orders
+scroll if they need to. Keep lessons under the orders they point to. In a narrow window or
+with large type, the whole panel still scrolls.
+
 In the warning, raise the weight of a served gun without muskets from 0.24 to 0.30. With muskets
 keep 0.05 up to half a crew, rising evenly to 0.10 with a full crew. A flat increase gave short
 crews the full benefit too and changed how the powers reckoned island defences. The skiff keeps

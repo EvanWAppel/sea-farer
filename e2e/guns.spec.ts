@@ -539,6 +539,16 @@ for (const kind of ["skiff", "brig", "leviathan"] as const)
       if (text === 1) {
         await expect(end).toBeInViewport({ ratio: 1 });
         await expect(log).toBeInViewport({ ratio: 1 });
+        // The log gets the spare room above its 3.2rem minimum. Scrolling orders can't move Space.
+        expect(
+          await log.evaluate((el) => el.getBoundingClientRect().height),
+        ).toBeGreaterThanOrEqual(3.2 * 16 + 40);
+        const bottom = await end.evaluate((el) => el.getBoundingClientRect().bottom);
+        expect(height - bottom).toBeLessThanOrEqual(8);
+        await order(page, /^Run for it/).scrollIntoViewIfNeeded();
+        await expect(order(page, /^Run for it/)).toBeInViewport({ ratio: 1 });
+        await expect(log).toBeInViewport({ ratio: 1 });
+        expect(await end.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(bottom);
         // With the most there ever is to say about a plan, the words still keep off the map.
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("Enter");
