@@ -2,7 +2,20 @@ import * as sim from "../../sim/seas/asylum";
 import * as water from "../../sim/seas/asylum-water";
 import { ARCADIA } from "../arcadia";
 import type { SeaClaims, Step } from "../claiming";
-import { ask, HOST, house, inside, rules, SEA, solve, voices, W, wards, way } from "./asylum-words";
+import {
+  ask,
+  HOST,
+  house,
+  inside,
+  pictures,
+  rules,
+  SEA,
+  solve,
+  voices,
+  W,
+  wards,
+  way,
+} from "./asylum-words";
 import { words as united } from "./the-united-words";
 
 export const A = {
@@ -233,8 +246,8 @@ export const asylum: SeaClaims = {
     text: way.choice,
     prepare: water.wayOut,
     choices: [
-      { says: "Open House", as: "openHouse", after: way.open },
-      { says: W.keys, as: "visitingHours", after: way.keys },
+      { says: "Open House", as: "openHouse", after: way.open, picture: pictures.open },
+      { says: W.keys, as: "visitingHours", after: way.keys, picture: pictures.keys },
     ],
   },
   perks: {

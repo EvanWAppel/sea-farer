@@ -36,12 +36,12 @@ test("admission from the inner sea picker and the prescription", async ({ page }
   await expect(panel).toContainText("FRUNKLE. FREE. Three times daily, with food.");
 });
 
-function begin() {
+function begin(facts = {}) {
   const sea = thePlanet().world.regions.find((r) => r.name === name);
   if (!sea) throw Error(name);
   const game = embarkInSea("the review", sea.id);
   game.memory.introduced = true;
-  game.seas[name] = { ...blankSea(), arrived: true };
+  game.seas[name] = { ...blankSea(), arrived: true, facts };
   return game;
 }
 test("the one-time plug at 200% with portraits and reduced motion", async ({ page }) => {
@@ -83,4 +83,14 @@ test("an eighth claim opens Lull's invitation and lets it wait", async ({ page }
   await expect(panel).toContainText("our own time");
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel.getByRole("button", { name: "Get everybody out" })).toBeVisible();
+});
+
+test("Open House shows Lull at the harbour", async ({ page }) => {
+  const game = begin({ clear: true, read: true });
+  anchorBy(game, claimAround(game, "Observation"));
+  await choose(page, { motion: "less" });
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Open House" }).click();
+  await expect(panel.getByRole("img")).toHaveAttribute("src", /outcomes\/asylum\/open-house\.jpg$/);
 });

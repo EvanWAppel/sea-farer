@@ -284,6 +284,33 @@ export const way = {
   keys: "You put the keys in your pocket. In the house at Welcome, somebody has delivered a chair.",
 } as const;
 
+export const pictures = {
+  open: {
+    path: "outcomes/asylum/open-house.jpg",
+    description:
+      "Lull holds an empty cup as one guest leaves for the boat and another steps in wrapped in a quilt.",
+  },
+  keys: {
+    path: "outcomes/asylum/visiting-hours.jpg",
+    description:
+      "Beyond the brass keys, shit glares at a new armchair beside hers and a dark television.",
+  },
+  turned: {
+    path: "outcomes/asylum/turned-chair.jpg",
+    description:
+      "Beyond the brass keys, a single empty chair faces the door with a folded card on its seat.",
+  },
+  // The captain choices have no reply page yet.
+  locked: {
+    path: "outcomes/asylum/captain-locked.jpg",
+    description: "The captain scowls through the bars at the keys hanging from the lock.",
+  },
+  free: {
+    path: "outcomes/asylum/captain-free.jpg",
+    description: "The captain grins back over one shoulder and strides away from the keys.",
+  },
+} as const;
+
 export const W = {
   attendant: "An Attendant",
   deny: "I'm not a patient.",

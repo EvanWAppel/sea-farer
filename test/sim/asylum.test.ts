@@ -514,6 +514,31 @@ it("gives shelter even in a closed foreign port at war", () => {
   expect(inPort(g)).toBe(true);
 });
 
+it.each([
+  ["Open House", "open-house"],
+  ["Visiting Hours", "visiting-hours"],
+  ["Visiting Hours", "turned-chair"],
+])("shows the %s reply with %s", (says, picture) => {
+  const g = ready("leviathan");
+  if (picture === "turned-chair") {
+    pick(g, "Go inside");
+    pick(g, "KILL shit");
+  }
+  record(g).facts.clear = true;
+  const island = visit(g, "Observation");
+  pick(g, "Read the handbook");
+  const step = "conflict";
+  const answers = () =>
+    claimCards(g).find((c) => c.step === step && c.island === island)?.card.choices;
+  const choice = answers()?.findIndex((a) => a.says === says) ?? -1;
+  expect(obey(g, { type: "respond", island, step, choice })).toEqual([]);
+  expect(g.claims.reply).toEqual({ island, step, choice });
+  expect(answers()?.[choice]?.picture).toEqual({
+    path: `outcomes/asylum/${picture}.jpg`,
+    description: expect.stringMatching(/\S+\.$/),
+  });
+});
+
 it("turns the chair instead of delivering another when the plug is already out", () => {
   const g = ready("leviathan");
   g.player = "Robin";
