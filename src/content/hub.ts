@@ -1,7 +1,7 @@
 /** The hub, how it opens, and how the planet is won. Numbers are *start values*, words are drafts. */
 
 export const WIN = {
-  /** Regions to control before the hub opens, of the 23 there are to hold. Most of them. */
+  /** Seas to control before the hub opens. Stopovers never count. */
   regions: 12,
 } as const;
 

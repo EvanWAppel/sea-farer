@@ -7,7 +7,7 @@ import { blankSea } from "./sea-memory";
 import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -192,7 +192,13 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
     }
     return next;
   },
+  32: keepPlanet,
 };
+
+/** D-154 adds a ring value and allows departures from it. Old voyages keep their entire world. */
+function keepPlanet(game: unknown) {
+  return game;
+}
 
 /** A ship already at sea has no remembered departure. Use the nearer shore on her first tick.
  * Old engines and paid orders stand, even at home. A captain waiting in an old save is

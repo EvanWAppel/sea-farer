@@ -222,7 +222,7 @@ function put(survey: Survey, site: Site): void {
 }
 
 /** Each island, sea and home draws its sites from a generator of its own. */
-export function makeSites(seed: string, world: Land): Site[] {
+export function makeSites(seed: string, world: Land, coastsOnly = false): Site[] {
   const sites: Site[] = [];
   const widest = Math.max(...world.islands.map((i) => i.reach));
   const survey = { world, sites, placed: nearby<Site>(sites), land: nearby(world.islands), widest };
@@ -234,9 +234,9 @@ export function makeSites(seed: string, world: Land): Site[] {
       const rng = seedRng(`land:${seed}:${island.id}`);
       settle(rng, survey, region, band, island);
     }
-    scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, band);
+    if (!coastsOnly) scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, band);
   }
-  settleHome(seedRng(`home:${seed}`), survey);
+  if (!coastsOnly) settleHome(seedRng(`home:${seed}`), survey);
   return sites;
 }
 

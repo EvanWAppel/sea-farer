@@ -1,6 +1,7 @@
 # T-N03 and T-N04 · A survey of the new disc
 
-Names follow the planet as frozen for D-139.
+Names and sea-to-sea times follow the planet as frozen for D-139.
+The stopover survey below uses the current chart.
 
 Of 64 candidates, 14 met every limit. **Brim Proper** scored highest (64).
 Its narrowest gap from home measures 15,416 units, and the narrowest anywhere
@@ -82,6 +83,30 @@ took 164.1 from The Patient Water to The Unlit Engine.
 | Sea of Adequate Tranquility | The Middle of Things | leviathan | 139.8 | 451.5 |
 | Lower Paperwork | The Middle of Things | leviathan | 197.5 | 571.1 |
 | The Damp Quarter | The Middle of Things | leviathan | 184.9 | 376.4 |
+
+## Stopovers (D-154)
+
+Run `node scripts/stopovers.mjs` for the two medians in game seconds.
+Each leg starts at rest on the departing shelf edge and ends on reaching
+the next shelf. Use the same 41 departures and fair weather as above for
+each leg. Time in harbour and sailing within the stop’s shallows are excluded.
+Both legs use the same ship. The sloop sails bare, the brig has strakes
+and adds steam at five and diesel at six. The leviathan sails bare.
+The first seven routes lead away from Arcadia. The last four run turnwise.
+
+| From | Stop | To | Ship | To stop | From stop |
+| --- | --- | --- | --- | ---: | ---: |
+| Ur-Gamesh | The Hollow Hill | Nobody's Turn | sloop | 107.5 | 102.2 |
+| It Knows the Way | The Forgiving Engine | Where It Goes | brig | 125.7 | 121.2 |
+| Where It Goes | The Expected Hill | The Long Downward | brig | 103.5 | 101.7 |
+| The Long Downward | The Buried Engine | The Place It Breathes Out | brig | 82.4 | 79.2 |
+| Sea of Final Notices | The Inverted Engine | What the Tide Kept | sloop | 113.4 | 98.4 |
+| The Audible Edge | The Smiling Ear | The Patient Water | brig | 127.3 | 117.8 |
+| The Patient Water | The Buried Hand | The Unlit Engine | brig | 95.2 | 89.1 |
+| The Long Pause | Upper Folly | Sea of Adequate Tranquility | leviathan | 88.9 | 82.8 |
+| Sea of Adequate Tranquility | Old Shin | Lower Paperwork | leviathan | 92.6 | 86.1 |
+| Lower Paperwork | Provisional Elbow | The Damp Quarter | leviathan | 101.4 | 103.7 |
+| The Damp Quarter | Alleged Mutton | The Long Pause | leviathan | 116.2 | 111.7 |
 
 ## Rim passages both ways (T-N03 baseline, before roughness and the following wind)
 

@@ -286,9 +286,18 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
 test("the buttons zoom all the way out and in, and go back to the ship", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  const steps = (near: number, far: number) =>
+    Math.ceil(Math.log(near / far) / Math.log(VIEW.step));
+  // Send the repeated clicks together so each one needn't wait for two stable frames.
+  // Check the button on both sides of the last step.
+  const toLimit = async (control: Locator, count: number) => {
+    await control.click({ clickCount: count - 1 });
+    await expectReady(control);
+    await control.click();
+    await expectSpent(control);
+  };
   await page.keyboard.press("Escape");
-  for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await zoomOut(page).click();
-  await expectSpent(zoomOut(page));
+  await toLimit(zoomOut(page), steps(start, WHOLE));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await expect(
     page.getByRole("dialog").getByRole("button", { name: "Close chart", exact: true }),
@@ -299,21 +308,23 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
   await expectSpent(toShip(page));
   await expect(button(page, "Chart")).toBeVisible();
 
-  for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) await zoomIn(page).click();
-  await expectSpent(zoomIn(page));
+  await toLimit(zoomIn(page), steps(max, start));
   await arrive(page, { ...ship, zoom: max });
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.screenshot({ path: "shots/zoom-deck.png" });
   await page.keyboard.press("Escape");
+  await expectReady(zoomOut(page));
   await zoomOut(page).click();
   await arrive(page, { ...ship, zoom: max / VIEW.step });
   await expectReady(zoomIn(page));
 
   // A key held down goes on zooming.
   await page.keyboard.press("Escape");
-  for (let i = 0; i < 40 && !(await button(page, "Close chart").isVisible()); i++)
-    await page.keyboard.down("Minus");
+  const repeats = steps(max / VIEW.step, WHOLE);
+  for (let i = 0; i < repeats; i++) await page.keyboard.down("Minus");
   await page.keyboard.up("Minus");
+  await expect(button(page, "Close chart")).toBeVisible();
   await page.keyboard.press("Escape");
   await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });

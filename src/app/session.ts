@@ -454,7 +454,7 @@ export class Session {
         risk,
         crossing.roughness,
         tooDeepAt(this.game, at),
-        forecast(this.game.world, ship, crossing),
+        forecast(this.game.world, ship, crossing, at),
       );
     const depth = depthAt(this.game.world, at);
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);

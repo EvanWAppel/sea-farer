@@ -31,7 +31,7 @@ function outward(c: Crossing) {
 it("foretells the result for every hull, drive and crossing out", () => {
   const g = embark("out");
   const { world, ship } = g;
-  for (const c of watersOf(world).crossings) {
+  for (const c of watersOf(world).legs) {
     const { at, heading } = outward(c);
     const from = at(-2);
     expect(depthAt(world, from)).toBe("shallow");
@@ -76,7 +76,7 @@ it("foretells the result for every hull, drive and crossing out", () => {
 it("keeps even a leaking skiff afloat all the way home on both sides", () => {
   const g = clearTheSky(embark("home"));
   const { world, ship } = g;
-  for (const c of watersOf(world).crossings) {
+  for (const c of watersOf(world).legs) {
     const { at, heading } = outward(c);
     Object.assign(ship, at(c.length + 1), {
       heading: heading + Math.PI,
@@ -178,7 +178,8 @@ it("puts an unseen captain out of use for half a day without moving the player's
   const c = command(g, { kind: "skiff", hands: 2 });
   setOut(g, c, end.id, start.id);
   if (!c.leg) throw Error("not sailing");
-  g.tick = Math.floor(c.leg.lands / 2);
+  // The midpoint is now a sheltered stop. Sample the outward leg before it.
+  g.tick = Math.floor(c.leg.lands / 4);
   expect(crossingAt(g.world, whereabouts(g, c))).toBe(gap);
   const before = g.tick;
   expect(passCaptains(g, 1 / ticksIn(1))).toContainEqual({ type: "turned-back" });

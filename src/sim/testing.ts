@@ -10,6 +10,7 @@ import { levelOf, TOP_LEVEL, xpFor } from "./experience";
 import { nearEdge } from "./fields";
 import { dist, polar, TAU, wrap } from "./geometry";
 import { freshName, walkOut } from "./people";
+import { onRim } from "./regions";
 import { type Game, type GameEvent, isHeld, refuse, secondsOf } from "./state";
 import { regionAt } from "./world";
 
@@ -57,7 +58,7 @@ export function startInSea(game: Game, region: number): void {
   game.player = freshName(game);
   game.taught = [...LESSON_IDS];
   game.firstDrive = false;
-  ship.kind = sea.ring === "rim" ? "brig" : "frigate";
+  ship.kind = onRim(sea) ? "brig" : "frigate";
   ship.drive = "diesel";
   ship.gear = [...gear];
   ship.hands = HULLS[ship.kind].maxHands;

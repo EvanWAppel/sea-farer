@@ -13,6 +13,7 @@ import { anchorOf } from "./handling";
 import type { hail } from "./meeting";
 import { walkOut } from "./people";
 import { sailorOf, steerFor } from "./pilot";
+import { onRim } from "./regions";
 import { canAnchor, type Ship } from "./sailing";
 import { isPassing, siteById } from "./sites";
 import { type Command, type Course, type Game, type GameEvent, isHeld, refuse } from "./state";
@@ -89,9 +90,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
   const rescue = start !== at && !contact && cmd.site === undefined;
   if (
     !rescue &&
-    (dest.ring !== "rim" ||
-      origin.ring !== "rim" ||
-      (contact && (origin.id !== home || dest.id !== home)))
+    (!onRim(dest) || !onRim(origin) || (contact && (origin.id !== home || dest.id !== home)))
   ) {
     if (c && !canPlot(game.world, ship, at, to)) return refuse("too-deep");
     return refuse("not-now");

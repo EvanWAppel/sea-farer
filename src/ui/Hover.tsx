@@ -148,7 +148,7 @@ function details({ game, camera, at, vessel = game.ship }: Place) {
       </>
     );
   }
-  for (const c of watersOf(world).crossings) {
+  for (const c of watersOf(world).legs) {
     const { start, end, roughness } = c;
     if (off({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }) <= pick.site) {
       const short = roughness - fitness(vessel);

@@ -8,7 +8,7 @@ import type { Game } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { domainOn, holdingOn } from "../sim/holdings";
 import { militiaOf } from "../sim/raids";
-import { heldIn, outerBand, regionOf } from "../sim/regions";
+import { countsAsSea, heldIn, outerBand, regionOf } from "../sim/regions";
 import { strengthOf } from "../sim/strength";
 import type { Island } from "../sim/world";
 import { safe } from "./bot";
@@ -58,7 +58,7 @@ export const priceOf = (wanted: readonly Prize[]): number =>
 
 /** What it would take in each region that it doesn't control and could, best first. */
 export function openRegions(game: Game, prizes: readonly Prize[]): Prize[][] {
-  return game.world.regions.flatMap(({ id }) => {
+  return game.world.regions.filter(countsAsSea).flatMap(({ id }) => {
     const short = REGION.hold - heldIn(game, id);
     const wanted = prizes.filter((p) => p.region === id).slice(0, Math.max(0, short));
     return short > 0 && wanted.length === short ? [wanted] : [];

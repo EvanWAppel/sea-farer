@@ -56,7 +56,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
-import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
@@ -100,7 +100,6 @@ export function embark(luck: string, drive: StarterId = "sail", testing = false)
 
 function readyPlanet() {
   const planet = thePlanet();
-  homeCoal(planet.world);
   addStories(planet.world);
   return planet;
 }

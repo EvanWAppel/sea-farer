@@ -17,7 +17,8 @@ interface Crossing {
 }
 
 /** Outward means gaining difficulty. */
-export function crossings({ regions }: World): Crossing[] {
+export function crossings(world: World): Crossing[] {
+  const regions = world.regions.filter((r) => r.ring !== "stopover");
   const legs: Crossing[] = [];
   for (const [a, b] of neighbours(regions)) {
     let from = regions[a],

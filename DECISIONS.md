@@ -1238,3 +1238,32 @@ Household Name adds the same five points at foreign markets. Keep all earned
 sea perks on the record. The short action labels, the invitation, the unlit
 scene, the gossip, the present, the greeting by name and the perk descriptions
 are drafts in `src/content/seas/reasonable.ts`.
+
+## D-154 · 2026-12-31 · Stopovers *(draft for Evan)*
+
+Append the eleven clusters to the thawed chart, after Arcadia’s seam has
+its site number. Keep the generator for bot planets and old replays as it was.
+Use a separate seed for the additions. Space three or four ordinary small
+islands evenly 675 units from each midpoint. That leaves room for a ship
+between them. Draw the chart names from the island lists for that circle,
+reserving former names too. Use the usual nicknames, themes, shore sites,
+fuel and ports. Leave the open water clear. There are 40 islands, 55 sites
+and 14 ports. Give the new ports their own news draws each round so they
+don’t change the luck of the old ports. Keep the planet in every earlier
+save as it stands.
+
+Keep the twelve gaps for sailing. Show the same number on both halves
+and give each its own warning. Spread a gap’s battering over the sum of its two stretches of
+rough water. A ship going round the shallows can take a little more damage.
+A stop shares its circle’s sailing rules and can send a boat home. A power
+can take an island there later. Neither side can control the cluster as a sea.
+Keep the sea counts, the gap survey and the thirty places for new story
+rocks to the original seas. Time the legs separately in the same weather
+as the first survey, using a sailing leviathan inside.
+
+Keep the Gatherers in Ur-Gamesh. Test their turn at the border with The
+Hollow Hill. The old test put both ships one unit from the middle of the
+stop. Keep the zoom limits and the browser test’s time limit. Send the
+repeated clicks together and check the last click separately. That test
+uses a generated planet with no stops, and the menu was open with Zoom
+out available when time ran out.

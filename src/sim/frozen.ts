@@ -8,7 +8,8 @@ import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
-import type { Site } from "./sites";
+import { homeCoal, type Site } from "./sites";
+import { addStopovers } from "./stopovers";
 import type { Island, Region, WindPattern, World } from "./world";
 
 /**
@@ -101,5 +102,7 @@ export function thePlanet(): { world: World; realms: Realms } {
   // Whatever a landmark is called by now, its island is called as well.
   for (const { id, island } of world.landmarks)
     (world.islands[island] as Island).name = MARKS[id].name;
+  homeCoal(world);
+  addStopovers(world, frozen.islands);
   return { world, realms: frozen.realms };
 }

@@ -36,7 +36,9 @@ describe("a sea's difficulty", () => {
         expect(region.difficulty).toBe(
           ring === "rim"
             ? Math.min(Math.abs(id - home), 12 - Math.abs(id - home))
-            : { inner: 8, deep: 7, hub: 9 }[ring],
+            : ring === "stopover"
+              ? [2, 4, 5, 6, 2, 4, 5, 8, 8, 8, 8][id - 25]
+              : { inner: 8, deep: 7, hub: 9 }[ring],
         );
         expect(bandOf(region)).toBe(ring === "hub" ? "hard" : expectedBand(region));
         expect(bandOrHub(region)).toBe(ring === "hub" ? "hub" : expectedBand(region));

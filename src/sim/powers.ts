@@ -2,7 +2,7 @@ import { POWER_IDS, POWERS, type PowerId, PURSE, REALM, VIEW } from "../content/
 import { callHome, landFleets, upkeepOf } from "./fleets";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
-import { holdsRegion, landOf, outerBand, outerRing } from "./regions";
+import { countsAsSea, holdsRegion, landOf, outerBand, outerRing } from "./regions";
 import { makePeace, passRivalry } from "./rivalry";
 import { int, type Rng, range, seedRng } from "./rng";
 import { think } from "./schemes";
@@ -64,7 +64,7 @@ export function seatPowers(
   const free = new Set(
     world.islands.filter(
       (i) =>
-        world.regions[i.region]?.ring !== "hub" &&
+        countsAsSea(world.regions[i.region]) &&
         dist(i, home) >= REALM.clear &&
         !game.holdings.some((h) => h.island === i.id),
     ),

@@ -4,7 +4,7 @@ import { TICKS_PER_SECOND } from "../content/tuning";
 import { newGame } from "../sim/game";
 import { domainOn } from "../sim/holdings";
 import { passPowers } from "../sim/powers";
-import { regionOf } from "../sim/regions";
+import { countsAsSea, regionOf } from "../sim/regions";
 import { type Game, type GameEvent, ticksIn } from "../sim/state";
 
 /** What becomes of a planet whose player never leaves harbour (T-606). */
@@ -54,7 +54,9 @@ export function standing(game: Game, day: number): Standing {
     Object.fromEntries(POWER_IDS.map((id) => [id, of(id)])) as Record<PowerId, number>;
   const held = new Map<string, number>();
   for (const { by, island } of game.domains) {
-    const key = `${by} ${regionOf(game, island)}`;
+    const region = regionOf(game, island);
+    if (!countsAsSea(game.world.regions[region])) continue;
+    const key = `${by} ${region}`;
     held.set(key, (held.get(key) ?? 0) + 1);
   }
   const controls = (id: PowerId) =>

@@ -9,6 +9,7 @@ import { DISC, SIGHT } from "../content/tuning";
 import { canReach, type Outline, watersOf } from "../sim/depths";
 import { embark, type Game, newGame } from "../sim/game";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
+import { countsAsSea } from "../sim/regions";
 import { seedRng } from "../sim/rng";
 import { clearSky, fillSky } from "../sim/sky";
 import { barToIsland, barToRock, withRock } from "../sim/story";
@@ -223,9 +224,13 @@ export function surveyOf(
   name: string,
   { world, home, powers, domains }: Pick<Game, "world" | "home" | "powers" | "domains">,
 ): Survey {
-  const { regions, islands, sites } = world;
+  // The original limits measure sea-to-sea gaps and sea counts. Stops stand inside those gaps.
+  const { islands, sites } = world;
+  const regions = world.regions.filter((r) => r.ring !== "stopover");
   const start = islandById(world, home);
-  const { shelves } = watersOf(world);
+  const shelves = watersOf(world).shelves.filter(
+    (s) => world.regions[s.region]?.ring !== "stopover",
+  );
   const hub = regions.findIndex((r) => r.ring === "hub");
   const isHub = (id: number) => id === hub;
   const shelfOf = (id: number) => shelves.find((s) => s.region === id) as Outline;
@@ -352,7 +357,7 @@ export function freePoints(most = 30): { region: string; points: FreePoint[] }[]
   const { world } = embark("0");
   const home = islandById(world, world.home);
   const found = world.regions
-    .filter((r) => r.ring !== "hub")
+    .filter(countsAsSea)
     .map((region) => ({ region, points: [] as FreePoint[], open: pointsIn(world, region) }));
   let left = most;
   while (left > 0 && found.some((f) => f.open.length > 0))
