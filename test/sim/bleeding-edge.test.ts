@@ -75,7 +75,9 @@ it("starts a test voyage three seas widdershins, with nine named contacts", () =
 });
 
 function answer(g: Game, name: string, index = 0) {
-  const c = claimCards(g).find((c) => g.world.islands[c.island]?.name === name);
+  const c = claimCards(g).find(
+    (c) => g.world.islands.find((i) => i.id === c.island)?.name === name,
+  );
   if (!c) throw Error(`No offer for ${name}`);
   const cmd = { type: "respond", island: c.island, step: c.step, choice: index } as const;
   const events = obey(g, cmd);
@@ -87,7 +89,7 @@ function answer(g: Game, name: string, index = 0) {
   return events;
 }
 function held(g: Game, name: string) {
-  return g.holdings.some((h) => g.world.islands[h.island]?.name === name);
+  return g.holdings.some((h) => g.world.islands.find((i) => i.id === h.island)?.name === name);
 }
 function dinner() {
   const g = start();
@@ -582,7 +584,7 @@ it("earns trust sooner under Handrail only at later harbours", () => {
   const goodwill = (choice: number, later: boolean) => {
     const g = settled(choice);
     const port = g.world.ports.find((p) => {
-      const land = g.world.islands[p.island];
+      const land = g.world.islands.find((i) => i.id === p.island);
       const sea = land && g.world.regions[land.region];
       return sea && sea.difficulty === (later ? 4 : 1) && p.makes.length;
     });

@@ -231,7 +231,7 @@ export function waysOnto(game: Game, island: number): readonly Holding["how"][] 
       !("steps" in story) &&
       !game.claims.conflicts.some((c) => c.island === island && c.result !== null)
     )
-      return [];
+      return story.force && game.claims.conflicts.some((c) => c.island === island) ? ["force"] : [];
     if (!premium(game, island) && !portOn(game, island)) return ["outpost", "force"];
     return ["agreement", "force"];
   }

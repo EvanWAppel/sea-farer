@@ -465,7 +465,7 @@ function faultInMemory(game: Game): Fault {
   }
   if (m.active === null && m.read === null) return null;
   if (
-    game.battle ||
+    (game.battle && m.active?.scene !== "message") ||
     game.meeting ||
     game.tale ||
     game.hub.stage === "asking" ||
@@ -598,6 +598,7 @@ function faultInClaims(game: Rec): Fault {
         ? !sea.all && holdings.some((h) => h.island === island)
         : king?.island !== island &&
           !story.choices.some((a) => (a.as ?? true) === result) &&
+          !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
           !(sea.button?.result === "works" && sea.button.as === result))
     )
       return "conflict";

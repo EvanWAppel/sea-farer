@@ -35,6 +35,23 @@ for (const key of ["KeyF", "KeyC"])
     await page.keyboard.press("KeyC");
     await expect(page.getByRole("dialog")).toContainText("FREE FRUNKLE");
   });
+test("the quay still opens on Claim with Plongar's invitation waiting", async ({ page }) => {
+  const game = start();
+  const host = game.world.islands.find((i) => i.name === "Well Away");
+  if (!host) throw Error("Missing Well Away");
+  for (const i of game.world.islands)
+    if (i.region === host.region && i !== host) takeIsland(game, i.id, "agreement");
+  await choose(page, { text: 200, motion: "less" });
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  await expect(page.getByRole("dialog", { name: "On the quay" })).toContainText("somebody *awful*");
+  const saved = parseSave(
+    await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST),
+    true,
+  );
+  expect(saved.memory.active?.scene).toBe("ashore");
+  expect(saved.claims.conflicts).toContainEqual({ island: host.id, result: null });
+});
+
 for (const burn of [true, false])
   test(`Flue with motion off, burning the goat ${burn}`, async ({ page }) => {
     const game = start();

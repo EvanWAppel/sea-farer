@@ -39,7 +39,7 @@ export const smallHours: SeaClaims = {
   },
   memories: Object.fromEntries(W.people.map((p) => [p.name, { greetings: p.greetings }])),
   first,
-  firstOnClaim: "port",
+  beforeClaim: "always",
   aboard,
   activities: (game, _tools, here) => extra(game, here),
   canOffer,
@@ -159,7 +159,7 @@ export const smallHours: SeaClaims = {
     speaker: voice(L.quay),
     text: W.eight,
     turns: [`${L.switch} · ${W.eight}`, `${L.grug} · ${W.chimney}`],
-    stage: poem,
+    prepare: (game, conflict) => poem(game) ?? conflict,
     choices: [
       { says: L.hand, as: "handed", after: W.bag, who: voice(L.grug), act: handOver },
       { says: L.write, as: "forgiven", act: startPoem },

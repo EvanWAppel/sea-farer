@@ -2,6 +2,7 @@ import { DRIVING } from "../content/drives";
 import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
+import { GREEN } from "../content/seas/greenwood";
 import { EDEN } from "../content/seas/reasonable";
 import type { Effects } from "../content/trades";
 import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, ROUGH, TOO_DEEP } from "../content/tuning";
@@ -16,7 +17,9 @@ import { following } from "./reasonableSea";
 import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
+import { pace } from "./seas/afterglow";
 import { marketHandling } from "./seas/edge-water";
+import { swamped, wearing } from "./seas/greenwood";
 import { pace as resortPace } from "./seas/mai-tai-town";
 import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
@@ -122,8 +125,13 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
     handling.speed *= EDEN.speed;
     handling.thrust *= EDEN.speed;
   }
-  const pace = share * resortPace(game);
-  handling.speed *= pace;
-  handling.thrust *= pace;
+  if (wearing(game)) {
+    handling.speed *= GREEN.speed;
+    handling.thrust *= GREEN.speed;
+  }
+  const speed = share * pace(game) * resortPace(game);
+  handling.speed *= speed;
+  handling.thrust *= speed;
+  if (swamped(game)) return { ...handling, speed: 0, thrust: 0 };
   return stormed(game, at, ship, handling);
 }

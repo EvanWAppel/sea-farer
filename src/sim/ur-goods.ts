@@ -11,6 +11,7 @@ import { AT_REST, hasBerth, moveOver, sailTicks } from "./fleet";
 import { canAfford, pay } from "./port";
 import { fitDrive } from "./refits";
 import { remember, written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { type Command, type Game, type GameEvent, type Refusal, refuse, secondsOf } from "./state";
 import { hasTemple, templeStands } from "./temples";
 import { effectsWith } from "./trades";
@@ -27,11 +28,11 @@ export function offersOn(game: Game, island: number): UrPurchase[] {
 }
 export function salesOn(game: Game, island: number) {
   return waresOn(game, island)
-    .filter((w): w is Sale => typeof w !== "string")
+    .filter((w): w is Sale => typeof w !== "string" && (!w.available || w.available(game)))
     .map((w) => ({
       ...w,
       about: [
-        w.level > 1 && needsLevel(w.level),
+        w.showLevel !== false && w.level > 1 && needsLevel(w.level),
         game.claims.forced.includes(island) && w.short ? w.short : w.about,
       ]
         .filter(Boolean)
@@ -48,12 +49,14 @@ function shipBar(game: Game, hull: HullId): Refusal | null {
 }
 export function barToSale(game: Game, island: number, sale: Sale): Refusal | null {
   if ("drive" in sale && sale.fittedFirst && game.ship.drive === sale.drive) return "fitted";
+  if ("fitted" in sale && sale.fitted(game)) return "fitted";
   if (levelOf(game) < sale.level) return "level";
+  if (sale.goods && !canAfford(game, sale.goods)) return "short";
   if ("drive" in sale) {
     const { drive } = sale;
     if (game.ship.drive === drive) return "fitted";
     if (cargoWeight({ ...game.ship, drive }) > capacity(game)) return "too-heavy";
-  } else {
+  } else if ("gives" in sale) {
     const { gives } = sale;
     const sea = written(game.world, islandById(game.world, island).region);
     const bar =
@@ -81,6 +84,8 @@ export function buyAtSea(game: Game, command: Extract<Command, { type: "sea-buy"
   const why = barToSale(game, here.id, sale);
   if (why) return refuse(why);
   game.coin -= sale.coin;
+  if (sale.goods) pay(game, sale.goods);
+  if ("fit" in sale) return sale.fit(game, seaTools());
   if ("drive" in sale)
     return [
       ...fitDrive(game, sale.drive),
@@ -115,6 +120,9 @@ const wares = {
   lamp: { gear: "bigLamp" },
   bitumen: { good: "bitumen" },
   steam: { drive: "steam" },
+  strakes: { gear: "strakes" },
+  brig: { hull: "brig" },
+  frigate: { hull: "frigate" },
   sloop: { hull: "sloop" },
   tar: { gear: "tar" },
 } as const;
@@ -141,7 +149,11 @@ export function barToPurchase(game: Game, island: number, what: UrPurchase): Ref
     if (ship.drive === "steam") return "fitted";
     if (cargoWeight({ ...ship, drive: "steam" }) > capacity(game)) return "too-heavy";
   }
-  if (what === "sloop") {
+  if (what === "strakes") {
+    const bar = barToFit(ship, what);
+    if (bar) return bar;
+  }
+  if (what === "sloop" || what === "brig" || what === "frigate") {
     const bar = shipBar(game, what);
     if (bar) return bar;
   }
@@ -171,6 +183,11 @@ export function buyOnShore(game: Game, what: UrPurchase): GameEvent[] {
       return [];
     case "steam":
       return [...fitDrive(game, what), { type: "refitted", called: game.called, drive: what }];
+    case "strakes":
+      ship.gear.push(what);
+      return [];
+    case "brig":
+    case "frigate":
     case "sloop":
       return launch(game, here, what);
   }

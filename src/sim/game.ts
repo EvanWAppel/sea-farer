@@ -36,7 +36,7 @@ import { thePlanet } from "./frozen";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
-import { abandon, build, claim, station, takeIsland } from "./holdings";
+import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { invest, passCollectors } from "./industry";
 import { loseShip } from "./loss";
@@ -58,8 +58,11 @@ import { seedRng } from "./rng";
 import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { remember, written } from "./sea-memory";
+import { seaTools } from "./sea-tools";
 import { passageOfAdmiral } from "./seas/admiral";
 import { marketWater, stopAtRail } from "./seas/edge-water";
+import { passWater } from "./seas/greenwood-water";
+import { passIce } from "./seas/kopekiya-water";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
@@ -252,10 +255,16 @@ export function obey(game: Game, command: Command): GameEvent[] {
   // An opponent taking the first turn can finish a fight in the order that starts it.
   const end = events.find((e) => e.type === "battle-over");
   const how =
-    end?.how ?? (!game.battle && events.some((e) => e.type === "spoils") ? "spoils" : null);
+    end?.how ??
+    (!game.battle && events.some((e) => e.type === "spoils")
+      ? "spoils"
+      : command.type === "battle" &&
+          events.some((e) => e.type === "battle" && e.note.what === "round")
+        ? "round"
+        : null);
   if (how)
     for (const sea of SEA_CLAIMS)
-      if (game.seas[sea.sea]) events.push(...(sea.onBattle?.(game, how, takeIsland) ?? []));
+      if (game.seas[sea.sea]) events.push(...(sea.onBattle?.(game, how, seaTools()) ?? []));
   settleFuel(game.ship);
   topUp(game);
   if (events[0]?.type !== "refused") syncRoster(game);
@@ -312,14 +321,18 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       meetNeighbours(game);
-      const land = game.world.islands.find((i) => atCoast(i, ship));
-      const sea = land && written(game.world, land.region);
-      if (sea?.onAnchor) remember(game, sea);
-      const landed = land && sea?.onAnchor?.(game, land.id);
+      const arrivals: GameEvent[] = [];
+      const landing = game.world.islands.find((i) => atCoast(i, ship));
+      if (landing)
+        for (const sea of SEA_CLAIMS) {
+          if (!sea.onAnchor) continue;
+          if (game.world.regions[landing.region]?.name === sea.sea) remember(game, sea);
+          if (game.seas[sea.sea]) arrivals.push(...(sea.onAnchor(game, landing.id) ?? []));
+        }
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
       return [
-        ...(landed ?? []),
+        ...arrivals,
         ...collect(game),
         ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
       ];
@@ -543,11 +556,16 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
     }
     return events;
   }
-  events.push(...passDrive(game));
+  events.push(...passDrive(game), ...passWater(game));
   if (hit) events.push(...collide(game, hit));
-  events.push(...weather(game));
+  events.push(...passIce(game), ...weather(game));
   passSky(game);
   events.push(...passStorms(game));
+  const sea = written(world, game.region);
+  if (sea?.onSail) {
+    remember(game, sea);
+    events.push(...sea.onSail(game));
+  }
   events.push(...depth);
   // A leak must not finish the last point spared on a homeward passage, even
   // on the tick she reaches the shelf. Other damage has already been applied.

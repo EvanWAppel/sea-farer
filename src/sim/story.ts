@@ -98,7 +98,9 @@ export function raiseRock(world: Land, { x, y }: Vec): Island {
   });
   const { id: region } = regionAt(world, { x, y });
   const reach = Math.max(...coast);
-  const rock = { id: world.islands.length, region, name: "", nick: "", x, y, coast, reach };
+  // Combined shores leave gaps in the list without changing the surviving IDs.
+  const id = world.islands.reduce((next, i) => Math.max(next, i.id + 1), 0);
+  const rock = { id, region, name: "", nick: "", x, y, coast, reach };
   const island = { ...rock, seen: false };
   // A new list, as what is worked out about the sea is kept by the one it is of.
   world.islands = [...world.islands, island];

@@ -4,7 +4,7 @@ import { CLAIMING } from "../content/empire-words";
 import { BARS } from "../content/fleet-words";
 import { REFUSED } from "../content/text";
 import { PEOPLE_WORDS } from "../content/ur-people";
-import { amendsLabel } from "../sim/sea-talk";
+import { amendsLabel, visitTalk } from "../sim/sea-talk";
 import type { Command, Game } from "../sim/state";
 import { conversation, mooredSkiff, optionsHere } from "../sim/ur-people";
 import { Choice } from "./Choice";
@@ -30,7 +30,11 @@ export function Offers({ game, order }: Props) {
       )}
       {optionsHere(game).map((scene) => (
         <button key={scene} type="button" onClick={() => order({ type: "conversation", scene })}>
-          {scene === "amends" ? amendsLabel(game) : PEOPLE_WORDS[scene]}
+          {scene === "visit" || scene === "inspect"
+            ? visitTalk(game)?.speech.label
+            : scene === "amends"
+              ? amendsLabel(game)
+              : PEOPLE_WORDS[scene]}
           {scene === "skiff" && <small>{skiff?.called}</small>}
         </button>
       ))}

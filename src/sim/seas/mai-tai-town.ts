@@ -14,7 +14,9 @@ const log = (text: string): GameEvent[] => [{ type: "claim-log", text }];
 const all = Object.values(ingredients);
 const complete = (g: Game) => all.every((t) => g.claims.things.includes(t));
 const held = (g: Game, name: string) =>
-  g.claims.problems.some((p) => p.claimed && g.world.islands[p.island]?.name === name);
+  g.claims.problems.some(
+    (p) => p.claimed && g.world.islands.find((i) => i.id === p.island)?.name === name,
+  );
 function give(g: Game, item: string) {
   if (!g.claims.things.includes(item)) g.claims.things.push(item);
   return [];
@@ -23,7 +25,7 @@ function consume(g: Game) {
   g.claims.things = g.claims.things.filter((item) => !all.includes(item));
 }
 export function collect(g: Game, id: number) {
-  const name = g.world.islands[id]?.name;
+  const name = g.world.islands.find((i) => i.id === id)?.name;
   const item = name && ingredients[name];
   if (!item || memory(g).settled !== null) return;
   const used = name === "Lounger" ? W.fruit : name === "Little Umbrella" ? W.stool : undefined;
@@ -40,7 +42,7 @@ export function ready(g: Game) {
   return g.seas[TOWN]?.facts.mixed === true;
 }
 
-export function visit(g: Game, name: string, main?: Step): Step | undefined {
+export function business(g: Game, name: string, main?: Step): Step | undefined {
   const m = g.seas[TOWN],
     f = m?.facts;
   const extra: Answer[] = [];
@@ -55,7 +57,8 @@ export function visit(g: Game, name: string, main?: Step): Step | undefined {
         complete(g) &&
         (f?.ending === "poured" ||
           g.claims.conflicts.some(
-            (c) => c.result === null && g.world.islands[c.island]?.name === name,
+            (c) =>
+              c.result === null && g.world.islands.find((i) => i.id === c.island)?.name === name,
           ))
       ) {
         extra.push({
@@ -165,7 +168,7 @@ export function finish(g: Game, { island, step, choice }: ClaimResponse): GameEv
   if (step === "conflict") {
     m.facts.ending = choice === 0 ? "served" : "poured";
     consume(g);
-  } else if (g.world.islands[island]?.name === "Proof") {
+  } else if (g.world.islands.find((i) => i.id === island)?.name === "Proof") {
     m.facts.taster = g.ship.logbook?.crew[choice - 1]?.name ?? PEOPLE_WORDS.cook;
   }
   return [];
@@ -256,7 +259,7 @@ export function finishEncounter(
   kind: string,
   _island: number | undefined,
   choice: number | null,
-) {
+): undefined {
   if (kind !== "encounter") return;
   const f = memory(g).facts;
   if (choice === 1) {
@@ -268,8 +271,9 @@ export function validTown(g: Game) {
   const m = memory(g),
     f = m.facts;
   const end =
-    g.claims.conflicts.find((c) => g.world.islands[c.island]?.name === "Last Call")?.result ??
-    undefined;
+    g.claims.conflicts.find(
+      (c) => g.world.islands.find((i) => i.id === c.island)?.name === "Last Call",
+    )?.result ?? undefined;
   if (f.ending !== end || ((end || m.pressed) && !f.mixed) || (f.mixed && !end && !complete(g)))
     return false;
   if (f.calendarDays !== (f.forest ? R.years * R.daysPerYear : undefined)) return false;

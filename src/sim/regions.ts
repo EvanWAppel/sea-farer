@@ -38,7 +38,7 @@ export function bonusOf(region: number): BonusId {
   return BONUS_IDS[region % BONUS_IDS.length] as BonusId;
 }
 
-/** An island by its id, which on every real planet is its place in the list, so look there first. */
+/** Try the original position first. Combining shores can leave gaps in the IDs. */
 export function landOf({ world }: Pick<Game, "world">, id: number): Island {
   const likely = world.islands[id];
   return likely?.id === id ? likely : islandById(world, id);

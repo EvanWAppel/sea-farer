@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
-import { askAshore } from "../app/contact";
+import { askAshore, welcomeBeforeClaim } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
@@ -32,7 +32,6 @@ import {
 } from "../render/view";
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
-import { talkFor } from "../sim/sea-talk";
 import { atLanding, atSea, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
@@ -194,12 +193,8 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });
     const scene =
       (next === "port" || next === "claim") && !firstLanding(game) ? atLanding(game) : null;
-    const talk = next === "claim" && scene ? talkFor(game, "ashore") : undefined;
-    const first = talk?.kind === "first" && talk.sea.firstOnClaim;
     const landing =
-      next === "port" || first === "port" || (first === "ashore" && scene === "ashore")
-        ? scene
-        : null;
+      next === "port" || (scene && welcomeBeforeClaim(game, scene === "ashore")) ? scene : null;
     if (landing) session.order({ type: "conversation", scene: landing });
     const target = landing ? "port" : next === "port" && askAshore(game) ? "claim" : next;
     if (target === "claim" && claimCards(game)[0]?.card.turns)
@@ -225,6 +220,8 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const order = (command: Command) => {
     const was = game.memory.active?.scene;
     session.order(command);
+    if (was === "ashore" && !game.memory.active && welcomeBeforeClaim(game))
+      session.order({ type: "conversation", scene: "ashore" });
     // Somebody we bought out may have two things to say on the same landing.
     if (was === "bought" && !game.memory.active && atLanding(game) === "second")
       session.order({ type: "conversation", scene: "second" });
@@ -522,13 +519,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
             session={session}
             scene={session.scene}
             keys={ownKeys}
-            covered={screen !== null}
+            covered={screen !== null || !!game.memory.active}
             problem={problem}
             order={order}
             refresh={() => refresh(undefined)}
             onMenu={() => show("menu")}
             lesson={lessons.card}
           />
+          {game.memory.active && <Conversation game={game} order={order} />}
         </Keys.Provider>
       ) : (
         <>

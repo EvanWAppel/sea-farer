@@ -1,7 +1,8 @@
-import type { BattleOutcome, SeaActions, Step } from "../../content/claiming";
+import type { BattleOutcome, Step } from "../../content/claiming";
 import { NEON } from "../../content/neon";
 import { bleedingEdge, clues, EDGE, MARKET } from "../../content/seas/bleeding-edge";
 import { HULL, RIG } from "../../content/tuning";
+import type { SeaTools } from "../sea-tools";
 import { type ClaimResponse, type Game, type GameEvent, ticksIn } from "../state";
 import type { raiseRock } from "../story";
 import type { World } from "../world";
@@ -17,13 +18,13 @@ function memory(g: Game) {
   return m;
 }
 
-export function chart(world: World, region: number, add: typeof raiseRock) {
-  const centre = world.regions[region];
+export function chart(world: World, add: typeof raiseRock) {
+  const centre = world.regions.find((r) => r.name === MARKET);
   const contacts = bleedingEdge.contacts;
   if (!centre || !contacts) throw Error(MARKET);
   for (const place of [...world.regions, ...world.islands])
     if (place.nick === "Hush") place.nick = EDGE.oldNick;
-  const locals = world.islands.filter((i) => i.region === region);
+  const locals = world.islands.filter((i) => i.region === centre.id);
   if (locals.length + 1 !== contacts.length) throw Error(`Unexpected island count in ${MARKET}`);
   for (const [i, land] of locals.entries()) {
     const person = contacts[i + 1];
@@ -75,7 +76,7 @@ export function greeting(g: Game, id: number) {
   return { opening: open.filter(Boolean).join(" "), ...(line && { line }) };
 }
 
-function nerve(g: Game, actions: SeaActions) {
+function nerve(g: Game, actions: SeaTools) {
   let turns: number = EDGE.hold;
   for (const perk of actions.perksOf(g)) {
     if (perk.name === "Devout" || perk.name === "Bureaucrat") turns += EDGE.favour;
@@ -87,7 +88,7 @@ const used = (n: number) => (n * (n + 1)) / 2;
 function water(g: Game, n: number) {
   return EDGE.room + (g.ship.gear.includes("keel") ? EDGE.keel : 0) - used(n);
 }
-export function dinner(g: Game, here: boolean, actions: SeaActions): Step | null {
+export function dinner(g: Game, here: boolean, actions: SeaTools): Step | null {
   const m = g.seas[MARKET],
     f = m?.facts;
   const end = bleedingEdge.conflict;
@@ -117,18 +118,18 @@ export function dinner(g: Game, here: boolean, actions: SeaActions): Step | null
       text,
       hideButton: true,
       choices: [
-        { says: EDGE.holdOn, next: 0, ...(over && { after: EDGE.over }) },
-        { says: EDGE.turn, next: 0, ...(!ahead && { after: EDGE.early }) },
+        { says: EDGE.holdOn, defer: true, ...(over && { after: EDGE.over }) },
+        { says: EDGE.turn, defer: true, ...(!ahead && { after: EDGE.early }) },
       ],
     };
   }
-  return { text: EDGE.dare, choices: [{ says: EDGE.another, next: 0 }] };
+  return { text: EDGE.dare, choices: [{ says: EDGE.another, defer: true }] };
 }
 
 export function afterAnswer(
   g: Game,
   { island, step, choice }: ClaimResponse,
-  actions: SeaActions,
+  actions: SeaTools,
 ): GameEvent[] {
   const f = memory(g).facts;
   const name = landOf(g, island).name;
@@ -185,7 +186,7 @@ export function validMarket(g: Game) {
     const land = g.world.islands.find((i) => i.name === name);
     return land && m.answers[land.id];
   };
-  const end = g.claims.conflicts.find((c) => g.world.islands[c.island]?.name === "Slurp");
+  const end = g.claims.conflicts.find((c) => landOf(g, c.island).name === "Slurp");
   const settled = m.settled !== null;
   for (const name of [
     ...Object.keys(clues),
@@ -245,7 +246,7 @@ export function luckyShot(g: Game, at: number, events: GameEvent[]) {
 
 export function afterDuel(g: Game, how: BattleOutcome): GameEvent[] {
   const f = g.seas[MARKET]?.facts;
-  if (typeof f?.foe !== "number") return [];
+  if (how === "round" || typeof f?.foe !== "number") return [];
   if (how === "won" || how === "they-sank") {
     f.won = "fight";
     f.fightAt = g.tick;

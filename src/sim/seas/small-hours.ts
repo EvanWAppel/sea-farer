@@ -19,7 +19,9 @@ import type { Island } from "../world";
 
 function ending(g: Game) {
   const result = g.claims.conflicts.find(
-    (c) => g.world.regions[g.world.islands[c.island]?.region ?? -1]?.name === UR_GAMESH,
+    (c) =>
+      g.world.regions[g.world.islands.find((i) => i.id === c.island)?.region ?? -1]?.name ===
+      UR_GAMESH,
   )?.result;
   return result === "burned" || result === "kept" ? result : null;
 }
@@ -88,7 +90,7 @@ export function answer(g: Game, { island, step }: ClaimResponse): GameEvent[] {
     f.scene = String(result);
     delete f.line;
   }
-  if (g.world.islands[island]?.name === "Log") {
+  if (g.world.islands.find((i) => i.id === island)?.name === "Log") {
     if (step === 1) {
       f.berries = W.rules.berries;
       f.breakfast = true;
@@ -99,15 +101,17 @@ export function answer(g: Game, { island, step }: ClaimResponse): GameEvent[] {
   return [];
 }
 export function anchor(g: Game, id: number): GameEvent[] {
+  const land = g.world.islands.find((i) => i.id === id);
+  if (!land || g.world.regions[land.region]?.name !== W.sea) return [];
   const f = facts(g);
   f[`door${id}`] = true;
-  if (g.world.islands[id]?.name === "Log" && f.gift !== undefined) f.returned = true;
-  if (f.ending === "goat" && g.world.islands[id]?.name === "Tinder") f.bigger = true;
+  if (land.name === "Log" && f.gift !== undefined) f.returned = true;
+  if (f.ending === "goat" && land.name === "Tinder") f.bigger = true;
   return [];
 }
 export function canOffer(g: Game, id: number, step: number) {
   return (
-    g.world.islands[id]?.name !== "Log" ||
+    g.world.islands.find((i) => i.id === id)?.name !== "Log" ||
     step !== 2 ||
     Number(g.seas[W.sea]?.facts.berries) >= W.rules.handful
   );
@@ -289,14 +293,17 @@ export function handOver(
   g.boats.push(foe);
   return [log(W.labels.sack), log(W.steer), ...startBattle(g, foe.id, "you")];
 }
-export const afterBattle: NonNullable<SeaClaims["onBattle"]> = (g, how, takeIsland) => {
+export const afterBattle: NonNullable<SeaClaims["onBattle"]> = (g, how, { takeIsland }) => {
+  if (how === "round") return [];
   const f = facts(g);
   if (f.fighting !== undefined) {
     const id = f.fighting;
     delete f.fighting;
     if (how !== "won") g.boats = g.boats.filter((b) => b.id !== id);
     if (how !== "won" && how !== "they-sank") return [];
-    const conflict = g.claims.conflicts.find((c) => g.world.islands[c.island]?.name === "Flue");
+    const conflict = g.claims.conflicts.find(
+      (c) => g.world.islands.find((i) => i.id === c.island)?.name === "Flue",
+    );
     if (!conflict) throw Error("missing conflict");
     conflict.result = "handed";
     memoryOf(g).settled = g.tick;
@@ -335,7 +342,7 @@ export function aboard(g: Game): Speech | undefined {
       answers: L.visit.map((label) => ({ label, reply: [] })),
     };
 }
-export const onTalk: NonNullable<SeaClaims["onTalk"]> = (g, kind, id, choice, passQueues) => {
+export const onTalk: NonNullable<SeaClaims["onTalk"]> = (g, kind, id, choice, { passQueues }) => {
   if (kind === "first" && id !== undefined) anchor(g, id);
   if (kind !== "visit") return;
   const f = facts(g);
@@ -419,7 +426,9 @@ export function valid(g: Game) {
   const m = g.seas[W.sea];
   if (!m) return true;
   const f = m.facts;
-  const conflict = g.claims.conflicts.find((c) => g.world.islands[c.island]?.name === "Flue");
+  const conflict = g.claims.conflicts.find(
+    (c) => g.world.islands.find((i) => i.id === c.island)?.name === "Flue",
+  );
   const result = conflict?.result;
   const count = (v: unknown, max: number) =>
     v === undefined || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max);

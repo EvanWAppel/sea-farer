@@ -1347,6 +1347,100 @@ Keep the seventeen original speakers in the greeting snapshot and add the
 nine from each sea. Each new contact has one greeting across all three
 moods until the expression sheets arrive.
 
+## D-160 · 2026-12-31 · Kopekiya *(draft for Evan)*
+
+Fit [Kopekiya](docs/backlog/kopekiya.md) to What the Tide Kept on new charts. There
+were ten islands. Put the smallest one's fibre on the opposite shore of Sapog,
+which already had fibre. That keeps the two ports, every site, the other island
+ids and the crossings. Put Blankograd on the large island and Kotel by the coal.
+Keep the crew's old names. Leave old charts alone. Give the nameplate ivory
+letters on slate. On the grey form use red boxes, black bars until the first
+anchoring and fixed-width type. Snow stands still with motion off. The ice
+keeps its real position so the player can steer. Start with eighteen paths,
+clear of shore, and five hull points a second under way in ice.
+
+Use **F** or **C** for the first visit. Show bare feet by the ship. Count a load
+the flagship fishes as one catch and put SHOES in the third net. Keep Fenya's
+errand after purchase or force, even across the choice. Forging puts shoes on
+even if the player still has the folder. Stamp the player on first anchoring at
+Pechat. Keep one blank form at a time. Put the free resume under **I** with the
+player's name, claims on record and ships lost. Read these afresh each time.
+Use an ordinary berth and hand for Osip, name him in the log and keep which
+Osip in the answer. Let the player make room before picking. Sell four coal
+at a time for one coin and use the usual level two and 200 coin for steam.
+
+Odarka waits until the eighth claim. Start the chosen errand then, with no
+perk or handover until the last stop. Collect files in any order. Use the
+existing sea record for the papers, visits, choice and errands. A shore can
+offer business alongside a problem or after it. A load for sale checks hold
+space and coin. A conflict can have stops of its own. The short labels,
+directions, queue and match prompts, stamp, notices, wary and warm greetings,
+resume headings and perk descriptions in the sea file are drafts.
+
+Use local pirate stops for inspections until settlement. Start at twelve
+coin, with the ordinary rules for a short purse and a fight. Talking works
+every time. Give the three filing powers ten points more trust for Bureaucrat
+or ten fewer for Firebrand, both now and in the long run. Keep the Unmoored
+out of it. Bureaucrats get a short greeting from traders and miss the painter,
+namesake and auction offers. Keep ordinary trade. For a Firebrand halve the
+patrol chase distance and charge three quarters to sign on ordinary hands,
+rounded up. Keep other seas' perks.
+
+## D-161 · 2026-12-31 · Greenwood *(draft for Evan)*
+
+On new charts give [Greenwood](docs/backlog/greenwood.md) the third turnwise
+shelf. Keep its market at Stumpage. To fit nine islands keep the Dated Orchard
+and its gathering place together on a free stretch of Slice's shore. Keep the
+remaining island numbers and leave saved charts alone. Record visits, clues,
+the cardigan, the couple, the blessing, hazards and rumours as facts in the
+sea's record. No new save version. Use dark fir green and cream on the plate
+(#193932 and #ffefd1, 11.07 to 1). Anchor off a coast to clear its photo.
+
+Let Gary speak before any business. Ask again about the pizza to use it as a
+clue. Leave all five questions optional. Hearing Bev ends the warnings.
+Use the Duchess and numbers 2 to 19 for Doug's entries. Keep still and give
+Slacks a belt in one answer each. Use morning for both of Ramón's answers.
+Count a day of sailing in the cardigan across stops, at 88% speed. Let the
+crew keep it or give it back when the day is up. Carry the letter and the
+bucket as story items. A party can still follow a purchase or a beating
+until the agents' argument ends.
+
+Use the usual invitation and let the player put it off, even after a warning.
+Keep a one-use offer on the last turn through a reload. After a long speech,
+mark the offer seen when the player answers or leaves that turn. Opening
+the speech again mustn't offer a second go.
+Charge a Devout or a Bureaucrat 1,000 coin on accepting a survivor's answer.
+Iconoclast takes precedence. Put both agents aboard the same defending ship
+for a fight. Keep the blessing separate from the survivor's perk. Use the
+usual transfer of command at Bev's yard. Price strakes at 150, diesel at
+400 and each sailing ship at its hull's value. Shorten the sales pitch
+after force.
+
+Start fog at 48% sight for 30 seconds in 90. A log 520 units ahead drifts
+nine units in 24 seconds, at most once in 36 seconds. Within 42 it leaves
+at most 34 hull. Try a breach every 30 seconds in deep water, 18% near
+(520 units), otherwise 940 away. Give five seconds' warning and show the
+bed for three. Within 145 of a near breach lose 18 hull and six seconds.
+
+Give Believer two identical rumour marks in each other difficult sea
+outside the hub, 1,350 units out. Within 200 one gives a wreck with 40
+stock, the other nothing. For Skeptic show the trader's margins, a weaker
+pirate's bluff and boats in company at hail. Keep the same prices and odds.
+
+The new short action labels, clues, stage directions, mood cues, shop labels,
+perk descriptions, boat remarks and log notices are drafts in
+`src/content/seas/greenwood.ts` and `src/content/ur-goods.ts`. Keep the
+crossing test on this same shelf under its new name. For the leader-line
+test put Stumpage's old, longer name back on the test chart to keep the
+same squeeze on the lettering.
+
+With Kopekiya on the same chart, keep the crossing sample on its old shelf
+under that name too. Let a trader say “Busy.” to a Bureaucrat and still show
+the price warning for a Skeptic. Keep the same order for inspections and
+remarks about the cardigan. Both seas use the same hooks for combining
+shores, greeting a visitor and preparing a conflict. Keep ice and the
+breaching bed on their own sides of the collision check.
+
 ## D-162 · 2027-01-01 · The Bleeding Edge *(draft for Evan)*
 
 Keep the eight island numbers in order from Ladle Row to Brake. Add Slurp
@@ -1450,3 +1544,102 @@ Keep each shore’s order of business. At Checkout, Claim leaves the comb
 for Land and an installed sun deck takes precedence over its level. In The
 Small Hours the quay waits its turn behind the comb and the spare errands
 wait for Claim to reopen. On Suun the lesson stays open after the cup.
+
+## D-164 · 2027-01-01 · The Afterglow *(draft for Evan)*
+
+The fourth shelf had eight islands. Keep the shelf, channels, island numbers and old
+saves. Add Lid (The Hatch) on new charts only, a circle of radius 100 at −600, −500
+from the sea's centre. Give Plongar the distant island. Number the figures in the
+entry's order. Use dark ink on orange, turquoise water, smiles and arrows. Mark
+the chalk on the chart too. Enlarge the crater by 15%. Fade through white once
+in 1.8 seconds, with no fade under reduced motion. These settings and the draft
+action labels, questions, stage cues, ruling names, warnings, shop and perk text
+are in `src/content/seas/afterglow.ts`. Keep the entry's words for each greeting
+and use shorter extracts for the other two moods.
+
+Keep the sea's facts in the existing record. Supply simulation functions when a
+sea runs, to avoid loading the registry in a circle. Allow extra islets, repeat
+landings, greetings by outcome, work finishing during talk, effects before the
+first landing, shops with goods and fittings, and a choice that stays open for
+a second signature or a chase. The welcome also comes before a local claim.
+Waiting advances the queues by a quarter day. Give up to 30 provisions, as many
+as fit. Two remarks balance Norman. A hymn and a march cost nothing to try.
+
+A core costs 1,800 coin and four glow. Ida takes 350 coin at level 5 under O2c.
+Lead costs 5% speed. Use a radius of 345 around lit ruins and the storms already
+on the chart for warm rain. After eight seconds of exposure, lose 25% speed
+until anchored in harbour. A glowing ship is spotted 50% farther off at night.
+Keep the lining by ship name and the second life by muster name. Reserve those
+names against reuse. A returned hand keeps their work and costs three points of
+welcome at foreign markets while aboard. Leave actual goodwill alone.
+
+Treat local glow as a plentiful export while the machine runs. Stop sales and
+the local dangers on switching off. Award the gardens, Well Away and the
+blessing on catching Plongar. The Attendants lose five points of regard.
+Use the longest clear run up to 1,600 on the shelf, trying along the rim first.
+Plongar starts 215 ahead, 335 for a Devout, sails at 62 and pauses five seconds
+for each throw. Chairs and anchor slow the ship by 28% for 1.5 seconds within
+65. Catch him within 100. Other boats leave the chase alone. A lost chase
+reopens Claim without reopening the switch.
+
+## D-165 · 2026-12-31 · The Neighbours *(draft for Evan)*
+
+On new charts name the fourth rim sea widdershins after the landmarks have
+been placed. Pair the eight shores by row and then west to east. Add Between
+at (−124, 380) from the centre in clear water. Its crew name is Four Doors.
+Keep the landmark. Use cream on brown for the nameplate (11.42 to 1) and
+draw the torn quarters, rocks and small scenes in ink. Bring the pair back
+to the bench every third day. Show the bunting for a day every 365 days
+from the brawl. Tell the next morning in the log without advancing the clock.
+
+Ask the official on anchoring. Count distinct harbours for the crew’s remark.
+Use F for the ladder and the lace, C for errands and Magda’s offer. Keep the
+four answers even if asked before Evermore. Try four doors in any order,
+starting over on a repeat. Two questions at the fair. Put the pantry note,
+Nib’s reaction and Pock’s last line in the log. Let all four blame
+“one of the others” for the wall without saying who wrote on it. Amends cost
+50 coin. Keep the grudge until paid, then use the ending at ordinary warmth.
+
+Use a brig for Magda and a sloop for patrols, both with guns and muskets
+within 350 units. The offer follows the player. The fight stays in this sea.
+The four visitors take no berths and argue at the start and every three
+rounds. Use ordinary battle losses and spoils. Rotate the patrol daily and
+check origins on the muster. A rock within 45 units costs eight hull, at
+most once per 0.02 days. The lace costs 140 coin at level five. Give it
+30% more rail strength wherever the player goes, with no slot needed.
+
+Common Enemy keeps local stability at least at the starting outpost value.
+Add five points to strangers’ margins and greet warily until the third
+anchoring. Exempt home, holdings and markets visited before the decision.
+For Good Neighbour rotate new hands through the four home islands. A mixed
+watch gathers 10% faster. Cycle the five letters six days apart. Offer
+“Take turns.” or “Ask Magda.” Put off a letter and the sender’s island
+sulks until answered. Use Between for unsigned mail. Ask again in two days.
+
+Keep the existing sea record and speech cursor. Add hooks for putting a sea
+on the chart, anchoring and sailing, extra visits and messages, battle
+challenges, loyalty, reception, prices, recruitment and equipment. Spend
+a one-off button on answering or closing its last turn so reopening a long
+offer cannot bring it back. The short labels, questions, replies, patrols,
+sale, perk descriptions, notices and wary and warm lines in
+`src/content/seas/neighbours.ts` and `neighbours-words.ts` are drafts.
+
+On the chart shared with D-160, D-161 and D-164, add Lid and Between
+before joining shores. Look up islands by ID after that, since two positions
+are gone. Keep both saved speech names. Use the same hooks for repeat
+landings, optional questions, greetings, anchoring and preparing a conflict. Gary,
+Bev and Fenya still speak before Claim when another invitation waits.
+The committee waits until there is no open conflict.
+
+Joining D-158 through D-165, place the islands added only to new charts
+before Slurp so that adding it to an older chart gives it the same number.
+Use island IDs after combining shores. A single anchoring can count both
+a local visit and a foreign one for Magda. Open calendar doors only in
+The Small Hours. Send rounds, results and the end of spoils through one
+battle hook. Keep the sellers’ own words and the order of their checks.
+Share one set of tools at play time and one way to prepare a conflict.
+Keep optional errands at sea separate from the local card at anchor.
+For the engine and helm tests, check full nuclear thrust first, then wait
+at rest for scrap-sickness before measuring speed. D-164 applies in open
+water too. Otherwise the ship coasts on the speed it built up before the
+crew fell ill.

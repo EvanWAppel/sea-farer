@@ -1,5 +1,6 @@
 import { SEA_CLAIMS, type SeaClaims } from "../content/claiming";
 import { UR_GAMESH } from "../content/ur-gamesh";
+import { landOf } from "./regions";
 import type { Game } from "./state";
 import type { Island, World } from "./world";
 
@@ -43,7 +44,7 @@ export const written = (world: World, region: number) =>
   SEA_CLAIMS.find(
     (s) =>
       s.sea === world.regions[region]?.name &&
-      (!s.home || world.islands[world.home]?.name === s.home),
+      (!s.home || landOf({ world }, world.home).name === s.home),
   );
 /** The original Ur-Gamesh entry also holds the single shared speech cursor. */
 export function seaMemory(g: Game, name: string): SeaMemory | undefined {

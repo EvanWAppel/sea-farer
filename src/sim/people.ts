@@ -13,6 +13,7 @@ import { mostHands } from "./fittings";
 import { dist } from "./geometry";
 import { inPort, noPort, openPortHere, portHere } from "./port";
 import { int, next, pick, range } from "./rng";
+import { getUp, returned } from "./seas/afterglow";
 import { slowDeparture } from "./seas/mai-tai-town";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import { islandById } from "./world";
@@ -157,7 +158,8 @@ function newcomer(game: Game): Person | null {
 }
 
 /** A name that nobody the player knows of is using, hand or captain. */
-export function freshName({ rng, people, captains, world }: Game): string {
+export function freshName(game: Game): string {
+  const { rng, people, captains, world } = game;
   const looking = world.ports.flatMap(({ berth, bridge }) => [
     ...(berth?.person ? [berth.person] : []),
     ...(bridge?.captain ? [bridge.captain] : []),
@@ -165,7 +167,7 @@ export function freshName({ rng, people, captains, world }: Game): string {
   const names = new Set([...people, ...captains, ...looking].map((p) => p.name));
   const draw = () => `${pick(rng, PEOPLE_NAMES.first)} ${pick(rng, PEOPLE_NAMES.last)}`;
   let name = draw();
-  while (names.has(name)) name = draw();
+  while (names.has(name) || returned(game, name)) name = draw();
   return name;
 }
 
@@ -181,5 +183,5 @@ export function mourn(game: Game, was: number): GameEvent[] {
     const [person] = people.splice(int(rng, 0, left - 1), 1);
     if (person) events.push({ type: "person-lost", person, how: "fight" });
   }
-  return events;
+  return getUp(game, ship, was, events);
 }

@@ -1,5 +1,5 @@
 import { LOYALTY } from "../../content/captains";
-import type { SeaTools, Step } from "../../content/claiming";
+import type { Step } from "../../content/claiming";
 import type { Contact } from "../../content/contacts";
 import { GOOD_IDS, GOODS } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
@@ -9,6 +9,7 @@ import { TICKS_PER_SECOND } from "../../content/tuning";
 
 import { dist, TAU, wrap } from "../geometry";
 import { pick } from "../rng";
+import type { SeaTools } from "../sea-tools";
 
 import {
   type ClaimResponse,

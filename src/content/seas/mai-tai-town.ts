@@ -1,4 +1,5 @@
 import {
+  business,
   collect,
   encounter,
   finish,
@@ -7,7 +8,6 @@ import {
   ready,
   tasters,
   validTown,
-  visit,
 } from "../../sim/seas/mai-tai-town";
 import type { SeaClaims } from "../claiming";
 import { DRIVES, REFITS } from "../drives";
@@ -31,7 +31,7 @@ export const maiTaiTown: SeaClaims = {
       "M-24 0 q6 12 12 0 t12 0 t12 0 t12 0",
     ],
   },
-  firstOnClaim: "ashore",
+  beforeClaim: "ashore",
   first: {
     speaker: lenny.name,
     scene: "Lenny is drunk on the beach.",
@@ -154,7 +154,8 @@ export const maiTaiTown: SeaClaims = {
   ],
   conflict: {
     island: delphine.island,
-    stage: (game, here) => (here && ready(game) ? undefined : null),
+    prepare: (game, conflict, _perks, shore) =>
+      shore === conflict.island && ready(game) ? conflict : undefined,
     text: W.ready,
     choices: [
       { says: "Serve it", as: "served", after: delphine.served },
@@ -172,7 +173,7 @@ export const maiTaiTown: SeaClaims = {
       does: "The party pays well. The crew is cheerful and slow to leave port.",
     },
   },
-  visit,
+  business,
   onClaim: collect,
   onAnswer: finish,
   onTick: passTown,

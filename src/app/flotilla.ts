@@ -11,6 +11,7 @@ import { bunker, capacity, cargoWeight, diesel, freight } from "../sim/cargo";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
+import { crewName } from "../sim/seas/afterglow";
 import { crewState } from "../sim/seas/mai-tai-town";
 import type { Captain, Game } from "../sim/state";
 import { effectsAboard, effectsOf } from "../sim/trades";
@@ -156,7 +157,7 @@ export function boatLog(game: Game, captain?: Captain) {
     port: officialName(game, logbook?.port ?? captain?.island ?? game.home),
     xp: logbook?.xp ?? 0,
     captain: skipper ? { name: skipper.name, xp: skipper.xp ?? 0, origin: skipper.origin } : null,
-    crew: logbook?.crew ?? [],
+    crew: logbook?.crew.map((h) => ({ ...h, name: crewName(game, h.name) })) ?? [],
     cargo: listGoods(freight(ship)) || SHIP.empty,
   };
 }

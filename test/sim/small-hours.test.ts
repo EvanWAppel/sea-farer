@@ -53,7 +53,9 @@ function reload(g: Game) {
   return parseSave(writeSave(g), true);
 }
 function cardAt(g: Game, name: string) {
-  const card = claimCards(g).find((c) => g.world.islands[c.island]?.name === name);
+  const card = claimCards(g).find(
+    (c) => g.world.islands.find((i) => i.id === c.island)?.name === name,
+  );
   if (!card) throw Error(name);
   return card;
 }

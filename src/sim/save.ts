@@ -93,7 +93,7 @@ export function parseSave(text: string, asTest = false): Game {
     if (!region) continue;
     region.name = sea.sea;
     if (!opened.seed.startsWith(PLANET.mark)) continue;
-    sea.chart(opened.world, region.id, raiseRock);
+    sea.chart(opened.world, raiseRock);
     for (const land of opened.world.islands.filter((i) => i.region === region.id)) {
       const held = opened.holdings.find((h) => h.island === land.id);
       if (held) recordClaim(opened, land, held.how);

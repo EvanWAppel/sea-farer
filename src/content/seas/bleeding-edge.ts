@@ -345,7 +345,10 @@ export const bleedingEdge: SeaClaims = {
       loosi.greeting,
     ],
   },
-  greeting,
+  welcome: (game, person, _perks, island) => {
+    const words = greeting(game, island);
+    return { ...words, opening: [person.opening, words.opening].filter(Boolean).join(" ") };
+  },
   beforeLanding: "remember",
   onAnchor: foundClue,
   onAnswer: afterAnswer,
@@ -469,7 +472,13 @@ export const bleedingEdge: SeaClaims = {
       ],
     },
   ],
-  conflict: { island: "Slurp", invitation: EDGE.invitation, ...ending, stage: dinner },
+  conflict: {
+    island: "Slurp",
+    invitation: EDGE.invitation,
+    ...ending,
+    prepare: (g, conflict, _perks, shore, tools) =>
+      dinner(g, shore === conflict.island, tools) ?? undefined,
+  },
   button: {
     at: "conflict",
     reply: (game) =>

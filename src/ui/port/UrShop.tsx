@@ -17,12 +17,12 @@ export function UrShop({ game, order, island }: Section & { island: number }) {
   return (
     <section>
       <Offers game={game} order={order} />
-      {(pit || offers.length > 0) && <p>{W.aboard(game.ship.hold.bitumen, game.coin)}</p>}
+      {(pit || offers.includes("bitumen")) && <p>{W.aboard(game.ship.hold.bitumen, game.coin)}</p>}
       {drives.map((w) => {
         const why = barToSale(game, island, w);
         return (
           <Choice
-            key={w.name}
+            key={"drive" in w ? w.drive : w.item}
             name={w.name}
             says={[W.costs(W.coin(w.coin)), w.about, why && REFUSED[why]].filter(Boolean).join(" ")}
             can={!why}
@@ -36,7 +36,12 @@ export function UrShop({ game, order, island }: Section & { island: number }) {
           const level = purchaseLevel(game, island, what);
           const why = barToPurchase(game, island, what);
           const cost = what === "tar" ? listGoods(TAR) : W.coin(UR_PRICES[what]);
-          const about = what === "sloop" && heronHere(game, island) ? W.sloop : W.about[what];
+          const about =
+            what === "sloop" && heronHere(game, island)
+              ? W.sloop
+              : what === "frigate" && game.claims.forced.includes(island)
+                ? W.about.brig
+                : W.about[what];
           return (
             <Choice
               key={what}

@@ -10,6 +10,7 @@ import {
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { LOCAL } from "../content/reasonable";
+import { RULES } from "../content/seas/kopekiya";
 import { TEST_GAME } from "../content/test-games";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
@@ -19,6 +20,7 @@ import { type Depot, depotHere, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
+import { firebrand } from "./seas/kopekiya-water";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 import { effectsOf, endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
@@ -257,8 +259,9 @@ export const hasSomeOf = (game: Game, goods: Partial<Goods>): boolean =>
 
 /** What one more hand costs here. */
 export function hireBill(game: Game): HireBill {
-  const goods = { provisions: CREW.signOn };
-  return chargesCoin(game, goods) ? { coin: PORTS.signOn } : goods;
+  const rate = firebrand(game) ? RULES.hire : 1;
+  const goods = { provisions: Math.ceil(CREW.signOn * rate) };
+  return chargesCoin(game, goods) ? { coin: Math.ceil(PORTS.signOn * rate) } : goods;
 }
 
 /** Mend the hull, then the sails or the works, as far as the goods or the coin go. */

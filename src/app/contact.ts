@@ -1,5 +1,5 @@
 import { ARCADIA, CLARA } from "../content/arcadia";
-import { type Answer, CLAIM_WORDS } from "../content/claiming";
+import { type Answer, CLAIM_WORDS, SEA_CLAIMS } from "../content/claiming";
 import { CONTACTS, type Contact } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
@@ -20,8 +20,9 @@ import {
   storyOn,
 } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
-import { resultOf, written } from "../sim/sea-memory";
-import { localMemory } from "../sim/sea-talk";
+import { perksOf, resultOf, written } from "../sim/sea-memory";
+import { localMemory, visitTalk } from "../sim/sea-talk";
+import { wariness } from "../sim/seas/afterglow";
 import { inscription } from "../sim/seas/free-frunkle";
 import { friendly, local as townLine } from "../sim/seas/mai-tai-town";
 import { localLine, sulking } from "../sim/seas/reasonable";
@@ -54,13 +55,11 @@ export function strangerGreeting(game: Game, island: number) {
 
 export function contactOn(game: Game, island: number) {
   const { name, region } = islandById(game.world, island);
-  const localWords =
-    written(game.world, region)?.greeting?.(game, island) ??
-    localLine(
-      game,
-      name,
-      island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
-    );
+  const localWords = localLine(
+    game,
+    name,
+    island === game.home ? CLARA.name : (CONTACTS.find((c) => c.island === name)?.name ?? ""),
+  );
   const absence =
     game.seas[TOWN]?.facts.forest &&
     (island === game.home || holdingOn(game, island)) &&
@@ -108,24 +107,35 @@ export function contactOn(game: Game, island: number) {
   const sea = written(game.world, region);
   const history = info?.history;
   const m = info?.m;
+  const verdict = sea && history?.greetings?.[String(resultOf(game, sea))];
   const remembered =
     contact && m?.won.includes(island)
-      ? contact.greeting
+      ? (verdict ?? contact.greeting)
       : game.claims.forced.includes(island) && m?.heard.includes(island)
         ? (history?.grudge ?? history?.force?.[0])
-        : sea && history?.greetings?.[String(resultOf(game, sea))];
-  const welcome = strangerGreeting(game, island);
-  const person = contact && {
+        : verdict;
+  if (!contact) return null;
+  const intro =
+    [strangerGreeting(game, island), opening, contact.opening, localWords?.opening]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const visit = sea?.welcome?.(
+    game,
+    { ...contact, opening: intro, ...(remembered && { line: remembered }) },
+    perksOf(game).map((p) => p.name),
+    island,
+  );
+  const person = {
     ...contact,
     ...(line ? { greeting: line, line } : remembered ? { line: remembered } : {}),
+    ...visit,
     ...localWords,
     ...(sea?.sea === TOWN && townLine(game, name)),
     opening:
-      [welcome, opening, contact.opening, localWords?.opening, inscription(game, name), absence]
-        .filter(Boolean)
-        .join(" ") || undefined,
+      [visit?.opening ?? intro, inscription(game, name), absence].filter(Boolean).join(" ") ||
+      undefined,
   };
-  return person ? afterForce(game, island, person) : null;
+  return afterForce(game, island, person);
 }
 
 function afterForce(game: Game, island: number, person: Contact) {
@@ -152,6 +162,7 @@ export function faceForSpeaker(game: Game, speaker: string) {
 
 export function moodOn(game: Game, island: number): Welcome {
   const land = islandById(game.world, island);
+  if (SEA_CLAIMS.some((s) => s.wary?.(game, island))) return "wary";
   if (game.world.regions[land.region]?.name === SEA) {
     if (sulking(game, land.name)) return "wary";
     if (
@@ -171,8 +182,10 @@ function reception(game: Game, island: number): Welcome {
   if (friendly(game, islandById(game.world, island).region) && !holdingOn(game, island))
     return "warm";
   const market = portOn(game, island);
-  if (market)
-    return market.goodwill < 0 ? "wary" : market.goodwill >= CLAIM.goodwill ? "warm" : "neutral";
+  if (market) {
+    const goodwill = market.goodwill - wariness(game, islandById(game.world, island).region);
+    return goodwill < 0 ? "wary" : goodwill >= CLAIM.goodwill ? "warm" : "neutral";
+  }
   const local = holdingOn(game, island);
   if (!local) return "neutral";
   return local.stability < STABILITY.falls.grumbling
@@ -182,8 +195,11 @@ function reception(game: Game, island: number): Welcome {
       : "neutral";
 }
 
+export { beforeBusiness as welcomeBeforeClaim } from "../sim/sea-talk";
+
 export const askAshore = (game: Game) =>
   game.ship.anchored &&
+  visitTalk(game)?.kind !== "visit" &&
   claimCards(game).some(
     (c) =>
       !written(game.world, islandById(game.world, c.island).region)?.localTerms &&

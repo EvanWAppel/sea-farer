@@ -1,42 +1,62 @@
 # Adding a sea
 
-1. Add `src/content/seas/<sea>.ts`. Export one named constant typed `SeaClaims` from
-   `../claiming` (type-only import). Keep the words, names, art settings and numbers here.
-2. Add one line to `src/content/seas.ts`, e.g. `export { reasonable } from "./seas/reasonable";`.
-   Only sea definitions belong in this registry. Every export is installed.
-3. For a special rule, import pure functions from `src/sim/seas/<sea>.ts` into the definition.
-   Use function declarations for hooks that import their own sea. Read content inside those
-   functions so either module can load first. Avoid reading the registry during module setup.
+Export one [SeaClaims](../src/content/claiming.ts) from `src/content/seas/<sea>.ts`.
+Re-export it in [seas.ts](../src/content/seas.ts). Every export is installed.
+Keep words, numbers, `colours` and `plate` in content. Declare pure hook functions in
+`src/sim/seas/<sea>.ts`. Import types only from claiming. Read content inside functions
+and use [SeaTools](../src/sim/sea-tools.ts) at call time to avoid import cycles.
 
-| Field | What it does |
-|---|---|
-| `sea`, `former`, `contacts` | Use the chart name as the permanent key. `former` renames a sea or island on new charts. Give each contact an island, name, greeting, portrait path and description. Optional wary and warm lines fall back to the greeting. |
-| `rock`, `chart` | On new charts, landmark names come first. A contact’s `former` can rename that island while keeping the landmark. Give a new contact a `rock` with absolute x and y to add an island. For custom placement, `chart(world, region, add)` runs after contacts. `add(world, point)` appends an island and returns it for naming. Use one method per island. |
-| Older saves | Contact renames and rocks alone leave old charts alone. With both `former` and `chart`, opening a save under the former sea name renames the sea. On the frozen planet it also runs `chart` and credits existing holdings. Preserve island IDs. |
-| `first`, `firstOnClaim`, `contact`, `greeting` | Give a first landing speech or a function of the game returning one. Set `firstOnClaim` to `"ashore"` to show it on Claim if the speech is next, or `"port"` to include a harbour scene due before it. Use `contact(game, person)` to change the speaker or greeting before looking up their memories. `greeting(game, island)` can supply a local `opening` and `line`. |
-| `problems` | Steps start at zero. Set `where`, `days`, `elsewhere` or `instead` for errands, `keepAsking` and `afterClaim` for business after purchase or force. A step's `pickup` goes aboard when reading starts. A `skip` label lets the player leave a performance and restart it later. |
-| `choices` | Write `says`, optional `after`, `log`, `costs`, story items to `give` or `take`, and `next`. Omit `next` to finish. `remember` overrides the remembered answer index. A spaced slash in speech marks a turn. Set `who` for a different speaker or `unseen` for words alone. Set `morning` on a problem answer to advance the queues to dawn. |
-| `act(game, island, combat)` | Use for an optional action or intermediate answer. Combat supplies `fitOut` and `startBattle`. After any reply the game pays `costs` once and returns the action's events. The action handles its own gifts and logs. It bypasses settlement and `onAnswer`. |
-| `visit(game, name, card)`, `gifts` | At anchor, return the whole card for that island, including any choices to keep from the optional existing card. List items given outside ordinary steps in `gifts` for save validation. |
-| `activities(game, tools, here)` | Return cards by local island name or island ID, including those available away from shore. `here` is the anchored island or `undefined`. Choices join the existing card unless `replace` is set. A new card gets step −1. Set its `deferAfterClaim` to close Claim when a problem gives way to that card. The local `visit` runs afterwards. Keep one card per island. |
-| `conflict`, `all`, `perks` | Reserve the ruler’s island, or set `all` for a host with an ordinary problem. Give each ending a stable `as` key. Key perks by ending, with `name` and `does`. |
-| `conflict.invitation`, `where`, `stage` | Log the invitation when the conflict opens. Without `where` it can appear anywhere. After that location check, `stage(game, here, actions)` returns a step, `undefined` for the opening card or `null` to defer. `here` means anchored at the ruler’s island. A conflict answer with `next` calls `onAnswer` without settling. |
-| `challenge` | A `challenge` offers a battle in the sea before the staged choice. Supply `text`, `says`, the ship's `name`, `build` and `drive`, and the `won` and `lost` lines. Victory sets `facts.victory`. |
-| `button` | Set `at` to `"conflict"` or `{ island, step }`, plus `says` and `result` (works, refused, kills). Use `reply(game)` for a changing `after` line. Return `undefined` to keep the default. For a first press only, check the sea record’s `pressed` flag. Set `hideButton` on steps that suspend the offer. A working button with `as` settles. Without it, use `onAnswer` for the side effect. Set `untilWon` only when specified. |
-| `memories` | Key by contact name. Give `topics`, `bought`, `force`, `grudge`, `amends` (label including cost, costs and lines), recalled `answers` by index, and `greetings` and `second` by ending. |
-| `boughtOnlyWhileOpen` | Set this beside `bought` if the speech assumes the problem is still open. Otherwise the contact can say it on a later purchase. |
-| Gifts | Buying an island back keeps gifts collected for amends. Use `onTalk` to take them when the player makes amends. |
-| Names | Write `[character name]` in `Speech.lines` or an answer's `reply`. The game splits the turns before inserting the name, so a slash in the name stays there. |
-| First page | Keep the opening and greeting short. They get their own page if the first turn would take the total past 62 words. |
-| `people` | Key by ending. Supply `why` and `letter` speeches with three answers each, then `replies` by letter answer. Speech takes `lines`, optional `scene`, `speaker` and answers with `label` and `reply`. |
-| `wares`, `plate` | Key sales by island. Use an existing shop key or give level, coin, name, description (`about`) and a drive ID or an `item` with `gives` (hull, gear or fact and log line). Optional `short` replaces `about` after force. The shop adds the level above level one. A drive with `fittedFirst` reports an existing fit before checking level. A plate uses wash and ink colours, optional wash opacity and small SVG paths in `motifs`. Omit for the usual chart. |
-| `onAnchor`, `valid` | Anchoring creates the sea record before calling `onAnchor(game, island)`. Return an array of events, empty if nothing needs reporting. Keep extra scalar facts under `game.seas[sea].facts` and check them with `valid`. |
-| `onTick(game, tools)` | Runs once per call to `passClaims` once the sea has a record, even when the player sails away. To run in local water before that, set `beforeLanding` to `"unrecorded"` for effects such as raids, or `"remember"` to create a record first. Neither counts as the first landing. The tools are `atCoast`, `crossingAt` and `newShip`. |
-| `aboard`, `onTalk` | Return a speech from `aboard(game)` for a visit. Set its `kind` to `"encounter"` for a meeting that waits for the local shelf and Bernard’s introduction. On completion `onTalk(game, kind, island, choice, passQueues)` receives `"visit"` or `"encounter"` accordingly. |
-| `canOffer`, `onClaim`, `onAnswer` | Gate a problem step with `canOffer`. `onClaim` runs after taking an island. `onAnswer(game, answer, actions)`, `stage` and `instead` receive `perksOf`, `loseShip` and `fight` at play time. `home`, `peaceful` and `localTerms` are Arcadia’s exceptions. |
-| `onBattle` | Each sea with a record can respond to a battle result through `onBattle(game, how, takeIsland)`. A win with spoils sends `"won"` before looting and `"spoils"` once the last prize is dealt with. Check the sea’s facts to identify its opponent. |
+## Chart
 
-Copy cases from `test/sim/sea-data.test.ts`, `test/sim/reasonable-story.test.ts`,
-`test/render/sea-data.test.ts` and `e2e/reasonable-story.spec.ts`. Check every route, deferred
-choices, saves mid-speech, 200% text and reduced motion. Leave the save version, replay hash,
-planet data, shared screens and Ur-Gamesh’s files alone.
+- Key `sea` by chart name. On new charts `former` renames a sea, then `islets`
+  adds circles relative to its centre. Landmark names precede `contacts`.
+  A contact’s `former` renames an island. Its `rock` adds one at absolute coordinates.
+- For custom placement use `chart(world, add)`. Name the island returned by
+  `add(world, point)`. With both `former` and `chart`, older saves rename the sea too.
+  Frozen saves also run `chart` and credit holdings.
+- `combineShores` runs last on new charts. Move sites from `from` or `landmark` to
+  `onto` in the same sea. Leave ports alone. **Look up islands by ID. Positions change.**
+
+## Conversation
+
+- Give contacts names, greetings, descriptions and portrait paths. `contact` chooses
+  the speaker before memory lookup. `welcome` edits the opening and remembered line.
+- Use `first` once, `landing` on returns. `firstAtAnchor` opens automatically.
+  To speak before Claim set `beforeClaim` to `quiet` without an open conflict,
+  `always` even during one, or `ashore` only if that speech comes next.
+- `visit` adds a labelled speech on F. Use `inspect` to leave Claim first.
+  `aboard` offers visits or shelf encounters. Finish in `onTalk`.
+  `message` and `replyToMessage` work even in battle.
+- Key `memories` by speaker, `people` and `perks` by ending. A spaced slash
+  separates turns. Use `[character name]` in speech lines and replies.
+
+## Claims
+
+- Start `problems` at zero. Gate with `canOffer`, `where`, `days`, `elsewhere`
+  or `instead`. Use `keepAsking` and `afterClaim` after purchase or force.
+  `pickup` happens on reading. List extra story items in `gifts`.
+- `activities` adds choices or replaces cards anywhere. Then `business` returns
+  the whole local card. Write `says`, optional `after`, costs and `next`.
+  Omit `next` to finish. `bar` refuses, `load` sells, `act` pays costs and
+  bypasses settlement and `onAnswer`. `onClaim` follows possession.
+- Reserve the `conflict` host unless `all`. Keep ending keys (`as`) on original
+  choices. `prepare` returns a step or undefined to hide it. `defer` calls
+  `onAnswer` without settling. Use `defer: "challenge"` for a local fight,
+  `challenge` for a required duel before choosing, `force` for assault.
+  A one-use `button` lasts until answering or leaving the last turn.
+  Use `untilWon` to repeat it.
+- Key `wares` by island. Use a shop key, drive, or item with `gives` or `fitted` and `fit`.
+  Check `available` and `goods`. Use `showLevel: false` for custom pitches and
+  `fittedFirst` to check the drive before level.
+
+## At sea
+
+`onSail` and `onFish` are local. Remembered seas receive `onAnchor` even abroad,
+`onBattle` for rounds, results and final spoils, and `onTick` each claims pass.
+Before a record exists use `beforeLanding` locally (`remember` or `unrecorded`)
+or everywhere (`global`). Check scalar `facts` with `valid`. Perks can change
+`loyal`, `wary`, `markup`, `recruit` and `effects`.
+
+Copy [registry tests](../test/sim/sea-registry.test.ts) and the nearest sea’s
+simulation, render and browser tests. Check routes, saves mid-speech,
+200% text and reduced motion. Preserve the save version and replay hash.
