@@ -459,7 +459,7 @@ function faultInMemory(game: Game): Fault {
   }
   if (m.active === null && m.read === null) return null;
   if (
-    game.battle ||
+    (game.battle && m.active?.scene !== "message") ||
     game.meeting ||
     game.tale ||
     game.hub.stage === "asking" ||

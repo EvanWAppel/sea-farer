@@ -1,4 +1,5 @@
 import {
+  anchorHere,
   beginFiles,
   business,
   catchFolder,
@@ -301,8 +302,10 @@ export const kopekiya: SeaClaims = {
       "M-10 -8H10V8H-10Z M-7 0L-2 5L8 -6",
     ],
   },
+  beforeClaim: "always",
   first: { speaker: "Fenya", scene: notices.bare, lines: [words.first] },
   combineShores: { from: "The Smiling Witness", onto: "Sapog" },
+  onAnchor: anchorHere,
   onFish: catchFolder,
   onAnswer: finishHere,
   valid,

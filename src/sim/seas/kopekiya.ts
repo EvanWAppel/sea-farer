@@ -34,6 +34,12 @@ export function mark(g: Game, key: string, text?: string) {
   facts(g)[key] = true;
   return text ? log(text) : [];
 }
+export function anchorHere(g: Game, id: number): GameEvent[] {
+  if (g.world.regions[g.region]?.name !== SEA || facts(g)[`visit${id}`]) return [];
+  const island = g.world.islands.find((i) => i.id === id && i.region === g.region);
+  if (!island) return [];
+  return mark(g, `visit${id}`, island.name === "Pechat" ? notices.stamp : undefined);
+}
 export function catchFolder(g: Game) {
   const m = g.seas[SEA];
   if (!m?.arrived || m.facts.folder || m.facts.shoes) return [];

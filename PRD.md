@@ -106,6 +106,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   sacrifices grants Devout and leaves the player to supply travellers or prisoners. Both
   decisions hand over Gamesh and change how the powers receive the player. The perk
   takes no level choice. See the [dialogue](docs/ur-gamesh-words.md).
+
 - **Kopekiya** (D-160). Two seas widdershins of Arcadia, a grey form covers
   [nine islands](docs/backlog/kopekiya.md). Fenya meets the player on the first landing.
   Fish up SHOES and return it at Nakhod. Kotel sells cheap coal and a steam engine.
@@ -114,6 +115,34 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   Odarka or have Zoya's order copied and stamped. Both choices give Blankograd.
   Bureaucrat helps with patrols and treaties. Firebrand brings cheaper hands and
   warm towers. Older games keep What the Tide Kept.
+
+- **Greenwood** (D-161). Three seas turnwise of Arcadia, nine islands are pinned to a
+  corkboard. Anchor to bring a photo into focus. Watch for fog, drifting logs and a
+  bed breaching in deep water. Gary meets the first landing. Bev can have all seven
+  neighbours and both agents round for tea if the player helps everyone in time.
+  Hold the other eight islands to settle [Room 6](docs/backlog/greenwood.md) or
+  fight both agents. The survivor gives Believer or Skeptic. Force wins the blessing
+  alone. Volunteering once costs a wreck and leaves the agents arguing.
+
+- **[The Afterglow](docs/backlog/afterglow.md)** (D-164). Four seas turnwise, the chart
+  becomes an orange and turquoise emergency pamphlet. The dead welcome the player on
+  any of nine islands. Wait for a casserole or let them follow along the seabed.
+  Hold the eight islands outside Well Away by agreement, purchase or force. Teen Wibble
+  finds the switch even if the player never helped her. Norman's button takes everybody's
+  eyebrows and leaves the choice open. Leave the machine on for cheap glow and Second
+  Wind. Each hand killed in battle gets up once. Switch it off and chase Plongar down
+  for All Clear. The chase can be tried again. The ruins become gardens, glow sales
+  stop and the Attendants think less of the player. Either ending gives Well Away
+  and one blessing. Earlier charts keep their old islands.
+
+- **[The Neighbours](docs/backlog/neighbours.md)** (D-165). Four seas widdershins of
+  Arcadia, four peoples have drawn a quarter of the chart apiece. Ask any of them
+  about the ladder. Hold the eight islands round Between and Magda Mostly offers
+  her job. Take it for Common Enemy, loyal islands and a bad name abroad. Beat her
+  with four quarrelling guests for Good Neighbour, mixed crews and letters asking
+  for rulings. Either way, keep her blessing and Between. YOU'RE ALL THE SAME
+  starts a yearly holiday and leaves the choice open. Older charts keep their names.
+
 - **People remember** (P10, D-146). Bernard came with the boat. He takes no berth or
   wage and stays through a wreck. The cook for hire is his mate. After Ur-Gamesh Bernard
   wants to know why, and Ilshu files the answer. Clara writes twice. Land at Arcadia
@@ -127,15 +156,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   greeting get a page of their own if the first turn won't fit. Press **Go on**
   to read the next turn. Answers appear on the last one. Each turn survives a save.
 
-- **Greenwood** (D-161). Three seas turnwise of Arcadia, nine islands are pinned to a
-  corkboard. Anchor to bring a photo into focus. Watch for fog, drifting logs and a
-  bed breaching in deep water. Gary meets the first landing. Bev can have all seven
-  neighbours and both agents round for tea if the player helps everyone in time.
-  Hold the other eight islands to settle [Room 6](docs/backlog/greenwood.md) or
-  fight both agents. The survivor gives Believer or Skeptic. Force wins the blessing
-  alone. Volunteering once costs a wreck and leaves the agents arguing.
-
-- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea, Ur-Gamesh, Kopekiya and Greenwood, going ashore brings a greeting.
+- **Island contacts** (D-122, D-133, D-148). In the Reasonable Sea, Ur-Gamesh, Kopekiya, Greenwood,
+  The Afterglow and The Neighbours, going ashore brings a greeting.
   Where the speaker has a portrait, the words and answers scroll on the left and the
   picture stays on the right. On a narrow page or at double text size the picture
   goes above the words. Purchase and force run across the page below. A harbour
@@ -365,7 +387,13 @@ free refit lapses. At your own harbours farther out, refits depend on level and 
 | Steam | Coal and bitumen burn equally long. Timber goes half as far | Level 2, one sea out |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Level 3, two seas out |
 | Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Level 5 at a shipyard outside the Reasonable Sea or at Stumpage |
-| Nuclear | Nothing, once fitted | Level 8 with a part from a relic or the hub at a shipyard outside the Reasonable Sea. A future sale in The Afterglow needs no level |
+| Nuclear | Runs for ever without fuel. Shows at night | Level 8 with a part from a relic or the hub at a shipyard outside the Reasonable Sea. While the machine runs, Wibble fits one at the Pile for coin and glow at any level, without a yard |
+
+A nuclear crew can catch scrap-sickness anywhere. Glowing water and warm rain in
+The Afterglow do the same until the machine stops. The crew gets a warning, then
+glows at night and slows the ship until a rest at a harbour. Nobody dies of it.
+Ida's lead lining at Tick keeps it out at a small cost in speed. A fitted core
+keeps running when Wibble's shop shuts. Glow in the hold is safe.
 
 Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
 outside the cargo hold. Only overflow counts against cargo capacity. A refit that
@@ -389,7 +417,7 @@ There are two kinds (D-076).
 
 - **Yours.** One level for you as a seafarer, earned by whatever you do: miles sailed, places found,
   goods gathered and sold, fights won, storms weathered, islands claimed. A level is needed, as well
-  as the price, for each **bigger hull** and for **diesel and nuclear**. It also raises how many
+  as the price, for each **bigger hull** and for **diesel and nuclear** except at the Pile. It also raises how many
   **captains** you can hire and how many **islands** you can hold comfortably. At each level you pick
   one of two **small perks**: a little more speed, a larger crew, cheaper mending, a longer battery
   and the like.
@@ -600,8 +628,8 @@ Pratchett's terms (G1).
   the player builds, so a new windmill appears before they leave. The island survey shows local
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
-- Island contacts have illustrated cartoon portraits where available. Kopekiya and Greenwood use
-  the words-only page. The rest of the art is drawn in code.
+- Island contacts have illustrated cartoon portraits where available. Kopekiya, Greenwood, The Afterglow
+  and The Neighbours use the words-only page. The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
   is heavier, the summit has a spot height, the steep side is shaded with hachures, and the line

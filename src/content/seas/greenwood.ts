@@ -6,9 +6,9 @@ import {
   decide,
   heard,
   inspect,
+  landing,
   passDay,
   validate,
-  visit,
   welcome,
 } from "../../sim/seas/greenwood";
 import type { Answer, Problem, SeaClaims, Step } from "../claiming";
@@ -409,6 +409,7 @@ export const greenwood = {
   contacts,
   problems,
   conflict,
+  beforeClaim: "always",
   first: { speaker: "Gary", lines: [lines.Gary.greeting] },
   button: { at: "conflict", says: "I'M GOING FIRST!", result: "kills", log: agents.discount },
   perks: {
@@ -453,8 +454,8 @@ export const greenwood = {
   onTick: passDay,
   valid: validate,
   onTalk: heard,
-  visit,
-  inspect,
+  landing,
+  visit: inspect,
   welcome,
 } satisfies SeaClaims;
 

@@ -5,12 +5,14 @@ import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
 import * as seas from "../content/seas";
 import { MARKS, type MarkId } from "../content/tales";
+import { ISLANDS } from "../content/tuning";
 import { dist, TAU } from "./geometry";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
 import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
 import { type Site, shore } from "./sites";
+import { withRock } from "./story";
 import type { Island, Region, WindPattern, World } from "./world";
 
 /**
@@ -87,11 +89,24 @@ export function thePlanet(): { world: World; realms: Realms } {
   const frozen = JSON.parse(PLANET_DATA) as Frozen;
   const world = thaw(frozen);
   (world.islands[world.home] as Island).name = ARCADIA;
-  for (const entry of Object.values(seas)) {
+  const entries: SeaClaims[] = Object.values(seas);
+  for (const entry of entries) {
     if (!entry.former) continue;
     const sea = world.regions.find((r) => r.name === entry.former);
     if (!sea) throw Error(`Missing sea for ${entry.sea}`);
     sea.name = entry.sea;
+    for (const { name, nick, x, y, radius } of entry.islets ?? [])
+      world.islands.push({
+        id: world.islands.length,
+        region: sea.id,
+        name,
+        nick,
+        x: sea.x + x,
+        y: sea.y + y,
+        reach: radius,
+        coast: Array(ISLANDS.coastPoints).fill(radius),
+        seen: false,
+      });
   }
   for (const contact of CONTACTS) {
     if (!contact.former) continue;
@@ -103,8 +118,9 @@ export function thePlanet(): { world: World; realms: Realms } {
   // Whatever a landmark is called by now, its island is called as well.
   for (const { id, island } of world.landmarks)
     (world.islands[island] as Island).name = MARKS[id].name;
-  for (const entry of Object.values(seas))
-    if (entry.combineShores) combineShores(world, entry.combineShores);
+  // Add islands while IDs still match positions. Combining shores leaves gaps.
+  for (const sea of entries) sea.prepare?.(world, withRock);
+  for (const entry of entries) if (entry.combineShores) combineShores(world, entry.combineShores);
   return { world, realms: frozen.realms };
 }
 

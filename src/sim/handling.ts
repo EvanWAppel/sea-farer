@@ -17,6 +17,7 @@ import { following } from "./reasonableSea";
 import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
+import { pace } from "./seas/afterglow";
 import { swamped, wearing } from "./seas/greenwood";
 import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
@@ -125,8 +126,9 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
     handling.speed *= GREEN.speed;
     handling.thrust *= GREEN.speed;
   }
-  handling.speed *= share;
-  handling.thrust *= share;
+  const speed = share * pace(game);
+  handling.speed *= speed;
+  handling.thrust *= speed;
   if (swamped(game)) return { ...handling, speed: 0, thrust: 0 };
   return stormed(game, at, ship, handling);
 }

@@ -37,7 +37,16 @@ import { passQueues } from "./queue";
 import { savePart } from "./refits";
 import { landOf } from "./regions";
 import { blankSea, remember, type SeaMemory, written } from "./sea-memory";
-import { aboard, finishTalk, mail, noteDeparture, type SeaScene, talkFor } from "./sea-talk";
+import {
+  aboard,
+  finishTalk,
+  mail,
+  noteDeparture,
+  type SeaScene,
+  specialMessage,
+  talkFor,
+  visitTalk,
+} from "./sea-talk";
 import { type Game, type GameEvent, isNight, type Refusal, refuse, ticksIn } from "./state";
 import { ending, hasTemple } from "./temples";
 import { atCoast, type Island } from "./world";
@@ -146,8 +155,14 @@ export function rememberPassage(g: Game) {
 }
 
 export const isAboard = (scene: Scene) =>
-  ["intro", "why", "letter", "reply", "aboard"].includes(scene);
+  ["intro", "why", "letter", "reply", "aboard", "message"].includes(scene);
 export function atSea(g: Game): Scene | null {
+  if (specialMessage(g)) return "message";
+  if (g.ship.anchored && !g.battle) {
+    const first = talkFor(g, "ashore");
+    if (first?.kind === "first" && first.sea.firstAtAnchor) return "ashore";
+  }
+  if (g.battle) return null;
   const scene = urAtSea(g);
   if (scene) return scene;
   return aboard(g) ? (g.memory.introduced ? "aboard" : "intro") : null;
@@ -218,13 +233,15 @@ export function mooredSkiff(g: Game) {
     : null;
 }
 
-export function optionsHere(g: Game): (Option | "amends" | "inspect")[] {
+export function optionsHere(g: Game): (Option | "amends" | "visit" | "inspect")[] {
   const island = here(g);
   if (!island || !hasTemple(g.world, island.id)) {
-    const offered: ("inspect" | "amends")[] = [];
-    if (talkFor(g, "inspect")) offered.push("inspect");
-    if (talkFor(g, "amends")) offered.push("amends");
-    return offered;
+    const options: ("amends" | "visit" | "inspect")[] = [];
+    const visit = visitTalk(g);
+    if (visit?.kind === "inspect") options.push("inspect");
+    if (talkFor(g, "amends")) options.push("amends");
+    if (visit?.kind === "visit") options.push("visit");
+    return options;
   }
   const { id, name } = island,
     m = g.memory;
@@ -290,6 +307,8 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
     case "aboard":
     case "ashore":
     case "inspect":
+    case "visit":
+    case "message":
     case "amends": {
       const talk =
         scene === "why" || scene === "letter" || scene === "reply"
@@ -413,7 +432,9 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
     case "ashore":
     case "inspect":
     case "amends":
-      finishTalk(g, scene, choice);
+    case "visit":
+    case "message":
+      events.push(...finishTalk(g, scene, choice));
       break;
     case "intro":
       m.introduced = true;
@@ -540,22 +561,16 @@ export function talk(g: Game, { scene, choice, island }: ConversationCommand): G
       (turn !== (m.read?.turn ?? -1) + 1 && !(turn === 1 && !m.read))
     )
       return refuse("not-now");
-    if (card.button && turns.length === 1) {
-      const sea = written(g.world, landOf(g, card.island).region);
-      if (sea) remember(g, sea).seen = true;
-    }
     m.read = { island: card.island, turn };
     return [];
   }
   if (scene === "close") {
-    // A longer speech can be opened again. Retire the offer only on leaving
-    // the turn where it appeared, so a save on that turn still has the choice.
-    if (m.read && m.read.turn > 0) {
-      const card = claimCards(g).find((c) => c.island === m.read?.island);
-      if (card?.button && !card.card.turns?.[m.read.turn + 1]) {
-        const sea = written(g.world, landOf(g, card.island).region);
-        if (sea) remember(g, sea).seen = true;
-      }
+    // A long offer can be opened again. Spend its button only on leaving the last turn.
+    const read = m.read;
+    const card = read && claimCards(g).find((c) => c.island === read.island);
+    if (read && card?.button && !card.card.turns?.[read.turn + 1]) {
+      const sea = written(g.world, landOf(g, read.island).region);
+      if (sea) remember(g, sea).seen = true;
     }
     m.read = null;
     return [];

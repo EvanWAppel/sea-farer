@@ -44,6 +44,7 @@ import { awayFromHome, reasonable } from "./reasonableSea";
 import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
+import { hasLead, pursuit, visibility } from "./seas/afterglow";
 import { fog } from "./seas/greenwood";
 import { inspector, patrolRange } from "./seas/kopekiya-water";
 import { gather, weighted } from "./sites";
@@ -489,7 +490,7 @@ export function newName(game: Game, rng: Rng): string {
   // Somebody with a fleet can use up every name there is, and after that they are numbered.
   for (let n = 1; ; n++) {
     const names = allNames().map((name) => (n === 1 ? name : `${name} ${n}`));
-    const free = names.filter((name) => !taken.has(name));
+    const free = names.filter((name) => !taken.has(name) && !hasLead(game, name));
     if (free.length > 0) return pick(rng, free);
   }
 }
@@ -680,11 +681,12 @@ function isBound(game: Game, { captain, bound }: Boat): boolean {
 
 function moodNow(game: Game, boat: Boat): Boat["mood"] {
   const { mood, kind } = boat;
+  if (pursuit(game)) return "sailing";
   if (mood === "fleeing" && isShy(game, boat)) return "fleeing";
   // Traders keep clear of anybody their power is at war with.
   if (kind === "trader" && isEnemy(game, boat)) {
     const near = mood === "fleeing" ? TRAFFIC.shake : TRAFFIC.chase;
-    return awayFrom(game, boat) <= near ? "fleeing" : "sailing";
+    return awayFrom(game, boat) <= near * visibility(game) ? "fleeing" : "sailing";
   }
   if (mood === "fleeing" || !isHunter(game, boat) || reasonable(game.world, game.ship))
     return "sailing";
@@ -693,7 +695,8 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
   const { tolls } = BOATS[kind];
   const reach =
     (mood === "chasing" ? TRAFFIC.shake : kind === "gatherer" ? GATHERERS.chase : TRAFFIC.chase) *
-    (tolls ? effectsOf(game).pirates : patrolRange(game, boat));
+    (tolls ? effectsOf(game).pirates : patrolRange(game, boat)) *
+    visibility(game);
   if (awayFrom(game, boat) > reach || !likesItsChances(game, boat)) return "sailing";
   return kind !== "gatherer" && mood !== "chasing" && tolls && isWatched(game, boat)
     ? "sailing"

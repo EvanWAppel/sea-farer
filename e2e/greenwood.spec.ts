@@ -78,3 +78,20 @@ for (const die of [false, true])
     await dialog.getByRole("button", { name: "Go on" }).click();
     await expect.poll(async () => (await saved(page)).seas.Greenwood?.facts.blessing).toBe(true);
   });
+
+test("Claim hears Gary then Bev at Stumpage even with Plongar waiting", async ({ page }) => {
+  const g = embarkInSea("two invitations", embark("chart").region + 3);
+  g.memory.introduced = true;
+  const port = g.world.islands.find((i) => i.name === "Stumpage");
+  const host = g.world.islands.find((i) => i.name === "Well Away");
+  if (!port || !host) throw Error("missing coast");
+  for (const land of g.world.islands)
+    if (land.region === host.region && land !== host) takeIsland(g, land.id, "agreement");
+  anchorBy(g, port);
+  await choose(page);
+  await goToTest(page, { game: () => g, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("black olives");
+  await dialog.getByRole("button", { name: "Go on" }).click();
+  await expect(dialog).toContainText("Kettle's on");
+});

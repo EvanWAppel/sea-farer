@@ -26,6 +26,7 @@ import type { Boat } from "../sim/state";
 import { ending, isBurned } from "../sim/temples";
 import { fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
+import { drawAfterglow, drawBlast } from "./afterglow";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import {
@@ -83,6 +84,7 @@ import {
   nameBoxes,
   type SeaName,
 } from "./names";
+import { drawQuays, quarterKey } from "./neighbours";
 import { drawNeon } from "./neon";
 import { drawNetwork } from "./network";
 import { forgetVessels } from "./paint";
@@ -266,7 +268,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const hull = hullOf(game.world, vessel, whole);
   const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
   const known = game.world.sites.reduce((n, s) => n + Number(s.known), 0);
-  const seaKey = [key, known, hull.name, hull.fitness, ...reach].join();
+  const seaKey = [key, known, hull.name, hull.fitness, ...reach, quarterKey(game)].join();
   const marks = camera.zoom < MAPPED.full;
   const lines = (to: CanvasRenderingContext2D, cam: Camera) =>
     drawWaterLines(to, art, cam, inside(cam), game, hull, vessel, () =>
@@ -320,6 +322,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
+  drawQuays(ctx, game, camera);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))
@@ -337,6 +340,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   useScreen();
   const neon = drawNeon(ctx, game, camera);
   useWorld();
+  drawAfterglow(ctx, scene);
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
@@ -393,6 +397,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ctx.arc(at.x, at.y, LABEL.pin, 0, TAU);
     ctx.fill();
   }
+  drawBlast(ctx, scene);
   return { ...off, camera, shown, neon };
 }
 
@@ -459,7 +464,7 @@ function drawWater(
   ctx.save();
   drawBands(ctx, art.bands, camera, hull);
   drawClay(ctx, art.clay, camera);
-  drawPlates(ctx, art.plates, camera);
+  drawPlates(ctx, art.plates, camera, game);
   for (const island of game.world.islands) {
     if (runoffAt(island) && inView(camera, island, island.reach + RUNOFF.reach))
       drawRunoff(ctx, island);

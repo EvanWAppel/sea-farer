@@ -23,15 +23,15 @@ export function available(g: Game, id: number, step: number) {
 export function inspect(g: Game, id: number) {
   const name = islandName(g, id);
   const clue = name && GREEN.clues[name];
-  if (clue) return { label: clue[0], lines: [clue[1]] };
+  if (clue) return { kind: "inspect" as const, label: clue[0], lines: [clue[1]] };
 }
-export function visit(g: Game, id: number) {
+export function landing(g: Game, id: number) {
   const facts = g.seas[SEA]?.facts;
   const name = islandName(g, id);
   if (name === "Stumpage" && !facts?.bev && !approach(g))
     return { speaker: "Bev", lines: [lines.Bev.greeting] };
 }
-export function heard(g: Game, kind: string, id: number | undefined) {
+export function heard(g: Game, kind: string, id: number | undefined): undefined {
   const m = g.seas[SEA];
   if (!m || id === undefined) return;
   const name = islandName(g, id);

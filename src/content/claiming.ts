@@ -1,11 +1,15 @@
+import type { SeaTools } from "../sim/sea-tools";
 import type { ClaimResponse, Game, GameEvent, Refusal } from "../sim/state";
+import type { withRock } from "../sim/story";
+import type { World } from "../sim/world";
 import type { Contact as IslandContact } from "./contacts";
 import type { DriveId } from "./drives";
-import type { Good } from "./goods";
+import type { Good, Goods } from "./goods";
 import { STABILITY } from "./holdings";
 import * as registry from "./seas";
 import type { MarkId } from "./tales";
 import type { Tale, TaleChoice } from "./talk";
+import type { Effects } from "./trades";
 import type { UrPurchase } from "./ur-goods";
 
 export interface Speaker {
@@ -29,13 +33,13 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   after?: string;
   /** A full night passes in this scene. */
   morning?: boolean;
-  /** Leave a conflict open after this answer. */
-  defer?: boolean;
   remember?: number;
   unseen?: boolean;
   who?: Speaker;
   log?: string;
   as?: string;
+  /** Leave the conflict open. A challenge also requires a fight in the host sea. */
+  defer?: boolean | "challenge";
   give?: readonly string[];
   take?: readonly string[];
   /** Zero-based. Without a next step this settles the problem. */
@@ -77,7 +81,8 @@ export interface Conflict extends Contact, Card<Answer> {
     game: Game,
     conflict: Conflict,
     perks: readonly string[],
-    shore?: string,
+    shore: string | undefined,
+    tools: SeaTools,
   ) => Step | undefined;
   force?: { as: string; name: string; log: string };
 }
@@ -88,6 +93,18 @@ export interface Speech {
   lines: readonly string[];
   answers?: readonly { label: string; reply: readonly string[] }[];
 }
+export type TalkKind =
+  | "why"
+  | "letter"
+  | "reply"
+  | "first"
+  | "landing"
+  | "visit"
+  | "inspect"
+  | "force"
+  | "bought"
+  | "second"
+  | "amends";
 export interface Recollection {
   force?: readonly string[] | undefined;
   bought?: string | undefined;
@@ -99,25 +116,61 @@ export interface Recollection {
   topics?: Record<string, string>;
   greetings?: Record<string, string>;
 }
-export type Button = Pick<Answer, "as" | "says" | "log" | "after"> & {
+export type Button = Pick<Answer, "as" | "says" | "log" | "after" | "unseen"> & {
   at: "altar" | "conflict" | { island: string; step: number };
   result: "refused" | "kills" | "works";
   untilWon?: boolean;
 };
 export type Ware =
-  UrPurchase | { drive: DriveId; level: number; name: string; about: string; coin: number };
+  | UrPurchase
+  | ({
+      level: number;
+      name: string;
+      about: string;
+      coin: number;
+      goods?: Partial<Goods>;
+      available?: (game: Game) => boolean;
+    } & (
+      | { drive: DriveId }
+      | {
+          item: string;
+          fitted: (game: Game) => boolean;
+          fit: (game: Game, tools: SeaTools) => GameEvent[];
+        }
+    ));
 export interface SeaClaims {
   combineShores?: { from: string; onto: string } | { landmark: MarkId; onto: string };
   onFish?: (game: Game) => GameEvent[];
   business?: (game: Game, island: string) => Step | undefined;
-  former?: string;
-  inspect?: (game: Game, island: number) => (Speech & { label: string }) | undefined;
-  visit?: (game: Game, island: number) => Speech | undefined;
   welcome?: (
     game: Game,
     contact: IslandContact,
     perks: readonly string[],
   ) => Partial<IslandContact>;
+  prepare?: (world: World, add: typeof withRock) => void;
+  onSail?: (game: Game) => GameEvent[];
+  onAnchor?: (game: Game, island: number) => GameEvent[] | undefined;
+  firstAtAnchor?: boolean;
+  onBattle?: (game: Game, events: GameEvent[], tools: SeaTools) => GameEvent[];
+  /** Extra conversations can use the same saved cursor and words-only page. */
+  visit?: (
+    game: Game,
+    island: number,
+  ) => (Speech & { label: string; kind?: "inspect" }) | undefined;
+  landing?: (game: Game, island: number) => Speech | undefined;
+  /** Use "always" to speak even when a conflict is open. */
+  beforeClaim?: boolean | "always";
+  message?: (game: Game) => Speech | undefined;
+  replyToMessage?: (game: Game, choice: number | null, tools: SeaTools) => GameEvent[];
+  loyal?: (game: Game) => boolean;
+  effects?: (game: Game, effects: Effects) => void;
+  wary?: (game: Game, island: number) => boolean;
+  markup?: (game: Game, island: number) => number;
+  recruit?: (game: Game, origin: number, n: number) => number | undefined;
+  former?: string;
+  /** Small round islands added on new charts, relative to the sea centre. */
+  islets?: readonly { name: string; nick: string; x: number; y: number; radius: number }[];
+  beforeLanding?: boolean;
   contacts?: readonly IslandContact[];
   wares?: Record<string, readonly Ware[]>;
   /** The nameplate on the compass card, a harbour and a portrait. The words on it need 4.5 to 1. */
@@ -133,10 +186,16 @@ export interface SeaClaims {
   memories?: Record<string, Recollection>;
   perks?: Record<string, { name: string; does: string }>;
   first?: Speech;
-  onAnswer?: (game: Game, answer: ClaimResponse) => GameEvent[];
+  onAnswer?: (game: Game, answer: ClaimResponse, tools: SeaTools) => GameEvent[];
   valid?: (game: Game) => boolean;
-  onTick?: (game: Game) => GameEvent[];
-  onTalk?: (game: Game, kind: string, island: number | undefined, choice: number | null) => void;
+  onTick?: (game: Game, tools: SeaTools) => GameEvent[];
+  onTalk?: (
+    game: Game,
+    kind: TalkKind,
+    island: number | undefined,
+    choice: number | null,
+    tools: SeaTools,
+  ) => undefined | GameEvent[];
   onClaim?: (game: Game, island: number) => void;
   canOffer?: (game: Game, island: number, step: number) => boolean;
 

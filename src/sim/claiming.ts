@@ -22,11 +22,12 @@ import { passQueues } from "./queue";
 import { landOf } from "./regions";
 import { conflictAt, perksOf, remember, written } from "./sea-memory";
 import { localMemory } from "./sea-talk";
+import { seaTools } from "./sea-tools";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { burnTemple, hasTemple } from "./temples";
 import { rememberAnswer, shoppingAfterForce } from "./ur-people";
-import { atCoast, type Island, type World } from "./world";
+import { atCoast, type Island, regionAt, type World } from "./world";
 
 export function storyOn(world: World, island: number): Problem | Conflict | undefined {
   const land = landOf({ world }, island);
@@ -175,6 +176,7 @@ export function claimCards(game: Game): ClaimCard[] {
     const conflict = conflictAt(world, land);
     if (conflict) {
       if (claims.conflicts.some((c) => c.island === island && c.result === null)) {
+        if (game.battle && conflict.choices.some((a) => a.defer === "challenge")) continue;
         const step =
           hasTemple(world, island) && (claims.rites === "offer" || claims.rites === "victims")
             ? claims.rites
@@ -188,6 +190,7 @@ export function claimCards(game: Game): ClaimCard[] {
                   conflict,
                   perksOf(game).map((p) => p.name),
                   shore?.name,
+                  seaTools(),
                 )
               : conflict;
         if (card && (!card.where || ready(game, land, card, 0))) {
@@ -253,7 +256,8 @@ export function claimCards(game: Game): ClaimCard[] {
       if (
         !m?.seen ||
         (button.untilWon && m.settled === null) ||
-        (turns.length === 1 && game.memory.read?.island === land.id) ||
+        // Older saves spent the single-turn button as soon as its page opened.
+        (turns.length === 1 && game.memory.read?.island === land.id && !m.pressed) ||
         claims.reply?.island === land.id
       ) {
         entry.button = button;
@@ -289,6 +293,11 @@ export function barToAnswer(
     const bar = barToChoose(game, answer);
     if (bar) return bar;
   }
+  if (
+    answer.defer === "challenge" &&
+    regionAt(game.world, game.ship).id !== landOf(game, island).region
+  )
+    return "not-now";
   if (typeof step !== "number")
     return holdingOn(game, island) || game.home === island ? null : barToTaking(game, island);
   if (game.home === island) return null;
@@ -344,7 +353,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       }
       if (here.button.result === "refused") return events;
       if (!answer.as && step !== "altar")
-        return [...events, ...(sea.onAnswer?.(game, { island, step, choice }) ?? [])];
+        return [...events, ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? [])];
     }
   }
   if (answer.action) return answer.action(game);
@@ -370,7 +379,6 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       pay(game, answer.costs.goods ?? {});
       game.coin -= answer.costs.coin ?? 0;
     }
-    if (answer.defer) return sea.onAnswer?.(game, { island, step, choice }) ?? [];
     if (hasTemple(world, island)) {
       if (step === "conflict") {
         claims.rites = "offer";
@@ -387,13 +395,14 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
       for (const power of game.powers)
         power.view = Math.max(-VIEW.most, Math.min(VIEW.most, power.view + perk.view[power.id]));
     }
+    if (answer.defer) return sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? [];
     open.result = answer.as ?? true;
     memory.settled = game.tick;
     if (hasTemple(world, island)) standDownGatherers(game);
     const perk = sea.perks?.[String(open.result)];
     return [
       ...(sea.all ? [] : takeIsland(game, island, "agreement")),
-      ...(sea.onAnswer?.(game, { island, step, choice }) ?? []),
+      ...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []),
       ...(answer.log ? [{ type: "claim-log" as const, text: answer.log }] : []),
       ...(perk ? [{ type: "claim-log" as const, text: `${perk.name}. ${perk.does}` }] : []),
     ];
@@ -421,7 +430,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
     }
     events.push(...passClaims(game));
   }
-  events.push(...(sea.onAnswer?.(game, { island, step, choice }) ?? []));
+  events.push(...(sea.onAnswer?.(game, { island, step, choice }, seaTools()) ?? []));
   if (entry.step === null && !entry.claimed && game.home !== island && !holdingOn(game, island))
     events.push(...takeIsland(game, island, "agreement"));
   return events;
@@ -442,7 +451,8 @@ export function passClaims(game: Game): GameEvent[] {
   const { rites } = claims;
   const events: GameEvent[] = [];
   for (const sea of SEA_CLAIMS)
-    if (sea.onTick && game.seas[sea.sea]) events.push(...sea.onTick(game));
+    if (sea.onTick && (sea.beforeLanding || game.seas[sea.sea]))
+      events.push(...sea.onTick(game, seaTools()));
   if (rites === "travellers" || rites === "prisoners") {
     const days = ticksIn(VOICES.missingDays);
     if (tick % days === 0) {

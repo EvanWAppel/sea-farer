@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
-import { askAshore } from "../app/contact";
+import { askAshore, welcomeBeforeClaim } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
@@ -32,7 +32,6 @@ import {
 } from "../render/view";
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
-import { beforeBusiness } from "../sim/sea-talk";
 import { atLanding, atSea, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
 import { Conversation } from "./Conversation";
@@ -192,7 +191,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     session.held = next !== null;
     session.aside = null;
     if (game.memory.read) session.order({ type: "conversation", scene: "close" });
-    if (next === "claim" && beforeBusiness(game)) next = "port";
+    if (next === "claim" && welcomeBeforeClaim(game)) next = "port";
     const landing = next === "port" && !firstLanding(game) ? atLanding(game) : null;
     if (landing) session.order({ type: "conversation", scene: landing });
     const target = next === "port" && !landing && askAshore(game) ? "claim" : next;
@@ -219,7 +218,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const order = (command: Command) => {
     const was = game.memory.active?.scene;
     session.order(command);
-    if (was === "ashore" && !game.memory.active && beforeBusiness(game))
+    if (was === "ashore" && !game.memory.active && welcomeBeforeClaim(game))
       session.order({ type: "conversation", scene: "ashore" });
     // Somebody we bought out may have two things to say on the same landing.
     if (was === "bought" && !game.memory.active && atLanding(game) === "second")
@@ -518,13 +517,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
             session={session}
             scene={session.scene}
             keys={ownKeys}
-            covered={screen !== null}
+            covered={screen !== null || !!game.memory.active}
             problem={problem}
             order={order}
             refresh={() => refresh(undefined)}
             onMenu={() => show("menu")}
             lesson={lessons.card}
           />
+          {game.memory.active && <Conversation game={game} order={order} />}
         </Keys.Provider>
       ) : (
         <>

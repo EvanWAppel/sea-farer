@@ -1352,3 +1352,89 @@ the price warning for a Skeptic. Keep the same order for inspections and
 remarks about the cardigan. Both seas use the same hooks for combining
 shores, greeting a visitor and preparing a conflict. Keep ice and the
 breaching bed on their own sides of the collision check.
+
+## D-164 · 2027-01-01 · The Afterglow *(draft for Evan)*
+
+The fourth shelf had eight islands. Keep the shelf, channels, island numbers and old
+saves. Add Lid (The Hatch) on new charts only, a circle of radius 100 at −600, −500
+from the sea's centre. Give Plongar the distant island. Number the figures in the
+entry's order. Use dark ink on orange, turquoise water, smiles and arrows. Mark
+the chalk on the chart too. Enlarge the crater by 15%. Fade through white once
+in 1.8 seconds, with no fade under reduced motion. These settings and the draft
+action labels, questions, stage cues, ruling names, warnings, shop and perk text
+are in `src/content/seas/afterglow.ts`. Keep the entry's words for each greeting
+and use shorter extracts for the other two moods.
+
+Keep the sea's facts in the existing record. Supply simulation functions when a
+sea runs, to avoid loading the registry in a circle. Allow extra islets, repeat
+landings, greetings by outcome, work finishing during talk, effects before the
+first landing, shops with goods and fittings, and a choice that stays open for
+a second signature or a chase. The welcome also comes before a local claim.
+Waiting advances the queues by a quarter day. Give up to 30 provisions, as many
+as fit. Two remarks balance Norman. A hymn and a march cost nothing to try.
+
+A core costs 1,800 coin and four glow. Ida takes 350 coin at level 5 under O2c.
+Lead costs 5% speed. Use a radius of 345 around lit ruins and the storms already
+on the chart for warm rain. After eight seconds of exposure, lose 25% speed
+until anchored in harbour. A glowing ship is spotted 50% farther off at night.
+Keep the lining by ship name and the second life by muster name. Reserve those
+names against reuse. A returned hand keeps their work and costs three points of
+welcome at foreign markets while aboard. Leave actual goodwill alone.
+
+Treat local glow as a plentiful export while the machine runs. Stop sales and
+the local dangers on switching off. Award the gardens, Well Away and the
+blessing on catching Plongar. The Attendants lose five points of regard.
+Use the longest clear run up to 1,600 on the shelf, trying along the rim first.
+Plongar starts 215 ahead, 335 for a Devout, sails at 62 and pauses five seconds
+for each throw. Chairs and anchor slow the ship by 28% for 1.5 seconds within
+65. Catch him within 100. Other boats leave the chase alone. A lost chase
+reopens Claim without reopening the switch.
+
+## D-165 · 2026-12-31 · The Neighbours *(draft for Evan)*
+
+On new charts name the fourth rim sea widdershins after the landmarks have
+been placed. Pair the eight shores by row and then west to east. Add Between
+at (−124, 380) from the centre in clear water. Its crew name is Four Doors.
+Keep the landmark. Use cream on brown for the nameplate (11.42 to 1) and
+draw the torn quarters, rocks and small scenes in ink. Bring the pair back
+to the bench every third day. Show the bunting for a day every 365 days
+from the brawl. Tell the next morning in the log without advancing the clock.
+
+Ask the official on anchoring. Count distinct harbours for the crew’s remark.
+Use F for the ladder and the lace, C for errands and Magda’s offer. Keep the
+four answers even if asked before Evermore. Try four doors in any order,
+starting over on a repeat. Two questions at the fair. Put the pantry note,
+Nib’s reaction and Pock’s last line in the log. Let all four blame
+“one of the others” for the wall without saying who wrote on it. Amends cost
+50 coin. Keep the grudge until paid, then use the ending at ordinary warmth.
+
+Use a brig for Magda and a sloop for patrols, both with guns and muskets
+within 350 units. The offer follows the player. The fight stays in this sea.
+The four visitors take no berths and argue at the start and every three
+rounds. Use ordinary battle losses and spoils. Rotate the patrol daily and
+check origins on the muster. A rock within 45 units costs eight hull, at
+most once per 0.02 days. The lace costs 140 coin at level five. Give it
+30% more rail strength wherever the player goes, with no slot needed.
+
+Common Enemy keeps local stability at least at the starting outpost value.
+Add five points to strangers’ margins and greet warily until the third
+anchoring. Exempt home, holdings and markets visited before the decision.
+For Good Neighbour rotate new hands through the four home islands. A mixed
+watch gathers 10% faster. Cycle the five letters six days apart. Offer
+“Take turns.” or “Ask Magda.” Put off a letter and the sender’s island
+sulks until answered. Use Between for unsigned mail. Ask again in two days.
+
+Keep the existing sea record and speech cursor. Add hooks for putting a sea
+on the chart, anchoring and sailing, extra visits and messages, battle
+challenges, loyalty, reception, prices, recruitment and equipment. Spend
+a one-off button on answering or closing its last turn so reopening a long
+offer cannot bring it back. The short labels, questions, replies, patrols,
+sale, perk descriptions, notices and wary and warm lines in
+`src/content/seas/neighbours.ts` and `neighbours-words.ts` are drafts.
+
+On the chart shared with D-160, D-161 and D-164, add Lid and Between
+before joining shores. Look up islands by ID after that, since two positions
+are gone. Keep both saved speech names. Use the same hooks for repeat
+landings, optional questions, greetings, anchoring and preparing a conflict. Gary,
+Bev and Fenya still speak before Claim when another invitation waits.
+The committee waits until there is no open conflict.

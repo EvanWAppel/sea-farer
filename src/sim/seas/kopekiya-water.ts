@@ -1,22 +1,12 @@
 import { ICE, notices, RESUME, RULES, SEA, words } from "../../content/seas/kopekiya";
 import { HULL, TICKS_PER_SECOND } from "../../content/tuning";
 import { dist, polar, TAU } from "../geometry";
-import { blankSea } from "../sea-memory";
 import { type Boat, type Game, type GameEvent, secondsOf } from "../state";
-import { atCoast, type Region, regionAt } from "../world";
+import { type Region, regionAt } from "../world";
 
 export const barefoot = (g: Game) =>
   g.world.regions[g.region]?.name === SEA && !g.seas[SEA]?.facts.shoes && !firebrand(g);
 export const visiting = (g: Game, id: number) => g.seas[SEA]?.facts[`visit${id}`] === true;
-export function anchorHere(g: Game): GameEvent[] {
-  if (g.world.regions[g.region]?.name !== SEA) return [];
-  const island = g.world.islands.find((i) => i.region === g.region && atCoast(i, g.ship));
-  if (!island || visiting(g, island.id)) return [];
-  g.seas[SEA] ??= blankSea();
-  const m = g.seas[SEA];
-  m.facts[`visit${island.id}`] = true;
-  return island.name === "Pechat" ? [{ type: "claim-log", text: notices.stamp }] : [];
-}
 export function resume(g: Game) {
   const f = g.seas[SEA]?.facts;
   if (!f?.resume) return;
