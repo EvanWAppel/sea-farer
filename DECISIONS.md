@@ -1165,6 +1165,19 @@ The warning is still rough. In the last two rows the mean strength ratios went f
 1.12 and from 1.13 to 1.07. In the separate trials at about 1.5 times the strength, a leviathan
 with guns alone against one with both won only 43.8% of 48 fights, up from 41.7%.
 
+**Review after firing.** Bots on `D150-review` split first moves outside the hub. In 864 fights across
+all six hulls and six fleet pairings, each ship had a full crew, muskets and as many guns as fit.
+Equal sides took a median 6, 7 and 8 rounds at one, two and three a side. The larger fleet won
+371 of 387 decisive fights. In 576 more with varied escorts, 59 of 64 turns with only movement,
+bracing or passing left came after the pirate leader fell.
+
+In 1,888 duels we tried all 118 legal hull and arms combinations, including bare hulls, against
+that same hull fitted as above, both ways. Excluding escapes and even calls, the verdict was right
+on 832 of 927 opening turns and 5,797 of 6,789 round starts on our side. The leviathan check
+above gave 120 wins in 256 for 80 hands against 42, both serving ten guns, only the 42 carrying
+muskets. At the hub, 23 of 288 fights against rivals and 100 of 288 at the machine ran past ten
+rounds. The longest took 64. Work settled 140 of 146 machine wins.
+
 ## D-151 · 2027-01-01 · What opens the water *(draft for Evan)*
 
 O2b, O2c and P3. The number on the Ship page is for going out. On the chart
