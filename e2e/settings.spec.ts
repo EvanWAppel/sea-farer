@@ -3,7 +3,7 @@ import { SETTINGS } from "../src/content/settings-words";
 import { HUD } from "../src/content/text";
 import { PLAYER_NAME_LENGTH } from "../src/content/tuning";
 import { embark } from "../src/sim/game";
-import { SAVE_VERSION, writeSave } from "../src/sim/save";
+import { writeSave } from "../src/sim/save";
 import { startGame } from "./open";
 
 test("settings are kept, from the title and from the menu alike", async ({ page }) => {
@@ -59,9 +59,10 @@ test("gender changes at once and stays with the saved character", async ({ page 
 
 test("an older save goes straight to sea and can choose a gender later", async ({ page }) => {
   const file = JSON.parse(writeSave(embark("before the beach choice")));
-  file.version = SAVE_VERSION - 1;
+  file.version = 26;
   file.game.player = "W".repeat(PLAYER_NAME_LENGTH);
   delete file.game.gender;
+  delete file.game.neon;
   await page.goto("/");
   await page.getByLabel("Open a save file").setInputFiles({
     name: "older.json",
