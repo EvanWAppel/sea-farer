@@ -37,22 +37,25 @@ if it isn't fun yet.
 - [x] T-001 Interview; PRD, TASKS and DECISIONS drafted 2026-12-26
 - [x] T-002 Public GitHub repo, standard branch protection
 - [x] T-003 pnpm, Vite, strict TypeScript, Preact, Vitest, Biome, prek hooks
-- [~] T-004 GitHub Actions: lint, typecheck, test, build; then the headless browser smoke test
+- [x] T-004 GitHub Actions: lint, typecheck, test, build; then the headless browser smoke test
 - [x] T-005 Test that `src/sim` imports nothing from the page and never uses the clock or `Math.random`
 
 ## M1 · Cast Off
 *Done when* a new game from a seed can be sailed from the home island to the rim and over it, then
 saved, closed and resumed.
-- [ ] T-101 Seeded generator held in game state; fixed-step `step(state, commands)`; replay test
-- [ ] T-102 Disc generation: 24 regions in rings, about 120 islands that never overlap, a safe start
-- [ ] T-103 Wind and current fields
-- [ ] T-104 Sailing: steering, sail settings, speed by wind angle, land collision, anchor
-- [ ] T-105 Over the rim: ship lost, wash up at home
-- [ ] T-106 Chart renderer: coastlines, contours, region borders, rim, wind marks, boat and wake
-- [ ] T-107 Camera, zoom, whole-disc map; pause, 2× and 4×
-- [ ] T-108 HUD: heading, speed, wind, day, region; title screen with seed
-- [ ] T-109 Versioned saves: autosave, resume, export and import
-- [ ] T-110 Headless browser test: start, sail, pause, reload, resume; screenshots
+- [x] T-101 Seeded generator held in game state; fixed-step `step(state, commands)`; replay test
+- [x] T-102 Disc generation: 24 regions in rings, about 120 islands that never overlap, a safe start
+- [x] T-103 Wind and current fields
+- [x] T-104 Sailing: steering, sail settings, speed by wind angle, land collision, anchor
+- [x] T-105 Over the rim: ship lost, wash up at home
+- [x] T-106 Chart renderer: coastlines, contours, region borders, rim, wind marks, boat and wake
+- [x] T-107 Camera, zoom, whole-disc map; pause, 2× and 4×
+- [x] T-108 HUD: heading, speed, wind, day, region; title screen with seed
+- [x] T-109 Versioned saves: autosave, resume, export and import
+- [x] T-110 Headless browser test: start, sail, pause, reload, resume; screenshots
+- [x] T-112 Two-part review of PR #2: no high findings; mediums fixed (saves overwritten by an old
+  tab or by accident, stuck rudder, menu pausing, blocked storage, absurd save files, wind untested)
+- [ ] T-113 Orders given while paused are lost if you save and leave before resuming
 - [ ] T-111 Evan's playtest: does sailing feel good? Boat speed, disc size, turning, wind
 
 ## M2 · A Living

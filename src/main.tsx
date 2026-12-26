@@ -1,5 +1,7 @@
 import { render } from "preact";
+import "./styles.css";
+import { App } from "./ui/App";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("index.html is missing #app");
-render(<h1>Sea Farer</h1>, root);
+render(<App />, root);

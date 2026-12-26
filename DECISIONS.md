@@ -49,3 +49,8 @@ All were chosen by Evan. The entries below are the ones that shape the code or t
 **Chose:** one currency, and unaligned islands with ports, both introduced with trading in M3.
 **Rejected:** pure barter; leaving every other port to the factions in M6.
 **Why:** the M0 review found that wages, prices, "nearest port" and claiming by agreement all relied on money and ports that no task built. M3 is the first milestone that needs them.
+
+## D-010 · 2026-12-26 · Saves carry the whole planet, not just its seed *(drafted, awaiting Evan's confirmation)*
+**Chose:** store the generated planet inside each save.
+**Rejected:** storing the seed and generating the planet again on loading, which makes smaller files.
+**Why:** the generator will change in later milestones. With a seed alone, every change would move the islands under existing games. Cost: larger saves, and a planet name shared between friends only matches on the same version of the game.
