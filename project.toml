@@ -2,7 +2,7 @@
 
 [project]
 name = "sea-farer"
-group = "games"
+group = "portfolio/games"
 kind = "app"
 status = "active"
 repo = "EvanWAppel/sea-farer"
@@ -41,6 +41,7 @@ done = []
 description = "A wry sci-fi seafaring conquest game: start with a sailboat, end up owning a flat planet"
 
 [commands]
-setup = "uv sync"
-test = "uv run pytest -q"
-lint = "uv run ruff check ."
+setup = "pnpm install"
+dev = "pnpm dev"
+test = "pnpm test"
+lint = "pnpm lint"

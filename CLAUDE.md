@@ -4,17 +4,24 @@
 A wry sci-fi seafaring conquest game: start with a sailboat, end up owning a flat planet
 
 prime directive: don't do anything you're unclear about ask me about it.
-use uv
-run python tools with uv run python
-do not edit pyproject.toml dependencies directly
-use uv add LIB or uv add --dev LIB
-use pytest to implement tdd
-use pytest fixtures in conftest.py to DRY
-use ruff to lint
-use ty to typecheck
+This is a TypeScript project (D-001); it overrides the portfolio's Python defaults.
+use pnpm; add deps with pnpm add LIB or pnpm add -D LIB, never by editing package.json by hand
+use vitest to implement tdd; shared setup goes in test/helpers to DRY
+use biome to lint and format
+use tsc --noEmit to typecheck
 use prek for precommits
-use logging to help ai debug
+use console.debug to help ai debug
 do not hide or wrap errors.
+
+## Boundaries
+- `src/sim` is pure: no DOM, no `Date`, no `performance`, no `Math.random`, no imports from `src/ui`,
+  `src/render` or `src/app`. State and commands in, new state and events out. A test enforces it.
+- All randomness comes from the generator stored in the game state, so a seed replays exactly.
+- Tunable numbers and all player-facing words live in `src/content`, never inline.
+- Changing the shape of saved state means bumping the save version and adding a migration.
+- **Browser exception (D-006):** Playwright with headless Chromium is allowed in this repo, against
+  the local dev or preview server only. Evan's own Chrome (`mcp__claude-in-chrome__*`) stays off limits.
+- Never add an API key, a server call or tracking.
 
 <!-- factotum:blocked-protocol -->
 **Blockers → `BLOCKED.md` (system standard).** Anything only Evan can resolve — a credential, a deploy, external access, or a decision — goes in a root `BLOCKED.md`: one `- [ ]` per blocker, prefixed 🔴 blocking / 🟡 nice-to-have, **each with the specific steps a human takes to unblock it** (the action, where, any URL / path / env-var). Security-related blockers carry `[sec]` right after the emoji (`- [ ] 🔴 [sec] …`). _system's blocked-router scans every `BLOCKED.md` under `~/Documents` and mirrors open items into Evan's todo dashboard, so nothing waits on him invisibly. Keep the file even when nothing is blocked — heading plus "nothing blocked right now" and zero `- [ ]` lines. Full rule: Evan's global `~/.claude/CLAUDE.md`.

@@ -1,3 +1,46 @@
 # DECISIONS — the Ledger
 
 The durable *why*. One entry per decision with a **real trade-off** — what was chosen, what was rejected, and why. Append-only; newest at the bottom. The agent drafts the entry; the human confirms it.
+
+The 24 design choices made in the 2026-12-26 interview, with what each one beat, are in `PRD.md` §14.
+All were chosen by Evan. The entries below are the ones that shape the code or the process.
+
+## D-001 · 2026-12-26 · Browser game in TypeScript *(platform confirmed by Evan 2026-12-26; tools drafted, awaiting confirmation)*
+**Chose:** TypeScript with Vite, Vitest, Biome, pnpm and prek, as in `interactive/`. Overrides the portfolio's Python defaults.
+**Rejected:** Godot, which has a real editor and an easier road to Steam but needs a new toolchain and is harder for an agent to test.
+**Why:** a link is the easiest thing to share, and everything can be checked from the command line.
+
+## D-002 · 2026-12-26 · The simulation is separate from the screen *(confirmed by Evan 2026-12-26 as "solo first, MP-ready")*
+**Chose:** a pure, seeded, fixed-step simulation that takes commands and returns events. The page only draws state and sends commands.
+**Rejected:** game objects that update and draw themselves, which is quicker for the first milestone.
+**Why:** it gives replayable bugs, a bot that can play thousands of games, and a route to multiplayer. Cost: more structure up front, and animation needs smoothing between steps.
+
+## D-003 · 2026-12-26 · Any future multiplayer runs on a server, not in lockstep *(drafted, awaiting Evan's confirmation)*
+**Chose:** promise exact replay only on the same browser engine.
+**Rejected:** fixed-point maths that gives identical results on every machine.
+**Why:** traffic-jam D-009 showed that floating-point results differ slightly between platforms. A server that owns the state doesn't care; lockstep would. Avoiding ordinary maths everywhere is a high price for a feature that is out of scope.
+
+## D-004 · 2026-12-26 · Canvas 2D, no game engine *(drafted, awaiting Evan's confirmation)*
+**Chose:** draw the chart with the browser's own Canvas 2D.
+**Rejected:** PixiJS or Phaser, which are faster with thousands of sprites and offer shader effects.
+**Why:** the art is ink lines and text, which Canvas does well, and Phaser wants to own the game loop that D-002 keeps separate. Revisit if a frame takes over 8 ms in M6, when the sea fills up. The renderer is one folder, so it can be replaced.
+
+## D-005 · 2026-12-26 · Preact for menus *(drafted, awaiting Evan's confirmation)*
+**Chose:** Preact components over the canvas for the HUD, ports, crafting and empire screens.
+**Rejected:** plain DOM code as in traffic-jam; drawing menus on the canvas.
+**Why:** later milestones are heavy with lists and forms, which plain DOM code handles badly. Canvas menus would lose keyboard and screen-reader support. Cost: one small dependency.
+
+## D-006 · 2026-12-26 · Headless browser allowed in this repo *(confirmed by Evan 2026-12-26)*
+**Chose:** automated checks in headless Chromium through Playwright, against the local server only.
+**Rejected:** image files rendered without a browser; asking each time, which is the global default.
+**Why:** a game's input, layout and frame loop only really exist in a browser. The global rule's reasons, slow exploration and tabs opening in Evan's own Chrome, don't apply to an invisible scripted run. Evan's Chrome stays off limits.
+
+## D-007 · 2026-12-26 · Saves stay in the browser *(drafted, awaiting Evan's confirmation)*
+**Chose:** local saves with a version number, plus export to and import from a file.
+**Rejected:** accounts and cloud saves.
+**Why:** no server means no login, no cost and nothing to secure. Cost: clearing browser data loses the game unless it was exported.
+
+## D-008 · 2026-12-26 · Public from the first commit *(confirmed by Evan 2026-12-26)*
+**Chose:** public `EvanWAppel/sea-farer` with standard protection on `main` (pull request required, 0 approvals).
+**Rejected:** private until M4; local only.
+**Why:** Evan's choice. Consequence: anything committed is published at once, so drafts and unedited text are visible. The playable game is still not deployed until after M4.
