@@ -37,11 +37,8 @@ export function viewFor(
   height: number,
 ): Camera {
   const wide = discZoom(width, height);
-  return {
-    x: ship.x * (1 - open),
-    y: ship.y * (1 - open),
-    zoom: Math.exp(Math.log(zoom) + (Math.log(wide) - Math.log(zoom)) * open),
-    width,
-    height,
-  };
+  const now = Math.exp(Math.log(zoom) + (Math.log(wide) - Math.log(zoom)) * open);
+  // Slide the ship in a straight line from mid-screen to its place on the open chart.
+  const away = (wide * open) / now;
+  return { x: ship.x * (1 - away), y: ship.y * (1 - away), zoom: now, width, height };
 }

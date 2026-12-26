@@ -72,6 +72,27 @@ describe("Session", () => {
     expect(s.shipNow().x).toBeCloseTo(s.game.ship.x);
   });
 
+  it("keeps the player's own pause when the menu opens and closes", () => {
+    const s = new Session(newGame("menu"));
+    s.togglePause();
+    s.held = true;
+    s.held = false;
+    play(s, 1);
+    expect(s.game.tick).toBe(0);
+    s.togglePause();
+    s.held = true;
+    play(s, 1);
+    expect(s.game.tick).toBe(0);
+  });
+
+  it("starts with the rudder amidships, whatever the save says", () => {
+    const game = newGame("circling");
+    game.ship.rudder = 1;
+    const s = new Session(game);
+    play(s, 0.1);
+    expect(s.game.ship.rudder).toBe(0);
+  });
+
   it("reports events as notices that expire", () => {
     const s = new Session(newGame("notices"));
     Object.assign(s.game.ship, { x: 12_050, y: 0 });

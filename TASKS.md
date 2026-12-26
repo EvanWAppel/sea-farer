@@ -53,6 +53,9 @@ saved, closed and resumed.
 - [x] T-108 HUD: heading, speed, wind, day, region; title screen with seed
 - [x] T-109 Versioned saves: autosave, resume, export and import
 - [x] T-110 Headless browser test: start, sail, pause, reload, resume; screenshots
+- [x] T-112 Two-part review of PR #2: no high findings; mediums fixed (saves overwritten by an old
+  tab or by accident, stuck rudder, menu pausing, blocked storage, absurd save files, wind untested)
+- [ ] T-113 Orders given while paused are lost if you save and leave before resuming
 - [ ] T-111 Evan's playtest: does sailing feel good? Boat speed, disc size, turning, wind
 
 ## M2 · A Living

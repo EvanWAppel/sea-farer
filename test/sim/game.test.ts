@@ -30,6 +30,20 @@ describe("a new game", () => {
     }
   });
 
+  it("points out to sea, so making sail is all it takes to leave", () => {
+    for (let i = 0; i < 40; i++) {
+      const events = run(newGame(`leave-${i}`), TICKS_PER_SECOND * 20, [{ type: "sail", set: 1 }]);
+      expect(events.filter((e) => e.type === "aground")).toEqual([]);
+    }
+  });
+
+  it("can be saved and reopened whatever the planet is called", () => {
+    for (const seed of ["", "🌊🌊", "x".repeat(5000)]) {
+      const g = newGame(seed);
+      expect(parseSave(writeSave(g))).toEqual(g);
+    }
+  });
+
   it("counts days from one", () => {
     const g = newGame("days");
     expect(dayOf(g)).toBe(1);
@@ -116,5 +130,24 @@ describe("replay and saves", () => {
     expect(broken((s) => (s.game.world.islands[0].coast = []))).toThrow(/damaged/);
     expect(broken((s) => (s.game.home = 9999))).toThrow(/damaged/);
     expect(broken((s) => delete s.game.world.wind)).toThrow(/damaged/);
+  });
+
+  it("rejects numbers that are possible but absurd, which would hang or break the game", () => {
+    const good = JSON.parse(writeSave(newGame("absurd")));
+    const cases: ((s: typeof good) => void)[] = [
+      (s) => Object.assign(s.game.ship, { x: 2.5e18, anchored: false }),
+      (s) => (s.game.ship.speed = 1e300),
+      (s) => (s.game.ship.turn = -1e300),
+      (s) => (s.game.ship.heading = 1e300),
+      (s) => (s.game.tick = 2 ** 53),
+      (s) => (s.game.world.regions[3].x = 1.7e308),
+      (s) => (s.game.world.islands.find((i: { id: number }) => i.id === s.game.home).x = 20_000),
+      (s) => (s.game.world.wind.phases[0] = 1e300),
+    ];
+    for (const change of cases) {
+      const copy = structuredClone(good);
+      change(copy);
+      expect(() => parseSave(JSON.stringify(copy)), String(change)).toThrow(/damaged/);
+    }
   });
 });

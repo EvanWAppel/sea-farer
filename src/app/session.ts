@@ -23,6 +23,8 @@ export interface Notice {
 export class Session {
   speed: Speed = 1;
   paused = false;
+  /** Stopped by an open menu, whatever the player's own pause says. */
+  held = false;
   notices: Notice[] = [];
   wake: Vec[] = [];
   #owed = 0;
@@ -30,10 +32,13 @@ export class Session {
   #before: Ship | null = null;
   #noticeId = 0;
 
-  constructor(readonly game: Game) {}
+  constructor(readonly game: Game) {
+    // Nobody is holding a key yet, even if they were when the game was saved.
+    this.order({ type: "rudder", to: 0 });
+  }
 
   frame(realMs: number): void {
-    if (this.paused) return;
+    if (this.paused || this.held) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
     for (const n of this.notices) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);

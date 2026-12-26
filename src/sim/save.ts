@@ -1,4 +1,4 @@
-import { ISLANDS } from "../content/tuning";
+import { DISC, ISLANDS } from "../content/tuning";
 import type { Game } from "./game";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
@@ -41,10 +41,14 @@ export function parseSave(text: string): Game {
 
 type Rec = Record<string, unknown>;
 const isRecord = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
-const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+/** A number no farther from zero than `limit`: absurd ones hang the chart or turn into NaN. */
+const num = (v: unknown, limit = 1000): v is number =>
+  typeof v === "number" && Math.abs(v) <= limit;
+const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const text = (v: unknown): v is string => typeof v === "string" && v.length <= 200;
-const point = (v: Rec) => num(v.x) && num(v.y);
+/** On the disc, with room for `reach` around it. */
+const point = (v: Rec, reach = 0) =>
+  num(v.x, DISC.radius) && num(v.y, DISC.radius) && Math.hypot(v.x, v.y) + reach <= DISC.radius;
 
 /** The first thing wrong with a save, or null. Everything the game reads is checked here once. */
 function findFault(game: unknown): string | null {
@@ -76,9 +80,9 @@ function findFault(game: unknown): string | null {
     isRecord(i) &&
     count(i.id) &&
     isRegion(i.region) &&
-    point(i) &&
+    num(i.reach, DISC.radius) &&
+    point(i, i.reach) &&
     text(i.name) &&
-    num(i.reach) &&
     Array.isArray(i.coast) &&
     i.coast.length === ISLANDS.coastPoints &&
     i.coast.every((r) => num(r) && r > 0 && r <= (i.reach as number));
@@ -88,6 +92,6 @@ function findFault(game: unknown): string | null {
   if (!isRegion(game.region)) return "region";
 
   if (!isRecord(wind) || !num(wind.heading) || !Array.isArray(wind.phases)) return "wind";
-  if (wind.phases.length !== 4 || !wind.phases.every(num)) return "wind";
+  if (wind.phases.length !== 4 || !wind.phases.every((p) => num(p))) return "wind";
   return null;
 }

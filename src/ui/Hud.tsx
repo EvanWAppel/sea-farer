@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "preact/hooks";
 import type { Session, Speed } from "../app/session";
 import { HUD, KEYS } from "../content/text";
 import { windAt } from "../sim/fields";
@@ -7,6 +8,8 @@ interface Props {
   session: Session;
   chartOpen: boolean;
   menuOpen: boolean;
+  /** Why the game isn't being saved, if it isn't. */
+  problem: string | null;
   onChart: () => void;
   onMenu: (open: boolean) => void;
   onSpeed: (speed: Speed) => void;
@@ -103,23 +106,34 @@ export function Hud(props: Props) {
         </div>
       </footer>
 
-      {menuOpen && (
-        <div class="menu" role="dialog" aria-label={HUD.menu}>
-          <h2>{game.seed}</h2>
-          <dl>
-            {KEYS.map(([key, does]) => [<dt key={key}>{key}</dt>, <dd key={does}>{does}</dd>])}
-          </dl>
-          <button type="button" class="primary" onClick={() => props.onMenu(false)}>
-            {HUD.resume}
-          </button>
-          <button type="button" onClick={props.onExport}>
-            {HUD.save}
-          </button>
-          <button type="button" onClick={props.onLeave}>
-            {HUD.quit}
-          </button>
-        </div>
-      )}
+      {menuOpen && <Menu {...props} />}
     </div>
+  );
+}
+
+/** A modal dialog, so the browser moves focus in and keeps clicks and keys off the HUD behind it. */
+function Menu({ session, problem, onMenu, onExport, onLeave }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+    back.current?.focus();
+  }, []);
+
+  return (
+    <dialog class="menu" ref={dialog} aria-label={HUD.menu} onClose={() => onMenu(false)}>
+      <h2>{session.game.seed}</h2>
+      {problem && <p role="alert">{problem}</p>}
+      <dl>{KEYS.map(([key, does]) => [<dt key={key}>{key}</dt>, <dd key={does}>{does}</dd>])}</dl>
+      <button type="button" class="primary" ref={back} onClick={() => onMenu(false)}>
+        {HUD.resume}
+      </button>
+      <button type="button" onClick={onExport}>
+        {HUD.save}
+      </button>
+      <button type="button" onClick={onLeave}>
+        {problem ? HUD.abandon : HUD.quit}
+      </button>
+    </dialog>
   );
 }

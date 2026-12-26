@@ -2,6 +2,7 @@ import type { Game } from "../sim/game";
 import { parseSave, writeSave } from "../sim/save";
 
 const KEY = "sea-farer:save";
+const OWNER = "sea-farer:owner";
 
 export function hasSave(): boolean {
   return localStorage.getItem(KEY) !== null;
@@ -13,9 +14,21 @@ export function loadSave(): Game | null {
   return text === null ? null : parseSave(text);
 }
 
-/** Throws if the browser refuses, for example when storage is full or switched off. */
-export function storeSave(game: Game): void {
+/** Make this tab the one that may save. Returns its proof. */
+export function claimSave(): string {
+  const owner = String(Math.random());
+  localStorage.setItem(OWNER, owner);
+  return owner;
+}
+
+/**
+ * Save, unless another tab has claimed the game since: its progress is newer.
+ * Throws if the browser refuses, for example when storage is full or switched off.
+ */
+export function storeSave(game: Game, owner: string): "saved" | "elsewhere" {
+  if (localStorage.getItem(OWNER) !== owner) return "elsewhere";
   localStorage.setItem(KEY, writeSave(game));
+  return "saved";
 }
 
 export function downloadSave(game: Game, day: number): void {

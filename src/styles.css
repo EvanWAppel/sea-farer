@@ -85,6 +85,11 @@ button.primary {
   justify-items: center;
 }
 
+.title legend {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
 .title fieldset {
   border: 0;
   padding: 0;
@@ -245,9 +250,12 @@ button.primary {
   color: var(--glow);
 }
 
+.menu::backdrop {
+  background: rgb(16 24 29 / 35%);
+}
+
 .menu {
-  position: absolute;
-  inset: 0;
+  color: inherit;
   margin: auto;
   width: min(24rem, calc(100% - 2rem));
   height: max-content;

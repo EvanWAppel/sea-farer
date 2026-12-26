@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DISC } from "../../src/content/tuning";
-import { discZoom, inView, toScreen } from "../../src/render/camera";
+import { discZoom, inView, toScreen, viewFor } from "../../src/render/camera";
 import { borders, regionCells } from "../../src/render/cells";
 import { generateWorld, regionAt } from "../../src/sim/world";
 
@@ -20,6 +20,19 @@ describe("camera", () => {
 
   it("fits the whole disc", () => {
     expect(discZoom(800, 600) * DISC.radius * 2).toBeLessThan(600);
+  });
+});
+
+describe("opening the chart", () => {
+  it("goes from the ship to the whole disc, keeping the ship on screen", () => {
+    const ship = { x: 7000, y: -8000 };
+    expect(viewFor(ship, 0.62, 0, 1280, 800)).toMatchObject({ ...ship, zoom: 0.62 });
+    const open = viewFor(ship, 0.62, 1, 1280, 800);
+    expect(open.x).toBeCloseTo(0);
+    expect(open.y).toBeCloseTo(0);
+    expect(open.zoom).toBeCloseTo(discZoom(1280, 800));
+    for (let t = 0; t <= 1; t += 0.05)
+      expect(inView(viewFor(ship, 0.62, t, 1280, 800), ship, 0)).toBe(true);
   });
 });
 

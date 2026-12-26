@@ -84,7 +84,10 @@ function stopAtLand(ship: Ship, world: World): Island | null {
   // Stay "aground" until properly clear, so scraping along a coast is one bump, not dozens.
   if (ship.aground !== null) {
     const island = world.islands.find((i) => i.id === ship.aground);
-    if (!island || dist(ship, island) > island.reach + SAILBOAT.radius * 4) ship.aground = null;
+    const clear = island
+      ? coastRadius(island, Math.atan2(ship.y - island.y, ship.x - island.x)) + SAILBOAT.radius * 4
+      : 0;
+    if (!island || dist(ship, island) > clear) ship.aground = null;
   }
   return null;
 }

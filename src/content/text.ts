@@ -11,6 +11,7 @@ export const TITLE = {
   replaceYes: "Replace it",
   replaceNo: "Keep it",
   open: "Open a save file",
+  noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
 } as const;
 
 export const SEED_WORDS = {
@@ -31,6 +32,7 @@ export const HUD = {
   resume: "Back to sea",
   save: "Save to a file",
   quit: "Save and leave",
+  abandon: "Leave without saving",
   wind: "Wind",
   heading: "Heading",
 } as const;
@@ -55,4 +57,5 @@ export const NOTICE = {
     "You go over the edge. The view is remarkable. Some time later you wash up at home, in a " +
     "different boat, and nobody wants to discuss it.",
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
+  savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
 } as const;

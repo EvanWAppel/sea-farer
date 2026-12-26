@@ -3,6 +3,9 @@
 export const TICKS_PER_SECOND = 30;
 export const DAY_SECONDS = 240;
 
+/** Longest planet name; anything past it is ignored. */
+export const SEED_LENGTH = 40;
+
 export const DISC = {
   radius: 12_000,
   /** No land beyond this share of the radius: past it is only current and edge. */

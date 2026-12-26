@@ -1,4 +1,4 @@
-import { DAY_SECONDS, DISC, SAILBOAT, TICKS_PER_SECOND } from "../content/tuning";
+import { DAY_SECONDS, DISC, SAILBOAT, SEED_LENGTH, TICKS_PER_SECOND } from "../content/tuning";
 import { type Vec, wrap } from "./geometry";
 import { type Rng, seedRng } from "./rng";
 import { canAnchor, type Rudder, type Sail, type Ship, sail } from "./sailing";
@@ -48,7 +48,7 @@ function boatAt(island: Island): Ship {
   const at: Vec = { x: island.x + Math.cos(hubward) * r, y: island.y + Math.sin(hubward) * r };
   return {
     ...at,
-    heading: wrap(hubward + Math.PI / 2),
+    heading: wrap(hubward),
     speed: 0,
     turn: 0,
     rudder: 0,
@@ -58,7 +58,8 @@ function boatAt(island: Island): Ship {
   };
 }
 
-export function newGame(seed: string): Game {
+export function newGame(name: string): Game {
+  const seed = name.slice(0, SEED_LENGTH);
   const world = generateWorld(seed);
   const home = islandById(world, world.home);
   const ship = boatAt(home);

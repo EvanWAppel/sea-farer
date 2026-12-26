@@ -36,6 +36,35 @@ describe("sailing", () => {
     expect(at(2)).toBeLessThanOrEqual(SAILBOAT.speed);
   });
 
+  it("is driven by the wind it is actually in: its direction and its strength", () => {
+    /** Speed after settling at this angle off the wind, holding that angle as the wind shifts. */
+    const settled = (offWind: number, x = 2000) => {
+      const g = openSea(gameAt({ x, y: 0 }));
+      run(g, 1, [{ type: "sail", set: 2 }]);
+      for (let i = 0; i < S * 15; i++) {
+        const from = windAt(g.world.wind, g.ship, i / S).to + Math.PI;
+        g.ship.heading = from + offWind;
+        run(g, 1);
+      }
+      return { speed: g.ship.speed, strength: windAt(g.world.wind, g.ship, 15).strength };
+    };
+    const across = settled(1.95).speed;
+    const into = settled(0).speed;
+    const before = settled(Math.PI).speed;
+    expect(across).toBeGreaterThan(into * 3);
+    expect(before).toBeGreaterThan(into * 2);
+    expect(across).toBeGreaterThan(before * 1.1);
+
+    const places = [-9000, -6000, -3000, 0, 3000, 6000, 9000].map((x) => settled(1.95, x));
+    const strongest = places.reduce((a, b) => (b.strength > a.strength ? b : a));
+    const weakest = places.reduce((a, b) => (b.strength < a.strength ? b : a));
+    expect(strongest.strength - weakest.strength).toBeGreaterThan(0.05);
+    const ratio = strongest.strength / weakest.strength;
+    // Not exact: the boat lags a little behind the shifting wind. Ignoring strength would give 1.
+    expect(Math.abs(strongest.speed / weakest.speed - ratio)).toBeLessThan(0.03);
+    expect(ratio).toBeGreaterThan(1.1);
+  });
+
   it("turns with the rudder, both ways, and stops turning when released", () => {
     const g = sea();
     run(g, S * 4, [{ type: "sail", set: 2 }]);
@@ -94,5 +123,24 @@ describe("sailing", () => {
     const hits = events.filter((e) => e.type === "aground");
     expect(hits[0]).toEqual({ type: "aground", island: island.id });
     expect(hits.length).toBeLessThan(4);
+  });
+
+  it("is no longer aground once there is clear water, even in a bay", () => {
+    const g = gameAt({ x: 0, y: 0 });
+    for (const island of g.world.islands) {
+      // The deepest bay: the coast there is farthest inside the island's full reach.
+      const bay = island.coast.indexOf(Math.min(...island.coast));
+      const angle = (bay / island.coast.length) * Math.PI * 2;
+      const at = (r: number) => ({
+        x: island.x + Math.cos(angle) * r,
+        y: island.y + Math.sin(angle) * r,
+      });
+      Object.assign(g.ship, at(coastRadius(island, angle)), { speed: 0, aground: null });
+      expect(run(g, 1)).toContainEqual({ type: "aground", island: island.id });
+      expect(g.ship.aground).toBe(island.id);
+      Object.assign(g.ship, at(coastRadius(island, angle) + 70));
+      run(g, 1);
+      expect(g.ship.aground).toBeNull();
+    }
   });
 });

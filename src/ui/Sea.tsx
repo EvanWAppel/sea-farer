@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { Session, type Speed } from "../app/session";
-import { downloadSave, storeSave } from "../app/storage";
+import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { NOTICE } from "../content/text";
 import { viewFor } from "../render/camera";
 import { drawChart, prepareChart } from "../render/chart";
@@ -20,18 +20,25 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const [menu, setMenu] = useState(false);
   const view = useRef({ zoom: ZOOM.start, chart: false, open: 0 });
 
+  const owner = useRef<string | null>(null);
+  /** Why the game isn't being saved, if it isn't. */
+  const [problem, setProblem] = useState<string | null>(null);
+
   const save = () => {
+    let trouble: string | null = null;
     try {
-      storeSave(session.game);
-      return true;
+      owner.current ??= claimSave();
+      if (storeSave(session.game, owner.current) === "elsewhere") trouble = NOTICE.savedElsewhere;
     } catch (error) {
-      console.error("autosave failed", error);
-      session.notify(NOTICE.saveFailed);
-      return false;
+      console.warn("saving failed", error);
+      trouble = NOTICE.saveFailed;
     }
+    if (trouble && trouble !== problem) session.notify(trouble);
+    setProblem(trouble);
+    return trouble === null;
   };
   const showMenu = (open: boolean) => {
-    session.paused = open;
+    session.held = open;
     if (open) save();
     setMenu(open);
   };
@@ -39,6 +46,11 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     view.current.chart = !view.current.chart;
     refresh(undefined);
   };
+
+  // Take over saving from any other tab as soon as this one starts playing.
+  useEffect(() => {
+    save();
+  }, [session]);
 
   // The frame loop.
   useEffect(() => {
@@ -89,8 +101,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     return () => cancelAnimationFrame(id);
   }, [session]);
 
-  // Keys, zoom, and saving when the page goes away.
-  useEffect(() => {
+  // Keys, zoom, and saving when the page goes away. Ready before the first paint, so no key is missed.
+  useLayoutEffect(() => {
     const held = new Set<string>();
     const steer = () => {
       const left = held.has("KeyA") || held.has("ArrowLeft");
@@ -99,6 +111,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     };
     const zoomBy = (factor: number) => {
       const v = view.current;
+      if (v.chart) return;
       v.zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, v.zoom * factor));
     };
     const press: Record<string, () => void> = {
@@ -120,7 +133,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === "Escape") {
-        showMenu(!menu);
+        e.preventDefault(); // or the browser closes the menu as well
+        if (!e.repeat) showMenu(!menu);
         return;
       }
       if (menu) return;
@@ -170,12 +184,13 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         session={session}
         chartOpen={view.current.chart}
         menuOpen={menu}
+        problem={problem}
         onChart={toggleChart}
         onMenu={showMenu}
         onSpeed={(s: Speed) => session.setSpeed(s)}
         onExport={() => downloadSave(session.game, dayOf(session.game))}
         onLeave={() => {
-          if (save()) onLeave();
+          if (problem || save()) onLeave();
         }}
       />
     </div>
