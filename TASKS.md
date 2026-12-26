@@ -35,10 +35,10 @@ if it isn't fun yet.
 ## M0 · Keel
 *Done when* `pnpm check` passes locally and in CI on a protected `main`.
 - [x] T-001 Interview; PRD, TASKS and DECISIONS drafted 2026-12-26
-- [ ] T-002 Public GitHub repo, standard branch protection
-- [ ] T-003 pnpm, Vite, strict TypeScript, Preact, Vitest, Biome, prek hooks
-- [ ] T-004 GitHub Actions: lint, typecheck, test, build; then the headless browser smoke test
-- [ ] T-005 Test that `src/sim` imports nothing from the page and never uses the clock or `Math.random`
+- [x] T-002 Public GitHub repo, standard branch protection
+- [x] T-003 pnpm, Vite, strict TypeScript, Preact, Vitest, Biome, prek hooks
+- [~] T-004 GitHub Actions: lint, typecheck, test, build; then the headless browser smoke test
+- [x] T-005 Test that `src/sim` imports nothing from the page and never uses the clock or `Math.random`
 
 ## M1 · Cast Off
 *Done when* a new game from a seed can be sailed from the home island to the rim and over it, then
