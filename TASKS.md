@@ -77,11 +77,12 @@ saved, closed and resumed.
 - [ ] T-307 Battle screen: reachable hexes, arcs, odds, log
 - [ ] T-308 Outcomes: sink, loot, release; losing your ship and washing up
 - [ ] T-309 Bot fights thousands of battles: win rates by level and by who moves first
-- [ ] T-310 Evan's playtest
+- [ ] T-310 Coin, and independent islands with ports that trade and repair; washing up at the nearest
+- [ ] T-311 Evan's playtest
 
 ## M4 · Planted Flag
 *Done when* you can take a region, neglect it, watch it warn you, and lose it.
-- [ ] T-401 Claiming an island: agreement, outpost, force
+- [ ] T-401 Claiming an island: agreement with independents, outpost on empty land, or force
 - [ ] T-402 Region control and bonuses
 - [ ] T-403 Supply use, stability, and what moves it
 - [ ] T-404 Stages: grumbling, raids, unrest, revolt; a warning at each
@@ -93,7 +94,7 @@ saved, closed and resumed.
 
 ## M5 · Bigger Boats
 *Done when* there is a reason to want each of six hulls. **[parallel]** T-502 to T-504.
-- [ ] T-501 Hull classes and slots; refit in port
+- [ ] T-501 Hull classes and slots; build a hull at a shipyard; refit in port
 - [ ] T-502 Weapons and armour
 - [ ] T-503 Sails, holds and crew quarters
 - [ ] T-504 Gadgets: recovered machinery with side effects
@@ -109,7 +110,8 @@ saved, closed and resumed.
 - [ ] T-604 Prices that differ by port and respond to events
 - [ ] T-605 Attacks on your holdings, with time to respond
 - [ ] T-606 Bot: whole-planet runs; no faction always wins and none always collapses
-- [ ] T-607 Evan's playtest and edit of faction voices
+- [ ] T-607 Measure frame time with a full sea; over 8 ms reopens D-004 (Canvas 2D)
+- [ ] T-608 Evan's playtest and edit of faction voices
 
 ## M7 · Captains
 *Done when* a ten-island empire runs without you carrying every crate.

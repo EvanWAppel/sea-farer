@@ -44,3 +44,8 @@ All were chosen by Evan. The entries below are the ones that shape the code or t
 **Chose:** public `EvanWAppel/sea-farer` with standard protection on `main` (pull request required, 0 approvals).
 **Rejected:** private until M4; local only.
 **Why:** Evan's choice. Consequence: anything committed is published at once, so drafts and unedited text are visible. The playable game is still not deployed until after M4.
+
+## D-009 · 2026-12-26 · Coin and independent islands arrive in M3 *(drafted, awaiting Evan's confirmation)*
+**Chose:** one currency, and unaligned islands with ports, both introduced with trading in M3.
+**Rejected:** pure barter; leaving every other port to the factions in M6.
+**Why:** the M0 review found that wages, prices, "nearest port" and claiming by agreement all relied on money and ports that no task built. M3 is the first milestone that needs them.

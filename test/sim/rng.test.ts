@@ -10,6 +10,14 @@ describe("rng", () => {
     );
   });
 
+  it("never changes its numbers, because that would change every named planet", () => {
+    const rng = seedRng("brim");
+    expect(rng.s).toBe(1803316155);
+    expect([next(rng), next(rng), next(rng)]).toEqual([
+      0.9974677539430559, 0.2797581604681909, 0.7209415677934885,
+    ]);
+  });
+
   it("differs between seeds", () => {
     expect(next(seedRng("brim"))).not.toBe(next(seedRng("brine")));
   });

@@ -66,6 +66,9 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Sites **run down and recover**, so there is a reason to keep exploring.
 - **Holds are limited.** What to carry is a decision.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop.
+  You start with one port, your home island; claimed and friendly islands can add more.
+- **Money** is coin, earned by trading, looting and jobs, and spent on goods, repairs, crew and wages
+  (drafted, D-009).
 - The first recipes are a bigger hold, better sails and a first weapon.
 
 ## 6. Ships
@@ -74,6 +77,7 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Each has **slots** for weapons, sails, armour, holds and gadgets. Gear is crafted, bought, looted
   or salvaged, and can be swapped in port.
 - Gadgets are recovered machinery: useful, and imperfectly understood.
+- Bigger hulls are **built at a shipyard** from refined goods, or captured (§7).
 - You command one ship at a time. Others belong to your captains (§9).
 
 ## 7. Meeting other boats
@@ -121,7 +125,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Four factions** (*start value*) begin with territory and fleets. They expand, trade, fight
   each other, and take holdings that look weak, including yours.
 - Each has an attitude to you, driven by what you do to them and their enemies.
-- Independent islands, traders and pirates fill the gaps.
+- **Independent islands**, traders and pirates fill the gaps. Independent islands trade, repair ships
+  and can be talked or forced into joining you. They arrive in M3, before the factions do.
 
 Working names, all for Evan's edit:
 
@@ -151,6 +156,8 @@ any other existing work.
 - Text lives in plain content files. Claude drafts it, Evan edits it.
 
 ## 13. How it is built
+
+Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 
 - **TypeScript, Vite, Vitest, Biome, pnpm**, matching the `interactive/` projects.
 - **The simulation is separate from the screen.** `src/sim` takes a state and a list of commands

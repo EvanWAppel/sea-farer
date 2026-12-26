@@ -6,13 +6,13 @@ repos:
         name: biome check
         entry: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true
         language: system
-        types_or: [ts, javascript, json]
+        types_or: [ts, tsx, javascript, json]
       - id: typecheck
         name: tsc --noEmit
         entry: pnpm typecheck
         language: system
         pass_filenames: false
-        types_or: [ts, json]
+        types_or: [ts, tsx, json]
       - id: vitest
         name: vitest
         entry: pnpm test

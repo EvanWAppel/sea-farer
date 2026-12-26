@@ -1,38 +1,60 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { violations } from "./helpers/purity";
 
 // D-002: the simulation has no page, no clock and no built-in randomness. The compiler blocks the
-// DOM (tsconfig.sim.json); this catches what plain ES still allows.
-const FORBIDDEN: [string, RegExp][] = [
-  ["Math.random", /\bMath\s*(\.\s*random|\[)/],
-  ["Date", /\bDate\b/],
-  ["performance", /\bperformance\b/],
-  ["globalThis", /\bglobalThis\b/],
-  ["an import from outside sim/content", /from\s+"\.\.\/(?!sim\/|content\/)/],
-];
+// page (tsconfig.sim.json); this blocks what plain ES still allows, and imports that would bring
+// the page's types back in.
+const check = (code: string, file = "src/sim/x.ts") => violations(file, code);
 
-function violations(source: string): string[] {
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-  return FORBIDDEN.filter(([, re]) => re.test(code)).map(([name]) => name);
-}
-
-function files(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((f) => /\.tsx?$/.test(f))
-    .map((f) => join(dir, f));
-}
-
-describe("src/sim and src/content stay pure", () => {
-  it("the check itself catches violations", () => {
-    expect(violations("const x = Math.random()")).toEqual(["Math.random"]);
-    expect(violations("const t = Date.now()")).toEqual(["Date"]);
-    expect(violations('import { draw } from "../render/chart"')).toHaveLength(1);
-    expect(violations('import { SAIL } from "../content/tuning"')).toEqual([]);
-    expect(violations("// Math.random is banned")).toEqual([]);
+describe("the purity check", () => {
+  it.each([
+    ["Math.random()", "const x = Math.random();"],
+    ["random by destructuring", "const { random } = Math;"],
+    ["random by lookup", 'const x = Math["ran" + "dom"]();'],
+    ["random after a string with slashes", 'const x = ["https://x", Math.random()];'],
+    ["the clock", "const t = Date.now();"],
+    ["the clock through Intl", "const t = new Intl.DateTimeFormat().format();"],
+    ["the page", "const w = window.innerWidth;"],
+    ["globalThis", "const g = globalThis;"],
+    ["an import from the renderer", 'import { draw } from "../render/chart";'],
+    ["a type import from a package", 'import type { VNode } from "preact";'],
+    ["an import only for its effects", 'import "../render/chart";'],
+    ["a re-export from outside", 'export * from "../app/session";'],
+    ["a dynamic import", 'const m = import("./rng");'],
+  ])("catches %s", (_, code) => {
+    expect(check(code)).not.toEqual([]);
   });
 
-  it.each([...files("src/sim"), ...files("src/content")])("%s", (file) => {
-    expect(violations(readFileSync(file, "utf8"))).toEqual([]);
+  it("catches .tsx files, which the simulation's compiler settings skip", () => {
+    expect(check("export const x = 1;", "src/content/x.tsx")).not.toEqual([]);
+  });
+
+  it.each([
+    ["ordinary maths", "const x = Math.sin(1) + Math.PI;"],
+    ["a sibling", 'import { next } from "./rng";'],
+    ["content", 'import { WIND } from "../content/tuning";'],
+    ["words in comments and strings", '// Math.random and Date\nconst x = "window";'],
+  ])("allows %s", (_, code) => {
+    expect(check(code)).toEqual([]);
+  });
+
+  it("allows a nested folder to import its parent", () => {
+    expect(check('import { next } from "../rng";', "src/sim/battle/x.ts")).toEqual([]);
+  });
+});
+
+describe("src/sim and src/content stay pure", () => {
+  const files = ["src/sim", "src/content"].flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.[cm]?[jt]sx?$/.test(f))
+      .map((f) => join(dir, f)),
+  );
+
+  it("finds the files", () => expect(files).toContain("src/sim/rng.ts"));
+
+  it.each(files)("%s", (file) => {
+    expect(violations(file, readFileSync(file, "utf8"))).toEqual([]);
   });
 });
