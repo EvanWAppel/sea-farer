@@ -6,6 +6,21 @@ the edge, and by the end of the game you own it.
 A single-player browser game about sailing, gathering, crafting, fighting on hexes and holding
 territory. In early development.
 
+## Play
+
+```
+pnpm install
+pnpm dev
+```
+
+Then open the address it prints. W/S for sail, A/D to steer, E for the anchor, M for the whole
+chart, Space to pause, 1/2/3 for speed, Esc for everything else.
+
+`pnpm check` runs every check in parallel. The first run also needs
+`pnpm exec playwright install --only-shell chromium`.
+
+## Read
+
 - [`PRD.md`](./PRD.md): what the game is
 - [`TASKS.md`](./TASKS.md): milestones and progress
 - [`DECISIONS.md`](./DECISIONS.md): why it is that way

@@ -1,0 +1,276 @@
+:root {
+  --ink: #2b3a42;
+  --paper: #f3e9d0;
+  --red: #b5482f;
+  --glow: #14756f;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 16px;
+  color: var(--ink);
+  background: #10181d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+button:hover {
+  background: rgb(43 58 66 / 12%);
+}
+
+button[aria-pressed="true"],
+button.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.title {
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+  background: radial-gradient(
+    circle at 50% 45%,
+    #f6ebcf 0 30%,
+    #dcdfc8 55%,
+    #74aeac 78%,
+    #10181d 79%
+  );
+}
+
+.title h1 {
+  font-size: clamp(2.6rem, 8vw, 4.6rem);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.tagline {
+  max-width: 24rem;
+}
+
+.title form {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.title fieldset {
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.title label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.title input[type="text"] {
+  padding: 0.45rem 0.6rem;
+  width: 16rem;
+  text-align: center;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: #fffaf0;
+}
+
+.title .file {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.title .file input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.title .file:focus-within {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+[role="alert"] {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.sea,
+.sea canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.card,
+.menu {
+  pointer-events: auto;
+  background: rgb(243 233 208 / 93%);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 3px rgb(243 233 208 / 93%),
+    0 0 0 4px var(--ink);
+}
+
+.hud header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.hud header .card {
+  padding: 0.5rem 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+}
+
+.hud header nav.card {
+  gap: 0.35rem;
+}
+
+.notices {
+  align-self: center;
+  max-width: 34rem;
+  margin-bottom: auto;
+  padding-top: 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.notices p {
+  padding: 0.5rem 0.9rem;
+  text-align: center;
+  font-style: italic;
+  background: rgb(243 233 208 / 93%);
+  border-block: 1px solid var(--ink);
+}
+
+.helm {
+  width: max-content;
+  padding: 0.6rem 0.9rem;
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.helm svg {
+  width: 92px;
+  height: 92px;
+}
+
+.helm .dial {
+  fill: #fffaf0;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.helm line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.helm svg .wind {
+  fill: var(--glow);
+  opacity: 0.75;
+}
+
+.helm svg .heading {
+  fill: var(--red);
+}
+
+.helm dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.15rem 0.8rem;
+  min-width: 10rem;
+}
+
+.helm dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.helm dd.wind {
+  color: var(--glow);
+}
+
+.menu {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(24rem, calc(100% - 2rem));
+  height: max-content;
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.menu h2 {
+  font-weight: 400;
+  font-style: italic;
+  text-align: center;
+}
+
+.menu dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.menu dt {
+  font-weight: 700;
+}

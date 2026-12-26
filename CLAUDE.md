@@ -15,7 +15,8 @@ do not hide or wrap errors.
 
 ## Boundaries
 - `src/sim` is pure: no DOM, no `Date`, no `performance`, no `Math.random`, no imports from `src/ui`,
-  `src/render` or `src/app`. State and commands in, new state and events out. A test enforces it.
+  `src/render` or `src/app`. `step(game, commands)` advances the game in place and returns events. A test
+  enforces the purity.
 - All randomness comes from the generator stored in the game state, so a seed replays exactly.
 - Tunable numbers and all player-facing words live in `src/content`, never inline.
 - Changing the shape of saved state means bumping the save version and adding a migration.

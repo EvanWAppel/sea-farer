@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { Session } from "../../src/app/session";
+import { TICKS_PER_SECOND } from "../../src/content/tuning";
+import { newGame } from "../../src/sim/game";
+
+const FRAME = 1000 / 60;
+const play = (s: Session, seconds: number) => {
+  for (let i = 0; i < seconds * 60; i++) s.frame(FRAME);
+};
+
+describe("Session", () => {
+  it("runs one game second per real second, whatever the frame rate", () => {
+    const smooth = new Session(newGame("clock"));
+    play(smooth, 10);
+    const choppy = new Session(newGame("clock"));
+    for (let i = 0; i < 200; i++) choppy.frame(50);
+    expect(Math.abs(smooth.game.tick - 10 * TICKS_PER_SECOND)).toBeLessThanOrEqual(1);
+    expect(Math.abs(choppy.game.tick - smooth.game.tick)).toBeLessThanOrEqual(1);
+  });
+
+  it("goes faster at 4x and not at all when paused", () => {
+    const s = new Session(newGame("fast"));
+    s.setSpeed(4);
+    play(s, 5);
+    expect(Math.abs(s.game.tick - 20 * TICKS_PER_SECOND)).toBeLessThanOrEqual(4);
+    s.togglePause();
+    const { tick } = s.game;
+    play(s, 5);
+    expect(s.game.tick).toBe(tick);
+    s.togglePause();
+    expect(s.speed).toBe(4);
+  });
+
+  it("doesn't leap ahead after the tab has been asleep", () => {
+    const s = new Session(newGame("asleep"));
+    s.frame(60_000);
+    expect(s.game.tick).toBeLessThan(TICKS_PER_SECOND);
+  });
+
+  it("holds orders given while paused and carries them out on resuming", () => {
+    const s = new Session(newGame("orders"));
+    s.togglePause();
+    s.order({ type: "sail", set: 2 });
+    play(s, 1);
+    expect(s.game.ship.sail).toBe(0);
+    s.togglePause();
+    play(s, 1);
+    expect(s.game.ship.sail).toBe(2);
+  });
+
+  it("raises and lowers sail one step at a time, counting orders not yet carried out", () => {
+    const s = new Session(newGame("steps"));
+    s.trimSail(1);
+    s.trimSail(1);
+    s.trimSail(1);
+    play(s, 0.1);
+    expect(s.game.ship.sail).toBe(2);
+    s.trimSail(-1);
+    play(s, 0.1);
+    expect(s.game.ship.sail).toBe(1);
+  });
+
+  it("draws the ship between its last two positions, but not across a jump home", () => {
+    const s = new Session(newGame("between"));
+    s.trimSail(1);
+    play(s, 5);
+    const drawn = s.shipNow();
+    expect(Math.hypot(drawn.x - s.game.ship.x, drawn.y - s.game.ship.y)).toBeLessThan(6);
+    Object.assign(s.game.ship, { x: 12_050, y: 0 });
+    s.frame(40);
+    expect(s.game.losses).toBe(1);
+    expect(s.shipNow().x).toBeCloseTo(s.game.ship.x);
+  });
+
+  it("reports events as notices that expire", () => {
+    const s = new Session(newGame("notices"));
+    Object.assign(s.game.ship, { x: 12_050, y: 0 });
+    s.frame(40);
+    expect(s.notices.length).toBeGreaterThan(0);
+    play(s, 15);
+    expect(s.notices).toEqual([]);
+  });
+});
