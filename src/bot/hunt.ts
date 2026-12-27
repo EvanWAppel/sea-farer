@@ -39,7 +39,8 @@ const LIKES = 1.15;
 const STANDS = 0.9;
 /** Ticks before a boat it can't catch isn't worth it. */
 const PATIENCE = 3 * 60 * TICKS_PER_SECOND;
-const FOOD = 12;
+/** What it has aboard when it leaves a port, for each hand, and at least. */
+const FOOD = { each: 1.5, least: 12 };
 /** How far ahead it looks when it is only getting away. */
 const AWAY = 1500;
 
@@ -143,15 +144,16 @@ export function hunt(game: Game, me: Hunter): Command[] {
 function ashore(game: Game): Command[] {
   const { ship, coin } = game;
   const port = openPortHere(game);
+  const larder = Math.max(FOOD.least, Math.ceil(ship.hands * FOOD.each));
   // One order at a time: each changes what the next would cost.
   if (port) {
-    const goods = GOOD_IDS.filter((g) => ship.hold[g] > (g === "provisions" ? FOOD : 0));
+    const goods = GOOD_IDS.filter((g) => ship.hold[g] > (g === "provisions" ? larder : 0));
     for (const good of goods)
       if (priceOf(port, good).sell > 0)
         return [
-          { type: "sell", good, amount: ship.hold[good] - (good === "provisions" ? FOOD : 0) },
+          { type: "sell", good, amount: ship.hold[good] - (good === "provisions" ? larder : 0) },
         ];
-    const food = Math.min(FOOD - ship.hold.provisions, port.stock.provisions);
+    const food = Math.min(larder - ship.hold.provisions, port.stock.provisions);
     if (food >= 1 && coin >= priceOf(port, "provisions").buy)
       return [{ type: "buy", good: "provisions", amount: food }];
   }

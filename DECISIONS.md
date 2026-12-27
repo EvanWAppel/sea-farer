@@ -175,7 +175,7 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 ## D-034 · 2026-12-27 · Everybody judges a ship by the same sum *(drafted, awaiting Evan's confirmation)*
 **Chose:** one number for how strong a ship is, from its hull, hands, arms and plate, fitted to how fights between bots really go. Pirates use it to pick on you, raids and militias use it, and so do the odds you are shown.
 **Rejected:** separate rules of thumb for each.
-**Why:** the odds should be true. In the fights run so far, a ship half as strong again won 82% of the time. Known gap: it thinks better of a leviathan full of guns than it should.
+**Why:** the odds should be true. In the fights run so far, a ship half as strong again won 82% of the time. Known gap: it thinks better of a leviathan full of guns than it should. After review, a ship with guns and no muskets counts for more than it did (0.24 a gun, from 0.16): those were a third weaker on paper than in a fight.
 
 ## D-035 · 2026-12-27 · Four powers that live without you *(drafted, awaiting Evan's confirmation)*
 **Chose:** the Bureau, the Company, the Unmoored and the Attendants earn, settle, build walls, trade and go to war by weighing up what they could do, each with its own temper, and drawing one plan by chance. Their fleets are numbers in a list until you are near enough to see them.
@@ -196,3 +196,13 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** two of the four attack weak islands of yours in peacetime, with at least a day's warning, unless you pay them or they like you enough. In a war, tribute at three times the price buys peace from anybody.
 **Rejected:** attacks only in a declared war; no way out of a war you are losing.
 **Why:** garrisons have to matter. Six islands with four hands each and nobody visiting lose about two in 60 days; with ten hands each, almost none.
+
+## D-039 · 2026-12-27 · A big ship costs more to mend *(drafted, awaiting Evan's confirmation)*
+**Chose:** mending takes goods or coin in proportion to how tough the hull is.
+**Rejected:** one price for every hull, where patching a captured leviathan and selling it was free money. Also tried and dropped: ports that deal in bulk farther out. It doubled what a skiff could earn, and gave a brig's hold almost nothing more to carry.
+**Why:** a big ship should cost something to own. Found in review.
+
+## D-040 · 2026-12-27 · Attack somebody and they won't talk for five days *(drafted, awaiting Evan's confirmation)*
+**Chose:** a power whose island you attack hears no offer of peace or tribute for five days, and attacking one you are paying offends all four, like breaking a treaty.
+**Rejected:** peace for sale at any moment. A sloop could take an island, buy peace for about 45 coin, and do it again: 20 islands in as many tries.
+**Why:** taking an island should start something. Open question: in a rough model, that trick was the only sure way to win in time, so campaigns may now be too long. M7's captains should help, and M8 has to measure it.

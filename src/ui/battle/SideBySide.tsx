@@ -1,8 +1,8 @@
+import { figuresOf } from "../../app/ships";
 import { SPOILS_WORDS } from "../../content/fight-words";
+import { FIGURES } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
-import { roomIn } from "../../sim/cargo";
 import { barToFit, mostHands } from "../../sim/fittings";
-import { leastHands } from "../../sim/handling";
 import type { Ship } from "../../sim/sailing";
 import type { Game } from "../../sim/state";
 import { effectsWith } from "../../sim/trades";
@@ -15,8 +15,15 @@ const withMuskets = (theirs: Ship, { gear }: Ship): Ship["gear"] =>
     ? [...theirs.gear, "muskets"]
     : theirs.gear;
 
+interface Props {
+  game: Game;
+  theirs: Ship;
+  /** Why it can't be taken, if it can't. Then nobody is left behind. */
+  bar: string | null;
+}
+
 /** The ship you have, and theirs as it would be with you in it. */
-export function SideBySide({ game, theirs }: { game: Game; theirs: Ship }) {
+export function SideBySide({ game, theirs, bar }: Props) {
   const { ship: yours } = game;
   const { name } = HULLS[theirs.kind];
   const most = mostHands(theirs);
@@ -26,7 +33,7 @@ export function SideBySide({ game, theirs }: { game: Game; theirs: Ship }) {
     gear: withMuskets(theirs, yours),
   };
   // Whoever has a name comes along, so a bosun counts in both.
-  const least = leastHands(theirs.kind, effectsWith(game, moved));
+  const { least } = figuresOf(game, moved);
   return (
     <>
       <div class="sides">
@@ -38,7 +45,7 @@ export function SideBySide({ game, theirs }: { game: Game; theirs: Ship }) {
           {SPOILS_WORDS.short(yours.hands, least, name)}
         </p>
       )}
-      {yours.hands > most && (
+      {bar === null && yours.hands > most && (
         <p class="alarm" role="alert">
           {SPOILS_WORDS.tooMany(yours.hands - most)}
         </p>
@@ -48,22 +55,22 @@ export function SideBySide({ game, theirs }: { game: Game; theirs: Ship }) {
 }
 
 function Column({ title, game, ship }: { title: string; game: Game; ship: Ship }) {
-  const { name, speed } = HULLS[ship.kind];
-  const effects = effectsWith(game, ship);
+  const { name } = HULLS[ship.kind];
+  const { speed, room, least, most } = figuresOf(game, ship);
   return (
     <section aria-label={title}>
       <h3>
         {title} <em>{name}</em>
       </h3>
-      <ShipState ship={ship} effects={effects} />
+      <ShipState ship={ship} effects={effectsWith(game, ship)} />
       <Arms ship={ship} />
       <dl class="figures">
-        <dt>{SPOILS_WORDS.speed}</dt>
-        <dd>{(speed / 10).toFixed(1)}</dd>
-        <dt>{SPOILS_WORDS.carries}</dt>
-        <dd>{roomIn(ship)}</dd>
+        <dt>{FIGURES.speed.name}</dt>
+        <dd>{FIGURES.speed.says(speed)}</dd>
+        <dt>{FIGURES.room.name}</dt>
+        <dd>{FIGURES.room.says(room)}</dd>
         <dt>{SPOILS_WORDS.needs}</dt>
-        <dd>{SPOILS_WORDS.needsRange(leastHands(ship.kind, effects), mostHands(ship))}</dd>
+        <dd>{SPOILS_WORDS.needsRange(least, most)}</dd>
       </dl>
     </section>
   );

@@ -11,6 +11,7 @@ import {
   MUSKETS,
   WRECKAGE,
 } from "../../src/content/battle";
+import { ROLES } from "../../src/content/crew";
 import { FITTINGS } from "../../src/content/fittings";
 import type { Gear } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
@@ -435,6 +436,24 @@ describe("what fittings and people do in a fight", () => {
     expect(compare(by(0, "crew", "muskets", "chance"), { role: "gunner" })).toBeCloseTo(1.15);
     // Theirs is not on our side.
     expect(compare(by(1, "crew", "muskets", "chance"), { role: "gunner" })).toBeCloseTo(1);
+  });
+
+  it("a shot that can't miss is certain, and no more than that", () => {
+    // A long gun from alongside, with the wind behind it and a gunner to it.
+    const game = facing(facingOff({ gear: ["chaser"] }, {}, 1), 0);
+    const before = odds(game, "hull", "chaser")?.chance as number;
+    game.people = [person("gunner")];
+    expect(before * ROLES.gunner.effects.aim).toBeGreaterThan(1);
+    const says = odds(game, "hull", "chaser");
+    expect(says).toMatchObject({ shots: 1, chance: 1 });
+    expect(says?.expect).toBeCloseTo(CHASER.hull / HULLS.cutter.tough);
+    for (let s = 0; s < 20; s++) {
+      const trial = { ...structuredClone(game), rng: { s } };
+      const [note] = notes(fight(trial, { do: "fire", at: 1, aim: "hull", by: "chaser" }));
+      if (note?.what !== "fired") throw new Error("nothing was fired");
+      expect(note.hits).toBe(1);
+      expect(note.lost).toBeCloseTo(says?.expect as number);
+    }
   });
 
   it("nets and the brave make a ship harder to board, not better at boarding", () => {

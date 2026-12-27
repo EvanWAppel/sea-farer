@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
-import { bestLoad, foodFor, gearLeft, wreckageOf } from "../../app/dealing";
+import { bestLoad, foodFor, gearLeft, isLocked, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
-import { type Sending, sendingOf } from "../../app/ships";
-import { whyNot } from "../../app/trial";
+import { sendingOf } from "../../app/ships";
+import { barWords } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
 import { BATTLE, SPOILS_WORDS } from "../../content/fight-words";
 import { SENDING } from "../../content/fleet-words";
@@ -44,8 +44,7 @@ export function Spoils({ game, them, missing, order }: Props) {
   const [take, setTake] = useState<Partial<Goods>>(() => best("loot"));
   const hold = holdFor(game, boat, choose);
   const room = spoilsRoom(game, choose);
-  const sending = sendingOf(game, boat.id);
-  const barred = choose === "send" && sending.why !== null;
+  const bar = barWords(game, { type: "spoils", choose, take });
   const title = SPOILS_WORDS.title(boat.name);
 
   return (
@@ -84,12 +83,17 @@ export function Spoils({ game, them, missing, order }: Props) {
         })}
       </fieldset>
       <div class="details">
-        {(choose === "loot" || choose === "commandeer" || (choose === "send" && !barred)) && (
+        {bar && (
+          <p class="alarm" role="alert" data-testid={`cant-${choose}`}>
+            {bar}
+          </p>
+        )}
+        {!bar && (choose === "loot" || choose === "commandeer" || choose === "send") && (
           <p class="coin">{SPOILS_WORDS.coin(boat.coin)}</p>
         )}
-        {choose === "commandeer" && <Move game={game} boat={boat} />}
-        {choose === "send" && <Send sending={sending} />}
-        {hold && (
+        {choose === "commandeer" && <Move game={game} boat={boat} bar={bar} />}
+        {choose === "send" && <Send game={game} boat={boat} />}
+        {!bar && hold && (
           <Cargo
             title={choose === "loot" ? SPOILS_WORDS.take : SPOILS_WORDS.bring}
             empty={choose === "loot" ? SPOILS_WORDS.empty : SPOILS_WORDS.nothing}
@@ -103,9 +107,9 @@ export function Spoils({ game, them, missing, order }: Props) {
         <button
           type="button"
           class="primary"
-          aria-disabled={barred}
+          aria-disabled={bar !== null}
           onClick={() => {
-            if (!barred) order({ type: "spoils", choose, take });
+            if (!bar) order({ type: "spoils", choose, take });
           }}
         >
           {SPOILS_WORDS.choices[choose].name}
@@ -127,14 +131,10 @@ function Floats({ game, boat }: { game: Game; boat: Boat }) {
   );
 }
 
-/** Sending it home: who goes, where to and when they get there, or why it can't be done. */
-function Send({ sending }: { sending: Sending }) {
-  if (sending.why !== null)
-    return (
-      <p class="alarm" data-testid="cant-send">
-        {whyNot("spoils", sending.why)}
-      </p>
-    );
+/** Sending it home, if it can be done: who goes, where to and when they get there. */
+function Send({ game, boat }: { game: Game; boat: Boat }) {
+  const sending = sendingOf(game, boat.id);
+  if (sending.why !== null) return null;
   const { hands, left, place, days } = sending;
   return (
     <p data-testid="sending">
@@ -144,15 +144,16 @@ function Send({ sending }: { sending: Sending }) {
 }
 
 /** Moving into their ship: how the two compare, what is in it already, and what stays behind. */
-function Move({ game, boat }: { game: Game; boat: Boat }) {
+function Move({ game, boat, bar }: { game: Game; boat: Boat; bar: string | null }) {
   const aboard = listGoods(boat.ship.hold);
   const left = gearLeft(game.ship, boat.ship);
   return (
     <>
-      <SideBySide game={game} theirs={boat.ship} />
+      <SideBySide game={game} theirs={boat.ship} bar={bar} />
       <p>
         <span data-testid="aboard">{aboard ? SPOILS_WORDS.aboard(aboard) : SPOILS_WORDS.bare}</span>
         {left.length > 0 && ` ${SPOILS_WORDS.leaves(listed(left))}`}
+        {isLocked(game.ship, boat.ship) && ` ${SPOILS_WORDS.locked}`}
       </p>
     </>
   );

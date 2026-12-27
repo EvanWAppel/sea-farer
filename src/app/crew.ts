@@ -3,7 +3,8 @@ import { CREW_WORDS } from "../content/fleet-words";
 import { CREW } from "../content/tuning";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
-import { berthHere, daysOwed, signOnFee, wageOf } from "../sim/people";
+import { berthHere, daysOwed, rolesOpen, signOnFee, wageOf } from "../sim/people";
+import { portHere } from "../sim/port";
 import type { Game, Person } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { doingWords, personDoes } from "./ships";
@@ -45,6 +46,14 @@ export interface CrewReport {
   eats: number;
   people: PersonReport[];
   seeking: (PersonReport & { fee: string }) | null;
+  /** What to say when nobody is looking for a berth. */
+  nobody: string;
+}
+
+/** Why nobody is looking for a berth here, and whether there is any use in waiting. */
+function nobodyHere(game: Game): string {
+  if (!portHere(game)) return CREW_WORDS.notHere;
+  return rolesOpen(game).length > 0 ? CREW_WORDS.nobody : CREW_WORDS.allFound;
 }
 
 /** Whoever is aboard, what they do and cost, and whoever would like to be. */
@@ -63,6 +72,7 @@ export function crewReport(game: Game): CrewReport {
       ...reportOn(seeker),
       fee: CREW_WORDS.fee(signOnFee(seeker), wageOf(seeker)),
     },
+    nobody: nobodyHere(game),
   };
 }
 

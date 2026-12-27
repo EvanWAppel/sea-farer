@@ -60,7 +60,7 @@ const LIMITS = {
   boats: 200,
   fighters: 8,
   log: 60,
-  fleet: 100,
+  fleet: 1000,
   locker: 500,
   voyage: 60,
   fleets: 100,
@@ -103,10 +103,11 @@ const point = (v: Rec, reach = 0) =>
 const soon = (v: unknown, now: number, days: number) => count(v, now + ticksIn(days));
 
 /** Room that strange trades and people can add. What it held stays aboard when they go. */
-const ODD_ROOM = [...Object.values<Trade>(TRADES), ...Object.values<Trait>(TRAITS)].reduce(
-  (sum, { effects }) => sum + Math.max(0, effects.hold ?? 0),
-  0,
-);
+const oddRoom = ({ effects }: Trade | Trait) => Math.max(0, effects.hold ?? 0);
+/** Each trade can be held once, but any number of people can have the same trait. */
+const ODD_ROOM =
+  Object.values<Trade>(TRADES).reduce((sum, trade) => sum + oddRoom(trade), 0) +
+  Math.max(...Object.values<Trait>(TRAITS).map(oddRoom)) * ROLE_IDS.length;
 /** The most this hull could have aboard, with every bit of room there is. */
 const mostAboard = (kind: HullId) => mostRoom(kind) + ODD_ROOM;
 
@@ -340,7 +341,10 @@ function faultInSites(game: Rec, world: Rec): Fault {
 }
 
 function faultInPorts(game: Rec, world: Rec): Fault {
-  const free = islandIds(world).filter((id) => id !== game.home);
+  const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
+  const free = islands
+    .filter((i) => i.id !== game.home && regions[i.region as number]?.ring !== "hub")
+    .map((i) => i.id);
   if (!list(world.ports, LIMITS.islands)) return "ports";
   const { ports } = world;
   // Each at most once, or there would be two harbours to be in at the same time.
