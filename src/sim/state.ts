@@ -281,8 +281,7 @@ export type Command =
   | { type: "unfit"; gear: Gear }
   /** At a port with somebody looking for a berth. */
   | { type: "sign-on" }
-  /** In any port. */
-  /** Somebody with a name, or without a role, one of the other hands. */
+  /** In any port: somebody with a name or, without a role, one of the other hands. */
   | { type: "dismiss"; role: RoleId | null }
   /** From anywhere. */
   | { type: "abandon"; island: number };
