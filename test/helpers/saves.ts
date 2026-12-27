@@ -1,0 +1,85 @@
+import { type Game, newGame } from "../../src/sim/game";
+import type { Battle, Boat, Fighter } from "../../src/sim/state";
+import { anchorAt, siteOf } from "./game";
+
+/** Somebody else's boat, near the player. */
+function boat(game: Game, id: number, kind: Boat["kind"]): Boat {
+  const ship = structuredClone(game.ship);
+  Object.assign(ship, { x: ship.x + 200 * id, kind: "cutter", hands: 7, rig: 55, anchored: false });
+  ship.hold.canvas = 12;
+  const bound = { x: 900, y: -400, island: game.world.ports[id]?.island ?? null };
+  return { id, kind, name: "Late Heron", ship, coin: 21, bound, mood: "chasing", shy: 40 };
+}
+
+/** A game with something in every part of it but a meeting or a battle. */
+export function richGame(): Game {
+  const game = newGame("rich");
+  anchorAt(game, siteOf(game, "timber"));
+  Object.assign(game, { tick: 9000, coin: 340, losses: 2, nextBoat: 9 });
+  Object.assign(game.ship, { kind: "cutter", rig: 41.5, hull: 77.25, hands: 9 });
+  Object.assign(game.ship.hold, { ore: 9, glow: 3 });
+  game.ship.gear = ["muskets", "sails"];
+  game.stores.planks = 6;
+  game.job = { recipe: "metal", ready: 11_000 };
+  game.work = { site: siteOf(game, "timber").id, progress: 0.4 };
+  game.trades = [
+    { id: "gull", until: 20_000, to: null },
+    { id: "debt", until: null, to: null },
+    { id: "passenger", until: null, to: game.world.islands.at(-1)?.id ?? null },
+  ];
+  const [port] = game.world.ports;
+  if (port) port.stock.ore += 7;
+  game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
+  return game;
+}
+
+export function meetingGame(): Game {
+  const game = richGame();
+  game.meeting = { boat: 3, by: "them", toll: 30, talked: true, demanded: false };
+  return game;
+}
+
+/** In the middle of a fight, with a note of every kind in the log. */
+export function battleGame(): Game {
+  const game = richGame();
+  const fighter = (side: Fighter["side"], id: number | null, q: number): Fighter => ({
+    side,
+    boat: id,
+    at: { q, r: 1 },
+    facing: 3,
+    moves: 2,
+    most: 4,
+    acted: false,
+    braced: true,
+    began: 8,
+    out: null,
+  });
+  const from = { q: 0, r: 0 };
+  const to = { q: 1, r: 0 };
+  const log: Battle["log"] = [
+    { what: "round", round: 2 },
+    { what: "moved", who: 0, from, to, facing: 2 },
+    { what: "turned", who: 1, facing: 5 },
+    { what: "drifted", who: 0, from, to },
+    { what: "fired", who: 0, at: 1, aim: "rig", shots: 4, hits: 2, lost: 8.75 },
+    { what: "braced", who: 1 },
+    { what: "mended", who: 1, part: "hull", by: 5.5 },
+    { what: "boarded", who: 0, at: 1, won: false, lost: 2, felled: 1 },
+    { what: "struck", who: 1 },
+    { what: "fled", who: 1 },
+  ];
+  game.battle = {
+    land: [
+      { q: 3, r: -6 },
+      { q: -2, r: 0 },
+    ],
+    wind: { to: 4, strength: 0.8 },
+    drift: { to: 1, every: 3 },
+    fighters: [fighter("you", null, -3), fighter("them", 3, 2), fighter("them", 5, 4)],
+    turn: 0,
+    round: 2,
+    stage: "fight",
+    log,
+  };
+  return game;
+}

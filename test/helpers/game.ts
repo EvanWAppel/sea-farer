@@ -16,6 +16,7 @@ export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
 export function openSea(game: Game): Game {
   game.world.islands = game.world.islands.filter((i) => i.id === game.home);
   game.world.sites = [];
+  game.world.ports = [];
   const home = game.world.islands[0];
   if (home) Object.assign(home, { x: -4200, y: -4200 });
   return game;

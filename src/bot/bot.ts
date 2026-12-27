@@ -5,7 +5,7 @@ import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
 import { type Command, type Game, newGame, step } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
-import { atHome, canAfford, isFitted, repairCost, toHand } from "../sim/port";
+import { atHome, isFitted, owned, repairCost } from "../sim/port";
 import { moodOf, type Site, siteInReach } from "../sim/sites";
 import { atCoast, coastRadius, islandById } from "../sim/world";
 
@@ -47,7 +47,7 @@ const RAW: Partial<Record<Good, RecipeId>> = { planks: "planks", canvas: "canvas
 /** Everything still to be gathered for the plan, counting what is stored, aboard and being made. */
 function shopping(game: Game, plan: RecipeId[]): Goods {
   const have = noGoods();
-  for (const id of Object.keys(have) as Good[]) have[id] = toHand(game, id);
+  for (const id of Object.keys(have) as Good[]) have[id] = owned(game, id);
   const making: Recipe | null = game.job && RECIPES[game.job.recipe];
   if (making && "good" in making.makes) have[making.makes.good] += making.makes.amount;
 
@@ -74,13 +74,17 @@ function shopping(game: Game, plan: RecipeId[]): Goods {
   return missing;
 }
 
+/** Whether there is enough for this, once everything aboard is home. */
+const canMake = (game: Game, id: RecipeId) =>
+  (Object.entries(RECIPES[id].needs) as [Good, number][]).every(([g, n]) => owned(game, g) >= n);
+
 /** The next job worth starting: the first planned gear, or whatever it is short of. */
 function nextJob(game: Game, plan: RecipeId[]): RecipeId | null {
   for (const id of plan) {
-    if (canAfford(game, RECIPES[id].needs)) return id;
+    if (canMake(game, id)) return id;
     for (const [good, n] of Object.entries(RECIPES[id].needs) as [Good, number][]) {
       const from = RAW[good];
-      if (from && toHand(game, good) < n && canAfford(game, RECIPES[from].needs)) return from;
+      if (from && owned(game, good) < n && canMake(game, from)) return from;
     }
   }
   return null;
@@ -156,7 +160,7 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
     if (good !== "provisions" && hold[good] > 0) orders.push({ type: "store", good, amount: 999 });
   if (game.stores.provisions > 0 && hold.provisions < 10)
     orders.push({ type: "load", good: "provisions", amount: 10 - hold.provisions });
-  if (game.ship.hull < 70 && toHand(game, "timber") >= repairCost(game))
+  if (game.ship.hull < 70 && owned(game, "timber") >= repairCost(game))
     orders.push({ type: "repair" });
   if (orders.length > 0) return orders;
 

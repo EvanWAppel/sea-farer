@@ -1,7 +1,8 @@
 import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
 import { HULLS } from "../content/hulls";
+import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
-import { CREW, HULL } from "../content/tuning";
+import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
 import type { Port } from "./market";
 import { type Game, type GameEvent, refuse, ticksIn } from "./state";
@@ -25,19 +26,25 @@ export function inPort(game: Game): boolean {
   return atHome(game) || portHere(game) !== null;
 }
 
-/** How much of a good is to hand in port: in the stores and aboard. */
-export function toHand(game: Game, good: Good): number {
+/** Everything of a good the player has, in the stores and aboard. */
+export function owned(game: Game, good: Good): number {
   return game.stores[good] + game.ship.hold[good];
+}
+
+/** How much of a good can be used here: what is aboard, and at home what is in the stores. */
+export function toHand(game: Game, good: Good): number {
+  return atHome(game) ? owned(game, good) : game.ship.hold[good];
 }
 
 export function canAfford(game: Game, cost: Partial<Goods>): boolean {
   return (Object.entries(cost) as [Good, number][]).every(([good, n]) => toHand(game, good) >= n);
 }
 
-/** Pay from the stores first, then the hold. */
+/** Pay from the hold, but at home from the stores first. */
 function pay(game: Game, cost: Partial<Goods>): void {
+  const home = atHome(game);
   for (const [good, n] of Object.entries(cost) as [Good, number][]) {
-    const stored = Math.min(n, game.stores[good]);
+    const stored = home ? Math.min(n, game.stores[good]) : 0;
     game.stores[good] -= stored;
     game.ship.hold[good] -= n - stored;
   }
@@ -93,27 +100,80 @@ export function repairCost(game: Game): number {
   return Math.ceil((HULL.max - game.ship.hull) / HULL.perTimber);
 }
 
+/** Canvas needed to make the sails good. */
+function rigCost(game: Game): number {
+  return Math.ceil((RIG.max - game.ship.rig) / RIG.perCanvas);
+}
+
+export type RepairBill = { timber: number; canvas: number } | { coin: number };
+export type HireBill = { provisions: number } | { coin: number };
+
+/** A port to be charged coin in. Home is never one, even with another harbour in reach. */
+const isAbroad = (game: Game) => !atHome(game) && portHere(game) !== null;
+
+const coinFor = (damage: number) => Math.ceil(damage / PORTS.perCoin);
+
+/** What making hull and sails good would take here: goods at home, coin in any other port. */
+export function repairBill(game: Game): RepairBill {
+  const { hull, rig } = game.ship;
+  if (isAbroad(game)) return { coin: coinFor(HULL.max - hull) + coinFor(RIG.max - rig) };
+  return { timber: repairCost(game), canvas: rigCost(game) };
+}
+
+/** What one more hand costs here. */
+export function hireBill(game: Game): HireBill {
+  return isAbroad(game) ? { coin: PORTS.signOn } : { provisions: CREW.signOn };
+}
+
+/** Mend the hull, then the sails, as far as the goods or the coin go. */
 export function repair(game: Game): GameEvent[] {
-  if (!atHome(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse("not-in-port");
+  const { ship } = game;
+  if (ship.hull === HULL.max && ship.rig === RIG.max) return refuse("sound-enough");
+  return isAbroad(game) ? mendForCoin(game) : mendForGoods(game);
+}
+
+function mendForGoods(game: Game): GameEvent[] {
   const timber = Math.min(repairCost(game), toHand(game, "timber"));
-  if (timber === 0) return refuse(repairCost(game) === 0 ? "sound-enough" : "short");
-  pay(game, { timber });
-  game.ship.hull = Math.min(HULL.max, game.ship.hull + timber * HULL.perTimber);
+  const canvas = Math.min(rigCost(game), toHand(game, "canvas"));
+  if (timber + canvas === 0) return refuse("short");
+  pay(game, { timber, canvas });
+  mend(game, timber * HULL.perTimber, canvas * RIG.perCanvas);
   return [];
 }
 
+function mendForCoin(game: Game): GameEvent[] {
+  if (game.coin < 1) return refuse("no-coin");
+  const hull = Math.min(coinFor(HULL.max - game.ship.hull), game.coin);
+  const rig = Math.min(coinFor(RIG.max - game.ship.rig), game.coin - hull);
+  game.coin -= hull + rig;
+  mend(game, hull * PORTS.perCoin, rig * PORTS.perCoin);
+  return [];
+}
+
+function mend({ ship }: Game, hull: number, rig: number): void {
+  ship.hull = Math.min(HULL.max, ship.hull + hull);
+  ship.rig = Math.min(RIG.max, ship.rig + rig);
+}
+
 export function hire(game: Game): GameEvent[] {
-  if (!atHome(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse("not-in-port");
   if (game.ship.hands >= HULLS[game.ship.kind].maxHands) return refuse("crew-full");
-  const cost = { provisions: CREW.signOn };
-  if (!canAfford(game, cost)) return refuse("short");
-  pay(game, cost);
+  const bill = hireBill(game);
+  if ("coin" in bill) {
+    if (game.coin < bill.coin) return refuse("no-coin");
+    game.coin -= bill.coin;
+  } else {
+    if (!canAfford(game, bill)) return refuse("short");
+    pay(game, bill);
+  }
   game.ship.hands++;
   return [];
 }
 
+/** Pay to be rid of a strange trade. Any harbour will see to it. */
 export function settle(game: Game, id: TradeId): GameEvent[] {
-  if (!atHome(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse("not-in-port");
   const { ending }: Trade = TRADES[id];
   if (ending.how !== "pay") throw new Error(`${id} doesn't end by paying`);
   // Already settled: a second click can land before the screen catches up.

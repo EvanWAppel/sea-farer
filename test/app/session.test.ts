@@ -213,6 +213,7 @@ describe("the rim warning", () => {
     const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };
     Object.assign(ship, at, { heading: out, anchored: false, sail: 2, speed: 100 });
     world.islands = world.islands.filter((i) => i.id === s.game.home);
+    world.ports = [];
     world.sites = [];
     Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     world.wind.heading = out + (windOff * Math.PI) / 180 - windAt(world.wind, ship, 0).to;

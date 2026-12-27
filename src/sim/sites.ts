@@ -27,14 +27,15 @@ export interface Site extends Vec {
 
 type OuterRing = Exclude<Ring, "hub">;
 
-function weighted(rng: Rng, chances: Partial<Record<SiteKind, number>>): SiteKind {
-  const entries = Object.entries(chances) as [SiteKind, number][];
+/** Draw one, by how likely each is. */
+export function weighted<K extends string>(rng: Rng, chances: Partial<Record<K, number>>): K {
+  const entries = Object.entries(chances) as [K, number][];
   let roll = next(rng) * entries.reduce((sum, [, n]) => sum + n, 0);
   for (const [kind, n] of entries) {
     roll -= n;
     if (roll < 0) return kind;
   }
-  return (entries.at(-1) as [SiteKind, number])[0];
+  return (entries.at(-1) as [K, number])[0];
 }
 
 /** Scatter sites over a planet. The islands nearest home always have the basics. */
@@ -68,7 +69,7 @@ export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "
       const angle = next(rng) * TAU;
       const shore = polar(angle, coastRadius(island, angle));
       const at = { x: island.x + shore.x, y: island.y + shore.y };
-      add(region, ring, start ?? weighted(rng, SITES.onLand[ring]), at, island.id);
+      add(region, ring, start ?? weighted<SiteKind>(rng, SITES.onLand[ring]), at, island.id);
     }
     const wanted = int(rng, SITES.atSea[0], SITES.atSea[1]);
     for (let placed = 0, tries = 0; placed < wanted && tries < 200; tries++) {
@@ -77,7 +78,7 @@ export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "
       if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) continue;
       if (regionAt(world, at).id !== region.id) continue;
       if (world.islands.some((i) => dist(i, at) - i.reach < SITES.offshore)) continue;
-      add(region, ring, weighted(rng, SITES.inWater[ring]), at, null);
+      add(region, ring, weighted<SiteKind>(rng, SITES.inWater[ring]), at, null);
       placed++;
     }
   }
