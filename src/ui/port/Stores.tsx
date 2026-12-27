@@ -1,3 +1,4 @@
+import { ASHORE } from "../../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { PORT, SHIP } from "../../content/text";
 import { capacity, roomFor, weightOf } from "../../sim/cargo";
@@ -5,10 +6,12 @@ import { depotHere } from "../../sim/holdings";
 import { toHand } from "../../sim/port";
 import { EVERYTHING, type Section } from "./section";
 
-/** At home: moving things between the hold and the shelves. */
+/** At home or on an island of yours: moving things between the hold and the shelves. */
 export function Stores({ game, order }: Section) {
   const { hold } = game.ship;
-  const stores = depotHere(game)?.stores ?? game.stores;
+  const depot = depotHere(game);
+  if (!depot) throw new Error("there are no stores here");
+  const { stores, room } = depot;
   const rows = GOOD_IDS.filter((g) => toHand(game, g) > 0);
   const cargo = GOOD_IDS.filter((g) => g !== "provisions" && hold[g] > 0);
   return (
@@ -26,6 +29,7 @@ export function Stores({ game, order }: Section) {
           {PORT.allAshore}
         </button>
       </p>
+      {Number.isFinite(room) && <p>{ASHORE.room(room)}</p>}
       {rows.length === 0 ? (
         <p>{PORT.noGoods}</p>
       ) : (
@@ -45,7 +49,12 @@ export function Stores({ game, order }: Section) {
                 <th scope="row">{GOODS[good].name}</th>
                 <td>{hold[good]}</td>
                 <td>
-                  <Move way="store" good={good} order={order} most={hold[good]} />
+                  <Move
+                    way="store"
+                    good={good}
+                    order={order}
+                    most={Math.min(hold[good], room - stores[good])}
+                  />
                 </td>
                 <td data-testid={`stores-${good}`}>{stores[good]}</td>
                 <td>

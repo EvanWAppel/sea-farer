@@ -45,7 +45,7 @@ export function isHungry(holding: Pick<Holding, "stores" | "meal">): boolean {
 }
 
 /** Whether anybody is working or paying. Not where raids are to be expected. */
-const isWorking = ({ stability, stage }: Holding) =>
+export const isWorking = ({ stability, stage }: Holding) =>
   stability >= STABILITY.falls.raids && (stage === "calm" || stage === "grumbling");
 
 function appetite({ garrison }: Holding, { region, ours }: Place): number {

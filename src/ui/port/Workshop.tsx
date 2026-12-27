@@ -1,16 +1,11 @@
 import { daysUntil } from "../../app/words";
-import {
-  GOODS,
-  type Good,
-  RECIPE_IDS,
-  RECIPES,
-  type Recipe,
-  type RecipeId,
-} from "../../content/goods";
+import { ASHORE } from "../../content/empire-words";
+import { GOODS, RECIPE_IDS, RECIPES, type Recipe, type RecipeId } from "../../content/goods";
 import { PORT } from "../../content/text";
 import type { Game } from "../../sim/game";
 import { depotHere } from "../../sim/holdings";
-import { canAfford, isFitted, toHand } from "../../sim/port";
+import { canAfford, isFitted } from "../../sim/port";
+import { Needs } from "./Needs";
 import type { Section } from "./section";
 
 export function Workshop({ game, order }: Section) {
@@ -20,7 +15,8 @@ export function Workshop({ game, order }: Section) {
       <h3>{PORT.workshop}</h3>
       {job && (
         <p class="job" data-testid="job">
-          {PORT.making}: {RECIPES[job.recipe].name}. {PORT.ready(daysUntil(game, job.ready))}
+          {PORT.making}: {RECIPES[job.recipe].name}.{" "}
+          {job.left ? ASHORE.noRoom : PORT.ready(daysUntil(game, job.ready))}
         </p>
       )}
       <ul class="recipes">
@@ -35,7 +31,6 @@ export function Workshop({ game, order }: Section) {
 function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Section["order"] }) {
   const recipe: Recipe = RECIPES[id];
   const fitted = isFitted(game, id);
-  const needs = Object.entries(recipe.needs) as [Good, number][];
   return (
     <li>
       <div>
@@ -44,16 +39,7 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
           {recipe.about}{" "}
           {"good" in recipe.makes && PORT.makes(recipe.makes.amount, GOODS[recipe.makes.good].name)}
         </p>
-        {!fitted && (
-          <p class="needs">
-            {PORT.needs}{" "}
-            {needs.map(([good, n]) => (
-              <span key={good} class={toHand(game, good) < n ? "alarm" : ""}>
-                {GOODS[good].name} {toHand(game, good)}/{n}
-              </span>
-            ))}
-          </p>
-        )}
+        {!fitted && <Needs game={game} needs={recipe.needs} />}
       </div>
       {fitted ? (
         <em>{PORT.fitted}</em>
