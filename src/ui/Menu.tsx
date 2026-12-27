@@ -1,3 +1,4 @@
+import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import { HUD, KEYS } from "../content/text";
 import { Modal } from "./Modal";
@@ -8,18 +9,22 @@ interface Props {
   problem: string | null;
   /** Whether it is over a fight, which has keys of its own. */
   fighting: boolean;
+  /** Whether that fight has more than two ships in it, and so a few more keys. */
+  company: boolean;
   onClose: () => void;
   onExport: () => void;
   onLeave: () => void;
 }
 
-export function Menu({ name, problem, fighting, onClose, onExport, onLeave }: Props) {
+export function Menu(props: Props) {
+  const { name, problem, fighting, company, onClose, onExport, onLeave } = props;
+  const inFight = company ? [...BATTLE.keys, ...TOGETHER.keys] : BATTLE.keys;
   return (
     <Modal label={HUD.menu} class="menu" onClose={onClose}>
       <h2>{name}</h2>
       {problem && <p role="alert">{problem}</p>}
       <dl>
-        {(fighting ? BATTLE.keys : KEYS).map(([key, does]) => [
+        {(fighting ? inFight : KEYS).map(([key, does]) => [
           <dt key={key}>{key}</dt>,
           <dd key={does}>{does}</dd>,
         ])}

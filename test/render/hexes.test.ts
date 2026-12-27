@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { arcs, coastPath, outlineOf, shotLines, wordSpot } from "../../src/render/hexes";
+import { arcs, coastPath, namesOver, outlineOf, shotLines, wordSpot } from "../../src/render/hexes";
 import { ahead, FACINGS, type Facing, hexesWithin, hexPoint } from "../../src/sim/hex";
 
 const at = { q: 0, r: 0 };
+
+describe("names on the map", () => {
+  it("puts every other name in a crowded row over its ship", () => {
+    const row = [0, 2, 4].map((q) => ({ q, r: 1 }));
+    expect([...namesOver(row, -1)]).toEqual([1]);
+    // The one with the mark over it keeps its name under it.
+    expect([...namesOver(row, 1)]).toEqual([0, 2]);
+  });
+
+  it("leaves ships be that are far enough apart, or gone", () => {
+    expect(namesOver([at, { q: 4, r: 0 }, { q: 1, r: 1 }], -1).size).toBe(0);
+    expect(namesOver([at, null], -1).size).toBe(0);
+  });
+});
 
 describe("drawing hexes", () => {
   it("draws one line around a group, not around each hex", () => {

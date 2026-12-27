@@ -1,13 +1,26 @@
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  beatenIn,
+  calledIn,
+  type Fate,
+  fatesOf,
+  goesWithLast,
+  isCompany,
+  paceOf,
+  shipsOf,
+} from "../../app/company";
 import { happened } from "../../app/log";
 import {
   type Arm,
   armsFor,
+  endDoes,
+  firstTarget,
   hintFor,
   lookAround,
   nextFacing,
   nextPlace,
+  nextTarget,
   type Order,
   ordersFor,
   type Plan,
@@ -21,12 +34,16 @@ import {
 import type { Scene, Shown } from "../../app/replay";
 import type { Session } from "../../app/session";
 import { listed, listGoods } from "../../app/words";
+import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
 import type { Reach } from "../../sim/battle";
 import type { BattleAct, Command, Weapon } from "../../sim/state";
 import { effectsOf } from "../../sim/trades";
 import type { KeyTaker } from "../Sea";
 import "./battle.css";
+import { Cards } from "./Cards";
+import "./company.css";
+import { Fates } from "./Fates";
 import { Field } from "./Field";
 import { FighterCard } from "./FighterCard";
 import { Log } from "./Log";
@@ -34,8 +51,6 @@ import { Orders, STEPS } from "./Orders";
 import { Spoils } from "./Spoils";
 import { Flow, Weather } from "./Weather";
 
-/** How long each thing the other side does stays up before the next. */
-const PACE_MS = 520;
 /** A click or key this soon after their turn starts was meant for whatever started it, */
 const SKIP_MS = 300;
 /** and one this soon after it ends, or a fight begins, was meant for what came before. */
@@ -69,6 +84,12 @@ export function Battle(props: Props) {
   const { game } = session;
   const playing = session.pending.length > 0;
   const live = !playing && session.ended === null && scene.stage === "fight";
+  const done = !playing && !live;
+  const company = isCompany(scene);
+  // The ship the orders are for. While others have their turns it is still the last one that was.
+  const ordered = useRef(0);
+  if (live) ordered.current = scene.turn;
+  const who = scene.stage === "spoils" ? 0 : ordered.current;
   const map = useRef<HTMLDivElement>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
 
@@ -77,18 +98,40 @@ export function Battle(props: Props) {
   // While it isn't the player's turn, the last orders stay up, greyed out.
   const last = useRef<{ orders: Order[]; arms: Arm[] }>({ orders: [], arms: [] });
   // What was picked to fire stays picked for the whole fight. Until then it is the first thing aboard.
-  const [choice, setChoice] = useState<Weapon | null>(null);
-  const picked = choice ?? weaponsOf(scene.fighters[0] as Shown)[0] ?? "muskets";
+  // Each ship has its own, as it has its own enemy to aim at, which stays until that one is out of it.
+  const [choices, setChoices] = useState<Record<number, Weapon>>({});
+  const setChoice = (by: Weapon) => setChoices({ ...choices, [who]: by });
+  const picked = choices[who] ?? weaponsOf(scene.fighters[who] as Shown)[0] ?? "muskets";
+  const [aims, setAims] = useState<Record<number, number>>({});
+  const setAim = (at: number) => setAims({ ...aims, [who]: at });
+  const first = useMemo(
+    () => (live ? firstTarget(game, scene) : null),
+    [live, scene.turn, scene.round],
+  );
+  const lastAimed = useRef<number | null>(null);
+  const isIn = (i: number | null | undefined) =>
+    typeof i === "number" && scene.fighters[i]?.out === null;
+  if (live) lastAimed.current = [aims[who], first].find(isIn) ?? targetOf(scene, who);
+  const aimed =
+    scene.stage === "spoils" ? beatenIn(scene).first : (lastAimed.current ?? targetOf(scene, who));
+
   const waiting = last.current.orders.length === 0 && game.battle?.stage === "fight";
-  if (live || waiting)
-    last.current = { orders: ordersFor(game, scene, picked), arms: armsFor(game, scene) };
+  if (live || waiting) {
+    // If they move first, the turn isn't the player's yet, but the greyed orders are.
+    const mine = { ...scene, turn: who };
+    last.current = {
+      orders: ordersFor(game, mine, picked, aimed),
+      arms: armsFor(game, mine, aimed),
+    };
+  }
   const { orders, arms } = last.current;
 
-  /** When their turn last began or ended, or the whole fight did. */
+  /** When their turn last began or ended, or another of the player's ships had one, or the whole fight ended. */
   const changed = useRef(0);
+  const decidedOn = scene.stage === "spoils" ? scene.fighters[aimed]?.boat : null;
   useLayoutEffect(() => {
     changed.current = performance.now();
-  }, [playing, session.ended]);
+  }, [playing, session.ended, playing ? null : scene.turn, decidedOn]);
   const isSoon = (ms: number) => performance.now() - changed.current < ms;
 
   // However it is given: a key or a click this soon was meant for what came before.
@@ -113,9 +156,9 @@ export function Battle(props: Props) {
     const id = setTimeout(() => {
       session.showNext();
       // A new round is a heading, not something to wait for.
-      if (session.pending[0]?.what === "round") session.showNext();
+      while (goesWithLast(scene, session.pending[0])) session.showNext();
       refresh();
-    }, PACE_MS);
+    }, paceOf(scene));
     return () => clearTimeout(id);
   }, [session.pending.length, covered]);
 
@@ -141,7 +184,7 @@ export function Battle(props: Props) {
 
   /** Think about the next hex over, starting from wherever the ship or the last thought is. */
   const look = (way: "left" | "right" | "up" | "down") => {
-    const from = plan?.place.at ?? (scene.fighters[0] as Shown).at;
+    const from = plan?.place.at ?? (scene.fighters[who] as Shown).at;
     const place = nextPlace(places, from, way);
     const best = place?.ways[0];
     map.current?.focus();
@@ -198,6 +241,10 @@ export function Battle(props: Props) {
       }
       return true;
     }
+    if (company && e.code === `Key${TOGETHER.next}`) {
+      setAim(nextTarget(scene, aimed));
+      return true;
+    }
     const arm = arms.find((a) => e.code === `Key${a.key}`);
     if (arm) {
       setChoice(arm.by);
@@ -219,21 +266,35 @@ export function Battle(props: Props) {
 
   // What was said on the way in, and after that whatever has just happened.
   const caption = session.aside === null ? happened(scene) : { side: null, text: session.aside };
-  const you = scene.fighters[0] as Shown;
-  const them = scene.fighters[targetOf(scene)] as Shown;
+  const you = scene.fighters[who] as Shown;
+  const them = scene.fighters[aimed] as Shown;
   const guns = scene.fighters.some(({ gear }) => gear.includes("guns") || gear.includes("chaser"));
-  const says = plan ? planLines(game, scene, plan) : live ? [hintFor(you)] : [];
+  const says = plan ? planLines(game, scene, plan, aimed) : live ? [hintFor(you)] : [];
   // Kept as it was while they move, so that it is read out once a turn and not at every step.
   const around = useRef("");
-  if (live || around.current === "") around.current = lookAround(scene);
+  if (live || around.current === "") around.current = lookAround(scene, who, aimed);
 
   // Once the ship is lost, so are the people the last of it was reckoned with.
   const effects = useRef(effectsOf(game));
   if (game.battle) effects.current = effectsOf(game);
 
+  const isLeft = (boat: number) => session.leftAlone.has(boat);
+  /** A captain who is waiting to be told is told now, and the others once it is their turn. */
+  const leaveAlone = (i: number) => {
+    const { boat } = scene.fighters[i] as Shown;
+    if (live && i === who) act({ do: "leave-to-them", always: true });
+    else if (boat !== null) session.leaveAlone(boat);
+    refresh();
+  };
+  // Whoever it began with, whatever becomes of them.
+  const leading = useRef(calledIn(scene, shipsOf(scene, "them")[0] as number));
+  const [turnOf, side] = whoseTurn(scene, playing, live);
+  const fates = company ? fatesOf(scene, session.ended !== "lost" && session.ended !== "fled") : [];
+
   return (
     <main
       class="battle"
+      data-company={company || undefined}
       onClickCapture={(e) => {
         // The menu is open to anyone at any time.
         if (!playing || (e.target as Element).closest("header button")) return;
@@ -242,18 +303,12 @@ export function Battle(props: Props) {
       }}
     >
       <header>
-        <h2>{BATTLE.title(them.name ?? "")}</h2>
+        <h2>{company ? TOGETHER.title(leading.current) : BATTLE.title(them.name ?? "")}</h2>
         <p data-testid="turn">
           <span>
             {BATTLE.round} {scene.round}
           </span>
-          <strong data-side={live ? "you" : "them"}>
-            {playing
-              ? BATTLE.theirs
-              : session.ended !== null || beaten
-                ? BATTLE.finished
-                : BATTLE.yours}
-          </strong>
+          <strong data-side={side}>{turnOf}</strong>
           {live && (
             <>
               <span data-testid="moves">{BATTLE.moves(you.moves)}</span>
@@ -284,11 +339,15 @@ export function Battle(props: Props) {
           <Field
             scene={scene}
             live={live}
+            done={done}
+            who={who}
+            aimed={aimed}
             places={places}
             plan={plan}
             picked={picked}
             onPlan={setPlan}
             onSail={sail}
+            onAim={setAim}
           />
         </div>
         <Weather wind={scene.wind} drift={scene.drift} />
@@ -309,13 +368,27 @@ export function Battle(props: Props) {
             {problem}
           </p>
         )}
-        <div class="fighters">
-          <FighterCard ship={them} />
-          <FighterCard ship={you} effects={effects.current} />
-        </div>
+        {company ? (
+          <Cards
+            scene={scene}
+            live={live}
+            done={done}
+            who={who}
+            aimed={aimed}
+            effects={effects.current}
+            isLeft={isLeft}
+            onAim={setAim}
+            onLeave={leaveAlone}
+          />
+        ) : (
+          <div class="fighters">
+            <FighterCard ship={them} />
+            <FighterCard ship={you} effects={effects.current} />
+          </div>
+        )}
         {session.ended !== null && !playing ? (
           <section class="over">
-            <Ending session={session} sunk={you.out === "sunk"} />
+            <Ending session={session} sunk={scene.fighters[0]?.out === "sunk"} fates={fates} />
             <button
               type="button"
               class="primary"
@@ -336,33 +409,71 @@ export function Battle(props: Props) {
             picked={picked}
             reach={reach}
             live={live}
+            title={company ? ordersTitle(you) : null}
             unused={live ? you.moves : 0}
+            next={company ? endDoes(scene, isLeft) : BATTLE.endDoes}
             onPick={setChoice}
             onOrder={(o) => act(o.act)}
             onSail={sail}
             onEnd={end}
           />
         )}
-        {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
+        {!company && scene.round === 1 && scene.stage === "fight" && session.ended === null && (
           <p class="aim">{guns ? BATTLE.aimGuns : BATTLE.aim}</p>
         )}
         <Log scene={scene} />
       </aside>
       {beaten && deciding && !covered && (
-        <Spoils game={game} them={them} missing={session.missing} order={order} />
+        <Spoils
+          key={them.boat}
+          game={game}
+          them={them}
+          missing={session.missing}
+          said={session.aside}
+          fates={fates}
+          more={beatenIn(scene).more}
+          salvaged={session.salvaged}
+          // The last click on one is not an answer about the next.
+          order={(command) => {
+            if (!isSoon(SETTLE_MS)) order(command);
+          }}
+        />
       )}
     </main>
   );
 }
 
+/** Whose turn it is, in words, and whose side that is. */
+function whoseTurn(scene: Scene, playing: boolean, live: boolean): [string, "you" | "them"] {
+  const name = calledIn(scene, scene.turn);
+  const { side, boat } = scene.fighters[scene.turn] as Shown;
+  if (live) return [boat === null ? BATTLE.yours : TOGETHER.yours(name), "you"];
+  if (!playing) return [BATTLE.finished, "them"];
+  if (!isCompany(scene) || boat === null) return [BATTLE.theirs, "them"];
+  return side === "you" ? [TOGETHER.alone(name), "you"] : [TOGETHER.theirs(name), "them"];
+}
+
+const ordersTitle = ({ name }: Shown): string =>
+  name === null ? TOGETHER.ordersYou : TOGETHER.orders(name);
+
+interface EndingProps {
+  session: Session;
+  sunk: boolean;
+  /** What became of everybody else, if there was anybody else. */
+  fates: readonly Fate[];
+}
+
 /** How it ended, what came of it, and who isn't there to see it. */
-function Ending({ session, sunk }: { session: Session; sunk: boolean }) {
+function Ending({ session, sunk, fates }: EndingProps) {
   const { ended, missing, salvaged } = session;
   if (ended === null) throw new Error("it isn't over");
   const names = listed(missing);
+  const isMixed =
+    ended === "they-sank" &&
+    session.scene?.fighters.some((f) => f.side === "them" && f.out === "fled");
   return (
     <div role="status">
-      <p>{BATTLE.over[sunk ? "sunk" : ended]}</p>
+      <p>{isMixed ? TOGETHER.someSank : BATTLE.over[sunk ? "sunk" : ended]}</p>
       {ended === "they-sank" && (
         <p data-testid="salvaged">{BATTLE.salvaged(listGoods(salvaged))}</p>
       )}
@@ -371,6 +482,7 @@ function Ending({ session, sunk }: { session: Session; sunk: boolean }) {
           {ended === "lost" ? BATTLE.gone(names) : BATTLE.missing(names, missing.length)}
         </p>
       )}
+      <Fates fates={fates} />
     </div>
   );
 }

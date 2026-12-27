@@ -1,0 +1,385 @@
+import { describe, expect, it } from "vitest";
+import {
+  chasesOf,
+  companyLine,
+  fatesOf,
+  goesWithLast,
+  isCompany,
+  isHeld,
+  joinedNotes,
+  lenderOf,
+  paceOf,
+  passTurn,
+  scatter,
+  statesOf,
+} from "../../src/app/company";
+import { logLines } from "../../src/app/log";
+import {
+  armsFor,
+  endDoes,
+  firstTarget,
+  nextTarget,
+  ordersFor,
+  reachNow,
+} from "../../src/app/orders";
+import { type Scene, type SceneNote, type Shown, sceneOf } from "../../src/app/replay";
+import { Session } from "../../src/app/session";
+import { COMPANY } from "../../src/content/company";
+import { TELLING, TOGETHER } from "../../src/content/company-words";
+import { BATTLE, SPOILS_WORDS } from "../../src/content/fight-words";
+import type { Battle, BattleAct, Game } from "../../src/sim/state";
+import { alongside, command } from "../helpers/captains";
+import { crowd, type Entry } from "../helpers/company";
+import { addBoat, joinBattle, meet } from "../helpers/fight";
+import { gameAt, openSea } from "../helpers/game";
+
+/** Ships in a crowd: 0 is the player, then theirs, then the captains. */
+const two = (theirs: Entry[] = [{}, {}], ours: Entry[] = [{}], mine: Entry = {}) =>
+  crowd(theirs, ours, mine);
+const three = (theirs: Entry[] = [{}, {}, {}], ours: Entry[] = [{}, {}]) => crowd(theirs, ours);
+const turnTo = (game: Game, turn: number): Game => {
+  (game.battle as Battle).turn = turn;
+  return game;
+};
+const act = (session: Session, what: BattleAct) => session.order({ type: "battle", act: what });
+const ids = (game: Game) => ordersFor(game, sceneOf(game)).map((o) => o.id);
+const said = (scene: Scene) => logLines(scene).map((l) => l.text);
+const one = (): Game => {
+  const game = crowd([{}], []);
+  return joinBattle(game, addBoat(game, "pirate"));
+};
+
+describe("whose orders they are", () => {
+  it("gives a captain's ship its own reach, arms and chances", () => {
+    const game = two([{}, {}], [{ ship: { kind: "brig", hands: 20, gear: ["guns"] } }]);
+    expect(armsFor(game, sceneOf(game)).map((a) => a.by)).toEqual(["muskets"]);
+    const mine = reachNow(game);
+    turnTo(game, 3);
+    expect(armsFor(game, sceneOf(game)).map((a) => a.by)).toEqual(["guns"]);
+    expect(reachNow(game)).not.toEqual(mine);
+  });
+
+  it("offers to leave it to them for a captain, and never for the player", () => {
+    const game = two();
+    expect(ids(game)).not.toContain("leave");
+    expect(ids(game)).not.toContain("always");
+    turnTo(game, 3);
+    const orders = ordersFor(game, sceneOf(game));
+    expect(orders.filter((o) => o.key === "8" || o.key === "9").map((o) => o.act)).toEqual([
+      { do: "leave-to-them" },
+      { do: "leave-to-them", always: true },
+    ]);
+  });
+
+  it("says who is next, passing over captains who are left to it", () => {
+    const game = three();
+    const scene = sceneOf(game);
+    const [, , , , first, second] = scene.fighters as Shown[];
+    expect(endDoes(scene, () => false)).toBe(TOGETHER.endTo(first?.name ?? ""));
+    expect(endDoes(scene, (b) => b === first?.boat)).toBe(TOGETHER.endTo(second?.name ?? ""));
+    expect(endDoes(scene, () => true)).toBe(BATTLE.endDoes);
+    expect(endDoes({ ...scene, turn: 5 }, () => false)).toBe(BATTLE.endDoes);
+  });
+
+  it("tells the player what running would leave the captains with", () => {
+    // Right at the edge, pointing out.
+    const edge = { fighter: { at: { q: 8, r: 0 }, facing: 0 as const, moves: 4 } };
+    const game = two([{}, {}], [{}], edge);
+    const run = ordersFor(game, sceneOf(game)).find((o) => o.id === "run");
+    expect(chasesOf(game)).toEqual([COMPANY.away]);
+    expect(run?.can).toBe(true);
+    expect(run?.says).toContain(`${COMPANY.away * 100}%`);
+  });
+});
+
+describe("who is aimed at", () => {
+  it("begins with the nearest that something can be done to, not just the nearest", () => {
+    // The first is nearer, but dead ahead, where no broadside bears.
+    const theirs = [{ fighter: { at: { q: 2, r: 0 } } }, { fighter: { at: { q: 1, r: -3 } } }];
+    const game = two(theirs, [{}], {
+      ship: { gear: ["guns"] },
+      fighter: { at: { q: 0, r: 0 }, facing: 0 },
+    });
+    const scene = sceneOf(game);
+    const canFire = (at: number) =>
+      ordersFor(game, scene, "guns", at).find((o) => o.id === "rig")?.can;
+    const bears = [1, 2].map(canFire);
+    expect(bears).toEqual([false, true]);
+    expect(firstTarget(game, scene)).toBe(2);
+  });
+
+  it("falls back on the nearest if nothing can be done to anybody", () => {
+    const game = two([{ fighter: { at: { q: 6, r: 0 } } }, { fighter: { at: { q: 5, r: 0 } } }]);
+    expect(firstTarget(game, sceneOf(game))).toBe(2);
+  });
+
+  it("goes round those still in it, and passes over the rest", () => {
+    const scene = sceneOf(three([{}, { fighter: { out: "sunk" } }, {}]));
+    expect(nextTarget(scene, 1)).toBe(3);
+    expect(nextTarget(scene, 3)).toBe(1);
+  });
+
+  it("fires at the one that was picked", () => {
+    const game = two();
+    const fire = ordersFor(game, sceneOf(game), "muskets", 2).find((o) => o.id === "crew");
+    expect(fire?.act).toMatchObject({ do: "fire", at: 2 });
+  });
+});
+
+describe("how a ship is", () => {
+  it("says it is hooked only if somebody with grapnels is alongside", () => {
+    const near = { fighter: { at: { q: -1, r: 1 } }, ship: { gear: ["muskets", "grapnels"] } };
+    const scene = sceneOf(two([near as Entry, {}]));
+    expect(isHeld(scene, 0)).toBe(true);
+    expect(statesOf(scene, 0)).toEqual(["hooked"]);
+    (scene.fighters[1] as Shown).out = "struck";
+    expect(isHeld(scene, 0)).toBe(false);
+    expect(statesOf(scene, 1)).toEqual(["struck"]);
+  });
+});
+
+describe("playing it back", () => {
+  const moved = (who: number): SceneNote => ({
+    what: "moved",
+    who,
+    from: { q: 1, r: 0 },
+    to: { q: 0, r: 0 },
+    facing: 0,
+  });
+  const drifted = (who: number): SceneNote => ({
+    what: "drifted",
+    who,
+    from: { q: 1, r: 0 },
+    to: { q: 0, r: 0 },
+  });
+
+  it("gives the turn to whoever does the next thing, past a new round", () => {
+    const scene = sceneOf(two());
+    passTurn(scene, [{ what: "round", round: 2 }, moved(2)]);
+    expect(scene.turn).toBe(2);
+    passTurn(scene, [{ what: "sank", who: 0 }]);
+    expect(scene.turn).toBe(2);
+  });
+
+  it("lets nobody stay braced past the start of their own turn", () => {
+    const scene = sceneOf(three());
+    for (const f of scene.fighters) f.braced = true;
+    passTurn(scene, [moved(2)]);
+    expect(scene.fighters.map((f) => f.braced)).toEqual([true, false, false, true, true, true]);
+  });
+
+  it("goes faster the more ships there are, but not past what hurts somebody", () => {
+    const [few, many] = [sceneOf(one()), sceneOf(three())];
+    for (const s of [few, many]) s.log.push(moved(1));
+    expect(paceOf(few)).toBe(TELLING.each);
+    expect(paceOf(many)).toBeCloseTo(TELLING.each / 3);
+    many.log.push({ what: "struck", who: 1 });
+    expect(paceOf(many)).toBe(TELLING.least);
+  });
+
+  it("shows everybody drifting at once, and says it once", () => {
+    const scene = sceneOf(two());
+    scene.log.push(drifted(0));
+    expect(goesWithLast(scene, drifted(1))).toBe(true);
+    expect(goesWithLast(scene, moved(1))).toBe(false);
+    const lines = said(scene).length;
+    scene.log.push(drifted(1), drifted(2));
+    expect(said(scene)).toHaveLength(lines);
+    expect(goesWithLast({ ...sceneOf(one()), log: [drifted(0)] }, drifted(1))).toBe(false);
+  });
+
+  it("names both ships when it matters who did it to whom", () => {
+    const scene = sceneOf(two());
+    const fired = { what: "fired", aim: "crew", shots: 4, hits: 2, lost: 2 } as const;
+    scene.log = [
+      { ...fired, who: 3, at: 1 },
+      { ...fired, who: 2, at: 0 },
+      { ...fired, who: 0, at: 2 },
+    ];
+    expect(said(scene)).toEqual([
+      "The Fair Copy turns its muskets on the Civil Apology's crew. The Civil Apology is down 2 hands.",
+      "The Late Heron turns its muskets on your crew. You are down 2 hands.",
+      "You turn your muskets on the Late Heron's crew. The Late Heron is down 2 hands.",
+    ]);
+  });
+
+  it("says a captain's ship gave up by name, and not that you did", () => {
+    const scene = sceneOf(two());
+    scene.log = [{ what: "struck", who: 3 }];
+    expect(said(scene)[0]).toContain("The Fair Copy");
+  });
+});
+
+describe("turns, one after the other", () => {
+  it("asks each captain in turn, and then plays theirs back", () => {
+    const session = new Session(three());
+    act(session, { do: "end" });
+    expect(session.pending).toEqual([]);
+    expect(session.scene?.turn).toBe(4);
+    act(session, { do: "end" });
+    expect(session.scene?.turn).toBe(5);
+    act(session, { do: "end" });
+    expect(session.pending.length).toBeGreaterThan(0);
+    expect([1, 2, 3]).toContain(session.scene?.turn);
+    session.showRest();
+    expect(session.scene?.turn).toBe(0);
+    expect(session.scene?.round).toBe(2);
+  });
+
+  it("asks again next round if only one turn was left to a captain", () => {
+    const session = new Session(two());
+    act(session, { do: "end" });
+    act(session, { do: "leave-to-them" });
+    session.showRest();
+    act(session, { do: "end" });
+    session.showRest();
+    expect(session.scene?.turn).toBe(3);
+  });
+
+  it("asks no more if the rest of the fight was", () => {
+    const session = new Session(two());
+    act(session, { do: "end" });
+    act(session, { do: "leave-to-them", always: true });
+    session.showRest();
+    expect(session.scene?.fighters[3]?.alone).toBe(true);
+    act(session, { do: "end" });
+    session.showRest();
+    expect(session.scene?.turn).toBe(0);
+    expect(session.scene?.round).toBe(3);
+  });
+
+  it("takes it as said if a captain was left to it beforehand, unless it was taken back", () => {
+    const game = two();
+    const boat = game.battle?.fighters[3]?.boat as number;
+    const session = new Session(game);
+    session.leaveAlone(boat);
+    session.leaveAlone(boat);
+    act(session, { do: "end" });
+    expect(session.scene?.turn).toBe(3);
+    act(session, { do: "end" });
+    session.showRest();
+    session.leaveAlone(boat);
+    act(session, { do: "end" });
+    session.showRest();
+    expect(session.game.battle?.fighters[3]?.alone).toBe(true);
+    expect(session.scene?.turn).toBe(0);
+  });
+
+  it("shows a captain leave at once, and plays the others back after", () => {
+    const edge = { fighter: { at: { q: 8, r: 0 }, facing: 0 as const } };
+    const session = new Session(turnTo(two([{}, {}], [edge]), 3));
+    act(session, { do: "flee" });
+    expect(session.scene?.fighters[3]?.out).toBe("fled");
+    expect(session.pending.length).toBeGreaterThan(0);
+  });
+});
+
+describe("how it starts", () => {
+  it("says who is with whom, and why", () => {
+    const game = three();
+    const [lead, pack, passing] = game.boats;
+    if (!lead || !pack || !passing) throw new Error("no boats");
+    pack.lead = lead.id;
+    const second = game.captains[1];
+    if (second) second.order = { kind: "patrol", place: game.home } as never;
+    const scene = sceneOf(game);
+    expect(companyLine(scene)).toBe(
+      "The Late Heron and the Plain Sequel are with them. Tamsin Orr and Hob Lyle are with you.",
+    );
+    const [theirs, ours] = joinedNotes(game, scene, game.captains).map((n) =>
+      n.what === "joined" ? n.text : "",
+    );
+    const { why } = TOGETHER.joined;
+    expect(theirs).toContain(why.pack("Late Heron"));
+    expect(theirs).toContain(why.passing("Plain Sequel"));
+    expect(ours).toContain(why.escort("Tamsin Orr", "Fair Copy"));
+    expect(ours).toContain(why.onPatrol("Hob Lyle", "Second Kettle"));
+  });
+
+  it("says so as a real fight begins, across the top and in the log", () => {
+    const game = openSea(gameAt({ x: 3000, y: 0 }));
+    game.ship.gear = ["muskets"];
+    alongside(game, command(game, {}, { name: "Tamsin Orr", called: "Fair Copy" }));
+    const lead = addBoat(game, "pirate");
+    addBoat(game, "pirate", {}, { name: "Late Heron", lead: lead.id });
+    const session = new Session(meet(game, lead));
+    session.order({ type: "attack" });
+    const scene = session.scene as Scene;
+    expect(scene.fighters.map((f) => f.captain)).toEqual([null, null, null, "Tamsin Orr"]);
+    expect(session.aside).toContain("The Late Heron is with them. Tamsin Orr is with you.");
+    const { why } = TOGETHER.joined;
+    expect(said(scene).join(" ")).toContain(why.pack("Late Heron"));
+    expect(said(scene).join(" ")).toContain(why.escort("Tamsin Orr", "Fair Copy"));
+  });
+
+  it("says nothing of company when there is none", () => {
+    const scene = sceneOf(one());
+    expect(isCompany(scene)).toBe(false);
+    expect(companyLine(scene)).toBe("");
+  });
+});
+
+describe("what became of everybody", () => {
+  const { you, them } = TOGETHER.fate;
+  const textsOf = (scene: Scene, held: boolean) => fatesOf(scene, held).map((f) => f.text);
+  const Orr = ["Tamsin Orr", "Fair Copy"] as const;
+  const Lyle = ["Hob Lyle", "Second Kettle"] as const;
+
+  it("tells captains who were seen out of it from those who were left behind", () => {
+    const ours: Entry[] = [{ fighter: { out: "struck" } }, {}];
+    const theirs: Entry[] = [
+      { fighter: { out: "struck" } },
+      { fighter: { out: "fled" } },
+      { fighter: { out: "sunk" } },
+    ];
+    const scene = sceneOf(crowd(theirs, ours));
+    const enemies = [
+      them.struck("Civil Apology"),
+      them.fled("Late Heron"),
+      them.sunk("Plain Sequel"),
+    ];
+    expect(textsOf(scene, true)).toEqual([you.back(...Orr), you.safe(...Lyle), ...enemies]);
+    scatter(scene, []);
+    expect(textsOf(scene, false)).toEqual([you.taken(...Orr), you.away(...Lyle), ...enemies]);
+  });
+
+  it("agrees with the game about who got away when the player runs", () => {
+    const seen = new Set<string>();
+    for (let s = 0; s < 60 && seen.size < 2; s++) {
+      const edge = { fighter: { at: { q: 8, r: 0 }, facing: 0 as const } };
+      const session = new Session({ ...two([{}, {}], [{}], edge), rng: { s } });
+      act(session, { do: "flee" });
+      session.showRest();
+      expect(session.ended).toBe("fled");
+      const [fate] = textsOf(session.scene as Scene, false);
+      const isLeft = session.game.captains.length === 1;
+      expect(fate).toBe(isLeft ? you.away(...Orr) : you.sunk(...Orr));
+      // The card and the map say the same.
+      expect(session.scene?.fighters[3]?.out).toBe(isLeft ? "fled" : "sunk");
+      seen.add(fate ?? "");
+    }
+    expect(seen.size).toBe(2);
+  });
+});
+
+describe("two beaten ships", () => {
+  const beaten = () => {
+    const game = two([{ fighter: { out: "struck" } }, { fighter: { out: "struck" } }]);
+    (game.battle as Battle).stage = "spoils";
+    return game;
+  };
+
+  it("deals with one, says so, and then with the other", () => {
+    const session = new Session(beaten());
+    session.order({ type: "spoils", choose: "release", take: {} });
+    expect(session.scene?.fighters.map((f) => f.name)).toEqual([null, "Late Heron", "Fair Copy"]);
+    expect(session.aside).toBe(SPOILS_WORDS.after.release);
+    session.order({ type: "spoils", choose: "release", take: {} });
+    expect(session.scene).toBeNull();
+  });
+
+  it("knows whose hands a prize would take", () => {
+    const game = two([{}, {}], [{ ship: { kind: "brig", hands: 20 } }]);
+    expect(lenderOf(game, 5)).toEqual({ ship: "Fair Copy", left: 15 });
+  });
+});
