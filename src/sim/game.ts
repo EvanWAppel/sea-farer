@@ -10,7 +10,7 @@ import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
-import { dismiss, passPeople, signOn } from "./people";
+import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
 import { assault, passRaids, settleStake } from "./raids";
 import { seedRng } from "./rng";
@@ -95,13 +95,9 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return [];
     case "sail":
       ship.sail = command.set;
-      if (command.set > 0) weighAnchor(game);
-      return [];
+      return command.set > 0 ? weighAnchor(game) : [];
     case "anchor":
-      if (!command.down) {
-        weighAnchor(game);
-        return [];
-      }
+      if (!command.down) return weighAnchor(game);
       if (!canAnchor(ship, effectsOf(game).anchor)) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
@@ -183,9 +179,11 @@ function settled(game: Game, events: GameEvent[]): GameEvent[] {
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
 
-function weighAnchor(game: Game): void {
+function weighAnchor(game: Game): GameEvent[] {
+  const events = walkOut(game);
   game.ship.anchored = false;
   game.work = null;
+  return events;
 }
 
 /** A quick mend at sea: enough to keep the water out. */
