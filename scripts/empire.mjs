@@ -26,7 +26,7 @@ if (isMainThread) {
   const seeds = Array.from({ length: Number(planets) }, (_, i) => `empire-${i}`);
   const sizes = islands.split(",");
   const list = (words) => words.split(",").filter((w) => w !== "" && w !== "none");
-  const crews = Math.min(seeds.length, Math.max(1, Math.min(3, cpus().length - 2)));
+  const crews = Math.min(seeds.length, Math.max(1, Math.min(2, cpus().length - 2)));
   const reigns = [];
   // One planet at a time each, because some take far longer than others.
   const next = seeds.values();
@@ -60,7 +60,7 @@ if (isMainThread) {
   report(sizes, reigns, days);
   console.log(`(${((performance.now() - started) / 1000).toFixed(0)} s)`);
 } else {
-  const { arm, endow, reign } = await import(
+  const { arm, desert, endow, reign } = await import(
     new URL(`../${outDir}/reign.js`, import.meta.url).href
   );
   const { sizes, days, ways, builds, given } = workerData;
@@ -72,7 +72,8 @@ if (isMainThread) {
         const from = structuredClone(start);
         if (given) endow(from.game, Number(size));
         const islands = size === "all" ? null : Number(size);
-        return reign(from, { islands, ways, builds }, days);
+        const done = reign(from, { islands, ways, builds }, days);
+        return { ...done, gone: desert(from.game, 60) };
       }),
     );
   });
@@ -90,7 +91,7 @@ function report(sizes, reigns, days) {
     `${armed.length} planets, ${days} days each after muskets, which took ${median(armed).toFixed(0)} minutes (median).`,
   );
   const row = (name, ...cells) =>
-    console.log(String(name).padEnd(9) + cells.map((c) => String(c).padStart(9)).join(""));
+    console.log(String(name).padEnd(9) + cells.map((c) => String(c).padStart(10)).join(""));
   row(
     "islands",
     "1st min",
@@ -133,6 +134,8 @@ function report(sizes, reigns, days) {
     "sales/day",
     "regions",
     "1st region",
+    "by talk",
+    "by force",
     "wrecks",
   );
   for (const size of sizes) {
@@ -152,10 +155,41 @@ function report(sizes, reigns, days) {
       mean(all, (r) => r.sales).toFixed(0),
       mean(all, (r) => r.regions).toFixed(1),
       time(all.map((r) => r.region)),
+      mean(all, (r) => r.ways.agreement).toFixed(1),
+      mean(all, (r) => r.ways.force).toFixed(1),
       mean(all, (r) => r.wrecks).toFixed(1),
     );
   }
   console.log("1st region: minutes from the start of the game. Upkeep: share of its time.");
+  console.log("\nThen left alone for 60 days:");
+  row(
+    "islands",
+    "first",
+    "half",
+    "last",
+    "in a day",
+    "unwarned",
+    "1st word",
+    "last word",
+    "far first",
+  );
+  for (const size of sizes) {
+    const all = reigns.filter((r) => String(r.islands ?? "all") === size && r.gone.length > 0);
+    const at = (share) => time(all.map((r) => r.gone[Math.floor((r.gone.length - 1) * share)].day));
+    const gone = all.flatMap((r) => r.gone);
+    row(
+      size,
+      ...[0, 0.5, 1].map(at),
+      Math.max(0, ...all.map((r) => mostInADay(r.gone))),
+      gone.filter((g) => g.warned === null).length,
+      `${time(gone.map((g) => g.first))}`,
+      gone.length === 0 ? "-" : Math.min(...gone.map((g) => g.warned ?? 0)).toFixed(1),
+      `${Math.round(mean(all, (r) => farFirst(r.gone)) * 100)}%`,
+    );
+  }
+  console.log(
+    "In days. 1st word: from the first grumble to the end, usually. Last word: from open unrest to the end, at the least. Far first: how often, of two islands, the farther went first.",
+  );
   for (const r of reigns) {
     if (r.stuck) console.log(`stuck: ${r.seed}, ${r.islands ?? "all"} islands, ${r.stuck}`);
     if (r.refused.length > 0)
@@ -163,4 +197,17 @@ function report(sizes, reigns, days) {
         `refused: ${r.seed}, ${r.islands ?? "all"} islands, ${r.refused.length} times, ${r.refused[0]}`,
       );
   }
+}
+
+/** The most islands lost within one day of each other. */
+function mostInADay(gone) {
+  return Math.max(
+    ...gone.map((g) => gone.filter((o) => o.day >= g.day && o.day < g.day + 1).length),
+  );
+}
+
+/** Of every two islands, the share where the one farther from home was lost first. */
+function farFirst(gone) {
+  const pairs = gone.flatMap((a, i) => gone.slice(i + 1).map((b) => a.far > b.far));
+  return pairs.length === 0 ? 1 : pairs.filter(Boolean).length / pairs.length;
 }

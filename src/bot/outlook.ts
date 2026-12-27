@@ -204,7 +204,7 @@ export const hungriest = (game: Game): number =>
 /** Cargo that isn't food or wanted for the project in hand. */
 export function forSale(game: Game, me: Landlord): Goods {
   const goods = { ...game.ship.hold };
-  goods.provisions = Math.max(0, goods.provisions - crewFood(game) - foodOwed(game));
+  goods.provisions = Math.max(0, goods.provisions - crewFood(game) - foodOwed(game) - 8);
   // Nobody is let go hungry for the sake of some timber.
   const raw = hungriest(game) < HUNGRY ? {} : rawFor(game, me);
   for (const wanted of [me.project?.needs ?? {}, raw])

@@ -2,10 +2,11 @@ import { TICKS_PER_SECOND } from "../content/tuning";
 import { type Game, newGame, step } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { holdingOn, takeIsland } from "../sim/holdings";
+import { passRaids } from "../sim/raids";
 import { controlled } from "../sim/regions";
-import { forcesOn } from "../sim/stability";
+import { forcesOn, passHoldings } from "../sim/stability";
 import { type GameEvent, type Holding, isHeld } from "../sim/state";
-import { newLandlord, rule } from "./empire";
+import { hear, newLandlord, rule } from "./empire";
 import { type Ambition, DAY, handsFor, type Landlord, landAt } from "./outlook";
 
 const THINK_TICKS = 5;
@@ -24,6 +25,8 @@ export interface Reign {
   most: number;
   held: number;
   days: number;
+  /** How each island it claimed was claimed. */
+  ways: Record<Holding["how"], number>;
   /** What each island that was lost was lost to. */
   lost: { cause: Cause; day: number }[];
   raids: { came: number; met: number; won: number; held: number };
@@ -98,6 +101,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     most: 0,
     held: 0,
     days,
+    ways: { agreement: 0, outpost: 0, force: 0 },
     lost: [],
     raids: { came: 0, met: 0, won: 0, held: 0 },
     time: {},
@@ -120,10 +124,14 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     const why = me.errand?.why ?? "none";
     report.time[why] = (report.time[why] ?? 0) + (game.tick - from) / (days * DAY);
     keepBlame(game, blame, (game.tick - from) / DAY);
+    hear(me, events);
     for (const e of events) {
       if (e.type === "refused") report.refused.push(`${e.why} on ${JSON.stringify(me.errand)}`);
       if (e.type === "sold") report.sales += e.coin / days;
-      if (e.type === "claimed") report.first ??= minutes(began);
+      if (e.type === "claimed") {
+        report.first ??= minutes(began);
+        report.ways[e.how]++;
+      }
       if (e.type === "raid-coming") report.raids.came++;
       if (e.type === "battle-joined" && game.stake?.what === "raid") report.raids.met++;
       if (e.type === "region-won") {
@@ -135,7 +143,6 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
         if (e.held) report.raids.held++;
         else {
           (blame.get(e.island) as Record<Cause, number>).raids += 22;
-          if (!me.sacked.includes(e.island)) me.sacked.push(e.island);
         }
       }
       if (e.type === "holding-lost" && e.why === "revolt") {
@@ -160,6 +167,46 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
   report.wrecks += game.losses;
   report.regions = ours;
   return report;
+}
+
+/** An island that was let go, by nobody going there. */
+export interface Gone {
+  /** Days after everybody left, and how long before that its first and last warnings came. */
+  day: number;
+  first: number | null;
+  warned: number | null;
+  /** How far it is from home, in units. */
+  far: number;
+}
+
+/** Sail away for good, and see what happens. Only the islands are played, which is far quicker. */
+export function desert(game: Game, days: number): Gone[] {
+  // At sea by the hub, where it can't turn up for anything.
+  Object.assign(game.ship, { x: 0, y: 0, anchored: false });
+  const stride = TICKS_PER_SECOND / 2;
+  const began = game.tick;
+  const grumbled = new Map<number, number>();
+  const warned = new Map<number, number>();
+  const since = (tick: number | undefined) =>
+    tick === undefined ? null : (game.tick - tick) / DAY;
+  const gone: Gone[] = [];
+  while (game.tick < began + days * DAY && game.holdings.length > 0) {
+    game.tick += stride;
+    const events = [...passHoldings(game, stride / DAY), ...passRaids(game, stride / DAY)];
+    for (const e of events) {
+      if (e.type === "stage" && e.worse && e.stage === "grumbling")
+        grumbled.set(e.island, game.tick);
+      if (e.type === "stage" && e.worse && e.stage === "unrest") warned.set(e.island, game.tick);
+      if (e.type !== "holding-lost") continue;
+      gone.push({
+        day: (game.tick - began) / DAY,
+        first: since(grumbled.get(e.island)),
+        warned: since(warned.get(e.island)),
+        far: dist(landAt(game, e.island), landAt(game, game.home)),
+      });
+    }
+  }
+  return gone;
 }
 
 function keepBlame(game: Game, blame: Map<number, Record<Cause, number>>, days: number): void {

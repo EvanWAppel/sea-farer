@@ -42,7 +42,7 @@ export const STABILITY = {
 export const SUPPLY = {
   /** Provisions an island eats in a day, and each hand stationed there. */
   island: 0.7,
-  hand: 0.3,
+  hand: 0.4,
   /** Goods an island makes in a day, out of whatever its sites give. */
   makes: 1.2,
   /** Coin a day from an island with a port. */

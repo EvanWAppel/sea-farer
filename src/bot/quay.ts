@@ -12,7 +12,7 @@ import { PORTS } from "../content/ports";
 import { CREW } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
 import type { Command, Game } from "../sim/game";
-import { askingPrice, claimsHere, type Depot, depotHere, holdingOn, shelve } from "../sim/holdings";
+import { askingPrice, claimsHere, type Depot, depotHere, holdingOn } from "../sim/holdings";
 import { type Port, priceOf } from "../sim/market";
 import {
   canAfford,
@@ -58,6 +58,10 @@ const SHELF: Partial<Goods> = {
 const RESERVE = 25;
 /** The most it pays for a provision, as a multiple of what one is worth: usually, and when somebody is hungry. */
 const DEAR = { usual: 1.8, hungry: 4 };
+/** Share of the best price elsewhere at which something is worth buying to sell, and never worth selling. */
+const CHEAP = 0.6;
+/** The most of one good it carries to market, as a share of what a port keeps: more only spoils the price. */
+const LOT = 0.5;
 /** Strength over the militia's before it asks for an island that way. */
 const LIKES = 1.3;
 
@@ -72,7 +76,7 @@ export function ashore(game: Game, me: Landlord): Command | null {
   return (
     (port && sellHere(game, me, port)) ??
     (inPort(game) ? mendHere(game) : null) ??
-    (depot?.holding ? tendHere(game, me, depot, depot.holding) : null) ??
+    (depot?.holding ? tendHere(game, me, depot.holding) : null) ??
     (depot && !depot.holding ? atHomeQuay(game, me, depot) : null) ??
     (inPort(game) ? hireHere(game) : null) ??
     (port && buyHere(game, me, port)) ??
@@ -84,7 +88,7 @@ function sellHere(game: Game, me: Landlord, port: Port): Command | null {
   const spare = forSale(game, me);
   const full = weightOf(game.ship.hold) > capacity(game) * 0.7;
   // With a full hold and somebody hungry, any price will do.
-  const low = !full ? 0.75 : hungriest(game) < HUNGRY ? 0.1 : 0.45;
+  const low = !full ? 0.75 : hungriest(game) < HUNGRY ? 0.1 : CHEAP;
   for (const good of GOOD_IDS) {
     if (spare[good] < 1) continue;
     const { sell } = priceOf(port, good);
@@ -123,7 +127,7 @@ function hireHere(game: Game): Command | null {
 }
 
 /** Look after an island: bring food and hands, and take away what it made. */
-function tendHere(game: Game, me: Landlord, depot: Depot, holding: Holding): Command | null {
+function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
   const { ship } = game;
   const { stores } = holding;
   const want = larderFor(game, holding);
@@ -152,8 +156,6 @@ function tendHere(game: Game, me: Landlord, depot: Depot, holding: Holding): Com
   // Leave room for food: it is what the next island wants.
   const room = Math.min(best ? roomFor(game, best) : 0, best ? spaceUnder(game, 0.85, best) : 0);
   if (best && room >= 1) return { type: "load", good: best, amount: room };
-  // Two islands can be in reach at once, and only the nearer one is ever looked after.
-  void depot;
   return null;
 }
 
@@ -227,10 +229,12 @@ function buyHere(game: Game, me: Landlord, port: Port): Command | null {
     if (bought) return bought;
   }
   // Anything cheap here and dear elsewhere pays for the trip.
+  if (urgent) return null;
   for (const good of GOOD_IDS) {
     if (good === "provisions") continue;
-    const price = bestPrice(game, me, good, port.island) * 0.6;
-    const some = order(good, spaceUnder(game, 0.8, good), price, RESERVE);
+    const price = bestPrice(game, me, good, port.island) * CHEAP;
+    const most = Math.min(spaceUnder(game, 0.8, good), PORTS.keeps[good] * LOT - ship.hold[good]);
+    const some = order(good, most, price, RESERVE);
     if (some) return some;
   }
   return null;
@@ -250,15 +254,11 @@ function claimHere(game: Game, me: Landlord): Command | null {
     return null;
   }
   if (how === "force") {
-    if (strengthOf(game.ship) < militiaOf(game, island) * LIKES) return null;
     me.project = null;
-    return { type: "assault" };
+    return strengthOf(game.ship) < militiaOf(game, island) * LIKES ? null : { type: "assault" };
   }
   if (how === "agreement" && game.coin < askingPrice(portHere(game)?.goodwill ?? 0) + RESERVE)
     return null;
   me.project = null;
   return { type: "claim", how };
 }
-
-void shelve;
-void PORTS;

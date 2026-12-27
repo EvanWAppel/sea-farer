@@ -12,7 +12,7 @@ import { HULLS } from "../content/hulls";
 import { SITE_KINDS } from "../content/sites";
 import { DAY_SECONDS, HULL, WORK } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
-import type { Command, Game } from "../sim/game";
+import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
 import { holdingOn, inReach } from "../sim/holdings";
 import { sailToward } from "../sim/pilot";
@@ -83,6 +83,12 @@ const WORTH_SELLING = 70;
 const SAFE = 1.3;
 const DEAR = 60;
 
+/** Take in the news: an island that has lost a raid wants walls. */
+export function hear(me: Landlord, events: readonly GameEvent[]): void {
+  for (const e of events)
+    if (e.type === "raid" && !e.held && !me.sacked.includes(e.island)) me.sacked.push(e.island);
+}
+
 /** The orders for now. */
 export function rule(game: Game, me: Landlord): Command[] {
   if (me.armer.plan.length > 0) {
@@ -95,7 +101,7 @@ export function rule(game: Game, me: Landlord): Command[] {
   for (const r of world.regions)
     if (dist(r, ship) < 700 && !me.searched.includes(r.id)) me.searched.push(r.id);
 
-  const raid = defend(game, me);
+  const raid = defend(game);
   if (raid && me.errand?.why !== "raid") me.errand = raid;
   me.errand ??= choose(game, me);
   const { errand } = me;
@@ -212,8 +218,6 @@ function mend(game: Game, me: Landlord): Errand | null {
 }
 
 /** An island about to be raided, if the ship can be there and expects to win. */
-function defend(game: Game): Errand | null;
-function defend(game: Game, me: Landlord): Errand | null;
 function defend(game: Game): Errand | null {
   const { ship, tick } = game;
   if (!isFitted(game, "muskets")) return null;
@@ -324,7 +328,7 @@ function pursue(game: Game, me: Landlord): Errand | null {
   const { island, what } = project;
   const at = (id: number) => toIsland(game, "kit", id);
   if (what === "claim" && project.how === "outpost" && hands <= crewKept(game)) {
-    const hiring = hireAt(game, me);
+    const hiring = hireAt(game);
     if (hiring) return hiring;
   }
   const lack = entries(project.needs).filter(([g, n]) => hold[g] < n);
@@ -358,11 +362,11 @@ function makesAny(id: RecipeId | null, goods: Partial<Goods>): boolean {
   return "good" in makes && makes.good in goods;
 }
 
-function hireAt(game: Game, me: Landlord): Errand | null {
+/** The nearest place with hands looking for work. */
+function hireAt(game: Game): Errand | null {
   const places = [game.home, ...(game.coin >= 40 ? harbours(game) : [])];
   const [near] = places.sort((a, b) => away(game, a) - away(game, b));
   if (near === undefined) return null;
-  void me;
   return toIsland(game, "mend", near);
 }
 
