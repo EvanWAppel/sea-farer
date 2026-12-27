@@ -192,6 +192,12 @@ export const BATTLE = {
 } as const;
 
 /** The log of a fight. Each entry has your side of it and theirs. */
+/** What hit, as the beginning of a sentence. */
+const volley = (whose: string, hits: number, shots: number) =>
+  shots === 1
+    ? `${whose.charAt(0).toUpperCase()}${whose.slice(1)} one shot goes`
+    : `${hits} of ${whose} ${shots} shots ${hits === 1 ? "goes" : "go"}`;
+
 export const FOUGHT = {
   round: (n: number) => `Round ${n}`,
   sailed: {
@@ -213,15 +219,20 @@ export const FOUGHT = {
   },
   sails: {
     you: (hits: number, shots: number, lost: number) =>
-      `${hits} of your ${shots} shots go through the sails. They are ${lost}% worse for it.`,
+      `${volley("your", hits, shots)} through the sails. They are ${lost}% worse for it.`,
     them: (who: string, hits: number, shots: number, lost: number) =>
-      `${hits} of the ${who}'s ${shots} shots go through your sails: ${lost}% worse.`,
+      `${volley(`the ${who}'s`, hits, shots)} through your sails: ${lost}% worse.`,
   },
   hull: {
     you: (hits: number, shots: number, lost: number) =>
-      `${hits} of your ${shots} shots go into the hull. It is ${lost}% worse for it.`,
+      `${volley("your", hits, shots)} into the hull. It is ${lost}% worse for it.`,
     them: (who: string, hits: number, shots: number, lost: number) =>
-      `${hits} of the ${who}'s ${shots} shots go into your hull: ${lost}% worse.`,
+      `${volley(`the ${who}'s`, hits, shots)} into your hull: ${lost}% worse.`,
+  },
+  /** Added when a shot into the hull finds somebody behind it. */
+  splinters: {
+    you: (n: number) => ` They are down ${hands(n)}.`,
+    them: (n: number) => ` You have lost ${hands(n)}.`,
   },
   /** Sails already shot to nothing. */
   bare: {

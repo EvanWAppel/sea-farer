@@ -374,10 +374,10 @@ describe("mending", () => {
       const events = fight(game, { do: "mend", part });
       return why(events) ?? game.ship[part];
     };
-    expect(mend({ rig: 20, hands: 3 })).toBe(20 + 3 * MEND.perHand);
-    expect(mend({ hull: 20, hands: 3 }, "hull")).toBe(20 + 3 * MEND.perHand);
+    expect(mend({ rig: 20, hands: 3 })).toBe(20 + 3 * MEND.perHand.rig);
+    expect(mend({ hull: 20, hands: 3 }, "hull")).toBe(20 + 3 * MEND.perHand.hull);
     expect(mend({ rig: 20, hands: 3, kind: "cutter" })).toBeCloseTo(
-      20 + (3 * MEND.perHand) / HULLS.cutter.tough,
+      20 + (3 * MEND.perHand.rig) / HULLS.cutter.tough,
     );
     expect(mend({ rig: MEND.upTo - 1 })).toBe(MEND.upTo);
     expect(mend({ rig: MEND.upTo })).toBe("not-now");
@@ -524,18 +524,19 @@ describe("leaving over the edge", () => {
   it("takes the movement a hex takes, or a whole turn at the oars against the wind", () => {
     // The wind blows east, so this ship is pointing straight into it.
     const against = atTheEdge({ moves: 2, most: 4 });
-    expect(canFlee(against.battle as never, 0)).toBe(false);
+    expect(canFlee(against, 0)).toBe(false);
     expect(why(fight(against, { do: "flee" }))).toBe("not-now");
-    expect(canFlee(atTheEdge({ moves: 4, most: 4 }).battle as never, 0)).toBe(true);
+    expect(canFlee(atTheEdge({ moves: 4, most: 4 }), 0)).toBe(true);
     const across = atTheEdge({ moves: 1, most: 4 });
     Object.assign(across.battle as object, { wind: { to: 3, strength: 1 } });
-    expect(canFlee(across.battle as never, 0)).toBe(true);
+    expect(canFlee(across, 0)).toBe(true);
   });
 
   it("takes the edge, the right heading, a move and the action", () => {
     const can = (more: Partial<Fighter>) => {
-      const { battle } = atTheEdge(more);
-      return battle && canFlee(battle, 0);
+      const game = atTheEdge(more);
+      const { battle } = game;
+      return battle && canFlee(game, 0);
     };
     expect(can({})).toBe(true);
     expect(can({ facing: 0 })).toBe(false);
@@ -848,7 +849,7 @@ type Mood = "leaving" | "angry" | undefined;
 function anyAct(game: Game, rng: Rng, mood?: Mood): BattleAct {
   const battle = game.battle as NonNullable<Game["battle"]>;
   const me = at(game, battle.turn);
-  if (canFlee(battle, battle.turn) && next(rng) < 0.5) return { do: "flee" };
+  if (canFlee(game, battle.turn) && next(rng) < 0.5) return { do: "flee" };
   const out = (r: { at: Hex; facing: Facing }) =>
     hexDistance(ahead(r.at, r.facing), hex(0, 0)) + hexDistance(r.at, hex(0, 0));
   const acts: BattleAct[] = [{ do: "end" }];

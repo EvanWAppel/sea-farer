@@ -220,14 +220,14 @@ function faultInStake({ stake, battle, boats, holdings, world }: Rec): Fault {
 }
 
 /** Anybody's ship. Other people's can be left with nobody aboard, after a bad enough fight. */
-function faultInShip(ship: unknown, fewest: 0 | 1): Fault {
+function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!isRecord(ship)) return "ship";
   const { kind } = ship;
   if (!oneOf(kind, HULL_IDS)) return "ship kind";
   if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
   if (!oneOf(ship.rudder, [-1, 0, 1]) || !oneOf(ship.sail, [0, 1, 2])) return "ship orders";
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
-  if (!upTo(ship.hull, HULL.max) || ship.hull === 0) return "hull";
+  if (!upTo(ship.hull, HULL.max) || (ship.hull === 0) !== sunk) return "hull";
   if (!upTo(ship.rig, RIG.max)) return "rig";
   if (!fittings(ship.gear, kind)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
@@ -430,7 +430,14 @@ function faultInTrades({ trades, world, home, tick }: Rec): Fault {
   return trades.every(okTrade) ? null : "trades";
 }
 
-function faultInBoats({ boats, nextBoat, quiet, tick, world, fleets }: Rec): Fault {
+/** Whether this boat has gone down in the present fight. It is only forgotten when that is over. */
+const isSunk = (battle: unknown, id: unknown) =>
+  isRecord(battle) &&
+  list(battle.fighters, LIMITS.fighters) &&
+  battle.fighters.some((f) => f.boat === id && f.out === "sunk");
+
+function faultInBoats(game: Rec): Fault {
+  const { boats, nextBoat, quiet, tick, world, battle, fleets } = game;
   // One for each fleet at most, under its own flag.
   const okFleet = ({ id, fleet, flag }: Rec) =>
     Array.isArray(fleets) &&
@@ -455,7 +462,7 @@ function faultInBoats({ boats, nextBoat, quiet, tick, world, fleets }: Rec): Fau
     (!("fleet" in b) || okFleet(b));
   for (const boat of boats) {
     if (!okBoat(boat)) return "boats";
-    const fault = faultInShip(boat.ship, 0);
+    const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
     if (fault) return `another boat's ${fault}`;
   }
   return null;
@@ -548,6 +555,7 @@ function okNote(note: Rec, fighters: number): boolean {
         who(note.at) &&
         oneOf(note.aim, ["hull", "rig", "crew"]) &&
         (!("by" in note) || oneOf(note.by, ["muskets", "guns", "chaser"])) &&
+        (!("felled" in note) || amount(note.felled)) &&
         [note.shots, note.hits, note.lost].every(amount)
       );
     case "mended":

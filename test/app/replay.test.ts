@@ -54,6 +54,9 @@ describe("playing a fight back", () => {
     expect(having(rig).fighters.map((f) => f.rig)).toEqual([0, 80]);
     const board = { what: "boarded", who: 1, at: 0, won: false, lost: 2, felled: 1 } as const;
     expect(having(board).fighters.map((f) => f.hands)).toEqual([3, 1]);
+    const guns = { what: "fired", who: 0, at: 1, by: "guns", aim: "hull" } as const;
+    const holed = having({ ...guns, shots: 2, hits: 1, lost: 12, felled: 1 }).fighters[1];
+    expect(holed).toMatchObject({ hull: 58, hands: 2 });
     expect(having({ what: "mended", who: 1, part: "hull", by: 9 }).fighters[1]?.hull).toBe(79);
     expect(having({ what: "mended", who: 1, part: "rig", by: 40 }).fighters[1]?.rig).toBe(100);
   });
@@ -101,13 +104,33 @@ describe("the log of a fight", () => {
       "You fire 3 shots. They all miss.",
       "2 of your shots hit. Nobody falls.",
       "The Civil Apology fires on the crew. You have lost one hand.",
-      "1 of the Civil Apology's 3 shots go through your sails: 7% worse.",
+      "1 of the Civil Apology's 3 shots goes through your sails: 7% worse.",
     ]);
     // Nothing left to tear is nothing torn.
     const bare = { ...fired, aim: "rig", hits: 2, lost: 0 } as const;
     expect(lines({ ...bare, who: 0, at: 1 }, { ...bare, who: 1, at: 0 })).toEqual([
       "2 of your shots go through where the sails were.",
       "The Civil Apology fires at where your sails were.",
+    ]);
+  });
+
+  it("tells a shot into the hull from the end of the hull, and who was behind it", () => {
+    const guns = { what: "fired", by: "guns", aim: "hull", shots: 4, hits: 2, lost: 22 } as const;
+    const one = { ...guns, by: "chaser", shots: 1, hits: 1 } as const;
+    expect(
+      lines(
+        { ...guns, who: 0, at: 1, felled: 1 },
+        { ...guns, who: 1, at: 0, felled: 2 },
+        { ...one, who: 0, at: 1 },
+        { ...one, who: 1, at: 0, lost: 0.2 },
+        { what: "sank", who: 0 },
+      ),
+    ).toEqual([
+      "2 of your 4 shots go into the hull. It is 22% worse for it. They are down one hand.",
+      "2 of the Civil Apology's 4 shots go into your hull: 22% worse. You have lost 2 hands.",
+      "Your one shot goes into the hull. It is 22% worse for it.",
+      "The Civil Apology's one shot goes into your hull: 1% worse.",
+      "The ship goes down.",
     ]);
   });
 

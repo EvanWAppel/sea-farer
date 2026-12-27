@@ -19,7 +19,7 @@ import {
   troubleOn,
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
-import { strengthOf } from "../sim/strength";
+import { strengthNow } from "../sim/strength";
 import type { Ring } from "../sim/world";
 import { daysUntil, listGoods, namesOf, wordsFor } from "./words";
 
@@ -268,7 +268,7 @@ export interface Offer {
 }
 
 function defendersOf(game: Game, island: number): string {
-  return wordsFor(militiaOf(game, island) / strengthOf(game.ship), CLAIMING.looks);
+  return wordsFor(militiaOf(game, island) / strengthNow(game), CLAIMING.looks);
 }
 
 function costOf(game: Game, { how, island }: Claim): string {

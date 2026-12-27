@@ -15,7 +15,7 @@ import { demandOdds } from "../sim/meeting";
 import { sailToward } from "../sim/pilot";
 import { hireBill, inPort, portHere, repairBill } from "../sim/port";
 import { type Boat, boatById } from "../sim/state";
-import { strengthOf } from "../sim/strength";
+import { strengthNow, strengthOf } from "../sim/strength";
 import { coastRadius, islandById, regionAt } from "../sim/world";
 
 /**
@@ -41,7 +41,7 @@ const STANDS = 0.9;
 const PATIENCE = 3 * 60 * TICKS_PER_SECOND;
 const FOOD = 12;
 
-const edgeOver = (game: Game, boat: Boat) => strengthOf(game.ship) / strengthOf(boat.ship);
+const edgeOver = (game: Game, boat: Boat) => strengthNow(game) / strengthOf(boat.ship);
 
 /** Any order that can't wait: a fight, its spoils, or a conversation. */
 export function deal(game: Game, armed: boolean): Command[] | null {
