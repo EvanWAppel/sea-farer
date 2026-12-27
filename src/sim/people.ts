@@ -132,9 +132,14 @@ function passBerths(game: Game): void {
   }
 }
 
+/** What somebody could still sign on as: there is one of each at most. */
+export const rolesOpen = ({ people }: Pick<Game, "people">): RoleId[] =>
+  ROLE_IDS.filter((role) => !people.some((p) => p.role === role));
+
 /** Somebody for a role nobody aboard has, if there is one, under a name nobody else is using. */
-function newcomer({ rng, people, world }: Game): Person | null {
-  const roles = ROLE_IDS.filter((role) => !people.some((p) => p.role === role));
+function newcomer(game: Game): Person | null {
+  const { rng, people, world } = game;
+  const roles = rolesOpen(game);
   if (roles.length === 0) return null;
   const known = [...people, ...world.ports.flatMap((p) => p.berth?.person ?? [])];
   const names = new Set(known.map((p) => p.name));

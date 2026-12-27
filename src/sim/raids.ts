@@ -7,7 +7,7 @@ import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
 import { boatBoundFor } from "./convoy";
-import { goToWar, offend } from "./dealings";
+import { goToWar, offend, wound } from "./dealings";
 import { clearWaterNear } from "./field";
 import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
@@ -215,7 +215,7 @@ export function assault(game: Game): GameEvent[] {
   scatter(game);
   const events: GameEvent[] = [];
   if (by) {
-    offend(game, by, OPINION.assaulted);
+    wound(game, by, OPINION.assaulted);
     events.push(...goToWar(game, by, "you"));
   } else
     for (const id of POWER_IDS)

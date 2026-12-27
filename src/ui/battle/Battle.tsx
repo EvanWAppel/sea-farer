@@ -84,11 +84,11 @@ export function Battle(props: Props) {
     last.current = { orders: ordersFor(game, scene, picked), arms: armsFor(game, scene) };
   const { orders, arms } = last.current;
 
-  /** When their turn last began or ended. */
+  /** When their turn last began or ended, or the whole fight did. */
   const changed = useRef(0);
   useLayoutEffect(() => {
     changed.current = performance.now();
-  }, [playing]);
+  }, [playing, session.ended]);
   const isSoon = (ms: number) => performance.now() - changed.current < ms;
 
   // However it is given: a key or a click this soon was meant for what came before.
@@ -123,6 +123,13 @@ export function Battle(props: Props) {
     session.leaveFight();
     refresh();
   };
+
+  // Once something is done it can't be done again, and the button for it would swallow the Space that
+  // is said to end the turn. The map has nothing to say to Space.
+  useLayoutEffect(() => {
+    if (live && document.activeElement?.matches('.orders [aria-disabled="true"]'))
+      map.current?.focus();
+  }, [scene, live]);
 
   const beaten = scene.stage === "spoils" && !playing;
   const [deciding, setDeciding] = useState(beaten);
@@ -309,7 +316,14 @@ export function Battle(props: Props) {
         {session.ended !== null && !playing ? (
           <section class="over">
             <Ending session={session} sunk={you.out === "sunk"} />
-            <button type="button" class="primary" ref={(el) => el?.focus()} onClick={leave}>
+            <button
+              type="button"
+              class="primary"
+              ref={(el) => el?.focus()}
+              onClick={() => {
+                if (!isSoon(SETTLE_MS)) leave();
+              }}
+            >
               {BATTLE.onward[session.ended]}
             </button>
           </section>

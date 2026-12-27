@@ -261,6 +261,20 @@ describe("a fleet that lands", () => {
     ]);
   });
 
+  it("is paid nothing for a cargo to the player in a war", () => {
+    const { game } = pair();
+    const own = game.world.islands.find((i) => i.id !== game.home && !domainOn(game, i.id));
+    const holding = hold(game, own?.id ?? -1);
+    for (const to of [game.home, holding.island])
+      for (const kind of ["war", "peace"] as const) {
+        const copy = structuredClone(game);
+        powerOf(copy, "bureau").terms.kind = kind;
+        afloat(copy, { by: "bureau", why: "trade", to });
+        land(copy);
+        expect(powerOf(copy, "bureau").coin > 1000).toBe(kind === "peace");
+      }
+  });
+
   it("is paid for a cargo when it lands, and more for a longer way", () => {
     const { game, ours } = pair();
     const ports = game.world.ports.map((p) => p.island).filter((p) => !domainOn(game, p));

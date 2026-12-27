@@ -31,7 +31,7 @@ export function callFleets(game: Game): void {
  * The boat a fleet is seen as. What it looks like is up to the fleet and not to chance, so that one
  * lost from sight and met again is the same ship.
  */
-function boatOf(game: Game, { id, by, why, strength, to }: Fleet, at: Vec): Boat {
+function boatOf(game: Game, { id, by, why, strength, to, robbed }: Fleet, at: Vec): Boat {
   const { seed, world } = game;
   const rng = seedRng(`fleet:${seed}:${id}`);
   const { ring } = regionAt(world, at);
@@ -45,6 +45,7 @@ function boatOf(game: Game, { id, by, why, strength, to }: Fleet, at: Vec): Boat
   const boat = fitOut(game, rng, kind, waters, build, clear);
   boat.ship.heading = heading;
   boat.bound = roadstead(game, island, boat.ship);
+  if (robbed) boat.coin = 0;
   return Object.assign(boat, { flag: by, fleet: id });
 }
 
@@ -67,6 +68,12 @@ export function countLosses(game: Game, boat: Boat): void {
   fleet.strength = Math.min(fleet.strength, strengthOf(boat.ship));
   const raid = fleet.why === "attack" ? holdingOn(game, fleet.to)?.raid : null;
   if (raid) raid.strength = fleet.strength;
+}
+
+/** A fleet gives up its coin once, however often it is lost from sight and met again. */
+export function wasRobbed(game: Game, boat: Boat): void {
+  const fleet = fleetOf(game, boat);
+  if (fleet) fleet.robbed = true;
 }
 
 /** A fleet's boat has been beaten, and that is the end of the fleet, and of the raid if it was one. */

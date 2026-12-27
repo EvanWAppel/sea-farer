@@ -14,7 +14,7 @@ import { DAY_SECONDS, HULL, WORK } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
 import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
-import { holdingOn, inReach } from "../sim/holdings";
+import { domainOn, holdingOn, inReach } from "../sim/holdings";
 import { sailToward } from "../sim/pilot";
 import { isFitted, owned } from "../sim/port";
 import { defenceOf, holdOdds } from "../sim/raids";
@@ -389,7 +389,8 @@ function isPointless(game: Game, me: Landlord, project: Project): boolean {
   const holding = holdingOn(game, project.island);
   if (project.what === "fit") return isFitted(game, project.gear);
   if (!isFitted(game, "muskets")) return true;
-  if (project.what === "claim") return holding !== null || !wantsMore(game, me);
+  if (project.what === "claim")
+    return holding !== null || domainOn(game, project.island) !== null || !wantsMore(game, me);
   return !holding || holding.building !== null || holding.buildings.includes(project.building);
 }
 
@@ -445,6 +446,8 @@ function nextClaim(game: Game, me: Landlord): Project | null {
   for (const land of world.islands) {
     const { id, region } = land;
     if (!land.seen || id === home || !safe(land) || holdingOn(game, id)) continue;
+    // Taking on a power is more than this player is up to.
+    if (domainOn(game, id)) continue;
     if (game.wary.some((w) => w.island === id && game.tick < w.until)) continue;
     if (world.regions[region]?.ring === "hub") continue;
     const far = fromHome(game, id) - (region === regionOf(game, home) ? NEIGHBOUR : 0);

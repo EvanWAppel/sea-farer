@@ -66,8 +66,9 @@ describe("the bot and the powers", () => {
     boat.mood = "chasing";
     const [home] = game.world.islands;
     if (!home) throw new Error("no land");
-    Object.assign(home, { x: 3000, y: 900 });
-    game.world.ports = [{ island: home.id } as never];
+    // Somebody's who has nothing against it, or it would be shut.
+    game.world.islands.push({ ...home, id: 999, x: 3000, y: 900 });
+    game.world.ports = [{ island: 999 } as never];
     sail(game, ticksIn(0.04));
     // Without one it would have gone straight away from them, with the wind.
     expect(game.ship.y).toBeGreaterThan(150);

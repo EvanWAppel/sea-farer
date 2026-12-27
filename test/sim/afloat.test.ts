@@ -319,6 +319,26 @@ describe("a trader under a flag", () => {
   });
 });
 
+describe("robbing a fleet", () => {
+  it("can be done once, however often it is met", () => {
+    const { game, fleet, boat } = withFleet({ why: "trade" });
+    Object.assign(game.ship, { kind: "frigate", hands: 45, gear: ["muskets", "guns"] });
+    for (let i = 0; i < 40 && !boat(); i++) step(game, []);
+    expect(boat()?.coin).toBeGreaterThan(0);
+    for (let i = 0; i < 60 && !fleet.robbed; i++) {
+      meet(game, boat() as Boat);
+      step(game, [{ type: "demand" }]);
+      if (game.meeting) step(game, [{ type: "part" }]);
+    }
+    expect(fleet.robbed).toBe(true);
+    expect(parseSave(writeSave(game))).toEqual(game);
+    game.boats = [];
+    game.meeting = null;
+    for (let i = 0; i < 40 && !boat(); i++) step(game, []);
+    expect(boat()?.coin).toBe(0);
+  });
+});
+
 /** The player on the way between two islands of the Bureau's, with one of its fleets about. */
 function withFleet(some: Partial<Fleet> = {}, share = 0.5) {
   const { game, islands, power } = nearby("bureau", 6);

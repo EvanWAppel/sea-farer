@@ -197,6 +197,8 @@ export function desert(game: Game, days: number): Gone[] {
       if (e.type === "stage" && e.worse && e.stage === "grumbling")
         grumbled.set(e.island, game.tick);
       if (e.type === "stage" && e.worse && e.stage === "unrest") warned.set(e.island, game.tick);
+      // Somebody who means to keep the island is all the warning there is, and enough.
+      if (e.type === "raid-coming" && e.by) warned.set(e.island, game.tick);
       if (e.type !== "holding-lost") continue;
       gone.push({
         day: (game.tick - began) / DAY,

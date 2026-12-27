@@ -5,6 +5,7 @@ import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import type { HullId } from "../content/hulls";
 import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
+import { barToFit } from "../sim/fittings";
 import { depotHere } from "../sim/holdings";
 import type { Port } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
@@ -162,6 +163,10 @@ export function gearLeft(old: Pick<Ship, "gear">, next: Pick<Ship, "gear">): str
     })
     .map((g) => FITTINGS[g].name.toLowerCase());
 }
+
+/** Whether the muskets would go to the locker, there being no place for them in the other ship. */
+export const isLocked = (old: Pick<Ship, "gear">, next: Pick<Ship, "gear" | "kind">): boolean =>
+  old.gear.includes("muskets") && barToFit(next, "muskets") === "no-slot";
 
 /** What floats up from a ship of this kind, and how much of it there is room to take aboard. */
 export function wreckageOf(game: Game, kind: HullId): { floats: Goods; fits: Goods } {

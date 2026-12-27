@@ -164,6 +164,8 @@ export interface Fleet {
   /** The ticks it left and gets there. */
   left: number;
   lands: number;
+  /** It has handed its coin over to the player already. */
+  robbed?: boolean;
 }
 
 /** A ship of the player's with somebody else minding it. */

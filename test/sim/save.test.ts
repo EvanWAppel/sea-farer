@@ -381,7 +381,7 @@ const AT_SEA: Damage[] = [
   ["powers", (g) => (g.powers[3].wants.until = g.tick + 2 * DAY)],
   ["powers", (g) => delete g.powers[3].wants],
   ["powers", (g) => (g.powers[0].thinks = g.tick + 2 * DAY)],
-  ["powers", (g) => (g.powers[0].hears = g.tick + 2 * DAY)],
+  ["powers", (g) => (g.powers[0].hears = g.tick + (TREATY.sore + 0.1) * DAY)],
   ["domains", (g) => delete g.domains],
   ["domains", (g) => (g.domains[0].by = "nobody")],
   ["domains", (g) => (g.domains[0].strength = -1)],

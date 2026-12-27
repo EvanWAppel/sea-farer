@@ -1,6 +1,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { ROLE_IDS } from "../src/content/crew";
+import { GOOD_IDS } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
 import { type Game, newGame } from "../src/sim/game";
+import type { Ship } from "../src/sim/sailing";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
 import { addBoat, joinBattle } from "../test/helpers/fight";
@@ -122,6 +125,101 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
   await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 10_000 });
 });
 
+const goTo = async (page: Page, game: Game, tab: RegExp) => {
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  await page.getByRole("tab", { name: tab }).click();
+};
+
+test("a ship laid up is weighed as it is fitted, and changing to it says what stays behind", async ({
+  page,
+}) => {
+  const game = richHome({ kind: "cutter", hands: 8 });
+  Object.assign(game.ship.hold, { provisions: 0, timber: 35 });
+  layUp(game, "skiff", { gear: ["hold"] }, { called: "Late Ledger" });
+  layUp(game, "sloop", {}, { called: "Prudent Offer", how: "building", ready: ticksIn(2) });
+  await goTo(page, game, /^Shipyard/);
+  // 40, and a second hold.
+  await expect(picked(page).getByRole("row", { name: /^Carries/ })).toContainText("60 by weight");
+  await expect(picked(page)).not.toContainText("with nothing fitted");
+  const change = picked(page).getByRole("button", { name: /^Change to it/ });
+  await expect(change).toContainText(
+    `3 hands and 10 of the cargo by weight would stay here, in the ${game.called}.`,
+  );
+  await page.getByTestId("berthed").filter({ hasText: "Prudent Offer" }).click();
+  await expect(picked(page)).toContainText("As it comes from the yard, with nothing fitted.");
+});
+
+test("selling the last ship on the list moves on to another", async ({ page }) => {
+  const game = richHome();
+  layUp(game, "sloop", {}, { called: "Late Ledger" });
+  layUp(game, "cutter", {}, { called: "Prudent Offer" });
+  await goTo(page, game, /^Shipyard/);
+  await page.getByTestId("berthed").filter({ hasText: "Prudent Offer" }).click();
+  await picked(page)
+    .getByRole("button", { name: /^Sell it/ })
+    .click();
+  await picked(page)
+    .getByRole("button", { name: /^Sell it for/ })
+    .click();
+  await expect(page.getByTestId("berthed")).toHaveCount(1);
+  await expect(picked(page)).toContainText("Late Ledger");
+});
+
+test("a list of ships is one stop for the keyboard", async ({ page }) => {
+  await goTo(page, richHome(), /^Shipyard/);
+  const sloop = page.getByTestId("hull-sloop");
+  await sloop.click();
+  await sloop.focus();
+  await page.keyboard.press("Tab");
+  await expect(picked(page).getByRole("button", { name: /^Build a sloop/ })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(sloop).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  // Before the list there is only the page it is on.
+  await expect(page.getByRole("tabpanel")).toBeFocused();
+});
+
+test("the workshop says what would only wait in the locker, and makes one thing at a time", async ({
+  page,
+}) => {
+  const game = richHome({ gear: ["sails"] });
+  await goTo(page, game, /^Workshop/);
+  const line = (id: string) => page.getByTestId(`recipe-${id}`);
+  await expect(line("sails")).toContainText("Will wait in the locker.");
+  await expect(line("hold")).not.toContainText("Will wait in the locker.");
+  const start = (id: string) => line(id).getByRole("button");
+  await expect(start("hold")).toHaveAttribute("aria-disabled", "false");
+  await start("planks").click();
+  await expect(page.getByTestId("job")).toBeVisible();
+  await expect(start("hold")).toHaveAttribute("aria-disabled", "true");
+});
+
+test("the crew page marks a ship short of hands, and says where people with names are found", async ({
+  page,
+}) => {
+  await goTo(page, richHome({ kind: "cutter", hands: 3 }), /^Crew/);
+  const wants = page.getByText("It wants 4 to sail as it should.");
+  await expect(wants).toHaveClass("alarm");
+  await expect(page.getByTestId("seeking")).toContainText("They wait in ports with a market");
+  await page.getByRole("button", { name: /^Sign on (a|one more) hand/ }).click();
+  await expect(page.getByTestId("hands")).toContainText("4 hands aboard");
+  await expect(wants).not.toHaveClass("alarm");
+});
+
+test("wages owed are on the card at sea, folded up or not", async ({ page }) => {
+  const game = richHome();
+  game.people = [person("cook", { owed: 1 })];
+  await open(page, game);
+  const company = page.getByTestId("company");
+  await expect(company).toContainText("One with a name");
+  await expect(company).not.toContainText("owed pay");
+  game.coin = 0;
+  game.people = [person("cook", { owed: 5 })];
+  await reopen(page, game);
+  await expect(company.locator("summary")).toContainText("owed pay");
+});
+
 test("the keyboard goes round a harbour and out again, however slowly", async ({ page }) => {
   await open(page, withYard().game);
   await page.keyboard.press("KeyF");
@@ -173,11 +271,6 @@ test("sign somebody on in port, pay them off again, and put a hand ashore", asyn
 });
 
 test.describe("why not, in words", () => {
-  const goTo = async (page: Page, game: Game, tab: RegExp) => {
-    await open(page, game);
-    await page.keyboard.press("KeyF");
-    await page.getByRole("tab", { name: tab }).click();
-  };
   const barred = async (button: Locator, why: string | RegExp) => {
     await expect(button).toContainText(why);
     await expect(button).toHaveAttribute("aria-disabled", "true");
@@ -283,10 +376,10 @@ test.describe("why not, in words", () => {
 });
 
 /** A beaten cutter, with its captain waiting to hear. */
-function beaten(hands: number): Game {
+function beaten(hands: number, mine: Partial<Ship> = {}, theirs: Partial<Ship> = {}): Game {
   const game = newGame("Gasket Proper");
-  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear: ["muskets"], hands });
-  const boat = addBoat(game, "trader", { kind: "cutter", hands: 2 });
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear: ["muskets"], hands, ...mine });
+  const boat = addBoat(game, "trader", { kind: "cutter", hands: 2, ...theirs });
   const near = { at: { q: 1, r: -1 }, out: "struck" } as const;
   return joinBattle(game, boat, { at: { q: 0, r: -1 } }, near, { stage: "spoils" });
 }
@@ -324,6 +417,103 @@ test("a beaten ship can be sent home, if there are hands to spare for it", async
   await expect(spoils).toBeVisible();
   await expect(send).toHaveAttribute("aria-disabled", "true");
 });
+
+const spoilsOf = async (page: Page, game: Game, way: RegExp) => {
+  await open(page, game, "turn");
+  const spoils = page.getByRole("dialog", { name: /yours to decide about/ });
+  await spoils.getByRole("radio", { name: way }).check();
+  return spoils;
+};
+
+test("a ship too small for everybody with a name can't be taken, and says so", async ({ page }) => {
+  const game = beaten(9, { kind: "cutter" }, { kind: "skiff", hands: 1 });
+  game.people = ROLE_IDS.slice(0, 6).map((role) => person(role));
+  const spoils = await spoilsOf(page, game, /^Take the ship/);
+  await expect(spoils.getByTestId("cant-commandeer")).toContainText(
+    "hasn't berths for everyone aboard who has a name",
+  );
+  // Nobody is going anywhere, so nobody is left behind, and nothing is brought or got.
+  await expect(spoils).not.toContainText("no room for");
+  await expect(spoils).not.toContainText("What to bring across");
+  await expect(spoils).not.toContainText("You get their");
+  const take = spoils.getByRole("button", { name: "Take the ship" });
+  await expect(take).toHaveAttribute("aria-disabled", "true");
+  // Not even asked for: the answer would be given behind the dialog.
+  const said = page.getByTestId("said");
+  const before = await said.allInnerTexts();
+  await take.click({ force: true });
+  await expect(spoils).toBeVisible();
+  expect(await said.allInnerTexts()).toEqual(before);
+  await spoils.getByRole("radio", { name: /^Loot it/ }).check();
+  await expect(spoils.getByRole("button", { name: "Loot it" })).toHaveAttribute(
+    "aria-disabled",
+    "false",
+  );
+});
+
+test("taking a ship is weighed in the shipyard's figures, and says where every fitting goes", async ({
+  page,
+}) => {
+  const game = beaten(
+    8,
+    { kind: "cutter", gear: ["muskets", "sails", "hold"] },
+    { gear: ["guns", "strakes"] },
+  );
+  game.people = [person("cook")]; // and tidy with it, which makes room for 5 more
+  const spoils = await spoilsOf(page, game, /^Take the ship/);
+  const column = (name: string) => spoils.getByRole("region", { name });
+  await expect(column("Yours").locator(".figures")).toHaveText(
+    "Speed15.2 knotsCarries100 by weightHands4 to 10",
+  );
+  await expect(column("Theirs").locator(".figures")).toHaveText(
+    "Speed12.8 knotsCarries80 by weightHands4 to 10",
+  );
+  await expect(column("Theirs").getByTestId("arms")).toHaveText("Muskets, 2 guns a side; strakes");
+  await expect(spoils).toContainText("Stays in your old boat: better sails and a second hold.");
+  await expect(spoils).not.toContainText("locker");
+
+  const full = beaten(8, { kind: "cutter" }, { gear: ["guns", "chaser"] });
+  await reopen(page, full, "turn");
+  await spoils.getByRole("radio", { name: /^Take the ship/ }).check();
+  await expect(column("Theirs").getByTestId("arms")).toHaveText("2 guns a side, chaser");
+  await expect(spoils).toContainText("no place for the muskets, so they go to the locker");
+  await expect(spoils).not.toContainText("Stays in your old boat");
+});
+
+for (const [name, width, height, text] of [
+  ["1280x720", 1280, 720, 1],
+  ["1024x700", 1024, 700, 1],
+  ["text-200", 1280, 720, 2],
+  ["zoom-200", 640, 360, 1],
+] as const)
+  test(`deciding about a beaten ship fits from side to side: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const mine = { kind: "brig", hull: 70, gear: ["muskets", "guns", "sails", "hold"] } as const;
+    const theirs = { kind: "leviathan", hull: 30, rig: 20, hands: 9 } as const;
+    const game = beaten(24, { ...mine, gear: [...mine.gear] }, theirs);
+    for (const good of GOOD_IDS) game.ship.hold[good] = 4;
+    const [boat] = game.boats;
+    for (const good of GOOD_IDS) if (boat) boat.ship.hold[good] = 6;
+    await open(page, game, "turn");
+    await page.addStyleTag({ content: `:root { font-size: ${16 * text}px !important; }` });
+    const spoils = page.getByRole("dialog", { name: /yours to decide about/ });
+    for (const way of [/^Loot it/, /^Take the ship/, /^Send it home/]) {
+      const radio = spoils.getByRole("radio", { name: way });
+      await radio.check();
+      await page.screenshot({ path: `shots/spoils-${name}-${way.source.slice(1, 5)}.png` });
+      const wide = await spoils.evaluate((el) =>
+        [el, ...el.querySelectorAll("*")]
+          .filter(
+            (e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline",
+          )
+          .filter((e) => !e.matches(".unseen"))
+          .map((e) => e.outerHTML.slice(0, 80)),
+      );
+      expect(wide).toEqual([]);
+      await spoils.locator("button.primary").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `shots/spoils-${name}-${way.source.slice(1, 5)}-end.png` });
+    }
+  });
 
 test("ships laid up are found from the empire screen, and shown on the chart", async ({ page }) => {
   const { game, port, name } = withYard();
