@@ -5,12 +5,17 @@ import { partedLine, stoodUpLine } from "../../src/app/talking";
 import { MEETING_WORDS } from "../../src/content/boats";
 import { SENT_WORDS } from "../../src/content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../../src/content/fight-words";
+import { ATTACK } from "../../src/content/power-words";
 import { MARKET, NOTICE, REFUSED } from "../../src/content/text";
 import { type Game, type GameEvent, newGame } from "../../src/sim/game";
+import { landOf } from "../../src/sim/regions";
 import { type BattleNote, type Boat, boatById } from "../../src/sim/state";
+import { atWar, neighbours } from "../helpers/dealings";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
+import { anchorBy } from "../helpers/game";
 import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
+import { afloat } from "../helpers/powers";
 
 // What the simulation answers is up to each test: this is about what the player gets to see of it.
 const sim = vi.hoisted(() => ({
@@ -369,6 +374,39 @@ describe("a fight, as shown", () => {
     expect(s.scene?.log).toEqual([]);
     s.showRest();
     expect(s.scene).toEqual(sceneOf(game));
+  });
+
+  it("says whose patrol it is and that there is a war on, since they won't", () => {
+    const game = neighbours();
+    atWar(game, "bureau");
+    Object.assign(game.ship, { x: 0, y: 3200, anchored: false });
+    const patrol = addBoat(game, "patrol", {}, { flag: "bureau", mood: "chasing" });
+    const s = new Session(game);
+    s.order({ type: "hail", boat: patrol.id });
+    expect(game.meeting).toBeNull();
+    expect(s.aside).toBe(`${ATTACK.patrol("the Bureau")} ${BATTLE.first.them}`);
+  });
+
+  it("says no such thing when it is the player who starts it", () => {
+    const game = neighbours();
+    const patrol = addBoat(game, "patrol", {}, { flag: "bureau" });
+    const s = new Session(meet(game, patrol));
+    s.order({ type: "attack" });
+    expect(s.aside).toBe(BATTLE.first.you);
+  });
+
+  it("says which power has come for the island, in the boat it was seen coming in", () => {
+    const game = neighbours();
+    const [holding] = game.holdings;
+    if (!holding) throw new Error("nothing to come for");
+    anchorBy(game, landOf(game, holding.island));
+    holding.raid = { lands: game.tick + 15, strength: 4, by: "salvage" };
+    const { id } = afloat(game, { by: "salvage", why: "attack", to: holding.island });
+    addBoat(game, "patrol", {}, { flag: "salvage", fleet: id });
+    const s = new Session(game);
+    play(s, 2);
+    expect(game.stake?.what).toBe("raid");
+    expect(s.aside).toBe(`${ATTACK.meets("the Company")} ${BATTLE.first.them}`);
   });
 
   it("and the port's own, when you attack it", () => {

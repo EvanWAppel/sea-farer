@@ -1,13 +1,22 @@
 import { expect, type Page, test } from "@playwright/test";
 import { nameOf } from "../src/app/empire";
 import { settled } from "../src/bot/powers";
-import { DEALING, ENVOY, OWNED, POWER_WORDS, VOICES } from "../src/content/power-words";
-import { OPINION, POWER_IDS, POWERS } from "../src/content/powers";
-import type { Game } from "../src/sim/game";
+import {
+  ATTACK,
+  DEALING,
+  ENVOY,
+  FLAG,
+  OWNED,
+  POWER_WORDS,
+  VOICES,
+} from "../src/content/power-words";
+import { NEWS, OPINION, POWER_IDS, POWERS } from "../src/content/powers";
+import { type Game, obey, step } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf } from "../src/sim/regions";
-import { ticksIn } from "../src/sim/state";
+import { type GameEvent, ticksIn } from "../src/sim/state";
 import { agreed, atWar, neighbours } from "../test/helpers/dealings";
+import { addBoat } from "../test/helpers/fight";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { afloat, give } from "../test/helpers/powers";
@@ -92,13 +101,21 @@ test("everything still fits with text twice the size", async ({ page }) => {
   expect(envoy && envoy.x >= 0 && envoy.x + envoy.width <= 1280).toBe(true);
   await page.getByRole("button", { name: /^Refuse/ }).click();
   await expect(page.getByTestId("envoy")).toBeHidden();
-  // The sea has more on it than fits at this size, legend or no legend. The legend adds nothing.
-  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
-  const before = await tall();
   await page.keyboard.press("KeyM");
   await page.waitForTimeout(700);
   await shot(page, "big-chart");
-  expect(await tall()).toBe(before);
+  // The sea has more on it than fits at this size, legend or no legend. The legend adds nothing.
+  const [tall, without] = await page.evaluate(() => {
+    const height = () => document.documentElement.scrollHeight;
+    const legend = document.querySelector<HTMLElement>(".legend");
+    if (!legend) throw new Error("no legend");
+    const all = height();
+    legend.style.display = "none";
+    const rest = height();
+    legend.style.display = "";
+    return [all, rest];
+  });
+  expect(tall).toBe(without);
   await page.keyboard.press("KeyO");
   await shot(page, "big-screen");
   expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
@@ -177,13 +194,167 @@ test("an envoy put aside, found on the screen, and refused there", async ({ page
   await open(page, visited(1.5));
   await page.getByRole("button", { name: ENVOY.later }).click();
   await expect(page.getByTestId("envoy")).toBeHidden();
+  await page.waitForTimeout(450);
   await page.getByRole("button", { name: POWER_WORDS.envoy }).click();
   const powers = screen(page);
   await expect(powers.getByTestId("power-salvage")).toBeFocused();
   await shot(page, "envoy-on-screen");
-  await powers.getByRole("button", { name: /^Refuse/ }).click();
+  // The second click of the two lands on whatever has moved up under it, which is a gift.
+  await powers.getByRole("button", { name: /^Refuse/ }).dblclick();
   await expect(powers.getByTestId("envoy")).toBeHidden();
   await expect(powers.getByTestId("why")).toContainText("What you told their envoy");
+  await expect(powers.getByTestId("coin-left")).toContainText("1000 coin");
+  // It doesn't last.
+  await page.waitForTimeout(450);
+  await powers.getByRole("button", { name: /^Give 100 coin/ }).click();
+  await expect(powers.getByTestId("coin-left")).toContainText("900 coin");
+});
+
+test("an envoy out of sight isn't answered by a key, and is said to be waiting", async ({
+  page,
+}) => {
+  const game = visited(1.5);
+  await open(page, game);
+  await expect(page.getByRole("status")).toContainText("An envoy from the Company is alongside.");
+  // Read out in one line, not as a card full of buttons.
+  await expect(page.getByRole("status").getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: ENVOY.later }).press("Enter");
+  const powers = page.getByRole("button", { name: POWER_WORDS.envoy });
+  await expect(powers).toBeFocused();
+  for (const key of ["KeyY", "KeyN"]) {
+    await page.keyboard.press(key);
+    await expect(page.getByRole("status")).toContainText(ENVOY.hidden("the Company"));
+    await expect(powers).toBeVisible();
+  }
+});
+
+test("an envoy answered on the screen by key leaves the keyboard beside what is left", async ({
+  page,
+}) => {
+  await open(page, visited(1.5));
+  await page.keyboard.press("KeyO");
+  const powers = screen(page);
+  await powers.getByRole("button", { name: /^Refuse/ }).press("Enter");
+  await expect(powers.getByTestId("envoy")).toBeHidden();
+  await expect(powers.getByTestId("power")).toBeFocused();
+});
+
+test("an envoy answered at sea leaves the keyboard somewhere", async ({ page }) => {
+  await open(page, visited(1.5));
+  await page.getByRole("button", { name: /^Refuse/ }).press("Enter");
+  await expect(page.getByTestId("envoy")).toBeHidden();
+  const powers = page.getByRole("button", { name: POWER_WORDS.open, exact: true });
+  await expect(powers).toBeFocused();
+});
+
+test("the second of two presses on an envoy isn't for what was under it", async ({ page }) => {
+  await open(page, visited(1.5));
+  // As fast as a double click, without waiting on how busy the machine is.
+  const again = await page.evaluate(async (later) => {
+    const button = (name: string) =>
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.startsWith(name));
+    button(later)?.click();
+    button("Menu")?.click();
+    await new Promise((done) => setTimeout(done, 450));
+    const early = document.querySelector("dialog[open]") !== null;
+    button("Menu")?.click();
+    await new Promise((done) => setTimeout(done, 100));
+    return [early, document.querySelector("dialog[open]") !== null];
+  }, ENVOY.later);
+  expect(again).toEqual([false, true]);
+});
+
+test("an envoy never covers the toolbar, whatever the size of the text", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, visited(1.5));
+  for (const size of [16, 20, 24, 28, 32]) {
+    await page.addStyleTag({ content: `:root { font-size: ${size}px; }` });
+    const covered = await page.evaluate(() =>
+      [...document.querySelectorAll(".hud header button")]
+        .filter((button) => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        })
+        .map((button) => button.textContent),
+    );
+    expect([size, covered]).toEqual([size, []]);
+    const gap = await page.evaluate(() => {
+      const box = (at: string) => document.querySelector(at)?.getBoundingClientRect();
+      const envoy = box(".notices .envoy");
+      return {
+        above: (envoy?.top ?? 0) - (box(".hud header")?.bottom ?? 0),
+        below: innerHeight - (envoy?.bottom ?? 0),
+      };
+    });
+    expect(gap.above).toBeGreaterThanOrEqual(0);
+    expect(gap.below).toBeGreaterThanOrEqual(0);
+    await shot(page, `envoy-${size}px`);
+  }
+});
+
+test("in the player's own colours, the page and the opinion can still be told", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, neighbours());
+  await page.keyboard.press("KeyO");
+  const colour = (at: string) =>
+    screen(page)
+      .locator(at)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await colour('[role="tab"][aria-selected="true"]')).not.toBe(
+    await colour('[role="tab"][aria-selected="false"]'),
+  );
+  // Chosen or not, a power in the list has to be readable.
+  for (const at of [
+    '[role="option"][aria-selected="true"]',
+    '[role="tab"][aria-selected="true"]',
+  ]) {
+    const [text, back] = await screen(page)
+      .locator(at)
+      .evaluate((el) => {
+        const { color, backgroundColor } = getComputedStyle(el);
+        const light = (c: string) =>
+          (c.match(/[\d.]+/g) ?? []).slice(0, 3).reduce((sum, n) => sum + Number(n), 0);
+        return [light(color), light(backgroundColor)] as const;
+      });
+    expect(Math.abs(text - back)).toBeGreaterThan(250);
+  }
+  // The bar itself is see-through, so what it is on is what shows.
+  const [filled, notch] = [await colour(".opinion .filled"), await colour(".opinion i")];
+  const behind = await screen(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(new Set([filled, notch, behind]).size).toBe(3);
+  await shot(page, "forced-colours");
+});
+
+test("coming up to an island of a power's, the card says whose it is", async ({ page }) => {
+  const game = neighbours(0);
+  const ports = new Set(game.world.ports.map((p) => p.island));
+  const theirs = game.domains.find((d) => d.by === "bureau" && !ports.has(d.island));
+  if (!theirs) throw new Error("the Bureau has only ports");
+  game.world.sites = [];
+  const land = landOf(game, theirs.island);
+  land.seen = true;
+  const off = { x: land.x + land.reach + 40, y: land.y, anchored: false, sail: 0, speed: 0 };
+  Object.assign(game.ship, off);
+  await open(page, game);
+  await expect(page.locator(".here")).toContainText(OWNED.island("the Bureau"));
+  await expect(page.locator(".here")).toContainText(OWNED.anchor);
+  await shot(page, "coming-up");
+});
+
+test("the empire's screen says whose attack it is", async ({ page }) => {
+  const game = hundredDays();
+  await open(page, game);
+  await page.keyboard.press("KeyT");
+  const empire = page.getByRole("dialog");
+  await empire
+    .getByRole("option", { name: new RegExp(nameOf(game, game.holdings[0]?.island as number)) })
+    .click();
+  await expect(empire).toContainText(ATTACK.title("the Company"));
+  await expect(empire).not.toContainText("Raiders");
+  await shot(page, "empire-attack");
 });
 
 test("an envoy ignored goes home, and it is written down", async ({ page }) => {
@@ -247,4 +418,148 @@ test("tribute and a truce say when they end", async ({ page }) => {
   await expect(screen(page).getByTestId("paper")).toContainText("another 4 days");
   await page.keyboard.press("ArrowDown");
   await expect(screen(page).getByTestId("paper")).toContainText("You pay them 9 coin a day");
+});
+
+/** Out at sea, stopped and armed, with a boat of the Bureau's in reach. */
+function besideBureau(kind: "trader" | "patrol" = "trader") {
+  const game = neighbours();
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, sail: 0, speed: 0 });
+  const boat = addBoat(game, kind, { speed: 0, sail: 0, anchored: true }, { flag: "bureau" });
+  Object.assign(boat.ship.hold, { ore: 9, provisions: 5 });
+  return { game, boat };
+}
+
+test("a flagged boat: whose it is, and what laying hands on it would cost", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { game, boat } = besideBureau();
+  await open(page, game);
+  const card = page.getByRole("region", { name: boat.name });
+  await expect(card.getByTestId("flag")).toHaveText(FLAG.sails("the Bureau"));
+  await expect(card.getByTestId("flag")).toBeVisible();
+  await shot(page, "boat-card");
+  await page.keyboard.press("KeyH");
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  await expect(dialog.getByTestId("flag")).toHaveText(FLAG.sails("the Bureau"));
+  await expect(dialog.getByRole("button", { name: "Trade" })).toBeFocused();
+  const attack = dialog.getByRole("button", { name: /^Attack/ });
+  await expect(attack).toContainText(FLAG.cost("the Bureau", OPINION.attacked));
+  await expect(dialog.getByRole("button", { name: /^Demand/ })).toContainText(
+    FLAG.costIf("the Bureau", OPINION.robbed),
+  );
+  await shot(page, "meeting");
+  expect(await isWhole(page)).toEqual(WHOLE);
+  await bigText(page);
+  await shot(page, "big-meeting");
+  expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
+  await attack.press("Enter");
+  await expect(page.getByTestId("turn")).toBeVisible();
+});
+
+test("a trader of the other side's, in a war, which won't trade", async ({ page }) => {
+  const { game, boat } = besideBureau();
+  atWar(game, "bureau");
+  await open(page, game);
+  await page.getByRole("button", { name: /^Hail/ }).click();
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  await expect(dialog.getByTestId("flag")).toHaveText(FLAG.war("the Bureau"));
+  const trade = dialog.getByRole("button", { name: /^Trade/ });
+  await expect(trade).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: /^Talk/ })).toBeFocused();
+  await trade.click({ force: true });
+  await expect(dialog.getByRole("region", { name: "Them" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Attack/ })).toContainText(
+    FLAG.free("the Bureau"),
+  );
+  await shot(page, "meeting-war");
+});
+
+test("a patrol in a war opens fire, and the fight says whose it is and why", async ({ page }) => {
+  const { game, boat } = besideBureau("patrol");
+  atWar(game, "bureau");
+  // It has to like its chances.
+  Object.assign(boat.ship, { kind: "sloop", hands: 14, gear: ["muskets", "guns"] });
+  boat.mood = "chasing";
+  await open(page, game, "turn");
+  await expect(page.getByTestId("said")).toContainText(ATTACK.patrol("the Bureau"));
+  await shot(page, "patrol");
+});
+
+/** Anchored in a port where the gardens have failed. */
+function blighted() {
+  const { game, port } = gameInPort();
+  port.news = { what: "blight", good: "fibre", times: 1.8, until: game.tick + ticksIn(3) };
+  game.coin = 200;
+  return game;
+}
+
+test("a port with news says what, which good, which way and for how long", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, blighted());
+  await page.keyboard.press("KeyF");
+  const market = page.getByRole("region", { name: "Market" });
+  const news = market.getByTestId("news");
+  for (const part of [NEWS.blight.about, "Fibre is dearer", "about 3 days"])
+    await expect(news).toContainText(part);
+  await expect(market.getByRole("row", { name: /^Fibre/ })).toContainText("risen");
+  await expect(market.getByText(/^(risen|fallen)$/)).toHaveCount(1);
+  await shot(page, "news");
+  expect(await isWhole(page)).toEqual(WHOLE);
+  await bigText(page);
+  await shot(page, "big-news");
+  expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
+});
+
+/** The same game with its luck set so that this is what comes of it. */
+function lucky(game: Game, happens: (game: Game) => GameEvent[], is: (e: GameEvent) => boolean) {
+  for (let s = 0; s < 1000; s++)
+    if (happens(structuredClone({ ...game, rng: { s } })).some(is)) return { ...game, rng: { s } };
+  throw new Error("no luck will do it");
+}
+
+/** Stopped at sea off a port the player has been to. */
+function offPort() {
+  // Nothing to raid, or word of that would come first.
+  const game = neighbours(0);
+  const [port] = game.world.ports;
+  if (!port) throw new Error("no ports");
+  const land = landOf(game, port.island);
+  land.seen = true;
+  Object.assign(game.ship, { x: land.x, y: land.y + land.reach + 500, anchored: false, sail: 0 });
+  game.ship.speed = 0;
+  return { game, port, land };
+}
+
+test("news of a port, heard at sea, names it and is on the page", async ({ page }) => {
+  const { game, port, land } = offPort();
+  // Just before the next round of news.
+  game.tick = Math.ceil(game.tick / ticksIn(0.25)) * ticksIn(0.25) + ticksIn(0.25) - 20;
+  const here = (e: GameEvent) => e.type === "port-news" && e.island === port.island;
+  const soon = (g: Game) => Array.from({ length: 40 }, () => step(g, [])).flat();
+  await open(page, lucky(game, soon, here));
+  await expect(page.getByText(`Word from ${land.name}:`)).toBeVisible();
+  await shot(page, "port-news");
+  await page.keyboard.press("KeyO");
+  await screen(page).getByRole("tab", { name: POWER_WORDS.pages.news }).click();
+  await expect(screen(page).getByTestId("heard").first()).toContainText(land.name);
+});
+
+test("a trader with news of a port names it", async ({ page }) => {
+  const { game, port, land } = offPort();
+  for (const other of game.world.ports) delete other.news;
+  port.news = { what: "wreck", good: "metal", times: 0.5, until: game.tick + ticksIn(3) };
+  game.meeting = {
+    boat: addBoat(game, "trader", { speed: 0, sail: 0 }).id,
+    by: "you",
+    toll: null,
+    talked: false,
+    demanded: false,
+  };
+  const talk = (g: Game) => obey(g, { type: "talk" });
+  await open(
+    page,
+    lucky(game, talk, (e) => e.type === "gossip" && e.news !== undefined),
+  );
+  await page.getByRole("button", { name: /^Talk/ }).click();
+  await expect(page.getByTestId("said")).toContainText(`They were at ${land.name} lately.`);
+  await expect(page.getByTestId("said")).toContainText("metal there: it is cheap");
 });

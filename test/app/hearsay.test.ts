@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nameOf } from "../../src/app/empire";
 import { Session } from "../../src/app/session";
-import { DEEDS, HEARD, NOTIFIED, RUMOURS, VOICES } from "../../src/content/power-words";
-import { OPINION } from "../../src/content/powers";
+import { DEEDS, ENVOY, HEARD, NOTIFIED, RUMOURS, VOICES } from "../../src/content/power-words";
+import { NEWS, OPINION } from "../../src/content/powers";
 import type { Game, GameEvent } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { powerOf } from "../../src/sim/powers";
 import { landOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
 import { agreed, foes, neighbours } from "../helpers/dealings";
+import { gameInPort } from "../helpers/ports";
+import { give } from "../helpers/powers";
+import { hold } from "../helpers/upkeep";
 
 // Orders are carried out as they are. What happens by itself is up to each test.
 const sim = vi.hoisted(() => ({ happens: null as ((game: Game) => GameEvent[]) | null }));
@@ -63,10 +66,12 @@ const taken = (island: number): GameEvent => ({
 });
 
 describe("news of what the powers do", () => {
-  it("gets here from close by, and not from far off", () => {
+  it("is said at sea if it is close by, and only written down if it is far off", () => {
     const { game, s } = start();
-    happens(s, taken(farAway(game)));
-    expect([said(s), s.heard]).toEqual([[], []]);
+    const far = farAway(game);
+    happens(s, taken(far));
+    expect(said(s)).toEqual([]);
+    expect(s.heard[0]?.text).toContain(nameOf(game, far));
     happens(s, taken(nearBy(game)));
     expect(said(s)).toEqual([
       RUMOURS.taken("the Company", nameOf(game, nearBy(game)), "the Bureau"),
@@ -82,6 +87,27 @@ describe("news of what the powers do", () => {
     expect(said(s)).toHaveLength(1);
   });
 
+  it("gets here from any region the player has something in", () => {
+    const { game, s } = start();
+    const { islands } = game.world;
+    // The hub has only the one.
+    const elsewhere = islands.filter((i) => i.region !== landOf(game, game.home).region);
+    const mine = elsewhere.find((i) => elsewhere.some((j) => j !== i && j.region === i.region));
+    const far = elsewhere.find((i) => i !== mine && i.region === mine?.region);
+    if (!mine || !far) throw new Error("no region with two islands");
+    hold(game, mine.id);
+    // Not because it is near.
+    Object.assign(mine, { x: game.ship.x, y: game.ship.y });
+    Object.assign(far, { x: game.ship.x + HEARD.news * 3, y: game.ship.y + HEARD.news * 3 });
+    happens(s, taken(far.id));
+    expect(said(s)).toHaveLength(1);
+    // Without anything of the player's there, it is only written down.
+    game.holdings = game.holdings.filter((h) => h.island !== mine.id);
+    s.notices = [];
+    happens(s, taken(far.id));
+    expect(said(s)).toEqual([]);
+  });
+
   it("of a war gets here if either has anything the player knows of", () => {
     const { game, s } = start();
     const war: GameEvent = { type: "powers-war", between: ["bureau", "salvage"] };
@@ -90,6 +116,22 @@ describe("news of what the powers do", () => {
     expect(said(s)).toEqual([]);
     happens(s, { type: "fell", power: "attendants" });
     expect(said(s)).toEqual([RUMOURS.fell("the Attendants")]);
+  });
+
+  it("of a port close by names it, what is going on, and the good it moves", () => {
+    const { game, s } = start();
+    const news = { what: "wreck", good: "metal", times: 0.5 } as const;
+    // Having been there once is not the same as hearing from there.
+    const far = farAway(game);
+    landOf(game, far).seen = true;
+    happens(s, { type: "port-news", island: far, ...news });
+    expect([said(s), s.heard]).toEqual([[], []]);
+    happens(s, { type: "port-news", island: nearBy(game), ...news });
+    const [text] = said(s);
+    for (const part of [nameOf(game, nearBy(game)), NEWS.wreck.about, "metal", "cheap"])
+      expect(text).toContain(part);
+    expect(s.heard[0]).toMatchObject({ of: [], text });
+    expect(s.notices[0]?.urgent).toBeUndefined();
   });
 
   it("is one notice, however much there is, with the rest on the page", () => {
@@ -116,6 +158,42 @@ describe("news of what the powers do", () => {
     expect(said(s)).toHaveLength(1);
     s.notify("More trouble", 5000, { urgent: true });
     expect(said(s)).toEqual(["More trouble"]);
+  });
+
+  it("of a port isn't said again with something newer, once there has been time to read it", () => {
+    for (const [wait, times] of [
+      [1000, 1],
+      [10_000, 0],
+    ] as const) {
+      const { game, s } = start();
+      const news = { what: "wreck", good: "metal", times: 0.5 } as const;
+      happens(s, { type: "port-news", island: nearBy(game), ...news });
+      for (const n of s.notices) n.left -= wait;
+      happens(s, taken(nearBy(game)));
+      expect(s.notices).toHaveLength(1);
+      expect(said(s)[0]?.split(NEWS.wreck.about)).toHaveLength(times + 1);
+      expect(said(s)[0]).toContain("The Company has taken");
+      expect(s.heard).toHaveLength(2);
+    }
+  });
+
+  it("waits for the rim to be done with the ship", () => {
+    const { game, s } = start();
+    s.adrift = "The rim";
+    happens(s, taken(nearBy(game)));
+    expect(said(s)).toEqual([]);
+    s.adrift = null;
+    s.frame(40);
+    expect(said(s)).toHaveLength(1);
+  });
+
+  it("is the first to go when there is too much to say", () => {
+    const { game, s } = start();
+    s.notify("Something older", 5000);
+    happens(s, taken(nearBy(game)));
+    for (const text of ["This", "That"]) s.notify(text, 5000);
+    expect(said(s)).toEqual(["Something older", "This", "That"]);
+    expect(s.heard).toHaveLength(1);
   });
 
   it("goes back only so far", () => {
@@ -166,8 +244,33 @@ describe("what changes between them and the player", () => {
         agreed(game, "bureau", {});
         return [{ type: "tribute-over", power: "bureau", paid: true }];
       });
-      expect(said(s)).toEqual([NOTIFIED.tributeDone[by]("the Bureau")]);
+      expect(said(s)).toEqual([NOTIFIED.tributeDone[by]("the Bureau", true)]);
     }
+  });
+
+  it("doesn't warn of attacks once the paying is over, if there is still a truce or a pact", () => {
+    for (const kind of ["peace", "truce", "pact"] as const) {
+      const { game, s } = start();
+      agreed(game, "bureau", { kind, tribute: { by: "you", coin: 5, until: game.tick } });
+      meanwhile(s, () => {
+        agreed(game, "bureau", { kind });
+        return [{ type: "tribute-over", power: "bureau", paid: true }];
+      });
+      expect(said(s)).toHaveLength(1);
+      expect(said(s)[0]?.includes("attack you again")).toBe(kind === "peace");
+    }
+  });
+
+  it("is told after the fight it began with, and not lost behind it", () => {
+    const { game, port } = gameInPort("Trivet Major");
+    game.ship.gear = ["muskets"];
+    give(game, "bureau", port.island, 0.2);
+    const s = new Session(game);
+    s.order({ type: "assault" });
+    expect(s.scene).not.toBeNull();
+    expect(said(s)).not.toContain(NOTIFIED.warYours("the Bureau"));
+    s.leaveFight();
+    expect(said(s)).toContain(NOTIFIED.warYours("the Bureau"));
   });
 
   it("doesn't blame the player's purse for tribute that a war stopped", () => {
@@ -246,9 +349,36 @@ describe("an envoy", () => {
       powerOf(game, "bureau").view -= OPINION.ignored;
       return [];
     });
-    expect(said(s)).toEqual([NOTIFIED.envoyGone("the Bureau")]);
+    expect(said(s)).toEqual([NOTIFIED.envoyGone("the Bureau", true)]);
     expect(deed(s, "ignored")).toBeCloseTo(-OPINION.ignored);
-    expect(s.heard[0]?.text).toBe(NOTIFIED.envoyGone("the Bureau"));
+    expect(s.heard[0]?.text).toBe(NOTIFIED.envoyGone("the Bureau", true));
+  });
+
+  it("minds being ignored only if it came for money", () => {
+    for (const what of ["tribute", "truce", "pact"] as const) {
+      const { game, s } = start();
+      powerOf(game, "bureau").wants = { what, coin: 0, until: game.tick + 1 };
+      meanwhile(s, () => {
+        powerOf(game, "bureau").wants = null;
+        return [];
+      });
+      expect(said(s)[0]?.includes("written that down")).toBe(what === "tribute");
+    }
+  });
+
+  it("is not answered by a key while it is out of sight, but is said to be waiting", () => {
+    for (const hide of [(s: Session) => s.setAside(), (s: Session) => s.pointOut([1])]) {
+      const { game, s } = visit();
+      hide(s);
+      s.answer(true);
+      expect(powerOf(game, "bureau").wants).not.toBeNull();
+      expect(s.shown.map((n) => n.text)).toEqual([ENVOY.hidden("the Bureau")]);
+    }
+    const { s } = visit();
+    s.answer(true);
+    expect(s.envoy).toBeNull();
+    s.answer(true);
+    expect(said(s)).toEqual([ENVOY.nobody]);
   });
 });
 
@@ -275,6 +405,27 @@ describe("what the player has done", () => {
     for (const other of ["salvage", "unmoored", "attendants"])
       expect(deed(s, "breach", other)).toBeCloseTo(-OPINION.breach);
     expect(DEEDS.breach).toBeDefined();
+  });
+
+  it("is a broken promise to everybody, if it was the player who was paying", () => {
+    for (const by of ["you", "them"] as const) {
+      const { game, s } = start();
+      agreed(game, "bureau", { tribute: { by, coin: 5, until: game.tick + ticksIn(4) } });
+      s.order({ type: "declare", on: "bureau" });
+      expect(deed(s, "breach", "salvage")).toEqual(
+        by === "you" ? expect.closeTo(-OPINION.breach) : undefined,
+      );
+    }
+  });
+
+  it("wears off before the same is added to it", () => {
+    const { game, s } = start();
+    s.order({ type: "gift", to: "bureau", coin: 100 });
+    const once = deed(s, "gift") as number;
+    game.tick += ticksIn(40);
+    s.order({ type: "gift", to: "bureau", coin: 100 });
+    expect(deed(s, "gift")).toBeLessThan(once * 1.5);
+    expect(s.deeds).toMatchObject([{ at: game.tick }]);
   });
 
   it("isn't changed by an opinion wearing off", () => {

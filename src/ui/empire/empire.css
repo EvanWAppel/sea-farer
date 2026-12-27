@@ -284,3 +284,13 @@
 .empire .picks {
   padding: 6px;
 }
+
+/* With the player's own few colours, whichever is chosen has to be said outright. */
+@media (forced-colors: active) {
+  .tabs button[aria-selected="true"],
+  .picks button[aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

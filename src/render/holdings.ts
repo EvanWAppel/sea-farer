@@ -103,14 +103,17 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
     ctx.restore();
   }
   // Words last, so that no flag is planted in one.
+  const taken: Box[] = [];
   for (const { holding, name, x, y } of placed) {
     if (!holding.raid) continue;
-    const level = y - 13 * size + 4;
-    raidWords(game, holding, name, whole).forEach((text, i) => {
-      // On the whole chart the region's name is in its middle, so write away from that.
-      if (whole && outward(game, holding) < 0)
-        label(ctx, text, x - 16 * size, level + i * 14, "right");
-      else label(ctx, text, x + (wanted.has(holding.island) ? 39 : 26) * size, level + i * 14);
+    const lines = raidWords(game, holding, name, whole);
+    // On the whole chart the region's name is in its middle, so write away from that.
+    const side = whole && outward(game, holding) < 0 ? "right" : "left";
+    const from =
+      side === "right" ? x - 16 * size : x + (wanted.has(holding.island) ? 39 : 26) * size;
+    const level = clearOf(taken, lines, from, y - 13 * size + 4, side);
+    lines.forEach((text, i) => {
+      label(ctx, text, from, level + i * LINE_HEIGHT, side);
     });
   }
   if (!point) return;
@@ -119,6 +122,44 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
       drawPointer(ctx, x, y, point.left);
       if (whole && !holding.raid) label(ctx, name, x + 25, y - 9);
     }
+}
+
+/** How far apart lines of words are, and about how wide a letter is. In pixels. */
+const LINE_HEIGHT = 14;
+const LETTER = 6.5;
+
+/** Where some words are, by the baselines of the first and the last line. */
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** The first level, going down from here, where these words run into none that are there already. */
+function clearOf(
+  taken: Box[],
+  lines: readonly string[],
+  x: number,
+  y: number,
+  side: "left" | "right",
+): number {
+  // Near enough. Measuring them is slow, and they are drawn every frame.
+  const wide = Math.max(...lines.map((text) => text.length)) * LETTER;
+  const left = side === "right" ? x - wide : x;
+  const tall = (lines.length - 1) * LINE_HEIGHT;
+  let top = y;
+  const inWay = () =>
+    taken.find(
+      (b) =>
+        left < b.right &&
+        b.left < left + wide &&
+        top < b.bottom + LINE_HEIGHT &&
+        b.top < top + tall + LINE_HEIGHT,
+    );
+  for (let box = inWay(); box; box = inWay()) top = box.bottom + LINE_HEIGHT;
+  taken.push({ left, right: left + wide, top, bottom: top + tall });
+  return top;
 }
 
 /** When a raid lands. One of a power's says whose it is, and what its chances are, on a line of its own. */

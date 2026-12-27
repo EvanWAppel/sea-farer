@@ -1,5 +1,6 @@
 import { captainAboard } from "../app/captains";
 import { looksLike } from "../app/dealing";
+import { flagOf } from "../app/powers";
 import type { Session } from "../app/session";
 import { BOATS } from "../content/boats";
 import { AT_SEA } from "../content/captain-words";
@@ -7,6 +8,7 @@ import { HAIL } from "../content/fight-words";
 import { HULLS } from "../content/hulls";
 import { boatInReach } from "../sim/boats";
 import type { Command } from "../sim/game";
+import { Sign } from "./powers/Sign";
 
 interface Props {
   session: Session;
@@ -21,10 +23,16 @@ export function BoatCard({ session: { game }, order }: Props) {
   const ours = captainAboard(game, boat);
   const name = ours?.name ?? boat.name;
   const stranger = `${BOATS[kind].name}, ${HULLS[ship.kind].name.toLowerCase()}. ${BOATS[kind].about}`;
+  const flag = flagOf(game, boat);
   return (
     <section class="card site boat" aria-label={name} data-kind={ours ? "captain" : kind}>
       <h2>{name}</h2>
       <p>{ours?.about ?? stranger}</p>
+      {flag && (
+        <p class="flag" data-testid="flag">
+          <Sign of={flag.id} /> {flag.whose}
+        </p>
+      )}
       <strong data-testid="looks">{ours ? AT_SEA.looks : looksLike(game, ship)}</strong>
       <button type="button" class="primary" onClick={() => order({ type: "hail", boat: boat.id })}>
         {HAIL.hail} (H)

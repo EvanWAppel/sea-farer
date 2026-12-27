@@ -19,6 +19,7 @@ import { Choice } from "../Choice";
 import { Tabs } from "../empire/Tabs";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
+import { useSettle } from "../settle";
 import { Twice } from "../Twice";
 import { Envoy } from "./Envoy";
 import { Sign } from "./Sign";
@@ -137,9 +138,16 @@ function Power({ game, report, said, orders, act }: PowerProps) {
     const { wants } = powerOf(game, id);
     return wants && envoyFrom(game, id, wants);
   }, [game, id, orders]);
+  const { settle, ignoreSoon } = useSettle();
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
-    <div class="more" tabIndex={0} ref={panel} data-testid="power">
+    <div
+      class="more"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
+      tabIndex={0}
+      ref={panel}
+      data-testid="power"
+      onClickCapture={ignoreSoon}
+    >
       <p class="said" role="status" data-testid="said">
         {said}
       </p>
@@ -149,6 +157,7 @@ function Power({ game, report, said, orders, act }: PowerProps) {
           onAnswer={(yes) => {
             // The buttons go once there is nobody to answer, and take the keyboard's place with them.
             panel.current?.focus();
+            settle();
             act({ type: "answer", to: id, yes });
           }}
         />
@@ -174,7 +183,7 @@ function Power({ game, report, said, orders, act }: PowerProps) {
         )}
         {!gone && <View report={report} />}
       </section>
-      {!gone && <Dealings game={game} id={id} orders={orders} act={act} />}
+      {!gone && <Dealings game={game} id={id} orders={orders} act={act} onWar={settle} />}
     </div>
   );
 }
@@ -212,10 +221,11 @@ interface DealingsProps {
   id: PowerId;
   orders: number;
   act: (command: Command) => void;
+  onWar: () => void;
 }
 
 /** Everything that can be done about them, each with what it comes to and what they would say. */
-function Dealings({ game, id, orders, act }: DealingsProps) {
+function Dealings({ game, id, orders, act, onWar }: DealingsProps) {
   const { gifts, minded, letters, war, atWar } = useMemo(
     () => ({
       gifts: giftsFor(game, id),
@@ -259,7 +269,10 @@ function Dealings({ game, id, orders, act }: DealingsProps) {
         about={war}
         keep={DEALING.warKeep}
         sure={DEALING.warSure}
-        onSure={() => act({ type: "declare", on: id })}
+        onSure={() => {
+          onWar();
+          act({ type: "declare", on: id });
+        }}
       >
         {(ask) => (
           <Choice

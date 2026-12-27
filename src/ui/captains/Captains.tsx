@@ -17,6 +17,7 @@ import type { Game } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
+import { useSettle } from "../settle";
 import { Twice } from "../Twice";
 import { Offer } from "./Offer";
 import { Ordering } from "./Ordering";
@@ -127,8 +128,10 @@ function Captain({ game, report, said, orders, act }: CaptainProps) {
   const { id, name, habit, about, good, bad, mood, offer } = report;
   const panel = useRef<HTMLDivElement>(null);
   /** For what takes its own button with it. The keyboard's place falls to the page. */
-  const settle = (command: Command) => {
+  const { settle, ignoreSoon } = useSettle();
+  const actAndGo = (command: Command) => {
     panel.current?.focus();
+    settle();
     act(command);
   };
   const facts = [
@@ -140,12 +143,12 @@ function Captain({ game, report, said, orders, act }: CaptainProps) {
   ] as const;
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
-    <div class="more" tabIndex={0} ref={panel} data-testid="captain">
+    <div class="more" tabIndex={0} ref={panel} data-testid="captain" onClickCapture={ignoreSoon}>
       <p class="said" role="status" data-testid="said">
         {said}
       </p>
       {offer && (
-        <Offer offer={offer} others={0} onMatch={() => settle({ type: "match-offer", id })} />
+        <Offer offer={offer} others={0} onMatch={() => actAndGo({ type: "match-offer", id })} />
       )}
       <section aria-label={name}>
         <h3>
@@ -171,7 +174,7 @@ function Captain({ game, report, said, orders, act }: CaptainProps) {
         orders={orders}
         onOrder={(order) => act({ type: "order-captain", id, order })}
       />
-      <TheirShip game={game} id={id} name={name} orders={orders} act={settle} />
+      <TheirShip game={game} id={id} name={name} orders={orders} act={actAndGo} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Envoy as Waiting } from "../../app/powers";
 import { ENVOY } from "../../content/power-words";
 import { Choice } from "../Choice";
+import { useLost } from "../settle";
 import { Sign } from "./Sign";
 
 interface Props {
@@ -8,15 +9,18 @@ interface Props {
   onAnswer: (yes: boolean) => void;
   /** Leave it for later. Only at sea, where it is in the way. */
   onLater?: () => void;
+  /** It has gone, and the keyboard was on one of its buttons. */
+  onLost?: () => void;
 }
 
 /** Somebody waiting for an answer: what they want, and what saying yes and no come to. */
-export function Envoy({ envoy, onAnswer, onLater }: Props) {
+export function Envoy({ envoy, onAnswer, onLater, onLost }: Props) {
   const { id, title, asks, yes, no, bar, waits } = envoy;
+  const card = useLost(onLost);
   // At sea, the keys do the same.
   const hotkey = (key: string) => (onLater ? { hotkey: key } : {});
   return (
-    <section class="card envoy" aria-label={title} data-testid="envoy">
+    <section class="card envoy" aria-label={title} data-testid="envoy" ref={card}>
       <h2>
         <Sign of={id} /> {title}
       </h2>

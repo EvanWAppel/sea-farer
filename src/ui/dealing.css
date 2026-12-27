@@ -91,6 +91,10 @@ kbd {
   font-style: italic;
 }
 
+.meeting header .flag {
+  grid-row: 3;
+}
+
 .meeting h2:focus {
   outline: 0;
 }
@@ -133,6 +137,7 @@ kbd {
 }
 
 .deals th em {
+  white-space: nowrap;
   margin-left: 0.5rem;
   font-size: 0.85rem;
 }

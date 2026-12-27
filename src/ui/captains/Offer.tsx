@@ -2,6 +2,7 @@ import type { OfferReport } from "../../app/captains";
 import { OFFER } from "../../content/captain-words";
 import { Choice } from "../Choice";
 import { Sign } from "../powers/Sign";
+import { useLost } from "../settle";
 
 interface Props {
   offer: OfferReport;
@@ -10,13 +11,16 @@ interface Props {
   onMatch: () => void;
   /** Leave it for later. Only at sea, where it is in the way. */
   onLater?: () => void;
+  /** It has gone, and the keyboard was on one of its buttons. */
+  onLost?: () => void;
 }
 
 /** Somebody would like one of the player's captains, and this is what it would take to keep them. */
-export function Offer({ offer, others, onMatch, onLater }: Props) {
+export function Offer({ offer, others, onMatch, onLater, onLost }: Props) {
   const { by, title, says, match, later, bar, waits } = offer;
+  const card = useLost(onLost);
   return (
-    <section class="card envoy" aria-label={title} data-testid="offer">
+    <section class="card envoy" aria-label={title} data-testid="offer" ref={card}>
       <h2>
         <Sign of={by} /> {title}
       </h2>

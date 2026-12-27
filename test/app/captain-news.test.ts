@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nameOf } from "../../src/app/empire";
 import { Session } from "../../src/app/session";
+import { OFFER } from "../../src/content/captain-words";
+import { ENVOY } from "../../src/content/power-words";
 import { NOTICE } from "../../src/content/text";
 import type { Game, GameEvent } from "../../src/sim/game";
+import { powerOf } from "../../src/sim/powers";
 import { type Captain, ticksIn } from "../../src/sim/state";
 import { atWar, neighbours } from "../helpers/dealings";
 import { addBoat, joinBattle } from "../helpers/fight";
@@ -203,6 +206,26 @@ describe("an offer for a captain", () => {
     expect(s.offers).toBe(2);
     all[0].offer = { by: "bureau", coin: 60, until: game.tick + ticksIn(9) };
     expect(s.offer?.id).toBe(all[0].id);
+  });
+
+  it("is answered with a key after any envoy, and never while it is out of sight", () => {
+    const { game, s, all } = offered();
+    const { coin } = game;
+    const salvage = powerOf(game, "salvage");
+    salvage.wants = { what: "pact", coin: 0, until: game.tick + ticksIn(1.5) };
+    s.answer(false);
+    expect(salvage.wants).toBeNull();
+    expect(all[0].offer).not.toBeNull();
+    s.answer(false);
+    expect(s.offer).toBeNull();
+    s.answer(true);
+    expect(game.coin).toBe(coin);
+    expect(said(s).at(-1)).toBe(OFFER.hidden);
+    all[0].offer = { by: "bureau", coin: 60, until: game.tick + ticksIn(9) };
+    s.answer(true);
+    expect(game.coin).toBe(coin - 60);
+    s.answer(true);
+    expect(said(s).at(-1)).toBe(ENVOY.nobody);
   });
 
   it("waits for an envoy to go first", () => {

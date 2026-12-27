@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { captainAboard } from "../app/captains";
 import { barterRows, looksLike } from "../app/dealing";
 import { asPercent } from "../app/orders";
+import { flagOf } from "../app/powers";
 import type { Session } from "../app/session";
 import { openingLine } from "../app/talking";
 import { wordsFor } from "../app/words";
@@ -10,7 +11,9 @@ import { BOATS, MEETING_WORDS } from "../content/boats";
 import { AT_SEA } from "../content/captain-words";
 import { BARTER, MEETING } from "../content/fight-words";
 import { HULLS } from "../content/hulls";
+import { REFUSED } from "../content/text";
 import { isArmed } from "../sim/battle";
+import { isEnemy } from "../sim/boats";
 import { capacity, weightOf } from "../sim/cargo";
 import type { Command } from "../sim/game";
 import { demandOdds } from "../sim/meeting";
@@ -21,6 +24,7 @@ import { Choice } from "./Choice";
 import { ShipState } from "./Condition";
 import { DealTable } from "./DealTable";
 import { Modal } from "./Modal";
+import { Sign } from "./powers/Sign";
 import type { KeyTaker } from "./Sea";
 
 interface Props {
@@ -43,6 +47,7 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
   const name = ours?.name ?? boat.name;
   const stranger = `${BOATS[kind].name}, ${HULLS[ship.kind].name.toLowerCase()}. ${BOATS[kind].about}`;
   const { toll } = meeting;
+  const flag = flagOf(game, boat);
   const leave = () => order({ type: "part" });
   const choices = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -66,6 +71,11 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
           {name}
         </h2>
         <p>{ours?.about ?? stranger}</p>
+        {flag && (
+          <p class="flag" data-testid="flag">
+            <Sign of={flag.id} /> {flag.whose}
+          </p>
+        )}
       </header>
       <p class="said" role="status" data-testid="said">
         {session.aside ?? openingLine(game)}
@@ -153,14 +163,20 @@ function Choices(props: ChoicesProps) {
   const { toll, talked, demanded } = meeting;
   const odds = demandOdds(game);
   const armed = isArmed(game.ship);
+  const flag = flagOf(game, boat);
+  // Nobody trades with the other side in a war.
+  const deals = boat.kind === "trader" && !isEnemy(game, boat);
+  const cost = (says: string, comes: string | undefined) => (comes ? `${says}. ${comes}` : says);
   return (
     <div class="choices" ref={props.box}>
       {boat.kind === "trader" && (
         <Choice
           name={trading ? MEETING.stopTrading : MEETING.trade}
+          {...(!deals && { says: REFUSED["at-war"] })}
+          can={deals}
           primary={!trading}
           {...(trading ? { hotkey: "Esc" } : {})}
-          first
+          first={deals}
           onChoose={props.onTrade}
         />
       )}
@@ -179,7 +195,7 @@ function Choices(props: ChoicesProps) {
             name={MEETING.talk}
             says={talked ? MEETING.talked : MEETING.talkAbout}
             can={!talked}
-            first={boat.kind !== "trader"}
+            first={!deals}
             onChoose={() => order({ type: "talk" })}
           />
           <Choice
@@ -189,7 +205,10 @@ function Choices(props: ChoicesProps) {
                 ? MEETING.unarmed
                 : demanded
                   ? MEETING.demanded
-                  : MEETING.demandOdds(asPercent(odds), wordsFor(odds, MEETING.odds))
+                  : cost(
+                      MEETING.demandOdds(asPercent(odds), wordsFor(odds, MEETING.odds)),
+                      flag?.rob,
+                    )
             }
             can={armed && !demanded}
             onChoose={() => order({ type: "demand" })}
@@ -198,7 +217,7 @@ function Choices(props: ChoicesProps) {
       )}
       <Choice
         name={MEETING.attack}
-        says={armed ? MEETING.attackAbout : MEETING.unarmed}
+        says={armed ? cost(MEETING.attackAbout, flag?.attack) : MEETING.unarmed}
         can={armed}
         onChoose={() => order({ type: "attack" })}
       />

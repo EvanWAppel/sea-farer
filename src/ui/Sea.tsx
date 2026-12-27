@@ -8,11 +8,11 @@ import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
-import { ENVOY } from "../content/power-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
+import { SETTLE_MS } from "./settle";
 import "./captains/captains.css";
 import { Chart, type View, ZOOM, zoomBy } from "./Chart";
 import "./dealing.css";
@@ -59,6 +59,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   /** Why the game isn't being saved, if it isn't. A ref too, as the key handlers outlive a render. */
   const [problem, setProblem] = useState<string | null>(null);
   const told = useRef<string | null>(null);
+  /** When somebody waiting was last answered with a key. */
+  const answered = useRef(Number.NEGATIVE_INFINITY);
 
   const save = () => {
     let trouble: string | null = null;
@@ -138,11 +140,10 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
     const answer = (yes: boolean) => {
-      const { envoy, offer } = session;
-      if (session.point || !(envoy || offer)) session.reply(ENVOY.nobody);
-      else if (envoy) order({ type: "answer", to: envoy.id, yes });
-      else if (offer && yes) order({ type: "match-offer", id: offer.id });
-      else session.putOffer();
+      // The next one waiting takes the last one's place. Nobody has read it yet.
+      if (performance.now() - answered.current < SETTLE_MS) return;
+      answered.current = performance.now();
+      session.answer(yes);
       refresh(undefined);
     };
     const press: Record<string, () => void> = {

@@ -224,6 +224,8 @@ export const OFFER = {
   poor: (n: number) => `You have ${coins(n)}.`,
   later: "Put it aside",
   laterSays: (called: string) => `Unless they cheer up, they leave, and take the ${called}.`,
+  /** Asked for an answer while the offer is out of sight. */
+  hidden: "The offer for your captain still stands. You can match it under Captains (K).",
   waits: (n: number) => `They answer in ${days(n)}`,
   more: (n: number) => (n === 1 ? "Another has had an offer too." : `${n} others have had offers.`),
 } as const;

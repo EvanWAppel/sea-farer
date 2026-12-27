@@ -9,6 +9,7 @@ import {
   ORDERING,
 } from "../src/content/captain-words";
 import type { Game } from "../src/sim/game";
+import { powerOf } from "../src/sim/powers";
 import { landOf, regionOf } from "../src/sim/regions";
 import { type Captain, ticksIn } from "../src/sim/state";
 import { alongside } from "../test/helpers/captains";
@@ -314,6 +315,30 @@ test("an offer matched with a key", async ({ page }) => {
   await expect(notices(page)).toContainText("Cass Wren is staying");
 });
 
+test("an offer isn't answered by whatever was meant for the envoy before it", async ({ page }) => {
+  const game = wanted(1.5);
+  const until = game.tick + Math.round(ticksIn(1.5));
+  powerOf(game, "salvage").wants = { what: "tribute", coin: 20, until };
+  await open(page, game);
+  await expect(page.getByTestId("envoy")).toBeVisible();
+  await expect(page.getByTestId("offer")).toBeHidden();
+  const press = () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyY" }));
+  await page.evaluate(`(${press})(); (${press})();`);
+  const offer = page.getByTestId("offer");
+  await expect(offer).toBeVisible();
+  await expect(page.getByTestId("envoy")).toBeHidden();
+  // The card isn't read out whole, buttons and all, each time it changes.
+  await expect(page.getByRole("status")).toContainText("The Bureau would like Cass Wren.");
+  await expect(page.getByRole("status").getByRole("button")).toHaveCount(0);
+  await page.waitForTimeout(450);
+  await expect(offer).toBeVisible();
+  await page.getByRole("button", { name: OFFER.later }).press("Enter");
+  await expect(offer).toBeHidden();
+  await expect(page.getByRole("button", { name: CAPTAIN_WORDS.openOffer })).toBeFocused();
+  await page.keyboard.press("KeyY");
+  await expect(notices(page)).toContainText(OFFER.hidden);
+});
+
 test("an offer put aside is still on the screen, and one ignored is taken", async ({ page }) => {
   await open(page, wanted(0.012));
   await page.keyboard.press("KeyN");
@@ -343,6 +368,8 @@ test("a bigger ship, a smaller one asked twice, and paid off", async ({ page }) 
   await captains.getByRole("button", { name: /^Move them to the Prudent Offer/ }).press("Enter");
   await expect(ship).toContainText("Prudent Offer, a brig");
   await expect(captains.getByTestId("captain")).toBeFocused();
+  // The second half of a double click would have been for the last ship.
+  await page.waitForTimeout(450);
   await captains.getByRole("button", { name: /^Move them to the Late Ledger/ }).press("Enter");
   await expect(captains.getByRole("button", { name: COMMAND.smallerKeep })).toBeFocused();
   await shot(page, "demotion");

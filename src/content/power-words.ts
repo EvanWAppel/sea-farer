@@ -18,7 +18,10 @@ export const HEARD = {
 /** What the player can give, in coin. */
 export const GIFTS = [25, 100, 250] as const;
 
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
+const signed = (n: number) => {
+  const whole = Math.round(n);
+  return `${whole > 0 ? "+" : whole < 0 ? "−" : ""}${Math.abs(whole)}`;
+};
 const points = (n: number) => (Math.abs(n) === 1 ? "1 point" : `${Math.abs(n)} points`);
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "The Bureau holds", but "the Unmoored hold". */
@@ -51,7 +54,7 @@ export const POWER_WORDS = {
   holding: (islands: number, regions: number) =>
     `${count(islands, "island")}, and control ${regions === 0 ? "no region" : count(regions, "region")}`,
   yours: (islands: number, regions: number) =>
-    `You hold ${count(islands, "island")} with home, and control ${regions === 0 ? "none" : regions}.`,
+    `You hold ${count(islands, "island")} with home, and control ${regions === 0 ? "no region" : count(regions, "region")}.`,
   /** How mighty they are next to the player, by the least share that earns the words. */
   might: [
     [2.5, "Far mightier than you"],
@@ -129,15 +132,11 @@ export const DEALING = {
   },
   /** What it means if they won't, before their reason. */
   no: (reason: string) => `They would refuse. ${reason}`,
+  /** When it is something else that is agreed, and there is no asking for this as well. */
+  arranged: "Another arrangement is in force between you.",
   war: "Declare war",
   /** Said when asking again. */
-  warAbout: (
-    them: string,
-    ports: number,
-    less: number,
-    breaks: "truce" | "pact" | null,
-    tribute: boolean,
-  ) =>
+  warAbout: (them: string, ports: number, less: number, breaks: Broken | null, tribute: boolean) =>
     `War with ${them}. ${
       ports > 0
         ? `${start(count(ports, "port"))} of theirs that you know of will be shut to you, and`
@@ -148,10 +147,18 @@ export const DEALING = {
   warAlready: "You are at war with them already.",
 } as const;
 
+/** What the player can go back on. Tribute only counts if it is the player who pays. */
+export type Broken = "truce" | "pact" | "tribute";
+const BROKEN: Record<Broken, string> = {
+  truce: "your truce",
+  pact: "your pact",
+  tribute: "your promise to pay them",
+};
+
 /** What going back on an agreement costs, if there is one. */
-export function breach(breaks: "truce" | "pact" | null, tribute: boolean): string {
+export function breach(breaks: Broken | null, tribute: boolean): string {
   const said = breaks
-    ? `It breaks your ${breaks}: all four of them will call you a cheat, and think ${points(OPINION.breach)} less of you.`
+    ? `It breaks ${BROKEN[breaks]}: all four of them will call you a cheat, and think ${points(OPINION.breach)} less of you.`
     : "The others will only watch.";
   return tribute ? `${said} The tribute stops.` : said;
 }
@@ -163,7 +170,7 @@ export const DEEDS = {
   boats: "What you did to a boat of theirs",
   islands: "What you did to an island of theirs",
   meddled: "What you did to a port in their waters",
-  breach: "A treaty you broke",
+  breach: "An agreement you broke",
   declared: "War, which you declared",
   squeezed: "Being made to pay you",
   refused: "What you told their envoy",
@@ -175,7 +182,7 @@ export const DEEDS = {
 export type DeedId = keyof typeof DEEDS;
 
 export const BEGAN = "How they think of anybody";
-export const BEFORE = "What went before";
+export const BEFORE = "Everything else, and time";
 
 /** Said on the chart, on cards, and in notices. */
 export const OWNED = {
@@ -196,11 +203,25 @@ export const OWNED = {
   anchor: "Anchor beside it if you have business.",
 } as const;
 
+/** On a boat that sails for one of them, before anybody lays a hand on it. */
+export const FLAG = {
+  sails: (them: string) => `It sails for ${them}.`,
+  war: (them: string) => `It sails for ${them}, and you are at war.`,
+  /** One of a fleet on its way to the player's. */
+  coming: (them: string) => `It sails for ${them}, to an island of yours, and means to keep it.`,
+  cost: (them: string, n: number) => `${start(them)} will think ${points(n)} less of you`,
+  /** The same, of what only counts if it works. */
+  costIf: (them: string, n: number) => `If they do, ${them} will think ${points(n)} less of you`,
+  /** When it costs nothing with them. */
+  free: (them: string) => `${start(them)} can hardly complain`,
+} as const;
+
 /** What claiming an island by force costs, besides the fight. */
 export const FORCE = {
   war: (them: string) => `It is ${whose(them)}, so it means war`,
   atWar: (them: string) => `It is ${whose(them)}, and you are at war already`,
-  breaks: (n: number) => `All four of them will think ${n} points less of you for a broken treaty`,
+  breaks: (n: number, what: Broken) =>
+    `It breaks ${BROKEN[what]}, and all four of them will think ${n} points less of you`,
   offends: (n: number) =>
     `They will think ${n} points less of you for trying, and more if it works`,
   meddles: (names: string, n: number) =>
@@ -235,6 +256,9 @@ export const ATTACK = {
   meets: (them: string) =>
     `This is ${them}, come for the island. You are between them and it, and they have a form for that.`,
   guards: (them: string) => `${start(them)} ${has(them)} sent out whoever was guarding the place.`,
+  /** A patrol in a war, which doesn't stop to talk. */
+  patrol: (them: string) =>
+    `This is a patrol of ${whose(them)}. You are at war with ${them}, and it saves everybody a conversation.`,
 } as const;
 
 /** News of the powers' own doings. */
@@ -247,6 +271,9 @@ export const RUMOURS = {
     `${start(them)} ${has(them)} lost their last island, and ${is(them)} no longer a power. There was a short speech.`,
   war: (a: string, b: string) => `${start(a)} and ${b} are at war.`,
   peace: (a: string, b: string) => `${start(a)} and ${b} have made peace. Both say they won.`,
+  /** What people are saying in a port, and what it does to the price of something. */
+  port: (island: string, about: string, good: string, dear: boolean) =>
+    `Word from ${island}: ${about} It has made ${good} ${dear ? "dear" : "cheap"}.`,
   more: (n: number) =>
     `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
   /** The page of all of it. */
@@ -265,7 +292,9 @@ export const NOTIFIED = {
   pactOver: (them: string) =>
     `${start(them)} ${has(them)} gone off you, and ended the pact. They were very polite.`,
   tributeDone: {
-    you: (them: string) => `You have paid ${them} all you agreed to. They can attack you again.`,
+    /** With a truce or a pact as well, they still can't attack. */
+    you: (them: string, open: boolean) =>
+      `You have paid ${them} all you agreed to.${open ? " They can attack you again." : ""}`,
     them: (them: string) => `${start(them)} ${has(them)} paid all that was agreed, and stopped.`,
   },
   tributeBroken: {
@@ -274,8 +303,9 @@ export const NOTIFIED = {
     them: (them: string) => `${start(them)} ${has(them)} stopped paying you.`,
   },
   envoy: (them: string) => `An envoy from ${them} is alongside.`,
-  envoyGone: (them: string) =>
-    `The envoy from ${them} has gone home without an answer, and has written that down.`,
+  /** Only somebody who wanted money holds it against the player. */
+  envoyGone: (them: string, minds: boolean) =>
+    `The envoy from ${them} has gone home without an answer${minds ? ", and has written that down" : ". It won't be held against you"}.`,
 } as const;
 
 /** An envoy, wherever one is waiting. */
@@ -304,6 +334,9 @@ export const ENVOY = {
   },
   refused: (them: string) => `You have turned down ${them}.`,
   nobody: "Nobody is waiting for an answer. It passes.",
+  /** Asked for an answer while the envoy is out of sight. */
+  hidden: (them: string) =>
+    `The envoy from ${them} is still waiting. You can answer under Powers (O).`,
 } as const;
 
 /** How each of them puts things. */

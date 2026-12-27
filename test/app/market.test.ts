@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { marketRows } from "../../src/app/dealing";
+import { marketNews, marketRows } from "../../src/app/dealing";
 import { hiring, mending } from "../../src/app/prices";
 import { GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { PORT_WORDS } from "../../src/content/ports";
+import { NEWS } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { ticksIn } from "../../src/sim/state";
 import { anchorHome } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
 import { hold } from "../helpers/upkeep";
@@ -102,5 +104,40 @@ describe("what the market page promises", () => {
     game.ship.hold.timber = 5;
     expect(mending(game).says).toContain("5 timber");
     expect(hiring(game).says).toContain("12 coin");
+  });
+});
+
+describe("news in a port", () => {
+  const withNews = (times: number, days: number) => {
+    const at = gameInPort();
+    at.port.news = { what: "blight", good: "fibre", times, until: at.game.tick + ticksIn(days) };
+    return at;
+  };
+
+  it("says what is going on, which good it moves, which way, and until about when", () => {
+    const { game, port } = withNews(1.8, 3.2);
+    const news = marketNews(game, port);
+    for (const part of [NEWS.blight.about, "Fibre", "dearer", "about 3 days"])
+      expect(news).toContain(part);
+    const cheap = withNews(0.5, 1.1);
+    expect(marketNews(cheap.game, cheap.port)).toMatch(/cheaper.*about 1 day more/);
+    const nearly = withNews(0.5, 0.3);
+    expect(marketNews(nearly.game, nearly.port)).toContain("less than a day");
+  });
+
+  it("marks that good's row, whatever else there is to say of it, and no other", () => {
+    const at = withNews(1.8, 3);
+    at.port.makes = ["fibre"];
+    expect(rowOf(at, "fibre")).toMatchObject({ mark: "cheap", news: "up" });
+    if (at.port.news) at.port.news.times = 0.6;
+    expect(rowOf(at, "fibre").news).toBe("down");
+    expect(marketRows(at.game, at.port).filter((r) => r.news)).toHaveLength(1);
+  });
+
+  it("is nothing where there isn't any", () => {
+    const at = gameInPort();
+    delete at.port.news;
+    expect(marketNews(at.game, at.port)).toBeNull();
+    expect(marketRows(at.game, at.port).filter((r) => r.news)).toEqual([]);
   });
 });

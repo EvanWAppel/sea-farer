@@ -380,7 +380,8 @@ function grudges(game: Game, island: number): string[] {
   const { assaulted, breach, meddled } = OPINION;
   if (by) {
     const war = powerOf(game, by).terms.kind === "war";
-    const cheats = broken(game, by) ? [FORCE.breaks(breach)] : [];
+    const breaks = broken(game, by);
+    const cheats = breaks ? [FORCE.breaks(breach, breaks)] : [];
     const whose = (war ? FORCE.atWar : FORCE.war)(shortOf(by));
     return [whose, ...cheats, FORCE.offends(assaulted)];
   }

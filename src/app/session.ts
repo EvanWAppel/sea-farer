@@ -1,7 +1,8 @@
+import { OFFER } from "../content/captain-words";
 import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
-import { HEARD, NOTIFIED } from "../content/power-words";
+import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
@@ -48,6 +49,8 @@ import {
   type Heard,
   ignoredBy,
   isHeard,
+  isTold,
+  portLine,
   remember,
   replyTo,
   rumourNotice,
@@ -196,8 +199,10 @@ export class Session {
   #stood: ReturnType<typeof standings> = [];
   /** and what has changed between them and the player since. */
   #dealt: Dealt[] = [];
-  /** News of the powers that hasn't been in a notice yet. */
+  /** News of the powers, and of the ports, that hasn't been in a notice yet. */
   #rumours: string[] = [];
+  /** Which of those are about a port. Once read, they aren't said again along with something newer. */
+  #fromPorts = new Set<string>();
   /** The envoy the player has put aside, by when it goes home. It is still on the powers' screen. */
   #setAside: number | null = null;
   /** The captains before the last thing that happened, */
@@ -280,8 +285,8 @@ export class Session {
     for (const event of events) this.#report(event);
     this.#noteCaptains(events, false);
     this.#recall(events, null);
-    for (const id of ignoredBy(this.game, this.#stood)) {
-      const text = NOTIFIED.envoyGone(shortOf(id));
+    for (const { id, minds } of ignoredBy(this.game, this.#stood)) {
+      const text = NOTIFIED.envoyGone(shortOf(id), minds);
       this.#hear(text, [id]);
       this.#tellLater(text);
     }
@@ -467,7 +472,7 @@ export class Session {
         if (!isHeard(this.game, event)) break;
         const { text, of } = doingLine(this.game, event);
         this.#hear(text, of);
-        this.#rumours.push(text);
+        if (isTold(this.game, event)) this.#rumours.push(text);
         break;
       }
       case "terms":
@@ -477,8 +482,14 @@ export class Session {
       case "answered":
         this.#dealt.push(event);
         break;
-      case "port-news":
+      case "port-news": {
+        const text = portLine(this.game, event);
+        if (!text) break;
+        this.#hear(text, []);
+        this.#rumours.push(text);
+        this.#fromPorts.add(text);
         break;
+      }
       case "captain-offer":
         // Whoever made it says the rest in person. Nobody hurries past it.
         this.speed = 1;
@@ -560,7 +571,9 @@ export class Session {
     if (this.#rumours.length === 0 || this.#busy || this.adrift) return;
     if (this.notices.some((n) => n.urgent)) return;
     const up = this.notices.find((n) => n.rumours);
-    const rumours = [...(up?.rumours ?? []), ...this.#rumours.splice(0)];
+    const isRead = up !== undefined && up.left <= LONG_NOTICE_MS - NOTICE_MS;
+    const still = up?.rumours?.filter((text) => !isRead || !this.#fromPorts.has(text)) ?? [];
+    const rumours = [...still, ...this.#rumours.splice(0)];
     this.notices = this.notices.filter((n) => n !== up);
     this.notify(rumourNotice(rumours), LONG_NOTICE_MS, { rumours });
   }
@@ -627,6 +640,18 @@ export class Session {
   setAside(): void {
     const { until } = this.game.powers.find((p) => p.wants)?.wants ?? {};
     this.#setAside = until ?? null;
+  }
+
+  /** Answer whoever is up with a key. Nobody who can't be seen is answered by accident. */
+  answer(yes: boolean): void {
+    const { envoy, offer } = this;
+    const waiting = this.game.powers.find((p) => p.wants);
+    if (envoy && !this.point) this.order({ type: "answer", to: envoy.id, yes });
+    else if (offer && !this.point) {
+      if (yes) this.order({ type: "match-offer", id: offer.id });
+      else this.putOffer();
+    } else if (waiting) this.reply(ENVOY.hidden(shortOf(waiting.id)));
+    else this.reply(this.offers > 0 ? OFFER.hidden : ENVOY.nobody);
   }
 
   /** The old ship is gone, and there is a new one somewhere else. */

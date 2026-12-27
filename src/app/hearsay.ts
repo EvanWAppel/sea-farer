@@ -1,12 +1,13 @@
 import { start } from "../content/empire-words";
+import { GOODS } from "../content/goods";
 import { type DeedId, ENVOY, HEARD, NOTIFIED, RUMOURS, VOICES } from "../content/power-words";
-import type { PowerId, TermsKind } from "../content/powers";
+import { NEWS, type PowerId, type TermsKind } from "../content/powers";
 import { dist } from "../sim/geometry";
 import { powerOf } from "../sim/powers";
-import { landOf } from "../sim/regions";
-import type { Command, Game, GameEvent, Power, Side } from "../sim/state";
+import { landOf, regionOf } from "../sim/regions";
+import type { Command, Game, GameEvent, PortNews, Power, Side } from "../sim/state";
 import { nameOf } from "./empire";
-import { type Deed, shortOf } from "./powers";
+import { type Deed, leftOf, shortOf } from "./powers";
 
 /** What the player gets to hear of the powers, and what the powers have heard of the player. */
 
@@ -52,13 +53,20 @@ function isNear(game: Game, island: number): boolean {
 const isKnown = (game: Game, island: number): boolean =>
   landOf(game, island).seen || isNear(game, island);
 
-/** Whether word of this gets to the player at all. The end of a power gets everywhere. */
+/** Whether the player has anything in the region an island is in. */
+const isAmongYours = (game: Game, island: number): boolean =>
+  mine(game).some((id) => regionOf(game, id) === regionOf(game, island));
+
+/** Whether word of this gets to the player at all. Who has taken what does, sooner or later. */
 export function isHeard(game: Game, event: Rumour): boolean {
-  if (event.type === "fell") return true;
-  if (event.type === "taken") return isKnown(game, event.island);
+  if (event.type === "fell" || event.type === "taken") return true;
   const { between } = event;
   return game.domains.some((d) => between.includes(d.by) && isKnown(game, d.island));
 }
+
+/** Whether it is worth saying at sea. What happens to islands that mean nothing to the player can be read. */
+export const isTold = (game: Game, event: Rumour): boolean =>
+  event.type !== "taken" || isKnown(game, event.island) || isAmongYours(game, event.island);
 
 export function doingLine(game: Game, event: Rumour): Omit<Heard, "tick"> {
   switch (event.type) {
@@ -76,6 +84,13 @@ export function doingLine(game: Game, event: Rumour): Omit<Heard, "tick"> {
       return { text: words(shortOf(a), shortOf(b)), of: event.between };
     }
   }
+}
+
+/** News of a port, which only gets here from close by. Its prices will have moved on before it gets further. */
+export function portLine(game: Game, { island, what, good, times }: PortNews): string | null {
+  if (!isNear(game, island)) return null;
+  const { about } = NEWS[what];
+  return RUMOURS.port(nameOf(game, island), about, GOODS[good].name.toLowerCase(), times > 1);
 }
 
 /** Several things that have happened, in one notice: the latest of them, and how many more there are. */
@@ -102,8 +117,12 @@ export function dealtLine(game: Game, event: Dealt, before: readonly Stood[]): s
     }
     case "tribute-over":
       // A war stops it as well, and is told by itself.
-      if (powerOf(game, event.power).terms.kind === "war") return null;
-      return (event.paid ? NOTIFIED.tributeDone : NOTIFIED.tributeBroken)[was?.pays ?? "you"](them);
+      return tributeLine(
+        them,
+        was?.pays ?? "you",
+        event.paid,
+        powerOf(game, event.power).terms.kind,
+      );
     case "envoy":
       return NOTIFIED.envoy(them);
     // Only ever said in answer to the player.
@@ -111,6 +130,14 @@ export function dealtLine(game: Game, event: Dealt, before: readonly Stood[]): s
     case "answered":
       return null;
   }
+}
+
+function tributeLine(them: string, pays: Side, paid: boolean, kind: TermsKind): string | null {
+  if (kind === "war") return null;
+  // A truce or a pact still keeps their fleets at home.
+  return paid
+    ? NOTIFIED.tributeDone[pays](them, kind === "peace")
+    : NOTIFIED.tributeBroken[pays](them);
 }
 
 /** What a power says to whatever the player has just put to it, or told it. */
@@ -130,11 +157,14 @@ export function replyTo(events: readonly GameEvent[], command: Command): string 
 
 const quoted = (id: PowerId, words: string): string => `${start(shortOf(id))}: “${words}”`;
 
-/** An envoy who has just gone home without an answer. */
-export const ignoredBy = (game: Game, before: readonly Stood[]): PowerId[] =>
+/** Envoys who have just gone home without an answer, and whether that is held against the player. */
+export const ignoredBy = (
+  game: Game,
+  before: readonly Stood[],
+): { id: PowerId; minds: boolean }[] =>
   before
     .filter(({ id, wants }) => wants && !powerOf(game, id).wants && game.tick >= wants.until)
-    .map((p) => p.id);
+    .map(({ id, wants }) => ({ id, minds: wants?.what === "tribute" }));
 
 /** What each order that moves somebody's opinion was, to them. */
 const DEED_OF: Partial<Record<Command["type"], DeedId>> = {
@@ -181,26 +211,27 @@ export function deedsSince(
   const [lead] = moved;
   if (!lead) return [];
   const broke = before.some(
-    ({ id, kind }) =>
-      (kind === "truce" || kind === "pact") &&
+    ({ id, kind, pays }) =>
+      (kind === "truce" || kind === "pact" || pays === "you") &&
       events.some(
         (e) => e.type === "terms" && e.power === id && e.kind === "war" && e.by === "you",
       ),
   );
   const main = deedOf(command, events, aboutIsland);
+  const at = game.tick;
   return moved.map(({ id, by }) => {
     if (Math.sign(by) !== Math.sign(lead.by))
-      return { power: id, by, what: by > 0 ? "foes" : "friends" };
-    return { power: id, by, what: id === lead.id || !broke ? main : "breach" };
+      return { power: id, by, at, what: by > 0 ? "foes" : "friends" };
+    return { power: id, by, at, what: id === lead.id || !broke ? main : "breach" };
   });
 }
 
-/** Add what has just been done to what was done before, the same things together. */
+/** Add what has just been done to what is left of what was done before, the same things together. */
 export function remember(deeds: readonly Deed[], more: readonly Deed[]): Deed[] {
   const all = deeds.map((d) => ({ ...d }));
   for (const deed of more) {
     const same = all.find((d) => d.power === deed.power && d.what === deed.what);
-    if (same) same.by += deed.by;
+    if (same) Object.assign(same, { by: leftOf(same, deed.at) + deed.by, at: deed.at });
     else all.push({ ...deed });
   }
   return all;
