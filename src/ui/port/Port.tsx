@@ -1,3 +1,4 @@
+import { ashoreOn } from "../../app/empire";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
@@ -6,6 +7,7 @@ import type { Command, Game } from "../../sim/game";
 import type { Port as Harbour } from "../../sim/market";
 import { atHome, portHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
+import { Ashore } from "../empire/Ashore";
 import { Modal } from "../Modal";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
@@ -14,7 +16,7 @@ import { Stores } from "./Stores";
 import { Workshop } from "./Workshop";
 import { Yard } from "./Yard";
 
-interface Props {
+export interface Props {
   session: Session;
   /** Give an order and show the result at once: the world is stopped while ashore. */
   order: (command: Command) => void;
@@ -36,6 +38,7 @@ const newsOf = ({ makes, lacks }: Harbour) =>
 /** Ashore: at home, with the stores and the workshop, or anywhere else, with a market. */
 export function Port({ session, order, onLeave }: Props) {
   const { game, aside } = session;
+  if (ashoreOn(game)) return <Ashore session={session} order={order} onLeave={onLeave} />;
   // Home comes first, even with another harbour in reach.
   const port = atHome(game) ? null : portHere(game);
   const name = port ? islandById(game.world, port.island).name : PORT.title;

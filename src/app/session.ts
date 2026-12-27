@@ -14,6 +14,7 @@ import { siteById } from "../sim/sites";
 import { type BattleNote, type Boat, isHeld } from "../sim/state";
 import { islandById } from "../sim/world";
 import { gossipFor } from "./dealing";
+import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { type Scene, sceneOf, showNote } from "./replay";
 import { endingOf } from "./words";
 
@@ -23,6 +24,10 @@ const MAX_FRAME_MS = 100;
 const NOTICE_MS = 9000;
 /** For the ones worth reading twice. */
 const LONG_NOTICE_MS = 18_000;
+/** For raiders on their way. */
+const RAID_NOTICE_MS = 30_000;
+/** As many notices as there is room for. */
+const MOST_NOTICES = 3;
 /** How often to check on the rim. */
 const EDGE_TICKS = TICKS_PER_SECOND / 2;
 const WAKE_LENGTH = 70;
@@ -34,6 +39,10 @@ export interface Notice {
   id: number;
   text: string;
   left: number;
+  /** What it tells of, if that is something on islands you hold. More of the same is added to it. */
+  news?: { kind: string; events: IslandEvent[] };
+  /** Islands it can point out on the chart. It isn't pushed out by lesser notices. */
+  show?: number[];
 }
 
 type Place = Pick<Ship, "x" | "y" | "heading">;
@@ -77,6 +86,8 @@ export class Session {
   #boatsBefore = new Map<number, Place>();
   #chasers = new Set<number>();
   #noticeId = 0;
+  /** What has happened on the player's islands since they were last told. */
+  #news: IslandEvent[] = [];
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
@@ -100,6 +111,7 @@ export class Session {
       this.#owed -= TICK_MS;
       this.#tick();
     }
+    this.#tellNews();
   }
 
   #tick(): void {
@@ -244,7 +256,6 @@ export class Session {
         this.#leaveFight();
         this.notify(SPOILS_WORDS.after[event.choose]);
         break;
-      // The empire screen gives these their notices (T-406).
       case "claimed":
       case "holding-lost":
       case "stage":
@@ -255,11 +266,34 @@ export class Session {
       case "raid":
       case "region-won":
       case "region-lost":
+        this.#news.push(event);
         break;
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);
       }
+    }
+  }
+
+  /**
+   * News of the islands, one notice for each kind of thing. It waits for a dialog or a fight to be
+   * over, and joins what is still up about the same kind of thing.
+   */
+  #tellNews(): void {
+    const still = (e: IslandEvent) => isNews(this.game, e);
+    this.notices = this.notices.filter((n) => !n.news || n.news.events.some(still));
+    if (this.#busy || this.#news.length === 0) return;
+    const fresh = byKind(this.#news.filter(still));
+    this.#news = [];
+    for (const [kind, latest] of fresh) {
+      const up = this.notices.find((n) => n.news?.kind === kind);
+      const events =
+        byKind([...(up?.news?.events.filter(still) ?? []), ...latest]).get(kind) ?? latest;
+      const { text, urgent, show } = newsOf(this.game, events);
+      this.notices = this.notices.filter((n) => n !== up);
+      if (urgent) this.speed = 1;
+      const ms = show.length > 0 ? RAID_NOTICE_MS : urgent ? LONG_NOTICE_MS : NOTICE_MS;
+      this.notify(text, ms, { news: { kind, events }, ...(show.length > 0 && { show }) });
     }
   }
 
@@ -309,9 +343,18 @@ export class Session {
     else this.notify(text, ms);
   }
 
-  notify(text: string, ms = NOTICE_MS): void {
-    this.notices = this.notices.filter((n) => n.text !== text).slice(-2);
-    this.notices.push({ id: ++this.#noticeId, text, left: ms });
+  notify(text: string, ms = NOTICE_MS, more: Pick<Notice, "news" | "show"> = {}): void {
+    const kept = this.notices.filter((n) => n.text !== text);
+    // The oldest goes first, but raiders on their way stay up while there is anything else to drop.
+    while (kept.length >= MOST_NOTICES)
+      kept.splice(
+        Math.max(
+          0,
+          kept.findIndex((n) => !n.show),
+        ),
+        1,
+      );
+    this.notices = [...kept, { id: ++this.#noticeId, text, left: ms, ...more }];
   }
 
   /** Orders count at once, even when paused; only time waits. */
@@ -327,6 +370,7 @@ export class Session {
     if (!fighting) this.pending = [];
     // The player's own acts show at once. The other side's turn is played back a note at a time.
     else if (act && act.do !== "end") this.showRest();
+    this.#tellNews();
   }
 
   trimSail(by: 1 | -1): void {

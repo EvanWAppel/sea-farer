@@ -1,0 +1,182 @@
+import { useState } from "preact/hooks";
+import { empireReport, type IslandReport, type RegionReport } from "../../app/empire";
+import { asPercent } from "../../app/orders";
+import { EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
+import type { Game } from "../../sim/game";
+import { Modal } from "../Modal";
+import { Stability } from "./Stability";
+
+interface Props {
+  game: Game;
+  onShow: (islands: number[]) => void;
+  onClose: () => void;
+}
+
+/** Every island held, worst first, with all there is to know about the one picked, and the regions. */
+export function Empire({ game, onShow, onClose }: Props) {
+  // The world waits while this is open, so once is enough. Looking ahead for every island is slow.
+  const [{ islands, regions }] = useState(() => empireReport(game));
+  const [picked, pick] = useState(0);
+  const at = islands[picked];
+  const { length } = islands;
+  return (
+    <Modal label={EMPIRE.title} class="empire" onClose={onClose}>
+      <header>
+        <h2>{EMPIRE.title}</h2>
+        <p>{length > 0 ? `${EMPIRE.count(length)} ${EMPIRE.waits}` : EMPIRE.none}</p>
+        <button type="button" class="primary" data-first={!at || undefined} onClick={onClose}>
+          {EMPIRE.close} (T)
+        </button>
+      </header>
+      {at ? (
+        <IslandList islands={islands} picked={picked} onPick={pick} />
+      ) : (
+        <ul class="first">
+          {EMPIRE.first.map((way) => (
+            <li key={way}>{way}</li>
+          ))}
+        </ul>
+      )}
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it */}
+      <div class="more" tabIndex={0}>
+        {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
+        <Regions regions={regions} />
+      </div>
+    </Modal>
+  );
+}
+
+interface ListProps {
+  islands: readonly IslandReport[];
+  picked: number;
+  onPick: (at: number) => void;
+}
+
+/** One tab stop. Up and down pick the next island, and the page beside it follows. */
+function IslandList({ islands, picked, onPick }: ListProps) {
+  return (
+    <div
+      class="islands"
+      role="listbox"
+      aria-label={EMPIRE.title}
+      onKeyDown={(e) => {
+        const last = islands.length - 1;
+        const keys: Record<string, number> = {
+          ArrowDown: picked + 1,
+          ArrowUp: picked - 1,
+          Home: 0,
+          End: last,
+        };
+        const to = keys[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        if (to < 0 || to > last) return;
+        onPick(to);
+        e.currentTarget.querySelectorAll<HTMLElement>("[role=option]")[to]?.focus();
+      }}
+    >
+      {islands.map(({ island, name, stability, stage, left, worst }, i) => (
+        <button
+          type="button"
+          role="option"
+          key={island}
+          aria-selected={i === picked}
+          tabIndex={i === picked ? 0 : -1}
+          data-first={i === picked || undefined}
+          data-testid="island"
+          onClick={() => onPick(i)}
+        >
+          <strong>{name}</strong>
+          <span class="stage">
+            {STAGE_WORDS[stage]} <b>{Math.round(stability)}</b>
+          </span>
+          <Stability at={stability} stage={stage} />
+          <small>{worst?.says ?? WORST.none}</small>
+          <small class="left">{EMPIRE.left(left)}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Island({ report, onShow }: { report: IslandReport; onShow: () => void }) {
+  const { name, region, forces, net, raid, workshop } = report;
+  return (
+    <section aria-label={name} data-testid="picked">
+      <h3>
+        {name}
+        <em>{region}</em>
+      </h3>
+      <dl>
+        {raid && (
+          <>
+            <dt class="alarm">{EMPIRE.raid}</dt>
+            <dd class="alarm" data-testid="raid">
+              {EMPIRE.raidIn(raid.days)}.{" "}
+              {EMPIRE.raidOdds(raid.strength, raid.defence, asPercent(raid.odds))}
+            </dd>
+          </>
+        )}
+        <dt>{EMPIRE.food}</dt>
+        <dd>
+          <span class={report.hungry ? "alarm" : ""} data-testid="island-food">
+            {report.food}
+          </span>
+          ; {report.eats}
+        </dd>
+        <dt>{EMPIRE.hands}</dt>
+        <dd>{report.hands}</dd>
+        <dt>{EMPIRE.buildings}</dt>
+        <dd>{report.buildings}</dd>
+        <dt>{EMPIRE.makes}</dt>
+        <dd>{report.makes}</dd>
+        {workshop && (
+          <>
+            <dt>{EMPIRE.workshop}</dt>
+            <dd>{workshop}</dd>
+          </>
+        )}
+      </dl>
+      <h4>{EMPIRE.forces}</h4>
+      <table class="forces">
+        <tbody>
+          {forces.map(({ label, by }) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td class={by < 0 ? "alarm" : ""}>{EMPIRE.perDay(by)}</td>
+            </tr>
+          ))}
+          <tr class="net">
+            <th scope="row">{EMPIRE.net}</th>
+            <td class={net < 0 ? "alarm" : ""}>{EMPIRE.perDay(net)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <button type="button" onClick={onShow}>
+        {EMPIRE.show}
+      </button>
+    </section>
+  );
+}
+
+function Regions({ regions }: { regions: readonly RegionReport[] }) {
+  return (
+    <section aria-label={EMPIRE.regions}>
+      <h3>{EMPIRE.regions}</h3>
+      <ul class="regions">
+        {regions.map(({ region, name, counted, unrest, home, ours, bonus }) => (
+          <li key={region} data-ours={ours}>
+            <p>
+              <strong>{name}</strong>
+              <span>{(ours ? EMPIRE.regionOurs : EMPIRE.regionCount)(counted, home)}</span>
+            </p>
+            <small>
+              {(ours ? EMPIRE.regionGives : EMPIRE.regionWould)(bonus.name)}. {bonus.about}
+              {unrest > 0 && ` ${EMPIRE.regionUnrest(unrest)}`}
+            </small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

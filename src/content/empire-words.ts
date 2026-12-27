@@ -1,0 +1,284 @@
+import { CLAIM, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
+
+/** The empire screen, the island card and the notices about islands. Drafted by Claude for Evan's edit (T-408). */
+
+type How = "agreement" | "outpost" | "force";
+
+const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
+const islands = (n: number) => (n === 1 ? "one island" : `${n} islands`);
+const start = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** One decimal at most, and never "0 days" for something that is still to come. */
+const days = (n: number) => {
+  const d = Number(Math.max(0.1, n).toFixed(1));
+  return `${d} ${d === 1 ? "day" : "days"}`;
+};
+const short = (n: number) => Number(n.toFixed(1));
+
+/** When the screens start to worry. *Start values.* */
+export const WORRY = {
+  /** Below this chance of holding, a raid on its way is the worst thing about an island. */
+  odds: 0.9,
+  /** So is having less food than this, in days, if nothing worse is wrong. */
+  food: 1.5,
+} as const;
+
+/** How long the chart points an island out, in seconds. */
+export const POINTS_FOR = 8;
+
+export const STAGE_WORDS = {
+  calm: "Calm",
+  grumbling: "Grumbling",
+  raids: "Weak enough to raid",
+  unrest: "Open unrest",
+} as const satisfies Record<Stage, string>;
+
+export const EMPIRE = {
+  open: "Empire",
+  title: "Your islands",
+  close: "Back to sea",
+  count: (n: number) => `${start(islands(n))} held, besides home.`,
+  waits: "Worst first. They have been told it isn't a competition.",
+  none: "You hold nothing but home. It has never complained, which is why nobody mentions it.",
+  first: [
+    `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
+      `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
+      "That makes an outpost, and the island yours.",
+    `An island with a harbour can be talked round. Trade there until its goodwill reaches ${CLAIM.goodwill}, ` +
+      "then bring coin.",
+    "With muskets, it can also be argued round.",
+  ],
+  /** On the HUD, once there is something to say. */
+  line: (n: number) => (n === 1 ? "1 island" : `${n} islands`),
+  worst: (island: string, trouble: string) => `${island}: ${trouble}`,
+  allWell: "All calm, they say",
+  stability: "Stability",
+  outOf: (n: number) => `${Math.round(n)} of ${STABILITY.max}`,
+  /** Until it is lost, if the player sails away now. */
+  left: (n: number | null) =>
+    n === null
+      ? "Safe if you leave it"
+      : n < 1
+        ? "Lost within a day if you leave it"
+        : `Lost in ${Math.floor(n)} ${Math.floor(n) === 1 ? "day" : "days"} if you leave it`,
+  forces: "What moves it",
+  net: "In all",
+  perDay: (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)} a day`,
+  food: "Food",
+  foodFor: (n: number) =>
+    n === Number.POSITIVE_INFINITY ? "Grows all it eats" : n < 1 ? "Under a day" : days(n),
+  foodless: "None",
+  eats: (n: number, grows: number) =>
+    grows > 0 ? `eats ${short(n)} a day, grows ${short(grows)}` : `eats ${short(n)} a day`,
+  hands: "Hands",
+  handsHere: (n: number, wants: number) => `${n} of the ${wants} it wants`,
+  handsEnough: (n: number) => `${n}, which is enough`,
+  buildings: "Buildings",
+  noBuildings: "None yet",
+  building: (name: string, n: number) => `${name}, ready in ${days(n)}`,
+  makes: "Makes",
+  makesNothing: "Nothing. There is nothing here to make it from",
+  idle: "Nothing until it settles",
+  full: "Nothing. The stores are full",
+  goods: (goods: string) => `${start(goods)}, ${SUPPLY.makes} a day in all`,
+  eaten: "Provisions, all eaten here",
+  pays: `${SUPPLY.tithe} coin a day`,
+  workshop: "Workshop",
+  raid: "Raid",
+  raidIn: (n: number) => `Lands in ${days(n)}`,
+  raidOdds: (strength: number, defence: number, percent: number) =>
+    `Strength ${short(strength)} against ${short(defence)}: ${percent}% it holds without you`,
+  show: "Show it on the chart",
+  regions: "Regions",
+  regionCount: (n: number, home: boolean) =>
+    `${n} of the ${REGION.hold} it takes${home ? ", with home" : ""}`,
+  regionOurs: (n: number, home: boolean) => `Yours, ${n} held${home ? ", with home" : ""}`,
+  regionWould: (bonus: string) => `Would give: ${bonus}`,
+  regionGives: (bonus: string) => `Gives: ${bonus}`,
+  regionUnrest: (n: number) => `${start(islands(n))} in open unrest, not counted.`,
+} as const;
+
+/** The worst trouble in a sentence: what is wrong, then what fixes it. */
+export const WORST = {
+  trouble: (wrong: string, fix: string) =>
+    `${start(wrong)}: ${fix.charAt(0).toLowerCase()}${fix.slice(1)}.`,
+  food: {
+    label: "Nearly out of food",
+    says: (n: number) => `The provisions run out in ${days(n)}: bring more.`,
+  },
+  raid: {
+    label: (n: number) => `Raid in ${days(n)}`,
+    says: (n: number) =>
+      `Raiders land in ${days(n)} and will probably win: land more hands, or be there to meet them.`,
+  },
+  shaken: "Shaken",
+  none: "Nothing is wrong here. Somebody is looking into it.",
+} as const;
+
+/** At anchor beside an island. */
+export const ISLAND_CARD = {
+  free: "Nobody holds this. It has been left out in all weathers.",
+  ready: "Nobody holds this, and you could.",
+  anchor: "Nobody holds this. Anchor beside it, and somebody might.",
+  claim: "Claim it",
+  nothing: "There is nothing here to claim. Anchor beside an island that isn't yours.",
+} as const;
+
+export const CLAIMING = {
+  title: (island: string) => `Claiming ${island}`,
+  about: "The world waits while you decide. The island was going to anyway.",
+  leave: "Not now",
+  costs: "Costs",
+  gives: "Gives",
+  bar: "In the way",
+  ways: {
+    outpost: {
+      title: "An outpost",
+      name: (island: string) => `Found an outpost on ${island}`,
+      costs: (goods: string) => `${start(goods)}, and ${hands(CLAIM.hands)} who stays`,
+    },
+    agreement: {
+      title: "By agreement",
+      name: (island: string) => `Ask ${island} to join you`,
+      costs: (coin: number, falls: boolean) =>
+        `${coin} coin${falls ? ". More goodwill would bring it down" : ""}`,
+    },
+    force: {
+      title: "By force",
+      name: (island: string) => `Take ${island} by force`,
+      costs: `A fight, and ${Math.abs(CLAIM.force)} goodwill at every port in the region`,
+    },
+  } satisfies Record<How, unknown>,
+  /** What comes with a port, on top of what it makes. */
+  port: `its harbour and market, and ${SUPPLY.tithe} coin a day`,
+  gift: `${Math.round(CLAIM.gift * 100)}% of what it has in store`,
+  later: "It makes and pays nothing until it settles",
+  nothing: "Somewhere to keep things. There is nothing to gather on it",
+  defenders: "Defenders",
+  /** How they look next to your ship, by the least share of its strength that earns the words. */
+  looks: [
+    [1.8, "Far too many for you"],
+    [1.2, "Stronger than you"],
+    [0.8, "About as strong as you"],
+    [0.45, "Weaker than you"],
+    [0, "Mostly a man with a bell"],
+  ],
+  /** Until somebody can count them. */
+  unknown: "Hard to count from here. They keep moving",
+  /** What stands in the way, and what to do about it. */
+  bars: {
+    "not-here": () => "You aren't there. Anchor beside it first.",
+    held: () => "It is yours already.",
+    home: () => "It is home. You have it.",
+    goodwill: ({ goodwill, lacks }: Standing) =>
+      `Their goodwill is ${Math.floor(goodwill)}, and they want ${CLAIM.goodwill}. Trade here to raise it, ` +
+      `best of all by selling them ${lacks}.`,
+    "no-coin": ({ coin }: Standing) => `You are ${coin} coin short.`,
+    short: ({ missing }: Standing) => `You are short of ${missing}.`,
+    "no-hands": () => "You can't spare anybody. Sign on another hand in a harbour.",
+    /** A port that has beaten the player off lately. The rule comes with raids and assaults (T-405). */
+    "on-guard": () =>
+      "They saw you off lately, and still have somebody watching. Give it a few days.",
+    unarmed: () => "You have no muskets, only a tone of voice. The workshop at home makes them.",
+  },
+} as const;
+
+/** What the reasons above can be made out of. */
+export interface Standing {
+  goodwill: number;
+  /** Names of goods, joined. */
+  lacks: string;
+  /** How much coin is missing, */
+  coin: number;
+  /** and which goods, joined, with how many of each. */
+  missing: string;
+}
+
+export const ASHORE = {
+  tabs: { island: "The island", harbour: "Harbour", workshop: "Workshop" },
+  standing: "How it stands",
+  room: (n: number) => `There is room for ${n} of each good.`,
+  noRoom: "Finished, and waiting for room in the stores.",
+  hands: "Hands stationed here",
+  handsAbout: (here: number, wants: number) =>
+    here >= wants
+      ? `${start(hands(here))} here. It feels safe.`
+      : `${here === 0 ? "Nobody" : start(hands(here))} here. It wants ${wants} to feel safe.`,
+  eats: `Each eats ${SUPPLY.hand} provisions a day.`,
+  land: "Land a hand",
+  landLeaves: (n: number) => `Leaves ${n} aboard`,
+  landLast: "Somebody has to stay with the boat",
+  takeBack: "Take one back",
+  takeLeaves: (n: number) => (n === 0 ? "Leaves nobody here" : `Leaves ${n} here`),
+  takeNobody: "There is nobody here to take",
+  takeFull: "There is no room for another aboard",
+  buildings: "Buildings",
+  build: "Build",
+  built: "Built",
+  comes: "Came with the place",
+  underWay: (n: number) => `Ready in ${days(n)}`,
+  oneAtATime: "One building at a time. The hammer is shared.",
+  letGo: "Let this island go",
+  letGoAbout: "Whatever and whoever is here stays here.",
+  letGoPort: "Whatever and whoever is here stays here, and the port will think much less of you.",
+  letGoSure: "Let it go for good",
+  keep: "Keep it",
+  mendGoods: (goods: string) => `${start(goods)} to make the hull and sails good`,
+  mendPartly: (goods: string) => `All of it takes ${goods}. They will do what they can with less.`,
+  hireGoods: (goods: string) => `${start(goods)}, and they will want feeding`,
+  short: (goods: string) => `Takes ${goods}. There isn't enough here.`,
+} as const;
+
+/** Notices. One island gets a sentence of its own; several at once share one. */
+export const ISLAND_NEWS = {
+  claimed: {
+    agreement: (island: string) =>
+      `${island} is yours, by agreement. They kept a copy. Bring provisions, and leave hands to guard it.`,
+    outpost: (island: string) =>
+      `${island} is yours. The hand you left is already in charge of it. Bring provisions, and more hands.`,
+    force: (island: string) =>
+      `${island} is yours, by force. Nobody will make or pay anything until it settles, so feed it, ` +
+      "guard it and be seen there.",
+    many: (names: string) => `${names} are yours. Bring provisions, and leave hands to guard them.`,
+  },
+  letGo: (names: string) => `You have let ${names} go. What was there is staying there.`,
+  revolts: (names: string) => `${names} have revolted, and are no longer yours.`,
+  hungry: (names: string) => `${names} are hungry: the provisions there have run out. Bring some.`,
+  /** Each island comes with its trouble in brackets. */
+  worse: {
+    grumbling: (names: string) => `Islands are grumbling: ${names}.`,
+    raids: (names: string) => `Islands are weak enough to raid: ${names}.`,
+    unrest: (names: string) => `Islands are in open unrest, and will soon be lost: ${names}.`,
+  },
+  better: (names: string, stage: string) => `Doing better: ${names}. ${stage}.`,
+  /** Where the fixes are, when there are too many to list. */
+  seeAll: "Your islands (T) says what each one needs.",
+  built: (names: string) => `Finished: ${names}. All mostly level.`,
+  buildingOn: (building: string, island: string) => `${building.toLowerCase()} on ${island}`,
+  made: (names: string) => `The workshops on ${names} have finished.`,
+  raidComing: (island: string, n: number, strength: number, defence: number) =>
+    `Raiders are making for ${island}, and land in ${days(n)}. They are ${short(strength)} strong, ` +
+    `and it can put up ${short(defence)}. Land more hands there, or be there to meet them.`,
+  raidsComing: (names: string) =>
+    `Raiders are making for ${names}. Land more hands there, or be there to meet them.`,
+  raidOn: (island: string, n: number) => `${island} (${days(n)})`,
+  raidHeld: (island: string, n: number) =>
+    `${island} has seen off a raid${n > 0 ? `, and lost ${hands(n)}` : ""}. The raiders left a boat hook.`,
+  /** `took` is goods, joined, or nothing. */
+  raidLost: (island: string, n: number, took: string) =>
+    `Raiders got through at ${island}${took ? ` and took ${took}` : ""}. ` +
+    `${n > 0 ? `${start(hands(n))} went missing. ` : ""}Land more hands, or build a fort, before the next lot.`,
+  raidsHeld: (names: string) => `Raids were seen off at ${names}.`,
+  raidsLost: (names: string) =>
+    `Raiders got through at ${names}. Land more hands there, or build forts, before the next lot.`,
+  regionsWon: (names: string) => `You control ${names}.`,
+  regionsLost: (names: string) =>
+    `You no longer control ${names}. Hold ${REGION.hold} islands in each, none of them in open unrest.`,
+  show: "Show me",
+  noRaids: "No raiders are expected. This is not a promise.",
+} as const;
+
+/** On the chart. */
+export const ON_CHART = {
+  raid: (n: number) => `Raid in ${days(n)}`,
+  raidAt: (island: string, n: number) => `${island}: ${days(n)}`,
+} as const;

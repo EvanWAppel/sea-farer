@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { marketRows } from "../../src/app/dealing";
-import { hirePrice, repairPrice } from "../../src/app/prices";
+import { hiring, mending } from "../../src/app/prices";
 import { GOOD_IDS } from "../../src/content/goods";
+import { HULLS } from "../../src/content/hulls";
+import { PORT_WORDS } from "../../src/content/ports";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { anchorHome } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
+import { hold } from "../helpers/upkeep";
 
 const rowOf = ({ game, port }: ReturnType<typeof gameInPort>, good: string) => {
   const row = marketRows(game, port).find((r) => r.good === good);
@@ -51,19 +54,49 @@ describe("what the market page promises", () => {
   it("charges what it says for mending and for hands", () => {
     const { game } = gameInPort();
     game.coin = 500;
-    expect(repairPrice(game)).toBeNull();
+    expect(mending(game).can).toBe(false);
     Object.assign(game.ship, { hull: 61, rig: 44 });
-    const mending = repairPrice(game);
-    expect(mending).toBeGreaterThan(0);
-    expect(paid(game, { type: "repair" })).toBe(mending);
-    expect(repairPrice(game)).toBeNull();
-    expect(paid(game, { type: "hire" })).toBe(hirePrice(game));
+    const { says, can } = mending(game);
+    expect(can).toBe(true);
+    expect(says).toContain(`${paid(game, { type: "repair" })} coin`);
+    expect(mending(game).can).toBe(false);
+    const hire = hiring(game);
+    expect(hire.says).toContain(`${paid(game, { type: "hire" })} coin`);
   });
 
-  it("is only for ports that charge coin", () => {
+  it("won't sign on a hand for too little coin, or with no room for one", () => {
+    const { game } = gameInPort();
+    game.coin = 11;
+    expect(hiring(game)).toMatchObject({ can: false, says: expect.stringContaining("12 coin") });
+    game.coin = 500;
+    expect(hiring(game).can).toBe(true);
+    game.ship.hands = HULLS[game.ship.kind].maxHands;
+    expect(hiring(game)).toEqual({ can: false, says: PORT_WORDS.crewFull });
+  });
+
+  it("asks for goods at home, and says when there is only enough for some of it", () => {
     const game = newGame("home");
     anchorHome(game);
-    expect(() => repairPrice(game)).toThrow();
-    expect(() => hirePrice(game)).toThrow();
+    Object.assign(game.ship, { hull: 60, rig: 100 });
+    Object.assign(game.stores, { timber: 0, provisions: 0 });
+    Object.assign(game.ship.hold, { timber: 0, provisions: 0 });
+    expect(mending(game)).toEqual({ says: "Takes 5 timber. There isn't enough here.", can: false });
+    expect(hiring(game).can).toBe(false);
+    game.stores.timber = 2;
+    expect(mending(game)).toMatchObject({ can: true, says: expect.stringContaining("All of it") });
+    game.stores.timber = 5;
+    expect(mending(game).says).toMatch(/^5 timber to make/);
+    game.stores.provisions = 9;
+    expect(hiring(game)).toMatchObject({ can: true, says: expect.stringContaining("provisions") });
+  });
+
+  it("takes goods for one thing and coin for the other in a port that is yours", () => {
+    const { game, port } = gameInPort();
+    hold(game, port.island);
+    Object.assign(game.ship, { hull: 60, rig: 100 });
+    game.coin = 100;
+    game.ship.hold.timber = 5;
+    expect(mending(game).says).toContain("5 timber");
+    expect(hiring(game).says).toContain("12 coin");
   });
 });
