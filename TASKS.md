@@ -26,9 +26,9 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 
 Build times are estimates of Claude's own working time, including running the checks and one round of
 review fixes: about 8 hours in total. They will be off for milestones where playtesting changes the
-design. The calendar is set by the right-hand column, so the plan is one milestone per sitting, and
-nothing starts on the next until the last one has been played. M4 is the point to stop and rethink
-if it isn't fun yet.
+design. The calendar is set by the right-hand column. On 2026-12-26 Evan asked for M3 onward to be built
+ahead of the playtests (D-015): each milestone is a branch on top of the last, with its own PR, and still
+closes only when Evan has played it. M4 is still the point to stop and rethink if it isn't fun yet.
 
 ---
 
