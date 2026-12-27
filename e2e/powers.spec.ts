@@ -1,0 +1,250 @@
+import { expect, type Page, test } from "@playwright/test";
+import { nameOf } from "../src/app/empire";
+import { settled } from "../src/bot/powers";
+import { DEALING, ENVOY, OWNED, POWER_WORDS, VOICES } from "../src/content/power-words";
+import { OPINION, POWER_IDS, POWERS } from "../src/content/powers";
+import type { Game } from "../src/sim/game";
+import { powerOf } from "../src/sim/powers";
+import { landOf } from "../src/sim/regions";
+import { ticksIn } from "../src/sim/state";
+import { agreed, atWar, neighbours } from "../test/helpers/dealings";
+import { emptyIslands, hold } from "../test/helpers/holdings";
+import { gameInPort } from "../test/helpers/ports";
+import { afloat, give } from "../test/helpers/powers";
+import { open } from "./open";
+
+let errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+const shot = (page: Page, name: string) =>
+  page.screenshot({ path: `shots/powers-${name}.png`, animations: "disabled" });
+const screen = (page: Page) => page.getByRole("dialog", { name: POWER_WORDS.title });
+const bigText = (page: Page) => page.addStyleTag({ content: ":root { font-size: 32px; }" });
+
+/** A planet a hundred days on, seen all over, with an empire of the player's on it. */
+function hundredDays(): Game {
+  const game = settled("Trivet Major", 100);
+  for (const island of game.world.islands) island.seen = true;
+  const home = landOf(game, game.home);
+  const near = emptyIslands(game)
+    .filter((i) => i.region === home.region)
+    .slice(0, 4);
+  for (const { id } of near) hold(game, id, { garrison: 3 });
+  const [first] = game.holdings;
+  const [domain] = game.domains.filter((d) => d.by === "salvage");
+  if (!first || !domain) throw new Error("nothing to attack, or nobody to do it");
+  first.raid = { lands: game.tick + ticksIn(1.5), strength: 6, by: "salvage" };
+  const fleet = { by: "salvage", why: "attack", to: first.island, from: domain.island } as const;
+  afloat(game, { ...fleet, left: game.tick - ticksIn(1), lands: game.tick + ticksIn(1.5) });
+  game.coin = 600;
+  return game;
+}
+
+/** Nothing on the page is off the screen, and the page doesn't scroll. */
+const isWhole = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollHeight, scrollWidth } = document.documentElement;
+    const dialog = document.querySelector("dialog[open]");
+    const box = dialog?.getBoundingClientRect();
+    const fits =
+      !box ||
+      (box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth);
+    const wide = [
+      ...document.querySelectorAll("dialog[open], dialog[open] .more, dialog[open] .picks"),
+    ]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.className);
+    return { fits, wide, scrolls: scrollHeight > innerHeight || scrollWidth > innerWidth };
+  });
+const WHOLE = { fits: true, wide: [], scrolls: false };
+
+test("a planet a hundred days on, on the chart and on the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, hundredDays());
+  await shot(page, "sea");
+  await page.keyboard.press("KeyM");
+  const legend = page.getByRole("region", { name: "Whose is whose" });
+  for (const id of POWER_IDS) await expect(legend).toContainText(POWERS[id].name);
+  await page.waitForTimeout(700);
+  await shot(page, "chart");
+  expect(await isWhole(page)).toEqual(WHOLE);
+  await page.keyboard.press("KeyO");
+  await expect(screen(page).getByRole("option")).toHaveCount(4);
+  await shot(page, "screen");
+  expect(await isWhole(page)).toEqual(WHOLE);
+  await page.keyboard.press("KeyO");
+  await expect(screen(page)).toBeHidden();
+});
+
+test("everything still fits with text twice the size", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const game = hundredDays();
+  powerOf(game, "bureau").wants = { what: "tribute", coin: 40, until: game.tick + ticksIn(1.5) };
+  await open(page, game);
+  await bigText(page);
+  await shot(page, "big-sea");
+  const envoy = await page.getByTestId("envoy").boundingBox();
+  expect(envoy && envoy.x >= 0 && envoy.x + envoy.width <= 1280).toBe(true);
+  await page.getByRole("button", { name: /^Refuse/ }).click();
+  await expect(page.getByTestId("envoy")).toBeHidden();
+  // The sea has more on it than fits at this size, legend or no legend. The legend adds nothing.
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await tall();
+  await page.keyboard.press("KeyM");
+  await page.waitForTimeout(700);
+  await shot(page, "big-chart");
+  expect(await tall()).toBe(before);
+  await page.keyboard.press("KeyO");
+  await shot(page, "big-screen");
+  expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
+});
+
+test("a gift, a pact and a war, by keyboard alone", async ({ page }) => {
+  const game = neighbours();
+  powerOf(game, "bureau").view = 58;
+  await open(page, game);
+  await page.keyboard.press("KeyO");
+  const powers = screen(page);
+  await expect(powers.getByTestId("power-bureau")).toBeFocused();
+  await expect(powers.getByTestId("paper")).toContainText("nobody has signed anything");
+  await powers.getByRole("button", { name: /^Give 100 coin/ }).press("Enter");
+  await expect(powers.getByTestId("said")).toContainText(VOICES.bureau.thanks);
+  await expect(powers.getByTestId("coin-left")).toContainText("900 coin");
+  await expect(powers.getByTestId("why")).toContainText("What you gave them");
+
+  await powers.getByRole("button", { name: /^Offer a pact/ }).press("Enter");
+  await expect(powers.getByTestId("said")).toContainText(VOICES.bureau.agrees);
+  await expect(powers.getByTestId("paper")).toContainText("A pact.");
+  await expect(powers.getByRole("button", { name: /^Offer a pact/ })).toBeFocused();
+  await shot(page, "pact");
+
+  await powers.getByRole("button", { name: /^Declare war/ }).press("Enter");
+  await expect(powers).toContainText(`cheat, and think ${OPINION.breach} points less of you`);
+  await expect(powers.getByTestId("paper")).toContainText("A pact.");
+  await shot(page, "war-asked");
+  await powers.getByRole("button", { name: DEALING.warSure }).press("Enter");
+  await expect(powers.getByTestId("paper")).toContainText("War.");
+  await expect(powers.getByTestId("power-salvage")).toContainText("Peace");
+  await shot(page, "war");
+  await page.keyboard.press("Escape");
+  await expect(powers).toBeHidden();
+});
+
+test("the same by mouse, with a no on the way", async ({ page }) => {
+  await open(page, neighbours());
+  await page.getByRole("button", { name: POWER_WORDS.open, exact: true }).click();
+  const powers = screen(page);
+  await powers.getByTestId("power-unmoored").click();
+  const pact = powers.getByRole("button", { name: /^Offer a pact/ });
+  await expect(pact).toHaveAttribute("aria-disabled", "true");
+  await expect(pact).toContainText("They would refuse.");
+  await powers.getByRole("button", { name: /^Declare war/ }).click();
+  await powers.getByRole("button", { name: DEALING.warKeep }).click();
+  await expect(powers.getByTestId("paper")).toContainText("nobody has signed anything");
+  await powers.getByRole("tab", { name: POWER_WORDS.pages.news }).click();
+  await expect(powers).toContainText("Nothing has reached you");
+  await powers.getByRole("button", { name: /Back to sea/ }).click();
+  await expect(powers).toBeHidden();
+});
+
+/** Somebody from the Company alongside, for this many more days. */
+function visited(days: number): Game {
+  const game = neighbours();
+  const until = game.tick + Math.round(ticksIn(days));
+  powerOf(game, "salvage").wants = { what: "tribute", coin: 20, until };
+  return game;
+}
+
+test("an envoy answered with a key, while the ship sails on", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, visited(1.5));
+  const envoy = page.getByTestId("envoy");
+  await expect(envoy).toContainText("An envoy from the Company");
+  await expect(envoy).toContainText("20 coin a day");
+  await expect(envoy).toContainText(`${OPINION.refused} points less of you`);
+  await shot(page, "envoy");
+  await page.keyboard.press("KeyY");
+  await expect(envoy).toBeHidden();
+  await expect(page.locator(".notices")).toContainText(VOICES.salvage.agrees);
+});
+
+test("an envoy put aside, found on the screen, and refused there", async ({ page }) => {
+  await open(page, visited(1.5));
+  await page.getByRole("button", { name: ENVOY.later }).click();
+  await expect(page.getByTestId("envoy")).toBeHidden();
+  await page.getByRole("button", { name: POWER_WORDS.envoy }).click();
+  const powers = screen(page);
+  await expect(powers.getByTestId("power-salvage")).toBeFocused();
+  await shot(page, "envoy-on-screen");
+  await powers.getByRole("button", { name: /^Refuse/ }).click();
+  await expect(powers.getByTestId("envoy")).toBeHidden();
+  await expect(powers.getByTestId("why")).toContainText("What you told their envoy");
+});
+
+test("an envoy ignored goes home, and it is written down", async ({ page }) => {
+  await open(page, visited(0.004));
+  await expect(page.locator(".notices")).toContainText("gone home without an answer");
+  await expect(page.getByTestId("envoy")).toBeHidden();
+  await page.keyboard.press("KeyO");
+  await screen(page).getByTestId("power-salvage").click();
+  await expect(screen(page).getByTestId("why")).toContainText("What you didn't tell their envoy");
+  await screen(page).getByRole("tab", { name: POWER_WORDS.pages.news }).click();
+  await expect(screen(page).getByTestId("heard")).toContainText("gone home without an answer");
+  await shot(page, "news");
+});
+
+/** At anchor in a port of the Bureau's, armed, with nothing to gather beside it. */
+function theirPort() {
+  const { game, port } = gameInPort();
+  game.world.sites = [];
+  give(game, "bureau", port.island, 0.2);
+  landOf(game, port.island).seen = true;
+  Object.assign(game.ship, { kind: "frigate", hands: 34, gear: ["muskets", "guns", "guns"] });
+  return { game, name: nameOf(game, port.island) };
+}
+
+test("taking an island from a power is asked twice, and is a war", async ({ page }) => {
+  const { game, name } = theirPort();
+  await open(page, game);
+  await expect(page.getByRole("region", { name })).toContainText("The Bureau holds this.");
+  await shot(page, "their-port");
+  await page.keyboard.press("KeyC");
+  const claim = page.getByRole("dialog", { name: `Claiming ${name}` });
+  await expect(claim).toContainText("so it means war");
+  await claim.getByRole("button", { name: `Take ${name} by force` }).click();
+  await expect(claim).toContainText("War with the Bureau.");
+  await shot(page, "claim-asked");
+  await claim.getByRole("button", { name: "Attack it anyway" }).click();
+  await expect(page.getByTestId("turn")).toBeVisible();
+  await expect(
+    page.getByText("The Bureau has sent out whoever was guarding the place."),
+  ).toBeVisible();
+});
+
+test("a port closed by a war says why, and lets nobody ashore", async ({ page }) => {
+  const { game, name } = theirPort();
+  atWar(game, "bureau");
+  await open(page, game);
+  await expect(page.getByRole("region", { name })).toContainText("you are at war");
+  await shot(page, "shut-port");
+  await page.keyboard.press("KeyF");
+  await expect(page.locator(".notices")).toContainText(OWNED.refused("the Bureau"));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("tribute and a truce say when they end", async ({ page }) => {
+  const game = neighbours();
+  const until = game.tick + ticksIn(4);
+  agreed(game, "bureau", { kind: "truce", until });
+  agreed(game, "salvage", { tribute: { by: "you", coin: 9, until } });
+  await open(page, game);
+  await page.keyboard.press("KeyO");
+  await expect(screen(page).getByTestId("paper")).toContainText("another 4 days");
+  await page.keyboard.press("ArrowDown");
+  await expect(screen(page).getByTestId("paper")).toContainText("You pay them 9 coin a day");
+});

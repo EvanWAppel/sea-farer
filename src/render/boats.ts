@@ -9,6 +9,7 @@ import type { Boat } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
 import { CLOTH, DECK, FOAM, INK, PAPER, RED, RED_CLOTH, SERIF } from "./ink";
 import { boomEnd, HULL_ART, HULL_LENGTH, STAFF, sailPath, trimOf } from "./rigging";
+import { drawStandards, type Marked } from "./signs";
 
 /** Above this zoom, other boats have their names beside them. */
 const NAMES_ZOOM = 0.42;
@@ -72,6 +73,22 @@ export function drawBoats(
       time,
     });
   }
+}
+
+/** The flag of whoever they sail for, upright beside them at any distance. The context is in screen pixels. */
+export function drawBoatFlags(
+  ctx: CanvasRenderingContext2D,
+  boats: readonly Boat[],
+  camera: Camera,
+): void {
+  const flags: Marked[] = [];
+  for (const { ship, flag } of boats) {
+    if (!flag || !inView(camera, ship, 60 / camera.zoom)) continue;
+    const { x, y } = toScreen(camera, ship);
+    const up = (HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.other) * camera.zoom) / 2;
+    flags.push({ by: flag, x, y: y - up });
+  }
+  drawStandards(ctx, flags, 0.8);
 }
 
 /** Their names, once close enough in to read them. The context is in screen pixels. */

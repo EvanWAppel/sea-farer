@@ -1,13 +1,16 @@
-import { ISLAND_NEWS, STAGE_WORDS, start } from "../content/empire-words";
+import { against, amid, ISLAND_NEWS, STAGE_WORDS, start } from "../content/empire-words";
 import { FLEET_NOTICE } from "../content/fleet-words";
 import { RECIPES } from "../content/goods";
 import { HOLDING_NOTICE, stageNotice, TROUBLES } from "../content/holding-words";
 import { BUILDINGS } from "../content/holdings";
+import { ATTACK } from "../content/power-words";
 import { holdingOn } from "../sim/holdings";
 import { bonusOf } from "../sim/regions";
 import { troubleOn } from "../sim/stability";
 import type { Game, GameEvent } from "../sim/state";
 import { meansAt, nameOf, type Raid, raidOn, ringOf, worstOn } from "./empire";
+import { asPercent } from "./orders";
+import { shortOf } from "./powers";
 import { listed, listGoods } from "./words";
 
 /** Things that happen on islands you hold, and to the regions they are in. */
@@ -45,6 +48,9 @@ export function kindOf(event: IslandEvent): string {
       return `raid ${event.held}`;
     case "holding-lost":
       return `lost ${event.why}`;
+    // Raiders come to steal. Powers come to stay, and say whose they are.
+    case "raid-coming":
+      return event.by ? "attack" : event.type;
     default:
       return event.type;
   }
@@ -67,7 +73,9 @@ export function byKind(events: readonly IslandEvent[]): Map<string, IslandEvent[
 
 /** Whether an event is still worth telling. A raid that has landed, or lost its island, isn't coming. */
 export function isNews(game: Game, event: IslandEvent): boolean {
-  return event.type !== "raid-coming" || holdingOn(game, event.island)?.raid != null;
+  if (event.type !== "raid-coming") return true;
+  const raid = holdingOn(game, event.island)?.raid;
+  return raid != null && raid.by === event.by;
 }
 
 const BAD = new Set<IslandEvent["type"]>(["holding-hungry", "raid-coming", "region-lost"]);
@@ -120,7 +128,9 @@ function sentence(game: Game, event: IslandEvent): string {
     case "claimed":
       return ISLAND_NEWS.claimed[event.how](name);
     case "holding-lost":
-      return event.why ? HOLDING_NOTICE.revolt(name, ring) : ISLAND_NEWS.letGo(name);
+      if (event.why === null) return ISLAND_NEWS.letGo(name);
+      if (event.why === "revolt") return HOLDING_NOTICE.revolt(name, ring);
+      return ATTACK.lost(name, shortOf(event.why));
     case "stage": {
       const { stage, worse } = event;
       const what = holding && troubleOn(game, holding)?.what;
@@ -134,8 +144,11 @@ function sentence(game: Game, event: IslandEvent): string {
     case "made-at":
       return HOLDING_NOTICE.made(name, RECIPES[event.recipe].name);
     case "raid-coming": {
-      const { days, strength, defence } = raidNow(game, event);
-      return ISLAND_NEWS.raidComing(name, days, strength, defence, meansAt(game, [island]));
+      const { by, days, strength, defence, odds } = raidNow(game, event);
+      const means = meansAt(game, [island]);
+      if (!by) return ISLAND_NEWS.raidComing(name, days, strength, defence, means);
+      const chances = ATTACK.odds(strength, defence, asPercent(odds));
+      return `${ATTACK.coming(shortOf(by), name, days)} ${chances} ${against(means)}`;
     }
     case "raid":
       return event.held
@@ -155,8 +168,11 @@ function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEve
   switch (type) {
     case "claimed":
       return ISLAND_NEWS.claimed.many(names);
-    case "holding-lost":
-      return kindOf(first) === "lost null" ? ISLAND_NEWS.letGo(names) : ISLAND_NEWS.revolts(names);
+    case "holding-lost": {
+      const { why } = first as Extract<IslandEvent, { type: "holding-lost" }>;
+      if (why === null) return ISLAND_NEWS.letGo(names);
+      return why === "revolt" ? ISLAND_NEWS.revolts(names) : ATTACK.lostMany(names, shortOf(why));
+    }
     case "stage": {
       const { stage, worse } = first as Extract<IslandEvent, { type: "stage" }>;
       if (!worse || stage === "calm") return ISLAND_NEWS.better(names, STAGE_WORDS[stage]);
@@ -168,8 +184,11 @@ function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEve
       return ISLAND_NEWS.built(names);
     case "made-at":
       return ISLAND_NEWS.made(names);
-    case "raid-coming":
-      return ISLAND_NEWS.raidsComing(names, meansAt(game, events.map(placeOf)));
+    case "raid-coming": {
+      const means = meansAt(game, events.map(placeOf));
+      if (kindOf(first) !== "attack") return ISLAND_NEWS.raidsComing(names, means);
+      return `${ATTACK.several(names)} ${against(means)}`;
+    }
     case "raid":
       return kindOf(first) === "raid true"
         ? ISLAND_NEWS.raidsHeld(names)
@@ -183,10 +202,14 @@ function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEve
 
 /** An island in a list, with whatever sets it apart from the others. */
 function named(game: Game, event: IslandEvent, name: string): string {
-  if (event.type === "raid-coming") return ISLAND_NEWS.raidOn(name, raidNow(game, event).days);
+  if (event.type === "raid-coming") {
+    const { by, days, strength, odds } = raidNow(game, event);
+    if (!by) return ISLAND_NEWS.raidOn(name, days);
+    return ATTACK.one(name, shortOf(by), days, strength, asPercent(odds));
+  }
   if (event.type === "built") return ISLAND_NEWS.buildingOn(BUILDINGS[event.building].name, name);
   if (event.type !== "stage" || !event.worse) return name;
   const holding = holdingOn(game, event.island);
   const worst = holding && worstOn(game, holding);
-  return worst ? `${name} (${worst.label.toLowerCase()})` : name;
+  return worst ? `${name} (${amid(worst.label)})` : name;
 }

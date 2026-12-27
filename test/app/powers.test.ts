@@ -1,0 +1,271 @@
+import { describe, expect, it } from "vitest";
+import { seekerHere } from "../../src/app/crew";
+import { canLand, offersHere, worstOn } from "../../src/app/empire";
+import {
+  envoyFrom,
+  giftsFor,
+  lettersTo,
+  mindedBy,
+  ownerWords,
+  reasonsFor,
+  reportOn,
+  shutOut,
+  warWords,
+} from "../../src/app/powers";
+import { DEEDS, ENVOY, POWER_WORDS } from "../../src/content/power-words";
+import { GIFT, OPINION, POWER_IDS, REASONS, VIEW } from "../../src/content/powers";
+import { gift, payPrice, standing } from "../../src/sim/dealings";
+import { powerOf } from "../../src/sim/powers";
+import { landOf, regionOf } from "../../src/sim/regions";
+import { ticksIn } from "../../src/sim/state";
+import { agreed, atWar, foes, neighbours } from "../helpers/dealings";
+import { anchorBy } from "../helpers/game";
+import { gameInPort } from "../helpers/ports";
+import { give } from "../helpers/powers";
+import { hold } from "../helpers/upkeep";
+
+describe("what the page says of a power", () => {
+  it("counts what they hold next to the player's", () => {
+    const report = reportOn(neighbours(), "bureau", []);
+    expect(report.holds).toContain("4 islands");
+    expect(report.yours).toContain("You hold 4 islands with home");
+    expect(report.gone).toBe(false);
+  });
+
+  it("finds words for how mighty they are and what they think", () => {
+    const game = neighbours();
+    for (const domain of game.domains) domain.strength = 0.1;
+    expect(reportOn(game, "bureau", []).might).toBe("Mostly letterhead");
+    for (const domain of game.domains) domain.strength = 100;
+    expect(reportOn(game, "bureau", []).might).toBe("Far mightier than you");
+    powerOf(game, "bureau").view = VIEW.most;
+    expect(reportOn(game, "bureau", []).thinks).toBe(POWER_WORDS.views[0][1]);
+    powerOf(game, "bureau").view = -VIEW.most;
+    expect(reportOn(game, "bureau", []).thinks).toBe(POWER_WORDS.views.at(-1)?.[1]);
+  });
+
+  it("says who they are at war with, the player first", () => {
+    const game = neighbours();
+    expect(reportOn(game, "bureau", []).wars).toBe(POWER_WORDS.noWars);
+    foes(game, "bureau", "salvage");
+    atWar(game, "bureau");
+    expect(reportOn(game, "bureau", []).wars).toBe("you and the Company");
+  });
+
+  it("says what there is on paper, and when it ends", () => {
+    const game = neighbours();
+    const until = game.tick + ticksIn(3);
+    agreed(game, "bureau", { kind: "truce", until });
+    agreed(game, "salvage", { tribute: { by: "them", coin: 12, until } });
+    expect(reportOn(game, "bureau", []).paper.join()).toContain("another 3 days");
+    const [, tribute] = reportOn(game, "salvage", []).paper;
+    expect(tribute).toContain("They pay you 12 coin a day for another 3 days");
+  });
+
+  it("has nothing much to say of one that has fallen", () => {
+    const game = neighbours();
+    game.domains = game.domains.filter((d) => d.by !== "bureau");
+    expect(reportOn(game, "bureau", []).gone).toBe(true);
+  });
+
+  it("gives reasons that add up to what they think, whatever has been going on", () => {
+    const game = neighbours();
+    powerOf(game, "bureau").view = -37;
+    const deeds = [
+      { power: "bureau", what: "boats", by: -12 },
+      { power: "bureau", what: "gift", by: 5 },
+      { power: "salvage", what: "gift", by: 30 },
+    ] as const;
+    const reasons = reasonsFor(game, "bureau", deeds);
+    expect(reasons.map((r) => r.label)).toContain(DEEDS.boats);
+    expect(reasons.reduce((sum, r) => sum + r.by, 0)).toBeCloseTo(-37);
+    expect(reasons.find((r) => r.by === 30)).toBeUndefined();
+  });
+});
+
+describe("what can be done about them", () => {
+  it("says what a gift would be worth, which is what it turns out to be", () => {
+    const game = neighbours();
+    const offers = giftsFor(game, "bureau");
+    const [small] = offers;
+    if (!small) throw new Error("no gifts");
+    const was = powerOf(game, "bureau").view;
+    gift(game, "bureau", small.coin);
+    const by = Math.round(powerOf(game, "bureau").view - was);
+    expect(by).toBeGreaterThan(0);
+    expect(small.says).toContain(`${by} point`);
+    expect(GIFT.worth).toBeGreaterThan(0);
+  });
+
+  it("gives nothing away by looking", () => {
+    const game = neighbours();
+    const before = JSON.stringify(game);
+    giftsFor(game, "bureau");
+    lettersTo(game, "bureau");
+    reportOn(game, "bureau", []);
+    expect(JSON.stringify(game)).toBe(before);
+  });
+
+  it("says how much is missing for a gift", () => {
+    const game = neighbours();
+    game.coin = 20;
+    expect(giftsFor(game, "bureau")[0]).toMatchObject({ can: false });
+    expect(giftsFor(game, "bureau")[0]?.says).toContain("5 coin short");
+  });
+
+  it("warns that their enemies won't like it", () => {
+    const game = neighbours();
+    expect(mindedBy(game, "bureau")).toBeNull();
+    foes(game, "bureau", "unmoored");
+    expect(mindedBy(game, "bureau")).toContain("The Unmoored");
+  });
+
+  it("asks what they would say, and gives their own reason when it is no", () => {
+    const game = neighbours();
+    const pact = () => lettersTo(game, "bureau").find((l) => l.what === "pact");
+    expect(standing(game, "bureau", "pact")).toBe("cool");
+    expect(pact()).toMatchObject({ can: false });
+    expect(pact()?.says).toContain(REASONS.cool());
+    powerOf(game, "bureau").view = 90;
+    expect(pact()).toMatchObject({ can: true });
+  });
+
+  it("says that tribute ends a war, only when there is one", () => {
+    const game = neighbours();
+    const pay = () => lettersTo(game, "bureau").find((l) => l.what === "pay")?.says;
+    expect(pay()).not.toContain("ends the war");
+    atWar(game, "bureau");
+    expect(pay()).toContain("ends the war");
+    expect(pay()).toContain(`${payPrice(game, "bureau")} coin a day`);
+  });
+
+  it("says what everybody will think of a war that breaks a treaty", () => {
+    const game = neighbours();
+    expect(warWords(game, "bureau")).not.toContain("cheat");
+    agreed(game, "bureau", { kind: "pact" });
+    expect(warWords(game, "bureau")).toContain(`cheat, and think ${OPINION.breach} points less`);
+  });
+});
+
+describe("an envoy", () => {
+  it("says who, what for, what no means and how long there is", () => {
+    const game = neighbours();
+    const wants = { what: "tribute", coin: 30, until: game.tick + ticksIn(1.5) } as const;
+    const envoy = envoyFrom(game, "bureau", wants);
+    expect(envoy.title).toContain("the Bureau");
+    expect(envoy.yes).toContain("30 coin a day");
+    expect(envoy.no).toContain(`${OPINION.refused} points less`);
+    expect(envoy.waits).toContain("1.5 days");
+    expect(envoy.bar).toBeNull();
+    game.coin = 10;
+    expect(envoyFrom(game, "bureau", wants).bar).toBe(ENVOY.poor(10));
+  });
+});
+
+/** At anchor in a port that belongs to the Bureau. */
+function theirPort() {
+  const { game, port } = gameInPort();
+  give(game, "bureau", port.island);
+  return { game, port };
+}
+
+describe("an island a power holds", () => {
+  it("says so on its card", () => {
+    const { game, port } = theirPort();
+    expect(ownerWords(game, port.island)).toMatchObject({ by: "bureau", shut: false });
+    expect(ownerWords(game, port.island)?.says).toContain("The Bureau holds this");
+    expect(ownerWords(game, port.island)?.claim).toContain("means war");
+    expect(ownerWords(game, game.home)).toBeNull();
+  });
+
+  it("is shut to the player by a war, and says why", () => {
+    const { game, port } = theirPort();
+    expect([canLand(game), shutOut(game)]).toEqual([true, null]);
+    port.berth = {
+      person: { name: "Ada", role: "cook", trait: "tidy", owed: 0 },
+      until: game.tick + ticksIn(5),
+    };
+    expect(seekerHere(game)).not.toBeNull();
+    atWar(game, "bureau");
+    expect(canLand(game)).toBe(false);
+    expect(shutOut(game)).toContain("at war with the Bureau");
+    expect(ownerWords(game, port.island)).toMatchObject({ shut: true });
+    // There is nothing left to warn about.
+    expect(ownerWords(game, port.island)?.claim).not.toContain("means war");
+    expect(ownerWords(game, port.island)?.says).toContain("at war");
+    expect(seekerHere(game)).toBeNull();
+  });
+
+  it("means war to claim, and is asked about twice", () => {
+    const { game } = theirPort();
+    const offer = offersHere(game).find((o) => o.how === "force");
+    expect(offer?.by).toBe("bureau");
+    expect(offer?.costs).toContain("means war");
+    expect(offer?.war).toContain("War with the Bureau");
+    expect(offer?.war).toContain(`${OPINION.assaulted} points less`);
+    atWar(game, "bureau");
+    const again = offersHere(game).find((o) => o.how === "force");
+    expect(again?.costs).toContain("at war already");
+    expect(again?.war).toBeNull();
+  });
+
+  it("costs a treaty too, if there is one", () => {
+    const { game } = theirPort();
+    agreed(game, "bureau", { kind: "truce", until: game.tick + ticksIn(2) });
+    const offer = offersHere(game).find((o) => o.how === "force");
+    expect(offer?.costs).toContain(`${OPINION.breach} points less of you for a broken treaty`);
+    expect(offer?.war).toContain("breaks your truce");
+  });
+
+  it("promises a harbour only where there is one", () => {
+    const { game } = theirPort();
+    const gives = () => offersHere(game).find((o) => o.how === "force")?.gives;
+    expect(gives()).toContain("harbour");
+    const bare = game.world.islands.find(
+      (i) =>
+        game.world.regions[i.region]?.ring !== "hub" &&
+        i.id !== game.home &&
+        !game.world.ports.some((p) => p.island === i.id),
+    );
+    if (!bare) throw new Error("no bare island");
+    give(game, "bureau", bare.id);
+    anchorBy(game, bare);
+    expect(gives()).toBeDefined();
+    expect(gives()).not.toContain("harbour");
+  });
+
+  it("minds what is done to a free port in a region it controls", () => {
+    const { game, port } = gameInPort();
+    game.domains = [];
+    const force = () => offersHere(game).find((o) => o.how === "force");
+    expect(force()?.costs).not.toContain("control");
+    const region = regionOf(game, port.island);
+    const { islands } = game.world;
+    for (const i of islands.filter((i) => i.region === region && i.id !== port.island).slice(0, 3))
+      give(game, "salvage", i.id);
+    expect(force()?.costs).toContain(`${OPINION.meddled} points less`);
+    expect(force()?.war).toBeNull();
+  });
+});
+
+describe("an attack by a power", () => {
+  it("says whose it is, when, how strong and what the odds are", () => {
+    const game = neighbours();
+    const [holding] = game.holdings;
+    if (!holding) throw new Error("no island");
+    Object.assign(holding, { garrison: 1 });
+    holding.raid = { lands: game.tick + ticksIn(2), strength: 40, by: "unmoored" };
+    const worst = worstOn(game, holding);
+    expect(worst?.label).toMatch(/^The Unmoored in 2 days, \d+% it holds$/);
+    expect(worst?.says).toContain("40 strong");
+    expect(worst?.says).toContain("land in 2 days, to stay");
+  });
+});
+
+it("everybody has a line for everything", () => {
+  const game = neighbours();
+  hold(game, landOf(game, game.home).id);
+  for (const id of POWER_IDS)
+    for (const what of ["tribute", "truce", "pact"] as const)
+      expect(envoyFrom(game, id, { what, coin: 3, until: game.tick + 1 }).asks).not.toBe("");
+});

@@ -1,10 +1,12 @@
 import { useState } from "preact/hooks";
 import { empireReport, type IslandReport, type RegionReport } from "../../app/empire";
 import { asPercent } from "../../app/orders";
+import { shortOf } from "../../app/powers";
 import { fleetOf } from "../../app/ships";
 import { EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { FLEET_WORDS, YARD } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
+import { ATTACK } from "../../content/power-words";
 import type { Game } from "../../sim/game";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
@@ -128,7 +130,7 @@ function Island({ report, onShow }: { report: IslandReport; onShow: () => void }
       <dl>
         {raid && (
           <>
-            <dt class="alarm">{EMPIRE.raid}</dt>
+            <dt class="alarm">{raid.by ? ATTACK.title(shortOf(raid.by)) : EMPIRE.raid}</dt>
             <dd class="alarm" data-testid="raid">
               {EMPIRE.raidIn(raid.days)}.{" "}
               {EMPIRE.raidOdds(raid.strength, raid.defence, asPercent(raid.odds))}

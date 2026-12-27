@@ -1,13 +1,13 @@
 import { ROLES } from "../content/crew";
+import { amid } from "../content/empire-words";
 import { PAGE_NOTES, type PAGES } from "../content/fleet-words";
 import { HULLS } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
-import { berthHere } from "../sim/people";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
-import { areUnpaid } from "./crew";
+import { areUnpaid, seekerHere } from "./crew";
 import { ashoreOn, worstOn } from "./empire";
 import { canBuild, fittable } from "./ships";
 import { daysUntil } from "./words";
@@ -32,7 +32,8 @@ export function noteFor(game: Game, page: PageId): string | null {
     }
     case "island": {
       const holding = ashoreOn(game);
-      return holding ? (worstOn(game, holding)?.label.toLowerCase() ?? null) : null;
+      const worst = holding && worstOn(game, holding);
+      return worst ? amid(worst.label) : null;
     }
     case "stores":
     case "market":
@@ -52,7 +53,7 @@ function crewNote(game: Game): string {
   const { ship } = game;
   if (areUnpaid(game)) return PAGE_NOTES.unpaid;
   if (ship.hands < leastHands(ship.kind, effectsOf(game))) return PAGE_NOTES.short;
-  const seeker = berthHere(game);
+  const seeker = seekerHere(game);
   return seeker ? PAGE_NOTES.seeking(ROLES[seeker.role].name) : PAGE_NOTES.hands(ship.hands);
 }
 

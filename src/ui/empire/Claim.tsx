@@ -1,8 +1,10 @@
 import { nameOf, type Offer, offersHere } from "../../app/empire";
 import type { Session } from "../../app/session";
 import { CLAIMING } from "../../content/empire-words";
+import { FORCE } from "../../content/power-words";
 import type { Command } from "../../sim/game";
 import { Modal } from "../Modal";
+import { Twice } from "../Twice";
 
 interface Props {
   session: Session;
@@ -39,7 +41,7 @@ export function Claim({ session, order, onClose }: Props) {
 }
 
 function Way({ offer, onChoose }: { offer: Offer; onChoose: () => void }) {
-  const { how, name, costs, gives, defenders, bar } = offer;
+  const { how, name, costs, gives, defenders, bar, war } = offer;
   return (
     <section class="way" aria-label={name} data-testid={`claim-${how}`}>
       <h3>{CLAIMING.ways[how].title}</h3>
@@ -63,9 +65,18 @@ function Way({ offer, onChoose }: { offer: Offer; onChoose: () => void }) {
           </>
         )}
       </dl>
-      <button type="button" aria-disabled={bar !== null} onClick={() => bar === null && onChoose()}>
-        {name}
-      </button>
+      <Twice name={name} about={war ?? ""} keep={FORCE.keep} sure={FORCE.sure} onSure={onChoose}>
+        {(ask) => (
+          <button
+            type="button"
+            aria-disabled={bar !== null}
+            // Once is enough, unless it means a war.
+            onClick={() => bar === null && (war ? ask() : onChoose())}
+          >
+            {name}
+          </button>
+        )}
+      </Twice>
     </section>
   );
 }

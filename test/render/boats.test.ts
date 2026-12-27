@@ -1,13 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { HULL_IDS, type HullId } from "../../src/content/hulls";
+import { POWER_IDS } from "../../src/content/powers";
 import { drawBoatNames, drawBoats, drawShip } from "../../src/render/boats";
 import { type Camera, viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
+import { POWER_INK } from "../../src/render/ink";
 import { HULL_ART, sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
-import { FakePath, fakeCanvas } from "../helpers/canvas";
+import { FakePath, fakeCanvas, marksIn } from "../helpers/canvas";
 import { addBoat } from "../helpers/fight";
+import { noPowers } from "../helpers/game";
+import { afloat } from "../helpers/powers";
 
 const near = (game: Game): Camera => viewFor(game.ship, 0.62, 0, 1280, 800);
 
@@ -35,6 +39,41 @@ describe("other boats on the chart", () => {
       return log.some((l) => l.startsWith("fillText(Civil Apology"));
     };
     expect([named(0.62), named(0.2)]).toEqual([true, false]);
+  });
+
+  it.each([
+    [0.62, 0],
+    [0.2, 0],
+    [0.62, 1],
+  ])("flies the flag of whoever a boat sails for (zoom %d, open %d)", (zoom, open) => {
+    const game = newGame("flags");
+    noPowers(game);
+    const boat = addBoat(game, "trader");
+    const signs = () => {
+      const { ctx, log } = fakeCanvas();
+      const camera = viewFor(game.ship, zoom, open, 1280, 800);
+      const { boats, ship } = game;
+      drawChart(ctx, prepareChart(game.world), { camera, ship, wake: [], boats, game, dpr: 1 });
+      return POWER_IDS.filter((id) => marksIn(log, POWER_INK[id]) > 0);
+    };
+    expect(signs()).toEqual([]);
+    boat.flag = "unmoored";
+    expect(signs()).toEqual(["unmoored"]);
+  });
+
+  it("marks a fleet once, by its boat if that is in sight", () => {
+    const game = newGame("fleet");
+    noPowers(game);
+    const { id } = afloat(game, { by: "bureau", why: "trade", to: game.home, from: game.home });
+    const boat = addBoat(game, "trader", {}, { flag: "bureau", fleet: id });
+    const marks = (boats = [boat]) => {
+      const { ctx, log } = fakeCanvas();
+      const camera = viewFor(game.ship, 0.62, 0, 1280, 800);
+      const { ship } = game;
+      drawChart(ctx, prepareChart(game.world), { camera, ship, wake: [], boats, game, dpr: 1 });
+      return marksIn(log, POWER_INK.bureau);
+    };
+    expect([marks(), marks([])]).toEqual([1, 1]);
   });
 
   it("tells the six hulls apart by shape and by size, near and far, whoever's they are", () => {

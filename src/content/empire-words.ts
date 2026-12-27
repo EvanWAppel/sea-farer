@@ -12,16 +12,18 @@ export interface Means {
 
 export const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
 const islands = (n: number) => (n === 1 ? "one island" : `${n} islands`);
+/** The other way round, for a name to go on being one in the middle of a sentence. */
+export const amid = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const start = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** One decimal at most, and never "0 days" for something that is still to come. */
 export const days = (n: number) => {
   const d = Number(Math.max(0.1, n).toFixed(1));
   return `${d} ${d === 1 ? "day" : "days"}`;
 };
-const short = (n: number) => Number(n.toFixed(1));
+export const short = (n: number) => Number(n.toFixed(1));
 
 /** What helps against raiders already on their way. A fort takes longer to build than they take to land. */
-const against = ({ armed, fort }: Means) =>
+export const against = ({ armed, fort }: Means) =>
   "Land more hands there" +
   (armed
     ? ", or be there to meet them."
@@ -113,8 +115,7 @@ export const EMPIRE = {
 
 /** The worst trouble in a sentence: what is wrong, then what fixes it. */
 export const WORST = {
-  trouble: (wrong: string, fix: string) =>
-    `${start(wrong)}: ${fix.charAt(0).toLowerCase()}${fix.slice(1)}.`,
+  trouble: (wrong: string, fix: string) => `${start(wrong)}: ${amid(fix)}.`,
   food: {
     label: "Nearly out of food",
     says: (n: number) => `The provisions run out in ${days(n)}: bring more.`,

@@ -249,6 +249,42 @@ describe("news of the islands", () => {
     expect(said(s)).toEqual([]);
   });
 
+  it("tells an attack by a power from a raid, and says whose it is and what the odds are", () => {
+    const { game, s, ids, names } = empire();
+    const raid = { lands: game.tick + ticksIn(1.2), strength: 9, by: "salvage" } as const;
+    for (const holding of game.holdings.slice(1, 3)) holding.raid = { ...raid };
+    const attack = (island: number) =>
+      ({ ...coming(island), strength: 9, by: "salvage" }) as GameEvent;
+    happens(s, coming(ids[0]), attack(ids[1]));
+    expect(s.notices).toHaveLength(2);
+    const [raiders, company] = said(s);
+    expect(raiders).toContain("Raiders");
+    expect(company).toMatch(/The Company is coming to take .* 9 strong .*\d+% that it holds/);
+    expect(s.notices[1]).toMatchObject({ urgent: true, show: [ids[1]] });
+    expect(s.heard).toHaveLength(1);
+    happens(s, attack(ids[2]));
+    expect(said(s)[1]).toMatch(
+      /Fleets are coming .*the Company, 1\.2 days, 9 strong, \d+% it holds/,
+    );
+    for (const name of names.slice(1, 3)) expect(said(s)[1]).toContain(name);
+  });
+
+  it("says who took an island, however many went at once", () => {
+    const { game, ids, names } = empire();
+    const gone = (island: number, why: "revolt" | "bureau" | "salvage"): IslandEvent => ({
+      type: "holding-lost",
+      island,
+      why,
+    });
+    const [a, b, c] = ids;
+    expect(newsOf(game, [gone(a, "bureau")]).text).toContain(`The Bureau has taken ${names[0]}`);
+    const two = newsOf(game, [gone(a, "bureau"), gone(b, "bureau")]);
+    expect(two.text).toContain(`taken ${names[0]} and ${names[1]}`);
+    expect(two.text).not.toContain("revolt");
+    expect(two.urgent).toBe(true);
+    expect(byKind([gone(a, "bureau"), gone(b, "salvage"), gone(c, "revolt")]).size).toBe(3);
+  });
+
   it("waits until a dialog is closed", () => {
     const { game, s, ids, names } = empire();
     sim.events = [hungry(ids[0])];
