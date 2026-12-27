@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   barterRows,
   bestLoad,
+  foodFor,
   gearLeft,
   loadWeight,
   looksLike,
@@ -106,6 +107,26 @@ describe("the best load that fits", () => {
     expect(loadWeight(take)).toBe(3 * GOODS.glow.weight + 4 * GOODS.salvage.weight);
     expect(bestLoad(hold, 14)).toEqual({ glow: 3, salvage: 4, timber: 1 });
     expect(bestLoad(hold, 0)).toEqual({});
+  });
+
+  it("keeps food for the crew before anything worth more, but no more than that", () => {
+    const hold = noGoods({ glow: 10, provisions: 9 });
+    expect(bestLoad(hold, 12, 4)).toMatchObject({ provisions: 4, glow: 8 });
+    expect(bestLoad(hold, 3, 4)).toEqual({ provisions: 3 });
+    expect(bestLoad(noGoods({ glow: 10, provisions: 2 }), 12, 4)).toEqual({
+      provisions: 2,
+      glow: 10,
+    });
+    // Whatever room is left over is still used.
+    expect(bestLoad(hold, 40, 4)).toEqual({ provisions: 9, glow: 10 });
+  });
+});
+
+describe("food to bring along", () => {
+  it("lasts the whole crew three days, less what is aboard already", () => {
+    expect(foodFor(5, noGoods())).toBe(11);
+    expect(foodFor(5, noGoods({ provisions: 4 }))).toBe(7);
+    expect(foodFor(1, noGoods({ provisions: 20 }))).toBe(0);
   });
 });
 

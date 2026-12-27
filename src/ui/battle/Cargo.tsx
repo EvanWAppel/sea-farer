@@ -1,4 +1,4 @@
-import { bestLoad, loadWeight } from "../../app/dealing";
+import { loadWeight } from "../../app/dealing";
 import { SPOILS_WORDS } from "../../content/fight-words";
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../../content/goods";
 
@@ -11,11 +11,13 @@ interface Props {
   /** The weight there is room for. */
   room: number;
   take: Partial<Goods>;
+  /** What the best that fits would be. */
+  best: Partial<Goods>;
   onTake: (take: Partial<Goods>) => void;
 }
 
 /** Which goods to move from one hold to the other, starting from the best that fits. */
-export function Cargo({ title, empty, hold, room, take, onTake }: Props) {
+export function Cargo({ title, empty, hold, room, take, best, onTake }: Props) {
   const goods = GOOD_IDS.filter((g) => hold[g] > 0);
   if (goods.length === 0) return <p>{empty}</p>;
   const used = loadWeight(take);
@@ -24,7 +26,7 @@ export function Cargo({ title, empty, hold, room, take, onTake }: Props) {
     <section class="cargo" aria-label={title}>
       <h3>
         {title} <em data-testid="load">{SPOILS_WORDS.room(used, room)}</em>
-        <button type="button" onClick={() => onTake(bestLoad(hold, room))}>
+        <button type="button" onClick={() => onTake(best)}>
           {SPOILS_WORDS.best}
         </button>
         <button type="button" onClick={() => onTake({})}>

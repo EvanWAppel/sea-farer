@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { bestLoad, gearLeft, loadWeight, wreckageOf } from "../../app/dealing";
+import { bestLoad, foodFor, gearLeft, loadWeight, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
 import { listed, listGoods } from "../../app/words";
 import { SPOILS_WORDS } from "../../content/fight-words";
@@ -31,7 +31,9 @@ export function Spoils({ game, them, order }: Props) {
   const boat = boatById(game, them.boat);
   const best = (way: Way) => {
     const hold = holdFor(game, boat, way);
-    return hold ? bestLoad(hold, spoilsRoom(game, way)) : {};
+    const next = way === "loot" ? game.ship : boat.ship;
+    const food = foodFor(game.ship.hands, next.hold);
+    return hold ? bestLoad(hold, spoilsRoom(game, way), food) : {};
   };
   const [choose, setChoose] = useState<Way>("loot");
   const [take, setTake] = useState<Partial<Goods>>(() => best("loot"));
@@ -83,6 +85,7 @@ export function Spoils({ game, them, order }: Props) {
             hold={hold}
             room={room}
             take={take}
+            best={best(choose)}
             onTake={setTake}
           />
         )}

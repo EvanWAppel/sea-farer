@@ -2,6 +2,7 @@ import { WRECKAGE } from "../content/battle";
 import { LOOKS } from "../content/boats";
 import { GOOD_IDS, GOODS, type Good, type Goods, RECIPES } from "../content/goods";
 import type { HullId } from "../content/hulls";
+import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
 import type { Port } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
@@ -83,18 +84,26 @@ export function marketRows(game: Game, port: Port): Row[] {
   }));
 }
 
-/** The most valuable load that fits: the most coin for its weight first. */
-export function bestLoad(hold: Goods, room: number): Partial<Goods> {
+/** The most valuable load that fits, after `food` provisions for the crew. */
+export function bestLoad(hold: Goods, room: number, food = 0): Partial<Goods> {
   const worth = (g: Good) => GOODS[g].value / GOODS[g].weight;
+  const { weight } = GOODS.provisions;
+  const meals = Math.max(0, Math.min(food, hold.provisions, Math.floor(room / weight)));
   const take: Partial<Goods> = {};
-  let left = room;
+  let left = room - meals * weight;
   for (const good of [...GOOD_IDS].sort((a, b) => worth(b) - worth(a))) {
-    const n = Math.min(hold[good], Math.floor(left / GOODS[good].weight));
-    if (n <= 0) continue;
-    take[good] = n;
+    const kept = good === "provisions" ? meals : 0;
+    const n = Math.min(hold[good] - kept, Math.floor(left / GOODS[good].weight));
+    if (n + kept <= 0) continue;
+    take[good] = n + kept;
     left -= n * GOODS[good].weight;
   }
   return take;
+}
+
+/** Provisions still wanted aboard to last the crew a few days, given what is there already. */
+export function foodFor(hands: number, aboard: Goods): number {
+  return Math.max(0, Math.ceil(hands * CREW.eats * CREW.packs) - aboard.provisions);
 }
 
 export function loadWeight(load: Partial<Goods>): number {
