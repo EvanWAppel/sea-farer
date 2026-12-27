@@ -32,7 +32,7 @@ import {
 } from "../../src/sim/port";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, anchorHome, calmWind, gameAt, openSea, run } from "../helpers/game";
-import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
+import { bringAlongside, emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
 const S = TICKS_PER_SECOND;
@@ -345,14 +345,81 @@ describe("an island you hold", () => {
     expect([game.coin, game.stores.timber]).toEqual([500, 9]);
   });
 
-  it("that was a port mends for goods too, now that it is yours", () => {
+  /** At anchor in a port that has come over to you, with a ship that needs three of each. */
+  const ownPort = () => {
     const { game, port } = gameInPort();
-    hold(game, port.island);
-    game.ship.hull = 50;
+    const { stores } = hold(game, port.island);
+    Object.assign(game.ship, {
+      hull: HULL.max - 3 * HULL.perTimber,
+      rig: RIG.max - 3 * RIG.perCanvas,
+    });
     game.coin = 500;
-    expect("timber" in repairBill(game)).toBe(true);
-    expect(obey(game, { type: "repair" })).toEqual([refused("short")]);
+    return { game, port, stores, coin: (3 * HULL.perTimber + 3 * RIG.perCanvas) / PORTS.perCoin };
+  };
+
+  it("that was a port mends for goods if they are all to hand", () => {
+    const { game, stores } = ownPort();
+    Object.assign(stores, { timber: 2, canvas: 4 });
+    game.ship.hold.timber = 1;
+    expect(repairBill(game)).toEqual({ timber: 3, canvas: 3 });
+    expect(obey(game, { type: "repair" })).toEqual([]);
+    expect(game).toMatchObject({ coin: 500, ship: { hull: HULL.max, rig: RIG.max } });
+    expect([stores.timber, stores.canvas, game.ship.hold.timber]).toEqual([0, 1, 0]);
+  });
+
+  it("that was a port mends for the usual coin if they are not", () => {
+    const { game, stores, coin } = ownPort();
+    Object.assign(stores, { timber: 2, canvas: 4 });
+    expect(repairBill(game)).toEqual({ coin });
+    expect(obey(game, { type: "repair" })).toEqual([]);
+    expect(game).toMatchObject({ coin: 500 - coin, ship: { hull: HULL.max, rig: RIG.max } });
+    expect([stores.timber, stores.canvas]).toEqual([2, 4]);
+  });
+
+  it("that was a port does what it can with the goods when there is no coin", () => {
+    const { game, stores } = ownPort();
+    game.coin = 0;
+    expect("coin" in repairBill(game)).toBe(true);
+    expect(obey(game, { type: "repair" })).toEqual([refused("no-coin")]);
+    stores.timber = 2;
+    expect(repairBill(game)).toEqual({ timber: 3, canvas: 3 });
+    expect(obey(game, { type: "repair" })).toEqual([]);
+    expect(game.ship.hull).toBe(HULL.max - HULL.perTimber);
+    expect(stores.timber).toBe(0);
+  });
+
+  it("that was a port signs on hands for provisions, or for coin without them", () => {
+    const { game, stores } = ownPort();
+    stores.provisions = CREW.signOn;
+    expect(hireBill(game)).toEqual({ provisions: CREW.signOn });
+    expect(obey(game, { type: "hire" })).toEqual([]);
+    expect([stores.provisions, game.coin]).toEqual([0, 500]);
+    expect(hireBill(game)).toEqual({ coin: PORTS.signOn });
+    expect(obey(game, { type: "hire" })).toEqual([]);
+    expect([game.coin, game.ship.hands]).toEqual([500 - PORTS.signOn, START.hands + 2]);
+    game.coin = 0;
+    game.ship.hands = 1;
+    expect(obey(game, { type: "hire" })).toEqual([refused("no-coin")]);
+  });
+
+  it("where a harbour was built, and home, never take coin", () => {
+    const built = gameAtHolding({ buildings: ["harbour"] }).game;
+    for (const game of [built, newGame("home")]) {
+      for (const good of GOOD_IDS) game.ship.hold[good] = 0;
+      Object.assign(game, { coin: 500 });
+      game.ship.hull = 50;
+      expect("timber" in repairBill(game)).toBe(true);
+      expect(hireBill(game)).toEqual({ provisions: CREW.signOn });
+      expect(obey(game, { type: "repair" })).toEqual([refused("short")]);
+      expect(obey(game, { type: "hire" })).toEqual([refused("short")]);
+    }
+    // Not even with somebody else's port in reach of home.
+    const game = newGame("home");
+    const [port] = game.world.ports;
+    bringAlongside(game, port?.island ?? -1, 60);
     expect(portHere(game)).toBe(port);
+    game.ship.hull = 50;
+    expect("timber" in repairBill(game)).toBe(true);
   });
 
   it("has its own workshop job, beside the one at home", () => {

@@ -123,21 +123,36 @@ function rigCost(game: Game): number {
 export type RepairBill = { timber: number; canvas: number } | { coin: number };
 export type HireBill = { provisions: number } | { coin: number };
 
-/** A port to be charged coin in. A harbour of your own never is, even with another in reach. */
-const isAbroad = (game: Game) => !depotHere(game)?.harbour && portHere(game) !== null;
+/**
+ * Whether a harbour charges coin for something that would take these goods. Home never does, and a
+ * port that isn't yours always does. One that is takes the goods if you have them.
+ */
+function chargesCoin(game: Game, goods: Partial<Goods>): boolean {
+  if (!portHere(game)) return false;
+  const depot = depotHere(game);
+  if (!depot?.harbour) return true;
+  return depot.holding !== null && !canAfford(game, goods);
+}
 
 const coinFor = (damage: number) => Math.ceil(damage / PORTS.perCoin);
 
-/** What making hull and sails good would take here: goods in a harbour of yours, else coin. */
+/**
+ * What making hull and sails good would take here. With no coin either, a port of yours still does
+ * what it can with the goods there are.
+ */
 export function repairBill(game: Game): RepairBill {
   const { hull, rig } = game.ship;
-  if (isAbroad(game)) return { coin: coinFor(HULL.max - hull) + coinFor(RIG.max - rig) };
-  return { timber: repairCost(game), canvas: rigCost(game) };
+  const goods = { timber: repairCost(game), canvas: rigCost(game) };
+  const some = (["timber", "canvas"] as const).some((g) => goods[g] > 0 && toHand(game, g) > 0);
+  const penniless = depotHere(game)?.harbour === true && game.coin < 1 && some;
+  if (penniless || !chargesCoin(game, goods)) return goods;
+  return { coin: coinFor(HULL.max - hull) + coinFor(RIG.max - rig) };
 }
 
 /** What one more hand costs here. */
 export function hireBill(game: Game): HireBill {
-  return isAbroad(game) ? { coin: PORTS.signOn } : { provisions: CREW.signOn };
+  const goods = { provisions: CREW.signOn };
+  return chargesCoin(game, goods) ? { coin: PORTS.signOn } : goods;
 }
 
 /** Mend the hull, then the sails, as far as the goods or the coin go. */
@@ -145,7 +160,7 @@ export function repair(game: Game): GameEvent[] {
   if (!inPort(game)) return refuse("not-in-port");
   const { ship } = game;
   if (ship.hull === HULL.max && ship.rig === RIG.max) return refuse("sound-enough");
-  return isAbroad(game) ? mendForCoin(game) : mendForGoods(game);
+  return "coin" in repairBill(game) ? mendForCoin(game) : mendForGoods(game);
 }
 
 function mendForGoods(game: Game): GameEvent[] {

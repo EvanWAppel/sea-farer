@@ -217,7 +217,7 @@ describe("by agreement", () => {
     expect(prices).toEqual(prices.toSorted((a, b) => b - a));
     expect(new Set(prices).size).toBe(prices.length);
     expect(prices.every(Number.isInteger)).toBe(true);
-    expect(askingPrice(100)).toBe(CLAIM.coin / 4);
+    expect(askingPrice(100)).toBe(Math.ceil(CLAIM.coin / 4));
   });
 
   it("the port hands over a little of its stock, and keeps the rest", () => {

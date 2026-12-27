@@ -51,7 +51,7 @@ export const CLAIM = {
   /** A port will talk at this much goodwill, */
   goodwill: 60,
   /** and wants this much coin, falling to this share of it as goodwill climbs from there to 100. */
-  coin: 60,
+  coin: 250,
   least: 0.25,
   /** The share of its usual stock it hands over on coming over to you. */
   gift: 0.1,
