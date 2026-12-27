@@ -25,7 +25,9 @@ export const PORTS = {
     rim: { timber: 2, ore: 1, provisions: 3, planks: 2, canvas: 2 },
   } satisfies Record<OuterRing, Chances>,
 
-  /** What an ordinary port keeps of each good. About a skiff-load, less for the dear ones. */
+  /**
+   * What an ordinary port keeps of each good near the hub. About a skiff-load, less for the dear ones.
+   */
   keeps: {
     timber: 20,
     fibre: 40,
@@ -37,6 +39,8 @@ export const PORTS = {
     canvas: 20,
     metal: 10,
   } satisfies Record<Good, number>,
+  /** Times that, by ring: farther out there are fewer ships, and they had better be big ones. */
+  bulk: { inner: 1, middle: 3, rim: 5 },
   /** What it keeps, and what it charges, next to that: of goods it makes, and goods it lacks. */
   plenty: { stock: 2, price: 0.5 },
   scarce: { stock: 0.5, price: 2 },

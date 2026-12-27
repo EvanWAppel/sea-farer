@@ -861,4 +861,7 @@ function moveAboard(game: Game, boat: Boat): void {
   Object.assign(ship, { x, y, heading, hungry, meal, hands: aboard, rudder: 0 });
   game.ship = ship;
   game.called = boat.name;
+  // If somebody else is still to be dealt with, this is the crew there is now.
+  const { fighters } = battleOf(game);
+  for (const f of fighters) if (f.boat === null) f.began = aboard;
 }

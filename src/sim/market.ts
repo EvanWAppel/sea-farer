@@ -9,7 +9,7 @@ import { portHere } from "./port";
 import { int, pick, type Rng } from "./rng";
 import { weighted } from "./sites";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
-import type { Island, Ring, World } from "./world";
+import { type Island, islandById, type Ring, type World } from "./world";
 
 /** An unaligned island with a harbour. It trades, mends and has hands looking for work. */
 export interface Port {
@@ -48,7 +48,7 @@ export function makePorts(rng: Rng, world: Land): Port[] {
     const usual = Object.fromEntries(
       GOOD_IDS.map((good) => [
         good,
-        Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
+        Math.ceil(PORTS.keeps[good] * PORTS.bulk[ring] * standing(good, makes, lacks, "stock")),
       ]),
     ) as Goods;
     return {
@@ -196,6 +196,12 @@ export function sell(game: Game, good: Good, amount: number): GameEvent[] {
   return [{ type: "sold", good, ...deal }];
 }
 
+function bulkOf({ world }: Game, island: number): number {
+  const { ring } = world.regions[islandById(world, island).region] as World["regions"][number];
+  if (ring === "hub") throw new Error(`a port at the hub, on island ${island}`);
+  return PORTS.bulk[ring];
+}
+
 /** Stocks drift back toward what is usual, over the `days` that end now. */
 export function passPorts(game: Game, days: number): void {
   const since = game.tick - Math.round(ticksIn(1) * days);
@@ -205,9 +211,11 @@ export function passPorts(game: Game, days: number): void {
       Math.floor((tick * PORTS.keeps[good]) / (PORTS.settles * ticksIn(1)));
     const moved = arrived(game.tick) - arrived(since);
     if (moved === 0) continue;
-    for (const { stock, usual } of game.world.ports) {
+    for (const { island, stock, usual } of game.world.ports) {
       const gap = usual[good] - stock[good];
-      stock[good] += Math.sign(gap) * Math.min(moved, Math.abs(gap));
+      if (gap === 0) continue;
+      const most = moved * bulkOf(game, island);
+      stock[good] += Math.sign(gap) * Math.min(most, Math.abs(gap));
     }
   }
 }

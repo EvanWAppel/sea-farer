@@ -224,10 +224,12 @@ const allNames = () => {
 /** A name that none of the player's ships has, nor anybody else afloat. */
 export function newName({ called, boats, laidUp }: Game, rng: Rng): string {
   const taken = new Set([called, ...boats.map((b) => b.name), ...laidUp.map((l) => l.called)]);
-  return pick(
-    rng,
-    allNames().filter((name) => !taken.has(name)),
-  );
+  // Somebody with a fleet can use up every name there is, and after that they are numbered.
+  for (let n = 1; ; n++) {
+    const names = allNames().map((name) => (n === 1 ? name : `${name} ${n}`));
+    const free = names.filter((name) => !taken.has(name));
+    if (free.length > 0) return pick(rng, free);
+  }
 }
 
 /** What the player's first ship is called, on this planet. */
