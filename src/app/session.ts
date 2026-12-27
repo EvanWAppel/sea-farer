@@ -13,6 +13,7 @@ import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import { type BattleNote, type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
+import { fleetLine } from "./fleet-news";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { type Joined, openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
 import {
@@ -24,6 +25,7 @@ import {
   sentLine,
   stoodUpLine,
 } from "./talking";
+import { whyNot } from "./trial";
 import { endingOf } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -96,6 +98,8 @@ export class Session {
   #noticeId = 0;
   /** What has happened on the player's islands since they were last told. */
   #news: IslandEvent[] = [];
+  /** What happened in a fight that is worth hearing once it is over. */
+  #untold: string[] = [];
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
@@ -163,7 +167,8 @@ export class Session {
     this.notify(text, LONG_NOTICE_MS);
   }
 
-  #report(event: GameEvent): void {
+  /** `why` is what to say of a refused order, where the usual words won't fit it. */
+  #report(event: GameEvent, why?: string): void {
     console.debug("event", this.game.tick, event);
     switch (event.type) {
       case "aground": {
@@ -180,7 +185,7 @@ export class Session {
         this.#alert(NOTICE.hungry);
         break;
       case "refused":
-        this.#say(REFUSED[event.why]);
+        this.#say(why ?? REFUSED[event.why]);
         break;
       case "hold-full":
         this.notify(NOTICE.holdFull);
@@ -277,13 +282,17 @@ export class Session {
       case "region-lost":
         this.#news.push(event);
         break;
-      // Their notices come with the screens (T-501 to T-506).
       case "launched":
       case "brought-in":
       case "found-gadget":
-      case "signed-on":
       case "person-lost":
+        this.#tellLater(fleetLine(this.game, event));
+        break;
+      case "signed-on":
+        this.#say(fleetLine(this.game, event));
+        break;
       case "unpaid":
+        this.#alert(fleetLine(this.game, event));
         break;
       // And these with theirs (T-608).
       case "taken":
@@ -356,9 +365,16 @@ export class Session {
     this.aside = why ? `${why} ${opening}` : opening;
   }
 
+  /** Something to know about the ship or the people on it. If a fight is on, once it is over. */
+  #tellLater(text: string): void {
+    if (this.scene) this.#untold.push(text);
+    else this.notify(text, LONG_NOTICE_MS);
+  }
+
   #leaveFight(): void {
     // Whatever was up before the fight is old news.
     this.notices = [];
+    for (const text of this.#untold.splice(0)) this.notify(text, LONG_NOTICE_MS);
     this.scene = null;
     this.pending = [];
     this.ended = null;
@@ -424,8 +440,10 @@ export class Session {
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
     for (const event of events) {
-      if (event.type === "refused" && this.#isBroke(command, event.why)) this.#say(MEETING.broke);
-      else this.#report(event);
+      if (event.type === "refused") {
+        const broke = this.#isBroke(command, event.why);
+        this.#report(event, broke ? MEETING.broke : whyNot(command.type, event.why));
+      } else this.#report(event);
     }
     this.#openFight(events, command.type === "part");
     // The player's own acts show at once. The other side's turn is played back a note at a time.

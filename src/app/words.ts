@@ -3,6 +3,7 @@ import { TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
 import { CREW, DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
 import type { Game } from "../sim/game";
+import { toHand } from "../sim/port";
 import type { HeldTrade } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { islandById } from "../sim/world";
@@ -26,6 +27,14 @@ export function listed(names: readonly string[]): string {
 export function listGoods(goods: Partial<Goods>): string {
   const some = (Object.entries(goods) as [Good, number][]).filter(([, n]) => n > 0);
   return listed(some.map(([good, n]) => `${n} ${GOODS[good].name.toLowerCase()}`));
+}
+
+/** What is still missing here of the goods something takes: "3 planks and 2 metal". */
+export function lackOf(game: Game, needs: Partial<Goods>): string {
+  const missing = (Object.entries(needs) as [Good, number][]).map(([good, n]) => {
+    return [good, Math.max(0, n - toHand(game, good))] as const;
+  });
+  return listGoods(Object.fromEntries(missing));
 }
 
 /** Goods by name only: "timber and ore". */

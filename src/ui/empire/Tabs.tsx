@@ -1,6 +1,8 @@
 export interface Tab<Id extends string> {
   id: Id;
   name: string;
+  /** A few words on what is worth going there for. */
+  note?: string | null;
 }
 
 interface Props<Id extends string> {
@@ -25,7 +27,7 @@ export function Tabs<Id extends string>({ tabs, at, onPick }: Props<Id>) {
         buttons[tabs.indexOf(next)]?.focus();
       }}
     >
-      {tabs.map(({ id, name }) => (
+      {tabs.map(({ id, name, note }) => (
         <button
           type="button"
           role="tab"
@@ -35,6 +37,7 @@ export function Tabs<Id extends string>({ tabs, at, onPick }: Props<Id>) {
           onClick={() => onPick(id)}
         >
           {name}
+          {note && <small> {note}</small>}
         </button>
       ))}
     </div>

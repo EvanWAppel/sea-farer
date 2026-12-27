@@ -1,0 +1,250 @@
+/* Ashore. The page of a harbour scrolls by itself, so that its name, its tabs and what was last said
+   stay in view, and it is the same size whichever page is open. */
+.modal.port {
+  width: min(66rem, calc(100% - 2rem));
+  height: min(46rem, calc(100% - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-bottom: 0;
+  overflow: auto;
+}
+
+.port > :not(.page) {
+  flex: none;
+}
+
+.port .page {
+  /* With no room to scroll by itself, on a low screen or with large text, the whole dialog does. */
+  flex: 1 0 16rem;
+  height: 0;
+  overflow: auto;
+  /* Room for the outline of whatever has the focus. */
+  padding: 4px 6px 1.5rem;
+  margin-inline: -6px;
+  /* Two columns, or one where two would be too narrow for the size of the text. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-start;
+  align-content: flex-start;
+}
+
+.port .page > * {
+  flex: 1 1 26rem;
+}
+
+.port .page > .wide {
+  flex-basis: 100%;
+}
+
+.port h3 {
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+.port table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.port th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.port td,
+.port th {
+  padding: 0.15rem 0.3rem;
+}
+
+.port thead th {
+  font-size: 0.85rem;
+}
+
+.port .move {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.port .move button {
+  padding: 0.1rem 0.45rem;
+}
+
+.port .recipes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.port .recipes li {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.port .recipes button {
+  white-space: nowrap;
+}
+
+.port .recipes p {
+  font-size: 0.9rem;
+}
+
+.port .needs span {
+  margin-right: 0.7rem;
+  white-space: nowrap;
+}
+
+.port .job {
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+}
+
+.port h2 {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.port h3 em,
+.port h4 em {
+  font-weight: 400;
+  font-size: 0.95rem;
+  margin-left: 0.5rem;
+}
+
+.port h4 {
+  font-size: 1rem;
+  margin-block: 0.6rem 0.2rem;
+}
+
+.port button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.port button[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+/* The reason a button is out of use has to be readable, so its name and its edge fade alone. */
+.port .choice[aria-disabled="true"],
+.port .choice[aria-disabled="true"] small {
+  opacity: 1;
+}
+
+.port .choice[aria-disabled="true"] small {
+  color: var(--ink);
+}
+
+.port .bar-to {
+  color: var(--red);
+}
+
+.port .called {
+  margin-bottom: 0.5rem;
+}
+
+.port .figures {
+  font-size: 0.92rem;
+}
+
+.port .figures > div,
+.port .compare {
+  font-variant-numeric: tabular-nums;
+}
+
+.port .figures > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px dotted rgb(43 58 66 / 35%);
+}
+
+.port .recipes .ways {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.port .kinds {
+  columns: 2 26rem;
+  column-gap: 2rem;
+}
+
+.port .kinds > section {
+  margin-bottom: 1.2rem;
+}
+
+.port .kinds h3,
+.port .kinds li {
+  break-inside: avoid;
+}
+
+.port .kinds h3 {
+  break-after: avoid;
+}
+
+.port .people + p {
+  margin-top: 0.8rem;
+}
+
+.port .facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.8rem;
+}
+
+.port .facts dt {
+  font-style: italic;
+}
+
+.port .picks h3 {
+  margin-block: 0.3rem 0;
+}
+
+.port .page section > .choices {
+  margin-block: 0.7rem;
+}
+
+.port .choices.one {
+  grid-template-columns: 1fr;
+}
+
+.port .compare {
+  font-size: 0.92rem;
+}
+
+.port .compare caption {
+  text-align: left;
+  font-style: italic;
+}
+
+.port .compare th,
+.port .compare td {
+  padding: 0.08rem 0.3rem 0.08rem 0;
+}
+
+.port .compare .better {
+  color: var(--glow);
+}
+
+.port .compare .worse {
+  color: var(--red);
+}
+
+.port .compare i {
+  font-style: normal;
+  font-size: 0.75em;
+}
+
+.port .page > div:not(.picks) {
+  display: grid;
+  gap: 1.2rem;
+}

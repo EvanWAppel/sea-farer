@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { drawBoatNames, drawBoats } from "../../src/render/boats";
+import { HULL_IDS, type HullId } from "../../src/content/hulls";
+import { drawBoatNames, drawBoats, drawShip } from "../../src/render/boats";
 import { type Camera, viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
-import { sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
+import { HULL_ART, sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
@@ -34,6 +35,35 @@ describe("other boats on the chart", () => {
       return log.some((l) => l.startsWith("fillText(Civil Apology"));
     };
     expect([named(0.62), named(0.2)]).toEqual([true, false]);
+  });
+
+  it("tells the six hulls apart by shape and by size, near and far, whoever's they are", () => {
+    /** Everything drawn for a boat, and how big it was drawn. */
+    const drawn = (kind: HullId, zoom: number, who: "trader" | "pirate" | "you") => {
+      const game = newGame("hulls");
+      const { ship } = game;
+      Object.assign(ship, { kind, heading: 0, sail: 2 });
+      if (who !== "you") addBoat(game, who, { kind, x: ship.x, y: ship.y, heading: 0, sail: 2 });
+      const { ctx, log } = fakeCanvas();
+      const camera = viewFor(ship, zoom, 0, 1280, 800);
+      if (who === "you") drawShip(ctx, ship, game, zoom);
+      else drawBoats(ctx, game.boats, game, camera);
+      const scales = log.flatMap((l) => l.match(/^scale\(([\d.]+)/)?.[1] ?? []).map(Number);
+      return { log, size: scales.reduce((a, b) => a * b, 1) };
+    };
+    for (const who of ["you", "trader", "pirate"] as const)
+      for (const zoom of [0.62, 0.2, 0.08]) {
+        const hulls = HULL_IDS.map((kind) => drawn(kind, zoom, who));
+        const shapes = HULL_IDS.map((kind) => HULL_ART[kind].path);
+        hulls.forEach(({ log }, i) => {
+          expect(log.filter((l) => l === `fill(${shapes[i]})`)).toHaveLength(1);
+        });
+        const sizes = hulls.map((h) => h.size);
+        expect(sizes, `${who} at ${zoom}`).toEqual([...sizes].sort((a, b) => a - b));
+        expect(new Set(sizes).size).toBe(6);
+      }
+    expect(new Set(HULL_IDS.map((id) => HULL_ART[id].path)).size).toBe(6);
+    expect(HULL_IDS.map((id) => HULL_ART[id].masts.length)).toEqual([1, 1, 2, 2, 3, 4]);
   });
 
   it("marks the harbours of islands that have been seen, and no others", () => {
