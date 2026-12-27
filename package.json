@@ -20,7 +20,8 @@
     "check": "node scripts/check.mjs",
     "bot": "node scripts/bot.mjs",
     "empire": "node scripts/empire.mjs",
-    "fights": "node scripts/fights.mjs"
+    "fights": "node scripts/fights.mjs",
+    "powers": "node scripts/powers.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0"

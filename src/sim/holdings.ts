@@ -195,6 +195,8 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
   };
   game.holdings.push(holding);
   game.domains = game.domains.filter((d) => d.island !== island);
+  // Whoever was on the way to attack its last owner had plans for them, not for you.
+  game.fleets = game.fleets.filter((f) => f.to !== island || f.why !== "attack");
   const port = portOn(game, island);
   if (port) handOver(game, port);
   const events: GameEvent[] = [{ type: "claimed", island, how }];
