@@ -82,7 +82,9 @@ export function Battle(props: Props) {
   }, [playing]);
   const isSoon = (ms: number) => performance.now() - changed.current < ms;
 
+  // However it is given: a key or a click this soon was meant for what came before.
   const act = (what: BattleAct) => {
+    if (isSoon(SETTLE_MS)) return;
     setPlan(null);
     order({ type: "battle", act: what });
   };
@@ -90,9 +92,7 @@ export function Battle(props: Props) {
     if (way.path.length === 0) setPlan(null);
     else act({ do: "sail", path: way.path });
   };
-  const end = () => {
-    if (!isSoon(SETTLE_MS)) act({ do: "end" });
-  };
+  const end = () => act({ do: "end" });
   const skip = () => {
     if (isSoon(SKIP_MS)) return;
     session.showRest();
@@ -306,7 +306,9 @@ export function Battle(props: Props) {
             onEnd={end}
           />
         )}
-        {scene.round === 1 && scene.stage === "fight" && <p class="aim">{BATTLE.aim}</p>}
+        {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
+          <p class="aim">{BATTLE.aim}</p>
+        )}
         <Log scene={scene} />
       </aside>
       {beaten && deciding && !covered && <Spoils game={game} them={them} order={order} />}

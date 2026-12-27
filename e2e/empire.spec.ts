@@ -10,7 +10,7 @@ import { empireOf } from "../test/helpers/empire";
 import { anchorBy } from "../test/helpers/game";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
-import { hurry, open } from "./open";
+import { open } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -200,8 +200,11 @@ test("a raid that lands beside you is a fight, which a reload doesn't get you ou
   await expect(turn).toBeVisible();
   await expect(page.getByText(SENT_WORDS.raider)).toBeVisible();
   await page.screenshot({ path: "shots/raid.png" });
-  await hurry(page);
+  // Saved as it began, before anybody has given an order. Nobody gets out of it by closing the page.
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(turn).toContainText("Your turn");
+  await page.waitForTimeout(450);
   // The keys go to the fight, though the player never asked for one.
   await page.keyboard.press("Space");
   await expect(turn).toContainText("Their turn");

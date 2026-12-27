@@ -114,6 +114,13 @@ describe("robbing whoever you have just traded with", () => {
     expect(boat.coin).toBeGreaterThan(30);
   });
 
+  it("whichever of you sold", () => {
+    const { game } = hailed("trader", { hands: 1, gear: [] });
+    game.ship.hold.timber = 5;
+    expect(ofType(barter(game, "sell", "timber", 5), "sold")).toHaveLength(1);
+    expect(order(game, "demand")).toEqual(refuse("not-now"));
+  });
+
   it("is still open to anyone whose trade came to nothing", () => {
     const { game } = hailed("trader", { hands: 1, gear: [] });
     barter(game, "buy", "ore", 1);

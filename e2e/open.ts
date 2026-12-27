@@ -9,6 +9,8 @@ export async function open(page: Page, game: Game, waitFor = "status"): Promise<
   const file = { name: "game.json", mimeType: "application/json", buffer };
   await page.getByLabel("Open a save file").setInputFiles(file);
   await expect(page.getByTestId(waitFor)).toBeVisible();
+  // A fight takes no orders at first, in case they were meant for the sea.
+  if (waitFor === "turn") await page.waitForTimeout(450);
 }
 
 /** Skip the rest of their turn, once it has gone on long enough for that to be on purpose. */
