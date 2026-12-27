@@ -9,11 +9,12 @@ import {
 } from "../../content/goods";
 import { PORT } from "../../content/text";
 import type { Game } from "../../sim/game";
+import { depotHere } from "../../sim/holdings";
 import { canAfford, isFitted, toHand } from "../../sim/port";
 import type { Section } from "./section";
 
 export function Workshop({ game, order }: Section) {
-  const { job } = game;
+  const job = depotHere(game)?.job;
   return (
     <section aria-label={PORT.workshop}>
       <h3>{PORT.workshop}</h3>
@@ -60,7 +61,7 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
         <button
           type="button"
           aria-label={`${PORT.start}: ${recipe.name}`}
-          disabled={game.job !== null || !canAfford(game, recipe.needs)}
+          disabled={depotHere(game)?.job != null || !canAfford(game, recipe.needs)}
           onClick={() => order({ type: "craft", recipe: id })}
         >
           {PORT.start}

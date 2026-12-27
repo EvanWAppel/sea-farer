@@ -143,6 +143,20 @@ export function quote(port: Port, good: Good, way: Way, amount: number): number 
   return reckon(port, good, way, amount, Number.POSITIVE_INFINITY).coin;
 }
 
+/** Change what a port thinks of the player, by this many points. */
+export function warm(port: Port, by: number): void {
+  port.goodwill = Math.min(100, Math.max(0, port.goodwill + by));
+}
+
+/**
+ * Trade is good for goodwill, and bringing what a port lacks is better. Taking that away again takes
+ * the extra back, or one crate could be sold to them all day.
+ */
+function please(port: Port, good: Good, way: Way, coin: number): void {
+  warm(port, coin * CLAIM.trade);
+  if (port.lacks.includes(good)) warm(port, coin * CLAIM.wanted * (way === "sell" ? 1 : -1));
+}
+
 export function buy(game: Game, good: Good, amount: number): GameEvent[] {
   const port = portHere(game);
   if (!port) return refuse("not-in-port");
@@ -154,6 +168,7 @@ export function buy(game: Game, good: Good, amount: number): GameEvent[] {
   port.stock[good] -= deal.amount;
   game.ship.hold[good] += deal.amount;
   game.coin -= deal.coin;
+  please(port, good, "buy", deal.coin);
   return [{ type: "bought", good, ...deal }];
 }
 
@@ -167,6 +182,7 @@ export function sell(game: Game, good: Good, amount: number): GameEvent[] {
   port.stock[good] += deal.amount;
   hold[good] -= deal.amount;
   game.coin += deal.coin;
+  please(port, good, "sell", deal.coin);
   return [{ type: "sold", good, ...deal }];
 }
 

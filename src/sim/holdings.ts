@@ -1,14 +1,28 @@
-import type { Good, Goods } from "../content/goods";
-import type { BuildingId } from "../content/holdings";
-import type { Game, GameEvent, Holding, Job } from "./state";
-
-const unbuilt = (task: string): never => {
-  throw new Error(`${task} is not built yet`);
-};
+import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
+import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
+import { HULLS } from "../content/hulls";
+import { noGoods } from "./cargo";
+import { dist } from "./geometry";
+import { type Port, warm } from "./market";
+import { canAfford, pay } from "./port";
+import { controls } from "./regions";
+import {
+  type Game,
+  type GameEvent,
+  type Holding,
+  type Job,
+  type Refusal,
+  refuse,
+  ticksIn,
+} from "./state";
+import { atCoast, coastRadius, type Island, islandById } from "./world";
 
 export function holdingOn(game: Pick<Game, "holdings">, island: number): Holding | null {
   return game.holdings.find((h) => h.island === island) ?? null;
 }
+
+const portOn = ({ world }: Game, island: number): Port | null =>
+  world.ports.find((p) => p.island === island) ?? null;
 
 /** Somewhere goods are kept: home, or an island you hold. `stores` is the real thing, not a copy. */
 export interface Depot {
@@ -25,50 +39,237 @@ export interface Depot {
   room: number;
 }
 
-/** The depot the ship is anchored at, if it is. */
-export function depotHere(_game: Game): Depot | null {
-  return null; // T-401
+/** The most of any one good kept on an island you hold. */
+export const roomAt = ({ buildings }: Pick<Holding, "buildings">): number =>
+  buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room;
+
+/** The depot on an island, wherever the ship is. Null if the island isn't yours. */
+export function depotOn(game: Game, island: number): Depot | null {
+  if (island === game.home) {
+    const { stores, job } = game;
+    const room = Number.POSITIVE_INFINITY;
+    return { island, stores, holding: null, workshop: true, job, harbour: true, room };
+  }
+  const holding = holdingOn(game, island);
+  if (!holding) return null;
+  const { stores, job, buildings } = holding;
+  return {
+    island,
+    stores,
+    holding,
+    workshop: buildings.includes("workshop"),
+    job,
+    harbour: buildings.includes("harbour") || portOn(game, island) !== null,
+    room: roomAt(holding),
+  };
 }
 
+/** The places the ship is anchored at, nearest first: a narrow channel can put two in reach. */
+export function inReach<T extends { island: number }>(game: Game, places: readonly T[]): T[] {
+  const { ship, world } = game;
+  if (!ship.anchored) return [];
+  const off = (place: T) => {
+    const island = islandById(world, place.island);
+    return (
+      dist(island, ship) - coastRadius(island, Math.atan2(ship.y - island.y, ship.x - island.x))
+    );
+  };
+  return places
+    .filter((p) => atCoast(islandById(world, p.island), ship))
+    .sort((a, b) => off(a) - off(b));
+}
+
+/** The depot the ship is anchored at, if it is. */
+export function depotHere(game: Game): Depot | null {
+  const [here] = [...inReach(game, [{ island: game.home }]), ...inReach(game, game.holdings)];
+  return here ? depotOn(game, here.island) : null;
+}
+
+/** The held island the ship is anchored at, if it is, even with home in reach as well. */
+const holdingHere = (game: Game): Holding | null => inReach(game, game.holdings)[0] ?? null;
+
 /** Why the island here can't be claimed this way now, or null if it can. */
-export type ClaimBar = "not-here" | "held" | "goodwill" | "no-coin" | "short" | "no-hands" | "home";
+export type ClaimBar =
+  "not-here" | "held" | "goodwill" | "no-coin" | "short" | "no-hands" | "unarmed" | "home";
+
+export interface Claim {
+  island: number;
+  how: Holding["how"];
+  bar: ClaimBar | null;
+}
+
+/** What stands in the way of claiming an island that could be claimed like this. */
+function barTo(game: Game, island: number, how: Holding["how"]): (ClaimBar & Refusal) | null {
+  const { ship } = game;
+  if (how === "force") return ship.gear.includes("muskets") ? null : "unarmed";
+  if (how === "outpost") {
+    if (!canAfford(game, CLAIM.outpost)) return "short";
+    return ship.hands > CLAIM.hands ? null : "no-hands";
+  }
+  const goodwill = portOn(game, island)?.goodwill ?? 0;
+  if (goodwill < CLAIM.goodwill) return "goodwill";
+  return game.coin < askingPrice(goodwill) ? "no-coin" : null;
+}
+
+const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
+  id !== home && world.regions[region]?.ring !== "hub";
 
 /** The ways the island the ship is anchored at could be claimed, and what stands in the way of each. */
-export function claimsHere(
-  _game: Game,
-): { island: number; how: "agreement" | "outpost" | "force"; bar: ClaimBar | null }[] {
-  return []; // T-401
+export function claimsHere(game: Game): Claim[] {
+  const free = game.world.islands
+    .filter((i) => canBeHeld(game, i) && !holdingOn(game, i.id))
+    .map((i) => ({ island: i.id }));
+  return inReach(game, free).flatMap(({ island }) => {
+    const ways = portOn(game, island) ? (["agreement", "force"] as const) : (["outpost"] as const);
+    return ways.map((how) => ({ island, how, bar: barTo(game, island, how) }));
+  });
 }
 
 /** Coin a port wants for coming over to you, at its present goodwill. */
-export function askingPrice(_goodwill: number): number {
-  return unbuilt("T-401");
+export function askingPrice(goodwill: number): number {
+  const past = Math.max(0, goodwill - CLAIM.goodwill) / (100 - CLAIM.goodwill);
+  return Math.ceil(CLAIM.coin * (1 - (1 - CLAIM.least) * past));
 }
 
-export function claim(_game: Game, _how: "agreement" | "outpost"): GameEvent[] {
-  return unbuilt("T-401");
+export function claim(game: Game, how: "agreement" | "outpost"): GameEvent[] {
+  const here = claimsHere(game).find((c) => c.how === how);
+  if (!here) return refuse("not-now");
+  const { island } = here;
+  const bar = barTo(game, island, how);
+  if (bar) return refuse(bar);
+  if (how === "agreement") game.coin -= askingPrice(portOn(game, island)?.goodwill ?? 0);
+  else {
+    pay(game, CLAIM.outpost);
+    game.ship.hands -= CLAIM.hands;
+  }
+  return takeIsland(game, island, how);
 }
 
 /** Add an island to what you hold. Used by every way of claiming one. */
-export function takeIsland(_game: Game, _island: number, _how: Holding["how"]): GameEvent[] {
-  return unbuilt("T-401");
+export function takeIsland(game: Game, island: number, how: Holding["how"]): GameEvent[] {
+  const land = islandById(game.world, island);
+  if (!canBeHeld(game, land) || holdingOn(game, island))
+    throw new Error(`island ${island} can't be taken`);
+  const { region } = land;
+  const had = controls(game, region);
+  const holding: Holding = {
+    island,
+    how,
+    since: game.tick,
+    stores: noGoods(),
+    job: null,
+    stability: STABILITY.start[how],
+    stage: stageAt(STABILITY.start[how]),
+    warned: game.tick,
+    garrison: how === "outpost" ? CLAIM.hands : 0,
+    buildings: [],
+    building: null,
+    visited: game.tick,
+    meal: 0,
+    making: 0,
+    saidHungry: false,
+    quiet: 0,
+    raid: null,
+    rested: game.tick,
+  };
+  game.holdings.push(holding);
+  const port = portOn(game, island);
+  if (port) handOver(game, port);
+  if (how === "force") resent(game, region);
+  const events: GameEvent[] = [{ type: "claimed", island, how }];
+  if (!had && controls(game, region)) events.push({ type: "region-won", region });
+  return events;
+}
+
+/** The stage an island begins in, at this much stability. */
+function stageAt(stability: number): Holding["stage"] {
+  const { grumbling, raids, unrest } = STABILITY.falls;
+  if (stability < unrest) return "unrest";
+  if (stability < raids) return "raids";
+  return stability < grumbling ? "grumbling" : "calm";
+}
+
+/** A port that comes over to you puts a little of what it usually keeps in your stores. */
+function handOver(game: Game, { island, stock, usual }: Port): void {
+  const depot = depotOn(game, island) as Depot;
+  for (const good of Object.keys(usual) as Good[]) {
+    const gift = Math.min(stock[good], Math.floor(usual[good] * CLAIM.gift));
+    stock[good] -= shelve(depot, good, gift);
+  }
+}
+
+/** Every port in a region thinks less of somebody who took an island there by force. */
+function resent(game: Game, region: number): void {
+  for (const port of game.world.ports)
+    if (islandById(game.world, port.island).region === region) warm(port, CLAIM.force);
 }
 
 /** Move hands between the ship and the garrison: positive puts them ashore. */
-export function station(_game: Game, _hands: number): GameEvent[] {
-  return unbuilt("T-405");
+export function station(game: Game, hands: number): GameEvent[] {
+  const holding = holdingHere(game);
+  if (!holding) return refuse("not-yours");
+  const { ship } = game;
+  const aboard = ship.hands - hands;
+  const ashore = holding.garrison + hands;
+  if (aboard < 1 || aboard > HULLS[ship.kind].maxHands || ashore < 0) return refuse("no-hands");
+  ship.hands = aboard;
+  holding.garrison = ashore;
+  return [];
 }
 
-export function build(_game: Game, _building: BuildingId): GameEvent[] {
-  return unbuilt("T-405");
+export function build(game: Game, building: BuildingId): GameEvent[] {
+  const holding = holdingHere(game);
+  if (!holding) return refuse("not-yours");
+  // A port comes with a harbour.
+  const has =
+    holding.buildings.includes(building) ||
+    (building === "harbour" && portOn(game, holding.island) !== null);
+  if (has) return refuse("built");
+  if (holding.building) return refuse("busy");
+  const { needs, days } = BUILDINGS[building];
+  if (!canAfford(game, needs)) return refuse("short");
+  pay(game, needs);
+  holding.building = { id: building, ready: game.tick + ticksIn(days) };
+  return [];
 }
 
-/** Let an island go. */
-export function abandon(_game: Game, _island: number): GameEvent[] {
-  return unbuilt("T-401");
+/** Let an island go. Whatever and whoever is there stays there. */
+export function abandon(game: Game, island: number): GameEvent[] {
+  if (!holdingOn(game, island)) return refuse("not-yours");
+  const { region } = islandById(game.world, island);
+  const had = controls(game, region);
+  game.holdings = game.holdings.filter((h) => h.island !== island);
+  // Or a port could be let go and won back, for its gift and its fresh start, as often as you like.
+  const port = portOn(game, island);
+  if (port) warm(port, CLAIM.abandoned);
+  const events: GameEvent[] = [{ type: "holding-lost", island, why: null }];
+  if (had && !controls(game, region)) events.push({ type: "region-lost", region });
+  return events;
 }
 
-/** Put a good into or out of a depot's stores, within its room. */
-export function shelve(_depot: Depot, _good: Good, _amount: number): number {
-  return unbuilt("T-401");
+/** Put a good into a depot's stores, or with a minus, take it out. Returns how much moved. */
+export function shelve(depot: Pick<Depot, "stores" | "room">, good: Good, amount: number): number {
+  const { stores, room } = depot;
+  const n =
+    amount > 0
+      ? Math.min(amount, Math.max(0, room - stores[good]))
+      : Math.max(amount, 0 - stores[good]);
+  stores[good] += n;
+  return n;
+}
+
+/**
+ * Move the goods a workshop has finished into the stores beside it, at home or on an island you
+ * hold. What there is no room for stays with the job. Returns whether that was all of it.
+ */
+export function unload(place: Pick<Holding, "stores" | "job">, room: number): boolean {
+  const { stores, job } = place;
+  if (!job) throw new Error("no job to unload");
+  const { makes }: Recipe = RECIPES[job.recipe];
+  if (!("good" in makes)) throw new Error(`${job.recipe} makes no goods`);
+  const made = job.left ?? makes.amount;
+  const left = made - shelve({ stores, room }, makes.good, made);
+  // A new job, not the old one changed: a forecast shares the old one with the game.
+  place.job = left > 0 ? { ...job, left } : null;
+  return left === 0;
 }

@@ -1,12 +1,14 @@
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { PORT, SHIP } from "../../content/text";
 import { capacity, roomFor, weightOf } from "../../sim/cargo";
+import { depotHere } from "../../sim/holdings";
 import { toHand } from "../../sim/port";
 import { EVERYTHING, type Section } from "./section";
 
 /** At home: moving things between the hold and the shelves. */
 export function Stores({ game, order }: Section) {
   const { hold } = game.ship;
+  const stores = depotHere(game)?.stores ?? game.stores;
   const rows = GOOD_IDS.filter((g) => toHand(game, g) > 0);
   const cargo = GOOD_IDS.filter((g) => g !== "provisions" && hold[g] > 0);
   return (
@@ -45,13 +47,13 @@ export function Stores({ game, order }: Section) {
                 <td>
                   <Move way="store" good={good} order={order} most={hold[good]} />
                 </td>
-                <td data-testid={`stores-${good}`}>{game.stores[good]}</td>
+                <td data-testid={`stores-${good}`}>{stores[good]}</td>
                 <td>
                   <Move
                     way="load"
                     good={good}
                     order={order}
-                    most={Math.min(game.stores[good], roomFor(game, good))}
+                    most={Math.min(stores[good], roomFor(game, good))}
                   />
                 </td>
               </tr>
