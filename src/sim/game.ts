@@ -60,6 +60,7 @@ export function newGame(name: string): Game {
     battle: null,
     stake: null,
     holdings: [],
+    wary: [],
   };
   home.seen = true;
   lookAround(game);

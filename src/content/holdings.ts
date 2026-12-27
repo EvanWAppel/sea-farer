@@ -63,7 +63,7 @@ export const CLAIM = {
   least: 0.25,
   /** The share of its usual stock it hands over on coming over to you. */
   gift: 0.1,
-  /** Goodwill a port starts with, gains for each coin of trade, and more for goods it lacks. */
+  /** Goodwill a port starts with, gains or loses for each coin of trade, and more for goods it lacks. */
   starts: 10,
   trade: 0.03,
   wanted: 0.1,
@@ -71,6 +71,10 @@ export const CLAIM = {
   force: -40,
   /** What letting a port go costs you in its goodwill. */
   abandoned: -40,
+  /** Goodwill runs from minus this to this. */
+  most: 100,
+  /** Days until an island you let go, or that threw you out, will have you back by any means. */
+  wary: 5,
 } as const;
 
 /** What a holding needs by way of defence before it feels safe, by ring. */

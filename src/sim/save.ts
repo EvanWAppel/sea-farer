@@ -81,7 +81,7 @@ function addOthers(old: unknown): unknown {
 function addHoldings(old: unknown): unknown {
   if (!isRecord(old) || !isRecord(old.world) || !Array.isArray(old.world.ports)) return old;
   const ports = old.world.ports.map((p) => (isRecord(p) ? { ...p, goodwill: CLAIM.starts } : p));
-  return { ...old, world: { ...old.world, ports }, stake: null, holdings: [] };
+  return { ...old, world: { ...old.world, ports }, stake: null, holdings: [], wary: [] };
 }
 
 export class SaveError extends Error {}
