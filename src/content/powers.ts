@@ -1,7 +1,7 @@
 /** The four other powers. Numbers are *start values*, names and words drafted for Evan's edit (T-608). */
 import type { Good } from "./goods";
 
-type OuterRing = "inner" | "middle" | "rim";
+export type OuterRing = "inner" | "middle" | "rim";
 
 export interface PowerClass {
   name: string;
@@ -42,8 +42,8 @@ export const POWERS = {
     about: "Merchants who believe that anything unattended is abandoned.",
     ring: "middle",
     islands: 7,
-    coin: 300,
-    temper: { settle: 1.1, attack: 0.8, guard: 0.8, trade: 1.8, prey: 1.6 },
+    coin: 240,
+    temper: { settle: 0.95, attack: 0.8, guard: 0.8, trade: 1.8, prey: 1.6 },
     earns: 1.17,
     hires: 1.22,
     pace: 1,
@@ -146,8 +146,11 @@ export const SCHEMES = {
   thrift: 0.35,
   /** What an island is worth for being the enemy's, next to what it earns. */
   spite: 0.4,
-  /** What a free port is worth, next to that. It would have traded with them anyway. */
-  free: 0.45,
+  /**
+   * What a free port is worth, next to that, by ring. It would have traded with them anyway. Low where
+   * the player starts, or there would be nobody left to talk round.
+   */
+  free: { inner: 0.12, middle: 0.3, rim: 0.4 },
   /** What a wall is worth where nobody is near, near somebody, and near an enemy. */
   threat: { none: 0.2, near: 0.5, war: 1.6 },
   /** The most added to an island's strength at once, next to the usual. */
@@ -157,6 +160,8 @@ export const SCHEMES = {
   war: 1,
   /** A power that likes preying this much will do it to the player without a war. */
   preys: 1.2,
+  /** unless it thinks this well of them. */
+  spares: 25,
   /** What each kind of trouble on an island of the player's adds to its charms. */
   unhappy: { calm: 0, grumbling: 0.3, raids: 0.6, unrest: 1 },
 } as const;

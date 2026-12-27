@@ -118,6 +118,20 @@ describe("attacking", () => {
     }
   });
 
+  it("wants free ports less the nearer they are to the hub", () => {
+    const { inner, middle, rim } = SCHEMES.free;
+    expect(inner).toBeLessThan(middle);
+    expect(middle).toBeLessThan(rim);
+    const { game } = alone("unmoored", "inner");
+    const [port] = islandsWith(game, "inner", true);
+    const often = () => at(game, "unmoored", port?.id ?? -1).length;
+    const before = often();
+    // The same port, on the rim, where it is better defended as well.
+    const region = game.world.regions[port?.region ?? -1];
+    if (region) region.ring = "rim";
+    expect(often()).toBeGreaterThan(before + 5);
+  });
+
   it("counts a patrol among the defenders", () => {
     const { game, theirs } = facing("unmoored", "salvage");
     war(game, "unmoored", "salvage");
@@ -434,6 +448,16 @@ describe("the player's islands", () => {
       expect(wanted(id, "war")).toBe(3);
       expect(wanted(id, "truce") + wanted(id, "pact")).toBe(0);
     }
+  });
+
+  it("are spared in peace by a power that preys, once it likes the player enough, but not in a war", () => {
+    const { game, power } = beside("salvage");
+    power.view = SCHEMES.spares - 1;
+    expect(found(game, "salvage")).toHaveLength(3);
+    power.view = SCHEMES.spares;
+    expect(found(game, "salvage")).toEqual([]);
+    power.terms.kind = "war";
+    expect(found(game, "salvage")).toHaveLength(3);
   });
 
   it("are wanted for their own sake in a war, and only then, by a power with too much already", () => {

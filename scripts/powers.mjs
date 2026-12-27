@@ -70,6 +70,10 @@ function report(all, days) {
       );
     console.log();
   }
+  row("free ports", ...marks.map((d) => `day ${d}`));
+  for (const ring of ["inner", "middle", "rim"])
+    row(ring, ...marks.map((d) => percent(mean(all.map((c) => at(c, d).free[ring])))));
+  console.log();
   row("largest", ...marks.map((d) => `day ${d}`));
   for (const id of ids)
     row(id, ...marks.map((d) => percent(mean(all.map((c) => lead(at(c, d), id))))));

@@ -1,8 +1,8 @@
 import { REGION } from "../content/holdings";
-import { POWER_IDS, type PowerId } from "../content/powers";
+import { type OuterRing, POWER_IDS, type PowerId } from "../content/powers";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { newGame } from "../sim/game";
-
+import { domainOn } from "../sim/holdings";
 import { passPowers } from "../sim/powers";
 import { regionOf } from "../sim/regions";
 import { type Game, type GameEvent, ticksIn } from "../sim/state";
@@ -33,6 +33,8 @@ export interface Standing {
   islands: Record<PowerId, number>;
   regions: Record<PowerId, number>;
   coin: Record<PowerId, number>;
+  /** Share of the ports in each ring that nobody holds. */
+  free: Record<OuterRing, number>;
 }
 
 export interface Chronicle {
@@ -57,8 +59,15 @@ export function standing(game: Game, day: number): Standing {
   }
   const controls = (id: PowerId) =>
     [...held].filter(([key, n]) => key.startsWith(`${id} `) && n >= REGION.hold).length;
+  const freeIn = (ring: OuterRing) => {
+    const ports = game.world.ports.filter(
+      ({ island }) => game.world.regions[regionOf(game, island)]?.ring === ring,
+    );
+    return ports.filter(({ island }) => !domainOn(game, island)).length / ports.length;
+  };
   return {
     day,
+    free: { inner: freeIn("inner"), middle: freeIn("middle"), rim: freeIn("rim") },
     islands: each((id) => game.domains.filter((d) => d.by === id).length),
     regions: each(controls),
     coin: each((id) => game.powers.find((p) => p.id === id)?.coin ?? 0),

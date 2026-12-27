@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sceneOf } from "../../src/app/replay";
 import { Session } from "../../src/app/session";
 import { partedLine, stoodUpLine } from "../../src/app/talking";
+import { MEETING_WORDS } from "../../src/content/boats";
 import { SENT_WORDS } from "../../src/content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../../src/content/fight-words";
 import { MARKET, NOTICE, REFUSED } from "../../src/content/text";
@@ -246,6 +247,8 @@ describe("a fight, as shown", () => {
       expect(s.pending.length).toBeGreaterThan(0);
       expect(s.speed).toBe(1);
       expect(s.aside).toContain(BATTLE.first.them);
+      // First, what the pirate thinks of being told no.
+      expect(MEETING_WORDS.refusedToll).toContain(s.aside?.replace(` ${BATTLE.first.them}`, ""));
       expect(scene.log).toEqual([]);
       expect(scene.fighters.map((f) => [f.rig, f.hull, f.hands])).toEqual([
         [100, 100, 5],
@@ -398,6 +401,23 @@ describe("a fight, as shown", () => {
     s.leaveFight();
     play(s, 0.1);
     expect(said(s)).toHaveLength(1);
+  });
+
+  it("doesn't leave time owed at a stop to be made up afterwards", () => {
+    const s = new Session(newGame("owed"));
+    s.setSpeed(4);
+    let ticks = 0;
+    sim.step = (game) => {
+      ticks++;
+      if (ticks === 1) meet(game, addBoat(game, "trader"));
+      return [];
+    };
+    s.frame(100); // twelve ticks' worth, stopped by the first
+    expect(ticks).toBe(1);
+    s.game.meeting = null;
+    s.setSpeed(1);
+    s.frame(1);
+    expect(ticks).toBeLessThanOrEqual(2);
   });
 
   it("isn't hurried along by letting go of the tiller", () => {

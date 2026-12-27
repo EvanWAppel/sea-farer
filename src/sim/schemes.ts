@@ -14,7 +14,7 @@ import {
 import { dist } from "./geometry";
 import { portOn } from "./holdings";
 import { defenceOf, holdOdds, militiaOf } from "./raids";
-import { landOf, regionOf } from "./regions";
+import { landOf, outerRing, regionOf } from "./regions";
 import { declareWar, isNear, realmsOf, warLevel } from "./rivalry";
 import { next } from "./rng";
 import { type Game, type GameEvent, type Holding, type Power, ticksIn } from "./state";
@@ -141,7 +141,7 @@ function attacking(game: Game, power: Power, mine: readonly Island[]): Scheme[] 
     if (!reach || isLastFree(game, to.id)) return [];
     const defence = theirs ? guardedBy(game, theirs) : militiaOf(game, to.id);
     const gain = Math.max(0, gainOf(game, power, to.id, mine.length));
-    const prize = theirs ? gain + SCHEMES.spite : gain * SCHEMES.free;
+    const prize = theirs ? gain + SCHEMES.spite : gain * SCHEMES.free[outerRing(game, to.region)];
     const plan = weigh(game, power, to.id, defence, prize);
     if (!plan) return [];
     const { strength, weight } = plan;
@@ -183,7 +183,8 @@ export interface Target {
 /** The player's islands that a power would like to have, by the same reasoning as anybody's. */
 export function targetsAmong(game: Game, power: Power): Target[] {
   const { kind } = power.terms;
-  const preys = kind === "peace" && POWERS[power.id].temper.prey >= SCHEMES.preys;
+  const grasping = POWERS[power.id].temper.prey >= SCHEMES.preys;
+  const preys = kind === "peace" && grasping && power.view < SCHEMES.spares;
   if (game.holdings.length < REALM.modest || !(kind === "war" || preys)) return [];
   const mine = ownIslands(game, power);
   const free = game.holdings.filter((h) => !h.raid && game.tick >= h.rested);
