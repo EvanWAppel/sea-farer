@@ -271,9 +271,13 @@ export function loseFleet(game: Game, island: number): string[] {
 }
 
 /** An island has stopped being the player's, and so have the ships there. Nobody comes to attack it. */
-export function holdingLost(game: Game, island: number, why: "revolt" | PowerId | null): GameEvent {
+export function holdingLost(
+  game: Game,
+  island: number,
+  why: "revolt" | PowerId | null,
+): GameEvent[] {
   callHome(game, (f) => f.why === "attack" && f.to === island);
   const ships = loseFleet(game, island);
-  forgetIsland(game, island);
-  return { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
+  const lost: GameEvent = { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
+  return [lost, ...forgetIsland(game, island)];
 }

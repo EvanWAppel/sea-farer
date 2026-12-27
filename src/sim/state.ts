@@ -549,6 +549,8 @@ export type GameEvent =
   | { type: "captain-gone"; name: string; called: string; by: PowerId | null; ship: boolean }
   | { type: "captain-raid"; id: number; on: PowerId; won: boolean; coin: number }
   | { type: "captain-sunk"; name: string; called: string }
+  /** What they had been told to do is over, by itself: an island it was about is lost, or the war is. */
+  | { type: "captain-idle"; id: number; why: "island" | "peace" }
   /** Only from ports the player has seen. */
   | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */

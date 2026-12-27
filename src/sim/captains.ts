@@ -77,7 +77,7 @@ export const applicantHere = (game: Game): Applicant | null =>
   portHere(game)?.bridge?.captain ?? null;
 
 /** Hands a ship needs before anybody would take it out. */
-const missingHands = (ship: Ship): number =>
+export const missingHands = (ship: Ship): number =>
   Math.max(0, leastHands(ship.kind, effectsAboard(ship)) - ship.hands);
 
 /** Coin to put somebody in command of a ship, with the hands they have to bring. */

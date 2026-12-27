@@ -284,7 +284,7 @@ export function abandon(game: Game, island: number): GameEvent[] {
   bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events: GameEvent[] = [holdingLost(game, island, null)];
+  const events = holdingLost(game, island, null);
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }

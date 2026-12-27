@@ -353,5 +353,5 @@ function revolt(game: Game, { island }: Holding): GameEvent[] {
   // What they already hold against the player isn't halved along with the rest.
   if (port && port.goodwill > 0) port.goodwill *= STABILITY.remembers;
   bewary(game, island, CLAIM.wary);
-  return [holdingLost(game, island, "revolt")];
+  return holdingLost(game, island, "revolt");
 }

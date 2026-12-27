@@ -9,9 +9,9 @@ import {
   ORDERING,
   WHERE,
 } from "../content/captain-words";
-import { CAPTAINS, type Habit, LOYALTY, RAIDING } from "../content/captains";
+import { CAPTAINS, type Habit, LOYALTY } from "../content/captains";
 import { FORAY } from "../content/company";
-import { start } from "../content/empire-words";
+import { inside, start } from "../content/empire-words";
 import { GOOD_IDS } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import type { PowerId } from "../content/powers";
@@ -27,6 +27,7 @@ import {
   driftOf,
   habitOf,
   hireFee,
+  missingHands,
   moodOf,
   promoteFee,
 } from "../sim/captains";
@@ -42,6 +43,7 @@ import type { Boat, Captain, CaptainMood, Game, LaidUp, Order } from "../sim/sta
 import { isArmed, strengthNow, strengthOf } from "../sim/strength";
 import { nameOf } from "./empire";
 import { asPercent } from "./orders";
+import { firstStop, toPatrol, toRaid } from "./passage";
 import { shortOf } from "./powers";
 import { aboardOf, conditionOf, fleetOf, gearWords, placeName } from "./ships";
 import { whyNot } from "./trial";
@@ -100,7 +102,13 @@ export function hiringHere(game: Game): Hiring | null {
       which,
       called,
       name: HIRING.name(called),
-      says: HIRING.says(hullName(hull), place, hireFee(applicant, laid), wage(hull)),
+      says: HIRING.says(
+        hullName(hull),
+        place,
+        hireFee(applicant, laid),
+        missingHands(laid.ship),
+        wage(hull),
+      ),
       condition: `${condition} ${CAPTAIN_WORDS.aboard}: ${aboard.toLowerCase()}.`,
       bar: why && whyNot("hire-captain", why),
     };
@@ -111,7 +119,8 @@ export function hiringHere(game: Game): Hiring | null {
 
 // ---- Who they are, and how they are
 
-const regionName = (game: Game, region: number): string => game.world.regions[region]?.name ?? "";
+const regionName = (game: Game, region: number): string =>
+  inside(game.world.regions[region]?.name ?? "");
 
 export function orderWords(game: Game, order: Order | null): string {
   const { fullOrder, idle } = CAPTAIN_WORDS;
@@ -152,9 +161,10 @@ export interface MoodReport {
   until: string | null;
 }
 
-/** The reasons behind `driftOf`, each worked out as if it were the only one. */
+/** The reasons behind `driftOf`, each worked out as if it were the only one. Nothing moves somebody who is leaving. */
 function reasonsFor(captain: Captain): MoodReport["reasons"] {
   const { content, idle, unpaid } = MOOD_WORDS;
+  if (captain.loyalty <= 0) return [];
   const reasons = [];
   if (captain.order === null)
     reasons.push({ label: idle as string, by: driftOf({ ...captain, owed: 0 }) });
@@ -166,28 +176,54 @@ function reasonsFor(captain: Captain): MoodReport["reasons"] {
   return reasons.length > 0 ? reasons : [{ label: content, by: driftOf(captain) }];
 }
 
-function untilWords(captain: Captain): string | null {
-  const { loyalty } = captain;
-  const drift = driftOf(captain);
-  if (loyalty <= 0) return MOOD_WORDS.done;
-  if (drift >= 0) return null;
+/** Whether there isn't the coin for what captains are owed, so that they go on being owed more. */
+const isBroke = (game: Game): boolean =>
+  game.coin <
+  Math.max(
+    1,
+    game.captains.reduce((sum, c) => sum + Math.floor(c.owed), 0),
+  );
+
+/**
+ * Days until somebody thinks this little of the player, or infinity if they never will as things are.
+ * Hour by hour, as it goes, because debt grows and matters more as it does.
+ */
+function daysTo(game: Game, captain: Captain, least: number): number {
+  if (!isBroke(game)) {
+    const drift = driftOf(captain);
+    return drift < 0 ? (captain.loyalty - least) / -drift : Number.POSITIVE_INFINITY;
+  }
+  const wage = captainWage(captain, captain.ship);
+  const later = { ...captain };
+  let hours = 0;
+  for (; later.loyalty > least; hours++) {
+    later.owed = Math.min(wage * CAPTAINS.owed, later.owed + wage / 24);
+    later.loyalty += driftOf(later) / 24;
+  }
+  return hours / 24;
+}
+
+function untilWords(game: Game, captain: Captain): string | null {
+  if (captain.loyalty <= 0) return MOOD_WORDS.done;
   const { sour, forSale } = LOYALTY;
   const [next, least] = {
     content: ["sour", sour] as const,
     sour: ["for-sale", forSale] as const,
     "for-sale": ["gone", 0] as const,
   }[moodOf(captain)];
-  return MOOD_WORDS.until[next]((loyalty - least) / -drift);
+  const n = daysTo(game, captain, least);
+  if (n === Number.POSITIVE_INFINITY) return null;
+  return (isBroke(game) ? MOOD_WORDS.unpaidUntil : MOOD_WORDS.until)[next](n);
 }
 
-export function moodReport(captain: Captain): MoodReport {
+export function moodReport(game: Game, captain: Captain): MoodReport {
   const is = moodOf(captain);
   return {
     is,
     name: CAPTAIN_WORDS.moods[is],
     at: captain.loyalty,
     reasons: reasonsFor(captain),
-    until: untilWords(captain),
+    until: untilWords(game, captain),
   };
 }
 
@@ -219,6 +255,9 @@ export function offerFrom(game: Game, { id, name, called, offer }: Captain): Off
   };
 }
 
+/** Whether they have been waiting for their pay long enough to mind. */
+export const isLate = ({ owed }: Captain): boolean => owed >= 1;
+
 export interface CaptainReport extends HabitReport {
   id: number;
   ship: string;
@@ -229,7 +268,6 @@ export interface CaptainReport extends HabitReport {
   order: string;
   wage: string;
   owed: string;
-  /** Whether they have been waiting long enough for their pay to mind. */
   late: boolean;
   mood: MoodReport;
   offer: OfferReport | null;
@@ -248,8 +286,8 @@ export function captainReport(game: Game, captain: Captain): CaptainReport {
     order: orderWords(game, order),
     wage: CAPTAIN_WORDS.wage(captainWage(captain, ship)),
     owed: CAPTAIN_WORDS.owed(owed, daysBehind(captain)),
-    late: owed >= 1,
-    mood: moodReport(captain),
+    late: isLate(captain),
+    mood: moodReport(game, captain),
     offer: offerFrom(game, captain),
   };
 }
@@ -265,6 +303,10 @@ export function captainAboard(
   const about = AT_SEA.card(called, hullName(ship.kind), orderWords(game, order));
   return { id: captain.id, name, about };
 }
+
+/** Those who could be told to do something, and have nothing to do. */
+export const idlers = (game: Game): Captain[] =>
+  game.captains.filter((c) => c.order === null && orderBar(c) === null);
 
 /** Coin a day for all of them. */
 export const payroll = (game: Game): number =>
@@ -354,10 +396,6 @@ export function placesFor(
   return { from: from_(to), to: from_(from) };
 }
 
-/** Days until a captain has done whatever they are in the middle of. */
-const busyFor = (game: Game, { leg, ready }: Captain): number =>
-  leg ? daysUntil(game, leg.lands) + CAPTAINS.turnround : Math.max(0, daysUntil(game, ready));
-
 export interface OrderReport {
   name: string;
   says: string;
@@ -369,10 +407,12 @@ export interface OrderReport {
 export function runWords(game: Game, captain: Captain, { from, to }: Run): OrderReport {
   const { supply } = ORDERING;
   const [load, bring] = [placeName(game, from), placeName(game, to)];
-  const first = busyFor(game, captain) + sailDays(game, captain, from);
+  const stop = firstStop(game, captain);
+  const isAt = stop.island === from;
+  const first = isAt ? stop.comes : stop.leaves + sailDays(game, captain, from, stop.island);
   const says = [
     supply.way(sailDays(game, captain, to, from)),
-    ...(captain.island === from && !captain.leg ? [] : [supply.first(load, first)]),
+    ...(isAt && first === 0 ? [] : [supply.first(load, first)]),
     supply.back,
   ];
   const wants = wantedAt(game, depotAt(game, to), "provisions") > 0;
@@ -394,52 +434,39 @@ export interface PatrolReport {
   raids: string[];
 }
 
-/** Days a captain spends in harbour first, being mended, before going on patrol somewhere. */
-function mendingFor(game: Game, captain: Captain, region: number): number {
-  const { ship, island, leg } = captain;
-  if (leg) return 0;
-  const isThere = regionOf(game, island) === region;
-  const least = isThere ? RAIDING.mend : depotOn(game, island)?.harbour ? HULL.max : 0;
-  return Math.max(0, least - ship.hull) / RAIDING.mends;
-}
-
 /** Regions with an island of the player's in them: those with nobody there first, and then those with most. */
 export function patrolsFor(game: Game, captain: Captain): PatrolReport[] {
   const { patrol } = ORDERING;
   const at = (island: number) => regionOf(game, island);
-  const inside = (region: number) => game.holdings.filter((h) => at(h.island) === region);
+  const heldAt = (region: number) => game.holdings.filter((h) => at(h.island) === region);
   const regions = [...new Set(game.holdings.map((h) => at(h.island)))];
-  const strength = captainStrength(captain);
+  const now = captainStrength(captain);
   const others = (region: number) =>
-    patrolOver(game, region) - (isWatching(game, captain, region) ? strength : 0);
+    patrolOver(game, region) - (isWatching(game, captain, region) ? now : 0);
   const reports = regions.map((region) => {
     const isThere = isWatching(game, captain, region);
-    const mending = mendingFor(game, captain, region);
-    const way =
-      at(captain.island) === region
-        ? 0
-        : Math.min(...inside(region).map((h) => sailDays(game, captain, h.island)));
-    const days = isThere ? 0 : busyFor(game, captain) + mending + way;
-    const raids = inside(region).flatMap((holding) => {
+    const { days, later, mends } = toPatrol(game, captain, region);
+    const strength = captainStrength(later);
+    const raids = heldAt(region).flatMap((holding) => {
       const { raid, island } = holding;
       if (!raid || isThere) return [];
       const name = nameOf(game, island);
-      if (days >= daysUntil(game, raid.lands)) return [patrol.late(name)];
+      if (days >= daysUntil(game, raid.lands)) return [patrol.late(inside(name))];
       const was = holdOdds(defenceOf(game, holding), raid.strength);
       const would = holdOdds(ashoreOn(holding) + others(region) + strength, raid.strength);
       return [patrol.raid(name, asPercent(was), asPercent(would))];
     });
     const says = [
-      patrol.adds(strength, inside(region).length),
+      patrol.adds(strength, heldAt(region).length),
       ...(others(region) > 0 ? [patrol.others(others(region))] : []),
-      ...(mending > 0 ? [patrol.mend] : []),
+      ...(mends ? [patrol.mend] : []),
       patrol.gets(days),
     ];
     return { region, name: regionName(game, region), says: says.join(" "), raids };
   });
   const order = (a: PatrolReport, b: PatrolReport) =>
     Number(others(a.region) > 0) - Number(others(b.region) > 0) ||
-    inside(b.region).length - inside(a.region).length;
+    heldAt(b.region).length - heldAt(a.region).length;
   return reports.sort(order);
 }
 
@@ -469,23 +496,22 @@ export interface RaidReport {
 /** What there is to take from each power the player is at war with. */
 export function raidsFor(game: Game, captain: Captain): RaidReport[] {
   const { raid } = ORDERING;
-  const own = captainStrength(captain);
+  const { later, mends } = toRaid(game, captain);
+  const own = captainStrength(later);
   return game.powers
     .filter((p) => p.terms.kind === "war")
     .map(({ id }) => {
       const name = raid.name(shortOf(id));
-      const quarry = quarryFor(game, captain, id);
+      const quarry = quarryFor(game, later, id);
       if (!quarry) return { on: id, name, target: raid.nothing, says: "", can: false };
       const { island, strength, fleet, odds, coin } = quarry;
-      // Nobody sets out with less than this much of a hull.
-      const hull = Math.max(captain.ship.hull, FORAY.sound) / HULL.max;
-      const sinks = hull <= (FORAY.beaten * strength) / own;
+      const sinks = later.ship.hull / HULL.max <= (FORAY.beaten * strength) / own;
       const says = [
         raid.odds(strength, own, asPercent(odds), coin),
         sinks ? raid.sinks : raid.limps,
-        ...(captain.ship.hull < FORAY.sound ? [raid.mend] : []),
+        ...(mends ? [raid.mend] : []),
       ].join(" ");
-      const target = (fleet ? raid.cargo : raid.quay)(nameOf(game, island));
+      const target = (fleet ? raid.cargo : raid.quay)(inside(nameOf(game, island)));
       return { on: id, name, target, says, can: true };
     });
 }

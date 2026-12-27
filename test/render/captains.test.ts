@@ -62,6 +62,37 @@ describe("captains on the chart", () => {
     expect(new Set(spots.map((l) => l.replace(/^fillText\(\w+,/, ""))).size).toBe(3);
   });
 
+  it("share one mark with a number on the whole chart, smaller than near by", () => {
+    const { game, islands } = start();
+    const scales = (open: number, size: number) =>
+      drawing(game, open).filter((l) => l === `scale(${size},${size})`).length;
+    // The player's flags are drawn at the same two sizes.
+    const [near, whole] = [scales(0, 1), scales(1, 0.72)];
+    const marks = (open: number, size: number) => scales(open, size) - (size === 1 ? near : whole);
+    for (let i = 0; i < 3; i++) commission(game, game.home);
+    expect(marks(0, 1)).toBe(3);
+    expect(marks(1, 0.72)).toBe(1);
+    expect(names(drawing(game, 1), "3")).toBe(1);
+    // Alone somewhere, or at sea, there is nothing to count.
+    commission(game, islands[0]);
+    sail(game, commission(game, game.home), islands[0]);
+    expect(marks(1, 0.72)).toBe(3);
+    const numbers = drawing(game, 1).filter((l) => /^fillText\(\d,/.test(l));
+    expect(numbers).toHaveLength(1);
+  });
+
+  it("have no line when they are the escort in sight", () => {
+    const { game, islands } = start();
+    const escort = commission(game, game.home, { order: { kind: "escort" } });
+    const boat = alongside(game, escort);
+    sail(game, escort, islands[0]);
+    expect(courses(drawing(game, 0, []))).toBe(1);
+    expect(courses(drawing(game, 0, [boat]))).toBe(0);
+    // Anybody else in sight is going somewhere.
+    escort.order = null;
+    expect(courses(drawing(game, 0, [boat]))).toBe(1);
+  });
+
   it("have a line to where they are going, near by and on the whole chart", () => {
     const { game, islands } = start();
     const captain = commission(game, game.home, { name: "Ada" });

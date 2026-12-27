@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 
 /** How long presses count for nothing once what was pressed has gone. */
-export const SETTLE_MS = 400;
+const SETTLE_MS = 400;
 
 /**
  * For when pressing something takes it away, and whatever was under it, or moves up, is a button too.
@@ -9,15 +9,23 @@ export const SETTLE_MS = 400;
  */
 export function useSettle() {
   const moved = useRef(Number.NEGATIVE_INFINITY);
+  const isSettling = () => performance.now() - moved.current < SETTLE_MS;
   return {
     settle: () => {
       moved.current = performance.now();
     },
+    isSettling,
     /** For `onClickCapture` on whatever holds the buttons. A button pressed with a key clicks as well. */
     ignoreSoon: (e: Event) => {
-      if (performance.now() - moved.current < SETTLE_MS) e.stopPropagation();
+      if (isSettling()) e.stopPropagation();
     },
   };
+}
+export type Settling = ReturnType<typeof useSettle>;
+
+/** For `onKeyDownCapture`, where one button takes another's place: a key held down presses only the first. */
+export function ignoreRepeats(e: KeyboardEvent): void {
+  if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
 }
 
 /** For a card that goes once it is answered: what to do if the keyboard was on one of its buttons. */

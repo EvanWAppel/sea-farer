@@ -53,3 +53,12 @@
   display: grid;
   gap: 0.5rem;
 }
+
+/* Colours are the reader's own, so what they are doing now is marked in the reader's own way. */
+@media (forced-colors: active) {
+  .captains .choice[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -12,7 +12,7 @@ import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
-import { SETTLE_MS } from "./settle";
+import { useSettle } from "./settle";
 import "./captains/captains.css";
 import { Chart, type View, ZOOM, zoomBy } from "./Chart";
 import "./dealing.css";
@@ -59,8 +59,17 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   /** Why the game isn't being saved, if it isn't. A ref too, as the key handlers outlive a render. */
   const [problem, setProblem] = useState<string | null>(null);
   const told = useRef<string | null>(null);
-  /** When somebody waiting was last answered with a key. */
-  const answered = useRef(Number.NEGATIVE_INFINITY);
+  /**
+   * Who was waiting for an answer when the page was last drawn. The next one takes the last one's
+   * place, answered or not, and nobody has read what they want yet.
+   */
+  const { waiting } = session;
+  const seen = useRef(waiting);
+  const settling = useSettle();
+  useLayoutEffect(() => {
+    if (seen.current !== waiting && seen.current !== null) settling.settle();
+    seen.current = waiting;
+  }, [waiting]);
 
   const save = () => {
     let trouble: string | null = null;
@@ -140,10 +149,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
     const answer = (yes: boolean) => {
-      // The next one waiting takes the last one's place. Nobody has read it yet.
-      if (performance.now() - answered.current < SETTLE_MS) return;
-      answered.current = performance.now();
-      session.answer(yes);
+      if (!settling.isSettling() && session.waiting === seen.current) session.answer(yes);
       refresh(undefined);
     };
     const press: Record<string, () => void> = {
@@ -208,6 +214,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         return;
       }
       if (screen && CLOSES[screen] === e.code && !e.repeat) show(null);
+      // Whoever has just been hired there wants telling what for.
+      if (screen === "port" && e.code === "KeyK" && !e.repeat && knowsCaptains(session.game))
+        showCaptain(null);
       if (screen !== null || session.game.meeting || session.scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
@@ -276,6 +285,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           <Chart session={session} view={view} onFrame={onFrame} />
           <Hud
             session={session}
+            settling={settling}
             chartOpen={view.current.chart}
             onChart={toggleChart}
             onMenu={() => show("menu")}
@@ -287,6 +297,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
             onShow={pointOut}
             onOrder={order}
             onSpeed={(speed) => session.setSpeed(speed)}
+            refresh={() => refresh(undefined)}
           />
           {meeting && (
             <Meeting
