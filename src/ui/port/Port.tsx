@@ -1,4 +1,5 @@
 import { ashoreOn } from "../../app/empire";
+import type { PageId } from "../../app/pages";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
@@ -8,13 +9,16 @@ import type { Port as Harbour } from "../../sim/market";
 import { atHome, portHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
 import { Ashore } from "../empire/Ashore";
-import { Modal } from "../Modal";
 import { Chandler } from "./Chandler";
+import { Crew } from "./Crew";
 import { Dues } from "./Dues";
 import { Market } from "./Market";
+import { ShipPage } from "./ShipPage";
+import { Shipyard } from "./Shipyard";
+import { Shore } from "./Shore";
 import { Stores } from "./Stores";
 import { Workshop } from "./Workshop";
-import { Yard } from "./Yard";
+import "./port.css";
 
 export interface Props {
   session: Session;
@@ -35,48 +39,65 @@ function greeting(game: Game, port: Harbour): string {
 const newsOf = ({ makes, lacks }: Harbour) =>
   `${PORT_WORDS.makes(namesOf(makes))} ${PORT_WORDS.lacks(namesOf(lacks))}`;
 
-/** Ashore: at home, with the stores and the workshop, or anywhere else, with a market. */
-export function Port({ session, order, onLeave }: Props) {
-  const { game, aside } = session;
-  if (ashoreOn(game)) return <Ashore session={session} order={order} onLeave={onLeave} />;
+const AT_HOME: readonly PageId[] = ["ship", "crew", "yard", "stores", "workshop"];
+const ABROAD: readonly PageId[] = ["harbour", "crew"];
+
+/** Ashore: at home, on an island of yours, or in somebody else's harbour, with a market. */
+export function Port(props: Props) {
+  const { game } = props.session;
+  if (ashoreOn(game)) return <Ashore {...props} />;
   // Home comes first, even with another harbour in reach.
   const port = atHome(game) ? null : portHere(game);
-  const name = port ? islandById(game.world, port.island).name : PORT.title;
+  return port ? <Abroad {...props} port={port} /> : <Home {...props} />;
+}
+
+function Home({ session: { game, aside }, order, onLeave }: Props) {
+  const at = { game, order };
   return (
-    <Modal label={name} class="port" onClose={onLeave}>
-      <header>
-        <h2>{name}</h2>
-        <p>{port ? greeting(game, port) : PORT.waits}</p>
-        <button type="button" class="primary" data-first onClick={onLeave}>
-          {PORT.leave} (F)
-        </button>
-      </header>
-      {port ? (
+    <Shore
+      game={game}
+      name={PORT.title}
+      says={aside ?? PORT.waits}
+      pages={AT_HOME}
+      onLeave={onLeave}
+    >
+      {(page) => (
         <>
-          <Market game={game} port={port} order={order} />
-          <div>
-            <p class="said" role="status" data-testid="said">
-              {aside ?? newsOf(port)}
-            </p>
-            <Chandler game={game} order={order} />
-            <Dues game={game} order={order} />
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            {aside && (
-              <p class="said" role="status" data-testid="said">
-                {aside}
-              </p>
-            )}
-            <Dues game={game} order={order} />
-            <Stores game={game} order={order} />
-            <Yard game={game} order={order} />
-          </div>
-          <Workshop game={game} order={order} />
+          {page === "ship" && <ShipPage {...at} />}
+          {page === "crew" && <Crew {...at} />}
+          {page === "yard" && <Shipyard {...at} />}
+          {page === "stores" && <Stores {...at} />}
+          {page === "workshop" && <Workshop {...at} />}
         </>
       )}
-    </Modal>
+    </Shore>
+  );
+}
+
+function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { port: Harbour }) {
+  const at = { game, order };
+  return (
+    <Shore
+      game={game}
+      name={islandById(game.world, port.island).name}
+      about={greeting(game, port)}
+      says={aside ?? newsOf(port)}
+      pages={ABROAD}
+      onLeave={onLeave}
+    >
+      {(page) =>
+        page === "harbour" ? (
+          <>
+            <Market {...at} port={port} />
+            <div>
+              <Chandler {...at} />
+              <Dues {...at} />
+            </div>
+          </>
+        ) : (
+          <Crew {...at} />
+        )
+      }
+    </Shore>
   );
 }

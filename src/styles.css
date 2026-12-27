@@ -253,6 +253,10 @@ button.primary {
   color: var(--glow);
 }
 
+.ship details > :not(summary) {
+  padding-left: 1rem;
+}
+
 .modal::backdrop {
   background: rgb(16 24 29 / 35%);
 }
@@ -290,10 +294,6 @@ button.primary {
 button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.trades p {
-  padding-left: 1rem;
 }
 
 .site > p {
@@ -411,10 +411,6 @@ button:disabled {
   padding-top: 0.4rem;
 }
 
-.trades summary {
-  cursor: pointer;
-}
-
 .trades .gift {
   color: var(--glow);
 }
@@ -441,98 +437,6 @@ button:disabled {
   color: var(--red);
 }
 
-.modal.port {
-  width: min(62rem, calc(100% - 2rem));
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem 2rem;
-  align-items: start;
-}
-
-.port header {
-  grid-column: 1 / -1;
-}
-
-.port > div {
-  display: grid;
-  gap: 1.4rem;
-}
-
-.port h3 {
-  font-weight: 400;
-  font-style: italic;
-  font-size: 1.2rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.5rem;
-}
-
-.port table {
-  width: 100%;
-  margin-top: 0.5rem;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.port th {
-  text-align: left;
-  font-weight: 400;
-}
-
-.port td,
-.port th {
-  padding: 0.15rem 0.3rem;
-}
-
-.port thead th {
-  font-size: 0.85rem;
-}
-
-.port .move {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.port .move button {
-  padding: 0.1rem 0.45rem;
-}
-
-.port .recipes {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0.6rem;
-}
-
-.port .recipes li {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.port .recipes button {
-  white-space: nowrap;
-}
-
-.port .recipes p {
-  font-size: 0.9rem;
-}
-
-.port .needs span {
-  margin-right: 0.7rem;
-  white-space: nowrap;
-}
-
-.port .job {
-  margin-bottom: 0.6rem;
-  font-weight: 700;
-}
-
-@media (max-width: 60rem) {
-  .modal.port {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bar .filled {
     transition: none;
@@ -547,9 +451,14 @@ button:disabled {
 }
 
 .ship header {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.8rem;
   align-items: baseline;
+}
+
+.ship summary {
+  cursor: pointer;
 }
 
 .here {

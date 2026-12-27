@@ -2,6 +2,7 @@ import { endingOf } from "../../app/words";
 import { PORT, TRADE } from "../../content/text";
 import { TRADES, type Trade } from "../../content/trades";
 import { canAfford } from "../../sim/port";
+import { Press } from "../Press";
 import type { Section } from "./section";
 
 /** Strange trades, and the chance to be rid of the ones that take payment. */
@@ -20,13 +21,12 @@ export function Dues({ game, order }: Section) {
                 <p>{endingOf(game, held)}</p>
               </div>
               {ending.how === "pay" && (
-                <button
-                  type="button"
-                  disabled={!canAfford(game, ending.goods)}
-                  onClick={() => order({ type: "settle", trade: held.id })}
+                <Press
+                  can={canAfford(game, ending.goods)}
+                  onPress={() => order({ type: "settle", trade: held.id })}
                 >
                   {PORT.settle}
-                </button>
+                </Press>
               )}
             </li>
           );

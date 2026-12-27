@@ -8,16 +8,7 @@ import type { Ship } from "../sim/sailing";
 import type { Boat } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
 import { CLOTH, DECK, FOAM, INK, PAPER, RED, RED_CLOTH, SERIF } from "./ink";
-import {
-  boomEnd,
-  DECK_OVAL,
-  HULL_LENGTH,
-  HULL_PATH,
-  MAST,
-  STAFF,
-  sailPath,
-  trimOf,
-} from "./rigging";
+import { boomEnd, HULL_ART, HULL_LENGTH, STAFF, sailPath, trimOf } from "./rigging";
 
 /** Above this zoom, other boats have their names beside them. */
 const NAMES_ZOOM = 0.42;
@@ -154,33 +145,39 @@ function drawBoat(
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
 
-  const hull = new Path2D(HULL_PATH);
+  const { path, deck, lines, masts } = HULL_ART[ship.kind];
+  const hull = new Path2D(path);
   ctx.fillStyle = look.hull;
   ctx.fill(hull);
   ctx.stroke(hull);
   ctx.fillStyle = DECK;
   ctx.beginPath();
-  ctx.ellipse(DECK_OVAL.x, DECK_OVAL.y, DECK_OVAL.rx, DECK_OVAL.ry, 0, 0, TAU);
+  ctx.ellipse(deck.x, deck.y, deck.rx, deck.ry, 0, 0, TAU);
   ctx.fill();
+  if (lines) ctx.stroke(new Path2D(lines));
 
   const wind = windAt(game.world.wind, ship, secondsOf(game));
   const trim = trimOf(ship.heading, wind.to, noSail, time);
-  if (ship.sail > 0) {
-    const sail = new Path2D(sailPath(trim, ship.sail, ship.rig / RIG.max, time));
-    ctx.fillStyle = look.sail;
-    ctx.fill(sail);
-    ctx.stroke(sail);
+  for (const mast of masts) {
+    if (ship.sail > 0) {
+      const sail = new Path2D(sailPath(trim, ship.sail, ship.rig / RIG.max, time, mast));
+      ctx.fillStyle = look.sail;
+      ctx.fill(sail);
+      ctx.stroke(sail);
+    }
+    const end = boomEnd(trim, ship.sail, mast);
+    ctx.beginPath();
+    ctx.moveTo(mast.x, mast.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
   }
-  const end = boomEnd(trim, ship.sail);
-  ctx.beginPath();
-  ctx.moveTo(MAST.x, MAST.y);
-  ctx.lineTo(end.x, end.y);
-  ctx.stroke();
   if (look.pennant) drawPennant(ctx, trim.toWind, time);
   ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.arc(MAST.x, MAST.y, 1.8, 0, TAU);
-  ctx.fill();
+  for (const { x, y } of masts) {
+    ctx.beginPath();
+    ctx.arc(x, y, 1.8, 0, TAU);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
