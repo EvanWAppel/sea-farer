@@ -4,7 +4,7 @@ import type { Shown } from "../../app/replay";
 import { type Sending, sendingOf } from "../../app/ships";
 import { whyNot } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
-import { SPOILS_WORDS } from "../../content/fight-words";
+import { BATTLE, SPOILS_WORDS } from "../../content/fight-words";
 import { SENDING } from "../../content/fleet-words";
 import { GOOD_IDS, type Goods } from "../../content/goods";
 import { spoilsRoom } from "../../sim/battle";
@@ -19,6 +19,8 @@ const WAYS: readonly Way[] = ["loot", "commandeer", "send", "sink", "release"];
 interface Props {
   game: Game;
   them: Shown;
+  /** Names of those lost in winning it. */
+  missing: readonly string[];
   order: (command: Command) => void;
 }
 
@@ -29,7 +31,7 @@ function holdFor(game: Game, boat: Boat, way: Way): Goods | null {
 }
 
 /** The other side has given up. What happens to their ship is up to the player. */
-export function Spoils({ game, them, order }: Props) {
+export function Spoils({ game, them, missing, order }: Props) {
   if (them.boat === null) throw new Error("nobody beats their own ship");
   const boat = boatById(game, them.boat);
   const best = (way: Way) => {
@@ -51,6 +53,9 @@ export function Spoils({ game, them, order }: Props) {
       <header>
         <h2>{title}</h2>
         <p>{SPOILS_WORDS.about}</p>
+        {missing.length > 0 && (
+          <p data-testid="missing">{BATTLE.missing(listed(missing), missing.length)}</p>
+        )}
       </header>
       <fieldset class="ways">
         <legend class="unseen">{title}</legend>

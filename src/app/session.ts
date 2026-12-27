@@ -1,11 +1,12 @@
 import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
-import { GOOD_IDS, GOODS, RECIPES } from "../content/goods";
+import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { boatsInSight } from "../sim/boats";
+import { noGoods } from "../sim/cargo";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { holdingOn } from "../sim/holdings";
@@ -13,12 +14,21 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import { type BattleNote, type Boat, isHeld, type Refusal } from "../sim/state";
+import { type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
 import { nameOf } from "./empire";
 import { fleetLine } from "./fleet-news";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
-import { type Joined, openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
+import {
+  fallenIn,
+  type Joined,
+  openingOf,
+  type Scene,
+  type SceneNote,
+  sceneOf,
+  showNote,
+  standUp,
+} from "./replay";
 import {
   gaveInLine,
   gossipLine,
@@ -75,11 +85,19 @@ const between = (from: Place, to: Place, t: number): Place => ({
   heading: from.heading + wrap(to.heading - from.heading) * t,
 });
 
+/** Whether it is what the player just asked for: an island claimed, or let go. */
+const isOwnDoing = (e: IslandEvent): boolean =>
+  e.type === "claimed" || (e.type === "holding-lost" && e.why === null);
+
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
 function isFresh({ stores, ship, job }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
   return idle && job === null && ship.gear.length === 0;
 }
+
+/** What there is more of in a hold than there was. */
+const gainedSince = (had: Goods, has: Goods): Goods =>
+  noGoods(Object.fromEntries(GOOD_IDS.map((g) => [g, Math.max(0, has[g] - had[g])])));
 
 /** A game being played: turns real time into ticks, queues orders, and collects what to show. */
 export class Session {
@@ -98,9 +116,13 @@ export class Session {
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
   scene: Scene | null = null;
   /** What has happened in the fight but hasn't been shown yet. */
-  pending: BattleNote[] = [];
+  pending: SceneNote[] = [];
   /** How the fight ended, once it has, until the player has seen it and moved on. */
   ended: "lost" | "fled" | "they-fled" | "they-sank" | null = null;
+  /** What came out of the water with the last order. It matters when they have just sunk. */
+  salvaged: Goods = noGoods();
+  /** Names of those aboard before the last thing that happened. */
+  #aboard: string[] = [];
   #risk: EdgeRisk = "none";
   #owed = 0;
   #before: Place | null = null;
@@ -126,9 +148,23 @@ export class Session {
     return this.held || this.scene !== null || isHeld(this.game);
   }
 
-  /** The notices to show now. Whatever isn't about the ship keeps out of the way of the chart's pointing. */
+  /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
+  get missing(): string[] {
+    const fallen = this.scene ? fallenIn(this.scene) : [];
+    return this.ended === "lost" ? [...new Set([...fallen, ...this.#aboard])] : fallen;
+  }
+
+  /** Remember who is aboard. Once a ship is lost, there is nobody left to ask. */
+  #muster(): void {
+    this.#aboard = this.game.people.map((p) => p.name);
+  }
+
+  /**
+   * The notices to show now. The chart's pointing hides whatever isn't about the ship or an answer to
+   * the player.
+   */
   get shown(): Notice[] {
-    return this.point ? this.notices.filter((n) => n.ship) : this.notices;
+    return this.point ? this.notices.filter((n) => n.ship || n.reply) : this.notices;
   }
 
   /** The warning about the rim, unless a notice is still saying the same. Pointing never hides it. */
@@ -147,7 +183,8 @@ export class Session {
     if (this.point && this.point.left <= 0) this.point = null;
     if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
-    for (const n of this.notices) n.left -= ms;
+    // A hidden one waits its turn.
+    for (const n of this.shown) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
     while (this.#owed >= TICK_MS && !this.#busy) {
@@ -162,6 +199,7 @@ export class Session {
   #tick(): void {
     this.#before = placeOf(this.game.ship);
     this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
+    this.#muster();
     const events = step(this.game, []);
     for (const event of events) this.#report(event);
     this.#openFight(events);
@@ -317,7 +355,10 @@ export class Session {
       case "launched":
       case "brought-in":
       case "found-gadget":
+        this.#tellLater(fleetLine(this.game, event));
+        break;
       case "person-lost":
+        if (event.how === "fight") this.#tellFallen(event.person.name);
         this.#tellLater(fleetLine(this.game, event));
         break;
       case "signed-on":
@@ -369,7 +410,12 @@ export class Session {
       this.notices = this.notices.filter((n) => n !== up);
       if (urgent) this.speed = 1;
       const ms = show.length > 0 ? RAID_NOTICE_MS : urgent ? LONG_NOTICE_MS : NOTICE_MS;
-      this.notify(text, ms, { news: { kind, events }, urgent, ...(show.length > 0 && { show }) });
+      this.notify(text, ms, {
+        news: { kind, events },
+        urgent,
+        ...(show.length > 0 && { show }),
+        ...(latest.some(isOwnDoing) && { reply: true }),
+      });
     }
   }
 
@@ -393,6 +439,13 @@ export class Session {
     this.point = null;
     this.scene = openingOf(joined);
     this.pending = [];
+  }
+
+  /** Name somebody who was lost, right after what they were lost to. */
+  #tellFallen(name: string): void {
+    const last = this.pending.at(-1);
+    if (last?.what === "lost") last.names.push(name);
+    else this.pending.push({ what: "lost", names: [name] });
   }
 
   /** Say who has the first move, if a fight has just begun. Theirs is then played back. */
@@ -468,10 +521,11 @@ export class Session {
     const over = (n: Notice) => n.text === text || (more.reply && n.reply);
     const others = this.notices.filter((n) => !over(n));
     this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
-    // The oldest goes first, but only once there is nothing left that isn't urgent.
+    // The oldest goes first, but only once there is nothing left that isn't urgent, and raiders on
+    // their way go last.
     const rest = () => this.notices.filter((n) => !n.reply);
     while (rest().length > MOST_NOTICES) {
-      const least = rest().find((n) => !n.urgent) ?? rest()[0];
+      const least = rest().find((n) => !n.urgent) ?? rest().find((n) => !n.show) ?? rest()[0];
       this.notices = this.notices.filter((n) => n !== least);
     }
   }
@@ -484,7 +538,10 @@ export class Session {
       this.aside = null;
     }
     const { meeting, stake } = this.game;
+    this.#muster();
+    const had = act && { ...this.game.ship.hold };
     const events = obey(this.game, command);
+    if (had) this.salvaged = gainedSince(had, this.game.ship.hold);
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
     for (const event of events) {

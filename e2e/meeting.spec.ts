@@ -224,17 +224,19 @@ for (const [width, height] of [
     await page.screenshot({ path: `shots/ports-${width}.png` });
   });
 
-test("nobody is robbed without muskets, and the buttons say why", async ({ page }) => {
+test("nobody is robbed by the unarmed, and the buttons say why", async ({ page }) => {
   const game = atSea();
   game.ship.gear = [];
-  const boat = addBoat(game, "trader");
+  const boat = addBoat(game, "trader", { kind: "brig", gear: ["guns", "chaser", "netting"] });
   meet(game, boat);
   await open(page, game);
   const dialog = page.getByRole("dialog", { name: boat.name });
+  // What each has to fight with is there to be read before it comes to that.
+  await expect(dialog.getByTestId("arms")).toHaveText(["2 guns a side, chaser; nets", "Unarmed"]);
   for (const name of [/^Demand their coin/, /^Attack/]) {
     const button = dialog.getByRole("button", { name });
     await expect(button).toBeDisabled();
-    await expect(button).toContainText("You have no muskets");
+    await expect(button).toContainText(MEETING.unarmed);
   }
   await page.screenshot({ path: "shots/unarmed.png" });
 });

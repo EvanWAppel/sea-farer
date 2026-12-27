@@ -1,12 +1,19 @@
 import { SPOILS_WORDS } from "../../content/fight-words";
 import { HULLS } from "../../content/hulls";
 import { roomIn } from "../../sim/cargo";
-import { mostHands } from "../../sim/fittings";
+import { barToFit, mostHands } from "../../sim/fittings";
 import { leastHands } from "../../sim/handling";
 import type { Ship } from "../../sim/sailing";
 import type { Game } from "../../sim/state";
 import { effectsWith } from "../../sim/trades";
+import { Arms } from "../Arms";
 import { ShipState } from "../Condition";
+
+/** Their fittings, and your muskets if there is somewhere to keep them. */
+const withMuskets = (theirs: Ship, { gear }: Ship): Ship["gear"] =>
+  gear.includes("muskets") && barToFit(theirs, "muskets") === null
+    ? [...theirs.gear, "muskets"]
+    : theirs.gear;
 
 /** The ship you have, and theirs as it would be with you in it. */
 export function SideBySide({ game, theirs }: { game: Game; theirs: Ship }) {
@@ -16,7 +23,7 @@ export function SideBySide({ game, theirs }: { game: Game; theirs: Ship }) {
   const moved: Ship = {
     ...theirs,
     hands: Math.min(yours.hands, most),
-    gear: [...new Set([...theirs.gear, ...yours.gear.filter((g) => g === "muskets")])],
+    gear: withMuskets(theirs, yours),
   };
   // Whoever has a name comes along, so a bosun counts in both.
   const least = leastHands(theirs.kind, effectsWith(game, moved));
@@ -49,6 +56,7 @@ function Column({ title, game, ship }: { title: string; game: Game; ship: Ship }
         {title} <em>{name}</em>
       </h3>
       <ShipState ship={ship} effects={effects} />
+      <Arms ship={ship} />
       <dl class="figures">
         <dt>{SPOILS_WORDS.speed}</dt>
         <dd>{(speed / 10).toFixed(1)}</dd>

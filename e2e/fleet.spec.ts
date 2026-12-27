@@ -304,6 +304,17 @@ test("a beaten ship can be sent home, if there are hands to spare for it", async
     "false",
   );
   await page.screenshot({ path: "shots/spoils-send.png" });
+  await spoils.getByRole("button", { name: "Send it home" }).click();
+  await expect(spoils).toBeHidden();
+  await expect(page.locator(".notices")).toContainText("Some of your crew take it home");
+  await expect(page.getByTestId("crew")).toContainText("3 hands");
+  // It is on the books from then on, as on its way.
+  await page.keyboard.press("KeyT");
+  const fleet = page.getByTestId("fleet");
+  await expect(fleet).toContainText("Prudent Offer");
+  await expect(fleet).toContainText("Cutter, at home");
+  await expect(fleet).toContainText(/On its way, there in [\d.]+ days?/);
+  await page.screenshot({ path: "shots/spoils-sent.png" });
 
   await reopen(page, beaten(2), "turn");
   await spoils.getByRole("radio", { name: /^Send it home/ }).check();
@@ -354,6 +365,7 @@ test("with a bosun aboard, a ship isn't called short of hands until it is", asyn
 });
 
 test("the last ordinary hand can be landed, and people with names can't", async ({ page }) => {
+  test.setTimeout(30_000);
   const { game } = withYard();
   Object.assign(game.ship, { hands: 3 });
   game.people = [person("cook"), person("bosun")];

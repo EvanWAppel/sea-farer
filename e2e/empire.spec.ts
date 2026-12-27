@@ -338,7 +338,7 @@ test("a port says what each way of claiming it takes", async ({ page }) => {
   const force = page.getByTestId("claim-force");
   await expect(force).toContainText("40 goodwill at every port in the region");
   await expect(force).toContainText("makes and pays nothing until it settles");
-  await expect(force.getByTestId("bar")).toContainText("no muskets");
+  await expect(force.getByTestId("bar")).toContainText("You are unarmed");
   // What can't be done can't be pressed, but can be read.
   await ask.getByRole("button").click({ force: true });
   await expect(page.getByRole("dialog", { name: `Claiming ${name}` })).toBeVisible();
@@ -412,7 +412,10 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await ashore.getByRole("button", { name: "Everything ashore" }).click();
   await expect(ashore.getByTestId("stores-provisions")).toHaveText(String(5 + 12 - kept));
   await expect(ashore.getByTestId("stores-canvas")).toHaveText("9");
-  // Whatever is said about it goes across the top, and leaves both columns where they were.
+  // Whatever is said goes across the top, and leaves both columns where they were.
+  await ashore.getByRole("tab", { name: "Market" }).click();
+  await ashore.getByRole("button", { name: "Sell 1 Timber, 1" }).click();
+  await ashore.getByRole("tab", { name: /^The island/ }).click();
   await expect(ashore.getByTestId("said")).toBeVisible();
   const left = (name: string) =>
     ashore.getByRole("region", { name, exact: true }).evaluate((e) => e.getBoundingClientRect().x);
