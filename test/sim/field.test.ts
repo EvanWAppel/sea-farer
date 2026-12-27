@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { DISC } from "../../src/content/tuning";
-import { clearWaterNear, fieldAround, onMap, openWater } from "../../src/sim/field";
+import { clearWaterNear, fieldAround, onMap, openWater, startingPlaces } from "../../src/sim/field";
 import { polar, type Vec } from "../../src/sim/geometry";
 import {
   ahead,
@@ -86,6 +86,19 @@ describe("the map of a fight", () => {
       expect(Math.cos(off)).toBeGreaterThan(Math.cos(0.3));
       expect(hexDistance(a, b)).toBe(FIELD.apart);
     }
+  });
+
+  it("never puts one ship on each side of a wall", () => {
+    const wall = hexesWithin(FIELD.radius).filter((h) => h.q === 0);
+    const [a, b] = startingPlaces(wall, 0);
+    expect(Math.sign(a.q)).toBe(Math.sign(b.q));
+  });
+
+  it("doesn't start a ship in a dead end, even if that is the nearest place", () => {
+    const [ideal] = startingPlaces([], 0);
+    const cove = FACINGS.slice(0, 5).map((f) => ahead(ideal, f));
+    const [a, b] = startingPlaces(cove, 0);
+    for (const at of [a, b]) expect(at).not.toEqual(ideal);
   });
 
   it("has the wind of the real sea, blowing along the nearest facing", () => {
