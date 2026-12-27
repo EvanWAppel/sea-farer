@@ -4,6 +4,7 @@ import { DISC, SITES, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import { type Command, dayOf, newGame, obey, step } from "../../src/sim/game";
 import { dist, wrap } from "../../src/sim/geometry";
+import { inPort } from "../../src/sim/port";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
@@ -74,9 +75,7 @@ describe("the rim", () => {
     }
     expect(lost).toBe(true);
     expect(g.losses).toBe(1);
-    const home = g.world.islands.find((i) => i.id === g.home);
-    if (!home) throw new Error("no home");
-    expect(dist(g.ship, home)).toBeLessThan(home.reach + 200);
+    expect(inPort(g)).toBe(true);
     expect(g.ship).toMatchObject({ anchored: true, sail: 0, speed: 0 });
   });
 

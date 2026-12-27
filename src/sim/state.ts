@@ -171,7 +171,7 @@ export type Command =
   | { type: "attack" }
   | { type: "part" }
   | { type: "battle"; act: BattleAct }
-  /** `take` is cargo to move from the beaten ship into the one the player leaves in. */
+  /** `take` is cargo to bring along: from their hold when looting, from your old one when commandeering. */
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> };
 
 /** Why an order couldn't be carried out. */

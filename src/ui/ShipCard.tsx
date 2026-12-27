@@ -1,20 +1,12 @@
 import type { Session } from "../app/session";
-import { endingOf, foodDays, wordsFor } from "../app/words";
+import { endingOf, foodDays } from "../app/words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, weightOf } from "../sim/cargo";
-
-export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }) {
-  const width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
-  return (
-    <div class="bar" data-alarm={alarm}>
-      <div class="filled" style={{ width }} />
-    </div>
-  );
-}
+import { Bar, CrewState, HullState, RigState } from "./Condition";
 
 /** The state of the ship: hull, crew, food, cargo, and anything strange that is aboard. */
 export function ShipCard({ session }: { session: Session }) {
@@ -26,12 +18,16 @@ export function ShipCard({ session }: { session: Session }) {
 
   return (
     <section class="card ship" aria-label={SHIP.title}>
-      <h2 title={HULLS[ship.kind].about}>{HULLS[ship.kind].name}</h2>
+      <header>
+        <h2 title={HULLS[ship.kind].about} data-testid="class">
+          {HULLS[ship.kind].name}
+        </h2>
+        <span data-testid="coin">{SHIP.coin(game.coin)}</span>
+      </header>
       <dl>
         <dt>{SHIP.hull}</dt>
         <dd>
-          <span data-testid="hull">{wordsFor(ship.hull, SHIP.hullWords)}</span>
-          <Bar share={ship.hull / HULL.max} alarm={ship.hull < HULL.holed} />
+          <HullState ship={ship} />
           {ship.hull < HULL.patch.upTo && (
             <button
               type="button"
@@ -42,10 +38,13 @@ export function ShipCard({ session }: { session: Session }) {
             </button>
           )}
         </dd>
+        <dt>{SHIP.sails}</dt>
+        <dd>
+          <RigState ship={ship} />
+        </dd>
         <dt>{SHIP.crew}</dt>
-        <dd data-testid="crew">
-          {SHIP.hands(ship.hands)}
-          {ship.gear.includes("muskets") && `, ${SHIP.muskets(ship.hands)}`}
+        <dd>
+          <CrewState ship={ship} />
         </dd>
         <dt>{SHIP.food}</dt>
         <dd data-testid="food" class={ship.hungry ? "alarm" : ""}>

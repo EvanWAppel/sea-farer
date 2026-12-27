@@ -23,6 +23,7 @@ function ram(speed: number, change: (g: Game) => void = () => {}) {
   const island = game.world.islands.find((i) => i.region === 1);
   if (!island) throw new Error("no island");
   game.world.islands = [island, islandById(game.world, game.home)];
+  game.world.ports = [];
   const west = island.coast[island.coast.length / 2] as number;
   Object.assign(game.ship, {
     x: island.x - west - HULLS.skiff.radius - 4,

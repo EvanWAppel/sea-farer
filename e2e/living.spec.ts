@@ -106,7 +106,7 @@ test("a ship in a bad way, with strange company, by night", async ({ page }) => 
   await expect(page.getByTestId("hull")).toHaveText("Holed: taking on water");
   await expect(page.getByTestId("day")).toContainText("night");
   await page.getByText("A debt to a hill").click();
-  await expect(page.getByText("Settle at home for 6 ore.")).toBeVisible();
+  await expect(page.getByText("Settle in any port for 6 ore.")).toBeVisible();
   await page.screenshot({ path: "shots/trouble.png" });
   await page.keyboard.press("KeyP");
   await expect(page.getByTestId("hull")).toHaveText("Sprung a plank");
@@ -132,7 +132,7 @@ test("says to anchor where anchoring is what's left to do", async ({ page }) => 
   game.ship.anchored = false;
   await open(page, game);
   await page.keyboard.press("KeyF");
-  await expect(page.getByRole("status")).toContainText("Anchor there first.");
+  await expect(page.getByRole("status")).toContainText("Anchor in a port first.");
   await page.getByRole("button", { name: "Anchor here (E)" }).click();
   await expect(page.getByRole("button", { name: "Go ashore (F)" })).toBeVisible();
 });
@@ -166,6 +166,27 @@ test("space presses the button in focus, and pauses otherwise", async ({ page })
   await page.keyboard.press("Space");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
   await expect(status(page)).toHaveText("At anchor");
+});
+
+test("space pauses after closing the port or menu with the mouse", async ({ page }) => {
+  const game = newGame("Trivet Major");
+  anchorHome(game);
+  await open(page, game);
+  const pause = page.getByTestId("pause");
+  for (const [opener, closer] of [
+    ["Go ashore (F)", "Back aboard (F)"],
+    ["Menu", "Back to sea"],
+  ] as const) {
+    await page.getByRole("button", { name: opener }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: closer }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Space");
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+  }
 });
 
 test("focus comes back to the button that opened the port", async ({ page }) => {
