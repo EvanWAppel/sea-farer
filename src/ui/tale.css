@@ -1,0 +1,51 @@
+/* A card with a few lines and a choice. */
+.modal.tale {
+  width: min(34rem, calc(100% - 2rem));
+}
+
+.tale .card-of,
+.tale .says {
+  display: grid;
+  gap: 1rem;
+}
+
+.tale h2 {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.tale h2:focus {
+  outline: 0;
+}
+
+.tale .says > p {
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.tale .choices {
+  grid-template-columns: 1fr;
+}
+
+.tale .choice {
+  padding: 0.5rem 0.8rem;
+}
+
+.tale kbd {
+  white-space: nowrap;
+}
+
+.tale .came {
+  list-style: none;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--glow);
+  background: rgb(255 250 240 / 65%);
+}
+
+.tale .aside {
+  color: var(--red);
+}
+
+.tale .aside:empty {
+  display: none;
+}

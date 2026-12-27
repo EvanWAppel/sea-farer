@@ -15,6 +15,7 @@ import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
 import { useSettle } from "./settle";
+import { Tale } from "./Tale";
 import "./captains/captains.css";
 import { Chart, type View, ZOOM, zoomBy } from "./Chart";
 import "./dealing.css";
@@ -96,7 +97,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const order = (command: Command) => {
     session.order(command);
     // No time passes in a meeting or a fight, so the autosave below won't come round.
-    if (session.scene || command.type === "part" || command.type === "spoils") save();
+    if (session.scene || ["part", "spoils", "choose"].includes(command.type)) save();
     refresh(undefined);
   };
   const showCaptain = (id: number | null) => {
@@ -225,7 +226,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       // Whoever has just been hired there wants telling what for.
       if (screen === "port" && e.code === "KeyK" && !e.repeat && knowsCaptains(session.game))
         showCaptain(null);
-      if (screen !== null || session.game.meeting || session.scene) return;
+      if (screen !== null || session.game.meeting || session.card || session.scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
       if (steering.test(e.code)) {
@@ -265,7 +266,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   }, [session, screen]);
 
   const { meeting } = game;
-  const open = screen !== null || meeting !== null || game.battle?.stage === "spoils";
+  const { card } = session;
+  const open =
+    screen !== null || meeting !== null || card !== null || game.battle?.stage === "spoils";
   return (
     <div
       class="sea"
@@ -316,6 +319,20 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
               onCaptain={(id) => {
                 order({ type: "part" });
                 showCaptain(id);
+              }}
+            />
+          )}
+          {card && screen === null && (
+            <Tale
+              session={session}
+              id={card}
+              keys={ownKeys}
+              order={order}
+              onClose={() => {
+                // The second half of a double click would land on whatever is behind it.
+                settling.settle();
+                session.closeCard();
+                refresh(undefined);
               }}
             />
           )}

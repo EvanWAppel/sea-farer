@@ -211,7 +211,7 @@ function notice(game: Game, site: Site): GameEvent[] {
 }
 
 /** A piece of recovered machinery the player hasn't got anywhere, if there is one left. */
-function unearth(game: Game): GameEvent[] {
+export function unearth(game: Game): GameEvent[] {
   const { ship, laidUp, locker, rng } = game;
   const have = new Set([...ship.gear, ...laidUp.flatMap((l) => l.ship.gear), ...locker]);
   const left = GADGET_IDS.filter((id) => !have.has(id));

@@ -133,6 +133,7 @@ function nearHome(game: Game): void {
   game.domains = game.domains.filter(isLeft);
   game.holdings = game.holdings.filter(isLeft);
   world.ports = world.ports.filter(isLeft);
+  world.landmarks = world.landmarks.filter(isLeft);
   // A site's id is its place in the list.
   world.sites = world.sites
     .filter((s) => dist(s, home) < 3500 && (s.island === null || isLeft({ island: s.island })))

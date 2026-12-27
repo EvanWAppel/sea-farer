@@ -17,6 +17,7 @@ export function openSea(game: Game): Game {
   game.world.islands = game.world.islands.filter((i) => i.id === game.home);
   game.world.sites = [];
   game.world.ports = [];
+  game.world.landmarks = [];
   noPowers(game);
   const home = game.world.islands[0];
   if (home) Object.assign(home, { x: -4200, y: -4200 });
@@ -41,8 +42,9 @@ export function run(game: Game, steps: number, commands: Command[] = []): GameEv
   return events;
 }
 
-/** Put the ship at anchor just off an island's coast. */
+/** Put the ship at anchor just off an island's coast. If there is a card to read there, it has been. */
 export function anchorBy(game: Game, island: Island, angle = 0): void {
+  for (const l of game.world.landmarks) if (l.island === island.id) l.told = true;
   const off = polar(angle, coastRadius(island, angle) + HULLS.skiff.radius + 40);
   const at = { x: island.x + off.x, y: island.y + off.y };
   Object.assign(game.ship, { ...at, speed: 0, turn: 0, sail: 0, anchored: true, aground: null });

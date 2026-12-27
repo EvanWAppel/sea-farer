@@ -1,4 +1,5 @@
 import type { PowerId } from "../content/powers";
+import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
 import { currentAt } from "../sim/fields";
@@ -18,6 +19,7 @@ import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
+import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
@@ -103,7 +105,8 @@ export function prepareChart(world: World): ChartArt {
   const islands = world.islands.map((island) => ({
     island,
     coast: outline(island, (r) => r),
-    speck: outline(island, (r) => r, 4),
+    // A continent is never that small.
+    speck: outline(island, (r) => r, island.reach < CONTINENT.size[0] ? 4 : 1),
     depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
     hills: [0.74, 0.5, 0.27].map((k) => outline(island, (r) => r * k)),
   }));
@@ -204,6 +207,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   });
   drawEdgeMarks(ctx, scene, time, whole);
   drawNames(ctx, art, scene, near, realms);
+  drawLandmarks(ctx, game, camera, whole);
   drawHoldings(ctx, scene, whole);
   drawCaptains(ctx, game, camera, scene.boats, whole);
   drawBoatFlags(ctx, scene.boats, camera);
@@ -550,7 +554,9 @@ function drawNames(
   ctx.fillStyle = INK;
   if (camera.zoom >= NAMES_ZOOM) {
     ctx.font = `italic 16px ${SERIF}`;
+    const drawn = new Set(game.world.landmarks.map((l) => l.island));
     for (const { island } of near) {
+      if (drawn.has(island.id)) continue;
       const s = toScreen(camera, island);
       const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 24;
       write(island.name, s.x, y);
@@ -570,6 +576,7 @@ function drawNames(
   }
   ctx.fillStyle = INK;
   ctx.font = `italic 13px ${SERIF}`;
+  const hearsay = hearsayOf(game);
   const charted = new Set(art.world.islands.filter((i) => i.seen).map((i) => i.region));
   for (const region of art.world.regions) {
     ctx.fillStyle = charted.has(region.id) ? INK : "rgb(43 58 66 / 55%)";
@@ -579,6 +586,8 @@ function drawNames(
     lines.forEach((line, i) => {
       write(line, s.x, top + i * 14);
     });
+    const said = hearsay.get(region.id);
+    if (said) writeHearsay(ctx, said, s.x, top + lines.length * 14);
   }
 }
 

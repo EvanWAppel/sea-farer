@@ -907,7 +907,7 @@ describe("any legal play", () => {
       (i) => i.id === planet.home || dist(i, island) < 1500,
     );
     const ports = planet.world.ports.filter((p) => islands.some((i) => i.id === p.island));
-    const world = { ...planet.world, islands, ports, sites: [] };
+    const world = { ...planet.world, islands, ports, sites: [], landmarks: [] };
     const game: Game = { ...planet, world, rng: seedRng(`dice ${seed}`), boats: [], nextBoat: 1 };
     const place = { x: island.x + island.reach + 60, y: island.y };
     const ship = () => {

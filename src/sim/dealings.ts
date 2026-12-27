@@ -61,7 +61,7 @@ export function sway(game: Game, id: PowerId, by: number): void {
 }
 
 /** All of them think less of the player, whoever their enemies are. */
-function dismay(game: Game, by: number): void {
+export function dismay(game: Game, by: number): void {
   for (const power of game.powers) power.view = clamp(power.view - by);
 }
 

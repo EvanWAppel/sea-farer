@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ENGINE, HAZARD_KINDS, LIGHT, RIM_SEA, WAVE } from "../../src/content/rim";
+import { LANDMARKS } from "../../src/content/tales";
 import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { type Game, step } from "../../src/sim/game";
 import { dist, polar, TAU } from "../../src/sim/geometry";
@@ -27,14 +28,18 @@ function cross(game: Game, speed: number, seconds: number) {
 
 describe("where the hazards are", () => {
   it("has as many in each region as its ring allows, and none near home", () => {
-    for (const { regions, hazards } of worlds)
+    for (const { regions, islands, landmarks, hazards } of worlds) {
+      const filled = landmarks
+        .filter((l) => "continent" in LANDMARKS[l.id])
+        .map((l) => islands[l.island]?.region);
       for (const { id, ring } of regions) {
         const count = hazards.filter((h) => h.region === id).length;
         const [least, most] = ring === "hub" ? [0, 0] : RIM_SEA.hazards[ring];
         expect(count).toBeLessThanOrEqual(most);
-        // Now and then there is no room for one, but never for none.
-        expect(count).toBeGreaterThanOrEqual(Math.min(least, 1));
+        // Now and then there is no room for one, but never for none, unless a continent has it all.
+        if (!filled.includes(id)) expect(count).toBeGreaterThanOrEqual(Math.min(least, 1));
       }
+    }
     const kinds = new Set(worlds.flatMap((w) => w.hazards.map((h) => h.kind)));
     expect(kinds.size).toBe(HAZARD_KINDS.length);
   });

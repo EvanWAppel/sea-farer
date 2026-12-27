@@ -117,6 +117,28 @@ export interface Beast extends Vec {
 /** Everything a card can be about. */
 export type TaleId = LandmarkId;
 
+/**
+ * What really came of a choice, which can be less than the card would give. Null is for something
+ * there was no use for; what the choice had nothing to do with isn't there at all.
+ */
+export interface Came {
+  /** Gained, or lost if below 0. */
+  goods: Partial<Goods>;
+  /** There was no room for these, nor berths for so many hands. */
+  left: Partial<Goods>;
+  unberthed: number;
+  coin: number;
+  hull: number;
+  rig: number;
+  hands: number;
+  view: Partial<Record<PowerId | "all", number>>;
+  loyalty: number;
+  trade?: TradeId | null;
+  gadget?: Gear | null;
+  /** Islands put on the chart. */
+  charts?: number;
+}
+
 /** Somebody the player pays to sail one of their ships. */
 export interface Captain {
   id: number;
@@ -627,7 +649,7 @@ export type GameEvent =
   | { type: "won"; answer: AnswerId }
   /** A card has come up, and what came of it. `other` is whether chance took it the other way. */
   | { type: "tale"; id: TaleId }
-  | { type: "told"; id: TaleId; choice: number; other: boolean }
+  | { type: "told"; id: TaleId; choice: number; other: boolean; came: Came }
   /** Of the edge: something seen for the first time, and something it did to the ship. */
   | { type: "hazard-seen"; hazard: number }
   | { type: "hazard"; hazard: number; hull: number; rig: number }

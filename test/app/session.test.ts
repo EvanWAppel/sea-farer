@@ -326,8 +326,7 @@ describe("pointing out islands on the chart", () => {
   it("never hides an alarm about the ship, and ends when there is a new one", () => {
     const s = pointing();
     noPowers(s.game);
-    s.game.world.sites = [];
-    s.game.world.ports = [];
+    Object.assign(s.game.world, { sites: [], ports: [], landmarks: [], hazards: [], relics: [] });
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
     Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });

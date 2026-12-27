@@ -111,6 +111,12 @@ function addCaptains(old: unknown): unknown {
   return isRecord(old) ? { ...old, captains: [], nextCaptain: 1 } : old;
 }
 
+/** Islands that are somebody's, in a save that hasn't been checked yet. */
+function heldIn({ holdings, domains }: Rec): Set<number> {
+  const all = [holdings, domains].flatMap((list) => (Array.isArray(list) ? list : []));
+  return new Set(all.flatMap((h) => (isRecord(h) ? [h.island as number] : [])));
+}
+
 /** Version 8 gave the planet a middle and an edge: the hub, landmarks, and what is in the water. */
 function addEdge(old: unknown): unknown {
   if (!isRecord(old) || !isRecord(old.world)) return old;
@@ -119,7 +125,7 @@ function addEdge(old: unknown): unknown {
   const odd =
     faultInLand(world, old.home) || faultInPlaces(old, world)
       ? { landmarks: [], hazards: [], relics: [] }
-      : makeOddities(String(old.seed), world as unknown as World);
+      : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
   const planet = { ...world, slack: 1, ...odd };
   return { ...old, world: planet, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
 }
