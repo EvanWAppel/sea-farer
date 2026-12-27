@@ -2,5 +2,5 @@
   // The simulation and its content: no DOM and no Node, so page access fails typecheck (D-002).
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2023"], "types": [] },
-  "include": ["src/sim", "src/content"]
+  "include": ["src/sim", "src/content", "src/bot"]
 }

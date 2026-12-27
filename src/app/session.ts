@@ -1,8 +1,9 @@
 import { NOTICE } from "../content/text";
 import { TICKS_PER_SECOND } from "../content/tuning";
-import { type Command, type Game, type GameEvent, islandById, step } from "../sim/game";
+import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import type { Sail, Ship } from "../sim/sailing";
+import { islandById } from "../sim/world";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -28,7 +29,6 @@ export class Session {
   notices: Notice[] = [];
   wake: Vec[] = [];
   #owed = 0;
-  #orders: Command[] = [];
   #before: Ship | null = null;
   #noticeId = 0;
 
@@ -51,9 +51,7 @@ export class Session {
 
   #tick(): void {
     this.#before = { ...this.game.ship };
-    const events = step(this.game, this.#orders);
-    this.#orders = [];
-    for (const event of events) this.#report(event);
+    for (const event of step(this.game, [])) this.#report(event);
     const { ship } = this.game;
     const last = this.wake.at(-1);
     if (!last || dist(last, ship) > WAKE_GAP) {
@@ -90,34 +88,19 @@ export class Session {
     this.notices.push({ id: ++this.#noticeId, text, left: NOTICE_MS });
   }
 
+  /** Orders count at once, even when paused; only time waits. */
   order(command: Command): void {
-    this.#orders.push(command);
-  }
-
-  /** What the ship will be doing once the waiting orders are carried out. */
-  #intended(): { sail: Sail; anchored: boolean } {
-    let { sail, anchored } = this.game.ship;
-    for (const order of this.#orders) {
-      if (order.type === "sail") {
-        sail = order.set;
-        if (sail > 0) anchored = false;
-      }
-      if (order.type === "anchor") {
-        anchored = order.down;
-        if (anchored) sail = 0;
-      }
-    }
-    return { sail, anchored };
+    for (const event of obey(this.game, command)) this.#report(event);
   }
 
   trimSail(by: 1 | -1): void {
-    const now = this.#intended().sail;
+    const now = this.game.ship.sail;
     const set = Math.min(2, Math.max(0, now + by)) as Sail;
     if (set !== now) this.order({ type: "sail", set });
   }
 
   toggleAnchor(): void {
-    this.order({ type: "anchor", down: !this.#intended().anchored });
+    this.order({ type: "anchor", down: !this.game.ship.anchored });
   }
 
   setSpeed(speed: Speed): void {

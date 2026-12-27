@@ -1,0 +1,189 @@
+import { SITE_KINDS, type SiteKind } from "../content/sites";
+import { DISC, ISLANDS, SIGHT, SITES, TICKS_PER_SECOND, UNEASE, WORK } from "../content/tuning";
+import { roomFor } from "./cargo";
+import { dist, polar, TAU, type Vec } from "./geometry";
+import { int, next, pick, type Rng } from "./rng";
+import { type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
+import { effectsOf, strike } from "./trades";
+import { coastRadius, type Island, type Region, type Ring, regionAt, type World } from "./world";
+
+/** A place to anchor and gather. */
+export interface Site extends Vec {
+  id: number;
+  kind: SiteKind;
+  region: number;
+  /** The island whose coast it is on, or null out at sea. */
+  island: number | null;
+  /** How much is left, and how much there is when full. */
+  stock: number;
+  max: number;
+  /** How it feels about you, from 0 to 1. */
+  unease: number;
+  /** The tick it opens again, if it has shut. */
+  shutUntil: number | null;
+  /** Whether the player has been close enough to know it is there. */
+  known: boolean;
+}
+
+type OuterRing = Exclude<Ring, "hub">;
+
+function weighted(rng: Rng, chances: Partial<Record<SiteKind, number>>): SiteKind {
+  const entries = Object.entries(chances) as [SiteKind, number][];
+  let roll = next(rng) * entries.reduce((sum, [, n]) => sum + n, 0);
+  for (const [kind, n] of entries) {
+    roll -= n;
+    if (roll < 0) return kind;
+  }
+  return (entries.at(-1) as [SiteKind, number])[0];
+}
+
+/** Scatter sites over a planet. Home's own region always has the basics. */
+export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "home">): Site[] {
+  const sites: Site[] = [];
+  const add = (region: Region, ring: OuterRing, kind: SiteKind, at: Vec, island: number | null) => {
+    const [min, max] = SITES.stock[ring];
+    const full = int(rng, min, max);
+    const { x, y } = at;
+    const id = sites.length;
+    const fresh = { stock: full, max: full, unease: 0, shutUntil: null, known: false };
+    sites.push({ id, kind, region: region.id, island, x, y, ...fresh });
+  };
+
+  const home = world.islands.find((i) => i.id === world.home);
+  if (!home) throw new Error("no home island");
+  for (const region of world.regions) {
+    const { ring } = region;
+    if (ring === "hub") continue;
+    const islands = world.islands.filter((i) => i.region === region.id && i.id !== home.id);
+    const starters: SiteKind[] = region.id === home.region ? [...SITES.starters] : [];
+    if (starters.length > 0) islands.sort((a, b) => dist(a, home) - dist(b, home));
+    for (const island of islands) {
+      const start = starters.shift();
+      if (!start && next(rng) > SITES.share) continue;
+      const angle = next(rng) * TAU;
+      const shore = polar(angle, coastRadius(island, angle));
+      const at = { x: island.x + shore.x, y: island.y + shore.y };
+      add(region, ring, start ?? weighted(rng, SITES.onLand[ring]), at, island.id);
+    }
+    const wanted = int(rng, SITES.atSea[0], SITES.atSea[1]);
+    for (let placed = 0, tries = 0; placed < wanted && tries < 200; tries++) {
+      const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * ISLANDS.spread);
+      const at = { x: region.x + off.x, y: region.y + off.y };
+      if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) continue;
+      if (regionAt(world, at).id !== region.id) continue;
+      if (world.islands.some((i) => dist(i, at) - i.reach < SITES.offshore)) continue;
+      add(region, ring, weighted(rng, SITES.inWater[ring]), at, null);
+      placed++;
+    }
+  }
+  return sites;
+}
+
+export function siteById(world: World, id: number): Site {
+  const site = world.sites[id];
+  if (!site) throw new Error(`no site ${id}`);
+  return site;
+}
+
+function ringOf(game: Game, site: Site): OuterRing {
+  const ring = game.world.regions[site.region]?.ring;
+  if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
+  return ring;
+}
+
+/** The nearest site the ship could work if it anchored here. */
+export function siteInReach(game: Game): Site | null {
+  let best: Site | null = null;
+  let bestDistance: number = SITES.reach;
+  for (const site of game.world.sites) {
+    const d = dist(site, game.ship);
+    if (d <= bestDistance) {
+      best = site;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+export function moodOf(site: Site): Mood {
+  return site.unease >= UNEASE.uneasy ? 2 : site.unease >= UNEASE.noticed ? 1 : 0;
+}
+
+export function startWork(game: Game): GameEvent[] {
+  const site = siteInReach(game);
+  if (!site || !game.ship.anchored) return refuse("no-site");
+  if (site.shutUntil !== null) return refuse("site-shut");
+  if (game.work?.site !== site.id) game.work = { site: site.id, progress: 0 };
+  return [];
+}
+
+/** One tick of the crew's work. */
+export function work(game: Game, pace: number): GameEvent[] {
+  const job = game.work;
+  if (!job) return [];
+  const site = siteById(game.world, job.site);
+  const { hold, hands } = game.ship;
+  const { good } = SITE_KINDS[site.kind];
+  const stop = (why: GameEvent): GameEvent[] => {
+    game.work = null;
+    return [why];
+  };
+  if (site.stock < 1) return stop({ type: "site-empty", site: site.id });
+  if (roomFor(game, good) < 1) return stop({ type: "hold-full" });
+
+  job.progress += (hands * pace * effectsOf(game).gather) / (WORK.seconds * TICKS_PER_SECOND);
+  if (job.progress < 1) return [];
+  job.progress -= 1;
+  site.stock -= 1;
+  hold[good] += 1;
+  return notice(game, site);
+}
+
+/** The site takes note of what was just taken from it. */
+function notice(game: Game, site: Site): GameEvent[] {
+  const events: GameEvent[] = [];
+  const ring = ringOf(game, site);
+  const before = moodOf(site);
+  site.unease = Math.min(1, site.unease + 1 / UNEASE.patience[ring]);
+  const mood = moodOf(site);
+  if (mood !== before) events.push({ type: "site-mood", site: site.id, mood });
+
+  if (next(game.rng) < UNEASE.finds[mood]) {
+    const good = pick(game.rng, UNEASE.rare[ring]);
+    if (roomFor(game, good) > 0) {
+      game.ship.hold[good] += 1;
+      events.push({ type: "find", good });
+    }
+  }
+  // A site that has only just turned uneasy always leaves time to act on the warning.
+  if (before === 2 && (site.unease >= 1 || next(game.rng) < UNEASE.strikes)) {
+    game.work = null;
+    site.shutUntil = game.tick + ticksIn(UNEASE.shut);
+    events.push(...strike(game, ring), { type: "site-shut", site: site.id });
+  }
+  return events;
+}
+
+/** What happens to every site over a stretch of time: regrowing, calming down, reopening. */
+export function passSites(game: Game, days: number): void {
+  for (const site of game.world.sites) {
+    if (site.shutUntil !== null && game.tick >= site.shutUntil) {
+      site.shutUntil = null;
+      site.unease = 0;
+    }
+    if (site.stock < site.max)
+      site.stock = Math.min(site.max, site.stock + (site.max * days) / SITES.recovers);
+    if (site.unease > 0 && site.id !== game.work?.site)
+      site.unease = Math.max(0, site.unease - days / UNEASE.calms);
+  }
+}
+
+/** Chart whatever the ship can see from here. */
+export function lookAround(game: Game): void {
+  const far = SIGHT.island * effectsOf(game).sight;
+  const { islands, sites } = game.world;
+  const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
+  for (const island of islands) if (!island.seen && sighted(island)) island.seen = true;
+  for (const site of sites)
+    if (!site.known && dist(site, game.ship) < SIGHT.site) site.known = true;
+}

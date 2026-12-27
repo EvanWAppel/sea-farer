@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
-import { type Command, dayOf, newGame, step } from "../../src/sim/game";
+import { DISC, SITES, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { windAt } from "../../src/sim/fields";
+import { type Command, dayOf, newGame, obey, step } from "../../src/sim/game";
 import { dist, wrap } from "../../src/sim/geometry";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
-import { coastRadius } from "../../src/sim/world";
-import { gameAt, openSea, run } from "../helpers/game";
+import { strike } from "../../src/sim/trades";
+import { coastRadius, islandById } from "../../src/sim/world";
+import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
 
 /** A fixed, busy set of orders. */
 const orders = (tick: number): Command[] => {
@@ -30,10 +33,12 @@ describe("a new game", () => {
     }
   });
 
-  it("points out to sea, so making sail is all it takes to leave", () => {
-    for (let i = 0; i < 40; i++) {
-      const events = run(newGame(`leave-${i}`), TICKS_PER_SECOND * 20, [{ type: "sail", set: 1 }]);
+  it("points out to sea with the wind behind, so making sail is all it takes to leave", () => {
+    for (let i = 0; i < 60; i++) {
+      const g = newGame(`leave-${i}`);
+      const events = run(g, TICKS_PER_SECOND * 15, [{ type: "sail", set: 1 }]);
       expect(events.filter((e) => e.type === "aground")).toEqual([]);
+      expect(g.ship.speed).toBeGreaterThan(25);
     }
   });
 
@@ -59,8 +64,12 @@ describe("the rim", () => {
     let lost = false;
     let steps = 0;
     while (!lost && steps++ < TICKS_PER_SECOND * 900) {
+      // Outward, but never closer to the wind than the sails can stand.
       const outward = Math.atan2(g.ship.y, g.ship.x);
-      const off = wrap(outward - g.ship.heading);
+      const from = windAt(g.world.wind, g.ship, g.tick / TICKS_PER_SECOND).to + Math.PI;
+      const near = wrap(outward - from);
+      const course = Math.abs(near) < 1 ? from + (near < 0 ? -1 : 1) : outward;
+      const off = wrap(course - g.ship.heading);
       const to = off > 0.1 ? 1 : off < -0.1 ? -1 : 0;
       lost = step(g, [{ type: "rudder", to }]).some((e) => e.type === "lost-over-rim");
     }
@@ -75,6 +84,7 @@ describe("the rim", () => {
   it("has a line past which a sailboat cannot get back", () => {
     const getsBack = (fraction: number) => {
       const g = openSea(gameAt({ x: DISC.radius * fraction, y: 0 }, Math.PI));
+      g.world.wind = { heading: Math.PI, phases: [0, 0, 0, 0] }; // home on a following wind
       const events = run(g, TICKS_PER_SECOND * 90, [{ type: "sail", set: 2 }]);
       return !events.some((e) => e.type === "lost-over-rim");
     };
@@ -114,6 +124,13 @@ describe("replay and saves", () => {
     expect(b).toEqual(a);
   });
 
+  it("counts an order the moment it is given, before time moves", () => {
+    const g = newGame("orders");
+    obey(g, { type: "sail", set: 1 });
+    expect(parseSave(writeSave(g)).ship.sail).toBe(1);
+    expect(g.tick).toBe(0);
+  });
+
   it("rejects files that aren't saves, with a reason", () => {
     const good = JSON.parse(writeSave(newGame("bad")));
     const broken = (change: (s: typeof good) => void) => {
@@ -141,12 +158,103 @@ describe("replay and saves", () => {
       (s) => (s.game.ship.heading = 1e300),
       (s) => (s.game.tick = 2 ** 53),
       (s) => (s.game.world.regions[3].x = 1.7e308),
-      (s) => (s.game.world.islands.find((i: { id: number }) => i.id === s.game.home).x = 20_000),
+      (s) => (s.game.world.islands.find((i: { id: number }) => i.id === s.game.home).x = 30_000),
       (s) => (s.game.world.wind.phases[0] = 1e300),
     ];
     for (const change of cases) {
       const copy = structuredClone(good);
       change(copy);
+      expect(() => parseSave(JSON.stringify(copy)), String(change)).toThrow(/damaged/);
+    }
+  });
+});
+
+describe("a game saved by M1", () => {
+  const old = readFileSync(new URL("../fixtures/save-v1.json", import.meta.url), "utf8");
+
+  it("opens as the same planet, bigger, with somewhere to work and food aboard", () => {
+    const before = JSON.parse(old).game;
+    const game = parseSave(old);
+    expect(game.tick).toBe(before.tick);
+    expect(game.ship).toMatchObject({ x: before.ship.x * 1.4, heading: before.ship.heading });
+    expect(game.world.islands.map((i) => i.name)).toEqual(
+      before.world.islands.map((i: { name: string }) => i.name),
+    );
+    for (const site of SITES.starters) expect(game.world.sites.map((s) => s.kind)).toContain(site);
+    expect(game.ship.hold.provisions).toBeGreaterThan(0);
+    expect(islandById(game.world, game.home).seen).toBe(true);
+    expect(parseSave(writeSave(game))).toEqual(game);
+    expect(() => run(game, 2000, [{ type: "sail", set: 2 }])).not.toThrow();
+  });
+
+  it("is still refused when damaged, with a reason and not a crash", () => {
+    const cases: ((g: { [k: string]: unknown }) => void)[] = [
+      (g) => (g.world = null),
+      (g) => (g.ship = 4),
+      (g) => ((g.world as { islands: unknown }).islands = [null, 7]),
+      (g) => ((g.world as { regions: unknown }).regions = "all of them"),
+      (g) => (g.home = 999),
+    ];
+    for (const change of cases) {
+      const file = JSON.parse(old);
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(/damaged/);
+    }
+  });
+});
+
+describe("saves of a busy game", () => {
+  const busy = () => {
+    const game = newGame("busy");
+    game.stores.timber = 12;
+    run(game, 1, [{ type: "craft", recipe: "planks" }]);
+    const site = siteOf(game, "timber");
+    anchorAt(game, site);
+    run(game, 200, [{ type: "work", on: true }]);
+    strike(game, "inner");
+    strike(game, "rim");
+    game.ship.gear = ["muskets"];
+    return game;
+  };
+
+  it("carry on exactly as they would have", () => {
+    const a = busy();
+    const b = parseSave(writeSave(a));
+    expect(b).toEqual(a);
+    expect(a.work && a.job && a.trades.length === 2).toBeTruthy();
+    expect(run(a, 6000)).toEqual(run(b, 6000));
+    expect(b).toEqual(a);
+  });
+
+  it("are checked in every new part", () => {
+    const good = JSON.parse(writeSave(busy()));
+    const cases: ((g: typeof good.game) => void)[] = [
+      (g) => (g.ship.hull = 0),
+      (g) => (g.ship.hull = 1e9),
+      (g) => (g.ship.hands = 400),
+      (g) => (g.ship.hands = 0),
+      (g) => (g.ship.meal = -4),
+      (g) => (g.ship.hold.ore = -1),
+      (g) => (g.ship.hold.ore = 0.5),
+      (g) => delete g.stores.glow,
+      (g) => (g.stores.cheese = 3),
+      (g) => (g.ship.gear = ["muskets", "muskets"]),
+      (g) => (g.ship.gear = ["constructor"]),
+      (g) => (g.job.recipe = "toString"),
+      (g) => (g.job.ready = "soon"),
+      (g) => (g.work.site = 99_999),
+      (g) => (g.trades[0].id = "__proto__"),
+      (g) => (g.trades[1] = g.trades[0]),
+      (g) => (g.trades[0].to = 99_999),
+      (g) => (g.world.sites[3].kind = "cheese"),
+      (g) => (g.world.sites[3].stock = 1e9),
+      (g) => (g.world.sites[3].region = 0),
+      (g) => (g.world.sites[3].island = 99_999),
+      (g) => (g.world.islands[2].seen = "yes"),
+    ];
+    for (const change of cases) {
+      const copy = structuredClone(good);
+      change(copy.game);
       expect(() => parseSave(JSON.stringify(copy)), String(change)).toThrow(/damaged/);
     }
   });

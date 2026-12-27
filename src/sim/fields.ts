@@ -14,11 +14,11 @@ export function windAt(pattern: WindPattern, at: Vec, time: number): Wind {
   const days = time / DAY_SECONDS;
   const [a, b, c, d] = pattern.phases;
   const swing =
-    1.1 * Math.sin(days * 1.3 + at.x / 5200 + a) + 0.7 * Math.sin(days * 2.9 + at.y / 3900 + b);
+    1.1 * Math.sin(days * 1.3 + at.x / 7300 + a) + 0.7 * Math.sin(days * 2.9 + at.y / 5500 + b);
   const gust =
     0.5 +
-    0.3 * Math.sin(days * 2.1 + at.y / 4600 + c) +
-    0.2 * Math.sin(days * 5.3 + at.x / 2700 + d);
+    0.3 * Math.sin(days * 2.1 + at.y / 6400 + c) +
+    0.2 * Math.sin(days * 5.3 + at.x / 3800 + d);
   return { to: pattern.heading + swing, strength: WIND.min + (WIND.max - WIND.min) * gust };
 }
 

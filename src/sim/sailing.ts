@@ -1,5 +1,6 @@
-import { CURRENT, SAIL_POWER, SAILBOAT, TICKS_PER_SECOND } from "../content/tuning";
-import { currentAt, windAt } from "./fields";
+import type { Gear, Goods } from "../content/goods";
+import { CURRENT, NO_SAIL, SAIL_POWER, SKIFF, TICKS_PER_SECOND } from "../content/tuning";
+import { currentAt, type Wind, windAt } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
 import { coastRadius, type Island, type World } from "./world";
 
@@ -17,19 +18,54 @@ export interface Ship extends Vec {
   anchored: boolean;
   /** The island it is resting against, if any. */
   aground: number | null;
+  /** Condition of the hull, from 100 down to 0, which is under water. */
+  hull: number;
+  hands: number;
+  /** Whether the provisions have run out. */
+  hungry: boolean;
+  /** How far the crew is through its next provision (0 to 1). */
+  meal: number;
+  hold: Goods;
+  gear: Gear[];
+}
+
+/** How the ship handles now, given what it carries and what is aboard. 1 is a sound, empty skiff. */
+export interface Handling {
+  speed: number;
+  turn: number;
+  /** How hard the current pushes it. */
+  current: number;
+  /** Degrees either side of the wind where the sails go slack. */
+  noSail: number;
+}
+
+export interface Impact {
+  island: Island;
+  /** Speed straight into the land. */
+  speed: number;
 }
 
 const DT = 1 / TICKS_PER_SECOND;
 
-/** Share of full speed at this angle off the wind: 0 is straight into it, PI is straight before it. */
-export function sailPower(offWind: number): number {
+/**
+ * Share of full speed at this angle off the wind: 0 is straight into it, PI is dead astern.
+ * Nothing at all inside the no-sail zone.
+ */
+export function sailPower(offWind: number, noSail = NO_SAIL): number {
   const deg = (Math.abs(wrap(offWind)) * 180) / Math.PI;
+  const out = (deg - noSail) / (180 - noSail);
+  if (out <= 0) return 0;
   for (let i = 1; i < SAIL_POWER.length; i++) {
-    const [d0, p0] = SAIL_POWER[i - 1] as readonly [number, number];
-    const [d1, p1] = SAIL_POWER[i] as readonly [number, number];
-    if (deg <= d1) return p0 + ((deg - d0) / (d1 - d0)) * (p1 - p0);
+    const [a, from] = SAIL_POWER[i - 1] as readonly [number, number];
+    const [b, to] = SAIL_POWER[i] as readonly [number, number];
+    if (out <= b) return from + ((out - a) / (b - a)) * (to - from);
   }
-  return (SAIL_POWER.at(-1) as readonly [number, number])[1];
+  return 1;
+}
+
+/** The angle between the bow and where the wind comes from. */
+export function offWind(ship: Ship, wind: Wind): number {
+  return wrap(ship.heading - wind.to - Math.PI);
 }
 
 /** Move a value toward a target, closing most of the gap in `seconds`. */
@@ -42,50 +78,58 @@ export function canAnchor(at: Vec): boolean {
   return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit;
 }
 
-/** Advance the ship one tick. Returns the island it just ran into, if it did. */
-export function sail(ship: Ship, world: World, time: number): Island | null {
+/** Advance the ship one tick. Returns what it just ran into, if it did. */
+export function sail(ship: Ship, world: World, time: number, how: Handling): Impact | null {
   if (ship.anchored) {
     ship.speed = 0;
-    ship.turn = 0;
+    steer(ship, how);
     return null;
   }
 
   const wind = windAt(world.wind, ship, time);
-  const offWind = wrap(ship.heading - wind.to - Math.PI);
-  const target =
-    SAILBOAT.speed * (SAILBOAT.sails[ship.sail] as number) * sailPower(offWind) * wind.strength;
-  ship.speed = ease(ship.speed, target, target > ship.speed ? SAILBOAT.gather : SAILBOAT.coast);
+  const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
+  const target = SKIFF.speed * (SKIFF.sails[ship.sail] as number) * power;
+  ship.speed = ease(ship.speed, target, target > ship.speed ? SKIFF.gather : SKIFF.coast);
 
-  const grip = SAILBOAT.oars + (1 - SAILBOAT.oars) * (ship.speed / SAILBOAT.speed);
-  ship.turn = ease(ship.turn, ship.rudder * SAILBOAT.turn * grip, SAILBOAT.helm);
-  ship.heading = wrap(ship.heading + ship.turn * DT);
-
+  steer(ship, how);
   const current = currentAt(ship);
-  ship.x += (Math.cos(ship.heading) * ship.speed + current.x) * DT;
-  ship.y += (Math.sin(ship.heading) * ship.speed + current.y) * DT;
-  return stopAtLand(ship, world);
+  const move = {
+    x: Math.cos(ship.heading) * ship.speed + current.x * how.current,
+    y: Math.sin(ship.heading) * ship.speed + current.y * how.current,
+  };
+  ship.x += move.x * DT;
+  ship.y += move.y * DT;
+  return stopAtLand(ship, world, move);
 }
 
-function stopAtLand(ship: Ship, world: World): Island | null {
+/** The faster it goes, the better it answers the helm. At a standstill the crew rows it around. */
+function steer(ship: Ship, how: Handling): void {
+  const grip = SKIFF.oars + (1 - SKIFF.oars) * Math.min(1, ship.speed / (SKIFF.speed * 0.6));
+  ship.turn = ease(ship.turn, ship.rudder * SKIFF.turn * how.turn * grip, SKIFF.helm);
+  ship.heading = wrap(ship.heading + ship.turn * DT);
+}
+
+function stopAtLand(ship: Ship, world: World, move: Vec): Impact | null {
   for (const island of world.islands) {
     const d = dist(ship, island);
-    if (d > island.reach + SAILBOAT.radius) continue;
+    if (d > island.reach + SKIFF.radius) continue;
     const angle = Math.atan2(ship.y - island.y, ship.x - island.x);
-    const shore = coastRadius(island, angle) + SAILBOAT.radius;
+    const shore = coastRadius(island, angle) + SKIFF.radius;
     if (d >= shore) continue;
     // Coasts never fold back on themselves, so straight out from the middle is always open water.
     ship.x = island.x + Math.cos(angle) * shore;
     ship.y = island.y + Math.sin(angle) * shore;
-    ship.speed = Math.min(ship.speed, SAILBOAT.speed * 0.25);
+    ship.speed = Math.min(ship.speed, SKIFF.speed * 0.25);
     const fresh = ship.aground !== island.id;
     ship.aground = island.id;
-    return fresh ? island : null;
+    const speed = Math.max(0, -(move.x * Math.cos(angle) + move.y * Math.sin(angle)));
+    return fresh ? { island, speed } : null;
   }
   // Stay "aground" until properly clear, so scraping along a coast is one bump, not dozens.
   if (ship.aground !== null) {
     const island = world.islands.find((i) => i.id === ship.aground);
     const clear = island
-      ? coastRadius(island, Math.atan2(ship.y - island.y, ship.x - island.x)) + SAILBOAT.radius * 4
+      ? coastRadius(island, Math.atan2(ship.y - island.y, ship.x - island.x)) + SKIFF.radius * 4
       : 0;
     if (!island || dist(ship, island) > clear) ship.aground = null;
   }

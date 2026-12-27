@@ -1,4 +1,4 @@
-import { DISC } from "../content/tuning";
+import { DISC, ISLANDS } from "../content/tuning";
 import { currentAt, windAt } from "../sim/fields";
 import { TAU, type Vec, wrap } from "../sim/geometry";
 import type { Ship } from "../sim/sailing";
@@ -164,7 +164,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, px: number): void {
   }
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * TAU;
-    ctx.moveTo(Math.cos(a) * 1500, Math.sin(a) * 1500);
+    ctx.moveTo(Math.cos(a) * 2000, Math.sin(a) * 2000);
     ctx.lineTo(Math.cos(a) * DISC.radius, Math.sin(a) * DISC.radius);
   }
   ctx.stroke();
@@ -185,7 +185,7 @@ function drawBorders(ctx: CanvasRenderingContext2D, art: ChartArt, px: number): 
 function drawMachine(ctx: CanvasRenderingContext2D, time: number, px: number): void {
   ctx.strokeStyle = GLOW;
   for (let i = 0; i < 4; i++) {
-    const r = 860 + i * 170;
+    const r = ISLANDS.hubSize * (1.4 + i * 0.27);
     const spin = time * (i % 2 ? -0.012 : 0.018);
     ctx.globalAlpha = 0.3 + 0.2 * Math.sin(time * 0.5 + i * 1.3);
     ctx.lineWidth = Math.max(1.4 * px, i === 2 ? 14 : 5);

@@ -1,13 +1,55 @@
-import { DISC, ISLANDS } from "../content/tuning";
-import type { Game } from "./game";
+import { GOOD_IDS, RECIPE_IDS, RECIPES, type Recipe } from "../content/goods";
+import { SITE_KIND_IDS } from "../content/sites";
+import { TRADE_IDS } from "../content/trades";
+import { DISC, HULL, ISLANDS, SKIFF, START, UNEASE } from "../content/tuning";
+import { noGoods } from "./cargo";
+import { seedRng } from "./rng";
+import { lookAround, makeSites } from "./sites";
+import type { Game } from "./state";
+import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 const APP = "sea-farer";
 
-/** Each entry turns a save of that version into the next one. */
-const MIGRATIONS: Record<number, (game: unknown) => unknown> = {};
+/**
+ * Each entry turns a save of that version into the next one. They run before the save is checked,
+ * so they must leave nonsense as nonsense for findFault to name, not trip over it.
+ */
+const MIGRATIONS: Record<number, (game: unknown) => unknown> = { 1: growPlanet };
+
+/** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
+function growPlanet(old: unknown): unknown {
+  const SCALE = 1.4;
+  if (!isRecord(old) || !isRecord(old.world) || !isRecord(old.ship)) return old;
+  const { world, ship } = old;
+  if (!Array.isArray(world.regions) || !Array.isArray(world.islands)) return old;
+  const grow = (v: unknown) => (typeof v === "number" ? v * SCALE : v);
+  const place = (v: unknown) => (isRecord(v) ? { ...v, x: grow(v.x), y: grow(v.y) } : v);
+  const islands = world.islands.map((i) =>
+    isRecord(i) && Array.isArray(i.coast)
+      ? { ...(place(i) as Rec), reach: grow(i.reach), coast: i.coast.map(grow), seen: false }
+      : i,
+  );
+  const fresh = { hull: HULL.max, hands: SKIFF.hands, hungry: false, meal: 0, gear: [] };
+  const game = {
+    ...old,
+    ship: { ...(place(ship) as Rec), ...fresh, hold: noGoods({ provisions: START.provisions }) },
+    world: { ...world, regions: world.regions.map(place), islands, sites: [] as unknown },
+    stores: noGoods(),
+    job: null,
+    work: null,
+    trades: [],
+  };
+  // Only a sound planet can have sites put on it. An unsound one is reported by the caller.
+  if (findFault(game)) return game;
+  const planet = game.world as unknown as World;
+  planet.sites = makeSites(seedRng(`sites:${old.seed}`), planet);
+  for (const island of planet.islands) if (island.id === old.home) island.seen = true;
+  lookAround(game as unknown as Game);
+  return game;
+}
 
 export class SaveError extends Error {}
 
@@ -46,6 +88,17 @@ const num = (v: unknown, limit = 1000): v is number =>
   typeof v === "number" && Math.abs(v) <= limit;
 const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const text = (v: unknown): v is string => typeof v === "string" && v.length <= 200;
+const share = (v: unknown): v is number => num(v, 1) && v >= 0;
+/** Different entries, all from this list. */
+const distinct = (items: unknown[], allowed: readonly string[]) =>
+  new Set(items).size === items.length && items.every((i) => allowed.some((a) => a === i));
+const goods = (v: unknown) =>
+  isRecord(v) &&
+  Object.keys(v).length === GOOD_IDS.length &&
+  GOOD_IDS.every((id) => count(v[id]) && (v[id] as number) < 1e6);
+const GEAR_IDS = Object.values(RECIPES).flatMap(({ makes }: Recipe) =>
+  "gear" in makes ? [makes.gear] : [],
+);
 /** On the disc, with room for `reach` around it. */
 const point = (v: Rec, reach = 0) =>
   num(v.x, DISC.radius) && num(v.y, DISC.radius) && Math.hypot(v.x, v.y) + reach <= DISC.radius;
@@ -63,6 +116,11 @@ function findFault(game: unknown): string | null {
     return "ship orders";
   if (typeof ship.anchored !== "boolean" || !(ship.aground === null || count(ship.aground)))
     return "ship status";
+  if (!num(ship.hull, HULL.max) || ship.hull <= 0) return "hull";
+  if (!count(ship.hands) || ship.hands < 1 || ship.hands > SKIFF.maxHands) return "crew";
+  if (typeof ship.hungry !== "boolean" || !share(ship.meal)) return "crew";
+  if (!goods(ship.hold) || !goods(game.stores)) return "cargo";
+  if (!Array.isArray(ship.gear) || !distinct(ship.gear, GEAR_IDS)) return "gear";
 
   if (!isRecord(world) || !Array.isArray(world.regions) || !Array.isArray(world.islands))
     return "world";
@@ -83,13 +141,45 @@ function findFault(game: unknown): string | null {
     num(i.reach, DISC.radius) &&
     point(i, i.reach) &&
     text(i.name) &&
+    typeof i.seen === "boolean" &&
     Array.isArray(i.coast) &&
     i.coast.length === ISLANDS.coastPoints &&
-    i.coast.every((r) => num(r) && r > 0 && r <= (i.reach as number));
+    i.coast.every((r) => num(r, DISC.radius) && r > 0 && r <= (i.reach as number));
   if (!islands.every(okIsland)) return "islands";
   const ids = new Set(islands.map((i) => (i as Rec).id));
   if (ids.size !== islands.length || !ids.has(game.home) || !ids.has(world.home)) return "home";
   if (!isRegion(game.region)) return "region";
+
+  if (!Array.isArray(world.sites) || world.sites.length > 2000) return "sites";
+  const { sites } = world;
+  const okSite = (s: unknown, i: number) =>
+    isRecord(s) &&
+    s.id === i &&
+    point(s) &&
+    SITE_KIND_IDS.some((k) => k === s.kind) &&
+    isRegion(s.region) &&
+    (regions[s.region as number] as Rec).ring !== "hub" &&
+    (s.island === null || ids.has(s.island)) &&
+    num(s.max) &&
+    num(s.stock) &&
+    s.stock >= 0 &&
+    s.stock <= s.max &&
+    share(s.unease) &&
+    (s.shutUntil === null || count(s.shutUntil)) &&
+    typeof s.known === "boolean";
+  if (!sites.every(okSite)) return "sites";
+
+  const { job, work, trades } = game;
+  const okJob = isRecord(job) && RECIPE_IDS.some((r) => r === job.recipe) && count(job.ready);
+  if (job !== null && !okJob) return "workshop";
+  const okWork = isRecord(work) && count(work.site) && work.site < sites.length;
+  if (work !== null && !(okWork && share(work.progress))) return "work";
+  if (!Array.isArray(trades) || trades.length > UNEASE.most) return "trades";
+  const okTrade = (t: unknown) =>
+    isRecord(t) && (t.until === null || count(t.until)) && (t.to === null || ids.has(t.to));
+  if (!trades.every(okTrade)) return "trades";
+  const kinds = trades.map((t) => (t as Rec).id);
+  if (!distinct(kinds, TRADE_IDS)) return "trades";
 
   if (!isRecord(wind) || !num(wind.heading) || !Array.isArray(wind.phases)) return "wind";
   if (wind.phases.length !== 4 || !wind.phases.every((p) => num(p))) return "wind";
