@@ -122,6 +122,21 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
   await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 10_000 });
 });
 
+test("the keyboard goes round a harbour and out again, however slowly", async ({ page }) => {
+  await open(page, withYard().game);
+  await page.keyboard.press("KeyF");
+  await turnTo(page, /^Crew/);
+  await page.getByRole("tabpanel").getByRole("button").last().focus();
+  const back = page.getByRole("button", { name: "Back aboard" });
+  // Past the end, the browser has the focus for a while. The page mustn't snatch it back.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(250);
+    if (await back.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(back).toBeFocused();
+});
+
 test("sign somebody on in port, pay them off again, and put a hand ashore", async ({ page }) => {
   const { game, port } = gameInPort("Trivet Major");
   islandById(game.world, port.island).seen = true;
@@ -236,6 +251,10 @@ test.describe("why not, in words", () => {
     await expect(line("hold")).toContainText("Without it, the ship couldn't carry the cargo");
     for (const name of ["Fit: Lateen rig", "Fit: Deck guns", "Take off: A second hold"])
       await expect(page.getByRole("button", { name })).toHaveAttribute("aria-disabled", "true");
+    // Not even asked for: there is nothing new to be said about it.
+    const said = await page.getByTestId("said").innerText();
+    await page.getByRole("button", { name: "Fit: Deck guns" }).click({ force: true });
+    await expect(page.getByTestId("said")).toHaveText(said);
     await expect(page.getByRole("button", { name: "Take off: Better sails" })).toHaveAttribute(
       "aria-disabled",
       "false",
@@ -346,6 +365,7 @@ test("the last ordinary hand can be landed, and people with names can't", async 
   await expect(page.getByTestId("garrison")).toContainText("3 hands here");
   await expect(land).toBeFocused();
   await expect(land).toContainText("The rest have names");
+  await expect(land).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("garrison")).toContainText("3 hands here");
 });

@@ -26,12 +26,14 @@ export function Shore(props: Props) {
   const { game, name, about, says, pages, elsewhere, onLeave, children } = props;
   const [page, setPage] = useState<PageId>(pages[0] as PageId);
   const panel = useRef<HTMLDivElement>(null);
-  const settled = useRef(false);
+  const last = useRef<EventTarget | null>(null);
   // An order can use up whatever its button was about, and the button goes with it. The keyboard's
-  // place then falls to the page, rather than out of the dialog. Not before the dialog has opened.
+  // place then falls to the page. Only then: with the focus past the end of the dialog nothing here
+  // has it either, and it isn't ours to take back.
   useEffect(() => {
-    if (settled.current && document.activeElement === document.body) panel.current?.focus();
-    settled.current = true;
+    if (!(last.current instanceof Element) || last.current.isConnected) return;
+    last.current = null;
+    if (document.activeElement === document.body) panel.current?.focus();
   });
   const tabs = pages.map((id) => {
     const where = elsewhere?.[id];
@@ -58,6 +60,9 @@ export function Shore(props: Props) {
         tabIndex={0}
         key={page}
         ref={panel}
+        onFocusIn={(e) => {
+          last.current = e.target;
+        }}
       >
         {children(page)}
       </div>
