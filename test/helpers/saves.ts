@@ -1,6 +1,7 @@
 import { type Game, newGame } from "../../src/sim/game";
 import type { Battle, Boat, Fighter } from "../../src/sim/state";
 import { anchorAt, siteOf } from "./game";
+import { emptyIslands, hold } from "./holdings";
 
 /** Somebody else's boat, near the player. */
 function boat(game: Game, id: number, kind: Boat["kind"]): Boat {
@@ -28,7 +29,26 @@ export function richGame(): Game {
     { id: "passenger", until: null, to: game.world.islands.at(-1)?.id ?? null },
   ];
   const [port] = game.world.ports;
-  if (port) port.stock.ore += 7;
+  if (!port) throw new Error("no ports");
+  port.stock.ore += 7;
+  port.goodwill = 62.75;
+  const [first] = emptyIslands(game).slice(-1);
+  const busy = hold(game, first?.id ?? -1, {
+    since: 2000,
+    visited: 7000,
+    stability: 31.5,
+    stage: "raids",
+    garrison: 4,
+    buildings: ["workshop", "fort"],
+    building: { id: "hall", ready: 12_000 },
+    job: { recipe: "planks", ready: 8000, left: 2 },
+    meal: 0.4,
+    making: 0.75,
+    raid: { lands: 15_000, strength: 6.5 },
+    rested: 9500,
+  });
+  Object.assign(busy.stores, { provisions: 11, planks: 30 });
+  hold(game, port.island, { how: "agreement", since: 8000 });
   game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
   return game;
 }
@@ -39,7 +59,7 @@ export function meetingGame(): Game {
   return game;
 }
 
-/** In the middle of a fight, with a note of every kind in the log. */
+/** In the middle of a fight over the first island held, with a note of every kind in the log. */
 export function battleGame(): Game {
   const game = richGame();
   const fighter = (side: Fighter["side"], id: number | null, q: number): Fighter => ({
@@ -81,5 +101,6 @@ export function battleGame(): Game {
     stage: "fight",
     log,
   };
+  game.stake = { island: game.holdings[0]?.island ?? -1, what: "raid" };
   return game;
 }

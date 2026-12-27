@@ -48,6 +48,8 @@ export interface Game {
 export interface Job {
   recipe: RecipeId;
   ready: number;
+  /** How much of what it made is still waiting for room in the stores, once some has gone in. */
+  left?: number;
 }
 
 /** An island that is yours for as long as you look after it. */

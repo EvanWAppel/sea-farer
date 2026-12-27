@@ -50,14 +50,19 @@ export const CLAIM = {
   hands: 1,
   /** A port will talk at this much goodwill, */
   goodwill: 60,
-  /** and wants this much coin, less for goodwill past that. */
+  /** and wants this much coin, falling to this share of it as goodwill climbs from there to 100. */
   coin: 60,
+  least: 0.25,
+  /** The share of its usual stock it hands over on coming over to you. */
+  gift: 0.1,
   /** Goodwill a port starts with, gains for each coin of trade, and more for goods it lacks. */
   starts: 10,
-  trade: 0.25,
-  wanted: 0.5,
+  trade: 0.03,
+  wanted: 0.1,
   /** What taking a port by force costs you in goodwill, there and across its region. */
   force: -40,
+  /** What letting a port go costs you in its goodwill. */
+  abandoned: -40,
 } as const;
 
 /** What a holding needs by way of defence before it feels safe, by ring. */

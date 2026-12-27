@@ -15,6 +15,7 @@ import { TRADES, type Trade } from "../content/trades";
 import { CREW, HULL } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
 import type { Command, Game } from "../sim/game";
+import { depotHere } from "../sim/holdings";
 import { canAfford, isFitted, repairCost, toHand } from "../sim/port";
 import { Modal } from "./Modal";
 
@@ -51,6 +52,7 @@ type Section = Omit<Props, "onLeave">;
 
 function Stores({ session: { game }, order }: Section) {
   const { hold } = game.ship;
+  const stores = depotHere(game)?.stores ?? game.stores;
   const rows = GOOD_IDS.filter((g) => toHand(game, g) > 0);
   const cargo = GOOD_IDS.filter((g) => g !== "provisions" && hold[g] > 0);
   return (
@@ -89,13 +91,13 @@ function Stores({ session: { game }, order }: Section) {
                 <td>
                   <Move way="store" good={good} order={order} most={hold[good]} />
                 </td>
-                <td data-testid={`stores-${good}`}>{game.stores[good]}</td>
+                <td data-testid={`stores-${good}`}>{stores[good]}</td>
                 <td>
                   <Move
                     way="load"
                     good={good}
                     order={order}
-                    most={Math.min(game.stores[good], roomFor(game, good))}
+                    most={Math.min(stores[good], roomFor(game, good))}
                   />
                 </td>
               </tr>
@@ -129,7 +131,7 @@ function Move(props: { way: "store" | "load"; good: Good; most: number; order: S
 }
 
 function Workshop({ session: { game }, order }: Section) {
-  const { job } = game;
+  const job = depotHere(game)?.job;
   return (
     <section aria-label={PORT.workshop}>
       <h3>{PORT.workshop}</h3>
@@ -176,7 +178,7 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
         <button
           type="button"
           aria-label={`${PORT.start}: ${recipe.name}`}
-          disabled={game.job !== null || !canAfford(game, recipe.needs)}
+          disabled={depotHere(game)?.job != null || !canAfford(game, recipe.needs)}
           onClick={() => order({ type: "craft", recipe: id })}
         >
           {PORT.start}
