@@ -1,7 +1,7 @@
 import { FIELD } from "../content/battle";
 import { BOATS, SENT } from "../content/boats";
 import { GOOD_IDS, type Goods } from "../content/goods";
-import { ASSAULT, RAIDS, STABILITY } from "../content/holdings";
+import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed, startBattle } from "./battle";
@@ -15,6 +15,7 @@ import { dist } from "./geometry";
 import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } from "./holdings";
 import { controls, holdsRegion, landOf, outerRing, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
+import { patrolOver, wearPatrols } from "./routes";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -32,13 +33,16 @@ import { coastRadius } from "./world";
 type Stake = NonNullable<Game["stake"]>;
 type Raid = NonNullable<Holding["raid"]>;
 
-/** What an island can put up against a raid: hands, walls, and the islanders if they like you. */
-export function defenceOf(_game: Game, holding: Holding): number {
-  const { garrison, buildings, stage } = holding;
+/** What an island can put up by itself: hands, walls, and the islanders if they like you. */
+export function ashoreOn({ garrison, buildings, stage }: Holding): number {
   const walls = buildings.includes("fort") ? RAIDS.fort : 1;
   const willing = stage === "calm" ? 1 : stage === "grumbling" ? RAIDS.grudging : 0;
   return garrison * RAIDS.hand * walls + RAIDS.islanders * willing;
 }
+
+/** What an island can put up against a raid, with any patrol of the player's in its region. */
+export const defenceOf = (game: Game, holding: Holding): number =>
+  ashoreOn(holding) + patrolOver(game, regionOf(game, holding.island));
 
 /** Chance from 0 to 1 of holding off a raid this strong without the player. */
 export function holdOdds(defence: number, strength: number): number {
@@ -58,16 +62,35 @@ export function passRaids(game: Game, days: number): GameEvent[] {
     const { raid, rested } = holding;
     if (raid) {
       if (game.tick >= raid.lands) events.push(...land(game, holding, raid));
-    } else if (game.tick >= rested && next(game.rng) < raidChance(game, holding) * days)
+    } else if (game.tick >= rested && isTried(game, holding, days))
       events.push(gather(game, holding));
   }
   return events;
 }
 
-/** Chance in a day that somebody decides to raid it. Word gets round about an empty wall. */
-export function raidChance(game: Game, holding: Holding): number {
-  const short = 1 - Math.min(1, guardOn(game, holding));
+/**
+ * Chance in a day that somebody decides to raid it. Word gets round about an empty wall, unless there
+ * is a patrol to say otherwise.
+ */
+export const raidChance = (game: Game, holding: Holding): number =>
+  temptation(game, holding, patrolShare(game, holding));
+
+/** Whether anybody does. The patrols are only counted if they could make a difference: it is slow. */
+function isTried(game: Game, holding: Holding, days: number): boolean {
+  const roll = next(game.rng) / days;
+  return roll < temptation(game, holding, 0) && roll < raidChance(game, holding);
+}
+
+/** The same chance, with patrols that come to this share of the guard there should be. */
+function temptation(game: Game, holding: Holding, patrols: number): number {
+  const short = 1 - Math.min(1, guardOn(game, holding) + patrols);
   return RAIDS.chance[holding.stage] + RAIDS.tempting * short;
+}
+
+/** A patrol's strength, as a share of what an island this far out ought to have on guard. */
+function patrolShare(game: Game, { island }: Holding): number {
+  const region = regionOf(game, island);
+  return patrolOver(game, region) / GUARD[outerRing(game, region)];
 }
 
 /** Raiders set out. Somebody always sees them. */
@@ -128,8 +151,16 @@ function contest(
   return game.battle ? events : [...events, ...settleStake(game, events)];
 }
 
-/** The raid meets whatever the island has, and the player hears about it. */
+/** The raid meets whatever the island and any patrol have, and the player hears about it. */
 function settleAshore(game: Game, holding: Holding, raid: Raid): GameEvent[] {
+  const region = regionOf(game, holding.island);
+  const against = raid.strength / defenceOf(game, holding);
+  const events = decide(game, holding, raid);
+  const held = events.some((e) => e.type === "raid" && e.held);
+  return [...events, ...wearPatrols(game, region, against, held)];
+}
+
+function decide(game: Game, holding: Holding, raid: Raid): GameEvent[] {
   const { rng } = game;
   const { island, stores, garrison, stability } = holding;
   const odds = raidOdds(game, holding, raid);

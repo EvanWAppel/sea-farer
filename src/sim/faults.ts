@@ -1,6 +1,6 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
-import { CAPTAINS, HABIT_IDS, LOYALTY } from "../content/captains";
+import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -108,8 +108,10 @@ const ODD_ROOM = [...Object.values<Trade>(TRADES), ...Object.values<Trait>(TRAIT
   (sum, { effects }) => sum + Math.max(0, effects.hold ?? 0),
   0,
 );
+/** Some captains get more into a hold than there is room for, and it is still there when they go. */
+const PACKED = Math.max(...Object.values<Habit>(HABITS).map(({ hold = 1 }) => hold));
 /** The most this hull could have aboard, with every bit of room there is. */
-const mostAboard = (kind: HullId) => mostRoom(kind) + ODD_ROOM;
+const mostAboard = (kind: HullId) => mostRoom(kind) * PACKED + ODD_ROOM;
 
 export function findFault(game: unknown): Fault {
   if (!isRecord(game)) return "no game";

@@ -132,16 +132,26 @@ function passBerths(game: Game): void {
   }
 }
 
-/** Somebody for a role nobody aboard has, if there is one, under a name nobody else is using. */
-function newcomer({ rng, people, world }: Game): Person | null {
+/** Somebody for a role nobody aboard has, if there is one. */
+function newcomer(game: Game): Person | null {
+  const { rng, people } = game;
   const roles = ROLE_IDS.filter((role) => !people.some((p) => p.role === role));
   if (roles.length === 0) return null;
-  const known = [...people, ...world.ports.flatMap((p) => p.berth?.person ?? [])];
-  const names = new Set(known.map((p) => p.name));
+  const name = freshName(game);
+  return { name, role: pick(rng, roles), trait: pick(rng, TRAIT_IDS), owed: 0 };
+}
+
+/** A name that nobody the player knows of is using, hand or captain. */
+export function freshName({ rng, people, captains, world }: Game): string {
+  const looking = world.ports.flatMap(({ berth, bridge }) => [
+    ...(berth?.person ? [berth.person] : []),
+    ...(bridge?.captain ? [bridge.captain] : []),
+  ]);
+  const names = new Set([...people, ...captains, ...looking].map((p) => p.name));
   const draw = () => `${pick(rng, PEOPLE_NAMES.first)} ${pick(rng, PEOPLE_NAMES.last)}`;
   let name = draw();
   while (names.has(name)) name = draw();
-  return { name, role: pick(rng, roles), trait: pick(rng, TRAIT_IDS), owed: 0 };
+  return name;
 }
 
 /**

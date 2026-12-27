@@ -28,11 +28,13 @@ import { militiaOf } from "../sim/raids";
 import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { RAW } from "./bot";
+import { layDown, pantry, payroll, takeOn } from "./captains";
 import {
   bestPrice,
   crewFood,
   crewKept,
   entries,
+  foodAfield,
   foodOwed,
   forSale,
   HUNGRY,
@@ -75,6 +77,7 @@ export function ashore(game: Game, me: Landlord): Command | null {
   if (port) note(game, me, port);
   return (
     (port && sellHere(game, me, port)) ??
+    takeOn(game, me.want.captains ?? 0) ??
     (inPort(game) ? mendHere(game) : null) ??
     (depot?.holding ? tendHere(game, me, depot.holding) : null) ??
     (depot && !depot.holding ? atHomeQuay(game, me, depot) : null) ??
@@ -169,6 +172,8 @@ const spaceUnder = (game: Game, share: number, good: Good) =>
 function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null {
   const { hold } = game.ship;
   const needs = me.project?.needs ?? {};
+  const hull = layDown(game, me.want.captains ?? 0);
+  if (hull) return hull;
   if (!game.job) {
     const recipe = nextRecipe(game, me);
     if (recipe) {
@@ -178,7 +183,10 @@ function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null
   }
   const aboard = (good: Good): number => {
     const all = owned(game, good);
-    if (good === "provisions") return Math.min(all, crewFood(game) + foodOwed(game));
+    if (good === "provisions") {
+      const wanted = crewFood(game) + foodAfield(game);
+      return Math.min(all, wanted, Math.max(crewFood(game), all - pantry(game)));
+    }
     const wanted = me.project?.what === "fit" ? 0 : Math.min(all, needs[good] ?? 0);
     return wanted + Math.max(0, all - wanted - (SHELF[good] ?? 0));
   };
@@ -212,7 +220,8 @@ export function nextRecipe(game: Game, me: Landlord): RecipeId | null {
 }
 
 function buyHere(game: Game, me: Landlord, port: Port): Command | null {
-  const { coin, ship } = game;
+  const { ship } = game;
+  const coin = game.coin - payroll(game);
   const order = (good: Good, most: number, price: number, keep: number): Command | null => {
     const { buy } = priceOf(port, good);
     const n = Math.min(4, Math.floor(most), roomFor(game, good), port.stock[good]);

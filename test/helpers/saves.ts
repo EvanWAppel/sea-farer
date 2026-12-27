@@ -117,7 +117,8 @@ function addCaptains(game: Game, island: number): void {
       island: home,
     },
   ];
-  game.captains = structuredClone(game.captains);
+  // One by one, or they would both have the same ship.
+  game.captains = game.captains.map((captain) => structuredClone(captain));
   game.nextCaptain = 4;
   const until = tick + ticksIn(4);
   const [, port] = game.world.ports;

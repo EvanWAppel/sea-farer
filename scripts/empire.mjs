@@ -1,7 +1,8 @@
 // Balance report: the bot builds an empire of each size on a few planets, and looks after it alone.
-//   pnpm empire [planets=6] [islands=1,3,5,8,12] [days=40] [ways=outpost,agreement] [builds=fort,hall,storehouse] [given]
+//   pnpm empire [planets=6] [islands=1,3,5,8,12] [days=40] [ways=outpost,agreement] [builds=fort,hall,storehouse] [given] [captains=0] [patrols=0] [coin=0]
 // Days are counted from the first muskets. "all" islands means as many as it can keep comfortable.
-// With "given" it is handed the islands at the start, which asks only whether it can keep them.
+// With "given" it is handed the islands at the start, which asks only whether it can keep them, and
+// with them the captains, and this much coin. Otherwise it signs captains on itself.
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -17,6 +18,9 @@ if (isMainThread) {
     ways = "outpost,agreement",
     builds = "fort,hall,storehouse",
     given,
+    captains = "0",
+    patrols = "0",
+    coin = "0",
   ] = process.argv.slice(2);
   await build({
     logLevel: "error",
@@ -41,6 +45,9 @@ if (isMainThread) {
             ways: list(ways),
             builds: list(builds),
             given: given === "given",
+            captains: Number(captains),
+            patrols: Number(patrols),
+            coin: Number(coin),
           };
           const worker = new Worker(fileURLToPath(import.meta.url), { workerData: data });
           const more = () => {
@@ -60,19 +67,23 @@ if (isMainThread) {
   report(sizes, reigns, days);
   console.log(`(${((performance.now() - started) / 1000).toFixed(0)} s)`);
 } else {
-  const { arm, desert, endow, reign } = await import(
+  const { arm, desert, endow, endowCaptains, reign } = await import(
     new URL(`../${outDir}/reign.js`, import.meta.url).href
   );
-  const { sizes, days, ways, builds, given } = workerData;
+  const { sizes, days, ways, builds, given, captains, patrols, coin } = workerData;
   parentPort.on("message", (seed) => {
     if (seed === null) return parentPort.close();
     const start = arm(seed);
     parentPort.postMessage(
       sizes.map((size) => {
         const from = structuredClone(start);
-        if (given) endow(from.game, Number(size));
+        if (given) {
+          endow(from.game, Number(size));
+          endowCaptains(from.game, captains, patrols);
+          from.game.coin += coin;
+        }
         const islands = size === "all" ? null : Number(size);
-        const done = reign(from, { islands, ways, builds }, days);
+        const done = reign(from, { islands, ways, builds, captains, patrols }, days);
         return { ...done, gone: desert(from.game, 60) };
       }),
     );
@@ -104,6 +115,7 @@ function report(sizes, reigns, days) {
     "neglect",
     "bare",
     "raids",
+    "taken",
   );
   for (const size of sizes) {
     const all = reigns.filter((r) => String(r.islands ?? "all") === size);
@@ -118,7 +130,7 @@ function report(sizes, reigns, days) {
       share((r) => r.reached !== null && r.lost.length === 0),
       mean(all, (r) => r.held).toFixed(1),
       (lost.length / all.length).toFixed(1),
-      ...["hunger", "neglect", "bare", "raids"].map(to),
+      ...["hunger", "neglect", "bare", "raids", "taken"].map(to),
     );
   }
   console.log("Lost: islands on each planet, and what did for them.\n");
@@ -137,6 +149,9 @@ function report(sizes, reigns, days) {
     "by talk",
     "by force",
     "wrecks",
+    "captains",
+    "left",
+    "loyalty",
   );
   for (const size of sizes) {
     const all = reigns.filter((r) => String(r.islands ?? "all") === size);
@@ -158,6 +173,9 @@ function report(sizes, reigns, days) {
       mean(all, (r) => r.ways.agreement).toFixed(1),
       mean(all, (r) => r.ways.force).toFixed(1),
       mean(all, (r) => r.wrecks).toFixed(1),
+      mean(all, (r) => r.captains.had).toFixed(1),
+      mean(all, (r) => r.captains.left).toFixed(1),
+      mean(all, (r) => r.captains.loyalty).toFixed(0),
     );
   }
   console.log("1st region: minutes from the start of the game. Upkeep: share of its time.");
