@@ -8,6 +8,7 @@ import { type Game, newGame, step } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
 import { seedRng } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { type Boat, ticksIn } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { atCoast, coastRadius, islandById, type Ring, regionAt } from "../../src/sim/world";
@@ -94,6 +95,37 @@ describe("who is afloat", () => {
     expect(loaded).toEqual(whole);
   });
 
+  it("always makes a sound save, with somebody alongside or not", () => {
+    let talking = 0;
+    for (const [i, ring] of [...RINGS, "middle" as const].entries()) {
+      const game = moored(ring, `save-${i}`);
+      game.ship.gear = ["muskets"];
+      for (let t = 0; t < 24; t++) {
+        run(game, 60);
+        expect(parseSave(writeSave(game))).toEqual(game);
+        if (!game.meeting) {
+          const near = game.boats.find((b) => b.shy <= game.tick);
+          // Bring somebody alongside now and then, to be talked to, robbed and traded with.
+          if (t % 4 !== 0 || !near) continue;
+          Object.assign(near.ship, { x: game.ship.x + 100, y: game.ship.y });
+          step(game, [{ type: "hail", boat: near.id }]);
+          expect(parseSave(writeSave(game))).toEqual(game);
+        }
+        talking++;
+        step(game, [
+          { type: "talk" },
+          { type: "barter", way: "buy", good: "provisions", amount: 1 },
+          { type: "barter", way: "sell", good: "provisions", amount: 2 },
+          { type: "demand" },
+        ]);
+        expect(parseSave(writeSave(game))).toEqual(game);
+        if (game.meeting) step(game, [{ type: game.meeting.toll === null ? "part" : "pay-toll" }]);
+        expect(game.meeting).toBeNull();
+      }
+    }
+    expect(talking).toBeGreaterThan(12);
+  });
+
   it.each(["hub", ...RINGS] as const)("is as many as the %s should have", (ring) => {
     const game = moored(ring === "hub" ? "inner" : ring);
     setRing(game, ring);
@@ -113,6 +145,18 @@ describe("who is afloat", () => {
     expect(share(kindsIn("hub"))).toBe(0);
     expect(share(kindsIn("inner"))).toBeCloseTo(TRAFFIC.pirates.inner, 0.7);
     expect(share(kindsIn("rim"))).toBeGreaterThan(share(kindsIn("inner")));
+  });
+
+  it("never has more than its share of pirates, however long they stay", () => {
+    const game = moored("middle");
+    for (let i = 0; i < 40; i++) {
+      // Whoever isn't a pirate sails off and is replaced.
+      game.boats = game.boats.filter((b) => b.kind === "pirate");
+      run(game, TRAFFIC.think);
+      game.meeting = null;
+    }
+    const most = Math.ceil(TRAFFIC.pirates.middle * TRAFFIC.boats.middle);
+    expect(game.boats.filter((b) => b.kind === "pirate")).toHaveLength(most);
   });
 
   it("appear out of sight, in open water, away from the rim", () => {
@@ -290,6 +334,26 @@ describe("getting about", () => {
     }
     expect(calls).toEqual([here.id, there.id]);
     expect(stay).toBeGreaterThan(60);
+  });
+
+  it("sends every trader to a real port, and some get there", () => {
+    let called = 0;
+    for (const ring of RINGS) {
+      const game = moored(ring, `trade-${ring}`);
+      const ports = game.world.ports.map((p) => p.island);
+      for (let i = 0; i < 60; i++) {
+        run(game, 60);
+        if (game.meeting) step(game, [{ type: "pay-toll" }]);
+        for (const { kind, bound, ship } of game.boats) {
+          if (kind !== "trader") continue;
+          expect(ports).toContain(bound?.island);
+          if (!ship.anchored) continue;
+          called++;
+          expect(atCoast(islandById(game.world, bound?.island as number), ship)).toBe(true);
+        }
+      }
+    }
+    expect(called).toBeGreaterThan(0);
   });
 
   it("gives traders somewhere to go before there are any ports", () => {
@@ -471,7 +535,9 @@ describe("a trader", () => {
     scatter(game);
     for (let i = 0; i < 40; i++) {
       run(game, 30);
-      expect(Math.hypot(boat.ship.x, boat.ship.y)).toBeLessThan(edge + 300);
+      // It takes some room to turn, but nowhere near enough to be dropped for straying.
+      const far = (DISC.radius * (TRAFFIC.safe + TRAFFIC.lost)) / 2;
+      expect(Math.hypot(boat.ship.x, boat.ship.y)).toBeLessThan(far);
     }
     expect(game.boats).toContain(boat);
   });

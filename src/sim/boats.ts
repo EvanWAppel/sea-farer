@@ -16,6 +16,7 @@ import { sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
 import { int, next, pick, type Rng, range } from "./rng";
 import { type Ship, sail } from "./sailing";
+import { weighted } from "./sites";
 import { type Boat, type Game, type GameEvent, isNight, secondsOf, ticksIn } from "./state";
 import { soundnessFor, strengthOf } from "./strength";
 import { effectsOf } from "./trades";
@@ -161,7 +162,10 @@ function beyondSight(game: Game): Vec | null {
 function newBoat(game: Game, ring: Ring, at: Vec): Boat {
   const { rng } = game;
   const waters = ring === "hub" ? "inner" : ring;
-  const kind: BoatKind = next(rng) < TRAFFIC.pirates[ring] ? "pirate" : "trader";
+  // Pirates stay near the player and traders don't, so without a limit they would pile up.
+  const pirates = game.boats.filter((b) => b.kind === "pirate").length;
+  const enough = pirates >= Math.ceil(TRAFFIC.pirates[ring] * TRAFFIC.boats[ring]);
+  const kind: BoatKind = !enough && next(rng) < TRAFFIC.pirates[ring] ? "pirate" : "trader";
   const cls: BoatClass = BOATS[kind];
   const build = match(rng, cls, waters, TRAFFIC.match[ring], strengthOf(game.ship));
   const boat: Boat = {
@@ -208,22 +212,12 @@ function newName(game: Game): string {
   );
 }
 
-function weighted<T>(rng: Rng, items: readonly (readonly [T, number])[]): T {
-  let roll = next(rng) * items.reduce((sum, [, n]) => sum + n, 0);
-  for (const [item, n] of items) {
-    roll -= n;
-    if (roll < 0) return item;
-  }
-  return (items.at(-1) as readonly [T, number])[0];
-}
-
 /** Fill part of a hold with a few kinds of thing. */
 function lade(rng: Rng, cls: BoatClass, ring: Exclude<Ring, "hub">, room: number): Goods {
   const hold = noGoods({ provisions: int(rng, 2, 5) });
   const want = room * range(rng, ...cls.laden);
-  const kinds = Object.entries(cls.cargo[ring]) as [Good, number][];
   for (let lot = 0; lot < 3; lot++) {
-    const good = weighted(rng, kinds);
+    const good = weighted<Good>(rng, cls.cargo[ring]);
     const fits = Math.floor((want - weightOf(hold)) / GOODS[good].weight);
     if (fits > 0) hold[good] += int(rng, Math.ceil(fits / 3), fits);
   }
@@ -235,6 +229,10 @@ type Build = Pick<Ship, "kind" | "hands" | "gear" | "hull" | "rig">;
 const WORN = { hull: (HULL.max * TRAFFIC.worn) / 100, rig: (RIG.max * TRAFFIC.worn) / 100 };
 const SOUND = { hull: HULL.max, rig: RIG.max };
 
+const ARMS = { muskets: ["muskets"], nothing: [] } as const satisfies Record<string, Gear[]>;
+type Arms = keyof typeof ARMS;
+const ANY_HULL = Object.fromEntries(HULL_IDS.map((kind) => [kind, 1])) as Record<HullId, number>;
+
 /** A ship between these many times as strong as `mine`, or the nearest to it that floats. */
 export function match(
   rng: Rng,
@@ -245,47 +243,55 @@ export function match(
 ): Build {
   const from = least * mine;
   const to = most * mine;
-  const arms = (
-    [
-      [["muskets"], cls.armed],
-      [[], 1 - cls.armed],
-    ] as [Gear[], number][]
-  ).filter(([, chance]) => chance > 0);
-  /** Every way to crew these hulls that could come out right, with how likely it is. */
-  const ways = (hulls: [HullId, number][]) =>
-    hulls.flatMap(([kind, chance]) =>
-      arms.flatMap(([gear, armed]) => {
-        const { minHands, maxHands } = HULLS[kind];
-        const crews = Array.from(
-          { length: maxHands - minHands + 1 },
-          (_, i) => minHands + i,
-        ).filter(
-          (hands) =>
-            strengthOf({ kind, hands, gear, ...WORN }) <= to &&
-            strengthOf({ kind, hands, gear, ...SOUND }) >= from,
-        );
-        return crews.length > 0 ? [[{ kind, gear, crews }, chance * armed] as const] : [];
-      }),
+  /** The crews that could bring this hull out right, in some state of repair. */
+  const crews = (kind: HullId, arms: Arms) => {
+    const { minHands, maxHands } = HULLS[kind];
+    const gear = ARMS[arms];
+    return Array.from({ length: maxHands - minHands + 1 }, (_, i) => minHands + i).filter(
+      (hands) =>
+        strengthOf({ kind, hands, gear, ...WORN }) <= to &&
+        strengthOf({ kind, hands, gear, ...SOUND }) >= from,
     );
-  const usual = ways(Object.entries(cls.hulls[ring]) as [HullId, number][]);
+  };
+  const armed = { muskets: cls.armed, nothing: 1 - cls.armed };
+  const waysToArm = (kind: HullId) =>
+    likely(armed, (arms) => armed[arms] > 0 && crews(kind, arms).length > 0);
+  const suits = (kind: HullId) => Object.keys(waysToArm(kind)).length > 0;
+
   // Out of its depth, the player still meets people its own size: some skiffs go anywhere.
-  const options = usual.length > 0 ? usual : ways(HULL_IDS.map((kind) => [kind, 1]));
-  if (options.length === 0) {
-    const [gear] = arms.at(-1) as [Gear[], number];
-    return { kind: "skiff", hands: HULLS.skiff.minHands, gear: [...gear], ...WORN };
+  const usual = likely(cls.hulls[ring], suits);
+  const hulls = Object.keys(usual).length > 0 ? usual : likely(ANY_HULL, suits);
+  if (Object.keys(hulls).length === 0) {
+    const gear = cls.armed < 1 ? [] : [...ARMS.muskets];
+    return { kind: "skiff", hands: HULLS.skiff.minHands, gear, ...WORN };
   }
-  const { kind, gear, crews } = weighted(rng, options);
-  const ship = { kind, gear: [...gear], hands: pick(rng, crews) };
+  const kind = weighted<HullId>(rng, hulls);
+  const arms = weighted<Arms>(rng, waysToArm(kind));
+  const ship = { kind, gear: [...ARMS[arms]], hands: pick(rng, crews(kind, arms)) };
   const best = strengthOf({ ...ship, ...SOUND });
-  const strength = range(rng, Math.max(from, strengthOf({ ...ship, ...WORN })), Math.min(to, best));
+  const worst = strengthOf({ ...ship, ...WORN });
+  const strength = range(rng, Math.max(from, worst), Math.min(to, best));
   return { ...ship, ...wear(rng, soundnessFor(strength / best)) };
+}
+
+/** Only the chances that pass a test. */
+function likely<K extends string>(
+  chances: Partial<Record<K, number>>,
+  test: (key: K) => boolean,
+): Partial<Record<K, number>> {
+  const kept = (Object.entries(chances) as [K, number][]).filter(([key]) => test(key));
+  return Object.fromEntries(kept) as Partial<Record<K, number>>;
 }
 
 /** Share the damage out between hull and rig, so that together they are this sound. */
 function wear(rng: Rng, soundness: number): Pick<Ship, "hull" | "rig"> {
   const spare = Math.max(0, Math.min(1 - soundness, soundness - TRAFFIC.worn / 100));
   const tilt = range(rng, -spare, spare);
-  return { hull: HULL.max * (soundness + tilt), rig: RIG.max * (soundness - tilt) };
+  // Fractions can add up to a hair over 1, which a save would be right to object to.
+  return {
+    hull: HULL.max * Math.min(1, soundness + tilt),
+    rig: RIG.max * Math.min(1, soundness - tilt),
+  };
 }
 
 // ---- Thinking
@@ -319,12 +325,12 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
 
 /** Whether this boat would stop the player for money, and thinks it could. */
 function covets(game: Game, boat: Boat): boolean {
-  if (!BOATS[boat.kind].tolls || isShy(game, boat) || inPort(game) || !isSafe(game.ship))
-    return false;
+  if (!BOATS[boat.kind].tolls || isShy(game, boat) || !isSafe(game.ship)) return false;
   const ring = ringHere(game);
   // Close to the middle of things, even they are ashamed to rob the unarmed.
   if ((ring === "inner" || ring === "hub") && !game.ship.gear.includes("muskets")) return false;
-  return strengthOf(boat.ship) >= strengthOf(game.ship) * TRAFFIC.bold;
+  if (strengthOf(boat.ship) < strengthOf(game.ship) * TRAFFIC.bold) return false;
+  return !inPort(game);
 }
 
 function accost(game: Game, boat: Boat): GameEvent[] {

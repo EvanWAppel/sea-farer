@@ -101,10 +101,10 @@ export const TRAFFIC = {
   /** Pirates go from point to point, this far from the middle of the player's region. */
   prowl: 3200,
   /** Ticks between a boat's thoughts about its course, */
-  think: 15,
+  think: 30,
   /** and while it is turning faster than this many radians a second. */
   turning: 3,
-  swinging: 0.3,
+  swinging: 0.15,
 } as const;
 
 export const HAGGLE = {
