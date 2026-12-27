@@ -1,0 +1,81 @@
+import type { SiteKind } from "../../src/content/sites";
+import { TICKS_PER_SECOND } from "../../src/content/tuning";
+import { noGoods } from "../../src/sim/cargo";
+import { type Game, type GameEvent, newGame } from "../../src/sim/game";
+import { bonusOf, regionOf } from "../../src/sim/regions";
+import { passHoldings } from "../../src/sim/stability";
+import { type Holding, ticksIn } from "../../src/sim/state";
+import type { Ring } from "../../src/sim/world";
+
+const STEP = TICKS_PER_SECOND / 2;
+
+/** Hold an island, as if it had just been taken by agreement, with nobody and nothing there. */
+export function hold(game: Game, island: number, some: Partial<Holding> = {}): Holding {
+  const holding: Holding = {
+    island,
+    how: "agreement",
+    since: game.tick,
+    stores: noGoods(),
+    job: null,
+    stability: 75,
+    stage: "calm",
+    warned: game.tick,
+    garrison: 0,
+    buildings: [],
+    building: null,
+    visited: game.tick,
+    meal: 0,
+    making: 0,
+    raid: null,
+    rested: 0,
+    ...some,
+  };
+  game.holdings.push(holding);
+  return holding;
+}
+
+/** A planet with nothing to gather and no harbours, so that only what a test adds is going on. */
+export function bareGame(seed = "upkeep"): Game {
+  const game = newGame(seed);
+  game.world.sites = [];
+  game.world.ports = [];
+  return game;
+}
+
+/** Islands in a region other than home. */
+export function islandsIn(game: Game, region: number): number[] {
+  const { islands } = game.world;
+  return islands.filter((i) => i.region === region && i.id !== game.home).map((i) => i.id);
+}
+
+/** Islands in a ring, away from home's region, in one that gives nothing to do with stability or food. */
+export function islandsOut(game: Game, ring: Ring): number[] {
+  const region = game.world.regions.find(
+    (r) => r.ring === ring && r.id !== regionOf(game, game.home) && bonusOf(r.id) !== "calm",
+  );
+  if (!region) throw new Error(`no ${ring} region`);
+  return islandsIn(game, region.id);
+}
+
+export function firstOut(game: Game, ring: Ring = "inner"): number {
+  return islandsOut(game, ring)[0] as number;
+}
+
+/** Put a place to work on an island. */
+export function addSite(game: Game, island: number, kind: SiteKind): void {
+  const { sites, islands } = game.world;
+  const { x, y, region } = islands[island] as (typeof islands)[number];
+  const rest = { stock: 20, max: 20, unease: 0, shutUntil: null, known: true };
+  sites.push({ id: sites.length, kind, region, island, x, y, ...rest });
+}
+
+/** Let time pass on the islands and nowhere else, at the game's own pace. */
+export function pass(game: Game, days: number, each?: () => void): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const end = game.tick + ticksIn(days); game.tick < end; ) {
+    game.tick += STEP;
+    events.push(...passHoldings(game, STEP / ticksIn(1)));
+    each?.();
+  }
+  return events;
+}

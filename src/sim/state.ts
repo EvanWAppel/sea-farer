@@ -61,6 +61,8 @@ export interface Holding {
   /** From 100 down to 0, when it stops being yours. */
   stability: number;
   stage: Stage;
+  /** The tick it last entered a worse stage, or was taken. The next one waits a while after this. */
+  warned: number;
   /** Hands stationed there. */
   garrison: number;
   buildings: BuildingId[];

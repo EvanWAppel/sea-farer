@@ -14,27 +14,33 @@ export const STABILITY = {
   /** It has to climb this far past the line again before the stage is over. */
   relief: 6,
   /** Points a day. */
-  fed: 5,
-  hungry: -14,
+  fed: 2.5,
+  hungry: -12,
   /** Visited within `lately` days, and past that, less for every further day down to `forgotten`. */
-  visited: 3,
+  visited: 1.5,
   lately: 5,
-  each: -1.5,
-  forgotten: -7,
+  each: -2.5,
+  forgotten: -10,
   /** Enough hands and walls for this ring, or not. */
-  guarded: 2,
-  bare: -4,
+  guarded: 0.5,
+  bare: -3.5,
   /** In a region you control. */
   region: 2,
   /** Taken by force, for this many days. */
-  resentful: -3,
+  resentful: -2,
   resents: 8,
+  /** The least time in days between one warning and the next, or the revolt. */
+  notice: 1 / 3,
+  /** Share of a port's goodwill left after a revolt. */
+  remembers: 0.5,
+  /** How many days ahead a loss can be seen coming. */
+  foresees: 60,
 } as const;
 
 export const SUPPLY = {
   /** Provisions an island eats in a day, and each hand stationed there. */
-  island: 1,
-  hand: 0.4,
+  island: 0.7,
+  hand: 0.3,
   /** Goods an island makes in a day, out of whatever its sites give. */
   makes: 1.2,
   /** Coin a day from an island with a port. */
