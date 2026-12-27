@@ -1,0 +1,227 @@
+import { TICKS_PER_SECOND } from "../content/tuning";
+import { type Game, newGame, step } from "../sim/game";
+import { dist } from "../sim/geometry";
+import { holdingOn, takeIsland } from "../sim/holdings";
+import { passRaids } from "../sim/raids";
+import { controlled } from "../sim/regions";
+import { forcesOn, passHoldings } from "../sim/stability";
+import { type GameEvent, type Holding, isHeld } from "../sim/state";
+import { hear, newLandlord, rule } from "./empire";
+import { type Ambition, DAY, handsFor, type Landlord, landAt } from "./outlook";
+
+const THINK_TICKS = 5;
+const MINUTE = 60 * TICKS_PER_SECOND;
+
+export type Cause = "hunger" | "neglect" | "bare" | "raids";
+
+export interface Reign {
+  seed: string;
+  islands: number | null;
+  /** Minutes until the first muskets, and from there to the first island and to all of them. */
+  armed: number;
+  first: number | null;
+  reached: number | null;
+  /** The most it held at once, how many it had at the end, and how many days it went on for. */
+  most: number;
+  held: number;
+  days: number;
+  /** How each island it claimed was claimed. */
+  ways: Record<Holding["how"], number>;
+  /** What each island that was lost was lost to. */
+  lost: { cause: Cause; day: number }[];
+  raids: { came: number; met: number; won: number; held: number };
+  /** Share of its time spent on each sort of errand. */
+  time: Record<string, number>;
+  /** Coin made in a day, after costs, and from sales alone. */
+  coin: number;
+  sales: number;
+  /** Coin made and spent in a day, by the order that did it. */
+  purse: Record<string, number>;
+  /** Regions controlled at the end, and minutes from the start of the game to the first. */
+  regions: number;
+  region: number | null;
+  /** Ships lost, and the last errand if it got nowhere for a long time. */
+  wrecks: number;
+  stuck: string | null;
+  refused: string[];
+}
+
+/** Play until the first muskets are aboard. The same for every size of empire, so it is done once. */
+export function arm(seed: string, limit = 90): { game: Game; me: Landlord } {
+  const game = newGame(seed);
+  const me = newLandlord({ islands: 0, ways: [], builds: [] });
+  while (game.tick < limit * MINUTE && !game.ship.gear.includes("muskets")) turn(game, me);
+  return { game, me };
+}
+
+/**
+ * Hand the bot the nearest islands to home, each with the hands it wants and a week's food, to ask
+ * only whether it can keep them. The one place where anything happens except by an order.
+ */
+export function endow(game: Game, islands: number): void {
+  const { world, home } = game;
+  const near = world.islands
+    .filter((i) => i.id !== home && world.regions[i.region]?.ring !== "hub")
+    .filter((i) => !world.ports.some((p) => p.island === i.id))
+    .sort((a, b) => dist(a, landAt(game, home)) - dist(b, landAt(game, home)));
+  for (const { id } of near.slice(0, islands)) {
+    landAt(game, id).seen = true;
+    takeIsland(game, id, "outpost");
+    const holding = holdingOn(game, id) as Holding;
+    holding.garrison = handsFor(game, holding);
+    holding.stores.provisions = 10;
+  }
+}
+
+/** One thought, and the time until the next one. The clock stands still for talking and fighting. */
+function turn(game: Game, me: Landlord, purse: Record<string, number> = {}): GameEvent[] {
+  const orders = rule(game, me);
+  const before = game.coin;
+  const events = step(game, orders);
+  const [order] = orders;
+  if (order && game.coin !== before) {
+    const what = "good" in order && order.good === "provisions" ? `${order.type} food` : order.type;
+    purse[what] = (purse[what] ?? 0) + game.coin - before;
+  }
+  for (let i = 1; i < THINK_TICKS && !isHeld(game); i++) events.push(...step(game, []));
+  return events;
+}
+
+/** Build an empire and look after it for this many days. Uses up the game. */
+export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days: number): Reign {
+  me.want = want;
+  const began = game.tick;
+  const minutes = (since: number) => (game.tick - since) / MINUTE;
+  const report: Reign = {
+    seed: game.seed,
+    islands: want.islands,
+    armed: minutes(0),
+    first: null,
+    reached: null,
+    most: 0,
+    held: 0,
+    days,
+    ways: { agreement: 0, outpost: 0, force: 0 },
+    lost: [],
+    raids: { came: 0, met: 0, won: 0, held: 0 },
+    time: {},
+    coin: -game.coin,
+    sales: 0,
+    purse: {},
+    regions: 0,
+    region: null,
+    wrecks: -game.losses,
+    stuck: null,
+    refused: [],
+  };
+  /** Points each island has lost to each cause since it was last calm. */
+  const blame = new Map<number, Record<Cause, number>>();
+  let still = { x: 0, y: 0, tick: game.tick };
+  let ours = controlled(game).filter(Boolean).length;
+  while (game.tick < began + days * DAY) {
+    const from = game.tick;
+    const events = turn(game, me, report.purse);
+    const why = me.errand?.why ?? "none";
+    report.time[why] = (report.time[why] ?? 0) + (game.tick - from) / (days * DAY);
+    keepBlame(game, blame, (game.tick - from) / DAY);
+    hear(me, events);
+    for (const e of events) {
+      if (e.type === "refused") report.refused.push(`${e.why} on ${JSON.stringify(me.errand)}`);
+      if (e.type === "sold") report.sales += e.coin / days;
+      if (e.type === "claimed") {
+        report.first ??= minutes(began);
+        report.ways[e.how]++;
+      }
+      if (e.type === "raid-coming") report.raids.came++;
+      if (e.type === "battle-joined" && game.stake?.what === "raid") report.raids.met++;
+      if (e.type === "region-won") {
+        report.region ??= minutes(0);
+        ours++;
+      }
+      if (e.type === "region-lost") ours--;
+      if (e.type === "raid") {
+        if (e.held) report.raids.held++;
+        else {
+          (blame.get(e.island) as Record<Cause, number>).raids += 22;
+        }
+      }
+      if (e.type === "holding-lost" && e.why === "revolt") {
+        const [cause] = Object.entries(blame.get(e.island) ?? {}).sort(
+          (a, b) => b[1] - a[1],
+        )[0] as [Cause, number];
+        report.lost.push({ cause, day: (game.tick - began) / DAY });
+      }
+    }
+    report.most = Math.max(report.most, game.holdings.length);
+    if (want.islands !== null && game.holdings.length >= want.islands)
+      report.reached ??= minutes(began);
+    const { ship, tick } = game;
+    if (game.work || dist(still, ship) > 300) still = { x: ship.x, y: ship.y, tick };
+    if (tick - still.tick > 6 * MINUTE && !report.stuck)
+      report.stuck = `minute ${Math.round(minutes(0))}: ${JSON.stringify({ e: me.errand, p: me.project, coin: game.coin, ship })}`;
+  }
+  for (const [what, coin] of Object.entries(report.purse))
+    report.purse[what] = Math.round((coin / days) * 10) / 10;
+  report.held = game.holdings.length;
+  report.coin = (report.coin + game.coin) / days;
+  report.wrecks += game.losses;
+  report.regions = ours;
+  return report;
+}
+
+/** An island that was let go, by nobody going there. */
+export interface Gone {
+  /** Days after everybody left, and how long before that its first and last warnings came. */
+  day: number;
+  first: number | null;
+  warned: number | null;
+  /** How far it is from home, in units. */
+  far: number;
+}
+
+/** Sail away for good, and see what happens. Only the islands are played, which is far quicker. */
+export function desert(game: Game, days: number): Gone[] {
+  // At sea by the hub, where it can't turn up for anything.
+  Object.assign(game.ship, { x: 0, y: 0, anchored: false });
+  const stride = TICKS_PER_SECOND / 2;
+  const began = game.tick;
+  const grumbled = new Map<number, number>();
+  const warned = new Map<number, number>();
+  const since = (tick: number | undefined) =>
+    tick === undefined ? null : (game.tick - tick) / DAY;
+  const gone: Gone[] = [];
+  while (game.tick < began + days * DAY && game.holdings.length > 0) {
+    game.tick += stride;
+    const events = [...passHoldings(game, stride / DAY), ...passRaids(game, stride / DAY)];
+    for (const e of events) {
+      if (e.type === "stage" && e.worse && e.stage === "grumbling")
+        grumbled.set(e.island, game.tick);
+      if (e.type === "stage" && e.worse && e.stage === "unrest") warned.set(e.island, game.tick);
+      if (e.type !== "holding-lost") continue;
+      gone.push({
+        day: (game.tick - began) / DAY,
+        first: since(grumbled.get(e.island)),
+        warned: since(warned.get(e.island)),
+        far: dist(landAt(game, e.island), landAt(game, game.home)),
+      });
+    }
+  }
+  return gone;
+}
+
+function keepBlame(game: Game, blame: Map<number, Record<Cause, number>>, days: number): void {
+  for (const h of game.holdings) {
+    let mine = blame.get(h.island);
+    if (!mine || h.stage === "calm") {
+      if (!mine || Object.values(mine).some((n) => n > 0))
+        blame.set(h.island, { hunger: 0, neglect: 0, bare: 0, raids: 0 });
+      mine = blame.get(h.island);
+    }
+    if (!mine) continue;
+    for (const { what, by } of forcesOn(game, h)) {
+      if (what === "hungry") mine.hunger -= by * days;
+      if (what === "forgotten") mine.neglect -= by * days;
+      if (what === "bare") mine.bare -= by * days;
+    }
+  }
+}
