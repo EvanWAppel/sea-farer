@@ -102,6 +102,36 @@ export function wordSpot(at: Hex, degrees: number, far: number, radius: number):
   return null;
 }
 
+/**
+ * Which of several names to write over its ship and not under it: every other one in a row of ships
+ * too close together for both to be read. The ship at `mark` has something over it already.
+ */
+export function namesOver(places: readonly (Hex | null)[], mark: number): Set<number> {
+  const over = new Set<number>();
+  const rows = new Map<number, { i: number; q: number }[]>();
+  places.forEach((at, i) => {
+    if (at) rows.set(at.r, [...(rows.get(at.r) ?? []), { i, q: at.q }]);
+  });
+  for (const row of rows.values()) {
+    row.sort((a, b) => a.q - b.q);
+    // Runs of ships no more than three hexes from each to the next.
+    let run: number[] = [];
+    row.forEach(({ i, q }, n) => {
+      const last = row[n - 1];
+      if (last && q - last.q > 3) run = [];
+      run.push(i);
+      const next = row[n + 1];
+      if (next && next.q - q <= 3) return;
+      const marked = run.indexOf(mark);
+      const first = marked >= 0 ? 1 - (marked % 2) : 1;
+      run.forEach((who, k) => {
+        if (k % 2 === first) over.add(who);
+      });
+    });
+  }
+  return over;
+}
+
 export interface ShotLine {
   from: Vec;
   to: Vec;

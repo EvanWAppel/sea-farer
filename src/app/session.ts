@@ -16,8 +16,17 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import { type Boat, isHeld, type Refusal } from "../sim/state";
+import { type BattleAct, type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
+import {
+  type Commander,
+  commandersOf,
+  companyLine,
+  isCompany,
+  joinedNotes,
+  passTurn,
+  scatter,
+} from "./company";
 import { nameOf } from "./empire";
 import { fleetLine } from "./fleet-news";
 import {
@@ -114,6 +123,9 @@ function isFresh({ stores, ship, job }: Game): boolean {
   return idle && job === null && ship.gear.length === 0;
 }
 
+const sunkIn = (events: readonly GameEvent[]): string[] =>
+  events.flatMap((e) => (e.type === "captain-sunk" ? [e.called] : []));
+
 /** What there is more of in a hold than there was. */
 const gainedSince = (had: Goods, has: Goods): Goods =>
   noGoods(Object.fromEntries(GOOD_IDS.map((g) => [g, Math.max(0, has[g] - had[g])])));
@@ -140,8 +152,15 @@ export class Session {
   ended: "lost" | "fled" | "they-fled" | "they-sank" | null = null;
   /** What came out of the water with the last order. It matters when they have just sunk. */
   salvaged: Goods = noGoods();
-  /** Names of those aboard before the last thing that happened. */
+  /** Captains' ships that didn't get away once the player had left the fight, or lost it, by name. */
+  #sunk: string[] = [];
+  /** Boats of captains who are to get on with it from their next turn on, for the rest of the fight. */
+  leftAlone = new Set<number>();
+  /** Names of those lost in the fight who aren't in the scene's log any more. */
+  #fallen: string[] = [];
+  /** Names of those aboard before the last thing that happened, and of the captains and their ships. */
   #aboard: string[] = [];
+  #commanders: Commander[] = [];
   #risk: EdgeRisk = "none";
   #owed = 0;
   #before: Place | null = null;
@@ -181,13 +200,14 @@ export class Session {
 
   /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
   get missing(): string[] {
-    const fallen = this.scene ? fallenIn(this.scene) : [];
+    const fallen = this.scene ? [...this.#fallen, ...fallenIn(this.scene)] : [];
     return this.ended === "lost" ? [...new Set([...fallen, ...this.#aboard])] : fallen;
   }
 
-  /** Remember who is aboard. Once a ship is lost, there is nobody left to ask. */
+  /** Remember who is aboard, and who is in command. Once a ship is lost, there is nobody left to ask. */
   #muster(): void {
     this.#aboard = this.game.people.map((p) => p.name);
+    this.#commanders = commandersOf(this.game);
   }
 
   /**
@@ -377,8 +397,11 @@ export class Session {
         this.ended = event.how;
         break;
       case "spoils":
-        this.#leaveFight();
-        this.notify(SPOILS_WORDS.after[event.choose]);
+        if (this.game.battle) this.#nextSpoils(SPOILS_WORDS.after[event.choose]);
+        else {
+          this.#leaveFight();
+          this.notify(SPOILS_WORDS.after[event.choose]);
+        }
         break;
       case "holding-lost":
       case "raid-coming": {
@@ -544,8 +567,23 @@ export class Session {
   #joinFight(joined: Joined): void {
     this.speed = 1;
     this.point = null;
-    this.scene = openingOf(joined);
+    this.scene = openingOf(joined, this.#commanders);
     this.pending = [];
+    if (isCompany(this.scene))
+      for (const note of joinedNotes(this.game, this.scene, this.#commanders))
+        showNote(this.scene, note);
+  }
+
+  /** Say beforehand that a captain is to get on with it, or that they aren't after all. */
+  leaveAlone(boat: number): void {
+    if (!this.leftAlone.delete(boat)) this.leftAlone.add(boat);
+  }
+
+  /** One beaten ship has been dealt with, and there is another. The rules start a new log for it. */
+  #nextSpoils(said: string): void {
+    this.#fallen = this.missing;
+    this.scene = sceneOf(this.game);
+    this.aside = said;
   }
 
   /** Name somebody who was lost, right after what they were lost to. */
@@ -559,8 +597,12 @@ export class Session {
   #openFight(events: readonly GameEvent[], refused = false): void {
     const joined = events.find((e) => e.type === "battle-joined");
     if (!joined) return;
+    this.#sunk = sunkIn(events);
     if (joined.first === "you") this.showRest();
-    const opening = BATTLE.first[joined.first];
+    else if (this.scene) passTurn(this.scene, this.pending);
+    const first = BATTLE.first[joined.first];
+    const company = this.scene ? companyLine(this.scene) : "";
+    const opening = company ? `${company} ${first}` : first;
     const why = refused ? refusedLine(this.game, joined.boat) : sentLine(this.game, joined);
     this.aside = why ? `${why} ${opening}` : opening;
   }
@@ -578,6 +620,9 @@ export class Session {
     this.scene = null;
     this.pending = [];
     this.ended = null;
+    this.#sunk = [];
+    this.leftAlone.clear();
+    this.#fallen = [];
     this.aside = null;
     this.#before = null;
     this.wake = [];
@@ -599,6 +644,7 @@ export class Session {
     const note = this.pending.shift();
     if (note && this.scene) showNote(this.scene, note);
     if (this.pending.length === 0) this.#catchUp();
+    else if (this.scene) passTurn(this.scene, this.pending);
   }
 
   /** Show all the rest at once. */
@@ -606,10 +652,47 @@ export class Session {
     while (this.pending.length > 0) this.showNext();
   }
 
+  /**
+   * Show what came of an order. The player's own acts show at once. Whatever others do once the turn
+   * has been passed on is played back a note at a time.
+   */
+  #playBack({ do: what }: BattleAct, who: number): void {
+    const { scene } = this;
+    if (!scene) return;
+    if (!isCompany(scene)) {
+      if (what === "end") standUp(scene);
+      else this.showRest();
+      return;
+    }
+    const isPassed = what === "end" || what === "leave-to-them";
+    // A captain who is out of the fight has no more turn, and the others go on.
+    const isOut = (this.game.battle?.fighters[who]?.out ?? null) !== null;
+    if (!isPassed && !isOut) this.showRest();
+    else if (this.pending.length === 0) this.#catchUp();
+    else if (isPassed) passTurn(scene, this.pending);
+    else this.showNext();
+  }
+
+  /** Captains who have been left to it have their turns without anybody being asked. */
+  #letThemBe(): GameEvent[] {
+    const events: GameEvent[] = [];
+    for (;;) {
+      const { battle } = this.game;
+      const boat = battle?.stage === "fight" ? battle.fighters[battle.turn]?.boat : null;
+      if (typeof boat !== "number" || !this.leftAlone.has(boat)) return events;
+      this.leftAlone.delete(boat);
+      const act: BattleAct = { do: "leave-to-them", always: true };
+      events.push(...obey(this.game, { type: "battle", act }));
+    }
+  }
+
   /** With nothing left to play back, what is shown is what is so. */
   #catchUp(): void {
     this.aside = null;
     if (this.scene && this.game.battle) this.scene = sceneOf(this.game, this.scene.log);
+    // Once the player is out of it the game has no fight left to look at, only who came away.
+    else if (this.scene && (this.ended === "lost" || this.ended === "fled"))
+      scatter(this.scene, this.#sunk);
   }
 
   /** Say something where it will be seen: in whatever is open, or as a notice. */
@@ -646,6 +729,7 @@ export class Session {
   /** Orders count at once, even when paused; only time waits. */
   order(command: Command): void {
     const act = command.type === "battle" ? command.act : null;
+    const who = this.game.battle?.turn ?? 0;
     if (act) {
       this.showRest();
       this.aside = null;
@@ -659,9 +743,11 @@ export class Session {
     this.#stood = standings(this.game);
     const had = act && { ...this.game.ship.hold };
     const events = obey(this.game, command);
+    if (act) events.push(...this.#letThemBe());
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
+    if (this.scene) this.#sunk = sunkIn(events);
     for (const event of events) {
       if (event.type === "refused") {
         const broke = this.#isBroke(command, event.why);
@@ -677,9 +763,7 @@ export class Session {
     if (stake?.what === "assault" && !this.game.stake && !holdingOn(this.game, stake.island))
       this.#repelled = stake.island;
     this.#openFight(events, command.type === "part");
-    // The player's own acts show at once. The other side's turn is played back a note at a time.
-    if (act?.do === "end" && this.scene) standUp(this.scene);
-    else if (act) this.showRest();
+    if (act) this.#playBack(act, who);
     this.#tellDealt();
     this.#tellNews();
   }

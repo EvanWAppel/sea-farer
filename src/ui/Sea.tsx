@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { isCompany } from "../app/company";
 import { canLand, offersHere, raided } from "../app/empire";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
@@ -285,6 +286,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           name={game.seed}
           problem={problem}
           fighting={fighting}
+          company={session.scene !== null && isCompany(session.scene)}
           onClose={() => show(null)}
           onExport={() => downloadSave(game, dayOf(game))}
           onLeave={() => {

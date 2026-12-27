@@ -1,5 +1,6 @@
 import { FLASH, FOUGHT } from "../content/fight-words";
 import type { BattleNote, Side } from "../sim/state";
+import { isCompany, toldTogether } from "./company";
 import { type Scene, type SceneNote, sideOf } from "./replay";
 import { listed } from "./words";
 
@@ -12,8 +13,11 @@ export interface LogLine {
 
 const percent = (n: number) => Math.max(1, Math.round(n));
 
-function sentence(note: BattleNote, side: Side, who: string, run: number): string {
-  const you = side === "you";
+function sentence(scene: Scene, note: BattleNote, side: Side, who: string, run: number): string {
+  const told = isCompany(scene) ? toldTogether(scene, note, run) : null;
+  if (told !== null) return told;
+  // Only the player's own ship is "you": the captains' have names like everybody else's.
+  const you = side === "you" && who === "";
   switch (note.what) {
     case "round":
       return FOUGHT.round(note.round);
@@ -77,6 +81,13 @@ export function logLines(scene: Scene): LogLine[] {
       last.text += FOUGHT.lost(listed(note.names), note.names.length);
       return;
     }
+    if (note.what === "joined") {
+      lines.push({ key, side: note.side, text: note.text });
+      return;
+    }
+    // Everybody drifts at once, and once is enough to say so.
+    const before = scene.log[key - 1];
+    if (isCompany(scene) && note.what === "drifted" && before?.what === "drifted") return;
     const side = note.what === "round" ? null : sideOf(scene, note.who);
     const who = note.what === "round" ? "" : (scene.fighters[note.who]?.name ?? "");
     const step = note.what === "moved" || note.what === "turned";
@@ -84,11 +95,11 @@ export function logLines(scene: Scene): LogLine[] {
       if (note.what === "moved") run.ahead++;
       const { ahead } = run;
       const moved = { ...note, what: "moved" } as BattleNote;
-      if (ahead > 0) run.line.text = sentence(moved, side ?? "you", who, ahead);
+      if (ahead > 0) run.line.text = sentence(scene, moved, side ?? "you", who, ahead);
       return;
     }
     const ahead = note.what === "moved" ? 1 : 0;
-    const line = { key, side, text: sentence(note, side ?? "you", who, ahead) };
+    const line = { key, side, text: sentence(scene, note, side ?? "you", who, ahead) };
     lines.push(line);
     run = step ? { who: note.who, ahead, line } : null;
   });
