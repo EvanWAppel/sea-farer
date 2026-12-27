@@ -188,7 +188,7 @@ function report(sizes, reigns, days) {
     );
   }
   console.log(
-    "In days. 1st word: from the first grumble to the end, usually. Last word: from open unrest, or word of a power on its way, to the end, at the least. Far first: how often, of two islands, the farther went first.",
+    "In days. 1st word: from the first grumble to the end, usually. Last word: from open unrest, or leaving with a raid on its way, to the end, at the least. Far first: how often, of two islands, the farther went first.",
   );
   for (const r of reigns) {
     if (r.stuck) console.log(`stuck: ${r.seed}, ${r.islands ?? "all"} islands, ${r.stuck}`);
