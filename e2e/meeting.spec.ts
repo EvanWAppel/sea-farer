@@ -244,6 +244,7 @@ test("hail by the button, and ask for their coin only once", async ({ page }) =>
   await open(page, game);
   await page.getByRole("button", { name: /^Hail them/ }).click();
   const dialog = page.getByRole("dialog", { name: boat.name });
+  await expect(dialog).toBeVisible();
   const demand = dialog.getByRole("button", { name: /^Demand their coin/ });
   await demand.click();
   await expect(demand).toBeDisabled();

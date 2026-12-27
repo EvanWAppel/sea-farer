@@ -312,6 +312,10 @@ test("every key in a fight goes to the right place", async ({ page }) => {
   await expect(moves).toHaveText("3 moves left");
   const saved = await page.evaluate(() => localStorage.getItem("sea-farer:save"));
   expect(JSON.parse(saved ?? "").game.battle.fighters[0].moves).toBe(3);
+  // It was twelve lengths before that.
+  await expect(page.getByTestId("around")).toContainText("is 11 lengths away");
+  const aim = page.locator("aside").getByText("The same goes for you.");
+  await expect(aim).toBeVisible();
 
   await page.keyboard.press("ArrowRight");
   await expect(plan).toContainText("Sail here");
@@ -323,9 +327,12 @@ test("every key in a fight goes to the right place", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(menu).toContainText("End the turn");
   await expect(menu).not.toContainText("Zoom");
+  await expect(menu).toContainText("Back to the fight");
   await page.keyboard.press("KeyW");
   await page.keyboard.press("Digit4");
   await menu.getByRole("button", { name: "Back to the fight" }).click();
+  // It hands the focus back a frame after it has gone.
+  await expect(page.getByRole("application")).toBeFocused();
   await expect(moves).toHaveText("3 moves left");
   await expect(turn(page)).toContainText("One action left");
 
@@ -372,6 +379,7 @@ test("every key in a fight goes to the right place", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(turn(page)).toContainText("Round 3", { timeout: 10_000 });
+  await expect(aim).toHaveCount(0);
 
   // A double click is one order. A hurried Space is only a hurried Space.
   await page.waitForTimeout(450);
@@ -380,6 +388,12 @@ test("every key in a fight goes to the right place", async ({ page }) => {
     .dblclick();
   await expect(turn(page)).toContainText("Their turn");
   await page.waitForTimeout(350);
+  // A click on the menu's own button opens the menu. Anywhere else, it hurries them.
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(menu).toBeVisible();
+  await expect(turn(page)).toContainText("Their turn");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
   await page.locator("header h2").click();
   await expect(turn(page)).toContainText("Round 4");
   await page.keyboard.press("Space");
