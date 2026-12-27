@@ -9,10 +9,12 @@ import {
   stoodUpLine,
 } from "../../src/app/talking";
 import { MEETING_WORDS } from "../../src/content/boats";
+import { AT_SEA } from "../../src/content/captain-words";
 import { GOODS, type Good } from "../../src/content/goods";
 import { NEWS, type NewsId } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import type { Boat } from "../../src/sim/state";
+import { command } from "../helpers/captains";
 import { addBoat, meet } from "../helpers/fight";
 import { gameInPort } from "../helpers/ports";
 
@@ -45,6 +47,17 @@ describe("what is said alongside", () => {
     const boat = alongside("patrol");
     expect(heard(boat, openingLine)).toEqual(new Set(greeting.patrol));
     expect(heard(boat, (g) => partedLine(g, g.boats[0]?.id ?? -1))).toEqual(new Set(parted.patrol));
+  });
+
+  it("is about work with a captain of the player's, and goes by how they are", () => {
+    const game = alongside("patrol");
+    const captain = command(game, {}, { name: "Ada Quill" });
+    Object.assign(game.boats[0] as Boat, { captain: captain.id });
+    expect(heard(game, openingLine)).toEqual(new Set(AT_SEA.greeting));
+    expect(heard(game, (g) => partedLine(g, g.boats[0]?.id ?? -1))).toEqual(new Set(AT_SEA.parted));
+    expect(heard(game, gossipLine)).toEqual(new Set(AT_SEA.talk.content));
+    captain.loyalty = 5;
+    expect(heard(game, gossipLine)).toEqual(new Set(AT_SEA.talk["for-sale"]));
   });
 
   it("names the port, the reason, the good and which way its price went, if there is news", () => {

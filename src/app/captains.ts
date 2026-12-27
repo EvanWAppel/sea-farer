@@ -1,0 +1,541 @@
+import {
+  AT_SEA,
+  CAPTAIN_WORDS,
+  COMMAND,
+  HIRING,
+  habitWords,
+  MOOD_WORDS,
+  OFFER,
+  ORDERING,
+  WHERE,
+} from "../content/captain-words";
+import { CAPTAINS, type Habit, LOYALTY, RAIDING } from "../content/captains";
+import { FORAY } from "../content/company";
+import { start } from "../content/empire-words";
+import { GOOD_IDS } from "../content/goods";
+import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
+import type { PowerId } from "../content/powers";
+import { HULL, RIG } from "../content/tuning";
+import {
+  applicantHere,
+  barToHire,
+  barToPayOff,
+  barToPromote,
+  captainStrength,
+  captainWage,
+  daysBehind,
+  driftOf,
+  habitOf,
+  hireFee,
+  moodOf,
+} from "../sim/captains";
+import { boatOfCaptain, sailDays } from "../sim/convoy";
+import { quarryFor } from "../sim/forays";
+import { type Depot, depotOn } from "../sim/holdings";
+import { openPortHere } from "../sim/port";
+import { ashoreOn, defenceOf, holdOdds } from "../sim/raids";
+import { regionOf } from "../sim/regions";
+import { isWatching, keptAt, patrolOver, shortOf as wantedAt } from "../sim/routes";
+import { appetiteOf } from "../sim/stability";
+import type { Boat, Captain, CaptainMood, Game, LaidUp, Order } from "../sim/state";
+import { isArmed, strengthNow, strengthOf } from "../sim/strength";
+import { nameOf } from "./empire";
+import { asPercent } from "./orders";
+import { shortOf } from "./powers";
+import { aboardOf, conditionOf, fleetOf, gearWords, placeName } from "./ships";
+import { whyNot } from "./trial";
+import { daysUntil, listed, listGoods } from "./words";
+
+/** Everything the page says about captains: hiring them, telling them what to do, and what they make of it. */
+
+/** Whether there is any call to mention captains yet. */
+export const knowsCaptains = (game: Game): boolean =>
+  game.captains.length > 0 ||
+  game.holdings.length >= CAPTAINS.islands ||
+  (openPortHere(game) !== null && applicantHere(game) !== null);
+
+const hullName = (kind: HullId): string => HULLS[kind].name;
+
+// ---- Hiring
+
+export interface HabitReport {
+  name: string;
+  habit: string;
+  about: string;
+  good: string;
+  bad: string;
+}
+
+function habitReport(name: string, habit: Habit): HabitReport {
+  const { good, bad } = habitWords(habit);
+  return { name, habit: habit.name, about: habit.about, good: listed(good), bad: listed(bad) };
+}
+
+/** A ship that could be given to somebody. */
+export interface Command {
+  which: number;
+  called: string;
+  name: string;
+  says: string;
+  bar: string | null;
+}
+
+export interface Hiring {
+  who: (HabitReport & { wages: string }) | null;
+  ships: (Command & { condition: string })[];
+}
+
+/** Whoever is looking for a ship in the port here. Null where nobody would, or before anybody does. */
+export function hiringHere(game: Game): Hiring | null {
+  if (!openPortHere(game) || !knowsCaptains(game)) return null;
+  const applicant = applicantHere(game);
+  if (!applicant) return { who: null, ships: [] };
+  const wage = (kind: HullId) => captainWage(applicant, { kind });
+  const wages = listed(HULL_IDS.map((id) => HIRING.wageFor(hullName(id), wage(id))));
+  const ships = fleetOf(game).map(({ which, called, hull, place, condition, aboard }) => {
+    const laid = game.laidUp[which] as Game["laidUp"][number];
+    const why = barToHire(game, which);
+    return {
+      which,
+      called,
+      name: HIRING.name(called),
+      says: HIRING.says(hullName(hull), place, hireFee(applicant, laid), wage(hull)),
+      condition: `${condition} ${CAPTAIN_WORDS.aboard}: ${aboard.toLowerCase()}.`,
+      bar: why && whyNot("hire-captain", why),
+    };
+  });
+  const who = habitReport(applicant.name, habitOf(applicant));
+  return { who: { ...who, wages: HIRING.wages(wages) }, ships };
+}
+
+// ---- Who they are, and how they are
+
+const regionName = (game: Game, region: number): string => game.world.regions[region]?.name ?? "";
+
+export function orderWords(game: Game, order: Order | null): string {
+  const { fullOrder, idle } = CAPTAIN_WORDS;
+  switch (order?.kind) {
+    case undefined:
+      return idle;
+    case "supply":
+      return fullOrder.supply(placeName(game, order.from), placeName(game, order.to));
+    case "patrol":
+      return fullOrder.patrol(regionName(game, order.region));
+    case "escort":
+      return fullOrder.escort();
+    case "raid":
+      return fullOrder.raid(shortOf(order.on));
+  }
+}
+
+const isSound = ({ ship }: Captain) => ship.hull >= HULL.max && ship.rig >= RIG.max;
+
+function whereWords(game: Game, captain: Captain): string {
+  const { leg, island, order } = captain;
+  const place = placeName(game, island);
+  if (order?.kind === "escort" && boatOfCaptain(game, captain)) return WHERE.withYou;
+  if (leg && order?.kind === "escort") return WHERE.following(place);
+  if (leg) return WHERE.sailing(place, daysUntil(game, leg.lands));
+  return !isSound(captain) && depotOn(game, island)?.harbour
+    ? WHERE.mending(place)
+    : WHERE.at(place);
+}
+
+export interface MoodReport {
+  is: CaptainMood;
+  name: string;
+  at: number;
+  /** What moves it, in points a day. All of them add up to how fast it does. */
+  reasons: { label: string; by: number }[];
+  /** When the next bad thing comes of it, or null while it is going well. */
+  until: string | null;
+}
+
+/** The reasons behind `driftOf`, each worked out as if it were the only one. */
+function reasonsFor(captain: Captain): MoodReport["reasons"] {
+  const { content, idle, unpaid } = MOOD_WORDS;
+  const reasons = [];
+  if (captain.order === null)
+    reasons.push({ label: idle as string, by: driftOf({ ...captain, owed: 0 }) });
+  if (captain.owed >= 1)
+    reasons.push({
+      label: unpaid(daysBehind(captain)),
+      by: driftOf({ ...captain, order: { kind: "escort" } }),
+    });
+  return reasons.length > 0 ? reasons : [{ label: content, by: driftOf(captain) }];
+}
+
+function untilWords(captain: Captain): string | null {
+  const { loyalty } = captain;
+  const drift = driftOf(captain);
+  if (loyalty <= 0) return MOOD_WORDS.done;
+  if (drift >= 0) return null;
+  const { sour, forSale } = LOYALTY;
+  const [next, least] = {
+    content: ["sour", sour] as const,
+    sour: ["for-sale", forSale] as const,
+    "for-sale": ["gone", 0] as const,
+  }[moodOf(captain)];
+  return MOOD_WORDS.until[next]((loyalty - least) / -drift);
+}
+
+export function moodReport(captain: Captain): MoodReport {
+  const is = moodOf(captain);
+  return {
+    is,
+    name: CAPTAIN_WORDS.moods[is],
+    at: captain.loyalty,
+    reasons: reasonsFor(captain),
+    until: untilWords(captain),
+  };
+}
+
+export interface OfferReport {
+  id: number;
+  by: PowerId;
+  title: string;
+  says: string;
+  match: string;
+  later: string;
+  /** Why it can't be matched, if it can't. */
+  bar: string | null;
+  waits: string;
+}
+
+/** What somebody else has offered a captain, or null if nobody has. */
+export function offerFrom(game: Game, { id, name, called, offer }: Captain): OfferReport | null {
+  if (!offer) return null;
+  const { by, coin, until } = offer;
+  return {
+    id,
+    by,
+    title: OFFER.title(shortOf(by), name),
+    says: OFFER.says(coin, called),
+    match: OFFER.matchSays(coin),
+    later: OFFER.laterSays(called),
+    bar: game.coin < coin ? OFFER.poor(game.coin) : null,
+    waits: OFFER.waits(daysUntil(game, until)),
+  };
+}
+
+export interface CaptainReport extends HabitReport {
+  id: number;
+  ship: string;
+  condition: string;
+  fitted: string;
+  aboard: string;
+  where: string;
+  order: string;
+  wage: string;
+  owed: string;
+  /** Whether they have been waiting long enough for their pay to mind. */
+  late: boolean;
+  mood: MoodReport;
+  offer: OfferReport | null;
+}
+
+export function captainReport(game: Game, captain: Captain): CaptainReport {
+  const { id, name, called, ship, order, owed } = captain;
+  return {
+    ...habitReport(name, habitOf(captain)),
+    id,
+    ship: CAPTAIN_WORDS.shipOf(called, hullName(ship.kind)),
+    condition: conditionOf(ship),
+    fitted: gearWords(ship.gear),
+    aboard: aboardOf(ship),
+    where: whereWords(game, captain),
+    order: orderWords(game, order),
+    wage: CAPTAIN_WORDS.wage(captainWage(captain, ship)),
+    owed: CAPTAIN_WORDS.owed(owed, daysBehind(captain)),
+    late: owed >= 1,
+    mood: moodReport(captain),
+    offer: offerFrom(game, captain),
+  };
+}
+
+/** Who a boat is, if it is a captain of the player's, and what they are about. */
+export function captainAboard(
+  game: Game,
+  { captain: id }: Pick<Boat, "captain">,
+): { id: number; name: string; about: string } | null {
+  const captain = game.captains.find((c) => c.id === id);
+  if (!captain) return null;
+  const { name, called, ship, order } = captain;
+  const about = AT_SEA.card(called, hullName(ship.kind), orderWords(game, order));
+  return { id: captain.id, name, about };
+}
+
+/** Coin a day for all of them. */
+export const payroll = (game: Game): number =>
+  game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0);
+
+// ---- Supply runs
+
+type Run = Omit<Extract<Order, { kind: "supply" }>, "kind">;
+
+const depotAt = (game: Game, island: number): Depot => {
+  const depot = depotOn(game, island);
+  if (!depot) throw new Error(`island ${island} isn't the player's`);
+  return depot;
+};
+
+const islandsOf = (game: Game): number[] => [game.home, ...game.holdings.map((h) => h.island)];
+
+const spareFood = (game: Game, island: number): number => {
+  const depot = depotAt(game, island);
+  return depot.stores.provisions - keptAt(game, depot, "provisions");
+};
+
+/** A run to whichever island goes hungry first that nobody else is seeing to, from where there is most food. */
+export function suggested(game: Game, captain: Captain): Run | null {
+  const seen = game.captains.flatMap((c) =>
+    c !== captain && c.order?.kind === "supply" ? [c.order.to] : [],
+  );
+  const free = game.holdings.filter((h) => !seen.includes(h.island));
+  const lasts = new Map(game.holdings.map((h) => [h.island, appetiteOf(game, h).lasts]));
+  const [to] = (free.length > 0 ? free : game.holdings)
+    .map((h) => h.island)
+    .sort((a, b) => {
+      const [x, y] = [lasts.get(a) ?? 0, lasts.get(b) ?? 0];
+      return x === y ? sailDays(game, captain, a) - sailDays(game, captain, b) : x < y ? -1 : 1;
+    });
+  if (to === undefined) return null;
+  const [from] = islandsOf(game)
+    .filter((id) => id !== to)
+    .sort((a, b) => spareFood(game, b) - spareFood(game, a));
+  return { from: from as number, to };
+}
+
+/** What the suggestion comes to, in a line. */
+export function suggestionWords(game: Game, run: Run | null): string {
+  const { supply } = ORDERING;
+  if (!run) return supply.nowhere;
+  const { holding } = depotAt(game, run.to);
+  const lasts = holding ? appetiteOf(game, holding).lasts : Number.POSITIVE_INFINITY;
+  return supply.suggests(placeName(game, run.from), placeName(game, run.to), lasts);
+}
+
+/** One end that a supply run could have. */
+export interface PlaceReport {
+  island: number;
+  name: string;
+  has: string;
+  lacks: string;
+  /** How long its food lasts. Home doesn't eat. */
+  food: string | null;
+  far: string;
+}
+
+function placeReport(game: Game, captain: Captain, island: number, other: number): PlaceReport {
+  const { supply } = ORDERING;
+  const depot = depotAt(game, island);
+  const { holding, stores } = depot;
+  const most = (by: (good: (typeof GOOD_IDS)[number]) => number) =>
+    listGoods(Object.fromEntries(GOOD_IDS.map((g) => [g, Math.max(0, by(g))])));
+  return {
+    island,
+    name: start(placeName(game, island)),
+    has: supply.spare(most((g) => stores[g] - keptAt(game, depot, g))),
+    lacks: holding ? supply.lacks(most((g) => wantedAt(game, depot, g))) : supply.homeLacks,
+    food: holding && supply.lasts(appetiteOf(game, holding).lasts),
+    far: island === other ? supply.here : supply.away(sailDays(game, captain, island, other)),
+  };
+}
+
+/** Every island either end could be, home first, and how each looks from the other end. */
+export function placesFor(
+  game: Game,
+  captain: Captain,
+  { from, to }: Run,
+): Record<keyof Run, PlaceReport[]> {
+  const from_ = (other: number) =>
+    islandsOf(game).map((id) => placeReport(game, captain, id, other));
+  return { from: from_(to), to: from_(from) };
+}
+
+/** Days until a captain has done whatever they are in the middle of. */
+const busyFor = (game: Game, { leg, ready }: Captain): number =>
+  leg ? daysUntil(game, leg.lands) + CAPTAINS.turnround : Math.max(0, daysUntil(game, ready));
+
+export interface OrderReport {
+  name: string;
+  says: string;
+  can: boolean;
+  /** What they will be short of, if anything. */
+  warns: string | null;
+}
+
+export function runWords(game: Game, captain: Captain, { from, to }: Run): OrderReport {
+  const { supply } = ORDERING;
+  const [load, bring] = [placeName(game, from), placeName(game, to)];
+  const first = busyFor(game, captain) + sailDays(game, captain, from);
+  const says = [
+    supply.way(sailDays(game, captain, to, from)),
+    ...(captain.island === from && !captain.leg ? [] : [supply.first(load, first)]),
+    supply.back,
+  ];
+  const wants = wantedAt(game, depotAt(game, to), "provisions") > 0;
+  return {
+    name: supply.name(load, bring),
+    says: says.join(" "),
+    can: from !== to,
+    warns: wants && spareFood(game, from) <= 0 ? supply.noFood(load) : null,
+  };
+}
+
+// ---- Patrols, escorts and raids
+
+export interface PatrolReport {
+  region: number;
+  name: string;
+  says: string;
+  /** What it would do about each raid on its way there. */
+  raids: string[];
+}
+
+/** Days a captain spends in harbour first, being mended, before going on patrol somewhere. */
+function mendingFor(game: Game, captain: Captain, region: number): number {
+  const { ship, island, leg } = captain;
+  if (leg) return 0;
+  const isThere = regionOf(game, island) === region;
+  const least = isThere ? RAIDING.mend : depotOn(game, island)?.harbour ? HULL.max : 0;
+  return Math.max(0, least - ship.hull) / RAIDING.mends;
+}
+
+/** Regions with an island of the player's in them: those with nobody there first, and then those with most. */
+export function patrolsFor(game: Game, captain: Captain): PatrolReport[] {
+  const { patrol } = ORDERING;
+  const at = (island: number) => regionOf(game, island);
+  const inside = (region: number) => game.holdings.filter((h) => at(h.island) === region);
+  const regions = [...new Set(game.holdings.map((h) => at(h.island)))];
+  const strength = captainStrength(captain);
+  const others = (region: number) =>
+    patrolOver(game, region) - (isWatching(game, captain, region) ? strength : 0);
+  const reports = regions.map((region) => {
+    const isThere = isWatching(game, captain, region);
+    const mending = mendingFor(game, captain, region);
+    const way =
+      at(captain.island) === region
+        ? 0
+        : Math.min(...inside(region).map((h) => sailDays(game, captain, h.island)));
+    const days = isThere ? 0 : busyFor(game, captain) + mending + way;
+    const raids = inside(region).flatMap((holding) => {
+      const { raid, island } = holding;
+      if (!raid || isThere) return [];
+      const name = nameOf(game, island);
+      if (days >= daysUntil(game, raid.lands)) return [patrol.late(name)];
+      const was = holdOdds(defenceOf(game, holding), raid.strength);
+      const would = holdOdds(ashoreOn(holding) + others(region) + strength, raid.strength);
+      return [patrol.raid(name, asPercent(was), asPercent(would))];
+    });
+    const says = [
+      patrol.adds(strength, inside(region).length),
+      ...(others(region) > 0 ? [patrol.others(others(region))] : []),
+      ...(mending > 0 ? [patrol.mend] : []),
+      patrol.gets(days),
+    ];
+    return { region, name: regionName(game, region), says: says.join(" "), raids };
+  });
+  const order = (a: PatrolReport, b: PatrolReport) =>
+    Number(others(a.region) > 0) - Number(others(b.region) > 0) ||
+    inside(b.region).length - inside(a.region).length;
+  return reports.sort(order);
+}
+
+export const escortWords = (game: Game, captain: Captain): string =>
+  isArmed(captain.ship)
+    ? // In a fight the player is in, a habit counts for nothing.
+      ORDERING.escort.says(strengthOf(captain.ship), strengthNow(game))
+    : ORDERING.escort.unarmed;
+
+/** Why they won't be told anything, or null if they will. */
+export const orderBar = ({ loyalty }: Captain): string | null =>
+  loyalty <= 0 ? whyNot("order-captain", "goodwill") : null;
+
+/** What having nothing to do costs them. */
+export const idleWords = (captain: Captain): string =>
+  ORDERING.idle.says(-driftOf({ ...captain, order: null, owed: 0 }));
+
+export interface RaidReport {
+  on: PowerId;
+  name: string;
+  /** Where they would go first, and what is there. */
+  target: string;
+  says: string;
+  can: boolean;
+}
+
+/** What there is to take from each power the player is at war with. */
+export function raidsFor(game: Game, captain: Captain): RaidReport[] {
+  const { raid } = ORDERING;
+  const own = captainStrength(captain);
+  return game.powers
+    .filter((p) => p.terms.kind === "war")
+    .map(({ id }) => {
+      const name = raid.name(shortOf(id));
+      const quarry = quarryFor(game, captain, id);
+      if (!quarry) return { on: id, name, target: raid.nothing, says: "", can: false };
+      const { island, strength, fleet, odds, coin } = quarry;
+      // Nobody sets out with less than this much of a hull.
+      const hull = Math.max(captain.ship.hull, FORAY.sound) / HULL.max;
+      const sinks = hull <= (FORAY.beaten * strength) / own;
+      const says = [
+        raid.odds(strength, own, asPercent(odds), coin),
+        sinks ? raid.sinks : raid.limps,
+        ...(captain.ship.hull < FORAY.sound ? [raid.mend] : []),
+      ].join(" ");
+      const target = (fleet ? raid.cargo : raid.quay)(nameOf(game, island));
+      return { on: id, name, target, says, can: true };
+    });
+}
+
+// ---- Their ship, and letting them go
+
+/** Coin to move somebody into this ship, once, for being dearer to sail than the one they have. */
+export const promotionFee = (captain: Captain, { ship }: Pick<LaidUp, "ship">): number =>
+  Math.ceil(
+    Math.max(0, captainWage(captain, ship) - captainWage(captain, captain.ship)) * CAPTAINS.signOn,
+  );
+
+/** Ships a captain could be moved to where they are, or why there are none. */
+export function shipsFor(
+  game: Game,
+  captain: Captain,
+): { ships: (Command & { smaller: boolean })[]; bar: string | null } {
+  const { leg, island, ship } = captain;
+  if (leg || !depotOn(game, island)?.harbour)
+    return { ships: [], bar: whyNot("promote", "not-in-port") };
+  const now = captainWage(captain, ship);
+  const size = (kind: HullId) => HULL_IDS.indexOf(kind);
+  const ships = fleetOf(game)
+    .filter((b) => b.island === island)
+    .map(({ which, called, hull }) => {
+      const by = size(hull) - size(ship.kind);
+      const why = barToPromote(game, captain, which);
+      const thinks = by > 0 ? COMMAND.bigger : by < 0 ? COMMAND.smaller : COMMAND.same;
+      const fee = promotionFee(captain, game.laidUp[which] as LaidUp);
+      const says = [
+        COMMAND.says(hullName(hull), now, captainWage(captain, { kind: hull })),
+        ...(fee > 0 ? [COMMAND.costs(fee)] : []),
+        thinks,
+      ];
+      return {
+        which,
+        called,
+        name: COMMAND.name(called),
+        says: says.join(" "),
+        smaller: by < 0,
+        bar: why && whyNot("promote", why),
+      };
+    });
+  return { ships, bar: ships.length > 0 ? null : COMMAND.none };
+}
+
+export function payOffWords(game: Game, captain: Captain): { says: string; bar: string | null } {
+  const why = barToPayOff(game, captain);
+  const place = placeName(game, captain.island);
+  return {
+    says: COMMAND.payOffSays(Math.floor(captain.owed), captain.called, place),
+    bar: why && whyNot("pay-off", why),
+  };
+}

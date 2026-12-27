@@ -52,7 +52,10 @@ export function fleetsKnown(game: Game): Fleet[] {
 const STEPS = 12;
 
 /** Where a fleet still has to go, from where it is now. */
-function courseOf(game: Game, fleet: Fleet): Vec[] {
+export function courseOf(
+  game: Pick<Game, "world" | "tick">,
+  fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
+): Vec[] {
   const { lands } = fleet;
   const { world, tick } = game;
   return Array.from({ length: STEPS + 1 }, (_, i) =>
@@ -91,7 +94,7 @@ export function drawFleets(
 }
 
 /** An arrowhead at the end of a line. */
-function drawHead(ctx: CanvasRenderingContext2D, from: Vec, to: Vec): void {
+export function drawHead(ctx: CanvasRenderingContext2D, from: Vec, to: Vec): void {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
   ctx.beginPath();
   for (const turn of [2.6, 0, -2.6]) {

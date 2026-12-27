@@ -160,14 +160,14 @@ function bringBack(game: Game, captain: Captain, from: number, to: number): void
 }
 
 /** What a place keeps for itself: some days of food, and whatever its workshop could use. */
-function keptAt(game: Game, depot: Depot, good: Good): number {
+export function keptAt(game: Game, depot: Depot, good: Good): number {
   if (good !== "provisions") return usedAt(depot, good);
   const { holding } = depot;
   return holding ? Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps) : 0;
 }
 
 /** What a captain would bring a place, if there were enough. Home likes some of everything, and any food. */
-function shortOf(game: Game, depot: Depot, good: Good): number {
+export function shortOf(game: Game, depot: Depot, good: Good): number {
   const { holding, stores, room } = depot;
   if (good !== "provisions") {
     const wants = Math.max(usedAt(depot, good), holding ? 0 : SUPPLY.stocks);
@@ -201,7 +201,11 @@ function watch(game: Game, captain: Captain, region: number): void {
   setOut(game, captain, nearestTo(game, island, bases) as number);
 }
 
-const isWatching = (game: Game, { order, leg, island, ship }: Captain, region: number): boolean =>
+export const isWatching = (
+  game: Game,
+  { order, leg, island, ship }: Captain,
+  region: number,
+): boolean =>
   order?.kind === "patrol" &&
   order.region === region &&
   leg === null &&

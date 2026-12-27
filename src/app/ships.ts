@@ -170,10 +170,10 @@ export interface Berthed {
   place: string;
 }
 
-const conditionOf = ({ hull, rig }: Ship) =>
+export const conditionOf = ({ hull, rig }: Ship) =>
   YARD.state(wordsFor(hull, SHIP.hullWords), wordsFor(rig, SHIP.rigWords));
 
-function aboardOf({ hands, hold }: Ship): string {
+export function aboardOf({ hands, hold }: Ship): string {
   const crew = hands > 0 ? [SHIP.hands(hands)] : [];
   const goods = GOOD_IDS.filter((g) => hold[g] > 0).map(
     (g) => `${hold[g]} ${GOODS[g].name.toLowerCase()}`,

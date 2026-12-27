@@ -1,11 +1,13 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { captainAboard } from "../app/captains";
 import { barterRows, looksLike } from "../app/dealing";
 import { asPercent } from "../app/orders";
 import type { Session } from "../app/session";
 import { openingLine } from "../app/talking";
 import { wordsFor } from "../app/words";
 import { BOATS, MEETING_WORDS } from "../content/boats";
+import { AT_SEA } from "../content/captain-words";
 import { BARTER, MEETING } from "../content/fight-words";
 import { HULLS } from "../content/hulls";
 import { isArmed } from "../sim/battle";
@@ -27,14 +29,19 @@ interface Props {
   /** Where to leave this dialog's keys for whoever listens to the keyboard. */
   keys: RefObject<KeyTaker | null>;
   order: (command: Command) => void;
+  /** Go from here to what a captain of the player's has been told. */
+  onCaptain: (id: number) => void;
 }
 
 /** Two boats alongside. Time has stopped, and somebody has to say something. */
-export function Meeting({ session, meeting, keys, order }: Props) {
+export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
   const { game } = session;
   const [trading, setTrading] = useState(false);
   const boat = boatById(game, meeting.boat);
-  const { name, kind, ship } = boat;
+  const { kind, ship } = boat;
+  const ours = captainAboard(game, boat);
+  const name = ours?.name ?? boat.name;
+  const stranger = `${BOATS[kind].name}, ${HULLS[ship.kind].name.toLowerCase()}. ${BOATS[kind].about}`;
   const { toll } = meeting;
   const leave = () => order({ type: "part" });
   const choices = useRef<HTMLDivElement>(null);
@@ -58,9 +65,7 @@ export function Meeting({ session, meeting, keys, order }: Props) {
         <h2 tabIndex={-1} data-first={meeting.by === "them" || undefined}>
           {name}
         </h2>
-        <p>
-          {BOATS[kind].name}, {HULLS[ship.kind].name.toLowerCase()}. {BOATS[kind].about}
-        </p>
+        <p>{ours?.about ?? stranger}</p>
       </header>
       <p class="said" role="status" data-testid="said">
         {session.aside ?? openingLine(game)}
@@ -72,7 +77,8 @@ export function Meeting({ session, meeting, keys, order }: Props) {
         <div class="sides">
           <section aria-label={MEETING.them}>
             <h3>
-              {MEETING.them} <em data-testid="looks">{looksLike(game, ship)}</em>
+              {MEETING.them}{" "}
+              <em data-testid="looks">{ours ? AT_SEA.looks : looksLike(game, ship)}</em>
             </h3>
             <ShipState ship={ship} />
             <Arms ship={ship} />
@@ -84,17 +90,50 @@ export function Meeting({ session, meeting, keys, order }: Props) {
           </section>
         </div>
       )}
-      <Choices
-        box={choices}
-        game={game}
-        boat={boat}
-        meeting={meeting}
-        order={order}
-        trading={trading}
-        onTrade={() => setTrading(!trading)}
-        onLeave={leave}
-      />
+      {ours ? (
+        <Friendly
+          talked={meeting.talked}
+          onTalk={() => order({ type: "talk" })}
+          onOrders={() => onCaptain(ours.id)}
+          onLeave={leave}
+        />
+      ) : (
+        <Choices
+          box={choices}
+          game={game}
+          boat={boat}
+          meeting={meeting}
+          order={order}
+          trading={trading}
+          onTrade={() => setTrading(!trading)}
+          onLeave={leave}
+        />
+      )}
     </Modal>
+  );
+}
+
+interface FriendlyProps {
+  talked: boolean;
+  onTalk: () => void;
+  onOrders: () => void;
+  onLeave: () => void;
+}
+
+/** What there is to do about somebody who works for the player. None of it is unkind. */
+function Friendly({ talked, onTalk, onOrders, onLeave }: FriendlyProps) {
+  return (
+    <div class="choices">
+      <Choice
+        name={MEETING.talk}
+        says={talked ? MEETING.talked : AT_SEA.talkAbout}
+        can={!talked}
+        first
+        onChoose={onTalk}
+      />
+      <Choice name={AT_SEA.orders} says={AT_SEA.ordersAbout} onChoose={onOrders} />
+      <Choice name={MEETING.leave} says={AT_SEA.leaveAbout} hotkey="Esc" onChoose={onLeave} />
+    </div>
   );
 }
 

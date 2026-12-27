@@ -1,3 +1,4 @@
+import { ON_ISLAND } from "../content/captain-words";
 import {
   against,
   CLAIMING,
@@ -38,6 +39,7 @@ import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, holdOdds, militiaOf } from "../sim/raids";
 import { bonusOf, controls, holdsRegion, landOf, regionOf } from "../sim/regions";
+import { patrolOver } from "../sim/routes";
 import {
   appetiteOf,
   daysLeft,
@@ -51,6 +53,7 @@ import {
 import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
 import type { Ring } from "../sim/world";
+import { callersAt, isSupplied } from "./callers";
 import { asPercent } from "./orders";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
@@ -82,6 +85,8 @@ export interface Raid {
   days: number;
   strength: number;
   defence: number;
+  /** How much of that is captains of the player's on patrol. */
+  patrol: number;
   /** Chance from 0 to 1 that the island holds without the player. */
   odds: number;
   /** The power it belongs to, or null for raiders, who only come to steal. */
@@ -97,6 +102,7 @@ export function raidOn(game: Game, holding: Holding): Raid | null {
     days: daysUntil(game, raid.lands),
     strength: raid.strength,
     defence,
+    patrol: patrolOver(game, regionOf(game, holding.island)),
     odds,
     by: raid.by ?? null,
   };
@@ -191,6 +197,8 @@ export interface IslandReport {
   buildings: string;
   makes: string;
   workshop: string | null;
+  /** Captains who call there, or look after it. */
+  captains: string[];
   raid: Raid | null;
   worst: Trouble | null;
 }
@@ -237,7 +245,8 @@ export function eachEats(game: Game, holding: Holding): number {
 
 function leavingOf(game: Game, holding: Holding): string | null {
   const left = daysLeft(game, holding);
-  if (left !== null) return EMPIRE.left(left);
+  // Looking ahead counts patrols, but nothing that anybody would bring.
+  if (left !== null) return (isSupplied(game, holding.island) ? ON_ISLAND.left : EMPIRE.left)(left);
   return holding.raid ? null : EMPIRE.safe;
 }
 
@@ -263,6 +272,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
     buildings: buildingsOn(game, holding),
     makes: makingOn(game, holding),
     workshop: job && `${RECIPES[job.recipe].name}. ${PORT.ready(daysUntil(game, job.ready))}`,
+    captains: callersAt(game, island),
     raid: raidOn(game, holding),
     worst: worstOn(game, holding),
   };
@@ -332,7 +342,8 @@ export function empireLine(
 /** An island you hold and are anchored at, in a line for its card. */
 export function standingOf(game: Game, holding: Holding): string {
   const worst = worstOn(game, holding);
-  return `${STAGE_WORDS[holding.stage]}. ${worst?.says ?? WORST.none}`;
+  const callers = callersAt(game, holding.island).map((c) => `${c}.`);
+  return [`${STAGE_WORDS[holding.stage]}.`, worst?.says ?? WORST.none, ...callers].join(" ");
 }
 
 /** One way of claiming the island here: what it costs and gives, and what is in the way. */
