@@ -32,6 +32,8 @@ export function hold(game: Game, island: number, some: Partial<Holding> = {}): H
     rested: 0,
     ...some,
   };
+  // Whoever had it, the test wants it to be the player's.
+  game.domains = game.domains.filter((d) => d.island !== island);
   game.holdings.push(holding);
   return holding;
 }

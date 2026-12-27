@@ -1,6 +1,7 @@
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import { CLAIM } from "../content/holdings";
 import { PORTS } from "../content/ports";
+import type { NewsId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { SITES } from "../content/tuning";
 import { roomFor } from "./cargo";
@@ -25,6 +26,8 @@ export interface Port {
   goodwill: number;
   /** Somebody looking for a berth, or nobody, until this tick. Left out until it is first asked. */
   berth?: { person: Person | null; until: number };
+  /** What is moving the price of one good here, for now. Left out if nothing is. */
+  news?: { what: NewsId; good: Good; times: number; until: number };
 }
 
 type OuterRing = Exclude<Ring, "hub">;

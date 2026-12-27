@@ -1,5 +1,12 @@
 import { type Game, newGame } from "../../src/sim/game";
-import { type Battle, type Boat, type Fighter, ticksIn } from "../../src/sim/state";
+import {
+  type Battle,
+  type Boat,
+  type Domain,
+  type Fighter,
+  type Holding,
+  ticksIn,
+} from "../../src/sim/state";
 import { anchorAt, siteOf } from "./game";
 import { emptyIslands, hold } from "./holdings";
 
@@ -76,7 +83,42 @@ export function richGame(): Game {
     until: 10_000,
   };
   game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
+  addPowers(game, port.island);
   return game;
+}
+
+/** Two powers at war, one of them with the player, and one of each errand at sea. */
+function addPowers(game: Game, island: number): void {
+  const { powers, domains, tick } = game;
+  const [bureau, salvage, unmoored, attendants] = powers;
+  if (!bureau || !salvage || !unmoored || !attendants) throw new Error("no powers");
+  bureau.wars = ["unmoored"];
+  unmoored.wars = ["bureau"];
+  Object.assign(unmoored, { view: -80, terms: { kind: "war", until: null, tribute: null } });
+  salvage.terms = {
+    kind: "truce",
+    until: tick + ticksIn(3),
+    tribute: { by: "you", coin: 6, until: tick + ticksIn(8) },
+  };
+  attendants.wants = { what: "pact", coin: 0, until: tick + ticksIn(1) };
+  attendants.hears = tick + 100;
+  const lands = tick + ticksIn(2);
+  const seat = (domains.find((d) => d.by === "unmoored") as Domain).island;
+  const sent = { from: seat, left: 8000, lands };
+  game.fleets = [
+    { ...sent, id: 1, by: "unmoored", why: "attack", strength: 9.5, to: island },
+    { ...sent, id: 2, by: "salvage", why: "trade", strength: 3, to: game.home },
+    { ...sent, id: 4, by: "bureau", why: "patrol", strength: 6, to: seat },
+  ];
+  game.nextFleet = 5;
+  (game.holdings.find((h) => h.island === island) as Holding).raid = {
+    lands,
+    strength: 9.5,
+    by: "unmoored",
+  };
+  Object.assign(game.boats[1] ?? {}, { flag: "salvage", fleet: 2 });
+  const news = { what: "blight", good: "provisions", times: 2, until: tick + ticksIn(2) } as const;
+  Object.assign(game.world.ports[0] ?? {}, { news });
 }
 
 export function meetingGame(): Game {

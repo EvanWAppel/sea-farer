@@ -22,6 +22,18 @@ import {
   STAGES,
 } from "../content/holdings";
 import { HULL_IDS, type HullId, SLOTS } from "../content/hulls";
+import {
+  ERRANDS,
+  NEWS,
+  NEWS_IDS,
+  type NewsId,
+  POWER_IDS,
+  type PowerId,
+  REALM,
+  TERMS,
+  TREATY,
+  VIEW,
+} from "../content/powers";
 import { SITE_KIND_IDS } from "../content/sites";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
@@ -51,6 +63,7 @@ const LIMITS = {
   fleet: 100,
   locker: 500,
   voyage: 60,
+  fleets: 100,
 };
 /** More coin than this, or more of a good, is not a fortune but a mistake. */
 const RICH = 1e9;
@@ -115,7 +128,8 @@ export function findFault(game: unknown): Fault {
     faultInBoats(game) ??
     faultInMeeting(game) ??
     faultInBattle(game) ??
-    faultInStake(game)
+    faultInStake(game) ??
+    faultInPowers(game)
   );
 }
 
@@ -163,7 +177,7 @@ function faultInHolding(holding: Rec, now: number): Fault {
   if (!soon(holding.quiet, now, STABILITY.nags)) return "dates";
   // The rest after a raid can be counted from when one that has yet to land does.
   const [, warning] = RAIDS.warning;
-  if (!soon(holding.rested, now, warning + RAIDS.rest)) return "dates";
+  if (!soon(holding.rested, now, REALM.voyage + RAIDS.rest)) return "dates";
   if (!goods(holding.stores)) return "stores";
   // The stage can be behind, and it can be at 0 for a while: it isn't lost until fairly warned.
   if (!upTo(stability, STABILITY.max) || !oneOf(holding.stage, STAGES)) return "stability";
@@ -179,7 +193,11 @@ function faultInHolding(holding: Rec, now: number): Fault {
   if (building !== null && !okBuilding(building)) return "buildings";
   if (job !== null && !(buildings.includes("workshop") && okJob(job, now))) return "workshop";
   const okRaid = (r: unknown) =>
-    isRecord(r) && soon(r.lands, now, warning) && upTo(r.strength, HORDE) && r.strength > 0;
+    isRecord(r) &&
+    soon(r.lands, now, "by" in r ? REALM.voyage : warning) &&
+    (!("by" in r) || oneOf(r.by, POWER_IDS)) &&
+    upTo(r.strength, HORDE) &&
+    r.strength > 0;
   return raid === null || okRaid(raid) ? null : "raid";
 }
 
@@ -338,6 +356,7 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     soon(b.until, game.tick as number, PEOPLE.stays * 2);
   const okPort = ({ makes, lacks, stock, usual, goodwill, ...rest }: Rec) =>
     (!("berth" in rest) || okBerth(rest.berth)) &&
+    (!("news" in rest) || okNews(rest.news, game.tick as number)) &&
     num(goodwill, CLAIM.most) &&
     distinct(makes, GOOD_IDS) &&
     distinct(lacks, GOOD_IDS) &&
@@ -347,6 +366,19 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     // Prices divide by this.
     GOOD_IDS.every((id) => usual[id] > 0);
   return ports.every(okPort) ? null : "ports";
+}
+
+/** What a port's prices are moved by. It has to be about a good that such news could be about. */
+function okNews(news: unknown, now: number): boolean {
+  if (!isRecord(news) || !oneOf(news.what, NEWS_IDS)) return false;
+  const { goods: about, times, days } = NEWS[news.what as NewsId];
+  return (
+    oneOf<unknown>(news.good, about) &&
+    num(news.times) &&
+    news.times >= times[0] &&
+    news.times <= times[1] &&
+    soon(news.until, now, days[1])
+  );
 }
 
 function faultInWind(wind: unknown): Fault {
@@ -398,7 +430,12 @@ function faultInTrades({ trades, world, home, tick }: Rec): Fault {
   return trades.every(okTrade) ? null : "trades";
 }
 
-function faultInBoats({ boats, nextBoat, quiet, tick, world }: Rec): Fault {
+function faultInBoats({ boats, nextBoat, quiet, tick, world, fleets }: Rec): Fault {
+  // One for each fleet at most, under its own flag.
+  const okFleet = ({ id, fleet, flag }: Rec) =>
+    Array.isArray(fleets) &&
+    fleets.some((f) => isRecord(f) && f.id === fleet && f.by === flag) &&
+    !(boats as Rec[]).some((b) => b.fleet === fleet && b.id !== id);
   if (!soon(quiet, tick as number, TRAFFIC.quiet)) return "boats";
   if (!count(nextBoat, RICH) || !list(boats, LIMITS.boats)) return "boats";
   if (new Set(boats.map((b) => b.id)).size !== boats.length) return "boats";
@@ -413,7 +450,9 @@ function faultInBoats({ boats, nextBoat, quiet, tick, world }: Rec): Fault {
     count(b.coin, RICH) &&
     (b.bound === null || okBound(b.bound)) &&
     oneOf(b.mood, ["sailing", "chasing", "fleeing"]) &&
-    count(b.shy, 2 * AGES);
+    count(b.shy, 2 * AGES) &&
+    (!("flag" in b) || oneOf(b.flag, POWER_IDS)) &&
+    (!("fleet" in b) || okFleet(b));
   for (const boat of boats) {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0);
@@ -523,4 +562,101 @@ function okNote(note: Rec, fighters: number): boolean {
     default:
       return false;
   }
+}
+
+function faultInPowers(game: Rec): Fault {
+  const { powers, world, tick } = game;
+  if (!list(powers, POWER_IDS.length) || powers.length !== POWER_IDS.length) return "powers";
+  const now = tick as number;
+  const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
+  const places = islands
+    .filter((i) => regions[i.region as number]?.ring !== "hub" && i.id !== game.home)
+    .map((i) => i.id);
+  const wars = powers.map((p) => p.wars);
+  // It takes two.
+  const atWar = (a: number, b: number) =>
+    Array.isArray(wars[a]) && (wars[a] as unknown[]).includes(POWER_IDS[b]);
+  const okPower = (p: Rec, i: number) =>
+    p.id === POWER_IDS[i] &&
+    count(p.coin, RICH) &&
+    (p.seat === null || oneOf(p.seat, places)) &&
+    num(p.view, VIEW.most) &&
+    isRecord(p.toward) &&
+    Object.keys(p.toward).length === POWER_IDS.length &&
+    POWER_IDS.every((id) => num((p.toward as Rec)[id], VIEW.most)) &&
+    distinct(
+      p.wars,
+      POWER_IDS.filter((id) => id !== p.id),
+    ) &&
+    POWER_IDS.every((_, other) => atWar(i, other) === atWar(other, i)) &&
+    okTerms(p.terms, now) &&
+    (p.wants === null || okDemand(p.wants, now)) &&
+    soon(p.thinks, now, 1) &&
+    soon(p.hears, now, TREATY.patience);
+  if (!powers.every(okPower)) return "powers";
+  return faultInDomains(game, places) ?? faultInFleets(game, places);
+}
+
+function okTerms(terms: unknown, now: number): boolean {
+  if (!isRecord(terms) || !oneOf(terms.kind, TERMS)) return false;
+  const okUntil =
+    terms.kind === "truce" ? soon(terms.until, now, TREATY.truce) : terms.until === null;
+  const okTribute = (t: unknown) =>
+    isRecord(t) &&
+    oneOf(t.by, ["you", "them"]) &&
+    count(t.coin, TREATY.most) &&
+    t.coin > 0 &&
+    soon(t.until, now, TREATY.tribute);
+  // Nobody pays somebody they are fighting.
+  return okUntil && (terms.tribute === null || (terms.kind !== "war" && okTribute(terms.tribute)));
+}
+
+const okDemand = (wants: unknown, now: number) =>
+  isRecord(wants) &&
+  oneOf(wants.what, ["tribute", "truce", "pact"]) &&
+  count(wants.coin, TREATY.most) &&
+  wants.coin > 0 === (wants.what === "tribute") &&
+  soon(wants.until, now, TREATY.waits);
+
+function faultInDomains({ domains, holdings, tick }: Rec, places: unknown[]): Fault {
+  if (!list(domains, LIMITS.islands)) return "domains";
+  const held = (holdings as Rec[]).map((h) => h.island);
+  const each = distinct(
+    domains.map((d) => d.island),
+    places.filter((id) => !held.includes(id)),
+  );
+  const okDomain = (d: Rec) =>
+    oneOf(d.by, POWER_IDS) && upTo(d.strength, HORDE) && count(d.since, tick as number);
+  return each && domains.every(okDomain) ? null : "domains";
+}
+
+/** Fleets, and the raids that some of them are. */
+function faultInFleets(game: Rec, places: unknown[]): Fault {
+  const { fleets, nextFleet, tick } = game;
+  if (!count(nextFleet, RICH) || !list(fleets, LIMITS.fleets)) return "fleets";
+  if (new Set(fleets.map((f) => f.id)).size !== fleets.length) return "fleets";
+  // They can be bound for the player's home to trade, but never to take it.
+  const ports = [...places, game.home];
+  const okFleet = (f: Rec) =>
+    count(f.id) &&
+    f.id < nextFleet &&
+    oneOf(f.by, POWER_IDS) &&
+    oneOf(f.why, ERRANDS) &&
+    upTo(f.strength, HORDE) &&
+    f.strength > 0 &&
+    oneOf(f.from, ports) &&
+    oneOf(f.to, f.why === "trade" || f.why === "patrol" ? ports : places) &&
+    count(f.left, tick as number) &&
+    soon(f.lands, tick as number, REALM.voyage);
+  if (!fleets.every(okFleet)) return "fleets";
+  // A power's raid on the player is a fleet on its way there, and the other way round.
+  const holdings = game.holdings as Rec[];
+  const raids = holdings.flatMap(({ island, raid }) =>
+    isRecord(raid) && "by" in raid ? [`${raid.by} ${island} ${raid.lands}`] : [],
+  );
+  const attacks = fleets
+    .filter((f) => f.why === "attack" && holdings.some((h) => h.island === f.to))
+    .map((f) => `${f.by as PowerId} ${f.to} ${f.lands}`);
+  const same = raids.length === attacks.length && raids.every((r) => attacks.includes(r));
+  return same ? null : "fleets";
 }

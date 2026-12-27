@@ -285,6 +285,17 @@ export class Session {
       case "person-lost":
       case "unpaid":
         break;
+      // And these with theirs (T-608).
+      case "taken":
+      case "fell":
+      case "powers-war":
+      case "powers-peace":
+      case "terms":
+      case "tribute":
+      case "tribute-over":
+      case "envoy":
+      case "answered":
+        break;
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);

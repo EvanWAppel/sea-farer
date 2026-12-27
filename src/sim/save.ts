@@ -4,13 +4,14 @@ import { christen } from "./boats";
 import { noGoods } from "./cargo";
 import { faultInLand, findFault, isRecord, type Rec } from "./faults";
 import { makePorts } from "./market";
+import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
 import { lookAround, makeSites } from "./sites";
 import type { Game } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const APP = "sea-farer";
 
@@ -24,6 +25,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   2: addOthers,
   3: addHoldings,
   4: addFleet,
+  5: addPowers,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -91,6 +93,14 @@ function addHoldings(old: unknown): unknown {
 function addFleet(old: unknown): unknown {
   if (!isRecord(old)) return old;
   return { ...old, called: christen(String(old.seed)), laidUp: [], locker: [], people: [] };
+}
+
+/** Version 6 gave the planet other owners. They leave alone whatever the player already has. */
+function addPowers(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  // As with sites: an unsound planet gets none, and is reported by the caller.
+  if (faultInLand(old.world, old.home) || !Array.isArray(old.holdings)) return old;
+  return { ...old, fleets: [], nextFleet: 1, ...seatPowers(old as unknown as Game) };
 }
 
 export class SaveError extends Error {}
