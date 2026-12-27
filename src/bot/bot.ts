@@ -173,6 +173,8 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
 }
 
 export function think(game: Game, bot: Bot): Command[] {
+  // Pirates want money, and this bot has no use for it (T-309 teaches it to fight).
+  if (game.meeting) return [{ type: "pay-toll" }];
   const { ship, world } = game;
   for (const i of world.islands)
     if (dist(i, ship) - i.reach < SIGHT.site - 400 && !bot.visited.includes(i.id))

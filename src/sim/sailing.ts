@@ -59,10 +59,11 @@ export function sailPower(offWind: number, noSail = NO_SAIL): number {
   const deg = (Math.abs(wrap(offWind)) * 180) / Math.PI;
   const out = (deg - noSail) / (180 - noSail);
   if (out <= 0) return 0;
+  // Asked thousands of times a second, so no unpacking of pairs, which is slow.
   for (let i = 1; i < SAIL_POWER.length; i++) {
-    const [a, from] = SAIL_POWER[i - 1] as readonly [number, number];
-    const [b, to] = SAIL_POWER[i] as readonly [number, number];
-    if (out <= b) return from + ((out - a) / (b - a)) * (to - from);
+    const a = SAIL_POWER[i - 1] as readonly [number, number];
+    const b = SAIL_POWER[i] as readonly [number, number];
+    if (out <= b[0]) return a[1] + ((out - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
   }
   return 1;
 }
@@ -117,8 +118,11 @@ function steer(ship: Ship, how: Handling): void {
 function stopAtLand(ship: Ship, world: World, move: Vec): Impact | null {
   const { radius, speed: top } = HULLS[ship.kind];
   for (const island of world.islands) {
+    // Every boat asks this of every island on every tick, so rule most of them out cheaply.
+    const near = island.reach + radius;
+    if (Math.abs(ship.x - island.x) > near || Math.abs(ship.y - island.y) > near) continue;
     const d = dist(ship, island);
-    if (d > island.reach + radius) continue;
+    if (d > near) continue;
     const angle = Math.atan2(ship.y - island.y, ship.x - island.x);
     const shore = coastRadius(island, angle) + radius;
     if (d >= shore) continue;

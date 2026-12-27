@@ -1,5 +1,5 @@
 import { FIELD } from "../content/battle";
-import { BOAT_KINDS } from "../content/boats";
+import { BOAT_KINDS, TRAFFIC } from "../content/boats";
 import {
   GOOD_IDS,
   type Goods,
@@ -241,7 +241,8 @@ function faultInTrades({ trades, world, home, tick }: Rec): Fault {
   return trades.every(okTrade) ? null : "trades";
 }
 
-function faultInBoats({ boats, nextBoat, world }: Rec): Fault {
+function faultInBoats({ boats, nextBoat, quiet, tick, world }: Rec): Fault {
+  if (!soon(quiet, tick as number, TRAFFIC.quiet)) return "boats";
   if (!count(nextBoat, RICH) || !list(boats, LIMITS.boats)) return "boats";
   if (new Set(boats.map((b) => b.id)).size !== boats.length) return "boats";
   const ids = islandIds(world as Rec);

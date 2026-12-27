@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HULLS } from "../../src/content/hulls";
 import {
   CREW,
@@ -13,6 +13,13 @@ import { type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
 import { anchorAt, calmWind, gameAt, ofType, openSea, run, siteOf } from "../helpers/game";
+
+// Other boats have tests of their own. Here they would only be slow company.
+vi.mock("../../src/content/boats", async (original) => {
+  const real = await original<typeof import("../../src/content/boats")>();
+  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
+});
 
 const S = TICKS_PER_SECOND;
 const DAY = DAY_SECONDS * S;

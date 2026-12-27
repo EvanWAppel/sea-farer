@@ -34,6 +34,8 @@ export interface Game {
   boats: Boat[];
   /** The id the next boat gets. */
   nextBoat: number;
+  /** The tick until which no pirate gives chase, having heard about the last one. */
+  quiet: number;
   /** Two boats alongside, talking. Time stops until it is over. */
   meeting: Meeting | null;
   /** A fight. Time at sea stops until it is over. */
