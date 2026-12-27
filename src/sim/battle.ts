@@ -13,7 +13,7 @@ import {
   WEAPONS,
   WRECKAGE,
 } from "../content/battle";
-import { TRAFFIC } from "../content/boats";
+import { BOATS, type BoatClass, TRAFFIC } from "../content/boats";
 import { COMPANY } from "../content/company";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
@@ -22,7 +22,7 @@ import { HULL } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
 import { regroup, sidesFor, standDown } from "./company";
 import { countLosses, loseFleet } from "./convoy";
-import { clearWaterNear, fieldAround, placesBeside } from "./field";
+import { clearWaterNear, fieldAround, fieldBelow, placesBeside } from "./field";
 import { barToFit, mostHands } from "./fittings";
 import { sendHome } from "./fleet";
 import { chooseAct } from "./foe";
@@ -70,6 +70,7 @@ import {
   type Weapon,
 } from "./state";
 import { effectsAboard, effectsOf, effectsWith } from "./trades";
+import { canTend, nextPush, pushesNow } from "./works";
 
 export { isArmed } from "./strength";
 
@@ -89,8 +90,18 @@ export interface Party {
 
 export function partyOf(game: Game, fighter: Fighter): Party {
   const ship = shipOf(game, fighter);
-  return { ship, effects: fighter.boat === null ? effectsOf(game) : effectsAboard(ship) };
+  if (fighter.boat === null) return { ship, effects: effectsOf(game) };
+  const effects = effectsAboard(ship);
+  const { built } = classOf(game, fighter.boat);
+  if (!built) return { ship, effects };
+  return { ship, effects: { ...effects, fells: 0, hurt: effects.hurt * built.hurt } };
 }
+
+const classOf = (game: Game, boat: number): BoatClass => BOATS[boatById(game, boat).kind];
+
+/** Whether it sails itself, with nobody aboard to be hit, thrown back or taken. */
+export const isBuilt = (game: Game, { boat }: Pick<Fighter, "boat">): boolean =>
+  boat !== null && classOf(game, boat).built !== undefined;
 
 /** The same ship, with who sails it. */
 export function entrantOf(game: Game, fighter: Fighter): Entrant {
@@ -131,14 +142,16 @@ const isGone = ({ out }: Fighter) => out === "fled" || out === "sunk";
 
 /**
  * Turn a meeting, or a refusal to have one, into a fight on the sea around the two ships, with
- * whoever is near enough to join in on either side.
+ * whoever is near enough to join in on either side. `below` is a fight about the machine, and beside it.
  */
-export function startBattle(game: Game, boat: number, first: Side): GameEvent[] {
+export function startBattle(game: Game, boat: number, first: Side, below = false): GameEvent[] {
   const { ship } = game;
   const foe = boatById(game, boat);
   const theirs = foe.ship;
   const { you: mine, them: pack } = sidesFor(game, foe);
-  const { places, ...field } = fieldAround(game, ship, theirs);
+  const { places, ...field } = below
+    ? fieldBelow(game, 1 + mine.length)
+    : fieldAround(game, ship, theirs);
   const [here, there] = places;
   const packAt = placesBeside(field.land, [there, here], places, pack.length);
   const mineAt = placesBeside(field.land, places, [...places, ...packAt], mine.length, COMPANY.van);
@@ -176,7 +189,11 @@ export function startBattle(game: Game, boat: number, first: Side): GameEvent[] 
   };
   game.battle = battle;
   for (const f of battle.fighters) f.moves = f.most = movesFor(game, f);
-  const start = { ...battle, fighters: battle.fighters.map((f) => ({ ...f })) };
+  const start = {
+    ...battle,
+    fighters: battle.fighters.map((f) => ({ ...f })),
+    ...(battle.works && { works: { ...battle.works } }),
+  };
   const ships = battle.fighters.map((f) => copyOf(entrantOf(game, f)));
   const events: GameEvent[] = [{ type: "battle-joined", boat, first, start, ships }];
   tell(battle, events, { what: "round", round: 1 });
@@ -192,7 +209,8 @@ export function movesFor(game: Game, fighter: Fighter): number {
   const { ship, effects } = partyOf(game, fighter);
   const { strength } = battleOf(game).wind;
   const hull = ship.hull < HULL.holed ? HULL.drag : 1;
-  const share = rigShare(ship) * handsShare(ship, effects) * strength * hull;
+  const own = fighter.boat === null ? 1 : (classOf(game, fighter.boat).built?.moves ?? 1);
+  const share = rigShare(ship) * handsShare(ship, effects) * strength * hull * own;
   return Math.max(1, Math.floor(HULLS[ship.kind].moves * share));
 }
 
@@ -411,7 +429,7 @@ export function oddsBetween(
   from: Pose,
   by: Weapon,
 ): ShotOdds | null {
-  if (!canAim(by, aim)) return null;
+  if (!canAim(by, aim) || (aim === "crew" && theirs.effects.fells === 0)) return null;
   const shot = bearing(battle, ours.ship, by, from, at, braced);
   if (!shot) return null;
   const { shots } = shot;
@@ -454,7 +472,7 @@ export function boardOdds(game: Game, who: number, at: number): number | null {
   const battle = battleOf(game);
   const [boarder, target] = [fighterAt(battle, who), fighterAt(battle, at)];
   const ours = shipOf(game, boarder);
-  if (!canBoard(battle, ours, boarder.at, target.at)) return null;
+  if (isBuilt(game, target) || !canBoard(battle, ours, boarder.at, target.at)) return null;
   const { ship, effects } = partyOf(game, target);
   return railOdds(ours, ship, target.braced, effects);
 }
@@ -543,8 +561,14 @@ function takeAction(
       tell(battle, events, { what: "mended", who, part: act.part, by });
       return null;
     }
-    case "tend":
-      return "not-now";
+    case "tend": {
+      const { works } = battle;
+      if (!works || fighter.side !== "you") return "not-now";
+      if (!canTend(works, fighter)) return "too-far";
+      works.done++;
+      tell(battle, events, { what: "tended", who, done: works.done, needs: works.needs });
+      return null;
+    }
     case "flee":
       if (!canFlee(game, who)) return "not-now";
       fighter.out = "fled";
@@ -555,12 +579,14 @@ function takeAction(
       const { at, aim, by = "muskets" } = act;
       if (!isEnemy(battle, who, at)) return "not-now";
       if (!ship.gear.includes(by)) return "unarmed";
-      if (!canAim(by, aim)) return "not-now";
+      if (!canAim(by, aim) || (aim === "crew" && isBuilt(game, fighterAt(battle, at))))
+        return "not-now";
       if (by !== "muskets" && gunsServed(ship, by) === 0) return "no-hands";
       return fire(game, who, at, aim, by, events);
     }
     case "board":
-      if (!isEnemy(battle, who, act.at)) return "not-now";
+      if (!isEnemy(battle, who, act.at) || isBuilt(game, fighterAt(battle, act.at)))
+        return "not-now";
       return board(game, who, act.at, events);
   }
 }
@@ -696,6 +722,7 @@ export function fight(game: Game, act: BattleAct): GameEvent[] {
   }
   if (playSide(game, "them", events)) return events;
   if (battle.drift && battle.round % battle.drift.every === 0) drift(battle, events);
+  if (nextPush(battle) === 0) push(battle, events);
   battle.round++;
   tell(battle, events, { what: "round", round: battle.round });
   // The player's own ship goes first, and without it there is no fight.
@@ -748,6 +775,14 @@ function drift(battle: Battle, events: GameEvent[]): void {
   }
 }
 
+/** The machine moves everybody away from itself. */
+function push(battle: Battle, events: GameEvent[]): void {
+  for (const { who, from, to } of pushesNow(battle)) {
+    fighterAt(battle, who).at = to;
+    tell(battle, events, { what: "pushed", who, from, to });
+  }
+}
+
 // Afterwards
 
 /**
@@ -773,11 +808,14 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     return over("lost", since);
   }
   if (out === "fled") return over("fled", partCompany(game, false));
-  if (stillIn(battle, "them").length === 0) {
+  const { works } = battle;
+  const isTended = works !== undefined && works.done >= works.needs;
+  if (isTended || stillIn(battle, "them").length === 0) {
     const all = (how: Fighter["out"]) =>
       battle.fighters.filter((f) => f.side === "them" && f.out === how);
     const sunk = all("sunk");
     for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
+    if (isTended) return over("tended", partCompany(game, true));
     const struck = all("struck");
     if (struck.length > 0) {
       for (const f of struck) loseFleet(game, boatById(game, f.boat as number));

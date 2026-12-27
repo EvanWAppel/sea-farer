@@ -80,8 +80,8 @@ function ease(from: number, to: number, seconds: number): number {
   return from + (to - from) * (1 - Math.exp(-DT / seconds));
 }
 
-export function canAnchor(at: Vec, holds = 1): boolean {
-  const c = currentAt(at);
+export function canAnchor(world: Pick<World, "slack">, at: Vec, holds = 1): boolean {
+  const c = currentAt(world, at);
   return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit * holds;
 }
 
@@ -101,7 +101,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
   ship.speed = ease(ship.speed, target, target > ship.speed ? HELM.gather : HELM.coast);
 
   steer(ship, how);
-  const current = currentAt(ship);
+  const current = currentAt(world, ship);
   const move = {
     x: Math.cos(ship.heading) * ship.speed + current.x * how.current,
     y: Math.sin(ship.heading) * ship.speed + current.y * how.current,

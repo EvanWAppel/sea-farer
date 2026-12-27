@@ -15,6 +15,7 @@ import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/sav
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, run } from "../helpers/game";
+import { below } from "../helpers/hub";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
 
 // biome-ignore lint/suspicious/noExplicitAny: the point is to put anything anywhere.
@@ -606,11 +607,23 @@ const BATTLE: Damage[] = [
   ["battle log", (g) => (g.battle.log[7].at = 77)],
 ];
 
+/** The machine is only in the fight about it, with every warden there is on one side, and nobody else. */
+const MACHINE: Damage[] = [
+  ["hub", (g) => delete g.battle.works],
+  ["hub", (g) => (g.hub.fight = "rivals")],
+  ["hub", (g) => (g.boats[0].kind = "pirate")],
+  ["hub", (g) => g.boats.push({ ...g.boats[0], id: g.nextBoat++ })],
+  ["hub", (g) => (g.hub.stage = "asking")],
+  ["battle works", (g) => (g.battle.works.done = 9)],
+  ["battle works", (g) => (g.battle.works.at = null)],
+];
+
 describe("damaged saves", () => {
   it.each([
     ["at sea", richGame, AT_SEA],
     ["in a meeting", meetingGame, MEETING],
     ["in a battle", battleGame, BATTLE],
+    ["at the machine", () => below([{}, {}], [{}, {}]), MACHINE],
   ] as const)("are each refused for the right reason: %s", (_, make, cases) => {
     const good = JSON.parse(writeSave(make()));
     for (const [why, change] of cases) {

@@ -101,6 +101,7 @@ function Card(props: Props & { i: number }) {
           <ShipState
             ship={ship}
             crewBar={ship.hands / ship.began}
+            nobody={ship.look === "warden"}
             effects={boat === null ? effects : effectsAboard(ship)}
           />
           <Arms ship={ship} />

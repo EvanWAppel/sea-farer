@@ -190,10 +190,14 @@ export const FOE = {
   /** Most acts in one turn. */
   acts: 12,
   /** Runs when its side has less than this share of the other's strength. */
-  runs: { trader: 1.5, pirate: 0.4, raider: 0.4, militia: 0.3, patrol: 0.4 } satisfies Record<
-    BoatKind,
-    number
-  >,
+  runs: {
+    trader: 1.5,
+    pirate: 0.4,
+    raider: 0.4,
+    militia: 0.3,
+    patrol: 0.4,
+    warden: 0,
+  } satisfies Record<BoatKind, number>,
   /** Share of a ship's fight that is in its sails, */
   rig: 0.08,
   /** or if it is trying to get away, */
@@ -218,6 +222,10 @@ export const FOE = {
   irons: 0.06,
   /** When running: for each hex, more or less, still to go. */
   hurry: 0.3,
+  /** How fast a ship with nothing to hurt a warden with is thought to be beating it. Not 0, to divide by. */
+  hopeless: 1e-6,
+  /** Hexes off the machine's side that a warden thinks of as beside it. */
+  leash: 1,
   /** Reckoning the way out, or in, what rowing a hex straight into the wind counts for. */
   oars: 4,
 };

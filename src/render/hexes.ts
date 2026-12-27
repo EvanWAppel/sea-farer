@@ -132,6 +132,30 @@ export function namesOver(places: readonly (Hex | null)[], mark: number): Set<nu
   return over;
 }
 
+/** A ring in so many pieces, each filling this share of its place, clockwise from the top. */
+export function ringOf(radius: number, pieces: number, share: number): string[] {
+  const each = (Math.PI * 2) / pieces;
+  return Array.from({ length: pieces }, (_, i) => {
+    const from = i * each - Math.PI / 2 + (each * (1 - share)) / 2;
+    const on = (angle: number) =>
+      write({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
+    const far = each * share > Math.PI ? 1 : 0;
+    return `M${on(from)}A${radius} ${radius} 0 ${far} 1 ${on(from + each * share)}`;
+  });
+}
+
+/** An arrow from the middle of one hex to the middle of the next, short of the ship in either. */
+export function arrowPath(from: Hex, to: Hex): string {
+  const [a, b] = [hexPoint(from), hexPoint(to)];
+  const [x, y] = [b.x - a.x, b.y - a.y];
+  const on = (along: number, aside: number): Vec => ({
+    x: a.x + x * along - y * aside,
+    y: a.y + y * along + x * aside,
+  });
+  const [tail, tip, left, right] = [on(0.45, 0), on(1, 0), on(0.78, 0.16), on(0.78, -0.16)];
+  return `M${write(tail)}L${write(tip)}M${write(left)}L${write(tip)}L${write(right)}`;
+}
+
 export interface ShotLine {
   from: Vec;
   to: Vec;

@@ -56,7 +56,7 @@ function clearAhead(near: readonly Island[], from: Vec, heading: number, far: nu
 function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: number }[] {
   const { ship, world, time, how } = sailor;
   const wind = windAt(world.wind, from, time);
-  const current = currentAt(from);
+  const current = currentAt(world, from);
   const away = dist(from, to);
   const ux = (to.x - from.x) / away;
   const uy = (to.y - from.y) / away;
@@ -89,22 +89,22 @@ export const EDGE_RISKS = ["none", "near", "stuck", "last", "lost"] as const;
 export type EdgeRisk = (typeof EDGE_RISKS)[number];
 
 export function edgeRisk(game: Game): EdgeRisk {
-  const { ship } = game;
+  const { ship, world } = game;
   const { anchor } = effectsOf(game);
-  const holds = canAnchor(ship, anchor);
+  const holds = canAnchor(world, ship, anchor);
   const returns = canReturn(game);
   if (!returns && !holds) return "lost";
   if (ship.anchored) return returns ? "none" : "stuck";
-  const current = currentAt(ship);
+  const current = currentAt(world, ship);
   const push = handlingOf(game).current;
   const ahead = (seconds: number) => ({
     x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * seconds,
     y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * seconds,
   });
-  if (holds && !canAnchor(ahead(RIM.last), anchor)) return "last";
+  if (holds && !canAnchor(world, ahead(RIM.last), anchor)) return "last";
   if (!returns) return "stuck";
   const soon = ahead(RIM.warning);
-  return canReturn(game, soon) && canAnchor(soon, anchor) ? "none" : "near";
+  return canReturn(game, soon) && canAnchor(world, soon, anchor) ? "none" : "near";
 }
 
 /** The heading that gains on a place fastest, given the wind, the current and the land. */

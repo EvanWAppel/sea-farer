@@ -74,7 +74,7 @@ export function handlingIn(game: Game, boat: Boat, night: boolean): Handling {
 export function keepStation(game: Game, boat: Boat, world: World): void {
   const lead = leadOf(game, boat) as Ship;
   const { ship } = boat;
-  if (lead.anchored && dist(ship, lead) <= COMPANY.beside && canAnchor(ship)) {
+  if (lead.anchored && dist(ship, lead) <= COMPANY.beside && canAnchor(world, ship)) {
     Object.assign(ship, { anchored: true, sail: 0, speed: 0, rudder: 0 });
     return;
   }
@@ -146,7 +146,11 @@ export function withThem(game: Game, boat: Foe, most: number): Boat[] {
     b.mood !== "fleeing" &&
     !isShy(game, b) &&
     isArmed(b.ship) &&
-    (flag ? b.flag === flag && b.kind === "patrol" : isPirate && b.kind === "pirate") &&
+    (kind === "warden"
+      ? b.kind === kind
+      : flag
+        ? b.flag === flag && b.kind === "patrol"
+        : isPirate && b.kind === "pirate") &&
     Math.min(dist(b.ship, ship), dist(b.ship, game.ship)) <= COMPANY.joins;
   return game.boats
     .filter(joins)

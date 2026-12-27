@@ -11,6 +11,7 @@ const LOOKS = {
   player: { hull: RED, sail: CLOTH },
   trader: { hull: INK, sail: CLOTH },
   pirate: { hull: RED, sail: RED_CLOTH },
+  warden: { hull: INK, sail: CLOTH },
 } as const;
 
 interface Props {

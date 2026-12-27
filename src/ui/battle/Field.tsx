@@ -2,6 +2,7 @@ import { isCompany, isHeld, stillAt } from "../../app/company";
 import { flashOf } from "../../app/log";
 import { nameOfHex, type Place, type Plan, weaponsOf } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
+import { worksIn } from "../../app/works";
 import { FIELD, WEAPONS } from "../../content/battle";
 import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
@@ -19,6 +20,8 @@ import type { Reach } from "../../sim/battle";
 import { gunsServed } from "../../sim/guns";
 import { type Hex, hexesWithin, hexPoint, sameHex } from "../../sim/hex";
 import type { Side, Weapon } from "../../sim/state";
+import { isWorks } from "../../sim/works";
+import { Machine, Pushes } from "./Machine";
 import { Vessel } from "./Vessel";
 
 interface Props {
@@ -94,7 +97,9 @@ export function Field(props: Props) {
         marked,
       )
     : new Set();
-  const { land } = scene;
+  // The machine is no land, though nobody can sail over it.
+  const land = scene.land.filter((h) => !isWorks(scene, h));
+  const works = worksIn(scene, plan ? { who, at: plan.way.at } : undefined);
   const windTo = scene.wind.to;
   const from = plan?.way ?? you;
   const manned = weaponsOf(you).filter((by) => by === "muskets" || gunsServed(you, by) > 0);
@@ -121,6 +126,7 @@ export function Field(props: Props) {
       </g>
       <path class="land coast" d={coast} />
       <path class="edge" d={EDGE} />
+      {scene.works && works && <Machine at={scene.works.at} works={works} />}
       {live && <path class="reach" d={outlinePath(places.map((p) => p.at))} />}
       {places.map((place) => (
         <Spot
@@ -179,6 +185,7 @@ export function Field(props: Props) {
             onClick={() => onAim(i)}
           />
         ))}
+      {works && !done && <Pushes works={works} />}
       {plan && plan.way.path.length > 0 && (
         <Vessel ship={you} at={plan.way.at} facing={plan.way.facing} windTo={windTo} ghost />
       )}

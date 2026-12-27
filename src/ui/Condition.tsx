@@ -1,4 +1,5 @@
 import { wordsFor } from "../app/words";
+import { AT_WORKS } from "../content/hub-words";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
@@ -71,10 +72,13 @@ export function CrewState({ ship, brief = false, effects = effectsAboard(ship) }
 export function ShipState({
   ship,
   crewBar,
+  nobody = false,
   effects = effectsAboard(ship),
 }: {
   ship: Afloat;
   crewBar?: number;
+  /** Whether it sails itself. */
+  nobody?: boolean;
   effects?: Effects;
 }) {
   return (
@@ -89,8 +93,14 @@ export function ShipState({
       </dd>
       <dt>{SHIP.crew}</dt>
       <dd>
-        <CrewState ship={ship} brief={crewBar !== undefined} effects={effects} />
-        {crewBar !== undefined && <Bar share={crewBar} alarm={crewBar < 0.5} />}
+        {nobody ? (
+          <span data-testid="crew">{AT_WORKS.nobody}</span>
+        ) : (
+          <>
+            <CrewState ship={ship} brief={crewBar !== undefined} effects={effects} />
+            {crewBar !== undefined && <Bar share={crewBar} alarm={crewBar < 0.5} />}
+          </>
+        )}
       </dd>
     </dl>
   );

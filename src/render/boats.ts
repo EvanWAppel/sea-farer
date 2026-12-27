@@ -34,6 +34,8 @@ const OTHERS: Record<Boat["kind"], Look> = {
   raider: PIRATE,
   militia: HONEST,
   patrol: HONEST,
+  // Never seen on the chart.
+  warden: HONEST,
 };
 
 const scaleOf = (ship: Ship, zoom: number, least: number) =>

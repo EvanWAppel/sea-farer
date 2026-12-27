@@ -437,7 +437,7 @@ describe("the rim warning", () => {
       } else if (t - warned >= (first === "turn" ? 3 : 1) * TICKS_PER_SECOND) {
         s.speed = 1;
         const drop = first === "anchor" || only.includes(s.adrift);
-        if (!s.game.ship.anchored && drop && canAnchor(s.game.ship)) s.toggleAnchor();
+        if (!s.game.ship.anchored && drop && canAnchor(s.game.world, s.game.ship)) s.toggleAnchor();
         else if (!s.game.ship.anchored)
           for (const order of sailToward(s.game, { x: 0, y: 0 })) s.order(order);
       }

@@ -1,4 +1,5 @@
 import { FIELD } from "../content/battle";
+import { CONTEST } from "../content/hub";
 import { DISC } from "../content/tuning";
 import { currentAt, windAt } from "./fields";
 import { dist, polar, type Vec } from "./geometry";
@@ -15,6 +16,7 @@ import {
   sameHex,
 } from "./hex";
 import { type Battle, type Game, secondsOf } from "./state";
+import { worksAt } from "./works";
 import { coastRadius, type World } from "./world";
 
 const MIDDLE: Hex = { q: 0, r: 0 };
@@ -139,7 +141,7 @@ export function placesBeside(
   return free.sort((a, b) => cost(a) - cost(b)).slice(0, count);
 }
 
-export type Field = Pick<Battle, "land" | "wind" | "drift"> & { places: [Hex, Hex] };
+export type Field = Pick<Battle, "land" | "wind" | "drift" | "works"> & { places: [Hex, Hex] };
 
 /** The sea around two ships, as a map to fight on. `places` are where the two of them start. */
 export function fieldAround(game: Game, a: Vec, b: Vec): Field {
@@ -148,13 +150,30 @@ export function fieldAround(game: Game, a: Vec, b: Vec): Field {
   return {
     land,
     wind: { to: facingOf(wind.to), strength: wind.strength },
-    drift: driftAt(centre),
+    drift: driftAt(game.world, centre),
     places: startingPlaces(land, Math.atan2(b.y - a.y, b.x - a.x)),
   };
 }
 
-function driftAt(at: Vec): { to: Facing; every: number } | null {
-  const current = currentAt(at);
+/**
+ * The water around the machine. Everybody starts on the same side of it, with the wardens in between
+ * and nothing in the way of leaving. The wind gets down there somehow, and the current doesn't.
+ */
+export function fieldBelow(game: Game, ships: number): Required<Field> {
+  const wind = windAt(game.world.wind, game.ship, secondsOf(game));
+  const from = facingOf(Math.atan2(game.ship.y, game.ship.x));
+  const out = (far: number) =>
+    Array.from({ length: far }).reduce<Hex>((at) => ahead(at, from), MIDDLE);
+  return {
+    ...worksAt(MIDDLE, ships),
+    wind: { to: facingOf(wind.to), strength: wind.strength },
+    drift: null,
+    places: [out(CONTEST.start + FIELD.apart), out(CONTEST.start)],
+  };
+}
+
+function driftAt(world: World, at: Vec): { to: Facing; every: number } | null {
+  const current = currentAt(world, at);
   const speed = Math.hypot(current.x, current.y);
   if (speed < FIELD.slack) return null;
   return {

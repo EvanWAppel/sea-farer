@@ -32,6 +32,11 @@ export const OUTFITS = {
     gear: ["muskets", "guns", "guns", "guns", "guns", "guns", "chaser", "sails", "strakes"],
     least: "cutter",
   },
+  /** Bolted on, some of it the right way up. */
+  built: {
+    gear: ["guns", "guns", "guns", "guns", "guns", "strakes", "strakes", "strakes"],
+    least: "cutter",
+  },
   swift: { gear: ["muskets", "grapnels", "sails", "lateen", "copper"], least: "cutter" },
 } as const satisfies Record<string, { gear: readonly Gear[]; least?: HullId }>;
 export type OutfitId = keyof typeof OUTFITS;
@@ -50,6 +55,13 @@ export interface BoatClass {
   /** How full the hold is, from least to most, and how likely each good is to be in it, by ring. */
   laden: readonly [number, number];
   cargo: Record<OuterRing, Partial<Record<Good, number>>>;
+  /** Set for what sails itself, next to a ship of its size with the same aboard. */
+  built?: {
+    /** How fast it gets about in a fight. */
+    moves: number;
+    /** Share of the damage to its hull that gets through. */
+    hurt: number;
+  };
 }
 
 export const BOATS = {
@@ -144,6 +156,22 @@ export const BOATS = {
       middle: { provisions: 3, metal: 1 },
       rim: { provisions: 3, metal: 1, glow: 1 },
     },
+  },
+  /** They keep the machine, and are never seen anywhere else. */
+  warden: {
+    name: "Warden",
+    about: "Made of what was left over from the machine. Nobody is aboard, and nobody has been.",
+    hulls: {
+      inner: { cutter: 1 },
+      middle: { cutter: 2, sloop: 1, brig: 1 },
+      rim: { cutter: 1, sloop: 1, brig: 2, frigate: 2, leviathan: 0.2 },
+    },
+    coin: [0, 0],
+    outfits: { built: 1 },
+    tolls: false,
+    laden: [0, 0],
+    cargo: { inner: { metal: 1 }, middle: { metal: 1 }, rim: { metal: 1 } },
+    built: { moves: 0.6, hurt: 0.45 },
   },
 } as const satisfies Record<string, BoatClass>;
 

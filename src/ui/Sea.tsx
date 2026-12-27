@@ -332,6 +332,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           problem={problem}
           fighting={fighting}
           company={session.scene !== null && isCompany(session.scene)}
+          machine={session.scene?.works !== undefined}
           onClose={() => show(null)}
           onExport={() => downloadSave(game, dayOf(game))}
           onLeave={() => {

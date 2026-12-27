@@ -174,7 +174,7 @@ export class Session {
   /** What has happened in the fight but hasn't been shown yet. */
   pending: SceneNote[] = [];
   /** How the fight ended, once it has, until the player has seen it and moved on. */
-  ended: "lost" | "fled" | "they-fled" | "they-sank" | null = null;
+  ended: "lost" | "fled" | "they-fled" | "they-sank" | "tended" | null = null;
   /** What came out of the water with the last order. It matters when they have just sunk. */
   salvaged: Goods = noGoods();
   /** Captains' ships that didn't get away once the player had left the fight, or lost it, by name. */
