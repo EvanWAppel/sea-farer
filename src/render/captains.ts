@@ -26,7 +26,7 @@ interface Spot extends Vec {
 }
 
 /** Where each captain is drawn who isn't a boat in sight. Several in one harbour stand in a row. */
-function spotsOf(game: Game, camera: Camera, boats: readonly Boat[], size: number): Spot[] {
+function spotsOf(game: Game, camera: Camera, boats: readonly Boat[]): Spot[] {
   const met = new Set(boats.map((b) => b.captain));
   const berthed = new Map<number, number>();
   return game.captains.flatMap((captain) => {
@@ -39,8 +39,23 @@ function spotsOf(game: Game, camera: Camera, boats: readonly Boat[], size: numbe
     if (leg) return [{ captain, x, y }];
     const rank = berthed.get(island) ?? 0;
     berthed.set(island, rank + 1);
-    return [{ captain, x, y: y + (BELOW + rank * APART) * size }];
+    return [{ captain, x, y: y + BELOW + rank * APART }];
   });
+}
+
+/** On the whole chart there is no room for a row, so whoever shares a harbour shares a mark and a number. */
+function drawSmall(ctx: CanvasRenderingContext2D, spots: readonly Spot[]): void {
+  const berthed = new Map<number, Spot[]>();
+  for (const spot of spots) {
+    const { leg, island } = spot.captain;
+    if (leg) drawMark(ctx, spot.x, spot.y, SMALL);
+    else berthed.set(island, [...(berthed.get(island) ?? []), spot]);
+  }
+  for (const [{ x, y }, ...rest] of berthed.values() as Iterable<[Spot, ...Spot[]]>) {
+    const at = y - BELOW * (1 - SMALL);
+    drawMark(ctx, x, at, SMALL);
+    if (rest.length > 0) label(ctx, String(rest.length + 1), x + 11, at + 5);
+  }
 }
 
 const isEnd = ({ from, to }: { from: number; to: number }, island: number): boolean =>
@@ -76,8 +91,9 @@ export function drawCaptains(
     }
     drawHead(ctx, points.at(-2) as Vec, points.at(-1) as Vec);
   }
-  const size = whole ? SMALL : 1;
-  for (const { x, y } of spotsOf(game, camera, boats, size)) drawMark(ctx, x, y, size);
+  const spots = spotsOf(game, camera, boats);
+  if (whole) drawSmall(ctx, spots);
+  else for (const { x, y } of spots) drawMark(ctx, x, y, 1);
 }
 
 /** Whose each mark is, close enough in for there to be room. Over everything else, as there are never many. */
@@ -87,7 +103,7 @@ export function drawCaptainNames(
   camera: Camera,
   boats: readonly Boat[],
 ): void {
-  for (const { captain, x, y } of spotsOf(game, camera, boats, 1))
+  for (const { captain, x, y } of spotsOf(game, camera, boats))
     label(ctx, captain.name, x + 14, y + 6);
 }
 

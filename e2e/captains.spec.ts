@@ -33,6 +33,8 @@ const shot = (page: Page, name: string) =>
   page.screenshot({ path: `shots/captains-${name}.png`, animations: "disabled" });
 const screen = (page: Page) => page.getByRole("dialog", { name: CAPTAIN_WORDS.title });
 const notices = (page: Page) => page.locator(".notices");
+/** What takes the place of something just pressed can't be pressed at once. */
+const settled = (page: Page) => page.waitForTimeout(450);
 const bigText = (page: Page) => page.addStyleTag({ content: ":root { font-size: 32px; }" });
 
 /** Nothing on the page is off the screen, and nothing in a dialog is too wide for its place. */
@@ -231,6 +233,7 @@ test("a supply run ordered in a few keys, and carried out", async ({ page }) => 
   await expect(go).toBeFocused();
   await shot(page, "supply");
   expect(await isWhole(page)).toEqual(WHOLE);
+  await settled(page);
   await page.keyboard.press("Enter");
   await expect(captains.getByTestId("said")).toContainText("Ada Quill has your letter");
   await expect(supply).toBeFocused();
@@ -255,15 +258,17 @@ test("the other end of a run picked by mouse, and turned round", async ({ page }
   const { game } = hungry();
   const far = game.holdings[1]?.island ?? 0;
   await open(page, game);
-  await page.getByRole("button", { name: CAPTAIN_WORDS.open, exact: true }).click();
+  await page.getByRole("button", { name: CAPTAIN_WORDS.openIdle(1) }).click();
   const captains = screen(page);
   await captains.getByRole("button", { name: /^Supply run/ }).click();
+  await settled(page);
   await captains.getByTestId(`to-${far}`).click();
   const name = nameOf(game, far);
   await expect(captains.getByRole("button", { name: `Carry from home to ${name}` })).toBeVisible();
   await captains.getByTestId(`from-${far}`).click();
   await captains.getByRole("button", { name: `Carry from ${name} to home` }).click();
   await expect(captains.getByTestId("fact-orders")).toContainText(`Supply run, ${name} to home`);
+  await settled(page);
   await captains.getByRole("button", { name: /^Nothing for now/ }).click();
   await expect(captains.getByTestId("fact-orders")).toContainText(CAPTAIN_WORDS.idle);
 });
@@ -286,12 +291,15 @@ test("a patrol over a region with a raid on its way, and a raid of the player's 
   const go = captains.getByRole("button", { name: `Patrol ${region}` });
   await expect(go).toContainText(`${nameOf(game, first.island)} would hold off its raid`);
   await shot(page, "patrol");
+  await settled(page);
   await go.press("Enter");
   await expect(captains.getByTestId("fact-orders")).toContainText(`Patrol, ${region}`);
+  await settled(page);
   await captains.getByRole("button", { name: /^Raiding/ }).press("Enter");
   const raid = captains.getByRole("button", { name: /^Raid the Company/ });
   await expect(raid).toContainText(/\d+% that they win, and \d+ coin if they do/);
   await shot(page, "raid");
+  await settled(page);
   await captains.getByRole("button", { name: ORDERING.never }).press("Enter");
   await expect(captains.getByTestId("fact-orders")).toContainText(`Patrol, ${region}`);
 });
@@ -335,14 +343,41 @@ test("an offer isn't answered by whatever was meant for the envoy before it", as
   await page.getByRole("button", { name: OFFER.later }).press("Enter");
   await expect(offer).toBeHidden();
   await expect(page.getByRole("button", { name: CAPTAIN_WORDS.openOffer })).toBeFocused();
+  await settled(page);
   await page.keyboard.press("KeyY");
   await expect(notices(page)).toContainText(OFFER.hidden);
+});
+
+test("pausing by mouse works while a card settles, and a second Enter doesn't press the toolbar", async ({
+  page,
+}) => {
+  await open(page, wanted(1.5));
+  await settled(page);
+  const on = (id: string) => page.getByTestId("offer").getByRole("button", { name: id });
+  await on(OFFER.later).focus();
+  // Pressed with a key, a button clicks with no mouse in it. The second goes to whatever has the focus.
+  await page.evaluate(() => {
+    const press = () => (document.activeElement as HTMLElement).click();
+    press();
+    return new Promise<void>((done) =>
+      requestAnimationFrame(() => {
+        press();
+        const pause = document.querySelector<HTMLElement>("[data-testid=pause]");
+        pause?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        done();
+      }),
+    );
+  });
+  await expect(page.getByTestId("offer")).toBeHidden();
+  await expect(screen(page)).toBeHidden();
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an offer put aside is still on the screen, and one ignored is taken", async ({ page }) => {
   await open(page, wanted(0.012));
   await page.keyboard.press("KeyN");
   await expect(page.getByTestId("offer")).toBeHidden();
+  await settled(page);
   await page.getByRole("button", { name: CAPTAIN_WORDS.openOffer }).click();
   const captains = screen(page);
   await expect(captains.getByTestId("offer")).toContainText("60 coin");
@@ -373,9 +408,12 @@ test("a bigger ship, a smaller one asked twice, and paid off", async ({ page }) 
   await captains.getByRole("button", { name: /^Move them to the Late Ledger/ }).press("Enter");
   await expect(captains.getByRole("button", { name: COMMAND.smallerKeep })).toBeFocused();
   await shot(page, "demotion");
+  await settled(page);
   await page.keyboard.press("Enter");
   await expect(ship).toContainText("Prudent Offer, a brig");
+  await settled(page);
   await captains.getByRole("button", { name: /^Pay them off/ }).press("Enter");
+  await settled(page);
   await captains.getByRole("button", { name: COMMAND.payOffSure }).press("Enter");
   await expect(captains).toContainText("Ada Quill has been paid off");
   await expect(captains).toContainText(CAPTAIN_WORDS.none);

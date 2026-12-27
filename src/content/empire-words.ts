@@ -15,6 +15,8 @@ const islands = (n: number) => (n === 1 ? "one island" : `${n} islands`);
 /** The other way round, for a name to go on being one in the middle of a sentence. */
 export const amid = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const start = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** A name that begins with "The", anywhere but at the beginning. */
+export const inside = (name: string) => name.replace(/^The /, "the ");
 /** One decimal at most, and never "0 days" for something that is still to come. */
 export const days = (n: number) => {
   const d = Number(Math.max(0.1, n).toFixed(1));

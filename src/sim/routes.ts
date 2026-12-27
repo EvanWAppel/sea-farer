@@ -265,13 +265,15 @@ export function wearPatrols(
   });
 }
 
-/** An island isn't the player's any more. No order about it stands. */
-export function forgetIsland(game: Game, island: number): void {
-  for (const captain of game.captains) {
+/** An island isn't the player's any more. No order about it stands, and whoever had one has nothing to do. */
+export function forgetIsland(game: Game, island: number): GameEvent[] {
+  return game.captains.flatMap((captain): GameEvent[] => {
     const { order } = captain;
     const over =
       (order?.kind === "supply" && (order.from === island || order.to === island)) ||
       (order?.kind === "patrol" && heldIn(game, order.region) === 0);
-    if (over) captain.order = null;
-  }
+    if (!over) return [];
+    captain.order = null;
+    return [{ type: "captain-idle", id: captain.id, why: "island" }];
+  });
 }

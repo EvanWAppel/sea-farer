@@ -17,6 +17,8 @@ export const CAPTAIN_WORDS = {
   open: "Captains",
   /** On the button, once an offer has been put aside. */
   openOffer: "Captains: an offer waits",
+  /** While somebody has nothing to do. */
+  openIdle: (n: number) => `Captains: ${n === 1 ? "one is" : `${n} are`} idle`,
   title: "Your captains",
   close: "Back to sea",
   about: "They work for you, by letter. The letters are answered, which is more than most get.",
@@ -99,8 +101,13 @@ export const HIRING = {
   noShips:
     "You have no ship to give them. One has to be laid up: build it in a harbour of yours, or take it from somebody.",
   name: (called: string) => `Give them the ${called}`,
-  says: (hull: string, place: string, fee: number, wage: number) =>
-    `${start(hullOf(hull))}, at ${place}. ${coins(fee)} now, then ${coins(wage)} a day.`,
+  /** `missing` is how many hands the ship is short of. */
+  says: (hull: string, place: string, fee: number, missing: number, wage: number) =>
+    `${start(hullOf(hull))}, at ${place}. ${coins(fee)} now` +
+    (missing > 0
+      ? `, the ${missing === 1 ? "hand" : `${missing} hands`} it is short of included`
+      : "") +
+    `, then ${coins(wage)} a day.`,
 } as const;
 
 export const MOOD_WORDS = {
@@ -115,6 +122,12 @@ export const MOOD_WORDS = {
     sour: (n: number) => `Unhappy in ${days(n)}, at this rate.`,
     "for-sale": (n: number) => `Open to offers in ${days(n)}, at this rate.`,
     gone: (n: number) => `Gone in ${days(n)}, at this rate, and the ship handed back.`,
+  },
+  /** The same, when there isn't the coin to pay them and it goes faster every day. */
+  unpaidUntil: {
+    sour: (n: number) => `Unhappy in ${days(n)}, if there is no pay.`,
+    "for-sale": (n: number) => `Open to offers in ${days(n)}, if there is no pay.`,
+    gone: (n: number) => `Gone in ${days(n)}, if there is no pay, and the ship handed back.`,
   },
   done: "Has had enough. The ship goes to a harbour of yours, and they go somewhere else.",
 } as const;
@@ -275,6 +288,18 @@ export const CAPTAIN_NEWS = {
   lost: (name: string, them: string) =>
     `${name} went for ${them}, and was seen off. The ship has been told it wasn't its fault.`,
   lostMany: (names: string) => `Raids that didn't come off: ${names}.`,
+  /** An order that is over by itself. */
+  island: (name: string) =>
+    `${name} has nothing to do: the island it was about isn't yours any more. Captains (K) has other work.`,
+  islandMany: (names: string) =>
+    `${names} have nothing to do: the island it was about isn't yours any more. Captains (K) has other work.`,
+  peace: (name: string) =>
+    `${name} has nothing to do: the war is over, and so is the raiding. Captains (K) has other work.`,
+  peaceMany: (names: string) =>
+    `${names} have nothing to do: the war is over, and so is the raiding. Captains (K) has other work.`,
+  /** Once, when the coin for wages is gone. */
+  unpaid:
+    "There is no coin to pay your captains. They think less of you for each day they are owed, and more so every day.",
 } as const;
 
 /** On the card of an island, and in the list of them. */
@@ -286,6 +311,7 @@ export const ON_ISLAND = {
   patrols: (name: string, adds: number) =>
     `${name} patrols here, and adds ${short(adds)} to its defence`,
   coming: (name: string) => `${name} is to patrol here, and isn't here yet`,
+  mending: (name: string) => `${name} is to patrol here, once the ship is mended`,
   /** After what an island could put up against a raid. */
   counted: (n: number) => `${short(n)} of that is your patrol.`,
   /** The forecast is of an island that nothing more is brought to. */

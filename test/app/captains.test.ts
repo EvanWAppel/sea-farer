@@ -4,6 +4,7 @@ import {
   captainReport,
   escortWords,
   hiringHere,
+  idlers,
   knowsCaptains,
   offerFrom,
   orderBar,
@@ -20,7 +21,8 @@ import { empireReport, nameOf, standingOf } from "../../src/app/empire";
 import { noteFor } from "../../src/app/pages";
 import { barWords, whyNot } from "../../src/app/trial";
 import { CAPTAIN_BARS, habitWords } from "../../src/content/captain-words";
-import { CAPTAINS, HABIT_IDS, HABITS, LOYALTY } from "../../src/content/captains";
+import { CAPTAINS, HABIT_IDS, HABITS, LOYALTY, RAIDING } from "../../src/content/captains";
+import { FORAY } from "../../src/content/company";
 import { REFUSED } from "../../src/content/text";
 import {
   barToOrder,
@@ -28,19 +30,24 @@ import {
   captainWage,
   driftOf,
   hireFee,
+  missingHands,
+  moodOf,
   promoteFee,
 } from "../../src/sim/captains";
 import { sailDays } from "../../src/sim/convoy";
 import { quarryFor } from "../../src/sim/forays";
 import { type Game, obey } from "../../src/sim/game";
+import { powerOf } from "../../src/sim/powers";
 import { defenceOf, raidOdds } from "../../src/sim/raids";
-import { regionOf } from "../../src/sim/regions";
+import { landOf, regionOf } from "../../src/sim/regions";
 import { type Applicant, type LaidUp, ticksIn } from "../../src/sim/state";
+import { alongside } from "../helpers/captains";
 import { atWar, neighbours } from "../helpers/dealings";
 import { gameAtHome, layUp } from "../helpers/fleet";
+import { anchorHome } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
-import { archipelago, commission } from "../helpers/routes";
-import { hold } from "../helpers/upkeep";
+import { archipelago, commission, HOUR, passFor } from "../helpers/routes";
+import { hold, islandsOut } from "../helpers/upkeep";
 
 const ada: Applicant = { name: "Ada Quill", habit: "grand" };
 
@@ -86,7 +93,13 @@ describe("somebody looking for a ship", () => {
     const [full, empty] = game.laidUp;
     if (!full || !empty) throw new Error("no ships");
     expect(hireFee(ada, empty)).toBeGreaterThan(hireFee(ada, full));
-    expect(hiringHere(game)?.ships[1]?.says).toContain(`${hireFee(ada, empty)} coin now`);
+    const [whole, short] = hiringHere(game)?.ships ?? [];
+    const missing = missingHands(empty.ship);
+    expect(missing).toBeGreaterThan(1);
+    expect(short?.says).toContain(
+      `${hireFee(ada, empty)} coin now, the ${missing} hands it is short of included, then`,
+    );
+    expect(whole?.says).toContain(`${hireFee(ada, full)} coin now, then`);
   });
 
   it("says what is in the way: coin, a ship that isn't ready, or too many captains", () => {
@@ -173,6 +186,81 @@ describe("what is said about a captain", () => {
     expect(at(LOYALTY.forSale + 3)).toMatch(/^Open to offers in 3 days/);
     expect(at(5)).toMatch(/^Gone in 5 days/);
     expect(at(5, { kind: "escort" })).toBeNull();
+  });
+
+  it("counts debt that grows, when there isn't the coin to pay anybody", () => {
+    const escort = { kind: "escort" } as const;
+    const starts = [
+      { loyalty: 60, owed: 0, order: null },
+      { loyalty: 60, owed: 0, order: escort },
+      { loyalty: 60, owed: 3, order: escort },
+      { loyalty: 34, owed: 3, order: escort, habit: "duels" },
+      { loyalty: 19, owed: 6, order: escort },
+    ] as const;
+    for (const some of starts) {
+      const { game } = archipelago(1);
+      const captain = commission(game, game.home, some);
+      expect(captainReport(game, captain).mood.until ?? "").not.toContain("no pay");
+      game.coin = 0;
+      const { until } = captainReport(game, captain).mood;
+      expect(until).toContain("if there is no pay");
+      const [, n] = / in ([\d.]+) days?/.exec(until ?? "") ?? [];
+      const [was, from] = [moodOf(captain), game.tick];
+      const isSame = () => game.captains.includes(captain) && moodOf(captain) === was;
+      while (isSame()) passFor(game, HOUR);
+      expect(Math.abs(Number(n) - (game.tick - from) / ticksIn(1))).toBeLessThan(0.15);
+    }
+  });
+
+  it("gives no reasons for somebody who is leaving whatever happens", () => {
+    const { game } = archipelago(1);
+    const captain = commission(game, game.home, { loyalty: 0, owed: 9 });
+    const { reasons, until } = captainReport(game, captain).mood;
+    expect(reasons).toEqual([]);
+    expect(until).toMatch(/^Has had enough/);
+  });
+
+  it("minds pay that is a coin late, and not a part of one", () => {
+    const { game } = archipelago(1);
+    const late = (owed: number) => captainReport(game, commission(game, game.home, { owed })).late;
+    expect([late(0.9), late(1)]).toEqual([false, true]);
+  });
+
+  it("says where an escort is by whether the player can see them", () => {
+    const { game, islands } = archipelago(1);
+    anchorHome(game);
+    const [island = 0] = islands;
+    const leg = { from: game.home, left: game.tick, lands: game.tick + ticksIn(1) };
+    const captain = commission(game, island, { order: { kind: "escort" }, leg });
+    expect(captainReport(game, captain).where).toBe(
+      `Catching you up, by way of ${nameOf(game, island)}`,
+    );
+    alongside(game, captain);
+    expect(captainReport(game, captain).where).toBe("With you");
+  });
+
+  it("has names that fit in a sentence", () => {
+    const { game, islands } = archipelago(1);
+    const [island = 0] = islands;
+    const region = regionOf(game, island);
+    landOf(game, island).name = "The Hollow Tooth";
+    Object.assign(game.world.regions[region] ?? {}, { name: "The Sea, Remembering" });
+    const run = { kind: "supply", from: island, to: game.home } as const;
+    expect(orderWords(game, run)).toBe("Supply run, the Hollow Tooth to home");
+    expect(orderWords(game, { kind: "patrol", region })).toBe("Patrol, the Sea, Remembering");
+    const captain = commission(game, game.home, { name: "Ada Quill", order: run });
+    expect(patrolsFor(game, captain)[0]?.name).toBe("the Sea, Remembering");
+    const { from } = placesFor(game, captain, run);
+    expect(from.map((p) => p.name)).toEqual(["Home", "The Hollow Tooth"]);
+    expect(callersAt(game, game.home)).toEqual(["Ada Quill brings supplies from the Hollow Tooth"]);
+  });
+
+  it("counts whoever could be told something, and has nothing to do", () => {
+    const { game } = archipelago(1);
+    const idle = commission(game, game.home);
+    commission(game, game.home, { order: { kind: "escort" } });
+    commission(game, game.home, { loyalty: 0 });
+    expect(idlers(game)).toEqual([idle]);
   });
 
   it("says what they are owed, and what an offer would take to match", () => {
@@ -269,6 +357,52 @@ describe("other orders", () => {
     const region = regionOf(game, first.island);
     const report = patrolsFor(game, captain).find((p) => p.region === region);
     expect(report?.raids[0]).toMatch(/^Too far to be in time/);
+  });
+
+  it("suggest a patrol where nobody is on one first, and then where most is held", () => {
+    const game = neighbours(0);
+    const at = (ring: "inner" | "rim", n: number) => {
+      const [first = 0] = islandsOut(game, ring);
+      const region = regionOf(game, first);
+      const ids = game.world.islands.filter((i) => i.region === region).map((i) => i.id);
+      const islands = ids.filter((id) => id !== game.home).slice(0, n);
+      for (const id of islands) hold(game, id, { garrison: 1 });
+      return { region, island: islands[0] as number };
+    };
+    const [few, many] = [at("inner", 1), at("rim", 2)];
+    const captain = commission(game, game.home);
+    const regions = () => patrolsFor(game, captain).map((p) => p.region);
+    expect(regions()).toEqual([many.region, few.region]);
+    const order = { kind: "patrol", region: many.region } as const;
+    const other = commission(game, many.island, { order });
+    expect(regions()).toEqual([few.region, many.region]);
+    // The captain it is about isn't somebody else.
+    game.captains = [other];
+    expect(patrolsFor(game, other).map((p) => p.region)).toEqual([many.region, few.region]);
+  });
+
+  it("don't include a raid with nothing to go for", () => {
+    const game = neighbours();
+    atWar(game, "salvage");
+    const captain = commission(game, game.home, {}, { hands: 8, gear: ["muskets"] });
+    expect(raidsFor(game, captain)[0]).toMatchObject({ can: true });
+    powerOf(game, "salvage").coin = 0;
+    expect(raidsFor(game, captain)[0]).toMatchObject({ can: false, says: "" });
+    expect(raidsFor(game, captain)[0]?.target).toMatch(/nothing of theirs left/);
+  });
+
+  it("sink a ship by the hull it will set out with", () => {
+    const game = neighbours();
+    atWar(game, "salvage");
+    for (const d of game.domains) if (d.by === "salvage") d.strength = 6;
+    const captain = commission(game, game.home, {}, { hands: 6, gear: ["muskets"], hull: 40 });
+    const { strength = 0 } = quarryFor(game, captain, "salvage") ?? {};
+    // As it is now it would be lost, and as it will be, it won't.
+    const lost = (FORAY.beaten * strength) / captainStrength(captain);
+    expect(lost).toBeGreaterThan(0.4);
+    expect(raidsFor(game, captain)[0]?.says).toMatch(
+      /come home to mend\. The ship is mended first/,
+    );
   });
 
   it("show what a raid would go for, before it is ordered", () => {
@@ -422,6 +556,9 @@ describe("an island with captains", () => {
     const captain = commission(game, game.home, { name: "Ada Quill", order });
     expect(callersAt(game, a)[0]).toMatch(/isn't here yet/);
     captain.island = a;
+    captain.ship.hull = RAIDING.mend - 1;
+    expect(callersAt(game, a)[0]).toMatch(/once the ship is mended$/);
+    captain.ship.hull = 100;
     expect(callersAt(game, a)[0]).toMatch(/^Ada Quill patrols here, and adds /);
     expect(report(game, a)?.raid?.patrol).toBeCloseTo(captainStrength(captain));
   });

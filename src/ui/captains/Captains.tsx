@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import {
   type CaptainReport,
   captainReport,
@@ -17,7 +17,7 @@ import type { Game } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
-import { useSettle } from "../settle";
+import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
 import { Offer } from "./Offer";
 import { Ordering } from "./Ordering";
@@ -46,12 +46,32 @@ export function Captains({ session, at, order, onClose }: Props) {
     order(command);
     count(undefined);
   };
+  const panel = useRef<HTMLDivElement>(null);
+  const leave = useRef<HTMLButtonElement>(null);
+  const { settle, ignoreSoon } = useSettle();
+  /** For what takes its own button with it, and perhaps the captain. The keyboard's place falls to the page. */
+  const actAndGo = (command: Command) => {
+    panel.current?.focus();
+    settle();
+    act(command);
+    if (game.captains.length === 0) leave.current?.focus();
+  };
+  useLayoutEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+  }, [report?.id]);
   return (
     <Modal label={CAPTAIN_WORDS.title} class="powers captains" onClose={onClose}>
-      <header>
+      {/* With nobody left, the keyboard is on its button. */}
+      <header onClickCapture={report ? undefined : ignoreSoon} onKeyDownCapture={ignoreRepeats}>
         <h2>{CAPTAIN_WORDS.title}</h2>
         <p data-testid="payroll">{CAPTAIN_WORDS.payroll(payroll(game), game.coin)}</p>
-        <button type="button" class="primary" data-first={!report || undefined} onClick={onClose}>
+        <button
+          type="button"
+          class="primary"
+          data-first={!report || undefined}
+          ref={leave}
+          onClick={onClose}
+        >
           {CAPTAIN_WORDS.close} (K)
         </button>
       </header>
@@ -72,14 +92,28 @@ export function Captains({ session, at, order, onClose }: Props) {
             first
             onPick={pick}
           />
-          <Captain
-            key={report.id}
-            game={game}
-            report={report}
-            said={session.aside ?? CAPTAIN_WORDS.about}
-            orders={orders}
-            act={act}
-          />
+          <div
+            class="more"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
+            tabIndex={0}
+            ref={panel}
+            data-testid="captain"
+            onClickCapture={ignoreSoon}
+            onKeyDownCapture={ignoreRepeats}
+          >
+            <p class="said" role="status" data-testid="said">
+              {session.aside ?? CAPTAIN_WORDS.about}
+            </p>
+            <Captain
+              key={report.id}
+              game={game}
+              report={report}
+              orders={orders}
+              act={act}
+              actAndGo={actAndGo}
+              settle={settle}
+            />
+          </div>
         </div>
       ) : (
         <div class="how">
@@ -118,22 +152,16 @@ function CaptainLine({ report }: { report: CaptainReport }) {
 interface CaptainProps {
   game: Game;
   report: CaptainReport;
-  said: string;
   /** How many orders have been given here, any of which can have changed what is offered. */
   orders: number;
   act: (command: Command) => void;
+  /** The same, for what takes its own button with it. */
+  actAndGo: (command: Command) => void;
+  settle: () => void;
 }
 
-function Captain({ game, report, said, orders, act }: CaptainProps) {
+function Captain({ game, report, orders, act, actAndGo, settle }: CaptainProps) {
   const { id, name, habit, about, good, bad, mood, offer } = report;
-  const panel = useRef<HTMLDivElement>(null);
-  /** For what takes its own button with it. The keyboard's place falls to the page. */
-  const { settle, ignoreSoon } = useSettle();
-  const actAndGo = (command: Command) => {
-    panel.current?.focus();
-    settle();
-    act(command);
-  };
   const facts = [
     [CAPTAIN_WORDS.where, report.where],
     [CAPTAIN_WORDS.order, report.order],
@@ -142,11 +170,7 @@ function Captain({ game, report, said, orders, act }: CaptainProps) {
     [CAPTAIN_WORDS.aboard, report.aboard],
   ] as const;
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
-    <div class="more" tabIndex={0} ref={panel} data-testid="captain" onClickCapture={ignoreSoon}>
-      <p class="said" role="status" data-testid="said">
-        {said}
-      </p>
+    <>
       {offer && (
         <Offer offer={offer} others={0} onMatch={() => actAndGo({ type: "match-offer", id })} />
       )}
@@ -173,9 +197,10 @@ function Captain({ game, report, said, orders, act }: CaptainProps) {
         captain={captainById(game, id)}
         orders={orders}
         onOrder={(order) => act({ type: "order-captain", id, order })}
+        settle={settle}
       />
-      <TheirShip game={game} id={id} name={name} orders={orders} act={actAndGo} />
-    </div>
+      <TheirShip game={game} id={id} name={name} orders={orders} act={actAndGo} settle={settle} />
+    </>
   );
 }
 
@@ -197,16 +222,18 @@ function Mood({ mood }: { mood: MoodReport }) {
       <div class="bar" data-bad={mood.is !== "content"}>
         <div class="filled" style={{ width: `${(mood.at / LOYALTY.most) * 100}%` }} />
       </div>
-      <table class="forces" aria-label={MOOD_WORDS.why} data-testid="why">
-        <tbody>
-          {mood.reasons.map(({ label, by }) => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              <td class={by < 0 ? "alarm" : ""}>{EMPIRE.perDay(by)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {mood.reasons.length > 0 && (
+        <table class="forces" aria-label={MOOD_WORDS.why} data-testid="why">
+          <tbody>
+            {mood.reasons.map(({ label, by }) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td class={by < 0 ? "alarm" : ""}>{EMPIRE.perDay(by)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {mood.until && <p class="alarm">{mood.until}</p>}
     </>
   );
@@ -218,10 +245,11 @@ interface TheirShipProps {
   name: string;
   orders: number;
   act: (command: Command) => void;
+  settle: () => void;
 }
 
 /** Another ship for them, or none. What can't be taken back is asked twice. */
-function TheirShip({ game, id, name, orders, act }: TheirShipProps) {
+function TheirShip({ game, id, name, orders, act, settle }: TheirShipProps) {
   const { ships, bar, off } = useMemo(() => {
     const captain = captainById(game, id);
     return { ...shipsFor(game, captain), off: payOffWords(game, captain) };
@@ -236,7 +264,15 @@ function TheirShip({ game, id, name, orders, act }: TheirShipProps) {
           const says = ship.bar ? `${ship.bar} ${ship.says}` : ship.says;
           const move = () => act({ type: "promote", id, which });
           const choice = (onChoose: () => void) => (
-            <Choice name={ship.name} says={says} can={ship.bar === null} onChoose={onChoose} />
+            <Choice
+              name={ship.name}
+              says={says}
+              can={ship.bar === null}
+              onChoose={() => {
+                settle();
+                onChoose();
+              }}
+            />
           );
           return smaller ? (
             <Twice
@@ -265,7 +301,10 @@ function TheirShip({ game, id, name, orders, act }: TheirShipProps) {
               name={COMMAND.payOff}
               says={off.bar ?? off.says}
               can={off.bar === null}
-              onChoose={ask}
+              onChoose={() => {
+                settle();
+                ask();
+              }}
             />
           )}
         </Twice>

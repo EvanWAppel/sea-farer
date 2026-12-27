@@ -1,5 +1,5 @@
 import { useRef } from "preact/hooks";
-import { knowsCaptains } from "../app/captains";
+import { idlers, knowsCaptains } from "../app/captains";
 import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
@@ -21,10 +21,12 @@ import { Harbour } from "./Harbour";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
-import { useSettle } from "./settle";
+import type { Settling } from "./settle";
 
 interface Props {
   session: Session;
+  /** For the cards at the top, which take each other's place. */
+  settling: Settling;
   chartOpen: boolean;
   onChart: () => void;
   onMenu: () => void;
@@ -37,6 +39,8 @@ interface Props {
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
   onSpeed: (speed: Speed) => void;
+  /** Draw what has just been put aside as gone now, and not at the next look. */
+  refresh: () => void;
 }
 
 /** Where the wind is coming from, in words. */
@@ -47,6 +51,7 @@ function wordsUpTo(degrees: number, noSail: number): string {
 
 export function Hud(props: Props) {
   const { session, chartOpen } = props;
+  const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
   const wind = windAt(game.world.wind, ship, secondsOf(game));
@@ -64,15 +69,21 @@ export function Hud(props: Props) {
         : HUD.sails[ship.sail];
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
-  const { settle, ignoreSoon } = useSettle();
   const envoy = session.point ? null : session.envoy;
   const offer = session.point ? null : session.offer;
+  const idle = idlers(game).length;
   const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
   const bearingTo = (at: Vec) => bearing(Math.atan2(at.y - ship.y, at.x - ship.x));
 
+  /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
+  const ignore = (e: MouseEvent) => {
+    const isToolbar = (e.target as Element).closest(".top") !== null;
+    if (!isToolbar || e.detail === 0) ignoreSoon(e);
+  };
+
   return (
-    <div class="hud" onClickCapture={ignoreSoon}>
+    <div class="hud" onClickCapture={ignore}>
       <div class="top">
         <header>
           <div class="card">
@@ -115,7 +126,9 @@ export function Hud(props: Props) {
               <button type="button" onClick={props.onCaptains} ref={captains}>
                 {session.offers > 0 && !session.offer
                   ? CAPTAIN_WORDS.openOffer
-                  : CAPTAIN_WORDS.open}
+                  : idle > 0
+                    ? CAPTAIN_WORDS.openIdle(idle)
+                    : CAPTAIN_WORDS.open}
               </button>
             )}
             <button type="button" onClick={props.onMenu}>
@@ -135,6 +148,7 @@ export function Hud(props: Props) {
               onLater={() => {
                 settle();
                 session.setAside();
+                props.refresh();
               }}
               onLost={() => powers.current?.focus()}
             />
@@ -151,6 +165,7 @@ export function Hud(props: Props) {
               onLater={() => {
                 settle();
                 session.putOffer();
+                props.refresh();
               }}
               onLost={() => captains.current?.focus()}
             />

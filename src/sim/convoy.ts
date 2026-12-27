@@ -130,15 +130,19 @@ export function nearestIsland({ world }: Game, at: Vec): number {
   return best;
 }
 
-/** Make for the nearest harbour of the player's, from wherever they are. There is always home. */
-export function goHome(game: Game, captain: Captain): void {
-  const island = nearestIsland(game, whereabouts(game, captain));
+/** The harbour of the player's nearest an island. There is always home. */
+export function harbourNear(game: Game, island: number): number {
   const harbours = [game.home, ...game.holdings.map((h) => h.island)].filter(
     (id) => depotOn(game, id)?.harbour,
   );
   const far = (id: number) => wayTo(game, island, id);
-  const nearest = harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
-  setOut(game, captain, nearest, island);
+  return harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
+}
+
+/** Make for the nearest harbour of the player's, from wherever they are. */
+export function goHome(game: Game, captain: Captain): void {
+  const island = nearestIsland(game, whereabouts(game, captain));
+  setOut(game, captain, harbourNear(game, island), island);
 }
 
 /** Whether a captain is somewhere to be met: on a way, or with orders that keep them out of harbour. */

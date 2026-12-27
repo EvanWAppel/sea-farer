@@ -231,6 +231,8 @@ test("an envoy out of sight isn't answered by a key, and is said to be waiting",
   await page.getByRole("button", { name: ENVOY.later }).press("Enter");
   const powers = page.getByRole("button", { name: POWER_WORDS.envoy });
   await expect(powers).toBeFocused();
+  // Until then a key could have been meant for the card that has just gone.
+  await page.waitForTimeout(450);
   for (const key of ["KeyY", "KeyN"]) {
     await page.keyboard.press(key);
     await expect(page.getByRole("status")).toContainText(ENVOY.hidden("the Company"));

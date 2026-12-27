@@ -1,6 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
-import { start } from "../content/empire-words";
+import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
 import {
   effectWords,
@@ -208,9 +208,9 @@ export function fleetOf(game: Game): Berthed[] {
   }));
 }
 
-/** Home is home. Everywhere else has a name. */
+/** Home is home. Everywhere else has a name. Either way it is for the middle of a sentence. */
 export const placeName = (game: Game, island: number): string =>
-  island === game.home ? FLEET_WORDS.home : nameOf(game, island);
+  island === game.home ? FLEET_WORDS.home : inside(nameOf(game, island));
 
 /** The ones in the harbour the player is in. */
 export const fleetHere = (game: Game): Berthed[] => {

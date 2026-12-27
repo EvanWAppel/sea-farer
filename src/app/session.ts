@@ -22,13 +22,16 @@ import { type BattleAct, type Boat, type Captain, isHeld, type Refusal } from ".
 import { islandById } from "../sim/world";
 import {
   answerTo,
+  canPay,
   captainNews,
   isLetter,
   isStill,
+  isUnpaid,
   type Known,
   muster,
   type Telling,
   tellingsOf,
+  unpaidTelling,
 } from "./captain-news";
 import { type OfferReport, offerFrom } from "./captains";
 import {
@@ -213,6 +216,8 @@ export class Session {
   #captains: Known[] = [];
   /** and what has happened to them that hasn't been in a notice yet. */
   #ofCaptains: Telling[] = [];
+  /** Whether the player has been told that there is no pay, since there last was. */
+  #toldUnpaid = false;
   /** Offers for them that the player has put aside, by whose they are and when they run out. */
   #offersAside = new Set<string>();
 
@@ -507,6 +512,7 @@ export class Session {
       case "captain-gone":
       case "captain-raid":
       case "captain-sunk":
+      case "captain-idle":
         break;
       default: {
         const unheard: never = event;
@@ -587,6 +593,11 @@ export class Session {
 
   #noteCaptains(events: readonly GameEvent[], fighting: boolean): void {
     this.#ofCaptains.push(...tellingsOf(this.game, events, this.#captains, fighting));
+    if (this.#toldUnpaid) this.#toldUnpaid = !canPay(this.game);
+    else if (isUnpaid(this.game)) {
+      this.#toldUnpaid = true;
+      this.#ofCaptains.push(unpaidTelling());
+    }
   }
 
   /**
@@ -629,6 +640,15 @@ export class Session {
     if (this.envoy) return null;
     const captain = this.game.captains.find((c) => c.offer && !this.#offersAside.has(keyOf(c)));
     return captain ? offerFrom(this.game, captain) : null;
+  }
+
+  /** Whoever is waiting for an answer, by who they are and until when. It changes when somebody else does. */
+  get waiting(): string | null {
+    const { envoy, offer } = this;
+    if (envoy)
+      return `${envoy.id} ${this.game.powers.find((p) => p.id === envoy.id)?.wants?.until}`;
+    const captain = this.game.captains.find((c) => c.id === offer?.id);
+    return captain ? keyOf(captain) : null;
   }
 
   /** Put the offer that is up aside. It is still on the captains' screen. */

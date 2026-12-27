@@ -16,7 +16,7 @@ import { defenceOf, holdOdds, passRaids, raidChance, raidOdds } from "../../src/
 import { regionOf } from "../../src/sim/regions";
 import { patrolOver, wearPatrols } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { appetiteOf, daysLeft } from "../../src/sim/stability";
+import { appetiteOf, daysLeft, passHoldings } from "../../src/sim/stability";
 import { type Captain, type Holding, type Order, ticksIn } from "../../src/sim/state";
 import { effectsAboard } from "../../src/sim/trades";
 import { ofType } from "../helpers/game";
@@ -378,12 +378,47 @@ describe("losing an island", () => {
     const escort = commission(game, b, { order: { kind: "escort" } });
     const events = obey(game, { type: "abandon", island: a });
     expect(events.map((e) => e.type)).not.toContain("captain-mood");
+    expect(ofType(events, "captain-idle")).toEqual(
+      [from, to].map(({ id }) => ({ type: "captain-idle", id, why: "island" })),
+    );
     expect([from.order, to.order]).toEqual([null, null]);
     expect([other.order, patrol.order, escort.order]).not.toContain(null);
     obey(game, { type: "abandon", island: b });
     expect(patrol.order).not.toBeNull();
-    obey(game, { type: "abandon", island: c });
+    const last = obey(game, { type: "abandon", island: c });
     expect(patrol.order).toBeNull();
+    // Whoever had nothing to do already isn't news.
+    expect(other.order).toBeNull();
+    const idle = { type: "captain-idle", id: patrol.id, why: "island" };
+    expect(ofType(last, "captain-idle")).toEqual([idle]);
+  });
+
+  it("is told of however it was lost", () => {
+    const losses: ((game: Game, holding: Holding) => GameEvent[])[] = [
+      (game, holding) => {
+        holding.raid = { lands: game.tick, strength: 500, by: "bureau" };
+        return passRaids(game, HOUR);
+      },
+      (game, holding) => {
+        Object.assign(holding, {
+          stability: 0,
+          stage: "unrest",
+          warned: 0,
+          stores: noGoods(),
+          meal: 1,
+        });
+        return passHoldings(game, HOUR);
+      },
+    ];
+    for (const lose of losses) {
+      const { game, islands, holdings } = archipelago(1, { garrison: 0 });
+      const [to] = islands as [number];
+      const order: Order = { kind: "supply", from: game.home, to };
+      const { id } = commission(game, game.home, { order });
+      const events = lose(game, holdings[0] as Holding);
+      expect(ofType(events, "holding-lost")).toHaveLength(1);
+      expect(ofType(events, "captain-idle")).toEqual([{ type: "captain-idle", id, why: "island" }]);
+    }
   });
 
   it("sends whoever was bound for it, or in it, to the nearest harbour that is left", () => {

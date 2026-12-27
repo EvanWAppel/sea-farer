@@ -1,21 +1,32 @@
 import { CAPTAIN_NEWS } from "../content/captain-words";
 import { captainById, daysBehind, moodOf } from "../sim/captains";
 import type { Captain, CaptainMood, Command, Game, GameEvent } from "../sim/state";
-import { orderWords } from "./captains";
+import { idlers, isLate, orderWords, payroll } from "./captains";
 import { shortOf } from "./powers";
 import { placeName } from "./ships";
 import { listed } from "./words";
 
 /** What is said about captains as things happen to them: a notice for each kind of thing, whoever it is about. */
 
-type Kind = "sour" | "less-sour" | "for-sale" | "content" | "gone" | "sunk" | "won" | "lost";
+type Kind =
+  | "sour"
+  | "less-sour"
+  | "for-sale"
+  | "content"
+  | "gone"
+  | "sunk"
+  | "won"
+  | "lost"
+  | "island"
+  | "peace"
+  | "unpaid";
 
 /** One thing that has happened to one captain. */
 export interface Telling {
   kind: Kind;
   name: string;
-  /** Set if it is about their mood, which can change again: who, and to what. */
-  mood?: { id: number; is: CaptainMood };
+  /** Whether it is still so, if it is about something that can change again. */
+  still?: (game: Game) => boolean;
   /** The whole of it, if there is nothing else like it to tell, */
   alone: string;
   /** and as one of several. */
@@ -36,9 +47,21 @@ const MANY: Record<Kind, (names: string) => string> = {
   sunk: CAPTAIN_NEWS.sunkMany,
   won: CAPTAIN_NEWS.wonMany,
   lost: CAPTAIN_NEWS.lostMany,
+  island: CAPTAIN_NEWS.islandMany,
+  peace: CAPTAIN_NEWS.peaceMany,
+  // It is about all of them already.
+  unpaid: () => CAPTAIN_NEWS.unpaid,
 };
 /** What the player will want to do something about, or would have. */
-const BAD: ReadonlySet<Kind> = new Set<Kind>(["sour", "for-sale", "gone", "sunk"]);
+const BAD: ReadonlySet<Kind> = new Set<Kind>([
+  "sour",
+  "for-sale",
+  "gone",
+  "sunk",
+  "island",
+  "peace",
+  "unpaid",
+]);
 
 export const captainNews = (all: readonly Telling[]): { text: string; urgent: boolean } => {
   const [first, ...rest] = all as readonly [Telling, ...Telling[]];
@@ -47,8 +70,18 @@ export const captainNews = (all: readonly Telling[]): { text: string; urgent: bo
 };
 
 /** Whether it is still so. */
-export const isStill = (game: Game, { mood }: Telling): boolean =>
-  !mood || game.captains.some((c) => c.id === mood.id && moodOf(c) === mood.is);
+export const isStill = (game: Game, { still }: Telling): boolean => still?.(game) ?? true;
+
+/** Whether anybody is waiting for pay, which only happens when there is none. */
+export const isUnpaid = (game: Game): boolean => game.coin < 1 && game.captains.some(isLate);
+/** Whether there is enough again for a day, so that the next time there isn't is news. */
+export const canPay = (game: Game): boolean =>
+  game.coin >= payroll(game) && !game.captains.some(isLate);
+
+export const unpaidTelling = (): Telling => {
+  const alone = CAPTAIN_NEWS.unpaid;
+  return { kind: "unpaid", name: "", alone, among: "", still: (g) => g.captains.some(isLate) };
+};
 
 function whySour(captain: Captain): string {
   const { idle, unpaid, fight } = CAPTAIN_NEWS.because;
@@ -58,7 +91,8 @@ function whySour(captain: Captain): string {
 
 function moodTelling(captain: Captain, is: CaptainMood, was: CaptainMood | undefined): Telling {
   const { id, name } = captain;
-  const about = { name, among: name, mood: { id, is } };
+  const still = (game: Game) => game.captains.some((c) => c.id === id && moodOf(c) === is);
+  const about = { name, among: name, still };
   const { sour, lessSour, forSale, content } = CAPTAIN_NEWS;
   if (is === "content") return { ...about, kind: "content", alone: content(name, false) };
   if (is === "for-sale")
@@ -117,6 +151,12 @@ export function tellingsOf(
             ? CAPTAIN_NEWS.boughtOff(name, shortOf(by), called)
             : CAPTAIN_NEWS.taken(name, called);
         return { kind: "gone", name, alone, among: name };
+      }
+      case "captain-idle": {
+        const { id, why } = event;
+        const name = nameOf(id);
+        const still = (now: Game) => idlers(now).some((c) => c.id === id);
+        return { kind: why, name, alone: CAPTAIN_NEWS[why](name), among: name, still };
       }
       default:
         return [];

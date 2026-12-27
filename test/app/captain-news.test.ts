@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nameOf } from "../../src/app/empire";
 import { Session } from "../../src/app/session";
-import { OFFER } from "../../src/content/captain-words";
+import { CAPTAIN_NEWS, OFFER } from "../../src/content/captain-words";
 import { ENVOY } from "../../src/content/power-words";
 import { NOTICE } from "../../src/content/text";
 import type { Game, GameEvent } from "../../src/sim/game";
@@ -173,6 +173,83 @@ describe("news of captains", () => {
   });
 });
 
+describe("an order that ends by itself", () => {
+  const over =
+    (why: "island" | "peace", ...captains: Captain[]) =>
+    (): GameEvent[] =>
+      captains.map((c) => {
+        c.order = null;
+        return { type: "captain-idle", id: c.id, why };
+      });
+
+  it("is said with why, in one notice for everybody it is so of", () => {
+    const { s, all } = start();
+    s.speed = 4;
+    meanwhile(s, over("island", all[0]));
+    expect(said(s)).toEqual([
+      expect.stringMatching(/^Ada Quill has nothing to do: the island .* isn't yours any more/),
+    ]);
+    expect(s.speed).toBe(1);
+    meanwhile(s, over("island", all[1], all[2]));
+    expect(said(s)).toEqual([
+      expect.stringMatching(/^Ada Quill, Bo Marl and Cass Wren have nothing to do: the island/),
+    ]);
+    meanwhile(s, over("peace", all[3]));
+    expect(said(s)[1]).toMatch(/^Dov Pike has nothing to do: the war is over/);
+  });
+
+  it("is taken back once there is something to do, or they are leaving anyway", () => {
+    const { s, all } = start();
+    meanwhile(s, over("peace", all[0], all[1]));
+    expect(said(s)[0]).toMatch(/^Ada Quill and Bo Marl have nothing to do: the war is over/);
+    s.order({ type: "order-captain", id: all[0].id, order: { kind: "escort" } });
+    expect(said(s)[0]).toMatch(/^Bo Marl has nothing to do/);
+    all[1].loyalty = 0;
+    later(s);
+    expect(said(s).filter((t) => t.includes("nothing to do"))).toEqual([]);
+  });
+});
+
+describe("the captains' pay", () => {
+  const unpaid = (s: Session) => said(s).filter((t) => t === CAPTAIN_NEWS.unpaid);
+
+  it("is told of once when it stops, and again only if there has been some", () => {
+    const { game, s, all } = start();
+    all[0].owed = 5;
+    later(s);
+    // There is coin, so it is on its way.
+    expect(unpaid(s)).toEqual([]);
+    game.coin = 0;
+    s.speed = 4;
+    later(s);
+    expect(unpaid(s)).toHaveLength(1);
+    expect(s.speed).toBe(1);
+    s.notices = [];
+    all[1].owed = 5;
+    later(s);
+    // A coin or two that is gone at once isn't pay.
+    Object.assign(all[0], { owed: 0 });
+    Object.assign(all[1], { owed: 0 });
+    game.coin = 1;
+    later(s);
+    game.coin = 0;
+    all[0].owed = 1;
+    later(s);
+    expect(unpaid(s)).toEqual([]);
+    all[0].owed = 0;
+    game.coin = 100;
+    later(s);
+    game.coin = 0;
+    all[0].owed = 1;
+    later(s);
+    expect(unpaid(s)).toHaveLength(1);
+    // And it goes once they have been paid.
+    all[0].owed = 0;
+    later(s);
+    expect(unpaid(s)).toEqual([]);
+  });
+});
+
 describe("an offer for a captain", () => {
   const offered = () => {
     const { game, s, all } = start();
@@ -226,6 +303,23 @@ describe("an offer for a captain", () => {
     expect(game.coin).toBe(coin - 60);
     s.answer(true);
     expect(said(s).at(-1)).toBe(ENVOY.nobody);
+  });
+
+  it("is somebody else waiting, once there is another, or an envoy", () => {
+    const { game, s, all } = offered();
+    const ada = s.waiting;
+    expect(ada).not.toBeNull();
+    later(s);
+    expect(s.waiting).toBe(ada);
+    all[1].offer = { by: "salvage", coin: 50, until: game.tick + ticksIn(1.5) };
+    s.putOffer();
+    const bo = s.waiting;
+    const salvage = powerOf(game, "salvage");
+    salvage.wants = { what: "pact", coin: 0, until: game.tick + ticksIn(1.5) };
+    expect(new Set([ada, bo, s.waiting, null]).size).toBe(4);
+    s.answer(false);
+    s.answer(false);
+    expect(s.waiting).toBeNull();
   });
 
   it("waits for an envoy to go first", () => {

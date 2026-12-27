@@ -832,8 +832,10 @@ describe("raiding", () => {
     pass(game, 0.1);
     expect(captain.leg).not.toBeNull();
     agreed(game, "bureau", { kind: "truce", until: game.tick + ticksIn(20) });
-    pass(game, 0.1);
+    const events = pass(game, 0.1);
     expect(captain.order).toBeNull();
+    const idle = { type: "captain-idle", id: captain.id, why: "peace" };
+    expect(ofType(events, "captain-idle")).toEqual([idle]);
     expect([game.home, ...game.holdings.map((h) => h.island)]).toContain(captain.island);
     pass(game, 13);
     expect(captain.leg).toBeNull();

@@ -102,7 +102,7 @@ function prowl(game: Game, captain: Captain, on: PowerId): GameEvent[] {
   if (powerOf(game, on).terms.kind !== "war") {
     captain.order = null;
     if (!harbourOf(game, captain)) goHome(game, captain);
-    return [];
+    return [{ type: "captain-idle", id: captain.id, why: "peace" }];
   }
   if (captain.leg) {
     if (game.tick < captain.leg.lands) return [];
