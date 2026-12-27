@@ -27,7 +27,7 @@ const atSea = (seed = "Trivet Major") => {
   return game;
 };
 
-test("the ship card says what she is, how the sails are, and who is missing", async ({ page }) => {
+test("the ship card says what it is, how the sails are, and who is missing", async ({ page }) => {
   const game = atSea();
   Object.assign(game.ship, { kind: "cutter", rig: 30, hands: 2 });
   await open(page, game);
