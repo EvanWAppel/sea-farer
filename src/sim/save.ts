@@ -6,18 +6,20 @@ import {
   type Recipe,
   type RecipeId,
 } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { SITE_KIND_IDS } from "../content/sites";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
-import { DISC, GEAR, HULL, ISLANDS, SITES, SKIFF, START, UNEASE } from "../content/tuning";
+import { DISC, GEAR, HULL, ISLANDS, RIG, SITES, START, UNEASE } from "../content/tuning";
 import { noGoods, weightOf } from "./cargo";
 import { dist, type Vec } from "./geometry";
+import { makePorts } from "./market";
 import { seedRng } from "./rng";
 import { lookAround, makeSites } from "./sites";
 import { type Game, ticksIn } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const APP = "sea-farer";
 
@@ -25,7 +27,10 @@ const APP = "sea-farer";
  * Each entry turns a save of that version into the next one. They run before the save is checked,
  * so they must leave nonsense as nonsense for findFault to name, not trip over it.
  */
-const MIGRATIONS: Record<number, (game: unknown) => unknown> = { 1: growPlanet };
+const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
+  1: growPlanet,
+  2: addOthers,
+};
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
 function growPlanet(old: unknown): unknown {
@@ -40,7 +45,7 @@ function growPlanet(old: unknown): unknown {
       ? { ...(place(i) as Rec), reach: grow(i.reach), coast: i.coast.map(grow), seen: false }
       : i,
   );
-  const fresh = { hull: HULL.max, hands: SKIFF.hands, hungry: false, meal: 0, gear: [] };
+  const fresh = { hull: HULL.max, hands: START.hands, hungry: false, meal: 0, gear: [] };
   const game = {
     ...old,
     ship: { ...(place(ship) as Rec), ...fresh, hold: noGoods({ provisions: START.provisions }) },
@@ -57,6 +62,22 @@ function growPlanet(old: unknown): unknown {
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   lookAround(game as unknown as Game);
   return game;
+}
+
+/** Version 3 put other people on the planet: ports, boats, coin, and more than one kind of ship. */
+function addOthers(old: unknown): unknown {
+  if (!isRecord(old) || !isRecord(old.world) || !isRecord(old.ship)) return old;
+  const world = old.world as unknown as World;
+  return {
+    ...old,
+    ship: { ...old.ship, kind: "skiff", rig: RIG.max },
+    world: { ...world, ports: makePorts(seedRng(`ports:${old.seed}`), world) },
+    coin: START.coin,
+    boats: [],
+    nextBoat: 1,
+    meeting: null,
+    battle: null,
+  };
 }
 
 export class SaveError extends Error {}
@@ -111,7 +132,7 @@ const GEAR_IDS = Object.values(RECIPES).flatMap(({ makes }: Recipe) =>
 const MOST_ABOARD = TRADE_IDS.reduce((sum, id) => {
   const { effects }: Trade = TRADES[id];
   return sum + (effects.hold ?? 0);
-}, SKIFF.hold + GEAR.holdRoom);
+}, HULLS.skiff.hold + GEAR.holdRoom);
 /** On the disc, with room for `reach` around it. */
 const point = (v: Rec, reach = 0) =>
   num(v.x, DISC.radius) && num(v.y, DISC.radius) && Math.hypot(v.x, v.y) + reach <= DISC.radius;
@@ -132,7 +153,7 @@ function findFault(game: unknown): string | null {
   if (typeof ship.anchored !== "boolean" || !(ship.aground === null || count(ship.aground)))
     return "ship status";
   if (!num(ship.hull, HULL.max) || ship.hull <= 0) return "hull";
-  if (!count(ship.hands) || ship.hands < 1 || ship.hands > SKIFF.maxHands) return "crew";
+  if (!count(ship.hands) || ship.hands < 1 || ship.hands > HULLS.skiff.maxHands) return "crew";
   if (typeof ship.hungry !== "boolean" || !share(ship.meal)) return "crew";
   if (!goods(ship.hold) || !goods(game.stores)) return "cargo";
   if (weightOf(ship.hold as Goods) > MOST_ABOARD) return "cargo";

@@ -5,7 +5,7 @@ import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
 import { type Command, type Game, newGame, step } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
-import { canAfford, inPort, isFitted, repairCost, toHand } from "../sim/port";
+import { atHome, canAfford, isFitted, repairCost, toHand } from "../sim/port";
 import { moodOf, type Site, siteInReach } from "../sim/sites";
 import { atCoast, coastRadius, islandById } from "../sim/world";
 
@@ -176,7 +176,7 @@ export function think(game: Game, bot: Bot): Command[] {
   for (const r of world.regions)
     if (dist(r, ship) < 700 && !bot.searched.includes(r.id)) bot.searched.push(r.id);
 
-  if (inPort(game)) {
+  if (atHome(game)) {
     const orders = inHarbour(game, bot);
     if (orders) return orders;
     if (bot.goal && atGoal(game, bot.goal)) bot.goal = null;
@@ -255,8 +255,8 @@ export function play(seed: string, plan: RecipeId[], nerve: Bot["nerve"] = 2, li
       report.stuck = `minute ${Math.round(tick / 1800)}, ${goal}, ${JSON.stringify(ship)}`;
       break;
     }
-    if (inPort(game) && !docked) report.trips++;
-    docked = inPort(game);
+    if (atHome(game) && !docked) report.trips++;
+    docked = atHome(game);
     if (report.minutes.every((m) => m !== null)) break;
   }
   report.losses = game.losses;

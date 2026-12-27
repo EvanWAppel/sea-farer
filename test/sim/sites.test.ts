@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
+import { HULLS } from "../../src/content/hulls";
 import { SITE_KINDS } from "../../src/content/sites";
 import {
   DAY_SECONDS,
   DISC,
   LANDING,
   SITES,
-  SKIFF,
   TICKS_PER_SECOND,
   UNEASE,
 } from "../../src/content/tuning";
@@ -111,12 +111,12 @@ describe("working a site", () => {
 
   it("stops when the hold is full, without going over", () => {
     const { game } = working("ore");
-    game.ship.hold.planks = SKIFF.hold - weightOf(game.ship.hold) - 7;
+    game.ship.hold.planks = HULLS.skiff.hold - weightOf(game.ship.hold) - 7;
     const events = run(game, S * 30);
     expect(ofType(events, "hold-full")).toHaveLength(1);
     expect(game.ship.hold.ore).toBe(2);
     expect(roomFor(game, "ore")).toBe(0);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(SKIFF.hold);
+    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(HULLS.skiff.hold);
     expect(game.work).toBeNull();
   });
 
@@ -245,6 +245,8 @@ describe("pushing your luck", () => {
         let loads = 0;
         while (game.work) {
           for (const good of GOOD_IDS) game.ship.hold[good] = 0;
+          // Only finished loads count here, so skip the waiting between them.
+          game.work.progress = 0.9999;
           run(game, 1);
           loads += game.ship.hold[SITE_KINDS[site.kind].good] > 0 ? 1 : 0;
         }
@@ -276,7 +278,7 @@ describe("pushing your luck", () => {
       Object.assign(site, { unease: 0.5, shutUntil: null });
       Object.assign(game, { trades: [], rng: { s: i * 7919 } });
       // Room for one more timber, and then for nothing.
-      game.ship.hold = noGoods({ timber: SKIFF.hold / GOODS.timber.weight - 1 });
+      game.ship.hold = noGoods({ timber: HULLS.skiff.hold / GOODS.timber.weight - 1 });
       run(game, 1, [{ type: "work", on: true }]);
       while (game.work) run(game, 1);
       expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));

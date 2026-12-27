@@ -1,6 +1,7 @@
 import type { Session } from "../app/session";
 import { endingOf, foodDays, wordsFor } from "../app/words";
 import { GOOD_IDS, GOODS } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
@@ -25,7 +26,7 @@ export function ShipCard({ session }: { session: Session }) {
 
   return (
     <section class="card ship" aria-label={SHIP.title}>
-      <h2 title={SHIP.about}>{SHIP.className}</h2>
+      <h2 title={HULLS[ship.kind].about}>{HULLS[ship.kind].name}</h2>
       <dl>
         <dt>{SHIP.hull}</dt>
         <dd>

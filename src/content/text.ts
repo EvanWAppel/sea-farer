@@ -50,9 +50,6 @@ export const HUD = {
 
 export const SHIP = {
   title: "Your ship",
-  className: "Skiff",
-  /** The oddness goes here, so the name stays easy to place. */
-  about: "The smallest thing that is still a ship. It has been told it has potential.",
   hull: "Hull",
   hold: "Hold",
   crew: "Crew",
@@ -202,6 +199,13 @@ export const REFUSED = {
   "site-shut": "This place is shut, for reasons it has been kind enough not to give.",
   "not-stopped": "Stop the boat first. Nobody can hammer at this speed.",
   "sound-enough": "The hull will do. The rest needs a port.",
+  "no-coin": "You haven't the coin for that. They have checked.",
+  "hold-full": "There is no room for it in the hold.",
+  engaged: "You are in the middle of something.",
+  "too-far": "They are too far off to hear you.",
+  shy: "They have seen you already, and would like that to be enough.",
+  unarmed: "With what? You would need muskets, or a very good story.",
+  "not-now": "That can't be done now.",
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

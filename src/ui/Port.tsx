@@ -9,9 +9,10 @@ import {
   type Recipe,
   type RecipeId,
 } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { PORT, SHIP, TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
-import { CREW, HULL, SKIFF } from "../content/tuning";
+import { CREW, HULL } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
 import type { Command, Game } from "../sim/game";
 import { canAfford, isFitted, repairCost, toHand } from "../sim/port";
@@ -188,7 +189,7 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
 function Yard({ session: { game }, order }: Section) {
   const { ship } = game;
   const repairs = repairCost(game);
-  const full = ship.hands >= SKIFF.maxHands;
+  const full = ship.hands >= HULLS[ship.kind].maxHands;
   return (
     <section aria-label={PORT.ship}>
       <h3>{PORT.ship}</h3>

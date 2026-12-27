@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GOOD_IDS, RECIPES } from "../../src/content/goods";
-import { CREW, DAY_SECONDS, GEAR, HULL, SKIFF, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { HULLS } from "../../src/content/hulls";
+import { CREW, DAY_SECONDS, GEAR, HULL, START, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { capacity, weightOf } from "../../src/sim/cargo";
 import { type Command, type Game, newGame, obey } from "../../src/sim/game";
 import { inPort } from "../../src/sim/port";
@@ -53,7 +54,7 @@ describe("home port", () => {
     expect([game.ship.hold.provisions, game.stores.provisions]).toEqual([0, had]);
     game.stores.ore = 50;
     order(game, { type: "load", good: "ore", amount: 99 });
-    expect(game.ship.hold.ore).toBe(Math.floor(SKIFF.hold / 3));
+    expect(game.ship.hold.ore).toBe(Math.floor(HULLS.skiff.hold / 3));
     expect(game.ship.hold.ore + game.stores.ore).toBe(50);
     expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
   });
@@ -155,8 +156,8 @@ describe("repairs and crew", () => {
     const game = newGame("crew");
     game.stores.provisions = 100;
     for (let i = 0; i < 9; i++) order(game, { type: "hire" });
-    expect(game.ship.hands).toBe(SKIFF.maxHands);
-    const hired = SKIFF.maxHands - SKIFF.hands;
+    expect(game.ship.hands).toBe(HULLS.skiff.maxHands);
+    const hired = HULLS.skiff.maxHands - START.hands;
     expect(game.stores.provisions).toBe(100 - hired * CREW.signOn);
     expect(order(game, { type: "hire" })).toContainEqual(refused("crew-full"));
   });

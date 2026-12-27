@@ -1,5 +1,6 @@
 import type { Gear, Goods } from "../content/goods";
-import { CURRENT, NO_SAIL, SAIL_POWER, SKIFF, TICKS_PER_SECOND } from "../content/tuning";
+import { HULLS, type HullId } from "../content/hulls";
+import { CURRENT, HELM, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
 import { currentAt, type Wind, windAt } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
 import { coastRadius, type Island, type World } from "./world";
@@ -8,6 +9,7 @@ export type Sail = 0 | 1 | 2;
 export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
+  kind: HullId;
   heading: number;
   /** Speed through the water, before current. */
   speed: number;
@@ -20,6 +22,8 @@ export interface Ship extends Vec {
   aground: number | null;
   /** Condition of the hull, from 100 down to 0, which is under water. */
   hull: number;
+  /** Condition of the sails and rigging, from 100 down to 0. */
+  rig: number;
   hands: number;
   /** Whether the provisions have run out. */
   hungry: boolean;
@@ -29,7 +33,7 @@ export interface Ship extends Vec {
   gear: Gear[];
 }
 
-/** How the ship handles now, given what it carries and what is aboard. 1 is a sound, empty skiff. */
+/** How the ship handles now, given what it carries and what is aboard. 1 is a sound, empty ship of its class. */
 export interface Handling {
   speed: number;
   turn: number;
@@ -88,8 +92,8 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
 
   const wind = windAt(world.wind, ship, time);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
-  const target = SKIFF.speed * (SKIFF.sails[ship.sail] as number) * power;
-  ship.speed = ease(ship.speed, target, target > ship.speed ? SKIFF.gather : SKIFF.coast);
+  const target = HULLS[ship.kind].speed * (HELM.sails[ship.sail] as number) * power;
+  ship.speed = ease(ship.speed, target, target > ship.speed ? HELM.gather : HELM.coast);
 
   steer(ship, how);
   const current = currentAt(ship);
@@ -104,22 +108,24 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
 
 /** The faster it goes, the better it answers the helm. At a standstill the crew rows it around. */
 function steer(ship: Ship, how: Handling): void {
-  const grip = SKIFF.oars + (1 - SKIFF.oars) * Math.min(1, ship.speed / (SKIFF.speed * SKIFF.grip));
-  ship.turn = ease(ship.turn, ship.rudder * SKIFF.turn * how.turn * grip, SKIFF.helm);
+  const { speed, turn } = HULLS[ship.kind];
+  const grip = HELM.oars + (1 - HELM.oars) * Math.min(1, ship.speed / (speed * HELM.grip));
+  ship.turn = ease(ship.turn, ship.rudder * turn * how.turn * grip, HELM.helm);
   ship.heading = wrap(ship.heading + ship.turn * DT);
 }
 
 function stopAtLand(ship: Ship, world: World, move: Vec): Impact | null {
+  const { radius, speed: top } = HULLS[ship.kind];
   for (const island of world.islands) {
     const d = dist(ship, island);
-    if (d > island.reach + SKIFF.radius) continue;
+    if (d > island.reach + radius) continue;
     const angle = Math.atan2(ship.y - island.y, ship.x - island.x);
-    const shore = coastRadius(island, angle) + SKIFF.radius;
+    const shore = coastRadius(island, angle) + radius;
     if (d >= shore) continue;
     // Coasts never fold back on themselves, so straight out from the middle is always open water.
     ship.x = island.x + Math.cos(angle) * shore;
     ship.y = island.y + Math.sin(angle) * shore;
-    ship.speed = Math.min(ship.speed, SKIFF.speed * SKIFF.scrape);
+    ship.speed = Math.min(ship.speed, top * HELM.scrape);
     const fresh = ship.aground !== island.id;
     ship.aground = island.id;
     const speed = Math.max(0, -(move.x * Math.cos(angle) + move.y * Math.sin(angle)));
@@ -129,7 +135,7 @@ function stopAtLand(ship: Ship, world: World, move: Vec): Impact | null {
   if (ship.aground !== null) {
     const island = world.islands.find((i) => i.id === ship.aground);
     const clear = island
-      ? coastRadius(island, Math.atan2(ship.y - island.y, ship.x - island.x)) + SKIFF.radius * 4
+      ? coastRadius(island, Math.atan2(ship.y - island.y, ship.x - island.x)) + radius * 4
       : 0;
     if (!island || dist(ship, island) > clear) ship.aground = null;
   }

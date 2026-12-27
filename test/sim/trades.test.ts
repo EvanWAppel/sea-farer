@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { GOOD_IDS } from "../../src/content/goods";
+import { HULLS } from "../../src/content/hulls";
 import { type Effects, NO_EFFECTS, TRADE_IDS, TRADES, type Trade } from "../../src/content/trades";
-import {
-  CREW,
-  DAY_SECONDS,
-  DISC,
-  SIGHT,
-  SKIFF,
-  TICKS_PER_SECOND,
-  UNEASE,
-} from "../../src/content/tuning";
+import { CREW, DAY_SECONDS, DISC, SIGHT, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
 import { capacity, loadOf } from "../../src/sim/cargo";
 import { windAt } from "../../src/sim/fields";
-import { type Game, newGame } from "../../src/sim/game";
+import { type Game, isNight, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { effectsOf, strike } from "../../src/sim/trades";
 import { islandById } from "../../src/sim/world";
@@ -106,7 +99,7 @@ describe("strange trades", () => {
 
   it("make it slower to turn", () => {
     const turn = (game: Game) => {
-      game.ship.speed = SKIFF.speed;
+      game.ship.speed = HULLS.skiff.speed;
       run(game, S, [{ type: "rudder", to: 1 }]);
       return game.ship.turn;
     };
@@ -181,11 +174,11 @@ describe("strange trades", () => {
   it("night ballast is light by day and heavy by night", () => {
     const game = newGame("ballast");
     game.ship.hold.ore = 6;
-    const plain = loadOf(game);
+    const plain = loadOf(game.ship, effectsOf(game), isNight(game));
     game.trades = [{ id: "ballast", until: null, to: null }];
-    expect(loadOf(game)).toBeCloseTo(plain / 2);
+    expect(loadOf(game.ship, effectsOf(game), isNight(game))).toBeCloseTo(plain / 2);
     game.tick = Math.round(DAY * 0.8);
-    expect(loadOf(game)).toBeCloseTo(plain * 2);
+    expect(loadOf(game.ship, effectsOf(game), isNight(game))).toBeCloseTo(plain * 2);
   });
 });
 

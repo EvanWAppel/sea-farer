@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { HULLS } from "../../src/content/hulls";
 import {
   CREW,
   DAY_SECONDS,
   FULL_HOLD,
   HULL,
   SIGHT,
-  SKIFF,
   START,
   TICKS_PER_SECOND,
 } from "../../src/content/tuning";
@@ -25,7 +25,7 @@ function ram(speed: number, change: (g: Game) => void = () => {}) {
   game.world.islands = [island, islandById(game.world, game.home)];
   const west = island.coast[island.coast.length / 2] as number;
   Object.assign(game.ship, {
-    x: island.x - west - SKIFF.radius - 4,
+    x: island.x - west - HULLS.skiff.radius - 4,
     y: island.y,
     heading: 0,
     speed,
@@ -78,7 +78,7 @@ describe("hitting land", () => {
 
   it("takes the way off the ship", () => {
     const { game } = ram(120);
-    expect(game.ship.speed).toBeLessThan(SKIFF.speed * 0.3);
+    expect(game.ship.speed).toBeLessThan(HULLS.skiff.speed * 0.3);
   });
 
   it("sinks a ship already in a bad way", () => {
@@ -91,7 +91,7 @@ describe("hitting land", () => {
     });
     expect(events).toHaveLength(1);
     expect(game.losses).toBe(1);
-    expect(game.ship).toMatchObject({ hull: HULL.max, hands: SKIFF.hands, gear: [] });
+    expect(game.ship).toMatchObject({ hull: HULL.max, hands: START.hands, gear: [] });
     expect(game.ship.hold).toMatchObject({ ore: 0, provisions: START.washedUp });
     expect(game.stores.ore).toBe(7);
     expect(game.trades).toEqual([]);
@@ -187,7 +187,7 @@ describe("cargo and provisions", () => {
   it("a full hold is slower to turn, and so is a hungry crew", () => {
     const turn = (change: (g: Game) => void) => {
       const game = calmWind(openSea(gameAt({ x: 0, y: 0 }, 0.4)));
-      Object.assign(game.ship, { speed: SKIFF.speed, sail: 2 });
+      Object.assign(game.ship, { speed: HULLS.skiff.speed, sail: 2 });
       change(game);
       run(game, S, [{ type: "rudder", to: 1 }]);
       return game.ship.turn;
@@ -220,7 +220,7 @@ describe("cargo and provisions", () => {
     game.ship.hold.provisions = 1;
     const events = run(game, DAY * 3);
     expect(ofType(events, "hungry")).toHaveLength(1);
-    expect(game.ship).toMatchObject({ hungry: true, hands: SKIFF.hands });
+    expect(game.ship).toMatchObject({ hungry: true, hands: START.hands });
     game.ship.hold.provisions = 5;
     run(game, S);
     expect(game.ship.hungry).toBe(false);

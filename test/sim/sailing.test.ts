@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DISC, SKIFF, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { HULLS } from "../../src/content/hulls";
+import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import { type Game, secondsOf } from "../../src/sim/game";
 import { dist, wrap } from "../../src/sim/geometry";
@@ -41,7 +42,7 @@ describe("sailing", () => {
     expect(at(0)).toBeLessThan(1);
     expect(at(1)).toBeGreaterThan(20);
     expect(at(2)).toBeGreaterThan(at(1) * 1.5);
-    expect(at(2)).toBeLessThanOrEqual(SKIFF.speed);
+    expect(at(2)).toBeLessThanOrEqual(HULLS.skiff.speed);
   });
 
   it("is driven by the wind it is actually in: its direction and its strength", () => {

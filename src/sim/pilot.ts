@@ -1,9 +1,26 @@
-import { RIM, SKIFF } from "../content/tuning";
+import { HULLS } from "../content/hulls";
+import { HELM, RIM } from "../content/tuning";
 import { currentAt, windAt } from "./fields";
-import { type Command, type Game, handlingOf, secondsOf } from "./game";
 import { dist, TAU, type Vec, wrap } from "./geometry";
-import { canAnchor, sailPower } from "./sailing";
-import { coastRadius, type Island } from "./world";
+import { handlingFor, handlingOf } from "./handling";
+import { canAnchor, type Handling, type Rudder, type Sail, type Ship, sailPower } from "./sailing";
+import { type Command, type Game, isNight, secondsOf } from "./state";
+import { coastRadius, type Island, type World } from "./world";
+
+/** A ship and all its pilot needs to know. The same pilot sails every boat, and the bot's. */
+export interface Sailor {
+  ship: Ship;
+  world: World;
+  /** Game seconds. */
+  time: number;
+  how: Handling;
+}
+
+/** The player's ship, or any other afloat in the game. */
+export function sailorOf(game: Game, ship: Ship = game.ship): Sailor {
+  const how = ship === game.ship ? handlingOf(game) : handlingFor(ship, isNight(game));
+  return { ship, world: game.world, time: secondsOf(game), how };
+}
 
 const COURSES = 48;
 /** How far ahead to look for land. */
@@ -30,22 +47,22 @@ function clearAhead(near: readonly Island[], from: Vec, heading: number, far: nu
   return 1;
 }
 
-/** Every heading the sails can stand, with how fast each one gains on a place, starting from `ship`. */
-function gains(game: Game, ship: Vec, to: Vec): { heading: number; gain: number }[] {
-  const { world } = game;
-  const how = handlingOf(game);
-  const wind = windAt(world.wind, ship, secondsOf(game));
-  const current = currentAt(ship);
-  const away = dist(ship, to);
-  const ux = (to.x - ship.x) / away;
-  const uy = (to.y - ship.y) / away;
+/** Every heading the sails can stand, with how fast each one gains on a place, starting from `from`. */
+function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: number }[] {
+  const { ship, world, time, how } = sailor;
+  const wind = windAt(world.wind, from, time);
+  const current = currentAt(from);
+  const away = dist(from, to);
+  const ux = (to.x - from.x) / away;
+  const uy = (to.y - from.y) / away;
+  const top = HULLS[ship.kind].speed;
 
   const courses: { heading: number; gain: number }[] = [];
   for (let i = 0; i < COURSES; i++) {
     const heading = (i / COURSES) * TAU;
     const power = sailPower(wrap(heading - wind.to - Math.PI), how.noSail);
     if (power === 0) continue;
-    const speed = SKIFF.speed * power * wind.strength * how.speed;
+    const speed = top * power * wind.strength * how.speed;
     const gain =
       ux * (Math.cos(heading) * speed + current.x * how.current) +
       uy * (Math.sin(heading) * speed + current.y * how.current);
@@ -57,7 +74,7 @@ function gains(game: Game, ship: Vec, to: Vec): { heading: number; gain: number 
 /** Whether full sail on the best course from here would carry the ship away from the rim. */
 export function canReturn(game: Game, from: Vec = game.ship): boolean {
   if (from.x === 0 && from.y === 0) return true;
-  return gains(game, from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
+  return gains(sailorOf(game), from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
 }
 
 /**
@@ -81,10 +98,10 @@ export function edgeRisk(game: Game): EdgeRisk {
 }
 
 /** The heading that gains on a place fastest, given the wind, the current and the land. */
-export function courseTo(game: Game, to: Vec): number {
-  const { ship, world } = game;
+export function courseTo(sailor: Sailor, to: Vec): number {
+  const { ship, world } = sailor;
   const far = Math.min(LOOK, Math.max(LOOK_STEP, dist(ship, to)));
-  const courses = gains(game, ship, to).map(({ heading, gain }) => {
+  const courses = gains(sailor, ship, to).map(({ heading, gain }) => {
     const turn = Math.abs(wrap(heading - ship.heading));
     return { heading, score: gain - turn * FICKLE };
   });
@@ -97,7 +114,7 @@ export function courseTo(game: Game, to: Vec): number {
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const { heading, score } of courses) {
     if (score <= bestScore) break;
-    const real = score - (1 - clearAhead(near, ship, heading, far)) * SKIFF.speed * 2;
+    const real = score - (1 - clearAhead(near, ship, heading, far)) * HULLS[ship.kind].speed * 2;
     if (real > bestScore) {
       best = heading;
       bestScore = real;
@@ -106,13 +123,19 @@ export function courseTo(game: Game, to: Vec): number {
   return best;
 }
 
-/** The orders that sail the ship toward a place by the best course. Ask again a few times a second. */
+/** How to set the sails and the helm to go toward a place. Ask again a few times a second. */
+export function steerFor(sailor: Sailor, to: Vec): { sail: Sail; rudder: Rudder } {
+  const { ship } = sailor;
+  const off = wrap(courseTo(sailor, to) - ship.heading - ship.turn * HELM.helm);
+  return { sail: 2, rudder: off > 0.08 ? 1 : off < -0.08 ? -1 : 0 };
+}
+
+/** The orders that sail the player's ship toward a place by the best course. */
 export function sailToward(game: Game, to: Vec): Command[] {
   const { ship } = game;
-  const off = wrap(courseTo(game, to) - ship.heading - ship.turn * SKIFF.helm);
-  const rudder = off > 0.08 ? 1 : off < -0.08 ? -1 : 0;
+  const { sail, rudder } = steerFor(sailorOf(game), to);
   const orders: Command[] = [];
-  if (ship.sail !== 2) orders.push({ type: "sail", set: 2 });
+  if (ship.sail !== sail) orders.push({ type: "sail", set: sail });
   if (ship.rudder !== rudder) orders.push({ type: "rudder", to: rudder });
   return orders;
 }
