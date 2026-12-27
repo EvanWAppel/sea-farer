@@ -4,6 +4,7 @@ import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
 import type { Vec } from "./geometry";
 import { bonusOf, controlled, controls, landOf, regionOf } from "./regions";
+import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
 import { atCoast, type Island } from "./world";
 
@@ -28,14 +29,40 @@ const STRIDE = ticksIn(1 / 24);
 
 const daysSince = (game: Pick<Game, "tick">, tick: number) => (game.tick - tick) / DAY;
 
+/** What a stretch of time on an island needs to know about where it is. */
+interface Place {
+  region: number;
+  /** Whether the player controls the region. Slow to ask for every island. */
+  ours: boolean;
+  /** Share of the island's sites that give food. */
+  garden: number;
+}
+
 /** A meal is due and there is nothing to make it from. */
 export function isHungry(holding: Pick<Holding, "stores" | "meal">): boolean {
   return holding.stores.provisions < 1 && holding.meal >= 1;
 }
 
-/** What being fed or hungry does, in points a day. The next three are the same for what they name. */
-const feeding = (holding: Holding) => (isHungry(holding) ? STABILITY.hungry : STABILITY.fed);
+/** Whether anybody is working or paying. Not where raids are to be expected. */
+const isWorking = ({ stability, stage }: Holding) =>
+  stability >= STABILITY.falls.raids && (stage === "calm" || stage === "grumbling");
 
+function appetite({ garrison }: Holding, { region, ours }: Place): number {
+  const share = ours && bonusOf(region) === "larder" ? BONUSES.larder.appetite : 1;
+  return (SUPPLY.island + SUPPLY.hand * garrison) * share;
+}
+
+/** Provisions the island grows in a day. */
+const harvest = (holding: Holding, { garden }: Place) =>
+  isWorking(holding) ? SUPPLY.makes * garden : 0;
+
+/** How hungry it is, from 0 to 1: the share of its appetite that nothing covers. */
+function hungerOf(holding: Holding, place: Place): number {
+  if (!isHungry(holding)) return 0;
+  return Math.max(0, 1 - harvest(holding, place) / appetite(holding, place));
+}
+
+/** What having been seen or forgotten does, in points a day. The next three are the same for theirs. */
 function visiting(game: Game, { visited, buildings }: Holding): number {
   const late = Math.ceil(daysSince(game, visited) - STABILITY.lately);
   if (late <= 0 || buildings.includes("hall")) return STABILITY.visited;
@@ -56,25 +83,26 @@ const resenting = (game: Game, { how, since }: Holding) =>
 const calming = (region: number, ours: boolean) =>
   ours && bonusOf(region) === "calm" ? BONUSES.calm.stability : 0;
 
-/**
- * All the forces together, given whether the player controls the region, which is slow to ask for
- * every island. The game wants this for each of them twice a second, so it makes no list.
- */
-function driftOf(game: Game, holding: Holding, region: number, ours: boolean): number {
+/** All the forces together. The game wants this for every island twice a second, so it makes no list. */
+function driftOf(game: Game, holding: Holding, place: Place): number {
+  const { region, ours } = place;
+  const hunger = hungerOf(holding, place);
+  const feeding = STABILITY.fed * (1 - hunger) + STABILITY.hungry * hunger;
   const near = ours ? STABILITY.region + calming(region, ours) : 0;
-  const own = feeding(holding) + visiting(game, holding) + guarding(game, holding, region);
+  const own = feeding + visiting(game, holding) + guarding(game, holding, region);
   return own + near + resenting(game, holding);
 }
 
 /** Everything moving this island's stability now. Their sum is the change in a day. */
 export function forcesOn(game: Game, holding: Holding): Force[] {
-  const region = regionOf(game, holding.island);
-  const ours = controls(game, region);
-  const fed = feeding(holding);
+  const place = placeOf(game, holding.island);
+  const { region, ours } = place;
+  const hunger = hungerOf(holding, place);
   const seen = visiting(game, holding);
   const safe = guarding(game, holding, region);
   const forces: Force[] = [
-    { what: fed < 0 ? "hungry" : "fed", by: fed },
+    { what: "fed", by: STABILITY.fed * (1 - hunger) },
+    { what: "hungry", by: STABILITY.hungry * hunger },
     { what: seen < 0 ? "forgotten" : "visited", by: seen },
     { what: safe < 0 ? "bare" : "guarded", by: safe },
     { what: "region", by: ours ? STABILITY.region : 0 },
@@ -90,17 +118,19 @@ export function troubleOn(game: Game, holding: Holding): Force | null {
   return wrong.toSorted((a, b) => a.by - b.by)[0] ?? null;
 }
 
-function appetite({ garrison }: Holding, region: number, ours: boolean): number {
-  const share = ours && bonusOf(region) === "larder" ? BONUSES.larder.appetite : 1;
-  return (SUPPLY.island + SUPPLY.hand * garrison) * share;
-}
-
-/** Provisions it eats in a day, and days until it goes hungry at this rate. */
-export function appetiteOf(game: Game, holding: Holding): { perDay: number; lasts: number } {
-  const region = regionOf(game, holding.island);
-  const perDay = appetite(holding, region, controls(game, region));
+/**
+ * Provisions it eats in a day, how many of those it grows itself, and days until it goes hungry at
+ * this rate: Infinity if it grows them all.
+ */
+export function appetiteOf(
+  game: Game,
+  holding: Holding,
+): { perDay: number; grows: number; lasts: number } {
+  const place = placeOf(game, holding.island);
+  const perDay = appetite(holding, place);
+  const grows = Math.min(perDay, harvest(holding, place));
   const meals = holding.stores.provisions + 1 - holding.meal;
-  return { perDay, lasts: Math.max(0, meals / perDay) };
+  return { perDay, grows, lasts: grows < perDay ? meals / (perDay - grows) : Infinity };
 }
 
 /** The most of any one good kept there. */
@@ -112,20 +142,45 @@ export function madeOn({ world }: Pick<Game, "world">, island: number): Good[] {
   return world.sites.filter((s) => s.island === island).map((s) => SITE_KINDS[s.kind].good);
 }
 
+/** What `gardensIn` last worked out for each planet's list of sites, and how many it had then. */
+const counted = new WeakMap<readonly Site[], { sites: number; shares: number[] }>();
+
+/**
+ * Share of the sites on each island that give food, by its id. Sites keep their island and kind for
+ * good, so a planet is only counted once: the game asks twice a second.
+ */
+function gardensIn({ world: { sites } }: Pick<Game, "world">): readonly number[] {
+  const known = counted.get(sites);
+  if (known?.sites === sites.length) return known.shares;
+  const shares: number[] = [];
+  for (const { island } of sites) {
+    if (island === null) continue;
+    const here = sites.filter((s) => s.island === island);
+    const food = here.filter((s) => SITE_KINDS[s.kind].good === "provisions");
+    shares[island] = food.length / here.length;
+  }
+  counted.set(sites, { sites: sites.length, shares });
+  return shares;
+}
+
+function placeOf(game: Game, island: number): Place {
+  const region = regionOf(game, island);
+  return { region, ours: controls(game, region), garden: gardensIn(game)[island] ?? 0 };
+}
+
 /** Days until it is lost if nothing changes and nobody goes there, or null if that is far off. */
 export function daysLeft(game: Game, holding: Holding): number | null {
   const { stores, buildings, island } = holding;
   const copy = { ...holding, stores: { ...stores }, buildings: [...buildings] };
   const holdings = game.holdings.map((h) => (h.island === island ? copy : h));
   const later: Game = { ...game, holdings };
-  const region = regionOf(game, island);
-  let ours = controls(later, region);
+  const place = placeOf(later, island);
   while (daysSince(later, game.tick) < STABILITY.foresees) {
     later.tick += STRIDE;
     const { stage } = copy;
-    tend(later, copy, region, ours, STRIDE / DAY, []);
+    tend(later, copy, place, STRIDE / DAY, []);
     if (hasRevolted(later, copy)) return daysSince(later, game.tick);
-    if (copy.stage !== stage) ours = controls(later, region);
+    if (copy.stage !== stage) place.ours = controls(later, place.region);
   }
   return null;
 }
@@ -138,13 +193,15 @@ const isBeside = (land: Island, at: Vec) =>
 export function passHoldings(game: Game, days: number): GameEvent[] {
   const { ship, world } = game;
   const ours = controlled(game);
+  const gardens = gardensIn(game);
   payTithes(game, days, ours);
   const events: GameEvent[] = [];
   for (const holding of [...game.holdings]) {
     const land = landOf(game, holding.island);
     const { region } = land;
     if (ship.anchored && isBeside(land, ship)) holding.visited = game.tick;
-    tend(game, holding, region, ours[region] === true, days, events);
+    const garden = gardens[holding.island] ?? 0;
+    tend(game, holding, { region, ours: ours[region] === true, garden }, days, events);
     if (hasRevolted(game, holding)) events.push(...revolt(game, holding));
   }
   // Nothing that moves a border happens quietly.
@@ -167,48 +224,65 @@ function payTithes(game: Game, days: number, ours: readonly boolean[]): void {
   const { ports, regions } = game.world;
   const each = coinDue(game, days, SUPPLY.tithe);
   if (each > 0)
-    for (const { island } of game.holdings)
-      if (ports.some((p) => p.island === island)) game.coin += each;
+    for (const holding of game.holdings.filter(isWorking))
+      if (ports.some((p) => p.island === holding.island)) game.coin += each;
   const gift = coinDue(game, days, BONUSES.tithe.coin);
   if (gift > 0)
     for (const { id } of regions) if (ours[id] && bonusOf(id) === "tithe") game.coin += gift;
 }
 
 /** One island's stretch of time. It changes only the holding, so that looking ahead can use it too. */
-function tend(
-  game: Game,
-  holding: Holding,
-  region: number,
-  ours: boolean,
-  days: number,
-  events: GameEvent[],
-): void {
-  eat(holding, appetite(holding, region, ours) * days, events);
-  if (holding.stability >= STABILITY.falls.raids) make(game, holding, days);
+function tend(game: Game, holding: Holding, place: Place, days: number, events: GameEvent[]): void {
+  const grown = harvest(holding, place) * days;
+  const spare = eat(holding, appetite(holding, place) * days - grown);
+  complain(game, holding, events);
+  if (isWorking(holding)) make(game, holding, SUPPLY.makes * days - grown, spare);
   finish(game, holding, events);
-  const change = driftOf(game, holding, region, ours) * days;
+  const change = driftOf(game, holding, place) * days;
   holding.stability = Math.max(0, Math.min(STABILITY.max, holding.stability + change));
   restage(game, holding, events);
 }
 
-function eat(holding: Holding, amount: number, events: GameEvent[]): void {
-  const before = isHungry(holding);
+/**
+ * Eat this much more than was grown, out of the stores. If more was grown than eaten, it goes toward
+ * the next meal, and what is left after that is returned.
+ */
+function eat(holding: Holding, amount: number): number {
   holding.meal += amount;
+  if (holding.meal < 0) {
+    const spare = -holding.meal;
+    holding.meal = 0;
+    return spare;
+  }
   while (holding.meal >= 1 && holding.stores.provisions > 0) {
     holding.meal -= 1;
     holding.stores.provisions -= 1;
   }
   holding.meal = Math.min(holding.meal, 1);
-  if (!before && isHungry(holding)) events.push({ type: "holding-hungry", island: holding.island });
+  return 0;
 }
 
-/** Whatever the island gives that there is least of. With no room for any, the work goes to waste. */
-function make(game: Game, holding: Holding, days: number): void {
-  holding.making += SUPPLY.makes * days;
+/** Say once that it has gone hungry. If it said so lately about another time, it waits first. */
+function complain(game: Game, holding: Holding, events: GameEvent[]): void {
+  if (!isHungry(holding)) holding.saidHungry = false;
+  else if (!holding.saidHungry && game.tick >= holding.quiet) {
+    holding.saidHungry = true;
+    holding.quiet = game.tick + ticksIn(STABILITY.nags);
+    events.push({ type: "holding-hungry", island: holding.island });
+  }
+}
+
+/**
+ * Whatever the island gives that there is least of, and food only if there is some to spare. With no
+ * room for any, the work goes to waste.
+ */
+function make(game: Game, holding: Holding, work: number, spare: number): void {
+  holding.making += work + spare;
   if (holding.making < 1) return;
   holding.making -= 1;
   const { stores } = holding;
-  const [least] = madeOn(game, holding.island).toSorted((a, b) => stores[a] - stores[b]);
+  const goods = madeOn(game, holding.island).filter((g) => g !== "provisions" || spare > 0);
+  const [least] = goods.toSorted((a, b) => stores[a] - stores[b]);
   if (least && stores[least] < roomAt(holding)) stores[least] += 1;
 }
 

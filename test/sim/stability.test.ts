@@ -170,6 +170,60 @@ describe("feeding an island", () => {
     expect(isHungry(held)).toBe(false);
   });
 
+  it("says so at most once every two days, but doesn't let it pass in silence", () => {
+    const { game, held } = holding({ garrison: 2 });
+    const said: number[] = [];
+    for (let i = 0; i < 480 * 5; i++) {
+      // Somebody keeps bringing one, and then stops.
+      if (i < 480 * 2 && isHungry(held)) held.stores.provisions = 1;
+      if (ofType(pass(game, 1 / 480), "holding-hungry").length > 0) said.push(game.tick);
+    }
+    expect(said).toHaveLength(2);
+    expect((said[1] as number) - (said[0] as number)).toBe(ticksIn(STABILITY.nags));
+  });
+
+  it("starts with what its garden grows, which goes to the stores only once all are fed", () => {
+    const { game, held } = holding({ garrison: 0 });
+    addSite(game, held.island, "garden");
+    const spare = SUPPLY.makes - appetiteOf(game, held).perDay;
+    expect(spare).toBeGreaterThan(0);
+    expect(appetiteOf(game, held).lasts).toBe(Number.POSITIVE_INFINITY);
+    pass(game, 4.5);
+    expect(held.stores.provisions).toBe(Math.floor(4.5 * spare));
+    held.garrison = 4;
+    const { perDay, grows, lasts } = appetiteOf(game, held);
+    expect(grows).toBe(SUPPLY.makes);
+    const eaten = held.stores.provisions + 1 - held.meal;
+    expect(lasts).toBeCloseTo(eaten / (perDay - SUPPLY.makes), 9);
+    expect(ofType(pass(game, lasts - 0.05), "holding-hungry")).toHaveLength(0);
+    expect(ofType(pass(game, 0.1), "holding-hungry")).toHaveLength(1);
+  });
+
+  it("never goes wrong where the garden is enough, even with a meal nearly due", () => {
+    const { game, held } = holding({ garrison: 1, meal: 0.99, buildings: ["hall"] });
+    addSite(game, held.island, "garden");
+    const events = pass(game, 12);
+    expect(ofType(events, "holding-hungry")).toHaveLength(0);
+    expect(forceOf(game, held, "hungry")).toBeUndefined();
+  });
+
+  it("leaves it hungry only for what its garden can't cover", () => {
+    const { game, held } = holding({ garrison: 3, meal: 1 });
+    const alone = holding({ garrison: 3, meal: 1, stability: STABILITY.falls.raids - 1 });
+    addSite(alone.game, alone.held.island, "garden");
+    // Nobody tends the garden with raiders about.
+    expect(forceOf(alone.game, alone.held, "hungry")).toBe(STABILITY.hungry);
+    addSite(game, held.island, "garden");
+    const short = 1 - SUPPLY.makes / appetiteOf(game, held).perDay;
+    expect(forceOf(game, held, "hungry")).toBeCloseTo(STABILITY.hungry * short, 9);
+    expect(forceOf(game, held, "fed")).toBeCloseTo(STABILITY.fed * (1 - short), 9);
+    const drift = driftOn(game, held);
+    // Hungry the whole time, and told once.
+    expect(ofType(pass(game, 4), "holding-hungry")).toHaveLength(1);
+    expect(held.stability).toBeCloseTo(75 + 4 * drift, 6);
+    expect(held.stores.provisions).toBe(0);
+  });
+
   it("takes about a skiff-load every ten days for three islands", () => {
     const { game, held } = holding({ garrison: GUARD.inner });
     const load = 3 * 10 * appetiteOf(game, held).perDay;
@@ -196,6 +250,18 @@ describe("what an island makes", () => {
     expect(held.stores.ore).toBe(held.stores.timber);
   });
 
+  it("goes to the stores even beside a garden that can't feed everybody, and food doesn't", () => {
+    const { game, held } = holding({ garrison: 6 }, 12);
+    held.stores.ore = 20;
+    addSite(game, held.island, "garden");
+    addSite(game, held.island, "ore");
+    const { perDay, grows } = appetiteOf(game, held);
+    expect(grows).toBeCloseTo(SUPPLY.makes / 2, 9);
+    pass(game, 5.1);
+    expect(held.stores.ore).toBe(20 + Math.floor((5.1 * SUPPLY.makes) / 2));
+    expect(12 - held.stores.provisions + held.meal).toBeCloseTo(5.1 * (perDay - grows), 6);
+  });
+
   it("stops when there is no more room, which a storehouse adds to", () => {
     const { game, held } = holding({ garrison: 2 }, 10);
     addSite(game, held.island, "ore");
@@ -210,11 +276,19 @@ describe("what an island makes", () => {
     expect(held.stores.ore).toBe(SUPPLY.storehouse);
   });
 
-  it("is nothing once raiders can tell how weak it is", () => {
-    const { game, held } = holding({ stability: STABILITY.falls.raids - 1 });
+  it.each([
+    ["below the line", { stability: STABILITY.falls.raids - 1 }],
+    ["until raids are over", { stability: STABILITY.falls.raids + 1, stage: "raids" }],
+    ["in unrest", { stability: 5, stage: "unrest" }],
+  ] as const)("is nothing at all %s", (_, some) => {
+    const { game, held } = holding({ ...some, garrison: 1 }, 9);
     addSite(game, held.island, "ore");
-    pass(game, 2);
+    const port = { makes: [], lacks: [], stock: held.stores, usual: held.stores, goodwill: 50 };
+    game.world.ports = [{ island: held.island, ...port }];
+    const before = game.coin;
+    pass(game, 1);
     expect(held.stores.ore).toBe(0);
+    expect(game.coin).toBe(before);
   });
 
   it("is coin, in whole ones, if it has a port", () => {
@@ -370,7 +444,7 @@ describe("seeing a loss coming", () => {
     ["no food at all", { garrison: 2 }, 0, () => {}],
     ["resentment that wears off", { how: "force", garrison: 2, stability: 80 }, 20, () => {}],
     ["a visit some time ago", { garrison: 2, visited: -ticksIn(6) }, 20, () => {}],
-    ["a garden that nearly feeds it", { garrison: 4 }, 2, (g, h) => addSite(g, h.island, "garden")],
+    ["a garden that nearly feeds it", { garrison: 4 }, 4, (g, h) => addSite(g, h.island, "garden")],
     [
       "a fort on its way",
       { building: { id: "fort", ready: ticksIn(2) }, garrison: 1 },

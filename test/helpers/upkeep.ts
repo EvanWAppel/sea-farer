@@ -26,6 +26,8 @@ export function hold(game: Game, island: number, some: Partial<Holding> = {}): H
     visited: game.tick,
     meal: 0,
     making: 0,
+    saidHungry: false,
+    quiet: 0,
     raid: null,
     rested: 0,
     ...some,
