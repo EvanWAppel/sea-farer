@@ -11,7 +11,7 @@ import { polar, TAU } from "../sim/geometry";
 import { hexDistance } from "../sim/hex";
 import { int, next, range, seedRng } from "../sim/rng";
 import type { Ship } from "../sim/sailing";
-import type { BattleAct, BattleNote, Game, GameEvent, Side } from "../sim/state";
+import type { BattleAct, BattleNote, Boat, Captain, Game, GameEvent, Side } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 
 /** A ship to send into a fight. */
@@ -90,6 +90,7 @@ function meet(game: Game, seed: string, you: Fit, them: Fit): void {
     meeting: null,
     trades: [],
     people: [],
+    captains: [],
     tick: int(rng, 0, 500_000),
   });
   const refit = (from: Ship, fit: Fit, place: typeof here): Ship => ({
@@ -210,3 +211,72 @@ export function duels(
     duel(game, `${name}-${from + i}`, you, them, first, STYLES[style]),
   );
 }
+
+// ---- With company
+
+/**
+ * Several a side, all thinking. The player's own ship is the first of theirs, and the others have
+ * captains. `style` plays the player's side.
+ */
+export function melee(
+  game: Game,
+  seed: string,
+  yours: readonly Fit[],
+  theirs: readonly Fit[],
+  first: Side,
+  style: Style = chooseAct,
+): Result {
+  const [you, ...captains] = yours as [Fit, ...Fit[]];
+  const [them, ...pack] = theirs as [Fit, ...Fit[]];
+  meet(game, seed, you, them);
+  const foe = game.boats[0] as Boat;
+  game.captains = captains.map((fit, i) => captainOf(i + 1, shipFor(fit, game.ship), game.home));
+  game.boats.push(
+    ...pack.map((fit, i) => ({ ...foe, id: 2 + i, ship: shipFor(fit, foe.ship), lead: foe.id })),
+    ...game.captains.map(({ id }) => {
+      const boat = {
+        ...foe,
+        id: 10 + id,
+        ship: shipFor(captains[id - 1] as Fit, game.ship),
+        captain: id,
+      };
+      return { ...boat, kind: "patrol" as const };
+    }),
+  );
+  const events = startBattle(game, foe.id, first);
+  const [joined] = events;
+  if (joined?.type !== "battle-joined" || joined.ships.length !== yours.length + theirs.length)
+    throw new Error("somebody stayed away");
+  let rounds = 1;
+  while (game.battle?.stage === "fight" && rounds <= MOST_ROUNDS) {
+    rounds = game.battle.round;
+    events.push(...fight(game, style(game, game.battle.turn)));
+  }
+  return resultOf(events, rounds, you, them);
+}
+
+/** Whoever comes along is where the one they came with is. Being near is all that counts. */
+const shipFor = (fit: Fit, by: Ship): Ship => ({
+  ...by,
+  kind: fit.hull,
+  hands: fit.hands,
+  hull: fit.condition ?? HULL.max,
+  rig: fit.rig ?? RIG.max,
+  gear: gearOf(fit),
+  hold: noGoods(),
+});
+
+const captainOf = (id: number, ship: Ship, island: number): Captain => ({
+  id,
+  name: `Captain ${id}`,
+  habit: "early",
+  loyalty: 60,
+  owed: 0,
+  called: `Company ${id}`,
+  ship,
+  island,
+  leg: null,
+  ready: 0,
+  order: { kind: "escort" },
+  offer: null,
+});

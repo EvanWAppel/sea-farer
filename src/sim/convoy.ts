@@ -1,25 +1,35 @@
 import { TRAFFIC } from "../content/boats";
+import { CAPTAINS, HABITS, type Habit } from "../content/captains";
+import { COMPANY } from "../content/company";
 import { HULLS } from "../content/hulls";
+import { REALM } from "../content/powers";
+import { CREW, DAY_SECONDS, DISC } from "../content/tuning";
 import { classFor, fitOut, isSafe, match, roadstead, sightOf } from "./boats";
 import { clearWaterNear } from "./field";
-import { callHome, placeOf } from "./fleets";
+import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
-import { holdingOn } from "./holdings";
+import { depotHere, holdingOn } from "./holdings";
 import { landOf } from "./regions";
 import { seedRng } from "./rng";
-import type { Boat, Fleet, Game } from "./state";
+import type { Ship } from "./sailing";
+import { type Boat, type Captain, type Fleet, type Game, ticksIn } from "./state";
 import { strengthOf } from "./strength";
 import { regionAt } from "./world";
 
-/** Fleets as they are met: one boat each, for as long as the player is near enough to look (T-601). */
+/**
+ * Fleets as they are met: one boat each, for as long as the player is near enough to look (T-601).
+ * And captains, in the same way (T-702).
+ */
 
 const fleetOf = (game: Game, { fleet }: Boat): Fleet | null =>
   game.fleets.find((f) => f.id === fleet) ?? null;
 
+/** How near the player anything has to come to be a boat: just out of sight, however good the eyes aboard. */
+const nearFor = (game: Game) => Math.max(TRAFFIC.appear[1], sightOf(game) * 1.1);
+
 /** Give a boat to every fleet that has come near enough to the player and hasn't got one. */
 export function callFleets(game: Game): void {
-  // Just out of sight, however good the eyes aboard are.
-  const near = Math.max(TRAFFIC.appear[1], sightOf(game) * 1.1);
+  const near = nearFor(game);
   for (const fleet of game.fleets) {
     const at = placeOf(game, fleet);
     if (dist(at, game.ship) > near || !isSafe(at)) continue;
@@ -72,4 +82,120 @@ export function countLosses(game: Game, boat: Boat): void {
 /** A fleet's boat has been beaten, and that is the end of the fleet, and of the raid if it was one. */
 export function loseFleet(game: Game, boat: Boat): void {
   callHome(game, (f) => f.id === boat.fleet);
+}
+
+// ---- Captains
+
+export const boatOfCaptain = (game: Game, { id }: Captain): Boat | null =>
+  game.boats.find((b) => b.captain === id) ?? null;
+
+/** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
+export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
+  const { ship, habit } = captain;
+  const { pace = 1 }: Habit = HABITS[habit];
+  const speed = HULLS[ship.kind].speed * CAPTAINS.pace * pace * (ship.hungry ? CREW.hungry : 1);
+  const days = Math.min(REALM.voyage, wayTo(game, from, to) / (speed * DAY_SECONDS));
+  // Never there already, so that there is a way to be on.
+  const lands = game.tick + Math.max(2 * TRAFFIC.think, ticksIn(days));
+  Object.assign(captain, { island: to, leg: { from, left: game.tick, lands } });
+}
+
+/** Where a captain is, by the numbers. */
+export const whereabouts = (game: Game, { leg, island }: Captain): Vec =>
+  leg ? placeOf(game, { ...leg, to: island }) : landOf(game, island);
+
+/** The island nearest a place, leaving out the hub, where nobody goes. */
+export function nearestIsland({ world }: Game, at: Vec): number {
+  let best = -1;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const island of world.islands) {
+    const d = dist(island, at);
+    if (d >= nearest || world.regions[island.region]?.ring === "hub") continue;
+    best = island.id;
+    nearest = d;
+  }
+  return best;
+}
+
+/** Whether a captain is somewhere to be met: on a way, or with orders that keep them out of harbour. */
+const isOut = (game: Game, { leg, order, ready }: Captain): boolean =>
+  leg !== null || (game.tick >= ready && (order?.kind === "escort" || order?.kind === "patrol"));
+
+/** Give a boat to every captain who is out and near enough, and see to those who have one. */
+export function callCaptains(game: Game): void {
+  const near = nearFor(game);
+  for (const captain of game.captains) {
+    const boat = boatOfCaptain(game, captain);
+    if (boat) {
+      keepUp(game, captain, boat);
+      continue;
+    }
+    if (!isOut(game, captain)) continue;
+    const at = whereabouts(game, captain);
+    // They go wherever there is land, which is farther out than other people think wise.
+    if (dist(at, game.ship) > near || Math.hypot(at.x, at.y) > DISC.radius * TRAFFIC.lost) continue;
+    game.boats.push(boatFor(game, captain, at));
+  }
+}
+
+/** What the boat and the captain's own ship have in common, copied so that neither changes the other. */
+const conditionOf = ({ kind, hands, hull, rig, hungry, meal, hold, gear }: Ship) => ({
+  ...{ kind, hands, hull, rig, hungry, meal },
+  hold: { ...hold },
+  gear: [...gear],
+});
+
+/** The boat a captain is seen as: their own ship, nobody else's idea of it. */
+function boatFor(game: Game, captain: Captain, at: Vec): Boat {
+  const { id, called, ship, island } = captain;
+  const to = landOf(game, island);
+  const heading = Math.atan2(to.y - at.y, to.x - at.x);
+  const clear = clearWaterNear(game.world, at, HULLS[ship.kind].radius, 0, heading);
+  const afloat = { speed: 0, turn: 0, rudder: 0, sail: 2, anchored: false, aground: null } as const;
+  return {
+    id: game.nextBoat++,
+    kind: "patrol",
+    name: called,
+    ship: { ...conditionOf(ship), ...afloat, ...clear, heading },
+    coin: 0,
+    bound: null,
+    mood: "sailing",
+    shy: 0,
+    captain: id,
+  };
+}
+
+/**
+ * The boat is as the captain's ship is, and the captain is where the boat is. One with no reason to
+ * be out goes from sight once it is in harbour.
+ */
+function keepUp(game: Game, captain: Captain, boat: Boat): void {
+  const { x, y, heading } = boat.ship;
+  Object.assign(boat.ship, conditionOf(captain.ship));
+  Object.assign(captain.ship, { x, y, heading });
+  const { leg, order } = captain;
+  if (order?.kind === "escort") {
+    keepPlace(game, captain, boat);
+    return;
+  }
+  const isDone = leg === null && (order === null || order.kind === "raid");
+  if (isDone && (boat.ship.anchored || dist(boat.ship, game.ship) > sightOf(game)))
+    game.boats = game.boats.filter((b) => b !== boat);
+}
+
+/**
+ * An escort is in harbour when the player is, and otherwise on a way that starts near its boat and
+ * ends near the player: so when the boat is lost from sight, the number goes on from there.
+ */
+function keepPlace(game: Game, captain: Captain, boat: Boat): void {
+  const depot = depotHere(game);
+  if (depot?.harbour && dist(boat.ship, game.ship) <= COMPANY.beside)
+    Object.assign(captain, { island: depot.island, leg: null });
+  else setOut(game, captain, nearestIsland(game, game.ship), nearestIsland(game, boat.ship));
+}
+
+/** A captain of the player's no more, and nor is the boat, if there was one. */
+export function letGo(game: Game, captain: Captain): void {
+  game.captains = game.captains.filter((c) => c !== captain);
+  game.boats = game.boats.filter((b) => b.captain !== captain.id);
 }

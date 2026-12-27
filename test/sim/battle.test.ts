@@ -32,7 +32,9 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import type { Battle, BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, fighterFor, hex, meetAtSea, setBattle } from "../helpers/battle";
+import { command } from "../helpers/captains";
 import { noPowers, ofType } from "../helpers/game";
+import { luckyRng } from "../helpers/rng";
 
 const copy = <T>(value: T): T => structuredClone(value);
 const at = (game: Game, who: number) => game.battle?.fighters[who] as Fighter;
@@ -439,11 +441,6 @@ describe("boarding", () => {
   });
 });
 
-/** Make the next numbers from the generator come out low, so everything hits. */
-function luckyRng(test: (rng: Rng) => boolean): Rng {
-  for (let s = 0; s < 100_000; s++) if (test({ s })) return { s };
-  throw new Error("no luck at all");
-}
 const allLow = (n: number) =>
   luckyRng((rng) => Array.from({ length: n }, () => next(rng)).every((v) => v < 0.2));
 
@@ -628,21 +625,23 @@ describe("the current", () => {
   it("moves every ship one hex each so many rounds, even bow to stern", () => {
     for (const to of [0, 3] as Facing[]) {
       const game = facingOff({}, {}, 1);
-      // The one alongside is beaten, and lies there. The other is too far off to matter.
+      // The one alongside is beaten, and lies there. The one it came with is too far off to matter.
       const far = addBoat(game, { gear: [] });
-      game.battle?.fighters.push(
+      game.battle?.fighters.splice(
+        1,
+        0,
         fighterFor(game, far, { at: hex(0, FIELD.radius - 1), facing: 1 }),
       );
-      at(game, 1).out = "struck";
+      at(game, 2).out = "struck";
       Object.assign(game.battle as object, { drift: { to, every: 2 } });
       const drifted = () =>
         notes(fight(game, { do: "end" })).flatMap((n) =>
-          n.what === "drifted" && n.who < 2 ? [[n.who, n.to]] : [],
+          n.what === "drifted" && n.who !== 1 ? [[n.who, n.to]] : [],
         );
       expect(drifted()).toEqual([]);
       const moved = [
         [0, ahead(hex(0, 0), to)],
-        [1, ahead(hex(1, 0), to)],
+        [2, ahead(hex(1, 0), to)],
       ];
       expect(drifted().toSorted()).toEqual(moved);
     }
@@ -817,7 +816,8 @@ describe("more than one a side", () => {
   function crowd(): Game {
     const game = facingOff({ hands: 5 }, { hands: 2 }, 1);
     const second = addBoat(game, { hands: 2 });
-    const friend = addBoat(game, { hands: 5 });
+    const friend = addBoat(game, { hands: 5 }, "patrol");
+    friend.captain = command(game, { hands: 5 }).id;
     game.battle?.fighters.push(fighterFor(game, second, { at: hex(-1, 0), facing: 1 }));
     game.battle?.fighters.push({
       ...fighterFor(game, friend, { at: hex(-2, 0), facing: 1 }),
