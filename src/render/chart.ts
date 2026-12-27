@@ -1,10 +1,12 @@
 import type { PowerId } from "../content/powers";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
-import { currentAt, windAt } from "../sim/fields";
+import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
+import { windOver } from "../sim/handling";
 import { controlled } from "../sim/regions";
+import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
@@ -13,6 +15,7 @@ import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
+import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
 import { Layer } from "./layer";
@@ -173,10 +176,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawDepths(ctx, near, px);
   drawSoundings(ctx, scene, px);
   drawLitWater(ctx, scene, time);
-  drawFlow(ctx, art.world, scene, time, px);
+  drawFlow(ctx, scene, time, px);
+  drawEdgeWaters(ctx, scene, time, px);
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   drawLand(ctx, near, px);
+  drawPassing(ctx, scene, time, px);
   drawNight(ctx, time);
 
   useWorld();
@@ -197,6 +202,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
     drawOwners(to, game, realms, camera, whole);
     if (whole) drawHolders(to, art, camera, realms.regions, ours);
   });
+  drawEdgeMarks(ctx, scene, time, whole);
   drawNames(ctx, art, scene, near, realms);
   drawHoldings(ctx, scene, whole);
   drawCaptains(ctx, game, camera, scene.boats, whole);
@@ -296,8 +302,7 @@ function drawDepths(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number
 /** Short moving strokes: ink for wind everywhere, light for current where it is strong. */
 function drawFlow(
   ctx: CanvasRenderingContext2D,
-  world: World,
-  { camera }: Scene,
+  { camera, game }: Scene,
   time: number,
   px: number,
 ): void {
@@ -311,7 +316,7 @@ function drawFlow(
       const spot = { x: (i + scatter(i, j, 1)) * gap, y: (j + scatter(i, j, 2)) * gap };
       if (Math.hypot(spot.x, spot.y) > DISC.radius) continue;
 
-      const wind = windAt(world.wind, spot, time);
+      const wind = windOver(game, spot);
       const w = (time * 0.24 + scatter(i, j, 3)) % 1;
       ctx.strokeStyle = INK;
       ctx.globalAlpha = Math.sin(w * Math.PI) * 0.34;
@@ -319,7 +324,7 @@ function drawFlow(
       stroke(ctx, spot, wind.to, (w - 0.5) * 90 * px, 30 * wind.strength * px);
 
       const current = currentAt(spot);
-      const speed = Math.hypot(current.x, current.y);
+      const speed = Math.hypot(current.x, current.y) * currentShare(game, spot);
       if (speed < 7) continue;
       const c = (time * 0.4 + scatter(i, j, 4)) % 1;
       const from = { x: spot.x + gap / 2, y: spot.y + gap / 2 };

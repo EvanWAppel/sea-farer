@@ -10,6 +10,7 @@ import { type Game, newGame, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
 import { int, next, pick, seedRng } from "../../src/sim/rng";
+import { isRich } from "../../src/sim/sites";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
@@ -113,11 +114,15 @@ describe("where the ports are", () => {
     const land = (w: typeof world) => ({
       regions: w.regions,
       islands: w.islands.map(({ seen, ...i }) => i),
-      sites: w.sites.map(({ id, kind, x, y, max }) => ({ id, kind, x, y, max })),
+      sites: w.sites.map(({ id, x, y }) => ({ id, x, y })),
       home: w.home,
       wind: w.wind,
     });
     expect(land(world)).toEqual(land(old));
+    // The rich ones were filled later, and nothing else about any of them is different.
+    const plainer = world.sites.filter((s) => !isRich(s));
+    expect(plainer.length).toBeGreaterThan(world.sites.length * 0.7);
+    for (const { id, kind, max } of plainer) expect(old.sites[id]).toMatchObject({ kind, max });
   });
 });
 

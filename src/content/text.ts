@@ -192,6 +192,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["Y / N", "Answer an envoy, or an offer"],
   ["V", "Where raiders are headed"],
   ["H", "Hail a boat alongside"],
+  ["B", "Feed whatever is alongside"],
   ["P", "Patch the hull"],
   ["Space", "Pause"],
   ["1 2 3", "Speed"],

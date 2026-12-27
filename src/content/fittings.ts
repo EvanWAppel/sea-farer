@@ -88,6 +88,13 @@ export const FITTINGS = {
     slot: "plate",
     effects: { speed: 1.06, current: 0.85 },
   },
+  keel: {
+    name: "A deeper keel",
+    about: "It goes down to where the water hasn't heard that it is leaving. Slow to be told, too.",
+    slot: "plate",
+    least: "cutter",
+    effects: { current: 0.6, hazards: 0.5, speed: 0.94, turn: 0.85 },
+  },
 
   // Holds.
   hold: {

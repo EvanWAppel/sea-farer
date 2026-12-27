@@ -141,6 +141,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
     (s) =>
       s.known &&
       safe(s) &&
+      !isHazardous(game, s) &&
       s.shutUntil === null &&
       s.stock >= 5 &&
       moodOf(s) === 0 &&
@@ -220,7 +221,39 @@ export function think(game: Game, bot: Bot): Command[] {
   if (bot.goal?.for === "look" && atGoal(game, bot.goal)) bot.goal = null;
   bot.goal ??= chooseGoal(game, bot);
   if (atGoal(game, bot.goal)) return ship.anchored ? [] : [{ type: "anchor", down: true }];
-  return sailToward(game, bot.goal.at);
+  return sailToward(game, wayRound(game, bot.goal.at));
+}
+
+/** Room to leave beside a hazard. */
+const WIDE = 120;
+
+/** Whether a place is in the reach of a hazard that is on the chart. */
+const isHazardous = ({ world }: Game, at: Vec): boolean =>
+  world.hazards.some((h) => h.known && dist(h, at) < h.reach);
+
+/** Where to steer for to get to a place, so as to go round whatever hazard on the chart is in the way. */
+export function wayRound({ ship, world }: Pick<Game, "ship" | "world">, to: Vec): Vec {
+  const far = dist(ship, to);
+  if (far === 0) return to;
+  const [ux, uy] = [(to.x - ship.x) / far, (to.y - ship.y) / far];
+  let first = { along: far, at: to };
+  for (const h of world.hazards) {
+    const room = h.reach + WIDE;
+    // Already in it, or going to it, there is no way round.
+    if (!h.known || dist(h, ship) < h.reach || dist(h, to) < h.reach) continue;
+    const along = (h.x - ship.x) * ux + (h.y - ship.y) * uy;
+    if (along <= 0 || along >= first.along) continue;
+    const off = { x: ship.x + ux * along - h.x, y: ship.y + uy * along - h.y };
+    const by = Math.hypot(off.x, off.y);
+    if (by >= room) continue;
+    // Past it on the side it is already nearer to, unless there is no coming back from there.
+    const side = by > 1 ? { x: off.x / by, y: off.y / by } : { x: -uy, y: ux };
+    const wide = h.reach + WIDE * 1.5;
+    const sides = [wide, -wide].map((w) => ({ x: h.x + side.x * w, y: h.y + side.y * w }));
+    const at = sides.find(safe);
+    if (at) first = { along, at };
+  }
+  return first.at;
 }
 
 function atGoal(game: Game, goal: Goal): boolean {

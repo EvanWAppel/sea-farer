@@ -1,9 +1,10 @@
 import type { Session } from "../app/session";
 import { wordsFor } from "../app/words";
+import { RICH_WORDS } from "../content/edge-words";
 import { GOODS } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
 import { HUD, SITE } from "../content/text";
-import { moodOf, siteInReach } from "../sim/sites";
+import { isRich, moodOf, siteInReach } from "../sim/sites";
 import { Bar } from "./Condition";
 
 /** A place to work, how much is left, and how it is taking it. */
@@ -21,6 +22,7 @@ export function SiteCard({ session }: { session: Session }) {
     <section class="card site" aria-label={words.name} data-mood={shut ? 0 : mood}>
       <h2 data-testid="site">{words.name}</h2>
       <p>{says}</p>
+      {!shut && mood === 0 && isRich(site) && <p data-testid="rich">{RICH_WORDS}</p>}
       {!shut && (
         <>
           <dl>

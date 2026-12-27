@@ -1,7 +1,8 @@
+import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
-import { passBeasts } from "./beasts";
+import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
@@ -9,7 +10,7 @@ import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
-import { handlingOf } from "./handling";
+import { anchorOf, handlingOf } from "./handling";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { loseShip } from "./loss";
@@ -121,7 +122,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return command.set > 0 ? weighAnchor(game) : [];
     case "anchor":
       if (!command.down) return weighAnchor(game);
-      if (!canAnchor(ship, effectsOf(game).anchor)) return [{ type: "anchor-dragged" }];
+      if (!canAnchor(ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       // Anchoring at a place to work means getting to work. A finished job is handed over even if
@@ -134,8 +135,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
     case "patch":
       return patch(game);
     case "jettison":
-      ship.hold[command.good] -= Math.min(command.amount, ship.hold[command.good]);
-      return [];
+      return jettison(game, command.good, command.amount);
     case "store":
       return store(game, command.good, command.amount);
     case "load":
@@ -236,6 +236,13 @@ function weighAnchor(game: Game): GameEvent[] {
   return events;
 }
 
+/** Over the side with it. Food may be missed by nobody aboard and still be noticed. */
+function jettison(game: Game, good: Good, amount: number): GameEvent[] {
+  const thrown = Math.min(amount, game.ship.hold[good]);
+  game.ship.hold[good] -= thrown;
+  return good === "provisions" ? throwFood(game, thrown) : [];
+}
+
 /** A quick mend at sea: enough to keep the water out. */
 function patch(game: Game): GameEvent[] {
   const { ship } = game;
@@ -330,5 +337,7 @@ function mendSelf(game: Game, days: number): void {
 
 function lose(game: Game, how: "lost-over-rim" | "sunk"): GameEvent[] {
   loseShip(game);
+  // Whatever had hold of it has nothing left to say.
+  for (const hazard of game.world.hazards) hazard.held = null;
   return [{ type: how }];
 }

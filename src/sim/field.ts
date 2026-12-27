@@ -1,6 +1,6 @@
 import { FIELD } from "../content/battle";
 import { DISC } from "../content/tuning";
-import { currentAt, windAt } from "./fields";
+import { currentAt } from "./fields";
 import { dist, polar, type Vec } from "./geometry";
 import {
   ahead,
@@ -14,6 +14,7 @@ import {
   hexPoint,
   sameHex,
 } from "./hex";
+import { windIn } from "./relics";
 import { type Battle, type Game, secondsOf } from "./state";
 import { coastRadius, type World } from "./world";
 
@@ -144,7 +145,7 @@ export type Field = Pick<Battle, "land" | "wind" | "drift"> & { places: [Hex, He
 /** The sea around two ships, as a map to fight on. `places` are where the two of them start. */
 export function fieldAround(game: Game, a: Vec, b: Vec): Field {
   const { centre, land } = wetterPlace(game.world, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const wind = windAt(game.world.wind, centre, secondsOf(game));
+  const wind = windIn(game.world, centre, secondsOf(game));
   return {
     land,
     wind: { to: facingOf(wind.to), strength: wind.strength },

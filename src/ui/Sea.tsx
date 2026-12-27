@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
+import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
+import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
@@ -172,6 +174,12 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         const boat = boatToHail(session.game);
         if (boat) order({ type: "hail", boat: boat.id });
         else session.reply(REFUSED["too-far"]);
+      },
+      KeyB: () => {
+        const give = edgeHere(session.game)?.give;
+        if (!give) session.reply(EDGE_CARD.nothing);
+        else if (give.bar) session.reply(give.bar);
+        else order(give.order);
       },
       KeyC: () => {
         if (offersHere(session.game).length > 0) show("claim");

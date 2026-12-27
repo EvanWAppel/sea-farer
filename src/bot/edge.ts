@@ -1,0 +1,91 @@
+import type { FittingId } from "../content/fittings";
+import { GOODS, type Good } from "../content/goods";
+import type { HullId } from "../content/hulls";
+import { TICKS_PER_SECOND } from "../content/tuning";
+import { newGame, step } from "../sim/game";
+import { sailToward } from "../sim/pilot";
+import { repairBill } from "../sim/port";
+import { isRich, moodOf, type Site, siteInReach } from "../sim/sites";
+import { isHeld } from "../sim/state";
+import { atCoast, islandById } from "../sim/world";
+import { anchorage, offCoast, wayRound } from "./bot";
+import { deal, flee } from "./hunt";
+
+/** A ship to send out, with its crew and what is fitted. */
+export interface Outfit {
+  kind: HullId;
+  hands: number;
+  gear: FittingId[];
+}
+
+/** How one trip from home to a site and back went. */
+export interface Trip {
+  /** What came back is worth, less what was eaten and what mending the ship takes. */
+  coin: number;
+  minutes: number;
+  hull: number;
+  rig: number;
+  lost: boolean;
+}
+
+/** Provisions packed for each hand. */
+const PACKED = 4;
+const LIMIT = 25 * 60 * TICKS_PER_SECOND;
+
+/** Sail from home to a site everybody knows about, work it until it minds or the hold is full, and go home. */
+export function trip(seed: string, { kind, hands, gear }: Outfit, site: number): Trip {
+  const game = newGame(seed);
+  const { ship, world } = game;
+  Object.assign(ship, { kind, hands, gear: [...gear] });
+  const packed = hands * PACKED;
+  ship.hold.provisions = packed;
+  for (const h of world.hazards) h.known = true;
+  const goal = world.sites[site] as Site;
+  const home = islandById(world, game.home);
+  let isDone = false;
+  while (game.tick < LIMIT && game.losses === 0) {
+    const urgent = deal(game, false) ?? flee(game, false);
+    if (urgent) step(game, urgent);
+    else if (!isDone && ship.anchored && siteInReach(game)?.id === site) {
+      const events = step(game, game.work ? [] : [{ type: "work", on: true }]);
+      isDone = events.some((e) =>
+        ["hold-full", "site-empty", "site-shut", "refused"].includes(e.type),
+      );
+      if (moodOf(goal) === 2) isDone = true;
+    } else if (isDone && atCoast(home, ship)) break;
+    else {
+      const at = isDone
+        ? offCoast(game, home.id, Math.atan2(ship.y - home.y, ship.x - home.x))
+        : anchorage(game, goal);
+      const isThere = !isDone && siteInReach(game)?.id === site;
+      step(game, isThere ? [{ type: "anchor", down: true }] : sailToward(game, wayRound(game, at)));
+    }
+    for (let i = 1; i < 5 && !isHeld(game); i++) step(game, []);
+  }
+  const worth = (Object.keys(ship.hold) as Good[]).reduce(
+    (sum, good) => sum + ship.hold[good] * GOODS[good].value,
+    0,
+  );
+  const bill = repairBill(game);
+  const { timber, canvas } = GOODS;
+  const mending =
+    "coin" in bill ? bill.coin : bill.timber * timber.value + bill.canvas * canvas.value;
+  const isLost = game.losses > 0 || game.tick >= LIMIT;
+  return {
+    coin: isLost ? 0 : worth - packed * GOODS.provisions.value - mending,
+    minutes: game.tick / TICKS_PER_SECOND / 60,
+    hull: 100 - ship.hull,
+    rig: 100 - ship.rig,
+    lost: isLost,
+  };
+}
+
+/** The sites worth comparing on a planet: those near home, and the rich ones out at the rim. */
+export function sitesToTry(seed: string): { inner: Site[]; rim: Site[] } {
+  const { world } = newGame(seed);
+  const ringOf = (s: Site) => world.regions[s.region]?.ring;
+  return {
+    inner: world.sites.filter((s) => ringOf(s) === "inner"),
+    rim: world.sites.filter((s) => ringOf(s) === "rim" && isRich(s)),
+  };
+}

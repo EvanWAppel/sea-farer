@@ -98,16 +98,30 @@ function addEdge(game: Game): void {
   if (!land) throw new Error("no empty islands");
   world.landmarks = [{ id: "stairs", island: land.id, told: false }];
   world.hazards = [
-    { id: 0, kind: "light", region, x, y, reach: 600, phase: 0.25, known: true },
-    { id: 1, kind: "wave", region, x: x + 900, y, reach: 300, phase: 0, known: false },
+    { id: 0, kind: "light", region, x, y, reach: 600, phase: 0.25, known: true, held: 2.5 },
+    { id: 1, kind: "wave", region, x: x + 900, y, reach: 300, phase: 0, known: false, held: null },
   ];
   world.relics = [
-    { id: 0, kind: "stiller", region, x, y: y + 700, until: tick + ticksIn(2), known: true },
-    { id: 1, kind: "ear", region, x, y: y - 700, until: null, known: false },
+    {
+      id: 0,
+      kind: "stiller",
+      region,
+      x,
+      y: y + 700,
+      until: tick + ticksIn(2),
+      known: true,
+      toward: 0,
+    },
+    { id: 1, kind: "ear", region, x, y: y - 700, until: null, known: false, toward: 0 },
   ];
+  const site = world.sites.length;
+  const ore = siteOf(game, "ore");
+  world.sites.push({ ...ore, id: site, region, island: null, x, y, stock: 90, max: 90 });
+  const until = tick + ticksIn(0.4);
+  const wild = { next: tick, had: 0, site: null };
   game.beasts = [
-    { id: 1, kind: "hush", x: 900, y: 900, heading: 1.5, until: tick + ticksIn(3), known: true },
-    { id: 2, kind: "visitor", x, y, heading: 0, until: tick + ticksIn(0.4), known: false },
+    { id: 1, kind: "hush", x: 900, y: 900, heading: 1.5, until, known: true, ...wild },
+    { id: 2, kind: "visitor", x, y, heading: 0, until, known: false, ...wild, site },
   ];
   game.nextBeast = 3;
   game.hub = { ...game.hub, stage: "open", ready: tick + ticksIn(4), cleared: true, tries: 1 };

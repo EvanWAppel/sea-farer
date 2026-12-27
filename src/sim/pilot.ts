@@ -1,11 +1,11 @@
 import { HULLS } from "../content/hulls";
 import { HELM, RIM } from "../content/tuning";
-import { currentAt, windAt } from "./fields";
+import { currentAt } from "./fields";
 import { dist, TAU, type Vec, wrap } from "./geometry";
-import { handlingFor, handlingOf } from "./handling";
+import { anchorOf, handlingAt, handlingOf } from "./handling";
+import { going, windIn } from "./relics";
 import { canAnchor, type Handling, type Rudder, type Sail, type Ship, sailPower } from "./sailing";
 import { type Command, type Game, isNight, secondsOf } from "./state";
-import { effectsOf } from "./trades";
 import { coastRadius, type Island, type World } from "./world";
 
 /** A ship and all its pilot needs to know. The same pilot sails every boat, and the bot's. */
@@ -15,12 +15,15 @@ export interface Sailor {
   /** Game seconds. */
   time: number;
   how: Handling;
+  /** Whether it is the one the wind comes round after, where the bellows are going. */
+  leads: boolean;
 }
 
-/** The player's ship, or any other afloat in the game. */
-export function sailorOf(game: Game, ship: Ship = game.ship): Sailor {
-  const how = ship === game.ship ? handlingOf(game) : handlingFor(ship, isNight(game));
-  return { ship, world: game.world, time: secondsOf(game), how };
+/** The player's ship, as it would be `at` a place, or any other afloat in the game. */
+export function sailorOf(game: Game, ship: Ship = game.ship, at: Vec = ship): Sailor {
+  const leads = ship === game.ship;
+  const how = leads ? handlingOf(game, at) : handlingAt(game, ship, isNight(game));
+  return { ship, world: game.world, time: secondsOf(game), how, leads };
 }
 
 const COURSES = 48;
@@ -54,8 +57,9 @@ function clearAhead(near: readonly Island[], from: Vec, heading: number, far: nu
 
 /** Every heading the sails can stand, or an engine push along, with how fast each one gains on a place, starting from `from`. */
 function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: number }[] {
-  const { ship, world, time, how } = sailor;
-  const wind = windAt(world.wind, from, time);
+  const { ship, world, time, how, leads } = sailor;
+  const wind = windIn(world, from, time);
+  const isLed = leads && going(world, "bellows", from) !== null;
   const current = currentAt(from);
   const away = dist(from, to);
   const ux = (to.x - from.x) / away;
@@ -64,7 +68,7 @@ function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: num
 
   const courses: { heading: number; gain: number }[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
-    const power = sailPower(heading - wind.to - Math.PI, how.noSail);
+    const power = isLed ? 1 : sailPower(heading - wind.to - Math.PI, how.noSail);
     const speed = top * Math.max(power * wind.strength * how.speed, how.thrust);
     if (speed === 0) continue;
     const gain =
@@ -77,7 +81,7 @@ function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: num
 /** Whether full sail on the best course from here would carry the ship away from the rim. */
 export function canReturn(game: Game, from: Vec = game.ship): boolean {
   if (from.x === 0 && from.y === 0) return true;
-  return gains(sailorOf(game), from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
+  return gains(sailorOf(game, game.ship, from), from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
 }
 
 /**
@@ -90,8 +94,8 @@ export type EdgeRisk = (typeof EDGE_RISKS)[number];
 
 export function edgeRisk(game: Game): EdgeRisk {
   const { ship } = game;
-  const { anchor } = effectsOf(game);
-  const holds = canAnchor(ship, anchor);
+  const canHold = (at: Vec) => canAnchor(at, anchorOf(game, at));
+  const holds = canHold(ship);
   const returns = canReturn(game);
   if (!returns && !holds) return "lost";
   if (ship.anchored) return returns ? "none" : "stuck";
@@ -101,10 +105,10 @@ export function edgeRisk(game: Game): EdgeRisk {
     x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * seconds,
     y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * seconds,
   });
-  if (holds && !canAnchor(ahead(RIM.last), anchor)) return "last";
+  if (holds && !canHold(ahead(RIM.last))) return "last";
   if (!returns) return "stuck";
   const soon = ahead(RIM.warning);
-  return canReturn(game, soon) && canAnchor(soon, anchor) ? "none" : "near";
+  return canReturn(game, soon) && canHold(soon) ? "none" : "near";
 }
 
 /** The heading that gains on a place fastest, given the wind, the current and the land. */

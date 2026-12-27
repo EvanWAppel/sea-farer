@@ -536,8 +536,17 @@ export class Session {
       case "relic-stopped":
       case "beast-seen":
       case "beast-gone":
-      case "beast-ate": {
+      case "beast-ate":
+      case "beast-fed":
+      case "beast-brought":
+      case "beast-leaving":
+      case "carried-off": {
         const { text, urgent } = edgeLine(this.game, event);
+        // The ship is somewhere else all at once, so nothing is drawn on the way.
+        if (event.type === "carried-off") {
+          this.#before = null;
+          this.wake = [];
+        }
         if (urgent) this.#alert(text);
         else this.notify(text);
         break;

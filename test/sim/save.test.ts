@@ -159,6 +159,15 @@ describe("saves from older versions", () => {
       [(g) => Object.assign(g.world, { regions: [{}] }), /damaged \(regions\)/],
       [(g) => Object.assign(g.world, { wind: 3 }), /damaged \(wind\)/],
     ];
+    const places: typeof cases = [
+      [(g) => Object.assign(g.world, { sites: [null] }), /damaged \(sites\)/],
+      [(g) => Object.assign(g.world, { ports: [null] }), /damaged \(ports\)/],
+    ];
+    for (const [change, why] of places) {
+      const file = JSON.parse(fixture("save-v7"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file))).toThrow(why);
+    }
     for (const name of ["save-v1", "save-v2", "save-v3"])
       for (const [change, why] of cases) {
         const file = JSON.parse(fixture(name));
@@ -472,6 +481,17 @@ const AT_SEA: Damage[] = [
   ["hazards", (g) => (g.world.hazards[1].x = 1e5)],
   ["hazards", (g) => (g.world.hazards[1].reach = -1)],
   ["hazards", (g) => (g.world.hazards[1].phase = 2)],
+  ["hazards", (g) => (g.world.hazards[0].held = -1)],
+  ["hazards", (g) => delete g.world.hazards[1].held],
+  ["relics", (g) => (g.world.relics[0].toward = null)],
+  ["beasts", (g) => (g.beasts[0].next = 1e11)],
+  ["beasts", (g) => (g.beasts[0].had = 0.5)],
+  // A hush with a site, an island without one, one that is somewhere else, and one not last.
+  ["beasts", (g) => (g.beasts[0].site = g.world.sites.length - 1)],
+  ["beasts", (g) => (g.beasts[1].site = null)],
+  ["beasts", (g) => (g.beasts[1].site = 0)],
+  ["beasts", (g) => (g.beasts[1].x += 5)],
+  ["beasts", (g) => (g.beasts[1].kind = "hush")],
   ["relics", (g) => (g.world.relics[0].kind = "kettle")],
   ["relics", (g) => (g.world.relics[0].region = 999)],
   ["relics", (g) => (g.world.relics[0].until = g.tick + 101 * DAY)],

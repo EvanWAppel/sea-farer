@@ -106,6 +106,12 @@ export interface Beast extends Vec {
   until: number;
   /** Whether the player has seen it. */
   known: boolean;
+  /** The tick it next does something: eats, brings something up, or gives warning. */
+  next: number;
+  /** Provisions the player has thrown to it. */
+  had: number;
+  /** Where it can be worked, if it can: always the last site in the list, which leaves when it does. */
+  site: number | null;
 }
 
 /** Everything a card can be about. */
@@ -631,6 +637,11 @@ export type GameEvent =
   | { type: "beast-seen"; beast: BeastKind }
   | { type: "beast-gone"; beast: BeastKind }
   | { type: "beast-ate"; beast: BeastKind; good: Good; amount: number }
+  /** It has been given enough, has brought something up, is about to go, or took the player along. */
+  | { type: "beast-fed"; beast: BeastKind }
+  | { type: "beast-brought"; beast: BeastKind; good: Good }
+  | { type: "beast-leaving"; beast: BeastKind }
+  | { type: "carried-off"; beast: BeastKind }
   /** Only from ports the player has seen. */
   | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */

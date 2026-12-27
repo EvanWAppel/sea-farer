@@ -326,17 +326,16 @@ export function faultInLand(world: unknown, home: unknown): Fault {
   return null;
 }
 
+/** Whether the places on sound land are. The edge is laid out around them, so an old save has to answer first. */
+export const faultInPlaces = (game: Rec, world: Rec): Fault =>
+  faultInSites(game, world) ?? faultInPorts(game, world);
+
 function faultInWorld(game: Rec): Fault {
   const land = faultInLand(game.world, game.home);
   if (land) return land;
   const world = game.world as Rec;
   if (!count(game.region, (world.regions as Rec[]).length - 1)) return "region";
-  return (
-    faultInSites(game, world) ??
-    faultInPorts(game, world) ??
-    faultInWind(world.wind) ??
-    faultInOddities(game, world)
-  );
+  return faultInPlaces(game, world) ?? faultInWind(world.wind) ?? faultInOddities(game, world);
 }
 
 /** Landmarks, and what is in the water. */
@@ -355,12 +354,17 @@ function faultInOddities({ tick }: Rec, world: Rec): Fault {
   const okPlace = (p: Rec, i: number) =>
     p.id === i && point(p) && flag(p.known) && count(p.region, (regions as Rec[]).length - 1);
   const okHazard = (h: Rec, i: number) =>
-    okPlace(h, i) && oneOf(h.kind, HAZARD_KINDS) && upTo(h.reach, 5000) && share(h.phase);
+    okPlace(h, i) &&
+    oneOf(h.kind, HAZARD_KINDS) &&
+    upTo(h.reach, 5000) &&
+    share(h.phase) &&
+    (h.held === null || upTo(h.held, 100));
   if (!list(hazards, LIMITS.oddities) || !hazards.every(okHazard)) return "hazards";
   // Fed more than once, one can have a while to go.
   const okRelic = (r: Rec, i: number) =>
     okPlace(r, i) &&
     oneOf(r.kind, RELIC_KINDS) &&
+    num(r.toward) &&
     (r.until === null || soon(r.until, tick as number, 100));
   return list(relics, LIMITS.oddities) && relics.every(okRelic) ? null : "relics";
 }
@@ -813,9 +817,16 @@ function faultInHub({ hub, battle, tick }: Rec): Fault {
   return isRecord(battle) && "works" in battle !== (fight === "machine") ? "hub" : null;
 }
 
-function faultInBeasts({ beasts, nextBeast, tick }: Rec): Fault {
+function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
   if (!count(nextBeast, RICH) || !list(beasts, LIMITS.beasts)) return "beasts";
-  if (new Set(beasts.map((b) => b.id)).size !== beasts.length) return "beasts";
+  // There is never more than one of a kind.
+  for (const what of ["id", "kind"])
+    if (new Set(beasts.map((b) => b[what])).size !== beasts.length) return "beasts";
+  // An island for the day is worked at the last site in the list, which goes when it does.
+  const { sites } = world as { sites: Rec[] };
+  const last = sites.at(-1);
+  const isOnSite = (b: Rec) =>
+    last !== undefined && b.site === last.id && b.x === last.x && b.y === last.y;
   const okBeast = (b: Rec) =>
     count(b.id) &&
     b.id < nextBeast &&
@@ -823,7 +834,10 @@ function faultInBeasts({ beasts, nextBeast, tick }: Rec): Fault {
     point(b) &&
     num(b.heading) &&
     soon(b.until, tick as number, 30) &&
-    flag(b.known);
+    flag(b.known) &&
+    soon(b.next, tick as number, 30) &&
+    count(b.had, HEAPS) &&
+    (b.kind === "visitor" ? isOnSite(b) : b.site === null);
   return beasts.every(okBeast) ? null : "beasts";
 }
 

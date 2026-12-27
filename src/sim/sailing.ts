@@ -1,8 +1,9 @@
 import type { Gear, Goods } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
 import { CURRENT, HELM, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
-import { currentAt, type Wind, windAt } from "./fields";
+import { currentAt, type Wind } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
+import { windIn } from "./relics";
 import { coastRadius, type Island, type World } from "./world";
 
 export type Sail = 0 | 1 | 2;
@@ -93,7 +94,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
     return null;
   }
 
-  const wind = windAt(world.wind, ship, time);
+  const wind = windIn(world, ship, time);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
   const set = HELM.sails[ship.sail] as number;
   // An engine helps most when the wind helps least, and stops with the sails furled.

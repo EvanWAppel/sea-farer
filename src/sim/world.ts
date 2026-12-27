@@ -5,7 +5,7 @@ import { type Landmark, placeLandmarks } from "./landmarks";
 import { makePorts, type Port } from "./market";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
-import { makeSites, type Site } from "./sites";
+import { enrich, makeSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
@@ -187,7 +187,7 @@ export function generateWorld(seed: string): World {
   const land = { regions, islands, home: home.id };
   const sites = makeSites(rng, land);
   const ports = makePorts(rng, land);
-  return {
+  const world = {
     ...land,
     wind,
     sites,
@@ -195,6 +195,8 @@ export function generateWorld(seed: string): World {
     slack: 1,
     ...makeOddities(seed, { ...land, sites, ports }),
   };
+  enrich(seedRng(`riches:${seed}`), world);
+  return world;
 }
 
 /**
@@ -207,5 +209,9 @@ export function makeOddities(
 ): Pick<World, "landmarks" | "hazards" | "relics"> {
   const landmarks = placeLandmarks(seedRng(`landmarks:${seed}`), land);
   const hazards = makeHazards(seedRng(`hazards:${seed}`), land);
-  return { landmarks, hazards, relics: makeRelics(seedRng(`relics:${seed}`), land) };
+  return {
+    landmarks,
+    hazards,
+    relics: makeRelics(seedRng(`relics:${seed}`), { ...land, hazards }),
+  };
 }

@@ -2,7 +2,7 @@ import { CLAIM } from "../content/holdings";
 import { HULL, RIG, START } from "../content/tuning";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
-import { faultInLand, findFault, isRecord, type Rec } from "./faults";
+import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
 import { sealed } from "./hub";
 import { makePorts } from "./market";
 import { seatPowers } from "./powers";
@@ -60,7 +60,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = makeSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [] } as unknown as Game);
+  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -116,9 +116,10 @@ function addEdge(old: unknown): unknown {
   if (!isRecord(old) || !isRecord(old.world)) return old;
   const { world } = old;
   // As with sites: an unsound planet gets none, and is reported by the caller.
-  const odd = faultInLand(world, old.home)
-    ? { landmarks: [], hazards: [], relics: [] }
-    : makeOddities(String(old.seed), world as unknown as World);
+  const odd =
+    faultInLand(world, old.home) || faultInPlaces(old, world)
+      ? { landmarks: [], hazards: [], relics: [] }
+      : makeOddities(String(old.seed), world as unknown as World);
   const planet = { ...world, slack: 1, ...odd };
   return { ...old, world: planet, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
 }

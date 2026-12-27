@@ -1,0 +1,29 @@
+/* The edge: old machinery alongside, and whatever is swimming about. */
+.edge strong {
+  font-weight: 400;
+}
+
+.edge:not(:last-child) {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 0.8rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  text-align: left;
+}
+
+.edge:not(:last-child) h2 {
+  white-space: nowrap;
+}
+
+.edge:not(:last-child) > p {
+  display: none;
+}
+
+.edge:not(:last-child) strong {
+  font-style: italic;
+  font-size: 0.92rem;
+}
+
+.edge:not(:last-child) button {
+  grid-area: 1 / 2 / 3;
+}

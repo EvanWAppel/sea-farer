@@ -4,7 +4,6 @@ import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { CREW, DAY_SECONDS } from "../content/tuning";
 import { noGoods, roomIn } from "../sim/cargo";
-import { windAt } from "../sim/fields";
 import type { Game } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
 import { askingPrice, roomAt } from "../sim/holdings";
@@ -12,6 +11,7 @@ import { type Port, priceOf } from "../sim/market";
 import { isShut } from "../sim/port";
 import { militiaOf } from "../sim/raids";
 import { outerRing, regionOf } from "../sim/regions";
+import { windIn } from "../sim/relics";
 import { appetiteOf, daysLeft } from "../sim/stability";
 import { type Holding, secondsOf, ticksIn } from "../sim/state";
 import { islandById } from "../sim/world";
@@ -91,7 +91,7 @@ export const landAt = (game: Game, id: number) => islandById(game.world, id);
 
 /** Days it takes to sail between two places on the wind there is now, more or less. */
 export function daysBetween(game: Game, a: Vec, b: Vec): number {
-  const off = Math.atan2(b.y - a.y, b.x - a.x) - windAt(game.world.wind, a, secondsOf(game)).to;
+  const off = Math.atan2(b.y - a.y, b.x - a.x) - windIn(game.world, a, secondsOf(game)).to;
   const { upwind, downwind } = MAKES_GOOD;
   const share = upwind + ((downwind - upwind) * (1 + Math.cos(off))) / 2;
   return dist(a, b) / (HULLS[game.ship.kind].speed * share * DAY_SECONDS);
