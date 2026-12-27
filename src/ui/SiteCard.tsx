@@ -1,11 +1,13 @@
 import type { Session } from "../app/session";
+import { wordsFor } from "../app/words";
 import { GOODS } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
 import { HUD, SITE } from "../content/text";
+import { TRADES } from "../content/trades";
 import { inPort } from "../sim/port";
 import { moodOf, siteInReach } from "../sim/sites";
+import { atCoast, islandById } from "../sim/world";
 import { Bar } from "./ShipCard";
-import { wordsFor } from "./words";
 
 /** What there is to do right here: a site to work, or home to go ashore at. */
 export function SiteCard({ session, onPort }: { session: Session; onPort: () => void }) {
@@ -20,6 +22,22 @@ export function SiteCard({ session, onPort }: { session: Session; onPort: () => 
         </button>
       </section>
     );
+
+  // Close to home, or to where something aboard wants to go: anchoring is what's left to do.
+  if (!game.ship.anchored) {
+    const near = (id: number) => atCoast(islandById(game.world, id), game.ship);
+    const due = game.trades.find((t) => t.to !== null && near(t.to));
+    if (due || near(game.home))
+      return (
+        <section class="card site" aria-label={due ? TRADES[due.id].name : SITE.home}>
+          <h2>{due?.to != null ? islandById(game.world, due.to).name : SITE.home}</h2>
+          <p>{due ? SITE.arrive(TRADES[due.id].name) : SITE.homeAbout}</p>
+          <button type="button" class="primary" onClick={() => session.toggleAnchor()}>
+            {SITE.anchor} (E)
+          </button>
+        </section>
+      );
+  }
 
   const site = siteInReach(game);
   if (!site) return null;
@@ -38,7 +56,7 @@ export function SiteCard({ session, onPort }: { session: Session; onPort: () => 
           <dl>
             <dt>{GOODS[words.good].name}</dt>
             <dd>
-              {wordsFor(site.stock / site.max, SITE.left)}
+              {site.stock < 1 ? SITE.bare : wordsFor(site.stock / site.max, SITE.left)}
               <Bar share={site.stock / site.max} />
             </dd>
             <dt>{SITE.mood[mood]}</dt>

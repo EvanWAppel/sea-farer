@@ -1,4 +1,5 @@
 import type { Session } from "../app/session";
+import { daysUntil, endingOf, wordsFor } from "../app/words";
 import {
   GOOD_IDS,
   GOODS,
@@ -15,7 +16,6 @@ import { capacity, roomFor, weightOf } from "../sim/cargo";
 import type { Command, Game } from "../sim/game";
 import { canAfford, isFitted, repairCost, toHand } from "../sim/port";
 import { Modal } from "./Modal";
-import { daysUntil, endingOf, wordsFor } from "./words";
 
 interface Props {
   session: Session;
@@ -37,6 +37,7 @@ export function Port({ session, order, onLeave }: Props) {
         </button>
       </header>
       <div>
+        <Dues session={session} order={order} />
         <Stores session={session} order={order} />
         <Yard session={session} order={order} />
       </div>
@@ -185,7 +186,7 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
 }
 
 function Yard({ session: { game }, order }: Section) {
-  const { ship, trades } = game;
+  const { ship } = game;
   const repairs = repairCost(game);
   const full = ship.hands >= SKIFF.maxHands;
   return (
@@ -223,33 +224,38 @@ function Yard({ session: { game }, order }: Section) {
           </button>
         </li>
       </ul>
-      {trades.length > 0 && (
-        <>
-          <h3>{TRADE.title}</h3>
-          <ul class="recipes">
-            {trades.map((held) => {
-              const { name, ending }: Trade = TRADES[held.id];
-              return (
-                <li key={held.id}>
-                  <div>
-                    <strong>{name}</strong>
-                    <p>{endingOf(game, held)}</p>
-                  </div>
-                  {ending.how === "pay" && (
-                    <button
-                      type="button"
-                      disabled={!canAfford(game, ending.goods)}
-                      onClick={() => order({ type: "settle", trade: held.id })}
-                    >
-                      {PORT.settle}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
+    </section>
+  );
+}
+
+/** Strange trades, and the chance to be rid of the ones that take payment. */
+function Dues({ session: { game }, order }: Section) {
+  if (game.trades.length === 0) return null;
+  return (
+    <section aria-label={TRADE.title}>
+      <h3>{TRADE.title}</h3>
+      <ul class="recipes">
+        {game.trades.map((held) => {
+          const { name, ending }: Trade = TRADES[held.id];
+          return (
+            <li key={held.id}>
+              <div>
+                <strong>{name}</strong>
+                <p>{endingOf(game, held)}</p>
+              </div>
+              {ending.how === "pay" && (
+                <button
+                  type="button"
+                  disabled={!canAfford(game, ending.goods)}
+                  onClick={() => order({ type: "settle", trade: held.id })}
+                >
+                  {PORT.settle}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

@@ -45,7 +45,19 @@ export const CURRENT = {
   anchorLimit: 63,
 };
 
-export const WIND = { min: 0.6, max: 1 };
+export const RIM = {
+  /** Seconds of warning before a course leads somewhere there is no way back from. */
+  warning: 14,
+};
+
+export const WIND = {
+  min: 0.6,
+  max: 1,
+  /** Two slow waves turn it: how far in radians, how fast by the day, and over what distance. */
+  swing: { wide: [1.1, 1.3, 7300], quick: [0.7, 2.9, 5500] },
+  /** Two more change its strength, by this share of the way from min to max. */
+  gust: { wide: [0.3, 2.1, 6400], quick: [0.2, 5.3, 3800] },
+} as const;
 
 /** Degrees either side of straight into the wind where the sails go slack. */
 export const NO_SAIL = 45;
@@ -75,6 +87,10 @@ export const SKIFF = {
   gather: 2.4,
   coast: 3.6,
   helm: 0.25,
+  /** Share of full speed at which it answers the helm completely, */
+  grip: 0.6,
+  /** and the most it keeps after hitting land. */
+  scrape: 0.25,
   radius: 12,
   /** Weight it can carry. */
   hold: 40,
@@ -94,13 +110,18 @@ export const HULL = {
   gentle: 18,
   /** Damage from hitting land head on at a skiff's top speed. */
   worst: 55,
+  /** How sharply damage grows with speed. */
+  curve: 1.3,
+  /** The most one hit can do, whatever is aboard: a sound ship always gets a second chance. */
+  mostAtOnce: 80,
   /** Below this it lets in water, */
   holed: 35,
   /** losing this much a minute, */
   leak: 9,
   /** and sails at this share of its speed. */
   drag: 0.8,
-  patch: { timber: 2, mends: 15, upTo: 50 },
+  /** A patch needs the boat going no faster than `still`. */
+  patch: { timber: 2, mends: 15, upTo: 50, still: 10 },
   /** Hull mended in port by one timber. */
   perTimber: 8,
 };
@@ -115,6 +136,18 @@ export const CREW = {
 };
 
 export const START = { provisions: 8, washedUp: 5 };
+
+/** Where a new boat waits off its island. */
+export const BERTH = {
+  /** Clear of the coast by this much. */
+  off: 50,
+  /** Up to this far in radians either side of downwind, */
+  lean: 1.2,
+  /** wherever there is most open water, looking this far, */
+  look: 3000,
+  /** if it is worth this much for each of four steps away from downwind. */
+  step: 100,
+};
 
 /** How near an island's coast counts as being at it, when anchored. */
 export const LANDING = 190;
@@ -162,16 +195,16 @@ export const WORK = {
 /** How a site takes to being worked. Its unease runs from 0 to 1. */
 export const UNEASE = {
   /** How much you can take in one visit before it reaches 1. */
-  patience: { inner: 10, middle: 9, rim: 8 },
-  noticed: 0.4,
-  uneasy: 0.75,
+  patience: { inner: 12, middle: 11, rim: 10 },
+  noticed: 0.35,
+  uneasy: 0.6,
   /** Chance of a rare find with each load, when quiet, noticed and uneasy. */
   finds: [0, 0.2, 0.45],
   /** What turns up. */
   rare: { inner: ["salvage"], middle: ["salvage", "glow"], rim: ["glow"] },
   /** Chance of a strange trade with each load once it is uneasy. Certain at 1. */
-  strikes: 0.12,
-  /** Days left alone to go from 1 back to 0. */
+  strikes: 0.2,
+  /** Days with nobody anchored beside it to go from 1 back to 0. */
   calms: 2,
   /** Days it stays shut after a strange trade. */
   shut: 3,

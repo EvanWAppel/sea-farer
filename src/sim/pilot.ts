@@ -1,8 +1,8 @@
-import { SKIFF } from "../content/tuning";
+import { RIM, SKIFF } from "../content/tuning";
 import { currentAt, windAt } from "./fields";
 import { type Command, type Game, handlingOf, secondsOf } from "./game";
 import { dist, TAU, type Vec, wrap } from "./geometry";
-import { sailPower } from "./sailing";
+import { canAnchor, sailPower } from "./sailing";
 import { coastRadius, type Island } from "./world";
 
 const COURSES = 48;
@@ -30,9 +30,9 @@ function clearAhead(near: readonly Island[], from: Vec, heading: number, far: nu
   return 1;
 }
 
-/** Every heading the sails can stand, with how fast each one gains on a place. */
-function gains(game: Game, to: Vec): { heading: number; gain: number }[] {
-  const { ship, world } = game;
+/** Every heading the sails can stand, with how fast each one gains on a place, starting from `ship`. */
+function gains(game: Game, ship: Vec, to: Vec): { heading: number; gain: number }[] {
+  const { world } = game;
   const how = handlingOf(game);
   const wind = windAt(world.wind, ship, secondsOf(game));
   const current = currentAt(ship);
@@ -54,17 +54,37 @@ function gains(game: Game, to: Vec): { heading: number; gain: number }[] {
   return courses;
 }
 
-/** Whether full sail on the best course would carry the ship away from the rim, not toward it. */
-export function canReturn(game: Game): boolean {
-  if (game.ship.x === 0 && game.ship.y === 0) return true;
-  return gains(game, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
+/** Whether full sail on the best course from here would carry the ship away from the rim. */
+export function canReturn(game: Game, from: Vec = game.ship): boolean {
+  if (from.x === 0 && from.y === 0) return true;
+  return gains(game, from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
+}
+
+/**
+ * How things stand with the rim. "near": carrying on like this soon leads somewhere the ship can't
+ * get back from, or can't anchor. "stuck": it can't get back now, but the anchor holds. "lost":
+ * neither.
+ */
+export type EdgeRisk = "none" | "near" | "stuck" | "lost";
+
+export function edgeRisk(game: Game): EdgeRisk {
+  const { ship } = game;
+  if (!canReturn(game)) return canAnchor(ship) ? "stuck" : "lost";
+  if (ship.anchored) return "none";
+  const current = currentAt(ship);
+  const push = handlingOf(game).current;
+  const ahead = {
+    x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * RIM.warning,
+    y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * RIM.warning,
+  };
+  return canReturn(game, ahead) && canAnchor(ahead) ? "none" : "near";
 }
 
 /** The heading that gains on a place fastest, given the wind, the current and the land. */
 export function courseTo(game: Game, to: Vec): number {
   const { ship, world } = game;
   const far = Math.min(LOOK, Math.max(LOOK_STEP, dist(ship, to)));
-  const courses = gains(game, to).map(({ heading, gain }) => {
+  const courses = gains(game, ship, to).map(({ heading, gain }) => {
     const turn = Math.abs(wrap(heading - ship.heading));
     return { heading, score: gain - turn * FICKLE };
   });

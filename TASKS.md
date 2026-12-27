@@ -78,6 +78,9 @@ New:
 - [x] T-207 Balance bot v1: plays without a screen, reports time to first weapon over many seeds
 - [x] T-215 Chart soundings and surveyors' notes, so open water isn't bare
 - [x] T-216 Warning when the rim's current beats anything the wind can do
+- [x] T-217 Two-part review of PR #3. Fixed: the rim warning came too late to act on, one hit could sink
+  a sound boat, waiting beside a site made it safe, saves accepted impossible states, and 39 broken
+  rules that no test noticed. Not changed: a full hold slows speed and turning alike, as PRD §4 says
 - [ ] T-208 Evan's playtest and edit of island and goods text
 
 ## M3 · First Blood

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { Session, type Speed } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
-import { NOTICE } from "../content/text";
+import { NOTICE, REFUSED } from "../content/text";
 import { viewFor } from "../render/camera";
 import { drawChart, prepareChart } from "../render/chart";
 import { type Command, dayOf, type Game } from "../sim/game";
@@ -22,8 +22,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const view = useRef({ zoom: ZOOM.start, chart: false, open: 0 });
 
   const owner = useRef<string | null>(null);
-  /** Why the game isn't being saved, if it isn't. */
+  /** Why the game isn't being saved, if it isn't. A ref too, as the frame loop outlives a render. */
   const [problem, setProblem] = useState<string | null>(null);
+  const told = useRef<string | null>(null);
 
   const save = () => {
     let trouble: string | null = null;
@@ -34,7 +35,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       console.warn("saving failed", error);
       trouble = NOTICE.saveFailed;
     }
-    if (trouble && trouble !== problem) session.notify(trouble);
+    if (trouble && trouble !== told.current) session.notify(trouble);
+    told.current = trouble;
     setProblem(trouble);
     return trouble === null;
   };
@@ -132,6 +134,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       KeyP: () => session.order({ type: "patch" }),
       KeyF: () => {
         if (inPort(session.game)) show("port");
+        else session.notify(REFUSED["not-in-port"]);
       },
       KeyM: toggleChart,
       Equal: () => zoomBy(1.2),
@@ -148,6 +151,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       }
       if (screen === "port" && e.code === "KeyF" && !e.repeat) show(null);
       if (screen !== null) return;
+      // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
+      if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
       if (steering.test(e.code)) {
         if (!e.repeat) {
           held.add(e.code);
@@ -188,7 +193,17 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   }, [session, screen]);
 
   return (
-    <div class="sea">
+    // biome-ignore lint/a11y/noStaticElementInteractions: only lets go of buttons clicked by mouse
+    // biome-ignore lint/a11y/useKeyWithClickEvents: only lets go of buttons clicked by mouse
+    <div
+      class="sea"
+      onClick={(e) => {
+        // A mouse click leaves focus on the button, where the next Space would press it again.
+        // Clicks made with the keyboard have no detail, and keep their focus.
+        if (e.detail > 0 && screen === null && document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+      }}
+    >
       <canvas ref={canvas} />
       <Hud
         session={session}

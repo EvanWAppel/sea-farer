@@ -185,10 +185,13 @@ button.primary {
 }
 
 .notices {
-  align-self: center;
-  max-width: 34rem;
-  margin-bottom: auto;
-  padding-top: 1rem;
+  position: absolute;
+  top: 4.6rem;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  /* Clear of the ship card, which can be as tall as the screen. */
+  max-width: min(34rem, max(20rem, calc(100% - 38rem)));
   display: grid;
   gap: 0.5rem;
 }
@@ -369,6 +372,8 @@ button:disabled {
   grid-column: 3;
   justify-self: end;
   width: 17rem;
+  max-height: calc(100vh - 7rem);
+  overflow: auto;
   padding: 0.7rem 0.9rem;
   display: grid;
   gap: 0.5rem;

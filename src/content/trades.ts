@@ -60,7 +60,7 @@ export const TRADES = {
     name: "A passenger",
     story: "Someone in a good coat is sitting on the cargo. They say they were always coming.",
     gift: "The wind favours you: a tenth faster",
-    cost: "Eats for three",
+    cost: "Eats as much as the rest of you together",
     effects: { speed: 1.1, appetite: 2 },
     ending: { how: "deliver", near: 3000, far: 8000 },
     farewell: "The passenger steps off, thanks the boat by name, and does not thank you.",

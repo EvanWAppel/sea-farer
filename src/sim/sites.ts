@@ -37,7 +37,7 @@ function weighted(rng: Rng, chances: Partial<Record<SiteKind, number>>): SiteKin
   return (entries.at(-1) as [SiteKind, number])[0];
 }
 
-/** Scatter sites over a planet. Home's own region always has the basics. */
+/** Scatter sites over a planet. The islands nearest home always have the basics. */
 export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "home">): Site[] {
   const sites: Site[] = [];
   const add = (region: Region, ring: OuterRing, kind: SiteKind, at: Vec, island: number | null) => {
@@ -51,14 +51,19 @@ export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "
 
   const home = world.islands.find((i) => i.id === world.home);
   if (!home) throw new Error("no home island");
+  // In home's own region first. Planets from version 1 can have too few islands there.
+  const handy = world.islands
+    .filter((i) => i.id !== home.id && world.regions[i.region]?.ring !== "hub")
+    .sort((a, b) => {
+      const own = Number(b.region === home.region) - Number(a.region === home.region);
+      return own || dist(a, home) - dist(b, home);
+    });
+  const starters = new Map(SITES.starters.map((kind, i) => [handy[i]?.id, kind as SiteKind]));
   for (const region of world.regions) {
     const { ring } = region;
     if (ring === "hub") continue;
-    const islands = world.islands.filter((i) => i.region === region.id && i.id !== home.id);
-    const starters: SiteKind[] = region.id === home.region ? [...SITES.starters] : [];
-    if (starters.length > 0) islands.sort((a, b) => dist(a, home) - dist(b, home));
-    for (const island of islands) {
-      const start = starters.shift();
+    for (const island of handy.filter((i) => i.region === region.id)) {
+      const start = starters.get(island.id);
       if (!start && next(rng) > SITES.share) continue;
       const angle = next(rng) * TAU;
       const shore = polar(angle, coastRadius(island, angle));
@@ -91,15 +96,17 @@ function ringOf(game: Game, site: Site): OuterRing {
   return ring;
 }
 
-/** The nearest site the ship could work if it anchored here. */
+/** The nearest site the ship could work if it anchored here. A shut one only if nothing else is. */
 export function siteInReach(game: Game): Site | null {
   let best: Site | null = null;
-  let bestDistance: number = SITES.reach;
+  let bestDistance = Number.POSITIVE_INFINITY;
   for (const site of game.world.sites) {
     const d = dist(site, game.ship);
-    if (d <= bestDistance) {
+    if (d > SITES.reach) continue;
+    const rank = site.shutUntil === null ? d : d + SITES.reach;
+    if (rank < bestDistance) {
       best = site;
-      bestDistance = d;
+      bestDistance = rank;
     }
   }
   return best;
@@ -144,19 +151,23 @@ function notice(game: Game, site: Site): GameEvent[] {
   const events: GameEvent[] = [];
   const ring = ringOf(game, site);
   const before = moodOf(site);
-  site.unease = Math.min(1, site.unease + 1 / UNEASE.patience[ring]);
+  // The first load after the last warning is always safe, to leave time to act on it.
+  const load = 1 / UNEASE.patience[ring];
+  const fair = site.unease - load >= UNEASE.uneasy;
+  // Fractions added up fall a hair short of 1, which would allow one load too many.
+  site.unease = site.unease + load > 1 - load / 2 ? 1 : site.unease + load;
   const mood = moodOf(site);
   if (mood !== before) events.push({ type: "site-mood", site: site.id, mood });
 
-  if (next(game.rng) < UNEASE.finds[mood]) {
+  // The best finds need it uneasy already: no taking one from each visit and never risking a thing.
+  if (next(game.rng) < UNEASE.finds[before]) {
     const good = pick(game.rng, UNEASE.rare[ring]);
     if (roomFor(game, good) > 0) {
       game.ship.hold[good] += 1;
       events.push({ type: "find", good });
     }
   }
-  // A site that has only just turned uneasy always leaves time to act on the warning.
-  if (before === 2 && (site.unease >= 1 || next(game.rng) < UNEASE.strikes)) {
+  if (fair && (site.unease >= 1 || next(game.rng) < UNEASE.strikes)) {
     game.work = null;
     site.shutUntil = game.tick + ticksIn(UNEASE.shut);
     events.push(...strike(game, ring), { type: "site-shut", site: site.id });
@@ -173,7 +184,8 @@ export function passSites(game: Game, days: number): void {
     }
     if (site.stock < site.max)
       site.stock = Math.min(site.max, site.stock + (site.max * days) / SITES.recovers);
-    if (site.unease > 0 && site.id !== game.work?.site)
+    // Waiting beside it is not leaving it alone.
+    if (site.unease > 0 && dist(site, game.ship) > SITES.reach)
       site.unease = Math.max(0, site.unease - days / UNEASE.calms);
   }
 }

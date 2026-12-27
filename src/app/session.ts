@@ -1,14 +1,15 @@
-import { GOODS, RECIPES } from "../content/goods";
+import { GOOD_IDS, GOODS, RECIPES } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
 import { NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
-import { canReturn } from "../sim/pilot";
-import { canAnchor, type Sail, type Ship } from "../sim/sailing";
+import { edgeRisk } from "../sim/pilot";
+import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import { islandById } from "../sim/world";
+import { endingOf } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -16,7 +17,7 @@ const MAX_FRAME_MS = 100;
 const NOTICE_MS = 9000;
 /** For the ones worth reading twice. */
 const LONG_NOTICE_MS = 18_000;
-/** How often to check whether the ship could still get back from the rim. */
+/** How often to check on the rim. */
 const EDGE_TICKS = TICKS_PER_SECOND / 2;
 const WAKE_LENGTH = 70;
 const WAKE_GAP = 9;
@@ -29,6 +30,12 @@ export interface Notice {
   left: number;
 }
 
+/** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
+function isFresh({ stores, ship, job }: Game): boolean {
+  const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
+  return idle && job === null && ship.gear.length === 0;
+}
+
 /** A game being played: turns real time into ticks, queues orders, and collects what to show. */
 export class Session {
   speed: Speed = 1;
@@ -37,7 +44,7 @@ export class Session {
   held = false;
   notices: Notice[] = [];
   wake: Vec[] = [];
-  /** The warning to show while the current is stronger than anything the sails can do about it. */
+  /** The warning to show while the rim is a danger. */
   adrift: string | null = null;
   #owed = 0;
   #before: Ship | null = null;
@@ -46,7 +53,7 @@ export class Session {
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
     this.order({ type: "rudder", to: 0 });
-    if (game.tick === 0) this.notify(NOTICE.start, LONG_NOTICE_MS);
+    if (isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
   }
 
   frame(realMs: number): void {
@@ -74,8 +81,7 @@ export class Session {
   }
 
   #watchEdge(): void {
-    const stuck = !canReturn(this.game);
-    const warning = !stuck ? null : canAnchor(this.game.ship) ? NOTICE.edge : NOTICE.tooLate;
+    const warning = NOTICE.rim[edgeRisk(this.game)];
     if (warning && warning !== this.adrift) this.#alert(warning);
     this.adrift = warning;
   }
@@ -125,7 +131,9 @@ export class Session {
         break;
       case "trade": {
         const { story, gift, cost } = TRADES[event.trade];
-        this.#alert(NOTICE.trade(story, gift, cost));
+        const held = this.game.trades.find((t) => t.id === event.trade);
+        if (!held) throw new Error(`${event.trade} was struck but isn't held`);
+        this.#alert(NOTICE.trade(story, gift, cost, endingOf(this.game, held)));
         break;
       }
       case "trade-over":

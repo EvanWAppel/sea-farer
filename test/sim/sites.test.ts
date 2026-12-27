@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS } from "../../src/content/goods";
+import { GOOD_IDS, GOODS } from "../../src/content/goods";
 import { SITE_KINDS } from "../../src/content/sites";
 import {
   DAY_SECONDS,
@@ -10,7 +10,7 @@ import {
   TICKS_PER_SECOND,
   UNEASE,
 } from "../../src/content/tuning";
-import { roomFor, weightOf } from "../../src/sim/cargo";
+import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { moodOf, type Site, siteInReach } from "../../src/sim/sites";
@@ -162,6 +162,29 @@ describe("pushing your luck", () => {
     }
   });
 
+  it("always leaves time to act on the last warning", () => {
+    let soonest = Number.POSITIVE_INFINITY;
+    const start = working("timber", "warn");
+    // Just this site and its island, and nearly at the last warning: nothing else matters here.
+    const { world, home } = start.game;
+    world.islands = world.islands.filter((i) => i.id === start.site.island || i.id === home);
+    world.sites = [Object.assign(start.site, { id: 0, stock: 1000, max: 1000, unease: 0.5 })];
+    start.game.work = { site: 0, progress: 0 };
+    for (let i = 0; i < 200; i++) {
+      const game = structuredClone(start.game);
+      game.rng.s = i * 7919;
+      let warned = 0;
+      while (game.work) {
+        game.ship.hold.timber = 0;
+        if (run(game, 1).some((e) => e.type === "site-mood" && e.mood === 2)) warned = game.tick;
+      }
+      expect(warned).toBeGreaterThan(0);
+      soonest = Math.min(soonest, (game.tick - warned) / S);
+    }
+    // Two loads at least, with a full starting crew.
+    expect(soonest).toBeGreaterThan(5.5);
+  });
+
   it("turns up rare finds only after the site has noticed", () => {
     let finds = 0;
     for (let i = 0; i < 25; i++) {
@@ -190,9 +213,102 @@ describe("pushing your luck", () => {
     expect(game.work?.site).toBe(site.id);
   });
 
+  it("keeps its best finds for those who stay after the last warning", () => {
+    const { game, site } = working("timber");
+    let finds = 0;
+    const TRIES = 400;
+    for (let i = 0; i < TRIES; i++) {
+      // This load is the one that turns it uneasy.
+      Object.assign(site, { stock: 1000, max: 1000, unease: UNEASE.uneasy - 0.01 });
+      Object.assign(game, { rng: { s: i * 7919 }, work: { site: site.id, progress: 0.999 } });
+      game.ship.hold = noGoods();
+      const events = run(game, 1);
+      expect(ofType(events, "site-mood")).toHaveLength(1);
+      finds += ofType(events, "find").length;
+    }
+    expect(finds / TRIES).toBeCloseTo(UNEASE.finds[1], 1);
+  });
+
+  it("puts up with exactly as much as it says, then always strikes", () => {
+    for (const ring of ["inner", "middle", "rim"] as const) {
+      const game = newGame("patience");
+      const { regions } = game.world;
+      const site = game.world.sites.find((s) => regions[s.region]?.ring === ring);
+      if (!site) throw new Error(`no ${ring} site`);
+      anchorAt(game, site);
+      Object.assign(site, { stock: 1000, max: 1000 });
+      let most = 0;
+      for (let i = 0; i < 60; i++) {
+        Object.assign(site, { unease: 0, shutUntil: null });
+        Object.assign(game, { trades: [], rng: { s: i * 7919 } });
+        run(game, 1, [{ type: "work", on: true }]);
+        let loads = 0;
+        while (game.work) {
+          for (const good of GOOD_IDS) game.ship.hold[good] = 0;
+          run(game, 1);
+          loads += game.ship.hold[SITE_KINDS[site.kind].good] > 0 ? 1 : 0;
+        }
+        most = Math.max(most, loads);
+      }
+      expect(most, ring).toBe(UNEASE.patience[ring]);
+    }
+  });
+
+  it("still shuts, with nothing new aboard, when you have all the trouble you can hold", () => {
+    const { game, site } = working("timber");
+    game.trades = [
+      { id: "gull", until: 1e9, to: null },
+      { id: "log", until: 1e9, to: null },
+      { id: "debt", until: null, to: null },
+    ];
+    Object.assign(site, { stock: 1000, max: 1000, unease: 0.9 });
+    const events = run(game, S * 30);
+    expect(ofType(events, "trade")).toEqual([]);
+    expect(ofType(events, "site-shut")).toHaveLength(1);
+    expect(game.trades).toHaveLength(3);
+  });
+
+  it("never finds more than there is room for", () => {
+    const { game, site } = working("timber");
+    Object.assign(site, { stock: 1000, max: 1000 });
+    let full = 0;
+    for (let i = 0; i < 60; i++) {
+      Object.assign(site, { unease: 0.5, shutUntil: null });
+      Object.assign(game, { trades: [], rng: { s: i * 7919 } });
+      // Room for one more timber, and then for nothing.
+      game.ship.hold = noGoods({ timber: SKIFF.hold / GOODS.timber.weight - 1 });
+      run(game, 1, [{ type: "work", on: true }]);
+      while (game.work) run(game, 1);
+      expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+      if (roomFor(game, "salvage") === 0) full++;
+    }
+    expect(full).toBeGreaterThan(50);
+  });
+
+  it("doesn't calm down while you wait beside it, working or not", () => {
+    const { game, site } = working("timber");
+    site.unease = 0.7;
+    run(game, DAY, [{ type: "work", on: false }]);
+    expect(site.unease).toBe(0.7);
+  });
+
+  it("offers the open one of two places in reach", () => {
+    const { game, site } = working("timber");
+    const other = game.world.sites.find((s) => s.island === null);
+    if (!other) throw new Error("no site at sea");
+    Object.assign(other, { x: game.ship.x + 150, y: game.ship.y });
+    expect(siteInReach(game)).toBe(site);
+    site.shutUntil = 1e9;
+    expect(siteInReach(game)).toBe(other);
+    other.shutUntil = 1e9;
+    expect(siteInReach(game)).toBe(site);
+  });
+
   it("calms down when left alone, but not at once", () => {
     const { game, site } = working("timber");
     site.unease = 0.9;
+    game.ship.hold.provisions = 30;
+    Object.assign(game.ship, { x: 0, y: 0 });
     run(game, DAY * 0.2, [{ type: "work", on: false }]);
     expect(moodOf(site)).toBe(2);
     run(game, DAY * 2);

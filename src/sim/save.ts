@@ -1,11 +1,19 @@
-import { GOOD_IDS, RECIPE_IDS, RECIPES, type Recipe } from "../content/goods";
+import {
+  GOOD_IDS,
+  type Goods,
+  RECIPE_IDS,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+} from "../content/goods";
 import { SITE_KIND_IDS } from "../content/sites";
-import { TRADE_IDS } from "../content/trades";
-import { DISC, HULL, ISLANDS, SKIFF, START, UNEASE } from "../content/tuning";
-import { noGoods } from "./cargo";
+import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
+import { DISC, GEAR, HULL, ISLANDS, SITES, SKIFF, START, UNEASE } from "../content/tuning";
+import { noGoods, weightOf } from "./cargo";
+import { dist, type Vec } from "./geometry";
 import { seedRng } from "./rng";
 import { lookAround, makeSites } from "./sites";
-import type { Game } from "./state";
+import { type Game, ticksIn } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
@@ -99,6 +107,11 @@ const goods = (v: unknown) =>
 const GEAR_IDS = Object.values(RECIPES).flatMap(({ makes }: Recipe) =>
   "gear" in makes ? [makes.gear] : [],
 );
+/** The most any ship could have aboard: every bit of room, and every trade that adds some. */
+const MOST_ABOARD = TRADE_IDS.reduce((sum, id) => {
+  const { effects }: Trade = TRADES[id];
+  return sum + (effects.hold ?? 0);
+}, SKIFF.hold + GEAR.holdRoom);
 /** On the disc, with room for `reach` around it. */
 const point = (v: Rec, reach = 0) =>
   num(v.x, DISC.radius) && num(v.y, DISC.radius) && Math.hypot(v.x, v.y) + reach <= DISC.radius;
@@ -106,7 +119,9 @@ const point = (v: Rec, reach = 0) =>
 /** The first thing wrong with a save, or null. Everything the game reads is checked here once. */
 function findFault(game: unknown): string | null {
   if (!isRecord(game)) return "no game";
-  if (!text(game.seed) || !count(game.tick) || !count(game.losses)) return "header";
+  // A million million ticks is a thousand years of play.
+  if (!text(game.seed) || !count(game.tick) || game.tick > 1e12 || !count(game.losses))
+    return "header";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
 
   const { ship, world } = game;
@@ -120,6 +135,7 @@ function findFault(game: unknown): string | null {
   if (!count(ship.hands) || ship.hands < 1 || ship.hands > SKIFF.maxHands) return "crew";
   if (typeof ship.hungry !== "boolean" || !share(ship.meal)) return "crew";
   if (!goods(ship.hold) || !goods(game.stores)) return "cargo";
+  if (weightOf(ship.hold as Goods) > MOST_ABOARD) return "cargo";
   if (!Array.isArray(ship.gear) || !distinct(ship.gear, GEAR_IDS)) return "gear";
 
   if (!isRecord(world) || !Array.isArray(world.regions) || !Array.isArray(world.islands))
@@ -150,6 +166,10 @@ function findFault(game: unknown): string | null {
   if (ids.size !== islands.length || !ids.has(game.home) || !ids.has(world.home)) return "home";
   if (!isRegion(game.region)) return "region";
 
+  /** A tick to wait for, no farther off than the game would ever set one. */
+  const soon = (v: unknown, days: number): v is number =>
+    count(v) && v <= (game.tick as number) + ticksIn(days);
+
   if (!Array.isArray(world.sites) || world.sites.length > 2000) return "sites";
   const { sites } = world;
   const okSite = (s: unknown, i: number) =>
@@ -165,21 +185,41 @@ function findFault(game: unknown): string | null {
     s.stock >= 0 &&
     s.stock <= s.max &&
     share(s.unease) &&
-    (s.shutUntil === null || count(s.shutUntil)) &&
+    (s.shutUntil === null || soon(s.shutUntil, UNEASE.shut)) &&
     typeof s.known === "boolean";
   if (!sites.every(okSite)) return "sites";
 
   const { job, work, trades } = game;
-  const okJob = isRecord(job) && RECIPE_IDS.some((r) => r === job.recipe) && count(job.ready);
-  if (job !== null && !okJob) return "workshop";
-  const okWork = isRecord(work) && count(work.site) && work.site < sites.length;
-  if (work !== null && !(okWork && share(work.progress))) return "work";
+  const okJob = (j: unknown) =>
+    isRecord(j) &&
+    RECIPE_IDS.some((r) => r === j.recipe) &&
+    soon(j.ready, RECIPES[j.recipe as RecipeId].days);
+  if (job !== null && !okJob(job)) return "workshop";
+  const okWork = (w: unknown) =>
+    isRecord(w) &&
+    share(w.progress) &&
+    count(w.site) &&
+    w.site < sites.length &&
+    ship.anchored === true &&
+    dist(sites[w.site] as Vec, ship as unknown as Vec) <= SITES.reach;
+  if (work !== null && !okWork(work)) return "work";
   if (!Array.isArray(trades) || trades.length > UNEASE.most) return "trades";
-  const okTrade = (t: unknown) =>
-    isRecord(t) && (t.until === null || count(t.until)) && (t.to === null || ids.has(t.to));
+  if (
+    !trades.every(isRecord) ||
+    !distinct(
+      trades.map((t) => t.id),
+      TRADE_IDS,
+    )
+  )
+    return "trades";
+  // Each has the way out that its kind has, and only that, or it would never end.
+  const okTrade = (t: Rec) => {
+    const { ending }: Trade = TRADES[t.id as TradeId];
+    const okUntil = ending.how === "wait" ? soon(t.until, ending.days) : t.until === null;
+    const okTo = ending.how === "deliver" ? ids.has(t.to) && t.to !== game.home : t.to === null;
+    return okUntil && okTo;
+  };
   if (!trades.every(okTrade)) return "trades";
-  const kinds = trades.map((t) => (t as Rec).id);
-  if (!distinct(kinds, TRADE_IDS)) return "trades";
 
   if (!isRecord(wind) || !num(wind.heading) || !Array.isArray(wind.phases)) return "wind";
   if (wind.phases.length !== 4 || !wind.phases.every((p) => num(p))) return "wind";

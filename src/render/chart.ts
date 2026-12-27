@@ -137,10 +137,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   useWorld();
   drawRim(ctx, scene, time, px);
   drawReach(ctx, scene, px);
+  useScreen();
+  drawSites(ctx, scene, time);
+  useWorld();
   drawShip(ctx, scene, time);
 
   useScreen();
-  drawSites(ctx, scene, time);
   drawNames(ctx, art, scene, near);
 }
 
@@ -430,7 +432,7 @@ function drawSites(ctx: CanvasRenderingContext2D, { camera, game }: Scene, time:
     const at = toScreen(camera, site);
     drawSite(ctx, site.kind, at.x, at.y, size, {
       shut: site.shutUntil !== null,
-      bare: site.stock < site.max * 0.08,
+      bare: site.stock < 1,
       mood: moodOf(site),
       time,
     });

@@ -1,4 +1,5 @@
 import type { Session, Speed } from "../app/session";
+import { bearing } from "../app/words";
 import { HUD, KEYS } from "../content/text";
 import { windAt } from "../sim/fields";
 import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -32,11 +33,6 @@ interface Props {
 function wordsUpTo(degrees: number, noSail: number): string {
   if (degrees <= noSail) return HUD.windFrom[0][1];
   return (HUD.windFrom.find(([upTo]) => degrees <= upTo) ?? HUD.windFrom[4])[1];
-}
-
-/** Compass degrees, clockwise from the top of the chart. */
-function bearing(angle: number): number {
-  return Math.round((angle * 180) / Math.PI + 90 + 720) % 360;
 }
 
 export function Hud(props: Props) {

@@ -1,11 +1,10 @@
 import type { Session } from "../app/session";
+import { endingOf, foodDays, wordsFor } from "../app/words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
-import { CREW, HULL } from "../content/tuning";
+import { HULL } from "../content/tuning";
 import { capacity, weightOf } from "../sim/cargo";
-import { effectsOf } from "../sim/trades";
-import { endingOf, wordsFor } from "./words";
 
 export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }) {
   const width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
@@ -22,7 +21,6 @@ export function ShipCard({ session }: { session: Session }) {
   const { ship, trades } = game;
   const weight = weightOf(ship.hold);
   const room = capacity(game);
-  const eats = ship.hands * CREW.eats * effectsOf(game).appetite;
   const goods = GOOD_IDS.filter((g) => ship.hold[g] > 0);
 
   return (
@@ -50,7 +48,7 @@ export function ShipCard({ session }: { session: Session }) {
         </dd>
         <dt>{SHIP.food}</dt>
         <dd data-testid="food" class={ship.hungry ? "alarm" : ""}>
-          {ship.hungry ? SHIP.hungry : SHIP.foodFor(ship.hold.provisions / eats)}
+          {ship.hungry ? SHIP.hungry : SHIP.foodFor(foodDays(game))}
         </dd>
         <dt>{SHIP.hold}</dt>
         <dd>

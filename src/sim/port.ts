@@ -100,8 +100,9 @@ export function hire(game: Game): GameEvent[] {
 export function settle(game: Game, id: TradeId): GameEvent[] {
   if (!inPort(game)) return refuse("not-in-port");
   const { ending }: Trade = TRADES[id];
-  if (ending.how !== "pay" || !game.trades.some((t) => t.id === id))
-    throw new Error(`${id} can't be settled here`);
+  if (ending.how !== "pay") throw new Error(`${id} doesn't end by paying`);
+  // Already settled: a second click can land before the screen catches up.
+  if (!game.trades.some((t) => t.id === id)) return [];
   if (!canAfford(game, ending.goods)) return refuse("short");
   pay(game, ending.goods);
   return endTrade(game, id);

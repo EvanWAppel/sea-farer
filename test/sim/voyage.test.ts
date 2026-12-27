@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CREW,
   DAY_SECONDS,
+  FULL_HOLD,
   HULL,
   SIGHT,
   SKIFF,
@@ -11,7 +12,7 @@ import {
 import { type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
-import { anchorAt, calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
+import { anchorAt, calmWind, gameAt, ofType, openSea, run, siteOf } from "../helpers/game";
 
 const S = TICKS_PER_SECOND;
 const DAY = DAY_SECONDS * S;
@@ -59,6 +60,27 @@ describe("hitting land", () => {
     expect(glancing.damage).toBeLessThan(ram(100).damage / 2);
   });
 
+  it("hurts half as much again when it was already written down", () => {
+    const log = ram(80, (g) => {
+      g.trades = [{ id: "log", until: 1e9, to: null }];
+    });
+    expect(log.damage / ram(80).damage).toBeCloseTo(1.5);
+  });
+
+  it("never sinks a sound ship in one go, however fast and unlucky", () => {
+    const { game, events } = ram(400, (g) => {
+      g.trades = [{ id: "log", until: 1e9, to: null }];
+    });
+    expect(events[0]?.damage).toBe(HULL.mostAtOnce);
+    expect(game.losses).toBe(0);
+    expect(game.ship.hull).toBeGreaterThan(0);
+  });
+
+  it("takes the way off the ship", () => {
+    const { game } = ram(120);
+    expect(game.ship.speed).toBeLessThan(SKIFF.speed * 0.3);
+  });
+
   it("sinks a ship already in a bad way", () => {
     const { game, events } = ram(126, (g) => {
       g.ship.hull = 30;
@@ -95,6 +117,16 @@ describe("a holed hull", () => {
     expect(holed.losses).toBe(1);
   });
 
+  it("takes the crew's work down with it", () => {
+    const game = newGame("down");
+    anchorAt(game, siteOf(game, "timber"));
+    run(game, 1, [{ type: "work", on: true }]);
+    expect(game.work).not.toBeNull();
+    game.ship.hull = 0.001;
+    expect(run(game, 1)).toContainEqual({ type: "sunk" });
+    expect(game.work).toBeNull();
+  });
+
   it("doesn't leak in port", () => {
     const game = newGame("dock");
     game.ship.hull = 20;
@@ -107,9 +139,15 @@ describe("a holed hull", () => {
     const patch = () => run(game, 1, [{ type: "patch" }]);
     expect(patch()).toContainEqual({ type: "refused", why: "short" });
     game.ship.hold.timber = 9;
-    game.ship.sail = 1;
-    expect(patch()).toContainEqual({ type: "refused", why: "not-stopped" });
-    Object.assign(game.ship, { sail: 0, hull: 20 });
+    game.ship.speed = 60;
+    // Furling in the same breath doesn't stop the boat.
+    const tricks = run(game, 1, [
+      { type: "sail", set: 0 },
+      { type: "patch" },
+      { type: "sail", set: 2 },
+    ]);
+    expect(tricks).toContainEqual({ type: "refused", why: "not-stopped" });
+    Object.assign(game.ship, { sail: 0, speed: 0, hull: 20 });
     patch();
     expect(game.ship.hull).toBeCloseTo(20 + HULL.patch.mends, 0);
     expect(game.ship.hold.timber).toBe(9 - HULL.patch.timber);
@@ -144,6 +182,24 @@ describe("cargo and provisions", () => {
     });
     const full = speed((g) => Object.assign(g.ship.hold, { provisions: 1, ore: 13 }));
     expect(full / empty).toBeCloseTo(0.75, 1);
+  });
+
+  it("a full hold is slower to turn, and so is a hungry crew", () => {
+    const turn = (change: (g: Game) => void) => {
+      const game = calmWind(openSea(gameAt({ x: 0, y: 0 }, 0.4)));
+      Object.assign(game.ship, { speed: SKIFF.speed, sail: 2 });
+      change(game);
+      run(game, S, [{ type: "rudder", to: 1 }]);
+      return game.ship.turn;
+    };
+    const plain = turn((g) => Object.assign(g.ship.hold, { provisions: 1 }));
+    const full = turn((g) => Object.assign(g.ship.hold, { provisions: 1, ore: 13 }));
+    expect(full / plain).toBeCloseTo(1 - FULL_HOLD, 1);
+    const starved = turn((g) => {
+      g.ship.hold.provisions = 0;
+      Object.assign(g.ship, { hungry: true, meal: 1 });
+    });
+    expect(starved / plain).toBeCloseTo(CREW.hungry, 1);
   });
 
   it("the crew eats at sea, by the number of them, and not in port", () => {

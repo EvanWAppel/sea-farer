@@ -5,7 +5,6 @@ import { windAt } from "../../src/sim/fields";
 import { type Command, dayOf, newGame, obey, step } from "../../src/sim/game";
 import { dist, wrap } from "../../src/sim/geometry";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
-import { strike } from "../../src/sim/trades";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
 
@@ -157,6 +156,7 @@ describe("replay and saves", () => {
       (s) => (s.game.ship.turn = -1e300),
       (s) => (s.game.ship.heading = 1e300),
       (s) => (s.game.tick = 2 ** 53),
+      (s) => (s.game.tick = 2 ** 53 - 1),
       (s) => (s.game.world.regions[3].x = 1.7e308),
       (s) => (s.game.world.islands.find((i: { id: number }) => i.id === s.game.home).x = 30_000),
       (s) => (s.game.world.wind.phases[0] = 1e300),
@@ -180,11 +180,39 @@ describe("a game saved by M1", () => {
     expect(game.world.islands.map((i) => i.name)).toEqual(
       before.world.islands.map((i: { name: string }) => i.name),
     );
-    for (const site of SITES.starters) expect(game.world.sites.map((s) => s.kind)).toContain(site);
+    // Everything on it, by the same amount: the disc is the same planet, 1.4 times bigger.
+    const bigger = (n: number) => n * 1.4;
+    type Old = { x: number; y: number; reach: number; coast: number[] };
+    expect(game.ship.y).toBe(bigger(before.ship.y));
+    expect(game.world.regions.map(({ x, y }) => [x, y])).toEqual(
+      before.world.regions.map((r: Old) => [bigger(r.x), bigger(r.y)]),
+    );
+    expect(game.world.islands.map(({ x, y, reach, coast }) => [x, y, reach, ...coast])).toEqual(
+      before.world.islands.map((i: Old) => [i.x, i.y, i.reach, ...i.coast].map(bigger)),
+    );
     expect(game.ship.hold.provisions).toBeGreaterThan(0);
     expect(islandById(game.world, game.home).seen).toBe(true);
     expect(parseSave(writeSave(game))).toEqual(game);
     expect(() => run(game, 2000, [{ type: "sail", set: 2 }])).not.toThrow();
+  });
+
+  it("has the basics near home, even if home's own waters have too few islands", () => {
+    const file = JSON.parse(old);
+    const { world, home } = file.game;
+    const at = world.islands.find((i: { id: number }) => i.id === home);
+    // Leave home alone in its region, as some M1 planets nearly did.
+    world.islands = world.islands.filter(
+      (i: { id: number; region: number }) => i.id === home || i.region !== at.region,
+    );
+    const { islands, sites, regions } = parseSave(JSON.stringify(file)).world;
+    const from = islandById({ islands }, home);
+    const nearest = islands
+      .filter((i) => i.id !== home && regions[i.region]?.ring !== "hub")
+      .sort((a, b) => dist(a, from) - dist(b, from))
+      .slice(0, SITES.starters.length);
+    expect(nearest).toHaveLength(SITES.starters.length);
+    const kinds = nearest.map((i) => sites.find((s) => s.island === i.id)?.kind);
+    expect(kinds.toSorted()).toEqual([...SITES.starters].toSorted());
   });
 
   it("is still refused when damaged, with a reason and not a crash", () => {
@@ -211,8 +239,12 @@ describe("saves of a busy game", () => {
     const site = siteOf(game, "timber");
     anchorAt(game, site);
     run(game, 200, [{ type: "work", on: true }]);
-    strike(game, "inner");
-    strike(game, "rim");
+    // One that ends by waiting, one by paying, and one by delivery.
+    game.trades = [
+      { id: "gull", until: game.tick + 20_000, to: null },
+      { id: "debt", until: null, to: null },
+      { id: "passenger", until: null, to: game.world.islands.at(-1)?.id ?? null },
+    ];
     game.ship.gear = ["muskets"];
     return game;
   };
@@ -221,7 +253,7 @@ describe("saves of a busy game", () => {
     const a = busy();
     const b = parseSave(writeSave(a));
     expect(b).toEqual(a);
-    expect(a.work && a.job && a.trades.length === 2).toBeTruthy();
+    expect(a.work && a.job && a.trades.length === 3).toBeTruthy();
     expect(run(a, 6000)).toEqual(run(b, 6000));
     expect(b).toEqual(a);
   });
@@ -251,6 +283,23 @@ describe("saves of a busy game", () => {
       (g) => (g.world.sites[3].region = 0),
       (g) => (g.world.sites[3].island = 99_999),
       (g) => (g.world.islands[2].seen = "yes"),
+      (g) => (g.world.sites[3].x = 1e5),
+      (g) => (g.world.sites[3].unease = 1.5),
+      (g) => (g.world.sites[3].shutUntil = -5),
+      (g) => (g.world.sites[3].shutUntil = 1e12),
+      (g) => (g.job.ready = 1e12),
+      (g) => (g.work.progress = 7),
+      (g) => (g.ship.anchored = false),
+      (g) => (g.work.site = (g.work.site + 40) % g.world.sites.length),
+      (g) => (g.ship.hold.ore = 1000),
+      // The gull waits, the debt is paid, the passenger is delivered. No mixing.
+      (g) => (g.trades[0].until = null),
+      (g) => (g.trades[0].until = "later"),
+      (g) => (g.trades[0].until = 1e12),
+      (g) => (g.trades[0].to = 5),
+      (g) => (g.trades[1].until = 5),
+      (g) => (g.trades[2].to = null),
+      (g) => (g.trades[2].to = g.home),
     ];
     for (const change of cases) {
       const copy = structuredClone(good);

@@ -62,7 +62,7 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Current** moves the boat whatever the sails are doing, unless it is anchored.
 - Heavier boats turn wider, and a full hold costs up to a quarter of your speed and turning.
 - **Hitting land damages the hull**, by speed: a nudge scratches, full sail cracks it. A holed boat takes
-  on water and sinks if it isn't patched or brought home.
+  on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
 - **Pause** at any time; menus pause the world. Fast-forward at 2× and 4× for long passages.
 - A game day lasts 4 real minutes at normal speed (*start value*).
 
@@ -73,7 +73,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Sites **run down and recover**, so there is a reason to keep exploring.
 - **Pushing your luck.** The longer you work a site, the more it notices. Staying turns up better things,
   and eventually a **strange trade**: something that both helps and hinders, and stays until you deal
-  with it. A passenger who eats for two, though the wind favours you while they are aboard.
+  with it. A passenger who eats as much as the crew, though the wind favours you while they are aboard.
+  It calms down only once you leave.
 - **Provisions** run down with days at sea. Running out makes the crew slow, never dead.
 - **Holds are limited.** What to carry is a decision.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs

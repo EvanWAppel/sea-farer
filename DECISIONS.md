@@ -71,3 +71,8 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** a command changes the game the moment it is given; time then moves separately.
 **Rejected:** queueing commands until the next tick, as in M1.
 **Why:** ports and crafting happen while the world is paused, so a queue would leave every screen showing stale numbers, and it lost orders on saving (T-113). Replays still work: a command is recorded against the tick it came before.
+
+## D-014 · 2026-12-26 · Danger always leaves time to act *(drafted, awaiting Evan's confirmation)*
+**Chose:** the rim warning comes about 14 seconds before the point of no return; a site never strikes on the first load after its last warning; no single hit sinks a sound boat.
+**Rejected:** warning only once the danger is real, which the M2 review showed was too late to survive in most winds.
+**Why:** losing the boat costs everything aboard, so it should follow from a choice. Cost: pushing your luck is a little safer than it could be.

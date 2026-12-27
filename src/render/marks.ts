@@ -86,7 +86,7 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): vo
 export interface MarkState {
   /** Shut after a strange trade. */
   shut: boolean;
-  /** Worked out, or nearly. */
+  /** Worked out for now. */
   bare: boolean;
   /** 0 quiet, 1 noticed, 2 uneasy. */
   mood: number;

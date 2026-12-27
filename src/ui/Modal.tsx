@@ -12,8 +12,13 @@ interface Props {
 export function Modal({ label, class: name, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    const opener = document.activeElement;
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLElement>("[data-first]")?.focus();
+    // The dialog is removed rather than closed, so the browser won't hand focus back by itself.
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog class={`modal ${name}`} ref={dialog} aria-label={label} onClose={onClose}>

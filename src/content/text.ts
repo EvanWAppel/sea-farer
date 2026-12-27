@@ -63,7 +63,7 @@ export const SHIP = {
   hungry: "None. Everyone is slow about it.",
   muskets: (n: number) => `${n} muskets`,
   patch: "Patch it",
-  patchCost: (n: number) => `${n} timber, sails furled`,
+  patchCost: (n: number) => `${n} timber, boat stopped`,
   drop: (good: string) => `Throw one ${good.toLowerCase()} overboard`,
   /** The hull, by the least it can be to earn these words. */
   hullWords: [
@@ -82,21 +82,22 @@ export const SITE = {
   left: [
     [0.7, "Plenty here"],
     [0.35, "Some left"],
-    [0.08, "Nearly bare"],
-    [0, "Worked out for now"],
+    [0, "Nearly bare"],
   ],
+  bare: "Worked out for now",
   mood: ["Quiet", "It has noticed", "You should go"],
   anchor: "Anchor here",
   work: "Get to work",
   stop: "Stop work",
   home: "Home port",
   homeAbout: "It is where you left it.",
+  arrive: (trade: string) => `${trade}: this is the place.`,
   ashore: "Go ashore",
 } as const;
 
 export const TRADE = {
   title: "Strange trades",
-  deliver: (island: string) => `Wants to go to ${island}.`,
+  deliver: (island: string) => `Wants to go to ${island}. Anchor beside it.`,
   pay: (what: string) => `Settle at home for ${what}.`,
   wait: (days: number) =>
     days < 1 ? "Will pass within the day." : `Will pass in ${Math.ceil(days)} days.`,
@@ -150,8 +151,8 @@ export const KEYS: readonly (readonly [string, string])[] = [
 
 export const NOTICE = {
   start:
-    "This is home. There is timber, fibre, ore and a garden on the islands nearby. Anchor beside " +
-    "them and the crew will see to it. Then bring it back here, where there is a workshop.",
+    "There is timber, fibre, ore and a garden on the islands around home. Anchor beside them and " +
+    "the crew will see to it. Then bring it home, where there is a workshop.",
   aground: (island: string) => `You have come to rest against ${island}. It didn't mind.`,
   struck: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
   cracked: (island: string) =>
@@ -161,16 +162,24 @@ export const NOTICE = {
     "The ship goes down, politely. You wash up at home, in a different boat. The stores are as you " +
     "left them.",
   hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
-  edge:
-    "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
-    "one, or make your peace with the view.",
-  tooLate:
-    "There is nothing down there for the anchor to hold, and the wind has other plans. The edge is " +
-    "that way. It is quite something, people say.",
+  /** By how bad it is. */
+  rim: {
+    none: null,
+    near:
+      "The rim is close, and past here the current wins. Turn back now, or anchor while there is " +
+      "still something to hold.",
+    stuck:
+      "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
+      "one, or make your peace with the view.",
+    lost:
+      "There is nothing down there for the anchor to hold, and the wind has other plans. The edge " +
+      "is that way. It is quite something, people say.",
+  },
   holdFull: "The hold is full. The crew has stopped, and is looking at you.",
   siteEmpty: "There is nothing left here for now. It will grow back. It always does.",
   find: (good: string) => `Among the rest: ${good.toLowerCase()}. Nobody saw where it came from.`,
-  trade: (story: string, gift: string, cost: string) => `${story} ${gift}. ${cost}.`,
+  trade: (story: string, gift: string, cost: string, ending: string) =>
+    `${story} ${gift}. ${cost}. ${ending}`,
   jobDone: (what: string) => `The workshop has finished: ${what.toLowerCase()}.`,
   anchorDragged:
     "The anchor finds nothing willing to be held on to. The current is too strong here.",
@@ -184,14 +193,14 @@ export const NOTICE = {
 
 /** Why an order can't be carried out. */
 export const REFUSED = {
-  "not-in-port": "That needs to be done ashore, at home.",
+  "not-in-port": "That is done ashore, at home. Anchor there first.",
   short: "There isn't enough to do that with.",
   busy: "The workshop does one thing at a time. It is a matter of principle.",
   fitted: "The ship already has that.",
   "crew-full": "There is no room for another hand.",
   "no-site": "There is nothing to work here. Anchor closer to a site.",
   "site-shut": "This place is shut, for reasons it has been kind enough not to give.",
-  "not-stopped": "Furl the sails first. Nobody can hammer at this speed.",
+  "not-stopped": "Stop the boat first. Nobody can hammer at this speed.",
   "sound-enough": "The hull will do. The rest needs a port.",
 } as const;
 

@@ -104,7 +104,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
 
 /** The faster it goes, the better it answers the helm. At a standstill the crew rows it around. */
 function steer(ship: Ship, how: Handling): void {
-  const grip = SKIFF.oars + (1 - SKIFF.oars) * Math.min(1, ship.speed / (SKIFF.speed * 0.6));
+  const grip = SKIFF.oars + (1 - SKIFF.oars) * Math.min(1, ship.speed / (SKIFF.speed * SKIFF.grip));
   ship.turn = ease(ship.turn, ship.rudder * SKIFF.turn * how.turn * grip, SKIFF.helm);
   ship.heading = wrap(ship.heading + ship.turn * DT);
 }
@@ -119,7 +119,7 @@ function stopAtLand(ship: Ship, world: World, move: Vec): Impact | null {
     // Coasts never fold back on themselves, so straight out from the middle is always open water.
     ship.x = island.x + Math.cos(angle) * shore;
     ship.y = island.y + Math.sin(angle) * shore;
-    ship.speed = Math.min(ship.speed, SKIFF.speed * 0.25);
+    ship.speed = Math.min(ship.speed, SKIFF.speed * SKIFF.scrape);
     const fresh = ship.aground !== island.id;
     ship.aground = island.id;
     const speed = Math.max(0, -(move.x * Math.cos(angle) + move.y * Math.sin(angle)));

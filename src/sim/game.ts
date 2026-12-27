@@ -1,4 +1,5 @@
 import {
+  BERTH,
   CREW,
   DISC,
   FULL_HOLD,
@@ -48,8 +49,9 @@ function berth(world: World, island: Island, time: number): number {
   let best = downwind;
   let bestScore = -1;
   for (let i = -4; i <= 4; i++) {
-    const angle = downwind + (i / 4) * 1.2;
-    const score = clearWater(world, moor(island, angle), angle, 3000) - Math.abs(i) * 100;
+    const angle = downwind + (i / 4) * BERTH.lean;
+    const clear = clearWater(world, moor(island, angle), angle, BERTH.look);
+    const score = clear - Math.abs(i) * BERTH.step;
     if (score > bestScore) {
       best = angle;
       bestScore = score;
@@ -59,7 +61,7 @@ function berth(world: World, island: Island, time: number): number {
 }
 
 function moor(island: Island, angle: number): Vec {
-  const off = polar(angle, coastRadius(island, angle) + SKIFF.radius + 50);
+  const off = polar(angle, coastRadius(island, angle) + SKIFF.radius + BERTH.off);
   return { x: island.x + off.x, y: island.y + off.y };
 }
 
@@ -125,10 +127,11 @@ export function obey(game: Game, command: Command): GameEvent[] {
         return [];
       }
       if (!canAnchor(ship)) return [{ type: "anchor-dragged" }];
-      ship.anchored = true;
-      ship.sail = 0;
-      // Anchoring at a place to work means getting to work.
-      return siteInReach(game)?.shutUntil === null ? startWork(game) : [];
+      // It stops the boat there and then. Kept speed would make a stop in port free.
+      Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
+      // Anchoring at a place to work means getting to work. A finished job is handed over even if
+      // time is stopped, or the workshop would look busy with something it has already made.
+      return [...collect(game), ...(siteInReach(game)?.shutUntil === null ? startWork(game) : [])];
     case "work":
       if (command.on) return startWork(game);
       game.work = null;
@@ -161,9 +164,9 @@ function weighAnchor(game: Game): void {
 /** A quick mend at sea: enough to keep the water out. */
 function patch(game: Game): GameEvent[] {
   const { ship } = game;
-  const { timber, mends, upTo } = HULL.patch;
+  const { timber, mends, upTo, still } = HULL.patch;
   if (ship.hull >= upTo) return refuse("sound-enough");
-  if (ship.sail > 0) return refuse("not-stopped");
+  if (ship.speed > still) return refuse("not-stopped");
   if (ship.hold.timber < timber) return refuse("short");
   ship.hold.timber -= timber;
   ship.hull = Math.min(upTo, ship.hull + mends);
@@ -216,7 +219,8 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
 function collide(game: Game, { island, speed }: Impact): GameEvent[] {
   const { ship } = game;
   const force = Math.max(0, speed - HULL.gentle) / (SKIFF.speed - HULL.gentle);
-  const damage = Math.min(ship.hull, HULL.worst * force ** 1.3 * effectsOf(game).hurt);
+  const hurt = HULL.worst * force ** HULL.curve * effectsOf(game).hurt;
+  const damage = Math.min(ship.hull, HULL.mostAtOnce, hurt);
   const was = ship.hull;
   ship.hull -= damage;
   const events: GameEvent[] = [{ type: "aground", island: island.id, damage }];

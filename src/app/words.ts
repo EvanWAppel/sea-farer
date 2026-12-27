@@ -1,9 +1,10 @@
 import { GOODS, type Good, type Goods } from "../content/goods";
 import { TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
-import { DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
+import { CREW, DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
 import type { Game } from "../sim/game";
 import type { HeldTrade } from "../sim/state";
+import { effectsOf } from "../sim/trades";
 import { islandById } from "../sim/world";
 
 /** The words for a value, from a list of [least value, words], highest first. */
@@ -28,4 +29,14 @@ export function endingOf(game: Game, held: HeldTrade): string {
   if (ending.how === "pay") return TRADE.pay(listGoods(ending.goods));
   if (held.to !== null) return TRADE.deliver(islandById(game.world, held.to).name);
   return TRADE.wait(daysUntil(game, held.until ?? game.tick));
+}
+
+/** How many days the provisions aboard will last. */
+export function foodDays({ ship, trades }: Game): number {
+  return ship.hold.provisions / (ship.hands * CREW.eats * effectsOf({ trades }).appetite);
+}
+
+/** Compass degrees, clockwise from the top of the chart. */
+export function bearing(angle: number): number {
+  return Math.round((angle * 180) / Math.PI + 90 + 720) % 360;
 }

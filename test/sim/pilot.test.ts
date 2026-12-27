@@ -32,25 +32,18 @@ describe("the pilot", () => {
     expect(upwind).toBeGreaterThan(downwind * 2);
   });
 
-  it("goes around islands instead of into them", () => {
-    let hits = 0;
-    let arrived = 0;
-    for (let i = 0; i < 12; i++) {
-      const game = gameAt({ x: 0, y: 0 }, 0, `pilot-${i}`);
-      const from = game.world.regions[1 + (i % 5)] as Vec;
-      const to = game.world.regions[1 + ((i + 2) % 5)] as Vec;
-      const clear = (at: Vec) => {
-        const spot = { ...at };
-        while (game.world.islands.some((o) => dist(o, spot) < o.reach + 150)) spot.x += 100;
-        return spot;
-      };
-      Object.assign(game.ship, clear(from));
-      const trip = voyage(game, clear(to), 600);
-      if (trip.seconds !== null) arrived++;
-      hits += trip.hits;
-    }
-    expect(arrived).toBe(12);
-    expect(hits).toBeLessThanOrEqual(2);
+  it.each([...Array(12).keys()])("goes around islands instead of into them: voyage %d", (i) => {
+    const game = gameAt({ x: 0, y: 0 }, 0, `pilot-${i}`);
+    const from = game.world.regions[1 + (i % 5)] as Vec;
+    const to = game.world.regions[1 + ((i + 2) % 5)] as Vec;
+    const clear = (at: Vec) => {
+      const spot = { ...at };
+      while (game.world.islands.some((o) => dist(o, spot) < o.reach + 150)) spot.x += 100;
+      return spot;
+    };
+    Object.assign(game.ship, clear(from));
+    const { seconds, hits } = voyage(game, clear(to), 600);
+    expect({ arrived: seconds !== null, hits }).toEqual({ arrived: true, hits: 0 });
   });
 });
 

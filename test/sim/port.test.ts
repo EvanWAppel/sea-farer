@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { RECIPES } from "../../src/content/goods";
+import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { CREW, DAY_SECONDS, GEAR, HULL, SKIFF, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { capacity, weightOf } from "../../src/sim/cargo";
-import { type Command, type Game, newGame } from "../../src/sim/game";
+import { type Command, type Game, newGame, obey } from "../../src/sim/game";
 import { inPort } from "../../src/sim/port";
 import { anchorHome, calmWind, gameAt, openSea, run } from "../helpers/game";
 
@@ -18,6 +18,32 @@ describe("home port", () => {
     game.ship.anchored = false;
     expect(inPort(game)).toBe(false);
     expect(order(game, { type: "craft", recipe: "planks" })).toContainEqual(refused("not-in-port"));
+  });
+
+  it("does nothing for a boat that isn't there", () => {
+    const game = gameAt({ x: 0, y: 3000 }, 0, "away");
+    for (const good of GOOD_IDS) game.stores[good] = 50;
+    game.ship.hold.ore = 6;
+    game.ship.hull = 50;
+    game.trades = [{ id: "debt", until: null, to: null }];
+    const before = structuredClone(game);
+    const orders: Command[] = [
+      { type: "store", good: "ore", amount: 1 },
+      { type: "load", good: "ore", amount: 1 },
+      { type: "craft", recipe: "planks" },
+      { type: "repair" },
+      { type: "hire" },
+      { type: "settle", trade: "debt" },
+    ];
+    for (const o of orders) expect(obey(game, o), o.type).toEqual([refused("not-in-port")]);
+    expect(game).toEqual(before);
+  });
+
+  it("can't be visited without stopping", () => {
+    const game = newGame("drive-by");
+    Object.assign(game.ship, { anchored: false, sail: 2, speed: 110 });
+    obey(game, { type: "anchor", down: true });
+    expect(game.ship).toMatchObject({ anchored: true, sail: 0, speed: 0 });
   });
 
   it("moves goods between hold and stores, never more than there are or will fit", () => {
@@ -37,6 +63,8 @@ describe("home port", () => {
     game.ship.hold.ore = 5;
     order(game, { type: "jettison", good: "ore", amount: 2 });
     expect(game.ship.hold.ore).toBe(3);
+    order(game, { type: "jettison", good: "ore", amount: 99 });
+    expect(game.ship.hold.ore).toBe(0);
   });
 });
 
@@ -57,6 +85,17 @@ describe("the workshop", () => {
     anchorHome(game);
     expect(run(game, 1)).toContainEqual({ type: "job-done", recipe: "planks" });
     expect(game.stores.planks).toBe(RECIPES.planks.makes.amount);
+    expect(game.job).toBeNull();
+  });
+
+  it("hands over on dropping anchor, even with time stopped", () => {
+    const game = newGame("paused");
+    Object.assign(game, { job: { recipe: "planks", ready: 0 } });
+    game.ship.anchored = false;
+    expect(obey(game, { type: "anchor", down: true })).toContainEqual({
+      type: "job-done",
+      recipe: "planks",
+    });
     expect(game.job).toBeNull();
   });
 
