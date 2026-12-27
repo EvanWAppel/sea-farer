@@ -223,6 +223,111 @@ export const TREATY = {
   waits: 1.5,
 } as const;
 
+/** What moves a power's opinion of the player, in points. */
+export const OPINION = {
+  /** Share of the way back to where it started, in a day. */
+  fades: 0.05,
+  /** How much of any change its enemies feel, the other way. */
+  enemies: 0.3,
+  /** For each coin of a trade that a port of theirs is glad of, and as much off for one it isn't. */
+  trade: 0.01,
+  /** What it costs to rob a boat under their flag, or attack one, */
+  robbed: 8,
+  attacked: 12,
+  /** to attack an island of theirs, to go on and take it, */
+  assaulted: 12,
+  taken: 20,
+  /** and to attack a free port in a region they control. */
+  meddled: 6,
+  /** Going back on a truce or a pact, with all four of them, and declaring war, with the one. */
+  breach: 20,
+  declared: 15,
+  /** Being made to pay. */
+  squeezed: 25,
+  /** Not paying: what was agreed, what was asked for, and without even saying so. */
+  unpaid: 15,
+  refused: 8,
+  ignored: 11,
+  /** A day, with all of them, for each region the player controls past the first `free`. */
+  crowd: { free: 2, each: 0.2 },
+} as const;
+
+/** What a coin is worth in opinion to somebody who thinks nothing of you either way. */
+export const GIFT = {
+  worth: 0.1,
+  /** It is worth half as much for every so many points better they already think of you. */
+  halves: 60,
+} as const;
+
+/** What a power will agree to, and when it asks. Might is everything it has, next to the player's. */
+export const DEALS = {
+  /** Whether they are ready to stop a war: the sum of these has to be 0 or more. */
+  truce: {
+    base: 15,
+    /** For each time the player is twice as mighty as they are, and off for the other way round, */
+    going: 20,
+    /** up to this many times. */
+    most: 2,
+    /** For each other war they are in, and for each point of opinion. */
+    wars: 15,
+    view: 0.5,
+  },
+  /** The opinion a pact takes, and the one below which they end it. */
+  pact: { view: 40, ends: 15 },
+  /**
+   * Coin a day they want from somebody as mighty as they are, how sharply might tells, and how many
+   * times that it takes to buy an end to a war.
+   */
+  pay: { coin: 5, curve: 0.5, view: 0.5, war: 3 },
+  /** They pay somebody this many times as mighty as they are, this near, */
+  bePaid: {
+    fear: 2.5,
+    near: 5500,
+    /** unless one of the others thinks this well of them, */
+    friend: 20,
+    /** or they have come to think less of the player than this. */
+    bitter: -40,
+    /** Coin a day for each island they have. */
+    coin: 1,
+  },
+  /** An envoy can come once in this many days, and does this often when somebody has a reason to. */
+  envoys: { every: 4, comes: 0.5, islands: 3 },
+  /** What they have to think of the player to come for tribute, and how much mightier they must be. */
+  wants: { view: -8, might: 1.3 },
+  /** At most one of them declares war in this many days, on nobody with fewer islands than this, */
+  war: {
+    every: 10,
+    islands: 3,
+    view: -50,
+    /** and attacks no sooner than this many days after. */ notice: 2,
+  },
+} as const;
+
+/** What a reason can be made out of. */
+export interface Dealing {
+  /** Coin a day, for tribute of either kind. */
+  coin: number;
+}
+
+/** Why a power would say no, if it was asked now. */
+export const REASONS = {
+  gone: () => "There is nobody left to ask.",
+  settled: () => "That is how things stand already.",
+  peace: () => "There is no war to stop. They would like to know what you have heard.",
+  war: () => "Not while you are at war. Agree a truce first.",
+  waiting: () => "They have only just answered your last letter. Give it a day.",
+  cool: () => "They think too little of you.",
+  winning: () => "They are winning, and have started choosing the frames for it.",
+  dear: ({ coin }: Dealing) => `They want ${coin} coin a day, and the first of it now.`,
+  unafraid: () => "They aren't nearly afraid enough of you.",
+  far: () => "You are too far away to be frightening.",
+  friends: () => "They have a friend who would mind.",
+  others: () => "Somebody pays you already, and they have been comparing notes.",
+  bitter: () => "They would rather fight you than pay you.",
+  poor: () => "They haven't the coin. You may look in the box.",
+} as const satisfies Record<string, (dealing: Dealing) => string>;
+export type ReasonId = keyof typeof REASONS;
+
 export interface NewsClass {
   /** What people are saying about it. */
   about: string;

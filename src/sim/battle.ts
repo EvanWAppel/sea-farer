@@ -19,7 +19,7 @@ import { HULLS } from "../content/hulls";
 import type { Effects } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
-import { atEdge, clearWaterNear, fieldAround, onMap } from "./field";
+import { clearWaterNear, fieldAround } from "./field";
 import { barToFit, mostHands } from "./fittings";
 import { sendHome } from "./fleet";
 import { chooseAct } from "./foe";
@@ -27,6 +27,7 @@ import { gunsServed } from "./guns";
 import { handsShare, rigShare } from "./handling";
 import {
   ahead,
+  atEdge,
   between,
   type Facing,
   facingOf,
@@ -37,6 +38,7 @@ import {
   isAbeam,
   isAhead,
   linesBetween,
+  onMap,
   sameHex,
   turned,
 } from "./hex";

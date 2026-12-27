@@ -460,6 +460,14 @@ describe("the player's islands", () => {
     expect(found(game, "salvage")).toHaveLength(3);
   });
 
+  it("are spared in peace by a power that preys while either pays the other", () => {
+    for (const by of ["you", "them"] as const) {
+      const { game, power } = beside("salvage");
+      power.terms.tribute = { by, coin: 3, until: game.tick + 1000 };
+      expect(found(game, "salvage")).toEqual([]);
+    }
+  });
+
   it("are wanted for their own sake in a war, and only then, by a power with too much already", () => {
     const { game, power } = beside("unmoored");
     const far = islandsWith(game, "rim", false).filter(

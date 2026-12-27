@@ -415,6 +415,17 @@ const BATTLE: Damage[] = [
   ["stake", (g) => (g.stake.what = "assault")],
   ["stake", (g) => (g.stake = { island: g.world.ports[0].island, what: "assault" })],
   ["stake", (g) => (g.stake = { island: g.home, what: "assault" })],
+  // An island of a power's can be attacked, but not raided, nor with a raider.
+  ["stake", (g) => (g.stake = { island: g.domains[0].island, what: "assault" })],
+  [
+    "stake",
+    (g) => {
+      g.boats[0].kind = "militia";
+      const free = (i: Loose) =>
+        ![...g.world.ports, ...g.domains, ...g.holdings].some((p: Loose) => p.island === i.id);
+      g.stake = { island: g.world.islands.find(free).id, what: "assault" };
+    },
+  ],
   ["stake", (g) => (g.stake = null)],
   ["stake", (g) => (g.boats[0].kind = "militia")],
   ["stake", (g) => (g.boats[0].kind = "pirate")],

@@ -51,7 +51,7 @@ function schemesOf(game: Game, power: Power): Scheme[] {
       ...attacking(game, power, mine),
       ...targetsAmong(game, power).map(({ holding, weight, strength }) => ({
         weight,
-        act: () => launchAt(game, power, holding, strength),
+        act: () => launchAt(game, power.id, holding, strength),
       })),
     ]),
     ...shared(temper.trade * SCHEMES.trade, trading(game, power)),
@@ -182,9 +182,9 @@ export interface Target {
 
 /** The player's islands that a power would like to have, by the same reasoning as anybody's. */
 export function targetsAmong(game: Game, power: Power): Target[] {
-  const { kind } = power.terms;
+  const { kind, tribute } = power.terms;
   const grasping = POWERS[power.id].temper.prey >= SCHEMES.preys;
-  const preys = kind === "peace" && grasping && power.view < SCHEMES.spares;
+  const preys = kind === "peace" && !tribute && grasping && power.view < SCHEMES.spares;
   if (game.holdings.length < REALM.modest || !(kind === "war" || preys)) return [];
   const mine = ownIslands(game, power);
   const free = game.holdings.filter((h) => !h.raid && game.tick >= h.rested);
