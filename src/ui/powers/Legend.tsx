@@ -1,6 +1,6 @@
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
-import { RED } from "../../render/ink";
+import { INK, RED } from "../../render/ink";
 import { Sign } from "./Sign";
 
 /** What the flags and lines on the whole chart mean. */
@@ -23,8 +23,21 @@ export function Legend() {
           </li>
         ))}
       </ul>
-      <p>{LEGEND.region}</p>
-      <p>{LEGEND.fleet}</p>
+      <ul>
+        <li>
+          <svg class="sign" viewBox="0 0 20 16" aria-hidden="true">
+            <path d="M3 5 L10 2 L17 5 L16 13 L6 14 Z" stroke={INK} />
+          </svg>
+          {LEGEND.region}
+        </li>
+        <li>
+          <svg class="sign" viewBox="0 0 20 16" aria-hidden="true">
+            <path d="M1 14 L16 4" stroke={INK} stroke-dasharray="3 3.4" />
+            <path d="M11 3 L17 3.4 L14.6 9" stroke={INK} />
+          </svg>
+          {LEGEND.fleet}
+        </li>
+      </ul>
     </section>
   );
 }

@@ -5,7 +5,6 @@ import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
-import { ENVOY } from "../content/power-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
@@ -126,9 +125,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
     const answerEnvoy = (yes: boolean) => {
-      const { envoy } = session;
-      if (!envoy || session.point) session.reply(ENVOY.nobody);
-      else order({ type: "answer", to: envoy.id, yes });
+      session.answer(yes);
+      refresh(undefined);
     };
     const press: Record<string, () => void> = {
       KeyW: () => session.trimSail(1),

@@ -184,16 +184,26 @@ button.primary {
   gap: 0.35rem;
 }
 
+.hud .top {
+  position: relative;
+}
+
+/* Under the toolbar, however many rows that takes. */
 .notices {
   position: absolute;
-  top: 4.6rem;
+  top: calc(100% + 0.35rem);
   left: 50%;
   translate: -50%;
   width: max-content;
   /* Clear of the ship card, which can be as tall as the screen. */
-  max-width: min(34rem, max(20rem, calc(100% - 38rem)));
+  max-width: min(34rem, max(20rem, calc(100% - 36rem)));
   display: grid;
   gap: 0.5rem;
+}
+
+/* The rim comes before an envoy, and an envoy before the rest. */
+.notices [role="status"] {
+  display: contents;
 }
 
 .notices p {
@@ -318,6 +328,10 @@ button:disabled {
 
 .alarm {
   color: var(--red);
+}
+
+.notices .alarm {
+  order: -1;
 }
 
 .hud footer {
@@ -506,4 +520,12 @@ button:disabled {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* With the player's own few colours, a fill has to be said outright, or there isn't one. */
+@media (forced-colors: active) {
+  .bar .filled {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }

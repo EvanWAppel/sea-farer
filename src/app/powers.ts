@@ -1,6 +1,7 @@
 import {
   BEFORE,
   BEGAN,
+  type Broken,
   DEALING,
   DEEDS,
   type DeedId,
@@ -11,15 +12,23 @@ import {
   POWER_WORDS,
   VOICES,
 } from "../content/power-words";
-import { OPINION, POWERS, type PowerId, REASONS, type TermsKind, VIEW } from "../content/powers";
+import {
+  OPINION,
+  POWERS,
+  type PowerId,
+  REASONS,
+  type ReasonId,
+  type TermsKind,
+  VIEW,
+} from "../content/powers";
 import { isEnemy } from "../sim/boats";
 import { bePaidPrice, gift, mightOf, payPrice, playersMight, standing } from "../sim/dealings";
-import { domainOn } from "../sim/holdings";
+import { domainOn, holdingOn } from "../sim/holdings";
 import { offenceOf } from "../sim/meeting";
 import { isShut, portHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { controlled, holdsRegion, landOf } from "../sim/regions";
-import type { Boat, Demand, Game, Proposal } from "../sim/state";
+import { type Boat, type Demand, type Game, type Proposal, ticksIn } from "../sim/state";
 import { copyOf } from "./trial";
 import { daysUntil, listed, wordsFor } from "./words";
 
@@ -44,14 +53,19 @@ const regionsOf = (game: Game, id: PowerId): number =>
 
 const yourRegions = (game: Game): number => controlled(game).filter(Boolean).length;
 
-/** Something the player did that moved a power's opinion, and by how much in all. */
+/** Something the player did that moved a power's opinion, and what was left of that at some tick. */
 export interface Deed {
   power: PowerId;
   what: DeedId;
   by: number;
+  at: number;
 }
 
-/** One line of why a power thinks what it does. All of them add up to what it thinks. */
+/** What is left of a deed by now. It wears off as opinions do. */
+export const leftOf = ({ by, at }: Deed, tick: number): number =>
+  by * Math.exp((-OPINION.fades * (tick - at)) / ticksIn(1));
+
+/** One line of why a power thinks what it does, in whole points. They add up to the total shown. */
 export interface Reason {
   label: string;
   by: number;
@@ -63,13 +77,14 @@ const MOST_DEEDS = 4;
 /** Where an opinion came from: how they began, what the player did that anybody remembers, and the rest. */
 export function reasonsFor(game: Game, id: PowerId, deeds: readonly Deed[]): Reason[] {
   const mine = deeds
-    .filter((d) => d.power === id && Math.abs(d.by) >= 0.5)
+    .filter((d) => d.power === id)
+    .map((d) => ({ label: DEEDS[d.what] as string, by: Math.round(leftOf(d, game.tick)) }))
+    .filter((r) => Math.abs(r.by) > 0)
     .sort((a, b) => Math.abs(b.by) - Math.abs(a.by))
-    .slice(0, MOST_DEEDS)
-    .map(({ what, by }) => ({ label: DEEDS[what] as string, by }));
+    .slice(0, MOST_DEEDS);
   const reasons = [{ label: BEGAN as string, by: VIEW.starts[id] as number }, ...mine];
-  const rest = powerOf(game, id).view - reasons.reduce((sum, r) => sum + r.by, 0);
-  return Math.abs(rest) < 0.5 ? reasons : [...reasons, { label: BEFORE, by: rest }];
+  const rest = Math.round(powerOf(game, id).view) - reasons.reduce((sum, r) => sum + r.by, 0);
+  return rest === 0 ? reasons : [...reasons, { label: BEFORE, by: rest }];
 }
 
 export interface PowerReport {
@@ -174,21 +189,36 @@ export function mindedBy(game: Game, id: PowerId): string | null {
 
 const LETTERS = ["truce", "pact", "pay", "be-paid"] as const satisfies readonly Proposal[];
 
+/** Whether this very thing is what is agreed, and not something else that rules it out. */
+function isInForce(game: Game, id: PowerId, what: Proposal): boolean {
+  const { kind, tribute } = powerOf(game, id).terms;
+  if (what === "pay") return tribute?.by === "you";
+  return what === "be-paid" ? tribute?.by === "them" : kind === what;
+}
+
+/** Why not, in words. Where there is nothing to ask for, nobody would be refusing it. */
+function whyNot(game: Game, id: PowerId, what: Proposal, why: ReasonId, coin: number): string {
+  const reason = REASONS[why]({ coin });
+  if (why === "settled") return isInForce(game, id, what) ? reason : DEALING.arranged;
+  return why === "peace" ? reason : DEALING.no(reason);
+}
+
 /** What could be put to a power, what it would cost, and why it would say no if it would. */
 export function lettersTo(game: Game, id: PowerId): (Deal & { what: Proposal })[] {
   return LETTERS.map((what) => {
     const why = standing(game, id, what);
     const war = powerOf(game, id).terms.kind === "war";
     const coin = what === "be-paid" ? bePaidPrice(game, id) : payPrice(game, id);
-    const says = why ? DEALING.no(REASONS[why]({ coin })) : DEALING.terms[what](coin, war);
+    const says = why ? whyNot(game, id, what, why, coin) : DEALING.terms[what](coin, war);
     return { what, name: DEALING.names[what], says, can: why === null };
   });
 }
 
 /** What the player would be going back on by fighting them. */
-export function broken(game: Game, id: PowerId): "truce" | "pact" | null {
-  const { kind } = powerOf(game, id).terms;
-  return kind === "truce" || kind === "pact" ? kind : null;
+export function broken(game: Game, id: PowerId): Broken | null {
+  const { kind, tribute } = powerOf(game, id).terms;
+  if (kind === "truce" || kind === "pact") return kind;
+  return tribute?.by === "you" ? "tribute" : null;
 }
 
 /** What a war with them would mean, for asking twice. `less` is what starting it costs with them. */
@@ -212,8 +242,11 @@ export function flagOf(game: Game, boat: Boat): Flag | null {
   if (!id) return null;
   const them = shortOf(id);
   const [attacked, robbed] = [offenceOf(game, boat, "attacked"), offenceOf(game, boat, "robbed")];
-  // Short of a war, only a fleet on its way to the player's is fair game.
-  const whose = isEnemy(game, boat) ? FLAG.war : attacked === 0 ? FLAG.coming : FLAG.sails;
+  // What it is here for matters more than whether there is a war on.
+  const coming = game.fleets.some(
+    (f) => f.id === boat.fleet && f.why === "attack" && holdingOn(game, f.to),
+  );
+  const whose = coming ? FLAG.coming : isEnemy(game, boat) ? FLAG.war : FLAG.sails;
   return {
     id,
     whose: whose(them),

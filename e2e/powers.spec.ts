@@ -186,13 +186,167 @@ test("an envoy put aside, found on the screen, and refused there", async ({ page
   await open(page, visited(1.5));
   await page.getByRole("button", { name: ENVOY.later }).click();
   await expect(page.getByTestId("envoy")).toBeHidden();
+  await page.waitForTimeout(450);
   await page.getByRole("button", { name: POWER_WORDS.envoy }).click();
   const powers = screen(page);
   await expect(powers.getByTestId("power-salvage")).toBeFocused();
   await shot(page, "envoy-on-screen");
-  await powers.getByRole("button", { name: /^Refuse/ }).click();
+  // The second click of the two lands on whatever has moved up under it, which is a gift.
+  await powers.getByRole("button", { name: /^Refuse/ }).dblclick();
   await expect(powers.getByTestId("envoy")).toBeHidden();
   await expect(powers.getByTestId("why")).toContainText("What you told their envoy");
+  await expect(powers.getByTestId("coin-left")).toContainText("1000 coin");
+  // It doesn't last.
+  await page.waitForTimeout(450);
+  await powers.getByRole("button", { name: /^Give 100 coin/ }).click();
+  await expect(powers.getByTestId("coin-left")).toContainText("900 coin");
+});
+
+test("an envoy out of sight isn't answered by a key, and is said to be waiting", async ({
+  page,
+}) => {
+  const game = visited(1.5);
+  await open(page, game);
+  await expect(page.getByRole("status")).toContainText("An envoy from the Company is alongside.");
+  // Read out in one line, not as a card full of buttons.
+  await expect(page.getByRole("status").getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: ENVOY.later }).press("Enter");
+  const powers = page.getByRole("button", { name: POWER_WORDS.envoy });
+  await expect(powers).toBeFocused();
+  for (const key of ["KeyY", "KeyN"]) {
+    await page.keyboard.press(key);
+    await expect(page.getByRole("status")).toContainText(ENVOY.hidden("the Company"));
+    await expect(powers).toBeVisible();
+  }
+});
+
+test("an envoy answered on the screen by key leaves the keyboard beside what is left", async ({
+  page,
+}) => {
+  await open(page, visited(1.5));
+  await page.keyboard.press("KeyO");
+  const powers = screen(page);
+  await powers.getByRole("button", { name: /^Refuse/ }).press("Enter");
+  await expect(powers.getByTestId("envoy")).toBeHidden();
+  await expect(powers.getByTestId("power")).toBeFocused();
+});
+
+test("an envoy answered at sea leaves the keyboard somewhere", async ({ page }) => {
+  await open(page, visited(1.5));
+  await page.getByRole("button", { name: /^Refuse/ }).press("Enter");
+  await expect(page.getByTestId("envoy")).toBeHidden();
+  const powers = page.getByRole("button", { name: POWER_WORDS.open, exact: true });
+  await expect(powers).toBeFocused();
+});
+
+test("the second of two presses on an envoy isn't for what was under it", async ({ page }) => {
+  await open(page, visited(1.5));
+  // As fast as a double click, without waiting on how busy the machine is.
+  const again = await page.evaluate(async (later) => {
+    const button = (name: string) =>
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.startsWith(name));
+    button(later)?.click();
+    button("Menu")?.click();
+    await new Promise((done) => setTimeout(done, 450));
+    const early = document.querySelector("dialog[open]") !== null;
+    button("Menu")?.click();
+    await new Promise((done) => setTimeout(done, 100));
+    return [early, document.querySelector("dialog[open]") !== null];
+  }, ENVOY.later);
+  expect(again).toEqual([false, true]);
+});
+
+test("an envoy never covers the toolbar, whatever the size of the text", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, visited(1.5));
+  for (const size of [16, 20, 24, 28, 32]) {
+    await page.addStyleTag({ content: `:root { font-size: ${size}px; }` });
+    const covered = await page.evaluate(() =>
+      [...document.querySelectorAll(".hud header button")]
+        .filter((button) => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        })
+        .map((button) => button.textContent),
+    );
+    expect([size, covered]).toEqual([size, []]);
+    const gap = await page.evaluate(() => {
+      const box = (at: string) => document.querySelector(at)?.getBoundingClientRect();
+      const envoy = box(".notices .envoy");
+      return {
+        above: (envoy?.top ?? 0) - (box(".hud header")?.bottom ?? 0),
+        below: innerHeight - (envoy?.bottom ?? 0),
+      };
+    });
+    expect(gap.above).toBeGreaterThanOrEqual(0);
+    expect(gap.below).toBeGreaterThanOrEqual(0);
+    await shot(page, `envoy-${size}px`);
+  }
+});
+
+test("in the player's own colours, the page and the opinion can still be told", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, neighbours());
+  await page.keyboard.press("KeyO");
+  const colour = (at: string) =>
+    screen(page)
+      .locator(at)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await colour('[role="tab"][aria-selected="true"]')).not.toBe(
+    await colour('[role="tab"][aria-selected="false"]'),
+  );
+  // Chosen or not, a power in the list has to be readable.
+  for (const at of [
+    '[role="option"][aria-selected="true"]',
+    '[role="tab"][aria-selected="true"]',
+  ]) {
+    const [text, back] = await screen(page)
+      .locator(at)
+      .evaluate((el) => {
+        const { color, backgroundColor } = getComputedStyle(el);
+        const light = (c: string) =>
+          (c.match(/[\d.]+/g) ?? []).slice(0, 3).reduce((sum, n) => sum + Number(n), 0);
+        return [light(color), light(backgroundColor)] as const;
+      });
+    expect(Math.abs(text - back)).toBeGreaterThan(250);
+  }
+  // The bar itself is see-through, so what it is on is what shows.
+  const [filled, notch] = [await colour(".opinion .filled"), await colour(".opinion i")];
+  const behind = await screen(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(new Set([filled, notch, behind]).size).toBe(3);
+  await shot(page, "forced-colours");
+});
+
+test("coming up to an island of a power's, the card says whose it is", async ({ page }) => {
+  const game = neighbours(0);
+  const ports = new Set(game.world.ports.map((p) => p.island));
+  const theirs = game.domains.find((d) => d.by === "bureau" && !ports.has(d.island));
+  if (!theirs) throw new Error("the Bureau has only ports");
+  game.world.sites = [];
+  const land = landOf(game, theirs.island);
+  land.seen = true;
+  const off = { x: land.x + land.reach + 40, y: land.y, anchored: false, sail: 0, speed: 0 };
+  Object.assign(game.ship, off);
+  await open(page, game);
+  await expect(page.locator(".here")).toContainText(OWNED.island("the Bureau"));
+  await expect(page.locator(".here")).toContainText(OWNED.anchor);
+  await shot(page, "coming-up");
+});
+
+test("the empire's screen says whose attack it is", async ({ page }) => {
+  const game = hundredDays();
+  await open(page, game);
+  await page.keyboard.press("KeyT");
+  const empire = page.getByRole("dialog");
+  await empire
+    .getByRole("option", { name: new RegExp(nameOf(game, game.holdings[0]?.island as number)) })
+    .click();
+  await expect(empire).toContainText(ATTACK.title("the Company"));
+  await expect(empire).not.toContainText("Raiders");
+  await shot(page, "empire-attack");
 });
 
 test("an envoy ignored goes home, and it is written down", async ({ page }) => {

@@ -1,7 +1,9 @@
+import { useRef } from "preact/hooks";
+import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
 import { EMPIRE } from "../content/empire-words";
-import { POWER_WORDS } from "../content/power-words";
+import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
 import { windAt } from "../sim/fields";
 import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -16,6 +18,7 @@ import { Harbour } from "./Harbour";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
+import { useSettle } from "./settle";
 
 interface Props {
   session: Session;
@@ -55,68 +58,83 @@ export function Hud(props: Props) {
       : ship.sail > 0 && degrees <= noSail
         ? HUD.slack
         : HUD.sails[ship.sail];
-  const { envoy } = session;
+  const powers = useRef<HTMLButtonElement>(null);
+  const { settle, ignoreSoon } = useSettle();
+  const envoy = session.point ? null : session.envoy;
   const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
   const bearingTo = (at: Vec) => bearing(Math.atan2(at.y - ship.y, at.x - ship.x));
 
   return (
-    <div class="hud">
-      <header>
-        <div class="card">
-          <strong data-testid="region">{game.world.regions[game.region]?.name}</strong>
-          <span data-testid="day">
-            {HUD.day} {dayOf(game)}
-            {isNight(game) && `, ${HUD.night}`}
-          </span>
-          <EmpireLine game={game} onOpen={props.onEmpire} />
-        </div>
-        <nav class="card" aria-label="Time and menus">
-          <button
-            type="button"
-            aria-pressed={session.paused}
-            onClick={() => session.togglePause()}
-            data-testid="pause"
-          >
-            {HUD.pause}
-          </button>
-          {([1, 2, 4] as const).map((s) => (
+    <div class="hud" onClickCapture={ignoreSoon}>
+      <div class="top">
+        <header>
+          <div class="card">
+            <strong data-testid="region">{game.world.regions[game.region]?.name}</strong>
+            <span data-testid="day">
+              {HUD.day} {dayOf(game)}
+              {isNight(game) && `, ${HUD.night}`}
+            </span>
+            <EmpireLine game={game} onOpen={props.onEmpire} />
+          </div>
+          <nav class="card" aria-label="Time and menus">
             <button
               type="button"
-              key={s}
-              aria-pressed={!session.paused && session.speed === s}
-              onClick={() => props.onSpeed(s)}
+              aria-pressed={session.paused}
+              onClick={() => session.togglePause()}
+              data-testid="pause"
             >
-              {s}×
+              {HUD.pause}
             </button>
-          ))}
-          <button type="button" onClick={props.onChart}>
-            {chartOpen ? HUD.closeMap : HUD.map}
-          </button>
-          <button type="button" onClick={props.onEmpire}>
-            {EMPIRE.open}
-          </button>
-          <button type="button" onClick={props.onPowers}>
-            {asked && !envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
-          </button>
-          <button type="button" onClick={props.onMenu}>
-            {HUD.menu}
-          </button>
-        </nav>
-      </header>
+            {([1, 2, 4] as const).map((s) => (
+              <button
+                type="button"
+                key={s}
+                aria-pressed={!session.paused && session.speed === s}
+                onClick={() => props.onSpeed(s)}
+              >
+                {s}×
+              </button>
+            ))}
+            <button type="button" onClick={props.onChart}>
+              {chartOpen ? HUD.closeMap : HUD.map}
+            </button>
+            <button type="button" onClick={props.onEmpire}>
+              {EMPIRE.open}
+            </button>
+            <button type="button" onClick={props.onPowers} ref={powers}>
+              {asked && !session.envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
+            </button>
+            <button type="button" onClick={props.onMenu}>
+              {HUD.menu}
+            </button>
+          </nav>
+        </header>
 
-      <div class="notices" role="status">
-        {session.alarm && <p class="alarm">{session.alarm}</p>}
-        {envoy && !session.point && (
-          <Envoy
-            envoy={envoy}
-            onAnswer={(yes) => props.onOrder({ type: "answer", to: envoy.id, yes })}
-            onLater={() => session.setAside()}
-          />
-        )}
-        {session.shown.map((n) => (
-          <Said key={n.id} notice={n} onShow={props.onShow} />
-        ))}
+        <div class="notices">
+          {envoy && (
+            <Envoy
+              envoy={envoy}
+              onAnswer={(yes) => {
+                settle();
+                props.onOrder({ type: "answer", to: envoy.id, yes });
+              }}
+              onLater={() => {
+                settle();
+                session.setAside();
+              }}
+              onLost={() => powers.current?.focus()}
+            />
+          )}
+          <div role="status">
+            {/* The card has buttons, and would be read out whole each time it changed. */}
+            {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
+            {session.alarm && <p class="alarm">{session.alarm}</p>}
+            {session.shown.map((n) => (
+              <Said key={n.id} notice={n} onShow={props.onShow} />
+            ))}
+          </div>
+        </div>
       </div>
 
       <footer>
