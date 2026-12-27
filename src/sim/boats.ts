@@ -134,11 +134,13 @@ const isOpen = (game: Game, at: Vec) =>
 
 /** Forget the boats that are far away, and let others appear beyond the horizon. */
 function keepCompany(game: Game): void {
-  game.boats = game.boats.filter(
-    ({ ship }) =>
-      dist(ship, game.ship) <= TRAFFIC.gone &&
-      Math.hypot(ship.x, ship.y) <= DISC.radius * TRAFFIC.lost,
-  );
+  const sight = sightOf(game);
+  game.boats = game.boats.filter(({ ship }) => {
+    const away = dist(ship, game.ship);
+    // One that strays too near the rim goes unseen if it can, but it can't be let go over.
+    const limit = away > sight ? TRAFFIC.lost : TRAFFIC.over;
+    return away <= TRAFFIC.gone && Math.hypot(ship.x, ship.y) <= DISC.radius * limit;
+  });
   const ring = ringHere(game);
   for (let n = game.boats.length; n < TRAFFIC.boats[ring]; n++) {
     const at = beyondSight(game);

@@ -93,7 +93,7 @@ describe("finding a way about the map", () => {
 describe("what can be done this turn", () => {
   const setUp = (you: Partial<Fighter> = {}) => {
     const game = newGame("orders");
-    Object.assign(game.ship, { gear: ["muskets"], rig: 50, hull: 90, hands: 3 });
+    Object.assign(game.ship, { gear: ["muskets"], rig: 30, hull: 90, hands: 3 });
     joinBattle(game, addBoat(game, "pirate", { kind: "cutter" }), you);
     const scene = sceneOf(game);
     const orders = ordersFor(game, scene);

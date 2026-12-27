@@ -461,12 +461,53 @@ describe("giving up", () => {
   });
 });
 
+describe("boarding with next to nobody", () => {
+  it("leaves somebody standing on the side that won", () => {
+    let won = 0;
+    for (let s = 0; s < 200; s++) {
+      const game = facingOff({ hands: 1 }, { hands: 1, gear: [] }, 1);
+      game.rng = { s };
+      const [note] = notes(fight(game, { do: "board", at: 1 }));
+      if (note?.what !== "boarded" || !note.won) continue;
+      won++;
+      expect(game.ship.hands).toBe(1);
+    }
+    expect(won).toBeGreaterThan(20);
+  });
+
+  it("can cost the other side so many, even in throwing it back, that they give up", () => {
+    let gaveUp = 0;
+    for (let s = 0; s < 200; s++) {
+      const game = facingOff({ hands: 5 }, { hands: 3 }, 1);
+      at(game, 1).began = 10;
+      game.rng = { s };
+      const events = fight(game, { do: "board", at: 1 });
+      const [note] = notes(events);
+      if (note?.what !== "boarded" || note.won || foe(game).ship.hands > 2) continue;
+      gaveUp++;
+      expect(how(events)).toBe("won");
+    }
+    expect(gaveUp).toBeGreaterThan(3);
+  });
+});
+
 describe("leaving over the edge", () => {
   const atTheEdge = (more: Partial<Fighter> = {}) => {
     const game = facingOff({}, {}, 5);
     Object.assign(at(game, 0), { at: hex(-FIELD.radius, 0), facing: 3, ...more });
     return game;
   };
+
+  it("takes the movement a hex takes, or a whole turn at the oars against the wind", () => {
+    // The wind blows east, so this ship is pointing straight into it.
+    const against = atTheEdge({ moves: 2, most: 4 });
+    expect(canFlee(against.battle as never, 0)).toBe(false);
+    expect(why(fight(against, { do: "flee" }))).toBe("not-now");
+    expect(canFlee(atTheEdge({ moves: 4, most: 4 }).battle as never, 0)).toBe(true);
+    const across = atTheEdge({ moves: 1, most: 4 });
+    Object.assign(across.battle as object, { wind: { to: 3, strength: 1 } });
+    expect(canFlee(across.battle as never, 0)).toBe(true);
+  });
 
   it("takes the edge, the right heading, a move and the action", () => {
     const can = (more: Partial<Fighter>) => {
@@ -580,6 +621,16 @@ describe("the current", () => {
   });
 });
 
+describe("the end of a fight", () => {
+  it("leaves the boat in no hurry", () => {
+    const game = facingOff({}, {}, 5);
+    foe(game).mood = "chasing";
+    Object.assign(at(game, 0), { at: hex(-FIELD.radius, 0), facing: 3 });
+    expect(how(fight(game, { do: "flee" }))).toBe("fled");
+    expect(foe(game).mood).toBe("sailing");
+  });
+});
+
 describe("the beaten ship", () => {
   function beat(mine = {}, theirs = {}): Game {
     const game = facingOff(
@@ -656,6 +707,27 @@ describe("the beaten ship", () => {
     expect(dist(game.ship, { x, y })).toBeLessThan(1);
     expect(game.ship).toMatchObject({ sail: 0, anchored: false, aground: null });
     expect(step(game, []).filter((e) => e.type === "aground")).toEqual([]);
+  });
+
+  it("brings hunger and strange trades along", () => {
+    const game = beat(
+      { hungry: true, meal: 0.9, hold: noGoods({ ore: 15 }) },
+      { hungry: false, meal: 0, hold: noGoods() },
+    );
+    game.trades = [{ id: "debt", until: null, to: null }];
+    const extra = capacity(game) - HULLS.skiff.hold;
+    expect(extra).not.toBe(0);
+    expect(spoilsRoom(game, "commandeer")).toBe(HULLS.cutter.hold + extra);
+    takeSpoils(game, "commandeer", {});
+    expect(game.ship).toMatchObject({ hungry: true, meal: 0.9 });
+  });
+
+  it("hands over whole things, and doesn't take any", () => {
+    const game = beat();
+    const before = copy(game);
+    for (const glow of [-1, 0.5, Number.NaN])
+      expect(why(takeSpoils(game, "loot", { glow }))).toBe("not-now");
+    expect(game).toEqual(before);
   });
 
   it("only takes as many hands as it has room for", () => {
