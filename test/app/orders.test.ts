@@ -16,9 +16,9 @@ import { type Shown, sceneOf } from "../../src/app/replay";
 import { MEND } from "../../src/content/battle";
 import { BATTLE } from "../../src/content/fight-words";
 import type { Gear } from "../../src/content/goods";
-import { mendable } from "../../src/sim/battle";
+import { facesOut, mendable } from "../../src/sim/battle";
 import { newGame } from "../../src/sim/game";
-import type { Facing, Hex } from "../../src/sim/hex";
+import { FACINGS, type Facing, type Hex } from "../../src/sim/hex";
 import type { Fighter, Step, Weapon } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
 
@@ -145,6 +145,11 @@ describe("what can be done this turn", () => {
   it("says to turn the bow, once there is no more edge to reach", () => {
     expect(setUp({ at: { q: -8, r: 3 } }).of("run")?.says).toBe(BATTLE.why.inward);
     expect(setUp({ at: { q: -7, r: 3 } }).of("run")?.says).toBe(BATTLE.why.middle);
+    // It points off already, but hasn't the moves for it.
+    const off = FACINGS.find((facing) => facesOut({ at: { q: -8, r: 3 }, facing })) as Facing;
+    expect(setUp({ at: { q: -8, r: 3 }, facing: off, moves: 1 }).of("run")?.says).toBe(
+      BATTLE.why.spent,
+    );
   });
 
   it("promises no more mending than there will be, and says what the hull is safe from", () => {

@@ -14,8 +14,6 @@ export interface View {
   chart: boolean;
   /** How far the whole chart has opened, from 0 to 1. */
   open: number;
-  /** Islands being pointed out, and for how many more seconds. */
-  point: { islands: readonly number[]; left: number } | null;
 }
 
 export function zoomBy(view: View, factor: number): void {
@@ -51,8 +49,6 @@ export function Chart({ session, view, onFrame }: Props) {
       const v = view.current as View;
       const change = ms / 1000 / CHART_SECONDS;
       v.open = Math.min(1, Math.max(0, v.open + (v.chart ? change : -change)));
-      if (v.point) v.point.left -= ms / 1000;
-      if (v.point && v.point.left <= 0) v.point = null;
       const dpr = window.devicePixelRatio || 1;
       const { clientWidth: width, clientHeight: height } = el;
       if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
@@ -67,7 +63,7 @@ export function Chart({ session, view, onFrame }: Props) {
         wake: session.wake,
         boats: session.boatsNow(),
         game: session.game,
-        point: v.point,
+        point: session.point,
         dpr,
       });
       each.current(ms);

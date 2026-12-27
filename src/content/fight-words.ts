@@ -153,13 +153,14 @@ export const BATTLE = {
     middle: "Reach the edge first",
     inward: "Point the bow off the map",
     slow: "No moves left",
+    spent: "Not enough moves left this turn",
   },
 
   /** Said in the first round, before anybody has had to find out. */
-  aim: "Board them, or thin out their crew until they give up. The same goes for you.",
+  aim: "Board them, or thin out their crew until they give up. They will try the same.",
   /** With a gun on either side. */
   aimGuns:
-    "Board them, thin out their crew until they give up, or sink them. The same goes for you.",
+    "Board them, thin out their crew until they give up, or sink them. They will try the same.",
 
   /** What the map shows, for somebody who can't see it. */
   around: {

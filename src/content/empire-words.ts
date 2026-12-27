@@ -1,8 +1,14 @@
-import { CLAIM, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
+import { ASSAULT, CLAIM, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
 
 /** The empire screen, the island card and the notices about islands. Drafted by Claude for Evan's edit (T-408). */
 
 type How = "agreement" | "outpost" | "force";
+
+/** What the player has to meet raiders with: muskets aboard, and a fort where they are going. */
+export interface Means {
+  armed: boolean;
+  fort: boolean;
+}
 
 export const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
 const islands = (n: number) => (n === 1 ? "one island" : `${n} islands`);
@@ -13,6 +19,13 @@ export const days = (n: number) => {
   return `${d} ${d === 1 ? "day" : "days"}`;
 };
 const short = (n: number) => Number(n.toFixed(1));
+
+/** What helps against raiders already on their way. A fort takes longer to build than they take to land. */
+const against = ({ armed, fort }: Means) =>
+  "Land more hands there" +
+  (armed
+    ? ", or be there to meet them."
+    : `.${fort ? "" : " A fort would help with the next lot."} With muskets aboard, you could meet them yourself.`);
 
 /** When the screens start to worry. *Start values.* */
 export const WORRY = {
@@ -53,13 +66,12 @@ export const EMPIRE = {
   allWell: "All calm, they say",
   stability: "Stability",
   outOf: (n: number) => `${Math.round(n)} of ${STABILITY.max}`,
+  safe: "Safe if you leave it",
   /** Until it is lost, if the player sails away now. */
-  left: (n: number | null) =>
-    n === null
-      ? "Safe if you leave it"
-      : n < 1
-        ? "Lost within a day if you leave it"
-        : `Lost in ${Math.floor(n)} ${Math.floor(n) === 1 ? "day" : "days"} if you leave it`,
+  left: (n: number) =>
+    n < 1
+      ? "Lost within a day if you leave it"
+      : `Lost in ${Math.floor(n)} ${Math.floor(n) === 1 ? "day" : "days"} if you leave it`,
   forces: "What moves it",
   net: "In all",
   perDay: (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)} a day`,
@@ -79,7 +91,9 @@ export const EMPIRE = {
   makesNothing: "Nothing. There is nothing here to make it from",
   idle: "Nothing until it settles",
   full: "Nothing. The stores are full",
-  goods: (goods: string) => `${start(goods)}, ${SUPPLY.makes} a day in all`,
+  /** How much of them is put away, once whoever is there has eaten what it grows. */
+  goods: (goods: string, n: number) =>
+    `${start(goods)}, ${short(n)} a day${n < SUPPLY.makes ? ", besides what they eat" : " in all"}`,
   eaten: "Provisions, all eaten here",
   pays: `${SUPPLY.tithe} coin a day`,
   workshop: "Workshop",
@@ -107,8 +121,15 @@ export const WORST = {
   },
   raid: {
     label: (n: number) => `Raid in ${days(n)}`,
-    says: (n: number) =>
-      `Raiders land in ${days(n)} and will probably win: land more hands, or be there to meet them.`,
+    /** How it will go without the player, by the least chance of holding that earns the words. */
+    odds: [
+      [0.65, "They will probably be seen off, but might not."],
+      [0.35, "It could go either way."],
+      [0.1, "They will probably win."],
+      [0, "They will almost certainly win."],
+    ],
+    says: (n: number, odds: string, means: Means) =>
+      `Raiders land in ${days(n)}. ${odds} ${against(means)}`,
   },
   shaken: "Shaken",
   none: "Nothing is wrong here. Somebody is looking into it.",
@@ -162,7 +183,6 @@ export const CLAIMING = {
     [0.45, "Weaker than you"],
     [0, "Mostly a man with a bell"],
   ],
-  /** Until somebody can count them. */
   /** What stands in the way, and what to do about it. */
   bars: {
     "not-here": () => "You aren't there. Anchor beside it first.",
@@ -202,7 +222,10 @@ export const ASHORE = {
     here >= wants
       ? `${start(hands(here))} here. It feels safe.`
       : `${here === 0 ? "Nobody" : start(hands(here))} here. It wants ${wants} to feel safe.`,
-  eats: `Each eats ${SUPPLY.hand} provisions a day.`,
+  eats: (n: number) => `Each eats ${short(n)} provisions a day.`,
+  /** Beside the button that puts everything ashore. */
+  stays: (n: number) =>
+    `${n === 1 ? "One provision stays" : `${n} provisions stay`} aboard, for the crew.`,
   land: "Land a hand",
   landLeaves: (n: number) => `Leaves ${n} aboard`,
   landLast: "Somebody has to stay with the boat",
@@ -217,8 +240,10 @@ export const ASHORE = {
   underWay: (n: number) => `Ready in ${days(n)}`,
   oneAtATime: "One building at a time. The hammer is shared.",
   letGo: "Let this island go",
-  letGoAbout: "Whatever and whoever is here stays here.",
-  letGoPort: "Whatever and whoever is here stays here, and the port will think much less of you.",
+  letGoAbout: `Whatever and whoever is here stays here. It won't have you back for ${CLAIM.wary} days.`,
+  letGoPort:
+    "Whatever and whoever is here stays here. The port will think much less of you, and won't have " +
+    `you back for ${CLAIM.wary} days.`,
   letGoSure: "Let it go for good",
   keep: "Keep it",
   mendGoods: (goods: string) => `${start(goods)} to make the hull and sails good`,
@@ -236,7 +261,7 @@ export const ISLAND_NEWS = {
       `${island} is yours. The hand you left is already in charge of it. Bring provisions, and more hands.`,
     force: (island: string) =>
       `${island} is yours, by force. Nobody will make or pay anything until it settles, so feed it, ` +
-      "guard it and be seen there.",
+      "guard it and anchor there often.",
     many: (names: string) => `${names} are yours. Bring provisions, and leave hands to guard them.`,
   },
   letGo: (names: string) => `You have let ${names} go. What was there is staying there.`,
@@ -254,11 +279,11 @@ export const ISLAND_NEWS = {
   built: (names: string) => `Finished: ${names}. All mostly level.`,
   buildingOn: (building: string, island: string) => `${building.toLowerCase()} on ${island}`,
   made: (names: string) => `The workshops on ${names} have finished.`,
-  raidComing: (island: string, n: number, strength: number, defence: number) =>
+  raidComing: (island: string, n: number, strength: number, defence: number, means: Means) =>
     `Raiders are making for ${island}, and land in ${days(n)}. They are ${short(strength)} strong, ` +
-    `and it can put up ${short(defence)}. Land more hands there, or be there to meet them.`,
-  raidsComing: (names: string) =>
-    `Raiders are making for ${names}. Land more hands there, or be there to meet them.`,
+    `and it can put up ${short(defence)}. ${against(means)}`,
+  raidsComing: (names: string, means: Means) =>
+    `Raiders are making for ${names}. ${against(means)}`,
   raidOn: (island: string, n: number) => `${island} (${days(n)})`,
   raidHeld: (island: string, n: number) =>
     `${island} has seen off a raid${n > 0 ? `, and lost ${hands(n)}` : ""}. The raiders left a boat hook.`,
@@ -272,6 +297,9 @@ export const ISLAND_NEWS = {
   regionsWon: (names: string) => `You control ${names}.`,
   regionsLost: (names: string) =>
     `You no longer control ${names}. Hold ${REGION.hold} islands in each, none of them in open unrest.`,
+  /** After losing the fight for a port, or leaving it. */
+  portHeld: (island: string) =>
+    `${island} held. They will be on the lookout for you, so there is no attacking it again for ${ASSAULT.wary} days.`,
   show: "Show me",
   noRaids: "No raiders are expected. This is not a promise.",
 } as const;

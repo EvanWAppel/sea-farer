@@ -91,6 +91,7 @@ export function Battle(props: Props) {
   }, [playing]);
   const isSoon = (ms: number) => performance.now() - changed.current < ms;
 
+  // However it is given: a key or a click this soon was meant for what came before.
   const act = (what: BattleAct) => {
     if (isSoon(SETTLE_MS)) return;
     setPlan(null);

@@ -200,6 +200,9 @@ describe("the log of a fight", () => {
     expect(flashOf(fired)).toEqual({ over: 1, text: "sails −7%" });
     expect(flashOf({ ...fired, hits: 0 })?.text).toBe("missed");
     expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9 })).toMatchObject({ over: 0 });
+    // Not "+0%", nor more digits than anybody wants.
+    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 0.4 })?.text).toBe("mended");
+    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9.7 })?.text).toBe("+9%");
     expect(flashOf(step(0))).toBeNull();
     const holed = { ...fired, by: "guns", aim: "hull", lost: 12 } as const;
     expect(flashOf(holed)?.text).toBe("hull −12%");

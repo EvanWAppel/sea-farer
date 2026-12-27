@@ -99,6 +99,8 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
   const { asks, gives } = boatPrices(good);
   const mine = game.ship.hold;
   const theirs = boat.ship.hold;
+  // Once anything changes hands, what was paid can't be asked for back.
+  const { meeting } = game;
   if (way === "buy") {
     if (theirs[good] === 0) return refuse("short");
     if (game.coin < asks) return refuse("no-coin");
@@ -109,8 +111,7 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
     mine[good] += n;
     game.coin -= coin;
     boat.coin += coin;
-    // Or what was paid could be asked for back, and the goods kept.
-    game.meeting.demanded = true;
+    meeting.demanded = true;
     return [{ type: "bought", good, amount: n, coin }];
   }
   const room = Math.floor((roomIn(boat.ship) - weightOf(theirs)) / GOODS[good].weight);
@@ -123,6 +124,7 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
   theirs[good] += n;
   game.coin += coin;
   boat.coin -= coin;
+  meeting.demanded = true;
   return [{ type: "sold", good, amount: n, coin }];
 }
 

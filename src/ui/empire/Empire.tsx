@@ -70,7 +70,7 @@ export function Empire({ game, onShow, onClose }: Props) {
 
 /** An island in the list: how it stands, and the worst of what is wrong with it. */
 function IslandLine({ island }: { island: IslandReport }) {
-  const { name, stability, stage, left, worst } = island;
+  const { name, stability, stage, leaving, worst } = island;
   return (
     <>
       <strong>{name}</strong>
@@ -79,7 +79,7 @@ function IslandLine({ island }: { island: IslandReport }) {
       </span>
       <Stability at={stability} stage={stage} />
       <small>{worst?.says ?? WORST.none}</small>
-      <small class="left">{EMPIRE.left(left)}</small>
+      {leaving && <small class="left">{leaving}</small>}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { BATTLE } from "../content/fight-words";
 import {
   boardOdds,
   canFlee,
+  facesOut,
   isHooked,
   mendable,
   type Reach,
@@ -229,8 +230,14 @@ export function ordersFor(
       : why.land;
   const flee = canFlee(game, 0);
   const hooked = isHooked(game, "you", you.at);
-  const stuck = you.moves === 0 ? why.slow : atEdge(you.at) ? why.inward : why.middle;
-  const run = order("run", "7", BATTLE.run, { do: "flee" }, flee ? BATTLE.runDoes : null, stuck);
+  const run = order(
+    "run",
+    "7",
+    BATTLE.run,
+    { do: "flee" },
+    flee ? BATTLE.runDoes : null,
+    whyStay(you),
+  );
   const [first, second] = AIMS[by];
   return [
     fire(first, "1"),
@@ -256,6 +263,14 @@ export function ordersFor(
     // Being held comes first: nothing else that could be done would help.
     hooked ? { ...run, says: why.hooked } : run,
   ];
+}
+
+/** What is in the way of leaving. */
+function whyStay(you: Shown): string {
+  const { why } = BATTLE;
+  if (you.moves === 0) return why.slow;
+  if (!atEdge(you.at)) return why.middle;
+  return facesOut(you) ? why.spent : why.inward;
 }
 
 /** What could be fired from somewhere the ship hasn't gone yet. Whatever wouldn't bear is left out. */

@@ -1,4 +1,4 @@
-import { ashoreOn, handsWanted, nameOf, worstOn } from "../../app/empire";
+import { ashoreOn, eachEats, handsWanted, nameOf, worstOn } from "../../app/empire";
 import type { PageId } from "../../app/pages";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { CREW_WORDS } from "../../content/fleet-words";
@@ -121,7 +121,7 @@ function Garrison({ game, holding, order }: OnIsland) {
         <span data-testid="garrison">
           {ASHORE.handsAbout(garrison, handsWanted(game, holding))}
         </span>{" "}
-        {ASHORE.eats}
+        {ASHORE.eats(eachEats(game, holding))}
       </p>
       <div class="choices">
         <Choice

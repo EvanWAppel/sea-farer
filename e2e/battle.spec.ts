@@ -87,6 +87,34 @@ test("the same by mouse alone", async ({ page }) => {
   await expect(turn(page)).toContainText("Your turn");
 });
 
+test("what is pressed to hurry their turn along isn't taken for an order", async ({ page }) => {
+  const game = armed();
+  joinBattle(game, addBoat(game, "pirate"));
+  await open(page, game, "turn");
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await page.waitForTimeout(350);
+  await page.keyboard.press("Digit4");
+  await page.keyboard.press("Digit4");
+  await page.keyboard.press("KeyQ");
+  await expect(turn(page)).toContainText("Your turn");
+  await expect(turn(page)).toContainText("One action left");
+  const moves = await page.getByTestId("moves").innerText();
+  // The same goes for a second click, on whatever is under it.
+  await page.waitForTimeout(450);
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await page.waitForTimeout(350);
+  await orders(page)
+    .getByRole("button", { name: /^Brace/ })
+    .dblclick({ force: true });
+  await expect(turn(page)).toContainText("One action left");
+  expect(moves).toMatch(/moves? left/);
+  await page.waitForTimeout(450);
+  await page.keyboard.press("Digit4");
+  await expect(turn(page)).not.toContainText("One action left");
+});
+
 test("nothing sails on behind a fight, and it survives closing the page", async ({ page }) => {
   const game = armed();
   joinBattle(game, addBoat(game, "pirate"));
@@ -242,7 +270,7 @@ test("the map and the cards show what is so", async ({ page }) => {
       "The wind blows south-east, at 80%.",
   );
   await expect(page.getByRole("application")).toHaveAccessibleDescription(/4 lengths away/);
-  await expect(page.locator("aside")).toContainText("The same goes for you.");
+  await expect(page.locator("aside")).toContainText("They will try the same.");
 
   const turnedTo = (what: string) => page.locator(what).getAttribute("transform");
   expect(await turnedTo(".weather.wind g")).toBe("rotate(60)");
@@ -306,7 +334,7 @@ test("every key in a fight goes to the right place", async ({ page }) => {
   expect(JSON.parse(saved ?? "").game.battle.fighters[0].moves).toBe(3);
   // It was twelve lengths before that.
   await expect(page.getByTestId("around")).toContainText("is 11 lengths away");
-  const aim = page.locator("aside").getByText("The same goes for you.");
+  const aim = page.locator("aside").getByText("They will try the same.");
   await expect(aim).toBeVisible();
 
   await page.keyboard.press("ArrowRight");
