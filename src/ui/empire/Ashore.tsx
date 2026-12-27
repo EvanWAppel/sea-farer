@@ -7,7 +7,7 @@ import { mostHands } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
 import { depotHere } from "../../sim/holdings";
 import { spareHands } from "../../sim/people";
-import { inPort, portHere } from "../../sim/port";
+import { inPort, openPortHere } from "../../sim/port";
 import type { Holding } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Crew } from "../port/Crew";
@@ -30,7 +30,7 @@ function pagesOf(game: Game): PageId[] {
   if (inPort(game)) pages.push("ship", "crew");
   if (depot?.harbour) pages.push("yard");
   pages.push("island");
-  if (portHere(game)) pages.push("market");
+  if (openPortHere(game)) pages.push("market");
   if (depot?.workshop) pages.push("workshop");
   return pages;
 }
@@ -40,7 +40,7 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
   const holding = ashoreOn(game);
   if (!holding) throw new Error("this island isn't yours");
   const { island } = holding;
-  const port = portHere(game);
+  const port = openPortHere(game);
   // A narrow channel can put somebody else's market in reach as well.
   const elsewhere = port && port.island !== island ? { market: nameOf(game, port.island) } : {};
   /** Gone from here first, or there would be nowhere for the page to be about. */

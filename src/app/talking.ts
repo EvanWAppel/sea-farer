@@ -1,9 +1,11 @@
 import { MEETING_WORDS } from "../content/boats";
 import { SENT_WORDS } from "../content/empire-words";
+import { ATTACK } from "../content/power-words";
 import { boatInReach } from "../sim/boats";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
 import { type Boat, boatById, type Game } from "../sim/state";
+import { shortOf } from "./powers";
 import type { Joined } from "./replay";
 
 /**
@@ -64,7 +66,11 @@ export const refusedLine = (game: Game, boat: number): string =>
   oneOf(MEETING_WORDS.refusedToll, game, boat);
 
 /** Who the other ship is, if it was sent to fight over an island. */
-export function sentLine({ ships }: Joined): string | null {
+export function sentLine(game: Game, { boat, ships }: Joined): string | null {
   const kind = ships.find((s) => s.boat)?.boat?.kind;
-  return kind === "raider" || kind === "militia" ? SENT_WORDS[kind] : null;
+  if (kind !== "raider" && kind !== "militia") return null;
+  // If they have won already, the boat has gone home, and whose it was is told with what came of it.
+  const flag = game.boats.find((b) => b.id === boat)?.flag;
+  if (!flag) return SENT_WORDS[kind];
+  return (kind === "raider" ? ATTACK.meets : ATTACK.guards)(shortOf(flag));
 }

@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { canLand, offersHere, raided } from "../app/empire";
+import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
+import { ENVOY } from "../content/power-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
@@ -16,12 +18,20 @@ import { Hud } from "./Hud";
 import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
 import { Port } from "./port/Port";
+import { Powers } from "./powers/Powers";
+import "./powers/powers.css";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
-type Screen = "menu" | "port" | "claim" | "empire" | null;
+type Screen = "menu" | "port" | "claim" | "empire" | "powers" | null;
 
 /** The key that opens each of them closes it again. */
-const CLOSES = { menu: null, port: "KeyF", claim: "KeyC", empire: "KeyT" } as const;
+const CLOSES = {
+  menu: null,
+  port: "KeyF",
+  claim: "KeyC",
+  empire: "KeyT",
+  powers: "KeyO",
+} as const;
 
 const HUD_MS = 100;
 const AUTOSAVE_MS = 10_000;
@@ -115,6 +125,11 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       const right = held.has("KeyD") || held.has("ArrowRight");
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
+    const answerEnvoy = (yes: boolean) => {
+      const { envoy } = session;
+      if (!envoy || session.point) session.reply(ENVOY.nobody);
+      else order({ type: "answer", to: envoy.id, yes });
+    };
     const press: Record<string, () => void> = {
       KeyW: () => session.trimSail(1),
       ArrowUp: () => session.trimSail(1),
@@ -129,7 +144,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       KeyP: () => session.order({ type: "patch" }),
       KeyF: () => {
         if (canLand(session.game)) show("port");
-        else session.reply(REFUSED["not-in-port"]);
+        else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
       },
       KeyH: () => {
         const boat = boatToHail(session.game);
@@ -141,6 +156,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         else session.reply(ISLAND_CARD.nothing);
       },
       KeyT: () => show("empire"),
+      KeyO: () => show("powers"),
+      KeyY: () => answerEnvoy(true),
+      KeyN: () => answerEnvoy(false),
       KeyV: () => {
         const islands = raided(session.game);
         if (islands.length > 0) pointOut(islands);
@@ -244,6 +262,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
             onPort={() => show("port")}
             onClaim={() => show("claim")}
             onEmpire={() => show("empire")}
+            onPowers={() => show("powers")}
             onShow={pointOut}
             onOrder={order}
             onSpeed={(speed) => session.setSpeed(speed)}
@@ -255,6 +274,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           )}
           {screen === "empire" && (
             <Empire game={game} onShow={pointOut} onClose={() => show(null)} />
+          )}
+          {screen === "powers" && (
+            <Powers session={session} order={order} onClose={() => show(null)} />
           )}
         </>
       )}

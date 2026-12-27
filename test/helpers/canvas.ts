@@ -29,3 +29,16 @@ export function fakeCanvas(): { ctx: CanvasRenderingContext2D; log: string[] } {
   });
   return { ctx: ctx as unknown as CanvasRenderingContext2D, log };
 }
+
+/** How many flags and seals were drawn in this colour. They are the only boxes and rounds filled in it. */
+export function marksIn(log: readonly string[], colour: string): number {
+  let [fill, drawn, count] = ["", 0, 0];
+  for (const line of log) {
+    if (line.startsWith("fillStyle=")) fill = line.slice("fillStyle=".length);
+    if (line === "beginPath()") drawn = 0;
+    if (line.startsWith("arc(")) drawn++;
+    if (line.startsWith("fillRect(") && fill === colour) count++;
+    if (line === "fill()" && fill === colour) count += drawn;
+  }
+  return count;
+}

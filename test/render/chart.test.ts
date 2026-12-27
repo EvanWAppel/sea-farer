@@ -183,7 +183,7 @@ describe("the chart", () => {
         if (l.startsWith("globalAlpha=")) alpha = Number(l.slice(12));
         if (l.startsWith("setLineDash(")) dashed = l !== "setLineDash()";
         // A region is a closed path of straight lines. Coasts are all curves.
-        if (/^stroke\(lineTo.*closePath/.test(l) && !dashed) found.push(alpha);
+        if (/^stroke\((?!.*quadratic).*closePath/.test(l) && !dashed) found.push(alpha);
       }
       return found;
     };
@@ -208,11 +208,14 @@ describe("the chart", () => {
 
   it("tints a region once you control it, and not while an island there is in open unrest", () => {
     const { game, others } = holder();
-    const clips = () => drawing(game, 0.62, 1).filter((l) => l.startsWith("clip(")).length;
-    const before = clips();
+    // Regions are filled with straight sides, and nothing else that size is.
+    const washes = () =>
+      drawing(game, 0.62, 1).filter((l) => /^fill\((?!.*quadratic)moveTo.*closePath/.test(l))
+        .length;
+    expect(washes()).toBe(0);
     const last = hold(game, others[0] as number);
-    expect(clips()).toBe(before + 1);
+    expect(washes()).toBe(1);
     last.stage = "unrest";
-    expect(clips()).toBe(before);
+    expect(washes()).toBe(0);
   });
 });

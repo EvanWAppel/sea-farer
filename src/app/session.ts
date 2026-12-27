@@ -1,6 +1,8 @@
 import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
+import { HEARD, NOTIFIED } from "../content/power-words";
+import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
@@ -9,7 +11,7 @@ import { boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
-import { holdingOn } from "../sim/holdings";
+import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
@@ -18,7 +20,21 @@ import { type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
 import { nameOf } from "./empire";
 import { fleetLine } from "./fleet-news";
+import {
+  type Dealt,
+  dealtLine,
+  deedsSince,
+  doingLine,
+  type Heard,
+  ignoredBy,
+  isHeard,
+  remember,
+  replyTo,
+  rumourNotice,
+  standings,
+} from "./hearsay";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
+import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
 import {
   fallenIn,
   type Joined,
@@ -72,6 +88,8 @@ export interface Notice {
   reply?: boolean;
   /** About the ship itself, so nothing may hide it. */
   ship?: boolean;
+  /** News of what the powers do among themselves, a line for each thing. There is one notice for all of it. */
+  rumours?: string[];
 }
 
 type Place = Pick<Ship, "x" | "y" | "heading">;
@@ -135,6 +153,18 @@ export class Session {
   #news: IslandEvent[] = [];
   /** What happened in a fight that is worth hearing once it is over. */
   #untold: string[] = [];
+  /** What has been heard of the powers since the game was opened, newest first. */
+  heard: Heard[] = [];
+  /** What the player has done to them since then. */
+  deeds: Deed[] = [];
+  /** How the powers stood before the last thing that happened, */
+  #stood: ReturnType<typeof standings> = [];
+  /** and what has changed between them and the player since. */
+  #dealt: Dealt[] = [];
+  /** News of the powers that hasn't been in a notice yet. */
+  #rumours: string[] = [];
+  /** The envoy the player has put aside, by when it goes home. It is still on the powers' screen. */
+  #setAside: number | null = null;
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
@@ -194,14 +224,23 @@ export class Session {
     // Whatever stopped the clock, the ticks it was owed don't pile up.
     this.#owed = Math.min(this.#owed, TICK_MS);
     this.#tellNews();
+    this.#tellRumours();
   }
 
   #tick(): void {
     this.#before = placeOf(this.game.ship);
     this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
     this.#muster();
+    this.#stood = standings(this.game);
     const events = step(this.game, []);
     for (const event of events) this.#report(event);
+    this.#recall(events, null);
+    for (const id of ignoredBy(this.game, this.#stood)) {
+      const text = NOTIFIED.envoyGone(shortOf(id));
+      this.#hear(text, [id]);
+      this.#tellLater(text);
+    }
+    this.#tellDealt();
     this.#openFight(events);
     if (this.game.tick % EDGE_TICKS === 0) this.#watchEdge();
     this.#watchChasers();
@@ -340,13 +379,19 @@ export class Session {
         this.#leaveFight();
         this.notify(SPOILS_WORDS.after[event.choose]);
         break;
-      case "claimed":
       case "holding-lost":
+      case "raid-coming": {
+        this.#news.push(event);
+        const by = event.type === "holding-lost" ? event.why : event.by;
+        if (by && by !== "revolt" && isNews(this.game, event))
+          this.#hear(newsOf(this.game, [event]).text, [by]);
+        break;
+      }
+      case "claimed":
       case "stage":
       case "holding-hungry":
       case "built":
       case "made-at":
-      case "raid-coming":
       case "raid":
       case "region-won":
       case "region-lost":
@@ -367,16 +412,22 @@ export class Session {
       case "unpaid":
         this.#alert(fleetLine(this.game, event));
         break;
-      // And these with theirs (T-608).
       case "taken":
       case "fell":
       case "powers-war":
-      case "powers-peace":
+      case "powers-peace": {
+        if (!isHeard(this.game, event)) break;
+        const { text, of } = doingLine(this.game, event);
+        this.#hear(text, of);
+        this.#rumours.push(text);
+        break;
+      }
       case "terms":
       case "tribute":
       case "tribute-over":
       case "envoy":
       case "answered":
+        this.#dealt.push(event);
         break;
       default: {
         const unheard: never = event;
@@ -419,6 +470,51 @@ export class Session {
     }
   }
 
+  #hear(text: string, of: readonly PowerId[]): void {
+    this.heard = [{ tick: this.game.tick, text, of }, ...this.heard].slice(0, HEARD.page);
+  }
+
+  /** Note what the powers have just been given to think about. */
+  #recall(events: readonly GameEvent[], command: Command | null, aboutIsland = false): void {
+    const more = deedsSince(this.game, this.#stood, events, command, aboutIsland);
+    if (more.length > 0) this.deeds = remember(this.deeds, more);
+  }
+
+  /** What has changed between the player and a power without being asked for. Nobody hurries past it. */
+  #tellDealt(): void {
+    for (const event of this.#dealt.splice(0)) {
+      const text = dealtLine(this.game, event, this.#stood);
+      if (!text) continue;
+      this.#hear(text, [event.power]);
+      this.speed = 1;
+      // An envoy says the rest in person.
+      if (event.type === "envoy") continue;
+      if (this.scene) this.#untold.push(text);
+      else this.notify(text, LONG_NOTICE_MS, { urgent: true });
+    }
+  }
+
+  /** What the powers have been doing, in one notice, and only while the player has no trouble of their own. */
+  #tellRumours(): void {
+    if (this.#rumours.length === 0 || this.#busy || this.adrift) return;
+    if (this.notices.some((n) => n.urgent)) return;
+    const up = this.notices.find((n) => n.rumours);
+    const rumours = [...(up?.rumours ?? []), ...this.#rumours.splice(0)];
+    this.notices = this.notices.filter((n) => n !== up);
+    this.notify(rumourNotice(rumours), LONG_NOTICE_MS, { rumours });
+  }
+
+  /** Whoever is waiting for an answer, unless they have been put aside. There is never more than one. */
+  get envoy(): Envoy | null {
+    const power = this.game.powers.find((p) => p.wants && p.wants.until !== this.#setAside);
+    return power?.wants ? envoyFrom(this.game, power.id, power.wants) : null;
+  }
+
+  setAside(): void {
+    const { until } = this.game.powers.find((p) => p.wants)?.wants ?? {};
+    this.#setAside = until ?? null;
+  }
+
   /** The old ship is gone, and there is a new one somewhere else. */
   #washUp(words: (place: string) => string): void {
     this.#before = null;
@@ -454,7 +550,7 @@ export class Session {
     if (!joined) return;
     if (joined.first === "you") this.showRest();
     const opening = BATTLE.first[joined.first];
-    const why = refused ? refusedLine(this.game, joined.boat) : sentLine(joined);
+    const why = refused ? refusedLine(this.game, joined.boat) : sentLine(this.game, joined);
     this.aside = why ? `${why} ${opening}` : opening;
   }
 
@@ -518,14 +614,20 @@ export class Session {
   }
 
   notify(text: string, ms = NOTICE_MS, more: Omit<Notice, "id" | "text" | "left"> = {}): void {
-    const over = (n: Notice) => n.text === text || (more.reply && n.reply);
+    // What the powers are doing can be read about later. Trouble can't.
+    const over = (n: Notice) =>
+      n.text === text || (more.reply && n.reply) || (more.urgent && n.rumours);
     const others = this.notices.filter((n) => !over(n));
     this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
     // The oldest goes first, but only once there is nothing left that isn't urgent, and raiders on
     // their way go last.
     const rest = () => this.notices.filter((n) => !n.reply);
     while (rest().length > MOST_NOTICES) {
-      const least = rest().find((n) => !n.urgent) ?? rest().find((n) => !n.show) ?? rest()[0];
+      const least =
+        rest().find((n) => n.rumours) ??
+        rest().find((n) => !n.urgent) ??
+        rest().find((n) => !n.show) ??
+        rest()[0];
       this.notices = this.notices.filter((n) => n !== least);
     }
   }
@@ -538,7 +640,10 @@ export class Session {
       this.aside = null;
     }
     const { meeting, stake } = this.game;
+    const fought = stake?.island ?? this.#assailed(command);
+    const aboutIsland = fought !== null && domainOn(this.game, fought) !== null;
     this.#muster();
+    this.#stood = standings(this.game);
     const had = act && { ...this.game.ship.hold };
     const events = obey(this.game, command);
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);
@@ -550,13 +655,26 @@ export class Session {
         this.#report(event, broke ? MEETING.broke : whyNot(command.type, event.why));
       } else this.#report(event);
     }
+    this.#recall(events, command, aboutIsland);
+    const answer = replyTo(events, command);
+    if (answer) {
+      this.#dealt = [];
+      this.reply(answer);
+    }
     if (stake?.what === "assault" && !this.game.stake && !holdingOn(this.game, stake.island))
       this.#repelled = stake.island;
     this.#openFight(events, command.type === "part");
     // The player's own acts show at once. The other side's turn is played back a note at a time.
     if (act?.do === "end" && this.scene) standUp(this.scene);
     else if (act) this.showRest();
+    this.#tellDealt();
     this.#tellNews();
+  }
+
+  /** The island an order to attack is about, before it is carried out. */
+  #assailed({ type }: Command): number | null {
+    if (type !== "assault") return null;
+    return claimsHere(this.game).find((c) => c.how === "force")?.island ?? null;
   }
 
   /** "Short" is said of the player's goods. When a boat can't pay for them, that is its trouble. */

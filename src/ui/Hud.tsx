@@ -1,6 +1,7 @@
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
 import { EMPIRE } from "../content/empire-words";
+import { POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
 import { windAt } from "../sim/fields";
 import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -12,6 +13,8 @@ import { BoatCard } from "./BoatCard";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
+import { Envoy } from "./powers/Envoy";
+import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
 
 interface Props {
@@ -22,6 +25,7 @@ interface Props {
   onPort: () => void;
   onClaim: () => void;
   onEmpire: () => void;
+  onPowers: () => void;
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
@@ -51,6 +55,8 @@ export function Hud(props: Props) {
       : ship.sail > 0 && degrees <= noSail
         ? HUD.slack
         : HUD.sails[ship.sail];
+  const { envoy } = session;
+  const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
   const bearingTo = (at: Vec) => bearing(Math.atan2(at.y - ship.y, at.x - ship.x));
 
@@ -90,6 +96,9 @@ export function Hud(props: Props) {
           <button type="button" onClick={props.onEmpire}>
             {EMPIRE.open}
           </button>
+          <button type="button" onClick={props.onPowers}>
+            {asked && !envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
+          </button>
           <button type="button" onClick={props.onMenu}>
             {HUD.menu}
           </button>
@@ -98,60 +107,70 @@ export function Hud(props: Props) {
 
       <div class="notices" role="status">
         {session.alarm && <p class="alarm">{session.alarm}</p>}
+        {envoy && !session.point && (
+          <Envoy
+            envoy={envoy}
+            onAnswer={(yes) => props.onOrder({ type: "answer", to: envoy.id, yes })}
+            onLater={() => session.setAside()}
+          />
+        )}
         {session.shown.map((n) => (
           <Said key={n.id} notice={n} onShow={props.onShow} />
         ))}
       </div>
 
       <footer>
-        <div class="card helm">
-          <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
-            <title>Compass</title>
-            <circle r="46" class="dial" />
-            <path
-              class="no-sail"
-              d={wedge(noSail)}
-              transform={`rotate(${bearing(wind.to + Math.PI)})`}
-            />
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-              <line key={a} y1="-46" y2={a % 90 ? -40 : -35} transform={`rotate(${a})`} />
-            ))}
-            <g transform={`rotate(${bearing(wind.to)})`} class="wind">
-              <path d="M0 -30 L6 -17 L2 -18 L2 30 L-2 30 L-2 -18 L-6 -17 Z" />
-            </g>
-            <g transform={`rotate(${bearing(ship.heading)})`} class="heading">
-              <path d="M0 -33 L8 14 L0 8 L-8 14 Z" />
-            </g>
-            {!inPort(game) && (
+        <div class="low">
+          {chartOpen && <Legend />}
+          <div class="card helm">
+            <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
+              <title>Compass</title>
+              <circle r="46" class="dial" />
               <path
-                class="to-home"
-                d="M0 -48 L5 -39 L-5 -39 Z"
-                transform={`rotate(${bearingTo(islandById(game.world, game.home))})`}
+                class="no-sail"
+                d={wedge(noSail)}
+                transform={`rotate(${bearing(wind.to + Math.PI)})`}
               />
-            )}
-            {wanted.map((id) => (
-              <path
-                key={id}
-                class="to-trade"
-                d="M0 -48 L5 -39 L-5 -39 Z"
-                transform={`rotate(${bearingTo(islandById(game.world, id))})`}
-              />
-            ))}
-          </svg>
-          <dl>
-            <dt>{HUD.heading}</dt>
-            <dd data-testid="heading">{bearing(ship.heading)}°</dd>
-            <dt>{HUD.wind}</dt>
-            <dd class="wind">
-              {Math.round(wind.strength * 100)}%, <span data-testid="wind">{windWords}</span>
-            </dd>
-            <dt class="wide" data-testid="status">
-              {status}
-            </dt>
-            <dd class="wide">
-              <span data-testid="speed">{(ship.speed / 10).toFixed(1)}</span> {HUD.knots}
-            </dd>
-          </dl>
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+                <line key={a} y1="-46" y2={a % 90 ? -40 : -35} transform={`rotate(${a})`} />
+              ))}
+              <g transform={`rotate(${bearing(wind.to)})`} class="wind">
+                <path d="M0 -30 L6 -17 L2 -18 L2 30 L-2 30 L-2 -18 L-6 -17 Z" />
+              </g>
+              <g transform={`rotate(${bearing(ship.heading)})`} class="heading">
+                <path d="M0 -33 L8 14 L0 8 L-8 14 Z" />
+              </g>
+              {!inPort(game) && (
+                <path
+                  class="to-home"
+                  d="M0 -48 L5 -39 L-5 -39 Z"
+                  transform={`rotate(${bearingTo(islandById(game.world, game.home))})`}
+                />
+              )}
+              {wanted.map((id) => (
+                <path
+                  key={id}
+                  class="to-trade"
+                  d="M0 -48 L5 -39 L-5 -39 Z"
+                  transform={`rotate(${bearingTo(islandById(game.world, id))})`}
+                />
+              ))}
+            </svg>
+            <dl>
+              <dt>{HUD.heading}</dt>
+              <dd data-testid="heading">{bearing(ship.heading)}°</dd>
+              <dt>{HUD.wind}</dt>
+              <dd class="wind">
+                {Math.round(wind.strength * 100)}%, <span data-testid="wind">{windWords}</span>
+              </dd>
+              <dt class="wide" data-testid="status">
+                {status}
+              </dt>
+              <dd class="wide">
+                <span data-testid="speed">{(ship.speed / 10).toFixed(1)}</span> {HUD.knots}
+              </dd>
+            </dl>
+          </div>
         </div>
         <div class="here">
           <BoatCard session={session} order={props.onOrder} />

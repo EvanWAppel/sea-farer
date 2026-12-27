@@ -3,7 +3,7 @@ import { hiring } from "../../app/prices";
 import { barWords } from "../../app/trial";
 import { CREW_WORDS } from "../../content/fleet-words";
 import { PORT_WORDS } from "../../content/ports";
-import { portHere } from "../../sim/port";
+import { openPortHere } from "../../sim/port";
 import { Choice } from "../Choice";
 import { Press } from "../Press";
 import type { Section } from "./section";
@@ -54,7 +54,7 @@ export function Crew({ game, order }: Section) {
               />
             </ul>
           ) : (
-            <p>{portHere(game) ? CREW_WORDS.nobody : CREW_WORDS.notHere}</p>
+            <p>{openPortHere(game) ? CREW_WORDS.nobody : CREW_WORDS.notHere}</p>
           )}
         </section>
         <section aria-label={CREW_WORDS.hands}>

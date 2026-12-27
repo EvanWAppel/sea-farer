@@ -31,7 +31,13 @@ export function Twice({ name, about, keep, sure, onSure, children }: Props) {
           <button type="button" key="keep" class="primary" onClick={() => setAsked(false)}>
             {keep}
           </button>{" "}
-          <button type="button" onClick={onSure}>
+          <button
+            type="button"
+            onClick={() => {
+              setAsked(false);
+              onSure();
+            }}
+          >
             {sure}
           </button>
         </>

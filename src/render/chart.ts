@@ -1,18 +1,23 @@
+import type { PowerId } from "../content/powers";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
 import { currentAt, windAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
+import { controlled } from "../sim/regions";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
-import { coastRadius, type Island, islandById, type World } from "../sim/world";
-import { drawBoatNames, drawBoats, drawShip } from "./boats";
+import { coastRadius, type Island, islandById, type Region, type World } from "../sim/world";
+import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
-import { borders, regionCells } from "./cells";
-import { drawHoldings, drawRealm, realmArt } from "./holdings";
+import { borders, cutToDisc, regionCells } from "./cells";
+import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
+import { Layer } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
+import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
+import { drawSeals, type Marked } from "./signs";
 
 /** Below this zoom the chart names regions; above it, islands. */
 const NAMES_ZOOM = 0.16;
@@ -28,9 +33,12 @@ interface IslandArt {
 export interface ChartArt {
   world: World;
   borders: Path2D;
-  /** The outline of each region, in the order of the planet's regions. */
-  regions: Path2D[];
+  /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
+  regions: Vec[][];
   islands: IslandArt[];
+  /** Whose land is whose, under the land and over it. */
+  realm: Layer;
+  flags: Layer;
 }
 
 export interface Scene {
@@ -81,7 +89,14 @@ export function prepareChart(world: World): ChartArt {
     depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
     hills: [0.74, 0.5, 0.27].map((k) => outline(island, (r) => r * k)),
   }));
-  return { world, borders: borderLines, regions: realmArt(cells), islands };
+  return {
+    world,
+    borders: borderLines,
+    regions: cells.map(cutToDisc),
+    islands,
+    realm: new Layer(),
+    flags: new Layer(),
+  };
 }
 
 /** A steady pseudo-random number in [0, 1) for a grid square, for scattering marks. */
@@ -97,10 +112,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   const time = secondsOf(game);
   const px = 1 / camera.zoom; // one screen pixel, in world units
 
-  const useScreen = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const useWorld = () => {
+  const useScreen = (to = ctx) => to.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const useWorld = (to = ctx) => {
     const k = dpr * camera.zoom;
-    ctx.setTransform(
+    to.setTransform(
       k,
       0,
       0,
@@ -120,13 +135,20 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fillStyle = seaColour(ctx);
   ctx.fill();
-  // The grid stops at the rim by itself. Clipped, it takes longer than anything else on the chart.
+  // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
   drawGrid(ctx, px);
+  const realms = realmsSeen(game);
+  const size = { ...camera, dpr };
+  const ours = controlled(game);
+  const key = [...Object.values(size), ours, ...realms.regions.map((by) => by.join("+"))].join();
+  art.realm.draw(ctx, key, size, (to) => {
+    useWorld(to);
+    drawRealm(to, art.regions, ours, realms.regions, px);
+  });
   ctx.beginPath();
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.clip();
   drawBorders(ctx, art, px);
-  drawRealm(ctx, art.regions, game, px);
   drawMachine(ctx, time, px);
   const near = art.islands.filter(
     ({ island }) => island.seen && inView(camera, island, island.reach + 120),
@@ -150,8 +172,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawShip(ctx, scene.ship, game, camera.zoom);
 
   useScreen();
-  drawNames(ctx, art, scene, near);
-  drawHoldings(ctx, scene, camera.zoom < NAMES_ZOOM);
+  drawFleets(ctx, game, camera, scene.boats);
+  const whole = camera.zoom < NAMES_ZOOM;
+  art.flags.draw(ctx, `${key} ${[...realms.owners].join()}`, size, (to) => {
+    useScreen(to);
+    drawOwners(to, game, realms, camera, whole);
+    if (whole) drawHolders(to, art, camera, realms.regions, ours);
+  });
+  drawNames(ctx, art, scene, near, realms);
+  drawHoldings(ctx, scene, whole);
+  drawBoatFlags(ctx, scene.boats, camera);
   drawBoatNames(ctx, scene.boats, camera);
 }
 
@@ -453,6 +483,7 @@ function drawNames(
   art: ChartArt,
   scene: Scene,
   near: IslandArt[],
+  { owners }: Realms,
 ): void {
   const { camera, game } = scene;
   ctx.textAlign = "center";
@@ -488,7 +519,7 @@ function drawNames(
     }
     return;
   }
-  const held = new Set(game.holdings.map((h) => h.island));
+  const held = new Set([...game.holdings.map((h) => h.island), ...owners.keys()]);
   for (const { island } of near) {
     // From this far out a flag says enough.
     if (!harbours.has(island.id) || held.has(island.id)) continue;
@@ -502,11 +533,43 @@ function drawNames(
     ctx.fillStyle = charted.has(region.id) ? INK : "rgb(43 58 66 / 55%)";
     const s = toScreen(camera, region);
     const lines = twoLines(region.name);
-    const top = s.y + 4 - (lines.length - 1) * 7 + (region.ring === "hub" ? 34 : 0);
+    const top = s.y + topOf(region, lines);
     lines.forEach((line, i) => {
       write(line, s.x, top + i * 14);
     });
   }
+}
+
+/** How far below the middle of a region the first line of its name is, in pixels. */
+const topOf = ({ ring }: Region, lines: readonly string[]): number =>
+  4 - (lines.length - 1) * 7 + (ring === "hub" ? 34 : 0);
+
+/** Over the names of regions, the signs of whoever controls each. */
+function drawHolders(
+  ctx: CanvasRenderingContext2D,
+  art: ChartArt,
+  camera: Camera,
+  theirs: readonly (readonly PowerId[])[],
+  ours: readonly boolean[],
+): void {
+  const seals: Marked[] = [];
+  for (const region of art.world.regions) {
+    const by = theirs[region.id] ?? [];
+    const mine = ours[region.id] ? 1 : 0;
+    const at = toScreen(camera, region);
+    const x = at.x - (by.length + mine - 1) * 8;
+    const y = at.y + topOf(region, twoLines(region.name)) - 17;
+    by.forEach((id, i) => {
+      seals.push({ by: id, x: x + (i + mine) * 16, y });
+    });
+    if (!mine) continue;
+    ctx.save();
+    ctx.translate(x + 5, y + 8);
+    ctx.scale(0.72, 0.72);
+    drawPennant(ctx);
+    ctx.restore();
+  }
+  drawSeals(ctx, seals, 0.85);
 }
 
 /** Break a long name near its middle. */

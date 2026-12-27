@@ -12,7 +12,7 @@ import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
 import { empireOf } from "../test/helpers/empire";
-import { anchorBy } from "../test/helpers/game";
+import { anchorBy, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
@@ -246,6 +246,8 @@ test("shows on the chart where raiders are headed", async ({ page }) => {
 function aboutToBeRaided(): Game {
   for (let n = 0; n < 500; n++) {
     const game = empireOf(12);
+    // Or it is one of the powers that comes.
+    noPowers(game);
     for (const h of game.holdings) {
       Object.assign(h, { raid: null, job: null, building: null, buildings: [], garrison: 0 });
       Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });

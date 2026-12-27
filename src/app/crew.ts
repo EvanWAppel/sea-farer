@@ -3,7 +3,8 @@ import { CREW_WORDS } from "../content/fleet-words";
 import { CREW } from "../content/tuning";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
-import { berthHere, daysOwed, signOnFee, wageOf } from "../sim/people";
+import { daysOwed, signOnFee, wageOf } from "../sim/people";
+import { openPortHere } from "../sim/port";
 import type { Game, Person } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { doingWords, personDoes } from "./ships";
@@ -36,6 +37,9 @@ function reportOn(person: Person): PersonReport {
   };
 }
 
+/** Whoever is looking for a berth here. Nobody can sign on in a port that is shut to the player. */
+export const seekerHere = (game: Game): Person | null => openPortHere(game)?.berth?.person ?? null;
+
 export interface CrewReport {
   hands: number;
   least: number;
@@ -51,7 +55,7 @@ export interface CrewReport {
 export function crewReport(game: Game): CrewReport {
   const { ship, people } = game;
   const effects = effectsOf(game);
-  const seeker = berthHere(game);
+  const seeker = seekerHere(game);
   return {
     hands: ship.hands,
     least: leastHands(ship.kind, effects),

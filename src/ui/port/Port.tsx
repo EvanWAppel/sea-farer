@@ -1,12 +1,14 @@
 import { ashoreOn } from "../../app/empire";
 import type { PageId } from "../../app/pages";
+import { ownerOf, shortOf } from "../../app/powers";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
+import { OWNED } from "../../content/power-words";
 import { PORT } from "../../content/text";
 import type { Command, Game } from "../../sim/game";
 import type { Port as Harbour } from "../../sim/market";
-import { atHome, portHere } from "../../sim/port";
+import { atHome, openPortHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
 import { Ashore } from "../empire/Ashore";
 import { Chandler } from "./Chandler";
@@ -27,12 +29,13 @@ export interface Props {
   onLeave: () => void;
 }
 
-/** What the place is like. */
+/** What the place is like, and whose it is. */
 function greeting(game: Game, port: Harbour): string {
   const island = islandById(game.world, port.island);
   const ring = game.world.regions[island.region]?.ring;
   if (!ring || ring === "hub") throw new Error(`a harbour in the hub: ${island.name}`);
-  return harbourLine(ring, island.id);
+  const by = ownerOf(game, port.island);
+  return [harbourLine(ring, island.id), ...(by ? [OWNED.island(shortOf(by))] : [])].join(" ");
 }
 
 /** What the place has too much of, and too little. */
@@ -47,7 +50,7 @@ export function Port(props: Props) {
   const { game } = props.session;
   if (ashoreOn(game)) return <Ashore {...props} />;
   // Home comes first, even with another harbour in reach.
-  const port = atHome(game) ? null : portHere(game);
+  const port = atHome(game) ? null : openPortHere(game);
   return port ? <Abroad {...props} port={port} /> : <Home {...props} />;
 }
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DISC } from "../../src/content/tuning";
 import { discZoom, inView, toScreen, viewFor } from "../../src/render/camera";
-import { borders, regionCells } from "../../src/render/cells";
+import { borders, cutToDisc, inset, regionCells } from "../../src/render/cells";
+import type { Vec } from "../../src/sim/geometry";
 import { generateWorld, regionAt } from "../../src/sim/world";
 
 const cam = { x: 100, y: 200, zoom: 0.5, width: 800, height: 600 };
@@ -44,6 +45,33 @@ describe("region cells", () => {
     ]);
     expect(cells.map((c) => c.length)).toEqual([4, 4]);
     expect(borders(cells)).toHaveLength(7);
+  });
+
+  it("sets a shape in by the same distance on every side, whichever way round it goes", () => {
+    const square = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    for (const shape of [square, square.toReversed()]) {
+      const within = inset(shape, 2);
+      expect(within).toHaveLength(4);
+      for (const at of [within.map((p) => p.x), within.map((p) => p.y)])
+        expect([Math.min(...at), Math.max(...at)]).toEqual([2, 8]);
+    }
+    expect(inset(square, 6)).toEqual([]);
+  });
+
+  it("cuts regions to the disc, and leaves those inside it alone", () => {
+    const { regions } = generateWorld("cells");
+    const cells = regionCells(regions);
+    const cutUp = cells.map(cutToDisc);
+    const far = (cell: Vec[]) => Math.max(...cell.map((p) => Math.hypot(p.x, p.y)));
+    expect(Math.max(...cells.map(far))).toBeGreaterThan(DISC.radius);
+    for (const cell of cutUp) expect(far(cell)).toBeLessThanOrEqual(DISC.radius * 1.001);
+    const within = cells.findIndex((cell) => far(cell) < DISC.radius * 0.99);
+    expect(cutUp[within]).toEqual(cells[within]);
   });
 
   it("draws borders where the rules say regions change", () => {
