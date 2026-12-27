@@ -23,6 +23,7 @@ import {
   STABILITY,
   STAGES,
 } from "../content/holdings";
+import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, type HullId, SLOTS } from "../content/hulls";
 import {
   ERRANDS,
@@ -36,7 +37,9 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
+import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS } from "../content/rim";
 import { SITE_KIND_IDS } from "../content/sites";
+import { LANDMARK_IDS } from "../content/tales";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { weightOf } from "./cargo";
@@ -66,6 +69,8 @@ const LIMITS = {
   locker: 500,
   voyage: 60,
   fleets: 100,
+  oddities: 200,
+  beasts: 20,
 };
 /** More coin than this, or more of a good, is not a fortune but a mistake. */
 const RICH = 1e9;
@@ -135,7 +140,10 @@ export function findFault(game: unknown): Fault {
     faultInBattle(game) ??
     faultInStake(game) ??
     faultInPowers(game) ??
-    faultInCaptains(game)
+    faultInCaptains(game) ??
+    faultInHub(game) ??
+    faultInBeasts(game) ??
+    faultInTale(game)
   );
 }
 
@@ -323,7 +331,38 @@ function faultInWorld(game: Rec): Fault {
   if (land) return land;
   const world = game.world as Rec;
   if (!count(game.region, (world.regions as Rec[]).length - 1)) return "region";
-  return faultInSites(game, world) ?? faultInPorts(game, world) ?? faultInWind(world.wind);
+  return (
+    faultInSites(game, world) ??
+    faultInPorts(game, world) ??
+    faultInWind(world.wind) ??
+    faultInOddities(game, world)
+  );
+}
+
+/** Landmarks, and what is in the water. */
+function faultInOddities({ tick }: Rec, world: Rec): Fault {
+  const { landmarks, hazards, relics, slack, regions } = world;
+  if (!share(slack)) return "current";
+  const ids = islandIds(world);
+  const each = (of: Rec[], what: string) =>
+    distinct(
+      of.map((o) => o[what]),
+      what === "id" ? LANDMARK_IDS : ids,
+    );
+  if (!list(landmarks, LANDMARK_IDS.length) || !landmarks.every((l) => flag(l.told)))
+    return "landmarks";
+  if (!each(landmarks, "id") || !each(landmarks, "island")) return "landmarks";
+  const okPlace = (p: Rec, i: number) =>
+    p.id === i && point(p) && flag(p.known) && count(p.region, (regions as Rec[]).length - 1);
+  const okHazard = (h: Rec, i: number) =>
+    okPlace(h, i) && oneOf(h.kind, HAZARD_KINDS) && upTo(h.reach, 5000) && share(h.phase);
+  if (!list(hazards, LIMITS.oddities) || !hazards.every(okHazard)) return "hazards";
+  // Fed more than once, one can have a while to go.
+  const okRelic = (r: Rec, i: number) =>
+    okPlace(r, i) &&
+    oneOf(r.kind, RELIC_KINDS) &&
+    (r.until === null || soon(r.until, tick as number, 100));
+  return list(relics, LIMITS.oddities) && relics.every(okRelic) ? null : "relics";
 }
 
 function faultInSites(game: Rec, world: Rec): Fault {
@@ -521,13 +560,16 @@ const hex = (v: unknown): v is Rec =>
 function faultInBattle({ battle, boats, ship }: Rec): Fault {
   if (battle === null) return null;
   if (!isRecord(battle)) return "battle";
-  const { land, wind, drift, fighters, turn, round, stage, log } = battle;
+  const { land, wind, drift, fighters, turn, round, stage, log, works } = battle;
   if (!list(land, 3 * FIELD.radius * (FIELD.radius + 1) + 1) || !land.every(hex))
     return "battle land";
   if (!isRecord(wind) || !facing(wind.to) || !share(wind.strength)) return "battle wind";
   const okDrift = (d: unknown) =>
     isRecord(d) && facing(d.to) && count(d.every, 1000) && d.every > 0;
   if (drift !== null && !okDrift(drift)) return "battle drift";
+  const okWorks = (w: unknown) =>
+    isRecord(w) && hex(w.at) && count(w.needs, 100) && upTo(w.done, w.needs) && count(w.done);
+  if ("works" in battle && !okWorks(works)) return "battle works";
 
   if (!list(fighters, LIMITS.fighters) || fighters.length < 2) return "fighters";
   const [first, ...others] = fighters as [Rec, ...Rec[]];
@@ -581,7 +623,10 @@ function okNote(note: Rec, fighters: number): boolean {
     case "turned":
       return facing(note.facing);
     case "drifted":
+    case "pushed":
       return hex(note.from) && hex(note.to);
+    case "tended":
+      return count(note.done, 100) && count(note.needs, 100);
     case "fired":
       return (
         who(note.at) &&
@@ -748,4 +793,48 @@ function faultInCaptains(game: Rec): Fault {
     if (fault) return `a captain's ${fault}`;
   }
   return null;
+}
+
+function faultInHub({ hub, battle, tick }: Rec): Fault {
+  const now = tick as number;
+  if (!isRecord(hub)) return "hub";
+  const { stage, answer, settled, fight } = hub;
+  const over = stage === "settled";
+  const ok =
+    oneOf(stage, ["sealed", "open", "asking", "settled"]) &&
+    soon(hub.ready, now, CONTEST.reseals) &&
+    flag(hub.cleared) &&
+    count(hub.tries, RICH) &&
+    (fight === null ||
+      (battle !== null && stage === "open" && oneOf(fight, ["rivals", "machine"]))) &&
+    (over ? oneOf(answer, ANSWER_IDS) && count(settled, now) : answer === null && settled === null);
+  if (!ok) return "hub";
+  // The machine is in the fight that is about it, and in no other.
+  return isRecord(battle) && "works" in battle !== (fight === "machine") ? "hub" : null;
+}
+
+function faultInBeasts({ beasts, nextBeast, tick }: Rec): Fault {
+  if (!count(nextBeast, RICH) || !list(beasts, LIMITS.beasts)) return "beasts";
+  if (new Set(beasts.map((b) => b.id)).size !== beasts.length) return "beasts";
+  const okBeast = (b: Rec) =>
+    count(b.id) &&
+    b.id < nextBeast &&
+    oneOf(b.kind, BEAST_KINDS) &&
+    point(b) &&
+    num(b.heading) &&
+    soon(b.until, tick as number, 30) &&
+    flag(b.known);
+  return beasts.every(okBeast) ? null : "beasts";
+}
+
+/** The card that is up. A landmark's is only up at that landmark, before it has been told. */
+function faultInTale({ tale, meeting, battle, world }: Rec): Fault {
+  if (tale === null) return null;
+  const { landmarks } = world as { landmarks: Rec[] };
+  const ok =
+    isRecord(tale) &&
+    meeting === null &&
+    battle === null &&
+    landmarks.some((l) => l.id === tale.id && !l.told);
+  return ok ? null : "tale";
 }

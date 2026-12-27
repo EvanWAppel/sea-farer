@@ -43,6 +43,7 @@ import {
   passTurn,
   scatter,
 } from "./company";
+import { edgeLine } from "./edge-news";
 import { nameOf } from "./empire";
 import { fleetLine } from "./fleet-news";
 import {
@@ -60,6 +61,7 @@ import {
   rumourNotice,
   standings,
 } from "./hearsay";
+import { hubLine } from "./hub-news";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
 import {
@@ -514,6 +516,32 @@ export class Session {
       case "captain-sunk":
       case "captain-idle":
         break;
+      case "hub-open":
+      case "hub-cleared":
+      case "hub-shut":
+      case "hub-asks":
+      case "won": {
+        const text = hubLine(this.game, event);
+        if (text) this.#alert(text);
+        break;
+      }
+      // A card says it all itself.
+      case "tale":
+      case "told":
+        break;
+      case "hazard-seen":
+      case "hazard":
+      case "relic-seen":
+      case "relic-fed":
+      case "relic-stopped":
+      case "beast-seen":
+      case "beast-gone":
+      case "beast-ate": {
+        const { text, urgent } = edgeLine(this.game, event);
+        if (urgent) this.#alert(text);
+        else this.notify(text);
+        break;
+      }
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);

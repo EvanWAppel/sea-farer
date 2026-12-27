@@ -3,15 +3,16 @@ import { HULL, RIG, START } from "../content/tuning";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
 import { faultInLand, findFault, isRecord, type Rec } from "./faults";
+import { sealed } from "./hub";
 import { makePorts } from "./market";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
 import { lookAround, makeSites } from "./sites";
 import type { Game } from "./state";
-import type { World } from "./world";
+import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const APP = "sea-farer";
 
@@ -27,6 +28,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   4: addFleet,
   5: addPowers,
   6: addCaptains,
+  7: addEdge,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -107,6 +109,18 @@ function addPowers(old: unknown): unknown {
 /** Version 7 let somebody else sail the player's other ships. */
 function addCaptains(old: unknown): unknown {
   return isRecord(old) ? { ...old, captains: [], nextCaptain: 1 } : old;
+}
+
+/** Version 8 gave the planet a middle and an edge: the hub, landmarks, and what is in the water. */
+function addEdge(old: unknown): unknown {
+  if (!isRecord(old) || !isRecord(old.world)) return old;
+  const { world } = old;
+  // As with sites: an unsound planet gets none, and is reported by the caller.
+  const odd = faultInLand(world, old.home)
+    ? { landmarks: [], hazards: [], relics: [] }
+    : makeOddities(String(old.seed), world as unknown as World);
+  const planet = { ...world, slack: 1, ...odd };
+  return { ...old, world: planet, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
 }
 
 export class SaveError extends Error {}

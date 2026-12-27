@@ -4,6 +4,7 @@ import { FIELD } from "../../src/content/battle";
 import { CAPTAINS, LOYALTY } from "../../src/content/captains";
 import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
+import { CONTEST } from "../../src/content/hub";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { RIG, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
@@ -21,6 +22,15 @@ type Loose = any;
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
+
+/** A game without what version 8 added, for comparing with older ones. */
+function withoutEdge(game: Game): Loose {
+  const { hub, beasts, nextBeast, tale, world, ...rest } = game;
+  expect([hub.stage, beasts, nextBeast, tale]).toEqual(["sealed", [], 1, null]);
+  const { slack, landmarks, hazards, relics, ...land } = world;
+  expect(slack).toBe(1);
+  return { ...rest, world: land };
+}
 
 describe("saves from older versions", () => {
   it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
@@ -42,7 +52,7 @@ describe("saves from older versions", () => {
 
   it("version 2 keeps everything it had", () => {
     const before = JSON.parse(fixture("save-v2")).game;
-    const after = parseSave(fixture("save-v2"));
+    const after = withoutEdge(parseSave(fixture("save-v2")));
     // The save this was made from has something in each of these.
     expect(before.ship.gear).toHaveLength(2);
     expect(before.trades).toHaveLength(3);
@@ -63,7 +73,7 @@ describe("saves from older versions", () => {
     expect(before.stake).toMatchObject({ what: "raid" });
     expect(before.battle.log.length).toBeGreaterThan(5);
     const after = parseSave(fixture("save-v4"));
-    const { called, laidUp, locker, people, ...more } = after;
+    const { called, laidUp, locker, people, ...more } = withoutEdge(after);
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect(rest).toEqual(before);
     expect([laidUp, locker, people]).toEqual([[], [], []]);
@@ -78,11 +88,12 @@ describe("saves from older versions", () => {
     for (const some of [before.holdings, before.laidUp, before.locker, before.people])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v5"));
-    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = after;
+    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } =
+      withoutEdge(after);
     expect(rest).toEqual(before);
     expect([powers.length, fleets, nextFleet]).toEqual([POWER_IDS.length, [], 1]);
     const mine = [after.home, ...after.holdings.map((h) => h.island)];
-    expect(domains.some((d) => mine.includes(d.island))).toBe(false);
+    expect(after.domains.some((d) => mine.includes(d.island))).toBe(false);
     expect(parseSave(fixture("save-v5"))).toEqual(after);
   });
 
@@ -93,7 +104,20 @@ describe("saves from older versions", () => {
     for (const some of [before.fleets, before.domains, before.laidUp, before.boats])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v6"));
-    expect(after).toEqual({ ...before, captains: [], nextCaptain: 1 });
+    expect(withoutEdge(after)).toEqual({ ...before, captains: [], nextCaptain: 1 });
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 7 keeps everything it had, and the hub is shut", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v7"));
+    expect(version).toBe(7);
+    // The save this was made from has something in each of these.
+    for (const some of [before.captains, before.fleets, before.holdings, before.people])
+      expect(some.length).toBeGreaterThan(1);
+    const after = parseSave(fixture("save-v7"));
+    expect(withoutEdge(after)).toEqual(before);
+    expect(parseSave(fixture("save-v7"))).toEqual(after);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
@@ -111,8 +135,9 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v3"));
     expect(parseSave(fixture("save-v3"))).toEqual(after);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
-    const { stake, holdings, wary, called, laidUp, locker, people, ...more } =
-      structuredClone(after);
+    const { stake, holdings, wary, called, laidUp, locker, people, ...more } = structuredClone(
+      withoutEdge(after),
+    );
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect([stake, holdings, wary]).toEqual([null, [], []]);
     for (const p of rest.world.ports as Loose[]) delete p.goodwill;
@@ -437,6 +462,35 @@ const AT_SEA: Damage[] = [
   ["boats", (g) => Object.assign(g.boats[1], { flag: undefined, captain: 1 })],
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
+  ["current", (g) => (g.world.slack = 1.5)],
+  ["landmarks", (g) => (g.world.landmarks[0].id = "constructor")],
+  ["landmarks", (g) => (g.world.landmarks[0].island = 99_999)],
+  ["landmarks", (g) => (g.world.landmarks[0].told = 1)],
+  ["landmarks", (g) => g.world.landmarks.push(g.world.landmarks[0])],
+  ["hazards", (g) => (g.world.hazards[1].id = 0)],
+  ["hazards", (g) => (g.world.hazards[1].kind = "weather")],
+  ["hazards", (g) => (g.world.hazards[1].x = 1e5)],
+  ["hazards", (g) => (g.world.hazards[1].reach = -1)],
+  ["hazards", (g) => (g.world.hazards[1].phase = 2)],
+  ["relics", (g) => (g.world.relics[0].kind = "kettle")],
+  ["relics", (g) => (g.world.relics[0].region = 999)],
+  ["relics", (g) => (g.world.relics[0].until = g.tick + 101 * DAY)],
+  ["relics", (g) => delete g.world.relics],
+  ["hub", (g) => delete g.hub],
+  ["hub", (g) => (g.hub.stage = "ajar")],
+  ["hub", (g) => (g.hub.stage = "settled")],
+  ["hub", (g) => (g.hub.ready = g.tick + (CONTEST.reseals + 0.1) * DAY)],
+  ["hub", (g) => (g.hub.answer = "keep")],
+  ["hub", (g) => (g.hub.fight = "rivals")],
+  ["hub", (g) => (g.hub.tries = -1)],
+  ["beasts", (g) => (g.beasts[1].id = 1)],
+  ["beasts", (g) => (g.beasts[1].id = g.nextBeast)],
+  ["beasts", (g) => (g.beasts[0].kind = "gull")],
+  ["beasts", (g) => (g.beasts[0].until = 1e9)],
+  ["beasts", (g) => (g.beasts[0].y = null)],
+  ["tale", (g) => delete g.tale],
+  ["tale", (g) => (g.tale = { id: "door" })],
+  ["tale", (g) => Object.assign(g, { tale: { id: "stairs" } }).world.landmarks.pop()],
 ];
 
 const MEETING: Damage[] = [
@@ -451,6 +505,9 @@ const MEETING: Damage[] = [
 ];
 
 const BATTLE: Damage[] = [
+  ["hub", (g) => (g.battle.works = { at: { q: 0, r: 0 }, done: 0, needs: 5 })],
+  ["battle works", (g) => (g.battle.works = { at: { q: 0, r: 0 }, done: 6, needs: 5 })],
+  ["tale", (g) => (g.tale = { id: "stairs" })],
   ["stake", (g) => (g.stake = "everything")],
   ["stake", (g) => (g.stake.what = "wager")],
   ["stake", (g) => (g.stake.island = 99_999)],
@@ -583,7 +640,7 @@ describe("damaged saves", () => {
     for (const key of Object.keys(good.game)) explore(good.game[key], [key]);
     const odd = [null, -1, 0, 0.5, 3, 1e6, 1e300, "ore", "__proto__", true, [], {}];
     let played = 0;
-    for (let i = 0; i < 130; i++) {
+    for (let i = 0; i < 180; i++) {
       const file = structuredClone(good);
       const path = pick(rng, paths);
       let at = file.game;

@@ -145,6 +145,7 @@ New:
 
 ## M8 · Rim and Hub
 *Done when* the game can be won. **[parallel]** T-801 to T-803.
+- [ ] T-800 Regions that look after themselves, so that an empire can be big enough to win
 - [ ] T-801 Rim hazards, rim riches, ships that can work the edge
 - [ ] T-802 Hand-designed landmarks and continents placed into generated planets
 - [ ] T-803 Sea creatures and leftover machinery

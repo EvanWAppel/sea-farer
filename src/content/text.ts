@@ -282,6 +282,7 @@ export const REFUSED = {
   "too-soon": "They have only just answered your last letter.",
   "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
   "no-yard": "That needs a shipyard, and more slope than there is here.",
+  sealed: "It is shut, and has been for longer than there have been doors.",
   "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",
 } as const;
 

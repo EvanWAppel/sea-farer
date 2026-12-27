@@ -543,6 +543,8 @@ function takeAction(
       tell(battle, events, { what: "mended", who, part: act.part, by });
       return null;
     }
+    case "tend":
+      return "not-now";
     case "flee":
       if (!canFlee(game, who)) return "not-now";
       fighter.out = "fled";

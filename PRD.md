@@ -164,7 +164,7 @@ any other existing work.
 
 ## 11. Winning
 
-- Controlling 16 of the 23 outer regions (*start value*) unseals the hub.
+- Controlling 12 of the 23 outer regions (*start value*, see D-046) unseals the hub.
 - The hub is a final contest against whoever else is still standing, and against the machine.
 - Winning gives you the planet. You can keep playing.
 - **Target length: 15 to 25 hours**, over many sittings.

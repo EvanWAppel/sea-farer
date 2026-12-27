@@ -1,7 +1,9 @@
 import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { type Landmark, placeLandmarks } from "./landmarks";
 import { makePorts, type Port } from "./market";
+import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
 import { makeSites, type Site } from "./sites";
 
@@ -38,6 +40,11 @@ export interface World {
   ports: Port[];
   home: number;
   wind: WindPattern;
+  /** Share of the current that is left. All of it, until somebody has a word with the machine. */
+  slack: number;
+  landmarks: Landmark[];
+  hazards: Hazard[];
+  relics: Relic[];
 }
 
 const CENTRE: Vec = { x: 0, y: 0 };
@@ -179,5 +186,26 @@ export function generateWorld(seed: string): World {
   };
   const land = { regions, islands, home: home.id };
   const sites = makeSites(rng, land);
-  return { ...land, wind, sites, ports: makePorts(rng, land) };
+  const ports = makePorts(rng, land);
+  return {
+    ...land,
+    wind,
+    sites,
+    ports,
+    slack: 1,
+    ...makeOddities(seed, { ...land, sites, ports }),
+  };
+}
+
+/**
+ * What makes one part of the sea unlike another. Drawn from seeds of their own, so that adding to
+ * them moves nothing else on any planet, and so that a planet from an old save can be given them.
+ */
+export function makeOddities(
+  seed: string,
+  land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
+): Pick<World, "landmarks" | "hazards" | "relics"> {
+  const landmarks = placeLandmarks(seedRng(`landmarks:${seed}`), land);
+  const hazards = makeHazards(seedRng(`hazards:${seed}`), land);
+  return { landmarks, hazards, relics: makeRelics(seedRng(`relics:${seed}`), land) };
 }
