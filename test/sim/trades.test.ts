@@ -15,6 +15,7 @@ import {
   anchorHome,
   calmWind,
   gameAt,
+  noPowers,
   ofType,
   openSea,
   run,
@@ -159,6 +160,7 @@ describe("strange trades", () => {
       const [island] = game.world.islands.filter((i) => i.id !== game.home);
       if (!island) throw new Error("no island");
       game.world.islands = [island, islandById(game.world, game.home)];
+      noPowers(game);
       game.world.ports = [];
       Object.assign(island, { x: SIGHT.island * 1.25 + island.reach, y: 0, seen: false });
       run(game, S);

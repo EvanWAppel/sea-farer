@@ -210,6 +210,7 @@ function besieged(strength = 6, some: Partial<Holding> = {}, seed = "siege") {
   const game = neighbours();
   game.rng = seedRng(seed);
   atWar(game, "bureau");
+  powerOf(game, "bureau").coin = 2000;
   const holding = game.holdings[0] as Holding;
   Object.assign(holding, some);
   const last = game.world.islands.at(-1);

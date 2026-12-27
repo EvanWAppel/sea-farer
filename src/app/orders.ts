@@ -3,6 +3,7 @@ import { BATTLE } from "../content/fight-words";
 import {
   boardOdds,
   canFlee,
+  facesOut,
   isArmed,
   mendable,
   type Reach,
@@ -170,15 +171,16 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
     ),
     mend("rig", "5", BATTLE.mendRig),
     mend("hull", "6", BATTLE.mendHull),
-    order(
-      "run",
-      "7",
-      BATTLE.run,
-      { do: "flee" },
-      flee ? BATTLE.runDoes : null,
-      you.moves === 0 ? why.slow : atEdge(you.at) ? why.inward : why.middle,
-    ),
+    order("run", "7", BATTLE.run, { do: "flee" }, flee ? BATTLE.runDoes : null, whyStay(you)),
   ];
+}
+
+/** What is in the way of leaving. */
+function whyStay(you: Shown): string {
+  const { why } = BATTLE;
+  if (you.moves === 0) return why.slow;
+  if (!atEdge(you.at)) return why.middle;
+  return facesOut(you) ? why.spent : why.inward;
 }
 
 /** What each kind of shot would do from somewhere the ship hasn't gone yet. */

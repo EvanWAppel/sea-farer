@@ -43,8 +43,9 @@ export function Cargo({ title, empty, hold, room, take, best, onTake }: Props) {
               <button
                 type="button"
                 aria-label={`− ${name}`}
-                disabled={n === 0}
-                onClick={() => put(good, n - 1)}
+                // Not disabled, which would drop the keyboard's place.
+                aria-disabled={n === 0}
+                onClick={() => n > 0 && put(good, n - 1)}
               >
                 −
               </button>
@@ -54,8 +55,8 @@ export function Cargo({ title, empty, hold, room, take, best, onTake }: Props) {
               <button
                 type="button"
                 aria-label={`+ ${name}`}
-                disabled={!canAdd(take, good, hold, room)}
-                onClick={() => put(good, n + 1)}
+                aria-disabled={!canAdd(take, good, hold, room)}
+                onClick={() => canAdd(take, good, hold, room) && put(good, n + 1)}
               >
                 +
               </button>

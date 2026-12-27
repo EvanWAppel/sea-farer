@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { nameOf } from "../../src/app/empire";
 import { Session } from "../../src/app/session";
+import { POINTS_FOR } from "../../src/content/empire-words";
+import { ASSAULT } from "../../src/content/holdings";
 import { SITE_KINDS } from "../../src/content/sites";
 import { NOTICE, REFUSED } from "../../src/content/text";
 import { TRADES } from "../../src/content/trades";
@@ -9,9 +12,10 @@ import { windAt } from "../../src/sim/fields";
 import { type Game, newGame } from "../../src/sim/game";
 import { sailToward } from "../../src/sim/pilot";
 import { canAnchor } from "../../src/sim/sailing";
-import { parseSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
-import { anchorAt, anchorBy, siteOf } from "../helpers/game";
+import { anchorAt, anchorBy, noPowers, siteOf } from "../helpers/game";
+import { gameInPort } from "../helpers/ports";
 
 const FRAME = 1000 / 60;
 const play = (s: Session, seconds: number) => {
@@ -19,6 +23,20 @@ const play = (s: Session, seconds: number) => {
 };
 
 describe("Session", () => {
+  it("answers what the player just tried, however much bad news there is", () => {
+    const s = new Session(newGame("reply"));
+    s.notices = [];
+    for (const n of [1, 2, 3]) s.notify(`trouble ${n}`, 9000, { urgent: true });
+    s.order({ type: "sell", good: "ore", amount: 1 });
+    const texts = () => s.notices.map((n) => n.text);
+    expect(texts()).toEqual(["trouble 1", "trouble 2", "trouble 3", REFUSED["not-in-port"]]);
+    // One answer at a time, and it doesn't cost any of the rest its place.
+    s.reply("no");
+    expect(texts()).toEqual(["trouble 1", "trouble 2", "trouble 3", "no"]);
+    s.notify("trouble 4", 9000, { urgent: true });
+    expect(texts()).toEqual(["trouble 2", "trouble 3", "no", "trouble 4"]);
+  });
+
   it("runs one game second per real second, whatever the frame rate", () => {
     const smooth = new Session(newGame("clock"));
     play(smooth, 10);
@@ -203,6 +221,93 @@ describe("Session", () => {
   });
 });
 
+describe("pointing out islands on the chart", () => {
+  /** A session with two raids to point out, and something else to say. */
+  const pointing = () => {
+    const s = new Session(newGame("point"));
+    s.notices = [];
+    s.notify("Raiders are making for one.", 30_000, { show: [1] });
+    s.notify("Raiders are making for one and two.", 30_000, { show: [1, 2] });
+    s.notify("The kettle is on.", 30_000);
+    return s;
+  };
+  const shown = (s: Session) => s.shown.map((n) => n.text);
+
+  it("takes down the notices that are only about those islands", () => {
+    const s = pointing();
+    s.pointOut([1]);
+    expect(s.notices.map((n) => n.text)).toEqual([
+      "Raiders are making for one and two.",
+      "The kettle is on.",
+    ]);
+    s.pointOut([2, 1]);
+    expect(s.notices.map((n) => n.text)).toEqual(["The kettle is on."]);
+  });
+
+  it("hides what is left for as long as it lasts, even when paused", () => {
+    const s = pointing();
+    s.togglePause();
+    s.pointOut([1]);
+    expect(s.point?.islands).toEqual([1]);
+    expect(shown(s)).toEqual([]);
+    play(s, POINTS_FOR - 1);
+    expect(shown(s)).toEqual([]);
+    play(s, 1.1);
+    expect(s.point).toBeNull();
+    expect(shown(s)).toHaveLength(2);
+  });
+
+  it("never hides an alarm about the ship, and ends when there is a new one", () => {
+    const s = pointing();
+    s.game.world.sites = [];
+    s.game.world.ports = [];
+    s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
+    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
+    s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
+    s.pointOut([1]);
+    play(s, 1);
+    expect(s.point).toBeNull();
+    expect(shown(s)).toContain(NOTICE.rim.stuck);
+
+    // Pointing again hides the rest, but not that.
+    s.pointOut([1]);
+    expect(shown(s)).toEqual([NOTICE.rim.stuck]);
+    expect(s.alarm).toBeNull();
+    // Nor what stays up in its place once it has been read.
+    s.notices = s.notices.filter((n) => !n.ship);
+    expect([shown(s), s.alarm]).toEqual([[], NOTICE.rim.stuck]);
+    play(s, 1);
+    expect(s.point).not.toBeNull();
+  });
+});
+
+describe("after losing the fight for a port", () => {
+  const beaten = (reload: boolean) => {
+    const { game, port } = gameInPort("Trivet Major");
+    Object.assign(game.ship, { hull: 3, hands: 1, gear: ["muskets"] });
+    let s = new Session(game);
+    s.order({ type: "assault" });
+    if (reload) s = new Session(parseSave(writeSave(game)));
+    for (let i = 0; i < 60 && !s.ended; i++) s.order({ type: "battle", act: { do: "end" } });
+    s.showRest();
+    expect(s.ended).toBe("lost");
+    s.leaveFight();
+    return { s, name: nameOf(game, port.island), said: s.notices.map((n) => n.text) };
+  };
+
+  it.each([false, true])("says that it held, and for how long it will (reloaded: %s)", (reload) => {
+    const { s, name, said } = beaten(reload);
+    expect(said).toHaveLength(2);
+    expect(said[0]).toContain("You wash up");
+    expect(said[1]).toMatch(new RegExp(`^${name} held\\..*for ${ASSAULT.wary} days`));
+    // Once.
+    s.notices = [];
+    s.leaveFight();
+    expect(s.notices).toEqual([]);
+  });
+});
+
 describe("the rim warning", () => {
   // Head outward with the wind at each angle, and do as the warnings say a moment later. "anchor"
   // drops it if it holds. "turn" makes for home, and anchors only when a warning says to do nothing
@@ -219,6 +324,7 @@ describe("the rim warning", () => {
       speed,
     });
     world.islands = world.islands.filter((i) => i.id === s.game.home);
+    noPowers(s.game);
     world.ports = [];
     world.sites = [];
     Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
@@ -267,6 +373,7 @@ describe("the rim warning", () => {
     s.game.world.sites = [];
     s.game.world.ports = [];
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
+    noPowers(s.game);
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     const put = (share: number, inward: boolean) => {
       const at = { x: DISC.radius * share, y: 0 };
