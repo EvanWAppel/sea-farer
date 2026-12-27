@@ -1,7 +1,9 @@
+import { BONUSES } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { type Effects, NO_EFFECTS } from "../content/trades";
 import { CREW, FULL_HOLD, GEAR, HULL, NO_SAIL, RIG } from "../content/tuning";
 import { loadOf } from "./cargo";
+import { hasBonus } from "./regions";
 import type { Handling, Ship } from "./sailing";
 import { type Game, isNight } from "./state";
 import { effectsOf } from "./trades";
@@ -32,5 +34,7 @@ export function handlingFor(ship: Ship, night: boolean, effects: Effects = NO_EF
 
 /** How the player's ship handles now. */
 export function handlingOf(game: Game): Handling {
-  return handlingFor(game.ship, isNight(game), effectsOf(game));
+  const handling = handlingFor(game.ship, isNight(game), effectsOf(game));
+  if (hasBonus(game, game.region, "pilots")) handling.speed *= BONUSES.pilots.speed;
+  return handling;
 }

@@ -1,5 +1,6 @@
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
+import { EMPIRE } from "../content/empire-words";
 import { HUD } from "../content/text";
 import { windAt } from "../sim/fields";
 import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -8,6 +9,8 @@ import { inPort } from "../sim/port";
 import { offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
 import { BoatCard } from "./BoatCard";
+import { EmpireLine } from "./empire/Line";
+import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
 import { ShipCard } from "./ShipCard";
 
@@ -17,6 +20,10 @@ interface Props {
   onChart: () => void;
   onMenu: () => void;
   onPort: () => void;
+  onClaim: () => void;
+  onEmpire: () => void;
+  /** Point these islands out on the chart. */
+  onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
   onSpeed: (speed: Speed) => void;
 }
@@ -56,6 +63,7 @@ export function Hud(props: Props) {
             {HUD.day} {dayOf(game)}
             {isNight(game) && `, ${HUD.night}`}
           </span>
+          <EmpireLine game={game} onOpen={props.onEmpire} />
         </div>
         <nav class="card" aria-label="Time and menus">
           <button
@@ -79,6 +87,9 @@ export function Hud(props: Props) {
           <button type="button" onClick={props.onChart}>
             {chartOpen ? HUD.closeMap : HUD.map}
           </button>
+          <button type="button" onClick={props.onEmpire}>
+            {EMPIRE.open}
+          </button>
           <button type="button" onClick={props.onMenu}>
             {HUD.menu}
           </button>
@@ -86,11 +97,9 @@ export function Hud(props: Props) {
       </header>
 
       <div class="notices" role="status">
-        {session.adrift && !session.notices.some((n) => n.text === session.adrift) && (
-          <p class="alarm">{session.adrift}</p>
-        )}
-        {session.notices.map((n) => (
-          <p key={n.id}>{n.text}</p>
+        {session.alarm && <p class="alarm">{session.alarm}</p>}
+        {session.shown.map((n) => (
+          <Said key={n.id} notice={n} onShow={props.onShow} />
         ))}
       </div>
 
@@ -146,7 +155,7 @@ export function Hud(props: Props) {
         </div>
         <div class="here">
           <BoatCard session={session} order={props.onOrder} />
-          <Harbour session={session} onPort={props.onPort} />
+          <Harbour session={session} onPort={props.onPort} onClaim={props.onClaim} />
         </div>
         <ShipCard session={session} />
       </footer>

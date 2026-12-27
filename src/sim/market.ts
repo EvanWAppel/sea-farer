@@ -1,4 +1,5 @@
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
+import { CLAIM } from "../content/holdings";
 import { PORTS } from "../content/ports";
 import { SITE_KINDS } from "../content/sites";
 import { SITES } from "../content/tuning";
@@ -20,6 +21,8 @@ export interface Port {
   stock: Goods;
   /** What it settles back to when left alone. */
   usual: Goods;
+  /** What it thinks of the player, from 0 to 100. */
+  goodwill: number;
 }
 
 type OuterRing = Exclude<Ring, "hub">;
@@ -46,7 +49,7 @@ export function makePorts(rng: Rng, world: Land): Port[] {
         Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
       ]),
     ) as Goods;
-    return { island: island.id, makes, lacks, stock: { ...usual }, usual };
+    return { island: island.id, makes, lacks, stock: { ...usual }, usual, goodwill: CLAIM.starts };
   });
 }
 
@@ -140,6 +143,21 @@ export function quote(port: Port, good: Good, way: Way, amount: number): number 
   return reckon(port, good, way, amount, Number.POSITIVE_INFINITY).coin;
 }
 
+/** Change what a port thinks of the player, by this many points. */
+export function warm(port: Port, by: number): void {
+  port.goodwill = Math.min(CLAIM.most, Math.max(-CLAIM.most, port.goodwill + by));
+}
+
+/**
+ * A port likes being sold what it doesn't make, what it lacks most of all, and being bought what it
+ * does make. The other way round it minds as much, or one crate could go back and forth all day.
+ */
+function please(port: Port, good: Good, way: Way, coin: number): void {
+  const liked = port.makes.includes(good) === (way === "buy");
+  const rate = CLAIM.trade + (port.lacks.includes(good) ? CLAIM.wanted : 0);
+  warm(port, coin * rate * (liked ? 1 : -1));
+}
+
 export function buy(game: Game, good: Good, amount: number): GameEvent[] {
   const port = portHere(game);
   if (!port) return refuse("not-in-port");
@@ -151,6 +169,7 @@ export function buy(game: Game, good: Good, amount: number): GameEvent[] {
   port.stock[good] -= deal.amount;
   game.ship.hold[good] += deal.amount;
   game.coin -= deal.coin;
+  please(port, good, "buy", deal.coin);
   return [{ type: "bought", good, ...deal }];
 }
 
@@ -164,6 +183,7 @@ export function sell(game: Game, good: Good, amount: number): GameEvent[] {
   port.stock[good] += deal.amount;
   hold[good] -= deal.amount;
   game.coin += deal.coin;
+  please(port, good, "sell", deal.coin);
   return [{ type: "sold", good, ...deal }];
 }
 

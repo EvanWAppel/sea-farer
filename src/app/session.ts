@@ -1,3 +1,4 @@
+import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, RECIPES } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
@@ -7,12 +8,15 @@ import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { boatsInSight } from "../sim/boats";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
+import { holdingOn } from "../sim/holdings";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import { type BattleNote, type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
+import { nameOf } from "./empire";
+import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { type Joined, openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
 import {
   gaveInLine,
@@ -20,6 +24,7 @@ import {
   partedLine,
   refusedLine,
   rumourLine,
+  sentLine,
   stoodUpLine,
 } from "./talking";
 import { endingOf } from "./words";
@@ -30,6 +35,10 @@ const MAX_FRAME_MS = 100;
 const NOTICE_MS = 9000;
 /** For the ones worth reading twice. */
 const LONG_NOTICE_MS = 18_000;
+/** For raiders on their way. */
+const RAID_NOTICE_MS = 30_000;
+/** As many notices as there is room for. */
+const MOST_NOTICES = 3;
 /** How often to check on the rim. */
 const EDGE_TICKS = TICKS_PER_SECOND / 2;
 const WAKE_LENGTH = 70;
@@ -41,6 +50,16 @@ export interface Notice {
   id: number;
   text: string;
   left: number;
+  /** What it tells of, if that is something on islands you hold. More of the same is added to it. */
+  news?: { kind: string; events: IslandEvent[] };
+  /** Islands it can point out on the chart. */
+  show?: number[];
+  /** Bad enough not to be pushed out by anything that isn't. */
+  urgent?: boolean;
+  /** What came of something the player just tried. There is one at a time, over and above the rest. */
+  reply?: boolean;
+  /** About the ship itself, so nothing may hide it. */
+  ship?: boolean;
 }
 
 type Place = Pick<Ship, "x" | "y" | "heading">;
@@ -53,6 +72,10 @@ const between = (from: Place, to: Place, t: number): Place => ({
   y: from.y + (to.y - from.y) * t,
   heading: from.heading + wrap(to.heading - from.heading) * t,
 });
+
+/** Whether it is what the player just asked for: an island claimed, or let go. */
+const isOwnDoing = (e: IslandEvent): boolean =>
+  e.type === "claimed" || (e.type === "holding-lost" && e.why === null);
 
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
 function isFresh({ stores, ship, job }: Game): boolean {
@@ -70,6 +93,8 @@ export class Session {
   wake: Vec[] = [];
   /** The warning to show while the rim is a danger. */
   adrift: string | null = null;
+  /** Islands being pointed out on the chart, and for how many more seconds. */
+  point: { islands: readonly number[]; left: number } | null = null;
   /** The last thing said while a dialog or a fight was open. It is shown there, not behind it. */
   aside: string | null = null;
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
@@ -84,6 +109,10 @@ export class Session {
   #boatsBefore = new Map<number, Place>();
   #chasers = new Set<number>();
   #noticeId = 0;
+  /** The port that has just seen the player off, until they are told. */
+  #repelled: number | null = null;
+  /** What has happened on the player's islands since they were last told. */
+  #news: IslandEvent[] = [];
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
@@ -97,10 +126,32 @@ export class Session {
     return this.held || this.scene !== null || isHeld(this.game);
   }
 
+  /**
+   * The notices to show now. The chart's pointing hides whatever isn't about the ship or an answer to
+   * the player.
+   */
+  get shown(): Notice[] {
+    return this.point ? this.notices.filter((n) => n.ship || n.reply) : this.notices;
+  }
+
+  /** The warning about the rim, unless a notice is still saying the same. Pointing never hides it. */
+  get alarm(): string | null {
+    return this.shown.some((n) => n.text === this.adrift) ? null : this.adrift;
+  }
+
+  /** Point these islands out on the chart for a while. A notice about nowhere else has done its job. */
+  pointOut(islands: readonly number[]): void {
+    this.notices = this.notices.filter((n) => !n.show?.every((id) => islands.includes(id)));
+    this.point = { islands, left: POINTS_FOR };
+  }
+
   frame(realMs: number): void {
+    if (this.point) this.point.left -= realMs / 1000;
+    if (this.point && this.point.left <= 0) this.point = null;
     if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
-    for (const n of this.notices) n.left -= ms;
+    // A hidden one waits its turn.
+    for (const n of this.shown) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
     while (this.#owed >= TICK_MS && !this.#busy) {
@@ -109,6 +160,7 @@ export class Session {
     }
     // Whatever stopped the clock, the ticks it was owed don't pile up.
     this.#owed = Math.min(this.#owed, TICK_MS);
+    this.#tellNews();
   }
 
   #tick(): void {
@@ -147,7 +199,8 @@ export class Session {
   /** Something that needs the player now: say so, and stop hurrying. */
   #alert(text: string): void {
     this.speed = 1;
-    this.notify(text, LONG_NOTICE_MS);
+    this.point = null;
+    this.notify(text, LONG_NOTICE_MS, { urgent: true, ship: true });
   }
 
   #report(event: GameEvent): void {
@@ -167,7 +220,7 @@ export class Session {
         this.#alert(NOTICE.hungry);
         break;
       case "refused":
-        this.#say(REFUSED[event.why]);
+        this.reply(REFUSED[event.why]);
         break;
       case "hold-full":
         this.notify(NOTICE.holdFull);
@@ -252,10 +305,56 @@ export class Session {
         this.#leaveFight();
         this.notify(SPOILS_WORDS.after[event.choose]);
         break;
+      case "claimed":
+      case "holding-lost":
+      case "stage":
+      case "holding-hungry":
+      case "built":
+      case "made-at":
+      case "raid-coming":
+      case "raid":
+      case "region-won":
+      case "region-lost":
+        this.#news.push(event);
+        break;
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);
       }
+    }
+  }
+
+  /**
+   * News of the islands, one notice for each kind of thing. It waits for a dialog or a fight to be
+   * over, and joins what is still up about the same kind of thing.
+   */
+  #tellNews(): void {
+    const still = (e: IslandEvent) => isNews(this.game, e);
+    this.notices = this.notices.flatMap((n) => {
+      const events = n.news?.events.filter(still);
+      if (!n.news || !events || events.length === n.news.events.length) return [n];
+      if (events.length === 0) return [];
+      // Raiders on their way to several islands, and some have been and gone.
+      const { text, show } = newsOf(this.game, events);
+      return [{ ...n, text, show, news: { ...n.news, events } }];
+    });
+    if (this.#busy || this.#news.length === 0) return;
+    const fresh = byKind(this.#news.filter(still));
+    this.#news = [];
+    for (const [kind, latest] of fresh) {
+      const up = this.notices.find((n) => n.news?.kind === kind);
+      const events =
+        byKind([...(up?.news?.events.filter(still) ?? []), ...latest]).get(kind) ?? latest;
+      const { text, urgent, show } = newsOf(this.game, events);
+      this.notices = this.notices.filter((n) => n !== up);
+      if (urgent) this.speed = 1;
+      const ms = show.length > 0 ? RAID_NOTICE_MS : urgent ? LONG_NOTICE_MS : NOTICE_MS;
+      this.notify(text, ms, {
+        news: { kind, events },
+        urgent,
+        ...(show.length > 0 && { show }),
+        ...(latest.some(isOwnDoing) && { reply: true }),
+      });
     }
   }
 
@@ -276,6 +375,7 @@ export class Session {
   /** A fight begins as it was before anyone moved, whatever has become of it since. */
   #joinFight(joined: Joined): void {
     this.speed = 1;
+    this.point = null;
     this.scene = openingOf(joined);
     this.pending = [];
   }
@@ -286,12 +386,13 @@ export class Session {
     if (!joined) return;
     if (joined.first === "you") this.showRest();
     const opening = BATTLE.first[joined.first];
-    this.aside = refused ? `${refusedLine(this.game, joined.boat)} ${opening}` : opening;
+    const why = refused ? refusedLine(this.game, joined.boat) : sentLine(joined);
+    this.aside = why ? `${why} ${opening}` : opening;
   }
 
   #leaveFight(): void {
-    // Whatever was up before the fight is old news.
-    this.notices = [];
+    // Whatever was up before the fight is old news, except on the islands.
+    this.notices = this.notices.filter((n) => n.news);
     this.scene = null;
     this.pending = [];
     this.ended = null;
@@ -305,6 +406,10 @@ export class Session {
     const lost = this.ended === "lost";
     this.#leaveFight();
     if (lost) this.#washUp(NOTICE.beaten);
+    if (this.#repelled === null) return;
+    const port = nameOf(this.game, this.#repelled);
+    this.notify(ISLAND_NEWS.portHeld(port), LONG_NOTICE_MS, { urgent: true });
+    this.#repelled = null;
   }
 
   /** Show the next thing that happened in the fight. */
@@ -331,9 +436,23 @@ export class Session {
     else this.notify(text, ms);
   }
 
-  notify(text: string, ms = NOTICE_MS): void {
-    this.notices = this.notices.filter((n) => n.text !== text).slice(-2);
-    this.notices.push({ id: ++this.#noticeId, text, left: ms });
+  /** Answer something the player just tried, however much else there is to say. */
+  reply(text: string): void {
+    if (this.#busy) this.aside = text;
+    else this.notify(text, NOTICE_MS, { reply: true });
+  }
+
+  notify(text: string, ms = NOTICE_MS, more: Omit<Notice, "id" | "text" | "left"> = {}): void {
+    const over = (n: Notice) => n.text === text || (more.reply && n.reply);
+    const others = this.notices.filter((n) => !over(n));
+    this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
+    // The oldest goes first, but only once there is nothing left that isn't urgent, and raiders on
+    // their way go last.
+    const rest = () => this.notices.filter((n) => !n.reply);
+    while (rest().length > MOST_NOTICES) {
+      const least = rest().find((n) => !n.urgent) ?? rest().find((n) => !n.show) ?? rest()[0];
+      this.notices = this.notices.filter((n) => n !== least);
+    }
   }
 
   /** Orders count at once, even when paused; only time waits. */
@@ -343,18 +462,21 @@ export class Session {
       this.showRest();
       this.aside = null;
     }
-    const { meeting } = this.game;
+    const { meeting, stake } = this.game;
     const events = obey(this.game, command);
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
     for (const event of events) {
-      if (event.type === "refused" && this.#isBroke(command, event.why)) this.#say(MEETING.broke);
+      if (event.type === "refused" && this.#isBroke(command, event.why)) this.reply(MEETING.broke);
       else this.#report(event);
     }
+    if (stake?.what === "assault" && !this.game.stake && !holdingOn(this.game, stake.island))
+      this.#repelled = stake.island;
     this.#openFight(events, command.type === "part");
     // The player's own acts show at once. The other side's turn is played back a note at a time.
     if (act?.do === "end" && this.scene) standUp(this.scene);
     else if (act) this.showRest();
+    this.#tellNews();
   }
 
   /** "Short" is said of the player's goods. When a boat can't pay for them, that is its trouble. */

@@ -10,6 +10,7 @@ import { coastRadius, type Island, islandById, type World } from "../sim/world";
 import { drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { borders, regionCells } from "./cells";
+import { drawHoldings, drawRealm, realmArt } from "./holdings";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 
@@ -27,6 +28,8 @@ interface IslandArt {
 export interface ChartArt {
   world: World;
   borders: Path2D;
+  /** The outline of each region, in the order of the planet's regions. */
+  regions: Path2D[];
   islands: IslandArt[];
 }
 
@@ -38,6 +41,8 @@ export interface Scene {
   /** Other boats in sight, also between two ticks. */
   boats: readonly Boat[];
   game: Game;
+  /** Islands to point out, and how much longer for, in seconds. */
+  point?: { islands: readonly number[]; left: number } | null;
   /** Device pixels per CSS pixel. */
   dpr: number;
 }
@@ -65,7 +70,8 @@ function outline(island: Island, shape: (r: number) => number): Path2D {
 
 export function prepareChart(world: World): ChartArt {
   const borderLines = new Path2D();
-  for (const [a, b] of borders(regionCells(world.regions))) {
+  const cells = regionCells(world.regions);
+  for (const [a, b] of borders(cells)) {
     borderLines.moveTo(a.x, a.y);
     borderLines.lineTo(b.x, b.y);
   }
@@ -75,7 +81,7 @@ export function prepareChart(world: World): ChartArt {
     depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
     hills: [0.74, 0.5, 0.27].map((k) => outline(island, (r) => r * k)),
   }));
-  return { world, borders: borderLines, islands };
+  return { world, borders: borderLines, regions: realmArt(cells), islands };
 }
 
 /** A steady pseudo-random number in [0, 1) for a grid square, for scattering marks. */
@@ -114,9 +120,13 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fillStyle = seaColour(ctx);
   ctx.fill();
-  ctx.clip();
+  // The grid stops at the rim by itself. Clipped, it takes longer than anything else on the chart.
   drawGrid(ctx, px);
+  ctx.beginPath();
+  ctx.arc(0, 0, DISC.radius, 0, TAU);
+  ctx.clip();
   drawBorders(ctx, art, px);
+  drawRealm(ctx, art.regions, game, px);
   drawMachine(ctx, time, px);
   const near = art.islands.filter(
     ({ island }) => island.seen && inView(camera, island, island.reach + 120),
@@ -141,6 +151,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
 
   useScreen();
   drawNames(ctx, art, scene, near);
+  drawHoldings(ctx, scene, camera.zoom < NAMES_ZOOM);
   drawBoatNames(ctx, scene.boats, camera);
 }
 
@@ -477,8 +488,10 @@ function drawNames(
     }
     return;
   }
+  const held = new Set(game.holdings.map((h) => h.island));
   for (const { island } of near) {
-    if (!harbours.has(island.id)) continue;
+    // From this far out a flag says enough.
+    if (!harbours.has(island.id) || held.has(island.id)) continue;
     const s = toScreen(camera, island);
     drawHarbour(ctx, s.x, s.y, 0.8);
   }

@@ -53,7 +53,7 @@ describe("other boats on the chart", () => {
     for (const i of known) i.seen = true;
     game.world.ports = game.world.ports.filter((p) => p.island >= 10);
     expect(anchors()).toBe(0);
-    const port = { stock: noGoods(), usual: noGoods(), makes: [], lacks: [] };
+    const port = { stock: noGoods(), usual: noGoods(), makes: [], lacks: [], goodwill: 0 };
     for (const { id } of known.slice(0, 4)) game.world.ports.push({ ...port, island: id });
     expect(anchors()).toBe(4);
   });

@@ -354,6 +354,7 @@ describe("getting about", () => {
       lacks: [],
       stock: noGoods(),
       usual: noGoods(),
+      goodwill: 0,
     }));
     const at = { x: here.x + here.reach + 600, y: here.y };
     const boat = makeBoat(game, "trader", at);

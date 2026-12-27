@@ -4,10 +4,13 @@ import { dist } from "./geometry";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
-/** The nearest port the player knows of. Home always is. */
-function nearestPort({ world, home, ship }: Game): Island {
+/** The nearest port the player knows of, or harbour of their own. Home always is. */
+function nearestPort({ world, home, ship, holdings }: Game): Island {
   const known = world.ports.map((p) => islandById(world, p.island)).filter((i) => i.seen);
-  return known.reduce(
+  const built = holdings
+    .filter((h) => h.buildings.includes("harbour"))
+    .map((h) => islandById(world, h.island));
+  return [...known, ...built].reduce(
     (best, island) => (dist(island, ship) < dist(best, ship) ? island : best),
     islandById(world, home),
   );

@@ -4,11 +4,13 @@ import { GOOD_IDS, GOODS, type Good, type Goods, RECIPES } from "../content/good
 import type { HullId } from "../content/hulls";
 import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
+import { depotHere } from "../sim/holdings";
 import type { Port } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
 import { strengthOf } from "../sim/strength";
+import { effectsOf } from "../sim/trades";
 import { most, type Prices, pricesAt } from "./prices";
 import { wordsFor } from "./words";
 
@@ -114,6 +116,27 @@ export function bestLoad(hold: Goods, room: number, food = 0): Partial<Goods> {
 /** Provisions still wanted aboard to last the crew a few days, given what is there already. */
 export function foodFor(hands: number, aboard: Goods): number {
   return Math.max(0, Math.ceil(hands * CREW.eats * CREW.packs) - aboard.provisions);
+}
+
+/** Provisions that stay aboard when everything else goes ashore on an island: a day or so of meals. */
+export function foodKept({ ship, trades }: Game): number {
+  const wanted = Math.ceil(ship.hands * CREW.eats * effectsOf({ trades }).appetite * CREW.keeps);
+  return Math.min(ship.hold.provisions, wanted);
+}
+
+/**
+ * What "everything ashore" puts in the stores here, and how much of each, as far as there is room. An
+ * island of yours has to be fed, so provisions go too, but home has no use for them.
+ */
+export function everythingAshore(game: Game): [Good, number][] {
+  const { hold } = game.ship;
+  const depot = depotHere(game);
+  if (!depot) return [];
+  const food = depot.holding ? hold.provisions - foodKept(game) : 0;
+  return GOOD_IDS.map((good): [Good, number] => [
+    good,
+    Math.min(good === "provisions" ? food : hold[good], depot.room - depot.stores[good]),
+  ]).filter(([, n]) => n > 0);
 }
 
 export function loadWeight(load: Partial<Goods>): number {

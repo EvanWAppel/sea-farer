@@ -181,7 +181,10 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["A / D", "Steer"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
-  ["F", "Go ashore, in port"],
+  ["F", "Go ashore, in port or on your island"],
+  ["C", "Claim the island alongside"],
+  ["T", "Your islands"],
+  ["V", "Where raiders are headed"],
   ["H", "Hail a boat alongside"],
   ["P", "Patch the hull"],
   ["Space", "Pause"],
@@ -260,6 +263,12 @@ export const REFUSED = {
   shy: "They have seen you already, and would like that to be enough.",
   unarmed: "With what? You would need muskets, or a very good story.",
   "not-now": "That can't be done now.",
+  "not-yours": "This place isn't yours. It has been quite clear about it.",
+  goodwill: "They don't know you well enough. Trade with them first.",
+  "on-guard": "They haven't forgotten last time. Give them a few days to get tired of it.",
+  "no-hands": "There is nobody to spare for that.",
+  built: "There is one here already.",
+  "no-room": "There is no more room for it ashore.",
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

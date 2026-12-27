@@ -46,11 +46,22 @@ export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
 const THINK_TICKS = 5;
 /** Share of the disc's radius beyond which a skiff may not get back against a bad wind. */
 const TOO_FAR = 0.78;
-const safe = (at: Vec) => Math.hypot(at.x, at.y) < DISC.radius * TOO_FAR;
-const RAW: Partial<Record<Good, RecipeId>> = { planks: "planks", canvas: "canvas", metal: "metal" };
+export const safe = (at: Vec) => Math.hypot(at.x, at.y) < DISC.radius * TOO_FAR;
+export const RAW: Partial<Record<Good, RecipeId>> = {
+  planks: "planks",
+  canvas: "canvas",
+  metal: "metal",
+};
 
 /** Everything still to be gathered for the plan, counting what is stored, aboard and being made. */
-function shopping(game: Game, plan: RecipeId[]): Goods {
+const shopping = (game: Game, plan: RecipeId[]): Goods =>
+  toGather(
+    game,
+    plan.map((id) => RECIPES[id].needs),
+  );
+
+/** What has to be gathered to end up with all of these goods, once the workshop has done its part. */
+export function toGather(game: Game, lots: readonly Partial<Goods>[]): Goods {
   const have = noGoods();
   for (const id of Object.keys(have) as Good[]) have[id] = owned(game, id);
   const making: Recipe | null = game.job && RECIPES[game.job.recipe];
@@ -74,8 +85,7 @@ function shopping(game: Game, plan: RecipeId[]): Goods {
     for (const [g, each] of Object.entries(recipe.needs) as [Good, number][])
       need(g, each * batches);
   };
-  for (const id of plan)
-    for (const [g, n] of Object.entries(RECIPES[id].needs) as [Good, number][]) need(g, n);
+  for (const lot of lots) for (const [g, n] of Object.entries(lot) as [Good, number][]) need(g, n);
   return missing;
 }
 
@@ -96,19 +106,19 @@ function nextJob(game: Game, plan: RecipeId[]): RecipeId | null {
 }
 
 /** Where to anchor to reach a site: a little off its stretch of coast. */
-function anchorage(game: Game, site: Site): Vec {
+export function anchorage(game: Game, site: Site): Vec {
   if (site.island === null) return site;
   const island = islandById(game.world, site.island);
   return offCoast(game, island.id, Math.atan2(site.y - island.y, site.x - island.x));
 }
 
-function offCoast(game: Game, id: number, angle: number): Vec {
+export function offCoast(game: Game, id: number, angle: number): Vec {
   const island = islandById(game.world, id);
   const off = polar(angle, coastRadius(island, angle) + 90);
   return { x: island.x + off.x, y: island.y + off.y };
 }
 
-const nearest = <T extends Vec>(items: T[], to: Vec): T | undefined =>
+export const nearest = <T extends Vec>(items: T[], to: Vec): T | undefined =>
   items.reduce<T | undefined>((a, b) => (!a || dist(b, to) < dist(a, to) ? b : a), undefined);
 
 function goHome(game: Game): Goal {

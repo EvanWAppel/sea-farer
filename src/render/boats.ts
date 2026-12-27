@@ -33,9 +33,13 @@ interface Look {
 }
 
 const PLAYER: Look = { hull: RED, sail: CLOTH, pennant: false };
+const HONEST: Look = { hull: INK, sail: CLOTH, pennant: false };
+const PIRATE: Look = { hull: RED, sail: RED_CLOTH, pennant: true };
 const OTHERS: Record<Boat["kind"], Look> = {
-  trader: { hull: INK, sail: CLOTH, pennant: false },
-  pirate: { hull: RED, sail: RED_CLOTH, pennant: true },
+  trader: HONEST,
+  pirate: PIRATE,
+  raider: PIRATE,
+  militia: HONEST,
 };
 
 const scaleOf = (ship: Ship, zoom: number, least: number) =>

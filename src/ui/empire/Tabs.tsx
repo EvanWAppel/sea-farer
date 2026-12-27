@@ -1,0 +1,42 @@
+export interface Tab<Id extends string> {
+  id: Id;
+  name: string;
+}
+
+interface Props<Id extends string> {
+  tabs: readonly Tab<Id>[];
+  at: Id;
+  onPick: (id: Id) => void;
+}
+
+/** Pages of one dialog. The arrow keys go from one to the next, as they do in most places. */
+export function Tabs<Id extends string>({ tabs, at, onPick }: Props<Id>) {
+  return (
+    <div
+      class="tabs"
+      role="tablist"
+      onKeyDown={(e) => {
+        const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        const next = tabs[tabs.findIndex((t) => t.id === at) + by];
+        if (by === 0 || !next) return;
+        e.preventDefault();
+        onPick(next.id);
+        const buttons = e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]");
+        buttons[tabs.indexOf(next)]?.focus();
+      }}
+    >
+      {tabs.map(({ id, name }) => (
+        <button
+          type="button"
+          role="tab"
+          key={id}
+          aria-selected={id === at}
+          tabIndex={id === at ? 0 : -1}
+          onClick={() => onPick(id)}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}

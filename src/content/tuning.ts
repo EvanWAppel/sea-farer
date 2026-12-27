@@ -134,6 +134,8 @@ export const CREW = {
   eats: 0.7,
   /** Days of food the best load leaves room for, when cargo changes ships. */
   packs: 3,
+  /** Days of food kept aboard when everything is put ashore on an island. */
+  keeps: 1.5,
   /** Share of speed and work left when hungry. */
   hungry: 0.7,
   /** Share of speed left with nobody to spare: it falls to this as hands run short of the least. */

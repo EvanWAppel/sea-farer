@@ -1,3 +1,4 @@
+import type { BoatKind } from "../content/boats";
 import type { HullId } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { entrantOf } from "../sim/battle";
@@ -28,6 +29,13 @@ export interface Scene extends Omit<Battle, "fighters" | "log"> {
 
 export type Joined = Extract<GameEvent, { type: "battle-joined" }>;
 
+const LOOKS: Record<BoatKind, Shown["look"]> = {
+  trader: "trader",
+  pirate: "pirate",
+  raider: "pirate",
+  militia: "trader",
+};
+
 /** The fight as it stands. */
 export function sceneOf(game: Game, log?: BattleNote[]): Scene {
   const { battle } = game;
@@ -48,7 +56,7 @@ function shown(fighters: readonly Fighter[], ships: readonly Entrant[]): Shown[]
     return {
       ...f,
       name: boat?.name ?? null,
-      look: boat?.kind ?? "player",
+      look: boat ? LOOKS[boat.kind] : "player",
       kind,
       hull,
       rig,

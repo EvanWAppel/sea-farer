@@ -3,11 +3,14 @@ import { sceneOf } from "../../src/app/replay";
 import { Session } from "../../src/app/session";
 import { partedLine, stoodUpLine } from "../../src/app/talking";
 import { MEETING_WORDS } from "../../src/content/boats";
+import { SENT_WORDS } from "../../src/content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../../src/content/fight-words";
 import { MARKET, NOTICE, REFUSED } from "../../src/content/text";
 import { type Game, type GameEvent, newGame } from "../../src/sim/game";
 import { type BattleNote, type Boat, boatById } from "../../src/sim/state";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
+import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
+import { gameInPort } from "../helpers/ports";
 
 // What the simulation answers is up to each test: this is about what the player gets to see of it.
 const sim = vi.hoisted(() => ({
@@ -349,6 +352,55 @@ describe("a fight, as shown", () => {
       expect(s.scene?.fighters[0]?.rig).toBe(first === "them" ? 70 : 100);
       sim.step = null;
     }
+  });
+
+  it("says who was sent when it is over an island: raiders, by themselves", () => {
+    const { game } = gameAtHolding();
+    Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
+    for (const h of game.holdings) h.raid = { lands: game.tick + 15, strength: 4 };
+    const s = new Session(game);
+    s.speed = 4;
+    play(s, 2);
+    expect(game.stake?.what).toBe("raid");
+    expect(s.scene?.fighters.map((f) => f.look)).toEqual(["player", "pirate"]);
+    expect(s.aside).toBe(`${SENT_WORDS.raider} ${BATTLE.first.them}`);
+    expect([s.speed, s.pending.length > 0]).toEqual([1, true]);
+    // They have had their first turn, but it isn't shown before it is played back.
+    expect(s.scene?.log).toEqual([]);
+    s.showRest();
+    expect(s.scene).toEqual(sceneOf(game));
+  });
+
+  it("and the port's own, when you attack it", () => {
+    const { game } = gameInPort();
+    Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
+    const s = new Session(game);
+    s.order({ type: "assault" });
+    expect(s.scene?.fighters.map((f) => f.look)).toEqual(["player", "trader"]);
+    expect(s.aside).toBe(`${SENT_WORDS.militia} ${BATTLE.first.you}`);
+  });
+
+  it("keeps news of the islands until it is over", () => {
+    const { game } = gameAtHolding();
+    const [other] = emptyIslands(game).slice(-1);
+    hold(game, other?.id ?? -1, { stability: 40 });
+    const s = new Session(game);
+    joinBattle(game, addBoat(game, "pirate"));
+    s.scene = sceneOf(game);
+    s.notices = [];
+    const news: GameEvent = {
+      type: "stage",
+      island: other?.id ?? -1,
+      stage: "grumbling",
+      worse: true,
+    };
+    Object.assign(game.holdings[1] ?? {}, { stage: "grumbling" });
+    answer(s, { type: "battle", act: { do: "brace" } }, [news]);
+    expect(said(s)).toEqual([]);
+    game.battle = null;
+    s.leaveFight();
+    play(s, 0.1);
+    expect(said(s)).toHaveLength(1);
   });
 
   it("doesn't leave time owed at a stop to be made up afterwards", () => {

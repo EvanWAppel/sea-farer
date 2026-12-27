@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BOATS, HAGGLE, MEETING_WORDS, TRAFFIC } from "../../src/content/boats";
+import { HAGGLE, MEETING_WORDS, TRAFFIC } from "../../src/content/boats";
 import { GOOD_IDS, type Good } from "../../src/content/goods";
 import { startBattle } from "../../src/sim/battle";
 import { noGoods, roomIn } from "../../src/sim/cargo";
@@ -166,7 +166,7 @@ describe("talking", () => {
   it("puts an unseen island on the chart, one with something on it if it can", () => {
     const { game } = hailed();
     const ids = withIslands(game, 5);
-    const port = { makes: [], lacks: [], stock: noGoods(), usual: noGoods() };
+    const port = { makes: [], lacks: [], stock: noGoods(), usual: noGoods(), goodwill: 0 };
     game.world.ports = [{ island: 504, ...port }];
     expect(order(game, "talk")).toEqual([{ type: "rumour", island: 504 }]);
     expect(game.world.islands.filter((i) => ids.includes(i.id) && i.seen)).toHaveLength(1);
@@ -407,8 +407,8 @@ describe("ending it", () => {
 });
 
 describe("the words", () => {
-  it("cover every kind of boat and every ring", () => {
-    for (const kind of Object.keys(BOATS) as Boat["kind"][]) {
+  it("cover every kind of boat that can be hailed, and every ring", () => {
+    for (const kind of ["trader", "pirate"] as const) {
       expect(MEETING_WORDS.greeting[kind].length).toBeGreaterThan(2);
       expect(MEETING_WORDS.parted[kind].length).toBeGreaterThan(2);
     }

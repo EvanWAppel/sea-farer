@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GOOD_IDS, GOODS, type Good } from "../../src/content/goods";
+import { CLAIM } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { harbourLine, PORT_WORDS, PORTS } from "../../src/content/ports";
 import { SITE_KINDS } from "../../src/content/sites";
@@ -32,7 +33,7 @@ function plain(makes: Good[] = [], lacks: Good[] = []): Port {
       return [g, Math.ceil(PORTS.keeps[g] * share)];
     }),
   ) as Port["stock"];
-  return { island: 1, makes, lacks, stock, usual: { ...stock } };
+  return { island: 1, makes, lacks, stock, usual: { ...stock }, goodwill: 0 };
 }
 
 /** A new game at anchor in an ordinary port, with an empty hold. */
@@ -171,7 +172,7 @@ describe("prices", () => {
       { type: "sold", good: "planks", amount: 10, coin: back },
     ]);
     expect(game.coin).toBe(10_000 - cost + back);
-    expect(port).toEqual(was);
+    expect(port.stock).toEqual(was.stock);
   });
 
   it("a quote for more than there is covers what there is", () => {
@@ -261,6 +262,111 @@ describe("buying and selling", () => {
       for (const good of GOOD_IDS) sell(game, good, 1000);
       expect(game.coin).toBeLessThanOrEqual(start);
     }
+  });
+});
+
+describe("goodwill", () => {
+  const near = (port: Port, by: number) => expect(port.goodwill).toBeCloseTo(50 + by, 9);
+  /** An ordinary port, except that it makes or lacks this, halfway to loving you. */
+  const market = (makes: Good[], lacks: Good[]) => {
+    const { game, port } = atMarket();
+    Object.assign(port, { ...plain(makes, lacks), island: port.island, goodwill: 50 });
+    game.coin = 1e6;
+    return { game, port };
+  };
+
+  it("grows with every coin spent on what a port makes, or paid for what it doesn't", () => {
+    const { game, port } = market(["timber"], ["ore"]);
+    const spent = quote(port, "timber", "buy", 9);
+    buy(game, "timber", 9);
+    near(port, spent * CLAIM.trade);
+    game.ship.hold.canvas = 9;
+    const made = quote(port, "canvas", "sell", 9);
+    sell(game, "canvas", 9);
+    near(port, (spent + made) * CLAIM.trade);
+  });
+
+  it("shrinks as fast the other way round", () => {
+    const { game, port } = market(["timber"], []);
+    game.ship.hold.timber = 9;
+    const made = quote(port, "timber", "sell", 9);
+    sell(game, "timber", 9);
+    near(port, -made * CLAIM.trade);
+    const spent = quote(port, "canvas", "buy", 5);
+    buy(game, "canvas", 5);
+    near(port, -(made + spent) * CLAIM.trade);
+  });
+
+  it("grows by more for bringing what a port lacks, and less for taking it", () => {
+    const { game, port } = market([], ["ore"]);
+    game.ship.hold.ore = 9;
+    const made = quote(port, "ore", "sell", 9);
+    sell(game, "ore", 9);
+    near(port, made * (CLAIM.trade + CLAIM.wanted));
+    port.goodwill = 50;
+    const spent = quote(port, "ore", "buy", 4);
+    buy(game, "ore", 4);
+    near(port, -spent * (CLAIM.trade + CLAIM.wanted));
+  });
+
+  it("stays from -100 to 100, and a refusal doesn't touch it", () => {
+    const { game, port } = market([], ["glow"]);
+    port.goodwill = 99.9;
+    game.ship.hold.glow = 9;
+    sell(game, "glow", 9);
+    expect(port.goodwill).toBe(100);
+    port.goodwill = -99.9;
+    buy(game, "glow", 9);
+    expect(port.goodwill).toBe(-100);
+    game.coin = 0;
+    port.goodwill = 40;
+    buy(game, "glow", 1);
+    expect(port.goodwill).toBe(40);
+  });
+
+  it("can't be had cheaply by trading the same crate back and forth", () => {
+    const { game, port } = atMarket();
+    const { island } = port;
+    for (const good of GOOD_IDS)
+      for (const [makes, lacks] of [
+        [[], []],
+        [[good], []],
+        [[], [good]],
+      ] as [Good[], Good[]][])
+        for (let stock = 1; stock <= 60; stock++)
+          for (const n of [1, 3, 10]) {
+            Object.assign(port, plain(makes, lacks), { island });
+            port.stock[good] = Math.max(stock, n);
+            port.goodwill = 50;
+            game.coin = 1e6;
+            game.ship.hold[good] = 0;
+            buy(game, good, n);
+            sell(game, good, n);
+            // No more than the coin it cost would have bought in honest trade.
+            const honest = (1e6 - game.coin) * CLAIM.trade;
+            const gained = port.goodwill - 50;
+            expect(gained, `${n} ${good} of ${stock}`).toBeLessThan(honest + 1e-9);
+          }
+  });
+
+  it("comes to an agreement in four to six good trades", () => {
+    // A good trade: most of a skiff-load of something they lack, once they have used up the last.
+    const trades = GOOD_IDS.map((good) => {
+      const { game, port } = market([], [good]);
+      port.goodwill = CLAIM.starts;
+      let count = 0;
+      while (port.goodwill < CLAIM.goodwill && count < 50) {
+        port.stock = { ...port.usual };
+        const n = Math.min(Math.round(load(good) * 0.8), PORTS.keeps[good]);
+        game.ship.hold[good] = n;
+        sell(game, good, n);
+        count++;
+      }
+      return count;
+    }).toSorted((a, b) => a - b);
+    const middle = trades[Math.floor(trades.length / 2)];
+    expect(middle).toBeGreaterThanOrEqual(4);
+    expect(middle).toBeLessThanOrEqual(6);
   });
 });
 

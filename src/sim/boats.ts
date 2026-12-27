@@ -169,10 +169,27 @@ function newBoat(game: Game, ring: Ring, at: Vec): Boat {
   const kind: BoatKind = !enough && next(rng) < TRAFFIC.pirates[ring] ? "pirate" : "trader";
   const cls: BoatClass = BOATS[kind];
   const build = match(rng, cls, waters, TRAFFIC.match[ring], strengthOf(game.ship));
-  const boat: Boat = {
+  const boat = fitOut(game, rng, kind, waters, build, at);
+  // The ports nearest the player, so that they pass close enough to be met.
+  boat.bound = destination(game, boat, game.ship);
+  if (boat.bound) boat.ship.heading = Math.atan2(boat.bound.y - at.y, boat.bound.x - at.x);
+  return boat;
+}
+
+/** Give a ship a name, a cargo and some coin, and somewhere to be. */
+export function fitOut(
+  game: Game,
+  rng: Rng,
+  kind: BoatKind,
+  waters: Exclude<Ring, "hub">,
+  build: Build,
+  at: Vec,
+): Boat {
+  const cls: BoatClass = BOATS[kind];
+  return {
     id: game.nextBoat++,
     kind,
-    name: newName(game),
+    name: newName(game, rng),
     ship: {
       ...build,
       ...at,
@@ -192,17 +209,13 @@ function newBoat(game: Game, ring: Ring, at: Vec): Boat {
     mood: "sailing",
     shy: 0,
   };
-  // The ports nearest the player, so that they pass close enough to be met.
-  boat.bound = destination(game, boat, game.ship);
-  if (boat.bound) boat.ship.heading = Math.atan2(boat.bound.y - at.y, boat.bound.x - at.x);
-  return boat;
 }
 
-function newName(game: Game): string {
+function newName(game: Game, rng: Rng): string {
   const { first, last } = BOAT_NAMES;
   const all = first.flatMap((a) => last.map((b) => `${a} ${b}`));
   return pick(
-    game.rng,
+    rng,
     all.filter((name) => game.boats.every((b) => b.name !== name)),
   );
 }
@@ -219,7 +232,7 @@ function lade(rng: Rng, cls: BoatClass, ring: Exclude<Ring, "hub">, room: number
   return hold;
 }
 
-type Build = Pick<Ship, "kind" | "hands" | "gear" | "hull" | "rig">;
+export type Build = Pick<Ship, "kind" | "hands" | "gear" | "hull" | "rig">;
 
 const WORN = { hull: (HULL.max * TRAFFIC.worn) / 100, rig: (RIG.max * TRAFFIC.worn) / 100 };
 const SOUND = { hull: HULL.max, rig: RIG.max };

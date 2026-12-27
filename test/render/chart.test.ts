@@ -1,11 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { viewFor } from "../../src/render/camera";
+import { DISC } from "../../src/content/tuning";
+import { toScreen, viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { type Game, newGame } from "../../src/sim/game";
+import { regionOf } from "../../src/sim/regions";
+import { ticksIn } from "../../src/sim/state";
+import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
+import { gameInPort } from "../helpers/ports";
+import { bareGame, hold, islandsIn } from "../helpers/upkeep";
 
 /** Everything drawn for one view of a game, in order. */
-function drawing(game: Game, zoom: number, open: number): string[] {
+function drawing(game: Game, zoom: number, open: number, point?: number[]): string[] {
   const { ctx, log } = fakeCanvas();
   drawChart(ctx, prepareChart(game.world), {
     camera: viewFor(game.ship, zoom, open, 1280, 800),
@@ -13,6 +19,7 @@ function drawing(game: Game, zoom: number, open: number): string[] {
     wake: [],
     boats: game.boats,
     game,
+    ...(point && { point: { islands: point, left: 3 } }),
     dpr: 1,
   });
   return log;
@@ -56,5 +63,156 @@ describe("the chart", () => {
     expect(islands).not.toEqual(before);
     for (const s of game.world.sites) s.known = true;
     expect(drawing(game, ...view)).not.toEqual(islands);
+  });
+
+  /** Home with an island of the player's beside it, both well inside every view. */
+  const holder = () => {
+    const game = bareGame("flags");
+    const [first, ...others] = islandsIn(game, regionOf(game, game.home));
+    if (first === undefined) throw new Error("no islands");
+    const land = game.world.islands[first];
+    Object.assign(land as object, { x: game.ship.x + 300, y: game.ship.y, seen: true });
+    return { game, holding: hold(game, first), others };
+  };
+  const drawn = (log: string[], text: string) => log.some((l) => l.startsWith(`fillText(${text}`));
+
+  it.each(VIEWS)("flies a flag on an island you hold (zoom %d, open %d)", (...view) => {
+    const { game } = holder();
+    const held = drawing(game, ...view);
+    game.holdings = [];
+    expect(held.length).toBeGreaterThan(drawing(game, ...view).length);
+  });
+
+  it.each(VIEWS)("marks trouble, and a raid with when it lands (zoom %d, open %d)", (...view) => {
+    const { game, holding } = holder();
+    const calm = drawing(game, ...view);
+    holding.stage = "grumbling";
+    const troubled = drawing(game, ...view);
+    holding.raid = { lands: game.tick + ticksIn(1.5), strength: 3 };
+    const raided = drawing(game, ...view);
+    expect(new Set([calm, troubled, raided].map((l) => l.join())).size).toBe(3);
+    expect(raided.some((l) => l.startsWith("fillText(") && l.includes("1.5 days"))).toBe(true);
+    expect(troubled.some((l) => l.includes("1.5 days"))).toBe(false);
+  });
+
+  it("marks hunger before anybody grumbles, and a raid more strongly than either", () => {
+    const { game, holding } = holder();
+    const count = (what: string) => drawing(game, 0.62, 0).filter((l) => l.startsWith(what)).length;
+    const [discs, fills] = [count("arc("), count("fill(")];
+    Object.assign(holding.stores, { provisions: 0 });
+    holding.meal = 1;
+    expect(count("arc(")).toBe(discs);
+    expect(count("fill(")).toBe(fills + 1);
+    holding.raid = { lands: game.tick + ticksIn(1.5), strength: 3 };
+    expect(count("arc(")).toBe(discs + 1);
+  });
+
+  it("names a raided island on the whole chart, where islands have no names", () => {
+    const { game, holding } = holder();
+    holding.raid = { lands: game.tick + ticksIn(1), strength: 3 };
+    const name = game.world.islands[holding.island]?.name ?? "";
+    expect(drawn(drawing(game, 0.62, 1), name)).toBe(true);
+  });
+
+  it("points out an island when asked", () => {
+    const { game, holding } = holder();
+    const name = game.world.islands[holding.island]?.name ?? "";
+    expect(drawn(drawing(game, 0.62, 1), name)).toBe(false);
+    expect(drawn(drawing(game, 0.62, 1, [holding.island]), name)).toBe(true);
+  });
+
+  it("draws rings round an island it points out, and round nothing else", () => {
+    const { game, holding } = holder();
+    const circles = (point?: number[]) =>
+      drawing(game, 0.62, 0, point).filter((l) => l.startsWith("arc("));
+    const camera = viewFor(game.ship, 0.62, 0, 1280, 800);
+    const at = toScreen(camera, islandById(game.world, holding.island));
+    const rings = (point?: number[]) =>
+      circles(point).filter((l) => l.startsWith(`arc(${at.x},${at.y},`)).length;
+    expect(rings()).toBe(0);
+    expect(rings([holding.island])).toBe(2);
+    expect(rings([holding.island + 1])).toBe(0);
+  });
+
+  it("counts down to a raid from now", () => {
+    const { game, holding } = holder();
+    game.tick = ticksIn(9);
+    holding.raid = { lands: game.tick + ticksIn(1.5), strength: 3 };
+    for (const open of [0, 1])
+      expect(drawing(game, 0.62, open).filter((l) => /^fillText\(.*days/.test(l))).toEqual([
+        expect.stringContaining("1.5 days"),
+      ]);
+  });
+
+  it("writes about a raid away from the middle of the region, on whichever side that is", () => {
+    const { game, holding } = holder();
+    holding.raid = { lands: game.tick + ticksIn(1.5), strength: 3 };
+    const land = islandById(game.world, holding.island);
+    const middle = game.world.regions[land.region]?.x ?? 0;
+    const side = (x: number) => {
+      land.x = x;
+      const log = drawing(game, 0.62, 1);
+      const words = log.findIndex((l) => l.startsWith(`fillText(${land.name}`));
+      const { x: at } = toScreen(viewFor(game.ship, 0.62, 1, 1280, 800), land);
+      const from = Number(log[words]?.match(/,([-\d.]+),[-\d.]+\)$/)?.[1]);
+      return [log.slice(0, words).findLast((l) => l.startsWith("textAlign=")), from > at];
+    };
+    expect(side(middle + 200)).toEqual(["textAlign=left", true]);
+    expect(side(middle - 200)).toEqual(["textAlign=right", false]);
+  });
+
+  it("leaves the anchor off a harbour that has your flag on it, on the whole chart", () => {
+    const { game, port } = gameInPort("flags");
+    islandById(game.world, port.island).seen = true;
+    game.world.sites = [];
+    // The stem of the anchor, and nothing else.
+    const anchors = () => drawing(game, 0.62, 1).filter((l) => l === "lineTo(0,7)").length;
+    expect(anchors()).toBeGreaterThan(0);
+    const free = anchors();
+    hold(game, port.island);
+    expect(anchors()).toBe(free - 2);
+  });
+
+  it("draws a solid line round a region of yours, where others have dashes", () => {
+    const { game, others } = holder();
+    /** How strongly each region's own outline is inked, where nothing is dashed. */
+    const outlines = () => {
+      let [alpha, dashed] = [1, false];
+      const found: number[] = [];
+      for (const l of drawing(game, 0.62, 1)) {
+        if (l.startsWith("globalAlpha=")) alpha = Number(l.slice(12));
+        if (l.startsWith("setLineDash(")) dashed = l !== "setLineDash()";
+        // A region is a closed path of straight lines. Coasts are all curves.
+        if (/^stroke\(lineTo.*closePath/.test(l) && !dashed) found.push(alpha);
+      }
+      return found;
+    };
+    expect(outlines()).toEqual([]);
+    hold(game, others[0] as number);
+    expect(Math.max(...outlines())).toBeGreaterThan(0.5);
+  });
+
+  it("draws the grid before clipping anything to the disc, which made it the slowest thing there", () => {
+    const log = drawing(newGame("grid"), 0.62, 1);
+    const clip = log.findIndex((l) => l.startsWith("clip("));
+    expect(log.slice(0, clip).filter((l) => l.startsWith("stroke("))).toHaveLength(1);
+    // So it has to stop at the rim by itself.
+    const drawn = log.findIndex((l) => l.startsWith("stroke("));
+    const spokes = log.slice(0, drawn).filter((l) => l.startsWith("lineTo("));
+    expect(spokes.length).toBeGreaterThan(10);
+    for (const l of spokes) {
+      const [x, y] = l.slice("lineTo(".length, -1).split(",").map(Number);
+      expect(Math.hypot(x ?? 0, y ?? 0)).toBeLessThanOrEqual(DISC.radius * 1.001);
+    }
+  });
+
+  it("tints a region once you control it, and not while an island there is in open unrest", () => {
+    const { game, others } = holder();
+    const clips = () => drawing(game, 0.62, 1).filter((l) => l.startsWith("clip(")).length;
+    const before = clips();
+    const last = hold(game, others[0] as number);
+    expect(clips()).toBe(before + 1);
+    last.stage = "unrest";
+    expect(clips()).toBe(before);
   });
 });

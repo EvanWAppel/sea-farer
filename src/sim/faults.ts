@@ -1,5 +1,5 @@
 import { FIELD } from "../content/battle";
-import { BOAT_KINDS, TRAFFIC } from "../content/boats";
+import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import {
   GOOD_IDS,
   type Goods,
@@ -8,6 +8,16 @@ import {
   type Recipe,
   type RecipeId,
 } from "../content/goods";
+import {
+  ASSAULT,
+  BUILDING_IDS,
+  BUILDINGS,
+  type BuildingId,
+  CLAIM,
+  RAIDS,
+  STABILITY,
+  STAGES,
+} from "../content/holdings";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { SITE_KIND_IDS } from "../content/sites";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
@@ -30,6 +40,8 @@ const LIMITS = { regions: 100, islands: 1000, sites: 2000, boats: 200, fighters:
 /** More coin than this, or more of a good, is not a fortune but a mistake. */
 const RICH = 1e9;
 const HEAPS = 1e6;
+/** A raid stronger than this is not one anybody could have sent. */
+const HORDE = 1000;
 /** A million million ticks is a thousand years of play. */
 const AGES = 1e12;
 
@@ -81,18 +93,98 @@ export function findFault(game: unknown): Fault {
   return (
     faultInWorld(game) ??
     faultInShip(game.ship, 1) ??
+    faultInPurse(game) ??
     faultInHoldings(game) ??
+    faultInWary(game) ??
     faultInJobs(game) ??
     faultInTrades(game) ??
     faultInBoats(game) ??
     faultInMeeting(game) ??
-    faultInBattle(game)
+    faultInBattle(game) ??
+    faultInStake(game)
   );
 }
 
-function faultInHoldings({ stores, coin }: Rec): Fault {
+function faultInPurse({ stores, coin }: Rec): Fault {
   if (!goods(stores)) return "stores";
   return count(coin, RICH) ? null : "coin";
+}
+
+/** Islands that won't have the player back yet. */
+function faultInWary({ wary, world, home, tick }: Rec): Fault {
+  if (!list(wary, LIMITS.islands)) return "wary";
+  const others = islandIds(world as Rec).filter((id) => id !== home);
+  const each = distinct(
+    wary.map((w) => w.island),
+    others,
+  );
+  const most = Math.max(ASSAULT.wary, CLAIM.wary);
+  return each && wary.every((w) => soon(w.until, tick as number, most)) ? null : "wary";
+}
+
+function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
+  if (!list(holdings, LIMITS.islands)) return "holdings";
+  const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
+  const allowed = islands
+    .filter((i) => i.id !== home && regions[i.region as number]?.ring !== "hub")
+    .map((i) => i.id);
+  if (
+    !distinct(
+      holdings.map((h) => h.island),
+      allowed,
+    )
+  )
+    return "holdings";
+  for (const holding of holdings) {
+    const fault = faultInHolding(holding, tick as number);
+    if (fault) return `a holding's ${fault}`;
+  }
+  return null;
+}
+
+function faultInHolding(holding: Rec, now: number): Fault {
+  const { stability, buildings, building, job, raid } = holding;
+  if (!oneOf(holding.how, ["agreement", "outpost", "force"])) return "origins";
+  if (![holding.since, holding.visited, holding.warned].every((t) => count(t, now))) return "dates";
+  if (!soon(holding.quiet, now, STABILITY.nags)) return "dates";
+  // The rest after a raid can be counted from when one that has yet to land does.
+  const [, warning] = RAIDS.warning;
+  if (!soon(holding.rested, now, warning + RAIDS.rest)) return "dates";
+  if (!goods(holding.stores)) return "stores";
+  // The stage can be behind, and it can be at 0 for a while: it isn't lost until fairly warned.
+  if (!upTo(stability, STABILITY.max) || !oneOf(holding.stage, STAGES)) return "stability";
+  if (!count(holding.garrison, HEAPS)) return "garrison";
+  if (!share(holding.meal) || !share(holding.making) || !flag(holding.saidHungry))
+    return "supplies";
+  if (!distinct(buildings, BUILDING_IDS)) return "buildings";
+  const okBuilding = (b: unknown) =>
+    isRecord(b) &&
+    oneOf(b.id, BUILDING_IDS) &&
+    !buildings.includes(b.id) &&
+    soon(b.ready, now, BUILDINGS[b.id as BuildingId].days);
+  if (building !== null && !okBuilding(building)) return "buildings";
+  if (job !== null && !(buildings.includes("workshop") && okJob(job, now))) return "workshop";
+  const okRaid = (r: unknown) =>
+    isRecord(r) && soon(r.lands, now, warning) && upTo(r.strength, HORDE) && r.strength > 0;
+  return raid === null || okRaid(raid) ? null : "raid";
+}
+
+/** What the present fight is about: a held island being raided, or a free port under attack. */
+function faultInStake({ stake, battle, boats, holdings, world }: Rec): Fault {
+  // Whoever is sent to fight over an island is only about for as long as that fight.
+  const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
+  if (stake === null) return sent.length === 0 ? null : "stake";
+  if (!isRecord(stake) || battle === null) return "stake";
+  const { fighters } = battle as { fighters: Rec[] };
+  const [boat] = sent;
+  if (sent.length !== 1 || !fighters.some((f) => f.boat === boat?.id)) return "stake";
+  const on = (places: unknown) => (places as Rec[]).some((p) => p.island === stake.island);
+  const held = on(holdings);
+  const fits =
+    (stake.what === "raid" && held) ||
+    (stake.what === "assault" && !held && on((world as Rec).ports));
+  const theirs = boat?.kind === SENT[stake.what as keyof typeof SENT];
+  return fits && theirs ? null : "stake";
 }
 
 /** Anybody's ship. Other people's can be left with nobody aboard, after a bad enough fight. */
@@ -186,7 +278,8 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     )
   )
     return "ports";
-  const okPort = ({ makes, lacks, stock, usual }: Rec) =>
+  const okPort = ({ makes, lacks, stock, usual, goodwill }: Rec) =>
+    num(goodwill, CLAIM.most) &&
     distinct(makes, GOOD_IDS) &&
     distinct(lacks, GOOD_IDS) &&
     !makes.some((g) => lacks.includes(g)) &&
@@ -202,13 +295,18 @@ function faultInWind(wind: unknown): Fault {
   return wind.phases.length === 4 && wind.phases.every((p) => num(p)) ? null : "wind";
 }
 
-/** The workshop, and the site being worked. */
+/** Something a workshop is making, or has made and can't put down. */
+function okJob(job: unknown, now: number): boolean {
+  if (!isRecord(job) || !oneOf(job.recipe, RECIPE_IDS)) return false;
+  const { days, makes }: Recipe = RECIPES[job.recipe as RecipeId];
+  const most = "good" in makes ? makes.amount : 0;
+  const okLeft = !("left" in job) || (count(job.left, most) && job.left > 0);
+  return okLeft && soon(job.ready, now, days);
+}
+
+/** The workshop at home, and the site being worked. */
 function faultInJobs({ job, work, ship, world, tick }: Rec): Fault {
-  const okJob = (j: unknown) =>
-    isRecord(j) &&
-    oneOf(j.recipe, RECIPE_IDS) &&
-    soon(j.ready, tick as number, RECIPES[j.recipe as RecipeId].days);
-  if (job !== null && !okJob(job)) return "workshop";
+  if (job !== null && !okJob(job, tick as number)) return "workshop";
   const sites = (world as Rec).sites as Vec[];
   const at = ship as unknown as Vec & { anchored: boolean };
   const okWork = (w: unknown) =>

@@ -63,6 +63,7 @@ export function Chart({ session, view, onFrame }: Props) {
         wake: session.wake,
         boats: session.boatsNow(),
         game: session.game,
+        point: session.point,
         dpr,
       });
       each.current(ms);

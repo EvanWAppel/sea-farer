@@ -5,13 +5,16 @@ import { newShip } from "./berth";
 import { passBoats } from "./boats";
 import { noGoods } from "./cargo";
 import { handlingOf } from "./handling";
+import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
+import { assault, passRaids, settleStake } from "./raids";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { passHoldings } from "./stability";
 import {
   type Command,
   type Game,
@@ -55,6 +58,9 @@ export function newGame(name: string): Game {
     quiet: 0,
     meeting: null,
     battle: null,
+    stake: null,
+    holdings: [],
+    wary: [],
   };
   home.seen = true;
   lookAround(game);
@@ -137,10 +143,25 @@ export function obey(game: Game, command: Command): GameEvent[] {
     case "part":
       return part(game);
     case "battle":
-      return fight(game, command.act);
+      return settled(game, fight(game, command.act));
     case "spoils":
-      return takeSpoils(game, command.choose, command.take);
+      return settled(game, takeSpoils(game, command.choose, command.take));
+    case "claim":
+      return claim(game, command.how);
+    case "assault":
+      return assault(game);
+    case "station":
+      return station(game, command.hands);
+    case "build":
+      return build(game, command.building);
+    case "abandon":
+      return abandon(game, command.island);
   }
+}
+
+/** Once a fight over an island is done with, somebody has the island. */
+function settled(game: Game, events: GameEvent[]): GameEvent[] {
+  return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
 
 function weighAnchor(game: Game): void {
@@ -181,16 +202,19 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push(...eat(game, days));
     passSites(game, days);
     passPorts(game, days);
+    events.push(...passHoldings(game, days), ...passRaids(game, days));
     lookAround(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
 
-  const region = regionAt(world, ship).id;
+  // A raid can have cost the player that ship.
+  const region = regionAt(world, game.ship).id;
   if (region !== game.region) {
     game.region = region;
     events.push({ type: "entered-region", region });
   }
-  // Last, because being hailed stops time.
+  // Last, because being hailed stops time. A raid may have stopped it already.
+  if (isHeld(game)) return events;
   events.push(...passBoats(game));
   return events;
 }

@@ -4,6 +4,7 @@ import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { depotHere, inReach, shelve, unload } from "./holdings";
 import type { Port } from "./market";
 import { type Game, type GameEvent, refuse, ticksIn } from "./state";
 import { endTrade } from "./trades";
@@ -14,55 +15,57 @@ export function atHome(game: Game): boolean {
   return game.ship.anchored && atCoast(islandById(game.world, game.home), game.ship);
 }
 
-/** The unaligned port the ship is anchored at, if it is. */
+/** The port the ship is anchored at, if it is. It keeps its market when the island is yours. */
 export function portHere(game: Game): Port | null {
-  if (!game.ship.anchored) return null;
-  const { world, ship } = game;
-  return world.ports.find((p) => atCoast(islandById(world, p.island), ship)) ?? null;
+  return inReach(game, game.world.ports)[0] ?? null;
 }
 
 /** At anchor in any harbour that will have you. */
 export function inPort(game: Game): boolean {
-  return atHome(game) || portHere(game) !== null;
+  return depotHere(game)?.harbour === true || portHere(game) !== null;
 }
 
-/** Everything of a good the player has, in the stores and aboard. */
+/** What the player has of a good at home and aboard, leaving out the other islands. */
 export function owned(game: Game, good: Good): number {
   return game.stores[good] + game.ship.hold[good];
 }
 
-/** How much of a good can be used here: what is aboard, and at home what is in the stores. */
+/** Everything of a good the player has, on every island and aboard. */
+export function ownedEverywhere(game: Game, good: Good): number {
+  return game.holdings.reduce((sum, h) => sum + h.stores[good], owned(game, good));
+}
+
+/** How much of a good can be used here: what is aboard, and at a depot what is in its stores. */
 export function toHand(game: Game, good: Good): number {
-  return atHome(game) ? owned(game, good) : game.ship.hold[good];
+  return (depotHere(game)?.stores[good] ?? 0) + game.ship.hold[good];
 }
 
 export function canAfford(game: Game, cost: Partial<Goods>): boolean {
   return (Object.entries(cost) as [Good, number][]).every(([good, n]) => toHand(game, good) >= n);
 }
 
-/** Pay from the hold, but at home from the stores first. */
-function pay(game: Game, cost: Partial<Goods>): void {
-  const home = atHome(game);
+/** Pay from the stores here first, if there are any, then from the hold. */
+export function pay(game: Game, cost: Partial<Goods>): void {
+  const depot = depotHere(game);
   for (const [good, n] of Object.entries(cost) as [Good, number][]) {
-    const stored = home ? Math.min(n, game.stores[good]) : 0;
-    game.stores[good] -= stored;
+    const stored = depot ? -shelve(depot, good, -n) : 0;
     game.ship.hold[good] -= n - stored;
   }
 }
 
 export function store(game: Game, good: Good, amount: number): GameEvent[] {
-  if (!atHome(game)) return refuse("not-in-port");
-  const n = Math.min(amount, game.ship.hold[good]);
-  game.ship.hold[good] -= n;
-  game.stores[good] += n;
-  return [];
+  const depot = depotHere(game);
+  if (!depot) return refuse("not-in-port");
+  const wanted = Math.min(amount, game.ship.hold[good]);
+  const moved = shelve(depot, good, wanted);
+  game.ship.hold[good] -= moved;
+  return wanted > 0 && moved === 0 ? refuse("no-room") : [];
 }
 
 export function load(game: Game, good: Good, amount: number): GameEvent[] {
-  if (!atHome(game)) return refuse("not-in-port");
-  const n = Math.min(amount, game.stores[good], roomFor(game, good));
-  game.stores[good] -= n;
-  game.ship.hold[good] += n;
+  const depot = depotHere(game);
+  if (!depot) return refuse("not-in-port");
+  game.ship.hold[good] -= shelve(depot, good, -Math.min(amount, roomFor(game, good)));
   return [];
 }
 
@@ -73,25 +76,31 @@ export function isFitted(game: Game, id: RecipeId): boolean {
 }
 
 export function craft(game: Game, id: RecipeId): GameEvent[] {
-  if (!atHome(game)) return refuse("not-in-port");
-  if (game.job) return refuse("busy");
+  const depot = depotHere(game);
+  if (!depot?.workshop) return refuse("not-in-port");
+  if (depot.job) return refuse("busy");
   if (isFitted(game, id)) return refuse("fitted");
   const recipe: Recipe = RECIPES[id];
   if (!canAfford(game, recipe.needs)) return refuse("short");
   pay(game, recipe.needs);
-  game.job = { recipe: id, ready: game.tick + ticksIn(recipe.days) };
+  (depot.holding ?? game).job = { recipe: id, ready: game.tick + ticksIn(recipe.days) };
   return [];
 }
 
-/** Hand over a finished job, once the ship is there to take it. */
+/**
+ * Hand over a finished job, once the ship is there to take it. Goods there is no room for stay in
+ * the workshop, which is busy until they are gone.
+ */
 export function collect(game: Game): GameEvent[] {
-  const { job } = game;
-  if (!job || game.tick < job.ready || !atHome(game)) return [];
+  const depot = depotHere(game);
+  if (!depot?.job || game.tick < depot.job.ready) return [];
+  const { job } = depot;
+  const place = depot.holding ?? game;
   const { makes }: Recipe = RECIPES[job.recipe];
   if ("gear" in makes) {
     if (!isFitted(game, job.recipe)) game.ship.gear.push(makes.gear);
-  } else game.stores[makes.good] += makes.amount;
-  game.job = null;
+    place.job = null;
+  } else if (!unload(place, depot.room)) return [];
   return [{ type: "job-done", recipe: job.recipe }];
 }
 
@@ -108,21 +117,36 @@ function rigCost(game: Game): number {
 export type RepairBill = { timber: number; canvas: number } | { coin: number };
 export type HireBill = { provisions: number } | { coin: number };
 
-/** A port to be charged coin in. Home is never one, even with another harbour in reach. */
-const isAbroad = (game: Game) => !atHome(game) && portHere(game) !== null;
+/**
+ * Whether a harbour charges coin for something that would take these goods. Home never does, and a
+ * port that isn't yours always does. One that is takes the goods if you have them.
+ */
+function chargesCoin(game: Game, goods: Partial<Goods>): boolean {
+  if (!portHere(game)) return false;
+  const depot = depotHere(game);
+  if (!depot?.harbour) return true;
+  return depot.holding !== null && !canAfford(game, goods);
+}
 
 const coinFor = (damage: number) => Math.ceil(damage / PORTS.perCoin);
 
-/** What making hull and sails good would take here: goods at home, coin in any other port. */
+/**
+ * What making hull and sails good would take here. With no coin either, a port of yours still does
+ * what it can with the goods there are.
+ */
 export function repairBill(game: Game): RepairBill {
   const { hull, rig } = game.ship;
-  if (isAbroad(game)) return { coin: coinFor(HULL.max - hull) + coinFor(RIG.max - rig) };
-  return { timber: repairCost(game), canvas: rigCost(game) };
+  const goods = { timber: repairCost(game), canvas: rigCost(game) };
+  const some = (["timber", "canvas"] as const).some((g) => goods[g] > 0 && toHand(game, g) > 0);
+  const penniless = depotHere(game)?.harbour === true && game.coin < 1 && some;
+  if (penniless || !chargesCoin(game, goods)) return goods;
+  return { coin: coinFor(HULL.max - hull) + coinFor(RIG.max - rig) };
 }
 
 /** What one more hand costs here. */
 export function hireBill(game: Game): HireBill {
-  return isAbroad(game) ? { coin: PORTS.signOn } : { provisions: CREW.signOn };
+  const goods = { provisions: CREW.signOn };
+  return chargesCoin(game, goods) ? { coin: PORTS.signOn } : goods;
 }
 
 /** Mend the hull, then the sails, as far as the goods or the coin go. */
@@ -130,7 +154,7 @@ export function repair(game: Game): GameEvent[] {
   if (!inPort(game)) return refuse("not-in-port");
   const { ship } = game;
   if (ship.hull === HULL.max && ship.rig === RIG.max) return refuse("sound-enough");
-  return isAbroad(game) ? mendForCoin(game) : mendForGoods(game);
+  return "coin" in repairBill(game) ? mendForCoin(game) : mendForGoods(game);
 }
 
 function mendForGoods(game: Game): GameEvent[] {

@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { GOOD_IDS } from "../../src/content/goods";
+import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { GEAR, RIG, START } from "../../src/content/tuning";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { portHere } from "../../src/sim/port";
 import { next, pick, seedRng } from "../../src/sim/rng";
-import { parseSave, SaveError, writeSave } from "../../src/sim/save";
+import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
+import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, run } from "../helpers/game";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
@@ -31,7 +34,7 @@ describe("saves from older versions", () => {
     anchorBy(game, islandById(game.world, port.island));
     expect(obey(game, { type: "sell", good: "provisions", amount: 1 })).toHaveLength(1);
     const text = writeSave(game);
-    expect(JSON.parse(text).version).toBe(3);
+    expect(JSON.parse(text).version).toBe(SAVE_VERSION);
     expect(parseSave(text)).toEqual(game);
   });
 
@@ -44,8 +47,33 @@ describe("saves from older versions", () => {
     expect(before.job && before.work && before.ship.hold.salvage > 0).toBeTruthy();
     const { ports, ...world } = after.world;
     const { kind, rig, ...ship } = after.ship;
-    const { coin, boats, nextBoat, quiet, meeting, battle, ...rest } = after;
+    const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, wary, ...rest } = after;
     expect({ ...rest, ship, world }).toEqual(before);
+  });
+
+  it("version 3 keeps everything it had, and is sailed on", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v3"));
+    expect(version).toBe(3);
+    // The save this was made from has something in each of these.
+    expect(before).toMatchObject({ coin: 65, ship: { kind: "cutter", rig: 63.5 } });
+    expect(before.boats).toHaveLength(2);
+    expect(before.job).not.toBeNull();
+    // biome-ignore format: one line says it.
+    expect(before.world.ports.some((p: Loose) => GOOD_IDS.some((g) => p.stock[g] !== p.usual[g]))).toBe(true);
+
+    const after = parseSave(fixture("save-v3"));
+    expect(parseSave(fixture("save-v3"))).toEqual(after);
+    expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
+    const { stake, holdings, wary, ...rest } = structuredClone(after);
+    expect([stake, holdings, wary]).toEqual([null, [], []]);
+    for (const p of rest.world.ports as Loose[]) delete p.goodwill;
+    expect(rest).toEqual(before);
+
+    // It was saved in a port, so there is something to do there at once.
+    expect(obey(after, { type: "sell", good: "timber", amount: 2 })).toHaveLength(1);
+    expect(portHere(after)?.goodwill).not.toBe(CLAIM.starts);
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
   });
 
   it("are refused with a reason when the planet or the ship is damaged", () => {
@@ -57,7 +85,7 @@ describe("saves from older versions", () => {
       [(g) => Object.assign(g.world, { regions: [{}] }), /damaged \(regions\)/],
       [(g) => Object.assign(g.world, { wind: 3 }), /damaged \(wind\)/],
     ];
-    for (const name of ["save-v1", "save-v2"])
+    for (const name of ["save-v1", "save-v2", "save-v3"])
       for (const [change, why] of cases) {
         const file = JSON.parse(fixture(name));
         change(file.game);
@@ -74,6 +102,31 @@ describe("a rich game", () => {
   ])("comes back exactly as it was: %s", (_, make) => {
     const game = make();
     expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("may be fighting for a port that isn't held, or about nothing in particular", () => {
+    const game = battleGame();
+    const free = game.world.ports.find((p) => !game.holdings.some((h) => h.island === p.island));
+    const [boat] = game.boats;
+    if (!boat) throw new Error("nobody to fight");
+    boat.kind = "militia";
+    game.stake = { island: free?.island ?? -1, what: "assault" };
+    expect(parseSave(writeSave(game))).toEqual(game);
+    boat.kind = "pirate";
+    game.stake = null;
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("may hold an island whose stage is behind its stability, or that is at nothing", () => {
+    const game = richGame();
+    const [held] = game.holdings;
+    for (const some of [
+      { stability: 0, stage: "raids" },
+      { stability: 90, stage: "unrest" },
+    ] as const) {
+      Object.assign(held ?? {}, some);
+      expect(parseSave(writeSave(game))).toEqual(game);
+    }
   });
 
   it("carries on exactly as it would have", () => {
@@ -100,6 +153,10 @@ describe("a rich game", () => {
 });
 
 type Damage = [string, (g: Loose) => void];
+
+const DAY = ticksIn(1);
+const hubOf = (g: Loose) => g.world.islands.find((i: Loose) => i.region === 0).id;
+const [WARNING] = RAIDS.warning.slice(-1) as [number];
 
 /** One for each rule: what to break, and the reason given. */
 const AT_SEA: Damage[] = [
@@ -156,6 +213,76 @@ const AT_SEA: Damage[] = [
   ["another boat's crew", (g) => (g.boats[1].ship.hands = 11)],
   ["another boat's rig", (g) => (g.boats[1].ship.rig = 1e4)],
   ["another boat's cargo", (g) => (g.boats[1].ship.hold.ore = 90)],
+  ["ports", (g) => delete g.world.ports[0].goodwill],
+  ["ports", (g) => (g.world.ports[0].goodwill = -100.5)],
+  ["ports", (g) => (g.world.ports[0].goodwill = 100.5)],
+  ["wary", (g) => delete g.wary],
+  ["wary", (g) => (g.wary[0].until = null)],
+  ["wary", (g) => (g.wary[0].island = g.home)],
+  ["wary", (g) => g.wary.push({ ...g.wary[0] })],
+  ["wary", (g) => (g.wary[0].until = g.tick + (CLAIM.wary + 0.1) * DAY)],
+  ["holdings", (g) => delete g.holdings],
+  ["holdings", (g) => (g.holdings[0] = null)],
+  ["holdings", (g) => (g.holdings[0].island = 99_999)],
+  ["holdings", (g) => (g.holdings[0].island = g.home)],
+  ["holdings", (g) => (g.holdings[0].island = hubOf(g))],
+  ["holdings", (g) => (g.holdings[1].island = g.holdings[0].island)],
+  ["a holding's origins", (g) => (g.holdings[0].how = "inherited")],
+  ["a holding's dates", (g) => (g.holdings[0].since = g.tick + 1)],
+  ["a holding's dates", (g) => (g.holdings[0].since = -1)],
+  ["a holding's dates", (g) => (g.holdings[0].visited = g.tick + 1)],
+  ["a holding's dates", (g) => delete g.holdings[0].visited],
+  ["a holding's dates", (g) => delete g.holdings[0].warned],
+  ["a holding's dates", (g) => (g.holdings[0].warned = g.tick + 1)],
+  ["a holding's dates", (g) => delete g.holdings[0].quiet],
+  ["a holding's dates", (g) => (g.holdings[0].quiet = g.tick + 2 * DAY + 1)],
+  ["a holding's supplies", (g) => delete g.holdings[0].saidHungry],
+  ["a holding's supplies", (g) => (g.holdings[0].saidHungry = 1)],
+  ["a holding's dates", (g) => (g.holdings[0].rested = null)],
+  ["a holding's dates", (g) => (g.holdings[0].rested = g.tick + 30 * DAY)],
+  ["a holding's stores", (g) => delete g.holdings[0].stores],
+  ["a holding's stores", (g) => (g.holdings[0].stores.ore = -1)],
+  ["a holding's stores", (g) => (g.holdings[0].stores.ore = 0.5)],
+  ["a holding's stores", (g) => (g.holdings[0].stores.cheese = 1)],
+  ["a holding's stability", (g) => (g.holdings[0].stability = -0.1)],
+  ["a holding's stability", (g) => (g.holdings[0].stability = 100.5)],
+  ["a holding's stability", (g) => (g.holdings[0].stability = null)],
+  ["a holding's stability", (g) => (g.holdings[0].stage = "sulking")],
+  ["a holding's garrison", (g) => (g.holdings[0].garrison = -1)],
+  ["a holding's garrison", (g) => (g.holdings[0].garrison = 1.5)],
+  ["a holding's garrison", (g) => (g.holdings[0].garrison = 1e9)],
+  ["a holding's supplies", (g) => (g.holdings[0].meal = 1.5)],
+  ["a holding's supplies", (g) => (g.holdings[0].making = -0.5)],
+  ["a holding's buildings", (g) => (g.holdings[0].buildings = "fort")],
+  ["a holding's buildings", (g) => (g.holdings[0].buildings = ["workshop", "constructor"])],
+  ["a holding's buildings", (g) => (g.holdings[0].buildings = ["workshop", "fort", "fort"])],
+  ["a holding's buildings", (g) => delete g.holdings[0].building],
+  ["a holding's buildings", (g) => (g.holdings[0].building.id = "moat")],
+  ["a holding's buildings", (g) => (g.holdings[0].building.id = "fort")],
+  ["a holding's buildings", (g) => (g.holdings[0].building.ready = g.tick + 3 * DAY)],
+  ["a holding's buildings", (g) => (g.holdings[0].building.ready = null)],
+  ["a holding's workshop", (g) => (g.holdings[0].buildings = ["fort"])],
+  ["a holding's workshop", (g) => (g.holdings[0].job.recipe = "cheese")],
+  ["a holding's workshop", (g) => (g.holdings[0].job.ready = g.tick + DAY)],
+  ["a holding's workshop", (g) => (g.holdings[0].job.left = 0)],
+  ["a holding's workshop", (g) => (g.holdings[0].job.left = 5)],
+  ["a holding's workshop", (g) => (g.holdings[0].job.left = null)],
+  ["a holding's workshop", (g) => delete g.holdings[0].job],
+  // Gear is all or nothing.
+  ["a holding's workshop", (g) => (g.holdings[0].job.recipe = "sails")],
+  ["workshop", (g) => (g.job.left = 9)],
+  ["a holding's raid", (g) => delete g.holdings[0].raid],
+  ["a holding's raid", (g) => (g.holdings[0].raid.lands = g.tick + (WARNING + 0.1) * DAY)],
+  ["a holding's raid", (g) => (g.holdings[0].raid.lands = null)],
+  ["a holding's raid", (g) => (g.holdings[0].raid.strength = -1)],
+  ["a holding's raid", (g) => (g.holdings[0].raid.strength = 1e6)],
+  ["a holding's raid", (g) => (g.holdings[0].raid.strength = 0)],
+  // Raiders and militia are only about during the fight they came for.
+  ["stake", (g) => (g.boats[0].kind = "raider")],
+  ["stake", (g) => (g.boats[1].kind = "militia")],
+  // There is no fight for it to be about.
+  ["stake", (g) => (g.stake = { island: g.holdings[0].island, what: "raid" })],
+  ["stake", (g) => delete g.stake],
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
 ];
@@ -172,6 +299,19 @@ const MEETING: Damage[] = [
 ];
 
 const BATTLE: Damage[] = [
+  ["stake", (g) => (g.stake = "everything")],
+  ["stake", (g) => (g.stake.what = "wager")],
+  ["stake", (g) => (g.stake.island = 99_999)],
+  // Only what is held is raided, and only a port that isn't is assaulted.
+  ["stake", (g) => g.holdings.shift()],
+  ["stake", (g) => (g.stake.what = "assault")],
+  ["stake", (g) => (g.stake = { island: g.world.ports[0].island, what: "assault" })],
+  ["stake", (g) => (g.stake = { island: g.home, what: "assault" })],
+  ["stake", (g) => (g.stake = null)],
+  ["stake", (g) => (g.boats[0].kind = "militia")],
+  ["stake", (g) => (g.boats[0].kind = "pirate")],
+  ["stake", (g) => (g.boats[1].kind = "raider")],
+  ["stake", (g) => g.battle.fighters.splice(1, 1)],
   ["battle", (g) => (g.battle = "ongoing")],
   ["battle land", (g) => (g.battle.land[0] = { q: FIELD.radius, r: 1 })],
   ["battle land", (g) => (g.battle.land[0] = { q: 0.5, r: 1 })],
@@ -275,7 +415,7 @@ describe("damaged saves", () => {
     for (const key of Object.keys(good.game)) explore(good.game[key], [key]);
     const odd = [null, -1, 0, 0.5, 3, 1e6, 1e300, "ore", "__proto__", true, [], {}];
     let played = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 130; i++) {
       const file = structuredClone(good);
       const path = pick(rng, paths);
       let at = file.game;
@@ -299,6 +439,15 @@ describe("damaged saves", () => {
         obey(game, { type: "buy", good, amount: 5 });
       }
       obey(game, { type: "repair" });
+      const [holding] = game.holdings;
+      if (holding) {
+        anchorBy(game, islandById(game.world, holding.island));
+        obey(game, { type: "store", good: "timber", amount: 5 });
+        obey(game, { type: "craft", recipe: "planks" });
+        obey(game, { type: "build", building: "storehouse" });
+        obey(game, { type: "station", hands: -1 });
+        run(game, 1);
+      }
       expect(() => parseSave(writeSave(game)), path.join(".")).not.toThrow();
     }
     expect(played).toBeGreaterThan(10);
