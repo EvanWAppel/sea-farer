@@ -344,8 +344,8 @@ export type GameEvent =
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" | "they-sank" }
   | { type: "spoils"; choose: Spoils; boat: number }
   | { type: "claimed"; island: number; how: Holding["how"] }
-  /** `why` is null if you let it go yourself. */
-  | { type: "holding-lost"; island: number; why: "revolt" | null }
+  /** `why` is null if you let it go yourself. `ships` names those lost with it, if any were. */
+  | { type: "holding-lost"; island: number; why: "revolt" | null; ships?: string[] }
   | { type: "stage"; island: number; stage: Stage; worse: boolean }
   | { type: "holding-hungry"; island: number }
   | { type: "built"; island: number; building: BuildingId }

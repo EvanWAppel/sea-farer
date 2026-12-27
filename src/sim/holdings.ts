@@ -2,6 +2,7 @@ import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
 import { noGoods } from "./cargo";
 import { mostHands } from "./fittings";
+import { holdingLost } from "./fleet";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
 import { canAfford, pay } from "./port";
@@ -256,7 +257,7 @@ export function abandon(game: Game, island: number): GameEvent[] {
   // Or a port could be let go and won back, for its gift and its fresh start, as often as you like.
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events: GameEvent[] = [{ type: "holding-lost", island, why: null }];
+  const events: GameEvent[] = [holdingLost(game, island, null)];
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }
