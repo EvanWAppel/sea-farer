@@ -103,12 +103,11 @@ export function boatInReach(game: Game): Boat | null {
 
 export const isShy = (game: Game, boat: Boat): boolean => game.tick < boat.shy;
 
-/** Whatever this boat had with the player is over. No other pirate tries for a while either. */
+/** Whatever this boat had with the player is over. After a pirate, no other tries for a while. */
 export function leaveBe(game: Game, boat: Boat): void {
   boat.shy = game.tick + ticksIn(TRAFFIC.shy);
   if (boat.mood === "chasing") boat.mood = "sailing";
-  const quiet = game.tick + ticksIn(TRAFFIC.quiet);
-  for (const b of game.boats) if (b.kind === "pirate") b.shy = Math.max(b.shy, quiet);
+  if (BOATS[boat.kind].tolls) game.quiet = game.tick + ticksIn(TRAFFIC.quiet);
 }
 
 /** The player has attacked or robbed somebody. Every trader who saw it makes itself scarce. */
@@ -189,18 +188,12 @@ function newBoat(game: Game, ring: Ring, at: Vec): Boat {
     coin: Math.round((int(rng, ...cls.coin) * HULLS[build.kind].hold) / HULLS.skiff.hold),
     bound: null,
     mood: "sailing",
-    shy: kind === "pirate" ? quietUntil(game) : 0,
+    shy: 0,
   };
   // The ports nearest the player, so that they pass close enough to be met.
   boat.bound = destination(game, boat, game.ship);
   if (boat.bound) boat.ship.heading = Math.atan2(boat.bound.y - at.y, boat.bound.x - at.x);
   return boat;
-}
-
-/** A pirate that turns up just after a dealing holds off as long as the others do. */
-function quietUntil(game: Game): number {
-  const others = game.boats.filter((b) => b.kind === "pirate").map((b) => b.shy);
-  return Math.min(Math.max(0, ...others), game.tick + ticksIn(TRAFFIC.quiet));
 }
 
 function newName(game: Game): string {
@@ -326,6 +319,7 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
 /** Whether this boat would stop the player for money, and thinks it could. */
 function covets(game: Game, boat: Boat): boolean {
   if (!BOATS[boat.kind].tolls || isShy(game, boat) || !isSafe(game.ship)) return false;
+  if (game.tick < game.quiet) return false;
   const ring = ringHere(game);
   // Close to the middle of things, even they are ashamed to rob the unarmed.
   if ((ring === "inner" || ring === "hub") && !game.ship.gear.includes("muskets")) return false;
@@ -333,7 +327,8 @@ function covets(game: Game, boat: Boat): boolean {
   return !inPort(game);
 }
 
-function accost(game: Game, boat: Boat): GameEvent[] {
+/** Stop the player and ask for money. */
+export function accost(game: Game, boat: Boat): GameEvent[] {
   if (game.meeting) return [];
   const toll = Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));
   game.meeting = { boat: boat.id, by: "them", toll, talked: false, demanded: false };

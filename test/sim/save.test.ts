@@ -43,7 +43,7 @@ describe("saves from older versions", () => {
     expect(before.job && before.work && before.ship.hold.salvage > 0).toBeTruthy();
     const { ports, ...world } = after.world;
     const { kind, rig, ...ship } = after.ship;
-    const { coin, boats, nextBoat, meeting, battle, ...rest } = after;
+    const { coin, boats, nextBoat, quiet, meeting, battle, ...rest } = after;
     expect({ ...rest, ship, world }).toEqual(before);
   });
 
@@ -138,6 +138,7 @@ const AT_SEA: Damage[] = [
   ["boats", (g) => (g.boats = Array(201).fill(g.boats[0]))],
   ["boats", (g) => (g.boats[1].id = g.boats[0].id)],
   ["boats", (g) => (g.nextBoat = 5)],
+  ["boats", (g) => (g.quiet = 1e9)],
   ["boats", (g) => (g.nextBoat = null)],
   ["boats", (g) => (g.boats[0].id = -1)],
   ["boats", (g) => (g.boats[0].kind = "toString")],

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BOATS, type BoatKind, TRAFFIC } from "../../src/content/boats";
 import { HULLS } from "../../src/content/hulls";
 import { DISC } from "../../src/content/tuning";
-import { boatInReach, boatsInSight, leaveBe, match, scatter } from "../../src/sim/boats";
+import { boatInReach, boatsInSight, match, scatter } from "../../src/sim/boats";
 import { noGoods, roomIn, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame, step } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
@@ -489,17 +489,14 @@ describe("a pirate that likes its chances", () => {
     expect(game.meeting?.boat).toBe(other.id);
   });
 
-  it("holds off too if it turns up just after a dealing", () => {
-    const game = moored("rim");
-    run(game, TRAFFIC.think);
-    leaveBe(game, game.boats.find((b) => b.kind === "trader") as Boat);
-    const old = game.boats.find((b) => b.kind === "pirate") as Boat;
-    game.boats = [old];
-    const quiet = game.tick + ticksIn(TRAFFIC.quiet);
-    run(game, TRAFFIC.think);
-    const pirates = game.boats.filter((b) => b.kind === "pirate" && b !== old);
-    expect(pirates.length).toBeGreaterThan(0);
-    for (const b of pirates) expect(b.shy).toBe(quiet);
+  it("holds off while the last one is still being talked about, and not a moment longer", () => {
+    const { game, boat } = meetingOf("pirate", 600, { hands: 5 });
+    boat.mood = "sailing";
+    game.quiet = game.tick + TRAFFIC.think * 4;
+    run(game, TRAFFIC.think * 3);
+    expect(boat.mood).toBe("sailing");
+    run(game, TRAFFIC.think * 3);
+    expect(boat.mood).toBe("chasing");
   });
 });
 

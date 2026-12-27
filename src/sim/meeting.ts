@@ -1,7 +1,7 @@
 import { BOATS, HAGGLE, TRAFFIC } from "../content/boats";
 import { GOODS, type Good } from "../content/goods";
 import { startBattle } from "./battle";
-import { isShy, leaveBe, scatter } from "./boats";
+import { accost, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
 import { dist } from "./geometry";
 import { inPort } from "./port";
@@ -23,6 +23,8 @@ export function hail(game: Game, id: number): GameEvent[] {
   const boat = boatById(game, id);
   if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
+  // It was coming to say something of its own.
+  if (boat.mood === "chasing") return accost(game, boat);
   game.meeting = { boat: id, by: "you", toll: null, talked: false, demanded: false };
   return [];
 }

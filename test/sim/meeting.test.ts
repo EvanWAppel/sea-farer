@@ -391,3 +391,33 @@ describe("the words", () => {
     expect(game.meeting).not.toBeNull();
   });
 });
+
+describe("pirates and their manners", () => {
+  it("one that is already chasing wants its toll, even if hailed first", () => {
+    const { game, boat } = alongside("pirate");
+    boat.mood = "chasing";
+    const events = step(game, [{ type: "hail", boat: 7 }]);
+    const toll = Math.floor(100 * HAGGLE.toll);
+    expect(events).toContainEqual({ type: "hailed", boat: 7, toll });
+    expect(game.meeting).toMatchObject({ by: "them", toll });
+  });
+
+  it("one that is only passing asks for nothing", () => {
+    const { game } = hailed("pirate");
+    expect(game.meeting).toMatchObject({ by: "you", toll: null });
+  });
+
+  it("the quiet after one outlasts the pirate it came from", () => {
+    const { game } = stopped(10);
+    order(game, "pay-toll");
+    expect(game.quiet).toBe(game.tick - 1 + ticksIn(TRAFFIC.quiet));
+    game.boats = [];
+    expect(game.quiet).toBeGreaterThan(game.tick);
+  });
+
+  it("dealing with a trader buys no quiet", () => {
+    const { game } = hailed();
+    order(game, "part");
+    expect(game.quiet).toBe(0);
+  });
+});

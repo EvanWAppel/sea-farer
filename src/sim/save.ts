@@ -69,6 +69,7 @@ function addOthers(old: unknown): unknown {
     coin: START.coin,
     boats: [],
     nextBoat: 1,
+    quiet: 0,
     meeting: null,
     battle: null,
   };
