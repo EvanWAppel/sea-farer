@@ -3,6 +3,7 @@ import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content
 import { noGoods } from "./cargo";
 import { mostHands } from "./fittings";
 import { holdingLost } from "./fleet";
+import { disband } from "./fleets";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
 import { spareHands } from "./people";
@@ -205,7 +206,7 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
   game.holdings.push(holding);
   game.domains = game.domains.filter((d) => d.island !== island);
   // Whoever was on the way to attack its last owner had plans for them, not for you.
-  game.fleets = game.fleets.filter((f) => f.to !== island || f.why !== "attack");
+  disband(game, (f) => f.to === island && f.why === "attack");
   const port = portOn(game, island);
   if (port) handOver(game, port);
   const events: GameEvent[] = [{ type: "claimed", island, how }];

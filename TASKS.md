@@ -122,17 +122,17 @@ New:
 - [x] T-504 Gadgets: recovered machinery with side effects
 - [x] T-505 Keeping several ships: which to sail and what to do with the rest
 - [x] T-506 Crew as people you hire and lose
-- [ ] T-507 Bot: no hull or part that always wins; Evan's playtest
+- [ ] T-507 Bot: no hull or part that always wins (done, but bunks are close, and a brig has little use); Evan's playtest
 
 ## M6 · Other Powers
 *Done when* the map changes in interesting ways without you.
-- [ ] T-601 Four factions with territory, stores and fleets
-- [ ] T-602 Faction decisions: expand, defend, trade, fight, prey on the weak
-- [ ] T-603 Attitudes, treaties, tribute and war
-- [ ] T-604 Prices that differ by port and respond to events
-- [ ] T-605 Attacks on your holdings, with time to respond
-- [ ] T-606 Bot: whole-planet runs; no faction always wins and none always collapses
-- [ ] T-607 Measure frame time with a full sea; over 8 ms reopens D-004 (Canvas 2D)
+- [x] T-601 Four factions with territory, stores and fleets
+- [x] T-602 Faction decisions: expand, defend, trade, fight, prey on the weak
+- [x] T-603 Attitudes, treaties, tribute and war
+- [x] T-604 Prices that differ by port and respond to events
+- [x] T-605 Attacks on your holdings, with time to respond
+- [x] T-606 Bot: whole-planet runs; no faction always wins and none always collapses
+- [x] T-607 Measure frame time with a full sea; over 8 ms reopens D-004 (Canvas 2D)
 - [ ] T-608 Evan's playtest and edit of faction voices
 
 ## M7 · Captains

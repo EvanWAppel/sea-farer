@@ -39,6 +39,29 @@ describe("Session", () => {
     expect(texts()).toEqual(["trouble 2", "trouble 3", "no", "trouble 4"]);
   });
 
+  it("doesn't go on about somebody who has just been paid off", () => {
+    const { game, port } = gameInPort();
+    const ada = { name: "Ada Quill", role: "gunner", trait: "tidy", owed: 0 } as const;
+    Object.assign(game, { coin: 100 });
+    port.berth = { person: { ...ada }, until: 1e6 };
+    const s = new Session(game);
+    s.held = true;
+    const signOn = () => s.order({ type: "sign-on" });
+    signOn();
+    expect(s.aside).toContain("Ada Quill is aboard");
+    s.order({ type: "dismiss", role: "gunner" });
+    expect([game.people, s.aside]).toEqual([[], null]);
+    port.berth.person = { ...ada };
+    signOn();
+    expect(s.aside).toContain("Ada Quill is aboard");
+    const { hands } = game.ship;
+    s.order({ type: "hire" });
+    expect([game.ship.hands, s.aside]).toEqual([hands + 1, null]);
+    // What is said of this one stays.
+    s.order({ type: "hire" });
+    expect(s.aside).toBe(REFUSED["crew-full"]);
+  });
+
   it("says that an island is claimed, and let go, over any bad news, and keeps word of raiders", () => {
     const { game, island } = gameByEmptyIsland();
     Object.assign(game.ship.hold, CLAIM.outpost);
@@ -302,6 +325,7 @@ describe("pointing out islands on the chart", () => {
 
   it("never hides an alarm about the ship, and ends when there is a new one", () => {
     const s = pointing();
+    noPowers(s.game);
     s.game.world.sites = [];
     s.game.world.ports = [];
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);

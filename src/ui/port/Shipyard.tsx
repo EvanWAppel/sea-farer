@@ -4,6 +4,7 @@ import {
   buildBar,
   type Compared,
   canBuild,
+  changing,
   compare,
   fleetHere,
 } from "../../app/ships";
@@ -107,7 +108,7 @@ function Laid({ game, order, ship, onSold }: Section & { ship: Berthed; onSold: 
   const { which, called, hull, how, standing, condition, aboard, fitted } = ship;
   const laid = game.laidUp[which] as LaidUp;
   const price = offerFor(laid);
-  const cantTake = barWords(game, { type: "take-ship", which });
+  const change = changing(game, which);
   const cantSell = barWords(game, { type: "sell-ship", which });
   return (
     <section aria-label={called} data-testid="picked">
@@ -125,8 +126,7 @@ function Laid({ game, order, ship, onSold }: Section & { ship: Berthed; onSold: 
       <div class="choices">
         <Choice
           name={YARD.change}
-          says={cantTake ?? YARD.changeAbout(game.called)}
-          can={cantTake === null}
+          {...change}
           onChoose={() => order({ type: "take-ship", which })}
         />
         <Twice

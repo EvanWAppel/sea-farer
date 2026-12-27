@@ -9,6 +9,7 @@ import type { Game } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
 import { askingPrice, roomAt } from "../sim/holdings";
 import { type Port, priceOf } from "../sim/market";
+import { isShut } from "../sim/port";
 import { militiaOf } from "../sim/raids";
 import { outerRing, regionOf } from "../sim/regions";
 import { appetiteOf, daysLeft } from "../sim/stability";
@@ -161,6 +162,7 @@ export function note(game: Game, me: Landlord, port: Port): void {
 /** Harbours on the chart that can be got back from. */
 export const harbours = (game: Game): number[] =>
   game.world.ports
+    .filter((p) => !isShut(game, p.island))
     .map((p) => landAt(game, p.island))
     .filter((i) => i.seen && safe(i))
     .map((i) => i.id);

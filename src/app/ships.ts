@@ -17,6 +17,7 @@ import { HULL_IDS, HULLS, type HullId, SLOTS, type Slot } from "../content/hulls
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { CREW } from "../content/tuning";
+import { weightOf } from "../sim/cargo";
 import {
   barToFit,
   combine,
@@ -27,11 +28,12 @@ import {
   roomIn,
 } from "../sim/fittings";
 import { barToBuild, sendHome } from "../sim/fleet";
+import { obey } from "../sim/game";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
 import type { Ship } from "../sim/sailing";
 import { boatById, type Game, type LaidUp, type Refusal } from "../sim/state";
-import { effectsWith } from "../sim/trades";
+import { effectsOf, effectsWith } from "../sim/trades";
 import { nameOf } from "./empire";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, lackOf, listed, wordsFor } from "./words";
@@ -260,6 +262,20 @@ export function waits({ ship }: Pick<Game, "ship">, id: Gear): string | null {
 /** How many of the things in the locker the ship could put on now. */
 export const fittable = ({ ship, locker }: Pick<Game, "ship" | "locker">): number =>
   new Set(locker.filter((id) => barToFit(ship, id) === null)).size;
+
+/** What changing to a ship laid up here would leave behind, in words, or why it can't be done. */
+export function changing(game: Game, which: number): { can: boolean; says: string } {
+  // Tried out on a copy, so that what is promised is what happens.
+  const copy = copyOf(game);
+  const refused = obey(copy, { type: "take-ship", which }).find((e) => e.type === "refused");
+  if (refused) return { can: false, says: whyNot("take-ship", refused.why) };
+  const { hands, hold } = (copy.laidUp[which] as LaidUp).ship;
+  const { ship } = copy;
+  const least = leastHands(ship.kind, effectsOf(copy));
+  const leaves = YARD.changeAbout(game.called, hands, weightOf(hold));
+  const short = ship.hands < least ? ` ${YARD.changeShort(ship.hands, least)}` : "";
+  return { can: true, says: leaves + short };
+}
 
 /** What sending a beaten boat home would come to, or why it can't be done. */
 export type Sending =

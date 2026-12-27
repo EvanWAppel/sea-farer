@@ -19,6 +19,7 @@ import { HULLS } from "../content/hulls";
 import type { Effects } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
+import { countLosses, loseFleet } from "./convoy";
 import { clearWaterNear, fieldAround } from "./field";
 import { barToFit, mostHands } from "./fittings";
 import { sendHome } from "./fleet";
@@ -351,6 +352,7 @@ export function bearing(
 
 /** The average of what `n` tries at `chance` take away, `each` a time, when only `most` is there. */
 function averageLost(n: number, chance: number, each: number, most: number): number {
+  if (chance === 1) return Math.min(most, n * each);
   let sum = 0;
   let ways = (1 - chance) ** n;
   for (let k = 1; k <= n; k++) {
@@ -396,7 +398,7 @@ export function oddsBetween(
   if (!shot) return null;
   const { shots } = shot;
   const { ship, effects } = theirs;
-  const chance = shot.chance * ours.effects.aim * effects.dodge;
+  const chance = Math.min(1, shot.chance * ours.effects.aim * effects.dodge);
   const expect =
     aim === "crew"
       ? averageLost(shots, chance * MUSKETS.fells * effects.fells, 1, ship.hands)
@@ -728,7 +730,9 @@ function isOver(game: Game, events: GameEvent[]): boolean {
   if (stillIn(battle, "them").length === 0) {
     const sunk = all("sunk").filter((f) => f.side === "them");
     for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
-    if (all("struck").some((f) => f.side === "them")) {
+    const struck = all("struck").filter((f) => f.side === "them");
+    if (struck.length > 0) {
+      for (const f of struck) loseFleet(game, boatById(game, f.boat as number));
       battle.stage = "spoils";
       return over("won");
     }
@@ -754,11 +758,14 @@ function boatsIn(game: Game): Boat[] {
 function forgetSunk(game: Game): void {
   const { fighters } = battleOf(game);
   const sunk = new Set(fighters.flatMap((f) => (f.out === "sunk" ? [f.boat] : [])));
-  if (sunk.size > 0) game.boats = game.boats.filter((b) => !sunk.has(b.id));
+  if (sunk.size === 0) return;
+  for (const boat of game.boats) if (sunk.has(boat.id)) loseFleet(game, boat);
+  game.boats = game.boats.filter((b) => !sunk.has(b.id));
 }
 
-/** It has had enough of the player for a while. */
+/** It has had enough of the player for a while. Whatever it lost, the fleet it is has lost. */
 function calm(game: Game, boat: Boat): void {
+  countLosses(game, boat);
   boat.shy = game.tick + ticksIn(TRAFFIC.shy);
   boat.mood = "sailing";
 }
@@ -863,4 +870,7 @@ function moveAboard(game: Game, boat: Boat): void {
   Object.assign(ship, { x, y, heading, hungry, meal, hands: aboard, rudder: 0 });
   game.ship = ship;
   game.called = boat.name;
+  // If somebody else is still to be dealt with, this is the crew there is now.
+  const { fighters } = battleOf(game);
+  for (const f of fighters) if (f.boat === null) f.began = aboard;
 }

@@ -130,7 +130,7 @@ export const STRENGTH = {
   /** What a hand without muskets counts for, */
   unarmed: 0.5,
   /** and what a gun adds, in the hands it would take to beat a ship of that size as fast: next to */
-  guns: { withMuskets: 0.05, without: 0.16 },
+  guns: { withMuskets: 0.05, without: 0.24 },
   /** muskets there is only one action a turn to use either in. A chaser is one gun of this many. */
   chaser: 0.5,
   /** Share of its strength left to a ship that is barely afloat. */
@@ -190,7 +190,10 @@ export const FOE = {
   /** Most acts in one turn. */
   acts: 12,
   /** Runs when its side has less than this share of the other's strength. */
-  runs: { trader: 1.5, pirate: 0.4, raider: 0.4, militia: 0.3 } satisfies Record<BoatKind, number>,
+  runs: { trader: 1.5, pirate: 0.4, raider: 0.4, militia: 0.3, patrol: 0.4 } satisfies Record<
+    BoatKind,
+    number
+  >,
   /** Share of a ship's fight that is in its sails, */
   rig: 0.08,
   /** or if it is trying to get away, */

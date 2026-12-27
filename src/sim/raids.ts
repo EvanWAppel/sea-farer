@@ -6,7 +6,8 @@ import { HULLS } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
-import { goToWar, offend } from "./dealings";
+import { boatBoundFor } from "./convoy";
+import { goToWar, offend, wound } from "./dealings";
 import { clearWaterNear } from "./field";
 import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
@@ -111,12 +112,16 @@ function contest(
   const island = landOf(game, stake.island);
   const seaward = Math.atan2(ship.y - island.y, ship.x - island.x);
   const off = FIELD.apart * FIELD.hex;
-  const at = clearWaterNear(world, ship, HULLS[build.kind].radius, off, seaward);
+  // A fleet that has been about has a boat already, and that is the one that lands.
+  const known = stake.what === "raid" && flag ? boatBoundFor(game, stake.island) : null;
+  const { radius } = HULLS[(known?.ship ?? build).kind];
+  const at = clearWaterNear(world, ship, radius, off, seaward);
   const ring = outerRing(game, island.region);
-  const boat = fitOut(game, rng, SENT[stake.what], ring, build, at);
+  const boat = known ?? fitOut(game, rng, SENT[stake.what], ring, build, at);
   if (flag) boat.flag = flag;
-  boat.ship.heading = Math.atan2(ship.y - at.y, ship.x - at.x);
-  game.boats.push(boat);
+  Object.assign(boat.ship, at, { heading: Math.atan2(ship.y - at.y, ship.x - at.x) });
+  if (known) Object.assign(known, { kind: SENT.raid, mood: "sailing" });
+  else game.boats.push(boat);
   game.stake = stake;
   const events = startBattle(game, boat.id, stake.what === "raid" ? "them" : "you");
   // Going first, they can finish it before the player has done anything.
@@ -210,7 +215,7 @@ export function assault(game: Game): GameEvent[] {
   scatter(game);
   const events: GameEvent[] = [];
   if (by) {
-    offend(game, by, OPINION.assaulted);
+    wound(game, by, OPINION.assaulted);
     events.push(...goToWar(game, by, "you"));
   } else
     for (const id of POWER_IDS)

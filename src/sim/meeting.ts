@@ -1,16 +1,27 @@
-import { BOATS, HAGGLE, TRAFFIC } from "../content/boats";
+import { HAGGLE, TRAFFIC } from "../content/boats";
 import { GOODS, type Good } from "../content/goods";
 import { OPINION } from "../content/powers";
 import { startBattle } from "./battle";
-import { accost, isShy, leaveBe, scatter } from "./boats";
+import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
+import { wasRobbed } from "./convoy";
 import { offend } from "./dealings";
 import { dist } from "./geometry";
+import { holdingOn } from "./holdings";
 import { inPort } from "./port";
+import { powerOf } from "./powers";
 import { next, pick } from "./rng";
-import { type Boat, boatById, type Game, type GameEvent, isHeld, refuse } from "./state";
+import {
+  type Boat,
+  boatById,
+  type Game,
+  type GameEvent,
+  isHeld,
+  type PortNews,
+  refuse,
+} from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
-import type { Island } from "./world";
+import { type Island, islandById } from "./world";
 
 /** The meeting is over, and the other boat has had enough of the player for a while. */
 function end(game: Game, boat: Boat): void {
@@ -24,21 +35,58 @@ export function hail(game: Game, id: number): GameEvent[] {
   if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
   // It was coming to say something of its own.
-  if (boat.mood === "chasing" && game.tick >= game.quiet) return accost(game, boat);
+  if (boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
+    return confront(game, boat);
   game.meeting = { boat: id, by: "you", toll: null, talked: false, demanded: false };
   return [];
 }
 
-/** Hear of somewhere new, or failing that, hear something. */
+/**
+ * What attacking a boat would cost, or robbing it, in the opinion of the power it sails for. Nothing in
+ * a war, or if it is on its way to take an island of the player's: they can't have expected better.
+ */
+export function offenceOf(game: Game, boat: Boat, how: "attacked" | "robbed"): number {
+  if (!boat.flag || powerOf(game, boat.flag).terms.kind === "war") return 0;
+  const fleet = game.fleets.find((f) => f.id === boat.fleet);
+  return fleet?.why === "attack" && holdingOn(game, fleet.to) ? 0 : OPINION[how];
+}
+
+/** Hold it against the player, if there is anything to hold. */
+function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
+  const by = offenceOf(game, boat, how);
+  if (boat.flag && by > 0) offend(game, boat.flag, by);
+}
+
+/** Hear of somewhere new, or what they are paying somewhere, or failing that, hear something. */
 export function talk(game: Game): GameEvent[] {
   const { meeting } = game;
   // Nobody makes conversation while waiting to be paid.
   if (!meeting || meeting.toll !== null || meeting.talked) return refuse("not-now");
   meeting.talked = true;
-  const island = hearOf(game);
-  if (!island) return [{ type: "gossip" }];
-  island.seen = true;
-  return [{ type: "rumour", island: island.id }];
+  const news = tidingsFrom(game, boatById(game, meeting.boat));
+  const island = news && next(game.rng) < HAGGLE.newsy ? null : hearOf(game);
+  if (island) {
+    island.seen = true;
+    return [{ type: "rumour", island: island.id }];
+  }
+  if (!news) return [{ type: "gossip" }];
+  islandById(game.world, news.island).seen = true;
+  return [{ type: "gossip", news }];
+}
+
+/** News of a port near here, from a trader. */
+function tidingsFrom(game: Game, boat: Boat): PortNews | null {
+  if (boat.kind !== "trader") return null;
+  const heard = game.world.ports
+    .flatMap(({ island, news }) => {
+      const away = dist(islandById(game.world, island), game.ship);
+      if (!news || away > HAGGLE.hearsay) return [];
+      const { what, good, times } = news;
+      return [{ away, news: { island, what, good, times } }];
+    })
+    .sort((a, b) => a.away - b.away)
+    .slice(0, HAGGLE.mentions);
+  return heard.length > 0 ? pick(game.rng, heard).news : null;
 }
 
 /** An uncharted island near here. One with something on it, if there is one. */
@@ -71,7 +119,8 @@ export function demand(game: Game): GameEvent[] {
   const { coin } = boat;
   game.coin += coin;
   boat.coin = 0;
-  if (boat.flag) offend(game, boat.flag, OPINION.robbed);
+  wasRobbed(game, boat);
+  affront(game, boat, "robbed");
   end(game, boat);
   scatter(game);
   boat.mood = "fleeing";
@@ -98,7 +147,8 @@ export function boatPrices(good: Good): { asks: number; gives: number } {
 export function barter(game: Game, way: "buy" | "sell", good: Good, amount: number): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   const boat = boatById(game, game.meeting.boat);
-  if (BOATS[boat.kind].tolls) return refuse("not-now");
+  if (boat.kind !== "trader") return refuse("not-now");
+  if (isEnemy(game, boat)) return refuse("at-war");
   const { asks, gives } = boatPrices(good);
   const mine = game.ship.hold;
   const theirs = boat.ship.hold;
@@ -135,7 +185,7 @@ export function attack(game: Game): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   if (!isArmed(game.ship)) return refuse("unarmed");
   const boat = boatById(game, game.meeting.boat);
-  if (boat.flag) offend(game, boat.flag, OPINION.attacked);
+  affront(game, boat, "attacked");
   end(game, boat);
   scatter(game);
   return startBattle(game, boat.id, "you");

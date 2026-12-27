@@ -117,7 +117,8 @@ export function standing(game: Game, to: PowerId, what: Proposal): ReasonId | nu
     if (terms.kind === "war" && what !== "pay") return "war";
     if (terms.kind === "pact" || (what !== "pact" && terms.tribute)) return "settled";
   }
-  return game.tick < hears ? "waiting" : objection(game, to, what);
+  if (game.tick >= hears) return objection(game, to, what);
+  return hears - game.tick > ticksIn(TREATY.patience) ? "sore" : "waiting";
 }
 
 function objection(game: Game, to: PowerId, what: Proposal): ReasonId | null {
@@ -177,15 +178,22 @@ function share(game: Game, id: PowerId): void {
   for (const island of islandsOf(game, id)) island.seen = true;
 }
 
+/** The player has attacked an island of theirs, and they won't talk peace for a while after. */
+export function wound(game: Game, id: PowerId, by: number): void {
+  offend(game, id, by);
+  powerOf(game, id).hears = game.tick + ticksIn(TREATY.sore);
+}
+
 /**
- * War, whoever wanted it. Going back on a truce or a pact is the player's to be ashamed of: the
+ * War, whoever wanted it. Going back on a truce, a pact or tribute being paid is the player's to be ashamed of: the
  * powers never do. Nothing happens if there is a war already.
  */
 export function goToWar(game: Game, id: PowerId, by: Side): GameEvent[] {
   const power = powerOf(game, id);
   const { kind, tribute } = power.terms;
   if (kind === "war") return [];
-  if (by === "you" && (kind === "truce" || kind === "pact")) dismay(game, OPINION.breach);
+  if (by === "you" && (kind === "truce" || kind === "pact" || tribute?.by === "you"))
+    dismay(game, OPINION.breach);
   const over: GameEvent[] = tribute ? [{ type: "tribute-over", power: id, paid: false }] : [];
   return [...over, settleOn(power, "war", by, game)];
 }
@@ -214,7 +222,7 @@ export function propose(game: Game, to: PowerId, what: Proposal): GameEvent[] {
   const why = standing(game, to, what);
   if (why === "gone" || why === "settled" || why === "peace") return refuse("not-now");
   if (why === "war") return refuse("at-war");
-  if (why === "waiting") return refuse("too-soon");
+  if (why === "waiting" || why === "sore") return refuse("too-soon");
   const power = powerOf(game, to);
   const answered: GameEvent = { type: "answered", power: to, to: what, yes: why === null };
   if (why !== null) {
