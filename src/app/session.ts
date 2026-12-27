@@ -73,6 +73,10 @@ const between = (from: Place, to: Place, t: number): Place => ({
   heading: from.heading + wrap(to.heading - from.heading) * t,
 });
 
+/** Whether it is what the player just asked for: an island claimed, or let go. */
+const isOwnDoing = (e: IslandEvent): boolean =>
+  e.type === "claimed" || (e.type === "holding-lost" && e.why === null);
+
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
 function isFresh({ stores, ship, job }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
@@ -122,9 +126,12 @@ export class Session {
     return this.held || this.scene !== null || isHeld(this.game);
   }
 
-  /** The notices to show now. Whatever isn't about the ship keeps out of the way of the chart's pointing. */
+  /**
+   * The notices to show now. The chart's pointing hides whatever isn't about the ship or an answer to
+   * the player.
+   */
   get shown(): Notice[] {
-    return this.point ? this.notices.filter((n) => n.ship) : this.notices;
+    return this.point ? this.notices.filter((n) => n.ship || n.reply) : this.notices;
   }
 
   /** The warning about the rim, unless a notice is still saying the same. Pointing never hides it. */
@@ -143,7 +150,8 @@ export class Session {
     if (this.point && this.point.left <= 0) this.point = null;
     if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
-    for (const n of this.notices) n.left -= ms;
+    // A hidden one waits its turn.
+    for (const n of this.shown) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
     while (this.#owed >= TICK_MS && !this.#busy) {
@@ -341,7 +349,12 @@ export class Session {
       this.notices = this.notices.filter((n) => n !== up);
       if (urgent) this.speed = 1;
       const ms = show.length > 0 ? RAID_NOTICE_MS : urgent ? LONG_NOTICE_MS : NOTICE_MS;
-      this.notify(text, ms, { news: { kind, events }, urgent, ...(show.length > 0 && { show }) });
+      this.notify(text, ms, {
+        news: { kind, events },
+        urgent,
+        ...(show.length > 0 && { show }),
+        ...(latest.some(isOwnDoing) && { reply: true }),
+      });
     }
   }
 
@@ -433,10 +446,11 @@ export class Session {
     const over = (n: Notice) => n.text === text || (more.reply && n.reply);
     const others = this.notices.filter((n) => !over(n));
     this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
-    // The oldest goes first, but only once there is nothing left that isn't urgent.
+    // The oldest goes first, but only once there is nothing left that isn't urgent, and raiders on
+    // their way go last.
     const rest = () => this.notices.filter((n) => !n.reply);
     while (rest().length > MOST_NOTICES) {
-      const least = rest().find((n) => !n.urgent) ?? rest()[0];
+      const least = rest().find((n) => !n.urgent) ?? rest().find((n) => !n.show) ?? rest()[0];
       this.notices = this.notices.filter((n) => n !== least);
     }
   }

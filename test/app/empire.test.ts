@@ -89,6 +89,10 @@ describe("the worst of what is wrong", () => {
     game.ship.gear = [];
     expect(says()).not.toContain("be there");
     expect(says()).toMatch(/Land more hands there\. A fort would help.* With muskets aboard/);
+    holding.building = { id: "fort", ready: game.tick + 1 };
+    expect(says()).not.toContain("fort");
+    holding.building = { id: "hall", ready: game.tick + 1 };
+    expect(says()).toContain("fort");
     holding.buildings.push("fort");
     expect(says()).not.toContain("fort");
   });

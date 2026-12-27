@@ -80,9 +80,12 @@ export function raidOn(game: Game, holding: Holding): Raid | null {
   return { days: daysUntil(game, raid.lands), strength: raid.strength, defence, odds };
 }
 
-/** What there is to meet raiders with. In a list of islands, a fort counts once each has one. */
+/** What there is to meet raiders with. In a list of islands, a fort counts once each has or is building one. */
 export function meansAt(game: Game, islands: readonly number[]): Means {
-  const fort = islands.every((id) => holdingOn(game, id)?.buildings.includes("fort"));
+  const fort = islands.every((id) => {
+    const holding = holdingOn(game, id);
+    return holding?.buildings.includes("fort") || holding?.building?.id === "fort";
+  });
   return { armed: isArmed(game.ship), fort };
 }
 

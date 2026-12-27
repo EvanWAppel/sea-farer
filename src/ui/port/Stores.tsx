@@ -1,4 +1,4 @@
-import { everythingAshore, foodKept } from "../../app/dealing";
+import { everythingAshore } from "../../app/dealing";
 import { ASHORE } from "../../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { PORT, SHIP } from "../../content/text";
@@ -15,7 +15,8 @@ export function Stores({ game, order }: Section) {
   const { stores, room } = depot;
   const rows = GOOD_IDS.filter((g) => toHand(game, g) > 0);
   const cargo = everythingAshore(game);
-  const stays = depot.holding ? foodKept(game) : 0;
+  const food = cargo.find(([good]) => good === "provisions")?.[1] ?? 0;
+  const stays = depot.holding ? hold.provisions - food : 0;
   return (
     <section aria-label={PORT.goods}>
       <h3>{PORT.goods}</h3>

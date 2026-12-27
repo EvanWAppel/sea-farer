@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DISC } from "../../src/content/tuning";
 import { toScreen, viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { type Game, newGame } from "../../src/sim/game";
@@ -195,6 +196,14 @@ describe("the chart", () => {
     const log = drawing(newGame("grid"), 0.62, 1);
     const clip = log.findIndex((l) => l.startsWith("clip("));
     expect(log.slice(0, clip).filter((l) => l.startsWith("stroke("))).toHaveLength(1);
+    // So it has to stop at the rim by itself.
+    const drawn = log.findIndex((l) => l.startsWith("stroke("));
+    const spokes = log.slice(0, drawn).filter((l) => l.startsWith("lineTo("));
+    expect(spokes.length).toBeGreaterThan(10);
+    for (const l of spokes) {
+      const [x, y] = l.slice("lineTo(".length, -1).split(",").map(Number);
+      expect(Math.hypot(x ?? 0, y ?? 0)).toBeLessThanOrEqual(DISC.radius * 1.001);
+    }
   });
 
   it("tints a region once you control it, and not while an island there is in open unrest", () => {

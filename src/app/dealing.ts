@@ -125,15 +125,17 @@ export function foodKept({ ship, trades }: Game): number {
 }
 
 /**
- * What "everything ashore" puts in the stores here, and how much of each. An island of yours has to
- * be fed, so provisions go too, but home has no use for them.
+ * What "everything ashore" puts in the stores here, and how much of each, as far as there is room. An
+ * island of yours has to be fed, so provisions go too, but home has no use for them.
  */
 export function everythingAshore(game: Game): [Good, number][] {
   const { hold } = game.ship;
-  const food = depotHere(game)?.holding ? hold.provisions - foodKept(game) : 0;
+  const depot = depotHere(game);
+  if (!depot) return [];
+  const food = depot.holding ? hold.provisions - foodKept(game) : 0;
   return GOOD_IDS.map((good): [Good, number] => [
     good,
-    good === "provisions" ? food : hold[good],
+    Math.min(good === "provisions" ? food : hold[good], depot.room - depot.stores[good]),
   ]).filter(([, n]) => n > 0);
 }
 
