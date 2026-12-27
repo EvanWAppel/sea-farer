@@ -193,12 +193,11 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   }, [session, screen]);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: only lets go of buttons clicked by mouse
-    // biome-ignore lint/a11y/useKeyWithClickEvents: only lets go of buttons clicked by mouse
     <div
       class="sea"
-      onClick={(e) => {
+      onClickCapture={(e) => {
         // A mouse click leaves focus on the button, where the next Space would press it again.
+        // Let go before the button acts, or a dialog it opens would hand the focus back on closing.
         // Clicks made with the keyboard have no detail, and keep their focus.
         if (e.detail > 0 && screen === null && document.activeElement instanceof HTMLElement)
           document.activeElement.blur();

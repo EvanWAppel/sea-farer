@@ -204,29 +204,38 @@ describe("Session", () => {
 });
 
 describe("the rim warning", () => {
-  // Sail outward at full sail with the wind at each angle, and do as the first warning says one
-  // second later: anchor if it holds, and turn for home if it doesn't.
-  const heed = (seed: string, windOff: number) => {
+  // Head outward with the wind at each angle, and do as the warnings say a moment later. "anchor"
+  // drops it if it holds. "turn" makes for home, and anchors only when a warning says to do nothing
+  // else.
+  const heed = (seed: string, windOff: number, first: "anchor" | "turn", speed = 100) => {
     const s = new Session(newGame(seed));
     const { ship, world } = s.game;
     const out = (windOff * 1.7) % 6.28;
     const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };
-    Object.assign(ship, at, { heading: out, anchored: false, sail: 2, speed: 100 });
+    Object.assign(ship, at, {
+      heading: out,
+      anchored: false,
+      sail: speed > 0 ? 2 : 0,
+      speed,
+    });
     world.islands = world.islands.filter((i) => i.id === s.game.home);
+    world.ports = [];
     world.sites = [];
     Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     world.wind.heading = out + (windOff * Math.PI) / 180 - windAt(world.wind, ship, 0).to;
 
     let warned: number | null = null;
+    const only = [NOTICE.rim.stuck, NOTICE.rim.last] as (string | null)[];
     for (let t = 0; t < 120 * TICKS_PER_SECOND; t += 5) {
       for (let i = 0; i < 5; i++) s.frame(1000 / TICKS_PER_SECOND);
       if (s.game.losses > 0) return { lost: true, warned };
       if (warned === null) {
         s.game.ship.heading = out;
         if (s.adrift) warned = t;
-      } else if (t - warned >= TICKS_PER_SECOND) {
+      } else if (t - warned >= (first === "turn" ? 3 : 1) * TICKS_PER_SECOND) {
         s.speed = 1;
-        if (!s.game.ship.anchored && canAnchor(s.game.ship)) s.toggleAnchor();
+        const drop = first === "anchor" || only.includes(s.adrift);
+        if (!s.game.ship.anchored && drop && canAnchor(s.game.ship)) s.toggleAnchor();
         else if (!s.game.ship.anchored)
           for (const order of sailToward(s.game, { x: 0, y: 0 })) s.order(order);
       }
@@ -238,9 +247,44 @@ describe("the rim warning", () => {
 
   it.each([0, 45, 90, 120, 150])("comes in time to act on, with the wind %d degrees off", (off) => {
     for (let i = 0; i < 4; i++) {
-      const { lost, warned } = heed(`rim-${i}`, off);
+      const { lost, warned } = heed(`rim-${i}`, off, "anchor");
       expect(lost, `rim-${i}`).toBe(false);
       if (off < 130) expect(warned, `rim-${i}`).not.toBeNull();
     }
+  });
+
+  it.each([0, 45, 90, 150])("can be answered by turning back, wind %d degrees off", (off) => {
+    // Drifting with sails furled is the hard case: the crew has to row the bow round first.
+    for (const speed of [0, 100])
+      for (let i = 0; i < 3; i++) {
+        const seed = `back-${i}`;
+        expect(heed(seed, off, "turn", speed).lost, `${seed} at ${speed}`).toBe(false);
+      }
+  });
+
+  it("gets louder as it gets worse, and not again as it gets better", () => {
+    const s = new Session(newGame("louder"));
+    s.game.world.sites = [];
+    s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
+    Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
+    const put = (share: number, inward: boolean) => {
+      const at = { x: DISC.radius * share, y: 0 };
+      Object.assign(s.game.ship, at, { anchored: false, sail: 2, speed: 100 });
+      s.game.ship.heading = inward ? Math.PI : 0;
+      // The wind that helps, whichever way it is going.
+      s.game.world.wind.heading += s.game.ship.heading - windAt(s.game.world.wind, at, 0).to;
+      s.notices = [];
+      play(s, 0.6);
+      return s.notices.map((n) => n.text).filter((n) => rim.includes(n));
+    };
+    const rim = Object.values(NOTICE.rim) as (string | null)[] as string[];
+    expect(put(0.5, true)).toEqual([]);
+    expect(put(0.89, false)).toEqual([NOTICE.rim.last]);
+    expect(put(0.8, true)).toEqual([]);
+    expect(s.adrift).toBeNull();
+    // Getting better: still in danger, so it stays on screen, but it isn't news.
+    expect(put(0.89, false)).toEqual([NOTICE.rim.last]);
+    expect(put(0.85, false)).toEqual([]);
+    expect(s.adrift).not.toBeNull();
   });
 });
