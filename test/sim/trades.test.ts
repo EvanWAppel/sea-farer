@@ -1,18 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GOOD_IDS } from "../../src/content/goods";
+import { HULLS } from "../../src/content/hulls";
 import { type Effects, NO_EFFECTS, TRADE_IDS, TRADES, type Trade } from "../../src/content/trades";
-import {
-  CREW,
-  DAY_SECONDS,
-  DISC,
-  SIGHT,
-  SKIFF,
-  TICKS_PER_SECOND,
-  UNEASE,
-} from "../../src/content/tuning";
+import { CREW, DAY_SECONDS, DISC, SIGHT, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
 import { capacity, loadOf } from "../../src/sim/cargo";
 import { windAt } from "../../src/sim/fields";
-import { type Game, newGame } from "../../src/sim/game";
+import { type Game, isNight, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { effectsOf, strike } from "../../src/sim/trades";
 import { islandById } from "../../src/sim/world";
@@ -27,6 +20,13 @@ import {
   run,
   siteOf,
 } from "../helpers/game";
+
+// Other boats have tests of their own. Here they would only be slow company.
+vi.mock("../../src/content/boats", async (original) => {
+  const real = await original<typeof import("../../src/content/boats")>();
+  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
+});
 
 const S = TICKS_PER_SECOND;
 const DAY = DAY_SECONDS * S;
@@ -111,7 +111,7 @@ describe("strange trades", () => {
 
   it("make it slower to turn", () => {
     const turn = (game: Game) => {
-      game.ship.speed = SKIFF.speed;
+      game.ship.speed = HULLS.skiff.speed;
       run(game, S, [{ type: "rudder", to: 1 }]);
       return game.ship.turn;
     };
@@ -147,6 +147,7 @@ describe("strange trades", () => {
       const [island] = game.world.islands.filter((i) => i.id !== game.home);
       if (!island) throw new Error("no island");
       game.world.islands = [island, islandById(game.world, game.home)];
+      game.world.ports = [];
       Object.assign(island, { x: SIGHT.island * 1.25 + island.reach, y: 0, seen: false });
       run(game, S);
       return island.seen;
@@ -186,11 +187,11 @@ describe("strange trades", () => {
   it("night ballast is light by day and heavy by night", () => {
     const game = newGame("ballast");
     game.ship.hold.ore = 6;
-    const plain = loadOf(game);
+    const plain = loadOf(game.ship, effectsOf(game), isNight(game));
     game.trades = [{ id: "ballast", until: null, to: null }];
-    expect(loadOf(game)).toBeCloseTo(plain / 2);
+    expect(loadOf(game.ship, effectsOf(game), isNight(game))).toBeCloseTo(plain / 2);
     game.tick = Math.round(DAY * 0.8);
-    expect(loadOf(game)).toBeCloseTo(plain * 2);
+    expect(loadOf(game.ship, effectsOf(game), isNight(game))).toBeCloseTo(plain * 2);
   });
 });
 
@@ -232,6 +233,7 @@ describe("dealing with them", () => {
     const other = game.world.islands.find((i) => i.region > 0 && i.id !== home.id);
     if (!other) throw new Error("no island");
     game.world.islands = [home, other];
+    game.world.ports = [];
     // Home is a fair distance off, and the other much too near.
     Object.assign(game.ship, { x: other.x + 500, y: other.y });
     Object.assign(home, { x: other.x + 5000, y: other.y });

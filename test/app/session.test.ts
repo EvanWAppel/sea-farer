@@ -177,7 +177,7 @@ describe("Session", () => {
     if (!trade) throw new Error(`no trade in: ${struck.said}`);
     expect(trade.ring).toBe("inner");
     for (const words of [trade.gift, trade.cost, closed]) expect(struck.said).toContain(words);
-    expect(struck.said).toMatch(/Anchor beside it|Settle at home|Will pass/);
+    expect(struck.said).toMatch(/Anchor beside it|Settle in any port|Will pass/);
     expect(struck.speed).toBe(1);
 
     const s = new Session(newGame("refused"));
@@ -219,6 +219,7 @@ describe("the rim warning", () => {
       speed,
     });
     world.islands = world.islands.filter((i) => i.id === s.game.home);
+    world.ports = [];
     world.sites = [];
     Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     world.wind.heading = out + (windOff * Math.PI) / 180 - windAt(world.wind, ship, 0).to;
@@ -264,6 +265,7 @@ describe("the rim warning", () => {
   it("gets louder as it gets worse, and not again as it gets better", () => {
     const s = new Session(newGame("louder"));
     s.game.world.sites = [];
+    s.game.world.ports = [];
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     const put = (share: number, inward: boolean) => {

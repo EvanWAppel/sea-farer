@@ -4,5 +4,11 @@ export default defineConfig({
   // Explicit because the root tsconfig, where Vite looks for this, doesn't cover src/.
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   build: { target: "es2022", assetsInlineLimit: 0 },
-  test: { include: ["test/**/*.test.ts"], environment: "node" },
+  test: {
+    include: ["test/**/*.test.ts"],
+    environment: "node",
+    // Only to catch a test that never ends. On a busy machine, honest ones can take ten times as long.
+    testTimeout: 60_000,
+    maxWorkers: 5,
+  },
 });

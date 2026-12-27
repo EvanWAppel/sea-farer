@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import { flashOf, happened, logLines } from "../../src/app/log";
+import { type Scene, sceneOf, showNote } from "../../src/app/replay";
+import { newGame } from "../../src/sim/game";
+import type { BattleNote } from "../../src/sim/state";
+import { addBoat, joinBattle } from "../helpers/fight";
+
+const fight = (): Scene => {
+  const game = newGame("replay");
+  Object.assign(game.ship, { hands: 4, gear: ["muskets"] });
+  return sceneOf(joinBattle(game, addBoat(game, "pirate", { rig: 80, hull: 70 })));
+};
+const having = (...notes: BattleNote[]): Scene => {
+  const scene = fight();
+  for (const note of notes) showNote(scene, note);
+  return scene;
+};
+const at = { q: 0, r: 0 };
+
+describe("playing a fight back", () => {
+  it("shows the real ships behind the fighters, and doesn't touch them", () => {
+    const game = newGame("copies");
+    const boat = addBoat(game, "pirate", { rig: 80 });
+    const scene = sceneOf(joinBattle(game, boat));
+    expect(scene.fighters).toMatchObject([
+      { name: null, look: "player", hands: 3 },
+      { name: "Civil Apology", look: "pirate", rig: 80 },
+    ]);
+    showNote(scene, { what: "fired", who: 0, at: 1, aim: "rig", shots: 3, hits: 2, lost: 14 });
+    showNote(scene, { what: "moved", who: 1, from: { q: 2, r: -2 }, to: at, facing: 3 });
+    expect(scene.fighters[1]).toMatchObject({ rig: 66, at });
+    expect(boat.ship.rig).toBe(80);
+    expect(game.battle?.fighters[1]?.at).toEqual({ q: 2, r: -2 });
+    expect(game.battle?.log).toHaveLength(1);
+  });
+
+  it("moves, turns and drifts ships", () => {
+    const from = { q: 2, r: -2 };
+    expect(having({ what: "moved", who: 1, from, to: at, facing: 2 }).fighters[1]).toMatchObject({
+      at,
+      facing: 2,
+    });
+    expect(having({ what: "turned", who: 1, facing: 4 }).fighters[1]).toMatchObject({
+      at: from,
+      facing: 4,
+    });
+    expect(having({ what: "drifted", who: 0, from, to: at }).fighters[0]?.at).toEqual(at);
+  });
+
+  it("does the damage each note says, to the right ship, and no more than there is", () => {
+    const crew = { what: "fired", who: 1, at: 0, aim: "crew", shots: 3, hits: 3, lost: 1 } as const;
+    expect(having(crew).fighters.map((f) => f.hands)).toEqual([3, 3]);
+    const rig = { ...crew, aim: "rig", lost: 130 } as const;
+    expect(having(rig).fighters.map((f) => f.rig)).toEqual([0, 80]);
+    const board = { what: "boarded", who: 1, at: 0, won: false, lost: 2, felled: 1 } as const;
+    expect(having(board).fighters.map((f) => f.hands)).toEqual([3, 1]);
+    expect(having({ what: "mended", who: 1, part: "hull", by: 9 }).fighters[1]?.hull).toBe(79);
+    expect(having({ what: "mended", who: 1, part: "rig", by: 40 }).fighters[1]?.rig).toBe(100);
+  });
+
+  it("keeps track of the round, bracing, and who has left", () => {
+    const scene = having(
+      { what: "round", round: 4 },
+      { what: "braced", who: 1 },
+      { what: "struck", who: 1 },
+    );
+    expect(scene.round).toBe(4);
+    expect(scene.fighters[1]).toMatchObject({ braced: true, out: "struck" });
+  });
+});
+
+describe("the log of a fight", () => {
+  const step = (who: number): BattleNote => ({ what: "moved", who, from: at, to: at, facing: 0 });
+  const turn = (who: number): BattleNote => ({ what: "turned", who, facing: 1 });
+  const lines = (...notes: BattleNote[]) =>
+    logLines(having(...notes))
+      .slice(1)
+      .map((l) => l.text);
+
+  it("makes one sentence of a run of steps by the same ship", () => {
+    expect(lines(step(0), turn(0), step(0), step(1))).toEqual([
+      "You go ahead 2 lengths.",
+      "The Civil Apology comes on one length.",
+    ]);
+    expect(lines(turn(1), turn(1))).toEqual(["The Civil Apology comes around."]);
+    expect(lines(turn(1), step(1))).toEqual(["The Civil Apology comes on one length."]);
+    // Something in between starts a new one.
+    expect(lines(step(0), { what: "braced", who: 0 }, step(0))).toHaveLength(3);
+  });
+
+  it("tells hits, near things and misses apart, from both sides", () => {
+    const fired = { what: "fired", aim: "crew", shots: 3 } as const;
+    expect(
+      lines(
+        { ...fired, who: 0, at: 1, hits: 0, lost: 0 },
+        { ...fired, who: 0, at: 1, hits: 2, lost: 0 },
+        { ...fired, who: 1, at: 0, hits: 2, lost: 1 },
+        { ...fired, who: 1, at: 0, aim: "rig", hits: 1, lost: 6.6 },
+      ),
+    ).toEqual([
+      "You fire 3 shots. They all miss.",
+      "2 of your shots hit. Nobody falls.",
+      "The Civil Apology fires on the crew. You have lost one hand.",
+      "1 of the Civil Apology's 3 shots go through your sails: 7% worse.",
+    ]);
+    // Nothing left to tear is nothing torn.
+    const bare = { ...fired, aim: "rig", hits: 2, lost: 0 } as const;
+    expect(lines({ ...bare, who: 0, at: 1 }, { ...bare, who: 1, at: 0 })).toEqual([
+      "2 of your shots go through where the sails were.",
+      "The Civil Apology fires at where your sails were.",
+    ]);
+  });
+
+  it("puts your losses first in a boarding, whoever started it", () => {
+    const boarded = { what: "boarded", won: false, lost: 2, felled: 1 } as const;
+    expect(lines({ ...boarded, who: 0, at: 1 })[0]).toContain(
+      "You lose 2 hands; they lose one hand",
+    );
+    expect(lines({ ...boarded, who: 1, at: 0 })[0]).toContain(
+      "You lose one hand; they lose 2 hands",
+    );
+  });
+
+  it("keeps the same key for a line as it grows", () => {
+    const keys = (...notes: BattleNote[]) => logLines(having(...notes)).map((l) => l.key);
+    expect(keys(step(0), step(0))).toEqual(keys(step(0)));
+  });
+
+  it("has the last thing that happened, and whose doing it was", () => {
+    expect(happened(having({ what: "round", round: 1 }))).toBeNull();
+    const last = happened(having(step(0), { what: "braced", who: 1 }, { what: "round", round: 2 }));
+    expect(last).toMatchObject({
+      side: "them",
+      text: "The crew of the Civil Apology gets down behind the rail.",
+    });
+  });
+
+  it("shows damage over the ship that took it", () => {
+    const fired = { what: "fired", who: 0, at: 1, aim: "rig", shots: 3, hits: 1, lost: 7 } as const;
+    expect(flashOf(fired)).toEqual({ over: 1, text: "sails −7%" });
+    expect(flashOf({ ...fired, hits: 0 })?.text).toBe("missed");
+    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9 })).toMatchObject({ over: 0 });
+    // Not "+0%", nor more digits than anybody wants.
+    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 0.4 })?.text).toBe("mended");
+    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9.7 })?.text).toBe("+9%");
+    expect(flashOf(step(0))).toBeNull();
+  });
+});

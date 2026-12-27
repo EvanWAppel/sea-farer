@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { arcs, coastPath, outlineOf, shotLines } from "../../src/render/hexes";
+import { ahead, FACINGS, type Facing, hexesWithin, hexPoint } from "../../src/sim/hex";
+
+const at = { q: 0, r: 0 };
+
+describe("drawing hexes", () => {
+  it("draws one line around a group, not around each hex", () => {
+    expect(outlineOf([at]).map((l) => l.length)).toEqual([6]);
+    expect(outlineOf([at, ahead(at, 0)]).map((l) => l.length)).toEqual([10]);
+    expect(outlineOf([at, { q: 4, r: 0 }]).map((l) => l.length)).toEqual([6, 6]);
+    // A ring has an inside and an outside.
+    const ring = FACINGS.map((f) => ahead(at, f));
+    expect(
+      outlineOf(ring)
+        .map((l) => l.length)
+        .sort((a, b) => a - b),
+    ).toEqual([6, 18]);
+    expect(coastPath(ring).match(/Z/g)).toHaveLength(2);
+  });
+
+  it("keeps the arcs to the hexes in range, with the sides and the ends apart", () => {
+    // Points of each wedge, as [x, y].
+    const wedges = (path: string) =>
+      path
+        .split("Z")
+        .filter(Boolean)
+        .map((w) =>
+          [...w.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]),
+        );
+    const inside = (path: string, { x, y }: { x: number; y: number }) =>
+      wedges(path).some((w) => {
+        let odd = false;
+        for (let i = 0, j = w.length - 1; i < w.length; j = i++) {
+          const [[ax, ay], [bx, by]] = [w[i] as [number, number], w[j] as [number, number]];
+          if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
+        }
+        return odd;
+      });
+    const { sides, ends } = arcs(2);
+    const near = hexesWithin(2).filter((h) => h.q !== 0 || h.r !== 0);
+    // Nudged, because some middles lie exactly on the line between side and end.
+    const nudge = (f: { q: number; r: number }) => {
+      const p = hexPoint(f);
+      return { x: p.x + 0.003, y: p.y + 0.007 };
+    };
+    for (const h of near) expect(inside(sides, nudge(h)) || inside(ends, nudge(h))).toBe(true);
+    for (const h of hexesWithin(4)) {
+      const far = !hexesWithin(2).some((n) => n.q === h.q && n.r === h.r);
+      if (far) expect(inside(sides, nudge(h)) || inside(ends, nudge(h))).toBe(false);
+    }
+    const toward = (f: Facing) => nudge(ahead(at, f));
+    expect([0, 1, 2, 3, 4, 5].map((f) => inside(sides, toward(f as Facing)))).toEqual([
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("draws as many shots reaching the target as hit it, and the rest past it", () => {
+    const [gun, over] = [
+      { x: 1, y: 2 },
+      { x: 4, y: 6 },
+    ];
+    const lines = shotLines(gun, over, 5, 2);
+    expect(lines.map((l) => l.hit)).toEqual([true, true, false, false, false]);
+    for (const { from, to, hit } of lines) {
+      const far = Math.hypot(to.x - from.x, to.y - from.y);
+      if (hit) expect(far).toBeCloseTo(5);
+      else expect(far).toBeGreaterThan(5.8);
+      expect(Math.hypot(from.x - gun.x, from.y - gun.y)).toBeLessThan(0.3);
+    }
+  });
+});

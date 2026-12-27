@@ -1,23 +1,17 @@
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
 import { currentAt, windAt } from "../sim/fields";
-import { type Game, handlingOf, secondsOf } from "../sim/game";
+import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
-import { offWind, type Ship } from "../sim/sailing";
+import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
+import type { Boat } from "../sim/state";
 import { coastRadius, type Island, islandById, type World } from "../sim/world";
+import { drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { borders, regionCells } from "./cells";
-import { drawFlag, drawSite } from "./marks";
-
-const INK = "#2b3a42";
-const PAPER = "#efe4c9";
-const LAND = "#f6ebcf";
-const RED = "#b5482f";
-const GLOW = "#1f9e96";
-const FOAM = "#f4fbf6";
-const SPACE = "#10181d";
-const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
+import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
+import { drawFlag, drawHarbour, drawSite } from "./marks";
 
 /** Below this zoom the chart names regions; above it, islands. */
 const NAMES_ZOOM = 0.16;
@@ -41,6 +35,8 @@ export interface Scene {
   /** The ship as drawn this frame, between two ticks. */
   ship: Ship;
   wake: readonly Vec[];
+  /** Other boats in sight, also between two ticks. */
+  boats: readonly Boat[];
   game: Game;
   /** Device pixels per CSS pixel. */
   dpr: number;
@@ -140,10 +136,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   useScreen();
   drawSites(ctx, scene, time);
   useWorld();
-  drawShip(ctx, scene, time);
+  drawBoats(ctx, scene.boats, game, camera);
+  drawShip(ctx, scene.ship, game, camera.zoom);
 
   useScreen();
   drawNames(ctx, art, scene, near);
+  drawBoatNames(ctx, scene.boats, camera);
 }
 
 function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {
@@ -439,73 +437,6 @@ function drawSites(ctx: CanvasRenderingContext2D, { camera, game }: Scene, time:
   }
 }
 
-function drawShip(
-  ctx: CanvasRenderingContext2D,
-  { ship, camera, game }: Scene,
-  time: number,
-): void {
-  const size = Math.max(1.5, 0.62 / camera.zoom);
-  ctx.save();
-  ctx.translate(ship.x, ship.y);
-  ctx.rotate(ship.heading);
-  ctx.scale(size, size);
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.5;
-
-  ctx.fillStyle = RED;
-  ctx.beginPath();
-  ctx.moveTo(19, 0);
-  ctx.quadraticCurveTo(8, -8.5, -14, -6.5);
-  ctx.lineTo(-14, 6.5);
-  ctx.quadraticCurveTo(8, 8.5, 19, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#d9b98a";
-  ctx.beginPath();
-  ctx.ellipse(-3, 0, 8.5, 3.6, 0, 0, TAU);
-  ctx.fill();
-
-  // The boom swings away from the wind: nearly fore-and-aft going upwind, square running before it.
-  const wind = windAt(game.world.wind, ship, time);
-  const toWind = wrap(wind.to - ship.heading);
-  const off = Math.abs(offWind(ship, wind));
-  // Pointed too close to the wind, the sail streams out behind and flaps.
-  const slack = (off * 180) / Math.PI <= handlingOf(game).noSail;
-  const boom = slack
-    ? toWind + Math.sin(time * 9) * 0.12
-    : Math.PI - Math.sign(Math.sin(toWind) || 1) * (0.15 + (off / Math.PI) * 1.25);
-  const length = [9, 15, 22][ship.sail] as number;
-  const mast = { x: 4, y: 0 };
-  const end = { x: mast.x + Math.cos(boom) * length, y: mast.y + Math.sin(boom) * length };
-  if (ship.sail > 0) {
-    const belly = slack ? 0 : 3 + ship.sail * 3;
-    const flap = slack ? Math.sin(time * 13) * 5 : 0;
-    ctx.fillStyle = "#fffaf0";
-    ctx.beginPath();
-    ctx.moveTo(mast.x, mast.y);
-    ctx.quadraticCurveTo(
-      (mast.x + end.x) / 2 + Math.cos(toWind) * belly - Math.sin(boom) * flap,
-      (mast.y + end.y) / 2 + Math.sin(toWind) * belly + Math.cos(boom) * flap,
-      end.x,
-      end.y,
-    );
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(mast.x, mast.y);
-  ctx.lineTo(end.x, end.y);
-  ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.arc(mast.x, mast.y, 1.8, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawNames(
   ctx: CanvasRenderingContext2D,
   art: ChartArt,
@@ -531,15 +462,27 @@ function drawNames(
   flag(game.home, RED);
   for (const { to } of game.trades) if (to !== null) flag(to, GLOW);
 
+  const harbours = new Set(game.world.ports.map((p) => p.island));
   ctx.fillStyle = INK;
   if (camera.zoom >= NAMES_ZOOM) {
     ctx.font = `italic 16px ${SERIF}`;
     for (const { island } of near) {
       const s = toScreen(camera, island);
-      write(island.name, s.x, s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 24);
+      const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 24;
+      write(island.name, s.x, y);
+      if (!harbours.has(island.id)) continue;
+      const wide = ctx.measureText(island.name).width;
+      ctx.fillRect(s.x - wide / 2, y + 5, wide, 1.2);
+      drawHarbour(ctx, s.x - wide / 2 - 15, y - 5, 1);
     }
     return;
   }
+  for (const { island } of near) {
+    if (!harbours.has(island.id)) continue;
+    const s = toScreen(camera, island);
+    drawHarbour(ctx, s.x, s.y, 0.8);
+  }
+  ctx.fillStyle = INK;
   ctx.font = `italic 13px ${SERIF}`;
   const charted = new Set(art.world.islands.filter((i) => i.seen).map((i) => i.region));
   for (const region of art.world.regions) {

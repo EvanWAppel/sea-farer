@@ -1,15 +1,16 @@
 /** Goods and recipes. Names and descriptions drafted by Claude for Evan's edit (T-208). */
 
+/** `value` is what one is worth in coin where it is neither short nor plentiful. */
 export const GOODS = {
-  timber: { name: "Timber", weight: 2 },
-  fibre: { name: "Fibre", weight: 1 },
-  ore: { name: "Ore", weight: 3 },
-  provisions: { name: "Provisions", weight: 1 },
-  salvage: { name: "Salvage", weight: 2 },
-  glow: { name: "Glow", weight: 1 },
-  planks: { name: "Planks", weight: 1 },
-  canvas: { name: "Canvas", weight: 1 },
-  metal: { name: "Metal", weight: 2 },
+  timber: { name: "Timber", weight: 2, value: 3 },
+  fibre: { name: "Fibre", weight: 1, value: 2 },
+  ore: { name: "Ore", weight: 3, value: 4 },
+  provisions: { name: "Provisions", weight: 1, value: 2 },
+  salvage: { name: "Salvage", weight: 2, value: 9 },
+  glow: { name: "Glow", weight: 1, value: 14 },
+  planks: { name: "Planks", weight: 1, value: 6 },
+  canvas: { name: "Canvas", weight: 1, value: 5 },
+  metal: { name: "Metal", weight: 2, value: 9 },
 } as const;
 
 export type Good = keyof typeof GOODS;

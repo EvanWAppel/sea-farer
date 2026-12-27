@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DISC, SKIFF, WIND } from "../../src/content/tuning";
+import { HULLS } from "../../src/content/hulls";
+import { DISC, WIND } from "../../src/content/tuning";
 import { currentAt, windAt } from "../../src/sim/fields";
 import { generateWorld } from "../../src/sim/world";
 
@@ -38,8 +39,8 @@ describe("current", () => {
   });
 
   it("is gentle where there is land and beats a starter skiff at the edge", () => {
-    expect(speedAt(DISC.radius * 0.5)).toBeLessThan(SKIFF.speed * 0.1);
-    expect(speedAt(DISC.radius * DISC.landLimit)).toBeLessThan(SKIFF.speed * 0.55);
-    expect(currentAt({ x: DISC.radius, y: 0 }).x).toBeGreaterThan(SKIFF.speed);
+    expect(speedAt(DISC.radius * 0.5)).toBeLessThan(HULLS.skiff.speed * 0.1);
+    expect(speedAt(DISC.radius * DISC.landLimit)).toBeLessThan(HULLS.skiff.speed * 0.55);
+    expect(currentAt({ x: DISC.radius, y: 0 }).x).toBeGreaterThan(HULLS.skiff.speed);
   });
 });

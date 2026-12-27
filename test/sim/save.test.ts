@@ -1,0 +1,313 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { FIELD } from "../../src/content/battle";
+import { GOOD_IDS } from "../../src/content/goods";
+import { HULLS } from "../../src/content/hulls";
+import { GEAR, RIG, START } from "../../src/content/tuning";
+import { type Game, newGame, obey } from "../../src/sim/game";
+import { next, pick, seedRng } from "../../src/sim/rng";
+import { parseSave, SaveError, writeSave } from "../../src/sim/save";
+import { islandById } from "../../src/sim/world";
+import { anchorBy, run } from "../helpers/game";
+import { battleGame, meetingGame, richGame } from "../helpers/saves";
+
+// biome-ignore lint/suspicious/noExplicitAny: the point is to put anything anywhere.
+type Loose = any;
+
+const fixture = (name: string) =>
+  readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
+
+describe("saves from older versions", () => {
+  it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
+    const game = parseSave(fixture(name));
+    expect(game).toMatchObject({ coin: START.coin, boats: [], meeting: null, battle: null });
+    expect(game.ship).toMatchObject({ kind: "skiff", rig: RIG.max });
+    expect(game.world.ports.length).toBeGreaterThan(5);
+    expect(parseSave(fixture(name))).toEqual(game);
+
+    run(game, 1500, [{ type: "sail", set: 2 }]);
+    const [port] = game.world.ports;
+    if (!port) throw new Error("no ports");
+    anchorBy(game, islandById(game.world, port.island));
+    expect(obey(game, { type: "sell", good: "provisions", amount: 1 })).toHaveLength(1);
+    const text = writeSave(game);
+    expect(JSON.parse(text).version).toBe(3);
+    expect(parseSave(text)).toEqual(game);
+  });
+
+  it("version 2 keeps everything it had", () => {
+    const before = JSON.parse(fixture("save-v2")).game;
+    const after = parseSave(fixture("save-v2"));
+    // The save this was made from has something in each of these.
+    expect(before.ship.gear).toHaveLength(2);
+    expect(before.trades).toHaveLength(3);
+    expect(before.job && before.work && before.ship.hold.salvage > 0).toBeTruthy();
+    const { ports, ...world } = after.world;
+    const { kind, rig, ...ship } = after.ship;
+    const { coin, boats, nextBoat, quiet, meeting, battle, ...rest } = after;
+    expect({ ...rest, ship, world }).toEqual(before);
+  });
+
+  it("are refused with a reason when the planet or the ship is damaged", () => {
+    const cases: [(g: Loose) => void, RegExp][] = [
+      [(g) => Object.assign(g, { world: null }), /damaged \(world\)/],
+      [(g) => Object.assign(g, { ship: 4 }), /damaged \(ship\)/],
+      [(g) => Object.assign(g, { home: 9999 }), /damaged \(home\)/],
+      [(g) => Object.assign(g.world, { islands: [null, 7] }), /damaged \(islands\)/],
+      [(g) => Object.assign(g.world, { regions: [{}] }), /damaged \(regions\)/],
+      [(g) => Object.assign(g.world, { wind: 3 }), /damaged \(wind\)/],
+    ];
+    for (const name of ["save-v1", "save-v2"])
+      for (const [change, why] of cases) {
+        const file = JSON.parse(fixture(name));
+        change(file.game);
+        expect(() => parseSave(JSON.stringify(file)), `${name} ${change}`).toThrow(why);
+      }
+  });
+});
+
+describe("a rich game", () => {
+  it.each([
+    ["at sea", richGame],
+    ["in a meeting", meetingGame],
+    ["in a battle", battleGame],
+  ])("comes back exactly as it was: %s", (_, make) => {
+    const game = make();
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("carries on exactly as it would have", () => {
+    const a = richGame();
+    a.boats = [];
+    const b = parseSave(writeSave(a));
+    expect(run(a, 1500)).toEqual(run(b, 1500));
+    expect(b).toEqual(a);
+  });
+
+  it("may have won its fight, or be left holding more than its room", () => {
+    const won = battleGame();
+    for (const f of won.battle?.fighters.slice(1) ?? []) f.out = "struck";
+    Object.assign(won.battle ?? {}, { stage: "spoils" });
+    // They can lose every hand; the player can't.
+    Object.assign(won.boats[0]?.ship ?? {}, { hands: 0, rig: 0 });
+    expect(parseSave(writeSave(won))).toEqual(won);
+
+    const laden = richGame();
+    for (const good of GOOD_IDS) laden.ship.hold[good] = 0;
+    laden.ship.hold.fibre = HULLS.cutter.hold + GEAR.holdRoom;
+    expect(() => parseSave(writeSave(laden))).not.toThrow();
+  });
+});
+
+type Damage = [string, (g: Loose) => void];
+
+/** One for each rule: what to break, and the reason given. */
+const AT_SEA: Damage[] = [
+  ["coin", (g) => (g.coin = -1)],
+  ["coin", (g) => (g.coin = 2.5)],
+  ["coin", (g) => (g.coin = 1e12)],
+  ["coin", (g) => delete g.coin],
+  ["stores", (g) => (g.stores.ore = 1e9)],
+  ["ship kind", (g) => (g.ship.kind = "constructor")],
+  ["ship kind", (g) => (g.ship.kind = "raft")],
+  ["ship kind", (g) => delete g.ship.kind],
+  ["rig", (g) => (g.ship.rig = -1)],
+  ["rig", (g) => (g.ship.rig = 101)],
+  ["rig", (g) => delete g.ship.rig],
+  ["crew", (g) => (g.ship.hands = 11)],
+  ["crew", (g) => (g.ship.hands = 0)],
+  // Nine hands fit in a cutter and not in a skiff.
+  ["crew", (g) => (g.ship.kind = "skiff")],
+  ["cargo", (g) => (g.ship.hold.fibre = 200)],
+  ["cargo", (g) => (Object.assign(g.ship, { kind: "skiff", hands: 3 }).hold.fibre = 80)],
+  ["ports", (g) => delete g.world.ports],
+  ["ports", (g) => (g.world.ports[0] = null)],
+  ["ports", (g) => (g.world.ports[0].island = 99_999)],
+  ["ports", (g) => (g.world.ports[0].island = g.home)],
+  ["ports", (g) => (g.world.ports[1].island = g.world.ports[0].island)],
+  ["ports", (g) => (g.world.ports[0].stock.ore = -1)],
+  ["ports", (g) => (g.world.ports[0].stock.ore = 1.5)],
+  ["ports", (g) => (g.world.ports[0].stock.ore = 1e9)],
+  ["ports", (g) => delete g.world.ports[0].stock.ore],
+  ["ports", (g) => (g.world.ports[0].usual.ore = 0)],
+  ["ports", (g) => (g.world.ports[0].usual.ore = "some")],
+  ["ports", (g) => (g.world.ports[0].makes = ["cheese"])],
+  ["ports", (g) => (g.world.ports[0].makes = ["ore", "ore"])],
+  ["ports", (g) => (g.world.ports[0].lacks = "ore")],
+  ["ports", (g) => Object.assign(g.world.ports[0], { makes: ["ore"], lacks: ["ore"] })],
+  ["boats", (g) => (g.boats = {})],
+  ["boats", (g) => (g.boats = Array(201).fill(g.boats[0]))],
+  ["boats", (g) => (g.boats[1].id = g.boats[0].id)],
+  ["boats", (g) => (g.nextBoat = 5)],
+  ["boats", (g) => (g.quiet = 1e9)],
+  ["boats", (g) => (g.nextBoat = null)],
+  ["boats", (g) => (g.boats[0].id = -1)],
+  ["boats", (g) => (g.boats[0].kind = "toString")],
+  ["boats", (g) => (g.boats[0].name = 7)],
+  ["boats", (g) => (g.boats[0].coin = -3)],
+  ["boats", (g) => (g.boats[0].bound = {})],
+  ["boats", (g) => (g.boats[0].bound.x = 16_800)],
+  ["boats", (g) => (g.boats[0].bound.island = 99_999)],
+  ["boats", (g) => (g.boats[0].mood = "cross")],
+  ["boats", (g) => (g.boats[0].shy = null)],
+  ["another boat's ship", (g) => (g.boats[0].ship.x = 1e6)],
+  ["another boat's ship", (g) => (g.boats[0].ship = null)],
+  ["another boat's ship kind", (g) => (g.boats[0].ship.kind = "hasOwnProperty")],
+  ["another boat's crew", (g) => (g.boats[1].ship.hands = 11)],
+  ["another boat's rig", (g) => (g.boats[1].ship.rig = 1e4)],
+  ["another boat's cargo", (g) => (g.boats[1].ship.hold.ore = 90)],
+  ["meeting", (g) => delete g.meeting],
+  ["battle", (g) => delete g.battle],
+];
+
+const MEETING: Damage[] = [
+  ["meeting", (g) => (g.meeting.boat = 4)],
+  ["meeting", (g) => (g.meeting.boat = null)],
+  ["meeting", (g) => (g.meeting.by = "nobody")],
+  ["meeting", (g) => (g.meeting.toll = -5)],
+  ["meeting", (g) => delete g.meeting.toll],
+  ["meeting", (g) => (g.meeting.talked = 1)],
+  ["meeting", (g) => delete g.meeting.demanded],
+  ["meeting", (g) => (g.battle = battleGame().battle)],
+];
+
+const BATTLE: Damage[] = [
+  ["battle", (g) => (g.battle = "ongoing")],
+  ["battle land", (g) => (g.battle.land[0] = { q: FIELD.radius, r: 1 })],
+  ["battle land", (g) => (g.battle.land[0] = { q: 0.5, r: 1 })],
+  ["battle land", (g) => (g.battle.land = null)],
+  [
+    "battle land",
+    (g) => (g.battle.land = Array(3 * FIELD.radius * (FIELD.radius + 1) + 2).fill({ q: 0, r: 0 })),
+  ],
+  ["battle wind", (g) => (g.battle.wind.to = 6)],
+  ["battle wind", (g) => (g.battle.wind.strength = 1.5)],
+  ["battle wind", (g) => delete g.battle.wind],
+  ["battle drift", (g) => (g.battle.drift.every = 0)],
+  ["battle drift", (g) => (g.battle.drift.to = -1)],
+  ["battle drift", (g) => delete g.battle.drift],
+  ["fighters", (g) => g.battle.fighters.splice(1)],
+  ["fighters", (g) => g.battle.fighters.reverse()],
+  ["fighters", (g) => (g.battle.fighters[0].side = "them")],
+  ["fighters", (g) => (g.battle.fighters[1].boat = null)],
+  ["fighters", (g) => (g.battle.fighters[1].boat = 4)],
+  ["fighters", (g) => (g.battle.fighters[1].boat = 5)],
+  ["fighters", (g) => (g.battle.fighters = Array(9).fill(g.battle.fighters[0]))],
+  ["fighters", (g) => (g.battle.fighters[1].side = "us")],
+  ["fighters", (g) => (g.battle.fighters[1].at = { q: FIELD.radius, r: 4 })],
+  ["fighters", (g) => (g.battle.fighters[1].facing = 1.5)],
+  ["fighters", (g) => (g.battle.fighters[1].moves = 5)],
+  ["fighters", (g) => (g.battle.fighters[1].moves = -1)],
+  ["fighters", (g) => (g.battle.fighters[1].most = 1e9)],
+  ["fighters", (g) => (g.battle.fighters[1].acted = null)],
+  ["fighters", (g) => delete g.battle.fighters[1].braced],
+  ["fighters", (g) => (g.battle.fighters[1].began = 11)],
+  ["fighters", (g) => (g.battle.fighters[1].out = "bored")],
+  ["battle turn", (g) => (g.battle.turn = 3)],
+  ["battle turn", (g) => (g.battle.turn = -1)],
+  ["battle round", (g) => (g.battle.round = 1e9)],
+  ["battle round", (g) => (g.battle.round = 1.5)],
+  ["battle stage", (g) => (g.battle.stage = "parley")],
+  ["battle stage", (g) => (g.battle.stage = "spoils")],
+  // One struck, one still fighting.
+  [
+    "battle stage",
+    (g) => (Object.assign(g.battle, { stage: "spoils" }).fighters[1].out = "struck"),
+  ],
+  // Nobody left whose turn it could be.
+  ["battle stage", (g) => (g.battle.fighters[0].out = "fled")],
+  ["battle stage", (g) => (Object.assign(g.battle, { turn: 1 }).fighters[1].out = "struck")],
+  [
+    "battle stage",
+    (g) => {
+      for (const f of g.battle.fighters.slice(1)) f.out = "fled";
+    },
+  ],
+  ["battle log", (g) => (g.battle.log = Array(61).fill({ what: "round", round: 1 }))],
+  ["battle log", (g) => (g.battle.log = "a long story")],
+  ["battle log", (g) => (g.battle.log[0].what = "constructor")],
+  ["battle log", (g) => (g.battle.log[0].round = "two")],
+  ["battle log", (g) => (g.battle.log[1].to = null)],
+  ["battle log", (g) => (g.battle.log[1].facing = 9)],
+  ["battle log", (g) => delete g.battle.log[2].facing],
+  ["battle log", (g) => (g.battle.log[3].from = { q: 9, r: 9 })],
+  ["battle log", (g) => (g.battle.log[4].at = 3)],
+  ["battle log", (g) => (g.battle.log[4].aim = "hull")],
+  ["battle log", (g) => (g.battle.log[4].lost = -1)],
+  ["battle log", (g) => (g.battle.log[5].who = null)],
+  ["battle log", (g) => (g.battle.log[6].part = "crew")],
+  ["battle log", (g) => (g.battle.log[6].by = "lots")],
+  ["battle log", (g) => (g.battle.log[7].won = 0)],
+  ["battle log", (g) => (g.battle.log[7].at = 77)],
+];
+
+describe("damaged saves", () => {
+  it.each([
+    ["at sea", richGame, AT_SEA],
+    ["in a meeting", meetingGame, MEETING],
+    ["in a battle", battleGame, BATTLE],
+  ] as const)("are each refused for the right reason: %s", (_, make, cases) => {
+    const good = JSON.parse(writeSave(make()));
+    for (const [why, change] of cases) {
+      const file = structuredClone(good);
+      change(file.game);
+      let said = "nothing";
+      try {
+        parseSave(JSON.stringify(file));
+      } catch (e) {
+        if (!(e instanceof SaveError)) throw e;
+        said = e.message;
+      }
+      expect(said, String(change)).toBe(`That save is damaged (${why}).`);
+    }
+  });
+
+  it("anything that is let in can be played", () => {
+    const rng = seedRng("vandal");
+    const good = JSON.parse(writeSave(richGame()));
+    // Only the first few of a long list: the rest are the same.
+    const paths: string[][] = [];
+    const explore = (v: Loose, path: string[]) => {
+      paths.push(path);
+      if (typeof v === "object" && v !== null)
+        for (const key of Object.keys(v).slice(0, 12)) explore(v[key], [...path, key]);
+    };
+    for (const key of Object.keys(good.game)) explore(good.game[key], [key]);
+    const odd = [null, -1, 0, 0.5, 3, 1e6, 1e300, "ore", "__proto__", true, [], {}];
+    let played = 0;
+    for (let i = 0; i < 100; i++) {
+      const file = structuredClone(good);
+      const path = pick(rng, paths);
+      let at = file.game;
+      for (const key of path.slice(0, -1)) at = at[key];
+      if (next(rng) < 0.2) delete at[path.at(-1) as string];
+      else at[path.at(-1) as string] = pick(rng, odd);
+      let game: Game;
+      try {
+        game = parseSave(JSON.stringify(file));
+      } catch (e) {
+        expect(e, path.join(".")).toBeInstanceOf(SaveError);
+        continue;
+      }
+      played++;
+      run(game, 40);
+      game.work = null;
+      const [port] = game.world.ports;
+      if (port) anchorBy(game, islandById(game.world, port.island));
+      for (const good of GOOD_IDS) {
+        obey(game, { type: "sell", good, amount: 5 });
+        obey(game, { type: "buy", good, amount: 5 });
+      }
+      obey(game, { type: "repair" });
+      expect(() => parseSave(writeSave(game)), path.join(".")).not.toThrow();
+    }
+    expect(played).toBeGreaterThan(10);
+  });
+
+  it("a new game is sound, whatever it is called", () => {
+    for (const seed of ["", "constructor", "Brim Major", "🐚"]) {
+      const game = newGame(seed);
+      expect(parseSave(writeSave(game))).toEqual(game);
+    }
+  });
+});

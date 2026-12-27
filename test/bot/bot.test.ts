@@ -12,3 +12,12 @@ describe("a whole M2 game", () => {
     expect(report.trips).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("a whole M3 game", () => {
+  it.each(["crew-17", "crew-20"])("goes on to fight, and to take a bigger ship: %s", (seed) => {
+    const report = play(seed, ["muskets"], 2, 70, true);
+    expect(report.stuck).toBeNull();
+    expect(report.fights.won).toBeGreaterThan(0);
+    expect(report.bigger).not.toBeNull();
+  });
+});

@@ -26,9 +26,9 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 
 Build times are estimates of Claude's own working time, including running the checks and one round of
 review fixes: about 8 hours in total. They will be off for milestones where playtesting changes the
-design. The calendar is set by the right-hand column, so the plan is one milestone per sitting, and
-nothing starts on the next until the last one has been played. M4 is the point to stop and rethink
-if it isn't fun yet.
+design. The calendar is set by the right-hand column. On 2026-12-26 Evan asked for M3 onward to be built
+ahead of the playtests (D-015): each milestone is a branch on top of the last, with its own PR, and still
+closes only when Evan has played it. M4 is still the point to stop and rethink if it isn't fun yet.
 
 ---
 
@@ -87,19 +87,19 @@ New:
 
 ## M3 · First Blood
 *Done when* an armed skiff can hail, trade with, beat, take or lose to a boat of similar level.
-- [ ] T-301 Other boats: traders and pirates that sail by the player's rules; level matching
-- [ ] T-302 Hailing: trade, talk, demand, attack, leave; being hailed
-- [ ] T-303 Hex map built from the surrounding sea
-- [ ] T-304 Battle rules: movement, facing, wind, arcs, range; muskets shred sails and thin crews
-- [ ] T-305 Battle actions: fire, brace, repair, board, run
-- [ ] T-312 Hull, sails and crew damage in words, with bars, in and out of battle
-- [ ] T-313 Boarding, and commandeering anything you can beat; each hull needs enough hands to sail
-- [ ] T-314 The second hull class, the Cutter, so there is something bigger to take
-- [ ] T-306 Battle opponent, with tests on set positions
-- [ ] T-307 Battle screen: reachable hexes, arcs, odds, log
-- [ ] T-308 Outcomes: sink, loot, release; losing your ship and washing up
-- [ ] T-309 Bot fights thousands of battles: win rates by level and by who moves first
-- [ ] T-310 Coin, and independent islands with ports that trade and repair; washing up at the nearest
+- [x] T-301 Other boats: traders and pirates that sail by the player's rules; level matching
+- [x] T-302 Hailing: trade, talk, demand, attack, leave; being hailed
+- [x] T-303 Hex map built from the surrounding sea
+- [x] T-304 Battle rules: movement, facing, wind, arcs, range; muskets shred sails and thin crews
+- [x] T-305 Battle actions: fire, brace, repair, board, run
+- [x] T-312 Hull, sails and crew damage in words, with bars, in and out of battle
+- [x] T-313 Boarding, and commandeering anything you can beat; each hull needs enough hands to sail
+- [x] T-314 The second hull class, the Cutter, so there is something bigger to take
+- [x] T-306 Battle opponent, with tests on set positions
+- [x] T-307 Battle screen: reachable hexes, arcs, odds, log
+- [x] T-308 Outcomes: sink, loot, release; losing your ship and washing up
+- [x] T-309 Bot fights thousands of battles: win rates by level and by who moves first
+- [x] T-310 Coin, and independent islands with ports that trade and repair; washing up at the nearest
 - [ ] T-311 Evan's playtest
 
 ## M4 · Planted Flag

@@ -1,0 +1,232 @@
+/** Who else is afloat. Words drafted by Claude for Evan's edit (T-311). */
+import type { Good } from "./goods";
+import type { HullId } from "./hulls";
+
+type OuterRing = "inner" | "middle" | "rim";
+
+export interface BoatClass {
+  name: string;
+  about: string;
+  /** Chance of each hull, by ring. Only hulls the player could face at their level are used. */
+  hulls: Record<OuterRing, Partial<Record<HullId, number>>>;
+  /** Coin it carries, for a skiff. Bigger hulls carry more. */
+  coin: readonly [number, number];
+  /** Chance that it is armed. */
+  armed: number;
+  /** Whether it hails the player to ask for money. */
+  tolls: boolean;
+  /** How full the hold is, from least to most, and how likely each good is to be in it, by ring. */
+  laden: readonly [number, number];
+  cargo: Record<OuterRing, Partial<Record<Good, number>>>;
+}
+
+export const BOATS = {
+  trader: {
+    name: "Trader",
+    about: "Carries things from where they are to where they are not.",
+    hulls: {
+      inner: { skiff: 3, cutter: 1 },
+      middle: { skiff: 1, cutter: 2 },
+      rim: { cutter: 1 },
+    },
+    coin: [15, 40],
+    armed: 0.35,
+    tolls: false,
+    laden: [0.3, 0.8],
+    cargo: {
+      inner: { timber: 3, fibre: 3, ore: 2, provisions: 3, planks: 2, canvas: 2, metal: 1 },
+      middle: { ore: 2, provisions: 2, planks: 2, canvas: 2, metal: 2, salvage: 1, glow: 1 },
+      rim: { provisions: 3, canvas: 1, metal: 2, salvage: 2, glow: 3 },
+    },
+  },
+  pirate: {
+    name: "Pirate",
+    about: "Also a trader, in a sense they are happy to explain.",
+    hulls: {
+      inner: { skiff: 4, cutter: 1 },
+      middle: { skiff: 2, cutter: 2 },
+      rim: { cutter: 1 },
+    },
+    coin: [10, 30],
+    armed: 1,
+    tolls: true,
+    laden: [0.1, 0.4],
+    cargo: {
+      inner: { provisions: 3, planks: 1, canvas: 2, metal: 1, salvage: 1 },
+      middle: { provisions: 2, canvas: 1, metal: 2, salvage: 2, glow: 1 },
+      rim: { provisions: 2, metal: 1, salvage: 2, glow: 3 },
+    },
+  },
+} as const satisfies Record<string, BoatClass>;
+
+export type BoatKind = keyof typeof BOATS;
+export const BOAT_KINDS = Object.keys(BOATS) as BoatKind[];
+
+/** *Start values*, tuned by playtest and the bot. */
+export const TRAFFIC = {
+  /** Boats kept afloat around the player, by ring. */
+  boats: { hub: 6, inner: 7, middle: 9, rim: 8 },
+  /** Share of them that are pirates. */
+  pirates: { hub: 0, inner: 0.25, middle: 0.4, rim: 0.5 },
+  /** They appear this far off, out of sight, and are forgotten past `gone`. */
+  appear: [2600, 5200],
+  gone: 7500,
+  /** This much open water around the place they appear, or are bound for. */
+  clear: 150,
+  /** They only go to places within this share of the disc's radius, and are dropped past `lost`. */
+  safe: 0.78,
+  lost: 0.9,
+  /** In sight of the player, they are kept until this near the rim. */
+  over: 0.97,
+  /** How far off a boat can be made out. */
+  sight: 2000,
+  /** Alongside: close enough to talk. */
+  hail: 260,
+  /** A pirate that likes its chances gives chase from here, and gives up past `shake`. */
+  chase: 1300,
+  shake: 2100,
+  /** A pirate likes its chances against anyone it is at least this many times as strong as. */
+  bold: 0.9,
+  /** Days a boat leaves the player alone after dealing with them. */
+  shy: 3,
+  /** Days until any other pirate tries. */
+  quiet: 1,
+  /** How strong they are next to the player, from weakest to strongest, by ring. */
+  match: { hub: [0.4, 0.8], inner: [0.45, 1.05], middle: [0.6, 1.4], rim: [0.8, 2] },
+  /** The worst their hulls and sails can be, to make a match. Sound is 100. */
+  worn: 45,
+  /** Traders pick from this many of the nearest ports, and stay about this many days in each. */
+  calls: 4,
+  stay: 0.4,
+  /** With no ports to go to, an island this big will do. */
+  haven: 150,
+  /** Pirates go from point to point, this far from the middle of the player's region. */
+  prowl: 3200,
+  /** Ticks between a boat's thoughts about its course, */
+  think: 30,
+  /** and while it is turning faster than this many radians a second. */
+  turning: 3,
+  swinging: 0.15,
+} as const;
+
+export const HAGGLE = {
+  /** Traders at sea charge this much over the ordinary value, and pay this much of it. */
+  asks: 1.35,
+  gives: 0.7,
+  /** A pirate wants this share of the player's coin, but at least `least`. */
+  toll: 0.4,
+  least: 8,
+  /** Demanding: they always give in at this many times their strength, and never below `never`. */
+  sure: 2.2,
+  never: 0.7,
+  /** Other boats have heard of islands up to this far away, and mention one of the nearest few. */
+  hearsay: 7000,
+  mentions: 3,
+} as const;
+
+/** How strong they look, by how many times the player's strength they have at least. */
+export const LOOKS: readonly (readonly [number, string])[] = [
+  [1.8, "Leave them to it"],
+  [1.2, "Stronger than you"],
+  [0.8, "About your size"],
+  [0.45, "Weaker than you"],
+  [0, "Held together by optimism"],
+];
+
+/** One word from each makes a boat's name. */
+export const BOAT_NAMES = {
+  first: ["Prudent", "Second", "Reluctant", "Good", "Late", "Patient", "Other", "Sudden", "Civil"],
+  last: ["Margaret", "Offer", "Intention", "Heron", "Apology", "Interval", "Ledger", "Tuesday"],
+} as const;
+
+/** What is said alongside. Any line of a list will do. */
+export const MEETING_WORDS = {
+  /** When the player hails them. */
+  greeting: {
+    trader: [
+      "They slow down, in case it is money.",
+      "They wave. It is a professional wave, and commits them to nothing.",
+      "They come alongside and ask if you are buying, selling or lost.",
+      "They have been out here for some time and would like to look at somebody else.",
+      "They are pleased to meet you, subject to the usual conditions.",
+    ],
+    pirate: [
+      "They are surprised to be asked. It is usually the other way around.",
+      "They say this is their day off. They do not say from what.",
+      "They would like it noted that you started this conversation.",
+      "They look over your boat as if one of you were going to sign for it.",
+    ],
+  },
+  /** When they hail the player, and what they want. */
+  toll: {
+    lines: [
+      "They explain that this is a toll road. You point out the sea. They say it is a wide one.",
+      "They are collecting for a good cause. They are the cause.",
+      "They have calculated what you would pay to be somewhere else, and rounded up.",
+      "They regret the inconvenience, and have a form for it. The form has a fee.",
+    ],
+    ask: (coin: number) => `They want ${coin} coin to have never seen you.`,
+  },
+  /** An island nobody had told you about. */
+  rumour: [
+    (island: string) =>
+      `They mark ${island} on your chart. They would rather not say how they know.`,
+    (island: string) => `They have been to ${island}. It was there at the time.`,
+    (island: string) => `They say to try ${island}. They do not say what to try.`,
+    (island: string) => `${island} comes up twice in conversation, so you write it down.`,
+    (island: string) => `Somebody they owe money to lives on ${island}. You are welcome to visit.`,
+  ],
+  /** When there is nothing left to tell. Stranger toward the rim. */
+  gossip: {
+    inner: [
+      "Timber is up. Their opinion of timber is down.",
+      "The tide went out on Tuesday and has asked for an extension.",
+      "Their cousin has bought a jetty. It is two feet higher than it was when he bought it.",
+      "A man in the last port sells maps of where the water used to be. He has had to reprint.",
+      "Someone has been numbering the gulls. The gulls have started answering to it.",
+    ],
+    middle: [
+      "They passed a lighthouse going the other way.",
+      "They dropped a coin overboard last month. It was returned, with change.",
+      "Their compass has been right all week, and nobody aboard is comfortable with it.",
+      "An island they trade with has stopped receiving visitors. It has asked to be written to.",
+      "They hired a new hand in the fog. In better light he is a very good drawing of one.",
+    ],
+    rim: [
+      "They have met you before. It went well. They ask you not to change anything.",
+      "They were here first, and then they were here again, and they would like to stop.",
+      "The sea has asked them how much they weigh. They gave a false name.",
+      "They used to have a larger ship. It is still out there, they say, being larger.",
+      "At night you can hear the water land. They will not say on what, only that it says thank you.",
+    ],
+  },
+  /** Asked for their coin, and handing it over. */
+  gaveIn: [
+    "They hand it over without counting it, so you will have to.",
+    "They pay, and ask for a receipt. You find that you have written one.",
+    "They say they were going to throw it away in any case, and seem to believe it by the end.",
+  ],
+  /** Asked for their coin, and keeping it. */
+  stoodUp: [
+    "They think about it for as long as is polite. No.",
+    "They ask what happens otherwise. You had hoped it would not come to that.",
+    "They laugh, then see that you were serious, then laugh again.",
+  ],
+  parted: {
+    trader: [
+      "You part on good terms, which are the only ones they stock.",
+      "They wish you a level sea.",
+      "They leave in the direction they were going, but faster.",
+    ],
+    pirate: [
+      "They thank you for your custom.",
+      "They leave. You count the crew, then the spoons.",
+      "They say you should do this again. It is not clear who it is a threat to.",
+    ],
+  },
+  /** A toll refused. */
+  refusedToll: [
+    "They are disappointed. They begin loading the disappointment.",
+    "They had hoped to avoid this, though they have clearly practised it.",
+  ],
+} as const;

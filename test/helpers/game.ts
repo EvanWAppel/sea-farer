@@ -1,5 +1,5 @@
+import { HULLS } from "../../src/content/hulls";
 import type { SiteKind } from "../../src/content/sites";
-import { SKIFF } from "../../src/content/tuning";
 import { type Command, type Game, type GameEvent, newGame, step } from "../../src/sim/game";
 import { polar, type Vec } from "../../src/sim/geometry";
 import type { Site } from "../../src/sim/sites";
@@ -16,6 +16,7 @@ export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
 export function openSea(game: Game): Game {
   game.world.islands = game.world.islands.filter((i) => i.id === game.home);
   game.world.sites = [];
+  game.world.ports = [];
   const home = game.world.islands[0];
   if (home) Object.assign(home, { x: -4200, y: -4200 });
   return game;
@@ -35,7 +36,7 @@ export function run(game: Game, steps: number, commands: Command[] = []): GameEv
 
 /** Put the ship at anchor just off an island's coast. */
 export function anchorBy(game: Game, island: Island, angle = 0): void {
-  const off = polar(angle, coastRadius(island, angle) + SKIFF.radius + 40);
+  const off = polar(angle, coastRadius(island, angle) + HULLS.skiff.radius + 40);
   const at = { x: island.x + off.x, y: island.y + off.y };
   Object.assign(game.ship, { ...at, speed: 0, turn: 0, sail: 0, anchored: true, aground: null });
 }

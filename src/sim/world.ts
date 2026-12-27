@@ -1,6 +1,7 @@
 import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { makePorts, type Port } from "./market";
 import { int, next, type Rng, range, seedRng } from "./rng";
 import { makeSites, type Site } from "./sites";
 
@@ -34,6 +35,7 @@ export interface World {
   regions: Region[];
   islands: Island[];
   sites: Site[];
+  ports: Port[];
   home: number;
   wind: WindPattern;
 }
@@ -176,5 +178,6 @@ export function generateWorld(seed: string): World {
     phases: [next(rng) * TAU, next(rng) * TAU, next(rng) * TAU, next(rng) * TAU],
   };
   const land = { regions, islands, home: home.id };
-  return { ...land, wind, sites: makeSites(rng, land) };
+  const sites = makeSites(rng, land);
+  return { ...land, wind, sites, ports: makePorts(rng, land) };
 }

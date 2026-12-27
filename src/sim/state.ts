@@ -1,6 +1,9 @@
+import type { BoatKind } from "../content/boats";
 import type { Good, Goods, RecipeId } from "../content/goods";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
+import type { Vec } from "./geometry";
+import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
 import type { Rudder, Sail, Ship } from "./sailing";
 import type { World } from "./world";
@@ -25,7 +28,123 @@ export interface Game {
   work: { site: number; progress: number } | null;
   /** Strange trades not yet dealt with. */
   trades: HeldTrade[];
+  /** Money. It isn't aboard, exactly, so it is never lost with the ship. */
+  coin: number;
+  /** Everybody else afloat within a day or so of the player. */
+  boats: Boat[];
+  /** The id the next boat gets. */
+  nextBoat: number;
+  /** The tick until which no pirate gives chase, having heard about the last one. */
+  quiet: number;
+  /** Two boats alongside, talking. Time stops until it is over. */
+  meeting: Meeting | null;
+  /** A fight. Time at sea stops until it is over. */
+  battle: Battle | null;
 }
+
+/** Somebody else's ship. It sails by the player's rules, on the same wind. */
+export interface Boat {
+  id: number;
+  kind: BoatKind;
+  name: string;
+  ship: Ship;
+  coin: number;
+  /** Where it is going, and which port is there, if one is. */
+  bound: (Vec & { island: number | null }) | null;
+  mood: "sailing" | "chasing" | "fleeing";
+  /** The tick until which it has had enough of the player: it won't hail, chase or be hailed. */
+  shy: number;
+}
+
+export interface Meeting {
+  boat: number;
+  /** Who hailed whom. */
+  by: "you" | "them";
+  /** Coin they want before they will let you go, if they are that sort. */
+  toll: number | null;
+  /** What has been tried already. Each is once a meeting. */
+  talked: boolean;
+  demanded: boolean;
+}
+
+export type Side = "you" | "them";
+export type Part = "hull" | "rig";
+/** What muskets are pointed at. */
+export type Aim = "rig" | "crew";
+
+/** A ship in a fight. Its hull, rig and hands are the real ship's, and stay changed afterwards. */
+export interface Fighter {
+  side: Side;
+  /** Which boat it is, or null for the player's own ship. */
+  boat: number | null;
+  at: Hex;
+  facing: Facing;
+  /** Movement left this turn, and what the turn began with. */
+  moves: number;
+  most: number;
+  /** Whether it has taken its one action this turn. */
+  acted: boolean;
+  /** Braced until its next turn. */
+  braced: boolean;
+  /** Hands aboard when the fight began. */
+  began: number;
+  /** How it left the fight, if it has. */
+  out: "struck" | "fled" | null;
+}
+
+export interface Battle {
+  /** Land, among the hexes within FIELD.radius of the middle. */
+  land: Hex[];
+  /** Where the wind blows toward, and how hard (0 to 1). */
+  wind: { to: Facing; strength: number };
+  /** The current: every so many rounds, everything moves one hex. */
+  drift: { to: Facing; every: number } | null;
+  /** The player's ship is always first. A fighter's number is its place in this list. */
+  fighters: Fighter[];
+  /** Whose turn it is, as a place in the list. */
+  turn: number;
+  round: number;
+  /** "spoils" once the other side is beaten and it is for the player to say what happens. */
+  stage: "fight" | "spoils";
+  /** The latest things that happened, oldest first. */
+  log: BattleNote[];
+}
+
+/** The ship behind a fighter, and who sails it. Null for the player. */
+export interface Entrant {
+  ship: Ship;
+  boat: Pick<Boat, "name" | "kind"> | null;
+}
+
+/** Something that happened in a fight. `who` and `at` are places in the list of fighters. */
+export type BattleNote =
+  | { what: "round"; round: number }
+  | { what: "moved"; who: number; from: Hex; to: Hex; facing: Facing }
+  | { what: "turned"; who: number; facing: Facing }
+  | { what: "drifted"; who: number; from: Hex; to: Hex }
+  | { what: "fired"; who: number; at: number; aim: Aim; shots: number; hits: number; lost: number }
+  | { what: "braced"; who: number }
+  | { what: "mended"; who: number; part: Part; by: number }
+  | { what: "boarded"; who: number; at: number; won: boolean; lost: number; felled: number }
+  | { what: "struck"; who: number }
+  | { what: "fled"; who: number };
+
+/** One step of movement. */
+export type Step = "ahead" | "port" | "starboard";
+
+export type BattleAct =
+  | { do: "sail"; path: Step[] }
+  | { do: "fire"; at: number; aim: Aim }
+  | { do: "brace" }
+  | { do: "mend"; part: Part }
+  | { do: "board"; at: number }
+  /** Leave over the edge of the map. */
+  | { do: "flee" }
+  /** End the turn. The other side then takes its own, all at once. */
+  | { do: "end" };
+
+/** What to do with a beaten ship. */
+export type Spoils = "sink" | "loot" | "release" | "commandeer";
 
 export interface HeldTrade {
   id: TradeId;
@@ -47,7 +166,21 @@ export type Command =
   | { type: "craft"; recipe: RecipeId }
   | { type: "repair" }
   | { type: "hire" }
-  | { type: "settle"; trade: TradeId };
+  | { type: "settle"; trade: TradeId }
+  /** In any port. */
+  | { type: "buy"; good: Good; amount: number }
+  | { type: "sell"; good: Good; amount: number }
+  /** At sea, with another boat. */
+  | { type: "hail"; boat: number }
+  | { type: "talk" }
+  | { type: "demand" }
+  | { type: "pay-toll" }
+  | { type: "barter"; way: "buy" | "sell"; good: Good; amount: number }
+  | { type: "attack" }
+  | { type: "part" }
+  | { type: "battle"; act: BattleAct }
+  /** `take` is cargo to bring along: from their hold when looting, from your old one when commandeering. */
+  | { type: "spoils"; choose: Spoils; take: Partial<Goods> };
 
 /** Why an order couldn't be carried out. */
 export type Refusal =
@@ -59,7 +192,14 @@ export type Refusal =
   | "no-site"
   | "site-shut"
   | "not-stopped"
-  | "sound-enough";
+  | "sound-enough"
+  | "no-coin"
+  | "hold-full"
+  | "engaged"
+  | "too-far"
+  | "shy"
+  | "unarmed"
+  | "not-now";
 
 export type Mood = 0 | 1 | 2;
 
@@ -79,7 +219,27 @@ export type GameEvent =
   | { type: "find"; good: Good }
   | { type: "trade"; trade: TradeId }
   | { type: "trade-over"; trade: TradeId }
-  | { type: "job-done"; recipe: RecipeId };
+  | { type: "job-done"; recipe: RecipeId }
+  | { type: "bought"; good: Good; amount: number; coin: number }
+  | { type: "sold"; good: Good; amount: number; coin: number }
+  /** Another boat wants a word. Time stops. */
+  | { type: "hailed"; boat: number; toll: number | null }
+  /** Something heard from another boat, now on the chart. */
+  | { type: "rumour"; island: number }
+  | { type: "gossip" }
+  /** They handed over coin rather than fight, or would not. */
+  | { type: "gave-in"; boat: number; coin: number }
+  | { type: "stood-up"; boat: number }
+  | { type: "parted"; boat: number }
+  /**
+   * `start` and `ships` are copies of how it all was before anyone moved, one ship for each fighter,
+   * so the opening turn can be played back even if it was also the last.
+   */
+  | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
+  | { type: "battle"; note: BattleNote }
+  /** "won" leads to spoils; the others end it. "lost" costs the ship. */
+  | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" }
+  | { type: "spoils"; choose: Spoils; boat: number };
 
 export const refuse = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
 
@@ -95,6 +255,16 @@ export function dayOf(game: Pick<Game, "tick">): number {
 
 export function isNight(game: Pick<Game, "tick">): boolean {
   return daysOf(game) % 1 >= DAYLIGHT;
+}
+
+/** Whether time at sea is stopped, waiting for the player to finish something. */
+export const isHeld = (game: Pick<Game, "meeting" | "battle">): boolean =>
+  game.meeting !== null || game.battle !== null;
+
+export function boatById(game: Pick<Game, "boats">, id: number): Boat {
+  const boat = game.boats.find((b) => b.id === id);
+  if (!boat) throw new Error(`no boat ${id}`);
+  return boat;
 }
 
 export function ticksIn(days: number): number {

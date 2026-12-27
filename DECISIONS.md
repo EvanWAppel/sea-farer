@@ -76,3 +76,48 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** the rim warning comes about 14 seconds before the point of no return; a site never strikes on the first load after its last warning; no single hit sinks a sound boat.
 **Rejected:** warning only once the danger is real, which the M2 review showed was too late to survive in most winds.
 **Why:** losing the boat costs everything aboard, so it should follow from a choice. Cost: pushing your luck is a little safer than it could be.
+
+## D-015 · 2026-12-26 · Build ahead of the playtests *(chosen by Evan 2026-12-26)*
+**Chose:** build M3 onward in one go, as a stack of branches with one pull request each, none merged until Evan has played it.
+**Rejected:** the plan's own rule, that nothing starts until the last milestone has been played.
+**Why:** Evan asked for it, with a lot of tokens to spend. Cost: a playtest that changes an early milestone means changing everything stacked on it. Milestones still close only when Evan has played them, and M4's "is it fun?" still comes before anything is deployed.
+
+## D-016 · 2026-12-26 · Ordinary boats exist only near the player *(drafted, awaiting Evan's confirmation)*
+**Chose:** traders and pirates appear out of sight within a day or so of the player, and are forgotten when far away.
+**Rejected:** a fixed population sailing the whole disc all the time.
+**Why:** every boat sails by the player's own rules, which is costly, and nobody can tell what an unseen trader did. Anything that should matter from afar, like the factions' fleets in M6, is kept and tracked separately.
+
+## D-017 · 2026-12-26 · Coin is never lost with the ship *(drafted, awaiting Evan's confirmation)*
+**Chose:** losing a ship costs the ship, its gear, its cargo and its crew. Coin stays.
+**Rejected:** losing some or all of the coin too.
+**Why:** `PRD.md` §7 lists what is lost, and coin isn't on it. It also makes selling cargo before a dangerous trip a real choice.
+
+## D-018 · 2026-12-26 · In a fight, sides take whole turns, and muskets don't sink ships *(drafted, awaiting Evan's confirmation)*
+**Chose:** one side moves and acts, then the other. Muskets hurt sails and crew only; hulls are safe until deck guns arrive in M5.
+**Rejected:** taking turns ship by ship in order of speed; letting muskets hole a hull.
+**Why:** whole turns are easier to read and to plan, and they still work with three ships a side. Muskets that thin crews lead to boarding, which is what Evan asked for in `PRD.md` §15.
+
+## D-019 · 2026-12-26 · A pirate giving chase can't be talked out of its toll *(drafted, awaiting Evan's confirmation)*
+**Chose:** hailing a pirate that is already chasing you brings on its demand. After any dealing with one, no pirate tries again for a day, even if you sank it.
+**Rejected:** letting whoever hails first set the terms, which made tolls optional; a quiet spell remembered only by the pirates still afloat, which made sinking one bring the next sooner.
+**Why:** a toll you can always dodge isn't a choice. Cost: one more number in the save.
+
+## D-020 · 2026-12-26 · Traders get away about half the time *(drafted, awaiting Evan's confirmation)*
+**Chose:** fights start with the ships four hexes apart. Between two computer captains, a weaker trader that runs escapes in about half of fights.
+**Rejected:** five hexes, where two in three escaped; three, where one in three did.
+**Why:** robbing traders should pay, but not every time. A person who shoots the sails first should do better than the computer does.
+
+## D-021 · 2026-12-26 · Taking a ship takes everything aboard it *(drafted, awaiting Evan's confirmation)*
+**Chose:** commandeering brings the ship's coin and cargo along with it. You choose what to carry over from your old ship.
+**Rejected:** coin only for looting, which left the money to vanish with the ship you were standing on.
+**Why:** it is what anybody would expect. Taking a ship already has a price: your old one, and hands enough to sail the new one.
+
+## D-022 · 2026-12-27 · No robbing somebody you have just traded with *(drafted, awaiting Evan's confirmation)*
+**Chose:** once you have traded with a boat, you can't demand its coin in the same meeting, whichever of you sold. You can still attack.
+**Rejected:** leaving it open, which let you buy a trader's cargo, demand your money back and keep both.
+**Why:** the two together made cargo free, for no more risk than the demand alone.
+
+## D-023 · 2026-12-27 · Mending in a fight stops at 50 *(drafted, awaiting Evan's confirmation)*
+**Chose:** repairs during a fight bring sails or hull back to 50 at most, the same as a patch at sea.
+**Rejected:** 70, which made picking a small fight a cheaper repair than a visit to port.
+**Why:** a fight shouldn't leave your ship in better order than a harbour would.

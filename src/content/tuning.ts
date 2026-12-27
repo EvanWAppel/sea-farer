@@ -76,13 +76,10 @@ export const SAIL_POWER: readonly (readonly [number, number])[] = [
   [1, 1],
 ];
 
-export const SKIFF = {
-  /** Units a second with full sail, best angle, strongest wind. */
-  speed: 126,
+/** How every ship handles. What differs between hulls is in `hulls.ts`. */
+export const HELM = {
   /** Share of speed at furled, half and full sail. */
   sails: [0, 0.55, 1],
-  /** Radians a second at full speed. */
-  turn: 1.35,
   /** Share of the turn rate left at a standstill, when the crew rows the bow around. */
   oars: 0.17,
   /** Seconds to close most of the gap to a new speed or turn. */
@@ -93,11 +90,15 @@ export const SKIFF = {
   grip: 0.6,
   /** and the most it keeps after hitting land. */
   scrape: 0.25,
-  radius: 12,
-  /** Weight it can carry. */
-  hold: 40,
-  hands: 3,
-  maxHands: 5,
+};
+
+/** Sails and rigging, from 100 down to 0, which is ribbons. */
+export const RIG = {
+  max: 100,
+  /** Share of speed left with none. */
+  bare: 0.35,
+  /** Rig mended in port by one canvas. */
+  perCanvas: 12,
 };
 
 /** What fitted gear does. */
@@ -131,13 +132,17 @@ export const HULL = {
 export const CREW = {
   /** Provisions one hand eats in a day at sea. */
   eats: 0.7,
+  /** Days of food the best load leaves room for, when cargo changes ships. */
+  packs: 3,
   /** Share of speed and work left when hungry. */
   hungry: 0.7,
+  /** Share of speed left with nobody to spare: it falls to this as hands run short of the least. */
+  short: 0.2,
   /** Provisions it takes to sign on one more hand. */
   signOn: 5,
 };
 
-export const START = { provisions: 8, washedUp: 5 };
+export const START = { provisions: 8, washedUp: 5, hands: 3, coin: 10 };
 
 /** Where a new boat waits off its island. */
 export const BERTH = {

@@ -1,90 +1,35 @@
-import {
-  BERTH,
-  CREW,
-  DISC,
-  FULL_HOLD,
-  GEAR,
-  HULL,
-  NO_SAIL,
-  SEED_LENGTH,
-  SKIFF,
-  START,
-  TICKS_PER_SECOND,
-} from "../content/tuning";
-import { loadOf, noGoods } from "./cargo";
-import { windAt } from "./fields";
-import { polar, type Vec, wrap } from "./geometry";
+import { HULLS } from "../content/hulls";
+import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
+import { fight, takeSpoils } from "./battle";
+import { newShip } from "./berth";
+import { passBoats } from "./boats";
+import { noGoods } from "./cargo";
+import { handlingOf } from "./handling";
+import { loseShip } from "./loss";
+import { buy, passPorts, sell } from "./market";
+import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
 import { seedRng } from "./rng";
-import { canAnchor, type Handling, type Impact, type Ship, sail } from "./sailing";
+import { canAnchor, type Impact, sail } from "./sailing";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
-import { type Command, type Game, type GameEvent, refuse, secondsOf, ticksIn } from "./state";
+import {
+  type Command,
+  type Game,
+  type GameEvent,
+  isHeld,
+  refuse,
+  secondsOf,
+  ticksIn,
+} from "./state";
 import { effectsOf, passTrades } from "./trades";
-import { coastRadius, generateWorld, type Island, islandById, regionAt, type World } from "./world";
+import { generateWorld, islandById, regionAt } from "./world";
 
+export { handlingOf } from "./handling";
 export type { Command, Game, GameEvent } from "./state";
 export { dayOf, isNight, secondsOf } from "./state";
 
 /** Slow things, like eating and regrowing, are worked out this often. */
 const SLOW_TICKS = TICKS_PER_SECOND / 2;
-
-/** How far you could go this way from here before touching land, looking no farther than `limit`. */
-export function clearWater(world: World, from: Vec, heading: number, limit: number): number {
-  const ux = Math.cos(heading);
-  const uy = Math.sin(heading);
-  let clear = limit;
-  for (const island of world.islands) {
-    const along = (island.x - from.x) * ux + (island.y - from.y) * uy;
-    if (along <= 0) continue;
-    const aside = Math.abs((island.x - from.x) * uy - (island.y - from.y) * ux);
-    const wide = island.reach + SKIFF.radius * 3;
-    if (aside < wide) clear = Math.min(clear, along - Math.sqrt(wide * wide - aside * aside));
-  }
-  return Math.max(0, clear);
-}
-
-/** Off which side of an island a new boat waits: the one with the wind behind it and most open sea. */
-function berth(world: World, island: Island, time: number): number {
-  const downwind = windAt(world.wind, island, time).to;
-  let best = downwind;
-  let bestScore = -1;
-  for (let i = -4; i <= 4; i++) {
-    const angle = downwind + (i / 4) * BERTH.lean;
-    const clear = clearWater(world, moor(island, angle), angle, BERTH.look);
-    const score = clear - Math.abs(i) * BERTH.step;
-    if (score > bestScore) {
-      best = angle;
-      bestScore = score;
-    }
-  }
-  return best;
-}
-
-function moor(island: Island, angle: number): Vec {
-  const off = polar(angle, coastRadius(island, angle) + SKIFF.radius + BERTH.off);
-  return { x: island.x + off.x, y: island.y + off.y };
-}
-
-/** A new skiff at anchor beside an island, pointing out to sea with the wind behind it. */
-export function newShip(world: World, island: Island, time: number, provisions: number): Ship {
-  const angle = berth(world, island, time);
-  return {
-    ...moor(island, angle),
-    heading: wrap(angle),
-    speed: 0,
-    turn: 0,
-    rudder: 0,
-    sail: 0,
-    anchored: true,
-    aground: null,
-    hull: HULL.max,
-    hands: SKIFF.hands,
-    hungry: false,
-    meal: 0,
-    hold: noGoods({ provisions }),
-    gear: [],
-  };
-}
 
 export function newGame(name: string): Game {
   const seed = name.slice(0, SEED_LENGTH);
@@ -104,15 +49,35 @@ export function newGame(name: string): Game {
     job: null,
     work: null,
     trades: [],
+    coin: START.coin,
+    boats: [],
+    nextBoat: 1,
+    quiet: 0,
+    meeting: null,
+    battle: null,
   };
   home.seen = true;
   lookAround(game);
   return game;
 }
 
+/** The orders that make sense alongside another boat, or in a fight. Letting go of the tiller always does. */
+const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
+  "rudder",
+  "talk",
+  "demand",
+  "pay-toll",
+  "barter",
+  "attack",
+  "part",
+  "battle",
+  "spoils",
+]);
+
 /** Carry out one order. It counts at once, even while time is stopped. */
 export function obey(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
+  if (isHeld(game) && !WHILE_HELD.has(command.type)) return refuse("engaged");
   switch (command.type) {
     case "rudder":
       ship.rudder = command.to;
@@ -153,6 +118,28 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return hire(game);
     case "settle":
       return settle(game, command.trade);
+    case "buy":
+      return buy(game, command.good, command.amount);
+    case "sell":
+      return sell(game, command.good, command.amount);
+    case "hail":
+      return hail(game, command.boat);
+    case "talk":
+      return talk(game);
+    case "demand":
+      return demand(game);
+    case "pay-toll":
+      return payToll(game);
+    case "barter":
+      return barter(game, command.way, command.good, command.amount);
+    case "attack":
+      return attack(game);
+    case "part":
+      return part(game);
+    case "battle":
+      return fight(game, command.act);
+    case "spoils":
+      return takeSpoils(game, command.choose, command.take);
   }
 }
 
@@ -173,24 +160,13 @@ function patch(game: Game): GameEvent[] {
   return [];
 }
 
-export function handlingOf(game: Game): Handling {
-  const { ship } = game;
-  const effects = effectsOf(game);
-  const laden = 1 - FULL_HOLD * loadOf(game);
-  const crew = ship.hungry ? CREW.hungry : 1;
-  const sails = ship.gear.includes("sails") ? GEAR.sailSpeed : 1;
-  const hull = ship.hull < HULL.holed ? HULL.drag : 1;
-  return {
-    speed: effects.speed * laden * crew * sails * hull,
-    turn: effects.turn * laden * crew,
-    current: effects.current,
-    noSail: NO_SAIL + effects.noSail,
-  };
-}
-
-/** Obey the commands, then advance the game one tick in place. Returns what happened. */
+/**
+ * Obey the commands, then advance the game one tick in place. Returns what happened.
+ * While two boats are talking or fighting, orders still count but no time passes.
+ */
 export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   const events = commands.flatMap((c) => obey(game, c));
+  if (isHeld(game)) return events;
   const { ship, world } = game;
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
@@ -204,6 +180,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     const days = SLOW_TICKS / ticksIn(1);
     events.push(...eat(game, days));
     passSites(game, days);
+    passPorts(game, days);
     lookAround(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
@@ -213,13 +190,15 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     game.region = region;
     events.push({ type: "entered-region", region });
   }
+  // Last, because being hailed stops time.
+  events.push(...passBoats(game));
   return events;
 }
 
 function collide(game: Game, { island, speed }: Impact): GameEvent[] {
   const { ship } = game;
-  const force = Math.max(0, speed - HULL.gentle) / (SKIFF.speed - HULL.gentle);
-  const hurt = HULL.worst * force ** HULL.curve * effectsOf(game).hurt;
+  const force = Math.max(0, speed - HULL.gentle) / (HULLS.skiff.speed - HULL.gentle);
+  const hurt = (HULL.worst * force ** HULL.curve * effectsOf(game).hurt) / HULLS[ship.kind].tough;
   const damage = Math.min(ship.hull, HULL.mostAtOnce, hurt);
   const was = ship.hull;
   ship.hull -= damage;
@@ -244,13 +223,7 @@ function eat(game: Game, days: number): GameEvent[] {
   return hungry ? [{ type: "hungry" }] : [];
 }
 
-/** The ship and everything aboard are gone. Home, its stores and the chart are not. */
 function lose(game: Game, how: "lost-over-rim" | "sunk"): GameEvent[] {
-  const home = islandById(game.world, game.home);
-  game.losses++;
-  game.ship = newShip(game.world, home, secondsOf(game), START.washedUp);
-  game.work = null;
-  game.trades = [];
-  game.region = regionAt(game.world, game.ship).id;
+  loseShip(game);
   return [{ type: how }];
 }

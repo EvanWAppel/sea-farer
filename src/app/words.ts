@@ -17,10 +17,20 @@ export function daysUntil(game: Game, tick: number): number {
   return (tick - game.tick) / TICKS_PER_SECOND / DAY_SECONDS;
 }
 
+/** "This, that and the other". */
+export function listed(names: readonly string[]): string {
+  const last = names.at(-1) ?? "";
+  return names.length < 2 ? last : `${names.slice(0, -1).join(", ")} and ${last}`;
+}
+
 export function listGoods(goods: Partial<Goods>): string {
-  return (Object.entries(goods) as [Good, number][])
-    .map(([good, n]) => `${n} ${GOODS[good].name.toLowerCase()}`)
-    .join(" and ");
+  const some = (Object.entries(goods) as [Good, number][]).filter(([, n]) => n > 0);
+  return listed(some.map(([good, n]) => `${n} ${GOODS[good].name.toLowerCase()}`));
+}
+
+/** Goods by name only: "timber and ore". */
+export function namesOf(goods: readonly Good[]): string {
+  return listed(goods.map((good) => GOODS[good].name.toLowerCase()));
 }
 
 /** How to be rid of a strange trade. */
