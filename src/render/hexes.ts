@@ -1,0 +1,88 @@
+import type { Vec } from "../sim/geometry";
+import { ahead, type Facing, type Hex, hexPoint } from "../sim/hex";
+
+/** Everything here is in hexes: neighbouring middles are 1 apart. */
+
+/** From the middle of a hex to a corner. */
+const CORNER = 1 / Math.sqrt(3);
+const SIXTH = Math.PI / 3;
+
+export const angleOf = (facing: Facing): number => facing * SIXTH;
+
+/** The corners of a hex, clockwise. The side from corner `i` to the next faces direction `i + 1`. */
+export function cornersOf(hex: Hex, share = 1): Vec[] {
+  const { x, y } = hexPoint(hex);
+  return [0, 1, 2, 3, 4, 5].map((i) => ({
+    x: x + Math.cos((i + 0.5) * SIXTH) * CORNER * share,
+    y: y + Math.sin((i + 0.5) * SIXTH) * CORNER * share,
+  }));
+}
+
+const write = ({ x, y }: Vec) => `${x.toFixed(3)} ${y.toFixed(3)}`;
+const same = (a: Vec, b: Vec) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 0.01;
+
+export const polygon = (points: readonly Vec[]): string => `M${points.map(write).join("L")}Z`;
+
+/** The outer edges of a group of hexes, joined into closed loops. */
+export function outlineOf(hexes: readonly Hex[]): Vec[][] {
+  const has = new Set(hexes.map(({ q, r }) => `${q},${r}`));
+  const sides = hexes.flatMap((hex) => {
+    const corners = cornersOf(hex);
+    return corners.flatMap((from, i) => {
+      const { q, r } = ahead(hex, ((i + 1) % 6) as Facing);
+      return has.has(`${q},${r}`) ? [] : [{ from, to: corners[(i + 1) % 6] as Vec }];
+    });
+  });
+  const loops: Vec[][] = [];
+  while (sides.length > 0) {
+    const loop: Vec[] = [];
+    let next = sides.pop();
+    while (next) {
+      loop.push(next.from);
+      const { to } = next;
+      const i = sides.findIndex((s) => same(s.from, to));
+      next = i < 0 ? undefined : sides.splice(i, 1)[0];
+    }
+    loops.push(loop);
+  }
+  return loops;
+}
+
+/** The same loops with every corner worn off, the way a coast is. */
+export function coastPath(hexes: readonly Hex[]): string {
+  return outlineOf(hexes)
+    .map((loop) => {
+      const n = loop.length;
+      const middle = (i: number): Vec => {
+        const [a, b] = [loop[i % n] as Vec, loop[(i + 1) % n] as Vec];
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      };
+      const bends = loop.map(
+        (_, i) => `Q${write(loop[(i + 1) % n] as Vec)} ${write(middle(i + 1))}`,
+      );
+      return `M${write(middle(0))}${bends.join("")}Z`;
+    })
+    .join("");
+}
+
+export const outlinePath = (hexes: readonly Hex[]): string =>
+  outlineOf(hexes).map(polygon).join("");
+
+/**
+ * The water a ship can fire over, bow to the right: both sides, where everyone can fire, and both
+ * ends, where only some can. A hex is in it if its middle is.
+ */
+export function arcs(range: number): { sides: string; ends: string } {
+  const reach = range + 0.5;
+  // The edge of "within so many hexes" is itself a hexagon, with a corner in each facing.
+  const at = (degrees: number): Vec => {
+    const angle = (degrees * Math.PI) / 180;
+    const r = degrees % 60 === 0 ? reach : reach * Math.cos(SIXTH / 2);
+    return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
+  };
+  const wedge = (...degrees: number[]) => polygon([{ x: 0, y: 0 }, ...degrees.map(at)]);
+  return {
+    sides: wedge(30, 60, 120, 150) + wedge(210, 240, 300, 330),
+    ends: wedge(-30, 0, 30) + wedge(150, 180, 210),
+  };
+}

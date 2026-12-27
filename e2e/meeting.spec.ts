@@ -1,0 +1,198 @@
+import { expect, test } from "@playwright/test";
+import { HULLS } from "../src/content/hulls";
+import { TRADES, type Trade } from "../src/content/trades";
+import { newGame } from "../src/sim/game";
+import { islandById } from "../src/sim/world";
+import { addBoat, meet } from "../test/helpers/fight";
+import { anchorBy, anchorHome } from "../test/helpers/game";
+import { gameInPort } from "../test/helpers/ports";
+import { open } from "./open";
+
+/** These wait for the traffic and battle branches to be merged. */
+const later = test.fixme;
+
+let errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+/** Out at sea, stopped, with nobody else about. */
+const atSea = (seed = "Trivet Major") => {
+  const game = newGame(seed);
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, sail: 0, speed: 0 });
+  game.coin = 40;
+  return game;
+};
+
+test("the ship card says what it is, how the sails are, and who is missing", async ({ page }) => {
+  const game = atSea();
+  Object.assign(game.ship, { kind: "cutter", rig: 30, hands: 2 });
+  await open(page, game);
+  await expect(page.getByTestId("class")).toHaveText(HULLS.cutter.name);
+  await expect(page.getByTestId("sails")).toHaveText("In ribbons");
+  await expect(page.getByTestId("short")).toHaveText("short-handed");
+  await expect(page.getByTestId("coin")).toHaveText("40 coin");
+});
+
+later("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
+  const game = atSea();
+  Object.assign(game.ship.hold, { timber: 6 });
+  const boat = addBoat(game, "trader", { speed: 0, sail: 0, anchored: true });
+  Object.assign(boat.ship.hold, { ore: 9, glow: 2, provisions: 5 });
+  await open(page, game);
+  const card = page.getByRole("region", { name: boat.name });
+  await expect(card.getByTestId("looks")).toBeVisible();
+  await page.screenshot({ path: "shots/hail.png" });
+
+  await page.keyboard.press("KeyH");
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  await expect(dialog).toBeVisible();
+  await page.screenshot({ path: "shots/meeting.png" });
+  await dialog.getByRole("button", { name: "Trade" }).click();
+  await dialog.getByRole("button", { name: /^Buy 1 Ore/ }).click();
+  await expect(dialog.getByTestId("yours-ore")).toHaveText("1");
+  await expect(dialog.getByTestId("said")).toContainText("Bought 1 ore");
+  await dialog
+    .getByRole("button", { name: /^Sell \d+ Timber/ })
+    .last()
+    .click();
+  await expect(dialog.getByTestId("said")).toContainText("Sold");
+  await page.screenshot({ path: "shots/barter.png" });
+
+  // What they say is said here, and nowhere behind.
+  await dialog.getByRole("button", { name: "Talk" }).click();
+  await expect(dialog.getByTestId("said")).not.toContainText("Sold");
+  await expect(dialog.getByRole("button", { name: /^Talk/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("status")).toBeVisible();
+});
+
+later("a pirate wants paying, and Escape doesn't answer for you", async ({ page }) => {
+  const game = atSea();
+  Object.assign(game.ship, { gear: ["muskets"] });
+  meet(game, addBoat(game, "pirate"), { by: "them", toll: 16 });
+  await open(page, game);
+  const dialog = page.getByRole("dialog", { name: "Civil Apology" });
+  await expect(dialog).toContainText("16 coin");
+  await page.screenshot({ path: "shots/toll.png" });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Space");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Pay the 16 coin" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("coin")).toHaveText("24 coin");
+});
+
+later("refusing a pirate is a fight", async ({ page }) => {
+  const game = atSea();
+  Object.assign(game.ship, { gear: ["muskets"] });
+  meet(game, addBoat(game, "pirate"), { by: "them", toll: 16 });
+  await open(page, game);
+  await page.getByRole("button", { name: "Refuse" }).click();
+  await expect(page.getByTestId("turn")).toBeVisible();
+});
+
+test("a port away from home buys, sells, mends and hires for coin", async ({ page }) => {
+  const game = newGame("Gasket Proper");
+  const port = game.world.ports[0];
+  if (!port) throw new Error("no ports");
+  const island = islandById(game.world, port.island);
+  island.seen = true;
+  anchorBy(game, island);
+  game.coin = 60;
+  Object.assign(game.ship, { hull: 60, rig: 45 });
+  Object.assign(game.ship.hold, { timber: 5, ore: 3 });
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog", { name: island.name });
+  await expect(dialog.getByTestId("purse")).toHaveText("You have 60 coin.");
+  await page.screenshot({ path: "shots/market.png" });
+  await dialog.getByRole("button", { name: /^Sell 5 Timber/ }).click();
+  await expect(dialog.getByTestId("yours-timber")).toHaveText("0");
+  await expect(dialog.getByTestId("said")).toContainText("Sold 5 timber");
+  await dialog.getByRole("button", { name: /^Sign on a hand/ }).click();
+  await expect(dialog.getByTestId("crew")).toHaveText("4 hands");
+  await dialog.getByRole("button", { name: /^Have it mended/ }).click();
+  await expect(dialog.getByTestId("hull")).toHaveText("Sound");
+  // The stores and the workshop are at home, and stay there.
+  await expect(dialog.getByRole("heading", { name: "Goods" })).toHaveCount(0);
+  await expect(dialog.getByRole("heading", { name: "Workshop" })).toHaveCount(0);
+});
+
+test("a port turns down what it has too much of, and settles strange trades", async ({ page }) => {
+  const { game, port } = gameInPort();
+  const island = islandById(game.world, port.island);
+  island.seen = true;
+  port.stock.fibre = 90_000;
+  port.stock.ore = 0;
+  const { ending }: Trade = TRADES.debt;
+  if (ending.how !== "pay") throw new Error("a debt should be paid");
+  Object.assign(game.ship.hold, { fibre: 3, ...ending.goods });
+  // Goods at home are no use here.
+  game.stores.timber = 77;
+  game.trades = [{ id: "debt", until: null, to: null }];
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog", { name: island.name });
+  await expect(dialog.getByRole("button", { name: "Sell 1 Fibre, not wanted" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Buy 1 Ore, none left" })).toBeDisabled();
+  await expect(dialog).not.toContainText("77");
+  await page.screenshot({ path: "shots/market-odd.png" });
+  await dialog.getByRole("button", { name: "Settle" }).click();
+  await expect(dialog.getByText(TRADES.debt.name)).toHaveCount(0);
+});
+
+test("home mends the sails with canvas, even with nothing wrong with the hull", async ({
+  page,
+}) => {
+  const game = newGame("Awning Minor");
+  anchorHome(game);
+  game.ship.rig = 60;
+  game.stores.canvas = 20;
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog", { name: "Home port" });
+  await expect(dialog.getByText(/^\d+ canvas to make the hull and sails good$/)).toBeVisible();
+  await page.screenshot({ path: "shots/home.png" });
+  await dialog.getByRole("button", { name: "Repair" }).click();
+  await expect(dialog.getByText("Hull and sails are sound.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Repair" })).toBeDisabled();
+});
+
+for (const [width, height] of [
+  [1280, 800],
+  [1024, 700],
+] as const)
+  later(`the sea with company, close in and far out (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const game = newGame("Trivet Major");
+    anchorHome(game);
+    Object.assign(game.ship, { hull: 28, rig: 30, kind: "cutter", hands: 3 });
+    for (const good of ["timber", "fibre", "ore", "glow", "planks", "metal"] as const)
+      game.ship.hold[good] = 2;
+    game.trades = [
+      { id: "debt", until: null, to: null },
+      { id: "passenger", until: null, to: game.world.islands[3]?.id ?? null },
+    ];
+    const { x, y } = game.ship;
+    addBoat(game, "trader", { x: x + 200, y: y + 60, kind: "cutter" });
+    addBoat(
+      game,
+      "trader",
+      { x: x - 420, y: y + 60, rig: 40, heading: 1 },
+      { name: "Late Ledger" },
+    );
+    addBoat(game, "pirate", { x: x + 330, y: y - 210, heading: 3 }, { name: "Sudden Heron" });
+    for (const { island } of game.world.ports) islandById(game.world, island).seen = true;
+    await open(page, game);
+    for (const id of ["heading", "status", "speed", "region", "pause", "coin"])
+      await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `shots/company-${width}.png` });
+    await page.keyboard.press("KeyM");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `shots/ports-${width}.png` });
+  });
