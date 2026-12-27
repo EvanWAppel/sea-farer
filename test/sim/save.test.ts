@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
-import { HULLS } from "../../src/content/hulls";
-import { GEAR, RIG, START } from "../../src/content/tuning";
+import { RIG, START } from "../../src/content/tuning";
+import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { portHere } from "../../src/sim/port";
 import { next, pick, seedRng } from "../../src/sim/rng";
@@ -47,8 +47,24 @@ describe("saves from older versions", () => {
     expect(before.job && before.work && before.ship.hold.salvage > 0).toBeTruthy();
     const { ports, ...world } = after.world;
     const { kind, rig, ...ship } = after.ship;
-    const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, wary, ...rest } = after;
+    const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, ...others } = after;
+    const { called, laidUp, locker, people, wary, ...rest } = others;
     expect({ ...rest, ship, world }).toEqual(before);
+  });
+
+  it("version 4 keeps everything it had, in the middle of a raid", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v4"));
+    expect(version).toBe(4);
+    // The save this was made from has something in each of these.
+    expect(before.holdings).toHaveLength(2);
+    expect(before.stake).toMatchObject({ what: "raid" });
+    expect(before.battle.log.length).toBeGreaterThan(5);
+    const after = parseSave(fixture("save-v4"));
+    const { called, laidUp, locker, people, ...rest } = after;
+    expect(rest).toEqual(before);
+    expect([laidUp, locker, people]).toEqual([[], [], []]);
+    expect(called).toMatch(/\w+ \w+/);
+    expect(parseSave(fixture("save-v4")).called).toBe(called);
   });
 
   it("version 3 keeps everything it had, and is sailed on", () => {
@@ -64,7 +80,8 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v3"));
     expect(parseSave(fixture("save-v3"))).toEqual(after);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
-    const { stake, holdings, wary, ...rest } = structuredClone(after);
+    const { stake, holdings, wary, called, laidUp, locker, people, ...rest } =
+      structuredClone(after);
     expect([stake, holdings, wary]).toEqual([null, [], []]);
     for (const p of rest.world.ports as Loose[]) delete p.goodwill;
     expect(rest).toEqual(before);
@@ -147,7 +164,7 @@ describe("a rich game", () => {
 
     const laden = richGame();
     for (const good of GOOD_IDS) laden.ship.hold[good] = 0;
-    laden.ship.hold.fibre = HULLS.cutter.hold + GEAR.holdRoom;
+    laden.ship.hold.fibre = roomIn({ kind: "cutter", gear: ["hold"] });
     expect(() => parseSave(writeSave(laden))).not.toThrow();
   });
 });
@@ -174,6 +191,20 @@ const AT_SEA: Damage[] = [
   ["crew", (g) => (g.ship.hands = 11)],
   ["crew", (g) => (g.ship.hands = 0)],
   // Nine hands fit in a cutter and not in a skiff.
+  ["ship's name", (g) => (g.called = 4)],
+  ["locker", (g) => (g.locker = ["anchor"])],
+  ["locker", (g) => (g.locker = null)],
+  ["fleet", (g) => (g.laidUp[0].island = -4)],
+  ["fleet", (g) => (g.laidUp[0].how = "lost")],
+  ["fleet", (g) => (g.laidUp[1].ready = 1e11)],
+  ["a laid up ship's gear", (g) => g.laidUp[0].ship.gear.push("muskets", "chaser")],
+  ["a laid up ship's crew", (g) => (g.laidUp[0].ship.hands = 90)],
+  ["people", (g) => (g.people[0].role = "king")],
+  ["people", (g) => (g.people[0].trait = "none")],
+  ["people", (g) => (g.people[1].role = "cook")],
+  ["people", (g) => (g.people[1].owed = -1)],
+  ["ports", (g) => (g.world.ports[0].berth.until = 1e11)],
+  ["ports", (g) => (g.world.ports[0].berth.person.role = 3)],
   ["crew", (g) => (g.ship.kind = "skiff")],
   ["cargo", (g) => (g.ship.hold.fibre = 200)],
   ["cargo", (g) => (Object.assign(g.ship, { kind: "skiff", hands: 3 }).hold.fibre = 80)],
@@ -343,6 +374,9 @@ const BATTLE: Damage[] = [
   ["fighters", (g) => delete g.battle.fighters[1].braced],
   ["fighters", (g) => (g.battle.fighters[1].began = 11)],
   ["fighters", (g) => (g.battle.fighters[1].out = "bored")],
+  // Afloat with no hull, or sunk with one.
+  ["another boat's hull", (g) => (g.boats[0].ship.hull = 0)],
+  ["another boat's hull", (g) => (g.battle.fighters[1].out = "sunk")],
   ["battle turn", (g) => (g.battle.turn = 3)],
   ["battle turn", (g) => (g.battle.turn = -1)],
   ["battle round", (g) => (g.battle.round = 1e9)],
@@ -365,6 +399,8 @@ const BATTLE: Damage[] = [
   ],
   ["battle log", (g) => (g.battle.log = Array(61).fill({ what: "round", round: 1 }))],
   ["battle log", (g) => (g.battle.log = "a long story")],
+  ["battle log", (g) => (g.battle.log.find((n: Loose) => n.by === "guns").by = "teeth")],
+  ["battle log", (g) => (g.battle.log.find((n: Loose) => n.by === "guns").felled = "some")],
   ["battle log", (g) => (g.battle.log[0].what = "constructor")],
   ["battle log", (g) => (g.battle.log[0].round = "two")],
   ["battle log", (g) => (g.battle.log[1].to = null)],
@@ -372,7 +408,7 @@ const BATTLE: Damage[] = [
   ["battle log", (g) => delete g.battle.log[2].facing],
   ["battle log", (g) => (g.battle.log[3].from = { q: 9, r: 9 })],
   ["battle log", (g) => (g.battle.log[4].at = 3)],
-  ["battle log", (g) => (g.battle.log[4].aim = "hull")],
+  ["battle log", (g) => (g.battle.log[4].aim = "keel")],
   ["battle log", (g) => (g.battle.log[4].lost = -1)],
   ["battle log", (g) => (g.battle.log[5].who = null)],
   ["battle log", (g) => (g.battle.log[6].part = "crew")],

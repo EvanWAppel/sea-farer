@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { Session } from "../../src/app/session";
+import type { HullId } from "../../src/content/hulls";
+import { newGame } from "../../src/sim/game";
+import type { BattleAct, Fighter, Game, Person } from "../../src/sim/state";
+import { addBoat, joinBattle } from "../helpers/fight";
+
+const person = (name: string, role: Person["role"]): Person => ({
+  name,
+  role,
+  trait: "tidy",
+  owed: 0,
+});
+
+/** The player in a cutter with people aboard, broadside to a boat two hexes off, both with guns. */
+function setUp(theirs: object = {}, them: Partial<Fighter> = {}, kind: HullId = "cutter"): Game {
+  const game = newGame("fighting");
+  Object.assign(game.ship, { kind, hands: 6, gear: ["muskets", "guns"] });
+  game.people = [person("Ada Marrow", "gunner"), person("Hob Pell", "cook")];
+  const boat = addBoat(game, "pirate", { kind: "cutter", hands: 8, gear: ["guns"], ...theirs });
+  return joinBattle(
+    game,
+    boat,
+    { at: { q: 0, r: 0 } },
+    { at: { q: -1, r: 2 }, ...them },
+    { land: [] },
+  );
+}
+
+/** Play an order with the luck that leads to `until`. */
+function playUntil(make: () => Game, act: BattleAct, until: (s: Session) => boolean): Session {
+  for (let s = 0; s < 2000; s++) {
+    const session = new Session({ ...make(), rng: { s } });
+    session.order({ type: "battle", act });
+    session.showRest();
+    if (until(session)) return session;
+  }
+  throw new Error("no luck will do it");
+}
+
+const saidIn = (session: Session) => session.scene?.log.flatMap((n) => n.what) ?? [];
+const sinking: BattleAct = { do: "fire", at: 1, aim: "hull", by: "guns" };
+
+describe("a fight as it is told", () => {
+  it("says what was picked up when they sink, and no more than went into the hold", () => {
+    const session = playUntil(
+      () => setUp({ hull: 1 }),
+      sinking,
+      (s) => s.ended === "they-sank",
+    );
+    const { hold } = session.game.ship;
+    expect(saidIn(session).at(-1)).toBe("sank");
+    expect(session.salvaged.salvage).toBe(2);
+    const before = setUp().ship.hold;
+    for (const good of ["salvage", "metal", "planks", "canvas"] as const)
+      expect(session.salvaged[good]).toBe(hold[good] - before[good]);
+    session.leaveFight();
+    expect(session.ended).toBeNull();
+  });
+
+  it("names whoever is lost as it happens, and again at the end", () => {
+    const hurt = () => setUp({ gear: ["muskets"], hands: 10, kind: "sloop" });
+    const session = playUntil(hurt, { do: "end" }, (s) => s.game.people.length === 1);
+    const [left] = session.game.people;
+    const gone = left?.name === "Ada Marrow" ? "Hob Pell" : "Ada Marrow";
+    expect(saidIn(session)).toContain("lost");
+    expect(session.missing).toEqual([gone]);
+  });
+
+  it("puts everybody lost to the same thing in one note", () => {
+    const hurt = () => setUp({ gear: ["muskets"], hands: 16, kind: "sloop" });
+    const session = playUntil(
+      hurt,
+      { do: "end" },
+      (s) => s.ended === null && s.game.people.length === 0,
+    );
+    const lost = session.scene?.log.filter((n) => n.what === "lost") ?? [];
+    expect(lost.flatMap((n) => n.names).sort()).toEqual(["Ada Marrow", "Hob Pell"]);
+    expect(lost).toHaveLength(1);
+  });
+
+  it("counts everybody who was aboard as missing when the ship is lost, each once", () => {
+    const wreck = () => {
+      const game = setUp({ kind: "sloop", hands: 12 }, { facing: 0 });
+      game.ship.hull = 1;
+      return game;
+    };
+    const session = playUntil(wreck, { do: "end" }, (s) => s.ended === "lost");
+    expect(session.scene?.fighters[0]?.out).toBe("sunk");
+    expect([...session.missing].sort()).toEqual(["Ada Marrow", "Hob Pell"]);
+  });
+});

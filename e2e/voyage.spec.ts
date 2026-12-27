@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { newGame } from "../src/sim/game";
-import { addBoat } from "../test/helpers/fight";
+import { addBoat, meet } from "../test/helpers/fight";
+import { reopen } from "./harbour";
 import { hurry, open } from "./open";
 
 const errors: string[] = [];
@@ -37,7 +38,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
   Object.assign(game.ship, { hull: 60, rig: 60 });
   Object.assign(game.ship.hold, { provisions: 8, timber: 6, ore: 2 });
   const { x, y } = game.ship;
-  const boat = addBoat(game, "pirate", { x: x + 320, y: y - 120, kind: "cutter", hands: 4 });
+  const boat = addBoat(game, "pirate", { x: x + 320, y: y - 120, kind: "cutter", hands: 5 });
   Object.assign(boat.ship.hold, { salvage: 4, provisions: 6 });
   await open(page, game);
 
@@ -45,6 +46,10 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
   const meeting = page.getByRole("dialog", { name: boat.name });
   await expect(meeting).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: "shots/voyage-1-hailed.png" });
+  // They only come after somebody weaker. From here on it has to be somebody who can be beaten.
+  boat.ship.hands = 3;
+  boat.ship.x = x + 100;
+  await reopen(page, meet(game, boat, { by: "them", toll: 5 }));
   await meeting.getByRole("button", { name: "Refuse" }).click();
 
   // They go first, and are seen to.

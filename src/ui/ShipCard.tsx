@@ -1,11 +1,16 @@
+import { areUnpaid } from "../app/crew";
 import type { Session } from "../app/session";
 import { endingOf, foodDays } from "../app/words";
+import { ROLES } from "../content/crew";
+import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, weightOf } from "../sim/cargo";
+import type { Game } from "../sim/state";
+import { effectsOf } from "../sim/trades";
 import { Bar, CrewState, HullState, RigState } from "./Condition";
 
 /** The state of the ship: hull, crew, food, cargo, and anything strange that is aboard. */
@@ -19,10 +24,11 @@ export function ShipCard({ session }: { session: Session }) {
   return (
     <section class="card ship" aria-label={SHIP.title}>
       <header>
-        <h2 title={HULLS[ship.kind].about} data-testid="class">
-          {HULLS[ship.kind].name}
-        </h2>
+        <h2 data-testid="called">{game.called}</h2>
         <span data-testid="coin">{SHIP.coin(game.coin)}</span>
+        <em title={HULLS[ship.kind].about} data-testid="class">
+          {HULLS[ship.kind].name}
+        </em>
       </header>
       <dl>
         <dt>{SHIP.hull}</dt>
@@ -44,7 +50,8 @@ export function ShipCard({ session }: { session: Session }) {
         </dd>
         <dt>{SHIP.crew}</dt>
         <dd>
-          <CrewState ship={ship} />
+          <CrewState ship={ship} effects={effectsOf(game)} />
+          <Company game={game} />
         </dd>
         <dt>{SHIP.food}</dt>
         <dd data-testid="food" class={ship.hungry ? "alarm" : ""}>
@@ -88,5 +95,22 @@ export function ShipCard({ session }: { session: Session }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** People with names, folded away: one line, unless they are owed or somebody asks. */
+function Company({ game }: { game: Game }) {
+  const { people } = game;
+  if (people.length === 0) return null;
+  return (
+    <details data-testid="company">
+      <summary>
+        {CREW_WORDS.brief(people.length)}
+        {areUnpaid(game) && <strong class="alarm">, {CREW_WORDS.unpaid}</strong>}
+      </summary>
+      {people.map(({ name, role }) => (
+        <p key={role}>{CREW_WORDS.role(name, ROLES[role].name)}</p>
+      ))}
+    </details>
   );
 }

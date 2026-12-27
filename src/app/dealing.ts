@@ -1,22 +1,24 @@
 import { WRECKAGE } from "../content/battle";
 import { LOOKS } from "../content/boats";
-import { GOOD_IDS, GOODS, type Good, type Goods, RECIPES } from "../content/goods";
+import { FITTINGS } from "../content/fittings";
+import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import type { HullId } from "../content/hulls";
 import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
+import { barToFit } from "../sim/fittings";
 import { depotHere } from "../sim/holdings";
 import type { Port } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
-import { strengthOf } from "../sim/strength";
+import { strengthNow, strengthOf } from "../sim/strength";
 import { effectsOf } from "../sim/trades";
 import { most, type Prices, pricesAt } from "./prices";
 import { wordsFor } from "./words";
 
 /** How another ship looks next to the player's, in a few words. */
-export function looksLike(game: Pick<Game, "ship">, them: Ship): string {
-  return wordsFor(strengthOf(them) / strengthOf(game.ship), LOOKS);
+export function looksLike(game: Pick<Game, "ship" | "people" | "trades">, them: Ship): string {
+  return wordsFor(strengthOf(them) / strengthNow(game), LOOKS);
 }
 
 /** One good that could change hands: how much each side has, and what could be moved for how much. */
@@ -119,8 +121,9 @@ export function foodFor(hands: number, aboard: Goods): number {
 }
 
 /** Provisions that stay aboard when everything else goes ashore on an island: a day or so of meals. */
-export function foodKept({ ship, trades }: Game): number {
-  const wanted = Math.ceil(ship.hands * CREW.eats * effectsOf({ trades }).appetite * CREW.keeps);
+export function foodKept(game: Game): number {
+  const { ship } = game;
+  const wanted = Math.ceil(ship.hands * CREW.eats * effectsOf(game).appetite * CREW.keeps);
   return Math.min(ship.hold.provisions, wanted);
 }
 
@@ -151,10 +154,19 @@ export function canAdd(load: Partial<Goods>, good: Good, hold: Goods, room: numb
 
 /** Fittings that don't come along to another ship. Muskets do: people are holding them. */
 export function gearLeft(old: Pick<Ship, "gear">, next: Pick<Ship, "gear">): string[] {
+  const there = [...next.gear];
   return old.gear
-    .filter((g) => g !== "muskets" && !next.gear.includes(g))
-    .map((g) => RECIPES[g].name.toLowerCase());
+    .filter((g) => {
+      const same = there.indexOf(g);
+      if (same >= 0) there.splice(same, 1);
+      return g !== "muskets" && same < 0;
+    })
+    .map((g) => FITTINGS[g].name.toLowerCase());
 }
+
+/** Whether the muskets would go to the locker, there being no place for them in the other ship. */
+export const isLocked = (old: Pick<Ship, "gear">, next: Pick<Ship, "gear" | "kind">): boolean =>
+  old.gear.includes("muskets") && barToFit(next, "muskets") === "no-slot";
 
 /** What floats up from a ship of this kind, and how much of it there is room to take aboard. */
 export function wreckageOf(game: Game, kind: HullId): { floats: Goods; fits: Goods } {

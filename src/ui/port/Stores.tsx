@@ -5,6 +5,7 @@ import { PORT, SHIP } from "../../content/text";
 import { capacity, roomFor, weightOf } from "../../sim/cargo";
 import { depotHere } from "../../sim/holdings";
 import { toHand } from "../../sim/port";
+import { Press } from "../Press";
 import { EVERYTHING, type Section } from "./section";
 
 /** At home or on an island of yours: moving things between the hold and the shelves. */
@@ -22,15 +23,14 @@ export function Stores({ game, order }: Section) {
       <h3>{PORT.goods}</h3>
       <p>
         {SHIP.hold}: {weightOf(hold)} / {capacity(game)}{" "}
-        <button
-          type="button"
-          disabled={cargo.length === 0}
-          onClick={() => {
+        <Press
+          can={cargo.length > 0}
+          onPress={() => {
             for (const [good, amount] of cargo) order({ type: "store", good, amount });
           }}
         >
           {PORT.allAshore}
-        </button>
+        </Press>
       </p>
       {stays > 0 && <p data-testid="stays">{ASHORE.stays(stays)}</p>}
       {Number.isFinite(room) && <p>{ASHORE.room(room)}</p>}
@@ -85,15 +85,14 @@ function Move(props: { way: "store" | "load"; good: Good; most: number; order: S
   return (
     <span class="move">
       {([PORT.one, PORT.all] as const).map((label) => (
-        <button
-          type="button"
+        <Press
           key={label}
-          disabled={most === 0}
-          aria-label={`${where}: ${label} ${GOODS[good].name}`}
-          onClick={() => order({ type: way, good, amount: label === PORT.one ? 1 : EVERYTHING })}
+          can={most > 0}
+          label={`${where}: ${label} ${GOODS[good].name}`}
+          onPress={() => order({ type: way, good, amount: label === PORT.one ? 1 : EVERYTHING })}
         >
           {way === "store" ? `${label} →` : `← ${label}`}
-        </button>
+        </Press>
       ))}
     </span>
   );

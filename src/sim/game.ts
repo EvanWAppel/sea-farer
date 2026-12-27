@@ -2,13 +2,15 @@ import { HULLS } from "../content/hulls";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { newShip } from "./berth";
-import { passBoats } from "./boats";
+import { christen, passBoats } from "./boats";
 import { noGoods } from "./cargo";
+import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { handlingOf } from "./handling";
 import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
+import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
 import { assault, passRaids, settleStake } from "./raids";
 import { seedRng } from "./rng";
@@ -61,6 +63,10 @@ export function newGame(name: string): Game {
     stake: null,
     holdings: [],
     wary: [],
+    called: christen(seed),
+    laidUp: [],
+    locker: [],
+    people: [],
   };
   home.seen = true;
   lookAround(game);
@@ -90,14 +96,10 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return [];
     case "sail":
       ship.sail = command.set;
-      if (command.set > 0) weighAnchor(game);
-      return [];
+      return command.set > 0 ? weighAnchor(game) : [];
     case "anchor":
-      if (!command.down) {
-        weighAnchor(game);
-        return [];
-      }
-      if (!canAnchor(ship)) return [{ type: "anchor-dragged" }];
+      if (!command.down) return weighAnchor(game);
+      if (!canAnchor(ship, effectsOf(game).anchor)) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       // Anchoring at a place to work means getting to work. A finished job is handed over even if
@@ -154,6 +156,20 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return station(game, command.hands);
     case "build":
       return build(game, command.building);
+    case "build-ship":
+      return buildShip(game, command.hull);
+    case "take-ship":
+      return takeShip(game, command.which);
+    case "sell-ship":
+      return sellShip(game, command.which);
+    case "fit":
+      return putOn(game, command.gear);
+    case "unfit":
+      return takeOff(game, command.gear);
+    case "sign-on":
+      return signOn(game);
+    case "dismiss":
+      return dismiss(game, command.role);
     case "abandon":
       return abandon(game, command.island);
   }
@@ -164,9 +180,11 @@ function settled(game: Game, events: GameEvent[]): GameEvent[] {
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
 
-function weighAnchor(game: Game): void {
+function weighAnchor(game: Game): GameEvent[] {
+  const events = walkOut(game);
   game.ship.anchored = false;
   game.work = null;
+  return events;
 }
 
 /** A quick mend at sea: enough to keep the water out. */
@@ -200,9 +218,11 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     events.push(...eat(game, days));
+    mendSelf(game, days);
     passSites(game, days);
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
+    events.push(...passPeople(game, days), ...passFleet(game));
     lookAround(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
@@ -245,6 +265,13 @@ function eat(game: Game, days: number): GameEvent[] {
   if (hungry === ship.hungry) return [];
   ship.hungry = hungry;
   return hungry ? [{ type: "hungry" }] : [];
+}
+
+/** Whatever mends the hull by itself does so at sea, and no better than a patch. */
+function mendSelf(game: Game, days: number): void {
+  const { ship } = game;
+  if (ship.hull >= HULL.patch.upTo || inPort(game)) return;
+  ship.hull = Math.min(HULL.patch.upTo, ship.hull + effectsOf(game).mends * days);
 }
 
 function lose(game: Game, how: "lost-over-rim" | "sunk"): GameEvent[] {

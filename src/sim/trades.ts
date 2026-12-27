@@ -1,21 +1,39 @@
-import { type Effects, NO_EFFECTS, TRADE_IDS, TRADES, type Trade } from "../content/trades";
+import { ROLES, TRAITS } from "../content/crew";
+import type { Gear } from "../content/goods";
+import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
 import { UNEASE } from "../content/tuning";
+import { combine, fittedEffects } from "./fittings";
 import { dist } from "./geometry";
 import { pick } from "./rng";
-import { type Game, type GameEvent, type HeldTrade, ticksIn } from "./state";
+import type { Ship } from "./sailing";
+import { type Game, type GameEvent, type HeldTrade, type Person, ticksIn } from "./state";
 import { atCoast, islandById, type Ring } from "./world";
 
-const ADDED: ReadonlySet<string> = new Set(["hold", "noSail"] satisfies (keyof Effects)[]);
+/** Everything strange the player lives with that isn't part of the ship: trades, and people. */
+type Company = Pick<Game, "trades" | "people">;
 
-/** Everything the strange trades aboard are doing, added up. */
-export function effectsOf(game: Pick<Game, "trades">): Effects {
-  if (game.trades.length === 0) return NO_EFFECTS;
-  const total = { ...NO_EFFECTS };
-  for (const { id } of game.trades)
-    for (const [key, value] of Object.entries(TRADES[id].effects) as [keyof Effects, number][])
-      total[key] = ADDED.has(key) ? total[key] + value : total[key] * value;
-  return total;
+/** What somebody with a name does for the ship they are on. */
+const personal = ({ role, trait }: Person): Partial<Effects>[] => [
+  ROLES[role].effects,
+  TRAITS[trait].effects,
+];
+
+/** What would be in force if the player were aboard this ship. */
+export function effectsWith(game: Company, ship: Pick<Ship, "gear">): Effects {
+  return combine([
+    ...game.trades.map(({ id }): Partial<Effects> => TRADES[id].effects),
+    ...game.people.flatMap(personal),
+    ...fittedEffects(ship),
+  ]);
 }
+
+/** Everything in force aboard: strange trades, fittings and people, added up. */
+export const effectsOf = (game: Company & { ship: Pick<Ship, "gear"> }): Effects =>
+  effectsWith(game, game.ship);
+
+/** The same for a boat of somebody else's, which has only its fittings. */
+export const effectsAboard = (ship: { gear: readonly Gear[] }): Effects =>
+  combine(fittedEffects(ship));
 
 /** Saddle the player with something from this ring, unless they have enough on their hands. */
 export function strike(game: Game, ring: Exclude<Ring, "hub">): GameEvent[] {

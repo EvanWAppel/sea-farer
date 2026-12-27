@@ -1,10 +1,11 @@
+import { barTo, whyNot } from "../../app/trial";
 import { daysUntil } from "../../app/words";
 import { ASHORE } from "../../content/empire-words";
 import { BUILDING_IDS, BUILDINGS, type Building, type BuildingId } from "../../content/holdings";
 import { PORT } from "../../content/text";
 import type { Game } from "../../sim/game";
-import { canAfford } from "../../sim/port";
 import type { Holding } from "../../sim/state";
+import { Press } from "../Press";
 import { Needs } from "../port/Needs";
 import type { Section } from "../port/section";
 
@@ -35,24 +36,26 @@ function BuildingLine(props: Section & { id: BuildingId; holding: Holding }) {
   const { id, game, holding, order } = props;
   const { name, about, needs, days }: Building = BUILDINGS[id];
   const state = stateOf(game, holding, id);
+  const bar = state ? null : barTo(game, { type: "build", building: id });
   return (
     <li data-testid={`building-${id}`}>
       <div>
         <strong>{name}</strong> {!state && <small>{PORT.days(days)}</small>}
         <p>{about}</p>
         {!state && <Needs game={game} needs={needs} />}
+        {/* What it takes shows what is short, and the heading that they are busy. */}
+        {bar && bar !== "short" && bar !== "busy" && <p class="bar-to">{whyNot("build", bar)}</p>}
       </div>
       {state ? (
         <em>{state}</em>
       ) : (
-        <button
-          type="button"
-          aria-label={`${ASHORE.build}: ${name}`}
-          disabled={holding.building !== null || !canAfford(game, needs)}
-          onClick={() => order({ type: "build", building: id })}
+        <Press
+          label={`${ASHORE.build}: ${name}`}
+          can={bar === null}
+          onPress={() => order({ type: "build", building: id })}
         >
           {ASHORE.build}
-        </button>
+        </Press>
       )}
     </li>
   );

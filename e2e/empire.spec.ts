@@ -338,7 +338,7 @@ test("a port says what each way of claiming it takes", async ({ page }) => {
   const force = page.getByTestId("claim-force");
   await expect(force).toContainText("40 goodwill at every port in the region");
   await expect(force).toContainText("makes and pays nothing until it settles");
-  await expect(force.getByTestId("bar")).toContainText("no muskets");
+  await expect(force.getByTestId("bar")).toContainText("You are unarmed");
   // What can't be done can't be pressed, but can be read.
   await ask.getByRole("button").click({ force: true });
   await expect(page.getByRole("dialog", { name: `Claiming ${name}` })).toBeVisible();
@@ -395,6 +395,7 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await open(page, game);
   await page.keyboard.press("KeyF");
   const ashore = page.getByRole("dialog", { name });
+  await ashore.getByRole("tab", { name: /^The island/ }).click();
   const back = ashore.getByRole("button", { name: /^Take one back/ });
   await expect(back).toContainText("There is no room for another aboard");
   await expect(back).toHaveAttribute("aria-disabled", "true");
@@ -412,9 +413,9 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await expect(ashore.getByTestId("stores-provisions")).toHaveText(String(5 + 12 - kept));
   await expect(ashore.getByTestId("stores-canvas")).toHaveText("9");
   // Whatever is said goes across the top, and leaves both columns where they were.
-  await ashore.getByRole("tab", { name: "Harbour" }).click();
+  await ashore.getByRole("tab", { name: "Market" }).click();
   await ashore.getByRole("button", { name: "Sell 1 Timber, 1" }).click();
-  await ashore.getByRole("tab", { name: "The island" }).click();
+  await ashore.getByRole("tab", { name: /^The island/ }).click();
   await expect(ashore.getByTestId("said")).toBeVisible();
   const left = (name: string) =>
     ashore.getByRole("region", { name, exact: true }).evaluate((e) => e.getBoundingClientRect().x);
@@ -440,14 +441,15 @@ test("a harbour you built sees to the ship, and a market across the water keeps 
   await open(page, game);
   await page.keyboard.press("KeyF");
   const ashore = page.getByRole("dialog", { name: mine.name });
-  await expect(ashore.getByRole("tab", { name: `Harbour: ${name}` })).toBeVisible();
+  await expect(ashore.getByRole("tab", { name: `Market: ${name}` })).toBeVisible();
   await page.screenshot({ path: "shots/two-in-reach.png" });
 
   // Without the port, there is only what was built.
   game.world.ports = game.world.ports.slice(1);
   await reopen(page, game);
   await page.keyboard.press("KeyF");
-  await expect(ashore.getByRole("tab")).toHaveCount(0);
+  await expect(ashore.getByRole("tab", { name: /^Ship/ }).first()).toBeVisible();
+  await expect(ashore.getByRole("tab", { name: /^Market/ })).toHaveCount(0);
   await expect(ashore.getByRole("button", { name: /^Have it mended/ })).toBeVisible();
   await expect(ashore.getByRole("button", { name: /^Sign on a hand/ })).toBeVisible();
 });
@@ -458,19 +460,23 @@ test("a port of your own has its stores, its market and its workshop", async ({ 
   await open(page, game);
   await page.keyboard.press("KeyF");
   const ashore = page.getByRole("dialog", { name });
-  await expect(ashore.getByTestId("building-harbour")).toContainText("Came with the place");
-  await ashore.getByRole("tab", { name: "The island" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(ashore.getByRole("tab", { name: "Harbour" })).toBeFocused();
   // Paid in goods while there are enough of them.
   await expect(ashore.getByRole("button", { name: /^Have it mended/ })).toContainText("5 timber");
   await ashore.getByRole("button", { name: /^Have it mended/ }).click();
   await expect(ashore.getByTestId("hull")).toHaveText("Sound");
 
+  // The ship comes first, and the arrow keys go along the rest.
+  await ashore.getByRole("tab", { selected: true }).focus();
+  for (const next of [/^Crew/, /^Shipyard/, /^The island/]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(ashore.getByRole("tab", { name: next })).toBeFocused();
+  }
+  await expect(ashore.getByTestId("building-harbour")).toContainText("Came with the place");
+  await page.keyboard.press("ArrowRight");
   await ashore.getByRole("button", { name: /^Buy 1 Timber/ }).click();
   await expect(ashore.getByTestId("said")).toContainText("Bought 1 timber");
   await page.keyboard.press("Tab");
-  await ashore.getByRole("tab", { name: "Workshop" }).click();
+  await ashore.getByRole("tab", { name: /^Workshop/ }).click();
   await expect(ashore.getByRole("button", { name: "Start: Saw planks" })).toBeVisible();
 });
 
@@ -497,7 +503,7 @@ for (const [width, height] of SIZES)
     await shot("held-card");
     await page.keyboard.press("KeyF");
     await shot("ashore-port");
-    await page.getByRole("tab", { name: "Harbour" }).click();
+    await page.getByRole("tab", { name: "Market" }).click();
     await shot("ashore-harbour");
 
     const mine = readyToClaim();

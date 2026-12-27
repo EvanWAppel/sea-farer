@@ -1,6 +1,8 @@
 import type { BoatKind } from "../content/boats";
-import type { Good, Goods, RecipeId } from "../content/goods";
+import type { RoleId, TraitId } from "../content/crew";
+import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
+import type { HullId } from "../content/hulls";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
@@ -47,6 +49,33 @@ export interface Game {
   holdings: Holding[];
   /** Islands that won't have the player for now, and the tick that lasts until. */
   wary: { island: number; until: number }[];
+  /** What the player's ship is called. */
+  called: string;
+  /** The player's other ships, wherever they are kept, and those on their way there. */
+  laidUp: LaidUp[];
+  /** Fittings that aren't on a ship. Any harbour of the player's can get at them, somehow. */
+  locker: Gear[];
+  /** Hands aboard who have names, one to a role. They are counted among the ship's hands. */
+  people: Person[];
+}
+
+/** A ship of the player's with somebody else minding it. */
+export interface LaidUp {
+  called: string;
+  ship: Ship;
+  /** The island it is kept at. */
+  island: number;
+  /** The tick it is there and ready to sail. Until then it is being built, or brought home. */
+  ready: number;
+  how: "kept" | "building" | "coming";
+}
+
+export interface Person {
+  name: string;
+  role: RoleId;
+  trait: TraitId;
+  /** Coin they are owed. Paid each day while there is any. */
+  owed: number;
 }
 
 export interface Job {
@@ -115,7 +144,8 @@ export interface Meeting {
 export type Side = "you" | "them";
 export type Part = "hull" | "rig";
 /** What muskets are pointed at. */
-export type Aim = "rig" | "crew";
+export type Aim = "hull" | "rig" | "crew";
+export type Weapon = "muskets" | "guns" | "chaser";
 
 /** A ship in a fight. Its hull, rig and hands are the real ship's, and stay changed afterwards. */
 export interface Fighter {
@@ -134,7 +164,7 @@ export interface Fighter {
   /** Hands aboard when the fight began. */
   began: number;
   /** How it left the fight, if it has. */
-  out: "struck" | "fled" | null;
+  out: "struck" | "fled" | "sunk" | null;
 }
 
 export interface Battle {
@@ -167,11 +197,23 @@ export type BattleNote =
   | { what: "moved"; who: number; from: Hex; to: Hex; facing: Facing }
   | { what: "turned"; who: number; facing: Facing }
   | { what: "drifted"; who: number; from: Hex; to: Hex }
-  | { what: "fired"; who: number; at: number; aim: Aim; shots: number; hits: number; lost: number }
+  /** `by` is left out for muskets, and `felled`, hands lost to a hit on the hull, if there were none. */
+  | {
+      what: "fired";
+      who: number;
+      at: number;
+      by?: Weapon;
+      aim: Aim;
+      shots: number;
+      hits: number;
+      lost: number;
+      felled?: number;
+    }
   | { what: "braced"; who: number }
   | { what: "mended"; who: number; part: Part; by: number }
   | { what: "boarded"; who: number; at: number; won: boolean; lost: number; felled: number }
   | { what: "struck"; who: number }
+  | { what: "sank"; who: number }
   | { what: "fled"; who: number };
 
 /** One step of movement. */
@@ -179,7 +221,8 @@ export type Step = "ahead" | "port" | "starboard";
 
 export type BattleAct =
   | { do: "sail"; path: Step[] }
-  | { do: "fire"; at: number; aim: Aim }
+  /** With muskets, if `by` is left out. */
+  | { do: "fire"; at: number; aim: Aim; by?: Weapon }
   | { do: "brace" }
   | { do: "mend"; part: Part }
   | { do: "board"; at: number }
@@ -189,7 +232,7 @@ export type BattleAct =
   | { do: "end" };
 
 /** What to do with a beaten ship. */
-export type Spoils = "sink" | "loot" | "release" | "commandeer";
+export type Spoils = "sink" | "loot" | "release" | "commandeer" | "send";
 
 export interface HeldTrade {
   id: TradeId;
@@ -231,6 +274,16 @@ export type Command =
   | { type: "assault" }
   | { type: "station"; hands: number }
   | { type: "build"; building: BuildingId }
+  /** In a harbour of yours. `which` is a place in the list of ships laid up. */
+  | { type: "build-ship"; hull: HullId }
+  | { type: "take-ship"; which: number }
+  | { type: "sell-ship"; which: number }
+  | { type: "fit"; gear: Gear }
+  | { type: "unfit"; gear: Gear }
+  /** At a port with somebody looking for a berth. */
+  | { type: "sign-on" }
+  /** In any port: somebody with a name or, without a role, one of the other hands. */
+  | { type: "dismiss"; role: RoleId | null }
   /** From anywhere. */
   | { type: "abandon"; island: number };
 
@@ -257,7 +310,12 @@ export type Refusal =
   | "on-guard"
   | "no-hands"
   | "built"
-  | "no-room";
+  | "no-room"
+  | "too-small"
+  | "no-slot"
+  | "no-yard"
+  | "no-harbour"
+  | "too-heavy";
 
 export type Mood = 0 | 1 | 2;
 
@@ -296,17 +354,24 @@ export type GameEvent =
   | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
-  | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" }
+  | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" | "they-sank" }
   | { type: "spoils"; choose: Spoils; boat: number }
   | { type: "claimed"; island: number; how: Holding["how"] }
-  /** `why` is null if you let it go yourself. */
-  | { type: "holding-lost"; island: number; why: "revolt" | null }
+  /** `why` is null if you let it go yourself. `ships` names those lost with it, if any were. */
+  | { type: "holding-lost"; island: number; why: "revolt" | null; ships?: string[] }
   | { type: "stage"; island: number; stage: Stage; worse: boolean }
   | { type: "holding-hungry"; island: number }
   | { type: "built"; island: number; building: BuildingId }
   | { type: "made-at"; island: number; recipe: RecipeId }
   | { type: "raid-coming"; island: number; days: number; strength: number }
   | { type: "raid"; island: number; held: boolean; hands: number; lost: Partial<Goods> }
+  /** A new ship is ready, or a prize has been brought in. */
+  | { type: "launched"; called: string; hull: HullId; island: number }
+  | { type: "brought-in"; called: string; hull: HullId; island: number }
+  | { type: "found-gadget"; gear: Gear }
+  | { type: "signed-on"; role: RoleId }
+  | { type: "person-lost"; person: Person; how: "fight" | "unpaid" }
+  | { type: "unpaid" }
   | { type: "region-won"; region: number }
   | { type: "region-lost"; region: number };
 

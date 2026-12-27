@@ -44,6 +44,18 @@ const MORE_IS_BETTER: Record<keyof Effects, boolean> = {
   hurt: false,
   current: false,
   noSail: false,
+  thrust: true,
+  mends: true,
+  anchor: true,
+  unease: false,
+  pirates: false,
+  needs: false,
+  rigHurt: false,
+  aim: true,
+  dodge: false,
+  rail: true,
+  repair: true,
+  fells: false,
 };
 
 const settle = (game: Game, id: (typeof TRADE_IDS)[number]) =>

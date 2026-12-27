@@ -4,6 +4,7 @@ import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { barToFit, mostHands } from "./fittings";
 import { depotHere, inReach, shelve, unload } from "./holdings";
 import type { Port } from "./market";
 import { type Game, type GameEvent, refuse, ticksIn } from "./state";
@@ -69,7 +70,7 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
   return [];
 }
 
-/** Whether this is gear the ship already carries. */
+/** Whether this makes a fitting the ship has already. */
 export function isFitted(game: Game, id: RecipeId): boolean {
   const { makes }: Recipe = RECIPES[id];
   return "gear" in makes && game.ship.gear.includes(makes.gear);
@@ -79,7 +80,6 @@ export function craft(game: Game, id: RecipeId): GameEvent[] {
   const depot = depotHere(game);
   if (!depot?.workshop) return refuse("not-in-port");
   if (depot.job) return refuse("busy");
-  if (isFitted(game, id)) return refuse("fitted");
   const recipe: Recipe = RECIPES[id];
   if (!canAfford(game, recipe.needs)) return refuse("short");
   pay(game, recipe.needs);
@@ -98,20 +98,24 @@ export function collect(game: Game): GameEvent[] {
   const place = depot.holding ?? game;
   const { makes }: Recipe = RECIPES[job.recipe];
   if ("gear" in makes) {
-    if (!isFitted(game, job.recipe)) game.ship.gear.push(makes.gear);
+    // What the ship has no use for waits in the locker, perhaps for another ship.
+    (barToFit(game.ship, makes.gear) === null ? game.ship.gear : game.locker).push(makes.gear);
     place.job = null;
   } else if (!unload(place, depot.room)) return [];
   return [{ type: "job-done", recipe: job.recipe }];
 }
 
+/** Points of hull or rig that this many go into: on a big ship, there is more of it to mend. */
+const spread = ({ ship }: Game, points: number): number => points / HULLS[ship.kind].tough;
+
 /** Timber needed to make the hull good. */
 export function repairCost(game: Game): number {
-  return Math.ceil((HULL.max - game.ship.hull) / HULL.perTimber);
+  return Math.ceil((HULL.max - game.ship.hull) / spread(game, HULL.perTimber));
 }
 
 /** Canvas needed to make the sails good. */
 function rigCost(game: Game): number {
-  return Math.ceil((RIG.max - game.ship.rig) / RIG.perCanvas);
+  return Math.ceil((RIG.max - game.ship.rig) / spread(game, RIG.perCanvas));
 }
 
 export type RepairBill = { timber: number; canvas: number } | { coin: number };
@@ -128,7 +132,7 @@ function chargesCoin(game: Game, goods: Partial<Goods>): boolean {
   return depot.holding !== null && !canAfford(game, goods);
 }
 
-const coinFor = (damage: number) => Math.ceil(damage / PORTS.perCoin);
+const coinFor = (game: Game, damage: number) => Math.ceil(damage / spread(game, PORTS.perCoin));
 
 /**
  * What making hull and sails good would take here. With no coin either, a port of yours still does
@@ -140,7 +144,7 @@ export function repairBill(game: Game): RepairBill {
   const some = (["timber", "canvas"] as const).some((g) => goods[g] > 0 && toHand(game, g) > 0);
   const penniless = depotHere(game)?.harbour === true && game.coin < 1 && some;
   if (penniless || !chargesCoin(game, goods)) return goods;
-  return { coin: coinFor(HULL.max - hull) + coinFor(RIG.max - rig) };
+  return { coin: coinFor(game, HULL.max - hull) + coinFor(game, RIG.max - rig) };
 }
 
 /** What one more hand costs here. */
@@ -162,16 +166,17 @@ function mendForGoods(game: Game): GameEvent[] {
   const canvas = Math.min(rigCost(game), toHand(game, "canvas"));
   if (timber + canvas === 0) return refuse("short");
   pay(game, { timber, canvas });
-  mend(game, timber * HULL.perTimber, canvas * RIG.perCanvas);
+  mend(game, timber * spread(game, HULL.perTimber), canvas * spread(game, RIG.perCanvas));
   return [];
 }
 
 function mendForCoin(game: Game): GameEvent[] {
   if (game.coin < 1) return refuse("no-coin");
-  const hull = Math.min(coinFor(HULL.max - game.ship.hull), game.coin);
-  const rig = Math.min(coinFor(RIG.max - game.ship.rig), game.coin - hull);
+  const hull = Math.min(coinFor(game, HULL.max - game.ship.hull), game.coin);
+  const rig = Math.min(coinFor(game, RIG.max - game.ship.rig), game.coin - hull);
   game.coin -= hull + rig;
-  mend(game, hull * PORTS.perCoin, rig * PORTS.perCoin);
+  const each = spread(game, PORTS.perCoin);
+  mend(game, hull * each, rig * each);
   return [];
 }
 
@@ -182,7 +187,7 @@ function mend({ ship }: Game, hull: number, rig: number): void {
 
 export function hire(game: Game): GameEvent[] {
   if (!inPort(game)) return refuse("not-in-port");
-  if (game.ship.hands >= HULLS[game.ship.kind].maxHands) return refuse("crew-full");
+  if (game.ship.hands >= mostHands(game.ship)) return refuse("crew-full");
   const bill = hireBill(game);
   if ("coin" in bill) {
     if (game.coin < bill.coin) return refuse("no-coin");

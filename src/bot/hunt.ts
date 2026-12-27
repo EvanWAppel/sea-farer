@@ -6,6 +6,7 @@ import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { battleOf, spoilsRoom } from "../sim/battle";
 import { boatsInSight, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
+import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
@@ -14,7 +15,7 @@ import { demandOdds } from "../sim/meeting";
 import { sailToward } from "../sim/pilot";
 import { hireBill, inPort, portHere, repairBill } from "../sim/port";
 import { type Boat, boatById } from "../sim/state";
-import { strengthOf } from "../sim/strength";
+import { strengthNow, strengthOf } from "../sim/strength";
 import { coastRadius, islandById, regionAt } from "../sim/world";
 
 /**
@@ -38,9 +39,10 @@ const LIKES = 1.15;
 const STANDS = 0.9;
 /** Ticks before a boat it can't catch isn't worth it. */
 const PATIENCE = 3 * 60 * TICKS_PER_SECOND;
-const FOOD = 12;
+/** What it has aboard when it leaves a port, for each hand, and at least. */
+const FOOD = { each: 1.5, least: 12 };
 
-const edgeOver = (game: Game, boat: Boat) => strengthOf(game.ship) / strengthOf(boat.ship);
+const edgeOver = (game: Game, boat: Boat) => strengthNow(game) / strengthOf(boat.ship);
 
 /** Any order that can't wait: a fight, its spoils, or a conversation. */
 export function deal(game: Game, armed: boolean): Command[] | null {
@@ -87,13 +89,13 @@ function best(from: Goods, room: number): Goods {
 
 /** Whether a port could put something right. Without coin or cargo to sell, none can. */
 function needsPort({ ship, coin }: Game): boolean {
-  const { maxHands, minHands } = HULLS[ship.kind];
+  const { minHands } = HULLS[ship.kind];
   const cargo = GOOD_IDS.some((g) => g !== "provisions" && ship.hold[g] > 0);
   if (coin < PORTS.signOn && !cargo) return false;
   // Food can be more than a port will buy, so it is no reason to go back to one.
   const full = weightOf({ ...ship.hold, provisions: 0 }) > roomIn(ship) * 0.6;
   const worn = ship.hull < HULL.max * 0.6 || ship.rig < RIG.max * 0.6;
-  const thin = ship.hands < Math.min(maxHands, minHands + 3);
+  const thin = ship.hands < Math.min(mostHands(ship), minHands + 3);
   return worn || thin || full || ship.hold.provisions < ship.hands;
 }
 
@@ -117,22 +119,23 @@ export function hunt(game: Game, me: Hunter): Command[] {
 function ashore(game: Game): Command[] {
   const { ship, coin } = game;
   const port = portHere(game);
+  const larder = Math.max(FOOD.least, Math.ceil(ship.hands * FOOD.each));
   // One order at a time: each changes what the next would cost.
   if (port) {
-    const goods = GOOD_IDS.filter((g) => ship.hold[g] > (g === "provisions" ? FOOD : 0));
+    const goods = GOOD_IDS.filter((g) => ship.hold[g] > (g === "provisions" ? larder : 0));
     for (const good of goods)
       if (priceOf(port, good).sell > 0)
         return [
-          { type: "sell", good, amount: ship.hold[good] - (good === "provisions" ? FOOD : 0) },
+          { type: "sell", good, amount: ship.hold[good] - (good === "provisions" ? larder : 0) },
         ];
-    const food = Math.min(FOOD - ship.hold.provisions, port.stock.provisions);
+    const food = Math.min(larder - ship.hold.provisions, port.stock.provisions);
     if (food >= 1 && coin >= priceOf(port, "provisions").buy)
       return [{ type: "buy", good: "provisions", amount: food }];
   }
   const bill = repairBill(game);
   if ("coin" in bill && bill.coin > 0 && coin > 0) return [{ type: "repair" }];
   const hand = hireBill(game);
-  if ("coin" in hand && coin >= hand.coin && ship.hands < HULLS[ship.kind].maxHands)
+  if ("coin" in hand && coin >= hand.coin && ship.hands < mostHands(ship))
     return [{ type: "hire" }];
   return [];
 }

@@ -133,14 +133,8 @@ export const PORT = {
     days <= 0 ? "Ready." : days < 0.1 ? "Nearly ready." : `Ready in ${days.toFixed(1)} days.`,
   days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
   makes: (n: number, good: string) => `Makes ${n} ${good.toLowerCase()}.`,
-  fitted: "Fitted",
   needs: "Needs",
   ship: "Ship and crew",
-  repair: "Repair",
-  sound: "Hull and sails are sound.",
-  hire: "Sign on a hand",
-  hireCost: (n: number) => `${n} provisions, and they will want feeding`,
-  crewFull: "The ship has no room for more.",
   settle: "Settle",
   leave: "Back aboard",
 } as const;
@@ -261,7 +255,7 @@ export const REFUSED = {
   engaged: "You are in the middle of something.",
   "too-far": "They are too far off to hear you.",
   shy: "They have seen you already, and would like that to be enough.",
-  unarmed: "With what? You would need muskets, or a very good story.",
+  unarmed: "With what? You would need a weapon, or a very good story.",
   "not-now": "That can't be done now.",
   "not-yours": "This place isn't yours. It has been quite clear about it.",
   goodwill: "They don't know you well enough. Trade with them first.",
@@ -269,6 +263,11 @@ export const REFUSED = {
   "no-hands": "There is nobody to spare for that.",
   built: "There is one here already.",
   "no-room": "There is no more room for it ashore.",
+  "too-small": "This hull is too small for one. It has offered to try.",
+  "no-slot": "There is nowhere left to put it. Take something off first.",
+  "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
+  "no-yard": "That needs a shipyard, and more slope than there is here.",
+  "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

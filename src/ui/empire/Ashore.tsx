@@ -1,101 +1,92 @@
-import { useEffect, useRef, useState } from "preact/hooks";
 import { ashoreOn, eachEats, handsWanted, nameOf, worstOn } from "../../app/empire";
+import type { PageId } from "../../app/pages";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
-import { HULLS } from "../../content/hulls";
+import { CREW_WORDS } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
+import { mostHands } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
 import { depotHere } from "../../sim/holdings";
+import { spareHands } from "../../sim/people";
 import { inPort, portHere } from "../../sim/port";
 import type { Holding } from "../../sim/state";
 import { Choice } from "../Choice";
-import { Modal } from "../Modal";
-import { Chandler } from "../port/Chandler";
-import { Dues } from "../port/Dues";
+import { Crew } from "../port/Crew";
 import { Market } from "../port/Market";
 import type { Props } from "../port/Port";
+import { ShipPage } from "../port/ShipPage";
+import { Shipyard } from "../port/Shipyard";
+import { Shore } from "../port/Shore";
 import { Stores } from "../port/Stores";
 import type { Section } from "../port/section";
 import { Workshop } from "../port/Workshop";
+import { Twice } from "../Twice";
 import { Buildings } from "./Buildings";
 import { Stability } from "./Stability";
-import { type Tab, Tabs } from "./Tabs";
 
-type Page = keyof typeof ASHORE.tabs;
+/** Which pages an island of the player's has: the ship first, if there is a harbour to see to it. */
+function pagesOf(game: Game): PageId[] {
+  const depot = depotHere(game);
+  const pages: PageId[] = [];
+  if (inPort(game)) pages.push("ship", "crew");
+  if (depot?.harbour) pages.push("yard");
+  pages.push("island");
+  if (portHere(game)) pages.push("market");
+  if (depot?.workshop) pages.push("workshop");
+  return pages;
+}
 
-/** Ashore on an island you hold: its stores, its hands and its buildings, and its market if it has one. */
-export function Ashore({ session, order, onLeave }: Props) {
-  const { game, aside } = session;
-  const [page, setPage] = useState<Page>("island");
+/** Ashore on an island you hold: whatever its harbour does, its stores, its hands and its buildings. */
+export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
   const holding = ashoreOn(game);
   if (!holding) throw new Error("this island isn't yours");
   const { island } = holding;
   const port = portHere(game);
-  const workshop = depotHere(game)?.workshop === true;
-  const pages: Page[] = ["island", ...(port ? (["harbour"] as const) : [])];
-  if (workshop) pages.push("workshop");
   // A narrow channel can put somebody else's market in reach as well.
-  const tabs: Tab<Page>[] = pages.map((id) => {
-    const elsewhere = id === "harbour" && port && port.island !== island;
-    return { id, name: ASHORE.tabs[id] + (elsewhere ? `: ${nameOf(game, port.island)}` : "") };
-  });
+  const elsewhere = port && port.island !== island ? { market: nameOf(game, port.island) } : {};
   /** Gone from here first, or there would be nowhere for the page to be about. */
   const letGo = () => {
     onLeave();
     order({ type: "abandon", island });
   };
+  const at = { game, order };
   return (
-    <Modal label={nameOf(game, island)} class="port ashore" onClose={onLeave}>
-      <header>
-        <h2>{nameOf(game, island)}</h2>
-        <p>{PORT.waits}</p>
-        <button type="button" class="primary" data-first onClick={onLeave}>
-          {PORT.leave} (F)
-        </button>
-      </header>
-      {tabs.length > 1 && <Tabs tabs={tabs} at={page} onPick={setPage} />}
-      {aside && (
-        <p class="said wide" role="status" data-testid="said">
-          {aside}
-        </p>
-      )}
-      {page === "island" && (
+    <Shore
+      game={game}
+      name={nameOf(game, island)}
+      says={aside ?? PORT.waits}
+      pages={pagesOf(game)}
+      elsewhere={elsewhere}
+      onLeave={onLeave}
+    >
+      {(page) => (
         <>
-          <div>
-            <Stores game={game} order={order} />
-            <Garrison game={game} holding={holding} order={order} />
-            <LetGo port={port?.island === island} onLetGo={letGo} />
-          </div>
-          <div>
-            <HowItStands game={game} holding={holding} />
-            <Buildings game={game} holding={holding} order={order} />
-            {inPort(game) && !port && <Ship game={game} order={order} />}
-          </div>
+          {page === "ship" && <ShipPage {...at} />}
+          {page === "crew" && <Crew {...at} />}
+          {page === "yard" && <Shipyard {...at} />}
+          {page === "island" && (
+            <>
+              <div>
+                <Stores {...at} />
+                <Garrison {...at} holding={holding} />
+                <Twice
+                  name={ASHORE.letGo}
+                  about={port?.island === island ? ASHORE.letGoPort : ASHORE.letGoAbout}
+                  keep={ASHORE.keep}
+                  sure={ASHORE.letGoSure}
+                  onSure={letGo}
+                />
+              </div>
+              <div>
+                <HowItStands game={game} holding={holding} />
+                <Buildings {...at} holding={holding} />
+              </div>
+            </>
+          )}
+          {page === "market" && port && <Market {...at} port={port} />}
+          {page === "workshop" && <Workshop {...at} />}
         </>
       )}
-      {page === "harbour" && port && (
-        <>
-          <Market game={game} port={port} order={order} />
-          <div>
-            <Ship game={game} order={order} />
-          </div>
-        </>
-      )}
-      {page === "workshop" && (
-        <div class="wide">
-          <Workshop game={game} order={order} />
-        </div>
-      )}
-    </Modal>
-  );
-}
-
-/** What any harbour does. */
-function Ship({ game, order }: Section) {
-  return (
-    <>
-      <Chandler game={game} order={order} />
-      <Dues game={game} order={order} />
-    </>
+    </Shore>
   );
 }
 
@@ -120,8 +111,9 @@ function HowItStands({ game, holding }: { game: Game; holding: Holding }) {
 /** Hands ashore, and moving them between here and the boat. */
 function Garrison({ game, holding, order }: OnIsland) {
   const { garrison } = holding;
-  const { hands, kind } = game.ship;
-  const full = hands >= HULLS[kind].maxHands;
+  const { hands } = game.ship;
+  const spare = spareHands(game);
+  const full = hands >= mostHands(game.ship);
   return (
     <section aria-label={ASHORE.hands}>
       <h3>{ASHORE.hands}</h3>
@@ -134,8 +126,14 @@ function Garrison({ game, holding, order }: OnIsland) {
       <div class="choices">
         <Choice
           name={ASHORE.land}
-          says={hands > 1 ? ASHORE.landLeaves(hands - 1) : ASHORE.landLast}
-          can={hands > 1}
+          says={
+            spare > 0
+              ? ASHORE.landLeaves(hands - 1)
+              : hands > 1
+                ? CREW_WORDS.landNamed
+                : ASHORE.landLast
+          }
+          can={spare > 0}
           onChoose={() => order({ type: "station", hands: 1 })}
         />
         <Choice
@@ -151,34 +149,6 @@ function Garrison({ game, holding, order }: OnIsland) {
           onChoose={() => order({ type: "station", hands: -1 })}
         />
       </div>
-    </section>
-  );
-}
-
-/** Asks twice, since there is no getting it back. The keyboard starts on the safe answer. */
-function LetGo({ port, onLetGo }: { port: boolean; onLetGo: () => void }) {
-  const [asked, setAsked] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const was = useRef(asked);
-  useEffect(() => {
-    if (was.current !== asked) button.current?.focus();
-    was.current = asked;
-  }, [asked]);
-  if (!asked)
-    return (
-      <button type="button" class="let-go" key="ask" ref={button} onClick={() => setAsked(true)}>
-        {ASHORE.letGo}
-      </button>
-    );
-  return (
-    <section class="let-go" aria-label={ASHORE.letGo}>
-      <p>{port ? ASHORE.letGoPort : ASHORE.letGoAbout}</p>
-      <button type="button" class="primary" ref={button} onClick={() => setAsked(false)}>
-        {ASHORE.keep}
-      </button>{" "}
-      <button type="button" onClick={onLetGo}>
-        {ASHORE.letGoSure}
-      </button>
     </section>
   );
 }

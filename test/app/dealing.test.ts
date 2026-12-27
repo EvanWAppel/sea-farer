@@ -7,6 +7,7 @@ import {
   foodFor,
   foodKept,
   gearLeft,
+  isLocked,
   loadWeight,
   looksLike,
   marketRows,
@@ -224,5 +225,16 @@ describe("what a beaten ship is worth", () => {
     const old = { gear: ["muskets", "hold", "sails"] as Gear[] };
     expect(gearLeft(old, { gear: [] })).toEqual(["a second hold", "better sails"]);
     expect(gearLeft(old, { gear: ["hold"] })).toEqual(["better sails"]);
+    // One set of guns there doesn't stand for two here.
+    expect(gearLeft({ gear: ["guns", "guns"] }, { gear: ["guns"] })).toHaveLength(1);
+  });
+
+  it("knows when muskets have nowhere to go but the locker", () => {
+    const full = { kind: "cutter", gear: ["guns", "chaser"] as Gear[] } as const;
+    expect(isLocked({ gear: ["muskets", "sails"] }, full)).toBe(true);
+    expect(isLocked({ gear: ["sails"] }, full)).toBe(false);
+    expect(isLocked({ gear: ["muskets"] }, { kind: "cutter", gear: ["guns"] })).toBe(false);
+    // They have their own.
+    expect(isLocked({ gear: ["muskets"] }, { kind: "skiff", gear: ["muskets"] })).toBe(false);
   });
 });

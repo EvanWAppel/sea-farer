@@ -483,7 +483,8 @@ describe("building", () => {
   const order = (building: BuildingId): Command => ({ type: "build", building });
 
   it.each(BUILDING_IDS)("a %s is paid for from the stores, then the hold, and takes days", (id) => {
-    const { game, holding } = gameAtHolding();
+    const had: BuildingId[] = id === "yard" ? ["harbour"] : [];
+    const { game, holding } = gameAtHolding({ buildings: [...had] });
     game.tick = 500;
     const { needs, days } = BUILDINGS[id];
     Object.assign(holding.stores, needs, { planks: 3 });
@@ -493,7 +494,7 @@ describe("building", () => {
     expect(game.ship.hold).toEqual(noGoods({ planks: 1 }));
     expect(holding.building).toEqual({ id, ready: 500 + ticksIn(days) });
     // It does nothing until it is up.
-    expect(holding.buildings).toEqual([]);
+    expect(holding.buildings).toEqual(had);
   });
 
   it("goes one at a time, once each, with the goods, on an island of yours", () => {
@@ -511,6 +512,15 @@ describe("building", () => {
     const { game: inPort } = gameInPort();
     Object.assign(inPort.ship.hold, { planks: 12, metal: 5 });
     expectRefusal(inPort, order("fort"), "not-yours");
+  });
+
+  it("a shipyard wants a harbour first", () => {
+    const { game, holding } = gameAtHolding();
+    game.ship.hold = noGoods(BUILDINGS.yard.needs);
+    const yard: Command = { type: "build", building: "yard" };
+    expectRefusal(game, yard, "no-harbour");
+    holding.buildings = ["harbour"];
+    expect(obey(game, yard)).toEqual([]);
   });
 
   it("a port has its harbour already", () => {

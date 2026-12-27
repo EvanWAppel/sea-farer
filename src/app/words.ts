@@ -3,6 +3,7 @@ import { TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
 import { CREW, DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
 import type { Game } from "../sim/game";
+import { toHand } from "../sim/port";
 import type { HeldTrade } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { islandById } from "../sim/world";
@@ -28,6 +29,14 @@ export function listGoods(goods: Partial<Goods>): string {
   return listed(some.map(([good, n]) => `${n} ${GOODS[good].name.toLowerCase()}`));
 }
 
+/** What is still missing here of the goods something takes: "3 planks and 2 metal". */
+export function lackOf(game: Game, needs: Partial<Goods>): string {
+  const missing = (Object.entries(needs) as [Good, number][]).map(([good, n]) => {
+    return [good, Math.max(0, n - toHand(game, good))] as const;
+  });
+  return listGoods(Object.fromEntries(missing));
+}
+
 /** Goods by name only: "timber and ore". */
 export function namesOf(goods: readonly Good[]): string {
   return listed(goods.map((good) => GOODS[good].name.toLowerCase()));
@@ -42,8 +51,9 @@ export function endingOf(game: Game, held: HeldTrade): string {
 }
 
 /** How many days the provisions aboard will last. */
-export function foodDays({ ship, trades }: Game): number {
-  return ship.hold.provisions / (ship.hands * CREW.eats * effectsOf({ trades }).appetite);
+export function foodDays(game: Game): number {
+  const { hands, hold } = game.ship;
+  return hold.provisions / (hands * CREW.eats * effectsOf(game).appetite);
 }
 
 /** Compass degrees, clockwise from the top of the chart. */

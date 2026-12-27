@@ -7,6 +7,8 @@ interface Props {
   can?: boolean;
   primary?: boolean;
   first?: boolean;
+  /** Set for one of several that stay chosen: whether this is it. */
+  pressed?: boolean;
   onChoose: () => void;
 }
 
@@ -15,13 +17,15 @@ interface Props {
  * keyboard can reach it, because the reason is worth reading.
  */
 export function Choice(props: Props) {
-  const { name, says, hotkey, can = true, primary = false, first = false, onChoose } = props;
+  const { name, says, hotkey, can = true, primary = false, first = false } = props;
+  const { pressed, onChoose } = props;
   return (
     <button
       type="button"
       class={`choice${primary ? " primary" : ""}`}
       aria-disabled={!can}
       aria-keyshortcuts={hotkey}
+      aria-pressed={pressed}
       data-first={first || undefined}
       onClick={() => {
         if (can) onChoose();

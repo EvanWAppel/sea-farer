@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FITTED, FITTINGS } from "../../src/content/fittings";
 import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { SUPPLY } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
@@ -7,7 +8,6 @@ import {
   CREW,
   DAY_SECONDS,
   DISC,
-  GEAR,
   HULL,
   RIG,
   START,
@@ -144,15 +144,15 @@ describe("the workshop", () => {
     return run(game, Math.round(RECIPES[recipe].days * DAY) + 2);
   };
 
-  it("fits gear to the ship, once", () => {
+  it("fits gear to the ship, and puts what there is no slot for in the locker", () => {
     const game = newGame("gear");
     const room = capacity(game);
     make(game, "hold");
-    expect(capacity(game)).toBe(room + GEAR.holdRoom);
+    expect(capacity(game)).toBe(room + FITTED.room);
     make(game, "muskets");
     expect(game.ship.gear).toEqual(["hold", "muskets"]);
-    expect(make(game, "hold")).not.toContainEqual({ type: "job-done", recipe: "hold" });
-    expect(game.job).toBeNull();
+    expect(make(game, "hold")).toContainEqual({ type: "job-done", recipe: "hold" });
+    expect([game.ship.gear, game.locker]).toEqual([["hold", "muskets"], ["hold"]]);
   });
 
   it("better sails are faster", () => {
@@ -162,7 +162,7 @@ describe("the workshop", () => {
       run(game, S * 12, [{ type: "sail", set: 2 }]);
       return game.ship.speed;
     };
-    expect(speed(["sails"]) / speed([])).toBeCloseTo(GEAR.sailSpeed, 1);
+    expect(speed(["sails"]) / speed([])).toBeCloseTo(FITTINGS.sails.effects.speed, 1);
   });
 });
 
@@ -535,7 +535,7 @@ describe("losing the ship", () => {
     game.stores.metal = 4;
     game.trades = [{ id: "debt", until: null, to: null }];
     game.work = { site: 0, progress: 0.5 };
-    const { stores, job, rng } = structuredClone(game);
+    const { stores, job, rng, called: first } = structuredClone(game);
     const chart = game.world.islands.map((i) => i.seen);
     loseShip(game);
     expect(game).toMatchObject({ coin: 77, losses: 1, stores, job, rng, trades: [], work: null });
@@ -543,6 +543,10 @@ describe("losing the ship", () => {
     const fresh = { kind: "skiff", hull: HULL.max, rig: RIG.max, hands: START.hands, gear: [] };
     expect(game.ship).toMatchObject({ ...fresh, anchored: true });
     expect(game.ship.hold).toMatchObject({ glow: 0, provisions: START.washedUp });
+    // The next one is called something else, each time.
+    const second = game.called;
+    loseShip(game);
+    expect(new Set([first, second, game.called]).size).toBe(3);
   });
 
   it("or at an island of yours with a harbour, if that is nearest", () => {

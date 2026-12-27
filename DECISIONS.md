@@ -146,3 +146,38 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** numbers at which the bot, which never dawdles, keeps eight islands on every planet tried and starts losing them at twelve. Each warning comes at least three minutes before the next, or the revolt.
 **Rejected:** a cap on islands; warnings eighty seconds apart, which is about one crossing.
 **Why:** the limit should be your own attention, and it is what makes captains worth having in M7. Not solved: a big empire earns about nothing, as its islands eat most of what they make.
+
+## D-029 · 2026-12-27 · Hulls differ by slots, and slots by kind *(drafted, awaiting Evan's confirmation)*
+**Chose:** each of the six hulls has a fixed number of slots for arms, sails, plate, holds and gadgets. A fitting goes only in its own kind of slot, and most have a drawback.
+**Rejected:** any fitting in any slot, where every ship ends up all guns; free-form building, which `PRD.md` rules out.
+**Why:** it gives each hull something it is for, and a refit something to think about.
+
+## D-030 · 2026-12-27 · Your other ships wait in your own harbours *(drafted, awaiting Evan's confirmation)*
+**Chose:** four ships at home and two at each other harbour of yours. They cost nothing to keep, can't be raided by themselves, and are lost with the island. A beaten ship can be sent home with half its least crew, if you can spare them.
+**Rejected:** upkeep for idle ships, one more bill for owning things; ships kept anywhere, which would make harbours pointless.
+**Why:** keeping ships should be a pleasure until captains need them in M7. Known gap: a laid up ship is also free storage.
+
+## D-031 · 2026-12-27 · Seven people with names, one to a job, among the ordinary hands *(drafted, awaiting Evan's confirmation)*
+**Chose:** a cook, bosun, pilot, carpenter, surgeon, gunner and forager, each with a wage and a trait. They look for work in ports, count as hands, and can die in a fight. Three days behind with their pay, they leave when you next sail from a port.
+**Rejected:** naming every hand, too many to care about; experience levels, which would make losing one a reason to reload.
+**Why:** losing somebody should be felt, and replaceable. A full set costs about 25 coin a day.
+
+## D-032 · 2026-12-27 · A lost ship takes its name with it *(drafted, awaiting Evan's confirmation)*
+**Chose:** the boat you wash up in has a name of its own.
+**Rejected:** keeping the old name, as if nothing had happened.
+**Why:** small, but it makes a ship something you had.
+
+## D-033 · 2026-12-27 · Guns fire to the sides, and can sink a ship *(drafted, awaiting Evan's confirmation)*
+**Chose:** deck guns bear to the sides only, a bow chaser ahead only, and both hurt the hull. A holed ship goes down, and you pick up half of what sinking a beaten one would have given you. Muskets still never sink anybody.
+**Rejected:** guns that fire all round, which are muskets with a longer reach; full wreckage from a ship shot to pieces.
+**Why:** where you point the ship becomes the whole art of a gun fight, and there is a reason to stop shooting while there is still a ship to take.
+
+## D-034 · 2026-12-27 · Everybody judges a ship by the same sum *(drafted, awaiting Evan's confirmation)*
+**Chose:** one number for how strong a ship is, from its hull, hands, arms and plate, fitted to how fights between bots really go. Pirates use it to pick on you, raids and militias use it, and so do the odds you are shown.
+**Rejected:** separate rules of thumb for each.
+**Why:** the odds should be true. In the fights run so far, a ship half as strong again won 82% of the time. Known gap: it thinks better of a leviathan full of guns than it should. After review, a ship with guns and no muskets counts for more than it did (0.24 a gun, from 0.16): those were a third weaker on paper than in a fight.
+
+## D-039 · 2026-12-27 · A big ship costs more to mend *(drafted, awaiting Evan's confirmation)*
+**Chose:** mending takes goods or coin in proportion to how tough the hull is.
+**Rejected:** one price for every hull, where patching a captured leviathan and selling it was free money. Also tried and dropped: ports that deal in bulk farther out. It doubled what a skiff could earn, and gave a brig's hold almost nothing more to carry.
+**Why:** a big ship should cost something to own. Found in review. D-035 to D-038 are M6's.

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  armsFor,
   hintFor,
   lookAround,
   nextFacing,
@@ -11,33 +12,37 @@ import {
   targetOf,
   wayBy,
 } from "../../src/app/orders";
-import { sceneOf } from "../../src/app/replay";
+import { type Shown, sceneOf } from "../../src/app/replay";
 import { MEND } from "../../src/content/battle";
 import { BATTLE } from "../../src/content/fight-words";
+import type { Gear } from "../../src/content/goods";
 import { facesOut, mendable } from "../../src/sim/battle";
 import { newGame } from "../../src/sim/game";
 import { FACINGS, type Facing, type Hex } from "../../src/sim/hex";
-import type { Fighter, Step } from "../../src/sim/state";
+import type { Fighter, Step, Weapon } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
 
 const sim = vi.hoisted(() => ({
   shot: { shots: 3, chance: 0.48, expect: 10.1 } as object | null,
   board: null as number | null,
   flee: false,
-  /** Where the last shot was reckoned from. */
+  /** Where the last shot was reckoned from, */
   from: undefined as unknown,
+  /** and the weapons for which nothing bears. */
+  idle: [] as unknown[],
 }));
 vi.mock("../../src/sim/battle", async (real) => ({
   ...(await real<object>()),
   shotOdds: (...args: unknown[]) => {
     sim.from = args[4];
-    return sim.shot;
+    return sim.idle.includes(args[5]) ? null : sim.shot;
   },
   boardOdds: () => sim.board,
   canFlee: () => sim.flee,
 }));
 beforeEach(() => {
   Object.assign(sim, { shot: { shots: 3, chance: 0.48, expect: 10.1 }, board: null, flee: false });
+  sim.idle = [];
 });
 
 const way = (q: number, r: number, facing: Facing, cost: number, path: Step[] = []) => ({
@@ -111,13 +116,13 @@ describe("what can be done this turn", () => {
 
   it("gives the numbers before you commit", () => {
     sim.board = 0.62;
-    const { of } = setUp();
+    const { of } = setUp({ at: { q: 1, r: -2 } });
     expect(of("rig")).toMatchObject({
       can: true,
       says: "3 shots at 48%: ~10% torn",
     });
     expect(of("board")).toMatchObject({ can: true, says: "62% to take the ship" });
-    expect(of("mend-rig")).toMatchObject({ can: true, says: BATTLE.mends(3 * MEND.perHand) });
+    expect(of("mend-rig")).toMatchObject({ can: true, says: BATTLE.mends(3 * MEND.perHand.rig) });
   });
 
   it("says why not", () => {
@@ -151,12 +156,60 @@ describe("what can be done this turn", () => {
     const { game, scene } = setUp();
     Object.assign(game.ship, { kind: "cutter", hands: 4, rig: 30, hull: 49.6 });
     const says = (id: string) => ordersFor(game, scene).find((o) => o.id === id)?.says;
-    const by = mendable(game.ship, "rig");
+    const by = mendable(game, 0, "rig");
     expect(by % 1).toBeGreaterThan(0); // or there is nothing to round
     expect(says("mend-rig")).toBe(`${Math.floor(by)}% better`);
     expect(says("mend-hull")).toBe("hardly any better. Muskets can't hurt it");
     game.ship.hull = 100;
     expect(says("mend-hull")).toContain("Muskets can't hurt it");
+  });
+
+  it.each(["guns", "chaser"] as const)("doesn't call the hull safe from a ship with %s", (gear) => {
+    const { game, scene } = setUp();
+    (scene.fighters[1] as Shown).gear = ["muskets", gear];
+    const says = () => ordersFor(game, scene).find((o) => o.id === "mend-hull")?.says;
+    expect(says()).toBe(BATTLE.why.mended);
+    game.ship.hull = 20;
+    expect(says()).not.toContain("Muskets");
+  });
+
+  it("says that it would be by grapnel, and what keeps them from reaching", () => {
+    const { why } = BATTLE;
+    const board = (at: Hex, land: Hex[] = [], gear: Gear[] = ["grapnels"]) => {
+      const { game } = setUp({ at });
+      game.ship.gear = gear;
+      Object.assign(game.battle ?? {}, { land });
+      return ordersFor(game, sceneOf(game)).find((o) => o.id === "board");
+    };
+    // They are at 2,-2.
+    const [near, off, far] = [
+      { q: 1, r: -2 },
+      { q: 0, r: -2 },
+      { q: -1, r: -2 },
+    ];
+    sim.board = 0.62;
+    expect(board(near)?.says).toBe("62% to take the ship");
+    expect(board(off)).toMatchObject({ can: true, says: "62% to take it, by grapnel" });
+    sim.board = null;
+    expect(board(far)?.says).toBe(why.hooks);
+    expect(board(off, [near])?.says).toBe(why.land);
+    expect(board(off, [], ["muskets"])?.says).toBe(why.apart);
+  });
+
+  it("says that it is their grapnels, before anything else, when they are why you can't run", () => {
+    const run = (you: Partial<Fighter>, gear: Gear[]) => {
+      const { game, scene } = setUp(you);
+      if (game.boats[0]) game.boats[0].ship.gear = gear;
+      return ordersFor(game, scene).find((o) => o.id === "run");
+    };
+    const beside = { at: { q: 1, r: -2 } };
+    for (const more of [{}, { moves: 0 }, { acted: true }])
+      expect(run({ ...beside, ...more }, ["grapnels"])).toMatchObject({
+        can: false,
+        says: BATTLE.why.hooked,
+      });
+    expect(run(beside, ["muskets"])?.says).toBe(BATTLE.why.middle);
+    expect(run({ at: { q: 0, r: -2 } }, ["grapnels"])?.says).toBe(BATTLE.why.middle);
   });
 
   it("says what is left to do, down to ending the turn", () => {
@@ -199,6 +252,29 @@ describe("what can be done this turn", () => {
     expect(lines({}, { way: way(0, 0, 0, 0) })[0]).toBe(BATTLE.stay);
   });
 
+  it("says of each weapon what could be fired from somewhere else, leaving out what couldn't", () => {
+    const { game } = setUp();
+    Object.assign(game.ship, { gear: ["chaser", "guns", "muskets"] });
+    const from = () => oddsFrom(game, sceneOf(game), way(0, 0, 0, 1));
+    sim.shot = { shots: 1, chance: 0.48, expect: 1 };
+    expect(from()).toBe("From there: 1 musket at 48%, 1 gun at 48%, the chaser at 48%");
+    sim.idle = ["guns"];
+    sim.shot = { shots: 4, chance: 0.48, expect: 1 };
+    expect(from()).toBe("From there: 4 muskets at 48%, the chaser at 48%");
+    sim.idle = ["guns", "muskets", "chaser"];
+    expect(from()).toBe("From there: nothing bears");
+  });
+
+  it("goes on saying it while the bow is being turned about, which is what decides it", () => {
+    const { game, scene } = setUp();
+    const plan = { place: { at: { q: 0, r: 0 }, ways: [] }, way: way(0, 0, 1, 2, ["ahead"]) };
+    expect(planLines(game, scene, { ...plan, pinned: true })).toEqual([
+      "Sail here, 2 moves, pointing south-east",
+      BATTLE.chooseFacing,
+      "From there: 3 shots at 48%",
+    ]);
+  });
+
   it("puts the map in words, for whoever can't see it", () => {
     const { scene } = setUp({ at: { q: -2, r: 0 }, facing: 5 });
     Object.assign(scene.fighters[1] ?? {}, { at: { q: -2, r: 3 }, facing: 3 });
@@ -206,5 +282,114 @@ describe("what can be done this turn", () => {
       "You are pointing north-east. The Civil Apology is 3 lengths away to the south-east, " +
         "pointing west. The wind blows south-east, at 80%.",
     );
+  });
+});
+
+describe("choosing what to fire", () => {
+  const { why } = BATTLE;
+  /** A brig at 0,0 pointing east, with them wherever they are put. */
+  const setUp = (gear: Gear[], them: Hex, ship: object = {}) => {
+    const game = newGame("arms");
+    Object.assign(game.ship, { kind: "brig", hands: 20, gear, ...ship });
+    joinBattle(game, addBoat(game, "pirate"), { at: { q: 0, r: 0 } }, { at: them }, { land: [] });
+    return { game, scene: sceneOf(game) };
+  };
+  const all: Gear[] = ["guns", "chaser", "guns", "muskets", "grapnels"];
+  const [abeam, ahead, astern] = [
+    { q: -1, r: 2 },
+    { q: 2, r: 0 },
+    { q: -2, r: 0 },
+  ];
+  const says = (gear: Gear[], them: Hex, ship?: object) => {
+    const { game, scene } = setUp(gear, them, ship);
+    return armsFor(game, scene).map((a) => [a.by, a.says]);
+  };
+
+  it("offers what is aboard, always in the same order and on the same keys", () => {
+    const { game, scene } = setUp(all, abeam);
+    expect(armsFor(game, scene).map(({ by, key }) => [by, key])).toEqual([
+      ["muskets", "Z"],
+      ["guns", "X"],
+      ["chaser", "C"],
+    ]);
+    const some = setUp(["grapnels", "chaser"], abeam);
+    expect(armsFor(some.game, some.scene).map(({ by, key }) => [by, key])).toEqual([
+      ["chaser", "C"],
+    ]);
+  });
+
+  it("has two orders to fire, for whichever is picked, on the same two keys", () => {
+    const { game, scene } = setUp(all, abeam);
+    const fires = (by?: Weapon) =>
+      ordersFor(game, scene, by)
+        .filter(({ act }) => act.do === "fire")
+        .map(({ key, name, act }) => [key, name, act]);
+    const fire = { do: "fire", at: 1 };
+    expect(fires("muskets")).toEqual([
+      ["1", BATTLE.rig, { ...fire, aim: "rig", by: "muskets" }],
+      ["2", BATTLE.crew, { ...fire, aim: "crew", by: "muskets" }],
+    ]);
+    for (const by of ["guns", "chaser"] as const)
+      expect(fires(by)).toEqual([
+        ["1", BATTLE.rig, { ...fire, aim: "rig", by }],
+        ["2", BATTLE.hull, { ...fire, aim: "hull", by }],
+      ]);
+    // With nothing picked, it is whatever there is.
+    expect(fires()).toEqual(fires("muskets"));
+    game.ship.gear = ["guns"];
+    expect(fires()).toEqual(fires("guns"));
+  });
+
+  it("gives the chance and the damage of each, the way the rules reckon it", () => {
+    const { game, scene } = setUp(all, abeam);
+    sim.shot = { shots: 4, chance: 0.67, expect: 15.2 };
+    expect(ordersFor(game, scene, "guns").slice(0, 2)).toMatchObject([
+      { can: true, says: "4 shots at 67%: ~15% torn" },
+      { can: true, says: "4 shots at 67%: ~15% off the hull" },
+    ]);
+    expect(says(all, abeam)[1]).toEqual(["guns", "4 at 67%"]);
+  });
+
+  it("says why each can't be used, whichever is picked", () => {
+    sim.shot = null;
+    expect(says(all, ahead)).toEqual([
+      ["muskets", why.blocked],
+      ["guns", why.askew],
+      ["chaser", why.blocked],
+    ]);
+    expect(says(all, abeam)[1]).toEqual(["guns", why.blocked]);
+    expect(says(all, abeam)[2]).toEqual(["chaser", why.askew]);
+    expect(says(all, astern)[2]).toEqual(["chaser", why.askew]);
+    // Each has its own range: 5, 6 and 8.
+    expect(says(all, { q: 6, r: 0 }).map(([, s]) => s)).toEqual([why.far, why.askew, why.blocked]);
+    expect(says(all, { q: 7, r: 0 }).map(([, s]) => s)).toEqual([why.far, why.far, why.blocked]);
+    // One hand can't serve a gun, but can fire a musket.
+    expect(says(all, abeam, { hands: 1 })).toEqual([
+      ["muskets", why.blocked],
+      ["guns", why.unserved],
+      ["chaser", why.unserved],
+    ]);
+    const { game, scene } = setUp(all, ahead);
+    const fires = ordersFor(game, scene, "guns").slice(0, 2);
+    expect(fires.map((o) => [o.can, o.says])).toEqual([
+      [false, why.askew],
+      [false, why.askew],
+    ]);
+  });
+
+  it("says when there are more guns than there are hands for", () => {
+    sim.shot = { shots: 2, chance: 0.67, expect: 15.2 };
+    expect(says(all, abeam, { hands: 5 })[1]).toEqual(["guns", "2 of 4 at 67%, for want of hands"]);
+  });
+
+  it("says that nothing aboard can be fired, not that there are no muskets", () => {
+    sim.shot = null;
+    const { game, scene } = setUp(["grapnels"], abeam);
+    expect(armsFor(game, scene)).toEqual([]);
+    expect(ordersFor(game, scene).slice(0, 2)).toMatchObject([
+      { can: false, says: why.unarmed },
+      { can: false, says: why.unarmed },
+    ]);
+    expect(why.unarmed).not.toMatch(/musket/i);
   });
 });

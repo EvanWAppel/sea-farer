@@ -116,13 +116,13 @@ New:
 
 ## M5 · Bigger Boats
 *Done when* there is a reason to want each of six hulls. **[parallel]** T-502 to T-504.
-- [ ] T-501 Hull classes and slots; build a hull at a shipyard; refit in port
-- [ ] T-502 Deck guns, other weapons and armour
-- [ ] T-503 Sails, holds and crew quarters
-- [ ] T-504 Gadgets: recovered machinery with side effects
-- [ ] T-505 Keeping several ships: which to sail and what to do with the rest
-- [ ] T-506 Crew as people you hire and lose
-- [ ] T-507 Bot: no hull or part that always wins; Evan's playtest
+- [x] T-501 Hull classes and slots; build a hull at a shipyard; refit in port
+- [x] T-502 Deck guns, other weapons and armour
+- [x] T-503 Sails, holds and crew quarters
+- [x] T-504 Gadgets: recovered machinery with side effects
+- [x] T-505 Keeping several ships: which to sail and what to do with the rest
+- [x] T-506 Crew as people you hire and lose
+- [ ] T-507 Bot: no hull or part that always wins (done, but bunks are close, and a brig has little use); Evan's playtest
 
 ## M6 · Other Powers
 *Done when* the map changes in interesting ways without you.

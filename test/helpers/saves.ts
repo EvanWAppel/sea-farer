@@ -53,6 +53,28 @@ export function richGame(): Game {
   });
   Object.assign(busy.stores, { provisions: 11, planks: 30 });
   hold(game, port.island, { how: "agreement", since: 8000 });
+  game.called = "Second Opinion";
+  game.locker = ["guns", "hold", "hold"];
+  const kept = { ...structuredClone(game.ship), kind: "brig" as const, hands: 2, gear: [] };
+  kept.gear = ["guns", "guns", "hold", "bunks", "engine"] as never[];
+  game.laidUp = [
+    { called: "Plain Kettle", ship: kept, island: game.home, ready: 3000, how: "kept" },
+    {
+      called: "Next One",
+      ship: { ...kept, hands: 0 },
+      island: game.home,
+      ready: 9900,
+      how: "building",
+    },
+  ];
+  game.people = [
+    { name: "Ada Pell", role: "cook", trait: "hums", owed: 0 },
+    { name: "Bram Wick", role: "gunner", trait: "noble", owed: 6.5 },
+  ];
+  port.berth = {
+    person: { name: "Kit Vane", role: "pilot", trait: "tidy", owed: 0 },
+    until: 10_000,
+  };
   game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
   return game;
 }
@@ -91,6 +113,18 @@ export function battleGame(): Game {
     { what: "boarded", who: 0, at: 1, won: false, lost: 2, felled: 1 },
     { what: "struck", who: 1 },
     { what: "fled", who: 1 },
+    {
+      what: "fired",
+      who: 1,
+      at: 0,
+      by: "guns",
+      aim: "hull",
+      shots: 2,
+      hits: 1,
+      lost: 12,
+      felled: 1,
+    },
+    { what: "sank", who: 1 },
   ];
   game.battle = {
     land: [

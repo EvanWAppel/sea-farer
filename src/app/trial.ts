@@ -1,0 +1,39 @@
+import { BARS } from "../content/fleet-words";
+import { REFUSED } from "../content/text";
+import { obey } from "../sim/game";
+import type { Command, Game, Refusal } from "../sim/state";
+
+/**
+ * A copy of the game to try things out on. The land isn't copied, being most of the game: an order
+ * that marks an island has no business being tried out.
+ */
+export function copyOf({ world, ...rest }: Game): Game {
+  return { ...structuredClone(rest), world: { ...world, ports: structuredClone(world.ports) } };
+}
+
+/** Why the simulation would refuse an order now, or null if it wouldn't. Nothing is changed. */
+export function barTo(game: Game, command: Command): Refusal | null {
+  const refused = obey(copyOf(game), command).find((e) => e.type === "refused");
+  return refused?.why ?? null;
+}
+
+/** An order that can be refused in words of its own. Taking a beaten ship is one, unlike sending it. */
+type Ordered = Command["type"] | "commandeer";
+
+const orderedBy = (command: Command): Ordered =>
+  command.type === "spoils" && command.choose === "commandeer" ? "commandeer" : command.type;
+
+/** A refusal in words that fit the order. */
+export function whyNot(order: Ordered, why: Refusal): string {
+  const bars: Partial<Record<Ordered, Partial<Record<Refusal, string>>>> = BARS;
+  return bars[order]?.[why] ?? REFUSED[why];
+}
+
+export const whyRefused = (command: Command, why: Refusal): string =>
+  whyNot(orderedBy(command), why);
+
+/** The same, asked before the order is given. */
+export function barWords(game: Game, command: Command): string | null {
+  const why = barTo(game, command);
+  return why && whyRefused(command, why);
+}

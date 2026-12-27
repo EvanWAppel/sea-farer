@@ -1,8 +1,8 @@
 import { ASHORE } from "../content/empire-words";
 import type { Good } from "../content/goods";
-import { HULLS } from "../content/hulls";
 import { PORT_WORDS } from "../content/ports";
 import { MARKET } from "../content/text";
+import { mostHands } from "../sim/fittings";
 import { type Port, quote } from "../sim/market";
 import { canAfford, hireBill, repairBill, toHand } from "../sim/port";
 import type { Game } from "../sim/state";
@@ -58,7 +58,7 @@ export function mending(game: Game): Service {
 /** Signing on one more hand, paid for the same way. */
 export function hiring(game: Game): Service {
   const { ship, coin } = game;
-  if (ship.hands >= HULLS[ship.kind].maxHands) return { says: PORT_WORDS.crewFull, can: false };
+  if (ship.hands >= mostHands(ship)) return { says: PORT_WORDS.crewFull, can: false };
   const bill = hireBill(game);
   if ("coin" in bill) {
     const cost = PORT_WORDS.hireCost(bill.coin);

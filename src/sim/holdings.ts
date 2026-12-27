@@ -1,9 +1,11 @@
 import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
-import { HULLS } from "../content/hulls";
 import { noGoods } from "./cargo";
+import { mostHands } from "./fittings";
+import { holdingLost } from "./fleet";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
+import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
 import { controls } from "./regions";
 import {
@@ -15,6 +17,7 @@ import {
   refuse,
   ticksIn,
 } from "./state";
+import { isArmed } from "./strength";
 import { atCoast, coastRadius, type Island, islandById } from "./world";
 
 export function holdingOn(game: Pick<Game, "holdings">, island: number): Holding | null {
@@ -114,10 +117,10 @@ export function barTo(
 ): (ClaimBar & Refusal) | null {
   const { ship } = game;
   if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
-  if (how === "force") return ship.gear.includes("muskets") ? null : "unarmed";
+  if (how === "force") return isArmed(ship) ? null : "unarmed";
   if (how === "outpost") {
     if (!canAfford(game, CLAIM.outpost)) return "short";
-    return ship.hands > CLAIM.hands ? null : "no-hands";
+    return spareHands(game) >= CLAIM.hands ? null : "no-hands";
   }
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   if (goodwill < CLAIM.goodwill) return "goodwill";
@@ -223,7 +226,7 @@ export function station(game: Game, hands: number): GameEvent[] {
   const { ship } = game;
   const aboard = ship.hands - hands;
   const ashore = holding.garrison + hands;
-  if (aboard < 1 || aboard > HULLS[ship.kind].maxHands || ashore < 0) return refuse("no-hands");
+  if (hands > spareHands(game) || aboard > mostHands(ship) || ashore < 0) return refuse("no-hands");
   ship.hands = aboard;
   holding.garrison = ashore;
   return [];
@@ -237,6 +240,8 @@ export function build(game: Game, building: BuildingId): GameEvent[] {
     holding.buildings.includes(building) ||
     (building === "harbour" && portOn(game, holding.island) !== null);
   if (has) return refuse("built");
+  // Nothing could be launched from it, nor kept there.
+  if (building === "yard" && !depotOn(game, holding.island)?.harbour) return refuse("no-harbour");
   if (holding.building) return refuse("busy");
   const { needs, days } = BUILDINGS[building];
   if (!canAfford(game, needs)) return refuse("short");
@@ -261,7 +266,7 @@ export function abandon(game: Game, island: number): GameEvent[] {
   bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events: GameEvent[] = [{ type: "holding-lost", island, why: null }];
+  const events: GameEvent[] = [holdingLost(game, island, null)];
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }

@@ -1,8 +1,12 @@
 import { useState } from "preact/hooks";
 import { empireReport, type IslandReport, type RegionReport } from "../../app/empire";
 import { asPercent } from "../../app/orders";
+import { fleetOf } from "../../app/ships";
 import { EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
+import { FLEET_WORDS, YARD } from "../../content/fleet-words";
+import { HULLS } from "../../content/hulls";
 import type { Game } from "../../sim/game";
+import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
 import { Stability } from "./Stability";
 
@@ -23,13 +27,30 @@ export function Empire({ game, onShow, onClose }: Props) {
     <Modal label={EMPIRE.title} class="empire" onClose={onClose}>
       <header>
         <h2>{EMPIRE.title}</h2>
-        <p>{length > 0 ? `${EMPIRE.count(length)} ${EMPIRE.waits}` : EMPIRE.none}</p>
+        <p>
+          {length > 0 ? `${EMPIRE.count(length)} ${EMPIRE.waits}` : EMPIRE.none}
+          {game.laidUp.length > 0 && ` ${FLEET_WORDS.count(game.laidUp.length)}`}
+        </p>
         <button type="button" class="primary" data-first={!at || undefined} onClick={onClose}>
           {EMPIRE.close} (T)
         </button>
       </header>
       {at ? (
-        <IslandList islands={islands} picked={picked} onPick={pick} />
+        <Listbox
+          label={EMPIRE.title}
+          groups={[
+            {
+              options: islands.map((island, i) => ({
+                id: i,
+                testId: "island",
+                children: <IslandLine island={island} />,
+              })),
+            },
+          ]}
+          picked={picked}
+          first
+          onPick={pick}
+        />
       ) : (
         <ul class="first">
           {EMPIRE.first.map((way) => (
@@ -40,62 +61,59 @@ export function Empire({ game, onShow, onClose }: Props) {
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it */}
       <div class="more" tabIndex={0}>
         {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
+        <Fleet game={game} onShow={(island) => onShow([island])} />
         <Regions regions={regions} />
       </div>
     </Modal>
   );
 }
 
-interface ListProps {
-  islands: readonly IslandReport[];
-  picked: number;
-  onPick: (at: number) => void;
+/** An island in the list: how it stands, and the worst of what is wrong with it. */
+function IslandLine({ island }: { island: IslandReport }) {
+  const { name, stability, stage, leaving, worst } = island;
+  return (
+    <>
+      <strong>{name}</strong>
+      <span class="stage">
+        {STAGE_WORDS[stage]} <b>{Math.round(stability)}</b>
+      </span>
+      <Stability at={stability} stage={stage} />
+      <small>{worst?.says ?? WORST.none}</small>
+      {leaving && <small class="left">{leaving}</small>}
+    </>
+  );
 }
 
-/** One tab stop. Up and down pick the next island, and the page beside it follows. */
-function IslandList({ islands, picked, onPick }: ListProps) {
+/** Ships laid up anywhere: where each is, what state it is in, and when it can be had. */
+function Fleet({ game, onShow }: { game: Game; onShow: (island: number) => void }) {
+  const ships = fleetOf(game);
   return (
-    <div
-      class="islands"
-      role="listbox"
-      aria-label={EMPIRE.title}
-      onKeyDown={(e) => {
-        const last = islands.length - 1;
-        const keys: Record<string, number> = {
-          ArrowDown: picked + 1,
-          ArrowUp: picked - 1,
-          Home: 0,
-          End: last,
-        };
-        const to = keys[e.key];
-        if (to === undefined) return;
-        e.preventDefault();
-        if (to < 0 || to > last) return;
-        onPick(to);
-        e.currentTarget.querySelectorAll<HTMLElement>("[role=option]")[to]?.focus();
-      }}
-    >
-      {islands.map(({ island, name, stability, stage, leaving, worst }, i) => (
-        <button
-          type="button"
-          role="option"
-          key={island}
-          aria-selected={i === picked}
-          tabIndex={i === picked ? 0 : -1}
-          data-first={i === picked || undefined}
-          data-testid="island"
-          onClick={() => onPick(i)}
-        >
-          <strong>{name}</strong>
-          <span class="stage">
-            {STAGE_WORDS[stage]} <b>{Math.round(stability)}</b>
-          </span>
-          <Stability at={stability} stage={stage} />
-          <small>{worst?.says ?? WORST.none}</small>
-          {leaving && <small class="left">{leaving}</small>}
-        </button>
-      ))}
-    </div>
+    <section aria-label={FLEET_WORDS.title} data-testid="fleet">
+      <h3>{FLEET_WORDS.title}</h3>
+      <p>{FLEET_WORDS.sailing(game.called, HULLS[game.ship.kind].name)}</p>
+      {ships.length === 0 ? (
+        <p>{FLEET_WORDS.none}</p>
+      ) : (
+        <ul class="fleet">
+          {ships.map(({ which, called, hull, place, island, standing, condition, aboard }) => (
+            <li key={which}>
+              <strong>{called}</strong>
+              <span>{FLEET_WORDS.at(HULLS[hull].name, place)}</span>
+              <small>
+                {standing}. {condition} {YARD.aboard}: {aboard.toLowerCase()}.
+              </small>
+              <button
+                type="button"
+                aria-label={`${FLEET_WORDS.show}: ${called}`}
+                onClick={() => onShow(island)}
+              >
+                {FLEET_WORDS.show}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

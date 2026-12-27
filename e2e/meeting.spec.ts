@@ -181,11 +181,13 @@ test("home mends the sails with canvas, even with nothing wrong with the hull", 
   await open(page, game);
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog", { name: "Home port" });
-  await expect(dialog.getByText(/^\d+ canvas to make the hull and sails good$/)).toBeVisible();
+  const mend = dialog.getByRole("button", { name: /^Have it mended/ });
+  await expect(mend).toContainText(/\d+ canvas to make the hull and sails good/);
   await page.screenshot({ path: "shots/home.png" });
-  await dialog.getByRole("button", { name: "Repair" }).click();
-  await expect(dialog.getByText("Hull and sails are sound.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Repair" })).toBeDisabled();
+  await mend.click();
+  await expect(dialog.getByTestId("sails")).toHaveText("Sound");
+  await expect(mend).toBeDisabled();
+  await expect(mend).toBeFocused();
 });
 
 for (const [width, height] of [
@@ -222,17 +224,19 @@ for (const [width, height] of [
     await page.screenshot({ path: `shots/ports-${width}.png` });
   });
 
-test("nobody is robbed without muskets, and the buttons say why", async ({ page }) => {
+test("nobody is robbed by the unarmed, and the buttons say why", async ({ page }) => {
   const game = atSea();
   game.ship.gear = [];
-  const boat = addBoat(game, "trader");
+  const boat = addBoat(game, "trader", { kind: "brig", gear: ["guns", "chaser", "netting"] });
   meet(game, boat);
   await open(page, game);
   const dialog = page.getByRole("dialog", { name: boat.name });
+  // What each has to fight with is there to be read before it comes to that.
+  await expect(dialog.getByTestId("arms")).toHaveText(["2 guns a side, chaser; nets", "Unarmed"]);
   for (const name of [/^Demand their coin/, /^Attack/]) {
     const button = dialog.getByRole("button", { name });
     await expect(button).toBeDisabled();
-    await expect(button).toContainText("You have no muskets");
+    await expect(button).toContainText(MEETING.unarmed);
   }
   await page.screenshot({ path: "shots/unarmed.png" });
 });

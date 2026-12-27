@@ -59,16 +59,23 @@ test("go ashore, store the cargo, start a job, and collect one", async ({ page }
   const port = page.getByRole("dialog", { name: "Home port" });
   await expect(port.getByRole("button", { name: "Back aboard" })).toBeFocused();
 
+  const turnTo = (name: RegExp) => port.getByRole("tab", { name }).click();
+  await turnTo(/^Stores/);
   await port.getByRole("button", { name: "Everything ashore" }).click();
   await expect(port.getByTestId("stores-timber")).toHaveText("14");
-  await expect(port.getByRole("button", { name: "Start: Smelt metal" })).toBeDisabled();
-  await port.getByRole("button", { name: "Repair" }).click();
+  await turnTo(/^Ship /);
+  await port.getByRole("button", { name: /^Have it mended/ }).click();
+  await turnTo(/^Stores/);
   await expect(port.getByTestId("stores-timber")).toHaveText("9");
+  await turnTo(/^Workshop/);
+  await expect(port.getByRole("button", { name: "Start: Smelt metal" })).toBeDisabled();
   await port.getByRole("button", { name: "Start: Saw planks" }).click();
   await expect(port.getByTestId("job")).toContainText("Saw planks. Ready in 0.4 days.");
+  await turnTo(/^Stores/);
   await expect(port.getByTestId("stores-timber")).toHaveText("3");
-  await port.getByRole("button", { name: "Sign on a hand" }).click();
-  await expect(port.getByText("Crew: 4 hands")).toBeVisible();
+  await turnTo(/^Crew/);
+  await port.getByRole("button", { name: /^Sign on a hand/ }).click();
+  await expect(port.getByTestId("hands")).toContainText("4 hands aboard");
   await page.screenshot({ path: "shots/port.png" });
 
   // The world waits: the game saves on opening and on closing, and no time passes between.

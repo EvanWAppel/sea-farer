@@ -8,7 +8,7 @@ import { dist } from "./geometry";
 import { portHere } from "./port";
 import { int, pick, type Rng } from "./rng";
 import { weighted } from "./sites";
-import { type Game, type GameEvent, refuse, ticksIn } from "./state";
+import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import type { Island, Ring, World } from "./world";
 
 /** An unaligned island with a harbour. It trades, mends and has hands looking for work. */
@@ -23,6 +23,8 @@ export interface Port {
   usual: Goods;
   /** What it thinks of the player, from 0 to 100. */
   goodwill: number;
+  /** Somebody looking for a berth, or nobody, until this tick. Left out until it is first asked. */
+  berth?: { person: Person | null; until: number };
 }
 
 type OuterRing = Exclude<Ring, "hub">;
@@ -49,7 +51,14 @@ export function makePorts(rng: Rng, world: Land): Port[] {
         Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
       ]),
     ) as Goods;
-    return { island: island.id, makes, lacks, stock: { ...usual }, usual, goodwill: CLAIM.starts };
+    return {
+      island: island.id,
+      makes,
+      lacks,
+      stock: { ...usual },
+      usual,
+      goodwill: CLAIM.starts,
+    };
   });
 }
 

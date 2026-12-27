@@ -1,7 +1,6 @@
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
-import { HULLS } from "../content/hulls";
 import type { Effects } from "../content/trades";
-import { GEAR } from "../content/tuning";
+import { roomIn } from "./fittings";
 import type { Ship } from "./sailing";
 import type { Game } from "./state";
 import { effectsOf } from "./trades";
@@ -18,10 +17,7 @@ export function weightOf(goods: Goods): number {
   return weight;
 }
 
-/** The weight a ship can carry, before anything strange. */
-export function roomIn(ship: Pick<Ship, "kind" | "gear">): number {
-  return HULLS[ship.kind].hold + (ship.gear.includes("hold") ? GEAR.holdRoom : 0);
-}
+export { roomIn } from "./fittings";
 
 /** The weight the player's ship can carry. */
 export function capacity(game: Game): number {

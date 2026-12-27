@@ -24,7 +24,7 @@ import {
   takeIsland,
 } from "../sim/holdings";
 import type { Port } from "../sim/market";
-import { portHere, toHand } from "../sim/port";
+import { portHere } from "../sim/port";
 import { defenceOf, holdOdds, militiaOf } from "../sim/raids";
 import { bonusOf, controls, landOf, regionOf } from "../sim/regions";
 import {
@@ -38,9 +38,9 @@ import {
   troubleOn,
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
-import { strengthOf } from "../sim/strength";
+import { strengthNow } from "../sim/strength";
 import type { Ring } from "../sim/world";
-import { daysUntil, listGoods, namesOf, wordsFor } from "./words";
+import { daysUntil, lackOf, listGoods, namesOf, wordsFor } from "./words";
 
 export const nameOf = (game: Pick<Game, "world">, island: number): string =>
   landOf(game, island).name;
@@ -318,7 +318,7 @@ export interface Offer {
 }
 
 function defendersOf(game: Game, island: number): string {
-  return wordsFor(militiaOf(game, island) / strengthOf(game.ship), CLAIMING.looks);
+  return wordsFor(militiaOf(game, island) / strengthNow(game), CLAIMING.looks);
 }
 
 function costOf(game: Game, { how, island }: Claim): string {
@@ -359,14 +359,11 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
   if (!bar) return null;
   const port = portOn(game, island);
   const goodwill = port?.goodwill ?? 0;
-  const missing = Object.entries(CLAIM.outpost).map(([good, n]) => {
-    return [good, Math.max(0, n - toHand(game, good as Good))] as const;
-  });
   return CLAIMING.bars[bar]({
     goodwill,
     lacks: namesOf(port?.lacks ?? []),
     coin: Math.max(0, askingPrice(goodwill) - game.coin),
-    missing: listGoods(Object.fromEntries(missing)),
+    missing: lackOf(game, CLAIM.outpost),
   });
 }
 
