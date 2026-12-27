@@ -120,8 +120,11 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fillStyle = seaColour(ctx);
   ctx.fill();
-  ctx.clip();
+  // The grid stops at the rim by itself. Clipped, it takes longer than anything else on the chart.
   drawGrid(ctx, px);
+  ctx.beginPath();
+  ctx.arc(0, 0, DISC.radius, 0, TAU);
+  ctx.clip();
   drawBorders(ctx, art, px);
   drawRealm(ctx, art.regions, game, px);
   drawMachine(ctx, time, px);

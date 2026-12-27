@@ -3,8 +3,9 @@ import { BOAT_NAMES, BOATS, type BoatClass, type BoatKind, TRAFFIC } from "../..
 import { FITTINGS, GADGETS } from "../../src/content/fittings";
 import type { Gear } from "../../src/content/goods";
 import { HULL_IDS, HULLS, SLOTS } from "../../src/content/hulls";
+import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../../src/content/trades";
 import { DISC } from "../../src/content/tuning";
-import { boatInReach, boatsInSight, fitOut, match, scatter } from "../../src/sim/boats";
+import { accost, boatInReach, boatsInSight, fitOut, match, scatter } from "../../src/sim/boats";
 import { noGoods, roomIn, weightOf } from "../../src/sim/cargo";
 import { barToFit, freeSlots, mostHands } from "../../src/sim/fittings";
 import { type Game, newGame, step } from "../../src/sim/game";
@@ -15,6 +16,7 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import { type Boat, ticksIn } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { atCoast, coastRadius, islandById, type Ring, regionAt } from "../../src/sim/world";
+import { addBoat, joinBattle } from "../helpers/fight";
 import { anchorHome, calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
 
 const RINGS = ["inner", "middle", "rim"] as const;
@@ -235,6 +237,28 @@ describe("who is afloat", () => {
     const at = { x: ship.x + 900, y: ship.y };
     const boat = fitOut(game, seedRng("name"), "trader", "inner", { ...build, gear: [] }, at);
     expect(boat.name).toBe(free);
+  });
+
+  it("are kept as far as the player can see, with the eyes of whoever is aboard", () => {
+    const { game, boat } = meetingOf("trader", 300, { anchored: true });
+    game.ship.x = DISC.radius * (TRAFFIC.lost + 0.02) - TRAFFIC.sight * 1.2;
+    game.ship.y = 0;
+    Object.assign(boat.ship, { x: DISC.radius * (TRAFFIC.lost + 0.02), y: 0 });
+    const kept = (trades: Game["trades"]) => {
+      const copy = structuredClone({ ...game, trades });
+      run(copy, TRAFFIC.think);
+      return copy.boats.some((b) => b.id === boat.id);
+    };
+    const sharp = TRADE_IDS.filter((id) => ((TRADES[id] as Trade).effects.sight ?? 1) >= 1.5);
+    expect(kept([])).toBe(false);
+    expect(kept([{ id: sharp[0] as TradeId, until: null, to: null }])).toBe(true);
+  });
+
+  it("nobody hails somebody who is in a fight", () => {
+    const { game, boat } = meetingOf("pirate", 100, {});
+    joinBattle(game, addBoat(game, "pirate"));
+    expect(accost(game, boat)).toEqual([]);
+    expect(game.meeting).toBeNull();
   });
 
   it("have different names, enough hands, some coin, and holds that aren't too full", () => {

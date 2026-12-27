@@ -21,7 +21,7 @@ import { inPort } from "./port";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
 import { weighted } from "./sites";
-import { type Boat, type Game, type GameEvent, isNight, secondsOf, ticksIn } from "./state";
+import { type Boat, type Game, type GameEvent, isHeld, isNight, secondsOf, ticksIn } from "./state";
 import { isArmed, soundnessFor, strengthNow, strengthOf } from "./strength";
 import { effectsAboard, effectsOf } from "./trades";
 import {
@@ -405,7 +405,7 @@ function covets(game: Game, boat: Boat): boolean {
 
 /** Stop the player and ask for money. */
 export function accost(game: Game, boat: Boat): GameEvent[] {
-  if (game.meeting) return [];
+  if (isHeld(game)) return [];
   const toll = Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));
   game.meeting = { boat: boat.id, by: "them", toll, talked: false, demanded: false };
   return [{ type: "hailed", boat: boat.id, toll }];

@@ -12,6 +12,7 @@ import {
 import { TRAFFIC } from "../../src/content/boats";
 import { HULLS } from "../../src/content/hulls";
 import {
+  aheadCost,
   boardOdds,
   canFlee,
   fight,
@@ -28,7 +29,7 @@ import { dist } from "../../src/sim/geometry";
 import { ahead, FACINGS, type Facing, type Hex, hexDistance, sameHex } from "../../src/sim/hex";
 import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
-import type { BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
+import type { Battle, BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, fighterFor, hex, meetAtSea, setBattle } from "../helpers/battle";
 import { ofType } from "../helpers/game";
@@ -122,6 +123,9 @@ describe("starting a fight", () => {
       const { hull, rig, hands } = before;
       expect(joined?.ships[0]?.ship).toMatchObject({ hull, rig, hands });
       expect(joined?.start).toMatchObject({ round: 1, stage: "fight", log: [] });
+      const [mine] = joined?.ships ?? [];
+      expect(mine?.ship.hold).not.toBe(game.ship.hold);
+      expect(mine?.ship.gear).not.toBe(game.ship.gear);
     }
     expect(hurt).toBeGreaterThan(0);
   });
@@ -530,6 +534,19 @@ describe("leaving over the edge", () => {
     const across = atTheEdge({ moves: 1, most: 4 });
     Object.assign(across.battle as object, { wind: { to: 3, strength: 1 } });
     expect(canFlee(across, 0)).toBe(true);
+    // A crawling ship has fewer moves in all than a hex takes, and can still be rowed out.
+    const slow = (moves: number) => {
+      const game = atTheEdge({ moves, most: 1 });
+      const facing = game.battle?.fighters[0]?.facing as Facing;
+      const to = FACINGS.find((f) => {
+        const cost = aheadCost({ ...game.battle, wind: { to: f, strength: 1 } } as Battle, facing);
+        return cost !== null && cost > 1;
+      });
+      if (to === undefined) throw new Error("every hex takes one move");
+      Object.assign(game.battle as Battle, { wind: { to, strength: 1 } });
+      return canFlee(game, 0);
+    };
+    expect([slow(1), slow(0)]).toEqual([true, false]);
   });
 
   it("takes the edge, the right heading, a move and the action", () => {

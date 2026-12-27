@@ -75,10 +75,6 @@
   font-size: 0.92rem;
 }
 
-.notices[data-waiting="true"] {
-  visibility: hidden;
-}
-
 .notices .raiders {
   border: 2px solid var(--red);
   font-style: normal;
@@ -165,6 +161,14 @@
 .stability[data-stage="raids"] .filled,
 .stability[data-stage="unrest"] .filled {
   background: var(--red);
+}
+
+.ashore > .wide {
+  grid-column: 1 / -1;
+}
+
+.ashore .stability {
+  margin-block: 0.2rem 0.4rem;
 }
 
 /* The list and the page beside it scroll by themselves, so the header and both stay in view. */
