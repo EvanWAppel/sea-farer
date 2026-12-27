@@ -374,6 +374,9 @@ const BATTLE: Damage[] = [
   ["fighters", (g) => delete g.battle.fighters[1].braced],
   ["fighters", (g) => (g.battle.fighters[1].began = 11)],
   ["fighters", (g) => (g.battle.fighters[1].out = "bored")],
+  // Afloat with no hull, or sunk with one.
+  ["another boat's hull", (g) => (g.boats[0].ship.hull = 0)],
+  ["another boat's hull", (g) => (g.battle.fighters[1].out = "sunk")],
   ["battle turn", (g) => (g.battle.turn = 3)],
   ["battle turn", (g) => (g.battle.turn = -1)],
   ["battle round", (g) => (g.battle.round = 1e9)],
@@ -396,6 +399,8 @@ const BATTLE: Damage[] = [
   ],
   ["battle log", (g) => (g.battle.log = Array(61).fill({ what: "round", round: 1 }))],
   ["battle log", (g) => (g.battle.log = "a long story")],
+  ["battle log", (g) => (g.battle.log.find((n: Loose) => n.by === "guns").by = "teeth")],
+  ["battle log", (g) => (g.battle.log.find((n: Loose) => n.by === "guns").felled = "some")],
   ["battle log", (g) => (g.battle.log[0].what = "constructor")],
   ["battle log", (g) => (g.battle.log[0].round = "two")],
   ["battle log", (g) => (g.battle.log[1].to = null)],

@@ -141,13 +141,15 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
     return order(aim, key, BATTLE[aim], act, odds && saysShot(aim, odds), not);
   };
   const mend = (part: Part, key: string, name: string) => {
-    const by = mendable(ship, part);
-    const about = (says: string) => (part === "hull" ? `${says}. ${BATTLE.hullSafe}` : says);
+    const by = mendable(game, 0, part);
+    const holed = them.gear.some((id) => id === "guns" || id === "chaser");
+    const safe = part === "hull" && !holed;
+    const about = (says: string) => (safe ? `${says}. ${BATTLE.hullSafe}` : says);
     const says = by > 0 ? about(BATTLE.mends(by)) : null;
     return order(`mend-${part}`, key, name, { do: "mend", part }, says, about(why.mended));
   };
   const board = boardOdds(game, 0, at);
-  const flee = canFlee(battle, 0);
+  const flee = canFlee(game, 0);
   return [
     fire("rig", "1"),
     fire("crew", "2"),

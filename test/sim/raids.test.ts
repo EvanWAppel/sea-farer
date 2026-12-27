@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ROLE_IDS } from "../../src/content/crew";
 import {
   ASSAULT,
   BONUSES,
@@ -764,6 +765,27 @@ describe("a save made in the middle of it", () => {
     const events = playOn(game, 25);
     expect(over(events)).toHaveLength(1);
     expect(game.stake).toBeNull();
+  });
+
+  it.each(["raid", "assault"] as const)("never has more people than hands: %s", (what) => {
+    let fallen = 0;
+    for (let i = 0; i < 2; i++) {
+      const { game } =
+        what === "raid"
+          ? defended({ garrison: 2, raid: { lands: 9000 + 45, strength: 8 } }, CUTTER, `lost ${i}`)
+          : atPort();
+      game.people = ROLE_IDS.map((role) => ({
+        name: `The ${role}`,
+        role,
+        trait: "swift",
+        owed: 0,
+      }));
+      game.ship.hands = ROLE_IDS.length + 1;
+      game.rng = seedRng(`${what} ${i}`);
+      if (what === "assault") attack(game);
+      fallen += ofType(playOn(game, 25), "person-lost").length;
+    }
+    expect(fallen).toBeGreaterThan(0);
   });
 
   it("holds whatever happens to the islands while nobody is near", () => {

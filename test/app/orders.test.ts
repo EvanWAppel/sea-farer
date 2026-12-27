@@ -11,7 +11,7 @@ import {
   targetOf,
   wayBy,
 } from "../../src/app/orders";
-import { sceneOf } from "../../src/app/replay";
+import { type Shown, sceneOf } from "../../src/app/replay";
 import { MEND } from "../../src/content/battle";
 import { BATTLE } from "../../src/content/fight-words";
 import { mendable } from "../../src/sim/battle";
@@ -117,7 +117,7 @@ describe("what can be done this turn", () => {
       says: "3 shots at 48%: ~10% torn",
     });
     expect(of("board")).toMatchObject({ can: true, says: "62% to take the ship" });
-    expect(of("mend-rig")).toMatchObject({ can: true, says: BATTLE.mends(3 * MEND.perHand) });
+    expect(of("mend-rig")).toMatchObject({ can: true, says: BATTLE.mends(3 * MEND.perHand.rig) });
   });
 
   it("says why not", () => {
@@ -146,12 +146,21 @@ describe("what can be done this turn", () => {
     const { game, scene } = setUp();
     Object.assign(game.ship, { kind: "cutter", hands: 4, rig: 30, hull: 49.6 });
     const says = (id: string) => ordersFor(game, scene).find((o) => o.id === id)?.says;
-    const by = mendable(game.ship, "rig");
+    const by = mendable(game, 0, "rig");
     expect(by % 1).toBeGreaterThan(0); // or there is nothing to round
     expect(says("mend-rig")).toBe(`${Math.floor(by)}% better`);
     expect(says("mend-hull")).toBe("hardly any better. Muskets can't hurt it");
     game.ship.hull = 100;
     expect(says("mend-hull")).toContain("Muskets can't hurt it");
+  });
+
+  it.each(["guns", "chaser"] as const)("doesn't call the hull safe from a ship with %s", (gear) => {
+    const { game, scene } = setUp();
+    (scene.fighters[1] as Shown).gear = ["muskets", gear];
+    const says = () => ordersFor(game, scene).find((o) => o.id === "mend-hull")?.says;
+    expect(says()).toBe(BATTLE.why.mended);
+    game.ship.hull = 20;
+    expect(says()).not.toContain("Muskets");
   });
 
   it("says what is left to do, down to ending the turn", () => {

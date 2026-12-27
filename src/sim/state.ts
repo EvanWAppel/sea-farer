@@ -197,7 +197,7 @@ export type BattleNote =
   | { what: "moved"; who: number; from: Hex; to: Hex; facing: Facing }
   | { what: "turned"; who: number; facing: Facing }
   | { what: "drifted"; who: number; from: Hex; to: Hex }
-  /** `by` is left out for muskets. */
+  /** `by` is left out for muskets, and `felled`, hands lost to a hit on the hull, if there were none. */
   | {
       what: "fired";
       who: number;
@@ -207,6 +207,7 @@ export type BattleNote =
       shots: number;
       hits: number;
       lost: number;
+      felled?: number;
     }
   | { what: "braced"; who: number }
   | { what: "mended"; who: number; part: Part; by: number }

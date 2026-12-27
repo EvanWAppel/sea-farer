@@ -17,6 +17,7 @@ import {
   refuse,
   ticksIn,
 } from "./state";
+import { isArmed } from "./strength";
 import { atCoast, coastRadius, type Island, islandById } from "./world";
 
 export function holdingOn(game: Pick<Game, "holdings">, island: number): Holding | null {
@@ -116,7 +117,7 @@ export function barTo(
 ): (ClaimBar & Refusal) | null {
   const { ship } = game;
   if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
-  if (how === "force") return ship.gear.includes("muskets") ? null : "unarmed";
+  if (how === "force") return isArmed(ship) ? null : "unarmed";
   if (how === "outpost") {
     if (!canAfford(game, CLAIM.outpost)) return "short";
     return spareHands(game) >= CLAIM.hands ? null : "no-hands";
