@@ -1,4 +1,5 @@
-import { ASSAULT, CLAIM, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
+import { ASSAULT, CLAIM, OFFICE, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
+import { WIN } from "./hub";
 
 /** The empire screen, the island card and the notices about islands. Drafted by Claude for Evan's edit (T-408). */
 
@@ -37,6 +38,8 @@ export const WORRY = {
   odds: 0.9,
   /** So is having less food than this, in days, if nothing worse is wrong. */
   food: 1.5,
+  /** With less pay than this left for the offices, in days, the news of it stops everything else. */
+  pay: 2,
 } as const;
 
 /** How long the chart points an island out, in seconds. */
@@ -113,6 +116,32 @@ export const EMPIRE = {
   regionWould: (bonus: string) => `Would give: ${bonus}`,
   regionGives: (bonus: string) => `Gives: ${bonus}`,
   regionUnrest: (n: number) => `${start(islands(n))} in open unrest, not counted.`,
+} as const;
+
+const regions = (n: number) => (n === 1 ? "one region" : `${n} regions`);
+
+/** Regions that look after themselves, and what that takes. */
+export const OFFICES = {
+  /** Over the list of regions, until the hub is open, and after. */
+  toWin: (n: number) =>
+    `You control ${n} of the ${WIN.regions} regions it takes. Something in the middle of the planet is counting too.`,
+  control: (n: number) => `You control ${regions(n)}.`,
+  /** With how long there is coin for it, if that isn't for ever. */
+  bill: (open: number, coin: number, lasts: number) =>
+    `${start(regions(open))} ${open === 1 ? "looks after itself" : "look after themselves"}, ` +
+    `for ${coin} coin a day in all.${lasts === Number.POSITIVE_INFINITY ? "" : ` There is coin for ${days(lasts)}.`}`,
+  /** How one region is getting on. */
+  open: `Looks after itself, for ${OFFICE.coin} coin a day.`,
+  none: "A regional office would let it look after itself.",
+  coming: (island: string, n: number) => `The office on ${island} is ready in ${days(n)}.`,
+  shut: {
+    coin: "Its office is shut: there isn't the coin to open it.",
+    region: "Its office is shut: you don't control the region.",
+    unrest: "Its office is shut: the island it stands on is in open unrest.",
+  },
+  /** On an island in one. */
+  food: "The region sees to it",
+  left: (n: number) => `Safe while its office is open. There is coin for ${days(n)}`,
 } as const;
 
 /** The worst trouble in a sentence: what is wrong, then what fixes it. */
@@ -302,6 +331,10 @@ export const ISLAND_NEWS = {
   regionsWon: (names: string) => `You control ${names}.`,
   regionsLost: (names: string) =>
     `You no longer control ${names}. Hold ${REGION.hold} islands in each, none of them in open unrest.`,
+  officesOpen: (names: string) =>
+    `Offices are open in ${names}. The islands there look after themselves.`,
+  officesShut: (names: string) =>
+    `Offices have shut in ${names}. The islands there will want food and visits again.`,
   /** After losing the fight for a port, or leaving it. */
   portHeld: (island: string) =>
     `${island} held. They will be on the lookout for you, so there is no attacking it again for ${ASSAULT.wary} days.`,

@@ -1,3 +1,5 @@
+import { REGION } from "./holdings";
+
 /** Everything the game says. Drafted by Claude for Evan's edit (T-208). */
 
 export const TITLE = {
@@ -283,6 +285,8 @@ export const REFUSED = {
   "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
   "no-yard": "That needs a shipyard, and more slope than there is here.",
   sealed: "It is shut, and has been for longer than there have been doors.",
+  "not-ruled": `You don't control this region. Hold ${REGION.hold} islands in it, none of them in open unrest.`,
+  served: "This region has one already. Two would only write to each other.",
   "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",
 } as const;
 

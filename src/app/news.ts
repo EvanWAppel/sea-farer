@@ -1,4 +1,12 @@
-import { against, amid, ISLAND_NEWS, STAGE_WORDS, start } from "../content/empire-words";
+import {
+  against,
+  amid,
+  days,
+  ISLAND_NEWS,
+  STAGE_WORDS,
+  start,
+  WORRY,
+} from "../content/empire-words";
 import { FLEET_NOTICE } from "../content/fleet-words";
 import { RECIPES } from "../content/goods";
 import { HOLDING_NOTICE, stageNotice, TROUBLES } from "../content/holding-words";
@@ -27,7 +35,10 @@ export type IslandEvent = Extract<
       | "raid-coming"
       | "raid"
       | "region-won"
-      | "region-lost";
+      | "region-lost"
+      | "office-open"
+      | "office-shut"
+      | "office-pay";
   }
 >;
 
@@ -51,12 +62,16 @@ export function kindOf(event: IslandEvent): string {
     // Raiders come to steal. Powers come to stay, and say whose they are.
     case "raid-coming":
       return event.by ? "attack" : event.type;
+    case "office-shut":
+      return `${event.type} ${event.why}`;
     default:
       return event.type;
   }
 }
 
-const placeOf = (event: IslandEvent) => ("region" in event ? event.region : event.island);
+/** The pay of the offices is about nowhere, or everywhere. */
+const placeOf = (event: IslandEvent) =>
+  event.type === "office-pay" ? -1 : "region" in event ? event.region : event.island;
 
 /** The latest event of each kind about each place, in the order they first came up. */
 export function byKind(events: readonly IslandEvent[]): Map<string, IslandEvent[]> {
@@ -78,11 +93,17 @@ export function isNews(game: Game, event: IslandEvent): boolean {
   return raid != null && raid.by === event.by;
 }
 
-const BAD = new Set<IslandEvent["type"]>(["holding-hungry", "raid-coming", "region-lost"]);
+const BAD = new Set<IslandEvent["type"]>([
+  "holding-hungry",
+  "raid-coming",
+  "region-lost",
+  "office-shut",
+]);
 
 function isUrgent(event: IslandEvent): boolean {
   if (event.type === "stage") return event.worse;
   if (event.type === "raid") return !event.held;
+  if (event.type === "office-pay") return event.days < WORRY.pay;
   if (event.type === "holding-lost") return event.why !== null;
   return BAD.has(event.type);
 }
@@ -120,6 +141,11 @@ function sentence(game: Game, event: IslandEvent): string {
     return HOLDING_NOTICE.regionWon(regionName(game, event.region), bonusOf(event.region));
   if (event.type === "region-lost")
     return HOLDING_NOTICE.regionLost(regionName(game, event.region), bonusOf(event.region));
+  if (event.type === "office-open")
+    return HOLDING_NOTICE.officeOpen(regionName(game, event.region));
+  if (event.type === "office-shut")
+    return HOLDING_NOTICE.officeShut(regionName(game, event.region), event.why);
+  if (event.type === "office-pay") return HOLDING_NOTICE.officePay(days(event.days));
   const { island } = event;
   const name = nameOf(game, island);
   const ring = ringOf(game, island);
@@ -160,9 +186,10 @@ function sentence(game: Game, event: IslandEvent): string {
 /** Several places at once: what happened to all of them, and where to find out more. */
 function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEvent): string {
   const names = listed(
-    events.map((e) =>
-      "region" in e ? regionName(game, e.region) : named(game, e, nameOf(game, e.island)),
-    ),
+    events.map((e) => {
+      if ("region" in e) return regionName(game, e.region);
+      return "island" in e ? named(game, e, nameOf(game, e.island)) : "";
+    }),
   );
   const [first] = events as [IslandEvent];
   switch (type) {
@@ -197,6 +224,12 @@ function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEve
       return ISLAND_NEWS.regionsWon(names);
     case "region-lost":
       return ISLAND_NEWS.regionsLost(names);
+    case "office-open":
+      return ISLAND_NEWS.officesOpen(names);
+    case "office-shut":
+      return ISLAND_NEWS.officesShut(names);
+    case "office-pay":
+      return sentence(game, first);
   }
 }
 

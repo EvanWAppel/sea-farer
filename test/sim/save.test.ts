@@ -25,7 +25,8 @@ const fixture = (name: string) =>
 
 /** A game without what version 8 added, for comparing with older ones. */
 function withoutEdge(game: Game): Loose {
-  const { hub, beasts, nextBeast, tale, world, ...rest } = game;
+  const { hub, beasts, nextBeast, tale, world, offices, ...rest } = game;
+  expect(offices).toEqual({ home: null, open: [] });
   expect([hub.stage, beasts, nextBeast, tale]).toEqual(["sealed", [], 1, null]);
   const { slack, landmarks, hazards, relics, ...land } = world;
   expect(slack).toBe(1);
@@ -315,6 +316,27 @@ const AT_SEA: Damage[] = [
   ["holdings", (g) => (g.holdings[0].island = g.home)],
   ["holdings", (g) => (g.holdings[0].island = hubOf(g))],
   ["holdings", (g) => (g.holdings[1].island = g.holdings[0].island)],
+  ["offices", (g) => delete g.offices],
+  ["offices", (g) => (g.offices.home = -1)],
+  ["offices", (g) => (g.offices.home = g.tick + 4 * DAY)],
+  ["offices", (g) => (g.offices.home = 1.5)],
+  ["offices", (g) => delete g.offices.home],
+  ["offices", (g) => (g.offices.open = null)],
+  ["offices", (g) => (g.offices.open = [0])],
+  ["offices", (g) => (g.offices.open = [99])],
+  ["offices", (g) => g.offices.open.push(g.offices.open[0])],
+  // Two in one region, one of them only begun.
+  [
+    "offices",
+    (g) => {
+      const { region } = g.world.islands.find((i: Loose) => i.id === g.holdings[1].island);
+      const held = g.holdings.map((h: Loose) => h.island);
+      const spare = g.world.islands.find((i: Loose) => i.region === region && !held.includes(i.id));
+      const building = { id: "office", ready: g.tick + 1 };
+      const begun = { island: spare.id, building, buildings: [], raid: null };
+      g.holdings.push({ ...structuredClone(g.holdings[1]), ...begun });
+    },
+  ],
   ["a holding's origins", (g) => (g.holdings[0].how = "inherited")],
   ["a holding's dates", (g) => (g.holdings[0].since = g.tick + 1)],
   ["a holding's dates", (g) => (g.holdings[0].since = -1)],

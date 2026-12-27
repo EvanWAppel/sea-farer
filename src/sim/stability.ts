@@ -14,6 +14,7 @@ import { LANDING } from "../content/tuning";
 import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
 import { bewary, roomAt, unload } from "./holdings";
+import { coinDue, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
 import type { Site } from "./sites";
@@ -46,6 +47,8 @@ interface Place {
   region: number;
   /** Whether the player controls the region. Slow to ask for every island. */
   ours: boolean;
+  /** Whether an office is open there, so that its islands feed each other and are visited. */
+  tended: boolean;
   /** Share of the island's sites that give food. */
   garden: number;
 }
@@ -70,14 +73,14 @@ const harvest = (holding: Holding, { garden }: Place) =>
 
 /** How hungry it is, from 0 to 1: the share of its appetite that nothing covers. */
 function hungerOf(holding: Holding, place: Place): number {
-  if (!isHungry(holding)) return 0;
+  if (place.tended || !isHungry(holding)) return 0;
   return Math.max(0, 1 - harvest(holding, place) / appetite(holding, place));
 }
 
 /** What having been seen or forgotten does, in points a day. The next three are the same for theirs. */
-function visiting(game: Game, { visited, buildings }: Holding): number {
+function visiting(game: Game, { visited, buildings }: Holding, { tended }: Place): number {
   const late = Math.ceil(daysSince(game, visited) - STABILITY.lately);
-  if (late <= 0 || buildings.includes("hall")) return STABILITY.visited;
+  if (late <= 0 || tended || buildings.includes("hall")) return STABILITY.visited;
   return Math.max(STABILITY.forgotten, STABILITY.each * late);
 }
 
@@ -108,7 +111,7 @@ function driftOf(game: Game, holding: Holding, place: Place): number {
   const hunger = hungerOf(holding, place);
   const feeding = STABILITY.fed * (1 - hunger) + STABILITY.hungry * hunger;
   const near = ours ? STABILITY.region + calming(region, ours) : 0;
-  const own = feeding + visiting(game, holding) + guarding(game, holding, region);
+  const own = feeding + visiting(game, holding, place) + guarding(game, holding, region);
   return own + near + resenting(game, holding);
 }
 
@@ -117,7 +120,7 @@ export function forcesOn(game: Game, holding: Holding): Force[] {
   const place = placeOf(game, holding.island);
   const { region, ours } = place;
   const hunger = hungerOf(holding, place);
-  const seen = visiting(game, holding);
+  const seen = visiting(game, holding, place);
   const safe = guarding(game, holding, region);
   const forces: Force[] = [
     { what: "fed", by: STABILITY.fed * (1 - hunger) },
@@ -138,18 +141,20 @@ export function troubleOn(game: Game, holding: Holding): Force | null {
 }
 
 /**
- * Provisions it eats in a day, how many of those it grows itself, and days until it goes hungry at
- * this rate: Infinity if it grows them all.
+ * Provisions it eats in a day, how many of those it grows itself, how many the rest of the region
+ * brings, and days until it goes hungry at this rate: Infinity if those are all of them.
  */
 export function appetiteOf(
   game: Game,
   holding: Holding,
-): { perDay: number; grows: number; lasts: number } {
+): { perDay: number; grows: number; given: number; lasts: number } {
   const place = placeOf(game, holding.island);
   const perDay = appetite(holding, place);
   const grows = Math.min(perDay, harvest(holding, place));
+  const given = place.tended ? perDay - grows : 0;
   const meals = holding.stores.provisions + 1 - holding.meal;
-  return { perDay, grows, lasts: grows < perDay ? meals / (perDay - grows) : Infinity };
+  const lasts = grows + given < perDay ? meals / (perDay - grows) : Infinity;
+  return { perDay, grows, given, lasts };
 }
 
 /** What the sites on an island give, in the order of its sites. */
@@ -180,13 +185,14 @@ function gardensIn({ world: { sites } }: Pick<Game, "world">): readonly number[]
 
 function placeOf(game: Game, island: number): Place {
   const region = regionOf(game, island);
-  return { region, ours: controls(game, region), garden: gardensIn(game)[island] ?? 0 };
+  const garden = gardensIn(game)[island] ?? 0;
+  return { region, ours: controls(game, region), tended: isTended(game, region), garden };
 }
 
 /**
  * Days until it is lost if nothing changes and nobody goes there, or null if that is far off. Of
  * raids, it counts only one by a power that is on its way and more likely than not to get through.
- * The rest are chance, and can't end an island by themselves.
+ * The rest are chance, and can't end an island by themselves. An office is open until its pay runs out.
  */
 export function daysLeft(game: Game, holding: Holding): number | null {
   const { stores, buildings, island } = holding;
@@ -194,8 +200,13 @@ export function daysLeft(game: Game, holding: Holding): number | null {
   const holdings = game.holdings.map((h) => (h.island === island ? copy : h));
   const later: Game = { ...game, holdings };
   const place = placeOf(later, island);
+  const paid = place.tended ? payLasts(game) : 0;
   while (daysSince(later, game.tick) < STABILITY.foresees) {
     later.tick += STRIDE;
+    if (place.tended && daysSince(later, game.tick) > paid) {
+      later.offices = { ...later.offices, open: [] };
+      place.tended = false;
+    }
     const { stage } = copy;
     tend(later, copy, place, STRIDE / DAY, []);
     if (hasRevolted(later, copy)) return daysSince(later, game.tick);
@@ -204,7 +215,9 @@ export function daysLeft(game: Game, holding: Holding): number | null {
       if (raidOdds(later, copy, raid) < RAIDS.doomed) return daysSince(later, game.tick);
       copy.raid = null;
     }
-    if (copy.stage !== stage) place.ours = controls(later, place.region);
+    if (copy.stage === stage) continue;
+    place.ours = controls(later, place.region);
+    place.tended = isTended(later, place.region);
   }
   return null;
 }
@@ -219,29 +232,36 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
   const ours = controlled(game);
   const gardens = gardensIn(game);
   payTithes(game, days, ours);
+  const official = passOffices(game, days, ours);
   const events: GameEvent[] = [];
   for (const holding of [...game.holdings]) {
     const land = landOf(game, holding.island);
     const { region } = land;
     if (ship.anchored && isBeside(land, ship)) holding.visited = game.tick;
     const garden = gardens[holding.island] ?? 0;
-    tend(game, holding, { region, ours: ours[region] === true, garden }, days, events);
+    const tended = game.offices.open.includes(region);
+    tend(game, holding, { region, ours: ours[region] === true, tended, garden }, days, events);
     if (hasRevolted(game, holding)) events.push(...revolt(game, holding));
   }
   // Nothing that moves a border happens quietly.
-  if (events.length === 0) return events;
+  if (events.length === 0) return official;
   const now = controlled(game);
   for (const { id } of world.regions) {
     if (now[id] === ours[id]) continue;
     events.push({ type: now[id] ? "region-won" : "region-lost", region: id });
   }
-  return events;
+  return [...official, ...events];
 }
 
-/** Whole coins that came due over the `days` that end now. Going by the clock leaves no change to keep. */
-function coinDue(game: Game, days: number, perDay: number): number {
-  const paid = (tick: number) => Math.floor((tick * perDay) / DAY);
-  return paid(game.tick) - paid(game.tick - Math.round(days * DAY));
+/** Coin a day that comes in by itself, as things are. */
+export function tithesOf(game: Game): number {
+  const { ports, regions } = game.world;
+  const paying = game.holdings.filter(
+    (h) => isWorking(h) && ports.some((p) => p.island === h.island),
+  );
+  const ours = controlled(game);
+  const gifts = regions.filter(({ id }) => ours[id] && bonusOf(id) === "tithe");
+  return paying.length * SUPPLY.tithe + gifts.length * BONUSES.tithe.coin;
 }
 
 function payTithes(game: Game, days: number, ours: readonly boolean[]): void {
@@ -258,7 +278,13 @@ function payTithes(game: Game, days: number, ours: readonly boolean[]): void {
 /** One island's stretch of time. It changes only the holding, so that looking ahead can use it too. */
 function tend(game: Game, holding: Holding, place: Place, days: number, events: GameEvent[]): void {
   const grown = harvest(holding, place) * days;
-  const spare = eat(holding, appetite(holding, place) * days - grown);
+  const short = appetite(holding, place) * days - grown;
+  if (place.tended) {
+    // Whenever that stops, it counts from then: they have just eaten, and just been seen to.
+    holding.visited = game.tick;
+    holding.meal = 0;
+  }
+  const spare = place.tended ? Math.max(0, -short) : eat(holding, short);
   complain(game, holding, events);
   if (isWorking(holding)) make(game, holding, SUPPLY.makes * days - grown, spare);
   finish(game, holding, events);

@@ -52,6 +52,8 @@ export interface Game {
   stake: { island: number; what: "assault" | "raid" } | null;
   /** Islands held, other than home, in the order they were taken. */
   holdings: Holding[];
+  /** What looks after whole regions of them. */
+  offices: Offices;
   /** Islands that won't have the player for now, and the tick that lasts until. */
   wary: { island: number; until: number }[];
   /** What the player's ship is called. */
@@ -79,6 +81,13 @@ export interface Game {
   nextBeast: number;
   /** A card with a choice on it, if one is up. Time stops until it is answered. */
   tale: { id: TaleId } | null;
+}
+
+export interface Offices {
+  /** The tick the one at home is finished, if there is one. The others are buildings on an island. */
+  home: number | null;
+  /** Regions that one of them is looking after now. */
+  open: number[];
 }
 
 export interface Hub {
@@ -525,6 +534,8 @@ export type Refusal =
   | "pact"
   | "too-soon"
   | "too-heavy"
+  | "not-ruled"
+  | "served"
   | "sealed";
 
 /** How a captain feels about it all. */
@@ -593,6 +604,11 @@ export type GameEvent =
   | { type: "unpaid" }
   | { type: "region-won"; region: number }
   | { type: "region-lost"; region: number }
+  /** An office has begun looking after its region, or stopped. "lost" is the office itself. */
+  | { type: "office-open"; region: number }
+  | { type: "office-shut"; region: number; why: "coin" | "region" | "unrest" | "lost" }
+  /** Before long there will be no coin to pay them all with. */
+  | { type: "office-pay"; days: number }
   /** News of the other powers. `from` is who had it before, if a power did. */
   | { type: "taken"; by: PowerId; island: number; from: PowerId | null }
   | { type: "fell"; power: PowerId }
