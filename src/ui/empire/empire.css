@@ -3,30 +3,21 @@
   max-width: 17.5rem;
 }
 
-.tabs {
-  grid-column: 1 / -1;
-}
-
-.ashore .stands {
+.port .stands {
   display: flex;
   justify-content: space-between;
 }
 
-.ashore section .choices {
-  margin-block: 0.5rem;
-}
-
-.ashore button.let-go {
-  justify-self: start;
-}
-
 .port > .tabs {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
   border-bottom: 1px solid var(--ink);
 }
 
 .tabs button {
+  text-align: left;
+  line-height: 1.2;
   border-bottom: 0;
   border-radius: 3px 3px 0 0;
 }
@@ -36,6 +27,45 @@
   color: var(--paper);
 }
 
+.tabs small {
+  display: block;
+  font-style: italic;
+}
+
+/* Things to pick one of, on the empire screen and in a shipyard. */
+.picks,
+.picks .group {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.picks button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.8rem;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.picks .bar,
+.picks small {
+  grid-column: 1 / -1;
+}
+
+.picks .bar {
+  margin-block: 0.1rem 0.2rem;
+}
+
+.picks button[aria-selected="true"] {
+  background: #fffaf0;
+  box-shadow: inset 5px 0 0 var(--ink);
+  padding-left: 1rem;
+}
+
+.picks .left {
+  font-style: italic;
+}
 .empire-line {
   flex-basis: 100%;
   display: grid;
@@ -81,8 +111,7 @@
 }
 
 .claim h2,
-.empire h2,
-.ashore h2 {
+.empire h2 {
   font-weight: 400;
   font-style: italic;
 }
@@ -138,11 +167,6 @@
   background: var(--red);
 }
 
-.ashore > .wide,
-.ashore > .ashore .stability {
-  margin-block: 0.2rem 0.4rem;
-}
-
 /* The list and the page beside it scroll by themselves, so the header and both stay in view. */
 .modal.empire {
   width: min(66rem, calc(100% - 2rem));
@@ -156,43 +180,31 @@
   grid-column: 1 / -1;
 }
 
-.empire .islands,
+.empire .picks,
 .empire .more {
   overflow: auto;
 }
 
-.empire .islands {
+.empire .fleet {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.4rem;
   display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  padding: 6px;
+  gap: 0.6rem;
 }
 
-.empire .islands button {
+.empire .fleet li {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0.1rem 0.8rem;
-  text-align: left;
-  line-height: 1.25;
 }
 
-.empire .islands .bar,
-.empire .islands small {
+.empire .fleet small {
   grid-column: 1 / -1;
 }
 
-.empire .islands .bar {
-  margin-block: 0.1rem 0.2rem;
-}
-
-.empire .islands button[aria-selected="true"] {
-  background: #fffaf0;
-  box-shadow: inset 5px 0 0 var(--ink);
-  padding-left: 1rem;
-}
-
-.empire .left {
-  font-style: italic;
+.empire .fleet button {
+  justify-self: start;
 }
 
 .empire .more {
@@ -263,4 +275,8 @@
 .empire .regions li[data-ours="true"] {
   border-left: 3px solid var(--red);
   padding-left: 0.6rem;
+}
+
+.empire .picks {
+  padding: 6px;
 }

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Gear } from "../src/content/goods";
-import { HULLS, type HullId } from "../src/content/hulls";
+import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
+import { HULL_ART } from "../src/render/rigging";
 import { type Game, newGame } from "../src/sim/game";
 import type { Ship } from "../src/sim/sailing";
 import type { Fighter, GameEvent, Person } from "../src/sim/state";
@@ -207,6 +208,16 @@ test("a ship on the end of grapnels can't run, and is told so", async ({ page })
   await expect(order(page, /^Run for it/)).toContainText("Their grapnels have you");
 });
 
+test("a bosun gets by with fewer hands, and the card knows it", async ({ page }) => {
+  // A sloop wants six, or with a bosun, five.
+  const game = fight("sloop", { ...BESIDE, mine: { hands: 5 }, theirs: { hands: 5 } });
+  game.people = [person("Hob Pell", "bosun")];
+  await open(page, game, "turn");
+  await expect(card(page, THEM).getByTestId("short")).toBeVisible();
+  await expect(card(page, "You").getByTestId("crew")).toContainText("5 hands");
+  await expect(card(page, "You").getByTestId("short")).toHaveCount(0);
+});
+
 const isSunk = (events: GameEvent[]) =>
   events.some((e) => e.type === "battle" && e.note.what === "sank" && e.note.who === 0);
 
@@ -260,6 +271,23 @@ test("a hurried key or click after their turn is not an order", async ({ page })
   await page.waitForTimeout(450);
   await page.keyboard.press("Digit4");
   await expect(turn(page)).toContainText("Action used");
+});
+
+test("each hull is drawn as itself", async ({ page }) => {
+  const seen = new Set<string | null>();
+  for (const kind of HULL_IDS) {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await open(page, fight(kind, BESIDE), "turn");
+    const hull = page.getByTestId("you").locator(".vessel > path").first();
+    expect(await hull.getAttribute("d")).toBe(HULL_ART[kind].path);
+    seen.add(await hull.getAttribute("d"));
+    await page.screenshot({
+      path: `shots/fight-hull-${kind}.png`,
+      clip: { x: 280, y: 240, width: 400, height: 320 },
+    });
+  }
+  expect(seen.size).toBe(HULL_IDS.length);
 });
 
 test("taking a ship is weighed with every gun and plate counted", async ({ page }) => {

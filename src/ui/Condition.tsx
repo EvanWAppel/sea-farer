@@ -1,9 +1,11 @@
 import { wordsFor } from "../app/words";
-import { HULLS } from "../content/hulls";
 import { SHIP } from "../content/text";
+import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
+import { leastHands } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
 import { isArmed } from "../sim/strength";
+import { effectsAboard } from "../sim/trades";
 
 export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }) {
   const width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
@@ -38,9 +40,16 @@ export function RigState({ ship }: { ship: Afloat }) {
   );
 }
 
+interface CrewProps {
+  ship: Afloat;
+  brief?: boolean;
+  /** Everything in force aboard. For the player's ship that is more than its fittings. */
+  effects?: Effects;
+}
+
 /** Who is aboard, what they are holding, and whether there are enough of them. */
-export function CrewState({ ship, brief = false }: { ship: Afloat; brief?: boolean }) {
-  const { minHands } = HULLS[ship.kind];
+export function CrewState({ ship, brief = false, effects = effectsAboard(ship) }: CrewProps) {
+  const least = leastHands(ship.kind, effects);
   const muskets = ship.gear.includes("muskets") && !brief;
   return (
     <>
@@ -48,8 +57,8 @@ export function CrewState({ ship, brief = false }: { ship: Afloat; brief?: boole
         {SHIP.hands(ship.hands)}
         {isArmed(ship) && `, ${muskets ? SHIP.muskets(ship.hands) : SHIP.armed}`}
       </span>
-      {ship.hands < minHands && (
-        <span class="alarm" data-testid="short" title={SHIP.shortAbout(minHands)}>
+      {ship.hands < least && (
+        <span class="alarm" data-testid="short" title={SHIP.shortAbout(least)}>
           {" "}
           {SHIP.short}
         </span>
@@ -59,7 +68,15 @@ export function CrewState({ ship, brief = false }: { ship: Afloat; brief?: boole
 }
 
 /** Hull, sails and crew, the same everywhere a ship is looked over. In a fight, the crew has a bar. */
-export function ShipState({ ship, crewBar }: { ship: Afloat; crewBar?: number }) {
+export function ShipState({
+  ship,
+  crewBar,
+  effects = effectsAboard(ship),
+}: {
+  ship: Afloat;
+  crewBar?: number;
+  effects?: Effects;
+}) {
   return (
     <dl class="state">
       <dt>{SHIP.hull}</dt>
@@ -72,7 +89,7 @@ export function ShipState({ ship, crewBar }: { ship: Afloat; crewBar?: number })
       </dd>
       <dt>{SHIP.crew}</dt>
       <dd>
-        <CrewState ship={ship} brief={crewBar !== undefined} />
+        <CrewState ship={ship} brief={crewBar !== undefined} effects={effects} />
         {crewBar !== undefined && <Bar share={crewBar} alarm={crewBar < 0.5} />}
       </dd>
     </dl>

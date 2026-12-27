@@ -1,4 +1,5 @@
-import { ISLAND_NEWS, STAGE_WORDS } from "../content/empire-words";
+import { ISLAND_NEWS, STAGE_WORDS, start } from "../content/empire-words";
+import { FLEET_NOTICE } from "../content/fleet-words";
 import { RECIPES } from "../content/goods";
 import { HOLDING_NOTICE, stageNotice, TROUBLES } from "../content/holding-words";
 import { BUILDINGS } from "../content/holdings";
@@ -83,8 +84,16 @@ export function newsOf(game: Game, events: readonly IslandEvent[]): News {
   const [first] = events;
   if (!first) throw new Error("no news is not news");
   const show = first.type === "raid-coming" ? events.map(placeOf) : [];
-  const text = events.length === 1 ? sentence(game, first) : summary(game, events, first);
+  const what = events.length === 1 ? sentence(game, first) : summary(game, events, first);
+  const text = [what, shipsLost(events)].filter(Boolean).join(" ");
   return { text, urgent: isUrgent(first), show };
+}
+
+/** The ships that went with islands that have been lost. */
+function shipsLost(events: readonly IslandEvent[]): string {
+  const ships = events.flatMap((e) => (e.type === "holding-lost" ? (e.ships ?? []) : []));
+  const names = listed(ships.map((name) => `the ${name}`));
+  return ships.length > 0 ? FLEET_NOTICE.lostShips(start(names), ships.length > 1) : "";
 }
 
 const regionName = ({ world }: Game, id: number) => world.regions[id]?.name ?? "";

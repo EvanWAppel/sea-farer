@@ -24,6 +24,7 @@ import { listed, listGoods } from "../../app/words";
 import { BATTLE } from "../../content/fight-words";
 import type { Reach } from "../../sim/battle";
 import type { BattleAct, Command, Weapon } from "../../sim/state";
+import { effectsOf } from "../../sim/trades";
 import type { KeyTaker } from "../Sea";
 import "./battle.css";
 import { Field } from "./Field";
@@ -218,6 +219,10 @@ export function Battle(props: Props) {
   const around = useRef("");
   if (live || around.current === "") around.current = lookAround(scene);
 
+  // Once the ship is lost, so are the people the last of it was reckoned with.
+  const effects = useRef(effectsOf(game));
+  if (game.battle) effects.current = effectsOf(game);
+
   return (
     <main
       class="battle"
@@ -298,7 +303,7 @@ export function Battle(props: Props) {
         )}
         <div class="fighters">
           <FighterCard ship={them} />
-          <FighterCard ship={you} />
+          <FighterCard ship={you} effects={effects.current} />
         </div>
         {session.ended !== null && !playing ? (
           <section class="over">

@@ -181,11 +181,13 @@ test("home mends the sails with canvas, even with nothing wrong with the hull", 
   await open(page, game);
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog", { name: "Home port" });
-  await expect(dialog.getByText(/^\d+ canvas to make the hull and sails good$/)).toBeVisible();
+  const mend = dialog.getByRole("button", { name: /^Have it mended/ });
+  await expect(mend).toContainText(/\d+ canvas to make the hull and sails good/);
   await page.screenshot({ path: "shots/home.png" });
-  await dialog.getByRole("button", { name: "Repair" }).click();
-  await expect(dialog.getByText("Hull and sails are sound.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Repair" })).toBeDisabled();
+  await mend.click();
+  await expect(dialog.getByTestId("sails")).toHaveText("Sound");
+  await expect(mend).toBeDisabled();
+  await expect(mend).toBeFocused();
 });
 
 for (const [width, height] of [

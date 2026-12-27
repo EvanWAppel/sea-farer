@@ -4,11 +4,11 @@ import { CLAIM, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
 
 type How = "agreement" | "outpost" | "force";
 
-const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
+export const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
 const islands = (n: number) => (n === 1 ? "one island" : `${n} islands`);
-const start = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const start = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** One decimal at most, and never "0 days" for something that is still to come. */
-const days = (n: number) => {
+export const days = (n: number) => {
   const d = Number(Math.max(0.1, n).toFixed(1));
   return `${d} ${d === 1 ? "day" : "days"}`;
 };
@@ -194,7 +194,6 @@ export interface Standing {
 }
 
 export const ASHORE = {
-  tabs: { island: "The island", harbour: "Harbour", workshop: "Workshop" },
   standing: "How it stands",
   room: (n: number) => `There is room for ${n} of each good.`,
   noRoom: "Finished, and waiting for room in the stores.",

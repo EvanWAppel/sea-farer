@@ -1,8 +1,11 @@
 import { useState } from "preact/hooks";
 import { bestLoad, foodFor, gearLeft, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
+import { type Sending, sendingOf } from "../../app/ships";
+import { whyNot } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
 import { BATTLE, SPOILS_WORDS } from "../../content/fight-words";
+import { SENDING } from "../../content/fleet-words";
 import { GOOD_IDS, type Goods } from "../../content/goods";
 import { spoilsRoom } from "../../sim/battle";
 import { type Boat, boatById, type Command, type Game, type Spoils as Way } from "../../sim/state";
@@ -11,7 +14,7 @@ import { Cargo } from "./Cargo";
 import { SideBySide } from "./SideBySide";
 import "./spoils.css";
 
-const WAYS: readonly Way[] = ["loot", "commandeer", "sink", "release"];
+const WAYS: readonly Way[] = ["loot", "commandeer", "send", "sink", "release"];
 
 interface Props {
   game: Game;
@@ -41,6 +44,8 @@ export function Spoils({ game, them, missing, order }: Props) {
   const [take, setTake] = useState<Partial<Goods>>(() => best("loot"));
   const hold = holdFor(game, boat, choose);
   const room = spoilsRoom(game, choose);
+  const sending = sendingOf(game, boat.id);
+  const barred = choose === "send" && sending.why !== null;
   const title = SPOILS_WORDS.title(boat.name);
 
   return (
@@ -79,10 +84,11 @@ export function Spoils({ game, them, missing, order }: Props) {
         })}
       </fieldset>
       <div class="details">
-        {(choose === "loot" || choose === "commandeer") && (
+        {(choose === "loot" || choose === "commandeer" || (choose === "send" && !barred)) && (
           <p class="coin">{SPOILS_WORDS.coin(boat.coin)}</p>
         )}
         {choose === "commandeer" && <Move game={game} boat={boat} />}
+        {choose === "send" && <Send sending={sending} />}
         {hold && (
           <Cargo
             title={choose === "loot" ? SPOILS_WORDS.take : SPOILS_WORDS.bring}
@@ -97,7 +103,10 @@ export function Spoils({ game, them, missing, order }: Props) {
         <button
           type="button"
           class="primary"
-          onClick={() => order({ type: "spoils", choose, take })}
+          aria-disabled={barred}
+          onClick={() => {
+            if (!barred) order({ type: "spoils", choose, take });
+          }}
         >
           {SPOILS_WORDS.choices[choose].name}
         </button>
@@ -118,13 +127,29 @@ function Floats({ game, boat }: { game: Game; boat: Boat }) {
   );
 }
 
+/** Sending it home: who goes, where to and when they get there, or why it can't be done. */
+function Send({ sending }: { sending: Sending }) {
+  if (sending.why !== null)
+    return (
+      <p class="alarm" data-testid="cant-send">
+        {whyNot("spoils", sending.why)}
+      </p>
+    );
+  const { hands, left, place, days } = sending;
+  return (
+    <p data-testid="sending">
+      {SENDING.goes(hands, place, days)} {SENDING.leaves(left)}
+    </p>
+  );
+}
+
 /** Moving into their ship: how the two compare, what is in it already, and what stays behind. */
 function Move({ game, boat }: { game: Game; boat: Boat }) {
   const aboard = listGoods(boat.ship.hold);
   const left = gearLeft(game.ship, boat.ship);
   return (
     <>
-      <SideBySide yours={game.ship} theirs={boat.ship} />
+      <SideBySide game={game} theirs={boat.ship} />
       <p>
         <span data-testid="aboard">{aboard ? SPOILS_WORDS.aboard(aboard) : SPOILS_WORDS.bare}</span>
         {left.length > 0 && ` ${SPOILS_WORDS.leaves(listed(left))}`}
