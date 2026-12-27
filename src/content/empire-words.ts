@@ -281,3 +281,9 @@ export const ON_CHART = {
   raid: (n: number) => `Raid in ${days(n)}`,
   raidAt: (island: string, n: number) => `${island}: ${days(n)}`,
 } as const;
+
+/** Said as a fight over an island begins, by who was sent to it. */
+export const SENT_WORDS = {
+  raider: "These are the raiders. They came for the island, and you are between them and it.",
+  militia: "The port has sent out everyone who owns a boat. It is one boat.",
+} as const;

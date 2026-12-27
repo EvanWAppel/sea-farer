@@ -41,6 +41,7 @@ import {
   type BattleNote,
   type Boat,
   boatById,
+  type Entrant,
   type Fighter,
   type Game,
   type GameEvent,
@@ -60,6 +61,19 @@ export type Pose = Pick<Fighter, "at" | "facing">;
 export function shipOf(game: Game, fighter: Fighter): Ship {
   return fighter.boat === null ? game.ship : boatById(game, fighter.boat).ship;
 }
+
+/** The same ship, with who sails it. */
+export function entrantOf(game: Game, fighter: Fighter): Entrant {
+  const ship = shipOf(game, fighter);
+  if (fighter.boat === null) return { ship, boat: null };
+  const { name, kind } = boatById(game, fighter.boat);
+  return { ship, boat: { name, kind } };
+}
+
+const copyOf = ({ ship, boat }: Entrant): Entrant => ({
+  ship: { ...ship, hold: { ...ship.hold }, gear: [...ship.gear] },
+  boat,
+});
 
 /** The fight going on. Asking for one when there is none is a mistake in the code. */
 export function battleOf(game: Game): Battle {
@@ -115,8 +129,9 @@ export function startBattle(game: Game, boat: number, first: Side): GameEvent[] 
   };
   game.battle = battle;
   for (const f of battle.fighters) f.moves = f.most = movesFor(game, f);
-  const start = battle.fighters.map((f) => ({ ...f, at: { ...f.at } }));
-  const events: GameEvent[] = [{ type: "battle-joined", boat, first, start }];
+  const start = { ...battle, fighters: battle.fighters.map((f) => ({ ...f })) };
+  const ships = battle.fighters.map((f) => copyOf(entrantOf(game, f)));
+  const events: GameEvent[] = [{ type: "battle-joined", boat, first, start, ships }];
   tell(battle, events, { what: "round", round: 1 });
   if (first === "them" && playSide(game, "them", events)) return events;
   takeTurn(game, 0);

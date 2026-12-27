@@ -111,3 +111,13 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** commandeering brings the ship's coin and cargo along with it. You choose what to carry over from your old ship.
 **Rejected:** coin only for looting, which left the money to vanish with the ship you were standing on.
 **Why:** it is what anybody would expect. Taking a ship already has a price: your old one, and hands enough to sail the new one.
+
+## D-022 · 2026-12-27 · No robbing somebody you have just traded with *(drafted, awaiting Evan's confirmation)*
+**Chose:** once you have traded with a boat, you can't demand its coin in the same meeting. You can still attack.
+**Rejected:** leaving it open, which let you buy a trader's cargo, demand your money back and keep both.
+**Why:** the two together made cargo free, for no more risk than the demand alone.
+
+## D-023 · 2026-12-27 · Mending in a fight stops at 50 *(drafted, awaiting Evan's confirmation)*
+**Chose:** repairs during a fight bring sails or hull back to 50 at most, the same as a patch at sea.
+**Rejected:** 70, which made picking a small fight a cheaper repair than a visit to port.
+**Why:** a fight shouldn't leave your ship in better order than a harbour would.

@@ -423,7 +423,7 @@ describe("whose fight a raid is", () => {
   });
 
   const handsAtStart = (events: GameEvent[]) =>
-    ofType(events, "battle-joined")[0]?.start[1]?.began ?? 0;
+    ofType(events, "battle-joined")[0]?.start.fighters[1]?.began ?? 0;
 
   /** How far the ship is off the coast. */
   function standOff(game: Game, island: number, off: number): void {
