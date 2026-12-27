@@ -1,8 +1,11 @@
-/** Numbers for fights on hexes. *Start values*, to be tuned by `pnpm fights` (T-309). */
+/** Numbers for fights on hexes, tuned with `pnpm fights` (T-309). */
+import type { BoatKind } from "./boats";
+import type { Good } from "./goods";
+import type { HullId } from "./hulls";
 
 export const FIELD = {
   /** Hexes from the middle of the map to its edge. */
-  radius: 6,
+  radius: 8,
   /** World units between the middles of two neighbouring hexes. */
   hex: 75,
   /** Hexes between the two sides at the start. */
@@ -11,6 +14,14 @@ export const FIELD = {
   slack: 12,
   /** Faster than that, it moves every ship one hex each time this much current has gone by. */
   drift: 60,
+  /** With more of the map than this on land, look for somewhere wetter nearby, */
+  mostLand: 0.4,
+  /** up to this many hexes off. */
+  look: 14,
+  /** Open hexes there must be around a ship at the start. */
+  room: 3,
+  /** Afterwards the ships are at least this far apart, in world units. */
+  part: 900,
 };
 
 export const MOVE = {
@@ -20,17 +31,17 @@ export const MOVE = {
 } as const;
 
 export const MUSKETS = {
-  range: 4,
+  range: 5,
   /** Chance that one musket hits, at one hex away and up. */
-  chance: [0.6, 0.48, 0.34, 0.2],
+  chance: [0.65, 0.56, 0.47, 0.38, 0.29],
   /** Added when the smoke blows toward the target, taken away when it blows back. */
   smoke: 0.08,
   /** Share of the hands that can fire past the bow or stern; the whole crew fires to the side. */
   ends: 0.5,
   /** Rig lost by a skiff for each hit on the sails. */
-  rig: 7,
+  rig: 35,
   /** Chance that a hit on the crew puts a hand out of the fight for good. */
-  fells: 0.4,
+  fells: 0.18,
 };
 
 export const BRACE = {
@@ -43,6 +54,10 @@ export const BRACE = {
 export const BOARD = {
   /** How sharply numbers tell. */
   curve: 2,
+  /** How much a crew without muskets counts for, next to one with them. */
+  unarmed: 0.5,
+  /** How much harder it is to come over a rail than to stand behind one. */
+  climb: 1.55,
   /** Share of hands lost by whoever wins, and by whoever is thrown back. */
   winner: 0.2,
   loser: 0.45,
@@ -50,12 +65,62 @@ export const BOARD = {
 
 export const MEND = {
   /** Points of rig or hull mended by one hand in one action, for a skiff. */
-  perHand: 3,
+  perHand: 5,
   /** Mending in a fight can't do better than this. */
   upTo: 70,
 };
 
 export const STRIKE = {
   /** A crew this share of the size it began the fight with gives up. The player never has to. */
-  hands: 0.34,
+  hands: 0.2,
+};
+
+/** The latest things that happened, kept for the screen. */
+export const LOG = 40;
+
+/** What floats up when a ship is sunk, best first: there may not be room for all of it. */
+export const WRECKAGE: Record<HullId, readonly (readonly [Good, number])[]> = {
+  skiff: [
+    ["salvage", 2],
+    ["planks", 3],
+    ["canvas", 2],
+  ],
+  cutter: [
+    ["salvage", 4],
+    ["metal", 2],
+    ["planks", 5],
+    ["canvas", 4],
+  ],
+};
+
+/** How the computer fights. */
+export const FOE = {
+  /** Most acts in one turn. */
+  acts: 12,
+  /** Runs when its side has less than this share of the other's strength. */
+  runs: { trader: 1.5, pirate: 0.4 } satisfies Record<BoatKind, number>,
+  /** Share of a ship's fight that is in its sails, */
+  rig: 0.08,
+  /** or if it is trying to get away, */
+  chase: 0.9,
+  /** and how much its size counts: 0 is not at all, 1 is as much as its crew. */
+  tough: 0.3,
+  /** Share of an enemy's best shot it expects to get in reply: they seldom manage the best. */
+  fear: 0.7,
+  /** Off its chances of winning for each move it would take to get alongside an enemy, */
+  far: 0.01,
+  /** more each round by this share of it, so that nobody waits for ever for the other to come. */
+  restless: 0.3,
+  /** Taken off for bracing, mending or doing nothing, each round, for the same reason. */
+  idle: 0.008,
+  /** A ship that is running and not yet taken may never be: count on it by this much. */
+  away: 0.5,
+  /** Added for being upwind of them and for having them abeam, taken off for a bow in the wind. */
+  upwind: 0.02,
+  abeam: 0.01,
+  irons: 0.06,
+  /** When running: for each hex, more or less, still to go. */
+  hurry: 0.3,
+  /** Reckoning the way out, or in, what rowing a hex straight into the wind counts for. */
+  oars: 4,
 };
