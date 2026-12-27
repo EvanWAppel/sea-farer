@@ -102,7 +102,7 @@ describe("controlling a region", () => {
     const [held] = take(game, region, REGION.hold) as [Holding];
     Object.assign(held, { stability: 0, garrison: 0, buildings: [], meal: 1 });
     held.stores.provisions = 0;
-    const events = pass(game, 2);
+    const events = pass(game, STABILITY.notice * 4 + 0.5);
     expect(ofType(events, "holding-lost")).toHaveLength(1);
     expect(ofType(events, "region-lost")).toEqual([{ type: "region-lost", region }]);
     expect(controls(game, region)).toBe(false);

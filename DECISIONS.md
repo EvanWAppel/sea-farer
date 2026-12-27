@@ -141,3 +141,8 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** attacking costs 40 goodwill at every port in the region, win or lose, and the island starts resentful, making and paying nothing until it settles.
 **Rejected:** a price paid only at the port attacked.
 **Why:** otherwise force is simply the cheaper way to do everything, and coin and patience are for people who can't shoot.
+
+## D-028 · 2026-12-27 · One ship can keep about eight islands *(drafted, awaiting Evan's confirmation)*
+**Chose:** numbers at which the bot, which never dawdles, keeps eight islands on every planet tried and starts losing them at twelve. Each warning comes at least three minutes before the next, or the revolt.
+**Rejected:** a cap on islands; warnings eighty seconds apart, which is about one crossing.
+**Why:** the limit should be your own attention, and it is what makes captains worth having in M7. Not solved: a big empire earns about nothing, as its islands eat most of what they make.

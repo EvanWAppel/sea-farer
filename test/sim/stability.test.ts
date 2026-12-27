@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, CLAIM, GUARD, STABILITY, SUPPLY } from "../../src/content/holdings";
+import { DAY_SECONDS } from "../../src/content/tuning";
 import { type Game, step } from "../../src/sim/game";
 import {
   appetiteOf,
@@ -332,7 +333,7 @@ describe("what an island makes", () => {
 describe("warnings", () => {
   it("come once for each stage on the way down, and once on the way up", () => {
     const { game, held } = holding({ garrison: 2, stability: 58 }, 30);
-    pass(game, 0.5);
+    pass(game, STABILITY.notice);
     held.stability = STABILITY.falls.grumbling - 1;
     expect(ofType(pass(game, 1), "stage")).toEqual([
       { type: "stage", island: held.island, stage: "grumbling", worse: true },
@@ -350,14 +351,16 @@ describe("warnings", () => {
     pass(game, 1);
     held.stability = 0.5; // a very bad raid
     const told: { what: string; at: number }[] = [];
-    for (let i = 0; i < 800 && game.holdings.length > 0; i++)
+    for (let i = 0; i < 2000 && game.holdings.length > 0; i++)
       for (const e of pass(game, 1 / 480)) {
         if (e.type === "stage") told.push({ what: e.stage, at: game.tick });
         if (e.type === "holding-lost") told.push({ what: "lost", at: game.tick });
       }
     expect(told.map((t) => t.what)).toEqual(["grumbling", "raids", "unrest", "lost"]);
     for (const [i, { at }] of told.slice(1).entries())
-      expect(at - (told[i]?.at ?? 0)).toBeGreaterThanOrEqual(ticksIn(1 / 3));
+      expect(at - (told[i]?.at ?? 0)).toBeGreaterThanOrEqual(ticksIn(STABILITY.notice));
+    // Long enough to sail there from the next region and do something about it.
+    expect(STABILITY.notice * DAY_SECONDS).toBeGreaterThanOrEqual(150);
   });
 
   it("stop at the revolt, which takes the island and half the port's goodwill", () => {

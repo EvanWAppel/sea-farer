@@ -30,7 +30,7 @@ export const STABILITY = {
   resentful: -2,
   resents: 8,
   /** The least time in days between one warning and the next, or the revolt. */
-  notice: 1 / 3,
+  notice: 3 / 4,
   /** The least time in days between one island saying it is hungry and saying so again. */
   nags: 2,
   /** Share of a port's goodwill left after a revolt. */
