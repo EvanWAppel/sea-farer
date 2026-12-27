@@ -160,6 +160,8 @@ export const MARKET = {
   /** Instead of a price, when they have none, or have seen enough of it. */
   none: "none left",
   unwanted: "not wanted",
+  broke: "no coin",
+  full: "no room",
   /** Plenty of it here, or none to speak of. */
   cheap: "cheap",
   dear: "dear",

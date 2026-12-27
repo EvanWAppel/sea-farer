@@ -132,6 +132,8 @@ export const HULL = {
 export const CREW = {
   /** Provisions one hand eats in a day at sea. */
   eats: 0.7,
+  /** Days of food the best load leaves room for, when cargo changes ships. */
+  packs: 3,
   /** Share of speed and work left when hungry. */
   hungry: 0.7,
   /** Share of speed left with nobody to spare: it falls to this as hands run short of the least. */

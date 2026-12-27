@@ -14,7 +14,7 @@ export function Yard({ game, order }: Section) {
   const { timber, canvas } = bill;
   // Mending goes as far as the goods do, so some of either is enough to start.
   const some = (good: "timber" | "canvas") => bill[good] > 0 && toHand(game, good) > 0;
-  const needs = listGoods({ ...(timber > 0 && { timber }), ...(canvas > 0 && { canvas }) });
+  const needs = listGoods({ timber, canvas });
   const full = ship.hands >= HULLS[ship.kind].maxHands;
   return (
     <section aria-label={PORT.ship}>

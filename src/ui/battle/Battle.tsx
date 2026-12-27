@@ -1,6 +1,8 @@
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { happened } from "../../app/log";
 import {
+  hintFor,
   nextFacing,
   nextPlace,
   type Order,
@@ -60,7 +62,8 @@ export function Battle({ session, scene, keys, covered, order, refresh, onMenu }
   const places = useMemo(() => placesIn(reach), [reach]);
   // While it isn't the player's turn, the last orders stay up, greyed out.
   const last = useRef<Order[]>([]);
-  if (live) last.current = ordersFor(game, scene);
+  const waiting = last.current.length === 0 && game.battle?.stage === "fight";
+  if (live || waiting) last.current = ordersFor(game, scene);
   const orders = last.current;
 
   const act = (what: BattleAct) => {
@@ -165,6 +168,8 @@ export function Battle({ session, scene, keys, covered, order, refresh, onMenu }
     };
   });
 
+  // What was said on the way in, and after that whatever has just happened.
+  const caption = session.aside === null ? happened(scene) : { side: null, text: session.aside };
   const you = scene.fighters[0] as Shown;
   const them = scene.fighters[targetOf(scene)] as Shown;
   const says = plan
@@ -174,7 +179,9 @@ export function Battle({ session, scene, keys, covered, order, refresh, onMenu }
           : BATTLE.sailHere(BATTLE.cost(plan.way.cost), BATTLE.facings[plan.way.facing]),
         plan.pinned ? BATTLE.chooseFacing : oddsFrom(game, scene, plan.way),
       ]
-    : [];
+    : live
+      ? [hintFor(you)]
+      : [];
 
   return (
     <main
@@ -230,9 +237,9 @@ export function Battle({ session, scene, keys, covered, order, refresh, onMenu }
             <span key={line}>{line}</span>
           ))}
         </p>
-        {session.aside && (
-          <p class="said" role="status" data-testid="said">
-            {session.aside}
+        {caption && (
+          <p class="said" data-side={caption.side} role="status" data-testid="said">
+            {caption.text}
           </p>
         )}
       </div>

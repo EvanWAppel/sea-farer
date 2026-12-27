@@ -35,7 +35,7 @@ export function Orders({ orders, reach, live, unused, onOrder, onSail, onEnd }: 
               key={step}
               name={BATTLE[step]}
               hotkey={key}
-              says={way ? BATTLE.cost(way.cost) : BATTLE.noWay}
+              says={!live ? BATTLE.waiting : way ? BATTLE.cost(way.cost) : BATTLE.noWay}
               can={live && way !== null}
               onChoose={() => way && onSail(way)}
             />
@@ -48,7 +48,7 @@ export function Orders({ orders, reach, live, unused, onOrder, onSail, onEnd }: 
             key={o.id}
             name={o.name}
             hotkey={o.key}
-            says={o.says}
+            says={live ? o.says : BATTLE.waiting}
             can={live && o.can}
             onChoose={() => onOrder(o)}
           />
@@ -56,7 +56,7 @@ export function Orders({ orders, reach, live, unused, onOrder, onSail, onEnd }: 
         <Choice
           name={BATTLE.end}
           hotkey="Space"
-          says={unused > 0 ? BATTLE.endWith(unused) : BATTLE.endDoes}
+          says={!live ? BATTLE.waiting : unused > 0 ? BATTLE.endWith(unused) : BATTLE.endDoes}
           can={live}
           primary
           onChoose={onEnd}

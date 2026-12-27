@@ -76,6 +76,11 @@ export function logLines(scene: Scene): LogLine[] {
   return lines;
 }
 
+/** The last thing that happened, or nothing at the start. A new round is not an event. */
+export function happened(scene: Scene): LogLine | null {
+  return logLines(scene).findLast(({ side }) => side !== null) ?? null;
+}
+
 /** A word or two to show over a ship as something happens to it. */
 export function flashOf(note: BattleNote | undefined): { over: number; text: string } | null {
   switch (note?.what) {
