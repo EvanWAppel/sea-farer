@@ -1,13 +1,17 @@
 // Runs every check at once and prints the output of any that fail. The browser run builds the
 // game itself, so it also covers `vite build`; a separate build here would fight it over dist/.
+// Unit tests run in shards, because the slowest files otherwise queue behind each other.
 import { spawn } from "node:child_process";
+
+const SHARDS = 4;
+const shard = (n) => [`unit ${n}/${SHARDS}`, `vitest run --shard=${n}/${SHARDS} --maxWorkers=2`];
 
 const CHECKS = {
   lint: "biome check .",
   "types (tests)": "tsc --noEmit -p .",
   "types (app)": "tsc --noEmit -p tsconfig.app.json",
   "types (sim)": "tsc --noEmit -p tsconfig.sim.json",
-  unit: "vitest run",
+  ...Object.fromEntries(Array.from({ length: SHARDS }, (_, i) => shard(i + 1))),
   browser: "playwright test",
 };
 

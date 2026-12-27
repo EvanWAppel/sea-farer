@@ -7,7 +7,7 @@ export interface Vec {
 export const TAU = Math.PI * 2;
 
 export function dist(a: Vec, b: Vec): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 }
 
 /** The same angle, between -PI and PI. */
