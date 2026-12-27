@@ -23,6 +23,8 @@ export interface Port {
   usual: Goods;
   /** What it thinks of the player, from 0 to 100. */
   goodwill: number;
+  /** The tick until which its militia is ready for the player, having seen them off once. */
+  wary?: number;
 }
 
 type OuterRing = Exclude<Ring, "hub">;

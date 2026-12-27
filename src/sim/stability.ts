@@ -4,7 +4,7 @@ import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
 import type { Vec } from "./geometry";
 import { roomAt, unload } from "./holdings";
-import { bonusOf, controlled, controls, landOf, regionOf } from "./regions";
+import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
 import { atCoast, type Island } from "./world";
@@ -71,11 +71,18 @@ function visiting(game: Game, { visited, buildings }: Holding): number {
 }
 
 /** Hands and walls, against what an island this far out wants before it feels safe. */
-function guarding(game: Game, { garrison, buildings }: Holding, region: number): number {
-  const ring = game.world.regions[region]?.ring;
-  if (!ring || ring === "hub") throw new Error(`region ${region} is no place to hold an island`);
+function guarding(game: Game, holding: Holding, region: number): number {
+  return guardOn(game, holding, region) >= 1 ? STABILITY.guarded : STABILITY.bare;
+}
+
+/** Hands and walls, as a share of what an island this far out ought to have. */
+export function guardOn(
+  game: Game,
+  { garrison, buildings, island }: Holding,
+  region = regionOf(game, island),
+): number {
   const worth = garrison * (buildings.includes("fort") ? RAIDS.fort : 1);
-  return worth >= GUARD[ring] ? STABILITY.guarded : STABILITY.bare;
+  return worth / GUARD[outerRing(game, region)];
 }
 
 const resenting = (game: Game, { how, since }: Holding) =>
@@ -165,7 +172,10 @@ function placeOf(game: Game, island: number): Place {
   return { region, ours: controls(game, region), garden: gardensIn(game)[island] ?? 0 };
 }
 
-/** Days until it is lost if nothing changes and nobody goes there, or null if that is far off. */
+/**
+ * Days until it is lost if nothing changes and nobody goes there, or null if that is far off. Raids
+ * are left out, even one on its way: they are chance, and would make this one a guess.
+ */
 export function daysLeft(game: Game, holding: Holding): number | null {
   const { stores, buildings, island } = holding;
   const copy = { ...holding, stores: { ...stores }, buildings: [...buildings] };

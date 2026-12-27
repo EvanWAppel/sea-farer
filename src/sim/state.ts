@@ -246,6 +246,7 @@ export type Refusal =
   | "not-now"
   | "not-yours"
   | "goodwill"
+  | "on-guard"
   | "no-hands"
   | "built"
   | "no-room";

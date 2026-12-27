@@ -1,6 +1,6 @@
 import { BONUS_IDS, BONUSES, type BonusId, REGION } from "../content/holdings";
 import type { Game } from "./state";
-import { type Island, islandById } from "./world";
+import { type Island, islandById, type Ring } from "./world";
 
 /** What controlling this region gives. It belongs to the planet, not to chance. */
 export function bonusOf(region: number): BonusId {
@@ -15,6 +15,13 @@ export function landOf({ world }: Pick<Game, "world">, id: number): Island {
 
 export const regionOf = (game: Pick<Game, "world">, island: number): number =>
   landOf(game, island).region;
+
+/** The ring a region is in, for somewhere an island can be held. That is anywhere but the hub. */
+export function outerRing({ world }: Pick<Game, "world">, region: number): Exclude<Ring, "hub"> {
+  const ring = world.regions[region]?.ring;
+  if (!ring || ring === "hub") throw new Error(`region ${region} is no place to hold an island`);
+  return ring;
+}
 
 type Held = Pick<Game, "world" | "home" | "holdings">;
 

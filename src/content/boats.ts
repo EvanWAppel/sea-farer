@@ -57,9 +57,51 @@ export const BOATS = {
       rim: { provisions: 2, metal: 1, salvage: 2, glow: 3 },
     },
   },
+  raider: {
+    name: "Raider",
+    about: "A pirate with an appointment.",
+    hulls: {
+      inner: { skiff: 4, cutter: 1 },
+      middle: { skiff: 1, cutter: 2 },
+      rim: { cutter: 1 },
+    },
+    coin: [5, 20],
+    armed: 1,
+    tolls: false,
+    // They came to fill it.
+    laden: [0, 0.2],
+    cargo: {
+      inner: { provisions: 2, canvas: 1 },
+      middle: { provisions: 2, metal: 1, salvage: 1 },
+      rim: { provisions: 2, salvage: 1, glow: 1 },
+    },
+  },
+  militia: {
+    name: "Militia",
+    about: "Everybody on the island who could be found in time. They all have other jobs.",
+    hulls: {
+      inner: { skiff: 1 },
+      middle: { skiff: 1, cutter: 2 },
+      rim: { cutter: 1 },
+    },
+    coin: [5, 15],
+    armed: 1,
+    tolls: false,
+    laden: [0, 0.2],
+    cargo: {
+      inner: { provisions: 3, timber: 1 },
+      middle: { provisions: 3, planks: 1 },
+      rim: { provisions: 3, metal: 1 },
+    },
+  },
 } as const satisfies Record<string, BoatClass>;
 
 export type BoatKind = keyof typeof BOATS;
+/** Who turns up for a fight over an island, by what it is about. They are never seen otherwise. */
+export const SENT = { raid: "raider", assault: "militia" } as const satisfies Record<
+  string,
+  BoatKind
+>;
 export const BOAT_KINDS = Object.keys(BOATS) as BoatKind[];
 
 /** *Start values*, tuned by playtest and the bot. */

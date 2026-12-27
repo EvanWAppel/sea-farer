@@ -1,3 +1,4 @@
+import type { BoatKind } from "../content/boats";
 import type { HullId } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { shipOf } from "../sim/battle";
@@ -33,6 +34,13 @@ export interface Scene extends Omit<Battle, "fighters" | "log"> {
   log: BattleNote[];
 }
 
+const LOOKS: Record<BoatKind, Shown["look"]> = {
+  trader: "trader",
+  pirate: "pirate",
+  raider: "pirate",
+  militia: "trader",
+};
+
 export function sceneOf(game: Game, log?: BattleNote[]): Scene {
   const { battle } = game;
   if (!battle) throw new Error("there is no fight to show");
@@ -42,7 +50,7 @@ export function sceneOf(game: Game, log?: BattleNote[]): Scene {
     return {
       ...f,
       name: boat?.name ?? null,
-      look: boat?.kind ?? "player",
+      look: boat ? LOOKS[boat.kind] : "player",
       kind,
       hull,
       rig,

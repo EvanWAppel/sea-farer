@@ -316,17 +316,11 @@ describe("taking an island", () => {
     }
   });
 
-  it("by force costs goodwill at every port in the region and nowhere else", () => {
+  it("by force costs no more goodwill, which went when the port was attacked", () => {
     const { game, port } = gameInPort();
-    const regionOf = (island: number) => islandById(game.world, island).region;
-    const near = game.world.ports.filter((p) => regionOf(p.island) === regionOf(port.island));
-    expect(near.length).toBeGreaterThan(1);
     for (const p of game.world.ports) p.goodwill = 70;
-    const sour = near.at(-1);
-    if (sour) sour.goodwill = 5;
     takeIsland(game, port.island, "force");
-    for (const p of game.world.ports)
-      expect(p.goodwill).toBe(p === sour ? 0 : near.includes(p) ? 70 + CLAIM.force : 70);
+    for (const p of game.world.ports) expect(p.goodwill).toBe(70);
   });
 
   it("can't be done to home, the hub, or an island you hold", () => {

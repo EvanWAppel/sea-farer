@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { GOOD_IDS } from "../../src/content/goods";
-import { CLAIM, RAIDS } from "../../src/content/holdings";
+import { ASSAULT, CLAIM, RAIDS } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { GEAR, RIG, START } from "../../src/content/tuning";
 import { type Game, newGame, obey } from "../../src/sim/game";
@@ -107,8 +107,12 @@ describe("a rich game", () => {
   it("may be fighting for a port that isn't held, or about nothing in particular", () => {
     const game = battleGame();
     const free = game.world.ports.find((p) => !game.holdings.some((h) => h.island === p.island));
+    const [boat] = game.boats;
+    if (!boat) throw new Error("nobody to fight");
+    boat.kind = "militia";
     game.stake = { island: free?.island ?? -1, what: "assault" };
     expect(parseSave(writeSave(game))).toEqual(game);
+    boat.kind = "pirate";
     game.stake = null;
     expect(parseSave(writeSave(game))).toEqual(game);
   });
@@ -212,6 +216,8 @@ const AT_SEA: Damage[] = [
   ["ports", (g) => delete g.world.ports[0].goodwill],
   ["ports", (g) => (g.world.ports[0].goodwill = -1)],
   ["ports", (g) => (g.world.ports[0].goodwill = 100.5)],
+  ["ports", (g) => (g.world.ports[0].wary = null)],
+  ["ports", (g) => (g.world.ports[0].wary = g.tick + (ASSAULT.wary + 0.1) * DAY)],
   ["holdings", (g) => delete g.holdings],
   ["holdings", (g) => (g.holdings[0] = null)],
   ["holdings", (g) => (g.holdings[0].island = 99_999)],
@@ -267,6 +273,10 @@ const AT_SEA: Damage[] = [
   ["a holding's raid", (g) => (g.holdings[0].raid.lands = null)],
   ["a holding's raid", (g) => (g.holdings[0].raid.strength = -1)],
   ["a holding's raid", (g) => (g.holdings[0].raid.strength = 1e6)],
+  ["a holding's raid", (g) => (g.holdings[0].raid.strength = 0)],
+  // Raiders and militia are only about during the fight they came for.
+  ["stake", (g) => (g.boats[0].kind = "raider")],
+  ["stake", (g) => (g.boats[1].kind = "militia")],
   // There is no fight for it to be about.
   ["stake", (g) => (g.stake = { island: g.holdings[0].island, what: "raid" })],
   ["stake", (g) => delete g.stake],
@@ -294,6 +304,11 @@ const BATTLE: Damage[] = [
   ["stake", (g) => (g.stake.what = "assault")],
   ["stake", (g) => (g.stake = { island: g.world.ports[0].island, what: "assault" })],
   ["stake", (g) => (g.stake = { island: g.home, what: "assault" })],
+  ["stake", (g) => (g.stake = null)],
+  ["stake", (g) => (g.boats[0].kind = "militia")],
+  ["stake", (g) => (g.boats[0].kind = "pirate")],
+  ["stake", (g) => (g.boats[1].kind = "raider")],
+  ["stake", (g) => g.battle.fighters.splice(1, 1)],
   ["battle", (g) => (g.battle = "ongoing")],
   ["battle land", (g) => (g.battle.land[0] = { q: FIELD.radius, r: 1 })],
   ["battle land", (g) => (g.battle.land[0] = { q: 0.5, r: 1 })],

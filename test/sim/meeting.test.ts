@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BOATS, HAGGLE, MEETING_WORDS, TRAFFIC } from "../../src/content/boats";
+import { HAGGLE, MEETING_WORDS, TRAFFIC } from "../../src/content/boats";
 import { GOOD_IDS, type Good } from "../../src/content/goods";
 import { startBattle } from "../../src/sim/battle";
 import { noGoods, roomIn } from "../../src/sim/cargo";
@@ -374,8 +374,8 @@ describe("ending it", () => {
 });
 
 describe("the words", () => {
-  it("cover every kind of boat and every ring", () => {
-    for (const kind of Object.keys(BOATS) as Boat["kind"][]) {
+  it("cover every kind of boat that can be hailed, and every ring", () => {
+    for (const kind of ["trader", "pirate"] as const) {
       expect(MEETING_WORDS.greeting[kind].length).toBeGreaterThan(2);
       expect(MEETING_WORDS.parted[kind].length).toBeGreaterThan(2);
     }
