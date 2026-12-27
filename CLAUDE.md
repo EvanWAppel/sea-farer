@@ -23,6 +23,7 @@ do not hide or wrap errors.
 - **Browser exception (D-006):** Playwright with headless Chromium is allowed in this repo, against
   the local dev or preview server only. Evan's own Chrome (`mcp__claude-in-chrome__*`) stays off limits.
 - Never add an API key, a server call or tracking.
+- `IDEAS.md` holds proposals, not approved work: check with Evan and get his go-ahead before implementing any idea in it.
 
 <!-- factotum:blocked-protocol -->
 **Blockers → `BLOCKED.md` (system standard).** Anything only Evan can resolve — a credential, a deploy, external access, or a decision — goes in a root `BLOCKED.md`: one `- [ ]` per blocker, prefixed 🔴 blocking / 🟡 nice-to-have, **each with the specific steps a human takes to unblock it** (the action, where, any URL / path / env-var). Security-related blockers carry `[sec]` right after the emoji (`- [ ] 🔴 [sec] …`). _system's blocked-router scans every `BLOCKED.md` under `~/Documents` and mirrors open items into Evan's todo dashboard, so nothing waits on him invisibly. Keep the file even when nothing is blocked — heading plus "nothing blocked right now" and zero `- [ ]` lines. Full rule: Evan's global `~/.claude/CLAUDE.md`.

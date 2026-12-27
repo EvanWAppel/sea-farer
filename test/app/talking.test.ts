@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  boatToHail,
   gossipLine,
   openingLine,
   partedLine,
@@ -7,7 +8,7 @@ import {
   stoodUpLine,
 } from "../../src/app/talking";
 import { MEETING_WORDS } from "../../src/content/boats";
-import { type Game, newGame } from "../../src/sim/game";
+import { type Game, newGame, obey } from "../../src/sim/game";
 import type { Boat } from "../../src/sim/state";
 import { addBoat, meet } from "../helpers/fight";
 
@@ -64,5 +65,18 @@ describe("what is said alongside", () => {
       no,
     ]);
     expect(rumour).toContain("Odd");
+  });
+});
+
+describe("who a shout is for", () => {
+  it("is the nearest who will answer, or else the nearest, to hear why not", () => {
+    const game = newGame("shout");
+    Object.assign(game.ship, { x: 3000, y: 0, anchored: false });
+    expect(boatToHail(game)).toBeNull();
+    const shy = addBoat(game, "trader", { x: 3050, y: 0 }, { shy: 1e9 });
+    expect(boatToHail(game)).toBe(shy);
+    expect(obey(game, { type: "hail", boat: shy.id })).toEqual([{ type: "refused", why: "shy" }]);
+    const open = addBoat(game, "trader", { x: 3100, y: 0 });
+    expect(boatToHail(game)).toBe(open);
   });
 });

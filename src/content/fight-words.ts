@@ -2,6 +2,8 @@
 
 const coins = (n: number) => (n === 1 ? "one coin" : `${n} coin`);
 const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
+/** What mending comes to. Less than a point is not worth a number. */
+const better = (n: number) => (n < 1 ? "hardly any better" : `${Math.floor(n)}% better`);
 const hexes = (n: number) => (n === 1 ? "one length" : `${n} lengths`);
 
 /** A boat in reach, before anybody has said anything. */
@@ -19,7 +21,7 @@ export const MEETING = {
   talked: "You have both run out of things to say.",
   demand: "Demand their coin",
   demandOdds: (percent: number, words: string) => `${words}: ${percent}% they pay up`,
-  demanded: "You have asked. They remember.",
+  demanded: "Not after what has already passed between you.",
   pay: (n: number) => `Pay the ${coins(n)}`,
   payAbout: (have: number) => `You have ${coins(have)}`,
   /** With less than they ask for, or nothing. */
@@ -60,6 +62,8 @@ export const BARTER = {
   unwanted: "not wanted",
   broke: "no coin",
   full: "no room",
+  /** One costs more than you have. */
+  poor: (coin: number) => `needs ${coin} coin`,
   cheap: "cheap",
   dear: "dear",
   coin: (yours: number, theirs: number) => `You have ${coins(yours)}, and they have ${theirs}.`,
@@ -108,7 +112,9 @@ export const BATTLE = {
   braceDoes: (percent: number) => `${percent}% fewer hits on you`,
   mendRig: "Mend the sails",
   mendHull: "Mend the hull",
-  mends: (n: number) => `${n}% better`,
+  mends: better,
+  /** Added for the hull, or somebody will brace for a hole that isn't coming. */
+  hullSafe: "Muskets can't hurt it",
   run: "Run for it",
   runDoes: "Over the edge, and away",
   end: "End turn",
@@ -123,8 +129,36 @@ export const BATTLE = {
     apart: "Get alongside first",
     mended: "Good enough for now",
     middle: "Reach the edge first",
+    inward: "Point the bow off the map",
     slow: "No moves left",
   },
+
+  /** Said in the first round, before anybody has had to find out. */
+  aim: "Board them, or thin out their crew until they give up. The same goes for you.",
+
+  /** What the map shows, for somebody who can't see it. */
+  around: {
+    ship: (facing: string) => `You are pointing ${facing}.`,
+    them: (who: string, far: number, way: string, facing: string) =>
+      `The ${who} is ${hexes(far)} away to the ${way}, pointing ${facing}.`,
+    wind: (to: string, percent: number) => `The wind blows ${to}, at ${percent}%.`,
+  },
+
+  /** In the menu, while there is a fight on. */
+  resume: "Back to the fight",
+  keys: [
+    ["Q / E", "Turn left or right"],
+    ["W", "Go ahead"],
+    ["Arrows", "Look over the map"],
+    ["Enter", "Pick a hex, then sail there"],
+    ["1 / 2", "Fire at the sails, or the crew"],
+    ["3", "Board them"],
+    ["4", "Brace"],
+    ["5 / 6", "Mend the sails, or the hull"],
+    ["7", "Run for it"],
+    ["Space", "End the turn"],
+    ["Esc", "Never mind, or this menu"],
+  ],
 
   /** What is left to do this turn, while the player hasn't picked anything. */
   hints: {
@@ -189,6 +223,12 @@ export const FOUGHT = {
     them: (who: string, hits: number, shots: number, lost: number) =>
       `${hits} of the ${who}'s ${shots} shots go into your hull: ${lost}% worse.`,
   },
+  /** Sails already shot to nothing. */
+  bare: {
+    you: (hits: number) =>
+      `${hits === 1 ? "One of your shots goes" : `${hits} of your shots go`} through where the sails were.`,
+    them: (who: string) => `The ${who} fires at where your sails were.`,
+  },
   grazed: {
     you: (hits: number) =>
       `${hits === 1 ? "One of your shots hits" : `${hits} of your shots hit`}. Nobody falls.`,
@@ -205,11 +245,11 @@ export const FOUGHT = {
   },
   mended: {
     rig: {
-      you: (by: number) => `You mend the sails with other bits of the sails: ${by}% better.`,
+      you: (by: number) => `You mend the sails with other bits of the sails: ${better(by)}.`,
       them: (who: string) => `The ${who} is mending its sails.`,
     },
     hull: {
-      you: (by: number) => `You nail something over something: the hull is ${by}% better.`,
+      you: (by: number) => `You nail something over something: the hull is ${better(by)}.`,
       them: (who: string) => `The ${who} is mending its hull.`,
     },
   },
@@ -253,7 +293,7 @@ export const FLASH = {
   hull: (n: number) => `hull −${n}%`,
   hands: (n: number) => `−${hands(n)}`,
   braced: "braced",
-  mended: (n: number) => `+${n}%`,
+  mended: (n: number) => (n < 1 ? "mended" : `+${Math.floor(n)}%`),
   taken: "taken",
   thrown: "thrown back",
   struck: "gives up",

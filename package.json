@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.sim.json",
     "check": "node scripts/check.mjs",
     "bot": "node scripts/bot.mjs",
+    "empire": "node scripts/empire.mjs",
     "fights": "node scripts/fights.mjs"
   },
   "dependencies": {

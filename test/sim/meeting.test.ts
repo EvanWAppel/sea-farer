@@ -105,6 +105,32 @@ describe("hailing", () => {
   });
 });
 
+describe("robbing whoever you have just traded with", () => {
+  it("isn't on: a trade is a trade", () => {
+    const { game, boat } = hailed("trader", { hands: 1, gear: [] });
+    expect(demandOdds(game)).toBe(1);
+    barter(game, "buy", "glow", 1);
+    expect(order(game, "demand")).toEqual(refuse("not-now"));
+    expect(boat.coin).toBeGreaterThan(30);
+  });
+
+  it("is still open to anyone whose trade came to nothing", () => {
+    const { game } = hailed("trader", { hands: 1, gear: [] });
+    barter(game, "buy", "ore", 1);
+    expect(ofType(order(game, "demand"), "gave-in")).toHaveLength(1);
+  });
+});
+
+describe("hailing a pirate that was giving chase", () => {
+  it("doesn't bring a toll on a day when one has been dealt with", () => {
+    const { game, boat } = alongside("pirate");
+    boat.mood = "chasing";
+    game.quiet = 500;
+    step(game, [{ type: "hail", boat: 7 }]);
+    expect(game.meeting).toMatchObject({ by: "you", toll: null });
+  });
+});
+
 describe("with nobody alongside", () => {
   it.each<Command>([
     { type: "talk" },

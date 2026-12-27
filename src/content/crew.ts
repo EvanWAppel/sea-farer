@@ -50,7 +50,7 @@ export const ROLES = {
   forager: {
     name: "Forager",
     about: "The crew gathers a fifth faster, and says thank you to things.",
-    wage: 3,
+    wage: 5,
     effects: { gather: 1.2, unease: 0.9 },
   },
 } as const satisfies Record<string, Role>;

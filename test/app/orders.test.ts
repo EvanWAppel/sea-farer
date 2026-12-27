@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   hintFor,
+  lookAround,
   nextFacing,
   nextPlace,
   oddsFrom,
   ordersFor,
   placesIn,
+  planLines,
   targetOf,
   wayBy,
 } from "../../src/app/orders";
 import { sceneOf } from "../../src/app/replay";
 import { MEND } from "../../src/content/battle";
 import { BATTLE } from "../../src/content/fight-words";
+import { mendable } from "../../src/sim/battle";
 import { newGame } from "../../src/sim/game";
 import type { Facing, Hex } from "../../src/sim/hex";
 import type { Fighter, Step } from "../../src/sim/state";
@@ -21,10 +24,15 @@ const sim = vi.hoisted(() => ({
   shot: { shots: 3, chance: 0.48, expect: 10.1 } as object | null,
   board: null as number | null,
   flee: false,
+  /** Where the last shot was reckoned from. */
+  from: undefined as unknown,
 }));
 vi.mock("../../src/sim/battle", async (real) => ({
   ...(await real<object>()),
-  shotOdds: () => sim.shot,
+  shotOdds: (...args: unknown[]) => {
+    sim.from = args[4];
+    return sim.shot;
+  },
   boardOdds: () => sim.board,
   canFlee: () => sim.flee,
 }));
@@ -93,7 +101,7 @@ describe("finding a way about the map", () => {
 describe("what can be done this turn", () => {
   const setUp = (you: Partial<Fighter> = {}) => {
     const game = newGame("orders");
-    Object.assign(game.ship, { gear: ["muskets"], rig: 50, hull: 90, hands: 3 });
+    Object.assign(game.ship, { gear: ["muskets"], rig: 30, hull: 90, hands: 3 });
     joinBattle(game, addBoat(game, "pirate", { kind: "cutter" }), you);
     const scene = sceneOf(game);
     const orders = ordersFor(game, scene);
@@ -117,7 +125,8 @@ describe("what can be done this turn", () => {
     const { of } = setUp();
     expect(of("board")).toMatchObject({ can: false, says: why.apart });
     expect(of("run")).toMatchObject({ can: false, says: why.middle });
-    expect(of("mend-hull")).toMatchObject({ can: false, says: why.mended });
+    expect(of("mend-hull")?.can).toBe(false);
+    expect(of("mend-hull")?.says).toContain(why.mended);
     expect(setUp({ moves: 0 }).of("run")?.says).toBe(why.slow);
 
     sim.shot = null;
@@ -126,6 +135,23 @@ describe("what can be done this turn", () => {
     const { game, scene } = setUp();
     game.ship.gear = [];
     expect(ordersFor(game, scene)[0]?.says).toBe(why.unarmed);
+  });
+
+  it("says to turn the bow, once there is no more edge to reach", () => {
+    expect(setUp({ at: { q: -8, r: 3 } }).of("run")?.says).toBe(BATTLE.why.inward);
+    expect(setUp({ at: { q: -7, r: 3 } }).of("run")?.says).toBe(BATTLE.why.middle);
+  });
+
+  it("promises no more mending than there will be, and says what the hull is safe from", () => {
+    const { game, scene } = setUp();
+    Object.assign(game.ship, { kind: "cutter", hands: 4, rig: 30, hull: 49.6 });
+    const says = (id: string) => ordersFor(game, scene).find((o) => o.id === id)?.says;
+    const by = mendable(game.ship, "rig");
+    expect(by % 1).toBeGreaterThan(0); // or there is nothing to round
+    expect(says("mend-rig")).toBe(`${Math.floor(by)}% better`);
+    expect(says("mend-hull")).toBe("hardly any better. Muskets can't hurt it");
+    game.ship.hull = 100;
+    expect(says("mend-hull")).toContain("Muskets can't hurt it");
   });
 
   it("says what is left to do, down to ending the turn", () => {
@@ -148,8 +174,32 @@ describe("what can be done this turn", () => {
   it("says what could be fired from somewhere else", () => {
     const { game, scene } = setUp();
     expect(targetOf(scene)).toBe(1);
-    expect(oddsFrom(game, scene, way(0, 0, 0, 1))).toBe("From there: 3 shots at 48%");
+    const there = way(0, 0, 0, 1);
+    expect(oddsFrom(game, scene, there)).toBe("From there: 3 shots at 48%");
+    expect(sim.from).toBe(there);
     sim.shot = null;
     expect(oddsFrom(game, scene, way(0, 0, 0, 1))).toBe("From there: nothing bears");
+  });
+
+  it("talks of shots from a hex only while there is one to fire", () => {
+    const plan = { place: { at: { q: 0, r: 0 }, ways: [] }, pinned: false };
+    const lines = (you: Partial<Fighter>, more = {}) => {
+      const { game, scene } = setUp(you);
+      return planLines(game, scene, { ...plan, way: way(0, 0, 1, 2, ["ahead"]), ...more });
+    };
+    const sail = "Sail here, 2 moves, pointing south-east";
+    expect(lines({})).toEqual([sail, "From there: 3 shots at 48%"]);
+    expect(lines({ acted: true })).toEqual([sail]);
+    expect(lines({ acted: true }, { pinned: true })).toEqual([sail, BATTLE.chooseFacing]);
+    expect(lines({}, { way: way(0, 0, 0, 0) })[0]).toBe(BATTLE.stay);
+  });
+
+  it("puts the map in words, for whoever can't see it", () => {
+    const { scene } = setUp({ at: { q: -2, r: 0 }, facing: 5 });
+    Object.assign(scene.fighters[1] ?? {}, { at: { q: -2, r: 3 }, facing: 3 });
+    expect(lookAround(scene)).toBe(
+      "You are pointing north-east. The Civil Apology is 3 lengths away to the south-east, " +
+        "pointing west. The wind blows south-east, at 80%.",
+    );
   });
 });

@@ -7,7 +7,7 @@ import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
 import { clearWaterNear } from "./field";
 import { dist } from "./geometry";
-import { barTo, claimsHere, holdingOn, portOn, resent, takeIsland } from "./holdings";
+import { barTo, bewary, claimsHere, holdingOn, resent, takeIsland } from "./holdings";
 import { landOf, outerRing, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { guardOn } from "./stability";
@@ -183,9 +183,7 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   );
   if (what === "raid") return settleRaid(game, island, failed ? (sent as Boat) : null);
   if (!failed) return takeIsland(game, island, "force");
-  const port = portOn(game, island);
-  if (!port) throw new Error(`no port on island ${island}`);
-  port.wary = game.tick + ticksIn(ASSAULT.wary);
+  bewary(game, island, ASSAULT.wary);
   return [];
 }
 
