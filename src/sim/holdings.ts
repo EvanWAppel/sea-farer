@@ -4,6 +4,7 @@ import { noGoods } from "./cargo";
 import { mostHands } from "./fittings";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
+import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
 import { controls } from "./regions";
 import {
@@ -117,7 +118,7 @@ export function barTo(
   if (how === "force") return ship.gear.includes("muskets") ? null : "unarmed";
   if (how === "outpost") {
     if (!canAfford(game, CLAIM.outpost)) return "short";
-    return ship.hands > CLAIM.hands ? null : "no-hands";
+    return spareHands(game) >= CLAIM.hands ? null : "no-hands";
   }
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   if (goodwill < CLAIM.goodwill) return "goodwill";
@@ -223,7 +224,7 @@ export function station(game: Game, hands: number): GameEvent[] {
   const { ship } = game;
   const aboard = ship.hands - hands;
   const ashore = holding.garrison + hands;
-  if (aboard < 1 || aboard > mostHands(ship) || ashore < 0) return refuse("no-hands");
+  if (hands > spareHands(game) || aboard > mostHands(ship) || ashore < 0) return refuse("no-hands");
   ship.hands = aboard;
   holding.garrison = ashore;
   return [];

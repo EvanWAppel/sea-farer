@@ -50,7 +50,7 @@ export const ROLES = {
   forager: {
     name: "Forager",
     about: "The crew gathers a fifth faster, and says thank you to things.",
-    wage: 3,
+    wage: 5,
     effects: { gather: 1.2, unease: 0.9 },
   },
 } as const satisfies Record<string, Role>;
@@ -86,10 +86,18 @@ export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 export const PEOPLE = {
   /** Coin to sign somebody on, as days of their wage. */
   signOn: 8,
-  /** Share of ports with somebody looking for a berth, and the days until somebody else is. */
+  /**
+   * Share of ports with somebody looking for a berth, and the days until somebody else is, give or
+   * take this share of them.
+   */
   share: 0.6,
   stays: 6,
-  /** Days they will go unpaid before they leave at the next port. */
+  give: 0.5,
+  /** Nobody is looked for in ports farther off than this, about a day's sail. */
+  near: 7500,
+  /** Days behind with somebody's pay before it is said, */
+  late: 1,
+  /** and before they leave at the next port. */
   patience: 3,
   /** Days of pay owed at most, so that a long voyage home isn't ruin. */
   owed: 10,

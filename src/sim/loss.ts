@@ -22,6 +22,7 @@ export function loseShip(game: Game): void {
   game.ship = newShip(game.world, nearestPort(game), secondsOf(game), START.washedUp);
   game.work = null;
   game.trades = [];
+  game.people = [];
   game.meeting = null;
   game.battle = null;
   game.region = regionAt(game.world, game.ship).id;
