@@ -19,7 +19,7 @@ export const MEETING = {
   talked: "You have both run out of things to say.",
   demand: "Demand their coin",
   demandOdds: (percent: number, words: string) => `${words}: ${percent}% they pay up`,
-  demanded: "You have asked. They remember.",
+  demanded: "Not after what has already passed between you.",
   pay: (n: number) => `Pay the ${coins(n)}`,
   payAbout: (have: number) => `You have ${coins(have)}`,
   /** With less than they ask for, or nothing. */

@@ -196,10 +196,23 @@ describe("who is afloat", () => {
     const game = moored("rim");
     run(game, TRAFFIC.think);
     const boat = game.boats[0] as Boat;
-    const out = Math.atan2(game.ship.y, game.ship.x);
+    // Out of the player's sight.
+    const out = Math.atan2(game.ship.y, game.ship.x) + 0.25;
     Object.assign(boat.ship, polar(out, DISC.radius * TRAFFIC.lost + 50));
     run(game, TRAFFIC.think);
     expect(game.boats).not.toContain(boat);
+  });
+
+  it("but not while the player is looking at it, unless it is about to go over", () => {
+    const { game, boat } = meetingOf("trader", 300, { anchored: true });
+    const out = (share: number) => {
+      game.ship.x = DISC.radius * share - 300;
+      boat.ship.x = DISC.radius * share;
+      run(game, TRAFFIC.think);
+      return game.boats.includes(boat);
+    };
+    expect(out(TRAFFIC.lost + 0.02)).toBe(true);
+    expect(out(0.99)).toBe(false);
   });
 
   it("have different names, enough hands, some coin, and holds that aren't too full", () => {
@@ -451,6 +464,13 @@ describe("a pirate that likes its chances", () => {
     setRing(game, ring);
     game.ship.gear = [];
     expect(hailedIn(game, 5) !== null).toBe(robs);
+  });
+
+  it("doesn't follow anyone out toward the rim", () => {
+    const { game, boat } = meetingOf("pirate", 200);
+    for (const it of [game.ship, boat.ship]) it.x += DISC.radius * TRAFFIC.safe - 3900;
+    run(game, TRAFFIC.think);
+    expect(boat.mood).toBe("sailing");
   });
 
   it("hails nobody at anchor in a port", () => {

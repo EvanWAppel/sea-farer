@@ -67,7 +67,7 @@ export const MEND = {
   /** Points of rig or hull mended by one hand in one action, for a skiff. */
   perHand: 5,
   /** Mending in a fight can't do better than this. */
-  upTo: 70,
+  upTo: 50,
 };
 
 export const STRIKE = {

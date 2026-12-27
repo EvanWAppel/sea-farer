@@ -90,7 +90,8 @@ function needsPort({ ship, coin }: Game): boolean {
   const { maxHands, minHands } = HULLS[ship.kind];
   const cargo = GOOD_IDS.some((g) => g !== "provisions" && ship.hold[g] > 0);
   if (coin < PORTS.signOn && !cargo) return false;
-  const full = weightOf(ship.hold) > roomIn(ship) * 0.8;
+  // Food can be more than a port will buy, so it is no reason to go back to one.
+  const full = weightOf({ ...ship.hold, provisions: 0 }) > roomIn(ship) * 0.6;
   const worn = ship.hull < HULL.max * 0.6 || ship.rig < RIG.max * 0.6;
   const thin = ship.hands < Math.min(maxHands, minHands + 3);
   return worn || thin || full || ship.hold.provisions < ship.hands;

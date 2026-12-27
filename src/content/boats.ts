@@ -76,6 +76,8 @@ export const TRAFFIC = {
   /** They only go to places within this share of the disc's radius, and are dropped past `lost`. */
   safe: 0.78,
   lost: 0.9,
+  /** In sight of the player, they are kept until this near the rim. */
+  over: 0.97,
   /** How far off a boat can be made out. */
   sight: 2000,
   /** Alongside: close enough to talk. */
