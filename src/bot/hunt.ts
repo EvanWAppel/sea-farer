@@ -1,0 +1,188 @@
+import { TRAFFIC } from "../content/boats";
+import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
+import { HULLS } from "../content/hulls";
+import { PORTS } from "../content/ports";
+import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
+import { battleOf, spoilsRoom } from "../sim/battle";
+import { boatsInSight, isShy } from "../sim/boats";
+import { noGoods, roomIn, weightOf } from "../sim/cargo";
+import { chooseAct } from "../sim/foe";
+import type { Command, Game } from "../sim/game";
+import { dist, polar, type Vec } from "../sim/geometry";
+import { priceOf } from "../sim/market";
+import { demandOdds } from "../sim/meeting";
+import { sailToward } from "../sim/pilot";
+import { hireBill, inPort, portHere, repairBill } from "../sim/port";
+import { type Boat, boatById } from "../sim/state";
+import { strengthOf } from "../sim/strength";
+import { coastRadius, islandById, regionAt } from "../sim/world";
+
+/**
+ * The bot once it is armed: a pirate with a shopping list. It fights whoever it expects to beat,
+ * takes any bigger ship it wins, and goes to a port when it is short of ship, crew or food.
+ */
+export interface Hunter {
+  /** Boats it gave up on, and the one it is after, with the tick it started. */
+  bored: number[];
+  prey: { boat: number; since: number } | null;
+  /** Regions it has been through, and the harbour it is making for. */
+  searched: number[];
+  port: number | null;
+}
+
+export const newHunter = (): Hunter => ({ bored: [], prey: null, searched: [], port: null });
+
+/** Odds it wants before it starts a fight, as its strength over theirs. */
+const LIKES = 1.15;
+/** and before it would sooner fight than pay. */
+const STANDS = 0.9;
+/** Ticks before a boat it can't catch isn't worth it. */
+const PATIENCE = 3 * 60 * TICKS_PER_SECOND;
+const FOOD = 12;
+
+const edgeOver = (game: Game, boat: Boat) => strengthOf(game.ship) / strengthOf(boat.ship);
+
+/** Any order that can't wait: a fight, its spoils, or a conversation. */
+export function deal(game: Game, armed: boolean): Command[] | null {
+  if (game.battle) return [inBattle(game)];
+  const { meeting } = game;
+  if (!meeting) return null;
+  const boat = boatById(game, meeting.boat);
+  const edge = armed ? edgeOver(game, boat) : 0;
+  if (meeting.toll !== null) return [{ type: edge >= STANDS ? "part" : "pay-toll" }];
+  if (!meeting.talked) return [{ type: "talk" }];
+  if (armed && !meeting.demanded && demandOdds(game) > 0.5 && !isBigger(game, boat))
+    return [{ type: "demand" }];
+  return [{ type: edge >= LIKES ? "attack" : "part" }];
+}
+
+const isBigger = (game: Game, boat: Boat) =>
+  HULLS[boat.ship.kind].hold > HULLS[game.ship.kind].hold;
+
+/** Whether its own crew could sail this one. */
+const canTake = (game: Game, boat: Boat) =>
+  isBigger(game, boat) && game.ship.hands >= HULLS[boat.ship.kind].minHands;
+
+function inBattle(game: Game): Command {
+  const battle = battleOf(game);
+  if (battle.stage === "fight") return { type: "battle", act: chooseAct(game, battle.turn) };
+  const beaten = battle.fighters.find((f) => f.side === "them" && f.out === "struck");
+  const boat = boatById(game, beaten?.boat as number);
+  const choose = canTake(game, boat) ? "commandeer" : "loot";
+  const from = choose === "loot" ? boat.ship.hold : game.ship.hold;
+  return { type: "spoils", choose, take: best(from, spoilsRoom(game, choose)) };
+}
+
+/** The most valuable load for its weight. */
+function best(from: Goods, room: number): Goods {
+  const take = noGoods();
+  let left = room;
+  const worth = (good: Good) => GOODS[good].value / GOODS[good].weight;
+  for (const good of [...GOOD_IDS].sort((a, b) => worth(b) - worth(a))) {
+    take[good] = Math.min(from[good], Math.floor(left / GOODS[good].weight));
+    left -= take[good] * GOODS[good].weight;
+  }
+  return take;
+}
+
+/** Whether a port could put something right. Without coin or cargo to sell, none can. */
+function needsPort({ ship, coin }: Game): boolean {
+  const { maxHands, minHands } = HULLS[ship.kind];
+  const cargo = GOOD_IDS.some((g) => g !== "provisions" && ship.hold[g] > 0);
+  if (coin < PORTS.signOn && !cargo) return false;
+  const full = weightOf(ship.hold) > roomIn(ship) * 0.8;
+  const worn = ship.hull < HULL.max * 0.6 || ship.rig < RIG.max * 0.6;
+  const thin = ship.hands < Math.min(maxHands, minHands + 3);
+  return worn || thin || full || ship.hold.provisions < ship.hands;
+}
+
+/** Orders for the open sea, once there is nothing left to make. */
+export function hunt(game: Game, me: Hunter): Command[] {
+  const { ship } = game;
+  if (inPort(game)) {
+    const orders = ashore(game);
+    if (orders.length > 0) return orders;
+    me.port = null;
+  }
+  if (me.port === null && needsPort(game) && !inPort(game)) me.port = nearestPort(game);
+  if (me.port !== null) {
+    me.prey = null;
+    const at = roadOf(game, me.port);
+    return dist(at, ship) < 60 ? [{ type: "anchor", down: true }] : sailToward(game, at);
+  }
+  return chase(game, me) ?? wander(game, me);
+}
+
+function ashore(game: Game): Command[] {
+  const { ship, coin } = game;
+  const port = portHere(game);
+  // One order at a time: each changes what the next would cost.
+  if (port) {
+    const goods = GOOD_IDS.filter((g) => ship.hold[g] > (g === "provisions" ? FOOD : 0));
+    for (const good of goods)
+      if (priceOf(port, good).sell > 0)
+        return [
+          { type: "sell", good, amount: ship.hold[good] - (good === "provisions" ? FOOD : 0) },
+        ];
+    const food = Math.min(FOOD - ship.hold.provisions, port.stock.provisions);
+    if (food >= 1 && coin >= priceOf(port, "provisions").buy)
+      return [{ type: "buy", good: "provisions", amount: food }];
+  }
+  const bill = repairBill(game);
+  if ("coin" in bill && bill.coin > 0 && coin > 0) return [{ type: "repair" }];
+  const hand = hireBill(game);
+  if ("coin" in hand && coin >= hand.coin && ship.hands < HULLS[ship.kind].maxHands)
+    return [{ type: "hire" }];
+  return [];
+}
+
+function nearestPort(game: Game): number | null {
+  const near = game.world.ports
+    .map((p) => islandById(game.world, p.island))
+    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe)
+    .sort((a, b) => dist(a, game.ship) - dist(b, game.ship));
+  return near[0]?.id ?? null;
+}
+
+function roadOf(game: Game, id: number): Vec {
+  const island = islandById(game.world, id);
+  const angle = Math.atan2(game.ship.y - island.y, game.ship.x - island.x);
+  const off = polar(angle, coastRadius(island, angle) + 90);
+  return { x: island.x + off.x, y: island.y + off.y };
+}
+
+function chase(game: Game, me: Hunter): Command[] | null {
+  const { ship, tick } = game;
+  if (me.prey && tick - me.prey.since > PATIENCE) {
+    me.bored.push(me.prey.boat);
+    me.prey = null;
+  }
+  const wanted = boatsInSight(game).filter(
+    (b) => !isShy(game, b) && !me.bored.includes(b.id) && edgeOver(game, b) >= LIKES,
+  );
+  const prey =
+    wanted.find((b) => b.id === me.prey?.boat) ??
+    wanted.sort((a, b) => dist(a.ship, ship) - dist(b.ship, ship))[0];
+  if (!prey) {
+    me.prey = null;
+    return null;
+  }
+  if (me.prey?.boat !== prey.id) me.prey = { boat: prey.id, since: tick };
+  if (dist(prey.ship, ship) <= TRAFFIC.hail && !inPort(game))
+    return [{ type: "hail", boat: prey.id }];
+  return sailToward(game, prey.ship);
+}
+
+/** On to the nearest region it has not been through, over and over. */
+function wander(game: Game, me: Hunter): Command[] {
+  const { ship, world } = game;
+  const here = regionAt(world, ship).id;
+  if (!me.searched.includes(here) && dist(world.regions[here] as Vec, ship) < 700)
+    me.searched.push(here);
+  const open = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
+  if (open.every((r) => me.searched.includes(r.id))) me.searched = [here];
+  const next = open
+    .filter((r) => !me.searched.includes(r.id))
+    .sort((a, b) => dist(a, ship) - dist(b, ship))[0] as Vec;
+  return sailToward(game, next);
+}

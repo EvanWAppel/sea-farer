@@ -7,7 +7,9 @@ import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
 import { atHome, isFitted, owned, repairCost } from "../sim/port";
 import { moodOf, type Site, siteInReach } from "../sim/sites";
+import { isHeld } from "../sim/state";
 import { atCoast, coastRadius, islandById } from "../sim/world";
+import { deal, type Hunter, hunt, newHunter } from "./hunt";
 
 /**
  * A plain player for measuring balance. It knows only what a player would: charted islands and
@@ -22,6 +24,8 @@ export interface Bot {
   /** Islands and regions already looked over. */
   visited: number[];
   searched: number[];
+  /** What it does with itself once the plan is made, if it is to go on. */
+  hunter: Hunter | null;
 }
 
 type Goal = { at: Vec } & (
@@ -36,6 +40,7 @@ export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
   goal: null,
   visited: [],
   searched: [],
+  hunter: null,
 });
 
 const THINK_TICKS = 5;
@@ -173,8 +178,10 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
 }
 
 export function think(game: Game, bot: Bot): Command[] {
-  // Pirates want money, and this bot has no use for it (T-309 teaches it to fight).
-  if (game.meeting) return [{ type: "pay-toll" }];
+  const urgent = deal(game, isFitted(game, "muskets"));
+  if (urgent) return urgent;
+  if (bot.hunter && !game.job && bot.plan.every((id) => isFitted(game, id)))
+    return hunt(game, bot.hunter);
   const { ship, world } = game;
   for (const i of world.islands)
     if (dist(i, ship) - i.reach < SIGHT.site - 400 && !bot.visited.includes(i.id))
@@ -222,12 +229,25 @@ export interface Report {
   knocks: number;
   /** Where the bot was when it got nowhere for five minutes, if it did. */
   stuck: string | null;
+  /** Meetings with pirates that ended in paying. */
+  tolls: number;
+  fights: Record<"won" | "lost" | "fled" | "they-fled", number>;
+  /** Minutes until it took a bigger ship, or null if it never did. */
+  bigger: number | null;
+  coin: number;
 }
 
-/** Play one planet until the plan is done or time runs out. */
-export function play(seed: string, plan: RecipeId[], nerve: Bot["nerve"] = 2, limit = 120): Report {
+/** Play one planet until the plan is done, and a bigger ship taken if `hunting`, or time runs out. */
+export function play(
+  seed: string,
+  plan: RecipeId[],
+  nerve: Bot["nerve"] = 2,
+  limit = 120,
+  hunting = false,
+): Report {
   const game = newGame(seed);
   const bot = newBot(plan, nerve);
+  if (hunting) bot.hunter = newHunter();
   const report: Report = {
     seed,
     minutes: plan.map(() => null),
@@ -237,20 +257,30 @@ export function play(seed: string, plan: RecipeId[], nerve: Bot["nerve"] = 2, li
     hungry: false,
     knocks: 0,
     stuck: null,
+    tolls: 0,
+    fights: { won: 0, lost: 0, fled: 0, "they-fled": 0 },
+    bigger: null,
+    coin: 0,
   };
   let docked = true;
   let still = { x: 0, y: 0, tick: 0 };
   while (game.tick < limit * 60 * TICKS_PER_SECOND) {
-    const events = step(game, think(game, bot));
-    for (let i = 1; i < THINK_TICKS; i++) events.push(...step(game, []));
+    const orders = think(game, bot);
+    if (orders.some((o) => o.type === "pay-toll")) report.tolls++;
+    const events = step(game, orders);
+    // The clock stands still for talking and fighting, and so do these.
+    for (let i = 1; i < THINK_TICKS && !isHeld(game); i++) events.push(...step(game, []));
     for (const e of events) {
       if (e.type === "trade") report.trades++;
       if (e.type === "hungry") report.hungry = true;
       if (e.type === "aground" && e.damage > 1) report.knocks++;
       if (e.type === "refused") throw new Error(`${seed}: the bot was refused: ${e.why}`);
+      if (e.type === "battle-over") report.fights[e.how]++;
+      if (e.type === "spoils" && e.choose === "commandeer")
+        report.bigger ??= game.tick / TICKS_PER_SECOND / 60;
       if (e.type === "job-done") {
         const at = plan.indexOf(e.recipe);
-        if (at >= 0) report.minutes[at] = game.tick / TICKS_PER_SECOND / 60;
+        if (at >= 0) report.minutes[at] ??= game.tick / TICKS_PER_SECOND / 60;
       }
     }
     // Moving, working and waiting for the workshop are all getting somewhere.
@@ -263,8 +293,9 @@ export function play(seed: string, plan: RecipeId[], nerve: Bot["nerve"] = 2, li
     }
     if (atHome(game) && !docked) report.trips++;
     docked = atHome(game);
-    if (report.minutes.every((m) => m !== null)) break;
+    if (report.minutes.every((m) => m !== null) && (!hunting || report.bigger !== null)) break;
   }
   report.losses = game.losses;
+  report.coin = game.coin;
   return report;
 }

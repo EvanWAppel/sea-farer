@@ -40,6 +40,13 @@ describe("the purity check", () => {
     expect(check(code)).toEqual([]);
   });
 
+  it("lets the bot use its own files, and nobody else", () => {
+    const code = 'import { hunt } from "../bot/hunt";';
+    expect(check(code, "src/bot/bot.ts")).toEqual([]);
+    expect(check(code, "src/sim/x.ts")).not.toEqual([]);
+    expect(check('import { draw } from "../render/chart";', "src/bot/bot.ts")).not.toEqual([]);
+  });
+
   it("allows a nested folder to import its parent", () => {
     expect(check('import { next } from "../rng";', "src/sim/battle/x.ts")).toEqual([]);
   });

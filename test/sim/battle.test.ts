@@ -632,6 +632,14 @@ describe("the beaten ship", () => {
     expect(game.coin).toBe(10);
   });
 
+  it("the ship comes with whatever coin was aboard", () => {
+    const game = beat({}, {});
+    const had = game.coin;
+    foe(game).coin = 23;
+    takeSpoils(game, "commandeer", {});
+    expect(game.coin).toBe(had + 23);
+  });
+
   it("can be taken, with the crew, the muskets and what fits", () => {
     const game = beat(
       { hold: noGoods({ timber: 10 }), gear: ["muskets", "sails"], hands: 4, meal: 0.5 },

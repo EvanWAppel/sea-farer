@@ -1,5 +1,6 @@
 // Balance report: the bot plays many planets at once, on several cores, and says how it went.
-//   pnpm bot [planets=60] [plan=muskets] [nerve=2]
+//   pnpm bot [planets=60] [plan=muskets] [nerve=2] [hunt]
+// With "hunt" it goes on to fight, until it has taken a bigger ship.
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -8,17 +9,22 @@ import { build } from "vite";
 const outDir = "node_modules/.cache/bot";
 
 if (isMainThread) {
-  const [planets = "60", plan = "muskets", nerve = "2"] = process.argv.slice(2);
+  const [planets = "60", plan = "muskets", nerve = "2", hunting] = process.argv.slice(2);
   await build({ logLevel: "error", build: { ssr: "src/bot/bot.ts", outDir, emptyOutDir: true } });
   const started = performance.now();
   const seeds = Array.from({ length: Number(planets) }, (_, i) => `bot-${i}`);
-  const crews = Math.max(1, Math.min(6, cpus().length - 2));
+  const crews = Math.max(1, Math.min(4, cpus().length - 2));
   const reports = (
     await Promise.all(
       Array.from({ length: crews }, (_, w) => {
         const share = seeds.filter((_, i) => i % crews === w);
         return new Promise((resolve, reject) => {
-          const data = { share, plan: plan.split(","), nerve: Number(nerve) };
+          const data = {
+            share,
+            plan: plan.split(","),
+            nerve: Number(nerve),
+            hunting: hunting === "hunt",
+          };
           const worker = new Worker(fileURLToPath(import.meta.url), { workerData: data });
           worker.on("message", resolve);
           worker.on("error", reject);
@@ -57,11 +63,34 @@ if (isMainThread) {
       0,
     )}`,
   );
+  if (hunting === "hunt") {
+    const taken = reports.map((r) => r.bigger).filter((m) => m !== null);
+    console.log(
+      `took a bigger ship: on ${taken.length} of ${planets}, after ${spread(taken)} minutes`,
+    );
+    for (const how of ["won", "lost", "fled", "they-fled"]) {
+      const all = reports.map((r) => r.fights[how]);
+      console.log(`fights ${how}: ${all.reduce((a, b) => a + b, 0)} in all, ${spread(all, 0)}`);
+    }
+    console.log(
+      `coin at the end: ${spread(
+        reports.map((r) => r.coin),
+        0,
+      )}`,
+    );
+  }
+  console.log(
+    `tolls paid: ${spread(
+      reports.map((r) => r.tolls),
+      0,
+    )}`,
+  );
   const never = reports.filter((r) => r.minutes.includes(null)).map((r) => r.seed);
   if (never.length > 0) console.log(`never finished: ${never.join(", ")}`);
   for (const r of reports) if (r.stuck) console.log(`stuck: ${r.seed} at ${r.stuck}`);
   console.log(`(${((performance.now() - started) / 1000).toFixed(0)} s)`);
 } else {
   const { play } = await import(new URL(`../${outDir}/bot.js`, import.meta.url).href);
-  parentPort.postMessage(workerData.share.map((s) => play(s, workerData.plan, workerData.nerve)));
+  const { share, plan, nerve, hunting } = workerData;
+  parentPort.postMessage(share.map((s) => play(s, plan, nerve, hunting ? 240 : 120, hunting)));
 }
