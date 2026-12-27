@@ -69,10 +69,10 @@ export const outlinePath = (hexes: readonly Hex[]): string =>
   outlineOf(hexes).map(polygon).join("");
 
 /**
- * The water a ship can fire over, bow to the right: both sides, where everyone can fire, and both
- * ends, where only some can. A hex is in it if its middle is.
+ * The water a ship can fire over, bow to the right: both sides, where everyone can fire, both ends,
+ * where only some can, and the bow by itself. A hex is in it if its middle is.
  */
-export function arcs(range: number): { sides: string; ends: string } {
+export function arcs(range: number): { sides: string; ends: string; bow: string } {
   const reach = range + 0.5;
   // The edge of "within so many hexes" is itself a hexagon, with a corner in each facing.
   const at = (degrees: number): Vec => {
@@ -84,7 +84,22 @@ export function arcs(range: number): { sides: string; ends: string } {
   return {
     sides: wedge(30, 60, 120, 150) + wedge(210, 240, 300, 330),
     ends: wedge(-30, 0, 30) + wedge(150, 180, 210),
+    bow: wedge(-30, 0, 30),
   };
+}
+
+/**
+ * Where to write a word about something `far` hexes off, that many degrees clockwise from east: as
+ * near to there as fits on a map of this radius. Null if that would be on top of the ship.
+ */
+export function wordSpot(at: Hex, degrees: number, far: number, radius: number): Vec | null {
+  const from = hexPoint(at);
+  const angle = (degrees * Math.PI) / 180;
+  for (let d = far; d >= 1.5; d -= 0.25) {
+    const spot = { x: from.x + Math.cos(angle) * d, y: from.y + Math.sin(angle) * d };
+    if (Math.hypot(spot.x, spot.y) <= radius * (Math.sqrt(3) / 2)) return spot;
+  }
+  return null;
 }
 
 export interface ShotLine {

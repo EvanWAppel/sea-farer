@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { flashOf, happened, logLines } from "../../src/app/log";
-import { type Scene, sceneOf, showNote } from "../../src/app/replay";
+import { fallenIn, type Scene, type SceneNote, sceneOf, showNote } from "../../src/app/replay";
 import { newGame } from "../../src/sim/game";
 import type { BattleNote } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
@@ -10,7 +10,7 @@ const fight = (): Scene => {
   Object.assign(game.ship, { hands: 4, gear: ["muskets"] });
   return sceneOf(joinBattle(game, addBoat(game, "pirate", { rig: 80, hull: 70 })));
 };
-const having = (...notes: BattleNote[]): Scene => {
+const having = (...notes: SceneNote[]): Scene => {
   const scene = fight();
   for (const note of notes) showNote(scene, note);
   return scene;
@@ -101,15 +101,15 @@ describe("the log of a fight", () => {
         { ...fired, who: 1, at: 0, aim: "rig", hits: 1, lost: 6.6 },
       ),
     ).toEqual([
-      "You fire 3 shots. They all miss.",
-      "2 of your shots hit. Nobody falls.",
-      "The Civil Apology fires on the crew. You have lost one hand.",
-      "1 of the Civil Apology's 3 shots goes through your sails: 7% worse.",
+      "You fire 3 musket shots. They all miss.",
+      "2 of your musket shots hit. Nobody falls.",
+      "The Civil Apology turns its muskets on the crew. You have lost one hand.",
+      "1 of the Civil Apology's 3 musket shots goes through your sails: 7% worse.",
     ]);
     // Nothing left to tear is nothing torn.
     const bare = { ...fired, aim: "rig", hits: 2, lost: 0 } as const;
     expect(lines({ ...bare, who: 0, at: 1 }, { ...bare, who: 1, at: 0 })).toEqual([
-      "2 of your shots go through where the sails were.",
+      "2 of your 3 musket shots go through where the sails were.",
       "The Civil Apology fires at where your sails were.",
     ]);
   });
@@ -126,12 +126,49 @@ describe("the log of a fight", () => {
         { what: "sank", who: 0 },
       ),
     ).toEqual([
-      "2 of your 4 shots go into the hull. It is 22% worse for it. They are down one hand.",
-      "2 of the Civil Apology's 4 shots go into your hull: 22% worse. You have lost 2 hands.",
-      "Your one shot goes into the hull. It is 22% worse for it.",
-      "The Civil Apology's one shot goes into your hull: 1% worse.",
+      "2 of your 4 gun shots go into the hull. It is 22% worse for it. They are down one hand.",
+      "2 of the Civil Apology's 4 gun shots go into your hull: 22% worse. You have lost 2 hands.",
+      "Your one shot from the chaser goes into the hull. It is 22% worse for it.",
+      "The Civil Apology's one shot from the chaser goes into your hull: 1% worse.",
       "The ship goes down.",
     ]);
+  });
+
+  it("names the weapon when everything misses, too", () => {
+    const fired = { what: "fired", aim: "rig", hits: 0, lost: 0 } as const;
+    expect(
+      lines(
+        { ...fired, who: 0, at: 1, by: "guns", shots: 4 },
+        { ...fired, who: 0, at: 1, by: "chaser", shots: 1 },
+        { ...fired, who: 1, at: 0, by: "guns", shots: 2 },
+        { ...fired, who: 1, at: 0, by: "chaser", shots: 1 },
+        { ...fired, who: 0, at: 1, shots: 1 },
+      ),
+    ).toEqual([
+      "You fire 4 gun shots. They all miss.",
+      "You fire one shot from the chaser. It misses.",
+      "The Civil Apology fires 2 gun shots, and misses.",
+      "The Civil Apology fires one shot from the chaser, and misses.",
+      "You fire one musket shot. It misses.",
+    ]);
+  });
+
+  it("says who is gone at the end of the sentence they went in", () => {
+    const felled = { what: "fired", who: 1, at: 0, aim: "crew", shots: 9, hits: 4 } as const;
+    const scene = having({ ...felled, lost: 1 }, { what: "lost", names: ["Ada Marrow"] }, step(1));
+    expect(logLines(scene).map((l) => l.text)).toEqual([
+      "Round 1",
+      "The Civil Apology turns its muskets on the crew. You have lost one hand. Ada Marrow is gone.",
+      "The Civil Apology comes on one length.",
+    ]);
+    const both = having(
+      { ...felled, lost: 3 },
+      { what: "lost", names: ["Ada Marrow", "Hob Pell"] },
+    );
+    expect(happened(both)?.text).toContain("3 hands. Ada Marrow and Hob Pell are gone.");
+    expect(both.fighters[0]?.hands).toBe(1); // counted once
+    expect(fallenIn(both)).toEqual(["Ada Marrow", "Hob Pell"]);
+    expect(flashOf(both.log.at(-1))).toEqual({ over: 0, text: "Ada Marrow and Hob Pell" });
   });
 
   it("puts your losses first in a boarding, whoever started it", () => {
@@ -164,5 +201,9 @@ describe("the log of a fight", () => {
     expect(flashOf({ ...fired, hits: 0 })?.text).toBe("missed");
     expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9 })).toMatchObject({ over: 0 });
     expect(flashOf(step(0))).toBeNull();
+    const holed = { ...fired, by: "guns", aim: "hull", lost: 12 } as const;
+    expect(flashOf(holed)?.text).toBe("hull −12%");
+    expect(flashOf({ ...holed, felled: 2 })?.text).toBe("hull −12%, −2 hands");
+    expect(flashOf({ what: "sank", who: 1 })).toEqual({ over: 1, text: "goes down" });
   });
 });

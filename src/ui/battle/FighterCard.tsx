@@ -1,6 +1,8 @@
 import type { Shown } from "../../app/replay";
 import { BATTLE } from "../../content/fight-words";
 import { HULLS } from "../../content/hulls";
+import { HULL } from "../../content/tuning";
+import { Arms } from "../Arms";
 import { ShipState } from "../Condition";
 
 export function FighterCard({ ship }: { ship: Shown }) {
@@ -10,8 +12,17 @@ export function FighterCard({ ship }: { ship: Shown }) {
       <p>
         {HULLS[ship.kind].name}
         {ship.braced && <strong>, {BATTLE.braced.toLowerCase()}</strong>}
+        {ship.hull < HULL.holed && (
+          <>
+            ,{" "}
+            <strong class="alarm" data-testid="holed">
+              {BATTLE.holed}
+            </strong>
+          </>
+        )}
       </p>
       <ShipState ship={ship} crewBar={ship.hands / ship.began} />
+      <Arms ship={ship} />
     </section>
   );
 }

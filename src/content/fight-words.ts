@@ -28,13 +28,13 @@ export const MEETING = {
   payAll: "Turn out your pockets",
   payAllAbout: (have: number) =>
     have === 0 ? "There is nothing in them" : `There is ${coins(have)} in them`,
-  unarmed: "You have no muskets",
+  unarmed: "You have nothing to do it with",
   attack: "Attack",
   attackAbout: "They will object",
   leave: "Leave",
   leaveAbout: "You were never here",
   refuse: "Refuse",
-  refuseAbout: "They will take it badly, with muskets",
+  refuseAbout: "They will take it badly, with whatever they have",
   /** Chance that they give in, from the least that earns these words. */
   odds: [
     [0.95, "Certain"],
@@ -89,6 +89,8 @@ export const BATTLE = {
     every === 1 ? "Current, every round" : `Current, every ${every} rounds`,
   you: "You",
   braced: "Braced",
+  /** Below the point where a hull lets the sea in, and drags. */
+  holed: "holed and slow",
   log: "What has happened",
   orders: "Orders",
 
@@ -100,14 +102,27 @@ export const BATTLE = {
   /** Every order, while it is their turn. */
   waiting: "On your turn",
 
+  /** Picking what to fire, for a ship with more than one thing. */
+  arms: "What to fire",
+  arm: { muskets: "Muskets", guns: "Guns", chaser: "Chaser" },
+  /** How many bear, and the chance of each. */
+  bears: (n: number, percent: number) => `${n} at ${percent}%`,
+  /** With more guns than hands to serve them. */
+  manned: (n: number, all: number, percent: number) =>
+    `${n} of ${all} at ${percent}%, for want of hands`,
+
   rig: "Fire at the sails",
   crew: "Fire at the crew",
+  hull: "Fire at the hull",
   shots: (n: number, percent: number) => `${n} ${n === 1 ? "shot" : "shots"} at ${percent}%`,
-  /** What the shots do on average, to sails or to a crew. */
+  /** What the shots do on average, to sails, to a hull or to a crew. */
   tears: (percent: number) => `~${percent}% torn`,
+  holes: (percent: number) => `~${percent}% off the hull`,
   fells: (n: string) => `~${n} hands`,
   board: "Board them",
   boardOdds: (percent: number) => `${percent}% to take the ship`,
+  /** From a hex farther off than alongside. */
+  boardOver: (percent: number) => `${percent}% to take it, by grapnel`,
   brace: "Brace",
   braceDoes: (percent: number) => `${percent}% fewer hits on you`,
   mendRig: "Mend the sails",
@@ -123,10 +138,17 @@ export const BATTLE = {
 
   why: {
     acted: "One action a turn",
-    unarmed: "You have no muskets",
-    far: "Too far off",
+    unarmed: "You have nothing to fire",
+    /** There are guns, but not the two hands that one takes. */
+    unserved: "Not enough hands to serve them",
+    far: "Out of range",
+    askew: "Nothing bears that way",
     blocked: "No clear shot",
     apart: "Get alongside first",
+    /** The same, with grapnels: too far for them, or something in between. */
+    hooks: "Too far, even for grapnels",
+    land: "There is land in the way",
+    hooked: "Their grapnels have you",
     mended: "Good enough for now",
     middle: "Reach the edge first",
     inward: "Point the bow off the map",
@@ -135,6 +157,9 @@ export const BATTLE = {
 
   /** Said in the first round, before anybody has had to find out. */
   aim: "Board them, or thin out their crew until they give up. The same goes for you.",
+  /** With a gun on either side. */
+  aimGuns:
+    "Board them, thin out their crew until they give up, or sink them. The same goes for you.",
 
   /** What the map shows, for somebody who can't see it. */
   around: {
@@ -151,7 +176,8 @@ export const BATTLE = {
     ["W", "Go ahead"],
     ["Arrows", "Look over the map"],
     ["Enter", "Pick a hex, then sail there"],
-    ["1 / 2", "Fire at the sails, or the crew"],
+    ["Z / X / C", "Pick muskets, guns or the chaser"],
+    ["1 / 2", "Fire at the sails, or at the crew or hull"],
     ["3", "Board them"],
     ["4", "Brace"],
     ["5 / 6", "Mend the sails, or the hull"],
@@ -171,6 +197,13 @@ export const BATTLE = {
   from: "From there",
   stay: "Stay here",
   noShot: "nothing bears",
+  /** What bears from there, for a ship with more than muskets. */
+  fires: {
+    muskets: (n: number, percent: number) =>
+      `${n} ${n === 1 ? "musket" : "muskets"} at ${percent}%`,
+    guns: (n: number, percent: number) => `${n} ${n === 1 ? "gun" : "guns"} at ${percent}%`,
+    chaser: (_: number, percent: number) => `the chaser at ${percent}%`,
+  },
   chooseFacing: "Which way should it point?",
   facings: ["east", "south-east", "south-west", "west", "north-west", "north-east"],
   sailHere: (cost: string, facing: string) => `Sail here, ${cost}, pointing ${facing}`,
@@ -179,10 +212,22 @@ export const BATTLE = {
   first: { you: "You have the first move.", them: "They have the first move." },
   over: {
     lost: "That was the ship. The sea has it now, or they do. It comes to the same.",
+    /** Lost, by sinking. */
+    sunk:
+      "More of the hull was hole than not. The ship has gone down, and taken everything in it along " +
+      "for company.",
     fled: "You are away. They are still shouting. At this distance it sounds like advice.",
     "they-fled": "They have gone over the edge of the map. Nobody has gone after to see.",
     "they-sank": "They have gone down. What they didn't need is floating.",
   },
+  /** What was got out of the water after they sank. */
+  salvaged: (goods: string) =>
+    goods ? `You fish out ${goods}.` : "There is no room in the hold for any of it.",
+  /** Hands with names who were lost, at the end of a fight that the ship came through, */
+  missing: (names: string, n: number) =>
+    `${names} ${n === 1 ? "is" : "are"} no longer with you. Nobody has moved their things.`,
+  /** and of one that it didn't. */
+  gone: (names: string) => `${names} went with it.`,
   onward: {
     lost: "Swim",
     fled: "Back to sea",
@@ -191,12 +236,36 @@ export const BATTLE = {
   },
 } as const;
 
-/** The log of a fight. Each entry has your side of it and theirs. */
+/** What a ship is armed and plated with, in as few words as will do. */
+export const ARMAMENT = {
+  none: "Unarmed",
+  arms: {
+    muskets: () => "muskets",
+    guns: (side: number) => `${side} guns a side`,
+    chaser: () => "chaser",
+    grapnels: () => "grapnels",
+  },
+  plate: {
+    strakes: (n: number) => (n === 1 ? "strakes" : `strakes ×${n}`),
+    netting: () => "nets",
+    copper: () => "copper",
+  },
+} as const;
+
+type Fired = "muskets" | "guns" | "chaser";
+/** So many shots, and from what. */
+const shotsFrom = (n: number, by: Fired) => {
+  const shots = n === 1 ? "one" : `${n}`;
+  if (by === "chaser") return `${shots} ${n === 1 ? "shot" : "shots"} from the chaser`;
+  return `${shots} ${by === "guns" ? "gun" : "musket"} ${n === 1 ? "shot" : "shots"}`;
+};
 /** What hit, as the beginning of a sentence. */
-const volley = (whose: string, hits: number, shots: number) =>
+const volley = (whose: string, hits: number, shots: number, by: Fired) =>
   shots === 1
-    ? `${whose.charAt(0).toUpperCase()}${whose.slice(1)} one shot goes`
-    : `${hits} of ${whose} ${shots} shots ${hits === 1 ? "goes" : "go"}`;
+    ? `${whose.charAt(0).toUpperCase()}${whose.slice(1)} ${shotsFrom(1, by)} goes`
+    : `${hits} of ${whose} ${shotsFrom(shots, by)} ${hits === 1 ? "goes" : "go"}`;
+
+/** The log of a fight. Each entry has your side of it and theirs. */
 
 export const FOUGHT = {
   round: (n: number) => `Round ${n}`,
@@ -213,21 +282,22 @@ export const FOUGHT = {
     them: (who: string) => `The current moves the ${who} along too.`,
   },
   missed: {
-    you: (n: number) => (n === 1 ? "You fire. It misses." : `You fire ${n} shots. They all miss.`),
-    them: (who: string, n: number) =>
-      n === 1 ? `The ${who} fires once, and misses.` : `The ${who} fires ${n} shots, and misses.`,
+    you: (n: number, by: Fired) =>
+      `You fire ${shotsFrom(n, by)}. ${n === 1 ? "It misses." : "They all miss."}`,
+    them: (who: string, n: number, by: Fired) =>
+      `The ${who} fires ${shotsFrom(n, by)}, and misses.`,
   },
   sails: {
-    you: (hits: number, shots: number, lost: number) =>
-      `${volley("your", hits, shots)} through the sails. They are ${lost}% worse for it.`,
-    them: (who: string, hits: number, shots: number, lost: number) =>
-      `${volley(`the ${who}'s`, hits, shots)} through your sails: ${lost}% worse.`,
+    you: (hits: number, shots: number, lost: number, by: Fired) =>
+      `${volley("your", hits, shots, by)} through the sails. They are ${lost}% worse for it.`,
+    them: (who: string, hits: number, shots: number, lost: number, by: Fired) =>
+      `${volley(`the ${who}'s`, hits, shots, by)} through your sails: ${lost}% worse.`,
   },
   hull: {
-    you: (hits: number, shots: number, lost: number) =>
-      `${volley("your", hits, shots)} into the hull. It is ${lost}% worse for it.`,
-    them: (who: string, hits: number, shots: number, lost: number) =>
-      `${volley(`the ${who}'s`, hits, shots)} into your hull: ${lost}% worse.`,
+    you: (hits: number, shots: number, lost: number, by: Fired) =>
+      `${volley("your", hits, shots, by)} into the hull. It is ${lost}% worse for it.`,
+    them: (who: string, hits: number, shots: number, lost: number, by: Fired) =>
+      `${volley(`the ${who}'s`, hits, shots, by)} into your hull: ${lost}% worse.`,
   },
   /** Added when a shot into the hull finds somebody behind it. */
   splinters: {
@@ -236,19 +306,20 @@ export const FOUGHT = {
   },
   /** Sails already shot to nothing. */
   bare: {
-    you: (hits: number) =>
-      `${hits === 1 ? "One of your shots goes" : `${hits} of your shots go`} through where the sails were.`,
+    you: (hits: number, shots: number, by: Fired) =>
+      `${volley("your", hits, shots, by)} through where the sails were.`,
     them: (who: string) => `The ${who} fires at where your sails were.`,
   },
   grazed: {
     you: (hits: number) =>
-      `${hits === 1 ? "One of your shots hits" : `${hits} of your shots hit`}. Nobody falls.`,
+      `${hits === 1 ? "One of your musket shots hits" : `${hits} of your musket shots hit`}. Nobody falls.`,
     them: (who: string, hits: number) =>
       `The ${who} ${hits === 1 ? "hits once" : `hits ${hits} times`}. Everyone is still here.`,
   },
   felled: {
-    you: (n: number) => `You fire at the crew. They are down ${hands(n)}.`,
-    them: (who: string, n: number) => `The ${who} fires on the crew. You have lost ${hands(n)}.`,
+    you: (n: number) => `You turn your muskets on the crew. They are down ${hands(n)}.`,
+    them: (who: string, n: number) =>
+      `The ${who} turns its muskets on the crew. You have lost ${hands(n)}.`,
   },
   braced: {
     you: () => "Everyone holds on to something.",
@@ -274,6 +345,8 @@ export const FOUGHT = {
         ? `The crew of the ${who} comes over the rail, and stays.${toll(felled, lost)}`
         : `The crew of the ${who} comes over the rail. You put them back.${toll(felled, lost)}`,
   },
+  /** Added when any of the hands just lost had names. */
+  lost: (names: string, n: number) => ` ${names} ${n === 1 ? "is" : "are"} gone.`,
   struck: {
     you: () => "You give up the ship.",
     them: (who: string) => `The ${who} gives up. Somebody lowers the flag, and folds it.`,
@@ -303,11 +376,13 @@ export const FLASH = {
   sails: (n: number) => `sails −${n}%`,
   hull: (n: number) => `hull −${n}%`,
   hands: (n: number) => `−${hands(n)}`,
+  both: (one: string, other: string) => `${one}, ${other}`,
   braced: "braced",
   mended: (n: number) => (n < 1 ? "mended" : `+${Math.floor(n)}%`),
   taken: "taken",
   thrown: "thrown back",
   struck: "gives up",
+  sank: "goes down",
 } as const;
 
 export const SPOILS_WORDS = {

@@ -13,6 +13,7 @@ import { capacity, weightOf } from "../sim/cargo";
 import type { Command } from "../sim/game";
 import { demandOdds } from "../sim/meeting";
 import { type Boat, boatById, type Game, type Meeting as Met } from "../sim/state";
+import { Arms } from "./Arms";
 import { Choice } from "./Choice";
 import { ShipState } from "./Condition";
 import { DealTable } from "./DealTable";
@@ -73,10 +74,12 @@ export function Meeting({ session, meeting, keys, order }: Props) {
               {MEETING.them} <em data-testid="looks">{looksLike(game, ship)}</em>
             </h3>
             <ShipState ship={ship} />
+            <Arms ship={ship} />
           </section>
           <section aria-label={MEETING.you}>
             <h3>{MEETING.you}</h3>
             <ShipState ship={game.ship} />
+            <Arms ship={game.ship} />
           </section>
         </div>
       )}

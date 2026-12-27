@@ -3,6 +3,7 @@ import { HULLS } from "../content/hulls";
 import { SHIP } from "../content/text";
 import { HULL, RIG } from "../content/tuning";
 import type { Ship } from "../sim/sailing";
+import { isArmed } from "../sim/strength";
 
 export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }) {
   const width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
@@ -40,12 +41,12 @@ export function RigState({ ship }: { ship: Afloat }) {
 /** Who is aboard, what they are holding, and whether there are enough of them. */
 export function CrewState({ ship, brief = false }: { ship: Afloat; brief?: boolean }) {
   const { minHands } = HULLS[ship.kind];
-  const armed = ship.gear.includes("muskets");
+  const muskets = ship.gear.includes("muskets") && !brief;
   return (
     <>
       <span data-testid="crew">
         {SHIP.hands(ship.hands)}
-        {armed && `, ${brief ? SHIP.armed : SHIP.muskets(ship.hands)}`}
+        {isArmed(ship) && `, ${muskets ? SHIP.muskets(ship.hands) : SHIP.armed}`}
       </span>
       {ship.hands < minHands && (
         <span class="alarm" data-testid="short" title={SHIP.shortAbout(minHands)}>

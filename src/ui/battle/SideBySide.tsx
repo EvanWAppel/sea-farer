@@ -1,8 +1,16 @@
 import { SPOILS_WORDS } from "../../content/fight-words";
 import { HULLS } from "../../content/hulls";
 import { roomIn } from "../../sim/cargo";
+import { barToFit } from "../../sim/fittings";
 import type { Ship } from "../../sim/sailing";
+import { Arms } from "../Arms";
 import { ShipState } from "../Condition";
+
+/** Their fittings, and your muskets if there is somewhere to keep them. */
+const withMuskets = (theirs: Ship, { gear }: Ship): Ship["gear"] =>
+  gear.includes("muskets") && barToFit(theirs, "muskets") === null
+    ? [...theirs.gear, "muskets"]
+    : theirs.gear;
 
 /** The ship you have, and theirs as it would be with you in it. */
 export function SideBySide({ yours, theirs }: { yours: Ship; theirs: Ship }) {
@@ -10,7 +18,7 @@ export function SideBySide({ yours, theirs }: { yours: Ship; theirs: Ship }) {
   const moved: Ship = {
     ...theirs,
     hands: Math.min(yours.hands, maxHands),
-    gear: [...new Set([...theirs.gear, ...yours.gear.filter((g) => g === "muskets")])],
+    gear: withMuskets(theirs, yours),
   };
   return (
     <>
@@ -40,6 +48,7 @@ function Column({ title, ship }: { title: string; ship: Ship }) {
         {title} <em>{name}</em>
       </h3>
       <ShipState ship={ship} />
+      <Arms ship={ship} />
       <dl class="figures">
         <dt>{SPOILS_WORDS.speed}</dt>
         <dd>{(speed / 10).toFixed(1)}</dd>

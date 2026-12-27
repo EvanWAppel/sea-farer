@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import type { Game } from "../src/sim/game";
+import { type Game, obey } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
+import type { BattleAct, GameEvent } from "../src/sim/state";
 
 /** Start the page on a game made by the test, by opening it as a save file. */
 export async function open(page: Page, game: Game, waitFor = "status"): Promise<void> {
@@ -9,6 +10,17 @@ export async function open(page: Page, game: Game, waitFor = "status"): Promise<
   const file = { name: "game.json", mimeType: "application/json", buffer };
   await page.getByLabel("Open a save file").setInputFiles(file);
   await expect(page.getByTestId(waitFor)).toBeVisible();
+  // A fight takes no orders in its first moments.
+  if (waitFor === "turn") await page.waitForTimeout(450);
+}
+
+/** The same game with its luck set so that this order leads to this. */
+export function sure(game: Game, act: BattleAct, leads: (events: GameEvent[]) => boolean): Game {
+  for (let s = 0; s < 1000; s++) {
+    const tried = structuredClone({ ...game, rng: { s } });
+    if (leads(obey(tried, { type: "battle", act }))) return { ...game, rng: { s } };
+  }
+  throw new Error("no luck will do it");
 }
 
 /** Skip the rest of their turn, once it has gone on long enough for that to be on purpose. */

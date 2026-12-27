@@ -17,6 +17,9 @@ export interface Shown extends Fighter {
   gear: Ship["gear"];
 }
 
+/** What the page tells of a fight: the notes the rules make, and who was lost to one, by name. */
+export type SceneNote = BattleNote | { what: "lost"; names: string[] };
+
 /**
  * A fight as the page shows it. The other side takes its whole turn at once, so what is shown can be
  * a few notes behind what is so, and it has to outlast the fight itself: a lost ship is gone from the
@@ -24,7 +27,7 @@ export interface Shown extends Fighter {
  */
 export interface Scene extends Omit<Battle, "fighters" | "log"> {
   fighters: Shown[];
-  log: BattleNote[];
+  log: SceneNote[];
 }
 
 export type Joined = Extract<GameEvent, { type: "battle-joined" }>;
@@ -37,7 +40,7 @@ const LOOKS: Record<BoatKind, Shown["look"]> = {
 };
 
 /** The fight as it stands. */
-export function sceneOf(game: Game, log?: BattleNote[]): Scene {
+export function sceneOf(game: Game, log?: SceneNote[]): Scene {
   const { battle } = game;
   if (!battle) throw new Error("there is no fight to show");
   const ships = battle.fighters.map((f) => entrantOf(game, f));
@@ -78,7 +81,7 @@ export function standUp(scene: Scene): void {
 }
 
 /** Move the picture on by one note. */
-export function showNote(scene: Scene, note: BattleNote): void {
+export function showNote(scene: Scene, note: SceneNote): void {
   scene.log.push(note);
   switch (note.what) {
     case "round":
@@ -116,6 +119,9 @@ export function showNote(scene: Scene, note: BattleNote): void {
       onto.hands = Math.max(0, onto.hands - note.felled);
       return;
     }
+    // Already counted, in the note of what they were lost to.
+    case "lost":
+      return;
     case "struck":
     case "fled":
       fighterIn(scene, note.who).out = note.what;
@@ -125,5 +131,9 @@ export function showNote(scene: Scene, note: BattleNote): void {
       return;
   }
 }
+
+/** Everybody with a name who has been lost so far. */
+export const fallenIn = (scene: Scene): string[] =>
+  scene.log.flatMap((note) => (note.what === "lost" ? note.names : []));
 
 export const sideOf = (scene: Scene, who: number): Side => fighterIn(scene, who).side;

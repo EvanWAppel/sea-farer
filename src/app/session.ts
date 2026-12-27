@@ -1,20 +1,30 @@
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
-import { GOOD_IDS, GOODS, RECIPES } from "../content/goods";
+import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { boatsInSight } from "../sim/boats";
+import { noGoods } from "../sim/cargo";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import { type BattleNote, type Boat, isHeld, type Refusal } from "../sim/state";
+import { type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
-import { type Joined, openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
+import {
+  fallenIn,
+  type Joined,
+  openingOf,
+  type Scene,
+  type SceneNote,
+  sceneOf,
+  showNote,
+  standUp,
+} from "./replay";
 import {
   gaveInLine,
   gossipLine,
@@ -70,6 +80,10 @@ function isFresh({ stores, ship, job }: Game): boolean {
   return idle && job === null && ship.gear.length === 0;
 }
 
+/** What there is more of in a hold than there was. */
+const gainedSince = (had: Goods, has: Goods): Goods =>
+  noGoods(Object.fromEntries(GOOD_IDS.map((g) => [g, Math.max(0, has[g] - had[g])])));
+
 /** A game being played: turns real time into ticks, queues orders, and collects what to show. */
 export class Session {
   speed: Speed = 1;
@@ -85,9 +99,13 @@ export class Session {
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
   scene: Scene | null = null;
   /** What has happened in the fight but hasn't been shown yet. */
-  pending: BattleNote[] = [];
+  pending: SceneNote[] = [];
   /** How the fight ended, once it has, until the player has seen it and moved on. */
   ended: "lost" | "fled" | "they-fled" | "they-sank" | null = null;
+  /** What came out of the water with the last order. It matters when they have just sunk. */
+  salvaged: Goods = noGoods();
+  /** Names of those aboard before the last thing that happened. */
+  #aboard: string[] = [];
   #risk: EdgeRisk = "none";
   #owed = 0;
   #before: Place | null = null;
@@ -109,6 +127,17 @@ export class Session {
     return this.held || this.scene !== null || isHeld(this.game);
   }
 
+  /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
+  get missing(): string[] {
+    const fallen = this.scene ? fallenIn(this.scene) : [];
+    return this.ended === "lost" ? [...new Set([...fallen, ...this.#aboard])] : fallen;
+  }
+
+  /** Remember who is aboard. Once a ship is lost, there is nobody left to ask. */
+  #muster(): void {
+    this.#aboard = this.game.people.map((p) => p.name);
+  }
+
   frame(realMs: number): void {
     if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
@@ -127,6 +156,7 @@ export class Session {
   #tick(): void {
     this.#before = placeOf(this.game.ship);
     this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
+    this.#muster();
     const events = step(this.game, []);
     for (const event of events) this.#report(event);
     this.#openFight(events);
@@ -282,8 +312,10 @@ export class Session {
       case "brought-in":
       case "found-gadget":
       case "signed-on":
-      case "person-lost":
       case "unpaid":
+        break;
+      case "person-lost":
+        if (event.how === "fight") this.#tellFallen(event.person.name);
         break;
       default: {
         const unheard: never = event;
@@ -333,6 +365,13 @@ export class Session {
     this.speed = 1;
     this.scene = openingOf(joined);
     this.pending = [];
+  }
+
+  /** Name somebody who was lost, right after what they were lost to. */
+  #tellFallen(name: string): void {
+    const last = this.pending.at(-1);
+    if (last?.what === "lost") last.names.push(name);
+    else this.pending.push({ what: "lost", names: [name] });
   }
 
   /** Say who has the first move, if a fight has just begun. Theirs is then played back. */
@@ -409,7 +448,10 @@ export class Session {
       this.aside = null;
     }
     const { meeting } = this.game;
+    this.#muster();
+    const had = act && { ...this.game.ship.hold };
     const events = obey(this.game, command);
+    if (had) this.salvaged = gainedSince(had, this.game.ship.hold);
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
     for (const event of events) {

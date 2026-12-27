@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { FIELD } from "../src/content/battle";
 import { reachOf } from "../src/sim/battle";
-import { type Game, newGame, obey } from "../src/sim/game";
+import { type Game, newGame } from "../src/sim/game";
 import { type Hex, hexPoint } from "../src/sim/hex";
 import type { Ship } from "../src/sim/sailing";
-import type { BattleAct, Fighter, GameEvent } from "../src/sim/state";
+import type { Fighter, GameEvent } from "../src/sim/state";
 import { addBoat, joinBattle } from "../test/helpers/fight";
-import { hurry, open } from "./open";
+import { hurry, open, sure } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -22,14 +22,6 @@ const armed = (): Game => {
   Object.assign(game.ship.hold, { provisions: 4, timber: 3 });
   return game;
 };
-/** The same game with its luck set so that this order leads to this. */
-function sure(game: Game, act: BattleAct, leads: (events: GameEvent[]) => boolean): Game {
-  for (let s = 0; s < 1000; s++) {
-    const tried = structuredClone({ ...game, rng: { s } });
-    if (leads(obey(tried, { type: "battle", act }))) return { ...game, rng: { s } };
-  }
-  throw new Error("no luck will do it");
-}
 const turn = (page: Page) => page.getByTestId("turn");
 const orders = (page: Page) => page.getByRole("region", { name: "Orders" });
 
@@ -288,7 +280,7 @@ test("the map and the cards show what is so", async ({ page }) => {
   await orders(page)
     .getByRole("button", { name: /^Fire at the sails/ })
     .click();
-  const [, hits, shots] = /(\d+) of your (\d+) shots/.exec(
+  const [, hits, shots] = /(\d+) of your (\d+) musket shots/.exec(
     await page.getByRole("log").innerText(),
   ) ?? [null, "none", "none"];
   await expect(page.locator('.shots line[data-hit="true"]')).toHaveCount(Number(hits));

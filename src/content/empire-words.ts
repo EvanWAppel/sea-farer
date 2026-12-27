@@ -177,7 +177,8 @@ export const CLAIMING = {
     /** An island that has beaten the player off lately, thrown them out, or been let go. */
     "on-guard": () =>
       "They haven't forgotten last time, and somebody is still watching for you. Give it a few days.",
-    unarmed: () => "You have no muskets, only a tone of voice. The workshop at home makes them.",
+    unarmed: () =>
+      "You are unarmed, except for a tone of voice. The workshop at home makes muskets.",
   },
 } as const;
 
