@@ -91,11 +91,16 @@ export const TOGETHER = {
 
   /** What ending a turn leads to, if not to theirs. */
   endTo: (who: string) => `Then the ${who}`,
+  /** The same, after what is being left undone. */
+  endWith: (unused: string, next: string) => `${unused}. ${next}`,
   braceDoes: (percent: number) => `${percent}% fewer hits on it`,
   unarmed: "Nothing aboard to fire",
   /** A captain running, and the player, whose captains then have to. */
   runDoes: "Over the edge, and out of it",
-  runAll: (percents: string) => `And it is over. Captains get away: ${percents}`,
+  runAll: (percents: string, taken: string) =>
+    "And it is over." +
+    (percents ? ` Captains get away: ${percents}.` : "") +
+    (taken ? ` Taken for good: the ${taken}.` : ""),
   from: (who: string) => `From there, at the ${who}`,
 
   /** The map in words. */
@@ -116,6 +121,17 @@ export const TOGETHER = {
     ["9", "And for the rest of the fight"],
   ],
 
+  /** What ends it. Said in the first round. */
+  rule: {
+    you: "Lose your own ship and it is over, however your captains are doing.",
+    them: (first: string) => `Beat the ${first} and the rest make for the edge.`,
+  },
+
+  /** Before there is a fight: who there would be in it. */
+  would: {
+    them: (names: string) => `The ${names} would be with them.`,
+    you: (names: string) => `${names} would be with you.`,
+  },
   /** Said across the top as it begins, */
   with: {
     them: (names: string, n: number) => `The ${names} ${n === 1 ? "is" : "are"} with them.`,
@@ -128,7 +144,8 @@ export const TOGETHER = {
     why: {
       pack: (ship: string) => `the ${ship}, which hunts with them`,
       patrol: (ship: string) => `the ${ship}, on the same patrol`,
-      passing: (ship: string) => `the ${ship}, which was passing and has taken their side`,
+      flag: (ship: string) => `the ${ship}, which sails under the same flag`,
+      passing: (ship: string) => `the ${ship}, which was near and has taken their side`,
       escort: (who: string, ship: string) => `${who} in the ${ship}, who goes where you go`,
       onPatrol: (who: string, ship: string) => `${who} in the ${ship}, who was on patrol here`,
     },
@@ -165,4 +182,10 @@ export const TOGETHER = {
   /** Who would sail a prize home, if they come off a captain's ship. */
   prizeCrew: (ship: string, left: number) =>
     `They come off the ${ship}, which has more to spare. That leaves ${left} there.`,
+  send: {
+    does: (ship: string) =>
+      `Some of the ${ship}'s crew sail it to your harbour, where it waits for you.`,
+    after: (ship: string) =>
+      `Some of the ${ship}'s crew take it home, slowly. They have promised not to rename it.`,
+  },
 } as const;

@@ -201,6 +201,25 @@
   grid-row: 1 / span 6;
 }
 
+/* With all that above them, the five choices still have to be seen at once on a small screen. */
+.spoils:has(.fates) .ways {
+  gap: 0.35rem;
+}
+
+.spoils:has(.fates) .ways label {
+  padding: 0.3rem 0.6rem;
+  gap: 0 0.5rem;
+  font-size: 0.88rem;
+}
+
+@container battle (min-width: 56.01rem) {
+  .modal.spoils:has(.fates) {
+    grid-template-columns: 30rem minmax(0, 1fr);
+    row-gap: 0.7rem;
+    padding: 1.1rem 1.5rem;
+  }
+}
+
 @container battle (max-width: 50rem) {
   .battle[data-company] > header {
     grid-template-columns: minmax(0, 1fr) auto;

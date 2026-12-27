@@ -2,16 +2,17 @@ import { FIELD } from "../content/battle";
 import { BOATS, SENT } from "../content/boats";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
-import { HULLS } from "../content/hulls";
+import { HULLS, type HullId } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
+import type { Foe } from "./company";
 import { boatBoundFor } from "./convoy";
 import { goToWar, offend, wound } from "./dealings";
 import { clearWaterNear } from "./field";
 import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
-import { dist } from "./geometry";
+import { dist, type Vec } from "./geometry";
 import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } from "./holdings";
 import { controls, holdsRegion, landOf, outerRing, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
@@ -123,6 +124,21 @@ function isNear(game: Game, id: number): boolean {
   return dist(island, ship) - coast <= RAIDS.near;
 }
 
+/** Where whoever comes for an island, or out of it, is met: to seaward of the player. */
+function metAt({ ship, world }: Game, island: number, kind: HullId): Vec {
+  const { x, y } = landOf({ world }, island);
+  const seaward = Math.atan2(ship.y - y, ship.x - x);
+  return clearWaterNear(world, ship, HULLS[kind].radius, FIELD.apart * FIELD.hex, seaward);
+}
+
+/** Whoever would come out if an island were attacked now, and where: enough to say who would join in. */
+export function guardOff(game: Game, island: number): Foe {
+  const { build } = muster(game, island);
+  const flag = domainOn(game, island)?.by;
+  const ship = metAt(game, island, build.kind);
+  return { id: game.nextBoat, kind: SENT.assault, ship, ...(flag && { flag }) };
+}
+
 /** Bring out whoever is on the other side, from the open sea, and start the fight. */
 function contest(
   game: Game,
@@ -131,14 +147,11 @@ function contest(
   rng: Rng,
   flag: PowerId | undefined,
 ): GameEvent[] {
-  const { ship, world } = game;
+  const { ship } = game;
   const island = landOf(game, stake.island);
-  const seaward = Math.atan2(ship.y - island.y, ship.x - island.x);
-  const off = FIELD.apart * FIELD.hex;
   // A fleet that has been about has a boat already, and that is the one that lands.
   const known = stake.what === "raid" && flag ? boatBoundFor(game, stake.island) : null;
-  const { radius } = HULLS[(known?.ship ?? build).kind];
-  const at = clearWaterNear(world, ship, radius, off, seaward);
+  const at = metAt(game, stake.island, (known?.ship ?? build).kind);
   const ring = outerRing(game, island.region);
   const boat = known ?? fitOut(game, rng, SENT[stake.what], ring, build, at);
   if (flag) boat.flag = flag;

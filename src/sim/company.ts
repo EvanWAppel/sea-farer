@@ -12,7 +12,7 @@ import { handlingFor, handlingOf } from "./handling";
 import { type Sailor, sailorOf, steerFor } from "./pilot";
 import { next } from "./rng";
 import { canAnchor, type Handling, type Ship } from "./sailing";
-import { type Boat, boatById, type Game, type GameEvent, isNight } from "./state";
+import { type Boat, boatById, type Game, type GameEvent, isNight, type Side } from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
 import type { World } from "./world";
 
@@ -100,8 +100,20 @@ function withinReach(at: Vec): Vec {
 const byDistance = (from: Vec) => (a: Boat, b: Boat) =>
   dist(a.ship, from) - dist(b.ship, from) || a.id - b.id;
 
+/** Somebody to fight: a boat, or one that hasn't come out yet. */
+export type Foe = Pick<Boat, "id" | "kind" | "flag" | "lead"> & { ship: Vec };
+
+/** Whoever joins in on each side. */
+export type Sides = Record<Side, Boat[]>;
+
+/** Who would be on each side if there were a fight with this one now. The fight itself asks here, too. */
+export function sidesFor(game: Game, foe: Foe): Sides {
+  const you = withPlayer(game, foe);
+  return { you, them: withThem(game, foe, you.length) };
+}
+
 /** The captains who would fight beside the player, nearest first, against somebody in particular or not. */
-export function withPlayer(game: Game, foe?: Boat): Boat[] {
+export function withPlayer(game: Game, foe?: Foe): Boat[] {
   if (game.captains.length === 0) return [];
   const { ship } = game;
   const isNear = (b: Boat) =>
@@ -123,13 +135,13 @@ export function isGuarding(game: Game, { captain }: Boat): boolean {
  * Whoever would fight beside a boat: its own pack first, other pirates, or ships of the same power.
  * Never more of them than there are captains with the player, who alone only ever fights one.
  */
-export function withThem(game: Game, boat: Boat, most: number): Boat[] {
+export function withThem(game: Game, boat: Foe, most: number): Boat[] {
   if (most === 0) return [];
   const { flag, kind, ship } = boat;
   const isPirate = !flag && (BOATS[kind].tolls || kind === "raider");
   const pack = (b: Boat) => Number(b.lead !== boat.id && b.id !== boat.lead);
   const joins = (b: Boat) =>
-    b !== boat &&
+    b.id !== boat.id &&
     b.captain === undefined &&
     b.mood !== "fleeing" &&
     !isShy(game, b) &&
@@ -144,10 +156,10 @@ export function withThem(game: Game, boat: Boat, most: number): Boat[] {
 
 /** How many times as strong as the player a boat is, each with whoever would fight beside them. */
 export function edgeOver(game: Game, boat: Boat): number {
-  const ours = withPlayer(game, boat);
+  const { you, them } = sidesFor(game, boat);
   const sum = (boats: Boat[]) => boats.reduce((all, b) => all + strengthOf(b.ship), 0);
-  const theirs = strengthOf(boat.ship) + sum(withThem(game, boat, ours.length));
-  return theirs / (strengthNow(game) + sum(ours));
+  const theirs = strengthOf(boat.ship) + sum(them);
+  return theirs / (strengthNow(game) + sum(you));
 }
 
 /** The captain in this fight, still in it, with the most hands to spare, if anybody has this many. */

@@ -1,8 +1,16 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { offersHere } from "../src/app/empire";
 import { TOGETHER } from "../src/content/company-words";
 import { SPOILS_WORDS } from "../src/content/fight-words";
+import type { Gear } from "../src/content/goods";
+import { FORCE } from "../src/content/power-words";
 import type { Battle, Game } from "../src/sim/state";
+import { alongside, command } from "../test/helpers/captains";
 import { crowd, type Entry } from "../test/helpers/company";
+import { addBoat, meet } from "../test/helpers/fight";
+import { openSea } from "../test/helpers/game";
+import { gameInPort } from "../test/helpers/ports";
+import { give } from "../test/helpers/powers";
 import { open, sure } from "./open";
 
 let errors: string[] = [];
@@ -224,8 +232,10 @@ test("a captain left to it beforehand, by mouse", async ({ page }) => {
   const toggle = page.getByRole("button", { name: TOGETHER.leaveCard(COPY) });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(450);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.waitForTimeout(450);
   await toggle.click();
   await page.getByRole("button", { name: /^End turn/ }).click();
   await expect(turn(page)).toContainText(/On its own: the|Their turn: the/);
@@ -281,9 +291,19 @@ test("the player runs, and it says what became of everybody", async ({ page }) =
   await expect(page.getByTestId("status")).toBeVisible();
 });
 
+/** All five things that can be done with a beaten ship are there to be seen. */
+async function seesAll(dialog: Locator): Promise<void> {
+  await expect(dialog.getByRole("radio")).toHaveCount(5);
+  for (const label of await dialog.locator(".ways label").all())
+    await expect(label).toBeInViewport({ ratio: 1 });
+}
+
 test("two beaten ships, one after the other", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   const struck: Entry = { ship: { hands: 3 }, fighter: { out: "struck" } };
-  const game = crowd([struck, struck], [{ ship: { kind: "brig", hands: 24 } }]);
+  // Too few hands of the player's own to send any away.
+  const mine: Entry = { ship: { hands: 2 } };
+  const game = crowd([struck, struck], [{ ship: { kind: "brig", hands: 24 } }], mine);
   (game.battle as Battle).stage = "spoils";
   await open(page, game, "turn");
   const [first, second] = [APOLOGY, HERON].map((name) =>
@@ -300,7 +320,12 @@ test("two beaten ships, one after the other", async ({ page }) => {
     .evaluateAll((ps) => ps.map((p) => p.getBoundingClientRect().top));
   expect(new Set(tops).size).toBe(tops.length);
   await page.screenshot({ path: "shots/company-spoils.png" });
+  await expect(first.getByRole("radio")).toHaveCount(5);
+  await seesAll(first);
   await first.getByRole("radio", { name: new RegExp(SPOILS_WORDS.choices.send.name) }).check();
+  // They are the captain's hands, and not the player's.
+  await expect(first).toContainText(TOGETHER.send.does(COPY));
+  await expect(first.getByTestId("sending")).toContainText(`They come off the ${COPY}`);
   await page.screenshot({ path: "shots/company-spoils-send.png" });
   await first.getByRole("radio", { name: new RegExp(SPOILS_WORDS.choices.release.name) }).check();
   // A second click is not an answer about the second ship.
@@ -338,6 +363,219 @@ test("any key skips the rest of everybody's turns, and does nothing else", async
   await page.keyboard.press("Digit4");
   await expect(turn(page)).toContainText("Your turn", { timeout: 300 });
   await expect(turn(page)).toContainText("One action left");
+});
+
+/** Start again on another fight. The page asks before replacing a saved one, so there mustn't be one. */
+async function reopen(page: Page, game: Game): Promise<void> {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.clear());
+  await open(page, game, "turn");
+}
+
+/** Press a button as somebody with only a keyboard would. */
+async function pressEnterOn(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name, exact: true }).focus();
+  await page.keyboard.press("Enter");
+}
+
+test("Space still ends the turn after pressing something on a card", async ({ page }) => {
+  await open(page, crowd([{}, {}], [{}]), "turn");
+  await pressEnterOn(page, TOGETHER.aim(HERON));
+  await expect(aimAt(page, HERON)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText(TOGETHER.yours(COPY));
+
+  await reopen(page, crowd([{}, {}], [{}]));
+  const toggle = page.getByRole("button", { name: TOGETHER.leaveCard(COPY) });
+  await pressEnterOn(page, TOGETHER.leaveCard(COPY));
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(450);
+  await page.keyboard.press("Space");
+  await expect(turn(page)).not.toContainText("Your turn");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("pressing twice leaves a captain to it once, and does nothing else", async ({ page }) => {
+  await open(page, crowd([{}, {}], [{}, {}]), "turn");
+  const [copy, kettle] = [COPY, KETTLE].map((name) =>
+    page.getByRole("button", { name: TOGETHER.leaveCard(name) }),
+  );
+  if (!copy || !kettle) throw new Error("no buttons");
+  await copy.dblclick();
+  await expect(copy).toHaveAttribute("aria-pressed", "true");
+  // One captain straight after the other is meant.
+  await kettle.click();
+  await expect(kettle).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(450);
+  await kettle.focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await expect(kettle).toHaveAttribute("aria-pressed", "false");
+  await expect(turn(page)).toContainText("Your turn");
+});
+
+test("the first round says what ends it, and End turn what comes of it", async ({ page }) => {
+  await open(page, crowd([{}, {}], [{}]), "turn");
+  const rule = page.getByText(TOGETHER.rule.you);
+  await expect(rule).toContainText(TOGETHER.rule.them(APOLOGY));
+  const end = page.getByRole("button", { name: /^End turn/ });
+  await expect(end).toContainText(/\d moves unused/);
+  await expect(end).toContainText(TOGETHER.endTo(COPY));
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText(TOGETHER.yours(COPY));
+  await page.waitForTimeout(450);
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Round 2", { timeout: 15_000 });
+  await expect(rule).toHaveCount(0);
+});
+
+test("each ship has its own weapon and its own aim", async ({ page }) => {
+  const both: Entry = { ship: { kind: "brig", hands: 24, gear: ["muskets", "guns"] } };
+  await open(page, crowd([both, both, both], [both], both), "turn");
+  const weapon = (name: RegExp) => page.getByRole("button", { name });
+  await weapon(/^Guns/).click();
+  await expect(weapon(/^Guns/)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("KeyT");
+  await page.keyboard.press("KeyT");
+  await expect(aimAt(page, SEQUEL)).toHaveAttribute("aria-pressed", "true");
+  // Named for whoever it began with, and not for who is aimed at.
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(TOGETHER.title(APOLOGY));
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText(TOGETHER.yours(COPY));
+  await expect(weapon(/^Muskets/)).toHaveAttribute("aria-pressed", "true");
+  await expect(aimAt(page, SEQUEL)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("nobody is offered an aim or an order that would come to nothing", async ({ page }) => {
+  const struck: Entry = { fighter: { out: "struck" } };
+  const gone: Entry = { fighter: { out: "fled" } };
+  await open(page, crowd([{}, struck, {}], [gone, {}]), "turn");
+  await expect(aimAt(page, APOLOGY)).toHaveAttribute("aria-disabled", "false");
+  await expect(aimAt(page, HERON)).toHaveAttribute("aria-disabled", "true");
+  const leave = (name: string) => page.getByRole("button", { name: TOGETHER.leaveCard(name) });
+  await expect(leave(COPY)).toHaveAttribute("aria-disabled", "true");
+  await expect(leave(KETTLE)).toHaveAttribute("aria-disabled", "false");
+
+  await reopen(page, crowd([{}, struck], [{}]));
+  for (const name of [APOLOGY, HERON])
+    await expect(aimAt(page, name)).toHaveAttribute("aria-disabled", "true");
+});
+
+/** The player's guns, side on to a ship that won't take another hit. */
+function sinking(others: readonly Entry[], more: readonly Entry[] = []): Game {
+  const guns: Entry = {
+    ship: { kind: "brig", hands: 24, gear: ["guns"] },
+    fighter: { at: { q: 0, r: -3 }, facing: 0 },
+  };
+  const frail: Entry = { ship: { hull: 1 }, fighter: { at: { q: -1, r: -1 } } };
+  return sure(
+    crowd([frail, ...others], [{ fighter: { at: { q: 6, r: 0 } } }, ...more], guns),
+    { do: "fire", at: 1, aim: "hull", by: "guns" },
+    (events) => events.some((e) => e.type === "battle" && e.note.what === "sank"),
+  );
+}
+
+test("some sank and some got away, and it says both", async ({ page }) => {
+  await open(page, sinking([{ fighter: { out: "fled" } }]), "turn");
+  await page.keyboard.press("Digit2");
+  await expect(over(page)).toContainText(TOGETHER.someSank);
+  await expect(over(page).getByTestId("salvaged")).toBeVisible();
+});
+
+test("what the last one left floating is listed beside the beaten ones", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const struck: Entry = { fighter: { out: "struck" } };
+  await open(page, sinking([struck, struck], [{}]), "turn");
+  await page.keyboard.press("Digit2");
+  await expect(spoils(page).getByTestId("salvaged")).toContainText(/You have fished out .*\d/);
+  await seesAll(spoils(page));
+  await page.screenshot({ path: "shots/company-spoils-full.png" });
+  // With as much said above them as there ever is.
+  await page.waitForTimeout(450);
+  await spoils(page).getByRole("button", { name: SPOILS_WORDS.choices.loot.name }).click();
+  await expect(spoils(page).getByTestId("last")).toBeVisible();
+  await seesAll(spoils(page));
+});
+
+test("the menu explains the extra keys, in company", async ({ page }) => {
+  await open(page, crowd([{}, {}], [{}]), "turn");
+  await page.getByRole("button", { name: "Menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  for (const [key, does] of TOGETHER.keys) {
+    await expect(menu).toContainText(does);
+    await expect(menu.getByText(key, { exact: true })).toBeVisible();
+  }
+});
+
+/** Somebody hailing the player, with company on both sides: another pirate, or a patrol of theirs. */
+function waylaid(kind: "pirate" | "trader", toll: number | null): Game {
+  const game = openSea(crowd([{}], []));
+  game.battle = null;
+  game.boats = [];
+  const flag = game.powers[0]?.id;
+  if (!flag) throw new Error("no powers");
+  const isTrader = kind === "trader";
+  const whose = isTrader ? { flag } : {};
+  const lead = addBoat(game, kind, { kind: "cutter", hands: 8 }, { name: APOLOGY, ...whose });
+  const gear: Gear[] = ["muskets"];
+  addBoat(game, isTrader ? "patrol" : "pirate", { gear }, { name: HERON, ...whose });
+  alongside(game, command(game, {}, { name: "Tamsin Orr", called: COPY }));
+  return meet(game, lead, { toll });
+}
+
+for (const [kind, toll, answer] of [
+  ["trader", null, /^Attack/],
+  ["pirate", 12, /^Refuse/],
+] as const)
+  test(`before it starts, a ${kind} says who would be in it`, async ({ page }) => {
+    await open(page, waylaid(kind, toll));
+    const dialog = page.getByRole("dialog", { name: APOLOGY });
+    const side = (name: string) => dialog.getByRole("region", { name });
+    await expect(side("Them")).toContainText(TOGETHER.would.them(HERON));
+    await expect(side("You")).toContainText(TOGETHER.would.you("Tamsin Orr"));
+    await page.screenshot({ path: `shots/company-meeting-${kind}.png` });
+    if (kind === "trader") {
+      // The same with the goods out, since they can be attacked from there too.
+      await dialog.getByRole("button", { name: /^Trade/ }).click();
+      await expect(dialog).toContainText(TOGETHER.would.them(HERON));
+      await expect(dialog).toContainText(TOGETHER.would.you("Tamsin Orr"));
+    }
+    await dialog.getByRole("button", { name: answer }).click();
+    await expect(turn(page)).toBeVisible();
+    for (const name of [APOLOGY, HERON, "You", COPY]) await expect(card(page, name)).toBeVisible();
+  });
+
+test("the card of a boat nearby says who would be with it", async ({ page }) => {
+  const game = waylaid("trader", null);
+  game.meeting = null;
+  await open(page, game);
+  const nearby = page.getByRole("region", { name: APOLOGY });
+  const line = nearby.getByText(TOGETHER.would.them(HERON));
+  await expect(line).toBeVisible();
+  await expect(line).toContainText(TOGETHER.would.you("Tamsin Orr"));
+  await page.screenshot({ path: "shots/company-card.png" });
+});
+
+test("taking an island by force says who would come to it", async ({ page }) => {
+  const { game } = gameInPort("Trivet Major");
+  Object.assign(game.ship, { gear: ["muskets"], hands: 3 });
+  const [port] = game.world.ports.filter((p) => p.island === offersHere(game)[0]?.island);
+  const flag = game.powers[0]?.id;
+  if (!port || !flag) throw new Error("nowhere to take");
+  give(game, flag, port.island);
+  addBoat(game, "patrol", { gear: ["muskets"] }, { name: HERON, flag });
+  alongside(game, command(game, {}, { name: "Tamsin Orr", called: COPY }));
+  await open(page, game);
+  await page.keyboard.press("KeyC");
+  const force = page.getByTestId("claim-force");
+  await expect(force).toContainText(TOGETHER.would.them(HERON));
+  await expect(force).toContainText(TOGETHER.would.you("Tamsin Orr"));
+  await page.screenshot({ path: "shots/company-claim.png" });
+  await force.getByRole("button").click();
+  const again = force.getByRole("button", { name: FORCE.sure });
+  if (await again.isVisible()) await again.click();
+  await expect(turn(page)).toBeVisible();
+  for (const name of [HERON, "You", COPY]) await expect(card(page, name)).toBeVisible();
 });
 
 test("one against one has none of this", async ({ page }) => {

@@ -29,7 +29,7 @@ import {
 } from "../sim/hex";
 import type { Ship } from "../sim/sailing";
 import type { Aim, BattleAct, Game, Part, Step, Weapon } from "../sim/state";
-import { calledIn, chasesOf, isCompany, lookAroundAll, stillAt } from "./company";
+import { calledIn, chasesOf, isCompany, lookAroundAll, stillAt, takenOnLeaving } from "./company";
 import type { Scene, Shown } from "./replay";
 
 /** A hex the ship can get to, and every way it could be pointing there, fewest moves first. */
@@ -339,8 +339,9 @@ const LEAVING: readonly Order[] = [
 function runDoes(game: Game, scene: Scene): string {
   if (scene.turn !== 0) return TOGETHER.runDoes;
   const chances = chasesOf(game);
-  if (chances.length === 0) return BATTLE.runDoes;
-  return TOGETHER.runAll(chances.map((c) => `${asPercent(c)}%`).join(", "));
+  const taken = takenOnLeaving(game);
+  if (chances.length === 0 && !taken) return BATTLE.runDoes;
+  return TOGETHER.runAll(chances.map((c) => `${asPercent(c)}%`).join(", "), taken);
 }
 
 /** What ending the turn leads to: the next captain who is waiting to be told, or the other side. */
@@ -350,6 +351,14 @@ export function endDoes(scene: Scene, isLeft: (boat: number) => boolean): string
     return i > scene.turn && boat !== null && !alone && !isLeft(boat);
   });
   return next === undefined ? BATTLE.endDoes : TOGETHER.endTo(calledIn(scene, next));
+}
+
+/** What the button to end the turn says: what is left undone, and in company whose turn is next, too. */
+export function endSays(scene: Scene, isLeft: (boat: number) => boolean): string {
+  const { moves } = scene.fighters[scene.turn] as Shown;
+  const next = endDoes(scene, isLeft);
+  if (moves === 0) return next;
+  return isCompany(scene) ? TOGETHER.endWith(BATTLE.endWith(moves), next) : BATTLE.endWith(moves);
 }
 
 /** What is in the way of leaving. */

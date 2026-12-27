@@ -1,4 +1,5 @@
 import { captainAboard } from "../app/captains";
+import { joinersAgainst } from "../app/company";
 import { looksLike } from "../app/dealing";
 import { flagOf } from "../app/powers";
 import type { Session } from "../app/session";
@@ -24,6 +25,7 @@ export function BoatCard({ session: { game }, order }: Props) {
   const name = ours?.name ?? boat.name;
   const stranger = `${BOATS[kind].name}, ${HULLS[ship.kind].name.toLowerCase()}. ${BOATS[kind].about}`;
   const flag = flagOf(game, boat);
+  const would = ours ? null : joinersAgainst(game, boat);
   return (
     <section class="card site boat" aria-label={name} data-kind={ours ? "captain" : kind}>
       <h2>{name}</h2>
@@ -34,6 +36,11 @@ export function BoatCard({ session: { game }, order }: Props) {
         </p>
       )}
       <strong data-testid="looks">{ours ? AT_SEA.looks : looksLike(game, ship)}</strong>
+      {(would?.them || would?.you) && (
+        <p>
+          {would.them} {would.you}
+        </p>
+      )}
       <button type="button" class="primary" onClick={() => order({ type: "hail", boat: boat.id })}>
         {HAIL.hail} (H)
       </button>

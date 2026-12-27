@@ -1,8 +1,8 @@
-import { useState } from "preact/hooks";
-import { type Fate, lenderOf } from "../../app/company";
+import { useMemo, useState } from "preact/hooks";
+import type { Fate } from "../../app/company";
 import { bestLoad, foodFor, gearLeft, isLocked, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
-import { sendingOf } from "../../app/ships";
+import { lenderFor, sendingOf } from "../../app/ships";
 import { barWords } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
 import { TOGETHER } from "../../content/company-words";
@@ -57,6 +57,8 @@ export function Spoils(props: Props) {
   const room = spoilsRoom(game, choose);
   const bar = barWords(game, { type: "spoils", choose, take });
   const title = SPOILS_WORDS.title(boat.name);
+  // Worked out on a copy of the whole game, and nothing changes while this is open.
+  const lender = useMemo(() => lenderFor(game, boat.id), [game, boat.id]);
 
   return (
     <Modal label={title} class="spoils" onClose={() => {}}>
@@ -95,7 +97,7 @@ export function Spoils(props: Props) {
               />
               <strong>{name}</strong>
               <span class="does">
-                {does}
+                {way === "send" && lender ? TOGETHER.send.does(lender.ship) : does}
                 {way === "sink" && <Floats game={game} boat={boat} />}
               </span>
               <span class="costs">{costs}</span>
@@ -113,7 +115,7 @@ export function Spoils(props: Props) {
           <p class="coin">{SPOILS_WORDS.coin(boat.coin)}</p>
         )}
         {choose === "commandeer" && <Move game={game} boat={boat} bar={bar} />}
-        {choose === "send" && <Send game={game} boat={boat} />}
+        {choose === "send" && <Send game={game} boat={boat} lender={lender} />}
         {!bar && hold && (
           <Cargo
             title={choose === "loot" ? SPOILS_WORDS.take : SPOILS_WORDS.bring}
@@ -152,13 +154,18 @@ function Floats({ game, boat }: { game: Game; boat: Boat }) {
   );
 }
 
+interface SendProps {
+  game: Game;
+  boat: Boat;
+  /** The captain's ship they come off, if they aren't the player's own. */
+  lender: ReturnType<typeof lenderFor>;
+}
+
 /** Sending it home, if it can be done: who goes, where to and when they get there. */
-function Send({ game, boat }: { game: Game; boat: Boat }) {
+function Send({ game, boat, lender }: SendProps) {
   const sending = sendingOf(game, boat.id);
   if (sending.why !== null) return null;
   const { hands, left, place, days } = sending;
-  // If nobody leaves the player's own ship, they are a captain's.
-  const lender = left === game.ship.hands ? lenderOf(game, hands) : null;
   return (
     <p data-testid="sending">
       {SENDING.goes(hands, place, days)}{" "}

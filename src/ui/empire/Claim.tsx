@@ -41,7 +41,7 @@ export function Claim({ session, order, onClose }: Props) {
 }
 
 function Way({ offer, onChoose }: { offer: Offer; onChoose: () => void }) {
-  const { how, name, costs, gives, defenders, bar, war } = offer;
+  const { how, name, costs, gives, defenders, company, bar, war } = offer;
   return (
     <section class="way" aria-label={name} data-testid={`claim-${how}`}>
       <h3>{CLAIMING.ways[how].title}</h3>
@@ -54,6 +54,12 @@ function Way({ offer, onChoose }: { offer: Offer; onChoose: () => void }) {
           <>
             <dt>{CLAIMING.defenders}</dt>
             <dd data-testid="defenders">{defenders}.</dd>
+          </>
+        )}
+        {company && (
+          <>
+            <dt>{CLAIMING.company}</dt>
+            <dd>{company}</dd>
           </>
         )}
         {bar && (

@@ -1,6 +1,7 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { captainAboard } from "../app/captains";
+import { joinersAgainst } from "../app/company";
 import { barterRows, looksLike } from "../app/dealing";
 import { asPercent } from "../app/orders";
 import { flagOf } from "../app/powers";
@@ -48,6 +49,8 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
   const stranger = `${BOATS[kind].name}, ${HULLS[ship.kind].name.toLowerCase()}. ${BOATS[kind].about}`;
   const { toll } = meeting;
   const flag = flagOf(game, boat);
+  // Nobody fights their own captain, so nobody joins in.
+  const would = ours ? { you: null, them: null } : joinersAgainst(game, boat);
   const leave = () => order({ type: "part" });
   const choices = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -82,7 +85,14 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
       </p>
       {toll !== null && <p class="toll">{MEETING_WORDS.toll.ask(toll)}</p>}
       {trading ? (
-        <Barter game={game} boat={boat} order={order} />
+        <>
+          <Barter game={game} boat={boat} order={order} />
+          {(would.them || would.you) && (
+            <p>
+              {would.them} {would.you}
+            </p>
+          )}
+        </>
       ) : (
         <div class="sides">
           <section aria-label={MEETING.them}>
@@ -90,11 +100,13 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
               {MEETING.them}{" "}
               <em data-testid="looks">{ours ? AT_SEA.looks : looksLike(game, ship)}</em>
             </h3>
+            {would.them && <p>{would.them}</p>}
             <ShipState ship={ship} />
             <Arms ship={ship} />
           </section>
           <section aria-label={MEETING.you}>
             <h3>{MEETING.you}</h3>
+            {would.you && <p>{would.you}</p>}
             <ShipState ship={game.ship} effects={effectsOf(game)} />
             <Arms ship={game.ship} />
           </section>

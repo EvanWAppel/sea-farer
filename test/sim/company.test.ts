@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { FIELD } from "../../src/content/battle";
+import { TRAFFIC } from "../../src/content/boats";
 import { LOYALTY, RAIDING, SUPPLY } from "../../src/content/captains";
 import { COMPANY, FORAY } from "../../src/content/company";
+import { FITTINGS } from "../../src/content/fittings";
 import { HULLS } from "../../src/content/hulls";
+import type { PowerId } from "../../src/content/powers";
+import { type Effects, TRADES } from "../../src/content/trades";
 import { CREW, FLEET } from "../../src/content/tuning";
 import { startBattle } from "../../src/sim/battle";
 import { boatInReach, keepCompany } from "../../src/sim/boats";
 import { passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
-import { crewFor, edgeOver, withPlayer, withThem } from "../../src/sim/company";
+import { crewFor, edgeOver, sidesFor, withPlayer, withThem } from "../../src/sim/company";
 import { callCaptains } from "../../src/sim/convoy";
 import { findFault } from "../../src/sim/faults";
 import { sendHome } from "../../src/sim/fleet";
@@ -18,6 +23,7 @@ import { dist } from "../../src/sim/geometry";
 import { hexDistance } from "../../src/sim/hex";
 import { sailToward } from "../../src/sim/pilot";
 import { powerOf } from "../../src/sim/powers";
+import { guardOff } from "../../src/sim/raids";
 import { landOf } from "../../src/sim/regions";
 import { next, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -28,7 +34,7 @@ import { addBoat, meetAtSea } from "../helpers/battle";
 import { alongside, boatOf, command } from "../helpers/captains";
 import { agreed, atWar, neighbours, viewOf } from "../helpers/dealings";
 import { anchorBy, anchorHome, gameAt, ofType, openSea } from "../helpers/game";
-import { afloat, islandsWith } from "../helpers/powers";
+import { afloat, emptyRealm, give, islandsWith } from "../helpers/powers";
 import { luckyRng } from "../helpers/rng";
 import { hold } from "../helpers/upkeep";
 
@@ -831,5 +837,82 @@ describe("raiding", () => {
     expect([game.home, ...game.holdings.map((h) => h.island)]).toContain(captain.island);
     pass(game, 13);
     expect(captain.leg).toBeNull();
+  });
+});
+
+describe("who would join in", () => {
+  /** Everybody in a fight but the two it began with, by the side they are on. */
+  const joined = (game: Game) => {
+    const [, , ...rest] = game.battle?.fighters ?? [];
+    const on = (side: "you" | "them") => rest.filter((f) => f.side === side).map((f) => f.boat);
+    return { you: on("you"), them: on("them") };
+  };
+  const ids = ({ you, them }: ReturnType<typeof sidesFor>) => ({
+    you: you.map((b) => b.id),
+    them: them.map((b) => b.id),
+  });
+  /** Captains and others strewn about `game`, some near enough to join in and some not. */
+  function strew(game: Game, rng: Rng, flag: PowerId | null): void {
+    const near = () => (next(rng) - 0.5) * 2 * COMPANY.joins;
+    for (let i = 0; i < 3; i++) {
+      const captain = command(game);
+      alongside(game, captain, near(), near());
+      if (next(rng) < 0.3) captain.order = null;
+      const boat = addBoat(game, {}, flag && i > 0 ? "patrol" : "pirate");
+      Object.assign(boat.ship, { x: game.ship.x + near(), y: game.ship.y + near() });
+      if (flag && i > 0) boat.flag = flag;
+    }
+  }
+
+  it("is who does, when somebody is attacked or won't be paid", () => {
+    const seen = new Set<number>();
+    for (let n = 0; n < 40; n++) {
+      const game = meetAtSea({}, {});
+      const rng = seedRng(`strewn ${n}`);
+      const [foe] = game.boats as [Boat];
+      strew(game, rng, null);
+      if (n % 3 === 1) Object.assign(foe, { kind: "patrol", flag: game.powers[0]?.id });
+      if (n % 3 === 1) for (const b of game.boats.slice(4)) Object.assign(b, { flag: foe.flag });
+      const toll = n % 2 === 0 ? 5 : null;
+      game.meeting = { boat: foe.id, by: "you", toll, talked: false, demanded: false };
+      const promised = ids(sidesFor(game, foe));
+      obey(game, { type: toll === null ? "attack" : "part" });
+      if (!game.battle) continue;
+      expect(joined(game)).toEqual(promised);
+      seen.add(promised.you.length * 10 + promised.them.length);
+    }
+    expect([...seen].sort()).toEqual(expect.arrayContaining([0, 11, 22]));
+  });
+
+  it("is who does, when an island is attacked, though nobody has come out yet", () => {
+    const seen = new Set<number>();
+    for (let n = 0; n < 24; n++) {
+      const game = emptyRealm();
+      const island = islandsWith(game, "middle", n % 2 === 0)[0];
+      const flag = game.powers[0]?.id;
+      if (!island || !flag) throw new Error("nowhere to attack");
+      anchorBy(game, island);
+      Object.assign(game.ship, { kind: "brig", hands: 24, gear: ["muskets"] });
+      if (n % 4 !== 0) give(game, flag, island.id, 4);
+      strew(game, seedRng(`guard ${n}`), flag);
+      const before = JSON.stringify(game);
+      const promised = ids(sidesFor(game, guardOff(game, island.id)));
+      expect(JSON.stringify(game)).toBe(before);
+      expect(why(obey(game, { type: "assault" }))).toEqual([]);
+      // They come out where it was said they would.
+      expect(joined(game)).toEqual(promised);
+      seen.add(promised.them.length);
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("is never anybody too far away for the player to see", () => {
+    const parts = [...Object.values(FITTINGS), ...Object.values(TRADES)];
+    const dim = parts.reduce((by, part) => {
+      const { sight = 1 } = "effects" in part ? (part.effects as Partial<Effects>) : {};
+      return by * Math.min(1, sight);
+    }, 1);
+    expect(COMPANY.joins + TRAFFIC.hail).toBeLessThan(TRAFFIC.sight * dim);
+    expect(COMPANY.joins + 2 * FIELD.apart * FIELD.hex).toBeLessThan(TRAFFIC.sight * dim);
   });
 });

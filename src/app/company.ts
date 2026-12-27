@@ -4,7 +4,7 @@ import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
 import { isHooked } from "../sim/battle";
 import { captainById } from "../sim/captains";
-import { crewFor } from "../sim/company";
+import { crewFor, type Foe, sidesFor } from "../sim/company";
 import { type Facing, facingTo, hexDistance } from "../sim/hex";
 import {
   type BattleNote,
@@ -224,6 +224,32 @@ export const captainsIn = (game: Game): (string | null)[] =>
 export const captainsAt = ({ ships }: Joined, commanders: readonly Commander[]) =>
   ships.map(({ boat }) => commanders.find((c) => c.called === boat?.name)?.name ?? null);
 
+/** Several of them by name, for after "the". */
+const ships = (names: readonly string[]): string =>
+  listed(names.map((n, i) => (i > 0 ? `the ${n}` : n)));
+
+/**
+ * Who would join in on each side if this one were fought now, or null for a side that nobody would.
+ * By name, as nobody is ever near enough to join in and too far off to be seen.
+ */
+export function joinersAgainst(game: Game, foe: Foe): Record<Side, string | null> {
+  const { you, them } = sidesFor(game, foe);
+  const { would } = TOGETHER;
+  return {
+    you: you.length > 0 ? would.you(listed(you.map((b) => captainOf(game, b) ?? b.name))) : null,
+    them: them.length > 0 ? would.them(ships(them.map((b) => b.name))) : null,
+  };
+}
+
+/** What ends a crowded fight, for its first round. The rest run once the one it began with is out. */
+export function ruleIn(scene: Scene): string {
+  const { rule } = TOGETHER;
+  const [first] = shipsOf(scene, "them");
+  const [lead, ...rest] = stillAt(scene, "them");
+  const isLed = rest.length > 0 && lead === first;
+  return isLed ? `${rule.them(calledIn(scene, lead as number))} ${rule.you}` : rule.you;
+}
+
 /** Who has joined in on each side, in a few words for the caption. Nothing, if nobody has. */
 export function companyLine(scene: Scene): string {
   const theirs = shipsOf(scene, "them").slice(1);
@@ -232,7 +258,7 @@ export function companyLine(scene: Scene): string {
   const said: string[] = [];
   if (theirs.length > 0) {
     const names = theirs.map((i) => calledIn(scene, i));
-    said.push(them(listed(names.map((n, i) => (i > 0 ? `the ${n}` : n))), names.length));
+    said.push(them(ships(names), names.length));
   }
   if (ours.length > 0) {
     const names = ours.map((i) => at(scene, i).captain ?? calledIn(scene, i));
@@ -253,7 +279,7 @@ export function joinedNotes(
   const theirs = rest.map((i) => {
     const { boat: id, name } = at(scene, i);
     const boat = game.boats.find((b) => b.id === id);
-    if (boat?.flag) return why.patrol(name as string);
+    if (boat?.flag) return (lead?.kind === "patrol" ? why.patrol : why.flag)(name as string);
     const hunts = boat && lead && (boat.lead === lead.id || lead.lead === boat.id);
     return (hunts ? why.pack : why.passing)(name as string);
   });
@@ -315,6 +341,14 @@ export function chasesOf(game: Game): number[] {
     .map((f) => (isHooked(game, "you", f.at) ? COMPANY.hooked : COMPANY.away));
   return [...new Set<number>(chances)].sort((a, b) => b - a);
 }
+
+/** The captains' ships that have struck, which are lost if the player leaves now. */
+export const takenOnLeaving = (game: Game): string =>
+  ships(
+    (game.battle?.fighters ?? []).flatMap(({ side, boat, out }) =>
+      side === "you" && boat !== null && out === "struck" ? [boatById(game, boat).name] : [],
+    ),
+  );
 
 /** The captain's ship that the hands for a prize would come off, and how many that leaves aboard. */
 export function lenderOf(game: Game, hands: number): { ship: string; left: number } {

@@ -176,6 +176,7 @@ export const CLAIMING = {
   later: "It makes and pays nothing until it settles",
   nothing: "Somewhere to keep things. There is nothing to gather on it",
   defenders: "Defenders",
+  company: "Company",
   /** How they look next to your ship, by the least share of its strength that earns the words. */
   looks: [
     [1.8, "Far too many for you"],

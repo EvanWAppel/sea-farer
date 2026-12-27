@@ -37,7 +37,7 @@ import {
 import type { Port } from "../sim/market";
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
-import { defenceOf, holdOdds, militiaOf } from "../sim/raids";
+import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
 import { bonusOf, controls, holdsRegion, landOf, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
 import {
@@ -54,6 +54,7 @@ import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
 import type { Ring } from "../sim/world";
 import { callersAt, isSupplied } from "./callers";
+import { joinersAgainst } from "./company";
 import { asPercent } from "./orders";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
@@ -355,6 +356,8 @@ export interface Offer {
   gives: string;
   /** How the people who would mind look next to the player's ship. */
   defenders: string | null;
+  /** Who would join in on either side of an attack, if anybody would. */
+  company: string | null;
   bar: string | null;
   /** The power it belongs to, if one holds it, */
   by: PowerId | null;
@@ -364,6 +367,11 @@ export interface Offer {
 
 function defendersOf(game: Game, island: number): string {
   return wordsFor(militiaOf(game, island) / strengthNow(game), CLAIMING.looks);
+}
+
+function companyAt(game: Game, island: number): string | null {
+  const { you, them } = joinersAgainst(game, guardOff(game, island));
+  return [them, you].filter(Boolean).join(" ") || null;
 }
 
 function costOf(game: Game, { how, island }: Claim): string {
@@ -448,6 +456,7 @@ export function offersHere(game: Game): Offer[] {
       costs: costOf(game, c),
       gives: giftsOf(game, c),
       defenders: c.how === "force" ? defendersOf(game, c.island) : null,
+      company: c.how === "force" ? companyAt(game, c.island) : null,
       bar: barOn(game, c),
       by: ownerOf(game, c.island),
       war: c.how === "force" ? warOver(game, c.island) : null,

@@ -1,4 +1,5 @@
 import { OFFER } from "../content/captain-words";
+import { TOGETHER } from "../content/company-words";
 import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
@@ -68,6 +69,7 @@ import {
   showNote,
   standUp,
 } from "./replay";
+import { lenderOn } from "./ships";
 import {
   gaveInLine,
   gossipLine,
@@ -172,6 +174,8 @@ export class Session {
   salvaged: Goods = noGoods();
   /** Captains' ships that didn't get away once the player had left the fight, or lost it, by name. */
   #sunk: string[] = [];
+  /** The captain's ship whose crew are to sail a beaten one home, if that is what was just ordered. */
+  #lender: string | null = null;
   /** Boats of captains who are to get on with it from their next turn on, for the rest of the fight. */
   leftAlone = new Set<number>();
   /** Names of those lost in the fight who aren't in the scene's log any more. */
@@ -425,13 +429,16 @@ export class Session {
         if (event.how === "won") break;
         this.ended = event.how;
         break;
-      case "spoils":
-        if (this.game.battle) this.#nextSpoils(SPOILS_WORDS.after[event.choose]);
+      case "spoils": {
+        const lender = this.#lender;
+        const said = lender ? TOGETHER.send.after(lender) : SPOILS_WORDS.after[event.choose];
+        if (this.game.battle) this.#nextSpoils(said);
         else {
           this.#leaveFight();
-          this.notify(SPOILS_WORDS.after[event.choose]);
+          this.notify(said);
         }
         break;
+      }
       case "holding-lost":
       case "raid-coming": {
         this.#news.push(event);
@@ -849,6 +856,8 @@ export class Session {
     this.#stood = standings(this.game);
     const had = act && { ...this.game.ship.hold };
     const fighting = this.scene !== null;
+    // Asked before they go: afterwards there is no telling whose they were.
+    this.#lender = lenderOn(this.game, command);
     const events = obey(this.game, command);
     if (act) events.push(...this.#letThemBe());
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);

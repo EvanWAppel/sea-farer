@@ -20,7 +20,7 @@ import { HULLS } from "../content/hulls";
 import type { Effects } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
-import { regroup, standDown, withPlayer, withThem } from "./company";
+import { regroup, sidesFor, standDown } from "./company";
 import { countLosses, loseFleet } from "./convoy";
 import { clearWaterNear, fieldAround, placesBeside } from "./field";
 import { barToFit, mostHands } from "./fittings";
@@ -137,8 +137,7 @@ export function startBattle(game: Game, boat: number, first: Side): GameEvent[] 
   const { ship } = game;
   const foe = boatById(game, boat);
   const theirs = foe.ship;
-  const mine = withPlayer(game, foe);
-  const pack = withThem(game, foe, mine.length);
+  const { you: mine, them: pack } = sidesFor(game, foe);
   const { places, ...field } = fieldAround(game, ship, theirs);
   const [here, there] = places;
   const packAt = placesBeside(field.land, [there, here], places, pack.length);

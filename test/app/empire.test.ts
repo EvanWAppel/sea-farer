@@ -12,6 +12,7 @@ import {
   worstFirst,
   worstOn,
 } from "../../src/app/empire";
+import { TOGETHER } from "../../src/content/company-words";
 import { CLAIMING, EMPIRE, STAGE_WORDS, WORST } from "../../src/content/empire-words";
 import type { Good } from "../../src/content/goods";
 import { TROUBLES } from "../../src/content/holding-words";
@@ -20,6 +21,7 @@ import { obey } from "../../src/sim/game";
 import type { ClaimBar } from "../../src/sim/holdings";
 import { bonusOf, regionOf } from "../../src/sim/regions";
 import { type Game, type Holding, ticksIn } from "../../src/sim/state";
+import { alongside, command } from "../helpers/captains";
 import { bringAlongside, emptyIslands, gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { addSite, bareGame, firstOut, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
@@ -397,6 +399,16 @@ describe("ways to claim an island", () => {
     expect(offer("force")).toMatchObject({ bar: null, defenders: "About as strong as you" });
     militia.is = 9;
     expect(offer("force")?.defenders).toBe("Far too many for you");
+  });
+
+  it("says who else would come to an attack, on either side", () => {
+    const { game } = gameInPort();
+    game.ship.gear = ["muskets"];
+    const force = () => offersHere(game).find((o) => o.how === "force");
+    expect(force()?.company).toBeNull();
+    alongside(game, command(game, {}, { name: "Tamsin Orr" }));
+    expect(force()?.company).toBe(TOGETHER.would.you("Tamsin Orr"));
+    expect(offersHere(game).find((o) => o.how === "agreement")?.company).toBeNull();
   });
 
   it("promises what the island would keep with the hands it begins with", () => {

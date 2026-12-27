@@ -8,13 +8,14 @@ import {
   goesWithLast,
   isCompany,
   paceOf,
+  ruleIn,
   shipsOf,
 } from "../../app/company";
 import { happened } from "../../app/log";
 import {
   type Arm,
   armsFor,
-  endDoes,
+  endSays,
   firstTarget,
   hintFor,
   lookAround,
@@ -134,6 +135,10 @@ export function Battle(props: Props) {
   }, [playing, session.ended, playing ? null : scene.turn, decidedOn]);
   const isSoon = (ms: number) => performance.now() - changed.current < ms;
 
+  /** The captain who was last left to it, or not after all, and when. */
+  const lastLeft = useRef({ who: -1, at: Number.NEGATIVE_INFINITY });
+  const isJustLeft = () => performance.now() - lastLeft.current.at < SETTLE_MS;
+
   // However it is given: a key or a click this soon was meant for what came before.
   const act = (what: BattleAct) => {
     if (isSoon(SETTLE_MS)) return;
@@ -203,7 +208,7 @@ export function Battle(props: Props) {
       return true;
     }
     // Still holding it down, or still hurrying them along.
-    if (presses && (e.repeat || isSoon(SETTLE_MS))) return true;
+    if (presses && (e.repeat || isSoon(SETTLE_MS) || isJustLeft())) return true;
     if (session.ended !== null) {
       if (e.code !== "Escape" || e.repeat) return false;
       leave();
@@ -281,6 +286,11 @@ export function Battle(props: Props) {
   const isLeft = (boat: number) => session.leftAlone.has(boat);
   /** A captain who is waiting to be told is told now, and the others once it is their turn. */
   const leaveAlone = (i: number) => {
+    // The second half of a double click would take it back.
+    if (lastLeft.current.who === i && isJustLeft()) return;
+    lastLeft.current = { who: i, at: performance.now() };
+    // Space is said to end the turn, and the button would swallow it.
+    map.current?.focus();
     const { boat } = scene.fighters[i] as Shown;
     if (live && i === who) act({ do: "leave-to-them", always: true });
     else if (boat !== null) session.leaveAlone(boat);
@@ -377,7 +387,10 @@ export function Battle(props: Props) {
             aimed={aimed}
             effects={effects.current}
             isLeft={isLeft}
-            onAim={setAim}
+            onAim={(i) => {
+              setAim(i);
+              map.current?.focus();
+            }}
             onLeave={leaveAlone}
           />
         ) : (
@@ -410,16 +423,15 @@ export function Battle(props: Props) {
             reach={reach}
             live={live}
             title={company ? ordersTitle(you) : null}
-            unused={live ? you.moves : 0}
-            next={company ? endDoes(scene, isLeft) : BATTLE.endDoes}
+            ending={endSays(scene, isLeft)}
             onPick={setChoice}
             onOrder={(o) => act(o.act)}
             onSail={sail}
             onEnd={end}
           />
         )}
-        {!company && scene.round === 1 && scene.stage === "fight" && session.ended === null && (
-          <p class="aim">{guns ? BATTLE.aimGuns : BATTLE.aim}</p>
+        {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
+          <p class="aim">{company ? ruleIn(scene) : guns ? BATTLE.aimGuns : BATTLE.aim}</p>
         )}
         <Log scene={scene} />
       </aside>
