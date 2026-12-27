@@ -5,7 +5,7 @@ import { HULLS } from "../../src/content/hulls";
 import { GEAR, RIG, START } from "../../src/content/tuning";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { next, pick, seedRng } from "../../src/sim/rng";
-import { parseSave, SaveError, writeSave } from "../../src/sim/save";
+import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, run } from "../helpers/game";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
@@ -30,7 +30,7 @@ describe("saves from older versions", () => {
     anchorBy(game, islandById(game.world, port.island));
     expect(obey(game, { type: "sell", good: "provisions", amount: 1 })).toHaveLength(1);
     const text = writeSave(game);
-    expect(JSON.parse(text).version).toBe(3);
+    expect(JSON.parse(text).version).toBe(SAVE_VERSION);
     expect(parseSave(text)).toEqual(game);
   });
 
@@ -43,7 +43,7 @@ describe("saves from older versions", () => {
     expect(before.job && before.work && before.ship.hold.salvage > 0).toBeTruthy();
     const { ports, ...world } = after.world;
     const { kind, rig, ...ship } = after.ship;
-    const { coin, boats, nextBoat, meeting, battle, ...rest } = after;
+    const { coin, boats, nextBoat, meeting, battle, stake, holdings, ...rest } = after;
     expect({ ...rest, ship, world }).toEqual(before);
   });
 

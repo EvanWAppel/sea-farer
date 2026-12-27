@@ -1,5 +1,6 @@
 import type { BoatKind } from "../content/boats";
 import type { Good, Goods, RecipeId } from "../content/goods";
+import type { BuildingId, Stage } from "../content/holdings";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
@@ -23,7 +24,7 @@ export interface Game {
   /** What is kept at the home port. */
   stores: Goods;
   /** What the workshop is making, and the tick it will be ready. */
-  job: { recipe: RecipeId; ready: number } | null;
+  job: Job | null;
   /** The site being worked, and how far along the next load is (0 to 1). */
   work: { site: number; progress: number } | null;
   /** Strange trades not yet dealt with. */
@@ -38,6 +39,41 @@ export interface Game {
   meeting: Meeting | null;
   /** A fight. Time at sea stops until it is over. */
   battle: Battle | null;
+  /** The island the present fight is about, if it is about one. */
+  stake: { island: number; what: "assault" | "raid" } | null;
+  /** Islands held, other than home, in the order they were taken. */
+  holdings: Holding[];
+}
+
+export interface Job {
+  recipe: RecipeId;
+  ready: number;
+}
+
+/** An island that is yours for as long as you look after it. */
+export interface Holding {
+  island: number;
+  how: "agreement" | "outpost" | "force";
+  /** The tick it was taken. */
+  since: number;
+  stores: Goods;
+  job: Job | null;
+  /** From 100 down to 0, when it stops being yours. */
+  stability: number;
+  stage: Stage;
+  /** Hands stationed there. */
+  garrison: number;
+  buildings: BuildingId[];
+  building: { id: BuildingId; ready: number } | null;
+  /** The tick you were last there. */
+  visited: number;
+  /** How far through its next provision it is, and how far along the next thing it makes (0 to 1). */
+  meal: number;
+  making: number;
+  /** Raiders known to be on their way: when they land and how strong they are. */
+  raid: { lands: number; strength: number } | null;
+  /** The tick before which nobody will try again. */
+  rested: number;
 }
 
 /** Somebody else's ship. It sails by the player's rules, on the same wind. */
@@ -172,7 +208,14 @@ export type Command =
   | { type: "part" }
   | { type: "battle"; act: BattleAct }
   /** `take` is cargo to move from the beaten ship into the one the player leaves in. */
-  | { type: "spoils"; choose: Spoils; take: Partial<Goods> };
+  | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
+  /** At anchor beside an island. */
+  | { type: "claim"; how: "agreement" | "outpost" }
+  | { type: "assault" }
+  | { type: "station"; hands: number }
+  | { type: "build"; building: BuildingId }
+  /** From anywhere. */
+  | { type: "abandon"; island: number };
 
 /** Why an order couldn't be carried out. */
 export type Refusal =
@@ -191,7 +234,12 @@ export type Refusal =
   | "too-far"
   | "shy"
   | "unarmed"
-  | "not-now";
+  | "not-now"
+  | "not-yours"
+  | "goodwill"
+  | "no-hands"
+  | "built"
+  | "no-room";
 
 export type Mood = 0 | 1 | 2;
 
@@ -227,7 +275,18 @@ export type GameEvent =
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" }
-  | { type: "spoils"; choose: Spoils; boat: number };
+  | { type: "spoils"; choose: Spoils; boat: number }
+  | { type: "claimed"; island: number; how: Holding["how"] }
+  /** `why` is null if you let it go yourself. */
+  | { type: "holding-lost"; island: number; why: "revolt" | null }
+  | { type: "stage"; island: number; stage: Stage; worse: boolean }
+  | { type: "holding-hungry"; island: number }
+  | { type: "built"; island: number; building: BuildingId }
+  | { type: "made-at"; island: number; recipe: RecipeId }
+  | { type: "raid-coming"; island: number; days: number; strength: number }
+  | { type: "raid"; island: number; held: boolean; hands: number; lost: Partial<Goods> }
+  | { type: "region-won"; region: number }
+  | { type: "region-lost"; region: number };
 
 export const refuse = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
 

@@ -1,4 +1,5 @@
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
+import { CLAIM } from "../content/holdings";
 import { PORTS } from "../content/ports";
 import { SITE_KINDS } from "../content/sites";
 import { SITES } from "../content/tuning";
@@ -20,6 +21,8 @@ export interface Port {
   stock: Goods;
   /** What it settles back to when left alone. */
   usual: Goods;
+  /** What it thinks of the player, from 0 to 100. */
+  goodwill: number;
 }
 
 type OuterRing = Exclude<Ring, "hub">;
@@ -46,7 +49,7 @@ export function makePorts(rng: Rng, world: Land): Port[] {
         Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
       ]),
     ) as Goods;
-    return { island: island.id, makes, lacks, stock: { ...usual }, usual };
+    return { island: island.id, makes, lacks, stock: { ...usual }, usual, goodwill: CLAIM.starts };
   });
 }
 

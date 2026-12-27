@@ -207,6 +207,11 @@ export const REFUSED = {
   shy: "They have seen you already, and would like that to be enough.",
   unarmed: "With what? You would need muskets, or a very good story.",
   "not-now": "That can't be done now.",
+  "not-yours": "This place isn't yours. It has been quite clear about it.",
+  goodwill: "They don't know you well enough. Trade with them first.",
+  "no-hands": "There is nobody to spare for that.",
+  built: "There is one here already.",
+  "no-room": "There is no more room for it ashore.",
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

@@ -1,3 +1,4 @@
+import { CLAIM } from "../content/holdings";
 import { HULL, RIG, START } from "../content/tuning";
 import { noGoods } from "./cargo";
 import { faultInLand, findFault, isRecord, type Rec } from "./faults";
@@ -8,7 +9,7 @@ import type { Game } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const APP = "sea-farer";
 
@@ -20,6 +21,7 @@ const APP = "sea-farer";
 const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   1: growPlanet,
   2: addOthers,
+  3: addHoldings,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -72,6 +74,13 @@ function addOthers(old: unknown): unknown {
     meeting: null,
     battle: null,
   };
+}
+
+/** Version 4 let the player hold islands, and gave ports an opinion of them. */
+function addHoldings(old: unknown): unknown {
+  if (!isRecord(old) || !isRecord(old.world) || !Array.isArray(old.world.ports)) return old;
+  const ports = old.world.ports.map((p) => (isRecord(p) ? { ...p, goodwill: CLAIM.starts } : p));
+  return { ...old, world: { ...old.world, ports }, stake: null, holdings: [] };
 }
 
 export class SaveError extends Error {}

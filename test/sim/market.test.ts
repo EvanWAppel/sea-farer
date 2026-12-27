@@ -32,7 +32,7 @@ function plain(makes: Good[] = [], lacks: Good[] = []): Port {
       return [g, Math.ceil(PORTS.keeps[g] * share)];
     }),
   ) as Port["stock"];
-  return { island: 1, makes, lacks, stock, usual: { ...stock } };
+  return { island: 1, makes, lacks, stock, usual: { ...stock }, goodwill: 0 };
 }
 
 /** A new game at anchor in an ordinary port, with an empty hold. */

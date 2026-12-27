@@ -1,0 +1,156 @@
+/** Holding islands: numbers are *start values*, words drafted by Claude for Evan's edit (T-408). */
+import type { Goods } from "./goods";
+
+/** How things stand on an island you hold, best first. Each is announced when it is reached. */
+export const STAGES = ["calm", "grumbling", "raids", "unrest"] as const;
+export type Stage = (typeof STAGES)[number];
+
+export const STABILITY = {
+  max: 100,
+  /** Where it starts, by how the island was taken. */
+  start: { agreement: 75, outpost: 65, force: 35 },
+  /** Falling below these brings each stage on. At 0 the island is lost. */
+  falls: { grumbling: 55, raids: 38, unrest: 18 },
+  /** It has to climb this far past the line again before the stage is over. */
+  relief: 6,
+  /** Points a day. */
+  fed: 5,
+  hungry: -14,
+  /** Visited within `lately` days, and past that, less for every further day down to `forgotten`. */
+  visited: 3,
+  lately: 5,
+  each: -1.5,
+  forgotten: -7,
+  /** Enough hands and walls for this ring, or not. */
+  guarded: 2,
+  bare: -4,
+  /** In a region you control. */
+  region: 2,
+  /** Taken by force, for this many days. */
+  resentful: -3,
+  resents: 8,
+} as const;
+
+export const SUPPLY = {
+  /** Provisions an island eats in a day, and each hand stationed there. */
+  island: 1,
+  hand: 0.4,
+  /** Goods an island makes in a day, out of whatever its sites give. */
+  makes: 1.2,
+  /** Coin a day from an island with a port. */
+  tithe: 3,
+  /** The most of any one good kept outside a storehouse, and in one. */
+  room: 30,
+  storehouse: 90,
+} as const;
+
+export const CLAIM = {
+  /** An outpost costs this, and one hand who stays. */
+  outpost: { planks: 6, canvas: 3, provisions: 4 } as Partial<Goods>,
+  hands: 1,
+  /** A port will talk at this much goodwill, */
+  goodwill: 60,
+  /** and wants this much coin, less for goodwill past that. */
+  coin: 60,
+  /** Goodwill a port starts with, gains for each coin of trade, and more for goods it lacks. */
+  starts: 10,
+  trade: 0.25,
+  wanted: 0.5,
+  /** What taking a port by force costs you in goodwill, there and across its region. */
+  force: -40,
+} as const;
+
+/** What a holding needs by way of defence before it feels safe, by ring. */
+export const GUARD = { inner: 2, middle: 4, rim: 6 } as const;
+
+export const RAIDS = {
+  /** Warning, in days. */
+  warning: [1, 1.6],
+  /** Chance of one a day, by stage; `calm` ones are rare and depend on the ring. */
+  chance: { calm: 0.02, grumbling: 0.06, raids: 0.3, unrest: 0.4 },
+  /** How strong they come, by ring. Compare GUARD, and a hand is about 1. */
+  strength: { inner: [1.5, 3.5], middle: [3, 7], rim: [5, 11] },
+  /** Each hand's worth in defence, doubled by a fort, and what the islanders add when calm. */
+  hand: 1,
+  fort: 2,
+  islanders: 1,
+  /** How near the player must be for it to be their fight. */
+  near: 900,
+  /** What a raid that gets through takes: share of stores, share of garrison, stability. */
+  takes: { stores: 0.5, garrison: 0.5, stability: 22 },
+  /** What beating one is worth. */
+  beaten: 6,
+  /** The fewest days between raids on one island. */
+  rest: 3,
+} as const;
+
+export interface Building {
+  name: string;
+  about: string;
+  needs: Partial<Goods>;
+  days: number;
+}
+
+export const BUILDINGS = {
+  storehouse: {
+    name: "Storehouse",
+    about: "Room for three times as much. The rats have been given their own room.",
+    needs: { planks: 8, metal: 1 },
+    days: 1,
+  },
+  fort: {
+    name: "Fort",
+    about: "Every hand stationed here is worth two. The walls face out, by majority vote.",
+    needs: { planks: 10, metal: 5 },
+    days: 2,
+  },
+  workshop: {
+    name: "Workshop",
+    about: "Makes what the one at home makes, with more opinions.",
+    needs: { planks: 8, metal: 4 },
+    days: 1.5,
+  },
+  harbour: {
+    name: "Harbour",
+    about: "Mends ships and signs on hands, as home does.",
+    needs: { planks: 12, metal: 3, canvas: 3 },
+    days: 2,
+  },
+  hall: {
+    name: "Meeting hall",
+    about: "Your portrait hangs in it. Reports are read to the portrait. It counts as a visit.",
+    needs: { planks: 10, canvas: 6, salvage: 2 },
+    days: 2,
+  },
+} as const satisfies Record<string, Building>;
+export type BuildingId = keyof typeof BUILDINGS;
+export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
+
+export const REGION = {
+  /** Islands to hold in a region, home included, to control it. */
+  hold: 3,
+} as const;
+
+/** What controlling a region gives. Each region has one, decided by the planet. */
+export const BONUSES = {
+  tithe: {
+    name: "Tithes",
+    about: "The region pays you 6 coin a day, and calls it a gift.",
+    coin: 6,
+  },
+  calm: { name: "Good manners", about: "Islands you hold here settle faster.", stability: 1.5 },
+  larder: { name: "Full larders", about: "Islands you hold here eat half as much.", appetite: 0.5 },
+  pilots: {
+    name: "Local pilots",
+    about: "You sail a twelfth faster in these waters.",
+    speed: 1.08,
+  },
+  growth: { name: "Eager soil", about: "Sites here recover twice as fast.", recovers: 2 },
+  watch: {
+    name: "Lookouts",
+    about: "Raids here are weaker, having been seen coming.",
+    raids: 0.65,
+  },
+} as const;
+export type BonusId = keyof typeof BONUSES;
+export const BONUS_IDS = Object.keys(BONUSES) as BonusId[];
