@@ -234,6 +234,16 @@ describe("an independent port", () => {
     expect(canAfford(game, { ore: 56 })).toBe(true);
   });
 
+  it("charges nothing at home, even with somebody else's harbour in reach", () => {
+    const game = newGame("two harbours");
+    const port = game.world.ports[0];
+    if (!port) throw new Error("no ports");
+    Object.assign(port, { island: game.home });
+    game.ship.hull = 50;
+    expect(portHere(game)).toBe(port);
+    expect("coin" in repairBill(game)).toBe(false);
+  });
+
   it("mends for coin and not for goods, hull first, as far as the coin goes", () => {
     const { game } = gameInPort();
     Object.assign(game.ship, { hull: 51, rig: 60 });

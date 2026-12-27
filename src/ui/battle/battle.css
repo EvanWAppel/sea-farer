@@ -28,6 +28,8 @@
 .battle .log {
   padding: 0.5rem 0 0;
   border-top: 1px solid var(--ink);
+  flex: 1 1 0;
+  min-height: 4rem;
   overflow: auto;
   font-size: 0.9rem;
 }
@@ -410,10 +412,25 @@
 .battle aside {
   border-left: 1px solid var(--ink);
   padding: 0.7rem 0.8rem;
-  display: grid;
-  grid-template-rows: auto auto minmax(4rem, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 0.7rem;
   min-height: 0;
+  overflow: auto;
+}
+
+.battle aside > * {
+  flex: none;
+}
+
+.battle .problem {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.battle .aim {
+  font-size: 0.9rem;
+  font-style: italic;
 }
 
 .battle .fighters {

@@ -10,7 +10,8 @@ import {
   type ShotOdds,
   shotOdds,
 } from "../sim/battle";
-import { type Facing, type Hex, hexDistance, turned } from "../sim/hex";
+import { atEdge } from "../sim/field";
+import { type Facing, facingTo, type Hex, hexDistance, turned } from "../sim/hex";
 import type { Aim, BattleAct, Game, Part, Step } from "../sim/state";
 import type { Scene, Shown } from "./replay";
 
@@ -140,9 +141,12 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
     return order(aim, key, BATTLE[aim], act, odds && saysShot(aim, odds), not);
   };
   const mend = (part: Part, key: string, name: string) => {
-    const by = Math.ceil(mendable(game, 0, part));
-    const says = by > 0 ? BATTLE.mends(by) : null;
-    return order(`mend-${part}`, key, name, { do: "mend", part }, says, why.mended);
+    const by = mendable(game, 0, part);
+    const holed = them.gear.some((id) => id === "guns" || id === "chaser");
+    const safe = part === "hull" && !holed;
+    const about = (says: string) => (safe ? `${says}. ${BATTLE.hullSafe}` : says);
+    const says = by > 0 ? about(BATTLE.mends(by)) : null;
+    return order(`mend-${part}`, key, name, { do: "mend", part }, says, about(why.mended));
   };
   const board = boardOdds(game, 0, at);
   const flee = canFlee(game, 0);
@@ -173,7 +177,7 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
       BATTLE.run,
       { do: "flee" },
       flee ? BATTLE.runDoes : null,
-      you.moves === 0 ? why.slow : why.middle,
+      you.moves === 0 ? why.slow : atEdge(you.at) ? why.inward : why.middle,
     ),
   ];
 }
@@ -186,6 +190,42 @@ export function oddsFrom(game: Game, scene: Scene, way: Reach): string {
   if (!rig || !crew) return `${BATTLE.from}: ${BATTLE.noShot}`;
   const { shots, chance } = rig;
   return `${BATTLE.from}: ${BATTLE.shots(shots, asPercent(chance))}`;
+}
+
+/** Somewhere the player is thinking of sailing to. */
+export interface Plan {
+  place: Place;
+  way: Reach;
+  /** Settled on the hex, and now choosing which way to point. */
+  pinned: boolean;
+}
+
+/** What there is to say about a plan. Shots from there are no use to a crew that has done its bit. */
+export function planLines(game: Game, scene: Scene, { way, pinned }: Plan): string[] {
+  const sail =
+    way.path.length === 0
+      ? BATTLE.stay
+      : BATTLE.sailHere(BATTLE.cost(way.cost), BATTLE.facings[way.facing]);
+  if (pinned) return [sail, BATTLE.chooseFacing];
+  return scene.fighters[0]?.acted ? [sail] : [sail, oddsFrom(game, scene, way)];
+}
+
+/** The map in words: where the other ship is, how both are pointing, and the wind. */
+export function lookAround(scene: Scene): string {
+  const { ship, them, wind } = BATTLE.around;
+  const you = scene.fighters[0] as Shown;
+  const foe = scene.fighters[targetOf(scene)] as Shown;
+  const facing = (to: Facing) => BATTLE.facings[to];
+  return [
+    ship(facing(you.facing)),
+    them(
+      foe.name ?? "",
+      hexDistance(you.at, foe.at),
+      facing(facingTo(you.at, foe.at)),
+      facing(foe.facing),
+    ),
+    wind(facing(scene.wind.to), asPercent(scene.wind.strength)),
+  ].join(" ");
 }
 
 export const reachNow = (game: Game): Reach[] =>

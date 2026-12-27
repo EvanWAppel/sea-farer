@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { nameOf } from "../src/app/empire";
+import { SENT_WORDS } from "../src/content/empire-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { CLAIM } from "../src/content/holdings";
 import { type Game, newGame } from "../src/sim/game";
@@ -9,7 +10,7 @@ import { empireOf } from "../test/helpers/empire";
 import { anchorBy } from "../test/helpers/game";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
-import { open } from "./open";
+import { hurry, open } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -183,6 +184,30 @@ test("shows on the chart where raiders are headed", async ({ page }) => {
   await picked(page).getByRole("button", { name: "Show it on the chart" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();
+});
+
+test("a raid that lands beside you is a fight, which a reload doesn't get you out of", async ({
+  page,
+}) => {
+  const game = newGame("Gasket Proper");
+  const [island] = emptyIslands(game);
+  if (!island) throw new Error("no empty islands");
+  anchorBy(game, island);
+  Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
+  hold(game, island.id, { raid: { lands: game.tick + 60, strength: 4 } });
+  await open(page, game);
+  const turn = page.getByTestId("turn");
+  await expect(turn).toBeVisible();
+  await expect(page.getByText(SENT_WORDS.raider)).toBeVisible();
+  await page.screenshot({ path: "shots/raid.png" });
+  await hurry(page);
+  await expect(turn).toContainText("Your turn");
+  // The keys go to the fight, though the player never asked for one.
+  await page.keyboard.press("Space");
+  await expect(turn).toContainText("Their turn");
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(turn).toBeVisible();
 });
 
 /** A port, first somebody else's and then the player's. */

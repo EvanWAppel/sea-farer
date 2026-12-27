@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { GOOD_IDS } from "../../src/content/goods";
-import { ASSAULT, CLAIM, RAIDS } from "../../src/content/holdings";
+import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { RIG, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
@@ -48,7 +48,7 @@ describe("saves from older versions", () => {
     const { ports, ...world } = after.world;
     const { kind, rig, ...ship } = after.ship;
     const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, ...others } = after;
-    const { called, laidUp, locker, people, ...rest } = others;
+    const { called, laidUp, locker, people, wary, ...rest } = others;
     expect({ ...rest, ship, world }).toEqual(before);
   });
 
@@ -80,14 +80,15 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v3"));
     expect(parseSave(fixture("save-v3"))).toEqual(after);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
-    const { stake, holdings, called, laidUp, locker, people, ...rest } = structuredClone(after);
-    expect([stake, holdings]).toEqual([null, []]);
+    const { stake, holdings, wary, called, laidUp, locker, people, ...rest } =
+      structuredClone(after);
+    expect([stake, holdings, wary]).toEqual([null, [], []]);
     for (const p of rest.world.ports as Loose[]) delete p.goodwill;
     expect(rest).toEqual(before);
 
     // It was saved in a port, so there is something to do there at once.
     expect(obey(after, { type: "sell", good: "timber", amount: 2 })).toHaveLength(1);
-    expect(portHere(after)?.goodwill).toBeGreaterThan(CLAIM.starts);
+    expect(portHere(after)?.goodwill).not.toBe(CLAIM.starts);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
@@ -244,10 +245,13 @@ const AT_SEA: Damage[] = [
   ["another boat's rig", (g) => (g.boats[1].ship.rig = 1e4)],
   ["another boat's cargo", (g) => (g.boats[1].ship.hold.ore = 90)],
   ["ports", (g) => delete g.world.ports[0].goodwill],
-  ["ports", (g) => (g.world.ports[0].goodwill = -1)],
+  ["ports", (g) => (g.world.ports[0].goodwill = -100.5)],
   ["ports", (g) => (g.world.ports[0].goodwill = 100.5)],
-  ["ports", (g) => (g.world.ports[0].wary = null)],
-  ["ports", (g) => (g.world.ports[0].wary = g.tick + (ASSAULT.wary + 0.1) * DAY)],
+  ["wary", (g) => delete g.wary],
+  ["wary", (g) => (g.wary[0].until = null)],
+  ["wary", (g) => (g.wary[0].island = g.home)],
+  ["wary", (g) => g.wary.push({ ...g.wary[0] })],
+  ["wary", (g) => (g.wary[0].until = g.tick + (CLAIM.wary + 0.1) * DAY)],
   ["holdings", (g) => delete g.holdings],
   ["holdings", (g) => (g.holdings[0] = null)],
   ["holdings", (g) => (g.holdings[0].island = 99_999)],

@@ -62,6 +62,7 @@ export function newGame(name: string): Game {
     battle: null,
     stake: null,
     holdings: [],
+    wary: [],
     called: christen(seed),
     laidUp: [],
     locker: [],

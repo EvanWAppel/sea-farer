@@ -43,7 +43,7 @@ export const EMPIRE = {
     `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
       `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
       "That makes an outpost, and the island yours.",
-    `An island with a harbour can be talked round. Trade there until its goodwill reaches ${CLAIM.goodwill}, ` +
+    `An island with a harbour can be talked round. Buy what it makes and bring what it doesn't until its goodwill reaches ${CLAIM.goodwill}, ` +
       "then bring coin.",
     "With muskets, it can also be argued round.",
   ],
@@ -169,14 +169,14 @@ export const CLAIMING = {
     held: () => "It is yours already.",
     home: () => "It is home. You have it.",
     goodwill: ({ goodwill, lacks }: Standing) =>
-      `Their goodwill is ${Math.floor(goodwill)}, and they want ${CLAIM.goodwill}. Trade here to raise it, ` +
-      `best of all by selling them ${lacks}.`,
+      `Their goodwill is ${Math.floor(goodwill)}, and they want ${CLAIM.goodwill}. Buy what they make, or sell them ` +
+      `what they don't, best of all ${lacks}.`,
     "no-coin": ({ coin }: Standing) => `You are ${coin} coin short.`,
     short: ({ missing }: Standing) => `You are short of ${missing}.`,
     "no-hands": () => "You can't spare anybody. Sign on another hand in a harbour.",
-    /** A port that has beaten the player off lately. The rule comes with raids and assaults (T-405). */
+    /** An island that has beaten the player off lately, thrown them out, or been let go. */
     "on-guard": () =>
-      "They saw you off lately, and still have somebody watching. Give it a few days.",
+      "They haven't forgotten last time, and somebody is still watching for you. Give it a few days.",
     unarmed: () => "You have no muskets, only a tone of voice. The workshop at home makes them.",
   },
 } as const;
@@ -280,4 +280,10 @@ export const ISLAND_NEWS = {
 export const ON_CHART = {
   raid: (n: number) => `Raid in ${days(n)}`,
   raidAt: (island: string, n: number) => `${island}: ${days(n)}`,
+} as const;
+
+/** Said as a fight over an island begins, by who was sent to it. */
+export const SENT_WORDS = {
+  raider: "These are the raiders. They came for the island, and you are between them and it.",
+  militia: "The port has sent out everyone who owns a boat. It is one boat.",
 } as const;

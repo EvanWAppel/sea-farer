@@ -1,0 +1,271 @@
+import { GOOD_IDS, GOODS, type Good, type Goods, type RecipeId } from "../content/goods";
+import { type BuildingId, CLAIM, GUARD, RAIDS, STABILITY, SUPPLY } from "../content/holdings";
+import { HULLS } from "../content/hulls";
+import { PORTS } from "../content/ports";
+import { CREW, DAY_SECONDS } from "../content/tuning";
+import { noGoods, roomIn } from "../sim/cargo";
+import { windAt } from "../sim/fields";
+import type { Game } from "../sim/game";
+import { dist, type Vec } from "../sim/geometry";
+import { askingPrice, roomAt } from "../sim/holdings";
+import { type Port, priceOf } from "../sim/market";
+import { militiaOf } from "../sim/raids";
+import { outerRing, regionOf } from "../sim/regions";
+import { appetiteOf, daysLeft } from "../sim/stability";
+import { type Holding, secondsOf, ticksIn } from "../sim/state";
+import { islandById } from "../sim/world";
+import { type Bot, safe, toGather } from "./bot";
+
+/** What sort of empire to build. */
+export interface Ambition {
+  /** Islands to hold, or null to go on for as long as the ones it has are comfortable. */
+  islands: number | null;
+  /** Ways of claiming it may use. */
+  ways: Holding["how"][];
+  /** What to build on each island once there are enough of them, in order. */
+  builds: BuildingId[];
+}
+
+/** The bot once it is armed: a landlord with one ship. It knows what a player would have seen. */
+export interface Landlord {
+  want: Ambition;
+  /** Sees to the first muskets. */
+  armer: Bot;
+  errand: Errand | null;
+  project: Project | null;
+  /** What each harbour was like when it was last there. */
+  notes: Record<number, PortNote>;
+  /** Regions it has been to have a look at. */
+  searched: number[];
+  /** Islands that have lost a raid, and want walls. */
+  sacked: number[];
+  /** When it last finished each errand, so as not to run the same one in circles. */
+  done: Record<string, number>;
+  /** The fewest days any island has left, and when that was worked out. */
+  comfort: { tick: number; days: number };
+}
+
+/** Somewhere to go, and why. */
+export type Errand = { at: Vec; why: Why } & (
+  | { island: number; site: null }
+  | { island: null; site: number }
+  | { island: null; site: null }
+);
+export type Why = "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look";
+
+/** Something to put together the goods for, and then to go and do. */
+export type Project = { island: number; needs: Partial<Goods> } & (
+  | { what: "claim"; how: Holding["how"] }
+  | { what: "build"; building: BuildingId }
+  | { what: "fit"; gear: RecipeId }
+);
+
+interface PortNote {
+  tick: number;
+  goodwill: number;
+  militia: number;
+  stock: Goods;
+  sells: Goods;
+  /** What it paid the first time, before anybody had sold it a hold full. */
+  usual: Goods;
+}
+
+export const DAY = ticksIn(1);
+/** Share of its top speed a ship makes good toward a place, dead upwind and dead downwind. */
+const MAKES_GOOD = { upwind: 0.2, downwind: 0.5 };
+/** Days of food to leave on an island: when there is coin for it, and when there isn't. */
+const LARDER = { ample: 13, lean: 7 };
+/** Days of it to keep aboard. */
+const PACKS = 2.5;
+/** Coin that is needed to make more. */
+export const CAPITAL = 80;
+
+export const entries = (goods: Partial<Goods>) => Object.entries(goods) as [Good, number][];
+
+export const landAt = (game: Game, id: number) => islandById(game.world, id);
+
+/** Days it takes to sail between two places on the wind there is now, more or less. */
+export function daysBetween(game: Game, a: Vec, b: Vec): number {
+  const off = Math.atan2(b.y - a.y, b.x - a.x) - windAt(game.world.wind, a, secondsOf(game)).to;
+  const { upwind, downwind } = MAKES_GOOD;
+  const share = upwind + ((downwind - upwind) * (1 + Math.cos(off))) / 2;
+  return dist(a, b) / (HULLS[game.ship.kind].speed * share * DAY_SECONDS);
+}
+
+/** Hands it won't sail with fewer than, if it can help it. */
+export const crewKept = ({ ship }: Game): number => Math.max(3, HULLS[ship.kind].minHands + 1);
+
+/** Food for the crew itself. */
+export const crewFood = ({ ship }: Game): number => Math.ceil(ship.hands * CREW.eats * PACKS);
+
+/** Hands an island needs to feel safe. */
+export function handsFor(game: Game, { island, buildings }: Holding): number {
+  const worth = buildings.includes("fort") ? RAIDS.fort : 1;
+  return Math.ceil(GUARD[outerRing(game, regionOf(game, island))] / worth);
+}
+
+/** Provisions an island ought to have in store. */
+export function larderFor(game: Game, holding: Holding): number {
+  const { perDay, grows } = appetiteOf(game, holding);
+  const more = Math.max(0, handsFor(game, holding) - holding.garrison) * SUPPLY.hand;
+  const days = game.coin > CAPITAL ? LARDER.ample : LARDER.lean;
+  return Math.min(roomAt(holding), Math.ceil(Math.max(0, perDay + more - grows) * days) + 1);
+}
+
+/** Provisions all the islands are short of, between them. */
+export const foodOwed = (game: Game): number =>
+  game.holdings.reduce((sum, h) => sum + Math.max(0, larderFor(game, h) - h.stores.provisions), 0);
+
+/** Provisions aboard that the crew can spare. */
+export const spareFood = (game: Game): number =>
+  Math.max(0, game.ship.hold.provisions - crewFood(game));
+
+/** Days until something goes wrong on an island that a visit now could prevent. */
+export function dueIn(game: Game, holding: Holding): number {
+  const { lasts } = appetiteOf(game, holding);
+  const seen = holding.buildings.includes("hall")
+    ? Number.POSITIVE_INFINITY
+    : STABILITY.lately - (game.tick - holding.visited) / DAY;
+  const missing = handsFor(game, holding) - holding.garrison;
+  const hands = missing > 0 && game.ship.hands > crewKept(game) ? 0.5 : Number.POSITIVE_INFINITY;
+  return Math.min(lasts - 1, seen, hands);
+}
+
+/** The fewest days any island has left. Working it out is slow, so it only looks now and then. */
+export function comfort(game: Game, me: Landlord): number {
+  if (game.tick - me.comfort.tick > DAY / 4 || me.comfort.tick === 0)
+    me.comfort = {
+      tick: game.tick,
+      days: Math.min(
+        STABILITY.foresees,
+        ...game.holdings.map((h) => daysLeft(game, h) ?? STABILITY.foresees),
+      ),
+    };
+  return me.comfort.days;
+}
+
+/** Look round a harbour and write it down. */
+export function note(game: Game, me: Landlord, port: Port): void {
+  const sells = noGoods();
+  for (const good of GOOD_IDS) sells[good] = priceOf(port, good).sell;
+  me.notes[port.island] = {
+    tick: game.tick,
+    goodwill: port.goodwill,
+    militia: militiaOf(game, port.island),
+    stock: { ...port.stock },
+    sells,
+    usual: me.notes[port.island]?.usual ?? sells,
+  };
+}
+
+/** Harbours on the chart that can be got back from. */
+export const harbours = (game: Game): number[] =>
+  game.world.ports
+    .map((p) => landAt(game, p.island))
+    .filter((i) => i.seen && safe(i))
+    .map((i) => i.id);
+
+/** How far things have settled there since the last visit, from 0 to 1. */
+const settled = (game: Game, { tick }: PortNote) =>
+  Math.min(1, (game.tick - tick) / (PORTS.settles * DAY));
+
+/** What a harbour probably pays for one of these now. */
+export function guessPrice(game: Game, me: Landlord, port: number, good: Good): number {
+  const known = me.notes[port];
+  if (!known) return GOODS[good].value * (1 - PORTS.cut);
+  return known.sells[good] + (known.usual[good] - known.sells[good]) * settled(game, known);
+}
+
+/** How many of a good a harbour probably has. */
+export function guessStock(game: Game, me: Landlord, port: number, good: Good): number {
+  const known = me.notes[port];
+  if (!known) return PORTS.keeps[good] / 2;
+  const more = (PORTS.keeps[good] - known.stock[good]) * settled(game, known);
+  return known.stock[good] + Math.max(0, more);
+}
+
+/** The most any harbour within a day or so of here, but not `but`, probably pays for one. */
+export function bestPrice(game: Game, me: Landlord, good: Good, but: number | null = null): number {
+  let best = 0;
+  for (const id of harbours(game)) {
+    if (id === but || dist(landAt(game, id), game.ship) > 8000) continue;
+    best = Math.max(best, guessPrice(game, me, id, good));
+  }
+  return best;
+}
+
+/** Days of food left somewhere before that comes first. */
+export const HUNGRY = 4;
+
+/** Days until the first island runs out of food. */
+export const hungriest = (game: Game): number =>
+  Math.min(...game.holdings.map((h) => appetiteOf(game, h).lasts), Number.POSITIVE_INFINITY);
+
+/** Cargo that isn't food or wanted for the project in hand. */
+export function forSale(game: Game, me: Landlord): Goods {
+  const goods = { ...game.ship.hold };
+  goods.provisions = Math.max(0, goods.provisions - crewFood(game) - foodOwed(game) - 8);
+  // Nobody is let go hungry for the sake of some timber.
+  const raw = hungriest(game) < HUNGRY ? {} : rawFor(game, me);
+  for (const wanted of [me.project?.needs ?? {}, raw])
+    for (const [good, n] of entries(wanted))
+      if (good !== "provisions") goods[good] = Math.max(0, goods[good] - n);
+  return goods;
+}
+
+/** The raw goods that the project will take, whether or not it has them yet. */
+function rawFor(game: Game, me: Landlord): Goods {
+  const none = { timber: 0, fibre: 0, ore: 0 };
+  const stores = { ...game.stores, ...none };
+  const ship = { ...game.ship, hold: { ...game.ship.hold, ...none } };
+  return toGather({ ...game, stores, ship }, [me.project?.needs ?? {}]);
+}
+
+/** Something cheap in one harbour and dear in another. */
+export interface Route {
+  from: number;
+  good: Good;
+  profit: number;
+  /** Days for the whole trip, starting from here. */
+  days: number;
+}
+
+/** The trade between two harbours it knows that pays best for its time, with the coin there is. */
+export function bestRoute(game: Game, me: Landlord): Route | null {
+  const known = harbours(game).filter((id) => me.notes[id]);
+  const room = roomIn(game.ship) * 0.8;
+  let best: Route | null = null;
+  for (const from of known)
+    for (const to of known) {
+      if (from === to) continue;
+      const a = landAt(game, from);
+      const days = daysBetween(game, game.ship, a) + daysBetween(game, a, landAt(game, to)) + 0.15;
+      for (const good of GOOD_IDS) {
+        const buy = guessPrice(game, me, from, good) * 1.18;
+        const sell = guessPrice(game, me, to, good);
+        if (good === "provisions" || buy * 1.6 > sell) continue;
+        const most = Math.min(guessStock(game, me, from, good) / 2, room / GOODS[good].weight);
+        const n = Math.floor(Math.min(most, Math.max(0, game.coin - 20) / (buy * 1.3)));
+        const profit = n * (sell * 0.8 - buy * 1.25);
+        if (profit / days > (best ? best.profit / best.days : 0))
+          best = { from, good, profit, days };
+      }
+    }
+  return best;
+}
+
+/** What a harbour would probably pay for all of it. Each one sold makes the next one cheaper. */
+export function guessTakings(game: Game, me: Landlord, port: number, goods: Goods): number {
+  let sum = 0;
+  for (const [good, n] of entries(goods)) {
+    const glut = Math.max(0.35, 1 - n / PORTS.keeps[good] / 2);
+    sum += n * guessPrice(game, me, port, good) * glut;
+  }
+  return sum;
+}
+
+/** What a harbour asks for coming over, by the last goodwill it showed. Null if it would not. */
+export function offer(me: Landlord, port: number): number | null {
+  const goodwill = me.notes[port]?.goodwill ?? 0;
+  return goodwill < CLAIM.goodwill ? null : askingPrice(goodwill);
+}

@@ -1,16 +1,9 @@
 import type { BoatKind } from "../content/boats";
 import type { HullId } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
-import { shipOf } from "../sim/battle";
+import { entrantOf } from "../sim/battle";
 import type { Ship } from "../sim/sailing";
-import {
-  type Battle,
-  type BattleNote,
-  boatById,
-  type Fighter,
-  type Game,
-  type Side,
-} from "../sim/state";
+import type { Battle, BattleNote, Entrant, Fighter, Game, GameEvent, Side } from "../sim/state";
 
 /** A ship in a fight, as the page shows it. */
 export interface Shown extends Fighter {
@@ -34,6 +27,8 @@ export interface Scene extends Omit<Battle, "fighters" | "log"> {
   log: BattleNote[];
 }
 
+export type Joined = Extract<GameEvent, { type: "battle-joined" }>;
+
 const LOOKS: Record<BoatKind, Shown["look"]> = {
   trader: "trader",
   pirate: "pirate",
@@ -45,19 +40,19 @@ const LOOKS: Record<BoatKind, Shown["look"]> = {
 export function sceneOf(game: Game, log?: BattleNote[]): Scene {
   const { battle } = game;
   if (!battle) throw new Error("there is no fight to show");
-  return { ...battle, fighters: shown(game, battle.fighters), log: log ?? [...battle.log] };
+  const ships = battle.fighters.map((f) => entrantOf(game, f));
+  return { ...battle, fighters: shown(battle.fighters, ships), log: log ?? [...battle.log] };
 }
 
-/** The fight as it was before anyone moved: `before` is the game then, and `start` the ships in it. */
-export function openingOf(battle: Battle, before: Game, start: readonly Fighter[]): Scene {
-  const fighters = shown(before, start);
-  return { ...battle, turn: 0, round: 1, stage: "fight", fighters, log: [] };
+/** The fight as it was before anyone moved. */
+export function openingOf({ start, ships }: Joined): Scene {
+  return { ...start, fighters: shown(start.fighters, ships), log: [] };
 }
 
-function shown(game: Game, fighters: readonly Fighter[]): Shown[] {
-  return fighters.map((f) => {
-    const { kind, hull, rig, hands, gear } = shipOf(game, f);
-    const boat = f.boat === null ? null : boatById(game, f.boat);
+function shown(fighters: readonly Fighter[], ships: readonly Entrant[]): Shown[] {
+  return fighters.map((f, i) => {
+    const { ship, boat } = ships[i] as Entrant;
+    const { kind, hull, rig, hands, gear } = ship;
     return {
       ...f,
       name: boat?.name ?? null,

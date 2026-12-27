@@ -47,6 +47,8 @@ export interface Game {
   stake: { island: number; what: "assault" | "raid" } | null;
   /** Islands held, other than home, in the order they were taken. */
   holdings: Holding[];
+  /** Islands that won't have the player for now, and the tick that lasts until. */
+  wary: { island: number; until: number }[];
   /** What the player's ship is called. */
   called: string;
   /** The player's other ships, wherever they are kept, and those on their way there. */
@@ -181,6 +183,12 @@ export interface Battle {
   stage: "fight" | "spoils";
   /** The latest things that happened, oldest first. */
   log: BattleNote[];
+}
+
+/** The ship behind a fighter, and who sails it. Null for the player. */
+export interface Entrant {
+  ship: Ship;
+  boat: Pick<Boat, "name" | "kind"> | null;
 }
 
 /** Something that happened in a fight. `who` and `at` are places in the list of fighters. */
@@ -338,8 +346,11 @@ export type GameEvent =
   | { type: "gave-in"; boat: number; coin: number }
   | { type: "stood-up"; boat: number }
   | { type: "parted"; boat: number }
-  /** `start` is every ship as it was before anyone moved, so the opening turn can be played back. */
-  | { type: "battle-joined"; boat: number; first: Side; start: Fighter[] }
+  /**
+   * `start` and `ships` are copies of how it all was before anyone moved, one ship for each fighter,
+   * so the opening turn can be played back even if it was also the last.
+   */
+  | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" | "they-sank" }

@@ -113,7 +113,7 @@ export const MEND = {
   /** Points mended by one hand in one action, for a skiff. A hull is mended from the wet side. */
   perHand: { rig: 5, hull: 1.2 },
   /** Mending in a fight can't do better than this. */
-  upTo: 70,
+  upTo: 50,
 };
 
 export const STRIKE = {

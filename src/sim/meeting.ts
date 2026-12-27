@@ -22,7 +22,7 @@ export function hail(game: Game, id: number): GameEvent[] {
   if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
   // It was coming to say something of its own.
-  if (boat.mood === "chasing") return accost(game, boat);
+  if (boat.mood === "chasing" && game.tick >= game.quiet) return accost(game, boat);
   game.meeting = { boat: id, by: "you", toll: null, talked: false, demanded: false };
   return [];
 }
@@ -109,6 +109,8 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
     mine[good] += n;
     game.coin -= coin;
     boat.coin += coin;
+    // Or what was paid could be asked for back, and the goods kept.
+    game.meeting.demanded = true;
     return [{ type: "bought", good, amount: n, coin }];
   }
   const room = Math.floor((roomIn(boat.ship) - weightOf(theirs)) / GOODS[good].weight);
