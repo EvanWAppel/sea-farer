@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FITTED, FITTINGS } from "../../src/content/fittings";
 import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { SUPPLY } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
@@ -7,7 +8,6 @@ import {
   CREW,
   DAY_SECONDS,
   DISC,
-  GEAR,
   HULL,
   RIG,
   START,
@@ -144,15 +144,15 @@ describe("the workshop", () => {
     return run(game, Math.round(RECIPES[recipe].days * DAY) + 2);
   };
 
-  it("fits gear to the ship, once", () => {
+  it("fits gear to the ship, and puts what there is no slot for in the locker", () => {
     const game = newGame("gear");
     const room = capacity(game);
     make(game, "hold");
-    expect(capacity(game)).toBe(room + GEAR.holdRoom);
+    expect(capacity(game)).toBe(room + FITTED.room);
     make(game, "muskets");
     expect(game.ship.gear).toEqual(["hold", "muskets"]);
-    expect(make(game, "hold")).not.toContainEqual({ type: "job-done", recipe: "hold" });
-    expect(game.job).toBeNull();
+    expect(make(game, "hold")).toContainEqual({ type: "job-done", recipe: "hold" });
+    expect([game.ship.gear, game.locker]).toEqual([["hold", "muskets"], ["hold"]]);
   });
 
   it("better sails are faster", () => {
@@ -162,7 +162,7 @@ describe("the workshop", () => {
       run(game, S * 12, [{ type: "sail", set: 2 }]);
       return game.ship.speed;
     };
-    expect(speed(["sails"]) / speed([])).toBeCloseTo(GEAR.sailSpeed, 1);
+    expect(speed(["sails"]) / speed([])).toBeCloseTo(FITTINGS.sails.effects.speed, 1);
   });
 });
 

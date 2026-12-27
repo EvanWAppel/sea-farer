@@ -29,6 +29,10 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
         return you
           ? FOUGHT.sails.you(hits, shots, percent(lost))
           : FOUGHT.sails.them(who, hits, shots, percent(lost));
+      if (aim === "hull")
+        return you
+          ? FOUGHT.hull.you(hits, shots, percent(lost))
+          : FOUGHT.hull.them(who, hits, shots, percent(lost));
       if (lost === 0) return you ? FOUGHT.grazed.you(hits) : FOUGHT.grazed.them(who, hits);
       return you ? FOUGHT.felled.you(lost) : FOUGHT.felled.them(who, lost);
     }
@@ -44,6 +48,8 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
         : FOUGHT.boarded.them(who, note.won, note.lost, note.felled);
     case "struck":
       return you ? FOUGHT.struck.you() : FOUGHT.struck.them(who);
+    case "sank":
+      return you ? FOUGHT.sank.you() : FOUGHT.sank.them(who);
     case "fled":
       return you ? FOUGHT.fled.you() : FOUGHT.fled.them(who);
   }
@@ -88,7 +94,8 @@ export function flashOf(note: BattleNote | undefined): { over: number; text: str
       const { at: over, lost, hits, aim } = note;
       if (hits === 0) return { over, text: FLASH.missed };
       if (lost === 0) return { over, text: FLASH.hit };
-      return { over, text: aim === "rig" ? FLASH.sails(percent(lost)) : FLASH.hands(lost) };
+      if (aim === "crew") return { over, text: FLASH.hands(lost) };
+      return { over, text: FLASH[aim === "rig" ? "sails" : "hull"](percent(lost)) };
     }
     case "braced":
       return { over: note.who, text: FLASH.braced };

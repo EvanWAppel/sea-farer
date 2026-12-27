@@ -148,6 +148,12 @@ export const BUILDINGS = {
     needs: { planks: 12, metal: 3, canvas: 3 },
     days: 2,
   },
+  yard: {
+    name: "Shipyard",
+    about: "Builds any hull there is. The slope down to the water was already here.",
+    needs: { planks: 24, metal: 10, canvas: 6 },
+    days: 3,
+  },
   hall: {
     name: "Meeting hall",
     about: "Your portrait hangs in it. Reports are read to the portrait. It counts as a visit.",

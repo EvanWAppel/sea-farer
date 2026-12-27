@@ -1,6 +1,9 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
+import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
+import { FITTING_IDS } from "../content/fittings";
 import {
+  type Gear,
   GOOD_IDS,
   type Goods,
   RECIPE_IDS,
@@ -17,13 +20,15 @@ import {
   STABILITY,
   STAGES,
 } from "../content/holdings";
-import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
+import { HULL_IDS, type HullId, SLOTS } from "../content/hulls";
 import { SITE_KIND_IDS } from "../content/sites";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
-import { DISC, GEAR, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
+import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { weightOf } from "./cargo";
+import { freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
+import type { Ship } from "./sailing";
 import { ticksIn } from "./state";
 
 /**
@@ -35,7 +40,17 @@ export type Rec = Record<string, unknown>;
 type Fault = string | null;
 
 /** No list in a save needs to be longer than this, whatever becomes of the planet. */
-const LIMITS = { regions: 100, islands: 1000, sites: 2000, boats: 200, fighters: 8, log: 60 };
+const LIMITS = {
+  regions: 100,
+  islands: 1000,
+  sites: 2000,
+  boats: 200,
+  fighters: 8,
+  log: 60,
+  fleet: 100,
+  locker: 500,
+  voyage: 60,
+};
 /** More coin than this, or more of a good, is not a fortune but a mistake. */
 const RICH = 1e9;
 const HEAPS = 1e6;
@@ -73,16 +88,13 @@ const point = (v: Rec, reach = 0) =>
 /** A tick to wait for, no farther off than the game would ever set one. */
 const soon = (v: unknown, now: number, days: number) => count(v, now + ticksIn(days));
 
-const GEAR_IDS = Object.values(RECIPES).flatMap(({ makes }: Recipe) =>
-  "gear" in makes ? [makes.gear] : [],
+/** Room that strange trades and people can add. What it held stays aboard when they go. */
+const ODD_ROOM = [...Object.values<Trade>(TRADES), ...Object.values<Trait>(TRAITS)].reduce(
+  (sum, { effects }) => sum + Math.max(0, effects.hold ?? 0),
+  0,
 );
-/** Room that strange trades can add. What it held stays aboard when they end. */
-const ODD_ROOM = TRADE_IDS.reduce((sum, id) => {
-  const { effects }: Trade = TRADES[id];
-  return sum + (effects.hold ?? 0);
-}, 0);
 /** The most this hull could have aboard, with every bit of room there is. */
-const mostAboard = (kind: HullId) => HULLS[kind].hold + GEAR.holdRoom + ODD_ROOM;
+const mostAboard = (kind: HullId) => mostRoom(kind) + ODD_ROOM;
 
 export function findFault(game: unknown): Fault {
   if (!isRecord(game)) return "no game";
@@ -94,6 +106,8 @@ export function findFault(game: unknown): Fault {
     faultInShip(game.ship, 1) ??
     faultInPurse(game) ??
     faultInHoldings(game) ??
+    faultInFleet(game) ??
+    faultInPeople(game) ??
     faultInJobs(game) ??
     faultInTrades(game) ??
     faultInBoats(game) ??
@@ -183,11 +197,51 @@ function faultInShip(ship: unknown, fewest: 0 | 1): Fault {
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
   if (!upTo(ship.hull, HULL.max) || ship.hull === 0) return "hull";
   if (!upTo(ship.rig, RIG.max)) return "rig";
-  if (!count(ship.hands, HULLS[kind].maxHands) || ship.hands < fewest) return "crew";
+  if (!fittings(ship.gear, kind)) return "gear";
+  if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
   if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
-  if (!distinct(ship.gear, GEAR_IDS)) return "gear";
   return null;
+}
+
+/** No more of each than a hull has room for, whatever was allowed when they were fitted. */
+function fittings(gear: unknown, kind: HullId): gear is Gear[] {
+  if (!Array.isArray(gear) || !gear.every((g) => oneOf(g, FITTING_IDS))) return false;
+  const empty = { kind, gear };
+  return SLOTS.every((slot) => freeSlots(empty, slot) >= 0);
+}
+
+function faultInFleet({ called, laidUp, locker, holdings, home, tick }: Rec): Fault {
+  if (!text(called)) return "ship's name";
+  if (!Array.isArray(locker) || locker.length > LIMITS.locker) return "locker";
+  if (!locker.every((g) => oneOf(g, FITTING_IDS))) return "locker";
+  if (!list(laidUp, LIMITS.fleet)) return "fleet";
+  const places = [home, ...(holdings as Rec[]).map((h) => h.island)];
+  for (const berthed of laidUp) {
+    const ok =
+      text(berthed.called) &&
+      oneOf(berthed.island, places) &&
+      oneOf(berthed.how, ["kept", "building", "coming"]) &&
+      soon(berthed.ready, tick as number, LIMITS.voyage);
+    if (!ok) return "fleet";
+    const fault = faultInShip(berthed.ship, 0);
+    if (fault) return `a laid up ship's ${fault}`;
+  }
+  return null;
+}
+
+const okPerson = (p: unknown) =>
+  isRecord(p) &&
+  text(p.name) &&
+  oneOf(p.role, ROLE_IDS) &&
+  oneOf(p.trait, TRAIT_IDS) &&
+  upTo(p.owed, 1000);
+
+function faultInPeople({ people, ship }: Rec): Fault {
+  if (!list(people, ROLE_IDS.length) || !people.every(okPerson)) return "people";
+  const roles = people.map((p) => p.role);
+  if (new Set(roles).size !== roles.length) return "people";
+  return people.length <= ((ship as Rec).hands as number) ? null : "people";
 }
 
 /** The ids of every island, once `faultInLand` has passed them. */
@@ -264,7 +318,12 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     )
   )
     return "ports";
+  const okBerth = (b: unknown) =>
+    isRecord(b) &&
+    (b.person === null || okPerson(b.person)) &&
+    soon(b.until, game.tick as number, PEOPLE.stays * 2);
   const okPort = ({ makes, lacks, stock, usual, goodwill, ...rest }: Rec) =>
+    (!("berth" in rest) || okBerth(rest.berth)) &&
     upTo(goodwill, 100) &&
     (!("wary" in rest) || soon(rest.wary, game.tick as number, ASSAULT.wary)) &&
     distinct(makes, GOOD_IDS) &&
@@ -401,8 +460,8 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
     upTo(f.moves, f.most) &&
     flag(f.acted) &&
     flag(f.braced) &&
-    count(f.began, HULLS[shipOf(f).kind as HullId].maxHands) &&
-    oneOf(f.out, ["struck", "fled", null]);
+    count(f.began, mostHands(shipOf(f) as unknown as Ship)) &&
+    oneOf(f.out, ["struck", "fled", "sunk", null]);
   if (!fighters.every(okFighter)) return "fighters";
 
   if (!count(turn, fighters.length - 1)) return "battle turn";
@@ -435,7 +494,8 @@ function okNote(note: Rec, fighters: number): boolean {
     case "fired":
       return (
         who(note.at) &&
-        oneOf(note.aim, ["rig", "crew"]) &&
+        oneOf(note.aim, ["hull", "rig", "crew"]) &&
+        (!("by" in note) || oneOf(note.by, ["muskets", "guns", "chaser"])) &&
         [note.shots, note.hits, note.lost].every(amount)
       );
     case "mended":
@@ -444,6 +504,7 @@ function okNote(note: Rec, fighters: number): boolean {
       return who(note.at) && flag(note.won) && [note.lost, note.felled].every(amount);
     case "braced":
     case "struck":
+    case "sank":
     case "fled":
       return true;
     default:

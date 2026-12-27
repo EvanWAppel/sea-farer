@@ -1,7 +1,7 @@
 import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
-import { HULLS } from "../content/hulls";
 import { noGoods } from "./cargo";
+import { mostHands } from "./fittings";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
 import { canAfford, pay } from "./port";
@@ -225,7 +225,7 @@ export function station(game: Game, hands: number): GameEvent[] {
   const { ship } = game;
   const aboard = ship.hands - hands;
   const ashore = holding.garrison + hands;
-  if (aboard < 1 || aboard > HULLS[ship.kind].maxHands || ashore < 0) return refuse("no-hands");
+  if (aboard < 1 || aboard > mostHands(ship) || ashore < 0) return refuse("no-hands");
   ship.hands = aboard;
   holding.garrison = ashore;
   return [];

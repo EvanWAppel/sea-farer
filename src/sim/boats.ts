@@ -14,7 +14,7 @@ import { dist, polar, TAU, type Vec } from "./geometry";
 import { handlingFor } from "./handling";
 import { sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
-import { int, next, pick, type Rng, range } from "./rng";
+import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
 import { weighted } from "./sites";
 import { type Boat, type Game, type GameEvent, isNight, secondsOf, ticksIn } from "./state";
@@ -209,14 +209,20 @@ export function fitOut(
   };
 }
 
-function newName(game: Game, rng: Rng): string {
+const allNames = () => {
   const { first, last } = BOAT_NAMES;
-  const all = first.flatMap((a) => last.map((b) => `${a} ${b}`));
+  return first.flatMap((a) => last.map((b) => `${a} ${b}`));
+};
+
+function newName(game: Game, rng: Rng): string {
   return pick(
     rng,
-    all.filter((name) => game.boats.every((b) => b.name !== name)),
+    allNames().filter((name) => name !== game.called && game.boats.every((b) => b.name !== name)),
   );
 }
+
+/** What the player's first ship is called, on this planet. */
+export const christen = (seed: string): string => pick(seedRng(`ship:${seed}`), allNames());
 
 /** Fill part of a hold with a few kinds of thing. */
 function lade(rng: Rng, cls: BoatClass, ring: Exclude<Ring, "hub">, room: number): Goods {

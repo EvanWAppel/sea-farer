@@ -101,8 +101,16 @@ export const RIG = {
   perCanvas: 12,
 };
 
-/** What fitted gear does. */
-export const GEAR = { holdRoom: 20, sailSpeed: 1.15 };
+export const FLEET = {
+  /** The most ships kept at home, and at any other island with a harbour. */
+  home: 4,
+  away: 2,
+  /** Share of a ship's worth paid for it, sound. Fittings aboard add this share of their goods. */
+  sells: 0.5,
+  /** Hands who go with a prize, as a share of the least it needs. They sail it home slowly. */
+  prize: 0.5,
+  pace: 0.5,
+};
 
 /** Share of speed and turning lost with a full hold. */
 export const FULL_HOLD = 0.25;

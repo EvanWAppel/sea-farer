@@ -1,0 +1,177 @@
+/** Things fitted to ships. Numbers are *start values*, words drafted by Claude for Evan's edit (T-507). */
+import type { HullId, Slot } from "./hulls";
+import type { Effects } from "./trades";
+
+export interface Fitting {
+  name: string;
+  about: string;
+  slot: Slot;
+  /** The most of these one ship can use. 1 if left out. */
+  most?: number;
+  /** The smallest hull that will take it. */
+  least?: HullId;
+  /** Room it adds to the hold, as a share of the hull's own, and never less than FITTED.room. */
+  room?: number;
+  /** Share more hands it makes berths for. */
+  berths?: number;
+  effects?: Partial<Effects>;
+  /** Recovered machinery: found or taken, never made. */
+  found?: true;
+}
+
+export const FITTED = { room: 20 };
+
+export const FITTINGS = {
+  // Arms. What each does in a fight is in battle.ts.
+  muskets: {
+    name: "Muskets",
+    about:
+      "One for each hand aboard. The barrels are ours. The part that makes them go off was found.",
+    slot: "arms",
+  },
+  guns: {
+    name: "Deck guns",
+    about: "They fire to the sides, and hurt the hull. The deck has been spoken to about it.",
+    slot: "arms",
+    most: 5,
+    least: "cutter",
+  },
+  chaser: {
+    name: "A bow chaser",
+    about: "One long gun that points where you are going. It is good to have something in common.",
+    slot: "arms",
+    least: "cutter",
+  },
+  grapnels: {
+    name: "Grapnels",
+    about: "Hooks on ropes. You can board from a hex farther off, and they can stop leaving.",
+    slot: "arms",
+  },
+
+  // Sails.
+  sails: {
+    name: "Better sails",
+    about: "Cut by someone who has met the wind and did not care for it. A seventh faster.",
+    slot: "sails",
+    effects: { speed: 1.15 },
+  },
+  storm: {
+    name: "Storm canvas",
+    about: "Thick, grey and unimpressed. Shot does half as much to it.",
+    slot: "sails",
+    effects: { rigHurt: 0.5 },
+  },
+  lateen: {
+    name: "Lateen rig",
+    about: "Sails closer to the wind, by not telling it.",
+    slot: "sails",
+    effects: { noSail: -12, turn: 1.08 },
+  },
+
+  // Plate.
+  strakes: {
+    name: "Iron strakes",
+    about: "A second hull, for the first one to hide behind. Slower, and glad of it.",
+    slot: "plate",
+    most: 2,
+    effects: { hurt: 0.7, speed: 0.97 },
+  },
+  netting: {
+    name: "Boarding nets",
+    about: "Strung along the rail. Visitors are asked to wait in them.",
+    slot: "plate",
+    effects: { rail: 1.3 },
+  },
+  copper: {
+    name: "Copper bottom",
+    about: "Nothing grows on it. Things have tried, and sent word to the others.",
+    slot: "plate",
+    effects: { speed: 1.06, current: 0.85 },
+  },
+
+  // Holds.
+  hold: {
+    name: "A second hold",
+    about: "It is slightly larger than the space it was put in.",
+    slot: "hold",
+    most: 4,
+    room: 0.25,
+  },
+  bunks: {
+    name: "Bunks",
+    about: "Room for a third more hands. They sleep in shifts, and dream in order.",
+    slot: "hold",
+    berths: 0.33,
+  },
+
+  // Gadgets. Each helps, and each does something else as well.
+  engine: {
+    name: "The quiet engine",
+    about: "Pushes a little, whatever the wind says. Nobody feeds it, and the food goes down.",
+    slot: "gadget",
+    found: true,
+    effects: { thrust: 0.3, appetite: 1.3 },
+  },
+  compass: {
+    name: "The second compass",
+    about: "Points at land you haven't seen. It tugs, and the helm goes with it.",
+    slot: "gadget",
+    found: true,
+    effects: { sight: 1.5, turn: 0.9 },
+  },
+  pump: {
+    name: "The patient pump",
+    about: "Mends the hull while you sleep, out of something. The hold is smaller each time.",
+    slot: "gadget",
+    found: true,
+    effects: { mends: 25, hold: -10 },
+  },
+  scales: {
+    name: "The kind scales",
+    about: "Cargo weighs less by day. At night it asks for some of it back.",
+    slot: "gadget",
+    found: true,
+    effects: { dayWeight: 0.65, nightWeight: 1.15 },
+  },
+  lamp: {
+    name: "The loud lamp",
+    about: "Pirates keep their distance from it. So does whatever you came here to gather.",
+    slot: "gadget",
+    found: true,
+    effects: { pirates: 0.55, unease: 1.3 },
+  },
+  hook: {
+    name: "The other anchor",
+    about: "Holds in water that nothing holds in. It remembers the current, and brings some along.",
+    slot: "gadget",
+    found: true,
+    effects: { anchor: 1.8, current: 1.15 },
+  },
+  glass: {
+    name: "The slow glass",
+    about: "Through it, shot arrives late, on both sides.",
+    slot: "gadget",
+    found: true,
+    effects: { dodge: 0.8, aim: 0.92 },
+  },
+  hands: {
+    name: "The spare hands",
+    about: "A box of them. They know ropes. Best not to count them after dark.",
+    slot: "gadget",
+    found: true,
+    effects: { needs: 0.7, sight: 0.9 },
+  },
+} as const satisfies Record<string, Fitting>;
+
+export type FittingId = keyof typeof FITTINGS;
+export const FITTING_IDS = Object.keys(FITTINGS) as FittingId[];
+/** The ones that can only be found. */
+export const GADGET_IDS = FITTING_IDS.filter((id) => FITTINGS[id].slot === "gadget");
+
+/** Where gadgets turn up. */
+export const GADGETS = {
+  /** Chance of one with each load from a wreck once it is uneasy, by ring. */
+  wreck: { inner: 0.02, middle: 0.05, rim: 0.08 },
+  /** Chance that another boat has one fitted, by ring. */
+  boat: { hub: 0, inner: 0.02, middle: 0.06, rim: 0.15 },
+} as const;

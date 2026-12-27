@@ -132,7 +132,7 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
     const can = !you.acted && says !== null;
     return { id, key, name, act, can, says: you.acted ? why.acted : (says ?? not) };
   };
-  const fire = (aim: Aim, key: string) => {
+  const fire = (aim: Exclude<Aim, "hull">, key: string) => {
     const armed = isArmed(ship);
     const odds = armed ? shotOdds(game, 0, at, aim) : null;
     const not = !armed ? why.unarmed : away > MUSKETS.range ? why.far : why.blocked;

@@ -15,6 +15,7 @@ import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
 import { atEdge, clearWaterNear, fieldAround, onMap } from "./field";
+import { mostHands } from "./fittings";
 import { chooseAct } from "./foe";
 import { handsShare, rigShare } from "./handling";
 import {
@@ -51,7 +52,7 @@ import {
   type Step,
   ticksIn,
 } from "./state";
-import { effectsOf } from "./trades";
+import { effectsWith } from "./trades";
 
 /** Where a ship is and which way it points. */
 export type Pose = Pick<Fighter, "at" | "facing">;
@@ -639,7 +640,7 @@ export function spoilsRoom(game: Game, choose: Spoils): number {
   if (choose === "loot") return Math.max(0, capacity(game) - weightOf(game.ship.hold));
   if (choose !== "commandeer") return 0;
   const { ship } = beaten(game).boat;
-  return Math.max(0, roomIn(ship) + effectsOf(game).hold - weightOf(ship.hold));
+  return Math.max(0, roomIn(ship) + effectsWith(game, ship).hold - weightOf(ship.hold));
 }
 
 /** Decide what becomes of the beaten ship, moving `take` across from whichever is left behind. */
@@ -684,7 +685,7 @@ function moveAboard(game: Game, boat: Boat): void {
   const { x, y, heading, hands, hungry, meal, gear } = game.ship;
   const { ship } = boat;
   if (gear.includes("muskets") && !isArmed(ship)) ship.gear.push("muskets");
-  const aboard = Math.min(hands, HULLS[ship.kind].maxHands);
+  const aboard = Math.min(hands, mostHands(ship));
   Object.assign(ship, { x, y, heading, hungry, meal, hands: aboard, rudder: 0 });
   game.ship = ship;
 }

@@ -267,6 +267,10 @@ export const REFUSED = {
   "no-hands": "There is nobody to spare for that.",
   built: "There is one here already.",
   "no-room": "There is no more room for it ashore.",
+  "too-small": "This hull is too small for one. It has offered to try.",
+  "no-slot": "There is nowhere left to put it. Take something off first.",
+  "no-yard": "That needs a shipyard, and more slope than there is here.",
+  "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

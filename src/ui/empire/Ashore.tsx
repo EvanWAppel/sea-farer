@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ashoreOn, handsWanted, nameOf, worstOn } from "../../app/empire";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
-import { HULLS } from "../../content/hulls";
 import { PORT } from "../../content/text";
+import { mostHands } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
 import { depotHere } from "../../sim/holdings";
 import { inPort, portHere } from "../../sim/port";
@@ -120,8 +120,8 @@ function HowItStands({ game, holding }: { game: Game; holding: Holding }) {
 /** Hands ashore, and moving them between here and the boat. */
 function Garrison({ game, holding, order }: OnIsland) {
   const { garrison } = holding;
-  const { hands, kind } = game.ship;
-  const full = hands >= HULLS[kind].maxHands;
+  const { hands } = game.ship;
+  const full = hands >= mostHands(game.ship);
   return (
     <section aria-label={ASHORE.hands}>
       <h3>{ASHORE.hands}</h3>

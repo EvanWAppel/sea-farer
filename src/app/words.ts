@@ -42,8 +42,9 @@ export function endingOf(game: Game, held: HeldTrade): string {
 }
 
 /** How many days the provisions aboard will last. */
-export function foodDays({ ship, trades }: Game): number {
-  return ship.hold.provisions / (ship.hands * CREW.eats * effectsOf({ trades }).appetite);
+export function foodDays(game: Game): number {
+  const { hands, hold } = game.ship;
+  return hold.provisions / (hands * CREW.eats * effectsOf(game).appetite);
 }
 
 /** Compass degrees, clockwise from the top of the chart. */

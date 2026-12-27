@@ -1,9 +1,9 @@
 import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
-import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { barToFit, mostHands } from "./fittings";
 import { depotHere, inReach, shelve, unload } from "./holdings";
 import type { Port } from "./market";
 import { type Game, type GameEvent, refuse, ticksIn } from "./state";
@@ -69,7 +69,7 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
   return [];
 }
 
-/** Whether this is gear the ship already carries. */
+/** Whether this makes a fitting the ship has already. */
 export function isFitted(game: Game, id: RecipeId): boolean {
   const { makes }: Recipe = RECIPES[id];
   return "gear" in makes && game.ship.gear.includes(makes.gear);
@@ -79,7 +79,6 @@ export function craft(game: Game, id: RecipeId): GameEvent[] {
   const depot = depotHere(game);
   if (!depot?.workshop) return refuse("not-in-port");
   if (depot.job) return refuse("busy");
-  if (isFitted(game, id)) return refuse("fitted");
   const recipe: Recipe = RECIPES[id];
   if (!canAfford(game, recipe.needs)) return refuse("short");
   pay(game, recipe.needs);
@@ -98,7 +97,8 @@ export function collect(game: Game): GameEvent[] {
   const place = depot.holding ?? game;
   const { makes }: Recipe = RECIPES[job.recipe];
   if ("gear" in makes) {
-    if (!isFitted(game, job.recipe)) game.ship.gear.push(makes.gear);
+    // What the ship has no use for waits in the locker, perhaps for another ship.
+    (barToFit(game.ship, makes.gear) === null ? game.ship.gear : game.locker).push(makes.gear);
     place.job = null;
   } else if (!unload(place, depot.room)) return [];
   return [{ type: "job-done", recipe: job.recipe }];
@@ -182,7 +182,7 @@ function mend({ ship }: Game, hull: number, rig: number): void {
 
 export function hire(game: Game): GameEvent[] {
   if (!inPort(game)) return refuse("not-in-port");
-  if (game.ship.hands >= HULLS[game.ship.kind].maxHands) return refuse("crew-full");
+  if (game.ship.hands >= mostHands(game.ship)) return refuse("crew-full");
   const bill = hireBill(game);
   if ("coin" in bill) {
     if (game.coin < bill.coin) return refuse("no-coin");

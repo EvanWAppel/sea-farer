@@ -29,6 +29,29 @@ export const NO_EFFECTS = {
   hold: 0,
   /** Adds degrees to the no-sail zone. */
   noSail: 0,
+  /** Adds a push that needs no wind, as a share of the hull's top speed. */
+  thrust: 0,
+  /** Adds hull points mended in a day at sea, up to what a patch can do. */
+  mends: 0,
+  /** Multiplies the current an anchor will hold in. */
+  anchor: 1,
+  /** Multiplies how fast sites take notice. */
+  unease: 1,
+  /** Multiplies how far off pirates give chase. */
+  pirates: 1,
+  /** Multiplies the hands it takes to sail properly. */
+  needs: 1,
+  /** Multiplies damage to the sails. */
+  rigHurt: 1,
+  /** Multiplies the chance that a shot of ours hits, and that one of theirs does. */
+  aim: 1,
+  dodge: 1,
+  /** Multiplies how hard we are to board. */
+  rail: 1,
+  /** Multiplies what mending does in a fight. */
+  repair: 1,
+  /** Multiplies the share of our hands lost in a fight. */
+  fells: 1,
 };
 
 export type Effects = typeof NO_EFFECTS;

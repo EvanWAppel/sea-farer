@@ -102,7 +102,7 @@ export class Session {
   /** What has happened in the fight but hasn't been shown yet. */
   pending: BattleNote[] = [];
   /** How the fight ended, once it has, until the player has seen it and moved on. */
-  ended: "lost" | "fled" | "they-fled" | null = null;
+  ended: "lost" | "fled" | "they-fled" | "they-sank" | null = null;
   #risk: EdgeRisk = "none";
   /** The game as it was before the order being carried out, if that could start a fight. */
   #prior: Game | null = null;
@@ -294,6 +294,14 @@ export class Session {
       case "region-won":
       case "region-lost":
         this.#news.push(event);
+        break;
+      // Their notices come with the screens (T-501 to T-506).
+      case "launched":
+      case "brought-in":
+      case "found-gadget":
+      case "signed-on":
+      case "person-lost":
+      case "unpaid":
         break;
       default: {
         const unheard: never = event;

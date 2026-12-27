@@ -1,5 +1,6 @@
 import { CLAIM } from "../content/holdings";
 import { HULL, RIG, START } from "../content/tuning";
+import { christen } from "./boats";
 import { noGoods } from "./cargo";
 import { faultInLand, findFault, isRecord, type Rec } from "./faults";
 import { makePorts } from "./market";
@@ -9,7 +10,7 @@ import type { Game } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const APP = "sea-farer";
 
@@ -22,6 +23,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   1: growPlanet,
   2: addOthers,
   3: addHoldings,
+  4: addFleet,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -52,7 +54,8 @@ function growPlanet(old: unknown): unknown {
   const planet = game.world as unknown as World;
   planet.sites = makeSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
-  lookAround(game as unknown as Game);
+  // It looks with everything aboard, and there were no people yet.
+  lookAround({ ...game, people: [] } as unknown as Game);
   return game;
 }
 
@@ -82,6 +85,12 @@ function addHoldings(old: unknown): unknown {
   if (!isRecord(old) || !isRecord(old.world) || !Array.isArray(old.world.ports)) return old;
   const ports = old.world.ports.map((p) => (isRecord(p) ? { ...p, goodwill: CLAIM.starts } : p));
   return { ...old, world: { ...old.world, ports }, stake: null, holdings: [] };
+}
+
+/** Version 5 let the player keep several ships, change what is fitted, and know some of the crew. */
+function addFleet(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  return { ...old, called: christen(String(old.seed)), laidUp: [], locker: [], people: [] };
 }
 
 export class SaveError extends Error {}

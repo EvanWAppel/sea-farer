@@ -231,7 +231,7 @@ export interface Report {
   stuck: string | null;
   /** Meetings with pirates that ended in paying. */
   tolls: number;
-  fights: Record<"won" | "lost" | "fled" | "they-fled", number>;
+  fights: Record<"won" | "lost" | "fled" | "they-fled" | "they-sank", number>;
   /** Minutes until it took a bigger ship, or null if it never did. */
   bigger: number | null;
   coin: number;
@@ -258,7 +258,7 @@ export function play(
     knocks: 0,
     stuck: null,
     tolls: 0,
-    fights: { won: 0, lost: 0, fled: 0, "they-fled": 0 },
+    fights: { won: 0, lost: 0, fled: 0, "they-fled": 0, "they-sank": 0 },
     bigger: null,
     coin: 0,
   };

@@ -91,6 +91,31 @@ export const WRECKAGE: Record<HullId, readonly (readonly [Good, number])[]> = {
     ["planks", 5],
     ["canvas", 4],
   ],
+  sloop: [
+    ["salvage", 6],
+    ["metal", 5],
+    ["planks", 8],
+    ["canvas", 8],
+  ],
+  brig: [
+    ["salvage", 9],
+    ["metal", 9],
+    ["planks", 16],
+    ["canvas", 10],
+  ],
+  frigate: [
+    ["salvage", 16],
+    ["metal", 20],
+    ["planks", 24],
+    ["canvas", 14],
+  ],
+  leviathan: [
+    ["glow", 10],
+    ["salvage", 30],
+    ["metal", 34],
+    ["planks", 40],
+    ["canvas", 24],
+  ],
 };
 
 /** How the computer fights. */

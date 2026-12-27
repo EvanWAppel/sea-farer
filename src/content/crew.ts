@@ -1,0 +1,148 @@
+/** People with names. Numbers are *start values*, words drafted by Claude for Evan's edit (T-507). */
+import type { Effects } from "./trades";
+
+export interface Role {
+  name: string;
+  about: string;
+  /** Coin a day. */
+  wage: number;
+  effects: Partial<Effects>;
+}
+
+/** What somebody signs on to do. One of each at most. */
+export const ROLES = {
+  gunner: {
+    name: "Gunner",
+    about: "More of your shots go where they were sent.",
+    wage: 4,
+    effects: { aim: 1.15 },
+  },
+  carpenter: {
+    name: "Carpenter",
+    about: "Mends half as much again in a fight, and a little every day.",
+    wage: 3,
+    effects: { repair: 1.5, mends: 6 },
+  },
+  pilot: {
+    name: "Pilot",
+    about: "Sails closer to the wind, and turns sooner.",
+    wage: 4,
+    effects: { noSail: -5, turn: 1.12 },
+  },
+  cook: {
+    name: "Cook",
+    about: "Makes the provisions last. Nobody asks how, twice.",
+    wage: 2,
+    effects: { appetite: 0.75 },
+  },
+  surgeon: {
+    name: "Surgeon",
+    about: "A third of those who would have been lost in a fight aren't.",
+    wage: 4,
+    effects: { fells: 0.67 },
+  },
+  bosun: {
+    name: "Bosun",
+    about: "The ship sails properly with a quarter fewer hands.",
+    wage: 3,
+    effects: { needs: 0.75 },
+  },
+  forager: {
+    name: "Forager",
+    about: "The crew gathers a fifth faster, and says thank you to things.",
+    wage: 3,
+    effects: { gather: 1.2, unease: 0.9 },
+  },
+} as const satisfies Record<string, Role>;
+export type RoleId = keyof typeof ROLES;
+export const ROLE_IDS = Object.keys(ROLES) as RoleId[];
+
+export interface Trait {
+  /** Follows a name: "Ada Quill, who hums". */
+  about: string;
+  effects: Partial<Effects>;
+  /** Multiplies the wage. */
+  wage?: number;
+}
+
+/** What else is true of them. Small, and not always welcome. */
+export const TRAITS = {
+  hums: { about: "who hums, and is hummed back to", effects: { unease: 1.05 } },
+  hungry: { about: "who eats for a friend", effects: { appetite: 1.08 } },
+  frugal: { about: "who has never been seen to eat", effects: { appetite: 0.95 } },
+  sharp: { about: "who sees things first, and says so", effects: { sight: 1.08 } },
+  heavy: { about: "who travels with an anvil", effects: { hold: -4 } },
+  tidy: { about: "who folds everything, including rope", effects: { hold: 5 } },
+  brave: { about: "who goes first over the rail", effects: { rail: 1.06 } },
+  noble: { about: "who used to be owed money by a king", effects: {}, wage: 1.4 },
+  cheap: { about: "who is hiding, and will work for less", effects: {}, wage: 0.6 },
+  swift: { about: "who is in a hurry to be elsewhere", effects: { speed: 1.02 } },
+  dreams: { about: "who dreams the weather, a day late", effects: { noSail: -1 } },
+  leans: { about: "who leans, so the ship does", effects: { turn: 0.97 } },
+} as const satisfies Record<string, Trait>;
+export type TraitId = keyof typeof TRAITS;
+export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
+
+export const PEOPLE = {
+  /** Coin to sign somebody on, as days of their wage. */
+  signOn: 8,
+  /** Share of ports with somebody looking for a berth, and the days until somebody else is. */
+  share: 0.6,
+  stays: 6,
+  /** Days they will go unpaid before they leave at the next port. */
+  patience: 3,
+  /** Days of pay owed at most, so that a long voyage home isn't ruin. */
+  owed: 10,
+} as const;
+
+export const PEOPLE_NAMES = {
+  first: [
+    "Ada",
+    "Bram",
+    "Cass",
+    "Dov",
+    "Esme",
+    "Finch",
+    "Greer",
+    "Hob",
+    "Ines",
+    "Jory",
+    "Kit",
+    "Lorne",
+    "Mabel",
+    "Nils",
+    "Odile",
+    "Perrin",
+    "Quill",
+    "Rook",
+    "Sorrel",
+    "Tamsin",
+    "Ulla",
+    "Vesper",
+    "Wren",
+    "Yusra",
+    "Zeb",
+  ],
+  last: [
+    "Underlay",
+    "Marrow",
+    "Tidewater",
+    "Pell",
+    "Oddfellow",
+    "Lantern",
+    "Grieve",
+    "Halfpenny",
+    "Saltmarsh",
+    "Thursday",
+    "Wick",
+    "Farthing",
+    "Crane",
+    "Bellweather",
+    "Notwithstanding",
+    "Loom",
+    "Hatchet",
+    "Parsnip",
+    "Vane",
+    "Undertow",
+  ],
+} as const;

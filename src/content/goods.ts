@@ -1,3 +1,5 @@
+import { FITTINGS, type FittingId } from "./fittings";
+
 /** Goods and recipes. Names and descriptions drafted by Claude for Evan's edit (T-208). */
 
 /** `value` is what one is worth in coin where it is neither short nor plentiful. */
@@ -18,7 +20,7 @@ export type Goods = Record<Good, number>;
 export const GOOD_IDS = Object.keys(GOODS) as Good[];
 
 /** Things fitted to a ship. */
-export type Gear = "hold" | "sails" | "muskets";
+export type Gear = FittingId;
 
 export interface Recipe {
   name: string;
@@ -51,26 +53,88 @@ export const RECIPES = {
     makes: { good: "metal", amount: 3 },
   },
   hold: {
-    name: "A second hold",
-    about: "Twenty more to carry. It is slightly larger than the space it was put in.",
+    name: FITTINGS.hold.name,
+    about: FITTINGS.hold.about,
     needs: { planks: 8, metal: 2 },
     days: 1,
     makes: { gear: "hold" },
   },
+  bunks: {
+    name: FITTINGS.bunks.name,
+    about: FITTINGS.bunks.about,
+    needs: { planks: 8, canvas: 4 },
+    days: 1,
+    makes: { gear: "bunks" },
+  },
   sails: {
-    name: "Better sails",
-    about: "Cut by someone who has met the wind and did not care for it. A seventh faster.",
+    name: FITTINGS.sails.name,
+    about: FITTINGS.sails.about,
     needs: { canvas: 6, planks: 2 },
     days: 1,
     makes: { gear: "sails" },
   },
+  storm: {
+    name: FITTINGS.storm.name,
+    about: FITTINGS.storm.about,
+    needs: { canvas: 10, metal: 1 },
+    days: 1,
+    makes: { gear: "storm" },
+  },
+  lateen: {
+    name: FITTINGS.lateen.name,
+    about: FITTINGS.lateen.about,
+    needs: { canvas: 8, planks: 4 },
+    days: 1,
+    makes: { gear: "lateen" },
+  },
   muskets: {
-    name: "Muskets",
-    about:
-      "One for each hand aboard. The barrels are ours. The part that makes them go off was found.",
+    name: FITTINGS.muskets.name,
+    about: FITTINGS.muskets.about,
     needs: { metal: 5, planks: 3, salvage: 2 },
     days: 1,
     makes: { gear: "muskets" },
+  },
+  guns: {
+    name: FITTINGS.guns.name,
+    about: FITTINGS.guns.about,
+    needs: { metal: 12, planks: 4, salvage: 1 },
+    days: 1.5,
+    makes: { gear: "guns" },
+  },
+  chaser: {
+    name: FITTINGS.chaser.name,
+    about: FITTINGS.chaser.about,
+    needs: { metal: 9, salvage: 2 },
+    days: 1.5,
+    makes: { gear: "chaser" },
+  },
+  grapnels: {
+    name: FITTINGS.grapnels.name,
+    about: FITTINGS.grapnels.about,
+    needs: { metal: 4, fibre: 6 },
+    days: 0.5,
+    makes: { gear: "grapnels" },
+  },
+  strakes: {
+    name: FITTINGS.strakes.name,
+    about: FITTINGS.strakes.about,
+    needs: { metal: 12, planks: 4 },
+    days: 2,
+    makes: { gear: "strakes" },
+  },
+  netting: {
+    name: FITTINGS.netting.name,
+    about: FITTINGS.netting.about,
+    needs: { fibre: 10, canvas: 4 },
+    days: 0.5,
+    makes: { gear: "netting" },
+  },
+  copper: {
+    name: FITTINGS.copper.name,
+    about: FITTINGS.copper.about,
+    needs: { metal: 10, salvage: 2 },
+    days: 2,
+    makes: { gear: "copper" },
   },
 } as const satisfies Record<string, Recipe>;
 

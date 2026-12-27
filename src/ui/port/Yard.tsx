@@ -1,8 +1,8 @@
 import { listGoods, wordsFor } from "../../app/words";
-import { HULLS } from "../../content/hulls";
 import { PORT_WORDS } from "../../content/ports";
 import { PORT, SHIP } from "../../content/text";
 import { CREW } from "../../content/tuning";
+import { mostHands } from "../../sim/fittings";
 import { canAfford, repairBill, toHand } from "../../sim/port";
 import type { Section } from "./section";
 
@@ -15,7 +15,7 @@ export function Yard({ game, order }: Section) {
   // Mending goes as far as the goods do, so some of either is enough to start.
   const some = (good: "timber" | "canvas") => bill[good] > 0 && toHand(game, good) > 0;
   const needs = listGoods({ timber, canvas });
-  const full = ship.hands >= HULLS[ship.kind].maxHands;
+  const full = ship.hands >= mostHands(ship);
   return (
     <section aria-label={PORT.ship}>
       <h3>{PORT.ship}</h3>

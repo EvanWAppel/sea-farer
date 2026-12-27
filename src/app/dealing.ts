@@ -1,6 +1,7 @@
 import { WRECKAGE } from "../content/battle";
 import { LOOKS } from "../content/boats";
-import { GOOD_IDS, GOODS, type Good, type Goods, RECIPES } from "../content/goods";
+import { FITTINGS } from "../content/fittings";
+import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import type { HullId } from "../content/hulls";
 import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
@@ -114,7 +115,7 @@ export function loadWeight(load: Partial<Goods>): number {
 export function gearLeft(old: Pick<Ship, "gear">, next: Pick<Ship, "gear">): string[] {
   return old.gear
     .filter((g) => g !== "muskets" && !next.gear.includes(g))
-    .map((g) => RECIPES[g].name.toLowerCase());
+    .map((g) => FITTINGS[g].name.toLowerCase());
 }
 
 /** What floats up from a ship of this kind, and how much of it there is room to take aboard. */

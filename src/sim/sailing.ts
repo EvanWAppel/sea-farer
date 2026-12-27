@@ -41,6 +41,8 @@ export interface Handling {
   current: number;
   /** Degrees either side of the wind where the sails go slack. */
   noSail: number;
+  /** Push that needs no wind, as a share of top speed. Only the anchor stops it. */
+  thrust: number;
 }
 
 export interface Impact {
@@ -78,9 +80,9 @@ function ease(from: number, to: number, seconds: number): number {
   return from + (to - from) * (1 - Math.exp(-DT / seconds));
 }
 
-export function canAnchor(at: Vec): boolean {
+export function canAnchor(at: Vec, holds = 1): boolean {
   const c = currentAt(at);
-  return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit;
+  return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit * holds;
 }
 
 /** Advance the ship one tick. Returns what it just ran into, if it did. */
@@ -93,7 +95,9 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
 
   const wind = windAt(world.wind, ship, time);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
-  const target = HULLS[ship.kind].speed * (HELM.sails[ship.sail] as number) * power;
+  const set = HELM.sails[ship.sail] as number;
+  // An engine helps most when the wind helps least, and stops with the sails furled.
+  const target = HULLS[ship.kind].speed * set * Math.max(power, how.thrust);
   ship.speed = ease(ship.speed, target, target > ship.speed ? HELM.gather : HELM.coast);
 
   steer(ship, how);

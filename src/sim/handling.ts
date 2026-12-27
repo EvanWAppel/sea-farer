@@ -1,16 +1,23 @@
 import { BONUSES } from "../content/holdings";
-import { HULLS } from "../content/hulls";
-import { type Effects, NO_EFFECTS } from "../content/trades";
-import { CREW, FULL_HOLD, GEAR, HULL, NO_SAIL, RIG } from "../content/tuning";
+import { HULLS, type HullId } from "../content/hulls";
+import type { Effects } from "../content/trades";
+import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG } from "../content/tuning";
 import { loadOf } from "./cargo";
 import { hasBonus } from "./regions";
 import type { Handling, Ship } from "./sailing";
 import { type Game, isNight } from "./state";
-import { effectsOf } from "./trades";
+import { effectsAboard, effectsOf } from "./trades";
+
+/** Fewer hands than this and the ship can't be sailed properly. */
+export const leastHands = (kind: HullId, { needs }: Pick<Effects, "needs">): number =>
+  Math.max(1, Math.round(HULLS[kind].minHands * needs));
 
 /** Share of full speed left with this few hands aboard. */
-export function handsShare(ship: Pick<Ship, "kind" | "hands">): number {
-  return Math.max(CREW.short, Math.min(1, ship.hands / HULLS[ship.kind].minHands));
+export function handsShare(
+  ship: Pick<Ship, "kind" | "hands" | "gear">,
+  effects: Effects = effectsAboard(ship),
+): number {
+  return Math.max(CREW.short, Math.min(1, ship.hands / leastHands(ship.kind, effects)));
 }
 
 /** Share of full speed the sails can still give. */
@@ -19,16 +26,20 @@ export function rigShare(ship: Pick<Ship, "rig">): number {
 }
 
 /** How any ship handles, from the state it is in and whatever strange things are aboard. */
-export function handlingFor(ship: Ship, night: boolean, effects: Effects = NO_EFFECTS): Handling {
+export function handlingFor(
+  ship: Ship,
+  night: boolean,
+  effects: Effects = effectsAboard(ship),
+): Handling {
   const laden = 1 - FULL_HOLD * loadOf(ship, effects, night);
-  const crew = (ship.hungry ? CREW.hungry : 1) * handsShare(ship);
-  const sails = (ship.gear.includes("sails") ? GEAR.sailSpeed : 1) * rigShare(ship);
+  const crew = (ship.hungry ? CREW.hungry : 1) * handsShare(ship, effects);
   const hull = ship.hull < HULL.holed ? HULL.drag : 1;
   return {
-    speed: effects.speed * laden * crew * sails * hull,
+    speed: effects.speed * laden * crew * rigShare(ship) * hull,
     turn: effects.turn * laden * crew,
     current: effects.current,
     noSail: NO_SAIL + effects.noSail,
+    thrust: effects.thrust,
   };
 }
 

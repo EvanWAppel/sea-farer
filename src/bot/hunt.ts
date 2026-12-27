@@ -6,6 +6,7 @@ import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { battleOf, spoilsRoom } from "../sim/battle";
 import { boatsInSight, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
+import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
@@ -87,12 +88,12 @@ function best(from: Goods, room: number): Goods {
 
 /** Whether a port could put something right. Without coin or cargo to sell, none can. */
 function needsPort({ ship, coin }: Game): boolean {
-  const { maxHands, minHands } = HULLS[ship.kind];
+  const { minHands } = HULLS[ship.kind];
   const cargo = GOOD_IDS.some((g) => g !== "provisions" && ship.hold[g] > 0);
   if (coin < PORTS.signOn && !cargo) return false;
   const full = weightOf(ship.hold) > roomIn(ship) * 0.8;
   const worn = ship.hull < HULL.max * 0.6 || ship.rig < RIG.max * 0.6;
-  const thin = ship.hands < Math.min(maxHands, minHands + 3);
+  const thin = ship.hands < Math.min(mostHands(ship), minHands + 3);
   return worn || thin || full || ship.hold.provisions < ship.hands;
 }
 
@@ -131,7 +132,7 @@ function ashore(game: Game): Command[] {
   const bill = repairBill(game);
   if ("coin" in bill && bill.coin > 0 && coin > 0) return [{ type: "repair" }];
   const hand = hireBill(game);
-  if ("coin" in hand && coin >= hand.coin && ship.hands < HULLS[ship.kind].maxHands)
+  if ("coin" in hand && coin >= hand.coin && ship.hands < mostHands(ship))
     return [{ type: "hire" }];
   return [];
 }

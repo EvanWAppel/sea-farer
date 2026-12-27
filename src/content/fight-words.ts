@@ -147,8 +147,14 @@ export const BATTLE = {
     lost: "That was the ship. The sea has it now, or they do. It comes to the same.",
     fled: "You are away. They are still shouting. At this distance it sounds like advice.",
     "they-fled": "They have gone over the edge of the map. Nobody has gone after to see.",
+    "they-sank": "They have gone down. What they didn't need is floating.",
   },
-  onward: { lost: "Swim", fled: "Back to sea", "they-fled": "Back to sea" },
+  onward: {
+    lost: "Swim",
+    fled: "Back to sea",
+    "they-fled": "Back to sea",
+    "they-sank": "Back to sea",
+  },
 } as const;
 
 /** The log of a fight. Each entry has your side of it and theirs. */
@@ -176,6 +182,12 @@ export const FOUGHT = {
       `${hits} of your ${shots} shots go through the sails. They are ${lost}% worse for it.`,
     them: (who: string, hits: number, shots: number, lost: number) =>
       `${hits} of the ${who}'s ${shots} shots go through your sails: ${lost}% worse.`,
+  },
+  hull: {
+    you: (hits: number, shots: number, lost: number) =>
+      `${hits} of your ${shots} shots go into the hull. It is ${lost}% worse for it.`,
+    them: (who: string, hits: number, shots: number, lost: number) =>
+      `${hits} of the ${who}'s ${shots} shots go into your hull: ${lost}% worse.`,
   },
   grazed: {
     you: (hits: number) =>
@@ -215,6 +227,10 @@ export const FOUGHT = {
     you: () => "You give up the ship.",
     them: (who: string) => `The ${who} gives up. Somebody lowers the flag, and folds it.`,
   },
+  sank: {
+    you: () => "The ship goes down.",
+    them: (who: string) => `The ${who} goes down, stern last, like somebody taking the stairs.`,
+  },
   fled: {
     you: () => "You run for the edge of the map, and keep running.",
     them: (who: string) => `The ${who} leaves over the edge of the map.`,
@@ -234,6 +250,7 @@ export const FLASH = {
   missed: "missed",
   hit: "hit",
   sails: (n: number) => `sails −${n}%`,
+  hull: (n: number) => `hull −${n}%`,
   hands: (n: number) => `−${hands(n)}`,
   braced: "braced",
   mended: (n: number) => `+${n}%`,
@@ -250,6 +267,11 @@ export const SPOILS_WORDS = {
       name: "Loot it",
       does: "Take their coin and what you can carry, and let them go.",
       costs: "They will remember you.",
+    },
+    send: {
+      name: "Send it home",
+      does: "Some of your crew sail it to your harbour, where it waits for you.",
+      costs: "The hands who go with it, until you are next there. Its cargo goes too.",
     },
     commandeer: {
       name: "Take the ship",
@@ -299,6 +321,7 @@ export const SPOILS_WORDS = {
     loot: "You have their things. They have their ship. Both of you are pretending this was trade.",
     commandeer: "You move your things across. The old boat drifts off without looking back.",
     sink: "It goes down quite calmly, as if it had somewhere to be.",
+    send: "Some of your crew take it home, slowly. They have promised not to rename it.",
     release: "You let them go. They wave, uncertainly, for longer than they need to.",
   },
 } as const;

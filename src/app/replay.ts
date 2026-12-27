@@ -101,6 +101,7 @@ export function showNote(scene: Scene, note: BattleNote): void {
     case "fired": {
       const hit = fighterIn(scene, note.at);
       if (note.aim === "rig") hit.rig = Math.max(0, hit.rig - note.lost);
+      else if (note.aim === "hull") hit.hull = Math.max(0, hit.hull - note.lost);
       else hit.hands = Math.max(0, hit.hands - note.lost);
       return;
     }
@@ -122,6 +123,9 @@ export function showNote(scene: Scene, note: BattleNote): void {
     case "struck":
     case "fled":
       fighterIn(scene, note.who).out = note.what;
+      return;
+    case "sank":
+      fighterIn(scene, note.who).out = "sunk";
       return;
   }
 }

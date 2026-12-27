@@ -155,7 +155,7 @@ function notice(game: Game, site: Site): GameEvent[] {
   const ring = ringOf(game, site);
   const before = moodOf(site);
   // The first load after the last warning is always safe, to leave time to act on it.
-  const load = 1 / UNEASE.patience[ring];
+  const load = effectsOf(game).unease / UNEASE.patience[ring];
   const fair = site.unease - load >= UNEASE.uneasy;
   // Fractions added up fall a hair short of 1, which would allow one load too many.
   site.unease = site.unease + load > 1 - load / 2 ? 1 : site.unease + load;

@@ -2,13 +2,15 @@ import { HULLS } from "../content/hulls";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { newShip } from "./berth";
-import { passBoats } from "./boats";
+import { christen, passBoats } from "./boats";
 import { noGoods } from "./cargo";
+import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { handlingOf } from "./handling";
 import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
+import { dismiss, passPeople, signOn } from "./people";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
 import { assault, passRaids, settleStake } from "./raids";
 import { seedRng } from "./rng";
@@ -60,6 +62,10 @@ export function newGame(name: string): Game {
     battle: null,
     stake: null,
     holdings: [],
+    called: christen(seed),
+    laidUp: [],
+    locker: [],
+    people: [],
   };
   home.seen = true;
   lookAround(game);
@@ -96,7 +102,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
         weighAnchor(game);
         return [];
       }
-      if (!canAnchor(ship)) return [{ type: "anchor-dragged" }];
+      if (!canAnchor(ship, effectsOf(game).anchor)) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       // Anchoring at a place to work means getting to work. A finished job is handed over even if
@@ -153,6 +159,20 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return station(game, command.hands);
     case "build":
       return build(game, command.building);
+    case "build-ship":
+      return buildShip(game, command.hull);
+    case "take-ship":
+      return takeShip(game, command.which);
+    case "sell-ship":
+      return sellShip(game, command.which);
+    case "fit":
+      return putOn(game, command.gear);
+    case "unfit":
+      return takeOff(game, command.gear);
+    case "sign-on":
+      return signOn(game);
+    case "dismiss":
+      return dismiss(game, command.role);
     case "abandon":
       return abandon(game, command.island);
   }
@@ -202,6 +222,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     passSites(game, days);
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
+    events.push(...passPeople(game, days), ...passFleet(game));
     lookAround(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
