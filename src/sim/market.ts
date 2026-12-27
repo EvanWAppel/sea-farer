@@ -23,8 +23,6 @@ export interface Port {
   usual: Goods;
   /** What it thinks of the player, from 0 to 100. */
   goodwill: number;
-  /** The tick until which its militia is ready for the player, having seen them off once. */
-  wary?: number;
   /** Somebody looking for a berth, or nobody, until this tick. Left out until it is first asked. */
   berth?: { person: Person | null; until: number };
 }
@@ -156,16 +154,17 @@ export function quote(port: Port, good: Good, way: Way, amount: number): number 
 
 /** Change what a port thinks of the player, by this many points. */
 export function warm(port: Port, by: number): void {
-  port.goodwill = Math.min(100, Math.max(0, port.goodwill + by));
+  port.goodwill = Math.min(CLAIM.most, Math.max(-CLAIM.most, port.goodwill + by));
 }
 
 /**
- * Trade is good for goodwill, and bringing what a port lacks is better. Taking that away again takes
- * the extra back, or one crate could be sold to them all day.
+ * A port likes being sold what it doesn't make, what it lacks most of all, and being bought what it
+ * does make. The other way round it minds as much, or one crate could go back and forth all day.
  */
 function please(port: Port, good: Good, way: Way, coin: number): void {
-  warm(port, coin * CLAIM.trade);
-  if (port.lacks.includes(good)) warm(port, coin * CLAIM.wanted * (way === "sell" ? 1 : -1));
+  const liked = port.makes.includes(good) === (way === "buy");
+  const rate = CLAIM.trade + (port.lacks.includes(good) ? CLAIM.wanted : 0);
+  warm(port, coin * rate * (liked ? 1 : -1));
 }
 
 export function buy(game: Game, good: Good, amount: number): GameEvent[] {

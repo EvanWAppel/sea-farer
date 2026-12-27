@@ -162,6 +162,8 @@ export const MARKET = {
   unwanted: "not wanted",
   broke: "no coin",
   full: "no room",
+  /** One costs more than you have. */
+  poor: (coin: number) => `needs ${coin} coin`,
   /** Plenty of it here, or none to speak of. */
   cheap: "cheap",
   dear: "dear",
@@ -263,7 +265,7 @@ export const REFUSED = {
   "not-now": "That can't be done now.",
   "not-yours": "This place isn't yours. It has been quite clear about it.",
   goodwill: "They don't know you well enough. Trade with them first.",
-  "on-guard": "They are ready for you this time. Give them a few days to get tired of it.",
+  "on-guard": "They haven't forgotten last time. Give them a few days to get tired of it.",
   "no-hands": "There is nobody to spare for that.",
   built: "There is one here already.",
   "no-room": "There is no more room for it ashore.",

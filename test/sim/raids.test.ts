@@ -423,7 +423,7 @@ describe("whose fight a raid is", () => {
   });
 
   const handsAtStart = (events: GameEvent[]) =>
-    ofType(events, "battle-joined")[0]?.start[1]?.began ?? 0;
+    ofType(events, "battle-joined")[0]?.start.fighters[1]?.began ?? 0;
 
   /** How far the ship is off the coast. */
   function standOff(game: Game, island: number, off: number): void {
@@ -605,6 +605,28 @@ describe("the militia of a free port", () => {
   });
 });
 
+describe("while a raid is being fought", () => {
+  it("nobody else sails up, even in the tick it began", () => {
+    const { game } = defended({ raid: { lands: 9000, strength: 5 } });
+    const pirate = addBoat(game, "pirate", { kind: "cutter", hands: 10 }, { mood: "chasing" });
+    // The next tick is one on which raids are looked at.
+    game.tick = 9000 + TICKS_PER_SECOND / 2 - 1;
+    const before = structuredClone(pirate);
+    const events = step(game, []);
+    expect(ofType(events, "battle-joined")).toHaveLength(1);
+    expect(game.meeting).toBeNull();
+    expect(game.boats.find((b) => b.id === pirate.id)).toEqual(before);
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("the island can't be let go from under it", () => {
+    const { game, island } = defended();
+    expect(ofType(land(game), "battle-joined")).toHaveLength(1);
+    expect(obey(game, { type: "abandon", island })).toEqual(refuse("engaged"));
+    expect(holdingOn(game, island)).toBeDefined();
+  });
+});
+
 describe("attacking a free port", () => {
   it("needs a free port, muskets, and a port that isn't ready for it", () => {
     const { game, port, island } = atPort({ ...CUTTER, gear: [] });
@@ -615,10 +637,10 @@ describe("attacking a free port", () => {
     };
     expectRefusal("unarmed");
     game.ship.gear = ["muskets"];
-    port.wary = game.tick + 1;
+    game.wary = [{ island: port.island, until: game.tick + 1 }];
     expectRefusal("on-guard");
     expect(claimsHere(game).find((c) => c.how === "force")?.bar).toBe("on-guard");
-    port.wary = game.tick;
+    game.wary = [{ island: port.island, until: game.tick }];
     expect(claimsHere(game).find((c) => c.how === "force")?.bar).toBeNull();
     game.ship.anchored = false;
     expectRefusal("not-now");
@@ -652,7 +674,9 @@ describe("attacking a free port", () => {
     if (sour) sour.goodwill = 5;
     const expectCost = () => {
       for (const p of game.world.ports)
-        expect(p.goodwill).toBe(p === sour ? 0 : near.includes(p) ? 90 + CLAIM.force : 90);
+        expect(p.goodwill).toBe(
+          p === sour ? 5 + CLAIM.force : near.includes(p) ? 90 + CLAIM.force : 90,
+        );
     };
     attack(game);
     expectCost();
@@ -664,7 +688,7 @@ describe("attacking a free port", () => {
   it.each(["sink", "loot", "release", "commandeer"] as const)(
     "takes the island once it is won, after the spoils: %s",
     (choose) => {
-      const { game, port, island } = atPort();
+      const { game, island } = atPort();
       attack(game);
       const theirs = sent(game).ship;
       END.win(game);
@@ -676,7 +700,7 @@ describe("attacking a free port", () => {
       ]);
       expect([game.stake, game.battle, nobodySent(game)]).toEqual([null, null, true]);
       expect(game.ship === theirs).toBe(choose === "commandeer");
-      expect(port.wary).toBeUndefined();
+      expect(game.wary).toEqual([]);
     },
   );
 
@@ -694,8 +718,7 @@ describe("attacking a free port", () => {
     END[how](game);
     expect(game.holdings).toEqual([]);
     expect([game.stake, game.battle, nobodySent(game)]).toEqual([null, null, true]);
-    expect(port.wary).toBe(game.tick + ticksIn(ASSAULT.wary));
-    expect(game.world.ports.filter((p) => p.wary !== undefined)).toEqual([port]);
+    expect(game.wary).toEqual([{ island: port.island, until: game.tick + ticksIn(ASSAULT.wary) }]);
     anchorBy(game, islandById(game.world, port.island));
     Object.assign(game.ship, structuredClone(CUTTER));
     expect(attack(game)).toEqual(refuse("on-guard"));

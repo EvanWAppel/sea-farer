@@ -1,21 +1,21 @@
 import { flashOf } from "../../app/log";
-import { nameOfHex, type Place } from "../../app/orders";
+import { nameOfHex, type Place, type Plan } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
 import { FIELD, MUSKETS } from "../../content/battle";
 import { BATTLE } from "../../content/fight-words";
-import { angleOf, arcs, coastPath, cornersOf, outlinePath, polygon } from "../../render/hexes";
+import {
+  angleOf,
+  arcs,
+  coastPath,
+  cornersOf,
+  outlinePath,
+  polygon,
+  shotLines,
+} from "../../render/hexes";
 import type { Reach } from "../../sim/battle";
 import { type Hex, hexesWithin, hexPoint, sameHex } from "../../sim/hex";
 import type { Side } from "../../sim/state";
 import { Vessel } from "./Vessel";
-
-/** Somewhere the player is thinking of sailing to. */
-export interface Plan {
-  place: Place;
-  way: Reach;
-  /** Settled on the hex, and now choosing which way to point. */
-  pinned: boolean;
-}
 
 interface Props {
   scene: Scene;
@@ -214,26 +214,9 @@ function Shots({ scene }: { scene: Scene }) {
     <g key={scene.log.length} class="shots">
       {shot &&
         gun &&
-        Array.from({ length: shot.shots }, (_, i) => {
-          const aside = (i - (shot.shots - 1) / 2) * 0.13;
-          const length = Math.hypot(over.x - gun.x, over.y - gun.y) || 1;
-          const [ax, ay] = [
-            (-(over.y - gun.y) / length) * aside,
-            ((over.x - gun.x) / length) * aside,
-          ];
-          // Misses go wide, and past.
-          const wide = i < shot.hits ? 1 : 1.18;
-          return (
-            <line
-              key={i}
-              x1={gun.x + ax}
-              y1={gun.y + ay}
-              x2={gun.x + (over.x - gun.x) * wide + ax * (i < shot.hits ? 1 : 5)}
-              y2={gun.y + (over.y - gun.y) * wide + ay * (i < shot.hits ? 1 : 5)}
-              data-hit={i < shot.hits}
-            />
-          );
-        })}
+        shotLines(gun, over, shot.shots, shot.hits).map(({ from, to, hit }, i) => (
+          <line key={i} x1={from.x} y1={from.y} x2={to.x} y2={to.y} data-hit={hit} />
+        ))}
       {gun && (
         <g transform={`translate(${gun.x} ${gun.y})`}>
           <path class="smoke" d={SMOKE} />

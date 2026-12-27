@@ -86,3 +86,25 @@ export function arcs(range: number): { sides: string; ends: string } {
     ends: wedge(-30, 0, 30) + wedge(150, 180, 210),
   };
 }
+
+export interface ShotLine {
+  from: Vec;
+  to: Vec;
+  hit: boolean;
+}
+
+/** Where each shot goes, side by side. Hits end at the target; misses go wide, and past. */
+export function shotLines(gun: Vec, over: Vec, shots: number, hits: number): ShotLine[] {
+  const [x, y] = [over.x - gun.x, over.y - gun.y];
+  const length = Math.hypot(x, y);
+  return Array.from({ length: shots }, (_, i) => {
+    const aside = ((i - (shots - 1) / 2) * 0.13) / length;
+    const hit = i < hits;
+    const [far, wide] = hit ? [1, 1] : [1.18, 5];
+    return {
+      from: { x: gun.x - y * aside, y: gun.y + x * aside },
+      to: { x: gun.x + x * far - y * aside * wide, y: gun.y + y * far + x * aside * wide },
+      hit,
+    };
+  });
+}

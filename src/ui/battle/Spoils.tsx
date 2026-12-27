@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { bestLoad, foodFor, gearLeft, loadWeight, wreckageOf } from "../../app/dealing";
+import { bestLoad, foodFor, gearLeft, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
 import { listed, listGoods } from "../../app/words";
 import { SPOILS_WORDS } from "../../content/fight-words";
@@ -92,7 +92,6 @@ export function Spoils({ game, them, order }: Props) {
         <button
           type="button"
           class="primary"
-          disabled={loadWeight(take) > room}
           onClick={() => order({ type: "spoils", choose, take })}
         >
           {SPOILS_WORDS.choices[choose].name}

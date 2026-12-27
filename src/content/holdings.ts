@@ -30,7 +30,7 @@ export const STABILITY = {
   resentful: -2,
   resents: 8,
   /** The least time in days between one warning and the next, or the revolt. */
-  notice: 1 / 3,
+  notice: 3 / 4,
   /** The least time in days between one island saying it is hungry and saying so again. */
   nags: 2,
   /** Share of a port's goodwill left after a revolt. */
@@ -42,7 +42,7 @@ export const STABILITY = {
 export const SUPPLY = {
   /** Provisions an island eats in a day, and each hand stationed there. */
   island: 0.7,
-  hand: 0.3,
+  hand: 0.4,
   /** Goods an island makes in a day, out of whatever its sites give. */
   makes: 1.2,
   /** Coin a day from an island with a port. */
@@ -63,7 +63,7 @@ export const CLAIM = {
   least: 0.25,
   /** The share of its usual stock it hands over on coming over to you. */
   gift: 0.1,
-  /** Goodwill a port starts with, gains for each coin of trade, and more for goods it lacks. */
+  /** Goodwill a port starts with, gains or loses for each coin of trade, and more for goods it lacks. */
   starts: 10,
   trade: 0.03,
   wanted: 0.1,
@@ -71,6 +71,10 @@ export const CLAIM = {
   force: -40,
   /** What letting a port go costs you in its goodwill. */
   abandoned: -40,
+  /** Goodwill runs from minus this to this. */
+  most: 100,
+  /** Days until an island you let go, or that threw you out, will have you back by any means. */
+  wary: 5,
 } as const;
 
 /** What a holding needs by way of defence before it feels safe, by ring. */

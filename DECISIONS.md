@@ -111,3 +111,38 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** commandeering brings the ship's coin and cargo along with it. You choose what to carry over from your old ship.
 **Rejected:** coin only for looting, which left the money to vanish with the ship you were standing on.
 **Why:** it is what anybody would expect. Taking a ship already has a price: your old one, and hands enough to sail the new one.
+
+## D-022 · 2026-12-27 · No robbing somebody you have just traded with *(drafted, awaiting Evan's confirmation)*
+**Chose:** once you have traded with a boat, you can't demand its coin in the same meeting. You can still attack.
+**Rejected:** leaving it open, which let you buy a trader's cargo, demand your money back and keep both.
+**Why:** the two together made cargo free, for no more risk than the demand alone.
+
+## D-023 · 2026-12-27 · Mending in a fight stops at 50 *(drafted, awaiting Evan's confirmation)*
+**Chose:** repairs during a fight bring sails or hull back to 50 at most, the same as a patch at sea.
+**Rejected:** 70, which made picking a small fight a cheaper repair than a visit to port.
+**Why:** a fight shouldn't leave your ship in better order than a harbour would.
+
+## D-024 · 2026-12-27 · An island you lose or let go won't have you back for five days *(drafted, awaiting Evan's confirmation)*
+**Chose:** after you let an island go, or it throws you out, nothing claims it again for five days: not coin, not an outpost, not force. A port that beats you off holds out for three.
+**Rejected:** no wait, which let you drop an outpost in open unrest and found it again, calm, for a few planks; and take, drop and retake one port for endless coin.
+**Why:** neglect has to cost something (`PRD.md` §2). Cost: a list in the save of who is still cross with you.
+
+## D-025 · 2026-12-27 · Goodwill comes from the right trades, and can go below zero *(drafted, awaiting Evan's confirmation)*
+**Chose:** a port likes selling you what it makes and buying what it doesn't, most of all what it lacks. The other way round costs goodwill at the same rate. Goodwill runs from -100 to 100.
+**Rejected:** goodwill for every coin that changes hands, which let one crate go back and forth until they loved you; stopping at zero, which made every attack after the first free.
+**Why:** friendship should come from being useful. Cost: buying provisions at a port that doesn't make them loses a little.
+
+## D-026 · 2026-12-27 · A raid is your fight only if you are there *(drafted, awaiting Evan's confirmation)*
+**Chose:** raids are announced at least a day ahead. If you are beside the island in an armed ship, you fight them at sea. If not, the garrison, the fort and the islanders settle it, and you hear how it went. They go for weakly guarded islands first.
+**Rejected:** fighting every raid by hand, wherever you are; settling them all by dice.
+**Why:** it makes where you are matter, and gives forts and garrisons a job.
+
+## D-027 · 2026-12-27 · Taking a port by force costs you the whole region's goodwill *(drafted, awaiting Evan's confirmation)*
+**Chose:** attacking costs 40 goodwill at every port in the region, win or lose, and the island starts resentful, making and paying nothing until it settles.
+**Rejected:** a price paid only at the port attacked.
+**Why:** otherwise force is simply the cheaper way to do everything, and coin and patience are for people who can't shoot.
+
+## D-028 · 2026-12-27 · One ship can keep about eight islands *(drafted, awaiting Evan's confirmation)*
+**Chose:** numbers at which the bot, which never dawdles, keeps eight islands on every planet tried and starts losing them at twelve. Each warning comes at least three minutes before the next, or the revolt.
+**Rejected:** a cap on islands; warnings eighty seconds apart, which is about one crossing.
+**Why:** the limit should be your own attention, and it is what makes captains worth having in M7. Not solved: a big empire earns about nothing, as its islands eat most of what they make.

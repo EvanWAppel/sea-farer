@@ -28,7 +28,7 @@ import { dist } from "../../src/sim/geometry";
 import { ahead, FACINGS, type Facing, type Hex, hexDistance, sameHex } from "../../src/sim/hex";
 import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
-import type { BattleAct, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
+import type { BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, fighterFor, hex, meetAtSea, setBattle } from "../helpers/battle";
 import { ofType } from "../helpers/game";
@@ -71,7 +71,13 @@ describe("starting a fight", () => {
     game.meeting = { boat: 1, by: "you", toll: null, talked: false, demanded: false };
     const events = startBattle(game, 1, "you");
     expect(events[0]).toMatchObject({ type: "battle-joined", boat: 1, first: "you" });
-    expect(ofType(events, "battle-joined")[0]?.start).toEqual(game.battle?.fighters);
+    const [joined] = ofType(events, "battle-joined");
+    expect(joined?.start).toEqual({ ...game.battle, log: [] });
+    const [boat] = game.boats as [Boat];
+    expect(joined?.ships).toEqual([
+      { ship: game.ship, boat: null },
+      { ship: boat.ship, boat: { name: boat.name, kind: boat.kind } },
+    ]);
     expect(notes(events)).toEqual([{ what: "round", round: 1 }]);
     expect(game.meeting).toBeNull();
     expect(game.battle?.stage).toBe("fight");
@@ -95,12 +101,29 @@ describe("starting a fight", () => {
       const game = meetAtSea({ heading: seed });
       const events = startBattle(game, 1, "them");
       const [joined] = ofType(events, "battle-joined");
-      const poses = (joined?.start ?? []).map(({ at: place, facing }) => ({ at: place, facing }));
+      const poses = (joined?.start.fighters ?? []).map(({ at: place, facing }) => ({
+        at: place,
+        facing,
+      }));
       expect(events[0]).toBe(joined);
       expect(hexDistance((poses[0] as Fighter).at, (poses[1] as Fighter).at)).toBe(FIELD.apart);
       playBack(poses, events);
       if (game.battle) expect(poses).toEqual(posesOf(game));
     }
+  });
+
+  it("hands over copies, which nothing that happens afterwards can change", () => {
+    let hurt = 0;
+    for (let seed = 0; seed < 12; seed++) {
+      const game = meetAtSea({ heading: seed }, { kind: "cutter", hands: 10, heading: seed + 2 });
+      const before = structuredClone(game.ship);
+      const [joined] = ofType(startBattle(game, 1, "them"), "battle-joined");
+      if (game.ship.rig < before.rig || game.ship.hands < before.hands) hurt++;
+      const { hull, rig, hands } = before;
+      expect(joined?.ships[0]?.ship).toMatchObject({ hull, rig, hands });
+      expect(joined?.start).toMatchObject({ round: 1, stage: "fight", log: [] });
+    }
+    expect(hurt).toBeGreaterThan(0);
   });
 
   it("finds whoever goes second already braced", () => {
@@ -461,12 +484,53 @@ describe("giving up", () => {
   });
 });
 
+describe("boarding with next to nobody", () => {
+  it("leaves somebody standing on the side that won", () => {
+    let won = 0;
+    for (let s = 0; s < 200; s++) {
+      const game = facingOff({ hands: 1 }, { hands: 1, gear: [] }, 1);
+      game.rng = { s };
+      const [note] = notes(fight(game, { do: "board", at: 1 }));
+      if (note?.what !== "boarded" || !note.won) continue;
+      won++;
+      expect(game.ship.hands).toBe(1);
+    }
+    expect(won).toBeGreaterThan(20);
+  });
+
+  it("can cost the other side so many, even in throwing it back, that they give up", () => {
+    let gaveUp = 0;
+    for (let s = 0; s < 200; s++) {
+      const game = facingOff({ hands: 5 }, { hands: 3 }, 1);
+      at(game, 1).began = 10;
+      game.rng = { s };
+      const events = fight(game, { do: "board", at: 1 });
+      const [note] = notes(events);
+      if (note?.what !== "boarded" || note.won || foe(game).ship.hands > 2) continue;
+      gaveUp++;
+      expect(how(events)).toBe("won");
+    }
+    expect(gaveUp).toBeGreaterThan(3);
+  });
+});
+
 describe("leaving over the edge", () => {
   const atTheEdge = (more: Partial<Fighter> = {}) => {
     const game = facingOff({}, {}, 5);
     Object.assign(at(game, 0), { at: hex(-FIELD.radius, 0), facing: 3, ...more });
     return game;
   };
+
+  it("takes the movement a hex takes, or a whole turn at the oars against the wind", () => {
+    // The wind blows east, so this ship is pointing straight into it.
+    const against = atTheEdge({ moves: 2, most: 4 });
+    expect(canFlee(against.battle as never, 0)).toBe(false);
+    expect(why(fight(against, { do: "flee" }))).toBe("not-now");
+    expect(canFlee(atTheEdge({ moves: 4, most: 4 }).battle as never, 0)).toBe(true);
+    const across = atTheEdge({ moves: 1, most: 4 });
+    Object.assign(across.battle as object, { wind: { to: 3, strength: 1 } });
+    expect(canFlee(across.battle as never, 0)).toBe(true);
+  });
 
   it("takes the edge, the right heading, a move and the action", () => {
     const can = (more: Partial<Fighter>) => {
@@ -580,6 +644,16 @@ describe("the current", () => {
   });
 });
 
+describe("the end of a fight", () => {
+  it("leaves the boat in no hurry", () => {
+    const game = facingOff({}, {}, 5);
+    foe(game).mood = "chasing";
+    Object.assign(at(game, 0), { at: hex(-FIELD.radius, 0), facing: 3 });
+    expect(how(fight(game, { do: "flee" }))).toBe("fled");
+    expect(foe(game).mood).toBe("sailing");
+  });
+});
+
 describe("the beaten ship", () => {
   function beat(mine = {}, theirs = {}): Game {
     const game = facingOff(
@@ -656,6 +730,27 @@ describe("the beaten ship", () => {
     expect(dist(game.ship, { x, y })).toBeLessThan(1);
     expect(game.ship).toMatchObject({ sail: 0, anchored: false, aground: null });
     expect(step(game, []).filter((e) => e.type === "aground")).toEqual([]);
+  });
+
+  it("brings hunger and strange trades along", () => {
+    const game = beat(
+      { hungry: true, meal: 0.9, hold: noGoods({ ore: 15 }) },
+      { hungry: false, meal: 0, hold: noGoods() },
+    );
+    game.trades = [{ id: "debt", until: null, to: null }];
+    const extra = capacity(game) - HULLS.skiff.hold;
+    expect(extra).not.toBe(0);
+    expect(spoilsRoom(game, "commandeer")).toBe(HULLS.cutter.hold + extra);
+    takeSpoils(game, "commandeer", {});
+    expect(game.ship).toMatchObject({ hungry: true, meal: 0.9 });
+  });
+
+  it("hands over whole things, and doesn't take any", () => {
+    const game = beat();
+    const before = copy(game);
+    for (const glow of [-1, 0.5, Number.NaN])
+      expect(why(takeSpoils(game, "loot", { glow }))).toBe("not-now");
+    expect(game).toEqual(before);
   });
 
   it("only takes as many hands as it has room for", () => {
