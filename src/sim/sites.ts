@@ -1,7 +1,9 @@
+import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { BONUSES } from "../content/holdings";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { DISC, ISLANDS, SIGHT, SITES, TICKS_PER_SECOND, UNEASE, WORK } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { bonusOf, controlled } from "./regions";
 import { int, next, pick, type Rng } from "./rng";
@@ -170,12 +172,25 @@ function notice(game: Game, site: Site): GameEvent[] {
       events.push({ type: "find", good });
     }
   }
+  if (fair && site.kind === "wreck" && next(game.rng) < GADGETS.wreck[ring])
+    events.push(...unearth(game));
   if (fair && (site.unease >= 1 || next(game.rng) < UNEASE.strikes)) {
     game.work = null;
     site.shutUntil = game.tick + ticksIn(UNEASE.shut);
     events.push(...strike(game, ring), { type: "site-shut", site: site.id });
   }
   return events;
+}
+
+/** A piece of recovered machinery the player hasn't got anywhere, if there is one left. */
+function unearth(game: Game): GameEvent[] {
+  const { ship, laidUp, locker, rng } = game;
+  const have = new Set([...ship.gear, ...laidUp.flatMap((l) => l.ship.gear), ...locker]);
+  const left = GADGET_IDS.filter((id) => !have.has(id));
+  if (left.length === 0) return [];
+  const gear = pick(rng, left);
+  (barToFit(ship, gear) === null ? ship.gear : locker).push(gear);
+  return [{ type: "found-gadget", gear }];
 }
 
 /** What happens to every site over a stretch of time: regrowing, calming down, reopening. */

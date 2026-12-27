@@ -216,10 +216,12 @@ const allNames = () => {
   return first.flatMap((a) => last.map((b) => `${a} ${b}`));
 };
 
-function newName(game: Game, rng: Rng): string {
+/** A name that none of the player's ships has, nor anybody else afloat. */
+export function newName({ called, boats, laidUp }: Game, rng: Rng): string {
+  const taken = new Set([called, ...boats.map((b) => b.name), ...laidUp.map((l) => l.called)]);
   return pick(
     rng,
-    allNames().filter((name) => name !== game.called && game.boats.every((b) => b.name !== name)),
+    allNames().filter((name) => !taken.has(name)),
   );
 }
 
@@ -333,7 +335,7 @@ function think(game: Game, boat: Boat): GameEvent[] {
 
 function moodNow(game: Game, boat: Boat): Boat["mood"] {
   if (boat.mood === "fleeing") return isShy(game, boat) ? "fleeing" : "sailing";
-  const reach = boat.mood === "chasing" ? TRAFFIC.shake : TRAFFIC.chase;
+  const reach = (boat.mood === "chasing" ? TRAFFIC.shake : TRAFFIC.chase) * effectsOf(game).pirates;
   return awayFrom(game, boat) <= reach && covets(game, boat) ? "chasing" : "sailing";
 }
 
