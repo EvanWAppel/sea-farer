@@ -219,6 +219,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     events.push(...eat(game, days));
+    mendSelf(game, days);
     passSites(game, days);
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
@@ -265,6 +266,13 @@ function eat(game: Game, days: number): GameEvent[] {
   if (hungry === ship.hungry) return [];
   ship.hungry = hungry;
   return hungry ? [{ type: "hungry" }] : [];
+}
+
+/** Whatever mends the hull by itself does so at sea, and no better than a patch. */
+function mendSelf(game: Game, days: number): void {
+  const { ship } = game;
+  if (ship.hull >= HULL.patch.upTo || inPort(game)) return;
+  ship.hull = Math.min(HULL.patch.upTo, ship.hull + effectsOf(game).mends * days);
 }
 
 function lose(game: Game, how: "lost-over-rim" | "sunk"): GameEvent[] {
