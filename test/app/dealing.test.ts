@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   barterRows,
   bestLoad,
+  canAdd,
   foodFor,
   gearLeft,
   loadWeight,
@@ -76,6 +77,21 @@ describe("trading alongside", () => {
     expect(wont()).toBeNull();
   });
 
+  it("says why you can't have something", () => {
+    const { game, boat } = setUp();
+    boat.ship.hold.ore = 2;
+    game.coin = 100;
+    const ore = () => barterRows(game, boat).find((r) => r.good === "ore");
+    expect(ore()?.cant).toBeNull();
+    game.coin = 1;
+    expect(ore()).toMatchObject({ cant: "poor", mostToBuy: 0 });
+    game.ship.hold = noGoods({ provisions: 40 });
+    expect(ore()?.cant).toBe("full");
+    boat.ship.hold.ore = 0;
+    game.ship.hold.ore = 1;
+    expect(ore()?.cant).toBe("none");
+  });
+
   it("marks what a port has plenty of, and what it is short of", () => {
     const { game } = setUp();
     const port: Port = {
@@ -119,6 +135,17 @@ describe("the best load that fits", () => {
     });
     // Whatever room is left over is still used.
     expect(bestLoad(hold, 40, 4)).toEqual({ provisions: 9, glow: 10 });
+  });
+});
+
+describe("adding to a load", () => {
+  it("stops at what there is, and at what there is room for", () => {
+    const hold = noGoods({ ore: 5, glow: 1 });
+    const { weight } = GOODS.ore;
+    expect(canAdd({ ore: 1 }, "ore", hold, 2 * weight)).toBe(true);
+    expect(canAdd({ ore: 2 }, "ore", hold, 2 * weight)).toBe(false);
+    expect(canAdd({ ore: 1, glow: 1 }, "ore", hold, 2 * weight)).toBe(false);
+    expect(canAdd({ glow: 1 }, "glow", hold, 100)).toBe(false);
   });
 });
 

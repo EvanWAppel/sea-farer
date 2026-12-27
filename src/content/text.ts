@@ -162,6 +162,8 @@ export const MARKET = {
   unwanted: "not wanted",
   broke: "no coin",
   full: "no room",
+  /** One costs more than you have. */
+  poor: (coin: number) => `needs ${coin} coin`,
   /** Plenty of it here, or none to speak of. */
   cheap: "cheap",
   dear: "dear",

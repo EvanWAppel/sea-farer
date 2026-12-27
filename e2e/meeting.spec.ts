@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Gear } from "../src/content/goods";
 import { HULLS } from "../src/content/hulls";
 import { TRADES, type Trade } from "../src/content/trades";
 import { newGame } from "../src/sim/game";
@@ -39,6 +40,8 @@ test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   Object.assign(game.ship.hold, { timber: 6 });
   const boat = addBoat(game, "trader", { speed: 0, sail: 0, anchored: true });
   Object.assign(boat.ship.hold, { ore: 9, glow: 2, provisions: 5 });
+  Object.assign(boat, { coin: 33 });
+  Object.assign(boat.ship, { hull: 45, rig: 30 });
   await open(page, game);
   const card = page.getByRole("region", { name: boat.name });
   await expect(card.getByTestId("looks")).toBeVisible();
@@ -48,7 +51,15 @@ test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: boat.name });
   await expect(dialog).toBeVisible();
   await page.screenshot({ path: "shots/meeting.png" });
+  const side = (name: string) => dialog.getByRole("region", { name });
+  await expect(side("Them").getByTestId("sails")).toHaveText("In ribbons");
+  await expect(side("You").getByTestId("sails")).toHaveText("Sound");
+  // The sea's keys are for the sea.
+  for (const key of ["KeyW", "KeyM", "Digit3", "KeyP"]) await page.keyboard.press(key);
+
   await dialog.getByRole("button", { name: "Trade" }).click();
+  await expect(dialog).toContainText("You have 40 coin, and they have 33.");
+  await expect(dialog.getByRole("button", { name: "Buy 1 Timber, none left" })).toBeDisabled();
   await dialog.getByRole("button", { name: /^Buy 1 Ore/ }).click();
   await expect(dialog.getByTestId("yours-ore")).toHaveText("1");
   await expect(dialog.getByTestId("said")).toContainText("Bought 1 ore");
@@ -58,6 +69,14 @@ test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
     .click();
   await expect(dialog.getByTestId("said")).toContainText("Sold");
   await page.screenshot({ path: "shots/barter.png" });
+  // Buying all there is takes the button away, but not the keyboard's place.
+  const all = dialog.getByRole("button", { name: /^Buy \d+ Provisions/ }).last();
+  await all.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: /^Buy 1 Provisions/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("region", { name: "Them" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Trade" })).toBeFocused();
 
   // What they say is said here, and nowhere behind.
   await dialog.getByRole("button", { name: "Talk" }).click();
@@ -65,7 +84,12 @@ test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: /^Talk/ })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page.getByTestId("status")).toBeVisible();
+  await expect(page.getByTestId("status")).toHaveText("Sails furled");
+  await expect(page.getByRole("button", { name: "Chart", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "1×" })).toHaveAttribute("aria-pressed", "true");
+  // Having said goodbye, they mean it.
+  await page.keyboard.press("KeyH");
+  await expect(page.locator(".notices")).toContainText("They have seen you already");
 });
 
 test("a pirate wants paying, and Escape doesn't answer for you", async ({ page }) => {
@@ -89,8 +113,11 @@ test("refusing a pirate is a fight", async ({ page }) => {
   Object.assign(game.ship, { gear: ["muskets"] });
   meet(game, addBoat(game, "pirate"), { by: "them", toll: 16 });
   await open(page, game);
-  await page.getByRole("button", { name: "Refuse" }).click();
-  await expect(page.getByTestId("turn")).toBeVisible();
+  // A double click is one refusal, not that and a turn missed.
+  await page.getByRole("button", { name: "Refuse" }).dblclick();
+  await expect(page.getByTestId("turn")).toContainText("Their turn");
+  await page.waitForTimeout(200);
+  await expect(page.getByTestId("turn")).toContainText("Their turn");
 });
 
 test("a port away from home buys, sells, mends and hires for coin", async ({ page }) => {
@@ -207,4 +234,18 @@ test("nobody is robbed without muskets, and the buttons say why", async ({ page 
     await expect(button).toContainText("You have no muskets");
   }
   await page.screenshot({ path: "shots/unarmed.png" });
+});
+
+test("hail by the button, and ask for their coin only once", async ({ page }) => {
+  const game = atSea();
+  Object.assign(game.ship, { gear: ["muskets"], hands: 1 });
+  const guns = { kind: "cutter", hands: 10, gear: ["muskets"] as Gear[] } as const;
+  const boat = addBoat(game, "trader", { ...guns, speed: 0, sail: 0, anchored: true });
+  await open(page, game);
+  await page.getByRole("button", { name: /^Hail them/ }).click();
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  const demand = dialog.getByRole("button", { name: /^Demand their coin/ });
+  await demand.click();
+  await expect(demand).toBeDisabled();
+  await expect(demand).toContainText("You have asked");
 });

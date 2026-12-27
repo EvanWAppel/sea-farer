@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
+import { boatToHail } from "../app/talking";
 import { NOTICE, REFUSED } from "../content/text";
-import { boatInReach } from "../sim/boats";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { inPort } from "../sim/port";
 import { Battle } from "./battle/Battle";
@@ -27,8 +27,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
   const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
-  /** The fight's own keys, while there is one. */
-  const fightKeys = useRef<KeyTaker | null>(null);
+  /** The keys of the fight or meeting going on, if there is one. */
+  const ownKeys = useRef<KeyTaker | null>(null);
 
   const owner = useRef<string | null>(null);
   /** Why the game isn't being saved, if it isn't. A ref too, as the key handlers outlive a render. */
@@ -66,17 +66,22 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     refresh(undefined);
   };
 
-  // Take over saving from any other tab as soon as this one starts playing.
+  // Take over saving from any other tab as soon as this one starts playing. A fight can start
+  // without an order, so save then as well. After it, a problem is worth saying again: whatever was
+  // said before has gone.
+  const fighting = session.scene !== null;
   useEffect(() => {
+    told.current = null;
     save();
-  }, [session]);
+  }, [session, fighting]);
 
   const since = useRef({ hud: 0, save: 0 });
   const onFrame = (ms: number) => {
     const s = since.current;
     s.hud += ms;
     s.save += ms;
-    if (s.hud > HUD_MS) {
+    // A fight that begins by itself doesn't wait its turn.
+    if (s.hud > HUD_MS || session.scene) {
       s.hud = 0;
       refresh(undefined);
     }
@@ -111,7 +116,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         else session.notify(REFUSED["not-in-port"]);
       },
       KeyH: () => {
-        const boat = boatInReach(session.game);
+        const boat = boatToHail(session.game);
         if (boat) order({ type: "hail", boat: boat.id });
         else session.notify(REFUSED["too-far"]);
       },
@@ -123,19 +128,19 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
 
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (screen === null && session.scene && fightKeys.current?.(e)) {
+      if (screen === null && ownKeys.current?.(e)) {
         e.preventDefault();
         return;
       }
       if (e.code === "Escape") {
         e.preventDefault(); // or the browser closes the dialog as well
         if (e.repeat) return;
-        const { meeting, battle } = session.game;
+        const { meeting } = session.game;
         if (meeting) {
           // Leaving is refusing when they want paying, and that shouldn't be done by reflex.
           if (meeting.toll === null) order({ type: "part" });
         } else if (screen !== null) show(null);
-        else if (battle?.stage !== "spoils") show("menu");
+        else show("menu");
         return;
       }
       if (screen === "port" && e.code === "KeyF" && !e.repeat) show(null);
@@ -195,8 +200,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         <Battle
           session={session}
           scene={session.scene}
-          keys={fightKeys}
+          keys={ownKeys}
           covered={screen !== null}
+          problem={problem}
           order={order}
           refresh={() => refresh(undefined)}
           onMenu={() => show("menu")}
@@ -213,7 +219,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
             onOrder={order}
             onSpeed={(speed) => session.setSpeed(speed)}
           />
-          {meeting && <Meeting session={session} meeting={meeting} order={order} />}
+          {meeting && <Meeting session={session} meeting={meeting} keys={ownKeys} order={order} />}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
         </>
       )}
@@ -221,6 +227,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         <Menu
           name={game.seed}
           problem={problem}
+          fighting={fighting}
           onClose={() => show(null)}
           onExport={() => downloadSave(game, dayOf(game))}
           onLeave={() => {

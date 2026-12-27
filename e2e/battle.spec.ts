@@ -1,8 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { FIELD } from "../src/content/battle";
-import { type Game, newGame } from "../src/sim/game";
+import { reachOf } from "../src/sim/battle";
+import { type Game, newGame, obey } from "../src/sim/game";
+import { type Hex, hexPoint } from "../src/sim/hex";
+import type { Ship } from "../src/sim/sailing";
+import type { BattleAct, Fighter, GameEvent } from "../src/sim/state";
 import { addBoat, joinBattle } from "../test/helpers/fight";
-import { open } from "./open";
+import { hurry, open } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -18,6 +22,14 @@ const armed = (): Game => {
   Object.assign(game.ship.hold, { provisions: 4, timber: 3 });
   return game;
 };
+/** The same game with its luck set so that this order leads to this. */
+function sure(game: Game, act: BattleAct, leads: (events: GameEvent[]) => boolean): Game {
+  for (let s = 0; s < 1000; s++) {
+    const tried = structuredClone({ ...game, rng: { s } });
+    if (leads(obey(tried, { type: "battle", act }))) return { ...game, rng: { s } };
+  }
+  throw new Error("no luck will do it");
+}
 const turn = (page: Page) => page.getByTestId("turn");
 const orders = (page: Page) => page.getByRole("region", { name: "Orders" });
 
@@ -52,7 +64,7 @@ test("sail, fire and end the turn by keyboard alone", async ({ page }) => {
   await expect(turn(page)).toContainText("Their turn");
   await page.waitForTimeout(1300);
   await page.screenshot({ path: "shots/battle-theirs.png" });
-  await page.keyboard.press("KeyZ");
+  await hurry(page);
   await expect(turn(page)).toContainText("Your turn");
   await expect(turn(page)).toContainText("Round 2");
 });
@@ -78,6 +90,7 @@ test("the same by mouse alone", async ({ page }) => {
     .click();
   await expect(turn(page)).toContainText("Their turn");
   // A click anywhere hurries it along, and does nothing else.
+  await page.waitForTimeout(350);
   await page.locator("header h2").click();
   await expect(turn(page)).toContainText("Your turn");
 });
@@ -112,9 +125,24 @@ test("decide about a beaten ship, and what to bring", async ({ page }) => {
   await page.screenshot({ path: "shots/spoils-loot.png" });
   await dialog.getByRole("button", { name: "− Glow" }).click();
   await expect(dialog.getByTestId("take-glow")).toHaveText("2 / 3");
+  // Ore fills what is left, and then there is no more adding anything.
+  const more = dialog.getByRole("button", { name: "+ Ore" });
+  for (let i = 0; i < 12 && (await more.isEnabled()); i++) await more.click();
+  await expect(more).toBeDisabled();
+  const [used, room] = ((await dialog.getByTestId("load").innerText()).match(/\d+/g) ?? []).map(
+    Number,
+  );
+  expect(used).toBeLessThanOrEqual(room ?? 0);
+  await expect(dialog.getByTestId("take-ore")).not.toHaveText("12 / 12");
 
   await dialog.getByRole("radio", { name: /^Take the ship/ }).check();
   await expect(dialog.getByRole("alert")).toContainText("wants 4 hands and you have 3");
+  const yours = dialog.getByRole("region", { name: "Yours" });
+  await expect(yours).toContainText("Skiff");
+  await expect(yours.getByTestId("hull")).toHaveText("Sound");
+  const theirs = dialog.getByRole("region", { name: "Theirs" });
+  await expect(theirs).toContainText("Cutter");
+  await expect(theirs.getByTestId("hull")).not.toHaveText("Sound");
   await expect(dialog.getByRole("radio", { name: /^Take the ship/ })).toHaveAccessibleName(
     /with the coin and the cargo in it/,
   );
@@ -182,6 +210,7 @@ test("keeps still for those who would rather it did, and still shows their turn"
   await page.keyboard.press("Digit1");
   for (const moving of [".shots .smoke", ".flash"])
     expect(await styleOf(moving), moving).toEqual(still);
+  await page.waitForTimeout(450);
   // Their turn is a list of things that happened, not an effect: it comes one at a time as ever.
   await page.keyboard.press("Space");
   await expect(turn(page)).toContainText("Their turn");
@@ -189,4 +218,259 @@ test("keeps still for those who would rather it did, and still shows their turn"
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   expect((await styleOf(".flow.wind")).animationName).toBe("flow");
+});
+
+test("moving into a smaller ship says who won't fit", async ({ page }) => {
+  const game = armed();
+  Object.assign(game.ship, { kind: "cutter", hands: 8 });
+  const them = { at: { q: 1, r: -1 }, out: "struck" } as const;
+  joinBattle(game, addBoat(game, "pirate", { hands: 1 }), {}, them, { stage: "spoils" });
+  await open(page, game, "turn");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: /^Take the ship/ }).check();
+  await expect(dialog.getByRole("alert")).toContainText("no room for 3 of your crew");
+});
+
+test("the map and the cards show what is so", async ({ page }) => {
+  const game = armed();
+  const boat = addBoat(game, "pirate", { kind: "cutter", hands: 6 });
+  joinBattle(game, boat, { began: 5 }, { braced: true });
+  await open(page, game, "turn");
+  const card = (name: string) => page.getByRole("region", { name });
+  const crewBar = (name: string) => card(name).locator(".filled").last().getAttribute("style");
+  await expect(card("You")).toContainText("Skiff");
+  await expect(card("You")).toContainText("4 hands");
+  await expect(card("You")).not.toContainText("braced");
+  expect(await crewBar("You")).toContain("80%");
+  await expect(card(boat.name)).toContainText("Cutter, braced");
+  await expect(card(boat.name)).toContainText("6 hands");
+  expect(await crewBar(boat.name)).toContain("100%");
+  await expect(page.getByTestId("around")).toHaveText(
+    "You are pointing east. The Civil Apology is 4 lengths away to the north-east, pointing west. " +
+      "The wind blows south-east, at 80%.",
+  );
+  await expect(page.getByRole("application")).toHaveAccessibleDescription(/4 lengths away/);
+  await expect(page.locator("aside")).toContainText("The same goes for you.");
+
+  const turnedTo = (what: string) => page.locator(what).getAttribute("transform");
+  expect(await turnedTo(".weather.wind g")).toBe("rotate(60)");
+  expect(await turnedTo(".weather.current g")).toBe("rotate(300)");
+
+  // Every hex says what the simulation will charge for it.
+  const costs = new Map<string, number>();
+  for (const { at, cost } of reachOf(game, 0)) {
+    const key = `${at.q},${at.r}`;
+    costs.set(key, Math.min(cost, costs.get(key) ?? cost));
+  }
+  const spots = page.locator(".spot:has(text)");
+  expect(await spots.count()).toBe(costs.size - 1); // all but the one it is in
+  const shown = await spots.evaluateAll((all) =>
+    all.map((g) => [g.getAttribute("data-hex"), Number(g.textContent)] as const),
+  );
+  for (const [key, cost] of shown) expect(cost, key ?? "").toBe(costs.get(key ?? ""));
+
+  // The arcs are where the guns would be.
+  const arcs = page.locator(".arcs");
+  const aimed = async (at: Hex, facing: number) => {
+    const { x, y } = hexPoint(at);
+    await expect(arcs).toHaveAttribute("transform", new RegExp(`^translate\\(${x} ${y}\\)`));
+    const turned = /rotate\((.*)\)/.exec((await arcs.getAttribute("transform")) ?? "")?.[1];
+    expect(Number(turned)).toBeCloseTo(facing * 60);
+  };
+  await aimed({ q: -2, r: 1 }, 0);
+  await page.locator('[data-hex="-1,1"]').click();
+  await page.locator('.ring [data-facing="1"]').hover();
+  await aimed({ q: -1, r: 1 }, 1);
+  await page.keyboard.press("Escape");
+  await page.locator("header h2").hover(); // or whatever hex is under the mouse is the next idea
+  await aimed({ q: -2, r: 1 }, 0);
+
+  await orders(page)
+    .getByRole("button", { name: /^Fire at the sails/ })
+    .click();
+  const [, hits, shots] = /(\d+) of your (\d+) shots/.exec(
+    await page.getByRole("log").innerText(),
+  ) ?? [null, "none", "none"];
+  await expect(page.locator('.shots line[data-hit="true"]')).toHaveCount(Number(hits));
+  await expect(page.locator(".shots line")).toHaveCount(Number(shots));
+});
+
+test("every key in a fight goes to the right place", async ({ page }) => {
+  test.setTimeout(40_000);
+  const game = armed();
+  // Far apart and with nothing in the way, so that nobody wins before the end.
+  joinBattle(game, addBoat(game, "pirate"), { at: { q: -6, r: 3 } }, { at: { q: 6, r: -3 } });
+  await open(page, game, "turn");
+  const moves = page.getByTestId("moves");
+  const plan = page.getByTestId("plan");
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  const lines = () => page.getByRole("log").getByRole("listitem").count();
+  await page.waitForTimeout(450);
+
+  // Every order is saved as it is given, not when the page is closed.
+  await page.keyboard.press("KeyW");
+  await expect(moves).toHaveText("3 moves left");
+  const saved = await page.evaluate(() => localStorage.getItem("sea-farer:save"));
+  expect(JSON.parse(saved ?? "").game.battle.fighters[0].moves).toBe(3);
+
+  await page.keyboard.press("ArrowRight");
+  await expect(plan).toContainText("Sail here");
+  await page.keyboard.press("Escape");
+  await expect(plan).not.toContainText("Sail here");
+  await expect(menu).toBeHidden();
+
+  // The menu is about the fight, and the fight can't be fought from it.
+  await page.keyboard.press("Escape");
+  await expect(menu).toContainText("End the turn");
+  await expect(menu).not.toContainText("Zoom");
+  await page.keyboard.press("KeyW");
+  await page.keyboard.press("Digit4");
+  await menu.getByRole("button", { name: "Back to the fight" }).click();
+  await expect(moves).toHaveText("3 moves left");
+  await expect(turn(page)).toContainText("One action left");
+
+  // Space presses the button it is on, and only that.
+  await orders(page)
+    .getByRole("button", { name: /^Brace/ })
+    .focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("region", { name: "You" })).toContainText("braced");
+  await expect(turn(page)).toContainText("Your turn");
+  await expect(turn(page)).toContainText("Round 1");
+
+  // With a hex picked it sails there. A turn already spent has nothing to say about shots.
+  await page.keyboard.press("ArrowRight");
+  await expect(plan).toContainText("Sail here");
+  await expect(plan).not.toContainText("From there");
+  await page.keyboard.press("Enter");
+  await expect(plan).toContainText("Which way should it point?");
+  await page.keyboard.press("Space");
+  await expect(moves).toHaveText("2 moves left");
+  await expect(turn(page)).toContainText("Round 1");
+
+  // Held down, it ends one turn, and hurries nobody.
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.down("Space");
+    await page.waitForTimeout(40);
+    if (i === 2) await expect(turn(page)).toContainText("Their turn");
+  }
+  await expect(turn(page)).toContainText("Your turn", { timeout: 10_000 });
+  await page.waitForTimeout(450);
+  await page.keyboard.down("Space");
+  await expect(turn(page)).toContainText("Your turn");
+  await expect(turn(page)).toContainText("Round 2");
+  await page.keyboard.up("Space");
+
+  // The menu stops their turn where it is.
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeVisible();
+  const before = await lines();
+  await page.waitForTimeout(1300);
+  expect(await lines()).toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(turn(page)).toContainText("Round 3", { timeout: 10_000 });
+
+  // A double click is one order. A hurried Space is only a hurried Space.
+  await page.waitForTimeout(450);
+  await orders(page)
+    .getByRole("button", { name: /^End turn/ })
+    .dblclick();
+  await expect(turn(page)).toContainText("Their turn");
+  await page.waitForTimeout(350);
+  await page.locator("header h2").click();
+  await expect(turn(page)).toContainText("Round 4");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(100);
+  await expect(turn(page)).toContainText("Your turn");
+  await expect(turn(page)).toContainText("Round 4");
+});
+
+test("each way out of a fight says what it was, and not being saved is said throughout", async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("no room");
+    };
+  });
+  const unsaved = "Your browser refused to save the game";
+  const notices = page.locator(".notices");
+  const alert = page.locator("aside").getByRole("alert");
+  const start = async (
+    you: Partial<Fighter>,
+    them: Partial<Fighter>,
+    boat: Partial<Ship>,
+    ends?: "lost" | "they-fled",
+  ) => {
+    const game = armed();
+    joinBattle(game, addBoat(game, "pirate", boat), you, them);
+    const so = (events: GameEvent[]) =>
+      events.some((e) => e.type === "battle-over" && e.how === ends);
+    await open(page, ends ? sure(game, { do: "end" }, so) : game, "turn");
+    await expect(alert).toContainText(unsaved);
+    await page.waitForTimeout(450);
+  };
+  const end = orders(page).getByRole("button", { name: /^End turn/ });
+  const run = orders(page).getByRole("button", { name: /^Run for it/ });
+
+  // Over the edge, once the bow is pointing at it.
+  await start({ at: { q: -8, r: 3 }, facing: 3 }, {}, {});
+  await expect(run).toContainText("Over the edge, and away");
+  await page.keyboard.press("KeyE");
+  await expect(run).toContainText("Point the bow off the map");
+  await page.keyboard.press("KeyQ");
+  await page.keyboard.press("Digit7");
+  await expect(page.locator(".over")).toContainText("You are away");
+  await expect(page.getByTestId("you")).toHaveCount(0);
+  await expect(page.getByTestId("them")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("status")).toBeVisible();
+  await expect(notices).toContainText(unsaved);
+  await expect(notices).not.toContainText("You wash up");
+
+  // They leave.
+  await start({}, { at: { q: 8, r: -3 }, facing: 0, began: 3 }, { hands: 1 }, "they-fled");
+  await end.click();
+  await expect(turn(page)).not.toContainText("It is over");
+  await expect(page.locator(".over")).toContainText("They have gone", { timeout: 10_000 });
+  await expect(page.getByTestId("them")).toHaveCount(0);
+  await page.waitForTimeout(450);
+  await page.getByRole("button", { name: "Back to sea" }).click();
+  await expect(notices).not.toContainText("You wash up");
+
+  // Or they win, which isn't given away before it has been seen.
+  const crowd = { kind: "cutter", hands: 10 } as const;
+  await start({ at: { q: 0, r: -1 }, began: 5 }, { at: { q: 1, r: -1 } }, crowd, "lost");
+  await end.click();
+  await expect(turn(page)).toContainText("Their turn");
+  await expect(turn(page)).not.toContainText("It is over");
+  await expect(page.locator(".over")).toContainText("That was the ship", { timeout: 10_000 });
+  await page.waitForTimeout(450);
+  await page.keyboard.press("Escape");
+  await expect(notices).toContainText("You wash up");
+});
+
+test("nothing opens over the menu", async ({ page }) => {
+  const game = armed();
+  joinBattle(game, addBoat(game, "pirate", { hands: 1 }), {}, { began: 5 });
+  const struck = (events: GameEvent[]) =>
+    events.some((e) => e.type === "battle" && e.note.what === "struck");
+  await open(page, sure(game, { do: "fire", at: 1, aim: "crew" }, struck), "turn");
+  await page.keyboard.press("Digit2");
+  await page.keyboard.press("Escape");
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  const spoils = page.getByRole("dialog", { name: /yours to decide about/ });
+  await expect(menu).toBeVisible();
+  await page.waitForTimeout(1300);
+  await expect(spoils).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(spoils).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(spoils).toBeVisible();
+  await expect(menu).toBeHidden();
 });

@@ -1,4 +1,5 @@
-import { useState } from "preact/hooks";
+import type { RefObject } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { barterRows, looksLike } from "../app/dealing";
 import { asPercent } from "../app/orders";
 import type { Session } from "../app/session";
@@ -16,21 +17,37 @@ import { Choice } from "./Choice";
 import { ShipState } from "./Condition";
 import { DealTable } from "./DealTable";
 import { Modal } from "./Modal";
+import type { KeyTaker } from "./Sea";
 
 interface Props {
   session: Session;
   meeting: Met;
+  /** Where to leave this dialog's keys for whoever listens to the keyboard. */
+  keys: RefObject<KeyTaker | null>;
   order: (command: Command) => void;
 }
 
 /** Two boats alongside. Time has stopped, and somebody has to say something. */
-export function Meeting({ session, meeting, order }: Props) {
+export function Meeting({ session, meeting, keys, order }: Props) {
   const { game } = session;
   const [trading, setTrading] = useState(false);
   const boat = boatById(game, meeting.boat);
   const { name, kind, ship } = boat;
   const { toll } = meeting;
   const leave = () => order({ type: "part" });
+  const choices = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Escape is a step back first, and only then a way out.
+    keys.current = (e) => {
+      if (!trading || e.code !== "Escape") return false;
+      choices.current?.querySelector("button")?.focus();
+      if (!e.repeat) setTrading(false);
+      return true;
+    };
+    return () => {
+      keys.current = null;
+    };
+  });
 
   return (
     <Modal label={name} class="meeting" onClose={leave}>
@@ -64,6 +81,7 @@ export function Meeting({ session, meeting, order }: Props) {
         </div>
       )}
       <Choices
+        box={choices}
         game={game}
         boat={boat}
         meeting={meeting}
@@ -77,6 +95,7 @@ export function Meeting({ session, meeting, order }: Props) {
 }
 
 interface ChoicesProps {
+  box: RefObject<HTMLDivElement | null>;
   game: Game;
   boat: Boat;
   meeting: Met;
@@ -92,11 +111,12 @@ function Choices(props: ChoicesProps) {
   const odds = demandOdds(game);
   const armed = isArmed(game.ship);
   return (
-    <div class="choices">
+    <div class="choices" ref={props.box}>
       {boat.kind === "trader" && (
         <Choice
           name={trading ? MEETING.stopTrading : MEETING.trade}
           primary={!trading}
+          {...(trading ? { hotkey: "Esc" } : {})}
           first
           onChoose={props.onTrade}
         />
@@ -142,7 +162,7 @@ function Choices(props: ChoicesProps) {
       <Choice
         name={toll === null ? MEETING.leave : MEETING.refuse}
         says={toll === null ? MEETING.leaveAbout : MEETING.refuseAbout}
-        {...(toll === null ? { hotkey: "Esc" } : {})}
+        {...(toll === null && !trading ? { hotkey: "Esc" } : {})}
         onChoose={props.onLeave}
       />
     </div>

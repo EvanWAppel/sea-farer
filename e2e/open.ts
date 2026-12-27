@@ -10,3 +10,11 @@ export async function open(page: Page, game: Game, waitFor = "status"): Promise<
   await page.getByLabel("Open a save file").setInputFiles(file);
   await expect(page.getByTestId(waitFor)).toBeVisible();
 }
+
+/** Skip the rest of their turn, once it has gone on long enough for that to be on purpose. */
+export async function hurry(page: Page): Promise<void> {
+  await page.waitForTimeout(350);
+  await page.keyboard.press("KeyZ");
+  await expect(page.getByTestId("turn")).not.toContainText("Their turn");
+  await page.waitForTimeout(450);
+}

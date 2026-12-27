@@ -30,6 +30,8 @@ export interface Row {
   mostToSell: number;
   buyAll: number;
   sellAll: number;
+  /** Why you can't have one. */
+  cant: "none" | "full" | "poor" | null;
   /** Why they won't take one, if you have one to sell and they won't. */
   wont: "unwanted" | "broke" | "full" | null;
   /** Set when one is worth buying, or selling, more than usual. */
@@ -42,9 +44,16 @@ function refusalOf(limit: number, purse: number, price: number): Row["wont"] {
   return limit < 1 ? "full" : null;
 }
 
+function lackOf(theirs: number, room: number, coin: number, price: number): Row["cant"] {
+  if (theirs === 0) return "none";
+  if (room < 1) return "full";
+  return coin < price ? "poor" : null;
+}
+
 function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: Prices): Row {
   const yours = game.ship.hold[good];
-  const mostToBuy = most(Math.min(theirs, roomFor(game, good)), game.coin, prices.buy);
+  const room = roomFor(game, good);
+  const mostToBuy = most(Math.min(theirs, room), game.coin, prices.buy);
   const mostToSell = most(Math.min(yours, limit), prices.purse, prices.sell);
   return {
     good,
@@ -56,6 +65,7 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
     mostToSell,
     buyAll: prices.buy(mostToBuy),
     sellAll: prices.sell(mostToSell),
+    cant: lackOf(theirs, room, game.coin, prices.buy(1)),
     wont: yours > 0 ? refusalOf(limit, prices.purse, prices.sell(1)) : null,
     mark: null,
   };
@@ -108,6 +118,12 @@ export function foodFor(hands: number, aboard: Goods): number {
 
 export function loadWeight(load: Partial<Goods>): number {
   return GOOD_IDS.reduce((sum, g) => sum + (load[g] ?? 0) * GOODS[g].weight, 0);
+}
+
+/** Whether one more of this could go in the load. */
+export function canAdd(load: Partial<Goods>, good: Good, hold: Goods, room: number): boolean {
+  const more = (load[good] ?? 0) < hold[good];
+  return more && loadWeight(load) + GOODS[good].weight <= room;
 }
 
 /** Fittings that don't come along to another ship. Muskets do: people are holding them. */
