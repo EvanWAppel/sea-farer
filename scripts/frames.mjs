@@ -1,7 +1,8 @@
 // Frame time (T-607): a tick of a full sea, and the drawing of it, in headless Chromium at 1280x720.
 //   node scripts/frames.mjs [frames=400]
-// Every island is on the chart, with 9 boats, 12 fleets, 8 holdings and all four powers. Reading a
-// pixel back makes the browser finish each drawing before the clock stops.
+// Every island is on the chart, with 9 boats, 12 fleets, 8 holdings, 8 captains and all four powers.
+// Reading a pixel back makes the browser finish each drawing before the clock stops. Each frame is drawn
+// without the captains as well. On a busy computer, go by the quickest tenth.
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 
@@ -35,6 +36,7 @@ const results = await page.evaluate(async (frames) => {
     ]);
   const { hold, emptyIslands } = await import("/test/helpers/holdings.ts");
   const { afloat } = await import("/test/helpers/powers.ts");
+  const { commission } = await import("/test/helpers/routes.ts");
   const { regionAt } = await import("/src/sim/world.ts");
   const { clearWaterNear } = await import("/src/sim/field.ts");
 
@@ -61,6 +63,12 @@ const results = await page.evaluate(async (frames) => {
     const [from, to] = [near[i % 6].id, near[6 + i].id];
     afloat(game, { by: powers[i % 4].id, why: errands[i % 2], from, to, left: game.tick, lands });
   }
+  // Each on a supply run of their own, and half of them on the way.
+  for (const [i, { island }] of game.holdings.entries()) {
+    const order = { kind: "supply", from: game.home, to: island };
+    const leg = { from: game.home, left: game.tick, lands };
+    commission(game, island, { name: `Captain ${i}`, order, leg: i % 2 ? leg : null });
+  }
   const wake = Array.from({ length: 70 }, (_, i) => ({ x: ship.x - 640 + i * 9, y: ship.y }));
 
   const tick = () => {
@@ -84,21 +92,28 @@ const results = await page.evaluate(async (frames) => {
     );
   const views = { usual: [0.62, 0], "zoomed out": [0.2, 0], "whole chart": [0.62, 1] };
   return Object.entries(views).map(([name, [zoom, open]]) => {
-    const [ticks, draws, both] = [[], [], []];
+    const [ticks, draws, both, bare] = [[], [], [], []];
     for (let i = 0; i < frames; i++) {
       const t = tick();
-      const from = performance.now();
       const camera = viewFor(ship, zoom, open, 1280, 720);
-      drawChart(ctx, art, { camera, ship, wake, boats: boatsInSight(game), game, dpr: 1 });
-      ctx.getImageData(0, 0, 1, 1);
-      const d = performance.now() - from;
+      const draw = (game) => {
+        const from = performance.now();
+        drawChart(ctx, art, { camera, ship, wake, boats: boatsInSight(game), game, dpr: 1 });
+        ctx.getImageData(0, 0, 1, 1);
+        return performance.now() - from;
+      };
+      // Turn about, as whichever is second has an easier time of it.
+      const nobody = { ...game, captains: [] };
+      const [a, b] = i % 2 ? [draw(game), draw(nobody)] : [draw(nobody), draw(game)];
+      const [d, without] = i % 2 ? [a, b] : [b, a];
+      bare.push(without);
       ticks.push(t);
       draws.push(d);
       both.push(t + d);
     }
     const spread = (all) => `${at(all, 0.5)} / ${at(all, 0.99)}`;
     const about = `${game.boats.length} boats (${boatsInSight(game).length} in sight), ${game.fleets.length} fleets, ${game.holdings.length} holdings`;
-    return `${name}: tick ${spread(ticks)}, drawing ${spread(draws)}, together ${spread(both)} (${about})`;
+    return `${name}: tick ${spread(ticks)}, drawing ${spread(draws)}, together ${spread(both)}, without captains ${spread(bare)}, quickest tenth ${at(draws, 0.1)} and ${at(bare, 0.1)} (${about})`;
   });
 }, frames);
 console.log(`${frames} frames each, in milliseconds, median / 99th percentile`);

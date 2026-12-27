@@ -11,6 +11,7 @@ import type { Boat } from "../sim/state";
 import { coastRadius, type Island, islandById, type Region, type World } from "../sim/world";
 import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
+import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
@@ -188,8 +189,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawShip(ctx, scene.ship, game, camera.zoom);
 
   useScreen();
-  drawFleets(ctx, game, camera, scene.boats);
   const whole = camera.zoom < NAMES_ZOOM;
+  if (whole) drawRoutes(ctx, game, camera);
+  drawFleets(ctx, game, camera, scene.boats);
   art.flags.draw(ctx, `${key} ${[...realms.owners].join()}`, size, (to) => {
     useScreen(to);
     drawOwners(to, game, realms, camera, whole);
@@ -197,8 +199,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   });
   drawNames(ctx, art, scene, near, realms);
   drawHoldings(ctx, scene, whole);
+  drawCaptains(ctx, game, camera, scene.boats, whole);
   drawBoatFlags(ctx, scene.boats, camera);
-  drawBoatNames(ctx, scene.boats, camera);
+  drawBoatNames(ctx, scene.boats, camera, game);
+  if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
 }
 
 function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {

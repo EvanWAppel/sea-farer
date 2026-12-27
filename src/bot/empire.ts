@@ -25,6 +25,7 @@ import { boatById, type Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { coastRadius, type Island } from "../sim/world";
 import { anchorage, nearest, newBot, offCoast, safe, think, toGather } from "./bot";
+import { command, pantry } from "./captains";
 import { deal, flee } from "./hunt";
 import {
   type Ambition,
@@ -43,7 +44,9 @@ import {
   guessPrice,
   guessStock,
   guessTakings,
+  HUNGRY,
   harbours,
+  hungriest,
   type Landlord,
   landAt,
   larderFor,
@@ -76,6 +79,11 @@ const MARGIN = 0.4;
 const AGAIN = 0.35;
 /** Fewest days left on every island before it takes on another. */
 const COMFORTABLE = 10;
+/** Share of what captains want at home at which it sees to that, and a load worth landing there. */
+const LOW = 0.35;
+const WORTH_LANDING = 8;
+/** Coin worth going shopping with. */
+const WORTH_SHOPPING = 30;
 /** Coin worth going to market for. */
 const WORTH_SELLING = 70;
 
@@ -98,6 +106,8 @@ export function rule(game: Game, me: Landlord): Command[] {
   const armed = isFitted(game, "muskets");
   const urgent = pay(game) ?? deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;
+  const letter = command(game, me.want.patrols ?? 0);
+  if (letter) return [letter];
   const { ship, world } = game;
   for (const r of world.regions)
     if (dist(r, ship) < 700 && !me.searched.includes(r.id)) me.searched.push(r.id);
@@ -241,6 +251,14 @@ function keep(game: Game, me: Landlord): Errand | null {
     const food = findFood(game, me, crewFood(game));
     if (food) return food;
   }
+  // Captains can only carry what there is at home.
+  if (game.stores.provisions < pantry(game) * LOW) {
+    if (spareFood(game) >= WORTH_LANDING) return toIsland(game, "food", game.home);
+    // Without coin or anything to sell, earning some first gets more food than looking for it does.
+    if (purseOf(game, me) < WORTH_SHOPPING && hungriest(game) > HUNGRY) return null;
+    const food = findFood(game, me, Math.min(capacity(game) * 0.6, foodOwed(game)));
+    if (food) return food;
+  }
   const waits = game.holdings
     .map((h) => ({ h, left: dueIn(game, h) - away(game, h.island) }))
     .filter(({ h }) => isFresh(game, me, toIsland(game, "visit", h.island)));
@@ -263,9 +281,13 @@ function keep(game: Game, me: Landlord): Errand | null {
 const urgency = (game: Game, { h, left }: { h: Holding; left: number }) =>
   left + 4 * away(game, h.island);
 
+/** Coin, and what the cargo would probably make. */
+const purseOf = (game: Game, me: Landlord): number =>
+  game.coin + guessTakings(game, me, -1, forSale(game, me)) * 0.8;
+
 /** Where to get this many provisions soonest. */
 function findFood(game: Game, me: Landlord, wanted: number): Errand | null {
-  const { ship, coin } = game;
+  const { ship } = game;
   const want = Math.max(4, Math.min(wanted, roomFor(game, "provisions")));
   const offers: { errand: Errand; gets: number; days: number }[] = [];
   const add = (errand: Errand, gets: number, days: number) => {
@@ -273,8 +295,8 @@ function findFood(game: Game, me: Landlord, wanted: number): Errand | null {
       offers.push({ errand, gets: Math.min(want, gets), days });
   };
   const at = (id: number) => away(game, id) + 0.06;
-  add(toIsland(game, "food", game.home), game.stores.provisions, at(game.home));
-  const purse = coin + guessTakings(game, me, -1, forSale(game, me)) * 0.8;
+  add(toIsland(game, "food", game.home), game.stores.provisions - pantry(game), at(game.home));
+  const purse = purseOf(game, me);
   for (const id of harbours(game)) {
     const price = me.notes[id] ? guessPrice(game, me, id, "provisions") * 1.3 : 2.5;
     if (price > 7.5) continue;

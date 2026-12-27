@@ -1,0 +1,64 @@
+/* Captains: their screen, which is laid out like the powers', and the page of orders on it. */
+.captains h3 small {
+  font-size: 0.9rem;
+}
+
+.captains .more > .ordering {
+  flex-basis: 24rem;
+}
+
+.captains .choices.one {
+  grid-template-columns: 1fr;
+}
+
+.captains .choices > * > .choice {
+  width: 100%;
+}
+
+.modal.captains .twice {
+  margin-top: 0;
+}
+
+.captains .ordering > * + * {
+  margin-top: 0.5rem;
+}
+
+.captains .ordering > .choice {
+  width: 100%;
+}
+
+.captains .bar[data-bad="true"] .filled {
+  background: var(--red);
+}
+
+/* The two ends of a supply run, side by side while there is room. */
+.captains .ends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
+  gap: 0.8rem;
+}
+
+.captains .ends .picks {
+  max-height: 22rem;
+  padding: 5px 3px;
+}
+
+.captains .said + p,
+.captains h3 + p + .choices {
+  margin-top: 0.6rem;
+}
+
+.captains .how ul {
+  margin-top: 0.8rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Colours are the reader's own, so what they are doing now is marked in the reader's own way. */
+@media (forced-colors: active) {
+  .captains .choice[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

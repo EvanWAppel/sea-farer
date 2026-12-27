@@ -1,9 +1,11 @@
 import { MEETING_WORDS } from "../content/boats";
+import { AT_SEA } from "../content/captain-words";
 import { SENT_WORDS } from "../content/empire-words";
 import { GOODS } from "../content/goods";
 import { ATTACK } from "../content/power-words";
 import { NEWS } from "../content/powers";
 import { boatInReach } from "../sim/boats";
+import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
@@ -38,6 +40,7 @@ const metBy = (game: Game): Boat => {
 /** The first thing said, by them if they did the hailing. */
 export function openingLine(game: Game): string {
   const boat = metBy(game);
+  if (boat.captain !== undefined) return oneOf(AT_SEA.greeting, game, boat.id);
   const { greeting, toll } = MEETING_WORDS;
   return oneOf(game.meeting?.by === "them" ? toll.lines : greeting[mannerOf(boat)], game, boat.id);
 }
@@ -48,10 +51,14 @@ export function rumourLine(game: Game, island: string): string {
 
 /** What they say when there is nothing left to tell. Stranger toward the rim. */
 export function gossipLine(game: Game): string {
+  const { captain, id } = metBy(game);
+  // Somebody who works for the player has nothing to tell but how it is going.
+  if (captain !== undefined)
+    return oneOf(AT_SEA.talk[moodOf(captainById(game, captain))], game, id);
   const ring = game.world.regions[game.region]?.ring;
   if (!ring) throw new Error(`no region ${game.region}`);
   // Hardly anyone sails the hub, and those who do have come from just outside it.
-  return oneOf(MEETING_WORDS.gossip[ring === "hub" ? "inner" : ring], game, metBy(game).id);
+  return oneOf(MEETING_WORDS.gossip[ring === "hub" ? "inner" : ring], game, id);
 }
 
 /** What they say about a port that has news. */
@@ -68,8 +75,11 @@ export const gaveInLine = (game: Game, boat: number): string =>
 export const stoodUpLine = (game: Game, boat: number): string =>
   oneOf(MEETING_WORDS.stoodUp, game, boat);
 
-export const partedLine = (game: Game, boat: number): string =>
-  oneOf(MEETING_WORDS.parted[mannerOf(boatById(game, boat))], game, boat);
+export function partedLine(game: Game, id: number): string {
+  const boat = boatById(game, id);
+  const { parted } = MEETING_WORDS;
+  return oneOf(boat.captain === undefined ? parted[mannerOf(boat)] : AT_SEA.parted, game, id);
+}
 
 export const refusedLine = (game: Game, boat: number): string =>
   oneOf(MEETING_WORDS.refusedToll, game, boat);

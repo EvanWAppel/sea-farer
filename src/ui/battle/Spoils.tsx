@@ -1,9 +1,11 @@
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
+import type { Fate } from "../../app/company";
 import { bestLoad, foodFor, gearLeft, isLocked, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
-import { sendingOf } from "../../app/ships";
+import { lenderFor, sendingOf } from "../../app/ships";
 import { barWords } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
+import { TOGETHER } from "../../content/company-words";
 import { BATTLE, SPOILS_WORDS } from "../../content/fight-words";
 import { SENDING } from "../../content/fleet-words";
 import { GOOD_IDS, type Goods } from "../../content/goods";
@@ -11,6 +13,7 @@ import { spoilsRoom } from "../../sim/battle";
 import { type Boat, boatById, type Command, type Game, type Spoils as Way } from "../../sim/state";
 import { Modal } from "../Modal";
 import { Cargo } from "./Cargo";
+import { Fates } from "./Fates";
 import { SideBySide } from "./SideBySide";
 import "./spoils.css";
 
@@ -21,6 +24,13 @@ interface Props {
   them: Shown;
   /** Names of those lost in winning it. */
   missing: readonly string[];
+  /** What came of the last one, if this isn't the first, and how many there are after it. */
+  said: string | null;
+  more: number;
+  /** What became of everybody, if there were more than two. */
+  fates: readonly Fate[];
+  /** What was picked up of any that sank. */
+  salvaged: Goods;
   order: (command: Command) => void;
 }
 
@@ -31,7 +41,8 @@ function holdFor(game: Game, boat: Boat, way: Way): Goods | null {
 }
 
 /** The other side has given up. What happens to their ship is up to the player. */
-export function Spoils({ game, them, missing, order }: Props) {
+export function Spoils(props: Props) {
+  const { game, them, missing, said, more, fates, salvaged, order } = props;
   if (them.boat === null) throw new Error("nobody beats their own ship");
   const boat = boatById(game, them.boat);
   const best = (way: Way) => {
@@ -46,15 +57,27 @@ export function Spoils({ game, them, missing, order }: Props) {
   const room = spoilsRoom(game, choose);
   const bar = barWords(game, { type: "spoils", choose, take });
   const title = SPOILS_WORDS.title(boat.name);
+  // Worked out on a copy of the whole game, and nothing changes while this is open.
+  const lender = useMemo(() => lenderFor(game, boat.id), [game, boat.id]);
 
   return (
     <Modal label={title} class="spoils" onClose={() => {}}>
       <header>
         <h2>{title}</h2>
+        {fates.length > 0 && said && (
+          <p role="status" data-testid="last">
+            {said}
+          </p>
+        )}
         <p>{SPOILS_WORDS.about}</p>
         {missing.length > 0 && (
           <p data-testid="missing">{BATTLE.missing(listed(missing), missing.length)}</p>
         )}
+        {more > 0 && <p data-testid="more">{TOGETHER.more(more)}</p>}
+        {fates.length > 0 && listGoods(salvaged) && (
+          <p data-testid="salvaged">{TOGETHER.salvaged(listGoods(salvaged))}</p>
+        )}
+        <Fates fates={fates} />
       </header>
       <fieldset class="ways">
         <legend class="unseen">{title}</legend>
@@ -74,7 +97,7 @@ export function Spoils({ game, them, missing, order }: Props) {
               />
               <strong>{name}</strong>
               <span class="does">
-                {does}
+                {way === "send" && lender ? TOGETHER.send.does(lender.ship) : does}
                 {way === "sink" && <Floats game={game} boat={boat} />}
               </span>
               <span class="costs">{costs}</span>
@@ -92,7 +115,7 @@ export function Spoils({ game, them, missing, order }: Props) {
           <p class="coin">{SPOILS_WORDS.coin(boat.coin)}</p>
         )}
         {choose === "commandeer" && <Move game={game} boat={boat} bar={bar} />}
-        {choose === "send" && <Send game={game} boat={boat} />}
+        {choose === "send" && <Send game={game} boat={boat} lender={lender} />}
         {!bar && hold && (
           <Cargo
             title={choose === "loot" ? SPOILS_WORDS.take : SPOILS_WORDS.bring}
@@ -131,14 +154,22 @@ function Floats({ game, boat }: { game: Game; boat: Boat }) {
   );
 }
 
+interface SendProps {
+  game: Game;
+  boat: Boat;
+  /** The captain's ship they come off, if they aren't the player's own. */
+  lender: ReturnType<typeof lenderFor>;
+}
+
 /** Sending it home, if it can be done: who goes, where to and when they get there. */
-function Send({ game, boat }: { game: Game; boat: Boat }) {
+function Send({ game, boat, lender }: SendProps) {
   const sending = sendingOf(game, boat.id);
   if (sending.why !== null) return null;
   const { hands, left, place, days } = sending;
   return (
     <p data-testid="sending">
-      {SENDING.goes(hands, place, days)} {SENDING.leaves(left)}
+      {SENDING.goes(hands, place, days)}{" "}
+      {lender ? TOGETHER.prizeCrew(lender.ship, lender.left) : SENDING.leaves(left)}
     </p>
   );
 }

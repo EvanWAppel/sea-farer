@@ -3,6 +3,7 @@ import { empireReport, type IslandReport, type RegionReport } from "../../app/em
 import { asPercent } from "../../app/orders";
 import { shortOf } from "../../app/powers";
 import { fleetOf } from "../../app/ships";
+import { ON_ISLAND } from "../../content/captain-words";
 import { EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { FLEET_WORDS, YARD } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
@@ -134,6 +135,7 @@ function Island({ report, onShow }: { report: IslandReport; onShow: () => void }
             <dd class="alarm" data-testid="raid">
               {EMPIRE.raidIn(raid.days)}.{" "}
               {EMPIRE.raidOdds(raid.strength, raid.defence, asPercent(raid.odds))}
+              {raid.patrol > 0 && `. ${ON_ISLAND.counted(raid.patrol)}`}
             </dd>
           </>
         )}
@@ -146,6 +148,12 @@ function Island({ report, onShow }: { report: IslandReport; onShow: () => void }
         </dd>
         <dt>{EMPIRE.hands}</dt>
         <dd>{report.hands}</dd>
+        {report.captains.length > 0 && (
+          <>
+            <dt>{ON_ISLAND.title}</dt>
+            <dd data-testid="callers">{report.captains.join(". ")}</dd>
+          </>
+        )}
         <dt>{EMPIRE.buildings}</dt>
         <dd>{report.buildings}</dd>
         <dt>{EMPIRE.makes}</dt>

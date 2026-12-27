@@ -19,8 +19,10 @@ interface Props {
   reach: readonly Reach[];
   /** Whether it is the player's turn, and nothing is still playing back. */
   live: boolean;
-  /** Movement that ending the turn now would waste. */
-  unused: number;
+  /** Whose orders they are, if that isn't plain. */
+  title: string | null;
+  /** What ending the turn now would waste, and lead to. */
+  ending: string;
   onPick: (by: Weapon) => void;
   onOrder: (order: Order) => void;
   onSail: (way: Reach) => void;
@@ -29,9 +31,11 @@ interface Props {
 
 /** Everything that can be done this turn, each with its key and what it would come to. */
 export function Orders(props: Props) {
-  const { orders, arms, picked, reach, live, unused, onPick, onOrder, onSail, onEnd } = props;
+  const { orders, arms, picked, reach, live, title, ending } = props;
+  const { onPick, onOrder, onSail, onEnd } = props;
   return (
-    <section class="orders" aria-label={BATTLE.orders} data-live={live}>
+    <section class="orders" aria-label={title ?? BATTLE.orders} data-live={live}>
+      {title && <h3>{title}</h3>}
       <div class="steps">
         {STEPS.map(({ step, key }) => {
           const way = wayBy(reach, step);
@@ -77,7 +81,7 @@ export function Orders(props: Props) {
         <Choice
           name={BATTLE.end}
           hotkey="Space"
-          says={!live ? BATTLE.waiting : unused > 0 ? BATTLE.endWith(unused) : BATTLE.endDoes}
+          says={live ? ending : BATTLE.waiting}
           can={live}
           primary
           onChoose={onEnd}

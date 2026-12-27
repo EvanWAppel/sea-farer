@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef } from "preact/hooks";
 import type { Envoy as Waiting } from "../../app/powers";
 import { ENVOY } from "../../content/power-words";
 import { Choice } from "../Choice";
+import { useLost } from "../settle";
 import { Sign } from "./Sign";
 
 interface Props {
@@ -16,13 +16,7 @@ interface Props {
 /** Somebody waiting for an answer: what they want, and what saying yes and no come to. */
 export function Envoy({ envoy, onAnswer, onLater, onLost }: Props) {
   const { id, title, asks, yes, no, bar, waits } = envoy;
-  const card = useRef<HTMLElement>(null);
-  useLayoutEffect(
-    () => () => {
-      if (card.current?.contains(document.activeElement)) onLost?.();
-    },
-    [],
-  );
+  const card = useLost(onLost);
   // At sea, the keys do the same.
   const hotkey = (key: string) => (onLater ? { hotkey: key } : {});
   return (

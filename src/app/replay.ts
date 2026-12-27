@@ -4,11 +4,14 @@ import { HULL, RIG } from "../content/tuning";
 import { entrantOf } from "../sim/battle";
 import type { Ship } from "../sim/sailing";
 import type { Battle, BattleNote, Entrant, Fighter, Game, GameEvent, Side } from "../sim/state";
+import { type Commander, captainsAt, captainsIn } from "./company";
 
 /** A ship in a fight, as the page shows it. */
 export interface Shown extends Fighter {
   /** Null for the player's own ship. */
   name: string | null;
+  /** Who commands it for the player, if somebody does. */
+  captain: string | null;
   look: "player" | "trader" | "pirate";
   kind: HullId;
   hull: number;
@@ -17,8 +20,9 @@ export interface Shown extends Fighter {
   gear: Ship["gear"];
 }
 
-/** What the page tells of a fight: the notes the rules make, and who was lost to one, by name. */
-export type SceneNote = BattleNote | { what: "lost"; names: string[] };
+/** What the page tells of a fight: the notes the rules make, who was lost to one, by name, and who joined in. */
+export type SceneNote =
+  BattleNote | { what: "lost"; names: string[] } | { what: "joined"; side: Side; text: string };
 
 /**
  * A fight as the page shows it. The other side takes its whole turn at once, so what is shown can be
@@ -45,22 +49,34 @@ export function sceneOf(game: Game, log?: SceneNote[]): Scene {
   const { battle } = game;
   if (!battle) throw new Error("there is no fight to show");
   const ships = battle.fighters.map((f) => entrantOf(game, f));
-  return { ...battle, fighters: shown(battle.fighters, ships), log: log ?? [...battle.log] };
+  const fighters = shown(battle.fighters, ships, captainsIn(game));
+  return { ...battle, fighters, log: log ?? [...battle.log] };
 }
 
-/** The fight as it was before anyone moved. */
-export function openingOf({ start, ships }: Joined): Scene {
-  return { ...start, fighters: shown(start.fighters, ships), log: [] };
+/** The fight as it was before anyone moved. The captains are asked for as they were then, too. */
+export function openingOf(joined: Joined, commanders: readonly Commander[]): Scene {
+  const { start, ships } = joined;
+  return {
+    ...start,
+    fighters: shown(start.fighters, ships, captainsAt(joined, commanders)),
+    log: [],
+  };
 }
 
-function shown(fighters: readonly Fighter[], ships: readonly Entrant[]): Shown[] {
+function shown(
+  fighters: readonly Fighter[],
+  ships: readonly Entrant[],
+  captains: readonly (string | null)[],
+): Shown[] {
   return fighters.map((f, i) => {
     const { ship, boat } = ships[i] as Entrant;
     const { kind, hull, rig, hands, gear } = ship;
     return {
       ...f,
       name: boat?.name ?? null,
-      look: boat ? LOOKS[boat.kind] : "player",
+      captain: captains[i] ?? null,
+      // Whatever a captain sails is the player's.
+      look: boat && f.side === "them" ? LOOKS[boat.kind] : "player",
       kind,
       hull,
       rig,
@@ -120,8 +136,9 @@ export function showNote(scene: Scene, note: SceneNote): void {
       onto.hands = Math.max(0, onto.hands - note.felled);
       return;
     }
-    // Already counted, in the note of what they were lost to.
+    // Already counted, in the note of what they were lost to, or there from the start.
     case "lost":
+    case "joined":
       return;
     case "struck":
     case "fled":

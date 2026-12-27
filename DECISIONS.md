@@ -206,3 +206,28 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** a power whose island you attack hears no offer of peace or tribute for five days, and attacking one you are paying offends all four, like breaking a treaty.
 **Rejected:** peace for sale at any moment. A sloop could take an island, buy peace for about 45 coin, and do it again: 20 islands in as many tries.
 **Why:** taking an island should start something. Open question: in a rough model, that trick was the only sure way to win in time, so campaigns may now be too long. M7's captains should help, and M8 has to measure it.
+
+## D-041 · 2026-12-27 · Captains are numbers until you can see them *(drafted, awaiting Evan's confirmation)*
+**Chose:** captains sail, carry, eat and are paid by the hour, like the powers' fleets, and become a real ship near you. They come from ports once you hold three islands besides home, and take a wage by the size of their ship.
+**Rejected:** simulating every ship all the time, which the frame budget can't pay for.
+**Why:** eight captains cost 5 to 12 ms on a busy machine for a whole day of play, which is four minutes long.
+
+## D-042 · 2026-12-27 · A captain with no loyalty left hands the ship back *(drafted, awaiting Evan's confirmation)*
+**Chose:** pay and work raise loyalty; idleness, debts and defeats lower it. A power that dislikes you may bid for an unhappy one, and you get notice to match it. If you don't, they leave with the ship. At zero they bring it to a harbour of yours and go.
+**Rejected:** captains who vanish with a ship unannounced.
+**Why:** losing one should be your doing, and you should have seen it coming.
+
+## D-043 · 2026-12-27 · Up to three a side, only when you bring company *(drafted, awaiting Evan's confirmation)*
+**Chose:** you order each captain's ship in turn, or leave it to them. The other side never has more extra ships than you have captains, and pirate packs appear only in the middle ring and the rim. When the ship you were fighting is beaten, the rest of its pack breaks off.
+**Rejected:** a pack that fights on, because losing your own ship ends the fight for you: even sides then won only 38 to 40%. Packs against a player alone.
+**Why:** even fights should be even. Measured: 50.5% at two a side and 51% at three.
+
+## D-044 · 2026-12-27 · Raids are settled out of sight *(drafted, awaiting Evan's confirmation)*
+**Chose:** a captain told to raid goes for the weakest thing a power you are at war with has, and it is settled by strength and luck. The rules can say the odds and the coin beforehand, for the screens to show.
+**Rejected:** raids without a war, and fighting each one yourself.
+**Why:** the point of captains is not having to be there.
+
+## D-045 · 2026-12-27 · Captains don't come free, and raids run dry *(drafted, awaiting Evan's confirmation)*
+**Chose:** in a harbour of yours a captain signs on hands, up to the least the ship needs, at the usual price. Putting one in a dearer ship costs what it would have cost more to hire them for it. An island that is robbed loses a quarter of its strength, and nobody sails for less than 10 coin. A captain at zero loyalty takes no more orders, and pay won't win them back.
+**Rejected:** leaving hands lost for good, which slowly made every captain useless; free promotion, which got you a leviathan's captain for a skiff's fee; raiding the same power for ever, for loyalty and no coin.
+**Why:** a rules review found each of these, and players would too.

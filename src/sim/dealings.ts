@@ -10,11 +10,12 @@ import {
   VIEW,
 } from "../content/powers";
 import { TICKS_PER_SECOND } from "../content/tuning";
+import { captainStrength } from "./captains";
 import { callHome, sendFleet } from "./fleets";
 import { dist } from "./geometry";
 import { holdingOn } from "./holdings";
 import { powerOf } from "./powers";
-import { defenceOf } from "./raids";
+import { ashoreOn } from "./raids";
 import { controlled, landOf } from "./regions";
 import { int, next, pick, seedRng } from "./rng";
 import {
@@ -81,9 +82,11 @@ export function mightOf(game: Game, id: PowerId): number {
   return theirs.reduce((sum, x) => sum + x.strength, 0);
 }
 
-/** The same for the player: the ship, and what each island can put up. */
+/** The same for the player: the ship, the captains, and what each island can put up by itself. */
 export const playersMight = (game: Game): number =>
-  game.holdings.reduce((sum, h) => sum + defenceOf(game, h), strengthNow(game));
+  strengthNow(game) +
+  game.captains.reduce((sum, c) => sum + captainStrength(c), 0) +
+  game.holdings.reduce((sum, h) => sum + ashoreOn(h), 0);
 
 const coins = (n: number) => Math.min(TREATY.most, Math.max(1, Math.round(n)));
 

@@ -1,10 +1,10 @@
 /** The words around a meeting (what is said in one is in boats.ts), and in a fight. Drafted by Claude for Evan's edit (T-311). */
 
 const coins = (n: number) => (n === 1 ? "one coin" : `${n} coin`);
-const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
+export const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
 /** What mending comes to. Less than a point is not worth a number. */
-const better = (n: number) => (n < 1 ? "hardly any better" : `${Math.floor(n)}% better`);
-const hexes = (n: number) => (n === 1 ? "one length" : `${n} lengths`);
+export const better = (n: number) => (n < 1 ? "hardly any better" : `${Math.floor(n)}% better`);
+export const hexes = (n: number) => (n === 1 ? "one length" : `${n} lengths`);
 
 /** A boat in reach, before anybody has said anything. */
 export const HAIL = {
@@ -253,15 +253,15 @@ export const ARMAMENT = {
   },
 } as const;
 
-type Fired = "muskets" | "guns" | "chaser";
+export type Fired = "muskets" | "guns" | "chaser";
 /** So many shots, and from what. */
-const shotsFrom = (n: number, by: Fired) => {
+export const shotsFrom = (n: number, by: Fired) => {
   const shots = n === 1 ? "one" : `${n}`;
   if (by === "chaser") return `${shots} ${n === 1 ? "shot" : "shots"} from the chaser`;
   return `${shots} ${by === "guns" ? "gun" : "musket"} ${n === 1 ? "shot" : "shots"}`;
 };
 /** What hit, as the beginning of a sentence. */
-const volley = (whose: string, hits: number, shots: number, by: Fired) =>
+export const volley = (whose: string, hits: number, shots: number, by: Fired) =>
   shots === 1
     ? `${whose.charAt(0).toUpperCase()}${whose.slice(1)} ${shotsFrom(1, by)} goes`
     : `${hits} of ${whose} ${shotsFrom(shots, by)} ${hits === 1 ? "goes" : "go"}`;

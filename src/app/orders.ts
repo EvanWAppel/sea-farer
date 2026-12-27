@@ -1,14 +1,18 @@
 import { BRACE, GRAPNELS, GUNS, WEAPONS } from "../content/battle";
+import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import {
+  battleOf,
   boardOdds,
   canFlee,
   facesOut,
+  fighterAt,
   isHooked,
   mendable,
   type Reach,
   reachOf,
   type ShotOdds,
+  shipOf,
   shotOdds,
 } from "../sim/battle";
 import { countOf } from "../sim/fittings";
@@ -23,7 +27,9 @@ import {
   isAhead,
   turned,
 } from "../sim/hex";
+import type { Ship } from "../sim/sailing";
 import type { Aim, BattleAct, Game, Part, Step, Weapon } from "../sim/state";
+import { calledIn, chasesOf, isCompany, lookAroundAll, stillAt, takenOnLeaving } from "./company";
 import type { Scene, Shown } from "./replay";
 
 /** A hex the ship can get to, and every way it could be pointing there, fewest moves first. */
@@ -86,7 +92,8 @@ export function nextFacing(place: Place, from: Facing, by: 1 | -1): Reach {
   throw new Error(`no way to point at ${nameOfHex(place.at)}`);
 }
 
-export type OrderId = Aim | "board" | "brace" | "mend-rig" | "mend-hull" | "run";
+export type OrderId =
+  Aim | "board" | "brace" | "mend-rig" | "mend-hull" | "run" | "leave" | "always";
 
 export interface Order {
   id: OrderId;
@@ -99,15 +106,42 @@ export interface Order {
   act: BattleAct;
 }
 
-/** The one the player is up against. With more than one, the nearest. */
-export function targetOf(scene: Scene): number {
-  const you = scene.fighters[0] as Shown;
-  const foes = scene.fighters.flatMap((f, i) => (f.side === "them" && f.out === null ? [i] : []));
-  const far = (i: number) => hexDistance(you.at, (scene.fighters[i] as Shown).at);
-  const nearest = foes.sort((a, b) => far(a) - far(b))[0];
+/** The one a ship is up against, the player's own unless told otherwise. With more than one, the nearest. */
+export function targetOf(scene: Scene, who = 0): number {
+  const nearest = byDistance(scene, who)[0];
   // A beaten ship is still the one being looked at.
   return nearest ?? scene.fighters.findIndex((f) => f.side === "them");
 }
+
+/** Everybody on the other side who is still in it, the nearest to a ship of the player's first. */
+function byDistance(scene: Scene, who: number): number[] {
+  const { at } = scene.fighters[who] as Shown;
+  const far = (i: number) => hexDistance(at, (scene.fighters[i] as Shown).at);
+  return stillAt(scene, "them").sort((a, b) => far(a) - far(b));
+}
+
+/**
+ * Who to aim at until the player says otherwise: the nearest that something could be done to from
+ * here, or failing that, the nearest.
+ */
+export function firstTarget(game: Game, scene: Scene): number {
+  const who = scene.turn;
+  const { gear } = shipWithTurn(game, scene);
+  const isWorth = (at: number) =>
+    boardOdds(game, who, at) !== null ||
+    gear.some((by) => isWeapon(by) && shotOdds(game, who, at, "rig", undefined, by) !== null);
+  return byDistance(scene, who).find(isWorth) ?? targetOf(scene, who);
+}
+
+/** The next enemy still in it after this one, in the order they are listed. */
+export function nextTarget(scene: Scene, at: number): number {
+  const foes = stillAt(scene, "them");
+  return foes.find((i) => i > at) ?? foes[0] ?? at;
+}
+
+/** The real ship the orders are for. */
+const shipWithTurn = (game: Game, { turn }: Pick<Scene, "turn">): Ship =>
+  shipOf(game, fighterAt(battleOf(game), turn));
 
 export const asPercent = (share: number): number => Math.round(share * 100);
 
@@ -137,6 +171,8 @@ const ARM_KEYS = [
 export const weaponsOf = ({ gear }: Pick<Shown, "gear">): Weapon[] =>
   ARM_KEYS.flatMap(([by]) => (gear.includes(by) ? [by] : []));
 
+const isWeapon = (gear: string): gear is Weapon => ARM_KEYS.some(([by]) => by === gear);
+
 /** Something aboard that fires. */
 export interface Arm {
   by: Weapon;
@@ -147,32 +183,33 @@ export interface Arm {
   says: string;
 }
 
-/** Everything aboard that fires, and how it stands with the other ship. */
-export function armsFor(game: Game, scene: Scene): Arm[] {
-  const aboard = weaponsOf(game.ship);
+/** Everything aboard the ship whose turn it is that fires, and how it stands with the one aimed at. */
+export function armsFor(game: Game, scene: Scene, at = targetOf(scene, scene.turn)): Arm[] {
+  const ship = shipWithTurn(game, scene);
+  const aboard = weaponsOf(ship);
   return ARM_KEYS.filter(([by]) => aboard.includes(by)).map(([by, key]) => {
-    const odds = shotOdds(game, 0, targetOf(scene), "rig", undefined, by);
+    const odds = shotOdds(game, scene.turn, at, "rig", undefined, by);
     return {
       by,
       key,
       name: BATTLE.arm[by],
-      says: odds ? saysArm(game, by, odds) : whyNot(game, scene, by),
+      says: odds ? saysArm(ship, by, odds) : whyNot(ship, scene, at, by),
     };
   });
 }
 
-function saysArm({ ship }: Game, by: Weapon, { shots, chance }: ShotOdds): string {
+function saysArm(ship: Ship, by: Weapon, { shots, chance }: ShotOdds): string {
   const guns = by === "guns" ? countOf(ship, by) * GUNS.side : 0;
   const percent = asPercent(chance);
   return shots < guns ? BATTLE.manned(shots, guns, percent) : BATTLE.bears(shots, percent);
 }
 
 /** Why a weapon can't be fired at the other ship from here. */
-function whyNot({ ship }: Game, scene: Scene, by: Weapon): string {
+function whyNot(ship: Ship, scene: Scene, target: number, by: Weapon): string {
   const { why } = BATTLE;
-  const { at, facing } = scene.fighters[0] as Shown;
-  const them = scene.fighters[targetOf(scene)] as Shown;
-  if (!ship.gear.includes(by)) return why.unarmed;
+  const { at, facing, boat } = scene.fighters[scene.turn] as Shown;
+  const them = scene.fighters[target] as Shown;
+  if (!ship.gear.includes(by)) return boat === null ? why.unarmed : TOGETHER.unarmed;
   if (by !== "muskets" && gunsServed(ship, by) === 0) return why.unserved;
   if (hexDistance(at, them.at) > WEAPONS[by].range) return why.far;
   if (by === "guns" && !isAbeam(at, facing, them.at)) return why.askew;
@@ -189,17 +226,19 @@ const AIMS = {
 
 /**
  * Everything that uses up the turn's action, whether or not it can be done now, and running away.
- * There is one pair of orders to fire, for whichever weapon is picked.
+ * There is one pair of orders to fire, for whichever weapon is picked, at whoever is aimed at. They
+ * are for the ship whose turn it is.
  */
 export function ordersFor(
   game: Game,
   scene: Scene,
-  by: Weapon = weaponsOf(game.ship)[0] ?? "muskets",
+  by: Weapon = weaponsOf(shipWithTurn(game, scene))[0] ?? "muskets",
+  at = targetOf(scene, scene.turn),
 ): Order[] {
-  const { battle, ship } = game;
-  const you = scene.fighters[0];
-  if (!battle || !you) throw new Error("there is no fight to give orders in");
-  const at = targetOf(scene);
+  const who = scene.turn;
+  const ship = shipWithTurn(game, scene);
+  const you = scene.fighters[who] as Shown;
+  const isCaptains = you.boat !== null;
   const them = scene.fighters[at] as Shown;
   const { why } = BATTLE;
   const away = hexDistance(you.at, them.at);
@@ -216,34 +255,36 @@ export function ordersFor(
     return { id, key, name, act, can, says: you.acted ? why.acted : (says ?? not) };
   };
   const fire = (aim: Aim, key: string) => {
-    const odds = ship.gear.includes(by) ? shotOdds(game, 0, at, aim, undefined, by) : null;
+    const odds = ship.gear.includes(by) ? shotOdds(game, who, at, aim, undefined, by) : null;
     const act: BattleAct = { do: "fire", at, aim, by };
     const says = odds && saysShot(aim, odds);
-    return order(aim, key, BATTLE[aim], act, says, whyNot(game, scene, by));
+    return order(aim, key, BATTLE[aim], act, says, whyNot(ship, scene, at, by));
   };
   const mend = (part: Part, key: string, name: string) => {
-    const by = mendable(game, 0, part);
-    const holed = them.gear.some((id) => id === "guns" || id === "chaser");
+    const by = mendable(game, who, part);
+    const holed = [them, ...stillAt(scene, "them").map((i) => scene.fighters[i] as Shown)].some(
+      ({ gear }) => gear.some((id) => id === "guns" || id === "chaser"),
+    );
     const safe = part === "hull" && !holed;
     const about = (says: string) => (safe ? `${says}. ${BATTLE.hullSafe}` : says);
     const says = by > 0 ? about(BATTLE.mends(by)) : null;
     return order(`mend-${part}`, key, name, { do: "mend", part }, says, about(why.mended));
   };
-  const board = boardOdds(game, 0, at);
+  const board = boardOdds(game, who, at);
   const boards = away > 1 ? BATTLE.boardOver : BATTLE.boardOdds;
   const apart = !ship.gear.includes("grapnels")
     ? why.apart
     : away > GRAPNELS.reach
       ? why.hooks
       : why.land;
-  const flee = canFlee(game, 0);
+  const flee = canFlee(game, who);
   const hooked = isHooked(game, "you", you.at);
   const run = order(
     "run",
     "7",
     BATTLE.run,
     { do: "flee" },
-    flee ? BATTLE.runDoes : null,
+    flee ? runDoes(game, scene) : null,
     whyStay(you),
   );
   const [first, second] = AIMS[by];
@@ -263,14 +304,61 @@ export function ordersFor(
       "4",
       BATTLE.brace,
       { do: "brace" },
-      BATTLE.braceDoes(asPercent(1 - BRACE.shelter)),
+      (isCaptains ? TOGETHER : BATTLE).braceDoes(asPercent(1 - BRACE.shelter)),
       "",
     ),
     mend("rig", "5", BATTLE.mendRig),
     mend("hull", "6", BATTLE.mendHull),
     // Being held comes first: nothing else that could be done would help.
     hooked ? { ...run, says: why.hooked } : run,
+    ...(isCaptains ? LEAVING : []),
   ];
+}
+
+/** Leaving a captain to it. Nobody else can sail the player's own ship. */
+const LEAVING: readonly Order[] = [
+  {
+    id: "leave",
+    key: "8",
+    name: TOGETHER.leave,
+    says: TOGETHER.leaveDoes,
+    can: true,
+    act: { do: "leave-to-them" },
+  },
+  {
+    id: "always",
+    key: "9",
+    name: TOGETHER.always,
+    says: TOGETHER.alwaysDoes,
+    can: true,
+    act: { do: "leave-to-them", always: true },
+  },
+];
+
+/** What comes of leaving: for a captain, only that, but the player's captains can't stay without them. */
+function runDoes(game: Game, scene: Scene): string {
+  if (scene.turn !== 0) return TOGETHER.runDoes;
+  const chances = chasesOf(game);
+  const taken = takenOnLeaving(game);
+  if (chances.length === 0 && !taken) return BATTLE.runDoes;
+  return TOGETHER.runAll(chances.map((c) => `${asPercent(c)}%`).join(", "), taken);
+}
+
+/** What ending the turn leads to: the next captain who is waiting to be told, or the other side. */
+export function endDoes(scene: Scene, isLeft: (boat: number) => boolean): string {
+  const next = stillAt(scene, "you").find((i) => {
+    const { boat, alone } = scene.fighters[i] as Shown;
+    return i > scene.turn && boat !== null && !alone && !isLeft(boat);
+  });
+  return next === undefined ? BATTLE.endDoes : TOGETHER.endTo(calledIn(scene, next));
+}
+
+/** What the button to end the turn says: what is left undone, and in company whose turn is next, too. */
+export function endSays(scene: Scene, isLeft: (boat: number) => boolean): string {
+  const { moves } = scene.fighters[scene.turn] as Shown;
+  const next = endDoes(scene, isLeft);
+  if (moves === 0) return next;
+  return isCompany(scene) ? TOGETHER.endWith(BATTLE.endWith(moves), next) : BATTLE.endWith(moves);
 }
 
 /** What is in the way of leaving. */
@@ -282,16 +370,22 @@ function whyStay(you: Shown): string {
 }
 
 /** What could be fired from somewhere the ship hasn't gone yet. Whatever wouldn't bear is left out. */
-export function oddsFrom(game: Game, scene: Scene, way: Reach): string {
-  const aboard = weaponsOf(game.ship);
+export function oddsFrom(
+  game: Game,
+  scene: Scene,
+  way: Reach,
+  at = targetOf(scene, scene.turn),
+): string {
+  const aboard = weaponsOf(shipWithTurn(game, scene));
   const only = aboard.length === 1;
   const fires = aboard.flatMap((by) => {
-    const odds = shotOdds(game, 0, targetOf(scene), "rig", way, by);
+    const odds = shotOdds(game, scene.turn, at, "rig", way, by);
     if (!odds) return [];
     const says = only ? BATTLE.shots : BATTLE.fires[by];
     return [says(odds.shots, asPercent(odds.chance))];
   });
-  return `${BATTLE.from}: ${fires.join(", ") || BATTLE.noShot}`;
+  const from = isCompany(scene) ? TOGETHER.from(calledIn(scene, at)) : BATTLE.from;
+  return `${from}: ${fires.join(", ") || BATTLE.noShot}`;
 }
 
 /** Somewhere the player is thinking of sailing to. */
@@ -303,18 +397,24 @@ export interface Plan {
 }
 
 /** What there is to say about a plan. Shots from there are no use to a crew that has done its bit. */
-export function planLines(game: Game, scene: Scene, { way, pinned }: Plan): string[] {
+export function planLines(game: Game, scene: Scene, { way, pinned }: Plan, at?: number): string[] {
   const sail =
     way.path.length === 0
       ? BATTLE.stay
       : BATTLE.sailHere(BATTLE.cost(way.cost), BATTLE.facings[way.facing]);
-  const fires = scene.fighters[0]?.acted ? [] : [oddsFrom(game, scene, way)];
+  const fires = scene.fighters[scene.turn]?.acted ? [] : [oddsFrom(game, scene, way, at)];
   return [sail, ...(pinned ? [BATTLE.chooseFacing] : []), ...fires];
 }
 
 /** The map in words: where the other ship is, how both are pointing, and the wind. */
-export function lookAround(scene: Scene): string {
+export function lookAround(scene: Scene, who = 0, aimed = targetOf(scene, who)): string {
   const { ship, them, wind } = BATTLE.around;
+  if (isCompany(scene)) {
+    const blows = wind(BATTLE.facings[scene.wind.to], asPercent(scene.wind.strength));
+    const { name, facing } = scene.fighters[who] as Shown;
+    const own = name === null ? [ship(BATTLE.facings[facing])] : [];
+    return [...own, ...lookAroundAll(scene, who, aimed, BATTLE.facings), blows].join(" ");
+  }
   const you = scene.fighters[0] as Shown;
   const foe = scene.fighters[targetOf(scene)] as Shown;
   const facing = (to: Facing) => BATTLE.facings[to];
@@ -331,4 +431,4 @@ export function lookAround(scene: Scene): string {
 }
 
 export const reachNow = (game: Game): Reach[] =>
-  game.battle?.stage === "fight" ? reachOf(game, 0) : [];
+  game.battle?.stage === "fight" ? reachOf(game, game.battle.turn) : [];

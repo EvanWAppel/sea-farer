@@ -112,6 +112,33 @@ export function startingPlaces(land: readonly Hex[], bearing: number): [Hex, Hex
   return best;
 }
 
+/** What putting a ship a hex nearer to or farther from its lead than two costs, and near an enemy. */
+const LOOSE = 2;
+const CROWDED = 4;
+
+/**
+ * Where the ships that came with one of the two start: near it, with room to move, and as far from
+ * the other side as it is, or so many hexes nearer.
+ */
+export function placesBeside(
+  land: readonly Hex[],
+  [mine, theirs]: readonly [Hex, Hex],
+  taken: readonly Hex[],
+  count: number,
+  nearer = 0,
+): Hex[] {
+  const water = openWater(land);
+  const wet = new Set(water.map(hexKey));
+  const apart = hexDistance(mine, theirs) - nearer;
+  const cost = (at: Hex) =>
+    LOOSE * Math.abs(hexDistance(at, mine) - 2) +
+    CROWDED * Math.max(0, apart - hexDistance(at, theirs)) +
+    Math.max(0, hexDistance(at, theirs) - apart) +
+    (FACINGS.filter((f) => wet.has(hexKey(ahead(at, f)))).length < FIELD.room ? CROWDED : 0);
+  const free = water.filter((h) => !taken.some((t) => sameHex(t, h)));
+  return free.sort((a, b) => cost(a) - cost(b)).slice(0, count);
+}
+
 export type Field = Pick<Battle, "land" | "wind" | "drift"> & { places: [Hex, Hex] };
 
 /** The sea around two ships, as a map to fight on. `places` are where the two of them start. */

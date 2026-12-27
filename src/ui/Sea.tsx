@@ -1,13 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { knowsCaptains } from "../app/captains";
+import { isCompany } from "../app/company";
 import { canLand, offersHere, raided } from "../app/empire";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
+import { CAPTAIN_WORDS } from "../content/captain-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
+import { Captains } from "./captains/Captains";
+import { useSettle } from "./settle";
+import "./captains/captains.css";
 import { Chart, type View, ZOOM, zoomBy } from "./Chart";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
@@ -21,7 +27,7 @@ import { Powers } from "./powers/Powers";
 import "./powers/powers.css";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
-type Screen = "menu" | "port" | "claim" | "empire" | "powers" | null;
+type Screen = "menu" | "port" | "claim" | "empire" | "powers" | "captains" | null;
 
 /** The key that opens each of them closes it again. */
 const CLOSES = {
@@ -30,6 +36,7 @@ const CLOSES = {
   claim: "KeyC",
   empire: "KeyT",
   powers: "KeyO",
+  captains: "KeyK",
 } as const;
 
 const HUD_MS = 100;
@@ -42,6 +49,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const session = useMemo(() => new Session(game), [game]);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
+  /** Whom the captains' screen was opened for, if anybody. */
+  const [asked, ask] = useState<number | null>(null);
   const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
   /** The keys of the fight or meeting going on, if there is one. */
   const ownKeys = useRef<KeyTaker | null>(null);
@@ -50,6 +59,17 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   /** Why the game isn't being saved, if it isn't. A ref too, as the key handlers outlive a render. */
   const [problem, setProblem] = useState<string | null>(null);
   const told = useRef<string | null>(null);
+  /**
+   * Who was waiting for an answer when the page was last drawn. The next one takes the last one's
+   * place, answered or not, and nobody has read what they want yet.
+   */
+  const { waiting } = session;
+  const seen = useRef(waiting);
+  const settling = useSettle();
+  useLayoutEffect(() => {
+    if (seen.current !== waiting && seen.current !== null) settling.settle();
+    seen.current = waiting;
+  }, [waiting]);
 
   const save = () => {
     let trouble: string | null = null;
@@ -76,6 +96,10 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     // No time passes in a meeting or a fight, so the autosave below won't come round.
     if (session.scene || command.type === "part" || command.type === "spoils") save();
     refresh(undefined);
+  };
+  const showCaptain = (id: number | null) => {
+    ask(id);
+    show("captains");
   };
   const toggleChart = () => {
     view.current.chart = !view.current.chart;
@@ -124,8 +148,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       const right = held.has("KeyD") || held.has("ArrowRight");
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
-    const answerEnvoy = (yes: boolean) => {
-      session.answer(yes);
+    const answer = (yes: boolean) => {
+      if (!settling.isSettling() && session.waiting === seen.current) session.answer(yes);
       refresh(undefined);
     };
     const press: Record<string, () => void> = {
@@ -155,8 +179,12 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       },
       KeyT: () => show("empire"),
       KeyO: () => show("powers"),
-      KeyY: () => answerEnvoy(true),
-      KeyN: () => answerEnvoy(false),
+      KeyK: () => {
+        if (knowsCaptains(session.game)) showCaptain(null);
+        else session.reply(CAPTAIN_WORDS.notYet);
+      },
+      KeyY: () => answer(true),
+      KeyN: () => answer(false),
       KeyV: () => {
         const islands = raided(session.game);
         if (islands.length > 0) pointOut(islands);
@@ -186,6 +214,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         return;
       }
       if (screen && CLOSES[screen] === e.code && !e.repeat) show(null);
+      // Whoever has just been hired there wants telling what for.
+      if (screen === "port" && e.code === "KeyK" && !e.repeat && knowsCaptains(session.game))
+        showCaptain(null);
       if (screen !== null || session.game.meeting || session.scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
@@ -254,6 +285,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           <Chart session={session} view={view} onFrame={onFrame} />
           <Hud
             session={session}
+            settling={settling}
             chartOpen={view.current.chart}
             onChart={toggleChart}
             onMenu={() => show("menu")}
@@ -261,11 +293,24 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
             onClaim={() => show("claim")}
             onEmpire={() => show("empire")}
             onPowers={() => show("powers")}
+            onCaptains={() => showCaptain(null)}
             onShow={pointOut}
             onOrder={order}
             onSpeed={(speed) => session.setSpeed(speed)}
+            refresh={() => refresh(undefined)}
           />
-          {meeting && <Meeting session={session} meeting={meeting} keys={ownKeys} order={order} />}
+          {meeting && (
+            <Meeting
+              session={session}
+              meeting={meeting}
+              keys={ownKeys}
+              order={order}
+              onCaptain={(id) => {
+                order({ type: "part" });
+                showCaptain(id);
+              }}
+            />
+          )}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
           {screen === "claim" && (
             <Claim session={session} order={order} onClose={() => show(null)} />
@@ -276,6 +321,9 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           {screen === "powers" && (
             <Powers session={session} order={order} onClose={() => show(null)} />
           )}
+          {screen === "captains" && (
+            <Captains session={session} at={asked} order={order} onClose={() => show(null)} />
+          )}
         </>
       )}
       {screen === "menu" && (
@@ -283,6 +331,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           name={game.seed}
           problem={problem}
           fighting={fighting}
+          company={session.scene !== null && isCompany(session.scene)}
           onClose={() => show(null)}
           onExport={() => downloadSave(game, dayOf(game))}
           onLeave={() => {

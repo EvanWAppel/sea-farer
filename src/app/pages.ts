@@ -1,10 +1,13 @@
+import { HIRING } from "../content/captain-words";
 import { ROLES } from "../content/crew";
 import { amid } from "../content/empire-words";
 import { PAGE_NOTES, type PAGES } from "../content/fleet-words";
 import { HULLS } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
+import { applicantHere } from "../sim/captains";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
+import { openPortHere } from "../sim/port";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { areUnpaid, seekerHere } from "./crew";
@@ -54,6 +57,7 @@ function crewNote(game: Game): string {
   if (areUnpaid(game)) return PAGE_NOTES.unpaid;
   if (ship.hands < leastHands(ship.kind, effectsOf(game))) return PAGE_NOTES.short;
   const seeker = seekerHere(game);
+  if (openPortHere(game) && applicantHere(game)) return seeker ? HIRING.noteBoth : HIRING.note;
   return seeker ? PAGE_NOTES.seeking(ROLES[seeker.role].name) : PAGE_NOTES.hands(ship.hands);
 }
 

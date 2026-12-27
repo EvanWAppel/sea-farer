@@ -1,20 +1,22 @@
 import { FIELD } from "../content/battle";
 import { BOATS, SENT } from "../content/boats";
 import { GOOD_IDS, type Goods } from "../content/goods";
-import { ASSAULT, RAIDS, STABILITY } from "../content/holdings";
-import { HULLS } from "../content/hulls";
+import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
+import { HULLS, type HullId } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
+import type { Foe } from "./company";
 import { boatBoundFor } from "./convoy";
 import { goToWar, offend, wound } from "./dealings";
 import { clearWaterNear } from "./field";
 import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
-import { dist } from "./geometry";
+import { dist, type Vec } from "./geometry";
 import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } from "./holdings";
 import { controls, holdsRegion, landOf, outerRing, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
+import { patrolOver, wearPatrols } from "./routes";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -32,13 +34,16 @@ import { coastRadius } from "./world";
 type Stake = NonNullable<Game["stake"]>;
 type Raid = NonNullable<Holding["raid"]>;
 
-/** What an island can put up against a raid: hands, walls, and the islanders if they like you. */
-export function defenceOf(_game: Game, holding: Holding): number {
-  const { garrison, buildings, stage } = holding;
+/** What an island can put up by itself: hands, walls, and the islanders if they like you. */
+export function ashoreOn({ garrison, buildings, stage }: Holding): number {
   const walls = buildings.includes("fort") ? RAIDS.fort : 1;
   const willing = stage === "calm" ? 1 : stage === "grumbling" ? RAIDS.grudging : 0;
   return garrison * RAIDS.hand * walls + RAIDS.islanders * willing;
 }
+
+/** What an island can put up against a raid, with any patrol of the player's in its region. */
+export const defenceOf = (game: Game, holding: Holding): number =>
+  ashoreOn(holding) + patrolOver(game, regionOf(game, holding.island));
 
 /** Chance from 0 to 1 of holding off a raid this strong without the player. */
 export function holdOdds(defence: number, strength: number): number {
@@ -58,16 +63,35 @@ export function passRaids(game: Game, days: number): GameEvent[] {
     const { raid, rested } = holding;
     if (raid) {
       if (game.tick >= raid.lands) events.push(...land(game, holding, raid));
-    } else if (game.tick >= rested && next(game.rng) < raidChance(game, holding) * days)
+    } else if (game.tick >= rested && isTried(game, holding, days))
       events.push(gather(game, holding));
   }
   return events;
 }
 
-/** Chance in a day that somebody decides to raid it. Word gets round about an empty wall. */
-export function raidChance(game: Game, holding: Holding): number {
-  const short = 1 - Math.min(1, guardOn(game, holding));
+/**
+ * Chance in a day that somebody decides to raid it. Word gets round about an empty wall, unless there
+ * is a patrol to say otherwise.
+ */
+export const raidChance = (game: Game, holding: Holding): number =>
+  temptation(game, holding, patrolShare(game, holding));
+
+/** Whether anybody does. The patrols are only counted if they could make a difference: it is slow. */
+function isTried(game: Game, holding: Holding, days: number): boolean {
+  const roll = next(game.rng) / days;
+  return roll < temptation(game, holding, 0) && roll < raidChance(game, holding);
+}
+
+/** The same chance, with patrols that come to this share of the guard there should be. */
+function temptation(game: Game, holding: Holding, patrols: number): number {
+  const short = 1 - Math.min(1, guardOn(game, holding) + patrols);
   return RAIDS.chance[holding.stage] + RAIDS.tempting * short;
+}
+
+/** A patrol's strength, as a share of what an island this far out ought to have on guard. */
+function patrolShare(game: Game, { island }: Holding): number {
+  const region = regionOf(game, island);
+  return patrolOver(game, region) / GUARD[outerRing(game, region)];
 }
 
 /** Raiders set out. Somebody always sees them. */
@@ -100,6 +124,21 @@ function isNear(game: Game, id: number): boolean {
   return dist(island, ship) - coast <= RAIDS.near;
 }
 
+/** Where whoever comes for an island, or out of it, is met: to seaward of the player. */
+function metAt({ ship, world }: Game, island: number, kind: HullId): Vec {
+  const { x, y } = landOf({ world }, island);
+  const seaward = Math.atan2(ship.y - y, ship.x - x);
+  return clearWaterNear(world, ship, HULLS[kind].radius, FIELD.apart * FIELD.hex, seaward);
+}
+
+/** Whoever would come out if an island were attacked now, and where: enough to say who would join in. */
+export function guardOff(game: Game, island: number): Foe {
+  const { build } = muster(game, island);
+  const flag = domainOn(game, island)?.by;
+  const ship = metAt(game, island, build.kind);
+  return { id: game.nextBoat, kind: SENT.assault, ship, ...(flag && { flag }) };
+}
+
 /** Bring out whoever is on the other side, from the open sea, and start the fight. */
 function contest(
   game: Game,
@@ -108,14 +147,11 @@ function contest(
   rng: Rng,
   flag: PowerId | undefined,
 ): GameEvent[] {
-  const { ship, world } = game;
+  const { ship } = game;
   const island = landOf(game, stake.island);
-  const seaward = Math.atan2(ship.y - island.y, ship.x - island.x);
-  const off = FIELD.apart * FIELD.hex;
   // A fleet that has been about has a boat already, and that is the one that lands.
   const known = stake.what === "raid" && flag ? boatBoundFor(game, stake.island) : null;
-  const { radius } = HULLS[(known?.ship ?? build).kind];
-  const at = clearWaterNear(world, ship, radius, off, seaward);
+  const at = metAt(game, stake.island, (known?.ship ?? build).kind);
   const ring = outerRing(game, island.region);
   const boat = known ?? fitOut(game, rng, SENT[stake.what], ring, build, at);
   if (flag) boat.flag = flag;
@@ -128,8 +164,21 @@ function contest(
   return game.battle ? events : [...events, ...settleStake(game, events)];
 }
 
-/** The raid meets whatever the island has, and the player hears about it. */
-function settleAshore(game: Game, holding: Holding, raid: Raid): GameEvent[] {
+/** The raid meets whatever the island and any patrol have, and the player hears about it. */
+function settleAshore(
+  game: Game,
+  holding: Holding,
+  raid: Raid,
+  fought: readonly number[] = [],
+): GameEvent[] {
+  const region = regionOf(game, holding.island);
+  const against = raid.strength / defenceOf(game, holding);
+  const events = decide(game, holding, raid);
+  const held = events.some((e) => e.type === "raid" && e.held);
+  return [...events, ...wearPatrols(game, region, against, held, fought)];
+}
+
+function decide(game: Game, holding: Holding, raid: Raid): GameEvent[] {
   const { rng } = game;
   const { island, stores, garrison, stability } = holding;
   const odds = raidOdds(game, holding, raid);
@@ -162,7 +211,7 @@ function fallTo(game: Game, holding: Holding, by: PowerId, strength: number): Ga
   const had = controls(game, region);
   const left = Math.max(strength * least, strength - defenceOf(game, holding) * costs);
   game.holdings = game.holdings.filter((h) => h !== holding);
-  const events = [holdingLost(game, island, by)];
+  const events = holdingLost(game, island, by);
   game.domains.push({ island, by, strength: left, since: game.tick });
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
@@ -236,7 +285,10 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   const failed = events.some(
     (e) => e.type === "battle-over" && (e.how === "lost" || e.how === "fled"),
   );
-  if (what === "raid") return settleRaid(game, island, failed ? (sent as Boat) : null);
+  if (what === "raid") {
+    const fought = events.flatMap((e) => (e.type === "battle-over" && e.captains) || []);
+    return settleRaid(game, island, failed ? (sent as Boat) : null, fought);
+  }
   const theirs = domainOn(game, island);
   if (!failed) {
     if (theirs) offend(game, theirs.by, OPINION.taken);
@@ -254,12 +306,15 @@ function weaken(game: Game, theirs: Domain, { ship }: Boat): void {
 }
 
 /** Once the player has met a raid at sea. `left` is the raiders, if they are still coming. */
-function settleRaid(game: Game, island: number, left: Boat | null): GameEvent[] {
+function settleRaid(
+  game: Game,
+  island: number,
+  left: Boat | null,
+  fought: readonly number[],
+): GameEvent[] {
   const holding = holdingOn(game, island);
   if (!holding) throw new Error(`island ${island} isn't held`);
   if (!left) return heldOff(game, holding, 0);
-  return settleAshore(game, holding, {
-    ...(holding.raid as Raid),
-    strength: strengthOf(left.ship),
-  });
+  const raid = { ...(holding.raid as Raid), strength: strengthOf(left.ship) };
+  return settleAshore(game, holding, raid, fought);
 }

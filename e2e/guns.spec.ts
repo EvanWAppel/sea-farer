@@ -306,25 +306,26 @@ test("a ship that went down with its bosun isn't then called short of hands", as
   await expect(card(page, "You").getByTestId("short")).toHaveCount(0);
 });
 
-/** Press the button that ends a fight the moment there is one. */
-const leaveAtOnce = (page: Page) =>
-  page.evaluate(async () => {
-    const find = () => document.querySelector<HTMLElement>(".over button.primary");
-    // Not a frame later: on a busy machine, that can be longer than clicks are held back for.
-    await new Promise<void>((done) => {
-      const look = () => {
-        if (!find()) return;
-        seen.disconnect();
-        find()?.click();
-        done();
-      };
-      const seen = new MutationObserver(look);
-      seen.observe(document.body, { childList: true, subtree: true });
-      look();
+/**
+ * Be ready to press the button that ends a fight the moment there is one, then do what ends it.
+ * Ready first: on a busy machine, whoever starts late clicks when clicks are allowed again.
+ */
+async function leaveAtOnce(page: Page, end: () => Promise<void>): Promise<void> {
+  await page.evaluate(() => {
+    const seen = new MutationObserver(() => {
+      const button = document.querySelector<HTMLElement>(".over button.primary");
+      if (!button) return;
+      seen.disconnect();
+      button.click();
+      document.body.dataset.pressed = "yes";
     });
-    await new Promise((done) => setTimeout(done, 100));
-    return find() !== null;
+    seen.observe(document.body, { childList: true, subtree: true });
   });
+  await end();
+  await expect(page.locator("body")).toHaveAttribute("data-pressed", "yes");
+  await page.waitForTimeout(450);
+  await expect(over(page)).toBeVisible();
+}
 
 test("a click meant for the fight doesn't skip how it ended", async ({ page }) => {
   await open(
@@ -335,13 +336,12 @@ test("a click meant for the fight doesn't skip how it ended", async ({ page }) =
   await page.keyboard.press("Space");
   await expect(turn(page)).toContainText("Their turn");
   await page.waitForTimeout(350);
-  await page.keyboard.press("KeyL");
-  expect(await leaveAtOnce(page)).toBe(true);
-  await page.waitForTimeout(450);
+  await leaveAtOnce(page, () => page.keyboard.press("KeyL"));
   await over(page).getByRole("button").click();
   await expect(page.locator(".notices")).toContainText("You wash up");
+});
 
-  // The same when it is the player's own shot that ends it.
+test("nor when it is the player's own shot that ends it", async ({ page }) => {
   const theirs = (events: GameEvent[]) =>
     events.some((e) => e.type === "battle-over" && e.how === "they-sank");
   const last = sure(
@@ -349,13 +349,9 @@ test("a click meant for the fight doesn't skip how it ended", async ({ page }) =
     { do: "fire", at: 1, aim: "hull", by: "guns" },
     theirs,
   );
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
   await open(page, last, "turn");
   await page.keyboard.press("KeyX");
-  const [stays] = await Promise.all([leaveAtOnce(page), page.keyboard.press("Digit2")]);
-  expect(stays).toBe(true);
-  await page.waitForTimeout(450);
+  await leaveAtOnce(page, () => page.keyboard.press("Digit2"));
   await over(page).getByRole("button").click();
   await expect(page.getByTestId("status")).toBeVisible();
 });

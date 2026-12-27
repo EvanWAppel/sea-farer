@@ -4,6 +4,7 @@ import type { HullId } from "../../src/content/hulls";
 import { newGame } from "../../src/sim/game";
 import type { BattleAct, Fighter, Game, Person } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
+import { another } from "../helpers/routes";
 
 const person = (name: string, role: Person["role"]): Person => ({
   name,
@@ -29,8 +30,9 @@ function setUp(theirs: object = {}, them: Partial<Fighter> = {}, kind: HullId = 
 
 /** Play an order with the luck that leads to `until`. */
 function playUntil(make: () => Game, act: BattleAct, until: (s: Session) => boolean): Session {
+  const game = make();
   for (let s = 0; s < 2000; s++) {
-    const session = new Session({ ...make(), rng: { s } });
+    const session = new Session(another(game, { s }));
     session.order({ type: "battle", act });
     session.showRest();
     if (until(session)) return session;

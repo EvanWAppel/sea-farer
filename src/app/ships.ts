@@ -1,6 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
-import { start } from "../content/empire-words";
+import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
 import {
   effectWords,
@@ -32,8 +32,9 @@ import { obey } from "../sim/game";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
 import type { Ship } from "../sim/sailing";
-import { boatById, type Game, type LaidUp, type Refusal } from "../sim/state";
+import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
+import { lenderOf } from "./company";
 import { nameOf } from "./empire";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, lackOf, listed, wordsFor } from "./words";
@@ -170,10 +171,10 @@ export interface Berthed {
   place: string;
 }
 
-const conditionOf = ({ hull, rig }: Ship) =>
+export const conditionOf = ({ hull, rig }: Ship) =>
   YARD.state(wordsFor(hull, SHIP.hullWords), wordsFor(rig, SHIP.rigWords));
 
-function aboardOf({ hands, hold }: Ship): string {
+export function aboardOf({ hands, hold }: Ship): string {
   const crew = hands > 0 ? [SHIP.hands(hands)] : [];
   const goods = GOOD_IDS.filter((g) => hold[g] > 0).map(
     (g) => `${hold[g]} ${GOODS[g].name.toLowerCase()}`,
@@ -207,9 +208,9 @@ export function fleetOf(game: Game): Berthed[] {
   }));
 }
 
-/** Home is home. Everywhere else has a name. */
+/** Home is home. Everywhere else has a name. Either way it is for the middle of a sentence. */
 export const placeName = (game: Game, island: number): string =>
-  island === game.home ? FLEET_WORDS.home : nameOf(game, island);
+  island === game.home ? FLEET_WORDS.home : inside(nameOf(game, island));
 
 /** The ones in the harbour the player is in. */
 export const fleetHere = (game: Game): Berthed[] => {
@@ -295,4 +296,18 @@ export function sendingOf(game: Game, boat: number): Sending {
     place: sent.island === game.home ? SENDING.home : nameOf(game, sent.island),
     days: daysUntil(game, sent.ready),
   };
+}
+
+/** The captain's ship that the hands to send a beaten boat home would come off, if not the player's own. */
+export function lenderFor(game: Game, boat: number): { ship: string; left: number } | null {
+  const sending = sendingOf(game, boat);
+  if (sending.why !== null || sending.left !== game.ship.hands) return null;
+  return lenderOf(game, sending.hands);
+}
+
+/** The same, for whichever beaten ship an order is about, and only by name. */
+export function lenderOn(game: Game, command: Command): string | null {
+  if (command.type !== "spoils" || command.choose !== "send") return null;
+  const beaten = game.battle?.fighters.find((f) => f.side === "them" && f.out === "struck");
+  return beaten ? (lenderFor(game, beaten.boat as number)?.ship ?? null) : null;
 }

@@ -1,12 +1,15 @@
+import { isCompany, isHeld, stillAt } from "../../app/company";
 import { flashOf } from "../../app/log";
 import { nameOfHex, type Place, type Plan, weaponsOf } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
 import { FIELD, WEAPONS } from "../../content/battle";
+import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
 import {
   arcs,
   coastPath,
   cornersOf,
+  namesOver,
   outlinePath,
   polygon,
   shotLines,
@@ -20,8 +23,13 @@ import { Vessel } from "./Vessel";
 
 interface Props {
   scene: Scene;
-  /** Whether it is the player's turn. */
+  /** Whether it is the turn of the player, or of a captain waiting to be told. */
   live: boolean;
+  /** Whether it is over, and nobody has a turn. */
+  done: boolean;
+  /** The ship the orders are for, and the one they are about. */
+  who: number;
+  aimed: number;
   places: readonly Place[];
   plan: Plan | null;
   /** The weapon the orders to fire are about. */
@@ -29,6 +37,7 @@ interface Props {
   /** Null clears it. */
   onPlan: (plan: Plan | null) => void;
   onSail: (way: Reach) => void;
+  onAim: (at: number) => void;
 }
 
 const SEA = hexesWithin(FIELD.radius);
@@ -45,6 +54,18 @@ const ARCS = {
 };
 /** The hex under a ship, in its side's colour. */
 const UNDER = polygon(cornersOf({ q: 0, r: 0 }, 0.9));
+/** Around the ship whose turn it is, and a pennant over it. */
+const TURN = polygon(cornersOf({ q: 0, r: 0 }, 1.12));
+const PENNANT = "M-0.2 -0.98H0.2L0 -0.68Z";
+/** The corners of a box around the ship that is aimed at. */
+const SIGHTS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+]
+  .map(([x = 0, y = 0]) => `M${x * 0.6} ${y * 0.34}V${y * 0.6}H${x * 0.34}`)
+  .join("");
 const glideTo = (at: Hex) => {
   const { x, y } = hexPoint(at);
   return `translate(${x}px, ${y}px)`;
@@ -62,8 +83,17 @@ const SMOKE = [
   )
   .join("");
 
-export function Field({ scene, live, places, plan, picked, onPlan, onSail }: Props) {
-  const you = scene.fighters[0] as Shown;
+export function Field(props: Props) {
+  const { scene, live, done, who, aimed, places, plan, picked, onPlan, onSail, onAim } = props;
+  const you = scene.fighters[who] as Shown;
+  const company = isCompany(scene);
+  const marked = live ? who : scene.turn;
+  const over = company
+    ? namesOver(
+        scene.fighters.map((f) => (f.out === "fled" ? null : f.at)),
+        marked,
+      )
+    : new Set();
   const { land } = scene;
   const windTo = scene.wind.to;
   const from = plan?.way ?? you;
@@ -109,6 +139,7 @@ export function Field({ scene, live, places, plan, picked, onPlan, onSail }: Pro
               key={boat ?? "you"}
               class="under"
               data-side={side}
+              data-company={company || undefined}
               d={UNDER}
               style={{ transform: glideTo(at) }}
             />
@@ -117,12 +148,37 @@ export function Field({ scene, live, places, plan, picked, onPlan, onSail }: Pro
       {scene.fighters.map(
         (ship, i) =>
           ship.out !== "fled" && (
-            <g key={ship.boat ?? "you"} data-testid={i === 0 ? "you" : "them"} data-out={ship.out}>
+            <g
+              key={ship.boat ?? "you"}
+              data-testid={i === 0 ? "you" : ship.side === "you" ? "ours" : "them"}
+              data-out={ship.out}
+            >
               <Vessel ship={ship} at={ship.at} facing={ship.facing} windTo={windTo} />
-              <Label at={ship.at} side={ship.side} text={ship.name ?? BATTLE.you} />
+              {!company && <Label at={ship.at} side={ship.side} text={ship.name ?? BATTLE.you} />}
             </g>
           ),
       )}
+      {company && !done && <Mark at={(scene.fighters[marked] as Shown).at} what="turn" />}
+      {live && company && <Mark at={(scene.fighters[aimed] as Shown).at} what="aimed" />}
+      {company &&
+        scene.fighters.map(
+          (ship, i) =>
+            ship.out !== "fled" && (
+              <Name key={ship.boat ?? "you"} scene={scene} who={i} over={over.has(i)} />
+            ),
+        )}
+      {live &&
+        company &&
+        stillAt(scene, "them").map((i) => (
+          // biome-ignore lint/a11y/noStaticElementInteractions: T and the cards do this from the keyboard
+          <path
+            key={i}
+            class="target"
+            data-target={i}
+            d={polygon(cornersOf((scene.fighters[i] as Shown).at))}
+            onClick={() => onAim(i)}
+          />
+        ))}
       {plan && plan.way.path.length > 0 && (
         <Vessel ship={you} at={plan.way.at} facing={plan.way.facing} windTo={windTo} ghost />
       )}
@@ -130,6 +186,41 @@ export function Field({ scene, live, places, plan, picked, onPlan, onSail }: Pro
       <Shots scene={scene} />
       {plan?.pinned && <Ring plan={plan} onPlan={onPlan} onSail={onSail} />}
     </svg>
+  );
+}
+
+/** Whose turn it is, or who is aimed at: each by a shape of its own. */
+function Mark({ at, what }: { at: Hex; what: "turn" | "aimed" }) {
+  return (
+    <g class="mark" data-mark={what} style={{ transform: glideTo(at) }}>
+      {what === "turn" ? (
+        <>
+          <path d={TURN} />
+          <path class="pennant" d={PENNANT} />
+        </>
+      ) : (
+        <path d={SIGHTS} />
+      )}
+    </g>
+  );
+}
+
+/** What a ship is called, and whether it is beaten, gone down or on the end of somebody's grapnels. */
+function Name({ scene, who, over }: { scene: Scene; who: number; over: boolean }) {
+  const { at, out, side, name } = scene.fighters[who] as Shown;
+  const state = out ?? (isHeld(scene, who) ? "hooked" : null);
+  const [first, second] = over ? [-0.95, -0.66] : [0.75, 1.04];
+  return (
+    <g class="name" data-name={who} data-out={out} style={{ transform: glideTo(at) }}>
+      <text class="label" data-side={side} y={over && !state ? second : first}>
+        {name ?? BATTLE.you}
+      </text>
+      {state && (
+        <text class="label state" data-side={side} y={second}>
+          {TOGETHER.states[state]}
+        </text>
+      )}
+    </g>
   );
 }
 

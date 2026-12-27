@@ -7,6 +7,7 @@ import { handlingFor } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
 import type { Boat } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
+import { drawPennant as drawOurs } from "./holdings";
 import { CLOTH, DECK, FOAM, INK, PAPER, RED, RED_CLOTH, SERIF } from "./ink";
 import { boomEnd, HULL_ART, HULL_LENGTH, STAFF, sailPath, trimOf } from "./rigging";
 import { drawStandards, type Marked } from "./signs";
@@ -75,35 +76,44 @@ export function drawBoats(
   }
 }
 
-/** The flag of whoever they sail for, upright beside them at any distance. The context is in screen pixels. */
+/** The flag of whoever they sail for, the player included, upright beside them at any distance. The context is in screen pixels. */
 export function drawBoatFlags(
   ctx: CanvasRenderingContext2D,
   boats: readonly Boat[],
   camera: Camera,
 ): void {
   const flags: Marked[] = [];
-  for (const { ship, flag } of boats) {
-    if (!flag || !inView(camera, ship, 60 / camera.zoom)) continue;
+  for (const { ship, flag, captain } of boats) {
+    const isOurs = captain !== undefined;
+    if (!(flag || isOurs) || !inView(camera, ship, 60 / camera.zoom)) continue;
     const { x, y } = toScreen(camera, ship);
     const up = (HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.other) * camera.zoom) / 2;
-    flags.push({ by: flag, x, y: y - up });
+    if (flag) flags.push({ by: flag, x, y: y - up });
+    if (!isOurs) continue;
+    ctx.save();
+    ctx.translate(x, y - up);
+    ctx.scale(0.8, 0.8);
+    drawOurs(ctx);
+    ctx.restore();
   }
   drawStandards(ctx, flags, 0.8);
 }
 
-/** Their names, once close enough in to read them. The context is in screen pixels. */
+/** Their names, or their captain's if that is somebody of the player's, once close enough in to read. The context is in screen pixels. */
 export function drawBoatNames(
   ctx: CanvasRenderingContext2D,
   boats: readonly Boat[],
   camera: Camera,
+  { captains }: Pick<Game, "captains">,
 ): void {
   if (camera.zoom < NAMES_ZOOM) return;
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
   ctx.font = `italic 13px ${SERIF}`;
-  for (const { ship, name, kind } of boats) {
+  for (const { ship, name: called, kind, captain } of boats) {
     if (!inView(camera, ship, 120)) continue;
+    const name = captains.find((c) => c.id === captain)?.name ?? called;
     const at = toScreen(camera, ship);
     const y = at.y + HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.other) * camera.zoom + 8;
     ctx.globalAlpha = 0.8;
