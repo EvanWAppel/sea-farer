@@ -395,6 +395,7 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await open(page, game);
   await page.keyboard.press("KeyF");
   const ashore = page.getByRole("dialog", { name });
+  await ashore.getByRole("tab", { name: /^The island/ }).click();
   const back = ashore.getByRole("button", { name: /^Take one back/ });
   await expect(back).toContainText("There is no room for another aboard");
   await expect(back).toHaveAttribute("aria-disabled", "true");
@@ -437,14 +438,15 @@ test("a harbour you built sees to the ship, and a market across the water keeps 
   await open(page, game);
   await page.keyboard.press("KeyF");
   const ashore = page.getByRole("dialog", { name: mine.name });
-  await expect(ashore.getByRole("tab", { name: `Harbour: ${name}` })).toBeVisible();
+  await expect(ashore.getByRole("tab", { name: `Market: ${name}` })).toBeVisible();
   await page.screenshot({ path: "shots/two-in-reach.png" });
 
   // Without the port, there is only what was built.
   game.world.ports = game.world.ports.slice(1);
   await reopen(page, game);
   await page.keyboard.press("KeyF");
-  await expect(ashore.getByRole("tab")).toHaveCount(0);
+  await expect(ashore.getByRole("tab", { name: /^Ship/ }).first()).toBeVisible();
+  await expect(ashore.getByRole("tab", { name: /^Market/ })).toHaveCount(0);
   await expect(ashore.getByRole("button", { name: /^Have it mended/ })).toBeVisible();
   await expect(ashore.getByRole("button", { name: /^Sign on a hand/ })).toBeVisible();
 });
