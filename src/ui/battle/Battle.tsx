@@ -2,6 +2,8 @@ import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { happened } from "../../app/log";
 import {
+  type Arm,
+  armsFor,
   hintFor,
   lookAround,
   nextFacing,
@@ -14,12 +16,15 @@ import {
   reachNow,
   targetOf,
   wayBy,
+  weaponsOf,
 } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
 import type { Session } from "../../app/session";
+import { listed, listGoods } from "../../app/words";
 import { BATTLE } from "../../content/fight-words";
 import type { Reach } from "../../sim/battle";
-import type { BattleAct, Command } from "../../sim/state";
+import type { BattleAct, Command, Weapon } from "../../sim/state";
+import { effectsOf } from "../../sim/trades";
 import type { KeyTaker } from "../Sea";
 import "./battle.css";
 import { Field } from "./Field";
@@ -70,10 +75,14 @@ export function Battle(props: Props) {
   const reach = useMemo(() => (live ? reachNow(game) : []), [scene, live]);
   const places = useMemo(() => placesIn(reach), [reach]);
   // While it isn't the player's turn, the last orders stay up, greyed out.
-  const last = useRef<Order[]>([]);
-  const waiting = last.current.length === 0 && game.battle?.stage === "fight";
-  if (live || waiting) last.current = ordersFor(game, scene);
-  const orders = last.current;
+  const last = useRef<{ orders: Order[]; arms: Arm[] }>({ orders: [], arms: [] });
+  // What was picked to fire stays picked for the whole fight. Until then it is the first thing aboard.
+  const [choice, setChoice] = useState<Weapon | null>(null);
+  const picked = choice ?? weaponsOf(scene.fighters[0] as Shown)[0] ?? "muskets";
+  const waiting = last.current.orders.length === 0 && game.battle?.stage === "fight";
+  if (live || waiting)
+    last.current = { orders: ordersFor(game, scene, picked), arms: armsFor(game, scene) };
+  const { orders, arms } = last.current;
 
   /** When their turn last began or ended. */
   const changed = useRef(0);
@@ -182,6 +191,11 @@ export function Battle(props: Props) {
       }
       return true;
     }
+    const arm = arms.find((a) => e.code === `Key${a.key}`);
+    if (arm) {
+      setChoice(arm.by);
+      return true;
+    }
     const chosen = orders.find((o) => e.code === `Digit${o.key}`);
     if (chosen?.can) act(chosen.act);
     return chosen !== undefined;
@@ -200,10 +214,15 @@ export function Battle(props: Props) {
   const caption = session.aside === null ? happened(scene) : { side: null, text: session.aside };
   const you = scene.fighters[0] as Shown;
   const them = scene.fighters[targetOf(scene)] as Shown;
+  const guns = scene.fighters.some(({ gear }) => gear.includes("guns") || gear.includes("chaser"));
   const says = plan ? planLines(game, scene, plan) : live ? [hintFor(you)] : [];
   // Kept as it was while they move, so that it is read out once a turn and not at every step.
   const around = useRef("");
   if (live || around.current === "") around.current = lookAround(scene);
+
+  // Once the ship is lost, so are the people the last of it was reckoned with.
+  const effects = useRef(effectsOf(game));
+  if (game.battle) effects.current = effectsOf(game);
 
   return (
     <main
@@ -260,6 +279,7 @@ export function Battle(props: Props) {
             live={live}
             places={places}
             plan={plan}
+            picked={picked}
             onPlan={setPlan}
             onSail={sail}
           />
@@ -284,11 +304,11 @@ export function Battle(props: Props) {
         )}
         <div class="fighters">
           <FighterCard ship={them} />
-          <FighterCard ship={you} />
+          <FighterCard ship={you} effects={effects.current} />
         </div>
         {session.ended !== null && !playing ? (
           <section class="over">
-            <p role="status">{BATTLE.over[session.ended]}</p>
+            <Ending session={session} sunk={you.out === "sunk"} />
             <button type="button" class="primary" ref={(el) => el?.focus()} onClick={leave}>
               {BATTLE.onward[session.ended]}
             </button>
@@ -298,20 +318,45 @@ export function Battle(props: Props) {
         ) : (
           <Orders
             orders={orders}
+            arms={arms}
+            picked={picked}
             reach={reach}
             live={live}
             unused={live ? you.moves : 0}
+            onPick={setChoice}
             onOrder={(o) => act(o.act)}
             onSail={sail}
             onEnd={end}
           />
         )}
         {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
-          <p class="aim">{BATTLE.aim}</p>
+          <p class="aim">{guns ? BATTLE.aimGuns : BATTLE.aim}</p>
         )}
         <Log scene={scene} />
       </aside>
-      {beaten && deciding && !covered && <Spoils game={game} them={them} order={order} />}
+      {beaten && deciding && !covered && (
+        <Spoils game={game} them={them} missing={session.missing} order={order} />
+      )}
     </main>
+  );
+}
+
+/** How it ended, what came of it, and who isn't there to see it. */
+function Ending({ session, sunk }: { session: Session; sunk: boolean }) {
+  const { ended, missing, salvaged } = session;
+  if (ended === null) throw new Error("it isn't over");
+  const names = listed(missing);
+  return (
+    <div role="status">
+      <p>{BATTLE.over[sunk ? "sunk" : ended]}</p>
+      {ended === "they-sank" && (
+        <p data-testid="salvaged">{BATTLE.salvaged(listGoods(salvaged))}</p>
+      )}
+      {missing.length > 0 && (
+        <p data-testid="missing">
+          {ended === "lost" ? BATTLE.gone(names) : BATTLE.missing(names, missing.length)}
+        </p>
+      )}
+    </div>
   );
 }

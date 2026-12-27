@@ -153,8 +153,13 @@ export function canAdd(load: Partial<Goods>, good: Good, hold: Goods, room: numb
 
 /** Fittings that don't come along to another ship. Muskets do: people are holding them. */
 export function gearLeft(old: Pick<Ship, "gear">, next: Pick<Ship, "gear">): string[] {
+  const there = [...next.gear];
   return old.gear
-    .filter((g) => g !== "muskets" && !next.gear.includes(g))
+    .filter((g) => {
+      const same = there.indexOf(g);
+      if (same >= 0) there.splice(same, 1);
+      return g !== "muskets" && same < 0;
+    })
     .map((g) => FITTINGS[g].name.toLowerCase());
 }
 

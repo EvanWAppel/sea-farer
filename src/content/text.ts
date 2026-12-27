@@ -255,7 +255,7 @@ export const REFUSED = {
   engaged: "You are in the middle of something.",
   "too-far": "They are too far off to hear you.",
   shy: "They have seen you already, and would like that to be enough.",
-  unarmed: "With what? You would need muskets, or a very good story.",
+  unarmed: "With what? You would need a weapon, or a very good story.",
   "not-now": "That can't be done now.",
   "not-yours": "This place isn't yours. It has been quite clear about it.",
   goodwill: "They don't know you well enough. Trade with them first.",

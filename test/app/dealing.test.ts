@@ -224,5 +224,7 @@ describe("what a beaten ship is worth", () => {
     const old = { gear: ["muskets", "hold", "sails"] as Gear[] };
     expect(gearLeft(old, { gear: [] })).toEqual(["a second hold", "better sails"]);
     expect(gearLeft(old, { gear: ["hold"] })).toEqual(["better sails"]);
+    // One set of guns there doesn't stand for two here.
+    expect(gearLeft({ gear: ["guns", "guns"] }, { gear: ["guns"] })).toHaveLength(1);
   });
 });
