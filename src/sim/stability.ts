@@ -11,6 +11,7 @@ import {
 } from "../content/holdings";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
+import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
 import { bewary, roomAt, unload } from "./holdings";
 import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
@@ -345,5 +346,5 @@ function revolt(game: Game, { island }: Holding): GameEvent[] {
   // What they already hold against the player isn't halved along with the rest.
   if (port && port.goodwill > 0) port.goodwill *= STABILITY.remembers;
   bewary(game, island, CLAIM.wary);
-  return [{ type: "holding-lost", island, why: "revolt" }];
+  return [holdingLost(game, island, "revolt")];
 }

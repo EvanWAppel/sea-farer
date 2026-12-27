@@ -535,7 +535,7 @@ describe("losing the ship", () => {
     game.stores.metal = 4;
     game.trades = [{ id: "debt", until: null, to: null }];
     game.work = { site: 0, progress: 0.5 };
-    const { stores, job, rng } = structuredClone(game);
+    const { stores, job, rng, called: first } = structuredClone(game);
     const chart = game.world.islands.map((i) => i.seen);
     loseShip(game);
     expect(game).toMatchObject({ coin: 77, losses: 1, stores, job, rng, trades: [], work: null });
@@ -543,6 +543,10 @@ describe("losing the ship", () => {
     const fresh = { kind: "skiff", hull: HULL.max, rig: RIG.max, hands: START.hands, gear: [] };
     expect(game.ship).toMatchObject({ ...fresh, anchored: true });
     expect(game.ship.hold).toMatchObject({ glow: 0, provisions: START.washedUp });
+    // The next one is called something else, each time.
+    const second = game.called;
+    loseShip(game);
+    expect(new Set([first, second, game.called]).size).toBe(3);
   });
 
   it("or at an island of yours with a harbour, if that is nearest", () => {

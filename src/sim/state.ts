@@ -282,8 +282,8 @@ export type Command =
   | { type: "unfit"; gear: Gear }
   /** At a port with somebody looking for a berth. */
   | { type: "sign-on" }
-  /** In any port. */
-  | { type: "dismiss"; role: RoleId }
+  /** In any port: somebody with a name or, without a role, one of the other hands. */
+  | { type: "dismiss"; role: RoleId | null }
   /** From anywhere. */
   | { type: "abandon"; island: number };
 
@@ -314,6 +314,7 @@ export type Refusal =
   | "too-small"
   | "no-slot"
   | "no-yard"
+  | "no-harbour"
   | "too-heavy";
 
 export type Mood = 0 | 1 | 2;
@@ -356,8 +357,8 @@ export type GameEvent =
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" | "they-sank" }
   | { type: "spoils"; choose: Spoils; boat: number }
   | { type: "claimed"; island: number; how: Holding["how"] }
-  /** `why` is null if you let it go yourself. */
-  | { type: "holding-lost"; island: number; why: "revolt" | null }
+  /** `why` is null if you let it go yourself. `ships` names those lost with it, if any were. */
+  | { type: "holding-lost"; island: number; why: "revolt" | null; ships?: string[] }
   | { type: "stage"; island: number; stage: Stage; worse: boolean }
   | { type: "holding-hungry"; island: number }
   | { type: "built"; island: number; building: BuildingId }

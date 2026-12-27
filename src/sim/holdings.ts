@@ -2,6 +2,7 @@ import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
 import { noGoods } from "./cargo";
 import { mostHands } from "./fittings";
+import { holdingLost } from "./fleet";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
 import { spareHands } from "./people";
@@ -239,6 +240,8 @@ export function build(game: Game, building: BuildingId): GameEvent[] {
     holding.buildings.includes(building) ||
     (building === "harbour" && portOn(game, holding.island) !== null);
   if (has) return refuse("built");
+  // Nothing could be launched from it, nor kept there.
+  if (building === "yard" && !depotOn(game, holding.island)?.harbour) return refuse("no-harbour");
   if (holding.building) return refuse("busy");
   const { needs, days } = BUILDINGS[building];
   if (!canAfford(game, needs)) return refuse("short");
@@ -263,7 +266,7 @@ export function abandon(game: Game, island: number): GameEvent[] {
   bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events: GameEvent[] = [{ type: "holding-lost", island, why: null }];
+  const events: GameEvent[] = [holdingLost(game, island, null)];
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }

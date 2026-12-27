@@ -174,4 +174,6 @@ export const GADGETS = {
   wreck: { inner: 0.02, middle: 0.05, rim: 0.08 },
   /** Chance that another boat has one fitted, by ring. */
   boat: { hub: 0, inner: 0.02, middle: 0.06, rim: 0.15 },
+  /** Coin one is worth, next to the goods that other fittings take. */
+  worth: 100,
 } as const;

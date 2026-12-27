@@ -5,6 +5,7 @@ import { dist, TAU, type Vec, wrap } from "./geometry";
 import { handlingFor, handlingOf } from "./handling";
 import { canAnchor, type Handling, type Rudder, type Sail, type Ship, sailPower } from "./sailing";
 import { type Command, type Game, isNight, secondsOf } from "./state";
+import { effectsOf } from "./trades";
 import { coastRadius, type Island, type World } from "./world";
 
 /** A ship and all its pilot needs to know. The same pilot sails every boat, and the bot's. */
@@ -51,7 +52,7 @@ function clearAhead(near: readonly Island[], from: Vec, heading: number, far: nu
   return 1;
 }
 
-/** Every heading the sails can stand, with how fast each one gains on a place, starting from `from`. */
+/** Every heading the sails can stand, or an engine push along, with how fast each one gains on a place, starting from `from`. */
 function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: number }[] {
   const { ship, world, time, how } = sailor;
   const wind = windAt(world.wind, from, time);
@@ -64,8 +65,8 @@ function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: num
   const courses: { heading: number; gain: number }[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
     const power = sailPower(heading - wind.to - Math.PI, how.noSail);
-    if (power === 0) continue;
-    const speed = top * power * wind.strength * how.speed;
+    const speed = top * Math.max(power * wind.strength * how.speed, how.thrust);
+    if (speed === 0) continue;
     const gain =
       ux * (hx * speed + current.x * how.current) + uy * (hy * speed + current.y * how.current);
     courses.push({ heading, gain });
@@ -89,7 +90,8 @@ export type EdgeRisk = (typeof EDGE_RISKS)[number];
 
 export function edgeRisk(game: Game): EdgeRisk {
   const { ship } = game;
-  const holds = canAnchor(ship);
+  const { anchor } = effectsOf(game);
+  const holds = canAnchor(ship, anchor);
   const returns = canReturn(game);
   if (!returns && !holds) return "lost";
   if (ship.anchored) return returns ? "none" : "stuck";
@@ -99,10 +101,10 @@ export function edgeRisk(game: Game): EdgeRisk {
     x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * seconds,
     y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * seconds,
   });
-  if (holds && !canAnchor(ahead(RIM.last))) return "last";
+  if (holds && !canAnchor(ahead(RIM.last), anchor)) return "last";
   if (!returns) return "stuck";
   const soon = ahead(RIM.warning);
-  return canReturn(game, soon) && canAnchor(soon) ? "none" : "near";
+  return canReturn(game, soon) && canAnchor(soon, anchor) ? "none" : "near";
 }
 
 /** The heading that gains on a place fastest, given the wind, the current and the land. */

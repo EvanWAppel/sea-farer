@@ -8,7 +8,7 @@ import { type Game, type GameEvent, obey } from "../../src/sim/game";
 import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
-import type { BattleAct, Person } from "../../src/sim/state";
+import type { Battle, BattleAct, Boat, Fighter, Person } from "../../src/sim/state";
 import { meetAtSea } from "../helpers/battle";
 import { ofType } from "../helpers/game";
 
@@ -89,5 +89,27 @@ describe("a full company in a fight", () => {
     expect(fallen).toBeGreaterThan(10);
     expect(ends).toContain("lost");
     expect(ends.size).toBeGreaterThan(1);
+  });
+});
+
+describe("a beaten ship", () => {
+  it("can be sent home with some of them, and everything in it, once", () => {
+    const game = meetAtSea({ kind: "cutter", hands: 10 }, { kind: "cutter", hands: 5 });
+    game.people = everybody().slice(0, 3);
+    const [boat] = game.boats as [Boat];
+    boat.ship.hold.ore = 3;
+    startBattle(game, boat.id, "you");
+    const { battle } = game as { battle: Battle };
+    battle.stage = "spoils";
+    Object.assign(battle.fighters[1] as Fighter, { out: "struck" });
+    const coin = game.coin + boat.coin;
+    const events = obey(game, { type: "spoils", choose: "send", take: {} });
+    expect(events).toEqual([{ type: "spoils", choose: "send", boat: boat.id }]);
+    expect(game).toMatchObject({ coin, boats: [], battle: null });
+    expect(game.laidUp).toMatchObject([{ called: boat.name, how: "coming" }]);
+    expect(game.laidUp[0]?.ship.hold.ore).toBe(3);
+    expect(game.ship.hands + (game.laidUp[0]?.ship.hands ?? 0)).toBe(10);
+    expect(game.people).toHaveLength(3);
+    expect(parseSave(writeSave(game))).toEqual(game);
   });
 });
