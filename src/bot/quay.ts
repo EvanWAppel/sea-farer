@@ -1,0 +1,264 @@
+import {
+  GOOD_IDS,
+  GOODS,
+  type Good,
+  type Goods,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+} from "../content/goods";
+import { HULLS } from "../content/hulls";
+import { PORTS } from "../content/ports";
+import { CREW } from "../content/tuning";
+import { capacity, roomFor, weightOf } from "../sim/cargo";
+import type { Command, Game } from "../sim/game";
+import { askingPrice, claimsHere, type Depot, depotHere, holdingOn, shelve } from "../sim/holdings";
+import { type Port, priceOf } from "../sim/market";
+import {
+  canAfford,
+  hireBill,
+  inPort,
+  isFitted,
+  owned,
+  portHere,
+  repairBill,
+  toHand,
+} from "../sim/port";
+import { militiaOf } from "../sim/raids";
+import type { Holding } from "../sim/state";
+import { strengthOf } from "../sim/strength";
+import { RAW } from "./bot";
+import {
+  bestPrice,
+  crewFood,
+  crewKept,
+  entries,
+  foodOwed,
+  forSale,
+  HUNGRY,
+  handsFor,
+  hungriest,
+  type Landlord,
+  larderFor,
+  note,
+  spareFood,
+} from "./outlook";
+
+/** What to keep at home for the next thing that needs making. The rest is for selling. */
+const SHELF: Partial<Goods> = {
+  timber: 12,
+  fibre: 12,
+  ore: 10,
+  planks: 16,
+  canvas: 10,
+  metal: 8,
+  salvage: 4,
+};
+/** Coin it won't spend on anything but food. */
+const RESERVE = 25;
+/** The most it pays for a provision, as a multiple of what one is worth: usually, and when somebody is hungry. */
+const DEAR = { usual: 1.8, hungry: 4 };
+/** Strength over the militia's before it asks for an island that way. */
+const LIKES = 1.3;
+
+/**
+ * The next thing to do at anchor here, one order at a time, because each changes what the next one
+ * would cost. Null once there is nothing left to do.
+ */
+export function ashore(game: Game, me: Landlord): Command | null {
+  const port = portHere(game);
+  const depot = depotHere(game);
+  if (port) note(game, me, port);
+  return (
+    (port && sellHere(game, me, port)) ??
+    (inPort(game) ? mendHere(game) : null) ??
+    (depot?.holding ? tendHere(game, me, depot, depot.holding) : null) ??
+    (depot && !depot.holding ? atHomeQuay(game, me, depot) : null) ??
+    (inPort(game) ? hireHere(game) : null) ??
+    (port && buyHere(game, me, port)) ??
+    claimHere(game, me)
+  );
+}
+
+function sellHere(game: Game, me: Landlord, port: Port): Command | null {
+  const spare = forSale(game, me);
+  const full = weightOf(game.ship.hold) > capacity(game) * 0.7;
+  // With a full hold and somebody hungry, any price will do.
+  const low = !full ? 0.75 : hungriest(game) < HUNGRY ? 0.1 : 0.45;
+  for (const good of GOOD_IDS) {
+    if (spare[good] < 1) continue;
+    const { sell } = priceOf(port, good);
+    const elsewhere = Math.max(bestPrice(game, me, good, port.island), GOODS[good].value * 0.7);
+    if (sell >= elsewhere * low && sell > 0)
+      return { type: "sell", good, amount: Math.min(4, spare[good]) };
+  }
+  return null;
+}
+
+function mendHere(game: Game): Command | null {
+  const { hull, rig } = game.ship;
+  if (hull > 85 && rig > 85) return null;
+  const bill = repairBill(game);
+  const can =
+    "coin" in bill
+      ? bill.coin > 0 && game.coin >= 1
+      : (["timber", "canvas"] as const).some((g) => bill[g] > 0 && toHand(game, g) > 0);
+  return can ? { type: "repair" } : null;
+}
+
+function hireHere(game: Game): Command | null {
+  const { ship, coin } = game;
+  if (ship.hands >= HULLS[ship.kind].maxHands) return null;
+  const wanted = game.holdings.reduce(
+    (sum, h) => sum + Math.max(0, handsFor(game, h) - h.garrison),
+    0,
+  );
+  if (ship.hands >= crewKept(game) + Math.max(2, wanted)) return null;
+  const bill = hireBill(game);
+  const can =
+    "coin" in bill
+      ? coin >= bill.coin + (ship.hands < crewKept(game) ? 0 : RESERVE)
+      : toHand(game, "provisions") >= CREW.signOn + crewFood(game) / 2;
+  return can ? { type: "hire" } : null;
+}
+
+/** Look after an island: bring food and hands, and take away what it made. */
+function tendHere(game: Game, me: Landlord, depot: Depot, holding: Holding): Command | null {
+  const { ship } = game;
+  const { stores } = holding;
+  const want = larderFor(game, holding);
+  const give = Math.min(want - stores.provisions, spareFood(game));
+  if (give >= 1) return { type: "store", good: "provisions", amount: give };
+
+  const short = handsFor(game, holding) - holding.garrison;
+  const spare = short > 0 ? ship.hands - crewKept(game) : HULLS[ship.kind].maxHands - ship.hands;
+  const hands = Math.sign(short) * Math.min(Math.abs(short), Math.max(0, spare));
+  if (hands !== 0) return { type: "station", hands };
+
+  const { project } = me;
+  if (project?.what === "build" && project.island === holding.island) {
+    if (holding.building || holding.buildings.includes(project.building)) me.project = null;
+    else if (canAfford(game, project.needs)) {
+      me.project = null;
+      return { type: "build", building: project.building };
+    }
+  }
+
+  const extra = stores.provisions - want - 3;
+  if (extra >= 1 && roomFor(game, "provisions") >= 1)
+    return { type: "load", good: "provisions", amount: extra };
+  const goods = GOOD_IDS.filter((g) => g !== "provisions" && stores[g] > 0);
+  const [best] = goods.sort((a, b) => worth(b) - worth(a));
+  // Leave room for food: it is what the next island wants.
+  const room = Math.min(best ? roomFor(game, best) : 0, best ? spaceUnder(game, 0.85, best) : 0);
+  if (best && room >= 1) return { type: "load", good: best, amount: room };
+  // Two islands can be in reach at once, and only the nearer one is ever looked after.
+  void depot;
+  return null;
+}
+
+const worth = (good: Good) => GOODS[good].value / GOODS[good].weight;
+
+/** How many of a good fit before the hold passes this share of full. */
+const spaceUnder = (game: Game, share: number, good: Good) =>
+  Math.floor((capacity(game) * share - weightOf(game.ship.hold)) / GOODS[good].weight);
+
+/** At home: keep what the workshop can use, make things, and take what is wanted elsewhere. */
+function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null {
+  const { hold } = game.ship;
+  const needs = me.project?.needs ?? {};
+  if (!game.job) {
+    const recipe = nextRecipe(game, me);
+    if (recipe) {
+      if (me.project?.what === "fit" && recipe === me.project.gear) me.project = null;
+      return { type: "craft", recipe };
+    }
+  }
+  const aboard = (good: Good): number => {
+    const all = owned(game, good);
+    if (good === "provisions") return Math.min(all, crewFood(game) + foodOwed(game));
+    const wanted = me.project?.what === "fit" ? 0 : Math.min(all, needs[good] ?? 0);
+    return wanted + Math.max(0, all - wanted - (SHELF[good] ?? 0));
+  };
+  for (const good of GOOD_IDS)
+    if (hold[good] > aboard(good))
+      return { type: "store", good, amount: hold[good] - aboard(good) };
+  const byUse = [...GOOD_IDS].sort((a, b) => Number(b in needs) - Number(a in needs));
+  for (const good of byUse) {
+    const n = Math.min(aboard(good) - hold[good], stores[good], roomFor(game, good));
+    if (n >= 1) return { type: "load", good, amount: n };
+  }
+  return null;
+}
+
+/** What the workshop at home could be getting on with. */
+export function nextRecipe(game: Game, me: Landlord): RecipeId | null {
+  const can = (id: RecipeId) => entries(RECIPES[id].needs).every(([g, n]) => owned(game, g) >= n);
+  const { project } = me;
+  if (project?.what === "fit" && !isFitted(game, project.gear) && can(project.gear))
+    return project.gear;
+  for (const [good, n] of entries(project?.needs ?? {})) {
+    const from = RAW[good];
+    if (from && owned(game, good) < n && can(from)) return from;
+  }
+  for (const [good, from] of Object.entries(RAW) as [Good, RecipeId][]) {
+    const { makes }: Recipe = RECIPES[from];
+    const each = "good" in makes ? makes.amount : 0;
+    if (owned(game, good) + each <= (SHELF[good] ?? 0) && can(from)) return from;
+  }
+  return null;
+}
+
+function buyHere(game: Game, me: Landlord, port: Port): Command | null {
+  const { coin, ship } = game;
+  const order = (good: Good, most: number, price: number, keep: number): Command | null => {
+    const { buy } = priceOf(port, good);
+    const n = Math.min(4, Math.floor(most), roomFor(game, good), port.stock[good]);
+    return n >= 1 && buy <= price && coin - keep >= buy ? { type: "buy", good, amount: n } : null;
+  };
+  const food = crewFood(game) + foodOwed(game) - ship.hold.provisions;
+  // Coin that isn't spent on food makes more of itself, so some is kept unless somebody is hungry.
+  const urgent = ship.hold.provisions < crewFood(game) / 2 || hungriest(game) < HUNGRY;
+  const dear = GOODS.provisions.value * (urgent ? DEAR.hungry : DEAR.usual);
+  const fed = order("provisions", food, dear, urgent ? 0 : RESERVE * 1.5);
+  if (fed) return fed;
+  for (const [good, n] of entries(me.project?.needs ?? {})) {
+    const bought = order(good, n - ship.hold[good], GOODS[good].value * 2, RESERVE * 1.5);
+    if (bought) return bought;
+  }
+  // Anything cheap here and dear elsewhere pays for the trip.
+  for (const good of GOOD_IDS) {
+    if (good === "provisions") continue;
+    const price = bestPrice(game, me, good, port.island) * 0.6;
+    const some = order(good, spaceUnder(game, 0.8, good), price, RESERVE);
+    if (some) return some;
+  }
+  return null;
+}
+
+/** Take the island here, if it is the one that was wanted and nothing stands in the way. */
+function claimHere(game: Game, me: Landlord): Command | null {
+  const { project } = me;
+  if (project?.what !== "claim") return null;
+  const { how, island } = project;
+  const here = claimsHere(game).find((c) => c.how === how);
+  if (holdingOn(game, island)) me.project = null;
+  if (here?.island !== island) return null;
+  if (here.bar) {
+    // It was worth coming to look, and it won't do.
+    me.project = null;
+    return null;
+  }
+  if (how === "force") {
+    if (strengthOf(game.ship) < militiaOf(game, island) * LIKES) return null;
+    me.project = null;
+    return { type: "assault" };
+  }
+  if (how === "agreement" && game.coin < askingPrice(portHere(game)?.goodwill ?? 0) + RESERVE)
+    return null;
+  me.project = null;
+  return { type: "claim", how };
+}
+
+void shelve;
+void PORTS;
