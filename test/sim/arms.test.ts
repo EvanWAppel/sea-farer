@@ -521,6 +521,15 @@ describe("the player's dead", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  it("are mourned when somebody else comes over the rail", () => {
+    const game = facingOff({}, { hands: 10 }, 1);
+    Object.assign(game.battle as object, { turn: 1 });
+    const [note] = notes(fight(game, { do: "board", at: 0 }));
+    if (note?.what !== "boarded") throw new Error("nobody came");
+    expect(note.felled).toBeGreaterThan(0);
+    expect(asked.mourn).toEqual([[10, 10 - note.felled]]);
+  });
+
   it("are mourned when splinters find them", () => {
     const game = facingOff({}, { gear: ["guns"] }, 2);
     for (let s = 0; asked.mourn.length === 0; s++) {

@@ -209,18 +209,31 @@ describe("the opponent with more to choose from", () => {
     }
   });
 
-  it("keeps its side to them from turn to turn, near enough to hit something", () => {
+  it("stops with its side to them, near enough to hit something and no nearer", () => {
+    const there = hex(3, -1);
     const game = position(
-      { at: hex(5, -2), facing: 1, ship: cutter([], { hands: 5 }) },
+      { at: there, facing: 1, ship: cutter(["muskets"]) },
       { at: hex(-6, 2), facing: 0, ship: cutter(["guns", "guns"]) },
     );
-    for (let i = 0; i < 4; i++) {
-      Object.assign(me(game), { moves: 4, acted: false });
+    for (let i = 0; i < 5; i++) {
+      Object.assign(me(game), { moves: 4, acted: true });
       turnOf(game);
-      if (game.battle?.stage !== "fight") return;
+      if (i < 2) continue;
+      expect(isAbeam(me(game).at, me(game).facing, there)).toBe(true);
+      expect(hexDistance(me(game).at, there)).toBe(FOE.broadside);
     }
-    expect(isAbeam(me(game).at, me(game).facing, hex(5, -2))).toBe(true);
-    expect(hexDistance(me(game).at, hex(5, -2))).toBeLessThanOrEqual(FOE.broadside);
+  });
+
+  it("gets down when guns could reach it, and not when there are none", () => {
+    const facing = (theirs: Ship["gear"]) => {
+      const game = position(
+        { at: hex(-4, 0), facing: 1, ship: cutter(theirs) },
+        { at: hex(2, 0), facing: 0, ship: cutter(["muskets"]) },
+      );
+      return turnOf(game);
+    };
+    expect(did(facing(["guns", "guns"]), "brace")).toBeDefined();
+    expect(did(facing([]), "brace")).toBeUndefined();
   });
 
   it("shoots at whatever is nearer to giving out", () => {

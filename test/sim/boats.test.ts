@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { BOATS, type BoatClass, type BoatKind, TRAFFIC } from "../../src/content/boats";
+import { BOAT_NAMES, BOATS, type BoatClass, type BoatKind, TRAFFIC } from "../../src/content/boats";
 import { FITTINGS, GADGETS } from "../../src/content/fittings";
 import type { Gear } from "../../src/content/goods";
 import { HULL_IDS, HULLS, SLOTS } from "../../src/content/hulls";
 import { DISC } from "../../src/content/tuning";
-import { boatInReach, boatsInSight, match, scatter } from "../../src/sim/boats";
+import { boatInReach, boatsInSight, fitOut, match, scatter } from "../../src/sim/boats";
 import { noGoods, roomIn, weightOf } from "../../src/sim/cargo";
 import { barToFit, freeSlots, mostHands } from "../../src/sim/fittings";
 import { type Game, newGame, step } from "../../src/sim/game";
@@ -216,6 +216,25 @@ describe("who is afloat", () => {
     };
     expect(out(TRAFFIC.lost + 0.02)).toBe(true);
     expect(out(0.99)).toBe(false);
+  });
+
+  it("aren't called what a ship of the player's is, wherever that is kept", () => {
+    const game = moored("inner");
+    const names = BOAT_NAMES.first.flatMap((a) => BOAT_NAMES.last.map((b) => `${a} ${b}`));
+    const [free, called, ...kept] = names as [string, string, ...string[]];
+    Object.assign(game, { called, boats: [] });
+    const ship = structuredClone(game.ship);
+    game.laidUp = kept.map((name) => ({
+      called: name,
+      ship,
+      island: game.home,
+      ready: 0,
+      how: "kept",
+    }));
+    const build = { kind: "skiff", hands: 2, hull: 100, rig: 100, gear: [] } as const;
+    const at = { x: ship.x + 900, y: ship.y };
+    const boat = fitOut(game, seedRng("name"), "trader", "inner", { ...build, gear: [] }, at);
+    expect(boat.name).toBe(free);
   });
 
   it("have different names, enough hands, some coin, and holds that aren't too full", () => {
