@@ -11,6 +11,7 @@ import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
+import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
 import { passPowers, seatPowers } from "./powers";
@@ -238,7 +239,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
     events.push(...passPeople(game, days), ...passFleet(game));
-    events.push(...passPowers(game, days), ...passTerms(game, days));
+    events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));

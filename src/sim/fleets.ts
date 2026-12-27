@@ -112,13 +112,22 @@ export function sendFleet(game: Game, power: Power, orders: Orders): Fleet {
   return fleet;
 }
 
+/** Take fleets off the list. A boat that was one of them is a boat like any other from now on. */
+export function disband(game: Game, which: (fleet: Fleet) => boolean): void {
+  const gone = new Set(game.fleets.filter(which).map((f) => f.id));
+  if (gone.size === 0) return;
+  game.fleets = game.fleets.filter((f) => !gone.has(f.id));
+  for (const boat of game.boats)
+    if (boat.fleet !== undefined && gone.has(boat.fleet)) delete boat.fleet;
+}
+
 /** Take fleets off the sea. An attack on the player that isn't coming any more is no longer a raid. */
 export function callHome(game: Game, which: (fleet: Fleet) => boolean): void {
   for (const { to, why } of game.fleets.filter(which)) {
     const holding = why === "attack" ? holdingOn(game, to) : null;
     if (holding) holding.raid = null;
   }
-  game.fleets = game.fleets.filter((f) => !which(f));
+  disband(game, which);
 }
 
 const patrols = (game: Game, { by, island }: Domain): Fleet[] =>
@@ -147,7 +156,7 @@ export function landFleets(game: Game): GameEvent[] {
     // One that landed just before can have sunk it.
     if (!game.fleets.includes(fleet)) return [];
     if (fleet.why === "attack" && holdingOn(game, fleet.to)) return [];
-    game.fleets = game.fleets.filter((f) => f !== fleet);
+    disband(game, (f) => f === fleet);
     if (fleet.why === "trade") unloadCargo(game, fleet);
     if (fleet.why === "settle") return isFree(game, fleet.to) ? occupy(game, fleet) : [];
     return fleet.why === "attack" ? storm(game, fleet) : [];

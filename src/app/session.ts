@@ -22,6 +22,7 @@ import { type Joined, openingOf, type Scene, sceneOf, showNote, standUp } from "
 import {
   gaveInLine,
   gossipLine,
+  newsLine,
   partedLine,
   refusedLine,
   rumourLine,
@@ -276,7 +277,7 @@ export class Session {
         this.#say(rumourLine(this.game, islandById(this.game.world, event.island).name));
         break;
       case "gossip":
-        this.#say(gossipLine(this.game));
+        this.#say(event.news ? newsLine(this.game, event.news) : gossipLine(this.game));
         break;
       case "gave-in":
         this.#say(`${gaveInLine(this.game, event.boat)} ${MEETING.gotCoin(event.coin)}`);
@@ -336,6 +337,7 @@ export class Session {
       case "tribute-over":
       case "envoy":
       case "answered":
+      case "port-news":
         break;
       default: {
         const unheard: never = event;

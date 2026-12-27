@@ -28,6 +28,20 @@ export function borders(cells: readonly Vec[][]): [Vec, Vec][] {
   return [...seen.values()];
 }
 
+/** The part of a line that is on the disc, or null if none of it is. */
+export function onDisc([a, b]: readonly [Vec, Vec]): [Vec, Vec] | null {
+  const along = { x: b.x - a.x, y: b.y - a.y };
+  // Where the line crosses the rim, as shares of the way from a to b.
+  const p = (a.x * along.x + a.y * along.y) / (along.x ** 2 + along.y ** 2);
+  const q = (a.x ** 2 + a.y ** 2 - DISC.radius ** 2) / (along.x ** 2 + along.y ** 2);
+  const half = Math.sqrt(p * p - q);
+  const [from, to] = [Math.max(0, -p - half), Math.min(1, -p + half)];
+  // Never on it, half is not a number, and no comparison holds.
+  if (!(from < to)) return null;
+  const at = (t: number): Vec => ({ x: a.x + along.x * t, y: a.y + along.y * t });
+  return [at(from), at(to)];
+}
+
 /** Keep the part of a convex shape that is nearer to `own` than to `other`. */
 function clip(shape: Vec[], own: Vec, other: Vec): Vec[] {
   const nx = other.x - own.x;

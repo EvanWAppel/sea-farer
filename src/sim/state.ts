@@ -3,7 +3,7 @@ import type { RoleId, TraitId } from "../content/crew";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
 import type { HullId } from "../content/hulls";
-import type { Errand, PowerId, TermsKind } from "../content/powers";
+import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
@@ -422,7 +422,8 @@ export type GameEvent =
   | { type: "hailed"; boat: number; toll: number | null }
   /** Something heard from another boat, now on the chart. */
   | { type: "rumour"; island: number }
-  | { type: "gossip" }
+  /** With what is moving the prices of a port, if that is what they talked about. */
+  | { type: "gossip"; news?: PortNews }
   /** They handed over coin rather than fight, or would not. */
   | { type: "gave-in"; boat: number; coin: number }
   | { type: "stood-up"; boat: number }
@@ -464,8 +465,18 @@ export type GameEvent =
   | { type: "tribute"; power: PowerId; by: Side; coin: number }
   | { type: "tribute-over"; power: PowerId; paid: boolean }
   | { type: "envoy"; power: PowerId; wants: Demand }
+  /** Only from ports the player has seen. */
+  | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */
   | { type: "answered"; power: PowerId; to: "gift" | Proposal; yes: boolean };
+
+/** Something has moved the price of a good in a port, up if `times` is over 1. */
+export interface PortNews {
+  island: number;
+  what: NewsId;
+  good: Good;
+  times: number;
+}
 
 export const refuse = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
 

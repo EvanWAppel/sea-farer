@@ -1,4 +1,5 @@
-import type { PowerId } from "../content/powers";
+import { type PowerId, VIEW } from "../content/powers";
+import { powerOf } from "./powers";
 import {
   type Game,
   type GameEvent,
@@ -9,6 +10,12 @@ import {
 } from "./state";
 
 /** What there is between the player and the other powers, on paper and otherwise (T-603). */
+
+/** A power thinks less of the player by this much. */
+export function offend(game: Game, id: PowerId, by: number): void {
+  const power = powerOf(game, id);
+  power.view = Math.max(-VIEW.most, power.view - by);
+}
 
 export function gift(_game: Game, _to: PowerId, _coin: number): GameEvent[] {
   return refuse("not-now");

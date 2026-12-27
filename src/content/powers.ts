@@ -1,4 +1,5 @@
 /** The four other powers. Numbers are *start values*, names and words drafted for Evan's edit (T-608). */
+import type { BoatClass } from "./boats";
 import type { Good } from "./goods";
 
 export type OuterRing = "inner" | "middle" | "rim";
@@ -20,6 +21,8 @@ export interface PowerClass {
   /** How fast its fleets are, and how strong its islands get, next to the ordinary. */
   pace: number;
   walls: number;
+  /** The ships it sends out under its flag, and how often one has something odd aboard. */
+  patrols: Pick<BoatClass, "hulls" | "outfits"> & { gadgets: number };
 }
 
 export const POWERS = {
@@ -35,6 +38,16 @@ export const POWERS = {
     hires: 0.95,
     pace: 0.8,
     walls: 1.35,
+    // Heavy, and plated.
+    patrols: {
+      hulls: {
+        inner: { skiff: 1, cutter: 3 },
+        middle: { cutter: 2, sloop: 0.5, brig: 2, frigate: 0.15 },
+        rim: { cutter: 1, brig: 3, frigate: 1.5, leviathan: 0.04 },
+      },
+      outfits: { muskets: 1, plated: 6, stout: 2 },
+      gadgets: 0.05,
+    },
   },
   salvage: {
     name: "The Perpetual Salvage Company",
@@ -48,6 +61,16 @@ export const POWERS = {
     hires: 1.22,
     pace: 1,
     walls: 0.9,
+    // Whatever the guns were on when they came up for sale.
+    patrols: {
+      hulls: {
+        inner: { skiff: 2, cutter: 2 },
+        middle: { cutter: 2, sloop: 1, brig: 0.5, frigate: 0.15 },
+        rim: { cutter: 1, sloop: 1, brig: 1, frigate: 2 },
+      },
+      outfits: { muskets: 1, gunned: 6, guns: 2 },
+      gadgets: 0.1,
+    },
   },
   unmoored: {
     name: "The Unmoored",
@@ -62,6 +85,16 @@ export const POWERS = {
     hires: 1.2,
     pace: 1.4,
     walls: 0.8,
+    // Fast and light.
+    patrols: {
+      hulls: {
+        inner: { skiff: 3, cutter: 1 },
+        middle: { skiff: 1, cutter: 2, sloop: 4 },
+        rim: { cutter: 1, sloop: 5 },
+      },
+      outfits: { muskets: 1, swift: 6, hunter: 2 },
+      gadgets: 0.1,
+    },
   },
   attendants: {
     name: "The Attendants",
@@ -75,6 +108,16 @@ export const POWERS = {
     hires: 0.92,
     pace: 0.95,
     walls: 1.1,
+    // Nearly always with something aboard that nobody else has.
+    patrols: {
+      hulls: {
+        inner: { skiff: 2, cutter: 2 },
+        middle: { cutter: 2, sloop: 2, brig: 0.5 },
+        rim: { cutter: 1, sloop: 2, brig: 1, frigate: 0.5 },
+      },
+      outfits: { muskets: 2, guns: 2, stout: 2 },
+      gadgets: 0.8,
+    },
   },
 } as const satisfies Record<string, PowerClass>;
 
@@ -223,6 +266,13 @@ export const TREATY = {
   waits: 1.5,
 } as const;
 
+/** What moves a power's opinion of the player, in points. */
+export const OPINION = {
+  /** What it costs to rob a boat under their flag, or attack one. */
+  robbed: 8,
+  attacked: 12,
+} as const;
+
 export interface NewsClass {
   /** What people are saying about it. */
   about: string;
@@ -281,3 +331,14 @@ export const NEWS = {
 
 export type NewsId = keyof typeof NEWS;
 export const NEWS_IDS = Object.keys(NEWS) as NewsId[];
+
+/** How often there is any. */
+export const TIDINGS = {
+  /** Days between one round of news and the next, */
+  every: 0.25,
+  /** and the chance in a day that there is some in a port without any. */
+  usual: 0.05,
+  /** The same for news of a war, in ports this near to an island of somebody who is in one. */
+  war: 0.12,
+  near: 1800,
+} as const;

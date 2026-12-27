@@ -25,7 +25,6 @@ import {
   type ShotOdds,
   stillIn,
 } from "./battle";
-import { onMap } from "./field";
 import { gunsServed } from "./guns";
 import {
   ahead,
@@ -37,6 +36,7 @@ import {
   hexPoint,
   isAbeam,
   isAhead,
+  onMap,
   turned,
 } from "./hex";
 import type { Aim, Battle, BattleAct, Game, Weapon } from "./state";

@@ -5,7 +5,9 @@ import { ASSAULT, RAIDS, STABILITY } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
+import { boatBoundFor } from "./convoy";
 import { clearWaterNear } from "./field";
+import { callHome } from "./fleets";
 import { dist } from "./geometry";
 import { barTo, bewary, claimsHere, holdingOn, resent, takeIsland } from "./holdings";
 import { landOf, outerRing, raidShare, regionOf } from "./regions";
@@ -95,11 +97,15 @@ function contest(game: Game, stake: Stake, build: Build, rng: Rng): GameEvent[] 
   const island = landOf(game, stake.island);
   const seaward = Math.atan2(ship.y - island.y, ship.x - island.x);
   const off = FIELD.apart * FIELD.hex;
-  const at = clearWaterNear(world, ship, HULLS[build.kind].radius, off, seaward);
+  // A fleet that has been about has a boat already, and that is the one that lands.
+  const known = stake.what === "raid" ? boatBoundFor(game, stake.island) : null;
+  const { radius } = HULLS[(known?.ship ?? build).kind];
+  const at = clearWaterNear(world, ship, radius, off, seaward);
   const ring = outerRing(game, island.region);
-  const boat = fitOut(game, rng, SENT[stake.what], ring, build, at);
-  boat.ship.heading = Math.atan2(ship.y - at.y, ship.x - at.x);
-  game.boats.push(boat);
+  const boat = known ?? fitOut(game, rng, SENT[stake.what], ring, build, at);
+  Object.assign(boat.ship, at, { heading: Math.atan2(ship.y - at.y, ship.x - at.x) });
+  if (known) Object.assign(known, { kind: SENT.raid, mood: "sailing" });
+  else game.boats.push(boat);
   game.stake = stake;
   const events = startBattle(game, boat.id, stake.what === "raid" ? "them" : "you");
   // Going first, they can finish it before the player has done anything.
@@ -138,8 +144,9 @@ function heldOff(game: Game, holding: Holding, hands: number): GameEvent[] {
   return [{ type: "raid", island: holding.island, held: true, hands, lost: {} }];
 }
 
-/** The raid is over, and nobody else comes for a while. */
+/** The raid is over, and the fleet it was, if it was one. Nobody else comes for a while. */
 function rest(game: Game, holding: Holding): void {
+  callHome(game, (f) => f.why === "attack" && f.to === holding.island);
   holding.raid = null;
   holding.rested = game.tick + ticksIn(RAIDS.rest);
 }

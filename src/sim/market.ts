@@ -118,8 +118,9 @@ export type Way = "buy" | "sell";
  */
 function priceAt(port: Port, good: Good, level: number): Record<Way, number> {
   const crowd = (1 + level / port.usual[good]) / 2;
-  const fair =
-    GOODS[good].value * standing(good, port.makes, port.lacks, "price") * crowd ** -PORTS.curve;
+  const usual = GOODS[good].value * standing(good, port.makes, port.lacks, "price");
+  const news = port.news?.good === good ? port.news.times : 1;
+  const fair = usual * news * crowd ** -PORTS.curve;
   const buy = Math.max(1, Math.round(fair * (1 + PORTS.cut)));
   return { buy, sell: Math.min(buy - 1, Math.round(fair * (1 - PORTS.cut))) };
 }

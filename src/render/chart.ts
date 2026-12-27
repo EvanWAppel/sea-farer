@@ -9,7 +9,7 @@ import type { Boat } from "../sim/state";
 import { coastRadius, type Island, islandById, type World } from "../sim/world";
 import { drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
-import { borders, regionCells } from "./cells";
+import { borders, onDisc, regionCells } from "./cells";
 import { drawHoldings, drawRealm, realmArt } from "./holdings";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
@@ -20,14 +20,23 @@ const NAMES_ZOOM = 0.16;
 interface IslandArt {
   island: Island;
   coast: Path2D;
+  /** The same with fewer corners, for when it is a few pixels wide. */
+  speck: Path2D;
   depths: Path2D[];
   hills: Path2D[];
+}
+
+/** A border between two regions, and a circle around it. */
+interface BorderArt {
+  path: Path2D;
+  middle: Vec;
+  reach: number;
 }
 
 /** Shapes that don't change, worked out once per planet. */
 export interface ChartArt {
   world: World;
-  borders: Path2D;
+  borders: BorderArt[];
   /** The outline of each region, in the order of the planet's regions. */
   regions: Path2D[];
   islands: IslandArt[];
@@ -47,12 +56,12 @@ export interface Scene {
   dpr: number;
 }
 
-/** A closed curve around an island, its coast distances changed by `shape`. */
-function outline(island: Island, shape: (r: number) => number): Path2D {
-  const n = island.coast.length;
+/** A closed curve around an island, its coast distances changed by `shape`, by way of `every` so many. */
+function outline(island: Island, shape: (r: number) => number, every = 1): Path2D {
+  const n = Math.floor(island.coast.length / every);
   const at = (i: number): Vec => {
     const angle = ((i % n) / n) * TAU;
-    const r = shape(island.coast[i % n] as number);
+    const r = shape(island.coast[(i % n) * every] as number);
     return { x: island.x + Math.cos(angle) * r, y: island.y + Math.sin(angle) * r };
   };
   const middle = (a: Vec, b: Vec): Vec => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -69,19 +78,24 @@ function outline(island: Island, shape: (r: number) => number): Path2D {
 }
 
 export function prepareChart(world: World): ChartArt {
-  const borderLines = new Path2D();
   const cells = regionCells(world.regions);
-  for (const [a, b] of borders(cells)) {
-    borderLines.moveTo(a.x, a.y);
-    borderLines.lineTo(b.x, b.y);
-  }
+  const lines = borders(cells).flatMap((line) => {
+    const kept = onDisc(line);
+    if (!kept) return [];
+    const [a, b] = kept;
+    const path = new Path2D();
+    path.moveTo(a.x, a.y);
+    path.lineTo(b.x, b.y);
+    return [{ path, middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, reach: dist(a, b) / 2 }];
+  });
   const islands = world.islands.map((island) => ({
     island,
     coast: outline(island, (r) => r),
+    speck: outline(island, (r) => r, 4),
     depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
     hills: [0.74, 0.5, 0.27].map((k) => outline(island, (r) => r * k)),
   }));
-  return { world, borders: borderLines, regions: realmArt(cells), islands };
+  return { world, borders: lines, regions: realmArt(cells), islands };
 }
 
 /** A steady pseudo-random number in [0, 1) for a grid square, for scattering marks. */
@@ -120,12 +134,14 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fillStyle = seaColour(ctx);
   ctx.fill();
-  // The grid stops at the rim by itself. Clipped, it takes longer than anything else on the chart.
+  // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
   drawGrid(ctx, px);
-  ctx.beginPath();
-  ctx.arc(0, 0, DISC.radius, 0, TAU);
-  ctx.clip();
-  drawBorders(ctx, art, px);
+  drawBorders(ctx, art, camera, px);
+  if (showsRim(camera)) {
+    ctx.beginPath();
+    ctx.arc(0, 0, DISC.radius, 0, TAU);
+    ctx.clip();
+  }
   drawRealm(ctx, art.regions, game, px);
   drawMachine(ctx, time, px);
   const near = art.islands.filter(
@@ -136,9 +152,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawLitWater(ctx, scene, time);
   drawFlow(ctx, art.world, scene, time, px);
   drawWake(ctx, scene.wake, px);
+  ctx.restore();
   drawLand(ctx, near, px);
   drawNight(ctx, time);
-  ctx.restore();
 
   useWorld();
   drawRim(ctx, scene, time, px);
@@ -194,12 +210,19 @@ function drawGrid(ctx: CanvasRenderingContext2D, px: number): void {
   ctx.globalAlpha = 1;
 }
 
-function drawBorders(ctx: CanvasRenderingContext2D, art: ChartArt, px: number): void {
+function drawBorders(
+  ctx: CanvasRenderingContext2D,
+  art: ChartArt,
+  camera: Camera,
+  px: number,
+): void {
   ctx.strokeStyle = RED;
   ctx.globalAlpha = 0.3;
   ctx.lineWidth = 1.1 * px;
   ctx.setLineDash([9 * px, 7 * px]);
-  ctx.stroke(art.borders);
+  // Every dash of one costs time, on the screen or off it.
+  for (const { path, middle, reach } of art.borders)
+    if (inView(camera, middle, reach)) ctx.stroke(path);
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
 }
@@ -307,13 +330,15 @@ function drawWake(ctx: CanvasRenderingContext2D, wake: readonly Vec[], px: numbe
 }
 
 function drawLand(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number): void {
-  for (const { coast, hills } of near) {
+  const isFar = px > 1 / 0.09;
+  for (const { coast, speck, hills } of near) {
+    const shore = isFar ? speck : coast;
     ctx.fillStyle = LAND;
-    ctx.fill(coast);
+    ctx.fill(shore);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2 * px;
-    ctx.stroke(coast);
-    if (px > 1 / 0.09) continue;
+    ctx.stroke(shore);
+    if (isFar) continue;
     ctx.lineWidth = px;
     ctx.globalAlpha = 0.32;
     for (const hill of hills) ctx.stroke(hill);
@@ -321,12 +346,18 @@ function drawLand(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number):
   }
 }
 
+/** From the middle of the screen to a corner of it, in world units. */
+const reachOf = ({ width, height, zoom }: Camera): number => Math.hypot(width, height) / 2 / zoom;
+
+/** Whether the edge could be on the screen, foam and all. */
+const showsRim = (camera: Camera): boolean =>
+  Math.hypot(camera.x, camera.y) + reachOf(camera) >= DISC.radius - 100;
+
 /** The edge, and the sea going over it. */
 function drawRim(ctx: CanvasRenderingContext2D, { camera }: Scene, time: number, px: number): void {
-  const reach = Math.hypot(camera.width, camera.height) * 0.5 * px;
+  if (!showsRim(camera)) return;
+  const reach = reachOf(camera);
   const middle = Math.hypot(camera.x, camera.y);
-  if (middle + reach < DISC.radius - 100) return;
-
   const gap = Math.max(26, 4 * px) / DISC.radius;
   const slots = Math.floor(TAU / gap);
   const spread = middle < 1 ? Math.PI : Math.min(Math.PI, (reach * 1.3) / DISC.radius);
@@ -413,7 +444,9 @@ function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
   if (dark <= 0 || time < DAY_SECONDS / 2) return;
   ctx.globalAlpha = dark * 0.34;
   ctx.fillStyle = "#1a2c4a";
-  ctx.fillRect(-DISC.radius, -DISC.radius, DISC.radius * 2, DISC.radius * 2);
+  ctx.beginPath();
+  ctx.arc(0, 0, DISC.radius, 0, TAU);
+  ctx.fill();
   ctx.globalAlpha = 1;
 }
 
