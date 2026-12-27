@@ -177,7 +177,7 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Rejected:** separate rules of thumb for each.
 **Why:** the odds should be true. In the fights run so far, a ship half as strong again won 82% of the time. Known gap: it thinks better of a leviathan full of guns than it should. After review, a ship with guns and no muskets counts for more than it did (0.24 a gun, from 0.16): those were a third weaker on paper than in a fight.
 
-## D-039 · 2026-12-27 · Farther out, ports deal in bulk, and a big ship costs more to mend *(drafted, awaiting Evan's confirmation)*
-**Chose:** ports keep three times as much in the middle ring and five times at the rim, and mending takes goods or coin in proportion to how tough the hull is.
-**Rejected:** the same small ports everywhere, where a brig's hold earned no more than a skiff's; repairs at one price, where patching a captured leviathan and selling it was free money.
-**Why:** a big hold needs something to carry, and a big ship should cost something to own. Found in review. D-035 to D-038 are M6's.
+## D-039 · 2026-12-27 · A big ship costs more to mend *(drafted, awaiting Evan's confirmation)*
+**Chose:** mending takes goods or coin in proportion to how tough the hull is.
+**Rejected:** one price for every hull, where patching a captured leviathan and selling it was free money. Also tried and dropped: ports that deal in bulk farther out. It doubled what a skiff could earn, and gave a brig's hold almost nothing more to carry.
+**Why:** a big ship should cost something to own. Found in review. D-035 to D-038 are M6's.

@@ -429,6 +429,7 @@ export const SPOILS_WORDS = {
   aboard: (goods: string) => `Already in its hold: ${goods}.`,
   bare: "There is nothing in its hold.",
   leaves: (gear: string) => `Stays in your old boat: ${gear}.`,
+  locked: "There is no place for the muskets, so they go to the locker.",
   tooMany: (n: number) =>
     `There is no room for ${n === 1 ? "one" : n} of your crew. They will find something else.`,
   room: (used: number, room: number) => `${used} / ${room} by weight`,
@@ -439,8 +440,6 @@ export const SPOILS_WORDS = {
   short: (has: number, needs: number, kind: string) =>
     `A ${kind.toLowerCase()} wants ${needs} hands and you have ${has}. It will move, but not so ` +
     "that anyone would notice.",
-  speed: "Speed",
-  carries: "Carries",
   needs: "Hands",
   needsRange: (min: number, max: number) => `${min} to ${max}`,
   /** Said once you are back at sea. */

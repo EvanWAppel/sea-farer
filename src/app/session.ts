@@ -38,7 +38,7 @@ import {
   sentLine,
   stoodUpLine,
 } from "./talking";
-import { whyNot } from "./trial";
+import { whyRefused } from "./trial";
 import { endingOf } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -526,6 +526,8 @@ export class Session {
       this.showRest();
       this.aside = null;
     }
+    // Neither has anything said of it, and what was said before may be about whoever has just gone.
+    if (command.type === "hire" || command.type === "dismiss") this.aside = null;
     const { meeting, stake } = this.game;
     this.#muster();
     const had = act && { ...this.game.ship.hold };
@@ -536,7 +538,7 @@ export class Session {
     for (const event of events) {
       if (event.type === "refused") {
         const broke = this.#isBroke(command, event.why);
-        this.#report(event, broke ? MEETING.broke : whyNot(command.type, event.why));
+        this.#report(event, broke ? MEETING.broke : whyRefused(command, event.why));
       } else this.#report(event);
     }
     if (stake?.what === "assault" && !this.game.stake && !holdingOn(this.game, stake.island))

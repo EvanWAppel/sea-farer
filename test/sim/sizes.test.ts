@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { STRENGTH } from "../../src/content/battle";
-import { GOOD_IDS } from "../../src/content/goods";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { PORTS } from "../../src/content/ports";
 import { fight, takeSpoils } from "../../src/sim/battle";
@@ -10,11 +9,10 @@ import { findFault } from "../../src/sim/faults";
 import { mostHands } from "../../src/sim/fittings";
 import { type Game, newGame, obey, step } from "../../src/sim/game";
 import { gunsServed } from "../../src/sim/guns";
-import { type Port, passPorts } from "../../src/sim/market";
 import { demandOdds } from "../../src/sim/meeting";
 import { repairBill } from "../../src/sim/port";
 import { seedRng } from "../../src/sim/rng";
-import { type Person, ticksIn } from "../../src/sim/state";
+import type { Person } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { effectsOf } from "../../src/sim/trades";
 import { islandById } from "../../src/sim/world";
@@ -29,9 +27,6 @@ const person = (role: Person["role"], trait: Person["trait"]): Person => ({
   trait,
   owed: 0,
 });
-
-const ringOf = (game: Game, port: Port) =>
-  game.world.regions[islandById(game.world, port.island).region]?.ring as keyof typeof PORTS.bulk;
 
 describe("a hold", () => {
   it("can be full to the brim with tidy people about, and still be saved", () => {
@@ -114,24 +109,6 @@ describe("a big hull", () => {
 });
 
 describe("a port", () => {
-  it("deals in bigger loads the farther out it is, and fills up again as fast", () => {
-    const game = newGame("bulk");
-    const { keeps, bulk, settles } = PORTS;
-    for (const ring of ["inner", "middle", "rim"] as const) {
-      const port = game.world.ports.find((p) => ringOf(game, p) === ring) as Port;
-      const plain = GOOD_IDS.filter((g) => !port.makes.includes(g) && !port.lacks.includes(g));
-      for (const good of plain) expect(port.usual[good]).toBe(keeps[good] * bulk[ring]);
-      const good = plain[0] ?? "ore";
-      port.stock[good] = 0;
-      const from = game.tick;
-      while (port.stock[good] < port.usual[good]) {
-        game.tick += ticksIn(0.1);
-        passPorts(game, 0.1);
-      }
-      expect((game.tick - from) / ticksIn(1)).toBeCloseTo(settles, 0);
-    }
-  });
-
   it("is never at the hub", () => {
     const game = newGame("bulk");
     const [port] = game.world.ports;

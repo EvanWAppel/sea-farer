@@ -349,6 +349,7 @@ export function bearing(
 
 /** The average of what `n` tries at `chance` take away, `each` a time, when only `most` is there. */
 function averageLost(n: number, chance: number, each: number, most: number): number {
+  if (chance === 1) return Math.min(most, n * each);
   let sum = 0;
   let ways = (1 - chance) ** n;
   for (let k = 1; k <= n; k++) {
@@ -394,7 +395,7 @@ export function oddsBetween(
   if (!shot) return null;
   const { shots } = shot;
   const { ship, effects } = theirs;
-  const chance = shot.chance * ours.effects.aim * effects.dodge;
+  const chance = Math.min(1, shot.chance * ours.effects.aim * effects.dodge);
   const expect =
     aim === "crew"
       ? averageLost(shots, chance * MUSKETS.fells * effects.fells, 1, ship.hands)

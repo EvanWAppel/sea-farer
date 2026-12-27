@@ -17,14 +17,23 @@ export function barTo(game: Game, command: Command): Refusal | null {
   return refused?.why ?? null;
 }
 
+/** An order that can be refused in words of its own. Taking a beaten ship is one, unlike sending it. */
+type Ordered = Command["type"] | "commandeer";
+
+const orderedBy = (command: Command): Ordered =>
+  command.type === "spoils" && command.choose === "commandeer" ? "commandeer" : command.type;
+
 /** A refusal in words that fit the order. */
-export function whyNot(order: Command["type"], why: Refusal): string {
-  const bars: Partial<Record<Command["type"], Partial<Record<Refusal, string>>>> = BARS;
+export function whyNot(order: Ordered, why: Refusal): string {
+  const bars: Partial<Record<Ordered, Partial<Record<Refusal, string>>>> = BARS;
   return bars[order]?.[why] ?? REFUSED[why];
 }
+
+export const whyRefused = (command: Command, why: Refusal): string =>
+  whyNot(orderedBy(command), why);
 
 /** The same, asked before the order is given. */
 export function barWords(game: Game, command: Command): string | null {
   const why = barTo(game, command);
-  return why && whyNot(command.type, why);
+  return why && whyRefused(command, why);
 }

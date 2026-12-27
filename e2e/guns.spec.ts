@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { BATTLE } from "../src/content/fight-words";
 import type { Gear } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
 import { HULL_ART } from "../src/render/rigging";
@@ -132,7 +133,7 @@ test("the same orders by mouse alone, and a reason for every one that can't be g
   await order(page, /^Fire at the sails/).click();
   await expect(page.getByRole("log")).toContainText(/gun shots?/);
   await expect(turn(page)).toContainText("Action used");
-  // The one just pressed is still there to be read, and still has the keyboard's attention.
+  // The one just pressed is still there to be read.
   await expect(order(page, /^Fire at the sails/)).toContainText("One action a turn");
 });
 
@@ -179,6 +180,54 @@ test("the map shows what each weapon bears on, from where the ship is and where 
   await expect(plan).toContainText(/From there: 13 muskets at \d+%, the chaser at \d+%/);
   await expect(plan).toContainText("Which way should it point?");
   await page.screenshot({ path: "shots/guns-plan.png" });
+});
+
+test("guns with nobody to serve them have no water marked as theirs", async ({ page }) => {
+  // One hand can fire a musket, and a gun takes two.
+  const game = fight("cutter", { ...BESIDE, mine: { hands: 1 } });
+  await open(page, game, "turn");
+  await expect(order(page, /^Guns/)).toBeVisible();
+  const arcs = page.locator(".arcs [data-weapon]");
+  await expect(arcs).toHaveCount(1);
+  await expect(arcs).toHaveAttribute("data-weapon", "muskets");
+});
+
+test("the aim of it is to sink somebody if either side has a gun", async ({ page }) => {
+  const armed: Partial<Ship> = { gear: ["muskets", "guns"] };
+  const not: Partial<Ship> = { gear: ["muskets"] };
+  for (const [mine, theirs, sinks] of [
+    [armed, not, true],
+    [not, armed, true],
+    [not, not, false],
+  ] as const) {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await open(page, fight("cutter", { ...BESIDE, mine, theirs }), "turn");
+    await expect(page.locator(".aim")).toContainText(sinks ? BATTLE.aimGuns : BATTLE.aim);
+  }
+});
+
+test("after firing by keyboard, Space ends the turn as its button says", async ({ page }) => {
+  await open(page, fight("brig", { ...BESIDE, theirs: { gear: [] } }), "turn");
+  const fire = order(page, /^Fire at the sails/);
+  await fire.focus();
+  await page.keyboard.press("Enter");
+  await expect(turn(page)).toContainText("Action used");
+  await expect(fire).toHaveAttribute("aria-disabled", "true");
+  await expect(fire).not.toBeFocused();
+  await expect(order(page, /^End turn/)).toContainText("Space");
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await hurry(page);
+
+  // A button that can be pressed again keeps its place.
+  const moves = async () => Number.parseInt(await page.getByTestId("moves").innerText(), 10);
+  const had = await moves();
+  await order(page, /^Left/).focus();
+  await page.keyboard.press("Space");
+  await expect.poll(moves).toBe(had - 1);
+  await expect(order(page, /^Left/)).toBeFocused();
+  await expect(turn(page)).toContainText("Your turn");
 });
 
 test("board from two hexes off, by grapnel", async ({ page }) => {
@@ -240,6 +289,65 @@ test("being sunk is a loss that explains itself, and says who went with it", asy
   await page.waitForTimeout(450);
   await page.keyboard.press("Enter");
   await expect(page.locator(".notices")).toContainText("You wash up");
+});
+
+test("a ship that went down with its bosun isn't then called short of hands", async ({ page }) => {
+  const game = fight("sloop", { ...BESIDE, mine: { hull: 6, hands: 5 } });
+  game.people = [person("Hob Pell", "bosun")];
+  // Lost, with all five of them still aboard to be counted.
+  const whole = (events: GameEvent[]) =>
+    isSunk(events) &&
+    !events.some((e) => e.type === "battle" && e.note.what === "fired" && (e.note.felled ?? 0) > 0);
+  await open(page, sure(game, { do: "end" }, whole), "turn");
+  await expect(card(page, "You").getByTestId("short")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(over(page)).toBeVisible({ timeout: 10_000 });
+  await expect(card(page, "You").getByTestId("crew")).toContainText("5 hands");
+  await expect(card(page, "You").getByTestId("short")).toHaveCount(0);
+});
+
+/** Press the button that ends a fight the moment there is one. */
+const leaveAtOnce = (page: Page) =>
+  page.evaluate(async () => {
+    const find = () => document.querySelector<HTMLElement>(".over button.primary");
+    while (!find()) await new Promise(requestAnimationFrame);
+    find()?.click();
+    await new Promise((done) => setTimeout(done, 100));
+    return find() !== null;
+  });
+
+test("a click meant for the fight doesn't skip how it ended", async ({ page }) => {
+  await open(
+    page,
+    sure(fight("brig", { ...BESIDE, mine: { hull: 6 } }), { do: "end" }, isSunk),
+    "turn",
+  );
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await page.waitForTimeout(350);
+  await page.keyboard.press("KeyL");
+  expect(await leaveAtOnce(page)).toBe(true);
+  await page.waitForTimeout(450);
+  await over(page).getByRole("button").click();
+  await expect(page.locator(".notices")).toContainText("You wash up");
+
+  // The same when it is the player's own shot that ends it.
+  const theirs = (events: GameEvent[]) =>
+    events.some((e) => e.type === "battle-over" && e.how === "they-sank");
+  const last = sure(
+    fight("brig", { ...BESIDE, theirs: { hull: 4 } }),
+    { do: "fire", at: 1, aim: "hull", by: "guns" },
+    theirs,
+  );
+  await page.goto("/");
+  await page.evaluate(() => localStorage.clear());
+  await open(page, last, "turn");
+  await page.keyboard.press("KeyX");
+  const [stays] = await Promise.all([leaveAtOnce(page), page.keyboard.press("Digit2")]);
+  expect(stays).toBe(true);
+  await page.waitForTimeout(450);
+  await over(page).getByRole("button").click();
+  await expect(page.getByTestId("status")).toBeVisible();
 });
 
 test("somebody lost is named when it happens, and again once it is over", async ({ page }) => {
