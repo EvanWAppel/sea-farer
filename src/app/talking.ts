@@ -1,6 +1,7 @@
 import { MEETING_WORDS } from "../content/boats";
 import { boatInReach } from "../sim/boats";
 import { dist } from "../sim/geometry";
+import { inPort } from "../sim/port";
 import { type Boat, boatById, type Game } from "../sim/state";
 
 /**
@@ -12,8 +13,9 @@ function oneOf<T>(lines: readonly T[], { tick }: Pick<Game, "tick">, boat: numbe
   return lines[mixed % lines.length] as T;
 }
 
-/** Who a shout would reach, or failing that the nearest boat, so that it can be the one to say no. */
+/** Who a shout would reach, or failing that the nearest boat, so that it can be the one to say no. Nobody, in port. */
 export function boatToHail(game: Game): Boat | null {
+  if (inPort(game)) return null;
   const far = (boat: Boat) => dist(boat.ship, game.ship);
   return boatInReach(game) ?? game.boats.toSorted((a, b) => far(a) - far(b))[0] ?? null;
 }

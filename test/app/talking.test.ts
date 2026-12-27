@@ -11,6 +11,7 @@ import { MEETING_WORDS } from "../../src/content/boats";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import type { Boat } from "../../src/sim/state";
 import { addBoat, meet } from "../helpers/fight";
+import { gameInPort } from "../helpers/ports";
 
 const alongside = (kind: Boat["kind"], by: "you" | "them" = "you"): Game => {
   const game = newGame("talk");
@@ -78,5 +79,15 @@ describe("who a shout is for", () => {
     expect(obey(game, { type: "hail", boat: shy.id })).toEqual([{ type: "refused", why: "shy" }]);
     const open = addBoat(game, "trader", { x: 3100, y: 0 });
     expect(boatToHail(game)).toBe(open);
+    // The nearest of those too far off to hear, whichever came first.
+    open.ship.x = 3000 + 4000;
+    shy.ship.x = 3000 + 5000;
+    expect(boatToHail(game)).toBe(open);
+  });
+
+  it("is nobody from in port, where they can't be heard", () => {
+    const { game } = gameInPort();
+    addBoat(game, "trader");
+    expect(boatToHail(game)).toBeNull();
   });
 });
