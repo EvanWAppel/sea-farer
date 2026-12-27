@@ -166,8 +166,9 @@ export const NOTICE = {
   rim: {
     none: null,
     near:
-      "The rim is close, and past here the current wins. Turn back now, or anchor while there is " +
-      "still something to hold.",
+      "The rim is close, and past here the current wins. Anchor now and be sure of it, or turn back " +
+      "at once if you trust the boat.",
+    last: "Anchor now. In a moment there will be nothing down there to hold, and nobody up here to ask.",
     stuck:
       "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
       "one, or make your peace with the view.",

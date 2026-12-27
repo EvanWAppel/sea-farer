@@ -168,6 +168,27 @@ test("space presses the button in focus, and pauses otherwise", async ({ page })
   await expect(status(page)).toHaveText("At anchor");
 });
 
+test("space pauses after closing the port or menu with the mouse", async ({ page }) => {
+  const game = newGame("Trivet Major");
+  anchorHome(game);
+  await open(page, game);
+  const pause = page.getByTestId("pause");
+  for (const [opener, closer] of [
+    ["Go ashore (F)", "Back aboard (F)"],
+    ["Menu", "Back to sea"],
+  ] as const) {
+    await page.getByRole("button", { name: opener }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: closer }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Space");
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+  }
+});
+
 test("focus comes back to the button that opened the port", async ({ page }) => {
   const game = newGame("Trivet Major");
   anchorHome(game);

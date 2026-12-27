@@ -81,6 +81,8 @@ New:
 - [x] T-217 Two-part review of PR #3. Fixed: the rim warning came too late to act on, one hit could sink
   a sound boat, waiting beside a site made it safe, saves accepted impossible states, and 39 broken
   rules that no test noticed. Not changed: a full hold slows speed and turning alike, as PRD §4 says
+- [x] T-218 Review of those fixes: no high findings. Fixed: Space reopened the port after a mouse click,
+  one free chance at the best finds, and slow boats lost by turning back instead of anchoring
 - [ ] T-208 Evan's playtest and edit of island and goods text
 
 ## M3 · First Blood

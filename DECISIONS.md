@@ -62,17 +62,17 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Rejected:** the M1 rule, where any heading worked and only the speed changed; oars as a slow way to go anywhere.
 **Why:** Evan's playtest: the wind should matter to steering. Upwind trips now need tacking. Cost: harder to learn, and the bot and later every other boat needs a pilot that can tack. Real boats are usually fastest with the wind on the quarter; the game is simpler to read if behind is best.
 
-## D-012 · 2026-12-26 · Old saves are scaled up with the disc *(drafted, awaiting Evan's confirmation)*
+## D-012 · 2026-12-26 · Old saves are scaled up with the disc *(confirmed by Evan 2026-12-26)*
 **Chose:** M1 saves open in M2 with every position and coast multiplied by 1.4, and new sites added.
 **Rejected:** refusing old saves; keeping old planets at their old size inside a larger disc.
 **Why:** scaling keeps every rule about spacing true, so nothing else needs a special case. Cost: an old planet keeps its 120 or so islands and feels emptier than a new one.
 
-## D-013 · 2026-12-26 · Orders take effect at once *(drafted, awaiting Evan's confirmation)*
+## D-013 · 2026-12-26 · Orders take effect at once *(confirmed by Evan 2026-12-26)*
 **Chose:** a command changes the game the moment it is given; time then moves separately.
 **Rejected:** queueing commands until the next tick, as in M1.
 **Why:** ports and crafting happen while the world is paused, so a queue would leave every screen showing stale numbers, and it lost orders on saving (T-113). Replays still work: a command is recorded against the tick it came before.
 
-## D-014 · 2026-12-26 · Danger always leaves time to act *(drafted, awaiting Evan's confirmation)*
+## D-014 · 2026-12-26 · Danger always leaves time to act *(confirmed by Evan 2026-12-26)*
 **Chose:** the rim warning comes about 14 seconds before the point of no return; a site never strikes on the first load after its last warning; no single hit sinks a sound boat.
 **Rejected:** warning only once the danger is real, which the M2 review showed was too late to survive in most winds.
 **Why:** losing the boat costs everything aboard, so it should follow from a choice. Cost: pushing your luck is a little safer than it could be.
