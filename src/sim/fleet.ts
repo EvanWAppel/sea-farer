@@ -21,6 +21,7 @@ import { dist, type Vec } from "./geometry";
 import { type Depot, depotHere, depotOn } from "./holdings";
 import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
+import { forgetIsland } from "./routes";
 import type { Ship } from "./sailing";
 import {
   type Boat,
@@ -38,7 +39,7 @@ import { islandById } from "./world";
 /** Building, keeping and changing ships (T-501, T-505). */
 
 /** At rest, with nobody at the helm and nothing on their minds. */
-const AT_REST = {
+export const AT_REST = {
   anchored: true,
   aground: null,
   speed: 0,
@@ -56,7 +57,7 @@ function harbourHere(game: Game): Depot | null {
 }
 
 /** Whether one more ship can be kept on an island, counting those being built or on their way. */
-function hasBerth({ laidUp, home }: Game, island: number): boolean {
+export function hasBerth({ laidUp, home }: Game, island: number): boolean {
   const most = island === home ? FLEET.home : FLEET.away;
   return laidUp.filter((l) => l.island === island).length < most;
 }
@@ -111,13 +112,10 @@ export function takeShip(game: Game, which: number): GameEvent[] {
   const { ship: old, called, people } = game;
   const { ship } = berthed;
 
-  const hands = old.hands + ship.hands;
-  const aboard = Math.min(hands, mostHands(ship));
+  const aboard = Math.min(old.hands + ship.hands, mostHands(ship));
   // Whoever has a name comes along, and nobody means nobody to sail it.
   if (aboard < Math.max(1, people.length)) return refuse("no-hands");
-  old.hands = hands - aboard;
-  ship.hands = aboard;
-  shiftCargo(old, ship, roomWith(game, ship));
+  moveOver(old, ship, roomWith(game, ship));
 
   const { heading } = old;
   Object.assign(ship, AT_REST, clearOf(game, depot.island, ship.kind), { heading });
@@ -129,8 +127,11 @@ export function takeShip(game: Game, which: number): GameEvent[] {
   return [];
 }
 
-/** Move cargo between ships as far as there is room for it, food first. */
-function shiftCargo(from: Ship, to: Ship, room: number): void {
+/** Move hands and cargo between ships as far as there is room for them, food first. */
+export function moveOver(from: Ship, to: Ship, room: number): void {
+  const hands = from.hands + to.hands;
+  to.hands = Math.min(hands, mostHands(to));
+  from.hands = hands - to.hands;
   for (const good of ["provisions", ...GOOD_IDS] as const) {
     const fits = Math.floor((room - weightOf(to.hold)) / GOODS[good].weight);
     const n = Math.min(from.hold[good], Math.max(0, fits));
@@ -273,5 +274,6 @@ export function loseFleet(game: Game, island: number): string[] {
 export function holdingLost(game: Game, island: number, why: "revolt" | PowerId | null): GameEvent {
   callHome(game, (f) => f.why === "attack" && f.to === island);
   const ships = loseFleet(game, island);
+  forgetIsland(game, island);
   return { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
 }

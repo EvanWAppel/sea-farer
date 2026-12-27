@@ -239,7 +239,7 @@ const AT_SEA: Damage[] = [
   ["ports", (g) => (g.world.ports[0].berth.person.role = 3)],
   ["crew", (g) => (g.ship.kind = "skiff")],
   ["cargo", (g) => (g.ship.hold.fibre = 200)],
-  ["cargo", (g) => (Object.assign(g.ship, { kind: "skiff", hands: 3 }).hold.fibre = 80)],
+  ["cargo", (g) => (Object.assign(g.ship, { kind: "skiff", hands: 3 }).hold.fibre = 120)],
   ["ports", (g) => delete g.world.ports],
   ["ports", (g) => (g.world.ports[0] = null)],
   ["ports", (g) => (g.world.ports[0].island = 99_999)],

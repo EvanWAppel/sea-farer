@@ -86,12 +86,12 @@ export const CAPTAINS = {
   /** Nobody is looked for in ports farther off than this. */
   near: 7500,
   /** Coin a day by the hull they command, before habits, and to sign on, as days of that. */
-  wage: { skiff: 3, cutter: 4, sloop: 6, brig: 8, frigate: 12, leviathan: 18 },
+  wage: { skiff: 2, cutter: 3, sloop: 4, brig: 6, frigate: 10, leviathan: 15 },
   signOn: 8,
   /** The most they can be owed, in days of pay. */
   owed: 10,
   /** How fast they sail, as a share of what their hull can do: somebody has to find the way. */
-  pace: 0.45,
+  pace: 0.6,
   /** Days in port at each end of a leg. */
   turnround: 0.25,
 } as const;
@@ -101,9 +101,21 @@ export const SUPPLY = {
   /** What is always left where they load, in days of what that place eats, */
   keeps: 6,
   /** and what they try to bring the other end up to. */
-  fills: 14,
+  fills: 8,
+  /** Food for the crew, as a share of what the crossing should take. */
+  spare: 1.25,
+  /** Rounds of work a workshop is kept in goods for, */
+  batches: 3,
+  /** and how much of what one makes is brought back to a place that has less. Home likes this much of everything. */
+  stocks: 24,
   /** A captain calling counts as this much of a visit from the player. */
   visit: 0.5,
+} as const;
+
+/** Patrols. A ship under RAIDING.mend doesn't go on one. */
+export const PATROL = {
+  /** Hull lost to a raid as strong as everything there to meet it. A weaker one costs less. */
+  hurt: 30,
 } as const;
 
 /** Raids on somebody the player is at war with. */
@@ -125,7 +137,10 @@ export const LOYALTY = {
   content: 0.5,
   idle: -1,
   unpaid: -4,
-  /** Points for a fight won, a fight lost, a bigger ship, and a smaller one. */
+  /**
+   * Points for a fight won, a fight lost, a bigger ship, and a smaller one, which has to cost more or
+   * a captain could be cheered up by going back and forth.
+   */
   won: 6,
   lost: -12,
   promoted: 20,

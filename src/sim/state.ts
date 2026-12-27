@@ -425,7 +425,7 @@ export type Command =
   /** By letter, from anywhere. */
   | { type: "order-captain"; id: number; order: Order | null }
   | { type: "match-offer"; id: number }
-  /** In a harbour of the player's, with the captain in it too. */
+  /** By letter too, once the captain is at rest in a harbour of the player's. */
   | { type: "promote"; id: number; which: number }
   | { type: "pay-off"; id: number };
 

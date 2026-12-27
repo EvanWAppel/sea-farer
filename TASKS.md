@@ -137,11 +137,11 @@ New:
 
 ## M7 · Captains
 *Done when* a ten-island empire runs without you carrying every crate.
-- [ ] T-701 Hire, name, pay and dismiss captains; give them ships
-- [ ] T-702 Standing orders: patrol, supply route, escort, raid
-- [ ] T-703 Captains in battles: up to three a side
-- [ ] T-704 Habits, loyalty, being bought off
-- [ ] T-705 Captain and route screens; Evan's playtest
+- [x] T-701 Hire, name, pay and dismiss captains; give them ships
+- [x] T-702 Standing orders: patrol, supply route, escort, raid
+- [x] T-703 Captains in battles: up to three a side
+- [x] T-704 Habits, loyalty, being bought off
+- [ ] T-705 Two reviews of the rules above; captain and route screens; Evan's playtest
 
 ## M8 · Rim and Hub
 *Done when* the game can be won. **[parallel]** T-801 to T-803.

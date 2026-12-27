@@ -1,11 +1,10 @@
 import { BOATS } from "../content/boats";
-import { HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { HULLS } from "../content/hulls";
 import { DISC } from "../content/tuning";
 import { battleOf, fighterAt, isHooked } from "./battle";
 import { isShy } from "./boats";
-import { captainById, moodOf } from "./captains";
+import { captainById, feel } from "./captains";
 import { letGo } from "./convoy";
 import { clearWaterNear } from "./field";
 import { dist, polar, type Vec } from "./geometry";
@@ -13,7 +12,7 @@ import { handlingFor, handlingOf } from "./handling";
 import { type Sailor, sailorOf, steerFor } from "./pilot";
 import { next } from "./rng";
 import { canAnchor, type Handling, type Ship } from "./sailing";
-import { type Boat, boatById, type Captain, type Game, type GameEvent, isNight } from "./state";
+import { type Boat, boatById, type Game, type GameEvent, isNight } from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
 import type { World } from "./world";
 
@@ -186,7 +185,7 @@ export function standDown(game: Game, held: boolean): GameEvent[] {
       // Whoever is left, however few, somebody is found to steer.
       Object.assign(captain.ship, { hull, rig, hands: Math.max(1, hands) });
       Object.assign(boat.ship, { hands: captain.ship.hands, aground: null });
-      if (!held || out !== "fled") events.push(...sway(captain, held ? "won" : "lost"));
+      if (!held || out !== "fled") events.push(...feel(captain, held ? "won" : "lost"));
     }
   }
   return events;
@@ -205,14 +204,4 @@ export function regroup(game: Game, boats: readonly Boat[]): void {
     const { radius } = HULLS[boat.ship.kind];
     Object.assign(boat.ship, clearWaterNear(world, ship, radius, COMPANY.station, way));
   });
-}
-
-/** A fight won or lost changes what a captain thinks, and that is news if it changes their mood. */
-export function sway(captain: Captain, how: "won" | "lost"): GameEvent[] {
-  const { sulks = 1 }: Habit = HABITS[captain.habit];
-  const was = moodOf(captain);
-  const by = how === "won" ? LOYALTY.won : LOYALTY.lost * sulks;
-  captain.loyalty = Math.min(LOYALTY.most, Math.max(0, captain.loyalty + by));
-  const mood = moodOf(captain);
-  return mood === was ? [] : [{ type: "captain-mood", id: captain.id, mood }];
 }

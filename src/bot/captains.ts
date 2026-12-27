@@ -1,0 +1,108 @@
+import { CAPTAINS } from "../content/captains";
+import { STABILITY } from "../content/holdings";
+import { CREW } from "../content/tuning";
+import { applicantHere, barToHire, captainWage } from "../sim/captains";
+import { barToBuild } from "../sim/fleet";
+import type { Command, Game } from "../sim/game";
+import { dist } from "../sim/geometry";
+import { atHome } from "../sim/port";
+import { heldIn, landOf, regionOf } from "../sim/regions";
+import { appetiteOf } from "../sim/stability";
+import { type Captain, type Holding, type Order, ticksIn } from "../sim/state";
+
+/** How the empire bot uses captains: on rounds of the islands nearest home, and the odd patrol. */
+
+/** Islands each of them can look after, being told where to go next whenever they are home. */
+const ROUND = 3;
+/** Days of food for all of those to keep at home. */
+const PANTRY = 2;
+/** Days of pay it keeps for them. */
+const PAYS = 3;
+/** Coin it keeps after signing one on. */
+const RESERVE = 40;
+
+const fromHome = (game: Game, { island }: Holding): number =>
+  dist(landOf(game, island), landOf(game, game.home));
+
+const suppliers = (game: Game): Captain[] =>
+  game.captains.filter((c) => c.order?.kind === "supply");
+
+/** The islands that captains see to, nearest home first. */
+export function servedBy(game: Game): Holding[] {
+  const most = suppliers(game).length * ROUND;
+  if (most === 0) return [];
+  return game.holdings.toSorted((a, b) => fromHome(game, a) - fromHome(game, b)).slice(0, most);
+}
+
+/** Provisions to keep at home for captains to load. */
+export function pantry(game: Game): number {
+  const crews = suppliers(game).reduce((sum, { ship }) => sum + ship.hands * CREW.eats, 0);
+  const eaten = servedBy(game).reduce((sum, holding) => {
+    const { perDay, grows } = appetiteOf(game, holding);
+    return sum + perDay - grows;
+  }, crews / 2);
+  return Math.ceil(eaten * PANTRY);
+}
+
+/** Coin it doesn't spend, or its captains would be somebody else's by the end of the week. */
+export const payroll = (game: Game): number =>
+  Math.ceil(game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0) * PAYS);
+
+/** Tell a captain who has nothing to do, or is home again, what to do next. By letter, from anywhere. */
+export function command(game: Game, patrols: number): Command | null {
+  for (const captain of game.captains) {
+    const { order, leg, island, id } = captain;
+    const isHome = order?.kind === "supply" && island === game.home;
+    if (leg || !(order === null || isHome)) continue;
+    const watching = game.captains.filter((c) => c.order?.kind === "patrol").length;
+    const next = order === null && watching < patrols ? patrolFor(game) : supplyFor(game, captain);
+    if (next === null || (isHome && next.kind === "supply" && next.to === order.to)) continue;
+    return { type: "order-captain", id, order: next };
+  }
+  return null;
+}
+
+/** Round whichever region has most to lose. */
+function patrolFor(game: Game): Order | null {
+  const watched = game.captains.flatMap((c) => (c.order?.kind === "patrol" ? c.order.region : []));
+  const regions = [...new Set(game.holdings.map((h) => regionOf(game, h.island)))];
+  const [region] = regions
+    .filter((r) => !watched.includes(r))
+    .sort((a, b) => heldIn(game, b) - heldIn(game, a));
+  return region === undefined ? null : { kind: "patrol", region };
+}
+
+/** To whichever island on the rounds will want something soonest, and nobody else is going to. */
+function supplyFor(game: Game, captain: Captain): Order | null {
+  const others = suppliers(game).filter((c) => c !== captain);
+  const taken = others.flatMap((c) => (c.order?.kind === "supply" ? c.order.to : []));
+  const round = servedBy(game);
+  const free = (round.length > 0 ? round : game.holdings).filter((h) => !taken.includes(h.island));
+  const [first] = free.toSorted((a, b) => lateness(game, b) - lateness(game, a));
+  return first ? { kind: "supply", from: game.home, to: first.island } : null;
+}
+
+/** Days since anybody was there, or that food has been short of a week's. */
+function lateness(game: Game, holding: Holding): number {
+  const unseen = (game.tick - holding.visited) / ticksIn(1);
+  return Math.max(unseen, STABILITY.lately + 1 - appetiteOf(game, holding).lasts);
+}
+
+/** Whether it wants another captain, counting the ships there are for one. */
+const wants = ({ captains, holdings }: Game, most: number): boolean =>
+  captains.length < most && holdings.length >= CAPTAINS.islands;
+
+/** Sign on whoever is looking for a ship here, if there is one for them. */
+export function takeOn(game: Game, most: number): Command | null {
+  if (!wants(game, most) || !applicantHere(game)) return null;
+  const which = game.laidUp.findIndex((l) => l.how === "kept");
+  if (which < 0 || barToHire({ ...game, coin: game.coin - RESERVE }, which)) return null;
+  return { type: "hire-captain", which };
+}
+
+/** Build something small for the next one to sail. */
+export function layDown(game: Game, most: number): Command | null {
+  const spare = game.captains.length + game.laidUp.length < most;
+  if (!spare || !wants(game, most) || !atHome(game) || barToBuild(game, "skiff")) return null;
+  return { type: "build-ship", hull: "skiff" };
+}

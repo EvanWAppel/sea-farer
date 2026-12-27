@@ -1,4 +1,6 @@
+import { HABIT_IDS, type HabitId, LOYALTY } from "../content/captains";
 import { TICKS_PER_SECOND } from "../content/tuning";
+import { newShip } from "../sim/berth";
 import { type Game, newGame, step } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { holdingOn, takeIsland } from "../sim/holdings";
@@ -13,6 +15,8 @@ const THINK_TICKS = 5;
 const MINUTE = 60 * TICKS_PER_SECOND;
 
 export type Cause = "hunger" | "neglect" | "bare" | "raids";
+/** "taken" is by a power, however well it was looked after. */
+export type Loss = Cause | "taken";
 
 export interface Reign {
   seed: string;
@@ -28,7 +32,7 @@ export interface Reign {
   /** How each island it claimed was claimed. */
   ways: Record<Holding["how"], number>;
   /** What each island that was lost was lost to. */
-  lost: { cause: Cause; day: number }[];
+  lost: { cause: Loss; day: number }[];
   raids: { came: number; met: number; won: number; held: number };
   /** Share of its time spent on each sort of errand. */
   time: Record<string, number>;
@@ -44,6 +48,8 @@ export interface Reign {
   wrecks: number;
   stuck: string | null;
   refused: string[];
+  /** Captains it had at the end, those that left, and what each was thinking then. */
+  captains: { had: number; left: number; loyalty: number };
 }
 
 /** Play until the first muskets are aboard. The same for every size of empire, so it is done once. */
@@ -70,6 +76,27 @@ export function endow(game: Game, islands: number): void {
     const holding = holdingOn(game, id) as Holding;
     holding.garrison = handsFor(game, holding);
     holding.stores.provisions = 10;
+  }
+}
+
+/** The same with captains, each at home in a skiff. Those for patrols come first, armed and manned. */
+export function endowCaptains(game: Game, captains: number, patrols: number): void {
+  for (let i = 0; i < captains; i++) {
+    const manned = i < patrols ? { hands: 5, gear: ["muskets" as const] } : { hands: 1 };
+    const at = { ...newShip(game.world, landAt(game, game.home), 0, 0), ...manned };
+    const habit = HABIT_IDS[i % HABIT_IDS.length] as HabitId;
+    const id = game.nextCaptain++;
+    const [island, ready, loyalty] = [game.home, game.tick, LOYALTY.starts];
+    const idle = { leg: null, order: null, offer: null, owed: 0, ready, loyalty };
+    game.captains.push({
+      id,
+      name: `No. ${id}`,
+      habit,
+      called: `No. ${id}`,
+      ship: at,
+      island,
+      ...idle,
+    });
   }
 }
 
@@ -113,6 +140,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     wrecks: -game.losses,
     stuck: null,
     refused: [],
+    captains: { had: 0, left: 0, loyalty: 0 },
   };
   /** Points each island has lost to each cause since it was last calm. */
   const blame = new Map<number, Record<Cause, number>>();
@@ -127,6 +155,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     hear(me, events);
     for (const e of events) {
       if (e.type === "refused") report.refused.push(`${e.why} on ${JSON.stringify(me.errand)}`);
+      if (e.type === "captain-gone") report.captains.left++;
       if (e.type === "sold") report.sales += e.coin / days;
       if (e.type === "claimed") {
         report.first ??= minutes(began);
@@ -150,7 +179,8 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
           (a, b) => b[1] - a[1],
         )[0] as [Cause, number];
         report.lost.push({ cause, day: (game.tick - began) / DAY });
-      }
+      } else if (e.type === "holding-lost" && e.why !== null)
+        report.lost.push({ cause: "taken", day: (game.tick - began) / DAY });
     }
     report.most = Math.max(report.most, game.holdings.length);
     if (want.islands !== null && game.holdings.length >= want.islands)
@@ -162,6 +192,11 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
   }
   for (const [what, coin] of Object.entries(report.purse))
     report.purse[what] = Math.round((coin / days) * 10) / 10;
+  report.captains.had = game.captains.length;
+  report.captains.loyalty = game.captains.reduce(
+    (sum, c) => sum + c.loyalty / game.captains.length,
+    0,
+  );
   report.held = game.holdings.length;
   report.coin = (report.coin + game.coin) / days;
   report.wrecks += game.losses;

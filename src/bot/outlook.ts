@@ -16,6 +16,7 @@ import { appetiteOf, daysLeft } from "../sim/stability";
 import { type Holding, secondsOf, ticksIn } from "../sim/state";
 import { islandById } from "../sim/world";
 import { type Bot, safe, toGather } from "./bot";
+import { pantry, servedBy } from "./captains";
 
 /** What sort of empire to build. */
 export interface Ambition {
@@ -25,6 +26,9 @@ export interface Ambition {
   ways: Holding["how"][];
   /** What to build on each island once there are enough of them, in order. */
   builds: BuildingId[];
+  /** Captains to have, and how many of those are to patrol. The rest carry supplies. */
+  captains?: number;
+  patrols?: number;
 }
 
 /** The bot once it is armed: a landlord with one ship. It knows what a player would have seen. */
@@ -113,17 +117,29 @@ export function larderFor(game: Game, holding: Holding): number {
   return Math.min(roomAt(holding), Math.ceil(Math.max(0, perDay + more - grows) * days) + 1);
 }
 
-/** Provisions all the islands are short of, between them. */
+/** Provisions the islands it feeds itself are short of, between them. */
+export function foodAfield(game: Game): number {
+  const served = servedBy(game);
+  const own = game.holdings.filter((h) => !served.includes(h));
+  return own.reduce((sum, h) => sum + Math.max(0, larderFor(game, h) - h.stores.provisions), 0);
+}
+
+/** The same, with what captains are waiting for at home. */
 export const foodOwed = (game: Game): number =>
-  game.holdings.reduce((sum, h) => sum + Math.max(0, larderFor(game, h) - h.stores.provisions), 0);
+  foodAfield(game) + Math.max(0, pantry(game) - game.stores.provisions);
 
 /** Provisions aboard that the crew can spare. */
 export const spareFood = (game: Game): number =>
   Math.max(0, game.ship.hold.provisions - crewFood(game));
 
+/** Days of food an island needs to be left to the captains who bring it. */
+const MANAGES = 1;
+
 /** Days until something goes wrong on an island that a visit now could prevent. */
 export function dueIn(game: Game, holding: Holding): number {
   const { lasts } = appetiteOf(game, holding);
+  // Somebody else is seeing to it, unless it is about to go wrong.
+  if (servedBy(game).includes(holding) && lasts > MANAGES) return Number.POSITIVE_INFINITY;
   const seen = holding.buildings.includes("hall")
     ? Number.POSITIVE_INFINITY
     : STABILITY.lately - (game.tick - holding.visited) / DAY;

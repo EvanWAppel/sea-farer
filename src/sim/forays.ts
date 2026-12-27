@@ -2,11 +2,10 @@ import { RAIDING, SUPPLY } from "../content/captains";
 import { COMPANY, FORAY } from "../content/company";
 import { GOODS } from "../content/goods";
 import { OPINION, type PowerId } from "../content/powers";
-import { CREW, HULL, RIG } from "../content/tuning";
-import { captainRoom, captainStrength } from "./captains";
+import { CREW, HULL } from "../content/tuning";
+import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
 import { weightOf } from "./cargo";
-import { sway } from "./company";
-import { boatOfCaptain, letGo, nearestIsland, setOut, whereabouts } from "./convoy";
+import { boatOfCaptain, goHome, letGo, nearestIsland, setOut } from "./convoy";
 import { offend } from "./dealings";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
@@ -25,14 +24,15 @@ import type { Captain, Fleet, Game, GameEvent } from "./state";
 /** Everything they do over a stretch of time. */
 export function passCompany(game: Game, days: number): GameEvent[] {
   const events: GameEvent[] = [];
-  // One of them can be lost on the way through.
+  // One of them can be lost on the way through. Everybody else is seen to by passCaptains.
   for (const captain of [...game.captains]) {
     const { order } = captain;
     if (order?.kind === "escort") follow(game, captain);
     if (order?.kind === "raid") events.push(...prowl(game, captain, order.on));
-    if (order === null && captain.leg && game.tick >= captain.leg.lands) captain.leg = null;
-    if (captain.leg === null) rest(game, captain, days);
-    if (order?.kind === "escort" || order?.kind === "raid") eat(game, captain, days);
+    if (!keepsCompany(captain)) continue;
+    const depot = harbourOf(game, captain);
+    if (depot) provision(game, captain, depot);
+    eat(game, captain, days);
   }
   return events;
 }
@@ -41,17 +41,6 @@ export function passCompany(game: Game, days: number): GameEvent[] {
 function harbourOf(game: Game, { leg, island }: Captain): Depot | null {
   const depot = leg ? null : depotOn(game, island);
   return depot?.harbour ? depot : null;
-}
-
-/** Make for the nearest harbour of the player's, from wherever they are. There is always home. */
-export function goHome(game: Game, captain: Captain): void {
-  const island = nearestIsland(game, whereabouts(game, captain));
-  const harbours = [game.home, ...game.holdings.map((h) => h.island)].filter(
-    (id) => depotOn(game, id)?.harbour,
-  );
-  const far = (id: number) => wayTo(game, island, id);
-  const nearest = harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
-  setOut(game, captain, nearest, island);
 }
 
 // ---- Escorts out of sight
@@ -157,26 +146,10 @@ function raid(game: Game, captain: Captain, on: PowerId, quarry: Quarry): GameEv
     return [...events, { type: "captain-sunk", name, called }];
   }
   ship.hull -= hurt * HULL.max;
-  return [...events, ...sway(captain, won ? "won" : "lost")];
+  return [...events, ...feel(captain, won ? "won" : "lost")];
 }
 
 // ---- What they live on
-
-/** In a harbour of the player's a ship is mended and fed. Anywhere else is no place to stay. */
-function rest(game: Game, captain: Captain, days: number): void {
-  const { order, ship } = captain;
-  const depot = harbourOf(game, captain);
-  if (!depot) {
-    // Whoever is raiding or following has a reason to be there.
-    if (order?.kind !== "raid" && order?.kind !== "escort" && !depotOn(game, captain.island))
-      goHome(game, captain);
-    return;
-  }
-  const by = RAIDING.mends * days;
-  ship.hull = Math.min(HULL.max, ship.hull + by);
-  ship.rig = Math.min(RIG.max, ship.rig + by);
-  if (order?.kind === "raid" || order?.kind === "escort") provision(game, captain, depot);
-}
 
 /** Take food aboard for some days, leaving an island what it needs itself. */
 function provision(game: Game, captain: Captain, { stores, holding }: Depot): void {

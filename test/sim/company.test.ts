@@ -7,6 +7,7 @@ import { POWER_IDS } from "../../src/content/powers";
 import { CREW, FLEET } from "../../src/content/tuning";
 import { startBattle } from "../../src/sim/battle";
 import { boatInReach, keepCompany } from "../../src/sim/boats";
+import { passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { crewFor, edgeOver, withPlayer, withThem } from "../../src/sim/company";
 import { callCaptains } from "../../src/sim/convoy";
@@ -39,7 +40,8 @@ function pass(game: Game, days: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (const end = game.tick + ticksIn(days); game.tick < end; ) {
     game.tick += SLOW;
-    events.push(...passCompany(game, SLOW / ticksIn(1)));
+    const days = SLOW / ticksIn(1);
+    events.push(...passCaptains(game, days), ...passCompany(game, days));
   }
   return events;
 }
@@ -176,6 +178,7 @@ describe("an escort", () => {
       .sort((a, b) => dist(b, home) - dist(a, home));
     if (!far) throw new Error("nowhere far");
     anchorBy(game, far);
+    game.coin = 1000;
     const captain = command(game);
     pass(game, 0.1);
     callCaptains(game);
@@ -716,6 +719,8 @@ describe("raiding", () => {
     const lose = (strength: number) => {
       const { game, captain } = raider({ hands: 10 });
       for (const d of game.domains) if (d.by === "bureau") d.strength = strength;
+      // Nowhere for anybody to look for a ship, which takes luck of its own.
+      game.world.ports = [];
       game.rng = luckyRng((rng) => next(rng) > 0.99);
       const { raid, events } = firstRaid(game);
       expect(raid).toMatchObject({ won: false, coin: 0 });

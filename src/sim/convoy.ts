@@ -3,12 +3,13 @@ import { CAPTAINS, HABITS, type Habit } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { HULLS } from "../content/hulls";
 import { REALM } from "../content/powers";
-import { CREW, DAY_SECONDS, DISC } from "../content/tuning";
+import { DAY_SECONDS, DISC } from "../content/tuning";
 import { classFor, fitOut, isSafe, match, roadstead, sightOf } from "./boats";
 import { clearWaterNear } from "./field";
 import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
-import { depotHere, holdingOn } from "./holdings";
+import { handlingFor } from "./handling";
+import { depotHere, depotOn, holdingOn } from "./holdings";
 import { landOf } from "./regions";
 import { seedRng } from "./rng";
 import type { Ship } from "./sailing";
@@ -96,12 +97,17 @@ export function loseFleet(game: Game, boat: Boat): void {
 export const boatOfCaptain = (game: Game, { id }: Captain): Boat | null =>
   game.boats.find((b) => b.captain === id) ?? null;
 
-/** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
-export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
+/** Days it would take a captain to get to an island, with the ship as it is. */
+export function sailDays(game: Game, captain: Captain, to: number, from = captain.island): number {
   const { ship, habit } = captain;
   const { pace = 1 }: Habit = HABITS[habit];
-  const speed = HULLS[ship.kind].speed * CAPTAINS.pace * pace * (ship.hungry ? CREW.hungry : 1);
-  const days = Math.min(REALM.voyage, wayTo(game, from, to) / (speed * DAY_SECONDS));
+  const speed = HULLS[ship.kind].speed * handlingFor(ship, false).speed * CAPTAINS.pace * pace;
+  return Math.min(REALM.voyage, wayTo(game, from, to) / (speed * DAY_SECONDS));
+}
+
+/** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
+export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
+  const days = sailDays(game, captain, to, from);
   // Never there already, so that there is a way to be on.
   const lands = game.tick + Math.max(2 * TRAFFIC.think, ticksIn(days));
   Object.assign(captain, { island: to, leg: { from, left: game.tick, lands } });
@@ -122,6 +128,17 @@ export function nearestIsland({ world }: Game, at: Vec): number {
     nearest = d;
   }
   return best;
+}
+
+/** Make for the nearest harbour of the player's, from wherever they are. There is always home. */
+export function goHome(game: Game, captain: Captain): void {
+  const island = nearestIsland(game, whereabouts(game, captain));
+  const harbours = [game.home, ...game.holdings.map((h) => h.island)].filter(
+    (id) => depotOn(game, id)?.harbour,
+  );
+  const far = (id: number) => wayTo(game, island, id);
+  const nearest = harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
+  setOut(game, captain, nearest, island);
 }
 
 /** Whether a captain is somewhere to be met: on a way, or with orders that keep them out of harbour. */
