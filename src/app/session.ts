@@ -56,6 +56,8 @@ export interface Notice {
   show?: number[];
   /** Bad enough not to be pushed out by anything that isn't. */
   urgent?: boolean;
+  /** What came of something the player just tried. There is one at a time, over and above the rest. */
+  reply?: boolean;
   /** About the ship itself, so nothing may hide it. */
   ship?: boolean;
 }
@@ -210,7 +212,7 @@ export class Session {
         this.#alert(NOTICE.hungry);
         break;
       case "refused":
-        this.#say(REFUSED[event.why]);
+        this.reply(REFUSED[event.why]);
         break;
       case "hold-full":
         this.notify(NOTICE.holdFull);
@@ -421,12 +423,20 @@ export class Session {
     else this.notify(text, ms);
   }
 
+  /** Answer something the player just tried, however much else there is to say. */
+  reply(text: string): void {
+    if (this.#busy) this.aside = text;
+    else this.notify(text, NOTICE_MS, { reply: true });
+  }
+
   notify(text: string, ms = NOTICE_MS, more: Omit<Notice, "id" | "text" | "left"> = {}): void {
-    const others = this.notices.filter((n) => n.text !== text);
+    const over = (n: Notice) => n.text === text || (more.reply && n.reply);
+    const others = this.notices.filter((n) => !over(n));
     this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
     // The oldest goes first, but only once there is nothing left that isn't urgent.
-    while (this.notices.length > MOST_NOTICES) {
-      const least = this.notices.find((n) => !n.urgent) ?? this.notices[0];
+    const rest = () => this.notices.filter((n) => !n.reply);
+    while (rest().length > MOST_NOTICES) {
+      const least = rest().find((n) => !n.urgent) ?? rest()[0];
       this.notices = this.notices.filter((n) => n !== least);
     }
   }
@@ -443,7 +453,7 @@ export class Session {
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
     for (const event of events) {
-      if (event.type === "refused" && this.#isBroke(command, event.why)) this.#say(MEETING.broke);
+      if (event.type === "refused" && this.#isBroke(command, event.why)) this.reply(MEETING.broke);
       else this.#report(event);
     }
     if (stake?.what === "assault" && !this.game.stake && !holdingOn(this.game, stake.island))

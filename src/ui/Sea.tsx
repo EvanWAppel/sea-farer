@@ -129,22 +129,22 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       KeyP: () => session.order({ type: "patch" }),
       KeyF: () => {
         if (canLand(session.game)) show("port");
-        else session.notify(REFUSED["not-in-port"]);
+        else session.reply(REFUSED["not-in-port"]);
       },
       KeyH: () => {
         const boat = boatToHail(session.game);
         if (boat) order({ type: "hail", boat: boat.id });
-        else session.notify(REFUSED["too-far"]);
+        else session.reply(REFUSED["too-far"]);
       },
       KeyC: () => {
         if (offersHere(session.game).length > 0) show("claim");
-        else session.notify(ISLAND_CARD.nothing);
+        else session.reply(ISLAND_CARD.nothing);
       },
       KeyT: () => show("empire"),
       KeyV: () => {
         const islands = raided(session.game);
         if (islands.length > 0) pointOut(islands);
-        else session.notify(ISLAND_NEWS.noRaids);
+        else session.reply(ISLAND_NEWS.noRaids);
       },
       KeyM: toggleChart,
       Equal: () => zoomBy(view.current, 1.2),

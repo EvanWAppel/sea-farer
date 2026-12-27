@@ -23,6 +23,20 @@ const play = (s: Session, seconds: number) => {
 };
 
 describe("Session", () => {
+  it("answers what the player just tried, however much bad news there is", () => {
+    const s = new Session(newGame("reply"));
+    s.notices = [];
+    for (const n of [1, 2, 3]) s.notify(`trouble ${n}`, 9000, { urgent: true });
+    s.order({ type: "sell", good: "ore", amount: 1 });
+    const texts = () => s.notices.map((n) => n.text);
+    expect(texts()).toEqual(["trouble 1", "trouble 2", "trouble 3", REFUSED["not-in-port"]]);
+    // One answer at a time, and it doesn't cost any of the rest its place.
+    s.reply("no");
+    expect(texts()).toEqual(["trouble 1", "trouble 2", "trouble 3", "no"]);
+    s.notify("trouble 4", 9000, { urgent: true });
+    expect(texts()).toEqual(["trouble 2", "trouble 3", "no", "trouble 4"]);
+  });
+
   it("runs one game second per real second, whatever the frame rate", () => {
     const smooth = new Session(newGame("clock"));
     play(smooth, 10);
