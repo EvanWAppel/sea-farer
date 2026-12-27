@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import {
+  gossipLine,
+  openingLine,
+  partedLine,
+  rumourLine,
+  stoodUpLine,
+} from "../../src/app/talking";
+import { MEETING_WORDS } from "../../src/content/boats";
+import { type Game, newGame } from "../../src/sim/game";
+import type { Boat } from "../../src/sim/state";
+import { addBoat, meet } from "../helpers/fight";
+
+const alongside = (kind: Boat["kind"], by: "you" | "them" = "you"): Game => {
+  const game = newGame("talk");
+  const boat = addBoat(game, kind);
+  return meet(game, boat, { by, toll: by === "them" ? 9 : null });
+};
+/** Everything said over many meetings, a decision of the other boat's apart. */
+const heard = (game: Game, line: (game: Game) => string, every = 15): Set<string> => {
+  const all = new Set<string>();
+  for (let i = 0; i < 200; i++) all.add(line({ ...game, tick: i * every }));
+  return all;
+};
+
+describe("what is said alongside", () => {
+  it("suits who they are and who hailed whom", () => {
+    const { greeting, toll } = MEETING_WORDS;
+    expect(heard(alongside("trader"), openingLine)).toEqual(new Set(greeting.trader));
+    expect(heard(alongside("pirate"), openingLine)).toEqual(new Set(greeting.pirate));
+    expect(heard(alongside("pirate", "them"), openingLine)).toEqual(new Set(toll.lines));
+    const boat = alongside("pirate");
+    expect(heard(boat, (g) => partedLine(g, g.boats[0]?.id ?? -1))).toEqual(
+      new Set(MEETING_WORDS.parted.pirate),
+    );
+  });
+
+  it("gets stranger toward the rim, and is ordinary in the middle", () => {
+    const game = alongside("trader");
+    const { regions } = game.world;
+    const inRing = (ring: string) => {
+      game.region = regions.findIndex((r) => r.ring === ring);
+      return heard(game, gossipLine);
+    };
+    const { gossip } = MEETING_WORDS;
+    for (const ring of ["inner", "middle", "rim"] as const)
+      expect(inRing(ring)).toEqual(new Set(gossip[ring]));
+    expect(inRing("hub")).toEqual(new Set(gossip.inner));
+  });
+
+  it("stays the same for as long as the meeting does, whatever changes hands", () => {
+    const game = alongside("trader");
+    const [opening, rumour, no] = [
+      openingLine(game),
+      rumourLine(game, "Odd"),
+      stoodUpLine(game, 1),
+    ];
+    game.coin += 50;
+    game.ship.hold.timber++;
+    if (game.meeting) game.meeting.talked = true;
+    expect([openingLine(game), rumourLine(game, "Odd"), stoodUpLine(game, 1)]).toEqual([
+      opening,
+      rumour,
+      no,
+    ]);
+    expect(rumour).toContain("Odd");
+  });
+});

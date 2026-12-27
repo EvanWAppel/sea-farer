@@ -1,9 +1,19 @@
-/* Deciding about a beaten ship. */
+/* Deciding about a beaten ship: the choices on the left, and what comes of the chosen one beside. */
+.modal.spoils {
+  width: min(62rem, calc(100vw - 2rem));
+  grid-template-columns: 19rem minmax(0, 1fr);
+  column-gap: 1.8rem;
+}
+
+.spoils > header {
+  grid-column: 1 / -1;
+}
+
 .spoils .ways {
   border: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  align-content: start;
   gap: 0.6rem;
 }
 
@@ -48,6 +58,7 @@
 
 .spoils .details {
   display: grid;
+  align-content: start;
   gap: 1rem;
 }
 
@@ -97,9 +108,4 @@
 .cargo output {
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-
-.spoils > .primary {
-  position: sticky;
-  bottom: -0.75rem;
 }

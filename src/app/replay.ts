@@ -33,10 +33,21 @@ export interface Scene extends Omit<Battle, "fighters" | "log"> {
   log: BattleNote[];
 }
 
+/** The fight as it stands. */
 export function sceneOf(game: Game, log?: BattleNote[]): Scene {
   const { battle } = game;
   if (!battle) throw new Error("there is no fight to show");
-  const fighters = battle.fighters.map((f): Shown => {
+  return { ...battle, fighters: shown(game, battle.fighters), log: log ?? [...battle.log] };
+}
+
+/** The fight as it was before anyone moved: `before` is the game then, and `start` the ships in it. */
+export function openingOf(battle: Battle, before: Game, start: readonly Fighter[]): Scene {
+  const fighters = shown(before, start);
+  return { ...battle, turn: 0, round: 1, stage: "fight", fighters, log: [] };
+}
+
+function shown(game: Game, fighters: readonly Fighter[]): Shown[] {
+  return fighters.map((f) => {
     const { kind, hull, rig, hands, gear } = shipOf(game, f);
     const boat = f.boat === null ? null : boatById(game, f.boat);
     return {
@@ -50,7 +61,6 @@ export function sceneOf(game: Game, log?: BattleNote[]): Scene {
       gear: [...gear],
     };
   });
-  return { ...battle, fighters, log: log ?? [...battle.log] };
 }
 
 const fighterIn = (scene: Scene, who: number): Shown => {
@@ -58,6 +68,11 @@ const fighterIn = (scene: Scene, who: number): Shown => {
   if (!fighter) throw new Error(`no fighter ${who}`);
   return fighter;
 };
+
+/** Their turn has come: nobody stays behind the rail past the start of their own. */
+export function standUp(scene: Scene): void {
+  for (const ship of scene.fighters) if (ship.side === "them") ship.braced = false;
+}
 
 /** Move the picture on by one note. */
 export function showNote(scene: Scene, note: BattleNote): void {

@@ -1,4 +1,4 @@
-/** What is said alongside another boat, and in a fight. Drafted by Claude for Evan's edit (T-311). */
+/** The words around a meeting (what is said in one is in boats.ts), and in a fight. Drafted by Claude for Evan's edit (T-311). */
 
 const coins = (n: number) => (n === 1 ? "one coin" : `${n} coin`);
 const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
@@ -12,18 +12,6 @@ export const HAIL = {
 export const MEETING = {
   them: "Them",
   you: "You",
-  /** What they say first, by who they are and who hailed whom. */
-  opens: {
-    trader: {
-      you: "“Good day,” they say, and look at your hold.",
-      them: "“You looked like you might need something,” they say. “Most people do.”",
-    },
-    pirate: {
-      you: "“You hailed us,” they say. “That isn't how it usually goes.”",
-      them: "“You looked like you might have something,” they say. “Most people do.”",
-    },
-  },
-  toll: (n: number) => `There is a charge for using this water. It is ${coins(n)}. It is new.`,
   trade: "Trade",
   stopTrading: "Enough trading",
   talk: "Talk",
@@ -34,7 +22,11 @@ export const MEETING = {
   demanded: "You have asked. They remember.",
   pay: (n: number) => `Pay the ${coins(n)}`,
   payAbout: (have: number) => `You have ${coins(have)}`,
-  cantPay: (have: number) => `You only have ${coins(have)}`,
+  /** With less than they ask for, or nothing. */
+  payAll: "Turn out your pockets",
+  payAllAbout: (have: number) =>
+    have === 0 ? "There is nothing in them" : `There is ${coins(have)} in them`,
+  unarmed: "You have no muskets",
   attack: "Attack",
   attackAbout: "They will object",
   leave: "Leave",
@@ -49,21 +41,10 @@ export const MEETING = {
     [0.1, "Unlikely"],
     [0, "No"],
   ],
-  /** Things heard that are no use at all. */
-  gossip: [
-    "“The sea is lower than it was,” they say. “We've been told not to mention it.”",
-    "They have met a man who sailed to the edge. He was fine about it. That was what worried them.",
-    "“If you hear counting at night,” they say, “let it finish.”",
-    "They ask if it is still Tuesday where you came from.",
-    "They sold a crate last month. It has written to them since.",
-    "“We don't go near the middle,” they say. “It isn't dangerous. It is just listening.”",
-  ],
-  rumour: (island: string) =>
-    `“There's a place called ${island},” they say, and mark it on your chart, in ink, without asking.`,
-  gaveIn: (n: number) => `They hand over ${coins(n)}, and ask for a receipt.`,
-  gaveNothing: "They would have paid. There turns out to be nothing to pay with.",
-  stoodUp: "They have thought about it, and would rather not.",
-  parted: "They go their way. It is nearly the same as yours, which is awkward for a while.",
+  /** After they have handed it over. */
+  gotCoin: (n: number) => (n === 0 ? "It comes to nothing." : `It comes to ${coins(n)}.`),
+  /** Selling to somebody with no money left. */
+  broke: "They are out of coin. They have looked twice.",
 } as const;
 
 export const BARTER = {
@@ -77,6 +58,8 @@ export const BARTER = {
   most: (n: number, coin: number) => `${n} for ${coin}`,
   none: "none left",
   unwanted: "not wanted",
+  broke: "no coin",
+  full: "no room",
   cheap: "cheap",
   dear: "dear",
   coin: (yours: number, theirs: number) => `You have ${coins(yours)}, and they have ${theirs}.`,
@@ -110,12 +93,15 @@ export const BATTLE = {
   starboard: "Right",
   cost: (n: number) => (n === 1 ? "1 move" : `${n} moves`),
   noWay: "Not from here",
+  /** Every order, while it is their turn. */
+  waiting: "On your turn",
 
   rig: "Fire at the sails",
   crew: "Fire at the crew",
   shots: (n: number, percent: number) => `${n} ${n === 1 ? "shot" : "shots"} at ${percent}%`,
-  /** What the shots do on average. */
-  loses: (what: string) => `about −${what}`,
+  /** What the shots do on average, to sails or to a crew. */
+  tears: (percent: number) => `~${percent}% torn`,
+  fells: (n: string) => `~${n} hands`,
   board: "Board them",
   boardOdds: (percent: number) => `${percent}% to take the ship`,
   brace: "Brace",
@@ -140,6 +126,14 @@ export const BATTLE = {
     slow: "No moves left",
   },
 
+  /** What is left to do this turn, while the player hasn't picked anything. */
+  hints: {
+    both: "Pick a marked hex to sail there, or give an order. One order a turn.",
+    moves: "Your action is used. You can still sail.",
+    action: "No moves left. You can still give an order.",
+    neither: "Nothing left to do. End the turn.",
+  },
+
   from: "From there",
   stay: "Stay here",
   noShot: "nothing bears",
@@ -148,7 +142,7 @@ export const BATTLE = {
   sailHere: (cost: string, facing: string) => `Sail here, ${cost}, pointing ${facing}`,
 
   /** Said across the top as it begins. */
-  first: { you: "You have the first move.", them: "They have the first move, and have taken it." },
+  first: { you: "You have the first move.", them: "They have the first move." },
   over: {
     lost: "That was the ship. The sea has it now, or they do. It comes to the same.",
     fled: "You are away. They are still shouting. At this distance it sounds like advice.",
@@ -184,7 +178,8 @@ export const FOUGHT = {
       `${hits} of the ${who}'s ${shots} shots go through your sails: ${lost}% worse.`,
   },
   grazed: {
-    you: (hits: number) => `${hits === 1 ? "One shot hits" : `${hits} shots hit`}. Nobody falls.`,
+    you: (hits: number) =>
+      `${hits === 1 ? "One of your shots hits" : `${hits} of your shots hit`}. Nobody falls.`,
     them: (who: string, hits: number) =>
       `The ${who} ${hits === 1 ? "hits once" : `hits ${hits} times`}. Everyone is still here.`,
   },
@@ -258,13 +253,13 @@ export const SPOILS_WORDS = {
     },
     commandeer: {
       name: "Take the ship",
-      does: "Yours to sail. Crew, gear and strange trades come across with you.",
-      costs: "Your old boat stays behind, with whatever won't fit.",
+      does: "Yours to sail, with the coin and the cargo in it. Your crew, muskets and strange trades come too.",
+      costs: "Your old boat stays behind.",
     },
     sink: {
       name: "Sink it",
-      does: "The crew gets a boat and some advice. You get what floats.",
-      costs: "Their cargo goes down with it.",
+      does: "The crew gets a boat and some advice. You get what floats",
+      costs: "Their cargo and their coin go down with it.",
     },
     release: {
       name: "Let them go",
@@ -275,11 +270,23 @@ export const SPOILS_WORDS = {
   yours: "Yours",
   theirs: "Theirs",
   coin: (n: number) => `You get their ${coins(n)}.`,
-  take: "What to bring",
+  /** Added to what sinking does. */
+  floats: (goods: string) => `: ${goods}.`,
+  /** What there is room for of it, when that isn't all. */
+  fits: (goods: string) =>
+    goods ? `Your hold has room for ${goods} of it.` : "Your hold has no room for any of it.",
+  take: "What to take",
+  bring: "What to bring across",
+  aboard: (goods: string) => `Already in its hold: ${goods}.`,
+  bare: "There is nothing in its hold.",
+  leaves: (gear: string) => `Stays in your old boat: ${gear}.`,
+  tooMany: (n: number) =>
+    `There is no room for ${n === 1 ? "one" : n} of your crew. They will find something else.`,
   room: (used: number, room: number) => `${used} / ${room} by weight`,
   best: "Best that fits",
   none: "None",
   empty: "There is nothing in their hold. They seem embarrassed.",
+  nothing: "There is nothing in your own hold to bring.",
   short: (has: number, needs: number, kind: string) =>
     `A ${kind.toLowerCase()} wants ${needs} hands and you have ${has}. It will move, but not so ` +
     "that anyone would notice.",

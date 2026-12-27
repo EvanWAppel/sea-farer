@@ -38,7 +38,11 @@ describe("what the market page promises", () => {
     const at = gameInPort();
     at.game.ship.hold.provisions = 5;
     at.port.stock.provisions = 100_000;
-    expect(rowOf(at, "provisions")).toMatchObject({ sells: 0, mostToSell: 0 });
+    expect(rowOf(at, "provisions")).toMatchObject({
+      sells: 0,
+      mostToSell: 0,
+      wont: "unwanted",
+    });
   });
 
   it("sells nothing they haven't got", () => {

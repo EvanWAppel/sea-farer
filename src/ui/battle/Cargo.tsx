@@ -3,7 +3,10 @@ import { SPOILS_WORDS } from "../../content/fight-words";
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../../content/goods";
 
 interface Props {
-  /** What the beaten ship has. */
+  title: string;
+  /** Said when there is nothing to move. */
+  empty: string;
+  /** What there is in the ship being left behind. */
   hold: Goods;
   /** The weight there is room for. */
   room: number;
@@ -11,16 +14,16 @@ interface Props {
   onTake: (take: Partial<Goods>) => void;
 }
 
-/** What to bring away from a beaten ship, starting from the best that fits. */
-export function Cargo({ hold, room, take, onTake }: Props) {
+/** Which goods to move from one hold to the other, starting from the best that fits. */
+export function Cargo({ title, empty, hold, room, take, onTake }: Props) {
   const goods = GOOD_IDS.filter((g) => hold[g] > 0);
-  if (goods.length === 0) return <p>{SPOILS_WORDS.empty}</p>;
+  if (goods.length === 0) return <p>{empty}</p>;
   const used = loadWeight(take);
   const put = (good: Good, n: number) => onTake({ ...take, [good]: n });
   return (
-    <section class="cargo" aria-label={SPOILS_WORDS.take}>
+    <section class="cargo" aria-label={title}>
       <h3>
-        {SPOILS_WORDS.take} <em data-testid="load">{SPOILS_WORDS.room(used, room)}</em>
+        {title} <em data-testid="load">{SPOILS_WORDS.room(used, room)}</em>
         <button type="button" onClick={() => onTake(bestLoad(hold, room))}>
           {SPOILS_WORDS.best}
         </button>

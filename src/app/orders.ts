@@ -1,9 +1,16 @@
-import { BRACE, MEND, MUSKETS } from "../content/battle";
+import { BRACE, MUSKETS } from "../content/battle";
 import { BATTLE } from "../content/fight-words";
-import { HULLS } from "../content/hulls";
-import { boardOdds, canFlee, type Reach, reachOf, type ShotOdds, shotOdds } from "../sim/battle";
+import {
+  boardOdds,
+  canFlee,
+  isArmed,
+  mendable,
+  type Reach,
+  reachOf,
+  type ShotOdds,
+  shotOdds,
+} from "../sim/battle";
 import { type Facing, type Hex, hexDistance, turned } from "../sim/hex";
-import type { Ship } from "../sim/sailing";
 import type { Aim, BattleAct, Game, Part, Step } from "../sim/state";
 import type { Scene, Shown } from "./replay";
 
@@ -93,14 +100,15 @@ export function targetOf(scene: Scene): number {
 export const asPercent = (share: number): number => Math.round(share * 100);
 
 export function saysShot(aim: Aim, { shots, chance, expect }: ShotOdds): string {
-  const loses = aim === "rig" ? `${Math.round(expect)}%` : expect.toFixed(1);
-  return `${BATTLE.shots(shots, asPercent(chance))}, ${BATTLE.loses(loses)}`;
+  const does = aim === "rig" ? BATTLE.tears(Math.round(expect)) : BATTLE.fells(expect.toFixed(1));
+  return `${BATTLE.shots(shots, asPercent(chance))}: ${does}`;
 }
 
-/** How much one action of mending would do. */
-export function mendBy(ship: Pick<Ship, "kind" | "hands" | Part>, part: Part): number {
-  const by = (ship.hands * MEND.perHand) / HULLS[ship.kind].tough;
-  return Math.max(0, Math.min(by, MEND.upTo - ship[part]));
+/** What the player still has to spend this turn. */
+export function hintFor({ moves, acted }: Pick<Shown, "moves" | "acted">): string {
+  const { hints } = BATTLE;
+  if (acted) return moves > 0 ? hints.moves : hints.neither;
+  return moves > 0 ? hints.both : hints.action;
 }
 
 /** Everything that uses up the turn's action, whether or not it can be done now, and running away. */
@@ -125,14 +133,14 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
     return { id, key, name, act, can, says: you.acted ? why.acted : (says ?? not) };
   };
   const fire = (aim: Aim, key: string) => {
-    const armed = ship.gear.includes("muskets");
+    const armed = isArmed(ship);
     const odds = armed ? shotOdds(game, 0, at, aim) : null;
     const not = !armed ? why.unarmed : away > MUSKETS.range ? why.far : why.blocked;
     const act: BattleAct = { do: "fire", at, aim };
     return order(aim, key, BATTLE[aim], act, odds && saysShot(aim, odds), not);
   };
   const mend = (part: Part, key: string, name: string) => {
-    const by = Math.round(mendBy(ship, part));
+    const by = Math.ceil(mendable(ship, part));
     const says = by > 0 ? BATTLE.mends(by) : null;
     return order(`mend-${part}`, key, name, { do: "mend", part }, says, why.mended);
   };

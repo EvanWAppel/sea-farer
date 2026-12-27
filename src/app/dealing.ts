@@ -1,7 +1,8 @@
+import { WRECKAGE } from "../content/battle";
 import { LOOKS } from "../content/boats";
-import { MEETING } from "../content/fight-words";
-import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
-import { roomFor, roomIn, weightOf } from "../sim/cargo";
+import { GOOD_IDS, GOODS, type Good, type Goods, RECIPES } from "../content/goods";
+import type { HullId } from "../content/hulls";
+import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
 import type { Port } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
@@ -13,12 +14,6 @@ import { wordsFor } from "./words";
 /** How another ship looks next to the player's, in a few words. */
 export function looksLike(game: Pick<Game, "ship">, them: Ship): string {
   return wordsFor(strengthOf(them) / strengthOf(game.ship), LOOKS);
-}
-
-/** What they said, out of things that are all equally useless. The same one for the same moment. */
-export function gossipFor(game: Pick<Game, "tick">, boat: number): string {
-  const { gossip } = MEETING;
-  return gossip[(game.tick + boat) % gossip.length] as string;
 }
 
 /** One good that could change hands: how much each side has, and what could be moved for how much. */
@@ -34,8 +29,16 @@ export interface Row {
   mostToSell: number;
   buyAll: number;
   sellAll: number;
+  /** Why they won't take one, if you have one to sell and they won't. */
+  wont: "unwanted" | "broke" | "full" | null;
   /** Set when one is worth buying, or selling, more than usual. */
   mark: "cheap" | "dear" | null;
+}
+
+function refusalOf(limit: number, purse: number, price: number): Row["wont"] {
+  if (price === 0) return "unwanted";
+  if (purse < price) return "broke";
+  return limit < 1 ? "full" : null;
 }
 
 function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: Prices): Row {
@@ -52,6 +55,7 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
     mostToSell,
     buyAll: prices.buy(mostToBuy),
     sellAll: prices.sell(mostToSell),
+    wont: yours > 0 ? refusalOf(limit, prices.purse, prices.sell(1)) : null,
     mark: null,
   };
 }
@@ -95,4 +99,24 @@ export function bestLoad(hold: Goods, room: number): Partial<Goods> {
 
 export function loadWeight(load: Partial<Goods>): number {
   return GOOD_IDS.reduce((sum, g) => sum + (load[g] ?? 0) * GOODS[g].weight, 0);
+}
+
+/** Fittings that don't come along to another ship. Muskets do: people are holding them. */
+export function gearLeft(old: Pick<Ship, "gear">, next: Pick<Ship, "gear">): string[] {
+  return old.gear
+    .filter((g) => g !== "muskets" && !next.gear.includes(g))
+    .map((g) => RECIPES[g].name.toLowerCase());
+}
+
+/** What floats up from a ship of this kind, and how much of it there is room to take aboard. */
+export function wreckageOf(game: Game, kind: HullId): { floats: Goods; fits: Goods } {
+  const floats = noGoods(Object.fromEntries(WRECKAGE[kind]));
+  const fits = noGoods();
+  let left = capacity(game) - weightOf(game.ship.hold);
+  // Best first, as it is gathered.
+  for (const [good, n] of WRECKAGE[kind]) {
+    fits[good] = Math.max(0, Math.min(n, Math.floor(left / GOODS[good].weight)));
+    left -= fits[good] * GOODS[good].weight;
+  }
+  return { floats, fits };
 }

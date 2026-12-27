@@ -80,8 +80,7 @@ kbd {
   font-weight: 400;
 }
 
-.modal.meeting,
-.modal.spoils {
+.modal.meeting {
   width: min(42rem, calc(100% - 2rem));
   gap: 1rem;
 }
@@ -100,8 +99,13 @@ kbd {
   grid-template-columns: repeat(3, 1fr);
 }
 
-.meeting .choice:last-child {
+/* Three to a row, with no gap at the end of the last. */
+.meeting .choice:last-child:nth-child(3n + 2) {
   grid-column: span 2;
+}
+
+.meeting .choice:last-child:nth-child(3n + 1) {
+  grid-column: span 3;
 }
 
 .meeting .toll {

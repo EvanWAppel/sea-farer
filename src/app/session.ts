@@ -11,10 +11,24 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import { type BattleNote, type Boat, isHeld } from "../sim/state";
+import {
+  type BattleNote,
+  type Boat,
+  type Fighter,
+  isHeld,
+  type Refusal,
+  type Side,
+} from "../sim/state";
 import { islandById } from "../sim/world";
-import { gossipFor } from "./dealing";
-import { type Scene, sceneOf, showNote } from "./replay";
+import { openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
+import {
+  gaveInLine,
+  gossipLine,
+  partedLine,
+  refusedLine,
+  rumourLine,
+  stoodUpLine,
+} from "./talking";
 import { endingOf } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -47,6 +61,15 @@ const between = (from: Place, to: Place, t: number): Place => ({
   heading: from.heading + wrap(to.heading - from.heading) * t,
 });
 
+/** The game with its ships as they are now, whatever becomes of them. */
+const copyOf = (game: Game): Game => ({
+  ...game,
+  ship: structuredClone(game.ship),
+  boats: structuredClone(game.boats),
+});
+
+const isTheirOpening = (e: GameEvent) => e.type === "battle-joined" && e.first === "them";
+
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
 function isFresh({ stores, ship, job }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
@@ -72,6 +95,8 @@ export class Session {
   /** How the fight ended, once it has, until the player has seen it and moved on. */
   ended: "lost" | "fled" | "they-fled" | null = null;
   #risk: EdgeRisk = "none";
+  /** The game as it was before the order being carried out, if that could start a fight. */
+  #prior: Game | null = null;
   #owed = 0;
   #before: Place | null = null;
   #boatsBefore = new Map<number, Place>();
@@ -209,36 +234,38 @@ export class Session {
         break;
       }
       case "hailed":
-        // The dialog that opens says who, and what they want.
-        this.speed = 1;
-        this.aside = null;
+        this.#meet();
         break;
       case "rumour":
-        this.#say(MEETING.rumour(islandById(this.game.world, event.island).name));
+        this.#say(rumourLine(this.game, islandById(this.game.world, event.island).name));
         break;
       case "gossip":
-        this.#say(gossipFor(this.game, this.game.meeting?.boat ?? 0));
+        this.#say(gossipLine(this.game));
         break;
       case "gave-in":
-        this.#say(event.coin > 0 ? MEETING.gaveIn(event.coin) : MEETING.gaveNothing);
+        this.#say(`${gaveInLine(this.game, event.boat)} ${MEETING.gotCoin(event.coin)}`);
         break;
       case "stood-up":
-        this.#say(MEETING.stoodUp);
+        this.#say(stoodUpLine(this.game, event.boat));
         break;
       case "parted":
-        this.#say(MEETING.parted);
+        this.#say(partedLine(this.game, event.boat));
         break;
       case "battle-joined":
-        this.speed = 1;
-        this.scene = sceneOf(this.game);
-        this.aside = BATTLE.first[event.first];
+        this.#joinFight(event.boat, event.first, event.start);
         break;
       case "battle":
         this.pending.push(event.note);
         break;
       case "battle-over":
         // A win leads to spoils, which has a dialog of its own.
-        if (event.how !== "won") this.ended = event.how;
+        if (event.how === "won") break;
+        this.ended = event.how;
+        // Over before it could be shown.
+        if (!this.scene) {
+          this.leaveFight();
+          if (event.how !== "lost") this.notify(BATTLE.over[event.how]);
+        }
         break;
       case "spoils":
         this.#leaveFight();
@@ -259,7 +286,26 @@ export class Session {
     this.#alert(words(port ? islandById(this.game.world, port.island).name : NOTICE.home));
   }
 
+  /** Somebody is alongside. The dialog that opens says who, and what they want. */
+  #meet(): void {
+    this.speed = 1;
+    this.aside = null;
+  }
+
+  #joinFight(boat: number, first: Side, start: Fighter[]): void {
+    this.speed = 1;
+    const { battle } = this.game;
+    // The other side can end it in its first turn, by leaving or by a very good shot.
+    if (!battle) return;
+    if (!this.#prior) throw new Error("a fight began without an order");
+    this.scene = openingOf(battle, this.#prior, start);
+    // They only go first when the player has refused to pay them.
+    if (first === "them") this.aside = `${refusedLine(this.game, boat)} ${BATTLE.first.them}`;
+  }
+
   #leaveFight(): void {
+    // Whatever was up before the fight is old news.
+    this.notices = [];
     this.scene = null;
     this.ended = null;
     this.aside = null;
@@ -288,6 +334,7 @@ export class Session {
 
   /** With nothing left to play back, what is shown is what is so. */
   #catchUp(): void {
+    this.aside = null;
     if (this.scene && this.game.battle) this.scene = sceneOf(this.game, this.scene.log);
   }
 
@@ -310,11 +357,28 @@ export class Session {
       this.showRest();
       this.aside = null;
     }
-    for (const event of obey(this.game, command)) this.#report(event);
-    // A new fight's scene already has everything that happened in it.
-    if (!fighting) this.pending = [];
-    // The player's own acts show at once. The other side's turn is played back a note at a time.
-    else if (act && act.do !== "end") this.showRest();
+    const { meeting } = this.game;
+    this.#prior = meeting && copyOf(this.game);
+    const events = obey(this.game, command);
+    // Being answered is not an event.
+    if (!meeting && this.game.meeting) this.#meet();
+    for (const event of events) {
+      if (event.type === "refused" && this.#isBroke(command, event.why)) this.#say(MEETING.broke);
+      else this.#report(event);
+    }
+    this.#prior = null;
+    if (this.scene && act?.do === "end") standUp(this.scene);
+    if (!this.scene) this.pending = [];
+    // The player's own acts show at once. The other side's turn is played back a note at a time,
+    // and so is its first, if it opened the fight.
+    else if (fighting ? act && act.do !== "end" : !events.some(isTheirOpening)) this.showRest();
+    if (!fighting && this.scene && this.pending.length === 0) this.aside = BATTLE.first.you;
+  }
+
+  /** "Short" is said of the player's goods. When a boat can't pay for them, that is its trouble. */
+  #isBroke(command: Command, why: Refusal): boolean {
+    if (why !== "short" || command.type !== "barter" || command.way !== "sell") return false;
+    return this.game.ship.hold[command.good] > 0;
   }
 
   trimSail(by: 1 | -1): void {

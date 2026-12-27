@@ -1,4 +1,4 @@
-/* The fight takes the whole screen, on the same paper. */
+/* The fight takes the whole screen, on the same paper. Words go above and below the map, not on it. */
 .battle {
   position: absolute;
   inset: 0;
@@ -93,7 +93,7 @@
 
 .battle .water {
   position: absolute;
-  inset: 0.5rem;
+  inset: 3.4rem 0.5rem 2.9rem;
 }
 
 .battle .water:focus-visible {
@@ -104,7 +104,7 @@
 .field {
   width: 100%;
   height: 100%;
-  font-size: 0.26px;
+  font-size: 0.32px;
 }
 
 .field text {
@@ -222,7 +222,21 @@
 
 .field .spot text {
   fill: #0e5550;
-  font-size: 0.3px;
+  font-size: 0.36px;
+}
+
+.field .under {
+  pointer-events: none;
+  fill: var(--glow);
+  fill-opacity: 0.22;
+  stroke: var(--glow);
+  stroke-width: 0.05;
+  transition: transform 0.35s ease-in-out;
+}
+
+.field .under[data-side="them"] {
+  fill: var(--red);
+  stroke: var(--red);
 }
 
 .vessel {
@@ -241,6 +255,10 @@
   stroke: rgb(236 226 198 / 85%);
   stroke-width: 0.08;
   transition: transform 0.35s ease-in-out;
+}
+
+.field .label[data-side="them"] {
+  fill: var(--red);
 }
 
 .shots {
@@ -268,7 +286,7 @@
 .field .flash {
   animation: rise 0.25s ease-out;
   fill: var(--red);
-  font-size: 0.34px;
+  font-size: 0.42px;
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--paper);
@@ -359,20 +377,34 @@
 
 .battle .plan {
   position: absolute;
-  right: 1rem;
-  bottom: 1rem;
-  max-width: 13rem;
-  display: grid;
-  gap: 0.2rem;
-  text-align: right;
-  font-size: 0.9rem;
+  right: 0.6rem;
+  bottom: 0.5rem;
+  left: 8.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  justify-content: flex-end;
+  padding: 0.3rem 0.7rem;
+  background: rgb(255 250 240 / 65%);
+  line-height: 1.2;
+  font-size: 0.95rem;
+}
+
+.battle .plan:empty {
+  display: none;
 }
 
 .battle .map > .said {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
-  max-width: 14rem;
+  top: 0.4rem;
+  right: 0.6rem;
+  left: 8.8rem;
+  padding: 0.3rem 0.8rem;
+  line-height: 1.2;
+}
+
+.battle .map > .said[data-side="them"] {
+  border-color: var(--red);
 }
 
 .battle aside {
@@ -407,6 +439,10 @@
   grid-template-columns: 1fr 1fr;
 }
 
+.orders[data-live="false"] {
+  opacity: 0.6;
+}
+
 .orders .choice {
   font-size: 0.92rem;
   padding: 0.25rem 0.5rem;
@@ -425,6 +461,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vessel,
+  .field .under,
   .field .label {
     transition: none;
   }
