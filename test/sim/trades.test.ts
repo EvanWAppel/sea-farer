@@ -140,6 +140,7 @@ describe("strange trades", () => {
       const [island] = game.world.islands.filter((i) => i.id !== game.home);
       if (!island) throw new Error("no island");
       game.world.islands = [island, islandById(game.world, game.home)];
+      game.world.ports = [];
       Object.assign(island, { x: SIGHT.island * 1.25 + island.reach, y: 0, seen: false });
       run(game, S);
       return island.seen;
@@ -225,6 +226,7 @@ describe("dealing with them", () => {
     const other = game.world.islands.find((i) => i.region > 0 && i.id !== home.id);
     if (!other) throw new Error("no island");
     game.world.islands = [home, other];
+    game.world.ports = [];
     // Home is a fair distance off, and the other much too near.
     Object.assign(game.ship, { x: other.x + 500, y: other.y });
     Object.assign(home, { x: other.x + 5000, y: other.y });

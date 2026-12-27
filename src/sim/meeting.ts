@@ -1,50 +1,144 @@
-import type { Good } from "../content/goods";
-import type { Game, GameEvent } from "./state";
+import { BOATS, HAGGLE, TRAFFIC } from "../content/boats";
+import { GOODS, type Good } from "../content/goods";
+import { startBattle } from "./battle";
+import { isShy, leaveBe, scatter } from "./boats";
+import { roomFor, roomIn, weightOf } from "./cargo";
+import { dist } from "./geometry";
+import { inPort } from "./port";
+import { next, pick } from "./rng";
+import { type Boat, boatById, type Game, type GameEvent, isHeld, refuse } from "./state";
+import { strengthOf } from "./strength";
+import type { Island } from "./world";
 
-const unbuilt = (): never => {
-  throw new Error("T-302 is not built yet");
-};
+const isArmed = (game: Game) => game.ship.gear.includes("muskets");
 
-export function hail(_game: Game, _boat: number): GameEvent[] {
-  return unbuilt();
+/** The meeting is over, and the other boat has had enough of the player for a while. */
+function end(game: Game, boat: Boat): void {
+  game.meeting = null;
+  leaveBe(game, boat);
 }
 
-export function talk(_game: Game): GameEvent[] {
-  return unbuilt();
+export function hail(game: Game, id: number): GameEvent[] {
+  if (isHeld(game) || inPort(game)) return refuse("engaged");
+  const boat = boatById(game, id);
+  if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
+  if (isShy(game, boat)) return refuse("shy");
+  game.meeting = { boat: id, by: "you", toll: null, talked: false, demanded: false };
+  return [];
 }
 
-export function demand(_game: Game): GameEvent[] {
-  return unbuilt();
+/** Hear of somewhere new, or failing that, hear something. */
+export function talk(game: Game): GameEvent[] {
+  const { meeting } = game;
+  // Nobody makes conversation while waiting to be paid.
+  if (!meeting || meeting.toll !== null || meeting.talked) return refuse("not-now");
+  meeting.talked = true;
+  const island = hearOf(game);
+  if (!island) return [{ type: "gossip" }];
+  island.seen = true;
+  return [{ type: "rumour", island: island.id }];
 }
 
-export function payToll(_game: Game): GameEvent[] {
-  return unbuilt();
-}
-
-/** What a boat asks for one of a good, and what it gives. Null if it has none or wants none. */
-export function boatPrices(_good: Good): { asks: number; gives: number } {
-  return unbuilt();
-}
-
-export function barter(
-  _game: Game,
-  _way: "buy" | "sell",
-  _good: Good,
-  _amount: number,
-): GameEvent[] {
-  return unbuilt();
+/** An uncharted island near here. One with something on it, if there is one. */
+function hearOf(game: Game): Island | null {
+  const { world, ship } = game;
+  const useful = new Set([...world.ports, ...world.sites].map((p) => p.island));
+  const news = world.islands
+    .filter((i) => !i.seen && dist(i, ship) <= HAGGLE.hearsay)
+    .sort((a, b) => dist(a, ship) - dist(b, ship));
+  const best = news.filter((i) => useful.has(i.id));
+  const heard = (best.length > 0 ? best : news).slice(0, HAGGLE.mentions);
+  return heard.length > 0 ? pick(game.rng, heard) : null;
 }
 
 /** Chance from 0 to 1 that the other boat hands over its coin rather than fight. */
-export function demandOdds(_game: Game): number {
-  return unbuilt();
+export function demandOdds(game: Game): number {
+  if (!game.meeting) throw new Error("there is nobody to demand anything of");
+  if (!isArmed(game)) return 0;
+  const ratio = strengthOf(game.ship) / strengthOf(boatById(game, game.meeting.boat).ship);
+  return Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
 }
 
-export function attack(_game: Game): GameEvent[] {
-  return unbuilt();
+export function demand(game: Game): GameEvent[] {
+  const { meeting } = game;
+  if (!meeting || meeting.toll !== null || meeting.demanded) return refuse("not-now");
+  if (!isArmed(game)) return refuse("unarmed");
+  meeting.demanded = true;
+  const boat = boatById(game, meeting.boat);
+  if (next(game.rng) >= demandOdds(game)) return [{ type: "stood-up", boat: boat.id }];
+  const { coin } = boat;
+  game.coin += coin;
+  boat.coin = 0;
+  end(game, boat);
+  scatter(game);
+  boat.mood = "fleeing";
+  return [{ type: "gave-in", boat: boat.id, coin }];
+}
+
+export function payToll(game: Game): GameEvent[] {
+  const { meeting } = game;
+  if (!meeting || meeting.toll === null) return refuse("not-now");
+  const boat = boatById(game, meeting.boat);
+  const paid = Math.min(meeting.toll, game.coin);
+  game.coin -= paid;
+  boat.coin += paid;
+  end(game, boat);
+  return [{ type: "parted", boat: boat.id }];
+}
+
+/** What a boat asks for one of a good, and what it gives, in whole coins. Rounded their way. */
+export function boatPrices(good: Good): { asks: number; gives: number } {
+  const { value } = GOODS[good];
+  return { asks: Math.ceil(value * HAGGLE.asks), gives: Math.floor(value * HAGGLE.gives) };
+}
+
+export function barter(game: Game, way: "buy" | "sell", good: Good, amount: number): GameEvent[] {
+  if (!game.meeting) return refuse("not-now");
+  const boat = boatById(game, game.meeting.boat);
+  if (BOATS[boat.kind].tolls) return refuse("not-now");
+  const { asks, gives } = boatPrices(good);
+  const mine = game.ship.hold;
+  const theirs = boat.ship.hold;
+  if (way === "buy") {
+    if (theirs[good] === 0) return refuse("short");
+    if (game.coin < asks) return refuse("no-coin");
+    if (roomFor(game, good) === 0) return refuse("hold-full");
+    const n = Math.min(amount, theirs[good], Math.floor(game.coin / asks), roomFor(game, good));
+    const coin = n * asks;
+    theirs[good] -= n;
+    mine[good] += n;
+    game.coin -= coin;
+    boat.coin += coin;
+    return [{ type: "bought", good, amount: n, coin }];
+  }
+  const room = Math.floor((roomIn(boat.ship) - weightOf(theirs)) / GOODS[good].weight);
+  // Short of goods, or of a buyer who can pay for them.
+  if (mine[good] === 0 || boat.coin < gives) return refuse("short");
+  if (room <= 0) return refuse("hold-full");
+  const n = Math.min(amount, mine[good], Math.floor(boat.coin / gives), room);
+  const coin = n * gives;
+  mine[good] -= n;
+  theirs[good] += n;
+  game.coin += coin;
+  boat.coin -= coin;
+  return [{ type: "sold", good, amount: n, coin }];
+}
+
+export function attack(game: Game): GameEvent[] {
+  if (!game.meeting) return refuse("not-now");
+  if (!isArmed(game)) return refuse("unarmed");
+  const boat = boatById(game, game.meeting.boat);
+  end(game, boat);
+  scatter(game);
+  return startBattle(game, boat.id, "you");
 }
 
 /** Go separate ways. Refusing a toll this way starts a fight. */
-export function part(_game: Game): GameEvent[] {
-  return unbuilt();
+export function part(game: Game): GameEvent[] {
+  const { meeting } = game;
+  if (!meeting) return refuse("not-now");
+  const boat = boatById(game, meeting.boat);
+  end(game, boat);
+  if (meeting.toll !== null) return startBattle(game, boat.id, "them");
+  return [{ type: "parted", boat: boat.id }];
 }
