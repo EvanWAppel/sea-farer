@@ -196,6 +196,19 @@ export const OWNED = {
   anchor: "Anchor beside it if you have business.",
 } as const;
 
+/** On a boat that sails for one of them, before anybody lays a hand on it. */
+export const FLAG = {
+  sails: (them: string) => `It sails for ${them}.`,
+  war: (them: string) => `It sails for ${them}, and you are at war.`,
+  /** One of a fleet on its way to the player's. */
+  coming: (them: string) => `It sails for ${them}, to an island of yours, and means to keep it.`,
+  cost: (them: string, n: number) => `${start(them)} will think ${points(n)} less of you`,
+  /** The same, of what only counts if it works. */
+  costIf: (them: string, n: number) => `If they do, ${them} will think ${points(n)} less of you`,
+  /** When it costs nothing with them. */
+  free: (them: string) => `${start(them)} can hardly complain`,
+} as const;
+
 /** What claiming an island by force costs, besides the fight. */
 export const FORCE = {
   war: (them: string) => `It is ${whose(them)}, so it means war`,
@@ -235,6 +248,9 @@ export const ATTACK = {
   meets: (them: string) =>
     `This is ${them}, come for the island. You are between them and it, and they have a form for that.`,
   guards: (them: string) => `${start(them)} ${has(them)} sent out whoever was guarding the place.`,
+  /** A patrol in a war, which doesn't stop to talk. */
+  patrol: (them: string) =>
+    `This is a patrol of ${whose(them)}. You are at war with ${them}, and it saves everybody a conversation.`,
 } as const;
 
 /** News of the powers' own doings. */
@@ -247,6 +263,9 @@ export const RUMOURS = {
     `${start(them)} ${has(them)} lost their last island, and ${is(them)} no longer a power. There was a short speech.`,
   war: (a: string, b: string) => `${start(a)} and ${b} are at war.`,
   peace: (a: string, b: string) => `${start(a)} and ${b} have made peace. Both say they won.`,
+  /** What people are saying in a port, and what it does to the price of something. */
+  port: (island: string, about: string, good: string, dear: boolean) =>
+    `Word from ${island}: ${about} It has made ${good} ${dear ? "dear" : "cheap"}.`,
   more: (n: number) =>
     `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
   /** The page of all of it. */

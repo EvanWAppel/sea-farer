@@ -28,6 +28,7 @@ import {
   type Heard,
   ignoredBy,
   isHeard,
+  portLine,
   remember,
   replyTo,
   rumourNotice,
@@ -162,7 +163,7 @@ export class Session {
   #stood: ReturnType<typeof standings> = [];
   /** and what has changed between them and the player since. */
   #dealt: Dealt[] = [];
-  /** News of the powers that hasn't been in a notice yet. */
+  /** News of the powers, and of the ports, that hasn't been in a notice yet. */
   #rumours: string[] = [];
   /** The envoy the player has put aside, by when it goes home. It is still on the powers' screen. */
   #setAside: number | null = null;
@@ -430,8 +431,13 @@ export class Session {
       case "answered":
         this.#dealt.push(event);
         break;
-      case "port-news":
+      case "port-news": {
+        const text = portLine(this.game, event);
+        if (!text) break;
+        this.#hear(text, []);
+        this.#rumours.push(text);
         break;
+      }
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);

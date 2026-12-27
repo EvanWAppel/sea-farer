@@ -477,7 +477,7 @@ button:disabled {
   text-align: left;
 }
 
-.boat:not(:last-child) > p {
+.boat:not(:last-child) > p:not(.flag) {
   display: none;
 }
 
@@ -488,6 +488,11 @@ button:disabled {
 
 .boat:not(:last-child) button {
   grid-area: 1 / 2 / 3;
+}
+
+/* Whose it is stays, below the rest. */
+.boat:not(:last-child) .flag {
+  grid-area: 3 / 1 / 4 / 3;
 }
 
 .site[data-kind="pirate"] h2,

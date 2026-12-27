@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { nameOf } from "../../src/app/empire";
 import { Session } from "../../src/app/session";
 import { DEEDS, HEARD, NOTIFIED, RUMOURS, VOICES } from "../../src/content/power-words";
-import { OPINION } from "../../src/content/powers";
+import { NEWS, OPINION } from "../../src/content/powers";
 import type { Game, GameEvent } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { powerOf } from "../../src/sim/powers";
@@ -90,6 +90,22 @@ describe("news of what the powers do", () => {
     expect(said(s)).toEqual([]);
     happens(s, { type: "fell", power: "attendants" });
     expect(said(s)).toEqual([RUMOURS.fell("the Attendants")]);
+  });
+
+  it("of a port close by names it, what is going on, and the good it moves", () => {
+    const { game, s } = start();
+    const news = { what: "wreck", good: "metal", times: 0.5 } as const;
+    // Having been there once is not the same as hearing from there.
+    const far = farAway(game);
+    landOf(game, far).seen = true;
+    happens(s, { type: "port-news", island: far, ...news });
+    expect([said(s), s.heard]).toEqual([[], []]);
+    happens(s, { type: "port-news", island: nearBy(game), ...news });
+    const [text] = said(s);
+    for (const part of [nameOf(game, nearBy(game)), NEWS.wreck.about, "metal", "cheap"])
+      expect(text).toContain(part);
+    expect(s.heard[0]).toMatchObject({ of: [], text });
+    expect(s.notices[0]?.urgent).toBeUndefined();
   });
 
   it("is one notice, however much there is, with the rest on the page", () => {

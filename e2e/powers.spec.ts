@@ -1,13 +1,22 @@
 import { expect, type Page, test } from "@playwright/test";
 import { nameOf } from "../src/app/empire";
 import { settled } from "../src/bot/powers";
-import { DEALING, ENVOY, OWNED, POWER_WORDS, VOICES } from "../src/content/power-words";
-import { OPINION, POWER_IDS, POWERS } from "../src/content/powers";
-import type { Game } from "../src/sim/game";
+import {
+  ATTACK,
+  DEALING,
+  ENVOY,
+  FLAG,
+  OWNED,
+  POWER_WORDS,
+  VOICES,
+} from "../src/content/power-words";
+import { NEWS, OPINION, POWER_IDS, POWERS } from "../src/content/powers";
+import { type Game, obey, step } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf } from "../src/sim/regions";
-import { ticksIn } from "../src/sim/state";
+import { type GameEvent, ticksIn } from "../src/sim/state";
 import { agreed, atWar, neighbours } from "../test/helpers/dealings";
+import { addBoat } from "../test/helpers/fight";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { afloat, give } from "../test/helpers/powers";
@@ -247,4 +256,148 @@ test("tribute and a truce say when they end", async ({ page }) => {
   await expect(screen(page).getByTestId("paper")).toContainText("another 4 days");
   await page.keyboard.press("ArrowDown");
   await expect(screen(page).getByTestId("paper")).toContainText("You pay them 9 coin a day");
+});
+
+/** Out at sea, stopped and armed, with a boat of the Bureau's in reach. */
+function besideBureau(kind: "trader" | "patrol" = "trader") {
+  const game = neighbours();
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, sail: 0, speed: 0 });
+  const boat = addBoat(game, kind, { speed: 0, sail: 0, anchored: true }, { flag: "bureau" });
+  Object.assign(boat.ship.hold, { ore: 9, provisions: 5 });
+  return { game, boat };
+}
+
+test("a flagged boat: whose it is, and what laying hands on it would cost", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { game, boat } = besideBureau();
+  await open(page, game);
+  const card = page.getByRole("region", { name: boat.name });
+  await expect(card.getByTestId("flag")).toHaveText(FLAG.sails("the Bureau"));
+  await expect(card.getByTestId("flag")).toBeVisible();
+  await shot(page, "boat-card");
+  await page.keyboard.press("KeyH");
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  await expect(dialog.getByTestId("flag")).toHaveText(FLAG.sails("the Bureau"));
+  await expect(dialog.getByRole("button", { name: "Trade" })).toBeFocused();
+  const attack = dialog.getByRole("button", { name: /^Attack/ });
+  await expect(attack).toContainText(FLAG.cost("the Bureau", OPINION.attacked));
+  await expect(dialog.getByRole("button", { name: /^Demand/ })).toContainText(
+    FLAG.costIf("the Bureau", OPINION.robbed),
+  );
+  await shot(page, "meeting");
+  expect(await isWhole(page)).toEqual(WHOLE);
+  await bigText(page);
+  await shot(page, "big-meeting");
+  expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
+  await attack.press("Enter");
+  await expect(page.getByTestId("turn")).toBeVisible();
+});
+
+test("a trader of the other side's, in a war, which won't trade", async ({ page }) => {
+  const { game, boat } = besideBureau();
+  atWar(game, "bureau");
+  await open(page, game);
+  await page.getByRole("button", { name: /^Hail/ }).click();
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  await expect(dialog.getByTestId("flag")).toHaveText(FLAG.war("the Bureau"));
+  const trade = dialog.getByRole("button", { name: /^Trade/ });
+  await expect(trade).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: /^Talk/ })).toBeFocused();
+  await trade.click({ force: true });
+  await expect(dialog.getByRole("region", { name: "Them" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Attack/ })).toContainText(
+    FLAG.free("the Bureau"),
+  );
+  await shot(page, "meeting-war");
+});
+
+test("a patrol in a war opens fire, and the fight says whose it is and why", async ({ page }) => {
+  const { game, boat } = besideBureau("patrol");
+  atWar(game, "bureau");
+  // It has to like its chances.
+  Object.assign(boat.ship, { kind: "sloop", hands: 14, gear: ["muskets", "guns"] });
+  boat.mood = "chasing";
+  await open(page, game, "turn");
+  await expect(page.getByTestId("said")).toContainText(ATTACK.patrol("the Bureau"));
+  await shot(page, "patrol");
+});
+
+/** Anchored in a port where the gardens have failed. */
+function blighted() {
+  const { game, port } = gameInPort();
+  port.news = { what: "blight", good: "fibre", times: 1.8, until: game.tick + ticksIn(3) };
+  game.coin = 200;
+  return game;
+}
+
+test("a port with news says what, which good, which way and for how long", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, blighted());
+  await page.keyboard.press("KeyF");
+  const market = page.getByRole("region", { name: "Market" });
+  const news = market.getByTestId("news");
+  for (const part of [NEWS.blight.about, "Fibre is dearer", "about 3 days"])
+    await expect(news).toContainText(part);
+  await expect(market.getByRole("row", { name: /^Fibre/ })).toContainText("risen");
+  await expect(market.getByText(/^(risen|fallen)$/)).toHaveCount(1);
+  await shot(page, "news");
+  expect(await isWhole(page)).toEqual(WHOLE);
+  await bigText(page);
+  await shot(page, "big-news");
+  expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
+});
+
+/** The same game with its luck set so that this is what comes of it. */
+function lucky(game: Game, happens: (game: Game) => GameEvent[], is: (e: GameEvent) => boolean) {
+  for (let s = 0; s < 1000; s++)
+    if (happens(structuredClone({ ...game, rng: { s } })).some(is)) return { ...game, rng: { s } };
+  throw new Error("no luck will do it");
+}
+
+/** Stopped at sea off a port the player has been to. */
+function offPort() {
+  // Nothing to raid, or word of that would come first.
+  const game = neighbours(0);
+  const [port] = game.world.ports;
+  if (!port) throw new Error("no ports");
+  const land = landOf(game, port.island);
+  land.seen = true;
+  Object.assign(game.ship, { x: land.x, y: land.y + land.reach + 500, anchored: false, sail: 0 });
+  game.ship.speed = 0;
+  return { game, port, land };
+}
+
+test("news of a port, heard at sea, names it and is on the page", async ({ page }) => {
+  const { game, port, land } = offPort();
+  // Just before the next round of news.
+  game.tick = Math.ceil(game.tick / ticksIn(0.25)) * ticksIn(0.25) + ticksIn(0.25) - 20;
+  const here = (e: GameEvent) => e.type === "port-news" && e.island === port.island;
+  const soon = (g: Game) => Array.from({ length: 40 }, () => step(g, [])).flat();
+  await open(page, lucky(game, soon, here));
+  await expect(page.getByText(`Word from ${land.name}:`)).toBeVisible();
+  await shot(page, "port-news");
+  await page.keyboard.press("KeyO");
+  await screen(page).getByRole("tab", { name: POWER_WORDS.pages.news }).click();
+  await expect(screen(page).getByTestId("heard").first()).toContainText(land.name);
+});
+
+test("a trader with news of a port names it", async ({ page }) => {
+  const { game, port, land } = offPort();
+  for (const other of game.world.ports) delete other.news;
+  port.news = { what: "wreck", good: "metal", times: 0.5, until: game.tick + ticksIn(3) };
+  game.meeting = {
+    boat: addBoat(game, "trader", { speed: 0, sail: 0 }).id,
+    by: "you",
+    toll: null,
+    talked: false,
+    demanded: false,
+  };
+  const talk = (g: Game) => obey(g, { type: "talk" });
+  await open(
+    page,
+    lucky(game, talk, (e) => e.type === "gossip" && e.news !== undefined),
+  );
+  await page.getByRole("button", { name: /^Talk/ }).click();
+  await expect(page.getByTestId("said")).toContainText(`They were at ${land.name} lately.`);
+  await expect(page.getByTestId("said")).toContainText("metal there: it is cheap");
 });

@@ -3,6 +3,8 @@ import { LOOKS } from "../content/boats";
 import { FITTINGS } from "../content/fittings";
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import type { HullId } from "../content/hulls";
+import { NEWS } from "../content/powers";
+import { MARKET } from "../content/text";
 import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
@@ -14,7 +16,7 @@ import type { Boat, Game } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
 import { effectsOf } from "../sim/trades";
 import { most, type Prices, pricesAt } from "./prices";
-import { wordsFor } from "./words";
+import { daysUntil, wordsFor } from "./words";
 
 /** How another ship looks next to the player's, in a few words. */
 export function looksLike(game: Pick<Game, "ship" | "people" | "trades">, them: Ship): string {
@@ -40,6 +42,8 @@ export interface Row {
   wont: "unwanted" | "broke" | "full" | null;
   /** Set when one is worth buying, or selling, more than usual. */
   mark: "cheap" | "dear" | null;
+  /** Which way news has moved the price, for now. */
+  news: "up" | "down" | null;
 }
 
 function refusalOf(limit: number, purse: number, price: number): Row["wont"] {
@@ -72,6 +76,7 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
     cant: lackOf(theirs, room, game.coin, prices.buy(1)),
     wont: yours > 0 ? refusalOf(limit, prices.purse, prices.sell(1)) : null,
     mark: null,
+    news: null,
   };
 }
 
@@ -90,11 +95,20 @@ export function barterRows(game: Game, boat: Boat): Row[] {
   });
 }
 
-/** Everything a port deals in, with what is plentiful or short there marked. */
+/** What is going on in a port, which price it moves, and for how much longer. */
+export function marketNews(game: Game, { news }: Port): string | null {
+  if (!news) return null;
+  const { what, good, times, until } = news;
+  return MARKET.news(NEWS[what].about, GOODS[good].name, times > 1, daysUntil(game, until));
+}
+
+/** Everything a port deals in, with what is plentiful or short there marked, and what is in the news. */
 export function marketRows(game: Game, port: Port): Row[] {
+  const { news } = port;
   return GOOD_IDS.map((good) => ({
     ...rowFor(game, good, port.stock[good], Number.POSITIVE_INFINITY, pricesAt(port, good)),
     mark: port.makes.includes(good) ? "cheap" : port.lacks.includes(good) ? "dear" : null,
+    news: news?.good !== good ? null : news.times > 1 ? "up" : "down",
   }));
 }
 

@@ -161,6 +161,15 @@ export const MARKET = {
   /** Plenty of it here, or none to speak of. */
   cheap: "cheap",
   dear: "dear",
+  /** Moved by news, and not for good. */
+  up: "risen",
+  down: "fallen",
+  news: (about: string, good: string, dearer: boolean, left: number) =>
+    `${about} ${good} is ${dearer ? "dearer" : "cheaper"} for it, for ${
+      left < 1
+        ? "less than a day"
+        : `about ${Math.round(left) === 1 ? "1 day" : `${Math.round(left)} days`}`
+    } more.`,
   cantAfford: (n: number) => `You are ${n} coin short.`,
   /** Mending goes as far as the coin does. */
   partly: (n: number) => `All of it costs ${n} coin. They will do as much as you can pay for.`,

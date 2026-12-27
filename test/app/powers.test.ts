@@ -3,6 +3,7 @@ import { seekerHere } from "../../src/app/crew";
 import { canLand, offersHere, worstOn } from "../../src/app/empire";
 import {
   envoyFrom,
+  flagOf,
   giftsFor,
   lettersTo,
   mindedBy,
@@ -12,16 +13,18 @@ import {
   shutOut,
   warWords,
 } from "../../src/app/powers";
-import { DEEDS, ENVOY, POWER_WORDS } from "../../src/content/power-words";
-import { GIFT, OPINION, POWER_IDS, REASONS, VIEW } from "../../src/content/powers";
+import { DEEDS, ENVOY, FLAG, POWER_WORDS } from "../../src/content/power-words";
+import { GIFT, OPINION, POWER_IDS, REASONS, TREATY, VIEW } from "../../src/content/powers";
 import { gift, payPrice, standing } from "../../src/sim/dealings";
+import { obey } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { landOf, regionOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
 import { agreed, atWar, foes, neighbours } from "../helpers/dealings";
+import { addBoat, meet } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
-import { give } from "../helpers/powers";
+import { afloat, give } from "../helpers/powers";
 import { hold } from "../helpers/upkeep";
 
 describe("what the page says of a power", () => {
@@ -268,4 +271,65 @@ it("everybody has a line for everything", () => {
   for (const id of POWER_IDS)
     for (const what of ["tribute", "truce", "pact"] as const)
       expect(envoyFrom(game, id, { what, coin: 3, until: game.tick + 1 }).asks).not.toBe("");
+});
+
+describe("a boat under a flag", () => {
+  const met = (some: Parameters<typeof addBoat>[3] = { flag: "bureau" }) => {
+    const game = neighbours();
+    const boat = addBoat(game, "trader", {}, some);
+    return { game: meet(game, boat), boat };
+  };
+
+  it("is nobody's without one", () => {
+    const { game, boat } = met({});
+    expect(flagOf(game, boat)).toBeNull();
+  });
+
+  it("says whose it is, and exactly what attacking or robbing it comes to", () => {
+    const { game, boat } = met();
+    const flag = flagOf(game, boat);
+    expect(flag).toMatchObject({ id: "bureau", whose: FLAG.sails("the Bureau") });
+    const lost = (type: "attack" | "demand") => {
+      const copy = structuredClone(game);
+      // Outgunned and out of luck, they always pay up.
+      const them = copy.boats[0];
+      if (!them) throw new Error("nobody there");
+      Object.assign(them.ship, { hands: 1, hull: 1, gear: [] });
+      obey(copy, { type });
+      return 0 - powerOf(copy, "bureau").view;
+    };
+    expect(flag?.attack).toBe(FLAG.cost("the Bureau", lost("attack")));
+    expect(flag?.rob).toBe(FLAG.costIf("the Bureau", lost("demand")));
+    expect([lost("attack"), lost("demand")]).toEqual([OPINION.attacked, OPINION.robbed]);
+  });
+
+  it("costs nothing more in a war, and says there is one", () => {
+    const { game, boat } = met();
+    atWar(game, "bureau");
+    const free = FLAG.free("the Bureau");
+    expect(flagOf(game, boat)).toEqual({
+      id: "bureau",
+      whose: FLAG.war("the Bureau"),
+      attack: free,
+      rob: free,
+    });
+  });
+
+  it("costs nothing either if it is coming for an island of the player's, and says that", () => {
+    const { game, boat } = met();
+    const to = game.holdings[0]?.island as number;
+    boat.fleet = afloat(game, { by: "bureau", why: "attack", to }).id;
+    expect(flagOf(game, boat)).toMatchObject({
+      whose: FLAG.coming("the Bureau"),
+      attack: FLAG.free("the Bureau"),
+    });
+  });
+});
+
+it("a power that has just been attacked says so when asked for a truce", () => {
+  const game = neighbours();
+  atWar(game, "bureau");
+  powerOf(game, "bureau").hears = game.tick + ticksIn(TREATY.sore);
+  const truce = lettersTo(game, "bureau").find((l) => l.what === "truce");
+  expect(JSON.stringify(truce)).toContain(REASONS.sore());
 });

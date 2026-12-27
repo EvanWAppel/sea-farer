@@ -1,10 +1,11 @@
 import { start } from "../content/empire-words";
+import { GOODS } from "../content/goods";
 import { type DeedId, ENVOY, HEARD, NOTIFIED, RUMOURS, VOICES } from "../content/power-words";
-import type { PowerId, TermsKind } from "../content/powers";
+import { NEWS, type PowerId, type TermsKind } from "../content/powers";
 import { dist } from "../sim/geometry";
 import { powerOf } from "../sim/powers";
 import { landOf } from "../sim/regions";
-import type { Command, Game, GameEvent, Power, Side } from "../sim/state";
+import type { Command, Game, GameEvent, PortNews, Power, Side } from "../sim/state";
 import { nameOf } from "./empire";
 import { type Deed, shortOf } from "./powers";
 
@@ -76,6 +77,13 @@ export function doingLine(game: Game, event: Rumour): Omit<Heard, "tick"> {
       return { text: words(shortOf(a), shortOf(b)), of: event.between };
     }
   }
+}
+
+/** News of a port, which only gets here from close by. Its prices will have moved on before it gets further. */
+export function portLine(game: Game, { island, what, good, times }: PortNews): string | null {
+  if (!isNear(game, island)) return null;
+  const { about } = NEWS[what];
+  return RUMOURS.port(nameOf(game, island), about, GOODS[good].name.toLowerCase(), times > 1);
 }
 
 /** Several things that have happened, in one notice: the latest of them, and how many more there are. */

@@ -1,6 +1,7 @@
 import { useRef } from "preact/hooks";
 import type { Row } from "../app/dealing";
 import { GOODS, type Good } from "../content/goods";
+import { MARKET } from "../content/text";
 
 interface Words {
   good: string;
@@ -46,6 +47,7 @@ export function DealTable({ rows, words, onDeal }: Props) {
             <th scope="row">
               {GOODS[row.good].name}
               {row.mark && <em class={row.mark}>{words[row.mark]}</em>}
+              {row.news && <em class={row.news === "up" ? "dear" : "cheap"}>{MARKET[row.news]}</em>}
             </th>
             <td data-testid={`theirs-${row.good}`}>{row.theirs}</td>
             <td>

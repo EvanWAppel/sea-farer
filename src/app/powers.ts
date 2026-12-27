@@ -5,18 +5,21 @@ import {
   DEEDS,
   type DeedId,
   ENVOY,
+  FLAG,
   GIFTS,
   OWNED,
   POWER_WORDS,
   VOICES,
 } from "../content/power-words";
 import { OPINION, POWERS, type PowerId, REASONS, type TermsKind, VIEW } from "../content/powers";
+import { isEnemy } from "../sim/boats";
 import { bePaidPrice, gift, mightOf, payPrice, playersMight, standing } from "../sim/dealings";
 import { domainOn } from "../sim/holdings";
+import { offenceOf } from "../sim/meeting";
 import { isShut, portHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { controlled, holdsRegion, landOf } from "../sim/regions";
-import type { Demand, Game, Proposal } from "../sim/state";
+import type { Boat, Demand, Game, Proposal } from "../sim/state";
 import { copyOf } from "./trial";
 import { daysUntil, listed, wordsFor } from "./words";
 
@@ -194,6 +197,29 @@ export function warWords(game: Game, id: PowerId, less: number = OPINION.declare
   const theirs = seenOf(game, id).filter((island) => ports.has(island)).length;
   const { tribute } = powerOf(game, id).terms;
   return DEALING.warAbout(shortOf(id), theirs, less, broken(game, id), tribute !== null);
+}
+
+/** Whose a boat is, and what attacking or robbing it would come to with them. */
+export interface Flag {
+  id: PowerId;
+  whose: string;
+  attack: string;
+  rob: string;
+}
+
+export function flagOf(game: Game, boat: Boat): Flag | null {
+  const { flag: id } = boat;
+  if (!id) return null;
+  const them = shortOf(id);
+  const [attacked, robbed] = [offenceOf(game, boat, "attacked"), offenceOf(game, boat, "robbed")];
+  // Short of a war, only a fleet on its way to the player's is fair game.
+  const whose = isEnemy(game, boat) ? FLAG.war : attacked === 0 ? FLAG.coming : FLAG.sails;
+  return {
+    id,
+    whose: whose(them),
+    attack: attacked === 0 ? FLAG.free(them) : FLAG.cost(them, attacked),
+    rob: robbed === 0 ? FLAG.free(them) : FLAG.costIf(them, robbed),
+  };
 }
 
 export interface Envoy {

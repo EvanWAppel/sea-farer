@@ -74,12 +74,13 @@ export const partedLine = (game: Game, boat: number): string =>
 export const refusedLine = (game: Game, boat: number): string =>
   oneOf(MEETING_WORDS.refusedToll, game, boat);
 
-/** Who the other ship is, if it was sent to fight over an island. */
-export function sentLine(game: Game, { boat, ships }: Joined): string | null {
+/** Who the other ship is, if it was sent to fight over an island, or is a patrol that starts a fight. */
+export function sentLine(game: Game, { boat, ships, first }: Joined): string | null {
   const kind = ships.find((s) => s.boat)?.boat?.kind;
-  if (kind !== "raider" && kind !== "militia") return null;
   // If they have won already, the boat has gone home, and whose it was is told with what came of it.
   const flag = game.boats.find((b) => b.id === boat)?.flag;
+  if (kind === "patrol") return flag && first === "them" ? ATTACK.patrol(shortOf(flag)) : null;
+  if (kind !== "raider" && kind !== "militia") return null;
   if (!flag) return SENT_WORDS[kind];
   return (kind === "raider" ? ATTACK.meets : ATTACK.guards)(shortOf(flag));
 }
