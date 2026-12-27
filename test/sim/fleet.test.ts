@@ -229,9 +229,9 @@ describe("changing ships", () => {
     game.ship.kind = "brig";
     game.ship.hold.planks = 200;
     game.trades = [{ id: "debt", until: null, to: null }];
-    layUp(game, "skiff", { gear: ["hold", "pump"] });
+    layUp(game, "skiff", { gear: ["hold"] });
     expectDone(game, take());
-    expect(game.ship.hold.planks).toBe(40 + 20 + 10 - 10);
+    expect(game.ship.hold.planks).toBe(40 + 20 + 10);
     expect(game.trades).toHaveLength(1);
 
     // And never less than nothing, for one that is too full already.
@@ -239,8 +239,8 @@ describe("changing ships", () => {
     full.ship.hold.planks = 3;
     layUp(full, "skiff", { hold: noGoods({ planks: 40 }), gear: ["pump"] });
     expectDone(full, take());
-    expect(full.ship.hold.planks).toBe(40);
-    expect(full.laidUp[0]?.ship.hold.planks).toBe(3);
+    expect(full.ship.hold).toEqual(noGoods({ planks: 40 }));
+    expect(full.laidUp[0]?.ship.hold).toEqual(noGoods({ planks: 3 }));
   });
 
   it.each(HULL_IDS)("puts a %s at anchor there, clear of the coast and still in reach", (kind) => {

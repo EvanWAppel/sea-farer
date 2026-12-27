@@ -116,6 +116,21 @@ describe("the other anchor", () => {
     expect(risk([])).toBe("lost");
     expect(risk(["hook"])).toBe("stuck");
   });
+
+  it("puts off the warning before a drift out to where nothing else holds", () => {
+    const risk = (gear: Gear[], times: number) => {
+      const game = atSea(gear, 0, whereCurrentIs(times));
+      // The wind is for home, so the anchor is all there is to worry about.
+      const { wind } = game.world;
+      wind.heading += Math.PI - windAt(wind, game.ship, 0).to;
+      return edgeRisk(game);
+    };
+    let times = 0.5;
+    while (risk([], times) === "none") times += 0.02;
+    expect(times).toBeLessThan(1);
+    expect(risk([], times)).toBe("near");
+    expect(risk(["hook"], times)).toBe("none");
+  });
 });
 
 describe("the patient pump", () => {
