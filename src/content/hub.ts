@@ -10,8 +10,24 @@ export const CONTEST = {
   reseals: 6,
   /** What every power still standing thinks of it when the hub opens, in points. */
   alarm: -15,
+  /** How strong each ship a power sends is, next to the one of the player's it is meant for, */
+  rivals: [0.8, 0.95],
+  /**
+   * and by how many ships are on the player's side, how many wardens there are and how strong each is,
+   * next to all of those together. They look weak, but nobody aboard can be hit, little gets through the
+   * plate, and whoever is at work on the machine isn't shooting back.
+   */
+  wardens: [
+    { many: 1, each: [0.5, 0.6] },
+    { many: 1, each: [0.28, 0.34] },
+    { many: 2, each: [0.12, 0.16] },
+  ],
+  /** Hexes the machine reaches from its middle. */
+  size: 1,
+  /** Hexes from the middle of it that the wardens wait at. */
+  start: 3,
   /** Turns of work beside the machine that settle it, by how many ships are on the player's side. */
-  needs: [5, 7, 9],
+  needs: [6, 7, 8],
   /** Every so many rounds it moves everybody one hex away from it. */
   pushes: 2,
 } as const;

@@ -1,5 +1,6 @@
 import type { BoatKind } from "../content/boats";
 import type { Gear } from "../content/goods";
+import { CONTEST } from "../content/hub";
 import { HULLS, type HullId } from "../content/hulls";
 import { DISC, HULL, RIG } from "../content/tuning";
 import { boardOdds, fight, reachOf, shotOdds, startBattle } from "../sim/battle";
@@ -9,10 +10,12 @@ import { chooseAct } from "../sim/foe";
 import { newGame } from "../sim/game";
 import { polar, TAU } from "../sim/geometry";
 import { hexDistance } from "../sim/hex";
-import { int, next, range, seedRng } from "../sim/rng";
+import { goDown, hubIsland, sealed } from "../sim/hub";
+import { int, next, pick, range, seedRng } from "../sim/rng";
 import type { Ship } from "../sim/sailing";
 import type { BattleAct, BattleNote, Boat, Captain, Game, GameEvent, Side } from "../sim/state";
 import { strengthOf } from "../sim/strength";
+import { coastRadius } from "../sim/world";
 
 /** A ship to send into a fight. */
 export interface Fit {
@@ -45,7 +48,7 @@ export type Style = (game: Game, who: number) => BattleAct;
 
 export interface Result {
   winner: Side | null;
-  how: "struck" | "boarded" | "sunk" | "fled" | "unfinished";
+  how: "struck" | "boarded" | "sunk" | "fled" | "tended" | "unfinished";
   rounds: number;
   /** Share of its crew the winner lost. */
   lost: number;
@@ -117,7 +120,16 @@ function resultOf(events: GameEvent[], rounds: number, you: Fit, them: Fit): Res
   const notes = events.flatMap((e) => (e.type === "battle" ? [e.note] : []));
   const taken = notes.some((n) => n.what === "boarded" && n.won);
   const sunk = notes.some((n) => n.what === "sank");
-  const how = over.how.endsWith("fled") ? "fled" : sunk ? "sunk" : taken ? "boarded" : "struck";
+  const how =
+    over.how === "tended"
+      ? over.how
+      : over.how.endsWith("fled")
+        ? "fled"
+        : sunk
+          ? "sunk"
+          : taken
+            ? "boarded"
+            : "struck";
   const began = winner === "you" ? you.hands : them.hands;
   return { winner, how, rounds, lost: lossesOf(notes, winner === "you" ? 0 : 1) / began };
 }
@@ -247,12 +259,17 @@ export function melee(
   const [joined] = events;
   if (joined?.type !== "battle-joined" || joined.ships.length !== yours.length + theirs.length)
     throw new Error("somebody stayed away");
+  return resultOf(events, fightOn(game, events, style), you, them);
+}
+
+/** See a fight through to the end, and say how many rounds it took. */
+function fightOn(game: Game, events: GameEvent[], style: Style): number {
   let rounds = 1;
   while (game.battle?.stage === "fight" && rounds <= MOST_ROUNDS) {
     rounds = game.battle.round;
     events.push(...fight(game, style(game, game.battle.turn)));
   }
-  return resultOf(events, rounds, you, them);
+  return rounds;
 }
 
 /** Whoever comes along is where the one they came with is. Being near is all that counts. */
@@ -265,6 +282,43 @@ const shipFor = (fit: Fit, by: Ship): Ship => ({
   gear: gearOf(fit),
   hold: noGoods(),
 });
+
+/** The player's ships go down to the hub, and meet whoever is waiting there: a power's best, or the machine. */
+export function descend(
+  game: Game,
+  seed: string,
+  yours: readonly Fit[],
+  what: "rivals" | "machine",
+  style: Style = chooseAct,
+): Result {
+  const [you, ...captains] = yours as [Fit, ...Fit[]];
+  meet(game, seed, you, you);
+  const rng = seedRng(`${seed}:hub`);
+  const way = next(rng) * TAU;
+  const at = polar(way, coastRadius(hubIsland(game), way) + 80);
+  Object.assign(game.ship, { ...at, anchored: true });
+  game.captains = captains.map((fit, i) => captainOf(i + 1, shipFor(fit, game.ship), game.home));
+  game.boats = game.captains.map(({ id, called, ship }) => {
+    const like = { bound: null, mood: "sailing" as const, coin: 0, shy: 0 };
+    return { ...like, id, kind: "patrol" as const, name: called, ship: { ...ship }, captain: id };
+  });
+  const cleared = what === "machine";
+  // Who comes depends on how often it has been tried, so that is what makes them different.
+  game.hub = { ...sealed(), stage: "open", cleared, tries: int(rng, 0, 1e6) };
+  Object.assign(game, { nextBoat: 10, domains: game.domains.map((d) => ({ ...d, strength: 1 })) });
+  const favoured = pick(rng, game.domains);
+  favoured.strength = 1000;
+  const events = goDown(game);
+  const against = cleared ? CONTEST.wardens[yours.length - 1]?.many : yours.length;
+  const sides = (["you", "them"] as const).map(
+    (side) => game.battle?.fighters.filter((f) => f.side === side).length,
+  );
+  if (sides[0] !== yours.length || sides[1] !== against || game.hub.fight !== what)
+    throw new Error("somebody stayed away");
+  const [first] = game.boats.filter((b) => b.captain === undefined);
+  const them = { hull: "skiff" as const, hands: first?.ship.hands ?? 1 };
+  return resultOf(events, fightOn(game, events, style), you, them);
+}
 
 const captainOf = (id: number, ship: Ship, island: number): Captain => ({
   id,

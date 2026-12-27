@@ -88,7 +88,8 @@ const surroundings = new WeakMap<Ship, { from: Island[]; at: Vec; near: World }>
 
 function around(world: World, ship: Ship): World {
   const known = surroundings.get(ship);
-  if (known?.from === world.islands && dist(known.at, ship) < STALE) return known.near;
+  const same = known?.from === world.islands && known.near.slack === world.slack;
+  if (known && same && dist(known.at, ship) < STALE) return known.near;
   const near = {
     ...world,
     islands: world.islands.filter((i) => dist(i, ship) < i.reach + AROUND),

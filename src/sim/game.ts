@@ -122,7 +122,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return command.set > 0 ? weighAnchor(game) : [];
     case "anchor":
       if (!command.down) return weighAnchor(game);
-      if (!canAnchor(ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
+      if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       // Anchoring at a place to work means getting to work. A finished job is handed over even if
@@ -283,7 +283,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push(...passCaptains(game, days), ...passCompany(game));
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
-    events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game));
+    events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
 

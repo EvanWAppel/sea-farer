@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MACHINERY, RELIC_KINDS, RELICS, RIM_SEA } from "../../src/content/rim";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
+import { fieldAround } from "../../src/sim/field";
 import { currentAt } from "../../src/sim/fields";
 import { dist, wrap } from "../../src/sim/geometry";
 import { anchorOf, handlingAt, handlingOf } from "../../src/sim/handling";
@@ -117,7 +118,20 @@ describe("the stiller", () => {
     expect(canReturn(game, at)).toBe(true);
     game.world.relics = [];
     expect(canReturn(game, at)).toBe(false);
-    expect(Math.hypot(currentAt(at).x, currentAt(at).y)).toBeGreaterThan(63);
+    expect(Math.hypot(currentAt(game.world, at).x, currentAt(game.world, at).y)).toBeGreaterThan(
+      63,
+    );
+  });
+
+  it("stills the water that a fight is fought on", () => {
+    const { game, relic } = fed("stiller");
+    const out = Math.hypot(relic.x, relic.y);
+    const at = { x: (relic.x / out) * 15_700, y: (relic.y / out) * 15_700 };
+    // How many turns it takes to be carried a hex.
+    const every = () => fieldAround(game, at, at).drift?.every ?? Number.POSITIVE_INFINITY;
+    const still = every();
+    game.world.relics = [];
+    expect(still).toBeGreaterThan(every());
   });
 
   it("is counted on only for as far as it reaches", () => {

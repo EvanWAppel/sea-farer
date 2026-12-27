@@ -1,5 +1,6 @@
 import { COMPANY } from "../content/company";
 import { FOUGHT_TOGETHER, type Party, TELLING, TOGETHER } from "../content/company-words";
+import { AT_WORKS } from "../content/hub-words";
 import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
 import { isHooked } from "../sim/battle";
@@ -75,12 +76,14 @@ export function statesOf(scene: Scene, who: number): State[] {
 }
 
 /** A ship in one line, for a card with no room for more. */
-export const briefly = ({ kind, hull, rig, hands }: Shown): string =>
-  TOGETHER.brief(HULLS[kind].name, Math.ceil(hull), Math.round(rig), hands);
+export const briefly = ({ kind, hull, rig, hands, look }: Shown): string => {
+  const state = [HULLS[kind].name, Math.ceil(hull), Math.round(rig)] as const;
+  return look === "warden" ? AT_WORKS.brief(...state) : TOGETHER.brief(...state, hands);
+};
 
 // ---- Playing it back
 
-/** Whoever a note is the doing of. Going down and giving up are done to a ship, and the current is nobody's. */
+/** Whoever a note is the doing of. Going down and giving up are done to a ship, and neither the current nor the machine is anybody. */
 function doerOf(note: SceneNote | undefined): number | null {
   switch (note?.what) {
     case "moved":
@@ -90,6 +93,7 @@ function doerOf(note: SceneNote | undefined): number | null {
     case "mended":
     case "boarded":
     case "fled":
+    case "tended":
       return note.who;
     default:
       return null;
@@ -111,10 +115,14 @@ export function passTurn(scene: Scene, pending: readonly SceneNote[]): void {
   scene.turn = next;
 }
 
-/** Whether a note is shown together with the one before: a new round, and everybody drifting at once. */
+/** What moves everybody at once. */
+const MOVES_ALL = ["drifted", "pushed"];
+
+/** Whether a note is shown together with the one before: a new round, and everybody moved along at once. */
 export function goesWithLast(scene: Scene, next: SceneNote | undefined): boolean {
   if (next?.what === "round") return true;
-  return isCompany(scene) && next?.what === "drifted" && scene.log.at(-1)?.what === "drifted";
+  if (!next || !isCompany(scene) || !MOVES_ALL.includes(next.what)) return false;
+  return scene.log.at(-1)?.what === next.what;
 }
 
 /** How long to leave up what is shown now, in ms. The more ships there are, the less for each. */
@@ -279,6 +287,7 @@ export function joinedNotes(
   const theirs = rest.map((i) => {
     const { boat: id, name } = at(scene, i);
     const boat = game.boats.find((b) => b.id === id);
+    if (boat?.kind === "warden") return AT_WORKS.another(name as string);
     if (boat?.flag) return (lead?.kind === "patrol" ? why.patrol : why.flag)(name as string);
     const hunts = boat && lead && (boat.lead === lead.id || lead.lead === boat.id);
     return (hunts ? why.pack : why.passing)(name as string);

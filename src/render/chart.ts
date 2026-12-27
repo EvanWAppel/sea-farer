@@ -323,7 +323,7 @@ function drawFlow(
       ctx.lineWidth = 1.2 * px;
       stroke(ctx, spot, wind.to, (w - 0.5) * 90 * px, 30 * wind.strength * px);
 
-      const current = currentAt(spot);
+      const current = currentAt(game.world, spot);
       const speed = Math.hypot(current.x, current.y) * currentShare(game, spot);
       if (speed < 7) continue;
       const c = (time * 0.4 + scatter(i, j, 4)) % 1;

@@ -60,7 +60,7 @@ function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: num
   const { ship, world, time, how, leads } = sailor;
   const wind = windIn(world, from, time);
   const isLed = leads && going(world, "bellows", from) !== null;
-  const current = currentAt(from);
+  const current = currentAt(world, from);
   const away = dist(from, to);
   const ux = (to.x - from.x) / away;
   const uy = (to.y - from.y) / away;
@@ -93,13 +93,13 @@ export const EDGE_RISKS = ["none", "near", "stuck", "last", "lost"] as const;
 export type EdgeRisk = (typeof EDGE_RISKS)[number];
 
 export function edgeRisk(game: Game): EdgeRisk {
-  const { ship } = game;
-  const canHold = (at: Vec) => canAnchor(at, anchorOf(game, at));
+  const { ship, world } = game;
+  const canHold = (at: Vec) => canAnchor(world, at, anchorOf(game, at));
   const holds = canHold(ship);
   const returns = canReturn(game);
   if (!returns && !holds) return "lost";
   if (ship.anchored) return returns ? "none" : "stuck";
-  const current = currentAt(ship);
+  const current = currentAt(world, ship);
   const push = handlingOf(game).current;
   const ahead = (seconds: number) => ({
     x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * seconds,

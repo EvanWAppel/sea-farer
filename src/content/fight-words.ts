@@ -220,6 +220,8 @@ export const BATTLE = {
     fled: "You are away. They are still shouting. At this distance it sounds like advice.",
     "they-fled": "They have gone over the edge of the map. Nobody has gone after to see.",
     "they-sank": "They have gone down. What they didn't need is floating.",
+    /** Won by work on the machine: see hub-words.ts for the rest of what is said there. */
+    tended: "It is done. The machine has stopped, and so has everything that worked for it.",
   },
   /** What was got out of the water after they sank. */
   salvaged: (goods: string) =>
@@ -234,6 +236,7 @@ export const BATTLE = {
     fled: "Back to sea",
     "they-fled": "Back to sea",
     "they-sank": "Back to sea",
+    tended: "See what it wants",
   },
 } as const;
 

@@ -573,11 +573,11 @@ export type GameEvent =
    */
   | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
   | { type: "battle"; note: BattleNote }
-  /** "won" leads to spoils; the others end it. "lost" costs the ship. */
+  /** "won" leads to spoils; the others end it. "lost" costs the ship. "tended" is winning by work. */
   /** With the captains who were in it beside the player, if any were. */
   | {
       type: "battle-over";
-      how: "won" | "lost" | "fled" | "they-fled" | "they-sank";
+      how: "won" | "lost" | "fled" | "they-fled" | "they-sank" | "tended";
       captains?: number[];
     }
   | { type: "spoils"; choose: Spoils; boat: number }

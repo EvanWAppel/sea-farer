@@ -1,6 +1,7 @@
 import { CAPTAIN_BARS } from "../content/captain-words";
 import { EDGE_BARS } from "../content/edge-words";
 import { BARS } from "../content/fleet-words";
+import { HUB_BARS } from "../content/hub-words";
 import { REFUSED } from "../content/text";
 import { obey } from "../sim/game";
 import type { Command, Game, Refusal } from "../sim/state";
@@ -31,6 +32,7 @@ export function whyNot(order: Ordered, why: Refusal): string {
     ...BARS,
     ...CAPTAIN_BARS,
     ...EDGE_BARS,
+    ...HUB_BARS,
   };
   return bars[order]?.[why] ?? REFUSED[why];
 }

@@ -87,7 +87,7 @@ describe("the other anchor", () => {
   /** The first place along the x axis where the current runs at this many times an anchor's limit. */
   const whereCurrentIs = (times: number) => {
     for (let x = 0; x < DISC.radius; x += 10) {
-      const c = currentAt({ x, y: 0 });
+      const c = currentAt({ slack: 1 }, { x, y: 0 });
       if (Math.hypot(c.x, c.y) > CURRENT.anchorLimit * times) return { x, y: 0 };
     }
     throw new Error("no such current");

@@ -799,7 +799,7 @@ function faultInCaptains(game: Rec): Fault {
   return null;
 }
 
-function faultInHub({ hub, battle, tick }: Rec): Fault {
+function faultInHub({ hub, battle, boats, tick }: Rec): Fault {
   const now = tick as number;
   if (!isRecord(hub)) return "hub";
   const { stage, answer, settled, fight } = hub;
@@ -813,8 +813,13 @@ function faultInHub({ hub, battle, tick }: Rec): Fault {
       (battle !== null && stage === "open" && oneOf(fight, ["rivals", "machine"]))) &&
     (over ? oneOf(answer, ANSWER_IDS) && count(settled, now) : answer === null && settled === null);
   if (!ok) return "hub";
-  // The machine is in the fight that is about it, and in no other.
-  return isRecord(battle) && "works" in battle !== (fight === "machine") ? "hub" : null;
+  // The machine is in the fight that is about it, and in no other. So are the wardens, and nobody else.
+  if (isRecord(battle) && "works" in battle !== (fight === "machine")) return "hub";
+  const built = (boats as Rec[]).filter((b) => b.kind === "warden").map((b) => b.id);
+  const against =
+    fight === "machine" ? ((battle as Rec).fighters as Rec[]).filter((f) => f.side === "them") : [];
+  const fits = against.length === built.length && against.every((f) => built.includes(f.boat));
+  return fits ? null : "hub";
 }
 
 function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
