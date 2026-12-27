@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  mendBy,
+  hintFor,
   nextFacing,
   nextPlace,
   oddsFrom,
@@ -12,7 +12,6 @@ import {
 import { sceneOf } from "../../src/app/replay";
 import { MEND } from "../../src/content/battle";
 import { BATTLE } from "../../src/content/fight-words";
-import { HULLS } from "../../src/content/hulls";
 import { newGame } from "../../src/sim/game";
 import type { Facing, Hex } from "../../src/sim/hex";
 import type { Fighter, Step } from "../../src/sim/state";
@@ -107,10 +106,10 @@ describe("what can be done this turn", () => {
     const { of } = setUp();
     expect(of("rig")).toMatchObject({
       can: true,
-      says: "3 shots at 48%, about −10%",
+      says: "3 shots at 48%: ~10% torn",
     });
     expect(of("board")).toMatchObject({ can: true, says: "62% to take the ship" });
-    expect(of("mend-rig")).toMatchObject({ can: true, says: `${3 * MEND.perHand}% better` });
+    expect(of("mend-rig")).toMatchObject({ can: true, says: BATTLE.mends(3 * MEND.perHand) });
   });
 
   it("says why not", () => {
@@ -129,19 +128,21 @@ describe("what can be done this turn", () => {
     expect(ordersFor(game, scene)[0]?.says).toBe(why.unarmed);
   });
 
+  it("says what is left to do, down to ending the turn", () => {
+    const { hints } = BATTLE;
+    const left = [
+      { moves: 3, acted: false },
+      { moves: 0, acted: false },
+      { moves: 2, acted: true },
+      { moves: 0, acted: true },
+    ];
+    expect(left.map(hintFor)).toEqual([hints.both, hints.action, hints.moves, hints.neither]);
+  });
+
   it("allows one action a turn", () => {
     const { orders } = setUp({ acted: true });
     expect(orders.map((o) => o.can)).not.toContain(true);
     expect(orders[0]?.says).toBe(BATTLE.why.acted);
-  });
-
-  it("mends by the hand, less on a bigger ship, and never past good enough", () => {
-    expect(mendBy({ kind: "skiff", hands: 3, rig: 20, hull: 100 }, "rig")).toBe(3 * MEND.perHand);
-    expect(mendBy({ kind: "cutter", hands: 8, rig: 20, hull: 100 }, "rig")).toBe(
-      (8 * MEND.perHand) / HULLS.cutter.tough,
-    );
-    expect(mendBy({ kind: "skiff", hands: 3, rig: 66, hull: 100 }, "rig")).toBe(4);
-    expect(mendBy({ kind: "skiff", hands: 3, rig: 20, hull: 100 }, "hull")).toBe(0);
   });
 
   it("says what could be fired from somewhere else", () => {

@@ -2,10 +2,12 @@ import { useState } from "preact/hooks";
 import { barterRows, looksLike } from "../app/dealing";
 import { asPercent } from "../app/orders";
 import type { Session } from "../app/session";
+import { openingLine } from "../app/talking";
 import { wordsFor } from "../app/words";
-import { BOATS } from "../content/boats";
+import { BOATS, MEETING_WORDS } from "../content/boats";
 import { BARTER, MEETING } from "../content/fight-words";
 import { HULLS } from "../content/hulls";
+import { isArmed } from "../sim/battle";
 import { capacity, weightOf } from "../sim/cargo";
 import type { Command } from "../sim/game";
 import { demandOdds } from "../sim/meeting";
@@ -42,9 +44,9 @@ export function Meeting({ session, meeting, order }: Props) {
         </p>
       </header>
       <p class="said" role="status" data-testid="said">
-        {session.aside ?? MEETING.opens[kind][meeting.by]}
+        {session.aside ?? openingLine(game)}
       </p>
-      {toll !== null && <p class="toll">{MEETING.toll(toll)}</p>}
+      {toll !== null && <p class="toll">{MEETING_WORDS.toll.ask(toll)}</p>}
       {trading ? (
         <Barter game={game} boat={boat} order={order} />
       ) : (
@@ -88,6 +90,7 @@ function Choices(props: ChoicesProps) {
   const { game, boat, meeting, order, trading } = props;
   const { toll, talked, demanded } = meeting;
   const odds = demandOdds(game);
+  const armed = isArmed(game.ship);
   return (
     <div class="choices">
       {boat.kind === "trader" && (
@@ -100,33 +103,40 @@ function Choices(props: ChoicesProps) {
       )}
       {toll !== null && (
         <Choice
-          name={MEETING.pay(toll)}
-          says={game.coin < toll ? MEETING.cantPay(game.coin) : MEETING.payAbout(game.coin)}
-          can={game.coin >= toll}
+          name={game.coin < toll ? MEETING.payAll : MEETING.pay(toll)}
+          says={game.coin < toll ? MEETING.payAllAbout(game.coin) : MEETING.payAbout(game.coin)}
           first
           onChoose={() => order({ type: "pay-toll" })}
         />
       )}
-      <Choice
-        name={MEETING.talk}
-        says={talked ? MEETING.talked : MEETING.talkAbout}
-        can={!talked}
-        first={boat.kind !== "trader" && toll === null}
-        onChoose={() => order({ type: "talk" })}
-      />
-      <Choice
-        name={MEETING.demand}
-        says={
-          demanded
-            ? MEETING.demanded
-            : MEETING.demandOdds(asPercent(odds), wordsFor(odds, MEETING.odds))
-        }
-        can={!demanded}
-        onChoose={() => order({ type: "demand" })}
-      />
+      {/* Nobody makes conversation while waiting to be paid. */}
+      {toll === null && (
+        <>
+          <Choice
+            name={MEETING.talk}
+            says={talked ? MEETING.talked : MEETING.talkAbout}
+            can={!talked}
+            first={boat.kind !== "trader"}
+            onChoose={() => order({ type: "talk" })}
+          />
+          <Choice
+            name={MEETING.demand}
+            says={
+              !armed
+                ? MEETING.unarmed
+                : demanded
+                  ? MEETING.demanded
+                  : MEETING.demandOdds(asPercent(odds), wordsFor(odds, MEETING.odds))
+            }
+            can={armed && !demanded}
+            onChoose={() => order({ type: "demand" })}
+          />
+        </>
+      )}
       <Choice
         name={MEETING.attack}
-        says={MEETING.attackAbout}
+        says={armed ? MEETING.attackAbout : MEETING.unarmed}
+        can={armed}
         onChoose={() => order({ type: "attack" })}
       />
       <Choice

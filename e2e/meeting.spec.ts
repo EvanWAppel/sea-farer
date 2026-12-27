@@ -8,9 +8,6 @@ import { anchorBy, anchorHome } from "../test/helpers/game";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
 
-/** These wait for the traffic and battle branches to be merged. */
-const later = test.fixme;
-
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
   errors = [];
@@ -37,7 +34,7 @@ test("the ship card says what it is, how the sails are, and who is missing", asy
   await expect(page.getByTestId("coin")).toHaveText("40 coin");
 });
 
-later("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
+test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   const game = atSea();
   Object.assign(game.ship.hold, { timber: 6 });
   const boat = addBoat(game, "trader", { speed: 0, sail: 0, anchored: true });
@@ -71,7 +68,7 @@ later("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   await expect(page.getByTestId("status")).toBeVisible();
 });
 
-later("a pirate wants paying, and Escape doesn't answer for you", async ({ page }) => {
+test("a pirate wants paying, and Escape doesn't answer for you", async ({ page }) => {
   const game = atSea();
   Object.assign(game.ship, { gear: ["muskets"] });
   meet(game, addBoat(game, "pirate"), { by: "them", toll: 16 });
@@ -87,7 +84,7 @@ later("a pirate wants paying, and Escape doesn't answer for you", async ({ page 
   await expect(page.getByTestId("coin")).toHaveText("24 coin");
 });
 
-later("refusing a pirate is a fight", async ({ page }) => {
+test("refusing a pirate is a fight", async ({ page }) => {
   const game = atSea();
   Object.assign(game.ship, { gear: ["muskets"] });
   meet(game, addBoat(game, "pirate"), { by: "them", toll: 16 });
@@ -167,7 +164,7 @@ for (const [width, height] of [
   [1280, 800],
   [1024, 700],
 ] as const)
-  later(`the sea with company, close in and far out (${width}x${height})`, async ({ page }) => {
+  test(`the sea with company, close in and far out (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const game = newGame("Trivet Major");
     anchorHome(game);

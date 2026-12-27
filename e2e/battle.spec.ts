@@ -1,10 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+import { FIELD } from "../src/content/battle";
 import { type Game, newGame } from "../src/sim/game";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { open } from "./open";
-
-/** These wait for the battle branch to be merged. */
-const later = test.fixme;
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -23,7 +21,7 @@ const armed = (): Game => {
 const turn = (page: Page) => page.getByTestId("turn");
 const orders = (page: Page) => page.getByRole("region", { name: "Orders" });
 
-later("sail, fire and end the turn by keyboard alone", async ({ page }) => {
+test("sail, fire and end the turn by keyboard alone", async ({ page }) => {
   const game = armed();
   joinBattle(game, addBoat(game, "pirate"));
   await open(page, game, "turn");
@@ -59,7 +57,7 @@ later("sail, fire and end the turn by keyboard alone", async ({ page }) => {
   await expect(turn(page)).toContainText("Round 2");
 });
 
-later("the same by mouse alone", async ({ page }) => {
+test("the same by mouse alone", async ({ page }) => {
   const game = armed();
   joinBattle(game, addBoat(game, "pirate"));
   await open(page, game, "turn");
@@ -84,7 +82,7 @@ later("the same by mouse alone", async ({ page }) => {
   await expect(turn(page)).toContainText("Your turn");
 });
 
-later("nothing sails on behind a fight, and it survives closing the page", async ({ page }) => {
+test("nothing sails on behind a fight, and it survives closing the page", async ({ page }) => {
   const game = armed();
   joinBattle(game, addBoat(game, "pirate"));
   await open(page, game, "turn");
@@ -106,7 +104,7 @@ const beaten = (game: Game, hands: number) => {
   return joinBattle(game, boat, { at: { q: 0, r: -1 } }, near, { stage: "spoils" });
 };
 
-later("decide about a beaten ship, and what to bring", async ({ page }) => {
+test("decide about a beaten ship, and what to bring", async ({ page }) => {
   await open(page, beaten(armed(), 3), "turn");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: /^Loot/ })).toBeFocused();
@@ -117,13 +115,18 @@ later("decide about a beaten ship, and what to bring", async ({ page }) => {
 
   await dialog.getByRole("radio", { name: /^Take the ship/ }).check();
   await expect(dialog.getByRole("alert")).toContainText("wants 4 hands and you have 3");
+  await expect(dialog.getByRole("radio", { name: /^Take the ship/ })).toHaveAccessibleName(
+    /with the coin and the cargo in it/,
+  );
+  await expect(dialog).toContainText("You get their 24 coin.");
   await page.screenshot({ path: "shots/spoils-take.png" });
   await dialog.getByRole("button", { name: "Take the ship" }).click();
   await expect(page.getByTestId("class")).toHaveText("Cutter");
+  await expect(page.getByTestId("coin")).toHaveText("34 coin");
   await expect(page.getByRole("status")).toContainText("The old boat drifts off");
 });
 
-later("the fight fits a small screen", async ({ page }) => {
+test("the fight fits a small screen", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
   const game = armed();
   Object.assign(game.ship, { hull: 60, rig: 58, hands: 5 });
@@ -134,4 +137,56 @@ later("the fight fits a small screen", async ({ page }) => {
   });
   await expect(page.getByRole("log")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "shots/battle-small.png" });
+
+  // The words keep off the map, however long, and every hex is big enough to hit.
+  await orders(page)
+    .getByRole("button", { name: /^Fire at the sails/ })
+    .click();
+  const boxOf = async (selector: string) => {
+    const box = await page.locator(selector).boundingBox();
+    if (!box) throw new Error(`no ${selector}`);
+    return box;
+  };
+  const [sea, field, said, plan] = [
+    await boxOf(".map"),
+    await boxOf(".field .grid"),
+    await boxOf(".said"),
+    await boxOf(".plan"),
+  ];
+  expect(field.width / (FIELD.radius * 2 + 1)).toBeGreaterThan(32);
+  expect(field.x).toBeGreaterThanOrEqual(sea.x);
+  expect(field.x + field.width).toBeLessThanOrEqual(sea.x + sea.width);
+  expect(said.y + said.height).toBeLessThanOrEqual(field.y);
+  expect(plan.y).toBeGreaterThanOrEqual(field.y + field.height);
+  expect(plan.y + plan.height).toBeLessThanOrEqual(sea.y + sea.height);
+});
+
+test("keeps still for those who would rather it did, and still shows their turn", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const game = armed();
+  joinBattle(game, addBoat(game, "pirate"));
+  await open(page, game, "turn");
+  const styleOf = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const { animationName, transitionDuration } = getComputedStyle(el);
+        return { animationName, transitionDuration };
+      });
+  const still = { animationName: "none", transitionDuration: "0s" };
+  for (const moving of [".flow.wind", ".flow.current", ".vessel", ".label", ".under"])
+    expect(await styleOf(moving), moving).toEqual(still);
+  await page.keyboard.press("Digit1");
+  for (const moving of [".shots .smoke", ".flash"])
+    expect(await styleOf(moving), moving).toEqual(still);
+  // Their turn is a list of things that happened, not an effect: it comes one at a time as ever.
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await expect(turn(page)).toContainText("Round 2", { timeout: 10_000 });
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect((await styleOf(".flow.wind")).animationName).toBe("flow");
 });

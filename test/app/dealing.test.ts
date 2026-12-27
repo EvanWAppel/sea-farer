@@ -2,14 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import {
   barterRows,
   bestLoad,
-  gossipFor,
+  gearLeft,
   loadWeight,
   looksLike,
   marketRows,
+  wreckageOf,
 } from "../../src/app/dealing";
 import { most } from "../../src/app/prices";
-import { GOODS } from "../../src/content/goods";
-import { noGoods } from "../../src/sim/cargo";
+import { type Gear, GOODS } from "../../src/content/goods";
+import { noGoods, weightOf } from "../../src/sim/cargo";
 import { newGame } from "../../src/sim/game";
 import type { Port } from "../../src/sim/market";
 import { addBoat } from "../helpers/fight";
@@ -30,12 +31,6 @@ describe("sizing up another boat", () => {
     expect(looksLike(game, ship)).toBe("About your size");
     expect(looksLike(game, { ...ship, hands: 9 })).toBe("Leave them to it");
     expect(looksLike(game, { ...ship, hands: 1 })).toBe("Held together by optimism");
-  });
-
-  it("hears the same thing for the same moment, and not always the same thing", () => {
-    const heard = [0, 1, 2, 3].map((tick) => gossipFor({ tick }, 1));
-    expect(new Set(heard).size).toBeGreaterThan(1);
-    expect(gossipFor({ tick: 2 }, 1)).toBe(heard[2]);
   });
 });
 
@@ -65,6 +60,19 @@ describe("trading alongside", () => {
     game.ship.hold.timber = 6;
     boat.coin = 1000;
     expect(row("timber")?.mostToSell).toBe(4); // 32 of their 40 is full
+  });
+
+  it("says why they won't take something", () => {
+    const { game, boat } = setUp();
+    const wont = () => barterRows(game, boat).find((r) => r.good === "timber")?.wont;
+    expect(wont()).toBeNull();
+    boat.coin = 1;
+    expect(wont()).toBe("broke");
+    boat.coin = 500;
+    boat.ship.hold.ore = 13;
+    expect(wont()).toBe("full");
+    game.ship.hold.timber = 0; // nothing to sell them is no fault of theirs
+    expect(wont()).toBeNull();
   });
 
   it("marks what a port has plenty of, and what it is short of", () => {
@@ -98,5 +106,26 @@ describe("the best load that fits", () => {
     expect(loadWeight(take)).toBe(3 * GOODS.glow.weight + 4 * GOODS.salvage.weight);
     expect(bestLoad(hold, 14)).toEqual({ glow: 3, salvage: 4, timber: 1 });
     expect(bestLoad(hold, 0)).toEqual({});
+  });
+});
+
+describe("what a beaten ship is worth", () => {
+  it("counts what floats, and what of it there is room for, best first", () => {
+    const game = newGame("wreck");
+    const { floats, fits } = wreckageOf(game, "cutter");
+    expect(fits).toEqual(floats);
+    expect(floats).toMatchObject({ salvage: 4, metal: 2, planks: 5, canvas: 4, ore: 0 });
+    game.ship.hold = noGoods({ timber: 10 }); // half of a skiff's hold, at 2 each
+    game.ship.hold.provisions = 11;
+    expect(weightOf(game.ship.hold)).toBe(31);
+    const packed = wreckageOf(game, "cutter").fits;
+    expect(packed.salvage * GOODS.salvage.weight).toBeGreaterThan(9 - GOODS.salvage.weight);
+    expect(weightOf(packed)).toBeLessThanOrEqual(9);
+  });
+
+  it("names the fittings that stay behind, but not muskets, or what they have already", () => {
+    const old = { gear: ["muskets", "hold", "sails"] as Gear[] };
+    expect(gearLeft(old, { gear: [] })).toEqual(["a second hold", "better sails"]);
+    expect(gearLeft(old, { gear: ["hold"] })).toEqual(["better sails"]);
   });
 });

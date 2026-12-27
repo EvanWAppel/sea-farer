@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flashOf, logLines } from "../../src/app/log";
+import { flashOf, happened, logLines } from "../../src/app/log";
 import { type Scene, sceneOf, showNote } from "../../src/app/replay";
 import { newGame } from "../../src/sim/game";
 import type { BattleNote } from "../../src/sim/state";
@@ -99,7 +99,7 @@ describe("the log of a fight", () => {
       ),
     ).toEqual([
       "You fire 3 shots. They all miss.",
-      "2 shots hit. Nobody falls.",
+      "2 of your shots hit. Nobody falls.",
       "The Civil Apology fires on the crew. You have lost one hand.",
       "1 of the Civil Apology's 3 shots go through your sails: 7% worse.",
     ]);
@@ -118,6 +118,15 @@ describe("the log of a fight", () => {
   it("keeps the same key for a line as it grows", () => {
     const keys = (...notes: BattleNote[]) => logLines(having(...notes)).map((l) => l.key);
     expect(keys(step(0), step(0))).toEqual(keys(step(0)));
+  });
+
+  it("has the last thing that happened, and whose doing it was", () => {
+    expect(happened(having({ what: "round", round: 1 }))).toBeNull();
+    const last = happened(having(step(0), { what: "braced", who: 1 }, { what: "round", round: 2 }));
+    expect(last).toMatchObject({
+      side: "them",
+      text: "The crew of the Civil Apology gets down behind the rail.",
+    });
   });
 
   it("shows damage over the ship that took it", () => {

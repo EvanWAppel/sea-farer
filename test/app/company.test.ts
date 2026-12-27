@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Session } from "../../src/app/session";
+import { partedLine, stoodUpLine } from "../../src/app/talking";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../../src/content/fight-words";
 import { MARKET, NOTICE, REFUSED } from "../../src/content/text";
 import { type Game, type GameEvent, newGame } from "../../src/sim/game";
@@ -18,10 +19,6 @@ vi.mock("../../src/sim/game", async (original) => {
       sim.obey ? sim.obey(args[0]) : real.obey(...args),
   };
 });
-vi.mock("../../src/sim/boats", async (original) => ({
-  ...(await original<typeof import("../../src/sim/boats")>()),
-  boatsInSight: (game: Game) => game.boats,
-}));
 afterEach(() => {
   sim.obey = null;
 });
@@ -118,11 +115,13 @@ describe("company at sea", () => {
 
   it("puts words in the dialog that is open, not behind it", () => {
     const s = new Session(newGame("aside"));
-    meet(s.game, addBoat(s.game, "trader"));
+    const boat = addBoat(s.game, "trader");
+    const { id } = boat;
+    meet(s.game, boat);
     s.notices = [];
     const sold: GameEvent = { type: "sold", good: "timber", amount: 2, coin: 4 };
-    answer(s, { type: "talk" }, [{ type: "stood-up", boat: 0 }]);
-    expect(s.aside).toBe(MEETING.stoodUp);
+    answer(s, { type: "talk" }, [{ type: "stood-up", boat: id }]);
+    expect(s.aside).toBe(stoodUpLine(s.game, id));
     answer(s, { type: "talk" }, [sold]);
     expect(s.aside).toBe(MARKET.sold(2, "Timber", 4));
     answer(s, { type: "talk" }, [{ type: "refused", why: "no-coin" }]);
@@ -130,8 +129,46 @@ describe("company at sea", () => {
     expect(s.notices).toEqual([]);
 
     s.game.meeting = null;
-    answer(s, { type: "part" }, [{ type: "parted", boat: 0 }]);
-    expect(said(s)).toEqual([MEETING.parted]);
+    answer(s, { type: "part" }, [{ type: "parted", boat: id }]);
+    expect(said(s)).toEqual([partedLine(s.game, id)]);
+  });
+});
+
+describe("meetings, for real", () => {
+  it("answers a hail with a new opening, whatever was said to the last boat", () => {
+    const s = new Session(newGame("again"));
+    Object.assign(s.game.ship, { x: 3000, y: 0, anchored: false });
+    const boat = addBoat(s.game, "trader", { x: 3100, y: 0 });
+    s.aside = "something said earlier";
+    s.setSpeed(4);
+    s.order({ type: "hail", boat: boat.id });
+    expect(s.game.meeting?.boat).toBe(boat.id);
+    expect([s.aside, s.speed]).toEqual([null, 1]);
+  });
+
+  it("knows who is out of coin", () => {
+    const s = new Session(newGame("broke"));
+    const boat = addBoat(s.game, "trader", {}, { coin: 0 });
+    meet(s.game, boat);
+    s.game.ship.hold.timber = 3;
+    const sell = { type: "barter", way: "sell", good: "timber", amount: 1 } as const;
+    s.order(sell);
+    expect(s.aside).toBe(MEETING.broke);
+    s.game.ship.hold.timber = 0;
+    s.order(sell);
+    expect(s.aside).toBe(REFUSED.short);
+  });
+
+  it("says what they gave you once the meeting is over", () => {
+    const s = new Session(newGame("gave"));
+    Object.assign(s.game.ship, { gear: ["muskets"], hands: 5 });
+    const boat = addBoat(s.game, "trader", { hands: 1, rig: 50 }, { coin: 24 });
+    meet(s.game, boat);
+    s.notices = [];
+    s.order({ type: "demand" });
+    expect(s.game.meeting).toBeNull();
+    expect(said(s)).toHaveLength(1);
+    expect(said(s)[0]).toContain(MEETING.gotCoin(24));
   });
 });
 
@@ -174,19 +211,71 @@ describe("a fight, as shown", () => {
     expect([hurried.pending, hurried.scene?.fighters[0]?.rig]).toEqual([[], 70]);
   });
 
-  it("joins a fight with everything that has happened in it, and says who goes first", () => {
-    const s = new Session(newGame("joined"));
-    const boat = addBoat(s.game, "pirate");
-    meet(s.game, boat);
+  /** The real simulation, with a pirate that has just been told no. */
+  const refuse = (seed: string, tick = 0) => {
+    const game = newGame(seed);
+    Object.assign(game.ship, { x: 3000, y: 0, anchored: false, gear: ["muskets"], hands: 5 });
+    game.world.islands = game.world.islands.filter((i) => i.id === game.home);
+    game.world.sites = [];
+    game.world.ports = [];
+    game.tick = tick;
+    const boat = addBoat(game, "pirate", { x: 3150, y: 0, hands: 5 });
+    const s = new Session(meet(game, boat, { by: "them", toll: 9 }));
     s.setSpeed(4);
-    answer(
-      s,
-      { type: "attack" },
-      [{ type: "battle-joined", boat: boat.id, first: "you", start: [] }],
-      (g) => joinBattle(g, boat),
-    );
+    s.order({ type: "part" });
+    return { s, boat };
+  };
+
+  it("plays back the turn they take before you, from where everybody was", () => {
+    let hurt = 0;
+    for (let i = 0; i < 12; i++) {
+      const { s, boat } = refuse(`opening-${i}`);
+      const { scene } = s;
+      if (!scene) throw new Error("no fight");
+      expect(s.pending.length).toBeGreaterThan(0);
+      expect(s.speed).toBe(1);
+      expect(s.aside).toContain(BATTLE.first.them);
+      expect(scene.log).toEqual([]);
+      expect(scene.fighters.map((f) => [f.rig, f.hull, f.hands])).toEqual([
+        [100, 100, 5],
+        [100, 100, 5],
+      ]);
+      if (s.game.ship.rig < 100 || s.game.ship.hands < 5) hurt++;
+      s.showRest();
+      const real = s.game.battle;
+      expect(s.scene?.fighters.map(({ at, facing }) => ({ at, facing }))).toEqual(
+        real?.fighters.map(({ at, facing }) => ({ at, facing })),
+      );
+      expect(s.scene?.fighters[0]?.rig).toBeCloseTo(s.game.ship.rig);
+      expect(s.scene?.fighters[1]?.name).toBe(boat.name);
+      expect(s.scene?.log.filter((n) => n.what === "round")).toHaveLength(1);
+    }
+    // Or this has shown nothing about ships as they were.
+    expect(hurt).toBeGreaterThan(0);
+  });
+
+  it("goes straight to your turn when you attack", () => {
+    const s = new Session(newGame("joined"));
+    s.game.ship.gear = ["muskets"];
+    meet(s.game, addBoat(s.game, "pirate"));
+    s.order({ type: "attack" });
     expect([s.speed, s.aside, s.pending]).toEqual([1, BATTLE.first.you, []]);
-    expect(s.scene?.fighters).toHaveLength(2);
+    expect(s.scene?.fighters[0]?.moves).toBeGreaterThan(0);
+    expect(s.scene?.log).toEqual([{ what: "round", round: 1 }]);
+  });
+
+  it("says how it went when it is over before there was anything to show", () => {
+    const s = new Session(newGame("gone"));
+    const boat = addBoat(s.game, "pirate");
+    meet(s.game, boat, { by: "them", toll: 9 });
+    s.notices = [];
+    const joined: GameEvent = { type: "battle-joined", boat: boat.id, first: "them", start: [] };
+    const gone: GameEvent = { type: "battle-over", how: "they-fled" };
+    answer(s, { type: "part" }, [joined, note({ what: "fled", who: 1 }), gone], (g) => {
+      g.meeting = null;
+    });
+    expect([s.scene, s.ended, s.pending]).toEqual([null, null, []]);
+    expect(said(s)).toEqual([BATTLE.over["they-fled"]]);
   });
 
   it("keeps a lost fight on show until you have seen it, then says where you washed up", () => {

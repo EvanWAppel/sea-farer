@@ -6,6 +6,7 @@ import { BATTLE } from "../../content/fight-words";
 import { angleOf, arcs, coastPath, cornersOf, outlinePath, polygon } from "../../render/hexes";
 import type { Reach } from "../../sim/battle";
 import { type Hex, hexesWithin, hexPoint, sameHex } from "../../sim/hex";
+import type { Side } from "../../sim/state";
 import { Vessel } from "./Vessel";
 
 /** Somewhere the player is thinking of sailing to. */
@@ -30,8 +31,17 @@ interface Props {
 const SEA = hexesWithin(FIELD.radius);
 const GRID = SEA.map((h) => polygon(cornersOf(h))).join("");
 const EDGE = outlinePath(SEA);
-const VIEW = "-6.75 -5.95 13.5 11.9";
+/** The whole map and a little water: rows are closer together than columns, but have points. */
+const WIDE = FIELD.radius * 2 + 1.3;
+const HIGH = (FIELD.radius * 2 * Math.sqrt(3)) / 2 + 1.5;
+const VIEW = `${-WIDE / 2} ${-HIGH / 2} ${WIDE} ${HIGH}`;
 const ARCS = arcs(MUSKETS.range);
+/** The hex under a ship, in its side's colour. */
+const UNDER = polygon(cornersOf({ q: 0, r: 0 }, 0.9));
+const glideTo = (at: Hex) => {
+  const { x, y } = hexPoint(at);
+  return `translate(${x}px, ${y}px)`;
+};
 /** A few overlapping puffs. */
 const SMOKE = [
   [0, 0, 0.3],
@@ -97,11 +107,23 @@ export function Field({ scene, live, places, plan, onPlan, onSail }: Props) {
         />
       ))}
       {scene.fighters.map(
+        ({ side, boat, at, out }) =>
+          out === null && (
+            <path
+              key={boat ?? "you"}
+              class="under"
+              data-side={side}
+              d={UNDER}
+              style={{ transform: glideTo(at) }}
+            />
+          ),
+      )}
+      {scene.fighters.map(
         (ship, i) =>
           ship.out !== "fled" && (
             <g key={ship.boat ?? "you"} data-testid={i === 0 ? "you" : "them"}>
               <Vessel ship={ship} at={ship.at} facing={ship.facing} windTo={windTo} />
-              <Label at={ship.at} text={ship.name ?? BATTLE.you} />
+              <Label at={ship.at} side={ship.side} text={ship.name ?? BATTLE.you} />
             </g>
           ),
       )}
@@ -114,10 +136,9 @@ export function Field({ scene, live, places, plan, onPlan, onSail }: Props) {
   );
 }
 
-function Label({ at, text }: { at: Hex; text: string }) {
-  const { x, y } = hexPoint(at);
+function Label({ at, side, text }: { at: Hex; side: Side; text: string }) {
   return (
-    <text class="label" style={{ transform: `translate(${x}px, ${y}px)` }} y="0.7">
+    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.75">
       {text}
     </text>
   );
