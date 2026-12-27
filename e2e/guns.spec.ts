@@ -310,8 +310,18 @@ test("a ship that went down with its bosun isn't then called short of hands", as
 const leaveAtOnce = (page: Page) =>
   page.evaluate(async () => {
     const find = () => document.querySelector<HTMLElement>(".over button.primary");
-    while (!find()) await new Promise(requestAnimationFrame);
-    find()?.click();
+    // Not a frame later: on a busy machine, that can be longer than clicks are held back for.
+    await new Promise<void>((done) => {
+      const look = () => {
+        if (!find()) return;
+        seen.disconnect();
+        find()?.click();
+        done();
+      };
+      const seen = new MutationObserver(look);
+      seen.observe(document.body, { childList: true, subtree: true });
+      look();
+    });
     await new Promise((done) => setTimeout(done, 100));
     return find() !== null;
   });
