@@ -73,8 +73,18 @@ export const YARD = {
   fitted: "Fitted",
   bare: "Nothing",
   change: "Change to it",
-  changeAbout: (called: string) =>
-    `Everyone comes along, with what cargo fits. The ${called} stays here.`,
+  /** What stays in the ship that is left: hands there is no berth for, and cargo there is no room for. */
+  changeAbout: (called: string, left: number, cargo: number) => {
+    const stays = [
+      ...(left > 0 ? [hands(left)] : []),
+      ...(cargo > 0 ? [`${cargo} of the cargo by weight`] : []),
+    ];
+    return stays.length === 0
+      ? `Everyone and everything comes along. The ${called} stays here.`
+      : `${start(stays.join(" and "))} would stay here, in the ${called}.`;
+  },
+  changeShort: (has: number, needs: number) =>
+    `It wants ${needs} hands to sail as it should, and would have ${has}.`,
   sell: "Sell it",
   sellAbout: (n: number) => `They will give you ${coin(n)}`,
   sellSure: (n: number) => `Sell it for ${coin(n)}`,
@@ -99,11 +109,12 @@ export const FIGURES = {
   turn: { name: "Turning", says: (n: number) => `${Math.round(n)}° a second` },
   room: { name: "Carries", says: (n: number) => `${Math.round(n)} by weight` },
   least: { name: "Hands it needs", says: (n: number) => `${n}` },
-  most: { name: "Hands it has room for", says: (n: number) => `${n}` },
+  /** With the least it needs, so it goes right after that. */
   eats: {
     name: "Eats a day, with that many",
     says: (n: number) => `${n.toFixed(1)} provisions`,
   },
+  most: { name: "Hands it has room for", says: (n: number) => `${n}` },
   tough: {
     name: "Toughness",
     says: (n: number) => (n === 1 ? "a skiff's" : `${n} times a skiff's`),
@@ -141,7 +152,7 @@ export const FITTING = {
   toLocker: "Will wait in the locker.",
   /** What a fitting does for the hold and the bunks. */
   room: (n: number) => `carries ${n} more`,
-  berths: (n: number) => `has room for ${n} more hands`,
+  berths: (n: number) => `has room for ${n === 1 ? "one more hand" : `${n} more hands`}`,
   but: "But",
   goods: "Goods",
 } as const;
@@ -283,7 +294,9 @@ export const CREW_WORDS = {
   payOff: "Pay off",
   payOffName: (name: string) => `Pay off ${name}`,
   seeking: "Looking for a berth",
-  nobody: "Nobody here is looking for a berth. Somebody will be, in a few days.",
+  nobody: "Nobody here is looking for a berth. Another day, somebody may be.",
+  /** With one of everybody aboard. */
+  allFound: "Nobody here is looking for a berth. You have one of everybody already.",
   notHere: "Nobody comes here looking for a berth. They wait in ports with a market.",
   signOn: "Sign on",
   signOnName: (name: string) => `Sign on ${name}`,
@@ -333,6 +346,8 @@ export const FLEET_NOTICE = {
 
 type Why = keyof typeof REFUSED;
 
+const NO_BERTHS = "It hasn't berths for everyone aboard who has a name, and they won't share.";
+
 /** Refusals that need other words than the usual ones, by the order that was refused. */
 export const BARS = {
   craft: { short: "The workshop hasn't enough here to make that with." },
@@ -342,13 +357,13 @@ export const BARS = {
   },
   "build-ship": {
     busy: "There is a hull on the slip already. They won't build one on top of the other.",
-    "no-room": "Every berth here is taken. Sell a ship, or sail one somewhere else.",
+    "no-room": "Every berth here is taken. Sell a ship to free one.",
     short: "There isn't enough here to build one with.",
     "no-yard": "Too big to build here. It takes an island of yours with a harbour and a shipyard.",
   },
   "take-ship": {
     "not-now": "It isn't ready to go anywhere yet.",
-    "no-hands": "It hasn't berths for everyone aboard who has a name, and they won't share.",
+    "no-hands": NO_BERTHS,
   },
   "sell-ship": {
     "not-now":
@@ -374,6 +389,7 @@ export const BARS = {
   },
   dismiss: { "no-hands": "Nobody can be spared: the last hands aboard have to stay." },
   station: { "no-hands": "There is nobody to spare for that, or no berth to put them in." },
+  commandeer: { "no-hands": NO_BERTHS },
   spoils: {
     "no-hands": "You can't spare the hands to sail it. People with names stay with you.",
     "no-room": "Every harbour of yours is full. Sell a ship to make room.",

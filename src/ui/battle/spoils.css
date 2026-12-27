@@ -5,6 +5,17 @@
   column-gap: 1.8rem;
 }
 
+/* A small window, or large text: what comes of a choice goes under the choices. */
+@container battle (max-width: 56rem) {
+  .modal.spoils {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.spoils .sides {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
 .spoils > header {
   grid-column: 1 / -1;
 }
@@ -94,7 +105,7 @@
   padding: 0;
   margin-top: 0.5rem;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0.35rem 1.5rem;
 }
 

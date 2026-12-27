@@ -3,7 +3,6 @@ import { hiring } from "../../app/prices";
 import { barWords } from "../../app/trial";
 import { CREW_WORDS } from "../../content/fleet-words";
 import { PORT_WORDS } from "../../content/ports";
-import { portHere } from "../../sim/port";
 import { Choice } from "../Choice";
 import { Press } from "../Press";
 import type { Section } from "./section";
@@ -11,7 +10,7 @@ import type { Section } from "./section";
 /** Who is aboard: people with names, whoever would like to be one, and the other hands. */
 export function Crew({ game, order }: Section) {
   const report = crewReport(game);
-  const { hands, least, most, people, wages, eats, seeking } = report;
+  const { hands, least, most, people, wages, eats, seeking, nobody } = report;
   const hire = hiring(game);
   const noneToSpare = barWords(game, { type: "dismiss", role: null });
   return (
@@ -54,7 +53,7 @@ export function Crew({ game, order }: Section) {
               />
             </ul>
           ) : (
-            <p>{portHere(game) ? CREW_WORDS.nobody : CREW_WORDS.notHere}</p>
+            <p>{nobody}</p>
           )}
         </section>
         <section aria-label={CREW_WORDS.hands}>
