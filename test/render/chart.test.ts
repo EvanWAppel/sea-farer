@@ -2,37 +2,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { type Game, newGame } from "../../src/sim/game";
-
-/** A path that remembers how it was drawn, so two charts can be compared without a browser. */
-class FakePath {
-  ops: string[] = [];
-}
-for (const name of ["moveTo", "lineTo", "quadraticCurveTo", "closePath"])
-  Object.assign(FakePath.prototype, {
-    [name](this: FakePath, ...args: number[]) {
-      this.ops.push(`${name}(${args})`);
-    },
-  });
-
-const show = (v: unknown) => (v instanceof FakePath ? v.ops.join(";") : String(v));
+import { FakePath, fakeCanvas } from "../helpers/canvas";
 
 /** Everything drawn for one view of a game, in order. */
 function drawing(game: Game, zoom: number, open: number): string[] {
-  const log: string[] = [];
-  const ctx = new Proxy({} as Record<string, unknown>, {
-    get: (_, name) =>
-      name === "createRadialGradient"
-        ? (...at: number[]) => ({ addColorStop: (...c: unknown[]) => log.push(`stop ${at} ${c}`) })
-        : (...args: unknown[]) => log.push(`${String(name)}(${args.map(show)})`),
-    set: (_, name, value) => {
-      if (typeof value !== "object") log.push(`${String(name)}=${value}`);
-      return true;
-    },
-  });
-  drawChart(ctx as unknown as CanvasRenderingContext2D, prepareChart(game.world), {
+  const { ctx, log } = fakeCanvas();
+  drawChart(ctx, prepareChart(game.world), {
     camera: viewFor(game.ship, zoom, open, 1280, 800),
     ship: game.ship,
     wake: [],
+    boats: game.boats,
     game,
     dpr: 1,
   });

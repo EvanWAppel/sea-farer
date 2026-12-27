@@ -51,14 +51,19 @@ export const HUD = {
 export const SHIP = {
   title: "Your ship",
   hull: "Hull",
+  sails: "Sails",
   hold: "Hold",
   crew: "Crew",
+  coin: (n: number) => `${n} coin`,
+  short: "short-handed",
+  shortAbout: (needs: number) => `It wants ${needs} hands to sail as it should.`,
   hands: (n: number) => (n === 1 ? "one hand" : `${n} hands`),
   food: "Food",
   foodFor: (days: number) =>
     days < 1 ? "under a day" : days < 2 ? "about a day" : `about ${Math.floor(days)} days`,
   hungry: "None. Everyone is slow about it.",
   muskets: (n: number) => `${n} muskets`,
+  armed: "armed",
   patch: "Patch it",
   patchCost: (n: number) => `${n} timber, boat stopped`,
   drop: (good: string) => `Throw one ${good.toLowerCase()} overboard`,
@@ -70,6 +75,14 @@ export const SHIP = {
     [35, "Sprung a plank"],
     [15, "Holed: taking on water"],
     [0, "Mostly sea"],
+  ],
+  /** The sails and rigging, the same way. */
+  rigWords: [
+    [95, "Sound"],
+    [75, "Patched"],
+    [50, "Torn, and loud about it"],
+    [25, "In ribbons"],
+    [0, "Mostly rope"],
   ],
   empty: "Nothing aboard.",
 } as const;
@@ -88,6 +101,7 @@ export const SITE = {
   stop: "Stop work",
   home: "Home port",
   homeAbout: "It is where you left it.",
+  portAbout: "It has a harbour, a price for most things, and an opinion of your boat.",
   arrive: (trade: string) => `${trade}: this is the place.`,
   ashore: "Go ashore",
 } as const;
@@ -127,9 +141,39 @@ export const PORT = {
   sound: "The hull is sound.",
   hire: "Sign on a hand",
   hireCost: (n: number) => `${n} provisions, and they will want feeding`,
-  crewFull: "A skiff has no room for more.",
+  crewFull: "The ship has no room for more.",
   settle: "Settle",
   leave: "Back aboard",
+} as const;
+
+/** Ports that aren't yours. */
+export const MARKET = {
+  waits: "Nobody here has heard of you. It is a good start.",
+  /** Until somebody says something. */
+  quiet: "A man in the doorway is counting your masts. He seems satisfied with the total.",
+  title: "Market",
+  coin: (n: number) => `You have ${n} coin.`,
+  hold: (used: number, room: number) => `Hold: ${used} / ${room}`,
+  good: "Good",
+  theirs: "Theirs",
+  yours: "Aboard",
+  buy: "Buy",
+  sell: "Sell",
+  one: (coin: number) => `1 for ${coin}`,
+  most: (n: number, coin: number) => `${n} for ${coin}`,
+  /** Plenty of it here, or none to speak of. */
+  cheap: "cheap",
+  dear: "dear",
+  repair: (coin: number) => `Make good for ${coin} coin`,
+  repairAbout: "Hull and sails, by people who have seen worse and will say so.",
+  sound: "There is nothing wrong with the ship that they can fix.",
+  hire: (coin: number) => `Sign on a hand for ${coin} coin`,
+  hireAbout: "They have their own hat. They will want feeding.",
+  cantAfford: (n: number) => `You are ${n} coin short.`,
+  bought: (n: number, good: string, coin: number) =>
+    `Bought ${n} ${good.toLowerCase()} for ${coin} coin.`,
+  sold: (n: number, good: string, coin: number) =>
+    `Sold ${n} ${good.toLowerCase()} for ${coin} coin.`,
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
@@ -137,7 +181,8 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["A / D", "Steer"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
-  ["F", "Go ashore, at home"],
+  ["F", "Go ashore, in port"],
+  ["H", "Hail a boat alongside"],
   ["P", "Patch the hull"],
   ["Space", "Pause"],
   ["1 2 3", "Speed"],
@@ -155,9 +200,9 @@ export const NOTICE = {
   cracked: (island: string) =>
     `You have found ${island} at speed. Some of the hull has decided to stay there.`,
   holed: "The hull is holed and the sea is coming in. Patch it, or get home while there is a boat.",
-  sunk:
-    "The ship goes down, politely. You wash up at home, in a different boat. The stores are as you " +
-    "left them.",
+  sunk: (place: string) =>
+    `The ship goes down, politely. You wash up at ${place}, in a different boat. The stores at home ` +
+    "are as you left them.",
   hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
   /** By how bad it is. */
   rim: {
@@ -181,9 +226,16 @@ export const NOTICE = {
   anchorDragged:
     "The anchor finds nothing willing to be held on to. The current is too strong here.",
   entered: (region: string) => `Now entering ${region}.`,
-  lost:
-    "You go over the edge. The view is remarkable. Some time later you wash up at home, in a " +
+  lost: (place: string) =>
+    `You go over the edge. The view is remarkable. Some time later you wash up at ${place}, in a ` +
     "different boat, and nobody wants to discuss it.",
+  /** After losing a fight. */
+  beaten: (place: string) =>
+    `You wash up at ${place}. Somebody there had a boat they weren't using, and you have not asked ` +
+    "why. The stores at home are as you left them.",
+  home: "home",
+  chased: (boat: string) =>
+    `The ${boat} has changed course to match yours. They are flying a very long flag about it.`,
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
   savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
 } as const;

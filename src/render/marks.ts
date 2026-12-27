@@ -1,10 +1,9 @@
 import type { SiteKind } from "../content/sites";
 import { TAU } from "../sim/geometry";
+import { GLOW, INK, RED } from "./ink";
 
-const INK = "#2b3a42";
-const RED = "#b5482f";
-const GLOW = "#1f9e96";
-const PAPER = "#fbf4e0";
+/** Lighter than the sea around them, so symbols stand out. */
+const LABEL = "#fbf4e0";
 
 /** Chart symbols for places to work, drawn about the origin in a space 20 units across. */
 const SYMBOLS: Record<SiteKind, (ctx: CanvasRenderingContext2D, time: number) => void> = {
@@ -118,7 +117,7 @@ export function drawSite(
     ctx.stroke();
   }
   ctx.globalAlpha = shut || bare ? 0.55 : 1;
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = LABEL;
   ctx.strokeStyle = INK;
   ctx.beginPath();
   ctx.arc(0, 0, 12, 0, TAU);
@@ -143,4 +142,34 @@ export function drawFlag(ctx: CanvasRenderingContext2D, x: number, y: number, co
   ctx.fill();
   ctx.fillStyle = INK;
   ctx.fillRect(x - 1, y - 21, 2, 21);
+}
+
+/** An anchor: somewhere with a harbour that will have you. */
+export function drawHarbour(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.lineCap = "round";
+  // Once wide in the paper's colour, then in ink, so it reads over coast and contour alike.
+  for (const [colour, width] of [
+    [LABEL, 5],
+    [INK, 1.6],
+  ] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(0, -6, 2.2, 0, TAU);
+    ctx.stroke();
+    line(ctx, [0, -3.8], [0, 7]);
+    line(ctx, [-3.6, -1.4], [3.6, -1.4]);
+    ctx.beginPath();
+    ctx.arc(0, 1, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
 }

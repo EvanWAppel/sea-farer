@@ -1,0 +1,163 @@
+/* Choices with consequences, two ships side by side, and tables of goods with prices. */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.state + .choices {
+  margin-top: 0.8rem;
+}
+
+.choice {
+  display: grid;
+  gap: 0.1rem;
+  align-content: center;
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  line-height: 1.2;
+}
+
+.choice > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.choice small {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.choice[aria-disabled="true"] {
+  cursor: default;
+  border-color: rgb(43 58 66 / 35%);
+  color: rgb(43 58 66 / 62%);
+}
+
+.choice[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+.choice.primary[aria-disabled="true"] {
+  background: transparent;
+}
+
+kbd {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0 0.3rem;
+  border: 1px solid currentcolor;
+  border-radius: 3px;
+  opacity: 0.7;
+}
+
+.said {
+  font-style: italic;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--glow);
+  background: rgb(255 250 240 / 65%);
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.sides h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+.sides h3 em {
+  font-weight: 400;
+}
+
+.modal.meeting,
+.modal.spoils {
+  width: min(42rem, calc(100% - 2rem));
+  gap: 1rem;
+}
+
+.meeting h2,
+.spoils h2 {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.meeting h2:focus {
+  outline: 0;
+}
+
+.meeting .choices {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.meeting .choice:last-child {
+  grid-column: span 2;
+}
+
+.meeting .toll {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.deals {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.deals th,
+.deals td {
+  padding: 0.15rem 0.4rem;
+  text-align: left;
+  font-weight: 400;
+}
+
+.deals thead th {
+  font-size: 0.85rem;
+  border-bottom: 1px solid rgb(43 58 66 / 35%);
+}
+
+.deals th em {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.deals .cheap {
+  color: var(--glow);
+}
+
+.deals .dear {
+  color: var(--red);
+}
+
+.deal {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.deal button {
+  padding: 0.1rem 0.4rem;
+  font-size: 0.9rem;
+  min-width: 4.6rem;
+  white-space: nowrap;
+}
+
+.deals tr > :first-child {
+  padding-left: 0;
+}
+
+.port .purse {
+  display: flex;
+  justify-content: space-between;
+}

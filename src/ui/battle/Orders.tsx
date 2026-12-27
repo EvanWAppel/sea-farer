@@ -1,0 +1,67 @@
+import { type Order, wayBy } from "../../app/orders";
+import { BATTLE } from "../../content/fight-words";
+import type { Reach } from "../../sim/battle";
+import type { Step } from "../../sim/state";
+import { Choice } from "../Choice";
+
+/** Moving one step at a time, by key and by button. */
+export const STEPS: readonly { step: Step; key: string; code: string }[] = [
+  { step: "port", key: "Q", code: "KeyQ" },
+  { step: "ahead", key: "W", code: "KeyW" },
+  { step: "starboard", key: "E", code: "KeyE" },
+];
+
+interface Props {
+  orders: readonly Order[];
+  reach: readonly Reach[];
+  /** Whether it is the player's turn, and nothing is still playing back. */
+  live: boolean;
+  /** Movement that ending the turn now would waste. */
+  unused: number;
+  onOrder: (order: Order) => void;
+  onSail: (way: Reach) => void;
+  onEnd: () => void;
+}
+
+/** Everything that can be done this turn, each with its key and what it would come to. */
+export function Orders({ orders, reach, live, unused, onOrder, onSail, onEnd }: Props) {
+  return (
+    <section class="orders" aria-label={BATTLE.orders} data-live={live}>
+      <div class="steps">
+        {STEPS.map(({ step, key }) => {
+          const way = wayBy(reach, step);
+          return (
+            <Choice
+              key={step}
+              name={BATTLE[step]}
+              hotkey={key}
+              says={way ? BATTLE.cost(way.cost) : BATTLE.noWay}
+              can={live && way !== null}
+              onChoose={() => way && onSail(way)}
+            />
+          );
+        })}
+      </div>
+      <div class="acts">
+        {orders.map((o) => (
+          <Choice
+            key={o.id}
+            name={o.name}
+            hotkey={o.key}
+            says={o.says}
+            can={live && o.can}
+            onChoose={() => onOrder(o)}
+          />
+        ))}
+        <Choice
+          name={BATTLE.end}
+          hotkey="Space"
+          says={unused > 0 ? BATTLE.endWith(unused) : BATTLE.endDoes}
+          can={live}
+          primary
+          onChoose={onEnd}
+        />
+      </div>
+    </section>
+  );
+}

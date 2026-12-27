@@ -1,32 +1,24 @@
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
-import { HUD, KEYS } from "../content/text";
+import { HUD } from "../content/text";
 import { windAt } from "../sim/fields";
 import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { inPort } from "../sim/port";
 import { offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
-import { Modal } from "./Modal";
-import { Port } from "./Port";
+import { BoatCard } from "./BoatCard";
+import { Harbour } from "./Harbour";
 import { ShipCard } from "./ShipCard";
-import { SiteCard } from "./SiteCard";
-
-/** What has been opened over the sea, if anything. The world waits meanwhile. */
-export type Screen = "menu" | "port" | null;
 
 interface Props {
   session: Session;
   chartOpen: boolean;
-  screen: Screen;
-  /** Why the game isn't being saved, if it isn't. */
-  problem: string | null;
   onChart: () => void;
-  onScreen: (screen: Screen) => void;
+  onMenu: () => void;
+  onPort: () => void;
   onOrder: (command: Command) => void;
   onSpeed: (speed: Speed) => void;
-  onExport: () => void;
-  onLeave: () => void;
 }
 
 /** Where the wind is coming from, in words. */
@@ -36,7 +28,7 @@ function wordsUpTo(degrees: number, noSail: number): string {
 }
 
 export function Hud(props: Props) {
-  const { session, chartOpen, screen } = props;
+  const { session, chartOpen } = props;
   const { game } = session;
   const { ship } = game;
   const wind = windAt(game.world.wind, ship, secondsOf(game));
@@ -87,7 +79,7 @@ export function Hud(props: Props) {
           <button type="button" onClick={props.onChart}>
             {chartOpen ? HUD.closeMap : HUD.map}
           </button>
-          <button type="button" onClick={() => props.onScreen("menu")}>
+          <button type="button" onClick={props.onMenu}>
             {HUD.menu}
           </button>
         </nav>
@@ -152,14 +144,12 @@ export function Hud(props: Props) {
             </dd>
           </dl>
         </div>
-        <SiteCard session={session} onPort={() => props.onScreen("port")} />
+        <div class="here">
+          <BoatCard session={session} order={props.onOrder} />
+          <Harbour session={session} onPort={props.onPort} />
+        </div>
         <ShipCard session={session} />
       </footer>
-
-      {screen === "menu" && <Menu {...props} />}
-      {screen === "port" && (
-        <Port session={session} order={props.onOrder} onLeave={() => props.onScreen(null)} />
-      )}
     </div>
   );
 }
@@ -169,23 +159,4 @@ function wedge(degrees: number): string {
   const a = (degrees * Math.PI) / 180;
   const [x, y] = [45 * Math.sin(a), -45 * Math.cos(a)];
   return `M0 0 L${-x} ${y} A45 45 0 0 1 ${x} ${y} Z`;
-}
-
-function Menu({ session, problem, onScreen, onExport, onLeave }: Props) {
-  return (
-    <Modal label={HUD.menu} class="menu" onClose={() => onScreen(null)}>
-      <h2>{session.game.seed}</h2>
-      {problem && <p role="alert">{problem}</p>}
-      <dl>{KEYS.map(([key, does]) => [<dt key={key}>{key}</dt>, <dd key={does}>{does}</dd>])}</dl>
-      <button type="button" class="primary" data-first onClick={() => onScreen(null)}>
-        {HUD.resume}
-      </button>
-      <button type="button" onClick={onExport}>
-        {HUD.save}
-      </button>
-      <button type="button" onClick={onLeave}>
-        {problem ? HUD.abandon : HUD.quit}
-      </button>
-    </Modal>
-  );
 }

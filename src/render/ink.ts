@@ -1,0 +1,12 @@
+/** The chart's colours, shared by everything drawn on it. */
+export const INK = "#2b3a42";
+export const PAPER = "#efe4c9";
+export const LAND = "#f6ebcf";
+export const RED = "#b5482f";
+export const GLOW = "#1f9e96";
+export const FOAM = "#f4fbf6";
+export const SPACE = "#10181d";
+export const CLOTH = "#fffaf0";
+export const RED_CLOTH = "#e9b9a6";
+export const DECK = "#d9b98a";
+export const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';

@@ -1,28 +1,37 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
-import { Session, type Speed } from "../app/session";
+import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { NOTICE, REFUSED } from "../content/text";
-import { viewFor } from "../render/camera";
-import { drawChart, prepareChart } from "../render/chart";
+import { boatInReach } from "../sim/boats";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { inPort } from "../sim/port";
-import { Hud, type Screen } from "./Hud";
+import { Battle } from "./battle/Battle";
+import { Chart, type View, ZOOM, zoomBy } from "./Chart";
+import "./dealing.css";
+import { Hud } from "./Hud";
+import { Meeting } from "./Meeting";
+import { Menu } from "./Menu";
+import { Port } from "./port/Port";
 
-const ZOOM = { start: 0.62, min: 0.2, max: 1.6 };
+/** What has been opened over the sea, if anything. The world waits meanwhile. */
+type Screen = "menu" | "port" | null;
+
 const HUD_MS = 100;
 const AUTOSAVE_MS = 10_000;
-/** Seconds for the chart to open or close. */
-const CHART_SECONDS = 0.45;
+
+/** Whatever is open, given a key: true if it was for that. */
+export type KeyTaker = (e: KeyboardEvent) => boolean;
 
 export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
   const session = useMemo(() => new Session(game), [game]);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
-  const view = useRef({ zoom: ZOOM.start, chart: false, open: 0 });
+  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
+  /** The fight's own keys, while there is one. */
+  const fightKeys = useRef<KeyTaker | null>(null);
 
   const owner = useRef<string | null>(null);
-  /** Why the game isn't being saved, if it isn't. A ref too, as the frame loop outlives a render. */
+  /** Why the game isn't being saved, if it isn't. A ref too, as the key handlers outlive a render. */
   const [problem, setProblem] = useState<string | null>(null);
   const told = useRef<string | null>(null);
 
@@ -42,11 +51,14 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   };
   const show = (next: Screen) => {
     session.held = next !== null;
+    session.aside = null;
     save();
     setScreen(next);
   };
   const order = (command: Command) => {
     session.order(command);
+    // No time passes in a meeting or a fight, so the autosave below won't come round.
+    if (session.scene || command.type === "part" || command.type === "spoils") save();
     refresh(undefined);
   };
   const toggleChart = () => {
@@ -59,66 +71,28 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     save();
   }, [session]);
 
-  // The frame loop.
-  useEffect(() => {
-    const el = canvas.current;
-    const ctx = el?.getContext("2d");
-    if (!el || !ctx) throw new Error("this browser has no 2D canvas");
-    const art = prepareChart(session.game.world);
-    let last = performance.now();
-    let sinceHud = 0;
-    let sinceSave = 0;
-    let id = requestAnimationFrame(function frame(now) {
-      id = requestAnimationFrame(frame);
-      const ms = now - last;
-      last = now;
-      session.frame(ms);
+  const since = useRef({ hud: 0, save: 0 });
+  const onFrame = (ms: number) => {
+    const s = since.current;
+    s.hud += ms;
+    s.save += ms;
+    if (s.hud > HUD_MS) {
+      s.hud = 0;
+      refresh(undefined);
+    }
+    if (s.save > AUTOSAVE_MS && !session.paused) {
+      s.save = 0;
+      save();
+    }
+  };
 
-      const v = view.current;
-      const change = ms / 1000 / CHART_SECONDS;
-      v.open = Math.min(1, Math.max(0, v.open + (v.chart ? change : -change)));
-      const dpr = window.devicePixelRatio || 1;
-      const { clientWidth: width, clientHeight: height } = el;
-      if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
-        el.width = Math.round(width * dpr);
-        el.height = Math.round(height * dpr);
-      }
-      const ship = session.shipNow();
-      const eased = v.open * v.open * (3 - 2 * v.open);
-      drawChart(ctx, art, {
-        camera: viewFor(ship, v.zoom, eased, width, height),
-        ship,
-        wake: session.wake,
-        game: session.game,
-        dpr,
-      });
-
-      sinceHud += ms;
-      sinceSave += ms;
-      if (sinceHud > HUD_MS) {
-        sinceHud = 0;
-        refresh(undefined);
-      }
-      if (sinceSave > AUTOSAVE_MS && !session.paused) {
-        sinceSave = 0;
-        save();
-      }
-    });
-    return () => cancelAnimationFrame(id);
-  }, [session]);
-
-  // Keys, zoom, and saving when the page goes away. Ready before the first paint, so no key is missed.
+  // Keys, and saving when the page goes away. Ready before the first paint, so no key is missed.
   useLayoutEffect(() => {
     const held = new Set<string>();
     const steer = () => {
       const left = held.has("KeyA") || held.has("ArrowLeft");
       const right = held.has("KeyD") || held.has("ArrowRight");
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
-    };
-    const zoomBy = (factor: number) => {
-      const v = view.current;
-      if (v.chart) return;
-      v.zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, v.zoom * factor));
     };
     const press: Record<string, () => void> = {
       KeyW: () => session.trimSail(1),
@@ -136,21 +110,36 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         if (inPort(session.game)) show("port");
         else session.notify(REFUSED["not-in-port"]);
       },
+      KeyH: () => {
+        const boat = boatInReach(session.game);
+        if (boat) order({ type: "hail", boat: boat.id });
+        else session.notify(REFUSED["too-far"]);
+      },
       KeyM: toggleChart,
-      Equal: () => zoomBy(1.2),
-      Minus: () => zoomBy(1 / 1.2),
+      Equal: () => zoomBy(view.current, 1.2),
+      Minus: () => zoomBy(view.current, 1 / 1.2),
     };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (screen === null && session.scene && fightKeys.current?.(e)) {
+        e.preventDefault();
+        return;
+      }
       if (e.code === "Escape") {
-        e.preventDefault(); // or the browser closes the menu as well
-        if (!e.repeat) show(screen === null ? "menu" : null);
+        e.preventDefault(); // or the browser closes the dialog as well
+        if (e.repeat) return;
+        const { meeting, battle } = session.game;
+        if (meeting) {
+          // Leaving is refusing when they want paying, and that shouldn't be done by reflex.
+          if (meeting.toll === null) order({ type: "part" });
+        } else if (screen !== null) show(null);
+        else if (battle?.stage !== "spoils") show("menu");
         return;
       }
       if (screen === "port" && e.code === "KeyF" && !e.repeat) show(null);
-      if (screen !== null) return;
+      if (screen !== null || session.game.meeting || session.scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
       if (steering.test(e.code)) {
@@ -167,20 +156,18 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       if (held.delete(e.code)) steer();
     };
     const letGo = () => {
+      if (held.size === 0) return;
       held.clear();
       steer();
     };
-    const wheel = (e: WheelEvent) => zoomBy(Math.exp(-e.deltaY * 0.0015));
     const hidden = () => {
       if (document.visibilityState === "hidden") save();
     };
-    const el = canvas.current;
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", letGo);
     window.addEventListener("pagehide", save);
     document.addEventListener("visibilitychange", hidden);
-    el?.addEventListener("wheel", wheel, { passive: true });
     return () => {
       letGo();
       window.removeEventListener("keydown", down);
@@ -188,37 +175,59 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       window.removeEventListener("blur", letGo);
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", hidden);
-      el?.removeEventListener("wheel", wheel);
     };
   }, [session, screen]);
 
+  const { meeting } = game;
+  const open = screen !== null || meeting !== null || game.battle?.stage === "spoils";
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: only lets go of buttons clicked by mouse
-    // biome-ignore lint/a11y/useKeyWithClickEvents: only lets go of buttons clicked by mouse
     <div
       class="sea"
-      onClick={(e) => {
+      onClickCapture={(e) => {
         // A mouse click leaves focus on the button, where the next Space would press it again.
+        // Let go before the button acts, or a dialog it opens would hand the focus back on closing.
         // Clicks made with the keyboard have no detail, and keep their focus.
-        if (e.detail > 0 && screen === null && document.activeElement instanceof HTMLElement)
+        if (e.detail > 0 && !open && document.activeElement instanceof HTMLElement)
           document.activeElement.blur();
       }}
     >
-      <canvas ref={canvas} />
-      <Hud
-        session={session}
-        chartOpen={view.current.chart}
-        screen={screen}
-        problem={problem}
-        onChart={toggleChart}
-        onScreen={show}
-        onOrder={order}
-        onSpeed={(s: Speed) => session.setSpeed(s)}
-        onExport={() => downloadSave(session.game, dayOf(session.game))}
-        onLeave={() => {
-          if (problem || save()) onLeave();
-        }}
-      />
+      {session.scene ? (
+        <Battle
+          session={session}
+          scene={session.scene}
+          keys={fightKeys}
+          covered={screen !== null}
+          order={order}
+          refresh={() => refresh(undefined)}
+          onMenu={() => show("menu")}
+        />
+      ) : (
+        <>
+          <Chart session={session} view={view} onFrame={onFrame} />
+          <Hud
+            session={session}
+            chartOpen={view.current.chart}
+            onChart={toggleChart}
+            onMenu={() => show("menu")}
+            onPort={() => show("port")}
+            onOrder={order}
+            onSpeed={(speed) => session.setSpeed(speed)}
+          />
+          {meeting && <Meeting session={session} meeting={meeting} order={order} />}
+          {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
+        </>
+      )}
+      {screen === "menu" && (
+        <Menu
+          name={game.seed}
+          problem={problem}
+          onClose={() => show(null)}
+          onExport={() => downloadSave(game, dayOf(game))}
+          onLeave={() => {
+            if (problem || save()) onLeave();
+          }}
+        />
+      )}
     </div>
   );
 }
