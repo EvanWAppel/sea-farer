@@ -219,6 +219,7 @@ describe("the rim warning", () => {
       speed,
     });
     world.islands = world.islands.filter((i) => i.id === s.game.home);
+    world.ports = [];
     world.sites = [];
     Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     world.wind.heading = out + (windOff * Math.PI) / 180 - windAt(world.wind, ship, 0).to;

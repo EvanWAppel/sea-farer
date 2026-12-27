@@ -168,6 +168,7 @@ describe("pushing your luck", () => {
     // Just this site and its island, and nearly at the last warning: nothing else matters here.
     const { world, home } = start.game;
     world.islands = world.islands.filter((i) => i.id === start.site.island || i.id === home);
+    world.ports = [];
     world.sites = [Object.assign(start.site, { id: 0, stock: 1000, max: 1000, unease: 0.5 })];
     start.game.work = { site: 0, progress: 0 };
     for (let i = 0; i < 200; i++) {
