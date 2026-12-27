@@ -20,7 +20,7 @@ export const TROUBLES = {
   forgotten: {
     label: "Not seen you lately",
     wrong: "nobody has seen you in days",
-    fix: "Go and be seen there",
+    fix: "Anchor there, where they can see you",
   },
   bare: {
     label: "Poorly guarded",

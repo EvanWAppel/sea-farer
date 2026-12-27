@@ -1,9 +1,28 @@
-import { CLAIMING, EMPIRE, STAGE_WORDS, WORRY, WORST } from "../content/empire-words";
+import { CLAIMING, EMPIRE, type Means, STAGE_WORDS, WORRY, WORST } from "../content/empire-words";
 import { type Good, RECIPES } from "../content/goods";
 import { COMFORTS, SHAKEN, TROUBLES } from "../content/holding-words";
-import { BONUSES, BUILDINGS, CLAIM, GUARD, RAIDS, STAGES, type Stage } from "../content/holdings";
+import {
+  BONUSES,
+  BUILDINGS,
+  CLAIM,
+  GUARD,
+  RAIDS,
+  STABILITY,
+  STAGES,
+  type Stage,
+  SUPPLY,
+} from "../content/holdings";
 import { PORT } from "../content/text";
-import { askingPrice, type Claim, claimsHere, depotHere, roomAt } from "../sim/holdings";
+import { isArmed } from "../sim/battle";
+import {
+  askingPrice,
+  type Claim,
+  claimsHere,
+  depotHere,
+  holdingOn,
+  roomAt,
+  takeIsland,
+} from "../sim/holdings";
 import type { Port } from "../sim/market";
 import { portHere, toHand } from "../sim/port";
 import { defenceOf, holdOdds, militiaOf } from "../sim/raids";
@@ -61,6 +80,12 @@ export function raidOn(game: Game, holding: Holding): Raid | null {
   return { days: daysUntil(game, raid.lands), strength: raid.strength, defence, odds };
 }
 
+/** What there is to meet raiders with. In a list of islands, a fort counts once each has one. */
+export function meansAt(game: Game, islands: readonly number[]): Means {
+  const fort = islands.every((id) => holdingOn(game, id)?.buildings.includes("fort"));
+  return { armed: isArmed(game.ship), fort };
+}
+
 export interface Trouble {
   label: string;
   /** What is wrong and what fixes it, in a sentence. */
@@ -75,8 +100,14 @@ export const labelOf = (what: Force["what"]): string =>
 /** The worst of what is wrong on an island, now or soon, or null if nothing is. */
 export function worstOn(game: Game, holding: Holding): Trouble | null {
   const raid = raidOn(game, holding);
-  if (raid && raid.odds < WORRY.odds)
-    return { label: WORST.raid.label(raid.days), says: WORST.raid.says(raid.days) };
+  if (raid && raid.odds < WORRY.odds) {
+    const { label, odds, says } = WORST.raid;
+    const how = wordsFor(raid.odds, odds);
+    return {
+      label: label(raid.days),
+      says: says(raid.days, how, meansAt(game, [holding.island])),
+    };
+  }
   const { lasts } = appetiteOf(game, holding);
   if (!isHungry(holding) && lasts < WORRY.food)
     return { label: WORST.food.label, says: WORST.food.says(lasts) };
@@ -115,8 +146,8 @@ export interface IslandReport {
   region: string;
   stability: number;
   stage: Stage;
-  /** Days until it is lost if the player sails away now, or null if that is far off. */
-  left: number | null;
+  /** What comes of sailing away now. Null with a raid on its way, which is anybody's guess. */
+  leaving: string | null;
   /** What moves its stability, in points a day, and what that comes to. */
   forces: { label: string; by: number }[];
   net: number;
@@ -141,24 +172,40 @@ function buildingsOn(game: Game, { buildings, building }: Holding): string {
 /** The different goods an island's sites give. */
 const goodsOn = (game: Game, island: number): Good[] => [...new Set(madeOn(game, island))];
 
+/** What an island puts away, and how much of it in a day. It eats what it grows first. */
+function keptOn(game: Game, holding: Holding): { goods: Good[]; perDay: number } {
+  const { grows, perDay } = appetiteOf(game, holding);
+  const goods = goodsOn(game, holding.island).filter((g) => g !== "provisions" || grows >= perDay);
+  return { goods, perDay: goods.length > 0 ? SUPPLY.makes - grows : 0 };
+}
+
 function makingOn(game: Game, holding: Holding): string {
   if (!isWorking(holding)) return EMPIRE.idle;
   const { island, stores } = holding;
   const pays = portOn(game, island) ? [EMPIRE.pays] : [];
-  const { grows, perDay } = appetiteOf(game, holding);
-  const all = goodsOn(game, island);
-  // It eats what it grows, and only the rest is put away.
-  const goods = all.filter((g) => g !== "provisions" || grows >= perDay);
-  const kept = goods.filter((g) => stores[g] < roomAt(holding));
+  const { goods, perDay } = keptOn(game, holding);
+  const fits = goods.filter((g) => stores[g] < roomAt(holding));
   const made =
-    all.length === 0
+    goodsOn(game, island).length === 0
       ? EMPIRE.makesNothing
       : goods.length === 0
         ? EMPIRE.eaten
-        : kept.length === 0
+        : fits.length === 0
           ? EMPIRE.full
-          : EMPIRE.goods(namesOf(kept));
+          : EMPIRE.goods(namesOf(fits), perDay);
   return [made, ...pays].join(". ");
+}
+
+/** What each hand stationed on an island eats in a day there. */
+export function eachEats(game: Game, holding: Holding): number {
+  const more = { ...holding, garrison: holding.garrison + 1 };
+  return appetiteOf(game, more).perDay - appetiteOf(game, holding).perDay;
+}
+
+function leavingOf(game: Game, holding: Holding): string | null {
+  const left = daysLeft(game, holding);
+  if (left !== null) return EMPIRE.left(left);
+  return holding.raid ? null : EMPIRE.safe;
 }
 
 function reportOn(game: Game, holding: Holding): IslandReport {
@@ -173,7 +220,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
     region: game.world.regions[regionOf(game, island)]?.name ?? "",
     stability: holding.stability,
     stage: holding.stage,
-    left: daysLeft(game, holding),
+    leaving: leavingOf(game, holding),
     forces: forces.map(({ what, by }) => ({ label: labelOf(what), by })),
     net: forces.reduce((sum, f) => sum + f.by, 0),
     food: hungry ? EMPIRE.foodless : EMPIRE.foodFor(lasts),
@@ -279,9 +326,27 @@ function costOf(game: Game, { how, island }: Claim): string {
   return ways.agreement.costs(askingPrice(goodwill), goodwill < 100);
 }
 
-function giftsOf(game: Game, { how, island }: Claim): string {
-  const goods = goodsOn(game, island);
-  const made = goods.length > 0 ? EMPIRE.goods(namesOf(goods)) : CLAIMING.nothing;
+/** The island as it would be just after claiming it, once settled. The game itself is left alone. */
+function onceClaimed(game: Game, { how, island }: Claim): { after: Game; holding: Holding } {
+  // Without the ports, so that none of them hands anything over.
+  const world = { ...game.world, ports: [] };
+  const after = { ...game, world, holdings: [...game.holdings] };
+  takeIsland(after, island, how);
+  const holding = after.holdings.at(-1) as Holding;
+  Object.assign(holding, { stage: "calm", stability: STABILITY.max });
+  return { after, holding };
+}
+
+function madeOnceClaimed(game: Game, claim: Claim): string {
+  if (goodsOn(game, claim.island).length === 0) return CLAIMING.nothing;
+  const { after, holding } = onceClaimed(game, claim);
+  const { goods, perDay } = keptOn(after, holding);
+  return goods.length > 0 ? EMPIRE.goods(namesOf(goods), perDay) : EMPIRE.eaten;
+}
+
+function giftsOf(game: Game, claim: Claim): string {
+  const { how } = claim;
+  const made = madeOnceClaimed(game, claim);
   if (how === "outpost") return `${made}.`;
   const all = `${made}; ${CLAIMING.gift}; ${CLAIMING.port}.`;
   return how === "force" ? `${all} ${CLAIMING.later}.` : all;

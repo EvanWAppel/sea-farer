@@ -3,7 +3,9 @@ import {
   barterRows,
   bestLoad,
   canAdd,
+  everythingAshore,
   foodFor,
+  foodKept,
   gearLeft,
   loadWeight,
   looksLike,
@@ -13,9 +15,11 @@ import {
 import { most } from "../../src/app/prices";
 import { type Gear, GOODS } from "../../src/content/goods";
 import { noGoods, weightOf } from "../../src/sim/cargo";
-import { newGame } from "../../src/sim/game";
+import { type Game, newGame } from "../../src/sim/game";
 import type { Port } from "../../src/sim/market";
 import { addBoat } from "../helpers/fight";
+import { anchorHome } from "../helpers/game";
+import { gameAtHolding } from "../helpers/holdings";
 
 // Prices belong to the simulation. Here only what the page makes of them matters.
 vi.mock("../../src/sim/meeting", () => ({ boatPrices: () => ({ asks: 4, gives: 2 }) }));
@@ -33,6 +37,29 @@ describe("sizing up another boat", () => {
     expect(looksLike(game, ship)).toBe("About your size");
     expect(looksLike(game, { ...ship, hands: 9 })).toBe("Leave them to it");
     expect(looksLike(game, { ...ship, hands: 1 })).toBe("Held together by optimism");
+  });
+});
+
+describe("putting everything ashore", () => {
+  const load = (game: Game) => {
+    Object.assign(game.ship, { hands: 4, hold: noGoods({ provisions: 12, ore: 3, planks: 2 }) });
+    return Object.fromEntries(everythingAshore(game));
+  };
+
+  it("feeds an island of yours, and keeps a day or so of food for the crew", () => {
+    const { game } = gameAtHolding();
+    const kept = 5; // 4 hands at 0.7 a day, for a day and a half
+    expect(load(game)).toEqual({ provisions: 12 - kept, ore: 3, planks: 2 });
+    expect(foodKept(game)).toBe(kept);
+    game.ship.hold.provisions = 3;
+    expect(everythingAshore(game).map(([good]) => good)).toEqual(["ore", "planks"]);
+    expect(foodKept(game)).toBe(3);
+  });
+
+  it("leaves the provisions aboard at home, which has no use for them", () => {
+    const game = newGame("home");
+    anchorHome(game);
+    expect(load(game)).toEqual({ ore: 3, planks: 2 });
   });
 });
 

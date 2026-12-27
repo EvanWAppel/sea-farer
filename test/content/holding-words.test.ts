@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { ASHORE } from "../../src/content/empire-words";
 import { stageNotice, TROUBLES } from "../../src/content/holding-words";
-import { STAGES } from "../../src/content/holdings";
+import { CLAIM, STAGES } from "../../src/content/holdings";
 
 const RINGS = ["inner", "middle", "rim"] as const;
 const [, ...WORSE] = STAGES;
+
+describe("what is said about dealing with an island", () => {
+  it("sends the player to anchor there, as nothing else counts as a visit", () => {
+    expect(TROUBLES.forgotten.fix).toMatch(/^Anchor there/);
+  });
+
+  it("warns how long an island that is let go won't have them back, and what a port will think", () => {
+    for (const about of [ASHORE.letGoAbout, ASHORE.letGoPort])
+      expect(about).toContain(`have you back for ${CLAIM.wary} days`);
+    expect(ASHORE.letGoPort).toContain("think much less of you");
+  });
+});
 
 describe("what is said when an island changes its mind", () => {
   it("always names the island, what is wrong and what fixes it, when things get worse", () => {

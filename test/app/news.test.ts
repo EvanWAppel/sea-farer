@@ -124,6 +124,109 @@ describe("news of the islands", () => {
     expect(s.speed).toBe(1);
   });
 
+  it("is urgent when something is lost or about to be, and not when it isn't", () => {
+    const { game, ids } = empire();
+    const [island] = ids;
+    const raided = { type: "raid", island, hands: 0, lost: {} } as const;
+    const urgent = (event: IslandEvent) => newsOf(game, [event]).urgent;
+    expect(urgent({ type: "holding-lost", island, why: "revolt" })).toBe(true);
+    expect(urgent({ ...raided, held: false })).toBe(true);
+    expect(urgent({ type: "region-lost", region: 1 })).toBe(true);
+    expect(urgent(coming(island) as IslandEvent)).toBe(true);
+    expect(urgent(hungry(island) as IslandEvent)).toBe(true);
+    expect(urgent(worse(island) as IslandEvent)).toBe(true);
+
+    expect(urgent({ type: "stage", island, stage: "grumbling", worse: false })).toBe(false);
+    expect(urgent({ type: "holding-lost", island, why: null })).toBe(false);
+    expect(urgent({ ...raided, held: true })).toBe(false);
+    expect(urgent({ type: "region-won", region: 1 })).toBe(false);
+  });
+
+  it("says what is wrong with each in a list of islands getting worse", () => {
+    const { game, ids, names } = empire();
+    const [, , c, d] = ids;
+    Object.assign(game.holdings[3]?.stores ?? {}, { provisions: 20 });
+    Object.assign(game.holdings[3] ?? {}, { meal: 0 });
+    const { text } = newsOf(game, [worse(c), worse(d)] as IslandEvent[]);
+    expect(text).toContain(`${names[2]} (hungry) and ${names[3]} (poorly guarded)`);
+  });
+
+  it("names an island once, however often the same thing happens there", () => {
+    const { s, ids, names } = empire();
+    happens(s, hungry(ids[0]), hungry(ids[1]), hungry(ids[0]));
+    happens(s, hungry(ids[1]));
+    expect(said(s)).toEqual([ISLAND_NEWS.hungry(`${names[0]} and ${names[1]}`)]);
+  });
+
+  it("only sends an armed ship to meet raiders", () => {
+    const { game, ids } = empire();
+    const [a, b] = ids;
+    const one = () => newsOf(game, [coming(a)] as IslandEvent[]).text;
+    const two = () => newsOf(game, [coming(a), coming(b)] as IslandEvent[]).text;
+    for (const text of [one(), two()]) {
+      expect(text).not.toContain("be there to meet them");
+      expect(text).toMatch(/Land more hands there\. A fort would help.* With muskets aboard/);
+    }
+    // One of the two still has no fort.
+    game.holdings[0]?.buildings.push("fort");
+    expect(one()).not.toContain("fort");
+    expect(two()).toContain("fort");
+    game.ship.gear = ["muskets"];
+    for (const text of [one(), two()]) expect(text).toContain("or be there to meet them.");
+  });
+
+  it("keeps a warning of raiders up for half a minute, and good news not nearly so long", () => {
+    const { s, ids } = empire();
+    happens(s, coming(ids[0]), { type: "built", island: ids[1], building: "fort" });
+    const last = (seconds: number) => {
+      for (let i = 0; i < seconds * 10; i++) s.frame(100);
+      return s.notices.length;
+    };
+    expect(last(8)).toBe(2);
+    expect(last(2)).toBe(1);
+    expect(last(19)).toBe(1);
+    expect(last(2)).toBe(0);
+  });
+
+  it("doesn't let good news push out a lost island, however much of it there is", () => {
+    const { s, ids, names } = empire();
+    const lost: GameEvent = { type: "holding-lost", island: ids[2], why: "revolt" };
+    const built: GameEvent = { type: "built", island: ids[0], building: "fort" };
+    const made: GameEvent = { type: "made-at", island: ids[1], recipe: "planks" };
+    const better: GameEvent = { type: "stage", island: ids[3], stage: "calm", worse: false };
+    happens(s, lost, built, made, better);
+    expect(s.notices).toHaveLength(3);
+    expect(said(s)[0]).toContain(`${names[2]} has revolted`);
+
+    // With nothing but bad news up, more good news isn't worth any of it. More bad news is.
+    happens(s, worse(ids[0]), hungry(ids[1]));
+    const bad = said(s);
+    happens(s, made);
+    expect(said(s)).toEqual(bad);
+    happens(s, coming(ids[0]));
+    expect(said(s)).toEqual([...bad.slice(1), expect.stringContaining("Raiders")]);
+  });
+
+  it("stops naming an island in a warning once its raid is over, without starting it again", () => {
+    const { game, s, ids, names } = empire();
+    happens(s, coming(ids[0]), coming(ids[1]));
+    const [before] = s.notices;
+    Object.assign(game.holdings[0] ?? {}, { raid: null });
+    happens(s);
+    expect(said(s)).toEqual([expect.stringContaining(`making for ${names[1]},`)]);
+    expect(s.notices[0]).toMatchObject({ id: before?.id, show: [ids[1]] });
+    // It had its half minute when it was first told.
+    expect(s.notices[0]?.left).toBeLessThan(30_000);
+  });
+
+  it("outlasts a fight somewhere else, when other notices don't", () => {
+    const { s, ids, names } = empire();
+    happens(s, coming(ids[0]));
+    s.notify("Something about the weather.");
+    s.leaveFight();
+    expect(said(s)).toEqual([expect.stringContaining(names[0] ?? "")]);
+  });
+
   it("offers to show where raiders are headed, and keeps that up when others crowd in", () => {
     const { s, ids, names } = empire();
     happens(s, coming(ids[0]), coming(ids[1]));

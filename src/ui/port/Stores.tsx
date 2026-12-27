@@ -1,3 +1,4 @@
+import { everythingAshore, foodKept } from "../../app/dealing";
 import { ASHORE } from "../../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { PORT, SHIP } from "../../content/text";
@@ -13,7 +14,8 @@ export function Stores({ game, order }: Section) {
   if (!depot) throw new Error("there are no stores here");
   const { stores, room } = depot;
   const rows = GOOD_IDS.filter((g) => toHand(game, g) > 0);
-  const cargo = GOOD_IDS.filter((g) => g !== "provisions" && hold[g] > 0);
+  const cargo = everythingAshore(game);
+  const stays = depot.holding ? foodKept(game) : 0;
   return (
     <section aria-label={PORT.goods}>
       <h3>{PORT.goods}</h3>
@@ -23,12 +25,13 @@ export function Stores({ game, order }: Section) {
           type="button"
           disabled={cargo.length === 0}
           onClick={() => {
-            for (const good of cargo) order({ type: "store", good, amount: EVERYTHING });
+            for (const [good, amount] of cargo) order({ type: "store", good, amount });
           }}
         >
           {PORT.allAshore}
         </button>
       </p>
+      {stays > 0 && <p data-testid="stays">{ASHORE.stays(stays)}</p>}
       {Number.isFinite(room) && <p>{ASHORE.room(room)}</p>}
       {rows.length === 0 ? (
         <p>{PORT.noGoods}</p>

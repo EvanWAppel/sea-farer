@@ -17,8 +17,6 @@ import { ShipCard } from "./ShipCard";
 interface Props {
   session: Session;
   chartOpen: boolean;
-  /** Something is being pointed out on the chart, so nothing should be in front of it. */
-  pointing: boolean;
   onChart: () => void;
   onMenu: () => void;
   onPort: () => void;
@@ -98,11 +96,9 @@ export function Hud(props: Props) {
         </nav>
       </header>
 
-      <div class="notices" role="status" data-waiting={props.pointing}>
-        {session.adrift && !session.notices.some((n) => n.text === session.adrift) && (
-          <p class="alarm">{session.adrift}</p>
-        )}
-        {session.notices.map((n) => (
+      <div class="notices" role="status">
+        {session.alarm && <p class="alarm">{session.alarm}</p>}
+        {session.shown.map((n) => (
           <Said key={n.id} notice={n} onShow={props.onShow} />
         ))}
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { ashoreOn, handsWanted, nameOf, worstOn } from "../../app/empire";
+import { ashoreOn, eachEats, handsWanted, nameOf, worstOn } from "../../app/empire";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { HULLS } from "../../content/hulls";
 import { PORT } from "../../content/text";
@@ -129,7 +129,7 @@ function Garrison({ game, holding, order }: OnIsland) {
         <span data-testid="garrison">
           {ASHORE.handsAbout(garrison, handsWanted(game, holding))}
         </span>{" "}
-        {ASHORE.eats}
+        {ASHORE.eats(eachEats(game, holding))}
       </p>
       <div class="choices">
         <Choice

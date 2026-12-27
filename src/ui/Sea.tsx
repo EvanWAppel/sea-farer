@@ -3,7 +3,7 @@ import { canLand, offersHere, raided } from "../app/empire";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
-import { ISLAND_CARD, ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
+import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
@@ -33,7 +33,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const session = useMemo(() => new Session(game), [game]);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
-  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0, point: null });
+  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
   /** The keys of the fight or meeting going on, if there is one. */
   const ownKeys = useRef<KeyTaker | null>(null);
 
@@ -51,7 +51,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       console.warn("saving failed", error);
       trouble = NOTICE.saveFailed;
     }
-    if (trouble && trouble !== told.current) session.notify(trouble);
+    if (trouble && trouble !== told.current) session.notify(trouble, undefined, { urgent: true });
     told.current = trouble;
     setProblem(trouble);
     return trouble === null;
@@ -70,15 +70,15 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   };
   const toggleChart = () => {
     view.current.chart = !view.current.chart;
-    view.current.point = null;
+    session.point = null;
     refresh(undefined);
   };
 
   /** Open the whole chart and point these islands out on it. */
   const pointOut = (islands: number[]) => {
     if (screen !== null) show(null);
-    session.notices = session.notices.filter((n) => !n.show);
-    Object.assign(view.current, { chart: true, point: { islands, left: POINTS_FOR } });
+    session.pointOut(islands);
+    view.current.chart = true;
     refresh(undefined);
   };
 
@@ -239,7 +239,6 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           <Hud
             session={session}
             chartOpen={view.current.chart}
-            pointing={view.current.point !== null}
             onChart={toggleChart}
             onMenu={() => show("menu")}
             onPort={() => show("port")}
