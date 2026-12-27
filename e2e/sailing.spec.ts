@@ -213,7 +213,14 @@ test("a save can be exported and opened again, and a wrong file is refused", asy
 
 test("the rim takes the ship and home gives you another", async ({ page }) => {
   const game = newGame("Gasket Again");
-  Object.assign(game.ship, { x: 8160, y: 8160, heading: 0.9, sail: 2, speed: 60, anchored: false });
+  Object.assign(game.ship, {
+    x: 11420,
+    y: 11420,
+    heading: 0.9,
+    sail: 2,
+    speed: 60,
+    anchored: false,
+  });
   const save = {
     name: "rim.json",
     mimeType: "application/json",

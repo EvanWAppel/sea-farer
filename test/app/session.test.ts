@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
+import { NOTICE } from "../../src/content/text";
 import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { windAt } from "../../src/sim/fields";
 import { newGame } from "../../src/sim/game";
 
 const FRAME = 1000 / 60;
@@ -99,7 +101,41 @@ describe("Session", () => {
     Object.assign(s.game.ship, { x: DISC.radius + 50, y: 0 });
     s.frame(40);
     expect(s.notices.length).toBeGreaterThan(0);
-    play(s, 15);
+    play(s, 20);
     expect(s.notices).toEqual([]);
+  });
+
+  it("stops hurrying when something needs you", () => {
+    const s = new Session(newGame("hurry"));
+    s.setSpeed(4);
+    s.game.ship.anchored = false;
+    Object.assign(s.game.ship.hold, { provisions: 0 });
+    s.game.ship.meal = 0.999;
+    Object.assign(s.game.ship, { x: 0, y: 2500 });
+    play(s, 2);
+    expect(s.game.ship.hungry).toBe(true);
+    expect(s.speed).toBe(1);
+  });
+
+  it("warns once when the rim has you, and stops saying so when it doesn't", () => {
+    const s = new Session(newGame("warn"));
+    const told = (text: string) => s.notices.filter((n) => n.text === text).length;
+    // Wind blowing straight out: far enough that it can't be fought, near enough to anchor.
+    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
+    s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
+    play(s, 1);
+    expect([s.adrift, told(NOTICE.edge)]).toEqual([NOTICE.edge, 1]);
+    s.notices = [];
+    play(s, 1);
+    expect(s.notices).toEqual([]);
+
+    // Farther out the anchor has nothing to hold, so it must not be the advice.
+    Object.assign(s.game.ship, { x: DISC.radius * 0.95, y: 0 });
+    play(s, 1);
+    expect([s.adrift, told(NOTICE.tooLate)]).toEqual([NOTICE.tooLate, 1]);
+    Object.assign(s.game.ship, { x: 2500, y: 0 });
+    play(s, 1);
+    expect(s.adrift).toBeNull();
   });
 });

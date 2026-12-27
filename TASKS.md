@@ -60,22 +60,24 @@ saved, closed and resumed.
 ## M2 · A Living
 *Done when* a new player can go from an empty hold to an armed sailboat, and the bot can too.
 From the M1 playtest:
-- [ ] T-209 Wind that matters: fastest from behind, no sailing within 45° of it, stalling, rowing out
-- [ ] T-210 Boat and disc 1.4 times bigger and faster, about 215 islands; old saves scaled to match
-- [ ] T-211 Names that get stranger toward the rim
-- [ ] T-113 Orders given while paused are lost if you save and leave before resuming
+- [x] T-209 Wind that matters: fastest from behind, no sailing within 45° of it, stalling, rowing out
+- [x] T-210 Boat and disc 1.4 times bigger and faster, about 215 islands; old saves scaled to match
+- [x] T-211 Names that get stranger toward the rim
+- [x] T-113 Orders given while paused are lost if you save and leave before resuming
 
 New:
-- [ ] T-201 Goods, weights and hold limits; a full hold slows the boat
-- [ ] T-202 Resource sites on islands and at sea: gather at anchor, run down, recover
-- [ ] T-212 Pushing your luck: sites notice you, better finds, strange trades that help and hinder
-- [ ] T-213 Hull damage by speed, described in words; taking on water, patching, sinking
-- [ ] T-214 Crew as a headcount; provisions; hungry crews are slow
-- [ ] T-203 Home port: stores, workshop with one job at a time, repairs, hiring
-- [ ] T-204 Recipes and refining; bigger hold, better sails, muskets
-- [ ] T-205 Port, cargo and crafting screens
-- [ ] T-206 Discovery: islands and sites start unknown and get charted
-- [ ] T-207 Balance bot v1: plays without a screen, reports time to first weapon over many seeds
+- [x] T-201 Goods, weights and hold limits; a full hold slows the boat
+- [x] T-202 Resource sites on islands and at sea: gather at anchor, run down, recover
+- [x] T-212 Pushing your luck: sites notice you, better finds, strange trades that help and hinder
+- [x] T-213 Hull damage by speed, described in words; taking on water, patching, sinking
+- [x] T-214 Crew as a headcount; provisions; hungry crews are slow
+- [x] T-203 Home port: stores, workshop with one job at a time, repairs, hiring
+- [x] T-204 Recipes and refining; bigger hold, better sails, muskets
+- [x] T-205 Port, cargo and crafting screens
+- [x] T-206 Discovery: islands and sites start unknown and get charted
+- [x] T-207 Balance bot v1: plays without a screen, reports time to first weapon over many seeds
+- [x] T-215 Chart soundings and surveyors' notes, so open water isn't bare
+- [x] T-216 Warning when the rim's current beats anything the wind can do
 - [ ] T-208 Evan's playtest and edit of island and goods text
 
 ## M3 · First Blood

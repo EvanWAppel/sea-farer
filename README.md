@@ -13,10 +13,15 @@ pnpm install
 pnpm dev
 ```
 
-Then open the address it prints. W/S for sail, A/D to steer, E for the anchor, M for the whole
-chart, Space to pause, 1/2/3 for speed, Esc for everything else.
+Then open the address it prints. W/S for sail, A/D to steer, E to anchor and get to work, G to stop
+or start work, F to go ashore at home, P to patch the hull, M for the whole chart, Space to pause,
+1/2/3 for speed, Esc for everything else.
 
-`pnpm check` runs every check in parallel. The first run also needs
+The boat is fastest with the wind behind it and can't sail within 45° of straight into it: the red
+wedge on the compass. To go that way, zigzag.
+
+`pnpm bot` has a bot play 60 planets and reports how long the first weapon takes. `pnpm check` runs
+every check in parallel. The first run also needs
 `pnpm exec playwright install --only-shell chromium`.
 
 ## Read
