@@ -147,10 +147,13 @@ button.primary {
   position: absolute;
   inset: 0;
   padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
   pointer-events: none;
+}
+
+.hud footer {
+  grid-row: 3;
 }
 
 .card,
@@ -185,19 +188,23 @@ button.primary {
 }
 
 .hud .top {
-  position: relative;
+  display: contents;
 }
 
-/* Under the toolbar, however many rows that takes. */
+/* Under the toolbar, however many rows that takes, and over anything else down to the bottom. */
 .notices {
+  /* To the edge of the screen, wherever the last row ends. */
+  grid-area: 2 / 1 / auto / 2;
   position: absolute;
-  top: calc(100% + 0.35rem);
+  top: 0.35rem;
   left: 50%;
+  max-height: calc(100% - 1rem);
   translate: -50%;
   width: max-content;
   /* Clear of the ship card, which can be as tall as the screen. */
   max-width: min(34rem, max(20rem, calc(100% - 36rem)));
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
 }
 

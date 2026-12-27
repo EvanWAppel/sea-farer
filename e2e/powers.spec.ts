@@ -101,13 +101,21 @@ test("everything still fits with text twice the size", async ({ page }) => {
   expect(envoy && envoy.x >= 0 && envoy.x + envoy.width <= 1280).toBe(true);
   await page.getByRole("button", { name: /^Refuse/ }).click();
   await expect(page.getByTestId("envoy")).toBeHidden();
-  // The sea has more on it than fits at this size, legend or no legend. The legend adds nothing.
-  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
-  const before = await tall();
   await page.keyboard.press("KeyM");
   await page.waitForTimeout(700);
   await shot(page, "big-chart");
-  expect(await tall()).toBe(before);
+  // The sea has more on it than fits at this size, legend or no legend. The legend adds nothing.
+  const [tall, without] = await page.evaluate(() => {
+    const height = () => document.documentElement.scrollHeight;
+    const legend = document.querySelector<HTMLElement>(".legend");
+    if (!legend) throw new Error("no legend");
+    const all = height();
+    legend.style.display = "none";
+    const rest = height();
+    legend.style.display = "";
+    return [all, rest];
+  });
+  expect(tall).toBe(without);
   await page.keyboard.press("KeyO");
   await shot(page, "big-screen");
   expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });

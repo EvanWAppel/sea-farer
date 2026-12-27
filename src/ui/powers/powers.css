@@ -78,9 +78,9 @@
 /* A notice is slim, and its words are centred. An envoy has more to say. */
 .notices .envoy {
   margin-top: 0.3rem;
-  /* With big text the toolbar takes two rows, and what is left may not be enough. */
+  /* With big text the toolbar takes more rows, and what is left may not be enough. */
   overflow: auto;
-  max-height: max(8rem, calc(100vh - 13.5rem));
+  min-height: 8rem;
 }
 
 .notices .envoy p {
