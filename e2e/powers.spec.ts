@@ -121,6 +121,16 @@ test("everything still fits with text twice the size", async ({ page }) => {
   expect(await isWhole(page)).toMatchObject({ fits: true, wide: [] });
 });
 
+test("the chart waits until there is somewhere to draw it", async ({ page }) => {
+  await open(page, neighbours());
+  const none = await page.addStyleTag({ content: ".sea canvas { height: 0 !important; }" });
+  // Long enough for a few frames, which would complain.
+  await page.waitForTimeout(300);
+  await none.evaluate((style) => (style as HTMLElement).remove());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.querySelector("canvas")?.height)).toBeGreaterThan(0);
+});
+
 test("a gift, a pact and a war, by keyboard alone", async ({ page }) => {
   const game = neighbours();
   powerOf(game, "bureau").view = 58;
