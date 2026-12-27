@@ -274,6 +274,24 @@ describe("guarding", () => {
     expect(strengthened(game, "bureau").length).toBeGreaterThan(quiet.length);
   });
 
+  it("counts the player's islands among the threats", () => {
+    const { game, near, seat } = alone("bureau");
+    const far = near.find((i) => dist(i, seat) > 3 * REALM.reach) as Island;
+    const [neighbour] = around(game, far).filter((i) => i.region === far.region) as [Island];
+    game.domains = [];
+    give(game, "bureau", seat.id, 26);
+    give(game, "bureau", near[0]?.id ?? -1, 4);
+    give(game, "bureau", far.id, 5);
+    Object.assign(neighbour, { x: far.x + 1000, y: far.y });
+    const before = strengthened(game, "bureau").filter((d) => d.island === far.id);
+    hold(game, neighbour.id);
+    const beside = strengthened(game, "bureau").filter((d) => d.island === far.id);
+    expect(beside.length).toBeGreaterThan(before.length);
+    powerOf(game, "bureau").terms.kind = "war";
+    const after = strengthened(game, "bureau").filter((d) => d.island === far.id);
+    expect(after.length).toBeGreaterThan(beside.length);
+  });
+
   it("stops at the most an island can have, which is more at a seat", () => {
     const { game, seat, near } = alone("bureau");
     const other = near[0]?.id ?? -1;

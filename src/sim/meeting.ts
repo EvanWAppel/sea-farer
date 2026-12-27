@@ -4,6 +4,7 @@ import { OPINION } from "../content/powers";
 import { startBattle } from "./battle";
 import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
+import { wasRobbed } from "./convoy";
 import { offend } from "./dealings";
 import { dist } from "./geometry";
 import { holdingOn } from "./holdings";
@@ -118,6 +119,7 @@ export function demand(game: Game): GameEvent[] {
   const { coin } = boat;
   game.coin += coin;
   boat.coin = 0;
+  wasRobbed(game, boat);
   affront(game, boat, "robbed");
   end(game, boat);
   scatter(game);

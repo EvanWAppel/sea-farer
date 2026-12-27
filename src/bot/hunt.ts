@@ -13,7 +13,7 @@ import { dist, polar, type Vec } from "../sim/geometry";
 import { priceOf } from "../sim/market";
 import { demandOdds } from "../sim/meeting";
 import { sailToward } from "../sim/pilot";
-import { hireBill, inPort, portHere, repairBill } from "../sim/port";
+import { hireBill, inPort, isShut, openPortHere, repairBill } from "../sim/port";
 import { type Boat, boatById } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
 import { coastRadius, islandById, regionAt } from "../sim/world";
@@ -130,6 +130,7 @@ export function hunt(game: Game, me: Hunter): Command[] {
     if (orders.length > 0) return orders;
     me.port = null;
   }
+  if (me.port !== null && isShut(game, me.port)) me.port = null;
   if (me.port === null && needsPort(game) && !inPort(game)) me.port = nearestPort(game);
   if (me.port !== null) {
     me.prey = null;
@@ -141,7 +142,7 @@ export function hunt(game: Game, me: Hunter): Command[] {
 
 function ashore(game: Game): Command[] {
   const { ship, coin } = game;
-  const port = portHere(game);
+  const port = openPortHere(game);
   // One order at a time: each changes what the next would cost.
   if (port) {
     const goods = GOOD_IDS.filter((g) => ship.hold[g] > (g === "provisions" ? FOOD : 0));
@@ -164,6 +165,7 @@ function ashore(game: Game): Command[] {
 
 function nearestPort(game: Game): number | null {
   const near = game.world.ports
+    .filter((p) => !isShut(game, p.island))
     .map((p) => islandById(game.world, p.island))
     .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe)
     .sort((a, b) => dist(a, game.ship) - dist(b, game.ship));

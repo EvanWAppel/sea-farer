@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ASSAULT, CLAIM, RAIDS, STABILITY } from "../../src/content/holdings";
 import { DEALS, OPINION, type PowerId, REALM, TREATY } from "../../src/content/powers";
-import { launchAt, passTerms } from "../../src/sim/dealings";
+import { launchAt, passTerms, standing } from "../../src/sim/dealings";
 import { type Game, obey } from "../../src/sim/game";
 import { claimsHere, domainOn, holdingOn, portOn } from "../../src/sim/holdings";
 import { powerOf } from "../../src/sim/powers";
@@ -22,6 +22,7 @@ import { strengthOf } from "../../src/sim/strength";
 import { agreed, atWar, foes, neighbours, passTime, SLOW, viewOf } from "../helpers/dealings";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy, noPowers, ofType } from "../helpers/game";
+import { give } from "../helpers/powers";
 import { CUTTER, END, nobodySent, sent, spoils } from "../helpers/stakes";
 import { hold, islandsIn } from "../helpers/upkeep";
 
@@ -85,7 +86,7 @@ describe("an island a power holds", () => {
       [() => ({}), 0],
       [truce, OPINION.breach],
       [(g) => tribute(g, "them"), 0],
-      [(g) => tribute(g, "you"), 0],
+      [(g) => tribute(g, "you"), OPINION.breach],
       [() => ({ kind: "war" }), 0],
     ];
     for (const [terms, breach] of cases) {
@@ -104,6 +105,26 @@ describe("an island a power holds", () => {
       expect(viewOf(game, "attendants")).toBeCloseTo(-breach);
       sound(game);
     }
+  });
+
+  it("can't be paid for the moment it is over", () => {
+    const { game } = beside();
+    const pay = () => standing(game, "bureau", "pay");
+    assault(game);
+    END.win(game);
+    spoils(game, "sink");
+    game.coin = 100_000;
+    expect(domainOn(game, game.holdings.at(-1)?.island ?? -1)).toBeNull();
+    give(game, "bureau", game.world.islands.at(-1)?.id ?? -1);
+    for (const what of ["pay", "truce"] as const) {
+      expect(standing(game, "bureau", what)).toBe("sore");
+      expect(obey(game, { type: "propose", to: "bureau", what })).toEqual(refuse("too-soon"));
+    }
+    expect(parseSave(writeSave(game))).toEqual(game);
+    game.tick += ticksIn(TREATY.sore - TREATY.patience) - 1;
+    expect(pay()).toBe("sore");
+    game.tick += ticksIn(TREATY.patience) + 1;
+    expect(pay()).toBeNull();
   });
 
   it("is yours if you win, with its harbour, and resents it", () => {

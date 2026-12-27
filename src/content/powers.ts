@@ -262,6 +262,8 @@ export const TREATY = {
   most: 200,
   /** Days until a power that has just answered you will hear the next thing you have to say. */
   patience: 1,
+  /** The same after the player has attacked an island of theirs. */
+  sore: 5,
   /** Days an envoy waits for an answer. */
   waits: 1.5,
 } as const;
@@ -282,7 +284,7 @@ export const OPINION = {
   taken: 20,
   /** and to attack a free port in a region they control. */
   meddled: 6,
-  /** Going back on a truce or a pact, with all four of them, and declaring war, with the one. */
+  /** Going back on a truce, a pact or tribute, with all four of them, and declaring war, with the one. */
   breach: 20,
   declared: 15,
   /** Being made to pay. */
@@ -358,6 +360,7 @@ export const REASONS = {
   settled: () => "That is how things stand already.",
   peace: () => "There is no war to stop. They would like to know what you have heard.",
   war: () => "Not while you are at war. Agree a truce first.",
+  sore: () => "You have just attacked them. They would like a few days to be angry in.",
   waiting: () => "They have only just answered your last letter. Give it a day.",
   cool: () => "They think too little of you.",
   winning: () => "They are winning, and have started choosing the frames for it.",

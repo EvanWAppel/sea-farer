@@ -601,7 +601,7 @@ function faultInPowers(game: Rec): Fault {
     okTerms(p.terms, now) &&
     (p.wants === null || okDemand(p.wants, now)) &&
     soon(p.thinks, now, 1) &&
-    soon(p.hears, now, TREATY.patience);
+    soon(p.hears, now, TREATY.sore);
   if (!powers.every(okPower)) return "powers";
   return faultInDomains(game, places) ?? faultInFleets(game, places);
 }
@@ -655,6 +655,7 @@ function faultInFleets(game: Rec, places: unknown[]): Fault {
     f.strength > 0 &&
     oneOf(f.from, ports) &&
     oneOf(f.to, f.why === "trade" || f.why === "patrol" ? ports : places) &&
+    (!("robbed" in f) || flag(f.robbed)) &&
     count(f.left, tick as number) &&
     soon(f.lands, tick as number, REALM.voyage);
   if (!fleets.every(okFleet)) return "fleets";

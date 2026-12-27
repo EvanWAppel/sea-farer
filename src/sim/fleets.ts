@@ -167,11 +167,12 @@ export function landFleets(game: Game): GameEvent[] {
 export const isFree = (game: Game, island: number): boolean =>
   !domainOn(game, island) && !holdingOn(game, island) && !portOn(game, island);
 
-/** A cargo is worth nothing in a port that has since fallen to an enemy. */
+/** A cargo is worth nothing in a port that is an enemy's by now, whoever that is. */
 function unloadCargo(game: Game, { by, from, to }: Fleet): void {
   const power = powerOf(game, by);
   const whose = domainOn(game, to)?.by;
   if (whose && power.wars.includes(whose)) return;
+  if (power.terms.kind === "war" && (to === game.home || holdingOn(game, to))) return;
   power.coin += cargoWorth(game, by, from, to);
 }
 
