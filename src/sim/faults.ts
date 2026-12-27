@@ -1,6 +1,7 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, LOYALTY } from "../content/captains";
+import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -479,7 +480,9 @@ function faultInBoats(game: Rec): Fault {
     count(b.shy, 2 * AGES) &&
     (!("flag" in b) || oneOf(b.flag, POWER_IDS)) &&
     (!("fleet" in b) || okFleet(b)) &&
-    (!("captain" in b) || okCaptain(b));
+    (!("captain" in b) || okCaptain(b)) &&
+    // The one it follows can have been lost since it last looked.
+    (!("lead" in b) || (b.kind === "pirate" && count(b.lead) && b.lead < nextBoat));
   for (const boat of boats) {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
@@ -531,6 +534,8 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
   if (!others.every((f) => isAbout(boats, f.boat))) return "fighters";
   const shipOf = (f: Rec) =>
     (f.boat === null ? ship : (boats as Rec[]).find((b) => b.id === f.boat)?.ship) as Rec;
+  const isCaptains = (f: Rec) =>
+    (boats as Rec[]).some((b) => b.id === f.boat && b.captain !== undefined);
   const okFighter = (f: Rec) =>
     oneOf(f.side, ["you", "them"]) &&
     hex(f.at) &&
@@ -540,8 +545,13 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
     flag(f.acted) &&
     flag(f.braced) &&
     count(f.began, mostHands(shipOf(f) as unknown as Ship)) &&
-    oneOf(f.out, ["struck", "fled", "sunk", null]);
+    oneOf(f.out, ["struck", "fled", "sunk", null]) &&
+    (!("alone" in f) || (f.alone === true && isCaptains(f)));
   if (!fighters.every(okFighter)) return "fighters";
+  // On the player's side is the player, and otherwise only captains, who are never on the other.
+  if (!others.every((f) => (f.side === "you") === isCaptains(f))) return "fighters";
+  const onSide = (side: string) => fighters.filter((f) => f.side === side).length;
+  if (onSide("you") > COMPANY.side || onSide("them") > COMPANY.side) return "fighters";
 
   if (!count(turn, fighters.length - 1)) return "battle turn";
   if (!count(round, 10_000)) return "battle round";
@@ -550,7 +560,7 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
   const beaten = fighters.some((f) => f.side === "them" && f.out === "struck");
   const okStage =
     stage === "fight"
-      ? left("you") && left("them") && fighters[turn]?.out === null
+      ? first.out === null && left("them") && fighters[turn]?.out === null
       : stage === "spoils" && first.out === null && beaten && !left("them");
   if (!okStage) return "battle stage";
   if (!list(log, LIMITS.log) || !log.every((n) => okNote(n, fighters.length))) return "battle log";

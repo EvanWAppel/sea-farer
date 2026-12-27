@@ -14,13 +14,15 @@ import {
   WRECKAGE,
 } from "../content/battle";
 import { TRAFFIC } from "../content/boats";
+import { COMPANY } from "../content/company";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import type { Effects } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
+import { regroup, standDown, withPlayer, withThem } from "./company";
 import { countLosses, loseFleet } from "./convoy";
-import { clearWaterNear, fieldAround } from "./field";
+import { clearWaterNear, fieldAround, placesBeside } from "./field";
 import { barToFit, mostHands } from "./fittings";
 import { sendHome } from "./fleet";
 import { chooseAct } from "./foe";
@@ -127,12 +129,22 @@ const isGone = ({ out }: Fighter) => out === "fled" || out === "sunk";
 
 // Starting
 
-/** Turn a meeting, or a refusal to have one, into a fight on the sea around the two ships. */
+/**
+ * Turn a meeting, or a refusal to have one, into a fight on the sea around the two ships, with
+ * whoever is near enough to join in on either side.
+ */
 export function startBattle(game: Game, boat: number, first: Side): GameEvent[] {
   const { ship } = game;
-  const theirs = boatById(game, boat).ship;
+  const foe = boatById(game, boat);
+  const theirs = foe.ship;
+  const mine = withPlayer(game, foe);
+  const pack = withThem(game, foe, mine.length);
   const { places, ...field } = fieldAround(game, ship, theirs);
-  for (const s of [ship, theirs]) Object.assign(s, { anchored: false, sail: 0, speed: 0, turn: 0 });
+  const [here, there] = places;
+  const packAt = placesBeside(field.land, [there, here], places, pack.length);
+  const mineAt = placesBeside(field.land, places, [...places, ...packAt], mine.length, COMPANY.van);
+  for (const s of [ship, theirs, ...[...mine, ...pack].map((b) => b.ship)])
+    Object.assign(s, { anchored: false, sail: 0, speed: 0, turn: 0 });
   game.meeting = null;
   game.work = null;
   const fighter = (side: Side, id: number | null, s: Ship, at: Hex): Fighter => ({
@@ -148,9 +160,16 @@ export function startBattle(game: Game, boat: number, first: Side): GameEvent[] 
     began: s.hands,
     out: null,
   });
+  const joining = (side: Side, boats: Boat[], at: Hex[]) =>
+    boats.map((b, i) => fighter(side, b.id, b.ship, at[i] as Hex));
   const battle: Battle = {
     ...field,
-    fighters: [fighter("you", null, ship, places[0]), fighter("them", boat, theirs, places[1])],
+    fighters: [
+      fighter("you", null, ship, here),
+      fighter("them", boat, theirs, there),
+      ...joining("them", pack, packAt),
+      ...joining("you", mine, mineAt),
+    ],
     turn: 0,
     round: 1,
     stage: "fight",
@@ -468,7 +487,7 @@ function shareOf(rng: Rng, hands: number, share: number): number {
 function carryOut(
   game: Game,
   who: number,
-  act: Exclude<BattleAct, { do: "end" }>,
+  act: Exclude<BattleAct, { do: "end" | "leave-to-them" }>,
   events: GameEvent[],
 ): Refusal | null {
   const battle = battleOf(game);
@@ -507,7 +526,7 @@ function sailAlong(
 function takeAction(
   game: Game,
   who: number,
-  act: Exclude<BattleAct, { do: "end" | "sail" }>,
+  act: Exclude<BattleAct, { do: "end" | "sail" | "leave-to-them" }>,
   events: GameEvent[],
 ): Refusal | null {
   const battle = battleOf(game);
@@ -650,26 +669,36 @@ function takeTurn(game: Game, who: number): void {
   Object.assign(fighter, { most, moves: most, acted: false, braced: false });
 }
 
-/** Carry out one act of the player's. Ending the turn also plays the other side's whole turn. */
+/**
+ * Carry out one act of the player's, for whichever of theirs has the turn. Ending it passes the turn
+ * to the next, and after the last, plays the other side's whole turn.
+ */
 export function fight(game: Game, act: BattleAct): GameEvent[] {
   const { battle } = game;
   if (battle?.stage !== "fight") return refuse("not-now");
   const events: GameEvent[] = [];
-  if (act.do !== "end") {
+  if (act.do === "leave-to-them") {
+    const fighter = fighterAt(battle, battle.turn);
+    // Nobody but the player sails the player's own.
+    if (fighter.boat === null) return refuse("not-now");
+    if (act.always) fighter.alone = true;
+    if (playOut(game, battle.turn, events)) return events;
+  } else if (act.do !== "end") {
     const why = carryOut(game, battle.turn, act, events);
     if (why) return refuse(why);
     if (isOver(game, events) || fighterAt(battle, battle.turn).out === null) return events;
   }
-  const after = stillIn(battle, "you").find((i) => i > battle.turn);
-  if (after !== undefined) {
+  for (const after of stillIn(battle, "you").filter((i) => i > battle.turn)) {
     takeTurn(game, after);
-    return events;
+    if (!fighterAt(battle, after).alone) return events;
+    if (playOut(game, after, events)) return events;
   }
   if (playSide(game, "them", events)) return events;
   if (battle.drift && battle.round % battle.drift.every === 0) drift(battle, events);
   battle.round++;
   tell(battle, events, { what: "round", round: battle.round });
-  takeTurn(game, stillIn(battle, "you")[0] as number);
+  // The player's own ship goes first, and without it there is no fight.
+  takeTurn(game, 0);
   return events;
 }
 
@@ -678,13 +707,20 @@ function playSide(game: Game, side: Side, events: GameEvent[]): boolean {
   const battle = battleOf(game);
   for (const who of stillIn(battle, side)) {
     takeTurn(game, who);
-    for (let i = 0; i < FOE.acts && fighterAt(battle, who).out === null; i++) {
-      const act = chooseAct(game, who);
-      if (act.do === "end") break;
-      const why = carryOut(game, who, act, events);
-      if (why) throw new Error(`fighter ${who} tried to ${act.do}: ${why}`);
-      if (isOver(game, events)) return true;
-    }
+    if (playOut(game, who, events)) return true;
+  }
+  return false;
+}
+
+/** What is left of one ship's turn, as the computer would have it. Returns whether that ended the fight. */
+function playOut(game: Game, who: number, events: GameEvent[]): boolean {
+  const battle = battleOf(game);
+  for (let i = 0; i < FOE.acts && fighterAt(battle, who).out === null; i++) {
+    const act = chooseAct(game, who);
+    if (act.do === "end" || act.do === "leave-to-them") break;
+    const why = carryOut(game, who, act, events);
+    if (why) throw new Error(`fighter ${who} tried to ${act.do}: ${why}`);
+    if (isOver(game, events)) return true;
   }
   return false;
 }
@@ -713,36 +749,37 @@ function drift(battle: Battle, events: GameEvent[]): void {
 
 // Afterwards
 
-/** See whether either side is finished, and if so, what comes of it. */
+/**
+ * See whether either side is finished, and if so, what comes of it. The player's own side is finished
+ * when their ship is: the captains won't go on without it, whether it is lost or has left.
+ */
 function isOver(game: Game, events: GameEvent[]): boolean {
   const battle = battleOf(game);
-  const over = (how: Extract<GameEvent, { type: "battle-over" }>["how"]) => {
-    events.push({ type: "battle-over", how });
+  const over = (how: Extract<GameEvent, { type: "battle-over" }>["how"], since: GameEvent[]) => {
+    events.push({ type: "battle-over", how }, ...since);
     return true;
   };
-  const all = (out: Fighter["out"]) => battle.fighters.filter((f) => f.out === out);
-  if ([...all("struck"), ...all("sunk")].some((f) => f.boat === null)) {
+  const { out } = fighterAt(battle, 0);
+  if (out === "struck" || out === "sunk") {
+    const since = standDown(game, false);
     forgetSunk(game);
     for (const boat of boatsIn(game)) calm(game, boat);
     loseShip(game);
-    return over("lost");
+    return over("lost", since);
   }
+  if (out === "fled") return over("fled", partCompany(game, false));
   if (stillIn(battle, "them").length === 0) {
-    const sunk = all("sunk").filter((f) => f.side === "them");
+    const all = (how: Fighter["out"]) =>
+      battle.fighters.filter((f) => f.side === "them" && f.out === how);
+    const sunk = all("sunk");
     for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
-    const struck = all("struck").filter((f) => f.side === "them");
+    const struck = all("struck");
     if (struck.length > 0) {
       for (const f of struck) loseFleet(game, boatById(game, f.boat as number));
       battle.stage = "spoils";
-      return over("won");
+      return over("won", []);
     }
-    partCompany(game);
-    if (sunk.length > 0) return over("they-sank");
-    return over("they-fled");
-  }
-  if (stillIn(battle, "you").length === 0) {
-    partCompany(game);
-    return over("fled");
+    return over(sunk.length > 0 ? "they-sank" : "they-fled", partCompany(game, true));
   }
   return false;
 }
@@ -770,12 +807,21 @@ function calm(game: Game, boat: Boat): void {
   boat.mood = "sailing";
 }
 
-/** Everybody goes their own way: the fight is over and there is real sea between the ships. */
-function partCompany(game: Game): void {
+/**
+ * Everybody goes their own way: the fight is over and there is real sea between the ships. Captains
+ * stay with the player, unless something has become of them. `held` is whether the player saw it out.
+ */
+function partCompany(game: Game, held: boolean): GameEvent[] {
+  const events = standDown(game, held);
   forgetSunk(game);
   for (const boat of boatsIn(game)) sendOff(game, boat);
+  const mine = game.boats.filter((b) => isFighting(game, b) && b.captain !== undefined);
   castOff(game);
+  regroup(game, mine);
+  return events;
 }
+
+const isFighting = (game: Game, { id }: Boat) => battleOf(game).fighters.some((f) => f.boat === id);
 
 function sendOff(game: Game, boat: Boat): void {
   const { ship, world } = game;
@@ -834,7 +880,11 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   battle.fighters.splice(place, 1);
   battle.turn = 0;
   if (choose === "sink") gatherWreckage(game, boat);
-  if (choose === "commandeer") moveAboard(game, boat);
+  if (choose === "commandeer") {
+    moveAboard(game, boat);
+    // There may be others to see to, and this is the crew it goes on with.
+    fighterAt(battle, 0).began = game.ship.hands;
+  }
   if (choose === "loot" || choose === "commandeer" || choose === "send") {
     game.coin += boat.coin;
     boat.coin = 0;
@@ -843,9 +893,11 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   if (choose === "loot" || choose === "release") sendOff(game, boat);
   else game.boats = game.boats.filter((b) => b !== boat);
 
-  if (battle.fighters.some((f) => f.side === "them" && f.out === "struck")) battle.log = [];
-  else partCompany(game);
-  return [{ type: "spoils", choose, boat: boat.id }];
+  const done: GameEvent = { type: "spoils", choose, boat: boat.id };
+  if (!battle.fighters.some((f) => f.side === "them" && f.out === "struck"))
+    return [done, ...partCompany(game, true)];
+  battle.log = [];
+  return [done];
 }
 
 /** Take aboard what there is room for of what floats, or of a share of it. */

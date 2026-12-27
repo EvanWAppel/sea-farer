@@ -248,6 +248,8 @@ export interface Boat {
    * brought up to date after a fight, and before the boat is out of sight.
    */
   captain?: number;
+  /** The boat it hunts with, for a pirate that goes where another one does. */
+  lead?: number;
 }
 
 export interface Meeting {
@@ -285,6 +287,8 @@ export interface Fighter {
   began: number;
   /** How it left the fight, if it has. */
   out: "struck" | "fled" | "sunk" | null;
+  /** A captain of the player's who has been left to get on with it, for the rest of the fight. */
+  alone?: true;
 }
 
 export interface Battle {
@@ -294,7 +298,10 @@ export interface Battle {
   wind: { to: Facing; strength: number };
   /** The current: every so many rounds, everything moves one hex. */
   drift: { to: Facing; every: number } | null;
-  /** The player's ship is always first. A fighter's number is its place in this list. */
+  /**
+   * The player's ship is always first, then the boat the fight began with, then whoever joined it.
+   * A fighter's number is its place in this list.
+   */
   fighters: Fighter[];
   /** Whose turn it is, as a place in the list. */
   turn: number;
@@ -348,6 +355,8 @@ export type BattleAct =
   | { do: "board"; at: number }
   /** Leave over the edge of the map. */
   | { do: "flee" }
+  /** Let a captain do as they think best with what is left of this turn, or of the whole fight. */
+  | { do: "leave-to-them"; always?: boolean }
   /** End the turn. The other side then takes its own, all at once. */
   | { do: "end" };
 

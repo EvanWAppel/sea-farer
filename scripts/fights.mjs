@@ -1,5 +1,5 @@
 // Balance report for fights: the opponent plays itself thousands of times, on several cores.
-//   pnpm fights [fights for each line, each way=90] [muskets|equal|arms|strength|foolish ...]
+//   pnpm fights [fights for each line, each way=90] [muskets|equal|arms|strength|foolish|twos|threes|odds ...]
 // Without a part it runs them all, which takes several minutes.
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -46,6 +46,24 @@ const others = [
   ["you unarmed, skiff 3 v 3", skiff(3, { unarmed: true }), skiff(3)],
 ];
 
+/** Several a side: for each, a few ships that each side has one of, or the first so many of. */
+const crews = {
+  skiffs: [skiff(4), skiff(4), skiff(4)],
+  cutters: [cutter(8), cutter(8), cutter(8)],
+  "guns too": [gunner("sloop", "muskets"), gunner("sloop", "muskets"), gunner("sloop", "muskets")],
+  mixed: [gunner("brig", "muskets"), ship("sloop", "muskets", "grapnels"), cutter(9)],
+  big: [gunner("frigate", "muskets"), gunner("brig"), gunner("brig", "muskets")],
+};
+const melees = (...sides) =>
+  sides.flatMap(([a, b]) =>
+    Object.entries(crews).map(([name, all]) => ({
+      name: `${a} v ${b}, ${name}`,
+      you: all.slice(0, a),
+      them: all.slice(0, b),
+      several: true,
+    })),
+  );
+
 const thinking = ([name, you, them]) => ({ name, you, them, style: "thinking" });
 /** Close calls need more fights to call. */
 const close = (line) => ({ ...thinking(line), times: 4 });
@@ -60,6 +78,9 @@ function thinned(ship, strength, strengthFor) {
 
 /** Every line of the report by part, each fought once with you moving first and once with them. */
 const linesOf = (strengthFor) => ({
+  twos: melees([2, 2]),
+  threes: melees([3, 3]),
+  odds: melees([2, 1], [3, 1], [3, 2]),
   muskets: [
     ...equals.map(close),
     ...uneven.flatMap(bothWays),
@@ -133,21 +154,43 @@ if (isMainThread) {
   for (const part of asked) if (!(part in parts)) throw new Error(`no part called ${part}`);
   for (const part of asked.length > 0 ? asked : Object.keys(parts)) {
     const started = performance.now();
-    report(parts[part], await fought(part, Number(n)), strengthFor);
+    (parts[part][0].several ? reportCompany : report)(
+      parts[part],
+      await fought(part, Number(n)),
+      strengthFor,
+    );
     console.log(`(${part}, ${((performance.now() - started) / 1000).toFixed(0)} s)\n`);
   }
   console.log("Edge: points gained by moving first. Lost: share of the winner's crew.");
   console.log("Strength: how many times theirs yours is said to be.");
 } else {
-  const { duels, planet, strengthFor } = await load();
+  const { duels, planet, strengthFor, melee, STYLES } = await load();
   const { part, from, to } = workerData;
   const game = planet(`fights-${from}`);
+  /** The same, with the time the player's side takes to think about each ship's turn, in ms. */
+  const fightAll = (game, name, { you, them }, first) =>
+    Array.from({ length: to - from }, (_, i) => {
+      const turns = new Map();
+      const timed = (game, who) => {
+        // Its own time and nobody else's, or a busy computer would make it look slow.
+        const began = process.threadCpuUsage();
+        const act = STYLES.thinking(game, who);
+        const { user, system } = process.threadCpuUsage(began);
+        const key = `${game.battle.round} ${who}`;
+        turns.set(key, (turns.get(key) ?? 0) + (user + system) / 1000);
+        return act;
+      };
+      const result = melee(game, `${name}-${from + i}`, you, them, first, timed);
+      return { ...result, turns: [...turns.values()] };
+    });
   parentPort.postMessage(
     linesOf(strengthFor)[part].map(({ times = 1, ...line }, i) =>
       Object.fromEntries(
         ["you", "them"].map((first) => [
           first,
-          duels(game, `${i}-${first}`, { ...line, first }, from * times, to * times),
+          line.several
+            ? fightAll(game, `${i}-${first}`, line, first)
+            : duels(game, `${i}-${first}`, { ...line, first }, from * times, to * times),
         ]),
       ),
     ),
@@ -194,6 +237,32 @@ function report(lines, results, strengthFor) {
       mean(all, (r) => r.rounds).toFixed(1),
       `${Math.round(mean(all, (r) => r.lost) * 100)}%`,
       ...hows.map((how) => share(all, (r) => r.how === how)),
+    );
+  });
+}
+
+/** Several a side: who wins, how soon, and how long it takes to think of. */
+function reportCompany(lines, results, strengthFor) {
+  const row = (name, ...cells) =>
+    console.log(name.padEnd(20) + cells.map((c) => String(c).padStart(10)).join(""));
+  row("", "strength", "you win", "edge", "rounds", "over 10", "lost", "stuck", "ms", "ms, 99%");
+  const sum = (fits) => fits.reduce((all, fit) => all + strengthFor(fit), 0);
+  lines.forEach(({ name, you, them }, i) => {
+    const [first, second] = results[i];
+    const all = [...first, ...second];
+    const wins = (some) => (some.filter((r) => r.winner === "you").length / some.length) * 100;
+    const turns = all.flatMap((r) => r.turns).sort((a, b) => a - b);
+    row(
+      name,
+      (sum(you) / sum(them)).toFixed(2),
+      `${wins(all).toFixed(1)}%`,
+      (wins(first) - wins(second)).toFixed(1),
+      (all.reduce((n, r) => n + r.rounds, 0) / all.length).toFixed(1),
+      `${Math.round((all.filter((r) => r.rounds > 10).length / all.length) * 100)}%`,
+      `${Math.round((all.reduce((n, r) => n + r.lost, 0) / all.length) * 100)}%`,
+      all.filter((r) => r.how === "unfinished").length,
+      (turns.reduce((n, t) => n + t, 0) / turns.length).toFixed(1),
+      turns[Math.floor(turns.length * 0.99)].toFixed(1),
     );
   });
 }

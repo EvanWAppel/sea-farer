@@ -14,6 +14,7 @@ import { FLEET, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { moor, newShip } from "./berth";
 import { newName } from "./boats";
 import { capacity, weightOf } from "./cargo";
+import { crewFor } from "./company";
 import { barToFit, mostHands, roomIn } from "./fittings";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
@@ -223,20 +224,21 @@ export function passFleet(game: Game): GameEvent[] {
 }
 
 /**
- * Send a beaten boat to the nearest harbour with room for it, with some of the crew. Says why not,
- * or returns null once it is on its way.
+ * Send a beaten boat to the nearest harbour with room for it, with some of the crew, or some of a
+ * captain's who has them to spare. Says why not, or returns null once it is on its way.
  */
 export function sendHome(game: Game, boat: Boat): Refusal | null {
   const { ship, world } = game;
   const hands = Math.ceil(HULLS[boat.ship.kind].minHands * FLEET.prize);
-  if (hands > spareHands(game)) return "no-hands";
+  const crew = hands <= spareHands(game) ? ship : crewFor(game, hands);
+  if (!crew) return "no-hands";
   const [to] = [game.home, ...game.holdings.map((h) => h.island)]
     .filter((id) => depotOn(game, id)?.harbour && hasBerth(game, id))
     .map((id) => islandById(world, id))
     .sort((a, b) => dist(a, boat.ship) - dist(b, boat.ship));
   if (!to) return "no-room";
 
-  ship.hands -= hands;
+  crew.hands -= hands;
   game.coin += boat.coin;
   boat.coin = 0;
   game.boats = game.boats.filter((b) => b !== boat);

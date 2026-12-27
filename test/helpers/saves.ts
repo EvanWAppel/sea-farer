@@ -117,7 +117,7 @@ function addCaptains(game: Game, island: number): void {
       island: home,
     },
   ];
-  game.captains = structuredClone(game.captains);
+  for (const captain of game.captains) captain.ship = structuredClone(ship);
   game.nextCaptain = 4;
   const until = tick + ticksIn(4);
   const [, port] = game.world.ports;

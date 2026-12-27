@@ -23,11 +23,15 @@ import {
 import { isArmed, strengthNow, strengthOf } from "./strength";
 import { type Island, islandById } from "./world";
 
-/** The meeting is over, and the other boat has had enough of the player for a while. */
+/** The meeting is over, and the other boat has had enough of the player for a while. A captain never has. */
 function end(game: Game, boat: Boat): void {
   game.meeting = null;
+  if (isCaptains(boat)) return;
   leaveBe(game, boat);
 }
+
+/** One of the player's own. There is nothing to ask of them that an order wouldn't do. */
+const isCaptains = ({ captain }: Boat): boolean => captain !== undefined;
 
 export function hail(game: Game, id: number): GameEvent[] {
   if (isHeld(game) || inPort(game)) return refuse("engaged");
@@ -63,7 +67,10 @@ export function talk(game: Game): GameEvent[] {
   // Nobody makes conversation while waiting to be paid.
   if (!meeting || meeting.toll !== null || meeting.talked) return refuse("not-now");
   meeting.talked = true;
-  const news = tidingsFrom(game, boatById(game, meeting.boat));
+  const boat = boatById(game, meeting.boat);
+  // They know what the player knows.
+  if (isCaptains(boat)) return [{ type: "gossip" }];
+  const news = tidingsFrom(game, boat);
   const island = news && next(game.rng) < HAGGLE.newsy ? null : hearOf(game);
   if (island) {
     island.seen = true;
@@ -104,17 +111,19 @@ function hearOf(game: Game): Island | null {
 /** Chance from 0 to 1 that the other boat hands over its coin rather than fight. */
 export function demandOdds(game: Game): number {
   if (!game.meeting) throw new Error("there is nobody to demand anything of");
-  if (!isArmed(game.ship)) return 0;
-  const ratio = strengthNow(game) / strengthOf(boatById(game, game.meeting.boat).ship);
+  const boat = boatById(game, game.meeting.boat);
+  if (!isArmed(game.ship) || isCaptains(boat)) return 0;
+  const ratio = strengthNow(game) / strengthOf(boat.ship);
   return Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
 }
 
 export function demand(game: Game): GameEvent[] {
   const { meeting } = game;
   if (!meeting || meeting.toll !== null || meeting.demanded) return refuse("not-now");
+  const boat = boatById(game, meeting.boat);
+  if (isCaptains(boat)) return refuse("not-now");
   if (!isArmed(game.ship)) return refuse("unarmed");
   meeting.demanded = true;
-  const boat = boatById(game, meeting.boat);
   if (next(game.rng) >= demandOdds(game)) return [{ type: "stood-up", boat: boat.id }];
   const { coin } = boat;
   game.coin += coin;
@@ -183,8 +192,9 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
 
 export function attack(game: Game): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
-  if (!isArmed(game.ship)) return refuse("unarmed");
   const boat = boatById(game, game.meeting.boat);
+  if (isCaptains(boat)) return refuse("not-now");
+  if (!isArmed(game.ship)) return refuse("unarmed");
   affront(game, boat, "attacked");
   end(game, boat);
   scatter(game);

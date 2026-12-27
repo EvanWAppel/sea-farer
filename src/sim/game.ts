@@ -7,6 +7,7 @@ import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } 
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
+import { passCompany } from "./forays";
 import { handlingOf } from "./handling";
 import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
@@ -251,7 +252,8 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     passSites(game, days);
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
-    events.push(...passPeople(game, days), ...passFleet(game), ...passCaptains(game, days));
+    events.push(...passPeople(game, days), ...passFleet(game));
+    events.push(...passCaptains(game, days), ...passCompany(game, days));
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
   }
