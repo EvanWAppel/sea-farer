@@ -1,11 +1,12 @@
 import { CAPTAINS, PATROL, RAIDING, SUPPLY } from "../content/captains";
 import { GOOD_IDS, GOODS, type Good, RECIPES, type Recipe } from "../content/goods";
 import { CREW, HULL, RIG } from "../content/tuning";
-import { captainRoom, captainStrength, feel, keepsCompany, quit } from "./captains";
+import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "./captains";
 import { weightOf } from "./cargo";
-import { goHome, sailDays, setOut } from "./convoy";
+import { boatOfCaptain, goHome, sailDays, setOut } from "./convoy";
 import { wayTo } from "./fleets";
 import { type Depot, depotOn, holdingOn, shelve } from "./holdings";
+import { inPort } from "./port";
 import { heldIn, regionOf } from "./regions";
 import type { Ship } from "./sailing";
 import { appetiteOf } from "./stability";
@@ -14,7 +15,7 @@ import { effectsAboard } from "./trades";
 
 /** Where captains go, and what they carry there (T-702). They are numbers in a list, as fleets are. */
 
-const DAY = ticksIn(1);
+const _DAY = ticksIn(1);
 
 // ---- Getting about
 
@@ -30,14 +31,17 @@ const nearestTo = (game: Game, from: number, islands: readonly number[]): number
   islands.toSorted((a, b) => wayTo(game, from, a) - wayTo(game, from, b))[0];
 
 /** What the crew eats in this many days at sea. */
-const mealsFor = (ship: Ship, days: number): number =>
+export const mealsFor = (ship: Ship, days: number): number =>
   ship.hands * CREW.eats * effectsAboard(ship).appetite * days;
 
 /** Everything a captain does about the ship and the sea now, if they are in harbour. */
 export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] {
   const { leg, order, ship } = captain;
   if (leg) return [];
-  if (ship.hull < HULL.max || ship.rig < RIG.max) mend(game, captain, days);
+  if (isHarbour(game, captain.island)) {
+    if (ship.hull < HULL.max || ship.rig < RIG.max) mend(captain, days);
+    makeUp(game, captain);
+  }
   if (game.tick < captain.ready) return [];
   if (keepsCompany(captain)) return [];
   const hasHadEnough = captain.loyalty <= 0;
@@ -53,13 +57,15 @@ export function land(game: Game, captain: Captain): void {
   const { ship, island, order, leg } = captain;
   if (keepsCompany(captain) || !leg || game.tick < leg.lands) return;
   captain.leg = null;
-  dine(ship, (leg.lands - leg.left) / DAY);
   const depot = depotOn(game, island);
   captain.ready = game.tick + (depot ? ticksIn(CAPTAINS.turnround) : 0);
   if (!depot) return;
   if (depot.holding) callOn(game, depot.holding);
   if (depot.harbour) Object.assign(ship, { meal: 0, hungry: false });
-  if (order?.kind !== "supply") return;
+  if (order?.kind !== "supply") {
+    putAshore(captain, depot);
+    return;
+  }
   if (island === order.to) unload(captain, depot, crewFood(game, captain, order.from));
   if (island === order.from) unload(captain, depot, 0);
 }
@@ -69,18 +75,32 @@ function callOn(game: Game, holding: { visited: number }): void {
   holding.visited += Math.round((game.tick - holding.visited) * SUPPLY.visit);
 }
 
-/** The crew's meals for a whole crossing. They notice at the end of it if there weren't enough. */
-function dine(ship: Ship, days: number): void {
+/**
+ * As the player's crew does: from the hold at sea, and for nothing in harbour. Hungry ones are slower.
+ * Escorts and raiders are never at home anywhere else. The others are looked after wherever they stop.
+ */
+export function eat(game: Game, captain: Captain, days: number): void {
+  const { ship, leg, island } = captain;
+  if (leg ? isMoored(game, captain) : isHarbour(game, island)) {
+    Object.assign(ship, { meal: 0, hungry: false });
+    return;
+  }
+  if (!leg && !keepsCompany(captain)) return;
   ship.meal += mealsFor(ship, days);
-  const eaten = Math.min(Math.floor(ship.meal), ship.hold.provisions);
-  ship.hold.provisions -= eaten;
-  ship.hungry = ship.meal - eaten >= 1;
-  ship.meal = Math.min(1, ship.meal - eaten);
+  while (ship.meal >= 1 && ship.hold.provisions > 0) {
+    ship.meal -= 1;
+    ship.hold.provisions -= 1;
+  }
+  ship.hungry = ship.meal >= 1;
+  ship.meal = Math.min(ship.meal, 1);
 }
 
+/** Beside the player in somebody else's port. */
+const isMoored = (game: Game, captain: Captain): boolean =>
+  boatOfCaptain(game, captain)?.ship.anchored === true && inPort(game);
+
 /** A little each day in any harbour of the player's, out of the captain's pay. */
-function mend(game: Game, { ship, island }: Captain, days: number): void {
-  if (!isHarbour(game, island)) return;
+function mend({ ship }: Captain, days: number): void {
   ship.hull = Math.min(HULL.max, ship.hull + RAIDING.mends * days);
   ship.rig = Math.min(RIG.max, ship.rig + RAIDING.mends * days);
 }
@@ -116,6 +136,10 @@ function unload({ ship }: Captain, depot: Depot, food: number): void {
     if (most > 0) ship.hold[good] -= shelve(depot, good, most);
   }
 }
+
+/** Whoever carries nothing for a living has no use for whatever is left of an old cargo. */
+export const putAshore = (captain: Captain, depot: Depot): void =>
+  unload(captain, depot, Number.POSITIVE_INFINITY);
 
 /** Take up to this many aboard, as far as there is room. */
 function take(captain: Captain, depot: Depot, good: Good, most: number): void {
@@ -217,14 +241,20 @@ export function patrolOver(game: Game, region: number): number {
   return sum;
 }
 
-/** Patrols have met a raid this strong, next to what was there to meet it, and it shows. */
+/**
+ * Patrols have met a raid this strong, next to what was there to meet it, and it shows. Those who
+ * have `fought` it already, beside the player, have had their share.
+ */
 export function wearPatrols(
   game: Game,
   region: number,
   against: number,
   held: boolean,
+  fought: readonly number[],
 ): GameEvent[] {
-  const watching = game.captains.filter((c) => isWatching(game, c, region));
+  const watching = game.captains.filter(
+    (c) => isWatching(game, c, region) && !fought.includes(c.id),
+  );
   return watching.flatMap((captain) => {
     captain.ship.hull -= PATROL.hurt * Math.min(1, against);
     return feel(captain, held ? "won" : "lost");

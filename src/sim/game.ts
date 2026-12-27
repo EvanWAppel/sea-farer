@@ -253,7 +253,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
     events.push(...passPeople(game, days), ...passFleet(game));
-    events.push(...passCaptains(game, days), ...passCompany(game, days));
+    events.push(...passCaptains(game, days), ...passCompany(game));
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
   }

@@ -506,7 +506,12 @@ export type GameEvent =
   | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
-  | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" | "they-sank" }
+  /** With the captains who were in it beside the player, if any were. */
+  | {
+      type: "battle-over";
+      how: "won" | "lost" | "fled" | "they-fled" | "they-sank";
+      captains?: number[];
+    }
   | { type: "spoils"; choose: Spoils; boat: number }
   | { type: "claimed"; island: number; how: Holding["how"] }
   /** `why` is null if you let it go yourself, or else says who has it now. */

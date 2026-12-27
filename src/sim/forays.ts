@@ -2,19 +2,19 @@ import { RAIDING, SUPPLY } from "../content/captains";
 import { COMPANY, FORAY } from "../content/company";
 import { GOODS } from "../content/goods";
 import { OPINION, type PowerId } from "../content/powers";
-import { CREW, HULL } from "../content/tuning";
+import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
 import { weightOf } from "./cargo";
 import { boatOfCaptain, goHome, letGo, nearestIsland, setOut } from "./convoy";
 import { offend } from "./dealings";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
-import { inPort } from "./port";
 import { powerOf } from "./powers";
 import { holdOdds } from "./raids";
 import { next } from "./rng";
+import { mealsFor, putAshore } from "./routes";
 import { appetiteOf } from "./stability";
-import type { Captain, Fleet, Game, GameEvent } from "./state";
+import type { Captain, Domain, Fleet, Game, GameEvent } from "./state";
 
 /**
  * Captains with orders to escort or to raid, when nobody is near enough to see: how they follow, whom
@@ -22,7 +22,7 @@ import type { Captain, Fleet, Game, GameEvent } from "./state";
  */
 
 /** Everything they do over a stretch of time. */
-export function passCompany(game: Game, days: number): GameEvent[] {
+export function passCompany(game: Game): GameEvent[] {
   const events: GameEvent[] = [];
   // One of them can be lost on the way through. Everybody else is seen to by passCaptains.
   for (const captain of [...game.captains]) {
@@ -31,8 +31,9 @@ export function passCompany(game: Game, days: number): GameEvent[] {
     if (order?.kind === "raid") events.push(...prowl(game, captain, order.on));
     if (!keepsCompany(captain)) continue;
     const depot = harbourOf(game, captain);
-    if (depot) provision(game, captain, depot);
-    eat(game, captain, days);
+    if (!depot) continue;
+    putAshore(captain, depot);
+    provision(game, captain, depot);
   }
   return events;
 }
@@ -79,6 +80,7 @@ function quarryAt(game: Game, captain: Captain, on: PowerId, island: number): Qu
   const fleet = cargo && cargo.strength <= guard ? cargo : null;
   const strength = fleet?.strength ?? guard;
   const coin = Math.min(powerOf(game, on).coin, Math.round(strength * RAIDING.coin));
+  if (coin < RAIDING.least) return null;
   return { island, strength, fleet, odds: holdOdds(captainStrength(captain), strength), coin };
 }
 
@@ -114,8 +116,8 @@ function prowl(game: Game, captain: Captain, on: PowerId): GameEvent[] {
   const quarry = quarryAt(game, captain, on, captain.island);
   const events = quarry ? raid(game, captain, on, quarry) : [];
   if (!game.captains.includes(captain)) return events;
-  const { hull, hands, hold } = captain.ship;
-  const isFit = hull >= RAIDING.mend && hold.provisions >= hands * CREW.eats * FORAY.food;
+  const { hull, hold } = captain.ship;
+  const isFit = hull >= RAIDING.mend && hold.provisions >= mealsFor(captain.ship, FORAY.food);
   if (!isFit || !goRaiding(game, captain, on)) goHome(game, captain);
   return events;
 }
@@ -139,6 +141,7 @@ function raid(game: Game, captain: Captain, on: PowerId, quarry: Quarry): GameEv
     game.coin += coin;
     powerOf(game, on).coin -= coin;
     if (fleet) disband(game, (f) => f === fleet);
+    else robbed(domainOn(game, quarry.island) as Domain);
   }
   const events: GameEvent[] = [{ type: "captain-raid", id, on, won, coin: won ? coin : 0 }];
   if (ship.hull <= hurt * HULL.max) {
@@ -149,35 +152,20 @@ function raid(game: Game, captain: Captain, on: PowerId, quarry: Quarry): GameEv
   return [...events, ...feel(captain, won ? "won" : "lost")];
 }
 
+/** It takes a power a while to put a place it has been robbed of back in order. */
+function robbed(domain: Domain): void {
+  domain.strength *= 1 - RAIDING.wears;
+}
+
 // ---- What they live on
 
 /** Take food aboard for some days, leaving an island what it needs itself. */
 function provision(game: Game, captain: Captain, { stores, holding }: Depot): void {
-  const { hands, hold } = captain.ship;
-  const wants = Math.ceil(hands * CREW.eats * COMPANY.packs) - hold.provisions;
+  const { hold } = captain.ship;
+  const wants = Math.ceil(mealsFor(captain.ship, COMPANY.packs)) - hold.provisions;
   const keeps = holding ? Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps) : 0;
   const room = Math.floor((captainRoom(captain) - weightOf(hold)) / GOODS.provisions.weight);
   const n = Math.max(0, Math.min(wants, room, stores.provisions - keeps));
   stores.provisions -= n;
   hold.provisions += n;
-}
-
-/** As the player's crew does: from the hold, except in port. Hungry ones are slower. */
-function eat(game: Game, captain: Captain, days: number): void {
-  const { ship } = captain;
-  const ashore =
-    captain.leg === null ? depotOn(game, captain.island)?.harbour : isMoored(game, captain);
-  if (ashore) ship.meal = 0;
-  else ship.meal += ship.hands * CREW.eats * days;
-  while (ship.meal >= 1 && ship.hold.provisions > 0) {
-    ship.meal -= 1;
-    ship.hold.provisions -= 1;
-  }
-  ship.hungry = ship.meal >= 1;
-  ship.meal = Math.min(ship.meal, 1);
-}
-
-/** Beside the player in somebody else's port. */
-function isMoored(game: Game, captain: Captain): boolean {
-  return boatOfCaptain(game, captain)?.ship.anchored === true && inPort(game);
 }

@@ -21,11 +21,13 @@ import { noPort, openPortHere, portHere } from "./port";
 import { powerOf } from "./powers";
 import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
-import { land, sailOn } from "./routes";
+import { eat, land, sailOn } from "./routes";
+import type { Ship } from "./sailing";
 import {
   type Applicant,
   type Captain,
   type CaptainMood,
+  type Domain,
   type Game,
   type GameEvent,
   type LaidUp,
@@ -75,13 +77,13 @@ export const applicantHere = (game: Game): Applicant | null =>
   portHere(game)?.bridge?.captain ?? null;
 
 /** Hands a ship needs before anybody would take it out. */
-const missingHands = ({ ship }: LaidUp): number =>
+const missingHands = (ship: Ship): number =>
   Math.max(0, leastHands(ship.kind, effectsAboard(ship)) - ship.hands);
 
 /** Coin to put somebody in command of a ship, with the hands they have to bring. */
 export const hireFee = (applicant: Applicant, berthed: LaidUp): number =>
   Math.ceil(captainWage(applicant, berthed.ship) * CAPTAINS.signOn) +
-  missingHands(berthed) * CREW.signOn;
+  missingHands(berthed.ship) * CREW.signOn;
 
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
 export function barToHire(game: Game, which: number): Refusal | null {
@@ -94,6 +96,13 @@ export function barToHire(game: Game, which: number): Refusal | null {
   return game.coin < hireFee(applicant, berthed) ? "no-coin" : null;
 }
 
+/** Make up the least a captain's ship needs to sail with, in harbour, as far as there is coin for it. */
+export function makeUp(game: Game, { ship }: Captain): void {
+  const hands = Math.min(missingHands(ship), Math.floor(game.coin / CREW.signOn));
+  ship.hands += hands;
+  game.coin -= hands * CREW.signOn;
+}
+
 /** Put whoever is looking for one here in command of a ship that is laid up, wherever that is. */
 export function hireCaptain(game: Game, which: number): GameEvent[] {
   const bar = barToHire(game, which);
@@ -104,7 +113,7 @@ export function hireCaptain(game: Game, which: number): GameEvent[] {
   const { ship, called, island } = berthed;
   game.coin -= hireFee({ name, habit }, berthed);
   bridge.captain = null;
-  ship.hands += missingHands(berthed);
+  ship.hands += missingHands(ship);
   game.laidUp.splice(which, 1);
   const id = game.nextCaptain++;
   game.captains.push({
@@ -166,7 +175,14 @@ export function barToPromote(game: Game, captain: Captain, which: number): Refus
   if (captain.ship.hands + berthed.ship.hands < 1) return "no-hands";
   // Nobody takes a smaller ship who has so little patience left. It would only be to be given it back.
   const insult = -pleasure(captain, berthed);
-  return insult > 0 && captain.loyalty < insult ? "goodwill" : null;
+  if (insult > 0 && captain.loyalty < insult) return "goodwill";
+  return game.coin < promoteFee(captain, berthed) ? "no-coin" : null;
+}
+
+/** Coin to put a captain in a dearer ship: what it would have cost more to sign them on for it. */
+export function promoteFee(captain: Captain, { ship }: LaidUp): number {
+  const more = captainWage(captain, ship) - captainWage(captain, captain.ship);
+  return Math.max(0, Math.ceil(more * CAPTAINS.signOn));
 }
 
 function pleasure({ ship }: Captain, berthed: LaidUp): number {
@@ -182,6 +198,7 @@ export function promote(game: Game, id: number, which: number): GameEvent[] {
   if (bar) return refuse(bar);
   const berthed = game.laidUp[which] as LaidUp;
   const by = pleasure(captain, berthed);
+  game.coin -= promoteFee(captain, berthed);
   const { ship: old, called } = captain;
   captain.ship = berthed.ship;
   captain.called = berthed.called;
@@ -192,7 +209,9 @@ export function promote(game: Game, id: number, which: number): GameEvent[] {
 }
 
 /** What stands in the way of an order, or null if nothing does. */
-export function barToOrder(game: Game, order: Order): Refusal | null {
+export function barToOrder(game: Game, captain: Captain, order: Order): Refusal | null {
+  // They have had enough, and are only bringing the ship back.
+  if (captain.loyalty <= 0) return "goodwill";
   switch (order.kind) {
     case "supply": {
       const ours = depotOn(game, order.from) && depotOn(game, order.to);
@@ -215,7 +234,7 @@ export function barToOrder(game: Game, order: Order): Refusal | null {
 export function orderCaptain(game: Game, id: number, order: Order | null): GameEvent[] {
   const captain = captainIn(game, id);
   if (!captain) return refuse("not-now");
-  const bar = order && barToOrder(game, order);
+  const bar = order && barToOrder(game, captain, order);
   if (bar) return refuse(bar);
   captain.order = order && { ...order };
   return [];
@@ -272,9 +291,16 @@ function payday(game: Game, days: number): void {
 const offerOf = (captain: Captain): number =>
   Math.ceil(captainWage(captain, captain.ship) * LOYALTY.price);
 
+/** Where a power is run from, if it still is. One whose seat has just been taken hasn't found another yet. */
+function seatOf(game: Game, by: PowerId): Domain | null {
+  const { seat } = powerOf(game, by);
+  const domain = seat === null ? null : domainOn(game, seat);
+  return domain?.by === by ? domain : null;
+}
+
 /** Powers that still exist, think little of the player, and would like to have another ship. */
 const bidders = (game: Game): PowerId[] =>
-  game.powers.filter((p) => p.seat !== null && p.view < LOYALTY.view).map((p) => p.id);
+  game.powers.filter((p) => p.view < LOYALTY.view && seatOf(game, p.id)).map((p) => p.id);
 
 /** Somebody may make them an offer. If nobody has matched it by the time it runs out, they take it. */
 function tempt(game: Game, captain: Captain, days: number): GameEvent[] {
@@ -285,7 +311,8 @@ function tempt(game: Game, captain: Captain, days: number): GameEvent[] {
     if (tick < offer.until) return [];
     captain.offer = null;
     // They can have been won round some other way, or there may be nobody left to go to.
-    return forSale && powerOf(game, offer.by).seat !== null ? desert(game, captain, offer.by) : [];
+    const seat = seatOf(game, offer.by);
+    return forSale && seat ? desert(game, captain, seat) : [];
   }
   if (!forSale || next(rng) >= LOYALTY.offer * days) return [];
   const from = bidders(game);
@@ -297,12 +324,10 @@ function tempt(game: Game, captain: Captain, days: number): GameEvent[] {
 }
 
 /** Gone, with the ship and what is in it, to where a power is run from. */
-function desert(game: Game, captain: Captain, by: PowerId): GameEvent[] {
+function desert(game: Game, captain: Captain, seat: Domain): GameEvent[] {
   const { name, called } = captain;
-  const power = powerOf(game, by);
-  const seat = domainOn(game, power.seat as number);
-  if (!seat) throw new Error(`${by} isn't run from anywhere`);
-  const most = Math.max(seat.strength, mostOn(game, power, seat.island));
+  const { by } = seat;
+  const most = Math.max(seat.strength, mostOn(game, powerOf(game, by), seat.island));
   seat.strength = Math.min(most, seat.strength + captainStrength(captain));
   letGo(game, captain);
   return [{ type: "captain-gone", name, called, by, ship: true }];
@@ -326,7 +351,10 @@ const HOUR = ticksIn(1 / 24);
 
 /** Everything captains do over the `days` that end now, and who is looking for a ship to command. */
 export function passCaptains(game: Game, days: number): GameEvent[] {
-  for (const captain of game.captains) land(game, captain);
+  for (const captain of game.captains) {
+    eat(game, captain, days);
+    land(game, captain);
+  }
   const since = game.tick - Math.round(ticksIn(days));
   const hours = Math.floor(game.tick / HOUR) - Math.floor(since / HOUR);
   if (hours === 0) return [];
@@ -335,9 +363,12 @@ export function passCaptains(game: Game, days: number): GameEvent[] {
   payday(game, passed);
   const events: GameEvent[] = [];
   for (const captain of game.captains) {
-    // Whoever has had enough doesn't follow anybody, or fight for them.
-    if (captain.loyalty <= 0 && keepsCompany(captain)) captain.order = null;
-    events.push(...sway(captain, driftOf(captain) * passed), ...tempt(game, captain, passed));
+    // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
+    if (captain.loyalty > 0) events.push(...sway(captain, driftOf(captain) * passed));
+    else if (keepsCompany(captain)) captain.order = null;
+    // A raid can have brought on a fight a moment ago. Nobody leaves in the middle of one.
+    if (game.battle) continue;
+    events.push(...tempt(game, captain, passed));
     if (game.captains.includes(captain)) events.push(...sailOn(game, captain, passed));
   }
   return events;

@@ -7,7 +7,7 @@
 export interface Habit {
   name: string;
   about: string;
-  /** Times the usual, where they aren't 1. */
+  /** Times the usual, where they aren't 1. Strength is for raids and patrols: in a fight you see, a ship is a ship. */
   pace?: number;
   hold?: number;
   strength?: number;
@@ -31,7 +31,7 @@ export const HABITS = {
   },
   duels: {
     name: "Takes things personally",
-    about: "Fights well. Is also hurt by letters.",
+    about: "Better at holding off a raid, or making one. Is also hurt by letters.",
     strength: 1.25,
     sulks: 1.5,
   },
@@ -123,6 +123,10 @@ export const RAIDING = {
   /** Coin for each point of strength they beat, and the share of theirs a win costs in hull. */
   coin: 6,
   hurt: 0.35,
+  /** Nobody goes raiding for less coin than this. */
+  least: 10,
+  /** Share of its strength that an island loses by being robbed. */
+  wears: 0.25,
   /** Hull, from 0 to 100, below which a captain goes home to mend rather than fight, */
   mend: 45,
   /** and how much is mended a day in a harbour of the player's. */

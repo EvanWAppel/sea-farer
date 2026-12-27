@@ -152,12 +152,17 @@ function contest(
 }
 
 /** The raid meets whatever the island and any patrol have, and the player hears about it. */
-function settleAshore(game: Game, holding: Holding, raid: Raid): GameEvent[] {
+function settleAshore(
+  game: Game,
+  holding: Holding,
+  raid: Raid,
+  fought: readonly number[] = [],
+): GameEvent[] {
   const region = regionOf(game, holding.island);
   const against = raid.strength / defenceOf(game, holding);
   const events = decide(game, holding, raid);
   const held = events.some((e) => e.type === "raid" && e.held);
-  return [...events, ...wearPatrols(game, region, against, held)];
+  return [...events, ...wearPatrols(game, region, against, held, fought)];
 }
 
 function decide(game: Game, holding: Holding, raid: Raid): GameEvent[] {
@@ -267,7 +272,10 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   const failed = events.some(
     (e) => e.type === "battle-over" && (e.how === "lost" || e.how === "fled"),
   );
-  if (what === "raid") return settleRaid(game, island, failed ? (sent as Boat) : null);
+  if (what === "raid") {
+    const fought = events.flatMap((e) => (e.type === "battle-over" && e.captains) || []);
+    return settleRaid(game, island, failed ? (sent as Boat) : null, fought);
+  }
   const theirs = domainOn(game, island);
   if (!failed) {
     if (theirs) offend(game, theirs.by, OPINION.taken);
@@ -285,12 +293,15 @@ function weaken(game: Game, theirs: Domain, { ship }: Boat): void {
 }
 
 /** Once the player has met a raid at sea. `left` is the raiders, if they are still coming. */
-function settleRaid(game: Game, island: number, left: Boat | null): GameEvent[] {
+function settleRaid(
+  game: Game,
+  island: number,
+  left: Boat | null,
+  fought: readonly number[],
+): GameEvent[] {
   const holding = holdingOn(game, island);
   if (!holding) throw new Error(`island ${island} isn't held`);
   if (!left) return heldOff(game, holding, 0);
-  return settleAshore(game, holding, {
-    ...(holding.raid as Raid),
-    strength: strengthOf(left.ship),
-  });
+  const raid = { ...(holding.raid as Raid), strength: strengthOf(left.ship) };
+  return settleAshore(game, holding, raid, fought);
 }

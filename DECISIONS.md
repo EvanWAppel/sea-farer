@@ -210,7 +210,7 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 ## D-041 · 2026-12-27 · Captains are numbers until you can see them *(drafted, awaiting Evan's confirmation)*
 **Chose:** captains sail, carry, eat and are paid by the hour, like the powers' fleets, and become a real ship near you. They come from ports once you hold three islands besides home, and take a wage by the size of their ship.
 **Rejected:** simulating every ship all the time, which the frame budget can't pay for.
-**Why:** eight captains add about 0.1 ms to a day.
+**Why:** eight captains cost 5 to 12 ms on a busy machine for a whole day of play, which is four minutes long.
 
 ## D-042 · 2026-12-27 · A captain with no loyalty left hands the ship back *(drafted, awaiting Evan's confirmation)*
 **Chose:** pay and work raise loyalty; idleness, debts and defeats lower it. A power that dislikes you may bid for an unhappy one, and you get notice to match it. If you don't, they leave with the ship. At zero they bring it to a harbour of yours and go.
@@ -226,3 +226,8 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** a captain told to raid goes for the weakest thing a power you are at war with has, and it is settled by strength and luck. The rules can say the odds and the coin beforehand, for the screens to show.
 **Rejected:** raids without a war, and fighting each one yourself.
 **Why:** the point of captains is not having to be there.
+
+## D-045 · 2026-12-27 · Captains don't come free, and raids run dry *(drafted, awaiting Evan's confirmation)*
+**Chose:** in a harbour of yours a captain signs on hands, up to the least the ship needs, at the usual price. Putting one in a dearer ship costs what it would have cost more to hire them for it. An island that is robbed loses a quarter of its strength, and nobody sails for less than 10 coin. A captain at zero loyalty takes no more orders, and pay won't win them back.
+**Rejected:** leaving hands lost for good, which slowly made every captain useless; free promotion, which got you a leviathan's captain for a skiff's fee; raiding the same power for ever, for loyalty and no coin.
+**Why:** a rules review found each of these, and players would too.

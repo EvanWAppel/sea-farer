@@ -10,13 +10,15 @@ import { sailDays } from "../../src/sim/convoy";
 import { playersMight } from "../../src/sim/dealings";
 import { wayTo } from "../../src/sim/fleets";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
+import { leastHands } from "../../src/sim/handling";
 import { depotOn, holdingOn } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, passRaids, raidChance, raidOdds } from "../../src/sim/raids";
 import { regionOf } from "../../src/sim/regions";
-import { patrolOver } from "../../src/sim/routes";
+import { patrolOver, wearPatrols } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { appetiteOf, daysLeft } from "../../src/sim/stability";
 import { type Captain, type Holding, type Order, ticksIn } from "../../src/sim/state";
+import { effectsAboard } from "../../src/sim/trades";
 import { ofType } from "../helpers/game";
 import { allGoods, another, archipelago, commission, HOUR, passFor } from "../helpers/routes";
 import { hold, islandsOut } from "../helpers/upkeep";
@@ -299,6 +301,45 @@ describe("a supply run", () => {
     expect(slow).toBeCloseTo(sailDays(poor.game, poor.captain, poor.game.home) / CREW.hungry, 6);
   });
 
+  it("feeds them the same whatever they are told on the way", () => {
+    const orders: (Order | null)[] = [
+      { kind: "supply", from: 0, to: 0 },
+      { kind: "escort" },
+      { kind: "raid", on: "bureau" },
+      null,
+    ];
+    for (const first of orders)
+      for (const then of orders) {
+        const { game } = archipelago(1);
+        const far = islandsOut(game, "rim")[0] as number;
+        const hold = noGoods({ provisions: 60 });
+        const captain = commission(game, game.home, { order: first }, { hands: 8, hold });
+        captain.leg = { from: far, left: game.tick, lands: game.tick + ticksIn(4) };
+        passFor(game, 2 - HOUR);
+        captain.order = then;
+        passFor(game, 2 - HOUR);
+        const eaten = 60 - captain.ship.hold.provisions + captain.ship.meal;
+        expect(eaten, `${first?.kind} ${then?.kind}`).toBeCloseTo(
+          8 * CREW.eats * (4 - 2 * HOUR),
+          1,
+        );
+      }
+  });
+
+  it("puts ashore what is left of a cargo once that isn't the job any more", () => {
+    const { game, captain, holding } = run();
+    const hold = noGoods({ provisions: 9, ore: 6 });
+    captain.ship.hold = { ...hold };
+    captain.order = null;
+    captain.leg = { from: game.home, left: game.tick, lands: game.tick + 30 };
+    captain.island = holding.island;
+    const { ore } = holding.stores;
+    passFor(game, HOUR);
+    expect(captain.ship.hold.ore).toBe(0);
+    expect(captain.ship.hold.provisions).toBeGreaterThan(6);
+    expect(holding.stores.ore).toBe(ore + 6);
+  });
+
   it("makes nothing out of nothing: goods are only moved, or eaten", () => {
     const { game, captain, holding } = run({ buildings: ["workshop"] });
     Object.assign(holding.stores, { planks: 25, metal: 14, glow: 3 });
@@ -409,6 +450,21 @@ describe("a patrol", () => {
     expect(with_({ ship: { ...captain.ship, hull: RAIDING.mend - 1 } })).toBe(0);
   });
 
+  it("isn't one from an island that has been lost", () => {
+    const { game, captain, region, base } = patrolled();
+    game.holdings = game.holdings.filter((h) => h.island !== base);
+    expect(captain.island).toBe(base);
+    expect(patrolOver(game, region)).toBe(0);
+  });
+
+  it("isn't blamed twice by whoever has just fought the same raid beside the player", () => {
+    const { game, captain, region } = patrolled();
+    expect(wearPatrols(game, region, 1, false, [captain.id])).toEqual([]);
+    expect(captain).toMatchObject({ loyalty: 60, ship: { hull: 100 } });
+    wearPatrols(game, region, 1, false, []);
+    expect(captain.loyalty).toBe(60 + LOYALTY.lost);
+  });
+
   it("holds off raids that would have got through", () => {
     const held = (patrols: boolean) => {
       const { game } = patrolled();
@@ -508,6 +564,24 @@ describe("a patrol", () => {
     passFor(game, 60 / RAIDING.mends + away + 0.1);
     expect(captain.ship.hull).toBe(100);
     expect(regionOf(game, captain.island)).toBe(region);
+  });
+});
+
+describe("a harbour of the player's", () => {
+  it("makes up the least hands a ship can sail with, for coin, and no more", () => {
+    const { game } = archipelago(1);
+    const captain = commission(game, game.home, {}, { kind: "brig", hands: 3 });
+    const least = leastHands("brig", effectsAboard(captain.ship));
+    game.coin = 2 * CREW.signOn;
+    passFor(game, HOUR);
+    expect(captain.ship.hands).toBe(5);
+    game.coin = 1000;
+    captain.owed = 0;
+    passFor(game, HOUR);
+    expect(captain.ship.hands).toBe(least);
+    expect(game.coin).toBeCloseTo(1000 - (least - 5) * CREW.signOn, -1);
+    passFor(game, HOUR);
+    expect(captain.ship.hands).toBe(least);
   });
 });
 

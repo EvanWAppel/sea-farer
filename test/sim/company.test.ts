@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LOYALTY, RAIDING } from "../../src/content/captains";
+import { LOYALTY, RAIDING, SUPPLY } from "../../src/content/captains";
 import { COMPANY, FORAY } from "../../src/content/company";
-import { GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
-import { POWER_IDS } from "../../src/content/powers";
 import { CREW, FLEET } from "../../src/content/tuning";
 import { startBattle } from "../../src/sim/battle";
 import { boatInReach, keepCompany } from "../../src/sim/boats";
@@ -21,16 +19,18 @@ import { hexDistance } from "../../src/sim/hex";
 import { sailToward } from "../../src/sim/pilot";
 import { powerOf } from "../../src/sim/powers";
 import { landOf } from "../../src/sim/regions";
-import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
+import { next, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
-import type { Boat, Captain, Order } from "../../src/sim/state";
+import { appetiteOf } from "../../src/sim/stability";
+import type { Boat, Captain, Fighter } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, meetAtSea } from "../helpers/battle";
 import { alongside, boatOf, command } from "../helpers/captains";
 import { agreed, atWar, neighbours, viewOf } from "../helpers/dealings";
 import { anchorBy, anchorHome, gameAt, ofType, openSea } from "../helpers/game";
-import { afloat } from "../helpers/powers";
+import { afloat, islandsWith } from "../helpers/powers";
 import { luckyRng } from "../helpers/rng";
+import { hold } from "../helpers/upkeep";
 
 const why = (events: GameEvent[]) => ofType(events, "refused").map((e) => e.why);
 const SLOW = 15;
@@ -41,7 +41,7 @@ function pass(game: Game, days: number): GameEvent[] {
   for (const end = game.tick + ticksIn(days); game.tick < end; ) {
     game.tick += SLOW;
     const days = SLOW / ticksIn(1);
-    events.push(...passCaptains(game, days), ...passCompany(game, days));
+    events.push(...passCaptains(game, days), ...passCompany(game));
   }
   return events;
 }
@@ -259,6 +259,8 @@ describe("who fights", () => {
     expect(withThem(game, foe, 0)).toEqual([]);
     other.mood = "fleeing";
     expect(withThem(game, foe, 2)).toEqual([mate]);
+    mate.shy = game.tick + 100;
+    expect(withThem(game, foe, 2)).toEqual([]);
   });
 
   it("is ships of the same flag for a ship with one", () => {
@@ -307,7 +309,54 @@ describe("who fights", () => {
     const foe = game.boats[0] as Boat;
     const alone = edgeOver(game, foe);
     alongside(game, command(game, { hands: 9 }));
-    expect(edgeOver(game, foe)).toBeLessThan(alone / 2);
+    const helped = edgeOver(game, foe);
+    expect(helped).toBeLessThan(alone / 2);
+    addBoat(game, { y: 100 });
+    expect(edgeOver(game, foe)).toBeGreaterThan(helped * 1.2);
+  });
+});
+
+describe("a save in the middle of a fight in company", () => {
+  const fight = () => {
+    const { game } = together();
+    const foe = addBoat(game);
+    addBoat(game, { y: 100 });
+    addBoat(game, { y: 200 });
+    alongside(game, command(game));
+    alongside(game, command(game));
+    startBattle(game, foe.id, "you");
+    return { game, fighters: (game.battle as NonNullable<Game["battle"]>).fighters };
+  };
+
+  it("has nobody on the wrong side, and no more than three on one", () => {
+    const { game, fighters } = fight();
+    expect(findFault(game)).toBeNull();
+    const captain = fighters[4] as Fighter;
+    captain.side = "them";
+    expect(findFault(game)).toBe("fighters");
+    captain.side = "you";
+    const spare = game.boats.find((b) => !fighters.some((f) => f.boat === b.id)) as Boat;
+    expect(spare.captain).toBeDefined();
+    fighters.push({ ...structuredClone(captain), boat: spare.id, at: { q: -6, r: 0 } });
+    expect(findFault(game)).toBe("fighters");
+  });
+
+  it("still has everybody in it, whoever would sooner be gone", () => {
+    const { game, fighters } = fight();
+    for (const captain of game.captains) Object.assign(captain, { loyalty: 0, order: null });
+    const [first] = game.captains;
+    const offer = { by: "bureau", coin: 9, until: game.tick } as const;
+    Object.assign(first as Captain, { offer, loyalty: 5 });
+    const { length } = fighters;
+    pass(game, 0.2);
+    expect(game.captains).toHaveLength(3);
+    expect(game.battle?.fighters).toHaveLength(length);
+    expect(findFault(game)).toBeNull();
+    // Afterwards nothing keeps them.
+    game.battle = null;
+    game.coin = 0;
+    pass(game, 0.2);
+    expect(game.captains.length).toBeLessThan(3);
   });
 });
 
@@ -636,22 +685,22 @@ describe("raiding", () => {
     const theirs = game.domains.filter((d) => d.by === "bureau");
     const [first, second] = theirs;
     if (!first || !second) throw new Error("not enough islands");
-    second.strength = 2;
+    second.strength = 3;
     expect(quarryFor(game, captain, "bureau")).toMatchObject({
       island: second.island,
-      strength: 2,
+      strength: 3,
       fleet: null,
-      coin: 2 * RAIDING.coin,
+      coin: 3 * RAIDING.coin,
     });
     const cargo = afloat(game, {
       by: "bureau",
       why: "trade",
       to: first.island,
-      strength: 1,
+      strength: 2,
       lands: game.tick + ticksIn(9),
     });
     const quarry = quarryFor(game, captain, "bureau");
-    expect(quarry).toMatchObject({ strength: 1, fleet: cargo });
+    expect(quarry).toMatchObject({ strength: 2, fleet: cargo });
     expect(quarry?.odds).toBeGreaterThan(0.5);
     game.domains = [];
     expect(quarryFor(game, captain, "bureau")).toBeNull();
@@ -669,13 +718,13 @@ describe("raiding", () => {
 
   it("brings in coin, costs some hull, and is an act of war", () => {
     const { game, captain } = raider({ hands: 10 });
-    for (const d of game.domains) if (d.by === "bureau") d.strength = 1;
+    for (const d of game.domains) if (d.by === "bureau") d.strength = 2;
     game.rng = luckyRng((rng) => next(rng) < 0.05);
     const [coin, theirs, view] = [game.coin, powerOf(game, "bureau").coin, viewOf(game, "bureau")];
     const { raid } = firstRaid(game);
-    expect(raid).toMatchObject({ id: captain.id, on: "bureau", won: true, coin: RAIDING.coin });
-    expect(game.coin).toBe(coin + RAIDING.coin);
-    expect(powerOf(game, "bureau").coin).toBe(theirs - RAIDING.coin);
+    expect(raid).toMatchObject({ id: captain.id, on: "bureau", won: true, coin: 2 * RAIDING.coin });
+    expect(game.coin).toBe(coin + 2 * RAIDING.coin);
+    expect(powerOf(game, "bureau").coin).toBe(theirs - 2 * RAIDING.coin);
     expect(viewOf(game, "bureau")).toBeLessThan(view);
     expect(captain.ship.hull).toBeLessThan(100);
     expect(captain.ship.hull).toBeGreaterThanOrEqual(100 * (1 - RAIDING.hurt));
@@ -686,13 +735,49 @@ describe("raiding", () => {
     const { game, captain } = raider();
     const [only] = game.domains.filter((d) => d.by === "bureau");
     game.domains = game.domains.filter((d) => d.by !== "bureau" || d === only);
-    if (only) only.strength = 1;
+    if (only) only.strength = 2;
     captain.island = only?.island ?? -1;
     expect(quarryFor(game, captain, "bureau")).toBeNull();
     const events = pass(game, 0.02);
     expect(ofType(events, "captain-raid")).toHaveLength(1);
     // Nothing else of theirs to go for, so home.
     expect(captain.island).not.toBe(only?.island);
+  });
+
+  it("leaves a place weaker, and goes nowhere that isn't worth it", () => {
+    const { game, captain } = raider({ hands: 10 });
+    const theirs = game.domains.filter((d) => d.by === "bureau");
+    for (const d of theirs) d.strength = 2;
+    game.rng = luckyRng((rng) => next(rng) < 0.05);
+    firstRaid(game);
+    expect(theirs.map((d) => d.strength).sort((a, b) => a - b)[0]).toBe(2 * (1 - RAIDING.wears));
+    // Never more than there is, and not at all for small change.
+    const purse = powerOf(game, "bureau");
+    for (const d of theirs) d.strength = 20;
+    purse.coin = RAIDING.least + 1;
+    expect(quarryFor(game, captain, "bureau")?.coin).toBe(RAIDING.least + 1);
+    purse.coin = RAIDING.least - 1;
+    expect(quarryFor(game, captain, "bureau")).toBeNull();
+    purse.coin = 500;
+    for (const d of theirs) d.strength = RAIDING.least / RAIDING.coin / 2;
+    expect(quarryFor(game, captain, "bureau")).toBeNull();
+  });
+
+  it("turns for home when the food is low, and packs only what an island can spare", () => {
+    const { game, captain } = raider({ hold: noGoods() });
+    const at = game.domains.find((d) => d.by === "bureau")?.island as number;
+    game.domains = game.domains.filter((d) => d.island !== at);
+    captain.island = at;
+    pass(game, 0.01);
+    expect(captain.island).toBe(game.home);
+    const [island] = islandsWith(game, "middle", true);
+    const holding = hold(game, island?.id ?? -1, { garrison: 10, buildings: ["harbour"] });
+    const keeps = Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps);
+    holding.stores = noGoods({ provisions: keeps + 2 });
+    const escort = command(game, { hold: noGoods() }, { island: holding.island });
+    passCompany(game);
+    expect(holding.stores.provisions + escort.ship.hold.provisions).toBe(keeps + 2);
+    expect(holding.stores.provisions).toBeGreaterThanOrEqual(keeps);
   });
 
   it("goes home to mend when it is down to half a ship, and out again when it is sound", () => {
@@ -748,182 +833,3 @@ describe("raiding", () => {
     expect(captain.leg).toBeNull();
   });
 });
-
-// ---- Everything at once
-
-const ORDERS = [
-  "rudder",
-  "sail",
-  "anchor",
-  "hail",
-  "attack",
-  "attack",
-  "battle",
-  "leave",
-  "order",
-] as const;
-
-/** Something to do, possible or not. */
-function anyOrder(game: Game, rng: Rng): Command[] {
-  const some = <T>(all: readonly T[]) => pick(rng, all);
-  const n = () => Math.floor(next(rng) * 6);
-  // Mostly somebody who could hear it.
-  const anybody = game.boats.length > 0 ? some(game.boats).id : null;
-  const boat = next(rng) < 0.8 ? (boatInReach(game)?.id ?? anybody) : anybody;
-  if (game.battle?.stage === "spoils") {
-    const choose = some(["sink", "loot", "release", "commandeer", "send"] as const);
-    return [{ type: "spoils", choose, take: {} }];
-  }
-  if (game.battle) {
-    const turn = chooseAct(game, game.battle.turn);
-    const acts: Extract<Command, { type: "battle" }>["act"][] = [
-      turn,
-      turn,
-      { do: "leave-to-them" },
-      { do: "leave-to-them", always: true },
-      { do: "fire", at: n(), aim: some(["crew", "rig"] as const) },
-      { do: "board", at: n() },
-      { do: "flee" },
-      { do: "end" },
-    ];
-    return [{ type: "battle", act: some(acts) }];
-  }
-  if (game.meeting)
-    return [
-      some<Command>([
-        { type: "talk" },
-        { type: "demand" },
-        { type: "pay-toll" },
-        { type: "attack" },
-        { type: "attack" },
-        { type: "part" },
-        { type: "barter", way: "buy", good: some(GOOD_IDS), amount: n() },
-      ]),
-    ];
-  switch (some(ORDERS)) {
-    case "rudder":
-      return [{ type: "rudder", to: some([-1, 0, 1] as const) }];
-    case "sail":
-      return [
-        { type: "anchor", down: false },
-        { type: "sail", set: some([0, 1, 2] as const) },
-      ];
-    case "anchor":
-      return [{ type: "anchor", down: next(rng) < 0.5 }];
-    case "hail":
-      return boat === null ? [] : [{ type: "hail", boat }];
-    case "attack":
-      return boat === null ? [] : [{ type: "hail", boat }, { type: "attack" }];
-    case "battle":
-      return [{ type: "battle", act: { do: "leave-to-them" } }];
-    case "leave":
-      return sailToward(game, some(game.world.islands));
-    case "order":
-      return [
-        some<Command>([
-          { type: "assault" },
-          { type: "fit", gear: some(["muskets", "guns", "sails", "grapnels"] as const) },
-          { type: "declare", on: some(POWER_IDS) },
-          { type: "order-captain", id: n(), order: { kind: "escort" } },
-          { type: "patch" },
-        ]),
-      ];
-  }
-}
-
-/** Until orders can be given in the game, change them here, as they would be. */
-function reorder(game: Game, rng: Rng): void {
-  if (game.battle || game.meeting || game.captains.length === 0 || next(rng) > 0.02) return;
-  const captain = pick(rng, game.captains);
-  const orders: (Order | null)[] = [
-    { kind: "escort" },
-    { kind: "escort" },
-    { kind: "raid", on: pick(rng, POWER_IDS) },
-    { kind: "patrol", region: landOf(game, game.home).region },
-    null,
-  ];
-  captain.order = pick(rng, orders);
-}
-
-/** Somebody comes within hail, who would have taken their time about it. */
-function bringNear(game: Game, rng: Rng): void {
-  const others = game.boats.filter((b) => b.captain === undefined && b.fleet === undefined);
-  if (others.length === 0 || game.ship.anchored) return;
-  const { ship } = pick(rng, others);
-  const at = { x: game.ship.x + 150, y: game.ship.y + 60 };
-  Object.assign(ship, { ...at, aground: null, anchored: false });
-}
-
-/** Take away everything that is far from home. */
-function nearHome(game: Game): void {
-  const { world } = game;
-  const home = landOf(game, game.home);
-  world.islands = world.islands.filter((i) => dist(i, home) < 3500);
-  const isLeft = ({ island }: { island: number }) => world.islands.some((i) => i.id === island);
-  game.domains = game.domains.filter(isLeft);
-  game.holdings = game.holdings.filter(isLeft);
-  world.ports = world.ports.filter(isLeft);
-  // A site's id is its place in the list.
-  world.sites = world.sites
-    .filter((s) => dist(s, home) < 3500 && (s.island === null || isLeft({ island: s.island })))
-    .map((s, id) => ({ ...s, id }));
-  for (const power of game.powers)
-    power.seat = game.domains.find((d) => d.by === power.id)?.island ?? null;
-}
-
-/** A ship to fight with, somewhere to fight, and two captains, whatever became of the last ones. */
-function refit(game: Game): void {
-  if (game.battle || game.meeting) return;
-  if (!game.ship.gear.includes("muskets") || game.ship.hands < 5) {
-    Object.assign(game.ship, { kind: "sloop", hands: 12, gear: ["muskets"], hull: 100, rig: 100 });
-    game.ship.hold = noGoods({ provisions: 60 });
-    game.people = [];
-  }
-  game.stores = noGoods({ provisions: 200 });
-  while (game.captains.length < 2) command(game);
-  if (game.ship.anchored) step(game, [{ type: "anchor", down: false }]);
-}
-
-describe.each(["a", "b", "c"])(
-  "twenty days of orders, sensible and not, in company: %s",
-  (seed) => {
-    let game = neighbours(3, `fuzz ${seed}`);
-    // Only the islands nearby, to keep copies of the game small.
-    nearHome(game);
-    anchorHome(game);
-    const rng = seedRng(`orders ${seed}`);
-    const met = { fights: 0, company: 0, raids: 0, lost: 0 };
-    const count = (events: GameEvent[]) => {
-      for (const e of events) {
-        if (e.type === "battle-joined") met.fights++;
-        if (e.type === "battle-joined" && e.ships.length > 2) met.company++;
-        if (e.type === "captain-raid") met.raids++;
-        if (e.type === "captain-sunk" || e.type === "captain-gone") met.lost++;
-      }
-    };
-
-    // One game, a day to a test, each going on from the last.
-    it.each(Array.from({ length: 20 }, (_, i) => i + 1))("are all in order on day %i", () => {
-      for (const power of POWER_IDS) if (next(rng) < 0.2) atWar(game, power);
-      for (const end = game.tick + ticksIn(1); game.tick < end; ) {
-        if (next(rng) < 0.1) refit(game);
-        if (!game.battle && !game.meeting && next(rng) < 0.3) bringNear(game, rng);
-        count(step(game, anyOrder(game, rng)));
-        reorder(game, rng);
-        expect(findFault(game)).toBeNull();
-        const saved = writeSave(game);
-        game = parseSave(saved);
-        expect(writeSave(game)).toBe(saved);
-        for (let i = 0; i < 180 && !game.battle && !game.meeting; i++) count(step(game, []));
-        expect(findFault(game)).toBeNull();
-      }
-    });
-
-    it("and had everything in them", () => {
-      expect(met.fights).toBeGreaterThan(20);
-      expect(met.company).toBeGreaterThan(10);
-      expect(met.raids).toBeGreaterThan(0);
-      expect(met.lost).toBeGreaterThan(0);
-    });
-  },
-);

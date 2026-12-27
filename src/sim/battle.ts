@@ -756,9 +756,13 @@ function drift(battle: Battle, events: GameEvent[]): void {
 function isOver(game: Game, events: GameEvent[]): boolean {
   const battle = battleOf(game);
   const over = (how: Extract<GameEvent, { type: "battle-over" }>["how"], since: GameEvent[]) => {
-    events.push({ type: "battle-over", how }, ...since);
+    events.push({ type: "battle-over", how, ...(fought.length > 0 && { captains: fought }) });
+    events.push(...since);
     return true;
   };
+  const fought = battle.fighters.flatMap(
+    ({ side, boat }) => (side === "you" && boat !== null && boatById(game, boat).captain) || [],
+  );
   const { out } = fighterAt(battle, 0);
   if (out === "struck" || out === "sunk") {
     const since = standDown(game, false);

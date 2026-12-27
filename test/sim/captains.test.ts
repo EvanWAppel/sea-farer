@@ -11,6 +11,7 @@ import {
   hireFee,
   moodOf,
   passCaptains,
+  promoteFee,
 } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { findFault } from "../../src/sim/faults";
@@ -295,6 +296,24 @@ describe("a change of ship", () => {
     expect(captain.ship.kind).toBe("brig");
   });
 
+  it("costs what it would have cost more to sign them on for it", () => {
+    const { game } = archipelago(1);
+    const captain = commission(game, game.home, { habit: "early" }, { kind: "skiff", hands: 40 });
+    const berthed = layUp(game, "leviathan");
+    const { wage, signOn } = CAPTAINS;
+    const fee = (wage.leviathan - wage.skiff) * signOn;
+    expect(promoteFee(captain, berthed)).toBe(fee);
+    game.coin = fee - 1;
+    expectRefusal(game, change(captain), "no-coin");
+    game.coin = fee + 5;
+    obey(game, change(captain));
+    expect(game.coin).toBe(5);
+    // Nobody gives any of it back.
+    obey(game, change(captain));
+    expect(captain.ship.kind).toBe("skiff");
+    expect(game.coin).toBe(5);
+  });
+
   it("cheers nobody up by going back and forth", () => {
     const { game } = archipelago(1);
     for (const habit of HABIT_IDS)
@@ -488,8 +507,23 @@ describe("an offer from somebody else", () => {
     const fallen = wavering();
     until(fallen.game, "captain-offer");
     Object.assign(fallen.game, { domains: [] });
-    powerOf(fallen.game, "salvage").seat = null;
+    // The seat is only given up a moment later.
     expect(until(fallen.game, "captain-gone", 3)).toBeNull();
+    expect(until(fallen.game, "captain-offer", 9)).toBeNull();
+    powerOf(fallen.game, "salvage").seat = null;
+    expect(until(fallen.game, "captain-offer", 9)).toBeNull();
+  });
+
+  it("is no use once they have had enough: paid or not, they go, and take no more orders", () => {
+    const { game } = archipelago(1);
+    const { region } = landOf(game, game.home);
+    const order: Order = { kind: "patrol", region };
+    const captain = commission(game, game.home, { loyalty: 0, order });
+    for (const wish of [order, { kind: "escort" }] as Order[])
+      expectRefusal(game, { type: "order-captain", id: captain.id, order: wish }, "goodwill");
+    passFor(game, 2 * HOUR);
+    expect(game.captains).toEqual([]);
+    expect(game.laidUp).toHaveLength(1);
   });
 
   it("isn't waited for by somebody with no patience left, who brings the ship back first", () => {
