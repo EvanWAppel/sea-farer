@@ -175,12 +175,12 @@ const armsOf = ({ ship }: Party) => (ship.gear.includes("muskets") ? 1 : BOARD.u
 const byHand = (us: Left, them: Left): number =>
   (armsOf(us) * us.hands * MUSKETS.fells * them.effects.fells) / (them.hands - them.stops);
 
-/** and that one round of its guns does. Hands can do more than shoot, so guns count for less. */
+/** and that one round of its guns does. A crew without muskets is better boarded than sunk. */
 function byGun(us: Left, them: Left): number {
   const all = (by: Weapon) =>
     by === "muskets" ? 0 : gunsServed(us.ship, by) * perHit(them, by, "hull");
   const served = us.hands / us.ship.hands;
-  return (armsOf(them) * FOE.guns * Math.max(all("guns"), all("chaser")) * served) / them.hull;
+  return (armsOf(them) * Math.max(all("guns"), all("chaser")) * served) / them.hull;
 }
 
 /** How fast one ship is beating another, going whichever way is quicker. */

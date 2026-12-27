@@ -205,8 +205,6 @@ export const FOE = {
   restless: 0.3,
   /** Taken off for bracing, mending or doing nothing, each round, for the same reason. */
   idle: 0.008,
-  /** What sinking a ship by gunfire counts for, next to thinning its crew as fast. */
-  guns: 0.9,
   /** With guns the quicker way, it wants its side to them and to be no farther off than this. */
   broadside: 3,
   /** A ship that is running and not yet taken may never be: count on it by this much. */

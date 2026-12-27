@@ -12,6 +12,7 @@ import { hexDistance } from "../sim/hex";
 import { int, next, range, seedRng } from "../sim/rng";
 import type { Ship } from "../sim/sailing";
 import type { BattleAct, BattleNote, Game, GameEvent, Side } from "../sim/state";
+import { strengthOf } from "../sim/strength";
 
 /** A ship to send into a fight. */
 export interface Fit {
@@ -26,6 +27,18 @@ export interface Fit {
   /** What sort of boat it is, for the other side. A pirate if not said. */
   kind?: BoatKind;
 }
+
+const gearOf = ({ unarmed, gear }: Fit): Gear[] => (unarmed ? [] : [...(gear ?? ["muskets"])]);
+
+/** How strong the game thinks a ship is, before it is put to the test. */
+export const strengthFor = (fit: Fit): number =>
+  strengthOf({
+    kind: fit.hull,
+    hands: fit.hands,
+    gear: gearOf(fit),
+    hull: fit.condition ?? HULL.max,
+    rig: fit.rig ?? RIG.max,
+  });
 
 /** A way of fighting. */
 export type Style = (game: Game, who: number) => BattleAct;
@@ -87,7 +100,7 @@ function meet(game: Game, seed: string, you: Fit, them: Fit): void {
     heading: range(rng, 0, TAU),
     hull: fit.condition ?? HULL.max,
     rig: fit.rig ?? RIG.max,
-    gear: fit.unarmed ? [] : [...(fit.gear ?? ["muskets" as const])],
+    gear: gearOf(fit),
     hold: noGoods(),
   });
   const ship = refit(game.ship, them, there);

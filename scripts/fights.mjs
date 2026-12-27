@@ -1,5 +1,6 @@
 // Balance report for fights: the opponent plays itself thousands of times, on several cores.
-//   pnpm fights [fights for each line, each way=90]
+//   pnpm fights [fights for each line, each way=90] [muskets|equal|arms|strength|foolish ...]
+// Without a part it runs them all, which takes several minutes.
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -8,6 +9,20 @@ import { build } from "vite";
 const outDir = "node_modules/.cache/fights";
 const skiff = (hands, more) => ({ hull: "skiff", hands, ...more });
 const cutter = (hands, more) => ({ hull: "cutter", hands, ...more });
+
+/** Hulls that take more than muskets: a full crew, and how many arms fit. */
+const HULLS = {
+  cutter: [10, 2],
+  sloop: [16, 2],
+  brig: [26, 3],
+  frigate: [45, 4],
+  leviathan: [80, 6],
+};
+const BIG = Object.keys(HULLS);
+const ship = (hull, ...gear) => ({ hull, hands: HULLS[hull][0], gear });
+/** A full crew with these arms, and guns in whatever room is left. Nobody can use more than 5. */
+const gunner = (hull, ...arms) =>
+  ship(hull, ...arms, ...Array(Math.min(5, HULLS[hull][1] - arms.length)).fill("guns"));
 
 const equals = [
   ["skiff 3 v 3", skiff(3), skiff(3)],
@@ -31,53 +46,104 @@ const others = [
   ["you unarmed, skiff 3 v 3", skiff(3, { unarmed: true }), skiff(3)],
 ];
 
-/** Every line of the report, each fought once with you moving first and once with them. */
-const lines = [
-  // Close calls need more fights to call.
-  ...equals.map(([name, you, them]) => ({ name, you, them, style: "thinking", times: 4 })),
-  ...uneven.flatMap(([name, a, b]) => [
-    { name, you: a, them: b, style: "thinking" },
-    { name: `  the other way`, you: b, them: a, style: "thinking" },
-  ]),
-  ...others.map(([name, you, them]) => ({ name, you, them, style: "thinking" })),
-  ...["all at the crew", "all at the sails", "always boarding"].flatMap((style) =>
-    [equals[0], equals[3]].map(([name, you, them]) => ({
-      name: `${style}, ${name}`,
-      you,
-      them,
+const thinking = ([name, you, them]) => ({ name, you, them, style: "thinking" });
+/** Close calls need more fights to call. */
+const close = (line) => ({ ...thinking(line), times: 4 });
+const bothWays = ([name, a, b]) => [thinking([name, a, b]), thinking([`  the other way`, b, a])];
+
+/** The same ship with as few hands as make it this strong. */
+function thinned(ship, strength, strengthFor) {
+  const crews = Array.from({ length: ship.hands }, (_, i) => ({ ...ship, hands: i + 1 }));
+  const off = (crew) => Math.abs(Math.log(strengthFor(crew) / strength));
+  return crews.reduce((a, b) => (off(b) < off(a) ? b : a));
+}
+
+/** Every line of the report by part, each fought once with you moving first and once with them. */
+const linesOf = (strengthFor) => ({
+  muskets: [
+    ...equals.map(close),
+    ...uneven.flatMap(bothWays),
+    ...others.map(thinking),
+    ...["all at the crew", "all at the sails", "always boarding"].flatMap((style) =>
+      [equals[0], equals[3]].map(([name, you, them]) => ({
+        name: `${style}, ${name}`,
+        you,
+        them,
+        style,
+      })),
+    ),
+  ],
+  equal: BIG.flatMap((hull) =>
+    [
+      [`${hull}, muskets and guns`, gunner(hull, "muskets")],
+      [`${hull}, guns`, gunner(hull)],
+      [`${hull}, muskets and grapnels`, ship(hull, "muskets", "grapnels")],
+    ].map(([name, both]) => close([name, both, both])),
+  ),
+  arms: BIG.flatMap((hull) => {
+    const boarder = ship(hull, "muskets", "grapnels");
+    const line = (name, you, them) => thinking([`${hull}: ${name}`, you, them]);
+    return [
+      line("guns v muskets", gunner(hull), ship(hull, "muskets")),
+      line("guns v muskets, grapnels", gunner(hull), boarder),
+      line("both v muskets, grapnels", gunner(hull, "muskets"), boarder),
+      line("both v guns", gunner(hull, "muskets"), gunner(hull)),
+      line("one gun v grapnels", ship(hull, "muskets", "guns"), boarder),
+      line("one gun v chaser", ship(hull, "muskets", "guns"), ship(hull, "muskets", "chaser")),
+      line("chaser v grapnels", ship(hull, "muskets", "chaser"), boarder),
+    ];
+  }),
+  strength: [
+    ...BIG.flatMap((hull) => [
+      [`1.5: ${hull}, muskets`, ship(hull, "muskets"), ship(hull, "muskets")],
+      [`1.5: ${hull}, both`, gunner(hull, "muskets"), gunner(hull, "muskets")],
+      [`1.5: ${hull}, guns v both`, gunner(hull), gunner(hull, "muskets")],
+    ]),
+    ...BIG.slice(1).map((hull, i) => [
+      `1.5: ${hull} v ${BIG[i]}, both`,
+      gunner(hull, "muskets"),
+      gunner(BIG[i], "muskets"),
+    ]),
+    ...BIG.slice(1).map((hull, i) => [
+      `1.5: ${BIG[i]} v ${hull}, both`,
+      gunner(BIG[i], "muskets"),
+      gunner(hull, "muskets"),
+    ]),
+  ].map(([name, a, b]) => thinking([name, a, thinned(b, strengthFor(a) / 1.5, strengthFor)])),
+  foolish: BIG.flatMap((hull) =>
+    ["all at the hull", "all at the sails", "always boarding"].map((style) => ({
+      name: `${style}, ${hull}`,
+      you: gunner(hull, "muskets"),
+      them: gunner(hull, "muskets"),
       style,
     })),
   ),
-];
+});
+
+const [n = "90", ...asked] = process.argv.slice(2);
+const load = () => import(new URL(`../${outDir}/duel.js`, import.meta.url).href);
 
 if (isMainThread) {
-  const n = Number(process.argv[2] ?? 90);
   await build({
     logLevel: "error",
     build: { ssr: "src/bot/duel.ts", outDir, emptyOutDir: true },
   });
-  const started = performance.now();
-  const crews = Math.max(1, Math.min(3, cpus().length - 2));
-  const parts = await Promise.all(
-    Array.from(
-      { length: crews },
-      (_, w) =>
-        new Promise((resolve, reject) => {
-          const data = { from: Math.floor((n * w) / crews), to: Math.floor((n * (w + 1)) / crews) };
-          const worker = new Worker(fileURLToPath(import.meta.url), { workerData: data });
-          worker.on("message", resolve);
-          worker.on("error", reject);
-        }),
-    ),
-  );
-  report(lines.map((_, i) => ["you", "them"].map((first) => parts.flatMap((p) => p[i][first]))));
-  console.log(`(${((performance.now() - started) / 1000).toFixed(0)} s)`);
+  const { strengthFor } = await load();
+  const parts = linesOf(strengthFor);
+  for (const part of asked) if (!(part in parts)) throw new Error(`no part called ${part}`);
+  for (const part of asked.length > 0 ? asked : Object.keys(parts)) {
+    const started = performance.now();
+    report(parts[part], await fought(part, Number(n)), strengthFor);
+    console.log(`(${part}, ${((performance.now() - started) / 1000).toFixed(0)} s)\n`);
+  }
+  console.log("Edge: points gained by moving first. Lost: share of the winner's crew.");
+  console.log("Strength: how many times theirs yours is said to be.");
 } else {
-  const { duels, planet } = await import(new URL(`../${outDir}/duel.js`, import.meta.url).href);
-  const { from, to } = workerData;
+  const { duels, planet, strengthFor } = await load();
+  const { part, from, to } = workerData;
   const game = planet(`fights-${from}`);
   parentPort.postMessage(
-    lines.map(({ times = 1, ...line }, i) =>
+    linesOf(strengthFor)[part].map(({ times = 1, ...line }, i) =>
       Object.fromEntries(
         ["you", "them"].map((first) => [
           first,
@@ -88,24 +154,46 @@ if (isMainThread) {
   );
 }
 
-function report(results) {
+/** Every fight of a part: for each line, those you began and those they did. */
+async function fought(part, n) {
+  const crews = Math.max(1, Math.min(2, cpus().length - 2));
+  const shares = await Promise.all(
+    Array.from(
+      { length: crews },
+      (_, w) =>
+        new Promise((resolve, reject) => {
+          const from = Math.floor((n * w) / crews);
+          const data = { part, from, to: Math.floor((n * (w + 1)) / crews) };
+          const worker = new Worker(fileURLToPath(import.meta.url), { workerData: data });
+          worker.on("message", resolve);
+          worker.on("error", reject);
+        }),
+    ),
+  );
+  return shares[0].map((_, i) =>
+    ["you", "them"].map((first) => shares.flatMap((s) => s[i][first])),
+  );
+}
+
+function report(lines, results, strengthFor) {
   const share = (all, test) => `${Math.round((all.filter(test).length / all.length) * 100)}%`;
   const wins = (all) => (all.filter((r) => r.winner === "you").length / all.length) * 100;
   const mean = (all, of) => all.reduce((sum, r) => sum + of(r), 0) / all.length;
   const row = (name, ...cells) =>
-    console.log(name.padEnd(34) + cells.map((c) => String(c).padStart(9)).join(""));
-  row("", "you win", "edge", "rounds", "lost", "struck", "boarded", "fled", "stuck");
-  lines.forEach(({ name }, i) => {
+    console.log(name.padEnd(36) + cells.map((c) => String(c).padStart(9)).join(""));
+  const hows = ["struck", "sunk", "boarded", "fled", "unfinished"];
+  row("", "strength", "you win", "edge", "rounds", "lost", ...hows.slice(0, 4), "stuck");
+  lines.forEach(({ name, you, them }, i) => {
     const [first, second] = results[i];
     const all = [...first, ...second];
     row(
       name,
+      (strengthFor(you) / strengthFor(them)).toFixed(2),
       `${wins(all).toFixed(1)}%`,
       (wins(first) - wins(second)).toFixed(1),
       mean(all, (r) => r.rounds).toFixed(1),
       `${Math.round(mean(all, (r) => r.lost) * 100)}%`,
-      ...["struck", "boarded", "fled", "unfinished"].map((how) => share(all, (r) => r.how === how)),
+      ...hows.map((how) => share(all, (r) => r.how === how)),
     );
   });
-  console.log("Edge: points gained by moving first. Lost: share of the winner's crew.");
 }
