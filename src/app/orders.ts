@@ -10,8 +10,7 @@ import {
   type ShotOdds,
   shotOdds,
 } from "../sim/battle";
-import { atEdge } from "../sim/field";
-import { type Facing, facingTo, type Hex, hexDistance, turned } from "../sim/hex";
+import { atEdge, type Facing, facingTo, type Hex, hexDistance, turned } from "../sim/hex";
 import type { Aim, BattleAct, Game, Part, Step } from "../sim/state";
 import type { Scene, Shown } from "./replay";
 

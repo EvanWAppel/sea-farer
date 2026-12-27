@@ -201,8 +201,8 @@ function faultInHolding(holding: Rec, now: number): Fault {
   return raid === null || okRaid(raid) ? null : "raid";
 }
 
-/** What the present fight is about: a held island being raided, or a free port under attack. */
-function faultInStake({ stake, battle, boats, holdings, world }: Rec): Fault {
+/** What the present fight is about: a held island being raided, or a port or a power's island under attack. */
+function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): Fault {
   // Whoever is sent to fight over an island is only about for as long as that fight.
   const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
   if (stake === null) return sent.length === 0 ? null : "stake";
@@ -210,11 +210,12 @@ function faultInStake({ stake, battle, boats, holdings, world }: Rec): Fault {
   const { fighters } = battle as { fighters: Rec[] };
   const [boat] = sent;
   if (sent.length !== 1 || !fighters.some((f) => f.boat === boat?.id)) return "stake";
-  const on = (places: unknown) => (places as Rec[]).some((p) => p.island === stake.island);
+  const on = (places: unknown) =>
+    list(places, LIMITS.islands) && places.some((p) => p.island === stake.island);
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
-    (stake.what === "assault" && !held && on((world as Rec).ports));
+    (stake.what === "assault" && !held && (on((world as Rec).ports) || on(domains)));
   const theirs = boat?.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }

@@ -1,8 +1,10 @@
 import { BOATS, HAGGLE, TRAFFIC } from "../content/boats";
 import { GOODS, type Good } from "../content/goods";
+import { OPINION } from "../content/powers";
 import { startBattle } from "./battle";
 import { accost, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
+import { offend } from "./dealings";
 import { dist } from "./geometry";
 import { inPort } from "./port";
 import { next, pick } from "./rng";
@@ -69,6 +71,7 @@ export function demand(game: Game): GameEvent[] {
   const { coin } = boat;
   game.coin += coin;
   boat.coin = 0;
+  if (boat.flag) offend(game, boat.flag, OPINION.robbed);
   end(game, boat);
   scatter(game);
   boat.mood = "fleeing";
@@ -130,6 +133,7 @@ export function attack(game: Game): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   if (!isArmed(game.ship)) return refuse("unarmed");
   const boat = boatById(game, game.meeting.boat);
+  if (boat.flag) offend(game, boat.flag, OPINION.attacked);
   end(game, boat);
   scatter(game);
   return startBattle(game, boat.id, "you");

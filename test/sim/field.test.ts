@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { DISC } from "../../src/content/tuning";
-import { clearWaterNear, fieldAround, onMap, openWater, startingPlaces } from "../../src/sim/field";
+import { clearWaterNear, fieldAround, openWater, startingPlaces } from "../../src/sim/field";
 import { polar, type Vec } from "../../src/sim/geometry";
 import {
   ahead,
@@ -10,6 +10,7 @@ import {
   hexDistance,
   hexesWithin,
   hexPoint,
+  onMap,
   sameHex,
 } from "../../src/sim/hex";
 import { coastRadius, type Island } from "../../src/sim/world";

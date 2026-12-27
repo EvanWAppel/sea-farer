@@ -2,13 +2,16 @@ import { START } from "../content/tuning";
 import { newShip } from "./berth";
 import { newName } from "./boats";
 import { dist } from "./geometry";
+import { isShut } from "./port";
 import { seedRng } from "./rng";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
-/** The nearest port the player knows of, or harbour of their own. Home always is. */
-function nearestPort({ world, home, ship, holdings }: Game): Island {
-  const known = world.ports.map((p) => islandById(world, p.island)).filter((i) => i.seen);
+/** The nearest port the player knows of that would let them in, or harbour of their own. Home always is. */
+function nearestPort(game: Game): Island {
+  const { world, home, ship, holdings } = game;
+  const open = world.ports.filter((p) => !isShut(game, p.island));
+  const known = open.map((p) => islandById(world, p.island)).filter((i) => i.seen);
   const built = holdings
     .filter((h) => h.buildings.includes("harbour"))
     .map((h) => islandById(world, h.island));

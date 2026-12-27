@@ -1,3 +1,4 @@
+import { FIELD } from "../content/battle";
 import type { Vec } from "./geometry";
 
 /** A hex on a battle map, in axial coordinates. (0, 0) is the middle; rows run east to west. */
@@ -118,3 +119,9 @@ export function between(a: Facing, b: Facing): 0 | 1 | 2 | 3 {
   const d = Math.abs(a - b);
   return Math.min(d, 6 - d) as 0 | 1 | 2 | 3;
 }
+
+const MIDDLE: Hex = { q: 0, r: 0 };
+
+/** Whether a hex is on the battle map, and whether it is at its edge. */
+export const onMap = (at: Hex): boolean => hexDistance(at, MIDDLE) <= FIELD.radius;
+export const atEdge = (at: Hex): boolean => hexDistance(at, MIDDLE) === FIELD.radius;

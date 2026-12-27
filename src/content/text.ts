@@ -266,6 +266,7 @@ export const REFUSED = {
   "too-small": "This hull is too small for one. It has offered to try.",
   "no-slot": "There is nowhere left to put it. Take something off first.",
   "at-war": "You are at war with them. They mention it.",
+  pact: "You have a pact with them. You would have to declare war first.",
   "too-soon": "They have only just answered your last letter.",
   "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
   "no-yard": "That needs a shipyard, and more slope than there is here.",

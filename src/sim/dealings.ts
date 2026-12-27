@@ -1,25 +1,407 @@
-import type { PowerId } from "../content/powers";
-import { type Game, type GameEvent, type Proposal, refuse } from "./state";
+import {
+  DEALS,
+  GIFT,
+  OPINION,
+  type PowerId,
+  REALM,
+  type ReasonId,
+  type TermsKind,
+  TREATY,
+  VIEW,
+} from "../content/powers";
+import { TICKS_PER_SECOND } from "../content/tuning";
+import { callHome, sendFleet } from "./fleets";
+import { dist } from "./geometry";
+import { holdingOn } from "./holdings";
+import { powerOf } from "./powers";
+import { defenceOf } from "./raids";
+import { controlled, landOf } from "./regions";
+import { int, next, pick, seedRng } from "./rng";
+import {
+  type Demand,
+  type Game,
+  type GameEvent,
+  type Holding,
+  type Power,
+  type Proposal,
+  refuse,
+  type Side,
+  ticksIn,
+} from "./state";
+import { strengthNow } from "./strength";
+import type { Island } from "./world";
 
 /** What there is between the player and the other powers, on paper and otherwise (T-603). */
 
-export function gift(_game: Game, _to: PowerId, _coin: number): GameEvent[] {
-  return refuse("not-now");
+const DAY = ticksIn(1);
+
+// ---- Opinion
+
+const clamp = (view: number) => Math.min(VIEW.most, Math.max(-VIEW.most, view));
+
+/** A power thinks better of the player by this much, and its enemies worse by a share of it. */
+export function please(game: Game, id: PowerId, by: number): void {
+  const power = powerOf(game, id);
+  power.view = clamp(power.view + by);
+  for (const enemy of power.wars) {
+    const other = powerOf(game, enemy);
+    other.view = clamp(other.view - by * OPINION.enemies);
+  }
 }
 
-export function propose(_game: Game, _to: PowerId, _what: Proposal): GameEvent[] {
-  return refuse("not-now");
+/** The other way round. */
+export const offend = (game: Game, id: PowerId, by: number): void => please(game, id, -by);
+
+/** All of them think less of the player, whoever their enemies are. */
+function dismay(game: Game, by: number): void {
+  for (const power of game.powers) power.view = clamp(power.view - by);
 }
 
-export function answer(_game: Game, _to: PowerId, _yes: boolean): GameEvent[] {
-  return refuse("not-now");
+/** Back toward where it started, and down for a player who has more of the planet than is polite. */
+function drift(game: Game, days: number): void {
+  for (const power of game.powers)
+    power.view += (VIEW.starts[power.id] - power.view) * OPINION.fades * days;
+  if (game.holdings.length === 0) return;
+  const { free, each } = OPINION.crowd;
+  const regions = controlled(game).filter(Boolean).length;
+  if (regions > free) dismay(game, (regions - free) * each * days);
 }
 
-export function declare(_game: Game, _on: PowerId): GameEvent[] {
-  return refuse("not-now");
+// ---- Weighing each other up
+
+const islandsOf = (game: Game, id: PowerId): Island[] =>
+  game.domains.filter((d) => d.by === id).map((d) => landOf(game, d.island));
+
+/** Whether a power has nothing left, and so nobody to deal with. */
+const isGone = (game: Game, id: PowerId): boolean => !game.domains.some((d) => d.by === id);
+
+/** Everything a power could fight with, ashore and afloat. */
+export function mightOf(game: Game, id: PowerId): number {
+  const theirs = [...game.domains, ...game.fleets].filter((x) => x.by === id);
+  return theirs.reduce((sum, x) => sum + x.strength, 0);
 }
 
-/** Truces run out and tribute is paid, over the `days` that end now. */
-export function passTerms(_game: Game, _days: number): GameEvent[] {
+/** The same for the player: the ship, and what each island can put up. */
+export const playersMight = (game: Game): number =>
+  game.holdings.reduce((sum, h) => sum + defenceOf(game, h), strengthNow(game));
+
+const coins = (n: number) => Math.min(TREATY.most, Math.max(1, Math.round(n)));
+
+/** Coin a day a power wants for leaving the player alone. */
+export function payPrice(game: Game, id: PowerId): number {
+  const { coin, curve, view } = DEALS.pay;
+  const might = (mightOf(game, id) / playersMight(game)) ** curve;
+  return coins(coin * might * (1 - (view * powerOf(game, id).view) / VIEW.most));
+}
+
+/** Coin a day a power would pay the player for the same. */
+export const bePaidPrice = (game: Game, id: PowerId): number =>
+  coins(islandsOf(game, id).length * DEALS.bePaid.coin);
+
+function isNearPlayer(game: Game, id: PowerId): boolean {
+  const mine = [game.home, ...game.holdings.map((h) => h.island)].map((i) => landOf(game, i));
+  return islandsOf(game, id).some((a) => mine.some((b) => dist(a, b) <= DEALS.bePaid.near));
+}
+
+// ---- What they would say
+
+/** Why a power would say no to this now, or null if it would agree. Chance has no part in it. */
+export function standing(game: Game, to: PowerId, what: Proposal): ReasonId | null {
+  const { terms, hears } = powerOf(game, to);
+  if (isGone(game, to)) return "gone";
+  if (what === "truce") {
+    if (terms.kind !== "war") return "peace";
+  } else {
+    if (terms.kind === "war") return "war";
+    if (terms.kind === "pact" || (what !== "pact" && terms.tribute)) return "settled";
+  }
+  return game.tick < hears ? "waiting" : objection(game, to, what);
+}
+
+function objection(game: Game, to: PowerId, what: Proposal): ReasonId | null {
+  switch (what) {
+    case "truce":
+      return truceObjection(game, to);
+    case "pact":
+      return powerOf(game, to).view < DEALS.pact.view ? "cool" : null;
+    case "pay":
+      return game.coin < payPrice(game, to) ? "dear" : null;
+    case "be-paid":
+      return tributeObjection(game, to);
+  }
+}
+
+function truceObjection(game: Game, to: PowerId): "winning" | "cool" | null {
+  const { base, going, most, wars, view } = DEALS.truce;
+  const power = powerOf(game, to);
+  const twice = Math.log2(playersMight(game) / mightOf(game, to));
+  const badly = going * Math.min(most, Math.max(-most, twice));
+  const liking = view * power.view;
+  if (base + badly + liking + wars * power.wars.length >= 0) return null;
+  return badly < Math.min(0, liking) ? "winning" : "cool";
+}
+
+function tributeObjection(game: Game, to: PowerId): ReasonId | null {
+  const { fear, friend, bitter } = DEALS.bePaid;
+  const { view, coin } = powerOf(game, to);
+  const others = game.powers.filter((p) => p.id !== to);
+  if (playersMight(game) < mightOf(game, to) * fear) return "unafraid";
+  if (!isNearPlayer(game, to)) return "far";
+  if (others.some((p) => p.terms.tribute?.by === "them")) return "others";
+  if (others.some((p) => p.toward[to] >= friend && !isGone(game, p.id))) return "friends";
+  if (view < bitter) return "bitter";
+  return coin < bePaidPrice(game, to) ? "poor" : null;
+}
+
+// ---- Agreeing, and not
+
+/** Something else is agreed from now on. Any envoy goes home, and unless it is war, so do fleets. */
+function settleOn(power: Power, kind: TermsKind, by: Side, game: Game): GameEvent {
+  const until = kind === "truce" ? game.tick + ticksIn(TREATY.truce) : null;
+  power.terms = { kind, until, tribute: kind === "war" ? null : power.terms.tribute };
+  power.wants = null;
+  if (kind !== "war") turnBack(game, power.id);
+  if (kind === "pact") share(game, power.id);
+  return { type: "terms", power: power.id, kind, by };
+}
+
+/** A power's fleets on their way to attack the player go home. */
+function turnBack(game: Game, id: PowerId): void {
+  callHome(game, (f) => f.by === id && f.why === "attack" && holdingOn(game, f.to) !== null);
+}
+
+/** Put a friend's islands on the chart. */
+function share(game: Game, id: PowerId): void {
+  for (const island of islandsOf(game, id)) island.seen = true;
+}
+
+/**
+ * War, whoever wanted it. Going back on a truce or a pact is the player's to be ashamed of: the
+ * powers never do. Nothing happens if there is a war already.
+ */
+export function goToWar(game: Game, id: PowerId, by: Side): GameEvent[] {
+  const power = powerOf(game, id);
+  const { kind, tribute } = power.terms;
+  if (kind === "war") return [];
+  if (by === "you" && (kind === "truce" || kind === "pact")) dismay(game, OPINION.breach);
+  const over: GameEvent[] = tribute ? [{ type: "tribute-over", power: id, paid: false }] : [];
+  return [...over, settleOn(power, "war", by, game)];
+}
+
+export function gift(game: Game, to: PowerId, coin: number): GameEvent[] {
+  if (isGone(game, to)) return refuse("not-now");
+  if (!Number.isInteger(coin) || coin < 1 || coin > game.coin) return refuse("no-coin");
+  const power = powerOf(game, to);
+  game.coin -= coin;
+  power.coin += coin;
+  please(game, to, worthOf(power.view, coin));
+  return [{ type: "answered", power: to, to: "gift", yes: true }];
+}
+
+/**
+ * Points of opinion for this much coin. Each coin is worth less than the last, by how much better
+ * they think of the player for it, so that it comes to the same in one gift or twenty.
+ */
+function worthOf(view: number, coin: number): number {
+  const { worth, halves } = GIFT;
+  const each = Math.LN2 / halves;
+  return Math.log(Math.exp(each * view) + coin * worth * each) / each - view;
+}
+
+export function propose(game: Game, to: PowerId, what: Proposal): GameEvent[] {
+  const why = standing(game, to, what);
+  if (why === "gone" || why === "settled" || why === "peace") return refuse("not-now");
+  if (why === "war") return refuse("at-war");
+  if (why === "waiting") return refuse("too-soon");
+  const power = powerOf(game, to);
+  const answered: GameEvent = { type: "answered", power: to, to: what, yes: why === null };
+  if (why !== null) {
+    power.hears = game.tick + ticksIn(TREATY.patience);
+    return [answered];
+  }
+  if (what === "truce" || what === "pact") return [answered, settleOn(power, what, "you", game)];
+  if (what === "pay") return [answered, promise(game, power, "you", payPrice(game, to))];
+  const promised = promise(game, power, "them", bePaidPrice(game, to));
+  offend(game, to, OPINION.squeezed);
+  return [answered, promised];
+}
+
+export function declare(game: Game, on: PowerId): GameEvent[] {
+  if (isGone(game, on)) return refuse("not-now");
+  if (powerOf(game, on).terms.kind === "war") return refuse("at-war");
+  offend(game, on, OPINION.declared);
+  return goToWar(game, on, "you");
+}
+
+export function answer(game: Game, to: PowerId, yes: boolean): GameEvent[] {
+  const power = powerOf(game, to);
+  const { wants } = power;
+  if (!wants) return refuse("not-now");
+  const { what, coin } = wants;
+  if (!yes) {
+    power.wants = null;
+    if (what === "tribute") offend(game, to, OPINION.refused);
+    return [];
+  }
+  if (what !== "tribute") return [settleOn(power, what, "them", game)];
+  return game.coin < coin ? refuse("no-coin") : [promise(game, power, "you", coin)];
+}
+
+// ---- Tribute
+
+/** Tribute from now on, the first day of it at once. Whoever is paid leaves whoever pays alone. */
+function promise(game: Game, power: Power, by: Side, coin: number): GameEvent {
+  power.terms.tribute = { by, coin, until: game.tick + ticksIn(TREATY.tribute) };
+  power.wants = null;
+  turnBack(game, power.id);
+  if (!payDay(game, power, by, coin)) throw new Error(`${power.id} agreed to what can't be paid`);
+  return { type: "tribute", power: power.id, by, coin };
+}
+
+/** Hand over a day's tribute, or nothing if there isn't enough for all of it. */
+function payDay(game: Game, power: Power, by: Side, coin: number): boolean {
+  const [from, to] = by === "you" ? [game, power] : [power, game];
+  if (from.coin < coin) return false;
+  from.coin -= coin;
+  to.coin += coin;
+  return true;
+}
+
+/** Whatever came due over the `days` that end now. The day it was agreed has been paid for. */
+function passTribute(game: Game, power: Power, days: number): GameEvent[] {
+  const { tribute } = power.terms;
+  if (!tribute) return [];
+  const { by, coin, until } = tribute;
+  const left = (tick: number) => Math.min(TREATY.tribute, Math.ceil((until - tick) / DAY));
+  const now = left(game.tick);
+  for (let n = left(game.tick - Math.round(days * DAY)) - 1; n >= now; n--) {
+    const paid = n <= 0;
+    if (!paid && payDay(game, power, by, coin)) continue;
+    power.terms.tribute = null;
+    if (!paid && by === "you") offend(game, power.id, OPINION.unpaid);
+    return [{ type: "tribute-over", power: power.id, paid }];
+  }
   return [];
+}
+
+// ---- As time passes
+
+/**
+ * Things that happen at most once in so many days happen at fixed times, a different one on each
+ * planet. That way, nobody has to remember when the last one was. This is the latest such time.
+ */
+function lastTurn(game: Pick<Game, "seed" | "tick">, what: "envoys" | "war"): number {
+  const every = ticksIn(DEALS[what].every);
+  // On a whole second, which is when the game sees to such things.
+  const seconds = every / TICKS_PER_SECOND;
+  const offset = int(seedRng(`${what}:${game.seed}`), 0, seconds - 1) * TICKS_PER_SECOND;
+  return Math.floor((game.tick - offset) / every) * every + offset;
+}
+
+/** Truces run out and tribute is paid, over the `days` that end now, and the powers come asking. */
+export function passTerms(game: Game, days: number): GameEvent[] {
+  const since = game.tick - Math.round(days * DAY);
+  drift(game, days);
+  const events = game.powers.flatMap((power) => [
+    ...lapse(game, power),
+    ...passTribute(game, power, days),
+  ]);
+  if (Math.floor(game.tick / DAY) > Math.floor(since / DAY))
+    for (const { id, terms } of game.powers) if (terms.kind === "pact") share(game, id);
+  if (lastTurn(game, "war") > since) events.push(...loseTemper(game));
+  if (lastTurn(game, "envoys") > since) events.push(...sendEnvoy(game));
+  return events;
+}
+
+/** What has run its course: a truce, a pact with somebody who has gone off the player, a visit. */
+function lapse(game: Game, power: Power): GameEvent[] {
+  const { id, terms, wants, view } = power;
+  if (isGone(game, id)) {
+    power.wants = null;
+    const over: GameEvent[] = terms.tribute
+      ? [{ type: "tribute-over", power: id, paid: false }]
+      : [];
+    terms.tribute = null;
+    return terms.kind === "peace" ? over : [...over, settleOn(power, "peace", "them", game)];
+  }
+  if (wants && game.tick >= wants.until) {
+    power.wants = null;
+    if (wants.what === "tribute") offend(game, id, OPINION.ignored);
+  }
+  const ended = terms.kind === "truce" && game.tick >= (terms.until as number);
+  const cooled = terms.kind === "pact" && view < DEALS.pact.ends;
+  return ended || cooled ? [settleOn(power, "peace", "them", game)] : [];
+}
+
+/** Whoever thinks least of the player goes to war, if that is little enough. */
+function loseTemper(game: Game): GameEvent[] {
+  const { islands, view } = DEALS.war;
+  if (game.holdings.length < islands) return [];
+  const [worst] = game.powers
+    .filter(({ id, terms, wants, ...p }) => {
+      const free = terms.kind === "peace" && !terms.tribute && !wants;
+      return free && p.view < view && !isGone(game, id) && !isComing(game, id);
+    })
+    .sort((a, b) => a.view - b.view);
+  return worst ? goToWar(game, worst.id, "them") : [];
+}
+
+/** Whether a power has an attack on the player on its way. It lets that land before saying more. */
+const isComing = (game: Game, id: PowerId): boolean => game.holdings.some((h) => h.raid?.by === id);
+
+/** Somebody comes to ask for something, if anybody has a reason to and nobody else is waiting. */
+function sendEnvoy(game: Game): GameEvent[] {
+  if (game.powers.some((p) => p.wants)) return [];
+  const wishes = game.powers.flatMap((power) => {
+    const what = wishOf(game, power);
+    return what ? [{ power, what }] : [];
+  });
+  if (wishes.length === 0 || next(game.rng) >= DEALS.envoys.comes) return [];
+  const { power, what } = pick(game.rng, wishes);
+  const coin = what === "tribute" ? payPrice(game, power.id) : 0;
+  const wants = { what, coin, until: game.tick + ticksIn(TREATY.waits) };
+  power.wants = wants;
+  return [{ type: "envoy", power: power.id, wants: { ...wants } }];
+}
+
+/** What a power would send an envoy for. */
+function wishOf(game: Game, { id, terms, view }: Power): Demand["what"] | null {
+  if (isGone(game, id)) return null;
+  const [mine, theirs] = [playersMight(game), mightOf(game, id)];
+  if (terms.kind === "war")
+    return mine > theirs && standing(game, id, "truce") === null ? "truce" : null;
+  if (standing(game, id, "pact") === null) return "pact";
+  const { wants, envoys } = DEALS;
+  const weak = game.holdings.length >= envoys.islands && theirs >= mine * wants.might;
+  const asks = terms.kind === "peace" && !terms.tribute && view < wants.view;
+  return weak && asks ? "tribute" : null;
+}
+
+// ---- Attacks on the player
+
+/**
+ * A power sets out to take an island of the player's with this strength. Nothing happens if
+ * something is agreed, or somebody is on the way there already.
+ */
+export function launchAt(game: Game, id: PowerId, holding: Holding, strength: number): GameEvent[] {
+  const power = powerOf(game, id);
+  const { kind, tribute } = power.terms;
+  if (kind === "truce" || kind === "pact" || tribute) return [];
+  const { island, raid, rested } = holding;
+  if (raid || game.tick < rested) return [];
+  const to = landOf(game, island);
+  const [from] = islandsOf(game, id).sort((a, b) => dist(a, to) - dist(b, to));
+  if (!from) return [];
+  // If they declared war the last time anybody could have, it was no longer ago than this.
+  const notice = (lastTurn(game, "war") - game.tick) / DAY + DEALS.war.notice;
+  const days = kind === "war" ? Math.max(REALM.warning, notice) : REALM.warning;
+  const { lands } = sendFleet(game, power, {
+    why: "attack",
+    strength,
+    from: from.id,
+    to: island,
+    days,
+  });
+  holding.raid = { lands, strength, by: id };
+  return [{ type: "raid-coming", island, days: (lands - game.tick) / DAY, strength, by: id }];
 }
