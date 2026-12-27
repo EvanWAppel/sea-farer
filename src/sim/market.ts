@@ -11,7 +11,7 @@ import { domainOn } from "./holdings";
 import { noPort, openPortHere } from "./port";
 import { int, pick, type Rng } from "./rng";
 import { weighted } from "./sites";
-import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
+import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import type { Island, Ring, World } from "./world";
 
 /** An unaligned island with a harbour. It trades, mends and has hands looking for work. */
@@ -28,6 +28,8 @@ export interface Port {
   goodwill: number;
   /** Somebody looking for a berth, or nobody, until this tick. Left out until it is first asked. */
   berth?: { person: Person | null; until: number };
+  /** The same for somebody looking for a ship to command. */
+  bridge?: { captain: Applicant | null; until: number };
   /** What is moving the price of one good here, for now. Left out if nothing is. */
   news?: { what: NewsId; good: Good; times: number; until: number };
 }

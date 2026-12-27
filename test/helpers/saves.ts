@@ -84,7 +84,44 @@ export function richGame(): Game {
   };
   game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
   addPowers(game, port.island);
+  addCaptains(game, busy.island);
   return game;
+}
+
+/** One captain on the way with supplies, unhappy and with an offer, and one with nothing to do. */
+function addCaptains(game: Game, island: number): void {
+  const { tick, home } = game;
+  const ship = { ...structuredClone(game.ship), kind: "cutter" as const, hands: 5, gear: [] };
+  const usual = { ship, owed: 0, leg: null, ready: tick, order: null, offer: null };
+  game.captains = [
+    {
+      ...usual,
+      id: 1,
+      name: "Tamsin Orr",
+      habit: "duels",
+      loyalty: 15.5,
+      owed: 9.25,
+      called: "Fair Copy",
+      island,
+      leg: { from: home, left: tick - 400, lands: tick + 3000 },
+      order: { kind: "supply", from: home, to: island },
+      offer: { by: "bureau", coin: 120, until: tick + ticksIn(1) },
+    },
+    {
+      ...usual,
+      id: 3,
+      name: "Hob Lyle",
+      habit: "packs",
+      loyalty: 60,
+      called: "Kettle",
+      island: home,
+    },
+  ];
+  game.captains = structuredClone(game.captains);
+  game.nextCaptain = 4;
+  const until = tick + ticksIn(4);
+  const [, port] = game.world.ports;
+  if (port) port.bridge = { captain: { name: "Ines Marl", habit: "lamps" }, until };
 }
 
 /** Two powers at war, one of them with the player, and one of each errand at sea. */

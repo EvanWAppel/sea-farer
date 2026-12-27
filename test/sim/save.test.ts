@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
+import { CAPTAINS, LOYALTY } from "../../src/content/captains";
 import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
@@ -50,7 +51,7 @@ describe("saves from older versions", () => {
     const { kind, rig, ...ship } = after.ship;
     const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, ...others } = after;
     const { called, laidUp, locker, people, wary, ...more } = others;
-    const { powers, domains, fleets, nextFleet, ...rest } = more;
+    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect({ ...rest, ship, world }).toEqual(before);
   });
 
@@ -63,7 +64,7 @@ describe("saves from older versions", () => {
     expect(before.battle.log.length).toBeGreaterThan(5);
     const after = parseSave(fixture("save-v4"));
     const { called, laidUp, locker, people, ...more } = after;
-    const { powers, domains, fleets, nextFleet, ...rest } = more;
+    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect(rest).toEqual(before);
     expect([laidUp, locker, people]).toEqual([[], [], []]);
     expect(called).toMatch(/\w+ \w+/);
@@ -77,12 +78,24 @@ describe("saves from older versions", () => {
     for (const some of [before.holdings, before.laidUp, before.locker, before.people])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v5"));
-    const { powers, domains, fleets, nextFleet, ...rest } = after;
+    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = after;
     expect(rest).toEqual(before);
     expect([powers.length, fleets, nextFleet]).toEqual([POWER_IDS.length, [], 1]);
     const mine = [after.home, ...after.holdings.map((h) => h.island)];
     expect(domains.some((d) => mine.includes(d.island))).toBe(false);
     expect(parseSave(fixture("save-v5"))).toEqual(after);
+  });
+
+  it("version 6 keeps everything it had, and has no captains yet", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v6"));
+    expect(version).toBe(6);
+    // The save this was made from has something in each of these.
+    for (const some of [before.fleets, before.domains, before.laidUp, before.boats])
+      expect(some.length).toBeGreaterThan(1);
+    const after = parseSave(fixture("save-v6"));
+    expect(after).toEqual({ ...before, captains: [], nextCaptain: 1 });
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
   });
 
   it("version 3 keeps everything it had, and is sailed on", () => {
@@ -100,7 +113,7 @@ describe("saves from older versions", () => {
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
     const { stake, holdings, wary, called, laidUp, locker, people, ...more } =
       structuredClone(after);
-    const { powers, domains, fleets, nextFleet, ...rest } = more;
+    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect([stake, holdings, wary]).toEqual([null, [], []]);
     for (const p of rest.world.ports as Loose[]) delete p.goodwill;
     expect(rest).toEqual(before);
@@ -391,6 +404,37 @@ const AT_SEA: Damage[] = [
   ["fleets", (g) => (g.holdings[1].raid = null)],
   ["fleets", (g) => (g.holdings[1].raid.lands += 1)],
   ["fleets", (g) => g.fleets.shift()],
+  ["captains", (g) => delete g.captains],
+  ["captains", (g) => (g.captains = Array(CAPTAINS.most + 1).fill(g.captains[1]))],
+  ["captains", (g) => (g.captains[1].id = 1)],
+  ["captains", (g) => (g.captains[1].id = g.nextCaptain)],
+  ["captains", (g) => delete g.nextCaptain],
+  ["captains", (g) => (g.captains[0].name = 7)],
+  ["captains", (g) => (g.captains[0].habit = "constructor")],
+  ["captains", (g) => (g.captains[0].called = null)],
+  ["captains", (g) => (g.captains[0].loyalty = 100.5)],
+  ["captains", (g) => (g.captains[0].owed = -1)],
+  ["captains", (g) => (g.captains[0].island = -1)],
+  ["captains", (g) => (g.captains[0].ready = 1e9)],
+  ["captains", (g) => (g.captains[0].leg.from = -1)],
+  ["captains", (g) => (g.captains[0].leg.left = g.tick + 1)],
+  ["captains", (g) => (g.captains[0].leg.lands = g.tick + (REALM.voyage + 0.1) * DAY)],
+  ["captains", (g) => (g.captains[0].leg.lands = g.captains[0].leg.left - 1)],
+  ["captains", (g) => (g.captains[0].order = "supply")],
+  ["captains", (g) => (g.captains[0].order.kind = "sulk")],
+  ["captains", (g) => (g.captains[0].order.to = g.home)],
+  ["captains", (g) => (g.captains[0].order.from = -1)],
+  ["captains", (g) => (g.captains[0].order = { kind: "patrol", region: 999 })],
+  ["captains", (g) => (g.captains[0].order = { kind: "raid", on: "nobody" })],
+  ["captains", (g) => (g.captains[0].offer.by = "nobody")],
+  ["captains", (g) => (g.captains[0].offer.coin = -5)],
+  ["captains", (g) => (g.captains[0].offer.until = g.tick + (LOYALTY.notice + 0.1) * DAY)],
+  ["a captain's crew", (g) => (g.captains[1].ship.hands = 0)],
+  ["ports", (g) => (g.world.ports[1].bridge.captain.habit = "none")],
+  ["ports", (g) => (g.world.ports[1].bridge.until = g.tick + (CAPTAINS.stays * 2 + 0.1) * DAY)],
+  ["boats", (g) => (g.boats[0].captain = 2)],
+  ["boats", (g) => (g.boats[1].captain = 1)],
+  ["boats", (g) => Object.assign(g.boats[1], { flag: undefined, captain: 1 })],
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
 ];

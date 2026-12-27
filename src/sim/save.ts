@@ -11,7 +11,7 @@ import type { Game } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const APP = "sea-farer";
 
@@ -26,6 +26,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   3: addHoldings,
   4: addFleet,
   5: addPowers,
+  6: addCaptains,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -101,6 +102,11 @@ function addPowers(old: unknown): unknown {
   // As with sites: an unsound planet gets none, and is reported by the caller.
   if (faultInLand(old.world, old.home) || !Array.isArray(old.holdings)) return old;
   return { ...old, fleets: [], nextFleet: 1, ...seatPowers(old as unknown as Game) };
+}
+
+/** Version 7 let somebody else sail the player's other ships. */
+function addCaptains(old: unknown): unknown {
+  return isRecord(old) ? { ...old, captains: [], nextCaptain: 1 } : old;
 }
 
 export class SaveError extends Error {}

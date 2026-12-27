@@ -3,6 +3,7 @@ import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../conte
 import { fight, takeSpoils } from "./battle";
 import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
+import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
@@ -74,6 +75,8 @@ export function newGame(name: string): Game {
     domains: [],
     fleets: [],
     nextFleet: 1,
+    captains: [],
+    nextCaptain: 1,
   };
   Object.assign(game, seatPowers(game));
   home.seen = true;
@@ -188,6 +191,16 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return answer(game, command.to, command.yes);
     case "declare":
       return declare(game, command.on);
+    case "hire-captain":
+      return hireCaptain(game, command.which);
+    case "order-captain":
+      return orderCaptain(game, command.id, command.order);
+    case "match-offer":
+      return matchOffer(game, command.id);
+    case "promote":
+      return promote(game, command.id, command.which);
+    case "pay-off":
+      return payOff(game, command.id);
   }
 }
 
@@ -238,7 +251,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     passSites(game, days);
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
-    events.push(...passPeople(game, days), ...passFleet(game));
+    events.push(...passPeople(game, days), ...passFleet(game), ...passCaptains(game, days));
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
   }

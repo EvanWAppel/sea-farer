@@ -380,6 +380,14 @@ export class Session {
       case "answered":
       case "port-news":
         break;
+      // And these with theirs (T-705).
+      case "captain-hired":
+      case "captain-mood":
+      case "captain-offer":
+      case "captain-gone":
+      case "captain-raid":
+      case "captain-sunk":
+        break;
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);

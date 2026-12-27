@@ -1,5 +1,6 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
+import { CAPTAINS, HABIT_IDS, LOYALTY } from "../content/captains";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -129,7 +130,8 @@ export function findFault(game: unknown): Fault {
     faultInMeeting(game) ??
     faultInBattle(game) ??
     faultInStake(game) ??
-    faultInPowers(game)
+    faultInPowers(game) ??
+    faultInCaptains(game)
   );
 }
 
@@ -355,8 +357,13 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     isRecord(b) &&
     (b.person === null || okPerson(b.person)) &&
     soon(b.until, game.tick as number, PEOPLE.stays * 2);
+  const okBridge = (b: unknown) =>
+    isRecord(b) &&
+    (b.captain === null || okApplicant(b.captain)) &&
+    soon(b.until, game.tick as number, CAPTAINS.stays * 2);
   const okPort = ({ makes, lacks, stock, usual, goodwill, ...rest }: Rec) =>
     (!("berth" in rest) || okBerth(rest.berth)) &&
+    (!("bridge" in rest) || okBridge(rest.bridge)) &&
     (!("news" in rest) || okNews(rest.news, game.tick as number)) &&
     num(goodwill, CLAIM.most) &&
     distinct(makes, GOOD_IDS) &&
@@ -438,7 +445,14 @@ const isSunk = (battle: unknown, id: unknown) =>
   battle.fighters.some((f) => f.boat === id && f.out === "sunk");
 
 function faultInBoats(game: Rec): Fault {
-  const { boats, nextBoat, quiet, tick, world, battle, fleets } = game;
+  const { boats, nextBoat, quiet, tick, world, battle, fleets, captains } = game;
+  // One for each captain at most, and never somebody else's as well.
+  const okCaptain = ({ id, captain, ...rest }: Rec) =>
+    Array.isArray(captains) &&
+    captains.some((c) => isRecord(c) && c.id === captain) &&
+    !("flag" in rest) &&
+    !("fleet" in rest) &&
+    !(boats as Rec[]).some((b) => b.captain === captain && b.id !== id);
   // One for each fleet at most, under its own flag.
   const okFleet = ({ id, fleet, flag }: Rec) =>
     Array.isArray(fleets) &&
@@ -460,7 +474,8 @@ function faultInBoats(game: Rec): Fault {
     oneOf(b.mood, ["sailing", "chasing", "fleeing"]) &&
     count(b.shy, 2 * AGES) &&
     (!("flag" in b) || oneOf(b.flag, POWER_IDS)) &&
-    (!("fleet" in b) || okFleet(b));
+    (!("fleet" in b) || okFleet(b)) &&
+    (!("captain" in b) || okCaptain(b));
   for (const boat of boats) {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
@@ -668,4 +683,52 @@ function faultInFleets(game: Rec, places: unknown[]): Fault {
     .map((f) => `${f.by as PowerId} ${f.to} ${f.lands}`);
   const same = raids.length === attacks.length && raids.every((r) => attacks.includes(r));
   return same ? null : "fleets";
+}
+
+const okApplicant = (c: unknown) => isRecord(c) && text(c.name) && oneOf(c.habit, HABIT_IDS);
+
+function faultInCaptains(game: Rec): Fault {
+  const { captains, nextCaptain, home, world, tick } = game;
+  const now = tick as number;
+  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most)) return "captains";
+  if (new Set(captains.map((c) => c.id)).size !== captains.length) return "captains";
+  const harbours = [home, ...(game.holdings as Rec[]).map((h) => h.island)];
+  const islands = islandIds(world as Rec);
+  const { regions } = world as { regions: Rec[] };
+  const okLeg = (l: unknown) =>
+    isRecord(l) &&
+    oneOf(l.from, islands) &&
+    count(l.left, now) &&
+    soon(l.lands, now, REALM.voyage) &&
+    l.lands >= (l.left as number);
+  const okOrder = (o: unknown) => {
+    if (!isRecord(o)) return false;
+    if (o.kind === "supply")
+      return oneOf(o.from, harbours) && oneOf(o.to, harbours) && o.from !== o.to;
+    if (o.kind === "patrol") return count(o.region, regions.length - 1);
+    return o.kind === "escort" || (o.kind === "raid" && oneOf(o.on, POWER_IDS));
+  };
+  const okOffer = (o: unknown) =>
+    isRecord(o) &&
+    oneOf(o.by, POWER_IDS) &&
+    count(o.coin, RICH) &&
+    soon(o.until, now, LOYALTY.notice);
+  for (const c of captains) {
+    const ok =
+      okApplicant(c) &&
+      count(c.id) &&
+      c.id < nextCaptain &&
+      text(c.called) &&
+      upTo(c.loyalty, LOYALTY.most) &&
+      upTo(c.owed, 1000) &&
+      oneOf(c.island, islands) &&
+      soon(c.ready, now, REALM.voyage) &&
+      (c.leg === null || okLeg(c.leg)) &&
+      (c.order === null || okOrder(c.order)) &&
+      (c.offer === null || okOffer(c.offer));
+    if (!ok) return "captains";
+    const fault = faultInShip(c.ship, 1);
+    if (fault) return `a captain's ${fault}`;
+  }
+  return null;
 }

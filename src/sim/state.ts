@@ -1,4 +1,5 @@
 import type { BoatKind } from "../content/boats";
+import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
@@ -65,7 +66,49 @@ export interface Game {
   /** What the powers have at sea. Near the player, a fleet has a boat, which knows its number. */
   fleets: Fleet[];
   nextFleet: number;
+  /** People in command of the player's other ships. A ship is laid up or has one of these, not both. */
+  captains: Captain[];
+  nextCaptain: number;
 }
+
+/** Somebody the player pays to sail one of their ships. */
+export interface Captain {
+  id: number;
+  name: string;
+  habit: HabitId;
+  /** From 0 to 100. */
+  loyalty: number;
+  /** Coin they are owed. Paid each day while there is any. */
+  owed: number;
+  called: string;
+  ship: Ship;
+  /** The island they are at, or bound for, if there is a leg. */
+  island: number;
+  /** The way they are on, or null in a harbour. */
+  leg: Leg | null;
+  /** The tick they are ready to sail again. */
+  ready: number;
+  /** What to do until told otherwise, or null if nobody has said. */
+  order: Order | null;
+  /** What a power has offered them to leave, and take the ship. */
+  offer: { by: PowerId; coin: number; until: number } | null;
+}
+
+/** A way between two islands, and the ticks somebody left and gets there. */
+export type Leg = Pick<Fleet, "from" | "left" | "lands">;
+
+export type Order =
+  /** Carry what `to` is short of there from `from`, and go back for more. */
+  | { kind: "supply"; from: number; to: number }
+  /** Keep raiders off every island the player has in a region. */
+  | { kind: "patrol"; region: number }
+  /** Sail with the player, and fight beside them. */
+  | { kind: "escort" }
+  /** Go after the shipping of a power the player is at war with. */
+  | { kind: "raid"; on: PowerId };
+
+/** Somebody looking for a ship to command. */
+export type Applicant = Pick<Captain, "name" | "habit">;
 
 /** Somebody else with plans for the planet. */
 export interface Power {
@@ -198,6 +241,11 @@ export interface Boat {
   /** The power it sails for, and the number of the fleet it is, if either. */
   flag?: PowerId;
   fleet?: number;
+  /**
+   * The captain of the player's in command of it, if one is. Its ship is a copy of theirs, which is
+   * brought up to date after a fight, and before the boat is out of sight.
+   */
+  captain?: number;
 }
 
 export interface Meeting {
@@ -360,7 +408,15 @@ export type Command =
   | { type: "gift"; to: PowerId; coin: number }
   | { type: "propose"; to: PowerId; what: Proposal }
   | { type: "answer"; to: PowerId; yes: boolean }
-  | { type: "declare"; on: PowerId };
+  | { type: "declare"; on: PowerId }
+  /** At a port with somebody looking for a ship. `which` is a place in the list of ships laid up. */
+  | { type: "hire-captain"; which: number }
+  /** By letter, from anywhere. */
+  | { type: "order-captain"; id: number; order: Order | null }
+  | { type: "match-offer"; id: number }
+  /** In a harbour of the player's, with the captain in it too. */
+  | { type: "promote"; id: number; which: number }
+  | { type: "pay-off"; id: number };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
 export type Proposal = "truce" | "pact" | "pay" | "be-paid";
@@ -397,6 +453,9 @@ export type Refusal =
   | "pact"
   | "too-soon"
   | "too-heavy";
+
+/** How a captain feels about it all. */
+export type CaptainMood = "content" | "sour" | "for-sale";
 
 export type Mood = 0 | 1 | 2;
 
@@ -466,6 +525,14 @@ export type GameEvent =
   | { type: "tribute"; power: PowerId; by: Side; coin: number }
   | { type: "tribute-over"; power: PowerId; paid: boolean }
   | { type: "envoy"; power: PowerId; wants: Demand }
+  /** Of captains. "mood" is news only when it changes. */
+  | { type: "captain-hired"; id: number }
+  | { type: "captain-mood"; id: number; mood: CaptainMood }
+  | { type: "captain-offer"; id: number; by: PowerId; coin: number }
+  /** `ship` is false if they brought it back. */
+  | { type: "captain-gone"; name: string; called: string; by: PowerId | null; ship: boolean }
+  | { type: "captain-raid"; id: number; on: PowerId; won: boolean; coin: number }
+  | { type: "captain-sunk"; name: string; called: string }
   /** Only from ports the player has seen. */
   | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */

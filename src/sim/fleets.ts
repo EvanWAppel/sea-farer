@@ -56,7 +56,10 @@ export const wayTo = (game: Pick<Game, "world">, from: number, to: number): numb
   courseFrom(landOf(game, from), landOf(game, to)).length;
 
 /** Where a fleet is now. */
-export function placeOf(game: Pick<Game, "world" | "tick">, fleet: Fleet): Vec {
+export function placeOf(
+  game: Pick<Game, "world" | "tick">,
+  fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
+): Vec {
   const { from, to, left, lands } = fleet;
   const { length, at } = courseFrom(landOf(game, from), landOf(game, to));
   const share = lands > left ? (game.tick - left) / (lands - left) : 1;
