@@ -25,6 +25,7 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
     case "fired": {
       const { hits, shots, lost, aim } = note;
       if (hits === 0) return you ? FOUGHT.missed.you(shots) : FOUGHT.missed.them(who, shots);
+      if (aim === "rig" && lost === 0) return you ? FOUGHT.bare.you(hits) : FOUGHT.bare.them(who);
       if (aim === "rig")
         return you
           ? FOUGHT.sails.you(hits, shots, percent(lost))
@@ -40,7 +41,7 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
       return you ? FOUGHT.braced.you() : FOUGHT.braced.them(who);
     case "mended": {
       const words = FOUGHT.mended[note.part];
-      return you ? words.you(percent(note.by)) : words.them(who);
+      return you ? words.you(note.by) : words.them(who);
     }
     case "boarded":
       return you
@@ -100,7 +101,7 @@ export function flashOf(note: BattleNote | undefined): { over: number; text: str
     case "braced":
       return { over: note.who, text: FLASH.braced };
     case "mended":
-      return { over: note.who, text: FLASH.mended(percent(note.by)) };
+      return { over: note.who, text: FLASH.mended(note.by) };
     case "boarded":
       return { over: note.at, text: note.won ? FLASH.taken : FLASH.thrown };
     case "struck":

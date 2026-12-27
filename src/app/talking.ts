@@ -1,5 +1,9 @@
 import { MEETING_WORDS } from "../content/boats";
+import { SENT_WORDS } from "../content/empire-words";
+import { boatInReach } from "../sim/boats";
+import { dist } from "../sim/geometry";
 import { type Boat, boatById, type Game } from "../sim/state";
+import type { Joined } from "./replay";
 
 /**
  * One of several lines that would all do. It hangs on the moment and the boat, and no time passes in
@@ -12,6 +16,12 @@ function oneOf<T>(lines: readonly T[], { tick }: Pick<Game, "tick">, boat: numbe
 
 /** Whose words a boat uses. Those sent to fight over an island are never hailed, so only two have any. */
 const mannerOf = ({ kind }: Boat) => (kind === "pirate" ? "pirate" : "trader");
+
+/** Who a shout would reach, or failing that the nearest boat, so that it can be the one to say no. */
+export function boatToHail(game: Game): Boat | null {
+  const far = (boat: Boat) => dist(boat.ship, game.ship);
+  return boatInReach(game) ?? game.boats.toSorted((a, b) => far(a) - far(b))[0] ?? null;
+}
 
 const metBy = (game: Game): Boat => {
   if (!game.meeting) throw new Error("there is nobody to talk to");
@@ -50,3 +60,9 @@ export const partedLine = (game: Game, boat: number): string =>
 
 export const refusedLine = (game: Game, boat: number): string =>
   oneOf(MEETING_WORDS.refusedToll, game, boat);
+
+/** Who the other ship is, if it was sent to fight over an island. */
+export function sentLine({ ships }: Joined): string | null {
+  const kind = ships.find((s) => s.boat)?.boat?.kind;
+  return kind === "raider" || kind === "militia" ? SENT_WORDS[kind] : null;
+}

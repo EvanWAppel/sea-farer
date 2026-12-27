@@ -275,7 +275,7 @@ describe("goodwill", () => {
     return { game, port };
   };
 
-  it("grows with every coin that changes hands, either way", () => {
+  it("grows with every coin spent on what a port makes, or paid for what it doesn't", () => {
     const { game, port } = market(["timber"], ["ore"]);
     const spent = quote(port, "timber", "buy", 9);
     buy(game, "timber", 9);
@@ -284,6 +284,17 @@ describe("goodwill", () => {
     const made = quote(port, "canvas", "sell", 9);
     sell(game, "canvas", 9);
     near(port, (spent + made) * CLAIM.trade);
+  });
+
+  it("shrinks as fast the other way round", () => {
+    const { game, port } = market(["timber"], []);
+    game.ship.hold.timber = 9;
+    const made = quote(port, "timber", "sell", 9);
+    sell(game, "timber", 9);
+    near(port, -made * CLAIM.trade);
+    const spent = quote(port, "canvas", "buy", 5);
+    buy(game, "canvas", 5);
+    near(port, -(made + spent) * CLAIM.trade);
   });
 
   it("grows by more for bringing what a port lacks, and less for taking it", () => {
@@ -295,18 +306,18 @@ describe("goodwill", () => {
     port.goodwill = 50;
     const spent = quote(port, "ore", "buy", 4);
     buy(game, "ore", 4);
-    near(port, spent * (CLAIM.trade - CLAIM.wanted));
+    near(port, -spent * (CLAIM.trade + CLAIM.wanted));
   });
 
-  it("stays from 0 to 100, and a refusal doesn't touch it", () => {
+  it("stays from -100 to 100, and a refusal doesn't touch it", () => {
     const { game, port } = market([], ["glow"]);
     port.goodwill = 99.9;
     game.ship.hold.glow = 9;
     sell(game, "glow", 9);
     expect(port.goodwill).toBe(100);
-    port.goodwill = 0.1;
+    port.goodwill = -99.9;
     buy(game, "glow", 9);
-    expect(port.goodwill).toBe(0);
+    expect(port.goodwill).toBe(-100);
     game.coin = 0;
     port.goodwill = 40;
     buy(game, "glow", 1);
@@ -331,8 +342,10 @@ describe("goodwill", () => {
             game.ship.hold[good] = 0;
             buy(game, good, n);
             sell(game, good, n);
-            const paid = 1e6 - game.coin;
-            expect(port.goodwill - 50, `${n} ${good} of ${stock}`).toBeLessThan(paid);
+            // No more than the coin it cost would have bought in honest trade.
+            const honest = (1e6 - game.coin) * CLAIM.trade;
+            const gained = port.goodwill - 50;
+            expect(gained, `${n} ${good} of ${stock}`).toBeLessThan(honest + 1e-9);
           }
   });
 
@@ -342,7 +355,7 @@ describe("goodwill", () => {
       const { game, port } = market([], [good]);
       port.goodwill = CLAIM.starts;
       let count = 0;
-      while (port.goodwill < CLAIM.goodwill) {
+      while (port.goodwill < CLAIM.goodwill && count < 50) {
         port.stock = { ...port.usual };
         const n = Math.min(Math.round(load(good) * 0.8), PORTS.keeps[good]);
         game.ship.hold[good] = n;

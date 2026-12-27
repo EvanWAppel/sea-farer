@@ -104,13 +104,13 @@ New:
 
 ## M4 · Planted Flag
 *Done when* you can take a region, neglect it, watch it warn you, and lose it.
-- [ ] T-401 Claiming an island: agreement with independents, outpost on empty land, or force
-- [ ] T-402 Region control and bonuses
-- [ ] T-403 Supply use, stability, and what moves it
-- [ ] T-404 Stages: grumbling, raids, unrest, revolt; a warning at each
-- [ ] T-405 Forts, garrisons and buildings; resolving raids you aren't there for
-- [ ] T-406 Empire screen and map borders; notices that say what is wrong and what fixes it
-- [ ] T-407 Bot: how many holdings can one ship keep alive?
+- [x] T-401 Claiming an island: agreement with independents, outpost on empty land, or force
+- [x] T-402 Region control and bonuses
+- [x] T-403 Supply use, stability, and what moves it
+- [x] T-404 Stages: grumbling, raids, unrest, revolt; a warning at each
+- [x] T-405 Forts, garrisons and buildings; resolving raids you aren't there for
+- [x] T-406 Empire screen and map borders; notices that say what is wrong and what fixes it
+- [x] T-407 Bot: how many holdings can one ship keep alive?
 - [ ] T-408 Evan's playtest. **Decision: is the loop fun?** If not, fix it before M5
 - [ ] T-409 First deploy to an evanappel.me address, on Evan's go-ahead
 

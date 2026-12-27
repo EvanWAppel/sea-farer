@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { newGame } from "../src/sim/game";
 import { addBoat } from "../test/helpers/fight";
-import { open } from "./open";
+import { hurry, open } from "./open";
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -53,6 +53,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
   await page.screenshot({ path: "shots/voyage-2-opening.png" });
   await expect(turn).toContainText("Your turn", { timeout: 10_000 });
   await page.screenshot({ path: "shots/voyage-3-first.png" });
+  await page.waitForTimeout(450); // or ending the turn at once would be taken for impatience
 
   const spoils = page.getByRole("dialog", { name: /yours to decide about/ });
   for (let round = 1; round <= 30; round++) {
@@ -65,8 +66,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
       await page.screenshot({ path: "shots/voyage-5-theirs.png" });
     }
     // Seen enough of how they move: hurry them along.
-    if ((await turn.innerText()).includes("Their turn")) await page.keyboard.press("KeyZ");
-    await expect(turn).not.toContainText("Their turn", { timeout: 12_000 });
+    if ((await turn.innerText()).includes("Their turn")) await hurry(page);
     if ((await turn.innerText()).includes("It is over")) break;
   }
   await expect(spoils).toBeVisible();

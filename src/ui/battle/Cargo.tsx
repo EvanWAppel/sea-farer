@@ -1,4 +1,4 @@
-import { loadWeight } from "../../app/dealing";
+import { canAdd, loadWeight } from "../../app/dealing";
 import { SPOILS_WORDS } from "../../content/fight-words";
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../../content/goods";
 
@@ -36,7 +36,7 @@ export function Cargo({ title, empty, hold, room, take, best, onTake }: Props) {
       <ul>
         {goods.map((good) => {
           const n = take[good] ?? 0;
-          const { name, weight } = GOODS[good];
+          const { name } = GOODS[good];
           return (
             <li key={good}>
               <span>{name}</span>
@@ -54,7 +54,7 @@ export function Cargo({ title, empty, hold, room, take, best, onTake }: Props) {
               <button
                 type="button"
                 aria-label={`+ ${name}`}
-                disabled={n >= hold[good] || used + weight > room}
+                disabled={!canAdd(take, good, hold, room)}
                 onClick={() => put(good, n + 1)}
               >
                 +

@@ -1,10 +1,19 @@
 import { type Good, RECIPES, type Recipe } from "../content/goods";
-import { BONUSES, GUARD, RAIDS, STABILITY, STAGES, type Stage, SUPPLY } from "../content/holdings";
+import {
+  BONUSES,
+  CLAIM,
+  GUARD,
+  RAIDS,
+  STABILITY,
+  STAGES,
+  type Stage,
+  SUPPLY,
+} from "../content/holdings";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
 import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
-import { roomAt, unload } from "./holdings";
+import { bewary, roomAt, unload } from "./holdings";
 import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
@@ -334,6 +343,8 @@ function hasRevolted(game: Game, holding: Holding): boolean {
 function revolt(game: Game, { island }: Holding): GameEvent[] {
   game.holdings = game.holdings.filter((h) => h.island !== island);
   const port = game.world.ports.find((p) => p.island === island);
-  if (port) port.goodwill *= STABILITY.remembers;
+  // What they already hold against the player isn't halved along with the rest.
+  if (port && port.goodwill > 0) port.goodwill *= STABILITY.remembers;
+  bewary(game, island, CLAIM.wary);
   return [holdingLost(game, island, "revolt")];
 }

@@ -114,10 +114,8 @@ export function barTo(
   how: Holding["how"],
 ): (ClaimBar & Refusal) | null {
   const { ship } = game;
-  if (how === "force") {
-    if (!ship.gear.includes("muskets")) return "unarmed";
-    return game.tick < (portOn(game, island)?.wary ?? 0) ? "on-guard" : null;
-  }
+  if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
+  if (how === "force") return ship.gear.includes("muskets") ? null : "unarmed";
   if (how === "outpost") {
     if (!canAfford(game, CLAIM.outpost)) return "short";
     return ship.hands > CLAIM.hands ? null : "no-hands";
@@ -143,7 +141,7 @@ export function claimsHere(game: Game): Claim[] {
 
 /** Coin a port wants for coming over to you, at its present goodwill. */
 export function askingPrice(goodwill: number): number {
-  const past = Math.max(0, goodwill - CLAIM.goodwill) / (100 - CLAIM.goodwill);
+  const past = Math.max(0, goodwill - CLAIM.goodwill) / (CLAIM.most - CLAIM.goodwill);
   return Math.ceil(CLAIM.coin * (1 - (1 - CLAIM.least) * past));
 }
 
@@ -248,13 +246,20 @@ export function build(game: Game, building: BuildingId): GameEvent[] {
   return [];
 }
 
+/** An island won't be claimed by the player, in any way, for this many days. */
+export function bewary(game: Game, island: number, days: number): void {
+  const others = game.wary.filter((w) => w.island !== island && game.tick < w.until);
+  game.wary = [...others, { island, until: game.tick + ticksIn(days) }];
+}
+
 /** Let an island go. Whatever and whoever is there stays there. */
 export function abandon(game: Game, island: number): GameEvent[] {
   if (!holdingOn(game, island)) return refuse("not-yours");
   const { region } = islandById(game.world, island);
   const had = controls(game, region);
   game.holdings = game.holdings.filter((h) => h.island !== island);
-  // Or a port could be let go and won back, for its gift and its fresh start, as often as you like.
+  // Or it could be let go and claimed back, for a gift and a fresh start, as often as you like.
+  bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
   const events: GameEvent[] = [holdingLost(game, island, null)];
