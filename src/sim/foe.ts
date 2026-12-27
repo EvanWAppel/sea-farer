@@ -10,7 +10,6 @@ import {
   enemyOf,
   facesOut,
   fighterAt,
-  gunsServed,
   isHooked,
   mendedBy,
   movesFor,
@@ -27,6 +26,7 @@ import {
   stillIn,
 } from "./battle";
 import { onMap } from "./field";
+import { gunsServed } from "./guns";
 import {
   ahead,
   FACINGS,
@@ -175,18 +175,16 @@ const armsOf = ({ ship }: Party) => (ship.gear.includes("muskets") ? 1 : BOARD.u
 const byHand = (us: Left, them: Left): number =>
   (armsOf(us) * us.hands * MUSKETS.fells * them.effects.fells) / (them.hands - them.stops);
 
-/** and that one round of its guns does. */
-const byGun = (us: Left, them: Left): number =>
-  ((["guns", "chaser"] as const).reduce(
-    (most, by) => Math.max(most, gunsServed(us.ship, by) * perHit(them, by, "hull")),
-    0,
-  ) *
-    Math.min(1, us.hands / us.ship.hands)) /
-  them.hull;
+/** and that one round of its guns does. Hands can do more than shoot, so guns count for less. */
+function byGun(us: Left, them: Left): number {
+  const all = (by: Weapon) =>
+    by === "muskets" ? 0 : gunsServed(us.ship, by) * perHit(them, by, "hull");
+  const served = us.hands / us.ship.hands;
+  return (armsOf(them) * FOE.guns * Math.max(all("guns"), all("chaser")) * served) / them.hull;
+}
 
 /** How fast one ship is beating another, going whichever way is quicker. */
-const pace = (us: Left, them: Left): number =>
-  Math.max(byHand(us, them), byGun(us, them)) * us.effects.aim * them.effects.dodge;
+const pace = (us: Left, them: Left): number => Math.max(byHand(us, them), byGun(us, them));
 
 /** How well a ship can keep doing it, by its size and its sails. */
 function bearingUp({ ship, rig, runs }: Left): number {

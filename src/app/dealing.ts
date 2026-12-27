@@ -9,13 +9,13 @@ import type { Port } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
-import { strengthOf } from "../sim/strength";
+import { strengthNow, strengthOf } from "../sim/strength";
 import { most, type Prices, pricesAt } from "./prices";
 import { wordsFor } from "./words";
 
 /** How another ship looks next to the player's, in a few words. */
-export function looksLike(game: Pick<Game, "ship">, them: Ship): string {
-  return wordsFor(strengthOf(them) / strengthOf(game.ship), LOOKS);
+export function looksLike(game: Pick<Game, "ship" | "people" | "trades">, them: Ship): string {
+  return wordsFor(strengthOf(them) / strengthNow(game), LOOKS);
 }
 
 /** One good that could change hands: how much each side has, and what could be moved for how much. */

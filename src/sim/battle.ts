@@ -4,7 +4,6 @@ import {
   FIELD,
   FOE,
   GRAPNELS,
-  GUNS,
   LOG,
   LOST_WRECKAGE,
   MEND,
@@ -21,9 +20,10 @@ import type { Effects } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
 import { atEdge, clearWaterNear, fieldAround, onMap } from "./field";
-import { barToFit, countOf, mostHands } from "./fittings";
+import { barToFit, mostHands } from "./fittings";
 import { sendHome } from "./fleet";
 import { chooseAct } from "./foe";
+import { gunsServed } from "./guns";
 import { handsShare, rigShare } from "./handling";
 import {
   ahead,
@@ -303,12 +303,6 @@ function isScreened(battle: Battle, a: Hex, b: Hex): boolean {
 }
 
 type Crew = Pick<Ship, "hands" | "gear">;
-
-/** Guns of this kind that there are hands to serve, wherever they point. */
-export function gunsServed({ hands, gear }: Crew, by: Exclude<Weapon, "muskets">): number {
-  const guns = by === "guns" ? GUNS.side * countOf({ gear }, "guns") : countOf({ gear }, "chaser");
-  return Math.min(guns, Math.floor(hands / GUNS.serve));
-}
 
 /** How many of a weapon a ship can fire at a hex, going by which way it points. */
 function shotsAt(crew: Crew, by: Weapon, from: Pose, at: Hex): number {

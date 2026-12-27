@@ -1,8 +1,30 @@
 /** Who else is afloat. Words drafted by Claude for Evan's edit (T-311). */
-import type { Good } from "./goods";
+import type { Gear, Good } from "./goods";
 import type { HullId } from "./hulls";
 
 type OuterRing = "inner" | "middle" | "rim";
+
+/**
+ * What a boat might be fitted with, in the order they went about it: whatever there was no slot for
+ * was left ashore. Skiffs are left plain, so that the first hour is about muskets.
+ */
+export const OUTFITS = {
+  nothing: { gear: [] },
+  muskets: { gear: ["muskets"] },
+  /** Unarmed, and full of somebody's furniture. */
+  roomy: { gear: ["hold", "hold", "hold", "sails"], least: "cutter" },
+  guns: { gear: ["muskets", "guns", "guns", "sails"], least: "cutter" },
+  /** Guns and no muskets, for whoever would rather not meet you. */
+  distant: { gear: ["guns", "guns", "guns", "guns", "guns", "lateen", "netting"], least: "cutter" },
+  broadside: {
+    gear: ["muskets", "guns", "guns", "guns", "guns", "guns", "strakes", "strakes", "storm"],
+    least: "cutter",
+  },
+  boarders: { gear: ["muskets", "grapnels", "guns", "netting", "bunks"], least: "cutter" },
+  hunter: { gear: ["muskets", "chaser", "guns", "sails", "copper"], least: "cutter" },
+  stout: { gear: ["muskets", "guns", "strakes", "netting", "storm", "hold"], least: "cutter" },
+} as const satisfies Record<string, { gear: readonly Gear[]; least?: HullId }>;
+export type OutfitId = keyof typeof OUTFITS;
 
 export interface BoatClass {
   name: string;
@@ -11,8 +33,8 @@ export interface BoatClass {
   hulls: Record<OuterRing, Partial<Record<HullId, number>>>;
   /** Coin it carries, for a skiff. Bigger hulls carry more. */
   coin: readonly [number, number];
-  /** Chance that it is armed. */
-  armed: number;
+  /** How likely each way of fitting it out is. */
+  outfits: Partial<Record<OutfitId, number>>;
   /** Whether it hails the player to ask for money. */
   tolls: boolean;
   /** How full the hold is, from least to most, and how likely each good is to be in it, by ring. */
@@ -26,11 +48,11 @@ export const BOATS = {
     about: "Carries things from where they are to where they are not.",
     hulls: {
       inner: { skiff: 3, cutter: 1 },
-      middle: { skiff: 1, cutter: 2 },
-      rim: { cutter: 1 },
+      middle: { skiff: 1, cutter: 2, sloop: 1, brig: 0.25, frigate: 0.05 },
+      rim: { cutter: 2, sloop: 2, brig: 1.5, frigate: 0.5, leviathan: 0.03 },
     },
     coin: [15, 40],
-    armed: 0.35,
+    outfits: { nothing: 6.5, roomy: 3, muskets: 3.5, distant: 1, stout: 1 },
     tolls: false,
     laden: [0.3, 0.8],
     cargo: {
@@ -44,11 +66,11 @@ export const BOATS = {
     about: "Also a trader, in a sense they are happy to explain.",
     hulls: {
       inner: { skiff: 4, cutter: 1 },
-      middle: { skiff: 2, cutter: 2 },
-      rim: { cutter: 1 },
+      middle: { skiff: 2, cutter: 2, sloop: 1, brig: 0.1, frigate: 0.1 },
+      rim: { cutter: 2, sloop: 2, brig: 0.5, frigate: 1, leviathan: 0.03 },
     },
     coin: [10, 30],
-    armed: 1,
+    outfits: { muskets: 4, guns: 2, broadside: 2, boarders: 2, hunter: 2 },
     tolls: true,
     laden: [0.1, 0.4],
     cargo: {
@@ -62,11 +84,11 @@ export const BOATS = {
     about: "A pirate with an appointment.",
     hulls: {
       inner: { skiff: 4, cutter: 1 },
-      middle: { skiff: 1, cutter: 2 },
-      rim: { cutter: 1 },
+      middle: { skiff: 1, cutter: 2, sloop: 0.5 },
+      rim: { cutter: 2, sloop: 2, brig: 0.3, frigate: 0.3 },
     },
     coin: [5, 20],
-    armed: 1,
+    outfits: { muskets: 3, guns: 2, boarders: 3, broadside: 1 },
     tolls: false,
     // They came to fill it.
     laden: [0, 0.2],
@@ -81,11 +103,11 @@ export const BOATS = {
     about: "Everybody on the island who could be found in time. They all have other jobs.",
     hulls: {
       inner: { skiff: 1 },
-      middle: { skiff: 1, cutter: 2 },
-      rim: { cutter: 1 },
+      middle: { skiff: 1, cutter: 2, sloop: 0.5 },
+      rim: { cutter: 2, sloop: 2, brig: 0.5 },
     },
     coin: [5, 15],
-    armed: 1,
+    outfits: { muskets: 4, guns: 2, stout: 2 },
     tolls: false,
     laden: [0, 0.2],
     cargo: {
@@ -133,6 +155,8 @@ export const TRAFFIC = {
   quiet: 1,
   /** How strong they are next to the player, from weakest to strongest, by ring. */
   match: { hub: [0.4, 0.8], inner: [0.45, 1.05], middle: [0.6, 1.4], rim: [0.8, 2] },
+  /** The biggest hull that turns up when none of the usual ones would do. */
+  biggest: { inner: "frigate", middle: "frigate", rim: "leviathan" },
   /** The worst their hulls and sails can be, to make a match. Sound is 100. */
   worn: 45,
   /** Traders pick from this many of the nearest ports, and stay about this many days in each. */

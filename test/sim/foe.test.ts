@@ -188,3 +188,98 @@ describe("the opponent", () => {
     expect(place && isAbeam(place.at, place.facing, hex(3, 0))).toBe(true);
   });
 });
+
+describe("the opponent with more to choose from", () => {
+  const cutter = (gear: Ship["gear"], more: Partial<Ship> = {}): Partial<Ship> => ({
+    kind: "cutter",
+    hands: 10,
+    gear,
+    ...more,
+  });
+  const fired = (acts: BattleAct[]) => did(acts, "fire");
+
+  it("turns its side to fire its guns, into the hull", () => {
+    for (const facing of [0, 2, 3, 5] as Facing[]) {
+      const game = position(
+        { at: hex(0, 0), facing: 1, ship: cutter(["muskets"]) },
+        { at: hex(4, 0), facing, ship: cutter(["guns", "guns"]) },
+      );
+      expect(fired(turnOf(game))).toEqual({ do: "fire", at: 0, aim: "hull", by: "guns" });
+      expect(isAbeam(me(game).at, me(game).facing, hex(0, 0))).toBe(true);
+    }
+  });
+
+  it("keeps its side to them from turn to turn, near enough to hit something", () => {
+    const game = position(
+      { at: hex(5, -2), facing: 1, ship: cutter([], { hands: 5 }) },
+      { at: hex(-6, 2), facing: 0, ship: cutter(["guns", "guns"]) },
+    );
+    for (let i = 0; i < 4; i++) {
+      Object.assign(me(game), { moves: 4, acted: false });
+      turnOf(game);
+      if (game.battle?.stage !== "fight") return;
+    }
+    expect(isAbeam(me(game).at, me(game).facing, hex(5, -2))).toBe(true);
+    expect(hexDistance(me(game).at, hex(5, -2))).toBeLessThanOrEqual(FOE.broadside);
+  });
+
+  it("shoots at whatever is nearer to giving out", () => {
+    const against = (theirs: Partial<Ship>) => {
+      const game = position(
+        { at: hex(0, 0), facing: 1, ship: cutter(["muskets"], theirs) },
+        { at: hex(3, 0), facing: 1, ship: cutter(["muskets", "guns"]) },
+      );
+      return fired(turnOf(game));
+    };
+    expect(against({ hull: 15 })).toMatchObject({ aim: "hull", by: "guns" });
+    expect(against({ hands: 5 })).toEqual({ do: "fire", at: 0, aim: "crew" });
+  });
+
+  it("uses a bow chaser on somebody it can't get its side to, or its muskets near", () => {
+    const game = position(
+      { at: hex(-7, 0), facing: 3, ship: cutter(["muskets"], { hands: 3 }) },
+      { at: hex(0, 0), facing: 3, ship: cutter(["muskets", "chaser"]) },
+    );
+    Object.assign(me(game), { moves: 0 });
+    expect(chooseAct(game, 1)).toMatchObject({ do: "fire", by: "chaser" });
+  });
+
+  it("mends its hull when it is about to go down, and not when nobody can hurt it", () => {
+    const holed = (theirs: Ship["gear"]) =>
+      position(
+        { at: hex(-7, 0), facing: 1, ship: cutter(theirs) },
+        { at: hex(6, 0), facing: 0, ship: cutter(["muskets"], { hull: 12 }) },
+      );
+    const sinking = holed(["guns", "guns"]);
+    Object.assign(me(sinking), { moves: 0 });
+    expect(chooseAct(sinking, 1)).toEqual({ do: "mend", part: "hull" });
+    const safe = holed(["muskets"]);
+    Object.assign(me(safe), { moves: 0 });
+    expect(chooseAct(safe, 1)).not.toMatchObject({ do: "mend" });
+  });
+
+  it("boards from where its grapnels reach", () => {
+    const game = position(
+      { at: hex(0, 0), facing: 1, ship: cutter(["muskets"], { hands: 4 }) },
+      { at: hex(2, 0), facing: 1, ship: cutter(["muskets", "grapnels"]) },
+    );
+    Object.assign(me(game), { moves: 0 });
+    expect(chooseAct(game, 1)).toEqual({ do: "board", at: 0 });
+    Object.assign(game.boats[0]?.ship as object, { gear: ["muskets"] });
+    expect(chooseAct(game, 1)).not.toMatchObject({ do: "board" });
+  });
+
+  it("gets away from grapnels before it runs", () => {
+    const edge = FIELD.radius;
+    const game = position(
+      { at: hex(edge - 1, 0), facing: 1, ship: cutter(["muskets", "grapnels"]) },
+      { at: hex(edge, 0), facing: 0, ship: cutter(["muskets"], { hands: 3 }) },
+    );
+    expect(did(turnOf(game), "flee")).toBeUndefined();
+    for (let i = 0; i < 4 && game.battle; i++) {
+      Object.assign(me(game), { moves: 4, acted: false });
+      turnOf(game);
+    }
+    expect(game.battle).toBeNull();
+  });
+});
