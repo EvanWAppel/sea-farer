@@ -22,6 +22,8 @@ orchestrator's brief: stop and report the question instead.
 - Numbers and words go in `src/content`.
 - Headless Playwright is allowed here; driving Evan's Chrome is not.
 - A milestone closes only when Evan has played it and says so.
+- `IDEAS.md` holds proposals, not approved work. Check with Evan and get his go-ahead before
+  implementing any idea in it.
 
 <!-- The ROCRLL standing-rules block goes below, injected and kept current by
      `factotum recl-sync`. Don't edit it by hand. -->
