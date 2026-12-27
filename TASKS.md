@@ -15,10 +15,10 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 |---|---|---|---|---|
 | M0 | Keel | Nothing yet: repo, tools and automatic checks | 20 min | Merge |
 | M1 | Cast Off | Sail a generated disc, and fall off it | 30 min | 15 min play |
-| M2 | A Living | Gather, craft, and arm your sailboat | 35 min | 30 min play |
-| M3 | First Blood | Meet boats, trade, and fight on hexes | 60 min | 45 min play |
+| M2 | A Living | Gather, craft, and arm your skiff | 45 min | 30 min play |
+| M3 | First Blood | Meet boats, trade, fight on hexes, board and take ships | 75 min | 45 min play |
 | M4 | Planted Flag | Claim islands, hold them, lose them | 50 min | 1 to 2 h play, then **is it fun?** |
-| M5 | Bigger Boats | Climb six hull classes, capture ships | 40 min | 1 h play |
+| M5 | Bigger Boats | Climb six hull classes, mount deck guns | 35 min | 1 h play |
 | M6 | Other Powers | Compete with factions that expand | 60 min | 2 h play |
 | M7 | Captains | Delegate patrols and supply runs | 45 min | 1 to 2 h play |
 | M8 | Rim and Hub | Brave the rim, open the hub, win | 50 min | 2 h play |
@@ -55,27 +55,46 @@ saved, closed and resumed.
 - [x] T-110 Headless browser test: start, sail, pause, reload, resume; screenshots
 - [x] T-112 Two-part review of PR #2: no high findings; mediums fixed (saves overwritten by an old
   tab or by accident, stuck rudder, menu pausing, blocked storage, absurd save files, wind untested)
-- [ ] T-113 Orders given while paused are lost if you save and leave before resuming
-- [ ] T-111 Evan's playtest: does sailing feel good? Boat speed, disc size, turning, wind
+- [x] T-111 Evan's playtest, 2026-12-26: too slow or empty, and the wind has to matter. Became T-209 to T-211
 
 ## M2 · A Living
 *Done when* a new player can go from an empty hold to an armed sailboat, and the bot can too.
-- [ ] T-201 Goods, weights and hold limits
-- [ ] T-202 Resource sites on islands and at sea: gather at anchor, run down, recover
-- [ ] T-203 Home port: stores, workshop, repairs
-- [ ] T-204 Recipes and refining; bigger hold, better sails, first weapon
-- [ ] T-205 Port, cargo and crafting screens
-- [ ] T-206 Discovery: islands and sites start unknown and get charted
-- [ ] T-207 Balance bot v1: plays without a screen, reports time to first weapon over many seeds
+From the M1 playtest:
+- [x] T-209 Wind that matters: fastest from behind, no sailing within 45° of it, stalling, rowing out
+- [x] T-210 Boat and disc 1.4 times bigger and faster, about 215 islands; old saves scaled to match
+- [x] T-211 Names that get stranger toward the rim
+- [x] T-113 Orders given while paused are lost if you save and leave before resuming
+
+New:
+- [x] T-201 Goods, weights and hold limits; a full hold slows the boat
+- [x] T-202 Resource sites on islands and at sea: gather at anchor, run down, recover
+- [x] T-212 Pushing your luck: sites notice you, better finds, strange trades that help and hinder
+- [x] T-213 Hull damage by speed, described in words; taking on water, patching, sinking
+- [x] T-214 Crew as a headcount; provisions; hungry crews are slow
+- [x] T-203 Home port: stores, workshop with one job at a time, repairs, hiring
+- [x] T-204 Recipes and refining; bigger hold, better sails, muskets
+- [x] T-205 Port, cargo and crafting screens
+- [x] T-206 Discovery: islands and sites start unknown and get charted
+- [x] T-207 Balance bot v1: plays without a screen, reports time to first weapon over many seeds
+- [x] T-215 Chart soundings and surveyors' notes, so open water isn't bare
+- [x] T-216 Warning when the rim's current beats anything the wind can do
+- [x] T-217 Two-part review of PR #3. Fixed: the rim warning came too late to act on, one hit could sink
+  a sound boat, waiting beside a site made it safe, saves accepted impossible states, and 39 broken
+  rules that no test noticed. Not changed: a full hold slows speed and turning alike, as PRD §4 says
+- [x] T-218 Review of those fixes: no high findings. Fixed: Space reopened the port after a mouse click,
+  one free chance at the best finds, and slow boats lost by turning back instead of anchoring
 - [ ] T-208 Evan's playtest and edit of island and goods text
 
 ## M3 · First Blood
-*Done when* an armed sailboat can hail, trade with, beat or lose to a boat of similar level.
+*Done when* an armed skiff can hail, trade with, beat, take or lose to a boat of similar level.
 - [ ] T-301 Other boats: traders and pirates that sail by the player's rules; level matching
 - [ ] T-302 Hailing: trade, talk, demand, attack, leave; being hailed
 - [ ] T-303 Hex map built from the surrounding sea
-- [ ] T-304 Battle rules: movement, facing, wind, arcs, range, hull, sails and crew damage
-- [ ] T-305 Battle actions: fire, brace, repair, run
+- [ ] T-304 Battle rules: movement, facing, wind, arcs, range; muskets shred sails and thin crews
+- [ ] T-305 Battle actions: fire, brace, repair, board, run
+- [ ] T-312 Hull, sails and crew damage in words, with bars, in and out of battle
+- [ ] T-313 Boarding, and commandeering anything you can beat; each hull needs enough hands to sail
+- [ ] T-314 The second hull class, the Cutter, so there is something bigger to take
 - [ ] T-306 Battle opponent, with tests on set positions
 - [ ] T-307 Battle screen: reachable hexes, arcs, odds, log
 - [ ] T-308 Outcomes: sink, loot, release; losing your ship and washing up
@@ -98,10 +117,10 @@ saved, closed and resumed.
 ## M5 · Bigger Boats
 *Done when* there is a reason to want each of six hulls. **[parallel]** T-502 to T-504.
 - [ ] T-501 Hull classes and slots; build a hull at a shipyard; refit in port
-- [ ] T-502 Weapons and armour
+- [ ] T-502 Deck guns, other weapons and armour
 - [ ] T-503 Sails, holds and crew quarters
 - [ ] T-504 Gadgets: recovered machinery with side effects
-- [ ] T-505 Boarding and capture; choosing which ship to keep
+- [ ] T-505 Keeping several ships: which to sail and what to do with the rest
 - [ ] T-506 Crew as people you hire and lose
 - [ ] T-507 Bot: no hull or part that always wins; Evan's playtest
 

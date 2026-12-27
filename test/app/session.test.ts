@@ -1,7 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
-import { TICKS_PER_SECOND } from "../../src/content/tuning";
-import { newGame } from "../../src/sim/game";
+import { SITE_KINDS } from "../../src/content/sites";
+import { NOTICE, REFUSED } from "../../src/content/text";
+import { TRADES } from "../../src/content/trades";
+import { DISC, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
+import { windAt } from "../../src/sim/fields";
+import { type Game, newGame } from "../../src/sim/game";
+import { sailToward } from "../../src/sim/pilot";
+import { canAnchor } from "../../src/sim/sailing";
+import { parseSave } from "../../src/sim/save";
+import type { Island } from "../../src/sim/world";
+import { anchorAt, anchorBy, siteOf } from "../helpers/game";
 
 const FRAME = 1000 / 60;
 const play = (s: Session, seconds: number) => {
@@ -37,18 +47,19 @@ describe("Session", () => {
     expect(s.game.tick).toBeLessThan(TICKS_PER_SECOND);
   });
 
-  it("holds orders given while paused and carries them out on resuming", () => {
+  it("takes orders while paused, but nothing moves until the pause ends", () => {
     const s = new Session(newGame("orders"));
+    const { x, y } = s.game.ship;
     s.togglePause();
     s.order({ type: "sail", set: 2 });
     play(s, 1);
-    expect(s.game.ship.sail).toBe(0);
+    expect(s.game.ship).toMatchObject({ sail: 2, x, y, speed: 0 });
     s.togglePause();
     play(s, 1);
-    expect(s.game.ship.sail).toBe(2);
+    expect(s.game.ship.speed).toBeGreaterThan(0);
   });
 
-  it("raises and lowers sail one step at a time, counting orders not yet carried out", () => {
+  it("raises and lowers sail one step at a time", () => {
     const s = new Session(newGame("steps"));
     s.trimSail(1);
     s.trimSail(1);
@@ -65,8 +76,8 @@ describe("Session", () => {
     s.trimSail(1);
     play(s, 5);
     const drawn = s.shipNow();
-    expect(Math.hypot(drawn.x - s.game.ship.x, drawn.y - s.game.ship.y)).toBeLessThan(6);
-    Object.assign(s.game.ship, { x: 12_050, y: 0 });
+    expect(Math.hypot(drawn.x - s.game.ship.x, drawn.y - s.game.ship.y)).toBeLessThan(8);
+    Object.assign(s.game.ship, { x: DISC.radius + 50, y: 0 });
     s.frame(40);
     expect(s.game.losses).toBe(1);
     expect(s.shipNow().x).toBeCloseTo(s.game.ship.x);
@@ -95,10 +106,184 @@ describe("Session", () => {
 
   it("reports events as notices that expire", () => {
     const s = new Session(newGame("notices"));
-    Object.assign(s.game.ship, { x: 12_050, y: 0 });
+    Object.assign(s.game.ship, { x: DISC.radius + 50, y: 0 });
     s.frame(40);
     expect(s.notices.length).toBeGreaterThan(0);
-    play(s, 15);
+    play(s, 20);
     expect(s.notices).toEqual([]);
+  });
+
+  it("stops hurrying when something needs you", () => {
+    const s = new Session(newGame("hurry"));
+    s.setSpeed(4);
+    s.game.ship.anchored = false;
+    Object.assign(s.game.ship.hold, { provisions: 0 });
+    s.game.ship.meal = 0.999;
+    Object.assign(s.game.ship, { x: 0, y: 2500 });
+    play(s, 2);
+    expect(s.game.ship.hungry).toBe(true);
+    expect(s.speed).toBe(1);
+  });
+
+  it("warns once when the rim has you, and stops saying so when it doesn't", () => {
+    const s = new Session(newGame("warn"));
+    const told = (text: string) => s.notices.filter((n) => n.text === text).length;
+    // Wind blowing straight out: far enough that it can't be fought, near enough to anchor.
+    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
+    s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
+    play(s, 1);
+    expect([s.adrift, told(NOTICE.rim.stuck)]).toEqual([NOTICE.rim.stuck, 1]);
+    s.notices = [];
+    play(s, 1);
+    expect(s.notices).toEqual([]);
+
+    // Farther out the anchor has nothing to hold, so it must not be the advice.
+    Object.assign(s.game.ship, { x: DISC.radius * 0.95, y: 0 });
+    play(s, 1);
+    expect([s.adrift, told(NOTICE.rim.lost)]).toEqual([NOTICE.rim.lost, 1]);
+    Object.assign(s.game.ship, { x: 2500, y: 0 });
+    play(s, 1);
+    expect(s.adrift).toBeNull();
+  });
+
+  it("tells you what happened, in the words for it", () => {
+    const told = (change: (g: Game) => void, seconds = 0.2) => {
+      const s = new Session(newGame("told"));
+      s.setSpeed(2);
+      change(s.game);
+      play(s, seconds);
+      return { said: s.notices.map((n) => n.text).join("\n"), speed: s.speed };
+    };
+    const atTimber = (g: Game, unease: number) => {
+      const site = siteOf(g, "timber");
+      anchorAt(g, site);
+      g.work = { site: site.id, progress: 0.999 };
+      site.unease = unease;
+    };
+    const { noticed, uneasy, closed } = SITE_KINDS.timber;
+    expect(told((g) => atTimber(g, UNEASE.noticed - 0.01))).toEqual({
+      said: expect.stringContaining(noticed),
+      speed: 2,
+    });
+    expect(told((g) => atTimber(g, UNEASE.uneasy - 0.01))).toEqual({
+      said: expect.stringContaining(uneasy),
+      speed: 1,
+    });
+
+    // A strange trade says what it is, what it does, and how to be rid of it.
+    const struck = told((g) => atTimber(g, 0.99));
+    const trade = Object.values(TRADES).find((t) => struck.said.includes(t.story));
+    if (!trade) throw new Error(`no trade in: ${struck.said}`);
+    expect(trade.ring).toBe("inner");
+    for (const words of [trade.gift, trade.cost, closed]) expect(struck.said).toContain(words);
+    expect(struck.said).toMatch(/Anchor beside it|Settle at home|Will pass/);
+    expect(struck.speed).toBe(1);
+
+    const s = new Session(newGame("refused"));
+    s.order({ type: "patch" });
+    expect(s.notices.at(-1)?.text).toBe(REFUSED["sound-enough"]);
+
+    const holed = told((g) => {
+      const island = g.world.islands.find((i) => i.region === 1) as Island;
+      anchorBy(g, island);
+      Object.assign(g.ship, { anchored: false, heading: Math.PI, speed: 120, hull: 60 });
+    }, 1);
+    expect(holed).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
+  });
+
+  it("introduces the game to anyone who hasn't gathered anything, even with an old save", () => {
+    const old = readFileSync(new URL("../fixtures/save-v1.json", import.meta.url), "utf8");
+    const first = (game: Game) => new Session(game).notices[0]?.text;
+    expect(first(newGame("new"))).toBe(NOTICE.start);
+    expect(first(parseSave(old))).toBe(NOTICE.start);
+    const begun = newGame("begun");
+    begun.stores.timber = 1;
+    expect(first(begun)).toBeUndefined();
+  });
+});
+
+describe("the rim warning", () => {
+  // Head outward with the wind at each angle, and do as the warnings say a moment later. "anchor"
+  // drops it if it holds. "turn" makes for home, and anchors only when a warning says to do nothing
+  // else.
+  const heed = (seed: string, windOff: number, first: "anchor" | "turn", speed = 100) => {
+    const s = new Session(newGame(seed));
+    const { ship, world } = s.game;
+    const out = (windOff * 1.7) % 6.28;
+    const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };
+    Object.assign(ship, at, {
+      heading: out,
+      anchored: false,
+      sail: speed > 0 ? 2 : 0,
+      speed,
+    });
+    world.islands = world.islands.filter((i) => i.id === s.game.home);
+    world.sites = [];
+    Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
+    world.wind.heading = out + (windOff * Math.PI) / 180 - windAt(world.wind, ship, 0).to;
+
+    let warned: number | null = null;
+    const only = [NOTICE.rim.stuck, NOTICE.rim.last] as (string | null)[];
+    for (let t = 0; t < 120 * TICKS_PER_SECOND; t += 5) {
+      for (let i = 0; i < 5; i++) s.frame(1000 / TICKS_PER_SECOND);
+      if (s.game.losses > 0) return { lost: true, warned };
+      if (warned === null) {
+        s.game.ship.heading = out;
+        if (s.adrift) warned = t;
+      } else if (t - warned >= (first === "turn" ? 3 : 1) * TICKS_PER_SECOND) {
+        s.speed = 1;
+        const drop = first === "anchor" || only.includes(s.adrift);
+        if (!s.game.ship.anchored && drop && canAnchor(s.game.ship)) s.toggleAnchor();
+        else if (!s.game.ship.anchored)
+          for (const order of sailToward(s.game, { x: 0, y: 0 })) s.order(order);
+      }
+      // Sailing off at an angle to the wind may simply never reach the rim.
+      if (warned !== null && t - warned > 30 * TICKS_PER_SECOND) break;
+    }
+    return { lost: false, warned };
+  };
+
+  it.each([0, 45, 90, 120, 150])("comes in time to act on, with the wind %d degrees off", (off) => {
+    for (let i = 0; i < 4; i++) {
+      const { lost, warned } = heed(`rim-${i}`, off, "anchor");
+      expect(lost, `rim-${i}`).toBe(false);
+      if (off < 130) expect(warned, `rim-${i}`).not.toBeNull();
+    }
+  });
+
+  it.each([0, 45, 90, 150])("can be answered by turning back, wind %d degrees off", (off) => {
+    // Drifting with sails furled is the hard case: the crew has to row the bow round first.
+    for (const speed of [0, 100])
+      for (let i = 0; i < 3; i++) {
+        const seed = `back-${i}`;
+        expect(heed(seed, off, "turn", speed).lost, `${seed} at ${speed}`).toBe(false);
+      }
+  });
+
+  it("gets louder as it gets worse, and not again as it gets better", () => {
+    const s = new Session(newGame("louder"));
+    s.game.world.sites = [];
+    s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
+    Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
+    const put = (share: number, inward: boolean) => {
+      const at = { x: DISC.radius * share, y: 0 };
+      Object.assign(s.game.ship, at, { anchored: false, sail: 2, speed: 100 });
+      s.game.ship.heading = inward ? Math.PI : 0;
+      // The wind that helps, whichever way it is going.
+      s.game.world.wind.heading += s.game.ship.heading - windAt(s.game.world.wind, at, 0).to;
+      s.notices = [];
+      play(s, 0.6);
+      return s.notices.map((n) => n.text).filter((n) => rim.includes(n));
+    };
+    const rim = Object.values(NOTICE.rim) as (string | null)[] as string[];
+    expect(put(0.5, true)).toEqual([]);
+    expect(put(0.89, false)).toEqual([NOTICE.rim.last]);
+    expect(put(0.8, true)).toEqual([]);
+    expect(s.adrift).toBeNull();
+    // Getting better: still in danger, so it stays on screen, but it isn't news.
+    expect(put(0.89, false)).toEqual([NOTICE.rim.last]);
+    expect(put(0.85, false)).toEqual([]);
+    expect(s.adrift).not.toBeNull();
   });
 });

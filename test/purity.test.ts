@@ -45,8 +45,8 @@ describe("the purity check", () => {
   });
 });
 
-describe("src/sim and src/content stay pure", () => {
-  const files = ["src/sim", "src/content"].flatMap((dir) =>
+describe("src/sim, src/content and src/bot stay pure", () => {
+  const files = ["src/sim", "src/content", "src/bot"].flatMap((dir) =>
     readdirSync(dir, { recursive: true, encoding: "utf8" })
       .filter((f) => /\.[cm]?[jt]sx?$/.test(f))
       .map((f) => join(dir, f)),

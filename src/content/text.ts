@@ -21,6 +21,7 @@ export const SEED_WORDS = {
 
 export const HUD = {
   day: "Day",
+  night: "night",
   knots: "knots",
   sails: ["Sails furled", "Half sail", "Full sail"],
   anchored: "At anchor",
@@ -35,12 +36,112 @@ export const HUD = {
   abandon: "Leave without saving",
   wind: "Wind",
   heading: "Heading",
+  /** Where the wind is, from dead ahead to dead astern: each up to this many degrees off the bow. */
+  windFrom: [
+    [0, "ahead: no use"],
+    [80, "on the bow"],
+    [115, "across"],
+    [150, "behind, a little"],
+    [180, "right behind"],
+  ],
+  slack: "Sails slack",
+  working: "At work",
+} as const;
+
+export const SHIP = {
+  title: "Your ship",
+  className: "Skiff",
+  /** The oddness goes here, so the name stays easy to place. */
+  about: "The smallest thing that is still a ship. It has been told it has potential.",
+  hull: "Hull",
+  hold: "Hold",
+  crew: "Crew",
+  hands: (n: number) => (n === 1 ? "one hand" : `${n} hands`),
+  food: "Food",
+  foodFor: (days: number) =>
+    days < 1 ? "under a day" : days < 2 ? "about a day" : `about ${Math.floor(days)} days`,
+  hungry: "None. Everyone is slow about it.",
+  muskets: (n: number) => `${n} muskets`,
+  patch: "Patch it",
+  patchCost: (n: number) => `${n} timber, boat stopped`,
+  drop: (good: string) => `Throw one ${good.toLowerCase()} overboard`,
+  /** The hull, by the least it can be to earn these words. */
+  hullWords: [
+    [95, "Sound"],
+    [75, "Scraped"],
+    [55, "Dented, and creaking about it"],
+    [35, "Sprung a plank"],
+    [15, "Holed: taking on water"],
+    [0, "Mostly sea"],
+  ],
+  empty: "Nothing aboard.",
+} as const;
+
+export const SITE = {
+  /** How much is left, by the least share that earns these words. */
+  left: [
+    [0.7, "Plenty here"],
+    [0.35, "Some left"],
+    [0, "Nearly bare"],
+  ],
+  bare: "Worked out for now",
+  mood: ["Quiet", "It has noticed", "You should go"],
+  anchor: "Anchor here",
+  work: "Get to work",
+  stop: "Stop work",
+  home: "Home port",
+  homeAbout: "It is where you left it.",
+  arrive: (trade: string) => `${trade}: this is the place.`,
+  ashore: "Go ashore",
+} as const;
+
+export const TRADE = {
+  title: "Strange trades",
+  deliver: (island: string) => `Wants to go to ${island}. Anchor beside it.`,
+  pay: (what: string) => `Settle at home for ${what}.`,
+  wait: (days: number) =>
+    days < 1 ? "Will pass within the day." : `Will pass in ${Math.ceil(days)} days.`,
+} as const;
+
+export const PORT = {
+  title: "Home port",
+  waits: "The world waits while you are ashore.",
+  goods: "Goods",
+  aboard: "Aboard",
+  stores: "Stores",
+  allAshore: "Everything ashore",
+  ashore: "Ashore",
+  take: "Aboard",
+  one: "1",
+  all: "All",
+  noGoods: "Nothing in the hold or the stores. The shelves are keen.",
+  workshop: "Workshop",
+  start: "Start",
+  making: "Making",
+  ready: (days: number) =>
+    days <= 0 ? "Ready." : days < 0.1 ? "Nearly ready." : `Ready in ${days.toFixed(1)} days.`,
+  days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
+  makes: (n: number, good: string) => `Makes ${n} ${good.toLowerCase()}.`,
+  fitted: "Fitted",
+  needs: "Needs",
+  ship: "Ship and crew",
+  repair: "Repair",
+  repairCost: (n: number) => `${n} timber to make the hull good`,
+  sound: "The hull is sound.",
+  hire: "Sign on a hand",
+  hireCost: (n: number) => `${n} provisions, and they will want feeding`,
+  crewFull: "A skiff has no room for more.",
+  settle: "Settle",
+  leave: "Back aboard",
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
   ["W / S", "More or less sail"],
   ["A / D", "Steer"],
-  ["E", "Anchor"],
+  ["E", "Anchor, and get to work"],
+  ["G", "Stop or start work"],
+  ["F", "Go ashore, at home"],
+  ["P", "Patch the hull"],
   ["Space", "Pause"],
   ["1 2 3", "Speed"],
   ["M", "Whole chart"],
@@ -49,7 +150,38 @@ export const KEYS: readonly (readonly [string, string])[] = [
 ];
 
 export const NOTICE = {
-  aground: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
+  start:
+    "There is timber, fibre, ore and a garden on the islands around home. Anchor beside them and " +
+    "the crew will see to it. Then bring it home, where there is a workshop.",
+  aground: (island: string) => `You have come to rest against ${island}. It didn't mind.`,
+  struck: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
+  cracked: (island: string) =>
+    `You have found ${island} at speed. Some of the hull has decided to stay there.`,
+  holed: "The hull is holed and the sea is coming in. Patch it, or get home while there is a boat.",
+  sunk:
+    "The ship goes down, politely. You wash up at home, in a different boat. The stores are as you " +
+    "left them.",
+  hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
+  /** By how bad it is. */
+  rim: {
+    none: null,
+    near:
+      "The rim is close, and past here the current wins. Anchor now and be sure of it, or turn back " +
+      "at once if you trust the boat.",
+    last: "Anchor now. In a moment there will be nothing down there to hold, and nobody up here to ask.",
+    stuck:
+      "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
+      "one, or make your peace with the view.",
+    lost:
+      "There is nothing down there for the anchor to hold, and the wind has other plans. The edge " +
+      "is that way. It is quite something, people say.",
+  },
+  holdFull: "The hold is full. The crew has stopped, and is looking at you.",
+  siteEmpty: "There is nothing left here for now. It will grow back. It always does.",
+  find: (good: string) => `Among the rest: ${good.toLowerCase()}. Nobody saw where it came from.`,
+  trade: (story: string, gift: string, cost: string, ending: string) =>
+    `${story} ${gift}. ${cost}. ${ending}`,
+  jobDone: (what: string) => `The workshop has finished: ${what.toLowerCase()}.`,
   anchorDragged:
     "The anchor finds nothing willing to be held on to. The current is too strong here.",
   entered: (region: string) => `Now entering ${region}.`,
@@ -58,4 +190,51 @@ export const NOTICE = {
     "different boat, and nobody wants to discuss it.",
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
   savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
+} as const;
+
+/** Why an order can't be carried out. */
+export const REFUSED = {
+  "not-in-port": "That is done ashore, at home. Anchor there first.",
+  short: "There isn't enough to do that with.",
+  busy: "The workshop does one thing at a time. It is a matter of principle.",
+  fitted: "The ship already has that.",
+  "crew-full": "There is no room for another hand.",
+  "no-site": "There is nothing to work here. Anchor closer to a site.",
+  "site-shut": "This place is shut, for reasons it has been kind enough not to give.",
+  "not-stopped": "Stop the boat first. Nobody can hammer at this speed.",
+  "sound-enough": "The hull will do. The rest needs a port.",
+} as const;
+
+/** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */
+export const SURVEY = {
+  inner: [
+    "mud",
+    "fine sand",
+    "good holding",
+    "measured twice",
+    "as expected",
+    "somebody's hat",
+    "mostly water",
+    "please initial",
+  ],
+  middle: [
+    "no bottom",
+    "warm here",
+    "deeper than yesterday",
+    "it hums",
+    "sounded; it answered",
+    "line came back dry",
+    "do not measure at night",
+    "was an island",
+  ],
+  rim: [
+    "bottom declined",
+    "it measured us",
+    "line came back knotted",
+    "that is not a depth",
+    "stairs",
+    "the lead was returned, polished",
+    "looks up",
+    "we agreed not to write this down",
+  ],
 } as const;

@@ -1,5 +1,9 @@
+import type { SiteKind } from "../../src/content/sites";
+import { SKIFF } from "../../src/content/tuning";
 import { type Command, type Game, type GameEvent, newGame, step } from "../../src/sim/game";
-import type { Vec } from "../../src/sim/geometry";
+import { polar, type Vec } from "../../src/sim/geometry";
+import type { Site } from "../../src/sim/sites";
+import { coastRadius, type Island, islandById } from "../../src/sim/world";
 
 /** A game with the ship lifted out of harbour into open water, sails furled. */
 export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
@@ -8,11 +12,18 @@ export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
   return game;
 }
 
-/** Remove the land, for tests about wind and water only. */
+/** Remove the land and everything to gather, for tests about wind and water only. */
 export function openSea(game: Game): Game {
   game.world.islands = game.world.islands.filter((i) => i.id === game.home);
+  game.world.sites = [];
   const home = game.world.islands[0];
-  if (home) Object.assign(home, { x: -3000, y: -3000 });
+  if (home) Object.assign(home, { x: -4200, y: -4200 });
+  return game;
+}
+
+/** A steady wind blowing east at the hub, so a test can choose its angle. */
+export function calmWind(game: Game): Game {
+  game.world.wind = { heading: 0, phases: [0, 0, 0, 0] };
   return game;
 }
 
@@ -21,3 +32,31 @@ export function run(game: Game, steps: number, commands: Command[] = []): GameEv
   for (let i = 1; i < steps; i++) events.push(...step(game, []));
   return events;
 }
+
+/** Put the ship at anchor just off an island's coast. */
+export function anchorBy(game: Game, island: Island, angle = 0): void {
+  const off = polar(angle, coastRadius(island, angle) + SKIFF.radius + 40);
+  const at = { x: island.x + off.x, y: island.y + off.y };
+  Object.assign(game.ship, { ...at, speed: 0, turn: 0, sail: 0, anchored: true, aground: null });
+}
+
+export const anchorHome = (game: Game) => anchorBy(game, islandById(game.world, game.home));
+
+export function siteOf(game: Game, kind: SiteKind): Site {
+  const site = game.world.sites.find((s) => s.kind === kind);
+  if (!site) throw new Error(`no ${kind} on this planet`);
+  return site;
+}
+
+/** Put the ship at anchor beside a place to work. */
+export function anchorAt(game: Game, site: Site): void {
+  if (site.island === null) {
+    Object.assign(game.ship, { x: site.x, y: site.y, speed: 0, sail: 0, anchored: true });
+    return;
+  }
+  const island = islandById(game.world, site.island);
+  anchorBy(game, island, Math.atan2(site.y - island.y, site.x - island.x));
+}
+
+export const ofType = <T extends GameEvent["type"]>(events: GameEvent[], type: T) =>
+  events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);

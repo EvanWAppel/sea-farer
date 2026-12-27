@@ -13,12 +13,13 @@ export interface Wind {
 export function windAt(pattern: WindPattern, at: Vec, time: number): Wind {
   const days = time / DAY_SECONDS;
   const [a, b, c, d] = pattern.phases;
-  const swing =
-    1.1 * Math.sin(days * 1.3 + at.x / 5200 + a) + 0.7 * Math.sin(days * 2.9 + at.y / 3900 + b);
-  const gust =
-    0.5 +
-    0.3 * Math.sin(days * 2.1 + at.y / 4600 + c) +
-    0.2 * Math.sin(days * 5.3 + at.x / 2700 + d);
+  const wave = (
+    [size, pace, length]: readonly [number, number, number],
+    along: number,
+    phase: number,
+  ) => size * Math.sin(days * pace + along / length + phase);
+  const swing = wave(WIND.swing.wide, at.x, a) + wave(WIND.swing.quick, at.y, b);
+  const gust = 0.5 + wave(WIND.gust.wide, at.y, c) + wave(WIND.gust.quick, at.x, d);
   return { to: pattern.heading + swing, strength: WIND.min + (WIND.max - WIND.min) * gust };
 }
 

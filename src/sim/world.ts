@@ -1,7 +1,8 @@
-import { HUB, ISLAND_FIRST, ISLAND_LAST, REGION_NAMES } from "../content/names";
-import { DISC, ISLANDS, REGIONS } from "../content/tuning";
+import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
+import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { int, next, type Rng, range, seedRng } from "./rng";
+import { makeSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
@@ -15,6 +16,8 @@ export interface Island extends Vec {
   id: number;
   region: number;
   name: string;
+  /** Whether the player has ever been close enough to see it. */
+  seen: boolean;
   /** Distance to the coast at evenly spaced angles, clockwise from east. */
   coast: number[];
   /** The farthest any coast point gets from the middle. */
@@ -30,6 +33,7 @@ export interface WindPattern {
 export interface World {
   regions: Region[];
   islands: Island[];
+  sites: Site[];
   home: number;
   wind: WindPattern;
 }
@@ -61,6 +65,18 @@ export function coastRadius(island: Pick<Island, "coast">, angle: number): numbe
   return a + (b - a) * (at - Math.floor(at));
 }
 
+export function islandById(world: Pick<World, "islands">, id: number): Island {
+  const island = world.islands.find((i) => i.id === id);
+  if (!island) throw new Error(`no island ${id}`);
+  return island;
+}
+
+/** Whether this is close enough to an island's coast to count as being there. */
+export function atCoast(island: Island, at: Vec): boolean {
+  const angle = Math.atan2(at.y - island.y, at.x - island.x);
+  return dist(at, island) - coastRadius(island, angle) <= LANDING;
+}
+
 function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
@@ -71,14 +87,14 @@ function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
 }
 
 function makeRegions(rng: Rng): Region[] {
-  const names = shuffled(rng, REGION_NAMES);
   const regions: Region[] = [{ id: 0, ring: "hub", name: HUB.region, ...CENTRE }];
   for (const { ring, count, at } of REGIONS.rings) {
+    const names = shuffled(rng, REGION_NAMES[ring]);
     const turn = next(rng) * TAU;
     for (let i = 0; i < count; i++) {
       const angle = turn + ((i + range(rng, -0.16, 0.16)) / count) * TAU;
       const r = DISC.radius * (at + range(rng, -0.025, 0.025));
-      const name = names[regions.length - 1];
+      const name = names[i];
       if (!name) throw new Error("not enough region names");
       regions.push({ id: regions.length, ring, name, ...polar(angle, r) });
     }
@@ -96,20 +112,26 @@ function makeCoast(rng: Rng, size: number): number[] {
   return Array.from({ length: ISLANDS.coastPoints }, (_, i) => {
     const angle = (i / ISLANDS.coastPoints) * TAU;
     const bend = waves.reduce((sum, w) => sum + w.size * Math.sin(w.k * angle + w.phase), 0);
-    return size * Math.max(0.5, 1 + bend);
+    // Rounded, because every coast is written into every save.
+    return Math.round(size * Math.max(0.5, 1 + bend) * 10) / 10;
   });
 }
 
 function makeIslands(rng: Rng, regions: Region[]): Island[] {
-  const names = shuffled(
-    rng,
-    ISLAND_FIRST.flatMap((a) => ISLAND_LAST.map((b) => `${a} ${b}`)),
-  );
+  const namesFor = (ring: "inner" | "middle" | "rim") => {
+    const { first, last } = ISLAND_NAMES[ring];
+    return shuffled(
+      rng,
+      first.flatMap((a) => last.map((b) => `${a} ${b}`)),
+    );
+  };
+  const names = { inner: namesFor("inner"), middle: namesFor("middle"), rim: namesFor("rim") };
   const islands: Island[] = [];
   const add = (region: Region, at: Vec, coast: number[], name: string | undefined) => {
     if (!name) throw new Error("not enough island names");
     const reach = Math.max(...coast);
-    islands.push({ id: islands.length, region: region.id, name, coast, reach, ...at });
+    const id = islands.length;
+    islands.push({ id, region: region.id, name, coast, reach, seen: false, ...at });
   };
 
   for (const region of regions) {
@@ -125,7 +147,7 @@ function makeIslands(rng: Rng, regions: Region[]): Island[] {
       if (tries > 3000) throw new Error(`no room for islands in region ${region.id}`);
       const [min, max] = placed === 0 ? ISLANDS.mainSize : ISLANDS.size;
       const spread = placed === 0 ? ISLANDS.mainSpread : ISLANDS.spread;
-      const size = Math.max(60, range(rng, min, max) * (1 - tries / 1500));
+      const size = Math.max(70, range(rng, min, max) * (1 - tries / 1500));
       const coast = makeCoast(rng, size);
       const reach = Math.max(...coast);
       const offset = polar(next(rng) * TAU, Math.sqrt(next(rng)) * spread);
@@ -135,7 +157,7 @@ function makeIslands(rng: Rng, regions: Region[]): Island[] {
         regionAt({ regions }, at).id === region.id &&
         islands.every((o) => dist(o, at) - o.reach - reach >= REGIONS.minChannel);
       if (!fits) continue;
-      add(region, at, coast, names[islands.length]);
+      add(region, at, coast, names[region.ring].pop());
       placed++;
     }
   }
@@ -149,13 +171,10 @@ export function generateWorld(seed: string): World {
   const homeRegion = int(rng, 1, REGIONS.rings[0].count);
   const home = islands.find((i) => i.region === homeRegion);
   if (!home) throw new Error("the home region has no islands");
-  return {
-    regions,
-    islands,
-    home: home.id,
-    wind: {
-      heading: next(rng) * TAU,
-      phases: [next(rng) * TAU, next(rng) * TAU, next(rng) * TAU, next(rng) * TAU],
-    },
+  const wind: WindPattern = {
+    heading: next(rng) * TAU,
+    phases: [next(rng) * TAU, next(rng) * TAU, next(rng) * TAU, next(rng) * TAU],
   };
+  const land = { regions, islands, home: home.id };
+  return { ...land, wind, sites: makeSites(rng, land) };
 }

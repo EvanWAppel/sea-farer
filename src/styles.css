@@ -154,7 +154,7 @@ button.primary {
 }
 
 .card,
-.menu {
+.modal {
   pointer-events: auto;
   background: rgb(243 233 208 / 93%);
   border: 1px solid var(--ink);
@@ -185,10 +185,13 @@ button.primary {
 }
 
 .notices {
-  align-self: center;
-  max-width: 34rem;
-  margin-bottom: auto;
-  padding-top: 1rem;
+  position: absolute;
+  top: 4.6rem;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  /* Clear of the ship card, which can be as tall as the screen. */
+  max-width: min(34rem, max(20rem, calc(100% - 38rem)));
   display: grid;
   gap: 0.5rem;
 }
@@ -250,11 +253,12 @@ button.primary {
   color: var(--glow);
 }
 
-.menu::backdrop {
+.modal::backdrop {
   background: rgb(16 24 29 / 35%);
 }
 
-.menu {
+.modal {
+  background: var(--paper);
   color: inherit;
   margin: auto;
   width: min(24rem, calc(100% - 2rem));
@@ -281,4 +285,256 @@ button.primary {
 
 .menu dt {
   font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.trades p {
+  padding-left: 1rem;
+}
+
+.site > p {
+  font-style: italic;
+}
+
+.modal header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.modal header p {
+  grid-row: 2;
+  font-style: italic;
+}
+
+.modal header button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.alarm {
+  color: var(--red);
+}
+
+.hud footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+  align-items: end;
+}
+
+.card h2,
+.card h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.helm {
+  grid-column: 1;
+}
+
+.helm .no-sail {
+  fill: var(--red);
+  opacity: 0.22;
+}
+
+.helm .to-home {
+  fill: var(--red);
+}
+
+.helm .to-trade {
+  fill: var(--glow);
+}
+
+.bar {
+  height: 6px;
+  margin-top: 0.2rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar .filled {
+  height: 100%;
+  background: var(--glow);
+  transition: width 0.2s;
+}
+
+.bar[data-alarm="true"] .filled {
+  background: var(--red);
+}
+
+.ship {
+  grid-column: 3;
+  justify-self: end;
+  width: 17rem;
+  max-height: calc(100vh - 7rem);
+  overflow: auto;
+  padding: 0.7rem 0.9rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+}
+
+.ship dl,
+.site dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+}
+
+.ship dd button {
+  margin-top: 0.35rem;
+}
+
+.ship .goods {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.8rem;
+}
+
+.ship .goods button {
+  padding: 0 0.3rem;
+  border: 0;
+  color: var(--red);
+}
+
+.trades {
+  border-top: 1px solid var(--ink);
+  padding-top: 0.4rem;
+}
+
+.trades summary {
+  cursor: pointer;
+}
+
+.trades .gift {
+  color: var(--glow);
+}
+
+.trades .cost {
+  color: var(--red);
+}
+
+.site {
+  grid-column: 2;
+  width: 21rem;
+  padding: 0.7rem 0.9rem;
+  display: grid;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.site dl {
+  text-align: left;
+  align-items: center;
+}
+
+.site[data-mood="2"] > p,
+.site[data-mood="2"] h2 {
+  color: var(--red);
+}
+
+.modal.port {
+  width: min(62rem, calc(100% - 2rem));
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 2rem;
+  align-items: start;
+}
+
+.port header {
+  grid-column: 1 / -1;
+}
+
+.port > div {
+  display: grid;
+  gap: 1.4rem;
+}
+
+.port h3 {
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+.port table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.port th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.port td,
+.port th {
+  padding: 0.15rem 0.3rem;
+}
+
+.port thead th {
+  font-size: 0.85rem;
+}
+
+.port .move {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.port .move button {
+  padding: 0.1rem 0.45rem;
+}
+
+.port .recipes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.port .recipes li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.port .recipes button {
+  white-space: nowrap;
+}
+
+.port .recipes p {
+  font-size: 0.9rem;
+}
+
+.port .needs span {
+  margin-right: 0.7rem;
+  white-space: nowrap;
+}
+
+.port .job {
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+}
+
+@media (max-width: 60rem) {
+  .modal.port {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar .filled {
+    transition: none;
+  }
 }

@@ -1,10 +1,14 @@
-import { DISC } from "../content/tuning";
+import { SURVEY } from "../content/text";
+import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
 import { currentAt, windAt } from "../sim/fields";
-import { TAU, type Vec, wrap } from "../sim/geometry";
-import type { Ship } from "../sim/sailing";
-import { coastRadius, type Island, type World } from "../sim/world";
+import { type Game, handlingOf, secondsOf } from "../sim/game";
+import { dist, TAU, type Vec, wrap } from "../sim/geometry";
+import { offWind, type Ship } from "../sim/sailing";
+import { moodOf } from "../sim/sites";
+import { coastRadius, type Island, islandById, type World } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
 import { borders, regionCells } from "./cells";
+import { drawFlag, drawSite } from "./marks";
 
 const INK = "#2b3a42";
 const PAPER = "#efe4c9";
@@ -34,11 +38,10 @@ export interface ChartArt {
 
 export interface Scene {
   camera: Camera;
+  /** The ship as drawn this frame, between two ticks. */
   ship: Ship;
   wake: readonly Vec[];
-  home: number;
-  /** Game seconds, so everything that moves stops when the game is paused. */
-  time: number;
+  game: Game;
   /** Device pixels per CSS pixel. */
   dpr: number;
 }
@@ -87,7 +90,9 @@ function scatter(i: number, j: number, salt: number): number {
 }
 
 export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: Scene): void {
-  const { camera, dpr } = scene;
+  const { camera, dpr, game } = scene;
+  // Game time, so everything that moves stops when the game is paused.
+  const time = secondsOf(game);
   const px = 1 / camera.zoom; // one screen pixel, in world units
 
   const useScreen = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -116,17 +121,26 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.clip();
   drawGrid(ctx, px);
   drawBorders(ctx, art, px);
-  drawMachine(ctx, scene.time, px);
-  const near = art.islands.filter((a) => inView(camera, a.island, a.island.reach + 120));
+  drawMachine(ctx, time, px);
+  const near = art.islands.filter(
+    ({ island }) => island.seen && inView(camera, island, island.reach + 120),
+  );
   drawDepths(ctx, near, px);
-  drawFlow(ctx, art.world, scene, px);
+  drawSoundings(ctx, scene, px);
+  drawLitWater(ctx, scene, time);
+  drawFlow(ctx, art.world, scene, time, px);
   drawWake(ctx, scene.wake, px);
   drawLand(ctx, near, px);
+  drawNight(ctx, time);
   ctx.restore();
 
   useWorld();
-  drawRim(ctx, scene, px);
-  drawShip(ctx, art.world, scene);
+  drawRim(ctx, scene, time, px);
+  drawReach(ctx, scene, px);
+  useScreen();
+  drawSites(ctx, scene, time);
+  useWorld();
+  drawShip(ctx, scene, time);
 
   useScreen();
   drawNames(ctx, art, scene, near);
@@ -164,7 +178,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, px: number): void {
   }
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * TAU;
-    ctx.moveTo(Math.cos(a) * 1500, Math.sin(a) * 1500);
+    ctx.moveTo(Math.cos(a) * 2000, Math.sin(a) * 2000);
     ctx.lineTo(Math.cos(a) * DISC.radius, Math.sin(a) * DISC.radius);
   }
   ctx.stroke();
@@ -185,7 +199,7 @@ function drawBorders(ctx: CanvasRenderingContext2D, art: ChartArt, px: number): 
 function drawMachine(ctx: CanvasRenderingContext2D, time: number, px: number): void {
   ctx.strokeStyle = GLOW;
   for (let i = 0; i < 4; i++) {
-    const r = 860 + i * 170;
+    const r = ISLANDS.hubSize * (1.4 + i * 0.27);
     const spin = time * (i % 2 ? -0.012 : 0.018);
     ctx.globalAlpha = 0.3 + 0.2 * Math.sin(time * 0.5 + i * 1.3);
     ctx.lineWidth = Math.max(1.4 * px, i === 2 ? 14 : 5);
@@ -217,7 +231,8 @@ function drawDepths(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number
 function drawFlow(
   ctx: CanvasRenderingContext2D,
   world: World,
-  { camera, time }: Scene,
+  { camera }: Scene,
+  time: number,
   px: number,
 ): void {
   // Spacing doubles as you zoom out, so marks stay put instead of sliding with the zoom.
@@ -298,7 +313,7 @@ function drawLand(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number):
 }
 
 /** The edge, and the sea going over it. */
-function drawRim(ctx: CanvasRenderingContext2D, { camera, time }: Scene, px: number): void {
+function drawRim(ctx: CanvasRenderingContext2D, { camera }: Scene, time: number, px: number): void {
   const reach = Math.hypot(camera.width, camera.height) * 0.5 * px;
   const middle = Math.hypot(camera.x, camera.y);
   if (middle + reach < DISC.radius - 100) return;
@@ -330,10 +345,104 @@ function drawRim(ctx: CanvasRenderingContext2D, { camera, time }: Scene, px: num
   ctx.globalAlpha = 1;
 }
 
+/** Depths in fathoms scattered over the sea, as on any chart, and what the surveyors made of it. */
+function drawSoundings(ctx: CanvasRenderingContext2D, { camera, game }: Scene, px: number): void {
+  if (camera.zoom < 0.34) return;
+  const GAP = 330;
+  const halfW = (camera.width / 2) * px + GAP;
+  const halfH = (camera.height / 2) * px + GAP;
+  const { islands } = game.world;
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  for (let i = Math.floor((camera.x - halfW) / GAP); i * GAP < camera.x + halfW; i++)
+    for (let j = Math.floor((camera.y - halfH) / GAP); j * GAP < camera.y + halfH; j++) {
+      if (scatter(i, j, 11) < 0.25) continue;
+      const at = {
+        x: (i + 0.15 + scatter(i, j, 12) * 0.7) * GAP,
+        y: (j + 0.15 + scatter(i, j, 13) * 0.7) * GAP,
+      };
+      const out = Math.hypot(at.x, at.y) / DISC.radius;
+      if (out > 0.97 || out < ISLANDS.hubSize / DISC.radius) continue;
+      // Not on land. An island nobody has seen yet mustn't show up as a gap in the numbers either.
+      const land = (o: Island) => o.seen && dist(o, at) < o.reach + 60;
+      if (islands.some(land)) continue;
+      const noted = scatter(i, j, 14) < 0.09;
+      const notes = SURVEY[out < 0.4 ? "inner" : out < 0.65 ? "middle" : "rim"];
+      const depth = Math.round(6 + scatter(i, j, 15) ** 2 * 60 + out * 40);
+      const text = noted
+        ? (notes[Math.floor(scatter(i, j, 16) * notes.length)] as string)
+        : String(depth);
+      ctx.globalAlpha = noted ? 0.62 : 0.4;
+      ctx.font = `italic ${(noted ? 14 : 12) * px}px ${SERIF}`;
+      ctx.fillText(text, at.x, at.y);
+    }
+  ctx.globalAlpha = 1;
+}
+
+/** Light under the water, where something is switched on. */
+function drawLitWater(ctx: CanvasRenderingContext2D, { camera, game }: Scene, time: number): void {
+  for (const site of game.world.sites) {
+    if (site.kind !== "glow" || !site.known || site.shutUntil !== null) continue;
+    if (!inView(camera, site, SITES.reach)) continue;
+    const size = SITES.reach * (0.85 + 0.1 * Math.sin(time * 0.7 + site.id));
+    const light = ctx.createRadialGradient(site.x, site.y, 0, site.x, site.y, size);
+    light.addColorStop(0, "rgb(31 158 150 / 55%)");
+    light.addColorStop(1, "rgb(31 158 150 / 0%)");
+    ctx.fillStyle = light;
+    ctx.fillRect(site.x - size, site.y - size, size * 2, size * 2);
+  }
+}
+
+/** Dusk, night and dawn, as a wash over the sea. */
+function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
+  const FADE = 0.06;
+  const share = (time / DAY_SECONDS) % 1;
+  // Count a night's small hours as the end of the day before, so it runs from dusk to dawn in one go.
+  const hour = share < 0.5 ? share + 1 : share;
+  const dark = Math.min(1, (hour - DAYLIGHT) / FADE + 0.5, (1 - hour) / FADE + 0.5);
+  // The game starts in daylight, not at the end of a night that never was.
+  if (dark <= 0 || time < DAY_SECONDS / 2) return;
+  ctx.globalAlpha = dark * 0.34;
+  ctx.fillStyle = "#1a2c4a";
+  ctx.fillRect(-DISC.radius, -DISC.radius, DISC.radius * 2, DISC.radius * 2);
+  ctx.globalAlpha = 1;
+}
+
+/** How near to anchor, around the sites close by. */
+function drawReach(ctx: CanvasRenderingContext2D, { ship, game }: Scene, px: number): void {
+  ctx.lineWidth = 1.5 * px;
+  ctx.setLineDash([7 * px, 7 * px]);
+  for (const site of game.world.sites) {
+    const away = dist(site, ship);
+    if (!site.known || site.shutUntil !== null || away > SITES.reach * 4) continue;
+    ctx.strokeStyle = away <= SITES.reach ? GLOW : INK;
+    ctx.globalAlpha = away <= SITES.reach ? 0.9 : 0.3;
+    ctx.beginPath();
+    ctx.arc(site.x, site.y, SITES.reach, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+function drawSites(ctx: CanvasRenderingContext2D, { camera, game }: Scene, time: number): void {
+  const size = Math.min(1.5, Math.max(0.42, camera.zoom * 2));
+  for (const site of game.world.sites) {
+    if (!site.known || !inView(camera, site, 40 / camera.zoom)) continue;
+    const at = toScreen(camera, site);
+    drawSite(ctx, site.kind, at.x, at.y, size, {
+      shut: site.shutUntil !== null,
+      bare: site.stock < 1,
+      mood: moodOf(site),
+      time,
+    });
+  }
+}
+
 function drawShip(
   ctx: CanvasRenderingContext2D,
-  world: World,
-  { ship, camera, time }: Scene,
+  { ship, camera, game }: Scene,
+  time: number,
 ): void {
   const size = Math.max(1.5, 0.62 / camera.zoom);
   ctx.save();
@@ -359,21 +468,26 @@ function drawShip(
   ctx.fill();
 
   // The boom swings away from the wind: nearly fore-and-aft going upwind, square running before it.
-  const wind = windAt(world.wind, ship, time);
+  const wind = windAt(game.world.wind, ship, time);
   const toWind = wrap(wind.to - ship.heading);
-  const offWind = Math.PI - Math.abs(toWind);
-  const boom = Math.PI - Math.sign(Math.sin(toWind) || 1) * (0.15 + (offWind / Math.PI) * 1.25);
+  const off = Math.abs(offWind(ship, wind));
+  // Pointed too close to the wind, the sail streams out behind and flaps.
+  const slack = (off * 180) / Math.PI <= handlingOf(game).noSail;
+  const boom = slack
+    ? toWind + Math.sin(time * 9) * 0.12
+    : Math.PI - Math.sign(Math.sin(toWind) || 1) * (0.15 + (off / Math.PI) * 1.25);
   const length = [9, 15, 22][ship.sail] as number;
   const mast = { x: 4, y: 0 };
   const end = { x: mast.x + Math.cos(boom) * length, y: mast.y + Math.sin(boom) * length };
   if (ship.sail > 0) {
-    const belly = 3 + ship.sail * 3;
+    const belly = slack ? 0 : 3 + ship.sail * 3;
+    const flap = slack ? Math.sin(time * 13) * 5 : 0;
     ctx.fillStyle = "#fffaf0";
     ctx.beginPath();
     ctx.moveTo(mast.x, mast.y);
     ctx.quadraticCurveTo(
-      (mast.x + end.x) / 2 + Math.cos(toWind) * belly,
-      (mast.y + end.y) / 2 + Math.sin(toWind) * belly,
+      (mast.x + end.x) / 2 + Math.cos(toWind) * belly - Math.sin(boom) * flap,
+      (mast.y + end.y) / 2 + Math.sin(toWind) * belly + Math.cos(boom) * flap,
       end.x,
       end.y,
     );
@@ -398,7 +512,7 @@ function drawNames(
   scene: Scene,
   near: IslandArt[],
 ): void {
-  const { camera } = scene;
+  const { camera, game } = scene;
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
@@ -410,8 +524,12 @@ function drawNames(
     ctx.fillText(text, x, y);
   };
 
-  const home = art.world.islands.find((i) => i.id === scene.home);
-  if (home && inView(camera, home, home.reach)) drawFlag(ctx, toScreen(camera, home));
+  const flag = (id: number, colour: string) => {
+    const at = toScreen(camera, islandById(art.world, id));
+    drawFlag(ctx, at.x, at.y, colour);
+  };
+  flag(game.home, RED);
+  for (const { to } of game.trades) if (to !== null) flag(to, GLOW);
 
   ctx.fillStyle = INK;
   if (camera.zoom >= NAMES_ZOOM) {
@@ -423,7 +541,9 @@ function drawNames(
     return;
   }
   ctx.font = `italic 13px ${SERIF}`;
+  const charted = new Set(art.world.islands.filter((i) => i.seen).map((i) => i.region));
   for (const region of art.world.regions) {
+    ctx.fillStyle = charted.has(region.id) ? INK : "rgb(43 58 66 / 55%)";
     const s = toScreen(camera, region);
     const lines = twoLines(region.name);
     const top = s.y + 4 - (lines.length - 1) * 7 + (region.ring === "hub" ? 34 : 0);
@@ -448,16 +568,4 @@ function twoLines(name: string): string[] {
     }
   }
   return best;
-}
-
-function drawFlag(ctx: CanvasRenderingContext2D, at: Vec): void {
-  ctx.fillStyle = RED;
-  ctx.beginPath();
-  ctx.moveTo(at.x, at.y - 20);
-  ctx.lineTo(at.x + 13, at.y - 15);
-  ctx.lineTo(at.x, at.y - 10);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = INK;
-  ctx.fillRect(at.x - 1, at.y - 21, 2, 21);
 }

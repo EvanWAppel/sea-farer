@@ -5,7 +5,7 @@ The durable *why*. One entry per decision with a **real trade-off** — what was
 The 24 design choices made in the 2026-12-26 interview, with what each one beat, are in `PRD.md` §14.
 All were chosen by Evan. The entries below are the ones that shape the code or the process.
 
-## D-001 · 2026-12-26 · Browser game in TypeScript *(platform confirmed by Evan 2026-12-26; tools drafted, awaiting confirmation)*
+## D-001 · 2026-12-26 · Browser game in TypeScript *(confirmed by Evan 2026-12-26)*
 **Chose:** TypeScript with Vite, Vitest, Biome, pnpm and prek, as in `interactive/`. Overrides the portfolio's Python defaults.
 **Rejected:** Godot, which has a real editor and an easier road to Steam but needs a new toolchain and is harder for an agent to test.
 **Why:** a link is the easiest thing to share, and everything can be checked from the command line.
@@ -15,17 +15,17 @@ All were chosen by Evan. The entries below are the ones that shape the code or t
 **Rejected:** game objects that update and draw themselves, which is quicker for the first milestone.
 **Why:** it gives replayable bugs, a bot that can play thousands of games, and a route to multiplayer. Cost: more structure up front, and animation needs smoothing between steps.
 
-## D-003 · 2026-12-26 · Any future multiplayer runs on a server, not in lockstep *(drafted, awaiting Evan's confirmation)*
+## D-003 · 2026-12-26 · Any future multiplayer runs on a server, not in lockstep *(confirmed by Evan 2026-12-26)*
 **Chose:** promise exact replay only on the same browser engine.
 **Rejected:** fixed-point maths that gives identical results on every machine.
 **Why:** traffic-jam D-009 showed that floating-point results differ slightly between platforms. A server that owns the state doesn't care; lockstep would. Avoiding ordinary maths everywhere is a high price for a feature that is out of scope.
 
-## D-004 · 2026-12-26 · Canvas 2D, no game engine *(drafted, awaiting Evan's confirmation)*
+## D-004 · 2026-12-26 · Canvas 2D, no game engine *(confirmed by Evan 2026-12-26)*
 **Chose:** draw the chart with the browser's own Canvas 2D.
 **Rejected:** PixiJS or Phaser, which are faster with thousands of sprites and offer shader effects.
 **Why:** the art is ink lines and text, which Canvas does well, and Phaser wants to own the game loop that D-002 keeps separate. Revisit if a frame takes over 8 ms in M6, when the sea fills up. The renderer is one folder, so it can be replaced.
 
-## D-005 · 2026-12-26 · Preact for menus *(drafted, awaiting Evan's confirmation)*
+## D-005 · 2026-12-26 · Preact for menus *(confirmed by Evan 2026-12-26)*
 **Chose:** Preact components over the canvas for the HUD, ports, crafting and empire screens.
 **Rejected:** plain DOM code as in traffic-jam; drawing menus on the canvas.
 **Why:** later milestones are heavy with lists and forms, which plain DOM code handles badly. Canvas menus would lose keyboard and screen-reader support. Cost: one small dependency.
@@ -35,7 +35,7 @@ All were chosen by Evan. The entries below are the ones that shape the code or t
 **Rejected:** image files rendered without a browser; asking each time, which is the global default.
 **Why:** a game's input, layout and frame loop only really exist in a browser. The global rule's reasons, slow exploration and tabs opening in Evan's own Chrome, don't apply to an invisible scripted run. Evan's Chrome stays off limits.
 
-## D-007 · 2026-12-26 · Saves stay in the browser *(drafted, awaiting Evan's confirmation)*
+## D-007 · 2026-12-26 · Saves stay in the browser *(confirmed by Evan 2026-12-26)*
 **Chose:** local saves with a version number, plus export to and import from a file.
 **Rejected:** accounts and cloud saves.
 **Why:** no server means no login, no cost and nothing to secure. Cost: clearing browser data loses the game unless it was exported.
@@ -45,12 +45,34 @@ All were chosen by Evan. The entries below are the ones that shape the code or t
 **Rejected:** private until M4; local only.
 **Why:** Evan's choice. Consequence: anything committed is published at once, so drafts and unedited text are visible. The playable game is still not deployed until after M4.
 
-## D-009 · 2026-12-26 · Coin and independent islands arrive in M3 *(drafted, awaiting Evan's confirmation)*
+## D-009 · 2026-12-26 · Coin and independent islands arrive in M3 *(confirmed by Evan 2026-12-26)*
 **Chose:** one currency, and unaligned islands with ports, both introduced with trading in M3.
 **Rejected:** pure barter; leaving every other port to the factions in M6.
 **Why:** the M0 review found that wages, prices, "nearest port" and claiming by agreement all relied on money and ports that no task built. M3 is the first milestone that needs them.
 
-## D-010 · 2026-12-26 · Saves carry the whole planet, not just its seed *(drafted, awaiting Evan's confirmation)*
+## D-010 · 2026-12-26 · Saves carry the whole planet, not just its seed *(confirmed by Evan 2026-12-26)*
 **Chose:** store the generated planet inside each save.
 **Rejected:** storing the seed and generating the planet again on loading, which makes smaller files.
 **Why:** the generator will change in later milestones. With a seed alone, every change would move the islands under existing games. Cost: larger saves, and a planet name shared between friends only matches on the same version of the game.
+
+The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
+
+## D-011 · 2026-12-26 · The wind can stop you *(chosen by Evan 2026-12-26)*
+**Chose:** no sailing within 45° of the wind, fastest with it straight behind, and a crew that rows the bow around when you stall.
+**Rejected:** the M1 rule, where any heading worked and only the speed changed; oars as a slow way to go anywhere.
+**Why:** Evan's playtest: the wind should matter to steering. Upwind trips now need tacking. Cost: harder to learn, and the bot and later every other boat needs a pilot that can tack. Real boats are usually fastest with the wind on the quarter; the game is simpler to read if behind is best.
+
+## D-012 · 2026-12-26 · Old saves are scaled up with the disc *(confirmed by Evan 2026-12-26)*
+**Chose:** M1 saves open in M2 with every position and coast multiplied by 1.4, and new sites added.
+**Rejected:** refusing old saves; keeping old planets at their old size inside a larger disc.
+**Why:** scaling keeps every rule about spacing true, so nothing else needs a special case. Cost: an old planet keeps its 120 or so islands and feels emptier than a new one.
+
+## D-013 · 2026-12-26 · Orders take effect at once *(confirmed by Evan 2026-12-26)*
+**Chose:** a command changes the game the moment it is given; time then moves separately.
+**Rejected:** queueing commands until the next tick, as in M1.
+**Why:** ports and crafting happen while the world is paused, so a queue would leave every screen showing stale numbers, and it lost orders on saving (T-113). Replays still work: a command is recorded against the tick it came before.
+
+## D-014 · 2026-12-26 · Danger always leaves time to act *(confirmed by Evan 2026-12-26)*
+**Chose:** the rim warning comes about 14 seconds before the point of no return; a site never strikes on the first load after its last warning; no single hit sinks a sound boat.
+**Rejected:** warning only once the danger is real, which the M2 review showed was too late to survive in most winds.
+**Why:** losing the boat costs everything aboard, so it should follow from a choice. Cost: pushing your luck is a little safer than it could be.

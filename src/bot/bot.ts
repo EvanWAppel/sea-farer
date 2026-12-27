@@ -1,0 +1,264 @@
+import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import { SITE_KINDS } from "../content/sites";
+import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
+import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
+import { type Command, type Game, newGame, step } from "../sim/game";
+import { dist, polar, type Vec } from "../sim/geometry";
+import { sailToward } from "../sim/pilot";
+import { canAfford, inPort, isFitted, repairCost, toHand } from "../sim/port";
+import { moodOf, type Site, siteInReach } from "../sim/sites";
+import { atCoast, coastRadius, islandById } from "../sim/world";
+
+/**
+ * A plain player for measuring balance. It knows only what a player would: charted islands and
+ * known sites. It never dawdles, so a person takes longer.
+ */
+export interface Bot {
+  /** Gear to make, in order. */
+  plan: RecipeId[];
+  /** Leave a site when it reaches this mood: 1 is timid, 2 is careful, 3 never leaves. */
+  nerve: 1 | 2 | 3;
+  goal: Goal | null;
+  /** Islands and regions already looked over. */
+  visited: number[];
+  searched: number[];
+}
+
+type Goal = { at: Vec } & (
+  | { for: "site"; site: number }
+  | { for: "home" }
+  | { for: "look"; near: number }
+);
+
+export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
+  plan,
+  nerve,
+  goal: null,
+  visited: [],
+  searched: [],
+});
+
+const THINK_TICKS = 5;
+/** Share of the disc's radius beyond which a skiff may not get back against a bad wind. */
+const TOO_FAR = 0.78;
+const safe = (at: Vec) => Math.hypot(at.x, at.y) < DISC.radius * TOO_FAR;
+const RAW: Partial<Record<Good, RecipeId>> = { planks: "planks", canvas: "canvas", metal: "metal" };
+
+/** Everything still to be gathered for the plan, counting what is stored, aboard and being made. */
+function shopping(game: Game, plan: RecipeId[]): Goods {
+  const have = noGoods();
+  for (const id of Object.keys(have) as Good[]) have[id] = toHand(game, id);
+  const making: Recipe | null = game.job && RECIPES[game.job.recipe];
+  if (making && "good" in making.makes) have[making.makes.good] += making.makes.amount;
+
+  const missing = noGoods();
+  const need = (good: Good, n: number): void => {
+    const used = Math.min(n, have[good]);
+    have[good] -= used;
+    const short = n - used;
+    const from = RAW[good];
+    if (short === 0) return;
+    if (!from) {
+      missing[good] += short;
+      return;
+    }
+    const recipe: Recipe = RECIPES[from];
+    if (!("good" in recipe.makes)) throw new Error(`${from} makes no goods`);
+    const batches = Math.ceil(short / recipe.makes.amount);
+    have[good] += batches * recipe.makes.amount - short;
+    for (const [g, each] of Object.entries(recipe.needs) as [Good, number][])
+      need(g, each * batches);
+  };
+  for (const id of plan)
+    for (const [g, n] of Object.entries(RECIPES[id].needs) as [Good, number][]) need(g, n);
+  return missing;
+}
+
+/** The next job worth starting: the first planned gear, or whatever it is short of. */
+function nextJob(game: Game, plan: RecipeId[]): RecipeId | null {
+  for (const id of plan) {
+    if (canAfford(game, RECIPES[id].needs)) return id;
+    for (const [good, n] of Object.entries(RECIPES[id].needs) as [Good, number][]) {
+      const from = RAW[good];
+      if (from && toHand(game, good) < n && canAfford(game, RECIPES[from].needs)) return from;
+    }
+  }
+  return null;
+}
+
+/** Where to anchor to reach a site: a little off its stretch of coast. */
+function anchorage(game: Game, site: Site): Vec {
+  if (site.island === null) return site;
+  const island = islandById(game.world, site.island);
+  return offCoast(game, island.id, Math.atan2(site.y - island.y, site.x - island.x));
+}
+
+function offCoast(game: Game, id: number, angle: number): Vec {
+  const island = islandById(game.world, id);
+  const off = polar(angle, coastRadius(island, angle) + 90);
+  return { x: island.x + off.x, y: island.y + off.y };
+}
+
+const nearest = <T extends Vec>(items: T[], to: Vec): T | undefined =>
+  items.reduce<T | undefined>((a, b) => (!a || dist(b, to) < dist(a, to) ? b : a), undefined);
+
+function goHome(game: Game): Goal {
+  const home = islandById(game.world, game.home);
+  const angle = Math.atan2(game.ship.y - home.y, game.ship.x - home.x);
+  return { for: "home", at: offCoast(game, home.id, angle) };
+}
+
+function chooseGoal(game: Game, bot: Bot): Goal {
+  const { ship, world } = game;
+  const plan = bot.plan.filter((id) => !isFitted(game, id));
+  const missing = shopping(game, plan);
+  const hungry = ship.hold.provisions < ship.hands * CREW.eats;
+  if (hungry) missing.provisions = 6;
+  const wanted = (Object.keys(missing) as Good[]).filter((g) => missing[g] > 0);
+  const full = weightOf(ship.hold) > capacity(game) * 0.75;
+  if (wanted.length === 0 || full) return goHome(game);
+
+  const open = world.sites.filter(
+    (s) =>
+      s.known &&
+      safe(s) &&
+      s.shutUntil === null &&
+      s.stock >= 5 &&
+      moodOf(s) === 0 &&
+      wanted.includes(SITE_KINDS[s.kind].good) &&
+      roomFor(game, SITE_KINDS[s.kind].good) > 1,
+  );
+  const site = nearest(open, ship);
+  if (site) return { for: "site", site: site.id, at: anchorage(game, site) };
+  // Take what there is home before going exploring.
+  if (nextJob(game, plan) && !game.job && weightOf(ship.hold) > 15) return goHome(game);
+  const island = nearest(
+    world.islands.filter((i) => i.seen && safe(i) && i.region !== 0 && !bot.visited.includes(i.id)),
+    ship,
+  );
+  if (island) {
+    const angle = Math.atan2(ship.y - island.y, ship.x - island.x);
+    return { for: "look", at: offCoast(game, island.id, angle), near: 200 };
+  }
+  // Nothing left in sight. The regions are on the chart from the start, so try the nearest new one.
+  const region = nearest(
+    world.regions.filter((r) => r.ring !== "hub" && safe(r) && !bot.searched.includes(r.id)),
+    ship,
+  );
+  return region ? { for: "look", at: region, near: 690 } : goHome(game);
+}
+
+function inHarbour(game: Game, bot: Bot): Command[] | null {
+  const plan = bot.plan.filter((id) => !isFitted(game, id));
+  const { hold } = game.ship;
+  const orders: Command[] = [];
+  for (const good of Object.keys(hold) as Good[])
+    if (good !== "provisions" && hold[good] > 0) orders.push({ type: "store", good, amount: 999 });
+  if (game.stores.provisions > 0 && hold.provisions < 10)
+    orders.push({ type: "load", good: "provisions", amount: 10 - hold.provisions });
+  if (game.ship.hull < 70 && toHand(game, "timber") >= repairCost(game))
+    orders.push({ type: "repair" });
+  if (orders.length > 0) return orders;
+
+  const job = nextJob(game, plan);
+  if (!game.job && job) return [{ type: "craft", recipe: job }];
+  const missing = shopping(game, plan);
+  // Nothing left to fetch: wait for the workshop.
+  if (game.job && Object.values(missing).every((n) => n === 0)) return [];
+  return null;
+}
+
+export function think(game: Game, bot: Bot): Command[] {
+  const { ship, world } = game;
+  for (const i of world.islands)
+    if (dist(i, ship) - i.reach < SIGHT.site - 400 && !bot.visited.includes(i.id))
+      bot.visited.push(i.id);
+  for (const r of world.regions)
+    if (dist(r, ship) < 700 && !bot.searched.includes(r.id)) bot.searched.push(r.id);
+
+  if (inPort(game)) {
+    const orders = inHarbour(game, bot);
+    if (orders) return orders;
+    if (bot.goal && atGoal(game, bot.goal)) bot.goal = null;
+  }
+  if (game.work) {
+    const site = world.sites[game.work.site] as Site;
+    const good = SITE_KINDS[site.kind].good;
+    const plan = bot.plan.filter((id) => !isFitted(game, id));
+    const enough = shopping(game, plan)[good] === 0 && good !== "provisions";
+    const fed = good === "provisions" && ship.hold.provisions >= 12;
+    if (moodOf(site) < bot.nerve && !enough && !fed) return [];
+    bot.goal = null;
+  }
+  // Working stopped by itself, or never started: look for something else.
+  if (bot.goal?.for === "site" && ship.anchored && atGoal(game, bot.goal)) bot.goal = null;
+  // On arriving somewhere only to look, there is nothing to stop for.
+  if (bot.goal?.for === "look" && atGoal(game, bot.goal)) bot.goal = null;
+  bot.goal ??= chooseGoal(game, bot);
+  if (atGoal(game, bot.goal)) return ship.anchored ? [] : [{ type: "anchor", down: true }];
+  return sailToward(game, bot.goal.at);
+}
+
+function atGoal(game: Game, goal: Goal): boolean {
+  if (goal.for === "site") return siteInReach(game)?.id === goal.site;
+  if (goal.for === "home") return atCoast(islandById(game.world, game.home), game.ship);
+  return dist(goal.at, game.ship) < goal.near;
+}
+
+export interface Report {
+  seed: string;
+  /** Minutes at normal speed until each planned thing was fitted, or null if it never was. */
+  minutes: (number | null)[];
+  losses: number;
+  trades: number;
+  trips: number;
+  hungry: boolean;
+  knocks: number;
+  /** Where the bot was when it got nowhere for five minutes, if it did. */
+  stuck: string | null;
+}
+
+/** Play one planet until the plan is done or time runs out. */
+export function play(seed: string, plan: RecipeId[], nerve: Bot["nerve"] = 2, limit = 120): Report {
+  const game = newGame(seed);
+  const bot = newBot(plan, nerve);
+  const report: Report = {
+    seed,
+    minutes: plan.map(() => null),
+    losses: 0,
+    trades: 0,
+    trips: 0,
+    hungry: false,
+    knocks: 0,
+    stuck: null,
+  };
+  let docked = true;
+  let still = { x: 0, y: 0, tick: 0 };
+  while (game.tick < limit * 60 * TICKS_PER_SECOND) {
+    const events = step(game, think(game, bot));
+    for (let i = 1; i < THINK_TICKS; i++) events.push(...step(game, []));
+    for (const e of events) {
+      if (e.type === "trade") report.trades++;
+      if (e.type === "hungry") report.hungry = true;
+      if (e.type === "aground" && e.damage > 1) report.knocks++;
+      if (e.type === "refused") throw new Error(`${seed}: the bot was refused: ${e.why}`);
+      if (e.type === "job-done") {
+        const at = plan.indexOf(e.recipe);
+        if (at >= 0) report.minutes[at] = game.tick / TICKS_PER_SECOND / 60;
+      }
+    }
+    // Moving, working and waiting for the workshop are all getting somewhere.
+    const { ship, tick } = game;
+    if (game.job || game.work || dist(still, ship) > 300) still = { x: ship.x, y: ship.y, tick };
+    if (tick - still.tick > 5 * 60 * TICKS_PER_SECOND) {
+      const goal = JSON.stringify(bot.goal);
+      report.stuck = `minute ${Math.round(tick / 1800)}, ${goal}, ${JSON.stringify(ship)}`;
+      break;
+    }
+    if (inPort(game) && !docked) report.trips++;
+    docked = inPort(game);
+    if (report.minutes.every((m) => m !== null)) break;
+  }
+  report.losses = game.losses;
+  return report;
+}

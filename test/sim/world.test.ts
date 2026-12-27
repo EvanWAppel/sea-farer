@@ -21,8 +21,8 @@ describe("the disc", () => {
   it.each(SEEDS)("is well formed: %s", (seed) => {
     const world = generateWorld(seed);
     const { islands, regions } = world;
-    expect(islands.length).toBeGreaterThanOrEqual(100);
-    expect(islands.length).toBeLessThanOrEqual(140);
+    expect(islands.length).toBeGreaterThanOrEqual(185);
+    expect(islands.length).toBeLessThanOrEqual(254);
 
     for (const region of regions) {
       const own = islands.filter((i) => i.region === region.id);
@@ -34,10 +34,10 @@ describe("the disc", () => {
       expect(dist(a, { x: 0, y: 0 }) + a.reach).toBeLessThan(DISC.radius * DISC.landLimit + 1);
       expect(Math.max(...a.coast)).toBeLessThanOrEqual(a.reach + 1e-9);
       expect(Math.min(...a.coast)).toBeGreaterThan(20);
-      for (const b of islands) {
-        if (a.id >= b.id) continue;
-        expect(dist(a, b) - a.reach - b.reach).toBeGreaterThanOrEqual(REGIONS.minChannel - 1e-6);
-      }
+      // One assertion on the tightest gap: an expect per pair is a million of them.
+      let gap = Number.POSITIVE_INFINITY;
+      for (const b of islands) if (a.id < b.id) gap = Math.min(gap, dist(a, b) - a.reach - b.reach);
+      expect(gap).toBeGreaterThanOrEqual(REGIONS.minChannel - 1e-6);
     }
     expect(new Set(islands.map((i) => i.name)).size).toBe(islands.length);
     expect(new Set(regions.map((r) => r.name)).size).toBe(regions.length);

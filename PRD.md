@@ -7,8 +7,8 @@ Sea Farer is a single-player browser game about sailing, gathering, crafting, fi
 holding territory. Its tone is wry science fiction: deadpan, bureaucratic, and full of ancient
 machinery nobody understands.
 
-> Status: requirements settled by interview on 2026-12-26 (decision log in §14, trade-offs in
-> `DECISIONS.md`). Progress is tracked in `TASKS.md`. Numbers marked *start value* are guesses to
+> Status: requirements settled by interview on 2026-12-26, with a second round after the M1 playtest
+> the same day (decision logs in §14 and §15, trade-offs in `DECISIONS.md`). Progress is tracked in `TASKS.md`. Numbers marked *start value* are guesses to
 > be tuned by playtest and by the balance bot.
 
 ---
@@ -32,7 +32,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Holding is harder than taking.** The empire always needs something. Neglect is a choice with
   warnings attached, never a surprise.
 - **The map is the game.** Wind, current, islands and borders should be readable at a glance.
-- **Straight face.** The world is absurd and nobody in it has noticed.
+- **Straight face.** The world is absurd and nobody in it has noticed. It is only mildly odd near the
+  hub and gets stranger toward the rim, so the writing itself tells you how far out you are.
 
 ## 3. The planet
 
@@ -43,19 +44,25 @@ is what opens up fighting, and winning fights is what opens up territory.
   and the rim, which is rich and lethal.
 - **Current** runs outward and strengthens toward the rim. Past a certain line a starter sailboat
   cannot get back. Going over the edge counts as losing the ship.
-- **Size** (*start values*): 24 regions (1 hub, 5 inner, 8 middle, 10 rim) and about 120 islands.
-  Radius 12,000 units; a starter sailboat makes about 90 units a second at best.
+- **Size** (*start values*): 24 regions (1 hub, 5 inner, 8 middle, 10 rim) and about 215 islands.
+  Radius 16,800 units; a starter skiff makes about 126 units a second at best. The rim is about 3.5
+  minutes from home.
 - **Generation.** Each new game builds a planet from a seed: regions, islands, resources and
   faction starting positions. Hand-designed landmarks and continents are placed into it. The same
   seed always gives the same planet.
+- **Discovery.** You start with a rough chart: regions and the rim are drawn, the rest is blank. Islands
+  appear once sighted, and their sites once you have been close.
 
 ## 4. Sailing
 
 - Top-down view. Steer left and right; set sail to furled, half or full.
-- **Wind** varies by place and time. Speed depends on the angle to it: slow heading into the wind,
-  fastest with it on the side or quarter. You are never completely stuck.
+- **Wind** varies by place and time, and matters. The boat is fastest with the wind right behind it and
+  cannot sail within 45° of straight into it, so going upwind means tacking. Point too close and the
+  sails go slack, the boat loses way, and the crew rows the bow around: slow, but never a trap.
 - **Current** moves the boat whatever the sails are doing, unless it is anchored.
-- Heavier boats turn wider. Land stops you.
+- Heavier boats turn wider, and a full hold costs up to a quarter of your speed and turning.
+- **Hitting land damages the hull**, by speed: a nudge scratches, full sail cracks it. A holed boat takes
+  on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
 - **Pause** at any time; menus pause the world. Fast-forward at 2× and 4× for long passages.
 - A game day lasts 4 real minutes at normal speed (*start value*).
 
@@ -64,16 +71,29 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Sites** sit on islands (timber, fibre, ore, provisions) and at sea (fish, salvage, glow).
   Anchor beside one and the crew gathers over game time. Other boats can find you there.
 - Sites **run down and recover**, so there is a reason to keep exploring.
+- **Pushing your luck.** The longer you work a site, the more it notices. Staying turns up better things,
+  and eventually a **strange trade**: something that both helps and hinders, and stays until you deal
+  with it. A passenger who eats as much as the crew, though the wind favours you while they are aboard.
+  It calms down only once you leave.
+- **Provisions** run down with days at sea. Running out makes the crew slow, never dead.
 - **Holds are limited.** What to carry is a decision.
-- Raw goods become refined goods, and refined goods become gear, at ports with the right workshop.
+- Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
+  take game days, one at a time, so you start one and sail off.
   You start with one port, your home island; claimed and friendly islands can add more.
 - **Money** is coin, earned by trading, looting and jobs, and spent on goods, repairs, crew and wages
   (drafted, D-009).
-- The first recipes are a bigger hold, better sails and a first weapon.
+- The first recipes are a bigger hold, better sails and **muskets**, the first weapon, about 30 minutes in.
 
 ## 6. Ships
 
-- About **six hull classes**, from sailboat to capital ship.
+- **Six hull classes** (names for Evan's edit): Skiff, Cutter, Sloop, Brig, Frigate, Leviathan. Real
+  names, so the order is clear, with the oddness in their descriptions.
+- **Crew** is a headcount at first: start with three, hire more at port. More hands means more muskets,
+  stronger boarding, faster gathering, and being able to sail a bigger ship at all. Named people
+  arrive in M5.
+- **Condition is described, not just counted.** Each part has words and a small bar: "Hull: sprung a
+  plank", "Sails: in ribbons". Causes match effects: rocks hurt the hull, muskets shred the sails.
+- Muskets come first; **deck guns** need a bigger hull than a skiff.
 - Each has **slots** for weapons, sails, armour, holds and gadgets. Gear is crafted, bought, looted
   or salvaged, and can be swapped in port.
 - Gadgets are recovered machinery: useful, and imperfectly understood.
@@ -92,12 +112,14 @@ is what opens up fighting, and winning fights is what opens up territory.
   wind and current.
 - Each turn a ship spends movement and one action. **Facing, range and wind** decide what can fire.
 - Damage goes to **hull, sails or crew**, and each loss changes what the ship can do.
-- Actions include firing, bracing, repairing, boarding and running for the map edge.
+- Actions include firing, bracing, repairing, boarding and running for the map edge. **Boarding is there
+  from the first fight**: muskets to shred the sails and thin the crew, then over the rail.
 - Odds and expected damage are shown before you commit.
 - Fights start one against one and grow to about three a side with captains.
 
 ### Afterwards
-- **Sink** it for salvage, **loot** it and let it go, or **capture** it for yourself or a captain.
+- **Sink** it for salvage, **loot** it and let it go, or **commandeer** it for yourself or, later, a
+  captain. You can take anything you can beat, but a big ship is useless without the crew to sail it.
 - Your choice changes how factions see you.
 - **If you lose:** ship and cargo are gone. You wash up at your nearest port with a basic boat.
   Territory, stored goods and known recipes survive.
@@ -203,3 +225,26 @@ separate simulation keeps the first of these possible, and nothing else is being
 | Repo | Public on GitHub, protected `main` | Private; local only |
 | Words | Claude drafts, Evan edits | Evan writes; Claude writes |
 | Release | Once the core loop is fun (after M4) | From M1; only when finished |
+
+## 15. Interview log after the M1 playtest, 2026-12-26 (all chosen by Evan)
+
+| Topic | Decision | Alternatives turned down |
+|---|---|---|
+| Sailing feel | Too slow or empty; wind must matter: fastest from behind, impossible into it (Evan's words) | Good as it was |
+| Pointing into the wind | Stall, then row the bow out | Blown backwards; oars in any direction |
+| No-sail zone | 45° each side | 30°; 60° |
+| Pace | Boat 40% faster and the disc scaled to match, with more islands | Fuller sea only; faster only |
+| Tone | Stranger: a mix, mild at the centre and strange at the rim | More of the same; plainer |
+| Order of work | M2 next | Polish sailing; bring fights forward |
+| Gathering | Push your luck | Route planning only; weather |
+| When luck runs out | Strange trades, each a cost and a gift, lasting until dealt with | Losing goods; losing the ship; bargains you can refuse |
+| Provisions | Yes, gently | Harsh; none |
+| Discovery | Rough chart, blank detail | Nothing but home; islands known |
+| First weapon | After about 30 minutes; muskets, with boarding and commandeering; deck guns wait for a bigger boat (Evan's words) | A choice of three; a deck gun; something recovered |
+| Cargo | Heavier is slower | Only a limit |
+| Crafting | Takes game days | Instant; refining only |
+| Boat classes | Real names with odd notes | Strange names; both |
+| Damage | Described in words, plus a small bar | Words only; numbers |
+| Running aground | Damage by speed, can sink | Never sinks; one hit sinks |
+| Commandeering | Anything you can beat | Same size or one up; same size only |
+| Crew | A headcount until M5 | Named from the start; one named mate |
