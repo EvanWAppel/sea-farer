@@ -37,7 +37,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
   Object.assign(game.ship, { hull: 60, rig: 60 });
   Object.assign(game.ship.hold, { provisions: 8, timber: 6, ore: 2 });
   const { x, y } = game.ship;
-  const boat = addBoat(game, "pirate", { x: x + 320, y: y - 120, kind: "cutter", hands: 4 });
+  const boat = addBoat(game, "pirate", { x: x + 320, y: y - 120, kind: "cutter", hands: 5 });
   Object.assign(boat.ship.hold, { salvage: 4, provisions: 6 });
   await open(page, game);
 
