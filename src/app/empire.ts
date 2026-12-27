@@ -1,4 +1,12 @@
-import { CLAIMING, EMPIRE, type Means, STAGE_WORDS, WORRY, WORST } from "../content/empire-words";
+import {
+  against,
+  CLAIMING,
+  EMPIRE,
+  type Means,
+  STAGE_WORDS,
+  WORRY,
+  WORST,
+} from "../content/empire-words";
 import { type Good, RECIPES } from "../content/goods";
 import { COMFORTS, SHAKEN, TROUBLES } from "../content/holding-words";
 import {
@@ -12,6 +20,8 @@ import {
   type Stage,
   SUPPLY,
 } from "../content/holdings";
+import { ATTACK, FORCE } from "../content/power-words";
+import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { PORT } from "../content/text";
 import { isArmed } from "../sim/battle";
 import {
@@ -24,9 +34,10 @@ import {
   takeIsland,
 } from "../sim/holdings";
 import type { Port } from "../sim/market";
-import { portHere } from "../sim/port";
+import { openPortHere } from "../sim/port";
+import { powerOf } from "../sim/powers";
 import { defenceOf, holdOdds, militiaOf } from "../sim/raids";
-import { bonusOf, controls, landOf, regionOf } from "../sim/regions";
+import { bonusOf, controls, holdsRegion, landOf, regionOf } from "../sim/regions";
 import {
   appetiteOf,
   daysLeft,
@@ -40,7 +51,9 @@ import {
 import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
 import type { Ring } from "../sim/world";
-import { daysUntil, lackOf, listGoods, namesOf, wordsFor } from "./words";
+import { asPercent } from "./orders";
+import { broken, ownerOf, shortOf, warWords } from "./powers";
+import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
 
 export const nameOf = (game: Pick<Game, "world">, island: number): string =>
   landOf(game, island).name;
@@ -55,8 +68,9 @@ export function ringOf(game: Pick<Game, "world">, island: number): Exclude<Ring,
 const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
   world.ports.find((p) => p.island === island) ?? null;
 
-/** Whether there is anything to go ashore for: a harbour, or an island that is yours. */
-export const canLand = (game: Game): boolean => depotHere(game) !== null || portHere(game) !== null;
+/** Whether there is anything to go ashore for: a harbour that will have you, or an island that is yours. */
+export const canLand = (game: Game): boolean =>
+  depotHere(game) !== null || openPortHere(game) !== null;
 
 /** How many hands it would take for an island to feel safe, walls included. */
 export function handsWanted(game: Game, { island, buildings }: Holding): number {
@@ -70,6 +84,8 @@ export interface Raid {
   defence: number;
   /** Chance from 0 to 1 that the island holds without the player. */
   odds: number;
+  /** The power it belongs to, or null for raiders, who only come to steal. */
+  by: PowerId | null;
 }
 
 export function raidOn(game: Game, holding: Holding): Raid | null {
@@ -77,7 +93,13 @@ export function raidOn(game: Game, holding: Holding): Raid | null {
   if (!raid) return null;
   const defence = defenceOf(game, holding);
   const odds = holdOdds(defence, raid.strength);
-  return { days: daysUntil(game, raid.lands), strength: raid.strength, defence, odds };
+  return {
+    days: daysUntil(game, raid.lands),
+    strength: raid.strength,
+    defence,
+    odds,
+    by: raid.by ?? null,
+  };
 }
 
 /** What there is to meet raiders with. In a list of islands, a fort counts once each has or is building one. */
@@ -103,6 +125,14 @@ export const labelOf = (what: Force["what"]): string =>
 /** The worst of what is wrong on an island, now or soon, or null if nothing is. */
 export function worstOn(game: Game, holding: Holding): Trouble | null {
   const raid = raidOn(game, holding);
+  if (raid?.by && raid.odds < WORRY.odds) {
+    const { by, days, strength, defence, odds } = raid;
+    const chances = ATTACK.odds(strength, defence, asPercent(odds));
+    return {
+      label: ATTACK.label(shortOf(by), days, asPercent(odds)),
+      says: `${ATTACK.says(shortOf(by), days, chances)} ${against(meansAt(game, [holding.island]))}`,
+    };
+  }
   if (raid && raid.odds < WORRY.odds) {
     const { label, odds, says } = WORST.raid;
     const how = wordsFor(raid.odds, odds);
@@ -315,6 +345,10 @@ export interface Offer {
   /** How the people who would mind look next to the player's ship. */
   defenders: string | null;
   bar: string | null;
+  /** The power it belongs to, if one holds it, */
+  by: PowerId | null;
+  /** and if taking it would start a war, what to say when asking again. */
+  war: string | null;
 }
 
 function defendersOf(game: Game, island: number): string {
@@ -324,9 +358,25 @@ function defendersOf(game: Game, island: number): string {
 function costOf(game: Game, { how, island }: Claim): string {
   const { ways } = CLAIMING;
   if (how === "outpost") return ways.outpost.costs(listGoods(CLAIM.outpost));
-  if (how === "force") return ways.force.costs;
+  if (how === "force") return [ways.force.costs, ...grudges(game, island)].join(". ");
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   return ways.agreement.costs(askingPrice(goodwill), goodwill < 100);
+}
+
+/** What the powers would make of an attack on an island: its owner, or whoever controls the region. */
+function grudges(game: Game, island: number): string[] {
+  const by = ownerOf(game, island);
+  const { assaulted, breach, meddled } = OPINION;
+  if (by) {
+    const war = powerOf(game, by).terms.kind === "war";
+    const breaks = broken(game, by);
+    const cheats = breaks ? [FORCE.breaks(breach, breaks)] : [];
+    const whose = (war ? FORCE.atWar : FORCE.war)(shortOf(by));
+    return [whose, ...cheats, FORCE.offends(assaulted)];
+  }
+  const region = regionOf(game, island);
+  const names = POWER_IDS.filter((id) => holdsRegion(game, id, region)).map(shortOf);
+  return names.length > 0 ? [FORCE.meddles(listed(names), meddled)] : [];
 }
 
 /** The island as it would be just after claiming it, once settled. The game itself is left alone. */
@@ -350,8 +400,8 @@ function madeOnceClaimed(game: Game, claim: Claim): string {
 function giftsOf(game: Game, claim: Claim): string {
   const { how } = claim;
   const made = madeOnceClaimed(game, claim);
-  if (how === "outpost") return `${made}.`;
-  const all = `${made}; ${CLAIMING.gift}; ${CLAIMING.port}.`;
+  const port = portOn(game, claim.island) !== null;
+  const all = port ? `${made}; ${CLAIMING.gift}; ${CLAIMING.port}.` : `${made}.`;
   return how === "force" ? `${all} ${CLAIMING.later}.` : all;
 }
 
@@ -367,6 +417,14 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
   });
 }
 
+/** What to say again before an attack that would start a war. Null if it wouldn't. */
+function warOver(game: Game, island: number): string | null {
+  const by = ownerOf(game, island);
+  return by && powerOf(game, by).terms.kind !== "war"
+    ? warWords(game, by, OPINION.assaulted)
+    : null;
+}
+
 /** Every way to claim something here. With two islands in reach, each way means the nearer one. */
 export function offersHere(game: Game): Offer[] {
   const claims = claimsHere(game);
@@ -380,6 +438,8 @@ export function offersHere(game: Game): Offer[] {
       gives: giftsOf(game, c),
       defenders: c.how === "force" ? defendersOf(game, c.island) : null,
       bar: barOn(game, c),
+      by: ownerOf(game, c.island),
+      war: c.how === "force" ? warOver(game, c.island) : null,
     }));
 }
 

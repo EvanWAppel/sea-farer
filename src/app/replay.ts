@@ -37,6 +37,7 @@ const LOOKS: Record<BoatKind, Shown["look"]> = {
   pirate: "pirate",
   raider: "pirate",
   militia: "trader",
+  patrol: "trader",
 };
 
 /** The fight as it stands. */

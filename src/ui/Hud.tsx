@@ -1,6 +1,9 @@
+import { useRef } from "preact/hooks";
+import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
 import { EMPIRE } from "../content/empire-words";
+import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
 import { windAt } from "../sim/fields";
 import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -12,7 +15,10 @@ import { BoatCard } from "./BoatCard";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
+import { Envoy } from "./powers/Envoy";
+import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
+import { useSettle } from "./settle";
 
 interface Props {
   session: Session;
@@ -22,6 +28,7 @@ interface Props {
   onPort: () => void;
   onClaim: () => void;
   onEmpire: () => void;
+  onPowers: () => void;
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
@@ -51,107 +58,137 @@ export function Hud(props: Props) {
       : ship.sail > 0 && degrees <= noSail
         ? HUD.slack
         : HUD.sails[ship.sail];
+  const powers = useRef<HTMLButtonElement>(null);
+  const { settle, ignoreSoon } = useSettle();
+  const envoy = session.point ? null : session.envoy;
+  const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
   const bearingTo = (at: Vec) => bearing(Math.atan2(at.y - ship.y, at.x - ship.x));
 
   return (
-    <div class="hud">
-      <header>
-        <div class="card">
-          <strong data-testid="region">{game.world.regions[game.region]?.name}</strong>
-          <span data-testid="day">
-            {HUD.day} {dayOf(game)}
-            {isNight(game) && `, ${HUD.night}`}
-          </span>
-          <EmpireLine game={game} onOpen={props.onEmpire} />
-        </div>
-        <nav class="card" aria-label="Time and menus">
-          <button
-            type="button"
-            aria-pressed={session.paused}
-            onClick={() => session.togglePause()}
-            data-testid="pause"
-          >
-            {HUD.pause}
-          </button>
-          {([1, 2, 4] as const).map((s) => (
+    <div class="hud" onClickCapture={ignoreSoon}>
+      <div class="top">
+        <header>
+          <div class="card">
+            <strong data-testid="region">{game.world.regions[game.region]?.name}</strong>
+            <span data-testid="day">
+              {HUD.day} {dayOf(game)}
+              {isNight(game) && `, ${HUD.night}`}
+            </span>
+            <EmpireLine game={game} onOpen={props.onEmpire} />
+          </div>
+          <nav class="card" aria-label="Time and menus">
             <button
               type="button"
-              key={s}
-              aria-pressed={!session.paused && session.speed === s}
-              onClick={() => props.onSpeed(s)}
+              aria-pressed={session.paused}
+              onClick={() => session.togglePause()}
+              data-testid="pause"
             >
-              {s}×
+              {HUD.pause}
             </button>
-          ))}
-          <button type="button" onClick={props.onChart}>
-            {chartOpen ? HUD.closeMap : HUD.map}
-          </button>
-          <button type="button" onClick={props.onEmpire}>
-            {EMPIRE.open}
-          </button>
-          <button type="button" onClick={props.onMenu}>
-            {HUD.menu}
-          </button>
-        </nav>
-      </header>
+            {([1, 2, 4] as const).map((s) => (
+              <button
+                type="button"
+                key={s}
+                aria-pressed={!session.paused && session.speed === s}
+                onClick={() => props.onSpeed(s)}
+              >
+                {s}×
+              </button>
+            ))}
+            <button type="button" onClick={props.onChart}>
+              {chartOpen ? HUD.closeMap : HUD.map}
+            </button>
+            <button type="button" onClick={props.onEmpire}>
+              {EMPIRE.open}
+            </button>
+            <button type="button" onClick={props.onPowers} ref={powers}>
+              {asked && !session.envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
+            </button>
+            <button type="button" onClick={props.onMenu}>
+              {HUD.menu}
+            </button>
+          </nav>
+        </header>
 
-      <div class="notices" role="status">
-        {session.alarm && <p class="alarm">{session.alarm}</p>}
-        {session.shown.map((n) => (
-          <Said key={n.id} notice={n} onShow={props.onShow} />
-        ))}
+        <div class="notices">
+          {envoy && (
+            <Envoy
+              envoy={envoy}
+              onAnswer={(yes) => {
+                settle();
+                props.onOrder({ type: "answer", to: envoy.id, yes });
+              }}
+              onLater={() => {
+                settle();
+                session.setAside();
+              }}
+              onLost={() => powers.current?.focus()}
+            />
+          )}
+          <div role="status">
+            {/* The card has buttons, and would be read out whole each time it changed. */}
+            {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
+            {session.alarm && <p class="alarm">{session.alarm}</p>}
+            {session.shown.map((n) => (
+              <Said key={n.id} notice={n} onShow={props.onShow} />
+            ))}
+          </div>
+        </div>
       </div>
 
       <footer>
-        <div class="card helm">
-          <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
-            <title>Compass</title>
-            <circle r="46" class="dial" />
-            <path
-              class="no-sail"
-              d={wedge(noSail)}
-              transform={`rotate(${bearing(wind.to + Math.PI)})`}
-            />
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-              <line key={a} y1="-46" y2={a % 90 ? -40 : -35} transform={`rotate(${a})`} />
-            ))}
-            <g transform={`rotate(${bearing(wind.to)})`} class="wind">
-              <path d="M0 -30 L6 -17 L2 -18 L2 30 L-2 30 L-2 -18 L-6 -17 Z" />
-            </g>
-            <g transform={`rotate(${bearing(ship.heading)})`} class="heading">
-              <path d="M0 -33 L8 14 L0 8 L-8 14 Z" />
-            </g>
-            {!inPort(game) && (
+        <div class="low">
+          {chartOpen && <Legend />}
+          <div class="card helm">
+            <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
+              <title>Compass</title>
+              <circle r="46" class="dial" />
               <path
-                class="to-home"
-                d="M0 -48 L5 -39 L-5 -39 Z"
-                transform={`rotate(${bearingTo(islandById(game.world, game.home))})`}
+                class="no-sail"
+                d={wedge(noSail)}
+                transform={`rotate(${bearing(wind.to + Math.PI)})`}
               />
-            )}
-            {wanted.map((id) => (
-              <path
-                key={id}
-                class="to-trade"
-                d="M0 -48 L5 -39 L-5 -39 Z"
-                transform={`rotate(${bearingTo(islandById(game.world, id))})`}
-              />
-            ))}
-          </svg>
-          <dl>
-            <dt>{HUD.heading}</dt>
-            <dd data-testid="heading">{bearing(ship.heading)}°</dd>
-            <dt>{HUD.wind}</dt>
-            <dd class="wind">
-              {Math.round(wind.strength * 100)}%, <span data-testid="wind">{windWords}</span>
-            </dd>
-            <dt class="wide" data-testid="status">
-              {status}
-            </dt>
-            <dd class="wide">
-              <span data-testid="speed">{(ship.speed / 10).toFixed(1)}</span> {HUD.knots}
-            </dd>
-          </dl>
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+                <line key={a} y1="-46" y2={a % 90 ? -40 : -35} transform={`rotate(${a})`} />
+              ))}
+              <g transform={`rotate(${bearing(wind.to)})`} class="wind">
+                <path d="M0 -30 L6 -17 L2 -18 L2 30 L-2 30 L-2 -18 L-6 -17 Z" />
+              </g>
+              <g transform={`rotate(${bearing(ship.heading)})`} class="heading">
+                <path d="M0 -33 L8 14 L0 8 L-8 14 Z" />
+              </g>
+              {!inPort(game) && (
+                <path
+                  class="to-home"
+                  d="M0 -48 L5 -39 L-5 -39 Z"
+                  transform={`rotate(${bearingTo(islandById(game.world, game.home))})`}
+                />
+              )}
+              {wanted.map((id) => (
+                <path
+                  key={id}
+                  class="to-trade"
+                  d="M0 -48 L5 -39 L-5 -39 Z"
+                  transform={`rotate(${bearingTo(islandById(game.world, id))})`}
+                />
+              ))}
+            </svg>
+            <dl>
+              <dt>{HUD.heading}</dt>
+              <dd data-testid="heading">{bearing(ship.heading)}°</dd>
+              <dt>{HUD.wind}</dt>
+              <dd class="wind">
+                {Math.round(wind.strength * 100)}%, <span data-testid="wind">{windWords}</span>
+              </dd>
+              <dt class="wide" data-testid="status">
+                {status}
+              </dt>
+              <dd class="wide">
+                <span data-testid="speed">{(ship.speed / 10).toFixed(1)}</span> {HUD.knots}
+              </dd>
+            </dl>
+          </div>
         </div>
         <div class="here">
           <BoatCard session={session} order={props.onOrder} />

@@ -1,47 +1,78 @@
 import { ON_CHART } from "../content/empire-words";
+import { ATTACK } from "../content/power-words";
+import { POWERS, type PowerId } from "../content/powers";
 import { TAU, type Vec } from "../sim/geometry";
-import { controlled, landOf } from "../sim/regions";
+import { raidOdds } from "../sim/raids";
+import { landOf } from "../sim/regions";
 import { isHungry } from "../sim/stability";
 import { type Game, type Holding, ticksIn } from "../sim/state";
 import { toScreen } from "./camera";
+import { inset } from "./cells";
 import type { Scene } from "./chart";
-import { INK, PAPER, RED, SERIF } from "./ink";
+import { INK, PAPER, POWER_INK, RED, SERIF } from "./ink";
 
-/** The outline of each region, given its corners. */
-export function realmArt(cells: readonly (readonly Vec[])[]): Path2D[] {
-  return cells.map((corners) => {
-    const path = new Path2D();
-    for (const { x, y } of corners) path.lineTo(x, y);
-    path.closePath();
-    return path;
-  });
+/** How far in from its border a region's line is, how wide, and how wide the softer band is. In pixels. */
+const LINE = 1.7;
+const BAND = 9;
+
+/** What is drawn in one colour, for every region it is wanted in. */
+interface Tint {
+  wash: Path2D;
+  band: Path2D;
+  line: Path2D;
 }
 
-/** The regions you control: washed in your colour, inside a solid line where others have dashes. */
+function trace(path: Path2D, corners: readonly Vec[]): void {
+  corners.forEach(({ x, y }, i) => {
+    if (i === 0) path.moveTo(x, y);
+    else path.lineTo(x, y);
+  });
+  path.closePath();
+}
+
+/**
+ * Regions somebody controls: washed in their colour, inside a solid line where others have dashes. With
+ * two in control of one, their lines run side by side. The player's comes first.
+ *
+ * All of a colour is drawn at once, and set in from the border rather than clipped to it: a clip for
+ * each region took longer than the rest of the chart.
+ */
 export function drawRealm(
   ctx: CanvasRenderingContext2D,
-  regions: readonly Path2D[],
-  game: Game,
+  cells: readonly (readonly Vec[])[],
+  ours: readonly boolean[],
+  theirs: readonly (readonly PowerId[])[],
   px: number,
 ): void {
-  const ours = controlled(game);
-  regions.forEach((cell, id) => {
-    if (!ours[id]) return;
-    ctx.save();
-    ctx.clip(cell);
-    ctx.fillStyle = RED;
-    ctx.globalAlpha = 0.09;
-    ctx.fill(cell);
-    // Clipped to the cell, so half of each line shows, inside its own border.
-    ctx.strokeStyle = RED;
-    ctx.globalAlpha = 0.16;
-    ctx.lineWidth = 18 * px;
-    ctx.stroke(cell);
-    ctx.globalAlpha = 0.75;
-    ctx.lineWidth = 3.4 * px;
-    ctx.stroke(cell);
-    ctx.restore();
+  const tints = new Map<string, Tint>();
+  const tintOf = (ink: string): Tint => {
+    const tint = tints.get(ink) ?? { wash: new Path2D(), band: new Path2D(), line: new Path2D() };
+    tints.set(ink, tint);
+    return tint;
+  };
+  cells.forEach((cell, id) => {
+    const inks = [...(ours[id] ? [RED] : []), ...(theirs[id] ?? []).map((by) => POWER_INK[by])];
+    inks.forEach((ink, i) => {
+      const { wash, band, line } = tintOf(ink);
+      trace(line, inset(cell, LINE * (i + 0.5) * px));
+      if (i > 0) return;
+      trace(wash, cell);
+      trace(band, inset(cell, (BAND / 2) * px));
+    });
   });
+  for (const [ink, { wash, band, line }] of tints) {
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 0.09;
+    ctx.fill(wash);
+    ctx.globalAlpha = 0.16;
+    ctx.lineWidth = BAND * px;
+    ctx.stroke(band);
+    ctx.globalAlpha = 0.75;
+    ctx.lineWidth = LINE * px;
+    ctx.stroke(line);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** What the chart says is wrong on an island: raiders on their way, or something less. */
@@ -72,14 +103,18 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
     ctx.restore();
   }
   // Words last, so that no flag is planted in one.
+  const taken: Box[] = [];
   for (const { holding, name, x, y } of placed) {
     if (!holding.raid) continue;
-    const days = (holding.raid.lands - game.tick) / ticksIn(1);
-    const level = y - 13 * size + 4;
-    const text = whole ? ON_CHART.raidAt(name, days) : ON_CHART.raid(days);
+    const lines = raidWords(game, holding, name, whole);
     // On the whole chart the region's name is in its middle, so write away from that.
-    if (whole && outward(game, holding) < 0) label(ctx, text, x - 16 * size, level, "right");
-    else label(ctx, text, x + (wanted.has(holding.island) ? 39 : 26) * size, level);
+    const side = whole && outward(game, holding) < 0 ? "right" : "left";
+    const from =
+      side === "right" ? x - 16 * size : x + (wanted.has(holding.island) ? 39 : 26) * size;
+    const level = clearOf(taken, lines, from, y - 13 * size + 4, side);
+    lines.forEach((text, i) => {
+      label(ctx, text, from, level + i * LINE_HEIGHT, side);
+    });
   }
   if (!point) return;
   for (const { holding, name, x, y } of placed)
@@ -89,8 +124,60 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
     }
 }
 
+/** How far apart lines of words are, and about how wide a letter is. In pixels. */
+const LINE_HEIGHT = 14;
+const LETTER = 6.5;
+
+/** Where some words are, by the baselines of the first and the last line. */
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** The first level, going down from here, where these words run into none that are there already. */
+function clearOf(
+  taken: Box[],
+  lines: readonly string[],
+  x: number,
+  y: number,
+  side: "left" | "right",
+): number {
+  // Near enough. Measuring them is slow, and they are drawn every frame.
+  const wide = Math.max(...lines.map((text) => text.length)) * LETTER;
+  const left = side === "right" ? x - wide : x;
+  const tall = (lines.length - 1) * LINE_HEIGHT;
+  let top = y;
+  const inWay = () =>
+    taken.find(
+      (b) =>
+        left < b.right &&
+        b.left < left + wide &&
+        top < b.bottom + LINE_HEIGHT &&
+        b.top < top + tall + LINE_HEIGHT,
+    );
+  for (let box = inWay(); box; box = inWay()) top = box.bottom + LINE_HEIGHT;
+  taken.push({ left, right: left + wide, top, bottom: top + tall });
+  return top;
+}
+
+/** When a raid lands. One of a power's says whose it is, and what its chances are, on a line of its own. */
+function raidWords(game: Game, holding: Holding, name: string, whole: boolean): string[] {
+  const { raid } = holding;
+  if (!raid) return [];
+  const days = (raid.lands - game.tick) / ticksIn(1);
+  if (!raid.by) return [whole ? ON_CHART.raidAt(name, days) : ON_CHART.raid(days)];
+  const them = POWERS[raid.by].short;
+  const odds = Math.round(raidOdds(game, holding, raid) * 100);
+  return [
+    whole ? ATTACK.onChart(name, them, days) : ATTACK.close(them, days),
+    ATTACK.oddsOnChart(raid.strength, odds),
+  ];
+}
+
 /** Swallow-tailed, and flown to the left, so it can't be taken for the flag at home. */
-function drawPennant(ctx: CanvasRenderingContext2D): void {
+export function drawPennant(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = RED;
   ctx.beginPath();
   for (const [dx, dy] of [

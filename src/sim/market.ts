@@ -1,11 +1,14 @@
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import { CLAIM } from "../content/holdings";
 import { PORTS } from "../content/ports";
+import { type NewsId, OPINION } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { SITES } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { please } from "./dealings";
 import { dist } from "./geometry";
-import { portHere } from "./port";
+import { domainOn } from "./holdings";
+import { noPort, openPortHere } from "./port";
 import { int, pick, type Rng } from "./rng";
 import { weighted } from "./sites";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
@@ -25,6 +28,8 @@ export interface Port {
   goodwill: number;
   /** Somebody looking for a berth, or nobody, until this tick. Left out until it is first asked. */
   berth?: { person: Person | null; until: number };
+  /** What is moving the price of one good here, for now. Left out if nothing is. */
+  news?: { what: NewsId; good: Good; times: number; until: number };
 }
 
 type OuterRing = Exclude<Ring, "hub">;
@@ -115,8 +120,9 @@ export type Way = "buy" | "sell";
  */
 function priceAt(port: Port, good: Good, level: number): Record<Way, number> {
   const crowd = (1 + level / port.usual[good]) / 2;
-  const fair =
-    GOODS[good].value * standing(good, port.makes, port.lacks, "price") * crowd ** -PORTS.curve;
+  const usual = GOODS[good].value * standing(good, port.makes, port.lacks, "price");
+  const news = port.news?.good === good ? port.news.times : 1;
+  const fair = usual * news * crowd ** -PORTS.curve;
   const buy = Math.max(1, Math.round(fair * (1 + PORTS.cut)));
   return { buy, sell: Math.min(buy - 1, Math.round(fair * (1 - PORTS.cut))) };
 }
@@ -161,15 +167,18 @@ export function warm(port: Port, by: number): void {
  * A port likes being sold what it doesn't make, what it lacks most of all, and being bought what it
  * does make. The other way round it minds as much, or one crate could go back and forth all day.
  */
-function please(port: Port, good: Good, way: Way, coin: number): void {
+function thank(game: Game, port: Port, good: Good, way: Way, coin: number): void {
   const liked = port.makes.includes(good) === (way === "buy");
   const rate = CLAIM.trade + (port.lacks.includes(good) ? CLAIM.wanted : 0);
   warm(port, coin * rate * (liked ? 1 : -1));
+  // Whoever holds the place feels the same, a little.
+  const theirs = domainOn(game, port.island);
+  if (theirs) please(game, theirs.by, coin * OPINION.trade * (liked ? 1 : -1));
 }
 
 export function buy(game: Game, good: Good, amount: number): GameEvent[] {
-  const port = portHere(game);
-  if (!port) return refuse("not-in-port");
+  const port = openPortHere(game);
+  if (!port) return refuse(noPort(game));
   if (port.stock[good] < 1) return refuse("short");
   const room = roomFor(game, good);
   if (room < 1) return refuse("hold-full");
@@ -178,13 +187,13 @@ export function buy(game: Game, good: Good, amount: number): GameEvent[] {
   port.stock[good] -= deal.amount;
   game.ship.hold[good] += deal.amount;
   game.coin -= deal.coin;
-  please(port, good, "buy", deal.coin);
+  thank(game, port, good, "buy", deal.coin);
   return [{ type: "bought", good, ...deal }];
 }
 
 export function sell(game: Game, good: Good, amount: number): GameEvent[] {
-  const port = portHere(game);
-  if (!port) return refuse("not-in-port");
+  const port = openPortHere(game);
+  if (!port) return refuse(noPort(game));
   const { hold } = game.ship;
   if (hold[good] < 1) return refuse("short");
   if (priceOf(port, good).sell < 1) return refuse("not-now");
@@ -192,7 +201,7 @@ export function sell(game: Game, good: Good, amount: number): GameEvent[] {
   port.stock[good] += deal.amount;
   hold[good] -= deal.amount;
   game.coin += deal.coin;
-  please(port, good, "sell", deal.coin);
+  thank(game, port, good, "sell", deal.coin);
   return [{ type: "sold", good, ...deal }];
 }
 

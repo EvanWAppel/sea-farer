@@ -9,11 +9,13 @@ import {
   type Recipe,
 } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
+import type { PowerId } from "../content/powers";
 import { FLEET, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { moor, newShip } from "./berth";
 import { newName } from "./boats";
 import { capacity, weightOf } from "./cargo";
 import { barToFit, mostHands, roomIn } from "./fittings";
+import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { type Depot, depotHere, depotOn } from "./holdings";
 import { spareHands } from "./people";
@@ -265,8 +267,9 @@ export function loseFleet(game: Game, island: number): string[] {
   return lost.map((l) => l.called);
 }
 
-/** An island has stopped being the player's, and so have the ships there. */
-export function holdingLost(game: Game, island: number, why: "revolt" | null): GameEvent {
+/** An island has stopped being the player's, and so have the ships there. Nobody comes to attack it. */
+export function holdingLost(game: Game, island: number, why: "revolt" | PowerId | null): GameEvent {
+  callHome(game, (f) => f.why === "attack" && f.to === island);
   const ships = loseFleet(game, island);
   return { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
 }

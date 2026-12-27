@@ -19,9 +19,6 @@ import { coastRadius, type World } from "./world";
 
 const MIDDLE: Hex = { q: 0, r: 0 };
 
-export const onMap = (at: Hex): boolean => hexDistance(at, MIDDLE) <= FIELD.radius;
-export const atEdge = (at: Hex): boolean => hexDistance(at, MIDDLE) === FIELD.radius;
-
 /** Whether this place is ashore, or within `off` of it. */
 function isAshore(world: Pick<World, "islands">, at: Vec, off = 0): boolean {
   return world.islands.some((island) => {

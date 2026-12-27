@@ -161,6 +161,15 @@ export const MARKET = {
   /** Plenty of it here, or none to speak of. */
   cheap: "cheap",
   dear: "dear",
+  /** Moved by news, and not for good. */
+  up: "risen",
+  down: "fallen",
+  news: (about: string, good: string, dearer: boolean, left: number) =>
+    `${about} ${good} is ${dearer ? "dearer" : "cheaper"} for it, for ${
+      left < 1
+        ? "less than a day"
+        : `about ${Math.round(left) === 1 ? "1 day" : `${Math.round(left)} days`}`
+    } more.`,
   cantAfford: (n: number) => `You are ${n} coin short.`,
   /** Mending goes as far as the coin does. */
   partly: (n: number) => `All of it costs ${n} coin. They will do as much as you can pay for.`,
@@ -178,6 +187,8 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["F", "Go ashore, in port or on your island"],
   ["C", "Claim the island alongside"],
   ["T", "Your islands"],
+  ["O", "The other powers"],
+  ["Y / N", "Answer an envoy"],
   ["V", "Where raiders are headed"],
   ["H", "Hail a boat alongside"],
   ["P", "Patch the hull"],
@@ -265,6 +276,9 @@ export const REFUSED = {
   "no-room": "There is no more room for it ashore.",
   "too-small": "This hull is too small for one. It has offered to try.",
   "no-slot": "There is nowhere left to put it. Take something off first.",
+  "at-war": "You are at war with them. They mention it.",
+  pact: "You have a pact with them. You would have to declare war first.",
+  "too-soon": "They have only just answered your last letter.",
   "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
   "no-yard": "That needs a shipyard, and more slope than there is here.",
   "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",

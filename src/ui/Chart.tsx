@@ -57,15 +57,17 @@ export function Chart({ session, view, onFrame }: Props) {
       }
       const ship = session.shipNow();
       const eased = v.open * v.open * (3 - 2 * v.open);
-      drawChart(ctx, art, {
-        camera: viewFor(ship, v.zoom, eased, width, height),
-        ship,
-        wake: session.wake,
-        boats: session.boatsNow(),
-        game: session.game,
-        point: session.point,
-        dpr,
-      });
+      // Until the page is laid out, there is nothing to draw on.
+      if (width > 0 && height > 0)
+        drawChart(ctx, art, {
+          camera: viewFor(ship, v.zoom, eased, width, height),
+          ship,
+          wake: session.wake,
+          boats: session.boatsNow(),
+          game: session.game,
+          point: session.point,
+          dpr,
+        });
       each.current(ms);
     });
     return () => cancelAnimationFrame(id);

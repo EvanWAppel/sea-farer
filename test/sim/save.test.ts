@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
+import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { RIG, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
@@ -48,7 +49,8 @@ describe("saves from older versions", () => {
     const { ports, ...world } = after.world;
     const { kind, rig, ...ship } = after.ship;
     const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, ...others } = after;
-    const { called, laidUp, locker, people, wary, ...rest } = others;
+    const { called, laidUp, locker, people, wary, ...more } = others;
+    const { powers, domains, fleets, nextFleet, ...rest } = more;
     expect({ ...rest, ship, world }).toEqual(before);
   });
 
@@ -60,11 +62,27 @@ describe("saves from older versions", () => {
     expect(before.stake).toMatchObject({ what: "raid" });
     expect(before.battle.log.length).toBeGreaterThan(5);
     const after = parseSave(fixture("save-v4"));
-    const { called, laidUp, locker, people, ...rest } = after;
+    const { called, laidUp, locker, people, ...more } = after;
+    const { powers, domains, fleets, nextFleet, ...rest } = more;
     expect(rest).toEqual(before);
     expect([laidUp, locker, people]).toEqual([[], [], []]);
     expect(called).toMatch(/\w+ \w+/);
     expect(parseSave(fixture("save-v4")).called).toBe(called);
+  });
+
+  it("version 5 keeps everything it had, and the powers keep off it", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v5"));
+    expect(version).toBe(5);
+    // The save this was made from has something in each of these.
+    for (const some of [before.holdings, before.laidUp, before.locker, before.people])
+      expect(some.length).toBeGreaterThan(1);
+    const after = parseSave(fixture("save-v5"));
+    const { powers, domains, fleets, nextFleet, ...rest } = after;
+    expect(rest).toEqual(before);
+    expect([powers.length, fleets, nextFleet]).toEqual([POWER_IDS.length, [], 1]);
+    const mine = [after.home, ...after.holdings.map((h) => h.island)];
+    expect(domains.some((d) => mine.includes(d.island))).toBe(false);
+    expect(parseSave(fixture("save-v5"))).toEqual(after);
   });
 
   it("version 3 keeps everything it had, and is sailed on", () => {
@@ -80,8 +98,9 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v3"));
     expect(parseSave(fixture("save-v3"))).toEqual(after);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
-    const { stake, holdings, wary, called, laidUp, locker, people, ...rest } =
+    const { stake, holdings, wary, called, laidUp, locker, people, ...more } =
       structuredClone(after);
+    const { powers, domains, fleets, nextFleet, ...rest } = more;
     expect([stake, holdings, wary]).toEqual([null, [], []]);
     for (const p of rest.world.ports as Loose[]) delete p.goodwill;
     expect(rest).toEqual(before);
@@ -314,6 +333,64 @@ const AT_SEA: Damage[] = [
   // There is no fight for it to be about.
   ["stake", (g) => (g.stake = { island: g.holdings[0].island, what: "raid" })],
   ["stake", (g) => delete g.stake],
+  ["a holding's raid", (g) => (g.holdings[1].raid.by = "the sea")],
+  ["ports", (g) => (g.world.ports[0].news.what = "cheese")],
+  ["ports", (g) => (g.world.ports[0].news.good = "ore")],
+  ["ports", (g) => (g.world.ports[0].news.times = 50)],
+  ["ports", (g) => (g.world.ports[0].news.until = g.tick + 6 * DAY)],
+  ["boats", (g) => (g.boats[1].flag = "nobody")],
+  ["boats", (g) => (g.boats[1].flag = "bureau")],
+  ["boats", (g) => (g.boats[1].fleet = 3)],
+  ["boats", (g) => Object.assign(g.boats[0], { flag: "salvage", fleet: 2 })],
+  ["powers", (g) => delete g.powers],
+  ["powers", (g) => g.powers.pop()],
+  ["powers", (g) => g.powers.reverse()],
+  ["powers", (g) => (g.powers[0].coin = -1)],
+  ["powers", (g) => (g.powers[0].coin = 0.5)],
+  ["powers", (g) => (g.powers[0].seat = g.home)],
+  ["powers", (g) => (g.powers[0].view = 101)],
+  ["powers", (g) => delete g.powers[0].toward.salvage],
+  ["powers", (g) => (g.powers[0].toward.salvage = -101)],
+  ["powers", (g) => (g.powers[0].wars = [])],
+  ["powers", (g) => (g.powers[0].wars = ["unmoored", "bureau"])],
+  ["powers", (g) => (g.powers[0].terms.kind = "grudge")],
+  ["powers", (g) => (g.powers[0].terms.until = g.tick + 5)],
+  ["powers", (g) => (g.powers[1].terms.until = null)],
+  ["powers", (g) => (g.powers[1].terms.until = g.tick + (TREATY.truce + 0.1) * DAY)],
+  ["powers", (g) => (g.powers[1].terms.tribute.coin = 0)],
+  ["powers", (g) => (g.powers[1].terms.tribute.coin = TREATY.most + 1)],
+  ["powers", (g) => (g.powers[1].terms.tribute.by = "salvage")],
+  ["powers", (g) => (g.powers[1].terms.tribute.until = null)],
+  ["powers", (g) => (g.powers[2].terms.tribute = g.powers[1].terms.tribute)],
+  ["powers", (g) => (g.powers[3].wants.what = "cheese")],
+  ["powers", (g) => (g.powers[3].wants.coin = 5)],
+  ["powers", (g) => (g.powers[3].wants.what = "tribute")],
+  ["powers", (g) => (g.powers[3].wants.until = g.tick + 2 * DAY)],
+  ["powers", (g) => delete g.powers[3].wants],
+  ["powers", (g) => (g.powers[0].thinks = g.tick + 2 * DAY)],
+  ["powers", (g) => (g.powers[0].hears = g.tick + (TREATY.sore + 0.1) * DAY)],
+  ["domains", (g) => delete g.domains],
+  ["domains", (g) => (g.domains[0].by = "nobody")],
+  ["domains", (g) => (g.domains[0].strength = -1)],
+  ["domains", (g) => (g.domains[0].since = g.tick + 1)],
+  ["domains", (g) => (g.domains[0].island = g.home)],
+  ["domains", (g) => (g.domains[0].island = hubOf(g))],
+  ["domains", (g) => (g.domains[0].island = g.holdings[0].island)],
+  ["domains", (g) => (g.domains[0].island = g.domains[1].island)],
+  ["fleets", (g) => (g.nextFleet = 4)],
+  ["fleets", (g) => (g.fleets[2].id = 1)],
+  ["fleets", (g) => (g.fleets[2].by = "nobody")],
+  ["fleets", (g) => (g.fleets[2].why = "fun")],
+  ["fleets", (g) => (g.fleets[2].strength = 0)],
+  ["fleets", (g) => (g.fleets[2].from = 99_999)],
+  ["fleets", (g) => (g.fleets[2].to = hubOf(g))],
+  ["fleets", (g) => Object.assign(g.fleets[2], { why: "attack", to: g.home })],
+  ["fleets", (g) => (g.fleets[2].left = g.tick + 1)],
+  ["fleets", (g) => (g.fleets[2].lands = g.tick + (REALM.voyage + 0.1) * DAY)],
+  // A raid by a power is one of its fleets, and the other way round.
+  ["fleets", (g) => (g.holdings[1].raid = null)],
+  ["fleets", (g) => (g.holdings[1].raid.lands += 1)],
+  ["fleets", (g) => g.fleets.shift()],
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
 ];
@@ -338,6 +415,17 @@ const BATTLE: Damage[] = [
   ["stake", (g) => (g.stake.what = "assault")],
   ["stake", (g) => (g.stake = { island: g.world.ports[0].island, what: "assault" })],
   ["stake", (g) => (g.stake = { island: g.home, what: "assault" })],
+  // An island of a power's can be attacked, but not raided, nor with a raider.
+  ["stake", (g) => (g.stake = { island: g.domains[0].island, what: "assault" })],
+  [
+    "stake",
+    (g) => {
+      g.boats[0].kind = "militia";
+      const free = (i: Loose) =>
+        ![...g.world.ports, ...g.domains, ...g.holdings].some((p: Loose) => p.island === i.id);
+      g.stake = { island: g.world.islands.find(free).id, what: "assault" };
+    },
+  ],
   ["stake", (g) => (g.stake = null)],
   ["stake", (g) => (g.boats[0].kind = "militia")],
   ["stake", (g) => (g.boats[0].kind = "pirate")],

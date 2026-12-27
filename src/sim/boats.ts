@@ -11,13 +11,18 @@ import {
 import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
+import { POWERS, type PowerId } from "../content/powers";
 import { DISC, HULL, RIG } from "../content/tuning";
+import { startBattle } from "./battle";
 import { noGoods, roomIn, weightOf } from "./cargo";
+import { callFleets, isOnErrand } from "./convoy";
 import { barToFit, mostHands } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { handlingFor } from "./handling";
 import { sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
+import { powerOf } from "./powers";
+import { landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
 import { weighted } from "./sites";
@@ -83,7 +88,7 @@ function around(world: World, ship: Ship): World {
 
 const awayFrom = (game: Game, boat: Boat) => dist(boat.ship, game.ship);
 
-const sightOf = (game: Game) => TRAFFIC.sight * effectsOf(game).sight;
+export const sightOf = (game: Game): number => TRAFFIC.sight * effectsOf(game).sight;
 
 /** Boats the player can make out from here. */
 export function boatsInSight(game: Game): Boat[] {
@@ -107,11 +112,16 @@ export function boatInReach(game: Game): Boat | null {
 
 export const isShy = (game: Game, boat: Boat): boolean => game.tick < boat.shy;
 
-/** Whatever this boat had with the player is over. After a pirate, no other tries for a while. */
+/** Whether it sails for a power that the player is at war with. */
+export const isEnemy = (game: Game, { flag }: Pick<Boat, "flag">): boolean =>
+  flag !== undefined && powerOf(game, flag).terms.kind === "war";
+
+/** Whatever this boat had with the player is over. After one that gave chase, no other does for a while. */
 export function leaveBe(game: Game, boat: Boat): void {
   boat.shy = game.tick + ticksIn(TRAFFIC.shy);
+  if (BOATS[boat.kind].tolls || boat.mood === "chasing")
+    game.quiet = game.tick + ticksIn(TRAFFIC.quiet);
   if (boat.mood === "chasing") boat.mood = "sailing";
-  if (BOATS[boat.kind].tolls) game.quiet = game.tick + ticksIn(TRAFFIC.quiet);
 }
 
 /** The player has attacked or robbed somebody. Every trader who saw it makes itself scarce. */
@@ -131,7 +141,7 @@ const ringHere = (game: Game): Ring => {
   return region.ring;
 };
 
-const isSafe = (at: Vec) => Math.hypot(at.x, at.y) <= DISC.radius * TRAFFIC.safe;
+export const isSafe = (at: Vec): boolean => Math.hypot(at.x, at.y) <= DISC.radius * TRAFFIC.safe;
 
 const isOpen = (game: Game, at: Vec) =>
   isSafe(at) && game.world.islands.every((i) => dist(i, at) > i.reach + TRAFFIC.clear);
@@ -145,8 +155,11 @@ function keepCompany(game: Game): void {
     const limit = away > sight ? TRAFFIC.lost : TRAFFIC.over;
     return away <= TRAFFIC.gone && Math.hypot(ship.x, ship.y) <= DISC.radius * limit;
   });
+  callFleets(game);
   const ring = ringHere(game);
-  for (let n = game.boats.length; n < TRAFFIC.boats[ring]; n++) {
+  // Fleets come on top, or a busy sea would have nobody else on it.
+  const others = game.boats.filter((b) => b.fleet === undefined).length;
+  for (let n = others; n < TRAFFIC.boats[ring]; n++) {
     const at = beyondSight(game);
     if (at) game.boats.push(newBoat(game, ring, at));
   }
@@ -170,15 +183,53 @@ function newBoat(game: Game, ring: Ring, at: Vec): Boat {
   // Pirates stay near the player and traders don't, so without a limit they would pile up.
   const pirates = game.boats.filter((b) => b.kind === "pirate").length;
   const enough = pirates >= Math.ceil(TRAFFIC.pirates[ring] * TRAFFIC.boats[ring]);
-  const kind: BoatKind = !enough && next(rng) < TRAFFIC.pirates[ring] ? "pirate" : "trader";
-  const cls: BoatClass = BOATS[kind];
-  const mine = strengthNow(game);
-  const build = match(rng, cls, waters, TRAFFIC.match[ring], mine, GADGETS.boat[ring]);
+  const whose = watersOf(game, at);
+  const kind: BoatKind =
+    whose && isPatrolled(game, ring)
+      ? "patrol"
+      : !enough && next(rng) < TRAFFIC.pirates[ring]
+        ? "pirate"
+        : "trader";
+  const theirs = kind === "patrol" || (kind === "trader" && whose && next(rng) < TRAFFIC.theirs);
+  const { cls, gadgets } = classFor(kind, whose, ring);
+  const build = match(rng, cls, waters, TRAFFIC.match[ring], strengthNow(game), gadgets);
   const boat = fitOut(game, rng, kind, waters, build, at);
+  if (whose && theirs) boat.flag = whose;
   // The ports nearest the player, so that they pass close enough to be met.
   boat.bound = destination(game, boat, game.ship);
   if (boat.bound) boat.ship.heading = Math.atan2(boat.bound.y - at.y, boat.bound.x - at.x);
   return boat;
+}
+
+/** The power whose waters these are: whoever has the nearest island, if that is near enough. */
+function watersOf(game: Game, at: Vec): PowerId | null {
+  let whose: PowerId | null = null;
+  let nearest: number = TRAFFIC.waters;
+  for (const { by, island } of game.domains) {
+    const d = dist(landOf(game, island), at);
+    if (d > nearest) continue;
+    whose = by;
+    nearest = d;
+  }
+  return whose;
+}
+
+/** Whether the next boat in a power's waters is a patrol. Like pirates, they stay, so there is a limit. */
+function isPatrolled(game: Game, ring: Ring): boolean {
+  const patrols = game.boats.filter((b) => b.kind === "patrol" && b.fleet === undefined).length;
+  const most = Math.ceil(TRAFFIC.patrols * TRAFFIC.boats[ring]);
+  return patrols < most && next(game.rng) < TRAFFIC.patrols;
+}
+
+/** What somebody of this kind sails, and the chance of something odd aboard. Patrols suit their power. */
+export function classFor(
+  kind: BoatKind,
+  by: PowerId | null,
+  ring: Ring,
+): { cls: BoatClass; gadgets: number } {
+  if (kind !== "patrol" || !by) return { cls: BOATS[kind], gadgets: GADGETS.boat[ring] };
+  const { hulls, outfits, gadgets } = POWERS[by].patrols;
+  return { cls: { ...BOATS.patrol, hulls, outfits }, gadgets };
 }
 
 /** Give a ship a name, a cargo and some coin, and somewhere to be. */
@@ -371,12 +422,13 @@ function wear(rng: Rng, soundness: number): Pick<Ship, "hull" | "rig"> {
 function think(game: Game, boat: Boat): GameEvent[] {
   const { ship } = boat;
   boat.mood = moodNow(game, boat);
-  if (boat.mood === "chasing" && awayFrom(game, boat) <= TRAFFIC.hail) return accost(game, boat);
+  if (boat.mood === "chasing" && awayFrom(game, boat) <= TRAFFIC.hail) return confront(game, boat);
   if (ship.anchored) {
     const stays = next(game.rng) >= TRAFFIC.think / ticksIn(TRAFFIC.stay);
     if (stays && boat.mood === "sailing") return [];
     ship.anchored = false;
-    boat.bound = destination(game, boat, ship);
+    // A fleet that has got there early waits for its moment.
+    if (boat.fleet === undefined) boat.bound = destination(game, boat, ship);
   }
   const to = target(game, boat);
   Object.assign(
@@ -389,20 +441,47 @@ function think(game: Game, boat: Boat): GameEvent[] {
 }
 
 function moodNow(game: Game, boat: Boat): Boat["mood"] {
-  if (boat.mood === "fleeing") return isShy(game, boat) ? "fleeing" : "sailing";
-  const reach = (boat.mood === "chasing" ? TRAFFIC.shake : TRAFFIC.chase) * effectsOf(game).pirates;
-  return awayFrom(game, boat) <= reach && covets(game, boat) ? "chasing" : "sailing";
+  const { mood, kind } = boat;
+  if (mood === "fleeing" && isShy(game, boat)) return "fleeing";
+  // Traders keep clear of anybody their power is at war with.
+  if (kind === "trader" && isEnemy(game, boat)) {
+    const near = mood === "fleeing" ? TRAFFIC.shake : TRAFFIC.chase;
+    return awayFrom(game, boat) <= near ? "fleeing" : "sailing";
+  }
+  if (mood === "fleeing" || !isHunter(game, boat)) return "sailing";
+  const { tolls } = BOATS[kind];
+  const reach =
+    (mood === "chasing" ? TRAFFIC.shake : TRAFFIC.chase) * (tolls ? effectsOf(game).pirates : 1);
+  if (awayFrom(game, boat) > reach || !likesItsChances(game, boat)) return "sailing";
+  return mood !== "chasing" && tolls && isWatched(game, boat) ? "sailing" : "chasing";
 }
 
-/** Whether this boat would stop the player for money, and thinks it could. */
-function covets(game: Game, boat: Boat): boolean {
-  if (!BOATS[boat.kind].tolls || isShy(game, boat) || !isSafe(game.ship)) return false;
+/** Whether it gives chase at all: pirates, and in a war the other side's patrols, unless they are busy. */
+export const isHunter = (game: Game, boat: Boat): boolean =>
+  BOATS[boat.kind].tolls ||
+  (boat.kind === "patrol" && isEnemy(game, boat) && !isOnErrand(game, boat));
+
+/** Whether there is a patrol in sight of it, which is no place to start anything. */
+const isWatched = (game: Game, { ship }: Boat): boolean =>
+  game.boats.some((b) => b.kind === "patrol" && dist(b.ship, ship) <= TRAFFIC.sight);
+
+/** Whether this boat would stop the player, and thinks it could. */
+function likesItsChances(game: Game, boat: Boat): boolean {
+  if (isShy(game, boat) || !isSafe(game.ship)) return false;
   if (game.tick < game.quiet) return false;
   const ring = ringHere(game);
   // Close to the middle of things, even they are ashamed to rob the unarmed.
   if ((ring === "inner" || ring === "hub") && !isArmed(game.ship)) return false;
   if (strengthOf(boat.ship) < strengthNow(game) * TRAFFIC.bold) return false;
   return !inPort(game);
+}
+
+/** It has caught up with the player. Pirates want money, and patrols don't want to talk. */
+export function confront(game: Game, boat: Boat): GameEvent[] {
+  if (boat.kind !== "patrol") return accost(game, boat);
+  if (isHeld(game)) return [];
+  leaveBe(game, boat);
+  return startBattle(game, boat.id, "them");
 }
 
 /** Stop the player and ask for money. */
@@ -442,17 +521,24 @@ function wayOut(game: Game, ship: Ship): Vec {
   return { x: to.x * pull, y: to.y * pull };
 }
 
-/** Somewhere new to go: for a trader, one of the ports nearest to `near`. */
+/** Somewhere new to go: for a trader, one of the ports nearest to `near`, and for a patrol an island. */
 function destination(game: Game, boat: Boat, near: Vec): Boat["bound"] {
-  if (boat.kind === "trader") {
-    const ports = havens(game)
-      .filter((i) => i.id !== boat.bound?.island)
-      .sort((a, b) => dist(a, near) - dist(b, near))
-      .slice(0, TRAFFIC.calls);
-    if (ports.length > 0) return roadstead(game, pick(game.rng, ports), boat.ship);
-  }
-  return prowlPoint(game);
+  const { kind, flag, bound } = boat;
+  const places = kind === "trader" ? havens(game) : kind === "patrol" ? beats(game, flag) : [];
+  const nearest = places
+    .filter((i) => i.id !== bound?.island)
+    .sort((a, b) => dist(a, near) - dist(b, near))
+    .slice(0, TRAFFIC.calls);
+  if (nearest.length === 0) return prowlPoint(game);
+  return roadstead(game, pick(game.rng, nearest), boat.ship);
 }
+
+/** Where a patrol calls: the islands of whoever sent it. */
+const beats = (game: Game, flag: PowerId | undefined): Island[] =>
+  game.domains
+    .filter((d) => d.by === flag)
+    .map((d) => landOf(game, d.island))
+    .filter(isSafe);
 
 /** Where traders call: ports, or failing that any island worth the name. */
 function havens(game: Game): Island[] {
@@ -463,7 +549,7 @@ function havens(game: Game): Island[] {
 }
 
 /** Just off an island, on the side the ship is coming from. */
-function roadstead(game: Game, island: Island, ship: Ship): Boat["bound"] {
+export function roadstead(game: Game, island: Island, ship: Ship): Boat["bound"] {
   const angle = Math.atan2(ship.y - island.y, ship.x - island.x) + range(game.rng, -0.5, 0.5);
   const off = polar(angle, coastRadius(island, angle) + HULLS[ship.kind].radius + 80);
   return { x: island.x + off.x, y: island.y + off.y, island: island.id };

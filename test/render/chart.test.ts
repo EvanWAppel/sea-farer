@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DISC } from "../../src/content/tuning";
 import { toScreen, viewFor } from "../../src/render/camera";
+import { onDisc } from "../../src/render/cells";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { type Game, newGame } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
@@ -183,7 +184,7 @@ describe("the chart", () => {
         if (l.startsWith("globalAlpha=")) alpha = Number(l.slice(12));
         if (l.startsWith("setLineDash(")) dashed = l !== "setLineDash()";
         // A region is a closed path of straight lines. Coasts are all curves.
-        if (/^stroke\(lineTo.*closePath/.test(l) && !dashed) found.push(alpha);
+        if (/^stroke\((?!.*quadratic).*closePath/.test(l) && !dashed) found.push(alpha);
       }
       return found;
     };
@@ -192,11 +193,19 @@ describe("the chart", () => {
     expect(Math.max(...outlines())).toBeGreaterThan(0.5);
   });
 
-  it("draws the grid before clipping anything to the disc, which made it the slowest thing there", () => {
-    const log = drawing(newGame("grid"), 0.62, 1);
+  // Clipped to the disc, these were the slowest things there.
+  it("draws the grid and every border before clipping anything, and land after", () => {
+    const game = newGame("grid");
+    // Powers draw lines of their own around what they control.
+    game.domains = [];
+    for (const i of game.world.islands) i.seen = true;
+    const log = drawing(game, 0.62, 1);
     const clip = log.findIndex((l) => l.startsWith("clip("));
-    expect(log.slice(0, clip).filter((l) => l.startsWith("stroke("))).toHaveLength(1);
-    // So it has to stop at the rim by itself.
+    const strokes = (some: string[]) => some.filter((l) => l.startsWith("stroke("));
+    const lines = prepareChart(game.world).borders.length;
+    expect(lines).toBeGreaterThan(20);
+    expect(strokes(log.slice(0, clip))).toHaveLength(1 + lines);
+    // So they have to stop at the rim by themselves.
     const drawn = log.findIndex((l) => l.startsWith("stroke("));
     const spokes = log.slice(0, drawn).filter((l) => l.startsWith("lineTo("));
     expect(spokes.length).toBeGreaterThan(10);
@@ -204,15 +213,76 @@ describe("the chart", () => {
       const [x, y] = l.slice("lineTo(".length, -1).split(",").map(Number);
       expect(Math.hypot(x ?? 0, y ?? 0)).toBeLessThanOrEqual(DISC.radius * 1.001);
     }
+    const open = log.indexOf("restore()", clip);
+    const land = (l: string) => /^fill\(.*quadraticCurveTo/.test(l);
+    expect(log.slice(0, open).some(land)).toBe(false);
+    expect(log.slice(open).filter(land).length).toBeGreaterThan(150);
+  });
+
+  it("clips nothing where the rim is out of sight, and draws only the borders in sight", () => {
+    const game = newGame("grid");
+    game.powers.forEach((p) => {
+      p.seat = null;
+    });
+    Object.assign(game.ship, { x: 3000, y: 0 });
+    const near = drawing(game, 0.62, 0);
+    expect(near.some((l) => l.startsWith("clip("))).toBe(false);
+    const borders = near.filter((l) => /^stroke\(moveTo[^;]*;lineTo[^;]*\)$/.test(l));
+    expect(borders.length).toBeLessThan(prepareChart(game.world).borders.length / 2);
+    Object.assign(game.ship, { x: DISC.radius - 300, y: 0 });
+    expect(drawing(game, 0.62, 0).some((l) => l.startsWith("clip("))).toBe(true);
   });
 
   it("tints a region once you control it, and not while an island there is in open unrest", () => {
     const { game, others } = holder();
-    const clips = () => drawing(game, 0.62, 1).filter((l) => l.startsWith("clip(")).length;
-    const before = clips();
+    // Regions are filled with straight sides, and nothing else that size is.
+    const washes = () =>
+      drawing(game, 0.62, 1).filter((l) => /^fill\((?!.*quadratic)moveTo.*closePath/.test(l))
+        .length;
+    expect(washes()).toBe(0);
     const last = hold(game, others[0] as number);
-    expect(clips()).toBe(before + 1);
+    expect(washes()).toBe(1);
     last.stage = "unrest";
-    expect(clips()).toBe(before);
+    expect(washes()).toBe(0);
+  });
+});
+
+describe("the part of a line on the disc", () => {
+  const R = DISC.radius;
+  it("ends at the rim, wherever the line does", () => {
+    const [a, b] =
+      onDisc([
+        { x: -2 * R, y: 0 },
+        { x: 2 * R, y: 0 },
+      ]) ?? [];
+    expect([a?.x, a?.y, b?.x, b?.y].map((n) => Math.round(n ?? Number.NaN))).toEqual([-R, 0, R, 0]);
+    const inside = [
+      { x: 10, y: 20 },
+      { x: 300, y: -40 },
+    ] as const;
+    const kept = onDisc(inside);
+    expect(kept?.[0]).toEqual(inside[0]);
+    expect(kept?.[1].x).toBeCloseTo(300);
+    const half = onDisc([
+      { x: 0, y: 0 },
+      { x: 0, y: 3 * R },
+    ]);
+    expect(half?.[1].y).toBeCloseTo(R);
+  });
+
+  it("is nothing for one that misses it, or stops short of it", () => {
+    for (const y of [1.1 * R, -3 * R])
+      expect(
+        onDisc([
+          { x: -R, y },
+          { x: R, y },
+        ]),
+      ).toBeNull();
+    expect(
+      onDisc([
+        { x: 2 * R, y: 0 },
+        { x: 1.5 * R, y: 0 },
+      ]),
+    ).toBeNull();
   });
 });

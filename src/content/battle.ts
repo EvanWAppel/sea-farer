@@ -190,7 +190,10 @@ export const FOE = {
   /** Most acts in one turn. */
   acts: 12,
   /** Runs when its side has less than this share of the other's strength. */
-  runs: { trader: 1.5, pirate: 0.4, raider: 0.4, militia: 0.3 } satisfies Record<BoatKind, number>,
+  runs: { trader: 1.5, pirate: 0.4, raider: 0.4, militia: 0.3, patrol: 0.4 } satisfies Record<
+    BoatKind,
+    number
+  >,
   /** Share of a ship's fight that is in its sails, */
   rig: 0.08,
   /** or if it is trying to get away, */

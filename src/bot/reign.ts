@@ -186,7 +186,9 @@ export function desert(game: Game, days: number): Gone[] {
   const stride = TICKS_PER_SECOND / 2;
   const began = game.tick;
   const grumbled = new Map<number, number>();
-  const warned = new Map<number, number>();
+  // Whoever was on the way already had been announced.
+  const coming = game.holdings.filter((h) => h.raid).map((h) => [h.island, began] as const);
+  const warned = new Map<number, number>(coming);
   const since = (tick: number | undefined) =>
     tick === undefined ? null : (game.tick - tick) / DAY;
   const gone: Gone[] = [];

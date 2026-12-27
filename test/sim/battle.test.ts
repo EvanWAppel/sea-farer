@@ -32,7 +32,7 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import type { Battle, BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, fighterFor, hex, meetAtSea, setBattle } from "../helpers/battle";
-import { ofType } from "../helpers/game";
+import { noPowers, ofType } from "../helpers/game";
 
 const copy = <T>(value: T): T => structuredClone(value);
 const at = (game: Game, who: number) => game.battle?.fighters[who] as Fighter;
@@ -896,6 +896,7 @@ function anyAct(game: Game, rng: Rng, mood?: Mood): BattleAct {
 
 describe("any legal play", () => {
   const planet = newGame("random play");
+  noPowers(planet);
 
   /** A fight off a random island, between two random ships. */
   function anyFight(seed: number): { game: Game; rng: Rng } {

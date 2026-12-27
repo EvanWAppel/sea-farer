@@ -12,7 +12,16 @@ import {
 import { type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
-import { anchorAt, calmWind, gameAt, ofType, openSea, run, siteOf } from "../helpers/game";
+import {
+  anchorAt,
+  calmWind,
+  gameAt,
+  noPowers,
+  ofType,
+  openSea,
+  run,
+  siteOf,
+} from "../helpers/game";
 
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
@@ -30,6 +39,7 @@ function ram(speed: number, change: (g: Game) => void = () => {}) {
   const island = game.world.islands.find((i) => i.region === 1);
   if (!island) throw new Error("no island");
   game.world.islands = [island, islandById(game.world, game.home)];
+  noPowers(game);
   game.world.ports = [];
   const west = island.coast[island.coast.length / 2] as number;
   Object.assign(game.ship, {

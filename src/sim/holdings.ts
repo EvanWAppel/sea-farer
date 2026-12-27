@@ -3,12 +3,15 @@ import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content
 import { noGoods } from "./cargo";
 import { mostHands } from "./fittings";
 import { holdingLost } from "./fleet";
+import { disband } from "./fleets";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
 import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
+import { powerOf } from "./powers";
 import { controls } from "./regions";
 import {
+  type Domain,
   type Game,
   type GameEvent,
   type Holding,
@@ -23,6 +26,10 @@ import { atCoast, coastRadius, type Island, islandById } from "./world";
 export function holdingOn(game: Pick<Game, "holdings">, island: number): Holding | null {
   return game.holdings.find((h) => h.island === island) ?? null;
 }
+
+/** Whichever power holds an island, and how well, if one does. */
+export const domainOn = (game: Pick<Game, "domains">, island: number): Domain | null =>
+  game.domains.find((d) => d.island === island) ?? null;
 
 export const portOn = ({ world }: Game, island: number): Port | null =>
   world.ports.find((p) => p.island === island) ?? null;
@@ -101,6 +108,7 @@ export type ClaimBar =
   | "short"
   | "no-hands"
   | "unarmed"
+  | "pact"
   | "home";
 
 export interface Claim {
@@ -116,6 +124,8 @@ export function barTo(
   how: Holding["how"],
 ): (ClaimBar & Refusal) | null {
   const { ship } = game;
+  const theirs = domainOn(game, island);
+  if (theirs && powerOf(game, theirs.by).terms.kind === "pact") return "pact";
   if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
   if (how === "force") return isArmed(ship) ? null : "unarmed";
   if (how === "outpost") {
@@ -130,14 +140,19 @@ export function barTo(
 const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
   id !== home && world.regions[region]?.ring !== "hub";
 
+/** Nobody comes to an agreement about somebody else's island. */
+function waysOnto(game: Game, island: number): readonly Holding["how"][] {
+  if (domainOn(game, island)) return ["force"];
+  return portOn(game, island) ? ["agreement", "force"] : ["outpost"];
+}
+
 /** The ways the island the ship is anchored at could be claimed, and what stands in the way of each. */
 export function claimsHere(game: Game): Claim[] {
   const free = game.world.islands
     .filter((i) => canBeHeld(game, i) && !holdingOn(game, i.id))
     .map((i) => ({ island: i.id }));
   return inReach(game, free).flatMap(({ island }) => {
-    const ways = portOn(game, island) ? (["agreement", "force"] as const) : (["outpost"] as const);
-    return ways.map((how) => ({ island, how, bar: barTo(game, island, how) }));
+    return waysOnto(game, island).map((how) => ({ island, how, bar: barTo(game, island, how) }));
   });
 }
 
@@ -189,6 +204,9 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     rested: game.tick,
   };
   game.holdings.push(holding);
+  game.domains = game.domains.filter((d) => d.island !== island);
+  // Whoever was on the way to attack its last owner had plans for them, not for you.
+  disband(game, (f) => f.to === island && f.why === "attack");
   const port = portOn(game, island);
   if (port) handOver(game, port);
   const events: GameEvent[] = [{ type: "claimed", island, how }];

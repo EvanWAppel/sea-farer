@@ -15,7 +15,7 @@ import { type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { moodOf, type Site, siteInReach } from "../../src/sim/sites";
 import { coastRadius, generateWorld, islandById, regionAt } from "../../src/sim/world";
-import { anchorAt, gameAt, ofType, run, siteOf } from "../helpers/game";
+import { anchorAt, gameAt, noPowers, ofType, run, siteOf } from "../helpers/game";
 
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
@@ -175,6 +175,7 @@ describe("pushing your luck", () => {
     // Just this site and its island, and nearly at the last warning: nothing else matters here.
     const { world, home } = start.game;
     world.islands = world.islands.filter((i) => i.id === start.site.island || i.id === home);
+    noPowers(start.game);
     world.ports = [];
     world.sites = [Object.assign(start.site, { id: 0, stock: 1000, max: 1000, unease: 0.5 })];
     start.game.work = { site: 0, progress: 0 };

@@ -3,8 +3,8 @@ import { CREW_WORDS } from "../content/fleet-words";
 import { CREW } from "../content/tuning";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
-import { berthHere, daysOwed, rolesOpen, signOnFee, wageOf } from "../sim/people";
-import { portHere } from "../sim/port";
+import { daysOwed, rolesOpen, signOnFee, wageOf } from "../sim/people";
+import { openPortHere } from "../sim/port";
 import type { Game, Person } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { doingWords, personDoes } from "./ships";
@@ -37,6 +37,9 @@ function reportOn(person: Person): PersonReport {
   };
 }
 
+/** Whoever is looking for a berth here. Nobody can sign on in a port that is shut to the player. */
+export const seekerHere = (game: Game): Person | null => openPortHere(game)?.berth?.person ?? null;
+
 export interface CrewReport {
   hands: number;
   least: number;
@@ -52,7 +55,7 @@ export interface CrewReport {
 
 /** Why nobody is looking for a berth here, and whether there is any use in waiting. */
 function nobodyHere(game: Game): string {
-  if (!portHere(game)) return CREW_WORDS.notHere;
+  if (!openPortHere(game)) return CREW_WORDS.notHere;
   return rolesOpen(game).length > 0 ? CREW_WORDS.nobody : CREW_WORDS.allFound;
 }
 
@@ -60,7 +63,7 @@ function nobodyHere(game: Game): string {
 export function crewReport(game: Game): CrewReport {
   const { ship, people } = game;
   const effects = effectsOf(game);
-  const seeker = berthHere(game);
+  const seeker = seekerHere(game);
   return {
     hands: ship.hands,
     least: leastHands(ship.kind, effects),

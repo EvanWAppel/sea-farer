@@ -109,6 +109,13 @@ export const RAIDS = {
   takes: { stores: 0.5, garrison: 0.5, stability: 22 },
   /** What beating one is worth. */
   beaten: 6,
+  /**
+   * A power's raid that gets through stays. Each point of defence costs it this many, but never more
+   * than leaves this share.
+   */
+  stays: { costs: 0.5, least: 0.35 },
+  /** An island is as good as lost to one it would hold off less often than this. */
+  doomed: 0.5,
   /** The fewest days between raids on one island. */
   rest: 3,
 } as const;
@@ -116,6 +123,8 @@ export const RAIDS = {
 export const ASSAULT = {
   /** How strong a ship a free port sends out to defend it, by ring. */
   militia: { inner: [2, 3.5], middle: [4, 7], rim: [7, 11] },
+  /** The ship an island of a power's sends out, next to the strength it has. */
+  garrison: [0.95, 1.05],
   /** Days until a port that saw you off can be attacked again. */
   wary: 3,
 } as const;

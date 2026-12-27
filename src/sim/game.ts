@@ -4,14 +4,17 @@ import { fight, takeSpoils } from "./battle";
 import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { noGoods } from "./cargo";
+import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { handlingOf } from "./handling";
 import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
+import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
+import { passPowers, seatPowers } from "./powers";
 import { assault, passRaids, settleStake } from "./raids";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
@@ -67,7 +70,12 @@ export function newGame(name: string): Game {
     laidUp: [],
     locker: [],
     people: [],
+    powers: [],
+    domains: [],
+    fleets: [],
+    nextFleet: 1,
   };
+  Object.assign(game, seatPowers(game));
   home.seen = true;
   lookAround(game);
   return game;
@@ -172,6 +180,14 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return dismiss(game, command.role);
     case "abandon":
       return abandon(game, command.island);
+    case "gift":
+      return gift(game, command.to, command.coin);
+    case "propose":
+      return propose(game, command.to, command.what);
+    case "answer":
+      return answer(game, command.to, command.yes);
+    case "declare":
+      return declare(game, command.on);
   }
 }
 
@@ -223,6 +239,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     passPorts(game, days);
     events.push(...passHoldings(game, days), ...passRaids(game, days));
     events.push(...passPeople(game, days), ...passFleet(game));
+    events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));

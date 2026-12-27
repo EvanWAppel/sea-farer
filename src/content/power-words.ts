@@ -1,0 +1,410 @@
+import { days, short, start } from "./empire-words";
+import { OPINION, POWERS, type PowerId, TREATY, VIEW } from "./powers";
+
+/** The powers' screen, their envoys, and news of them. Drafted by Claude for Evan's edit (T-608). */
+
+/** Who hears of what. *Start values.* */
+export const HEARD = {
+  /** News of the powers gets about this far from the ship, and from any island of the player's. */
+  news: 3200,
+  /** A fleet can be made out from this far off either. */
+  fleets: 2000,
+  /** As many things as the page of what has happened goes back, */
+  page: 60,
+  /** and as many as fit in a notice. */
+  notice: 2,
+} as const;
+
+/** What the player can give, in coin. */
+export const GIFTS = [25, 100, 250] as const;
+
+const signed = (n: number) => {
+  const whole = Math.round(n);
+  return `${whole > 0 ? "+" : whole < 0 ? "−" : ""}${Math.abs(whole)}`;
+};
+const points = (n: number) => (Math.abs(n) === 1 ? "1 point" : `${Math.abs(n)} points`);
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** "The Bureau holds", but "the Unmoored hold". */
+const PLURAL = new Set<string>([POWERS.unmoored.short, POWERS.attendants.short]);
+const verb = (them: string, one: string, many: string) => (PLURAL.has(them) ? many : one);
+const is = (them: string) => verb(them, "is", "are");
+const has = (them: string) => verb(them, "has", "have");
+const holds = (them: string) => verb(them, "holds", "hold");
+const lands = (them: string) => verb(them, "lands", "land");
+/** "The Bureau's", but "the Unmoored's" and "the Attendants'". */
+const whose = (them: string) => `${them}${them.endsWith("s") ? "'" : "'s"}`;
+
+const coins = (n: number) => `${n} coin`;
+
+export const POWER_WORDS = {
+  open: "Powers",
+  title: "The other powers",
+  about: "They write to each other about you. This is what can be read through the envelope.",
+  close: "Back to sea",
+  pages: { powers: "Who they are", news: "What has happened" },
+  coin: (n: number) => `You have ${coins(n)}.`,
+  /** In the list, when somebody of theirs is waiting, */
+  waiting: "An envoy is waiting for you",
+  /** and on the button that opens all this, once that has been put aside. */
+  envoy: "Powers: envoy waiting",
+  gone: "Nothing left of them",
+  goneAbout: "They hold nothing any more. The stationery is still in use.",
+  strength: "Strength",
+  holds: "Hold",
+  holding: (islands: number, regions: number) =>
+    `${count(islands, "island")}, and control ${regions === 0 ? "no region" : count(regions, "region")}`,
+  yours: (islands: number, regions: number) =>
+    `You hold ${count(islands, "island")} with home, and control ${regions === 0 ? "no region" : count(regions, "region")}.`,
+  /** How mighty they are next to the player, by the least share that earns the words. */
+  might: [
+    [2.5, "Far mightier than you"],
+    [1.3, "Mightier than you"],
+    [0.75, "About as mighty as you"],
+    [0.4, "Weaker than you"],
+    [0, "Mostly letterhead"],
+  ],
+  wars: "At war with",
+  noWars: "Nobody, among themselves",
+  you: "you",
+  paper: "Between you",
+  view: "Think of you",
+  outOf: (n: number) => `${signed(n)} on a scale that stops at ${VIEW.most}`,
+  /** By the least opinion that earns the words. */
+  views: [
+    [60, "Fond of you, and embarrassed about it"],
+    [40, "Think well of you"],
+    [15, "Friendly"],
+    [-15, "Have no opinion they would sign"],
+    [-40, "Cool"],
+    [-70, "Hostile"],
+    [-VIEW.most, "Would like you to have never been built"],
+  ],
+  why: "Why",
+  signed,
+  crowd: (regions: number, perDay: number) =>
+    `You control ${count(regions, "region")}. All of them think it is a lot, and like you ${perDay.toFixed(1)} less for it each day.`,
+  /** How things stand on paper, in the list and in full. */
+  terms: { peace: "Peace", truce: "Truce", pact: "Pact", war: "At war with you" },
+  termsAbout: {
+    peace: () => "Peace, of the kind where nobody has signed anything.",
+    truce: (left: number) =>
+      `A truce for another ${days(left)}, and peace after that, if nobody spoils it.`,
+    pact: () =>
+      "A pact. Neither attacks the other, and their islands are on your chart. It lasts until they go off you.",
+    war: () => "War. Their ports are shut to you, and your islands are somewhere for them to go.",
+  },
+  tribute: {
+    you: (coin: number, left: number) =>
+      `You pay them ${coins(coin)} a day for another ${days(left)}, and they leave your islands alone.`,
+    them: (coin: number, left: number) =>
+      `They pay you ${coins(coin)} a day for another ${days(left)}, and leave your islands alone.`,
+  },
+} as const;
+
+/** What the player can do about it, and what each comes to. */
+export const DEALING = {
+  title: "What you can do",
+  gifts: "Give them something",
+  give: (coin: number) => `Give ${coins(coin)}`,
+  worth: (n: number) =>
+    n < 0.5 ? "Hardly worth the envelope" : `Worth ${points(Math.round(n))} with them`,
+  poor: (n: number) => `You are ${coins(n)} short`,
+  /** Only said while somebody of theirs has an enemy. */
+  enemies: (names: string) => `${start(names)} won't like it: you are being kind to their enemy.`,
+  letters: "Write to them",
+  names: {
+    truce: "Ask for a truce",
+    pact: "Offer a pact",
+    pay: "Pay them to leave you alone",
+    "be-paid": "Have them pay you",
+  },
+  /** What it means if they agree. They would, when this is all that is said. */
+  terms: {
+    truce: () => `They would agree. No attacks for ${days(TREATY.truce)}, then peace.`,
+    pact: () =>
+      "They would agree. No attacks, for as long as they like you, and a look at their charts.",
+    pay: (coin: number, war: boolean) =>
+      `They would agree, for ${coins(coin)} a day over ${days(TREATY.tribute)}, the first of it now.` +
+      (war ? " It ends the war." : ""),
+    "be-paid": (coin: number) =>
+      `They would agree, to ${coins(coin)} a day for ${days(TREATY.tribute)}. ` +
+      `They would think ${points(OPINION.squeezed)} less of you.`,
+  },
+  /** What it means if they won't, before their reason. */
+  no: (reason: string) => `They would refuse. ${reason}`,
+  /** When it is something else that is agreed, and there is no asking for this as well. */
+  arranged: "Another arrangement is in force between you.",
+  war: "Declare war",
+  /** Said when asking again. */
+  warAbout: (them: string, ports: number, less: number, breaks: Broken | null, tribute: boolean) =>
+    `War with ${them}. ${
+      ports > 0
+        ? `${start(count(ports, "port"))} of theirs that you know of will be shut to you, and`
+        : "Their ports will be shut to you, and"
+    } they can attack your islands. They will think ${points(less)} less of you. ${breach(breaks, tribute)}`,
+  warKeep: "Leave it",
+  warSure: "Declare it",
+  warAlready: "You are at war with them already.",
+} as const;
+
+/** What the player can go back on. Tribute only counts if it is the player who pays. */
+export type Broken = "truce" | "pact" | "tribute";
+const BROKEN: Record<Broken, string> = {
+  truce: "your truce",
+  pact: "your pact",
+  tribute: "your promise to pay them",
+};
+
+/** What going back on an agreement costs, if there is one. */
+export function breach(breaks: Broken | null, tribute: boolean): string {
+  const said = breaks
+    ? `It breaks ${BROKEN[breaks]}: all four of them will call you a cheat, and think ${points(OPINION.breach)} less of you.`
+    : "The others will only watch.";
+  return tribute ? `${said} The tribute stops.` : said;
+}
+
+/** What has changed their mind, to go in a list with how much it did. */
+export const DEEDS = {
+  gift: "What you gave them",
+  trade: "Trade at their ports",
+  boats: "What you did to a boat of theirs",
+  islands: "What you did to an island of theirs",
+  meddled: "What you did to a port in their waters",
+  breach: "An agreement you broke",
+  declared: "War, which you declared",
+  squeezed: "Being made to pay you",
+  refused: "What you told their envoy",
+  ignored: "What you didn't tell their envoy",
+  unpaid: "Tribute you didn't pay",
+  friends: "Your kindness to their enemies",
+  foes: "Your trouble with their enemies",
+} as const;
+export type DeedId = keyof typeof DEEDS;
+
+export const BEGAN = "How they think of anybody";
+export const BEFORE = "Everything else, and time";
+
+/** Said on the chart, on cards, and in notices. */
+export const OWNED = {
+  /** On an island's card. */
+  island: (them: string) => `${start(them)} ${holds(them)} this.`,
+  port: (them: string) =>
+    `${start(them)} ${holds(them)} this. It has a harbour, a price for most things, and an opinion of your boat.`,
+  /** A port that does nothing for the player. */
+  shut: (them: string) =>
+    `${start(them)} ${holds(them)} this, and you are at war. The harbour is shut to you until that is settled.`,
+  /** The same in a few words, where there is only room for those. */
+  brief: (them: string, shut: boolean) => (shut ? `${start(them)}. Shut: war` : start(them)),
+  /** When asked to go ashore there. */
+  refused: (them: string) =>
+    `You are at war with ${them}, and this port is theirs. They have put a chair across it.`,
+  claim: "You could take it, which means war.",
+  claimAtWar: "You could take it.",
+  anchor: "Anchor beside it if you have business.",
+} as const;
+
+/** On a boat that sails for one of them, before anybody lays a hand on it. */
+export const FLAG = {
+  sails: (them: string) => `It sails for ${them}.`,
+  war: (them: string) => `It sails for ${them}, and you are at war.`,
+  /** One of a fleet on its way to the player's. */
+  coming: (them: string) => `It sails for ${them}, to an island of yours, and means to keep it.`,
+  cost: (them: string, n: number) => `${start(them)} will think ${points(n)} less of you`,
+  /** The same, of what only counts if it works. */
+  costIf: (them: string, n: number) => `If they do, ${them} will think ${points(n)} less of you`,
+  /** When it costs nothing with them. */
+  free: (them: string) => `${start(them)} can hardly complain`,
+} as const;
+
+/** What claiming an island by force costs, besides the fight. */
+export const FORCE = {
+  war: (them: string) => `It is ${whose(them)}, so it means war`,
+  atWar: (them: string) => `It is ${whose(them)}, and you are at war already`,
+  breaks: (n: number, what: Broken) =>
+    `It breaks ${BROKEN[what]}, and all four of them will think ${n} points less of you`,
+  offends: (n: number) =>
+    `They will think ${n} points less of you for trying, and more if it works`,
+  meddles: (names: string, n: number) =>
+    `${start(names)} control${names.includes(" and ") || PLURAL.has(names) ? "" : "s"} the region, and will think ${n} points less of you`,
+  keep: "Leave it alone",
+  sure: "Attack it anyway",
+} as const;
+
+/** Raids that are a power's, which come to stay. */
+export const ATTACK = {
+  label: (them: string, n: number, percent: number) =>
+    `${start(them)} in ${days(n)}, ${percent}% it holds`,
+  title: (them: string) => `Attack by ${them}`,
+  says: (them: string, n: number, odds: string) =>
+    `${start(them)} ${lands(them)} in ${days(n)}, to stay. ${odds}`,
+  coming: (them: string, island: string, n: number) =>
+    `${start(them)} ${is(them)} coming to take ${island}, and ${lands(them)} in ${days(n)}.`,
+  odds: (strength: number, defence: number, percent: number) =>
+    `They are ${short(strength)} strong and it can put up ${short(defence)}: ${percent}% that it holds without you.`,
+  several: (names: string) => `Fleets are coming to take islands of yours: ${names}.`,
+  one: (island: string, them: string, n: number, strength: number, percent: number) =>
+    `${island} (${them}, ${days(n)}, ${short(strength)} strong, ${percent}% it holds)`,
+  lost: (island: string, them: string) =>
+    `${start(them)} ${has(them)} taken ${island}, and everything on it. They have asked for the keys, as a courtesy.`,
+  lostMany: (names: string, them: string) =>
+    `${start(them)} ${has(them)} taken ${names}, and everything on them.`,
+  close: (them: string, n: number) => `${start(them)} in ${days(n)}`,
+  onChart: (island: string, them: string, n: number) => `${island}: ${them}, ${days(n)}`,
+  oddsOnChart: (strength: number, percent: number) =>
+    `${short(strength)} strong, ${percent}% it holds`,
+  /** Said as the fight begins, by who sent the ship. */
+  meets: (them: string) =>
+    `This is ${them}, come for the island. You are between them and it, and they have a form for that.`,
+  guards: (them: string) => `${start(them)} ${has(them)} sent out whoever was guarding the place.`,
+  /** A patrol in a war, which doesn't stop to talk. */
+  patrol: (them: string) =>
+    `This is a patrol of ${whose(them)}. You are at war with ${them}, and it saves everybody a conversation.`,
+} as const;
+
+/** News of the powers' own doings. */
+export const RUMOURS = {
+  taken: (by: string, island: string, from: string | null) =>
+    from
+      ? `${start(by)} ${has(by)} taken ${island} from ${from}.`
+      : `${start(by)} ${has(by)} taken ${island}.`,
+  fell: (them: string) =>
+    `${start(them)} ${has(them)} lost their last island, and ${is(them)} no longer a power. There was a short speech.`,
+  war: (a: string, b: string) => `${start(a)} and ${b} are at war.`,
+  peace: (a: string, b: string) => `${start(a)} and ${b} have made peace. Both say they won.`,
+  /** What people are saying in a port, and what it does to the price of something. */
+  port: (island: string, about: string, good: string, dear: boolean) =>
+    `Word from ${island}: ${about} It has made ${good} ${dear ? "dear" : "cheap"}.`,
+  more: (n: number) =>
+    `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
+  /** The page of all of it. */
+  none: "Nothing has reached you since you sat down. News keeps badly, and none of it is saved.",
+  about: "As far as anybody told you, newest first. None of it is written down when you leave.",
+  day: (n: number) => `Day ${n}`,
+} as const;
+
+/** What has changed between the player and a power without the player asking. */
+export const NOTIFIED = {
+  war: (them: string) =>
+    `${start(them)} ${has(them)} declared war on you. Their ports are shut to you, and your islands should expect visitors.`,
+  warYours: (them: string) => `You are at war with ${them}. Their ports are shut to you.`,
+  truceOver: (them: string) =>
+    `The truce with ${them} has run out. It is peace now, which has less paperwork.`,
+  pactOver: (them: string) =>
+    `${start(them)} ${has(them)} gone off you, and ended the pact. They were very polite.`,
+  tributeDone: {
+    /** With a truce or a pact as well, they still can't attack. */
+    you: (them: string, open: boolean) =>
+      `You have paid ${them} all you agreed to.${open ? " They can attack you again." : ""}`,
+    them: (them: string) => `${start(them)} ${has(them)} paid all that was agreed, and stopped.`,
+  },
+  tributeBroken: {
+    you: (them: string) =>
+      `You couldn't pay ${them}, so the arrangement is off. They think ${OPINION.unpaid} points less of you.`,
+    them: (them: string) => `${start(them)} ${has(them)} stopped paying you.`,
+  },
+  envoy: (them: string) => `An envoy from ${them} is alongside.`,
+  /** Only somebody who wanted money holds it against the player. */
+  envoyGone: (them: string, minds: boolean) =>
+    `The envoy from ${them} has gone home without an answer${minds ? ", and has written that down" : ". It won't be held against you"}.`,
+} as const;
+
+/** An envoy, wherever one is waiting. */
+export const ENVOY = {
+  title: (them: string) => `An envoy from ${them}`,
+  waits: (n: number) => `Waits another ${days(n)}`,
+  yes: "Agree",
+  no: "Refuse",
+  later: "Put it aside",
+  poor: (n: number) => `You have ${n}`,
+  means: {
+    tribute: {
+      yes: (coin: number) =>
+        `${coins(coin)} a day for ${days(TREATY.tribute)}, starting now, and they leave your islands alone.`,
+      no: () =>
+        `They will think ${OPINION.refused} points less of you, or ${OPINION.ignored} if you say nothing.`,
+    },
+    truce: {
+      yes: () => `No attacks for ${days(TREATY.truce)}, then peace. Their ports open.`,
+      no: () => "The war goes on. They won't hold it against you more than they do.",
+    },
+    pact: {
+      yes: () => "Neither attacks the other, and their islands go on your chart.",
+      no: () => "Things stay as they are, and nobody minds.",
+    },
+  },
+  refused: (them: string) => `You have turned down ${them}.`,
+  nobody: "Nobody is waiting for an answer. It passes.",
+  /** Asked for an answer while the envoy is out of sight. */
+  hidden: (them: string) =>
+    `The envoy from ${them} is still waiting. You can answer under Powers (O).`,
+} as const;
+
+/** How each of them puts things. */
+interface Voice {
+  /** What an envoy says. */
+  asks: { tribute: string; truce: string; pact: string };
+  /** What comes back to a gift, to something agreed, and to something that isn't. */
+  thanks: string;
+  agrees: string;
+  refuses: string;
+  /** Sent with a declaration of war. */
+  declares: string;
+}
+
+export const VOICES = {
+  bureau: {
+    asks: {
+      tribute:
+        "Your islands have been found to be on the sea, which is ours to measure. There is a fee.",
+      truce: "The war is over its allotted time. Please initial here.",
+      pact: "You have been assessed, and come out level. We propose to stay that way together.",
+    },
+    thanks: "Received, counted, and entered under Sundries.",
+    agrees: "Approved. Keep the pink copy.",
+    refuses: "Your letter has been returned for lack of a box to put it in.",
+    declares: "Form enclosed. You needn't fill in anything.",
+  },
+  salvage: {
+    asks: {
+      tribute:
+        "We noticed your islands, and nobody was noticing them back. We could go on not taking them.",
+      truce: "This war is costing more than it fetches. We would like to write it off.",
+      pact: "You have become a going concern. We prefer those with a contract.",
+    },
+    thanks: "We found this unattended in your hand. Much obliged.",
+    agrees: "Signed. Mind the back page.",
+    refuses: "We have had the offer valued. It was brief.",
+    declares: "You have been declared abandoned.",
+  },
+  unmoored: {
+    asks: {
+      tribute:
+        "You keep talking about islands. We don't know what those are, but we could stop landing on them.",
+      truce: "We have run out of people to hit. Give us a few days.",
+      pact: "You float. We respect that in a person.",
+    },
+    thanks: "It's heavy. We'll take it. It keeps the hat on.",
+    agrees: "Aye. Nobody has written it down, so nobody can lose it.",
+    refuses: "The captain read your letter out. Everyone enjoyed it.",
+    declares: "We are coming over. Don't get up.",
+  },
+  attendants: {
+    asks: {
+      tribute: "The machine has mentioned you. We could mention, in reply, that you are generous.",
+      truce: "It was resolved to stop. One abstention, from under the floor.",
+      pact: "The machine hums when you go by. We are told this is good.",
+    },
+    thanks: "Your gift was noted, seconded, and put where the hum is.",
+    agrees: "Carried. The minutes will show that you were kind about it.",
+    refuses: "The matter was raised, and has been put back down.",
+    declares: "It was moved that you should stop. The motion carried, and so did we.",
+  },
+} as const satisfies Record<PowerId, Voice>;
+
+/** The legend on the whole chart. */
+export const LEGEND = {
+  title: "Whose is whose",
+  you: "You",
+  region: "A line round a region: whoever controls it",
+  fleet: "A fleet, and where it is bound",
+} as const;

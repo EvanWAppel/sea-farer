@@ -177,7 +177,32 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Rejected:** separate rules of thumb for each.
 **Why:** the odds should be true. In the fights run so far, a ship half as strong again won 82% of the time. Known gap: it thinks better of a leviathan full of guns than it should. After review, a ship with guns and no muskets counts for more than it did (0.24 a gun, from 0.16): those were a third weaker on paper than in a fight.
 
+## D-035 · 2026-12-27 · Four powers that live without you *(drafted, awaiting Evan's confirmation)*
+**Chose:** the Bureau, the Company, the Unmoored and the Attendants earn, settle, build walls, trade and go to war by weighing up what they could do, each with its own temper, and drawing one plan by chance. Their fleets are numbers in a list until you are near enough to see them.
+**Rejected:** scripted expansion; giving each power real ships everywhere, which the frame budget would not survive.
+**Why:** the map should change without you, and differently on each planet. On 96 planets run for 300 days, nobody held more than 40% and nobody fell.
+
+## D-036 · 2026-12-27 · Independent ports near home last *(drafted, awaiting Evan's confirmation)*
+**Chose:** the powers want free ports less the nearer they are to the hub, and leave your home region alone until day 25.
+**Rejected:** treating every port alike, which left one in ten free by day 60.
+**Why:** talking a port round is the peaceful way to grow, and it needs ports to talk to.
+
+## D-037 · 2026-12-27 · You can always see what they would say *(drafted, awaiting Evan's confirmation)*
+**Chose:** whether a power agrees to a truce, a pact or tribute follows from might, opinion and its other wars, with no dice, and the reason for a no is shown before you ask.
+**Rejected:** a chance of success on each offer, which invites reloading.
+**Why:** diplomacy should be something to work at, not a slot machine.
+
+## D-038 · 2026-12-27 · The Company and the Unmoored take what is badly guarded, war or no war *(drafted, awaiting Evan's confirmation)*
+**Chose:** two of the four attack weak islands of yours in peacetime, with at least a day's warning, unless you pay them or they like you enough. In a war, tribute at three times the price buys peace from anybody.
+**Rejected:** attacks only in a declared war; no way out of a war you are losing.
+**Why:** garrisons have to matter. Six islands with four hands each and nobody visiting lose about two in 60 days; with ten hands each, almost none.
+
 ## D-039 · 2026-12-27 · A big ship costs more to mend *(drafted, awaiting Evan's confirmation)*
 **Chose:** mending takes goods or coin in proportion to how tough the hull is.
 **Rejected:** one price for every hull, where patching a captured leviathan and selling it was free money. Also tried and dropped: ports that deal in bulk farther out. It doubled what a skiff could earn, and gave a brig's hold almost nothing more to carry.
-**Why:** a big ship should cost something to own. Found in review. D-035 to D-038 are M6's.
+**Why:** a big ship should cost something to own. Found in review.
+
+## D-040 · 2026-12-27 · Attack somebody and they won't talk for five days *(drafted, awaiting Evan's confirmation)*
+**Chose:** a power whose island you attack hears no offer of peace or tribute for five days, and attacking one you are paying offends all four, like breaking a treaty.
+**Rejected:** peace for sale at any moment. A sloop could take an island, buy peace for about 45 coin, and do it again: 20 islands in as many tries.
+**Why:** taking an island should start something. Open question: in a rough model, that trick was the only sure way to win in time, so campaigns may now be too long. M7's captains should help, and M8 has to measure it.

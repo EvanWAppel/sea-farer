@@ -17,9 +17,16 @@ export function openSea(game: Game): Game {
   game.world.islands = game.world.islands.filter((i) => i.id === game.home);
   game.world.sites = [];
   game.world.ports = [];
+  noPowers(game);
   const home = game.world.islands[0];
   if (home) Object.assign(home, { x: -4200, y: -4200 });
   return game;
+}
+
+/** Nobody else holds anything, or will. For tests that take the land away, or where they would be in the way. */
+export function noPowers(game: Game): void {
+  for (const power of game.powers) power.seat = null;
+  Object.assign(game, { domains: [], fleets: [] });
 }
 
 /** A steady wind blowing east at the hub, so a test can choose its angle. */

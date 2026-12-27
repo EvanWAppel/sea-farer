@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   boatToHail,
   gossipLine,
+  newsLine,
   openingLine,
   partedLine,
   rumourLine,
   stoodUpLine,
 } from "../../src/app/talking";
 import { MEETING_WORDS } from "../../src/content/boats";
+import { GOODS, type Good } from "../../src/content/goods";
+import { NEWS, type NewsId } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import type { Boat } from "../../src/sim/state";
 import { addBoat, meet } from "../helpers/fight";
@@ -35,6 +38,25 @@ describe("what is said alongside", () => {
     expect(heard(boat, (g) => partedLine(g, g.boats[0]?.id ?? -1))).toEqual(
       new Set(MEETING_WORDS.parted.pirate),
     );
+  });
+
+  it("is a patrol's own on a patrol", () => {
+    const { greeting, parted } = MEETING_WORDS;
+    const boat = alongside("patrol");
+    expect(heard(boat, openingLine)).toEqual(new Set(greeting.patrol));
+    expect(heard(boat, (g) => partedLine(g, g.boats[0]?.id ?? -1))).toEqual(new Set(parted.patrol));
+  });
+
+  it("names the port, the reason, the good and which way its price went, if there is news", () => {
+    const game = alongside("trader");
+    const [island] = game.world.islands;
+    if (!island) throw new Error("no land");
+    const line = (what: NewsId, good: Good, times: number) =>
+      newsLine(game, { island: island.id, what, good, times });
+    const dear = line("blight", "fibre", 1.8);
+    for (const part of [island.name, NEWS.blight.about, GOODS.fibre.name.toLowerCase(), "dear"])
+      expect(dear).toContain(part);
+    expect(line("wreck", "metal", 0.5)).toContain("cheap");
   });
 
   it("gets stranger toward the rim, and is ordinary in the middle", () => {

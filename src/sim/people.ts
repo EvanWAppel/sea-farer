@@ -10,7 +10,7 @@ import {
 } from "../content/crew";
 import { mostHands } from "./fittings";
 import { dist } from "./geometry";
-import { inPort, portHere } from "./port";
+import { inPort, noPort, openPortHere, portHere } from "./port";
 import { int, next, pick, range } from "./rng";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import { islandById } from "./world";
@@ -39,8 +39,9 @@ export const berthHere = (game: Game): Person | null => portHere(game)?.berth?.p
 /** Take on whoever is looking for a berth at this port. */
 export function signOn(game: Game): GameEvent[] {
   const { ship, people } = game;
-  const berth = portHere(game)?.berth;
-  if (!portHere(game)) return refuse("not-in-port");
+  const port = openPortHere(game);
+  if (!port) return refuse(noPort(game));
+  const { berth } = port;
   if (!berth?.person) return refuse("no-hands");
   const { person } = berth;
   if (people.some((p) => p.role === person.role)) return refuse("fitted");
@@ -56,7 +57,7 @@ export function signOn(game: Game): GameEvent[] {
 
 /** Put somebody ashore, with what they are owed if there is the coin for it. */
 export function dismiss(game: Game, role: RoleId | null): GameEvent[] {
-  if (!inPort(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse(noPort(game));
   if (role === null) {
     if (spareHands(game) < 1) return refuse("no-hands");
     game.ship.hands--;

@@ -3,6 +3,7 @@ import type { RoleId, TraitId } from "../content/crew";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
 import type { HullId } from "../content/hulls";
+import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
@@ -57,6 +58,71 @@ export interface Game {
   locker: Gear[];
   /** Hands aboard who have names, one to a role. They are counted among the ship's hands. */
   people: Person[];
+  /** The other powers, always all of them and in the same order, even one with nothing left. */
+  powers: Power[];
+  /** Islands the powers hold. No island is in here twice, nor held by the player as well. */
+  domains: Domain[];
+  /** What the powers have at sea. Near the player, a fleet has a boat, which knows its number. */
+  fleets: Fleet[];
+  nextFleet: number;
+}
+
+/** Somebody else with plans for the planet. */
+export interface Power {
+  id: PowerId;
+  coin: number;
+  /** The island it is run from, or null once it has none left. */
+  seat: number | null;
+  /** What it thinks of the player, and of each of the others, from -100 to 100. */
+  view: number;
+  toward: Record<PowerId, number>;
+  /** Whom it is at war with, other than the player. They always are with it too. */
+  wars: PowerId[];
+  /** What has been agreed with the player. */
+  terms: Terms;
+  /** What its envoy wants from the player, if one is waiting for an answer. */
+  wants: Demand | null;
+  /** The tick it next decides anything, and the one before which it won't hear the player again. */
+  thinks: number;
+  hears: number;
+}
+
+export interface Terms {
+  kind: TermsKind;
+  /** The tick a truce ends. Everything else lasts until somebody ends it. */
+  until: number | null;
+  /** Coin a day, who pays it, and the tick it stops. */
+  tribute: { by: Side; coin: number; until: number } | null;
+}
+
+export interface Demand {
+  what: "tribute" | "truce" | "pact";
+  /** Coin a day, for tribute. */
+  coin: number;
+  until: number;
+}
+
+/** An island a power holds. */
+export interface Domain {
+  island: number;
+  by: PowerId;
+  /** What it could put up against an attack, in the same terms as a ship's strength. */
+  strength: number;
+  since: number;
+}
+
+export interface Fleet {
+  id: number;
+  by: PowerId;
+  why: Errand;
+  strength: number;
+  from: number;
+  to: number;
+  /** The ticks it left and gets there. */
+  left: number;
+  lands: number;
+  /** It has handed its coin over to the player already. */
+  robbed?: boolean;
 }
 
 /** A ship of the player's with somebody else minding it. */
@@ -110,8 +176,11 @@ export interface Holding {
   /** Whether the present hunger has been announced, and the tick before which no other will be. */
   saidHungry: boolean;
   quiet: number;
-  /** Raiders known to be on their way: when they land and how strong they are. */
-  raid: { lands: number; strength: number } | null;
+  /**
+   * Raiders known to be on their way: when they land and how strong they are. With `by`, it is a
+   * fleet of that power's, come to stay.
+   */
+  raid: { lands: number; strength: number; by?: PowerId } | null;
   /** The tick before which nobody will try again. */
   rested: number;
 }
@@ -128,6 +197,9 @@ export interface Boat {
   mood: "sailing" | "chasing" | "fleeing";
   /** The tick until which it has had enough of the player: it won't hail, chase or be hailed. */
   shy: number;
+  /** The power it sails for, and the number of the fleet it is, if either. */
+  flag?: PowerId;
+  fleet?: number;
 }
 
 export interface Meeting {
@@ -285,7 +357,15 @@ export type Command =
   /** In any port: somebody with a name or, without a role, one of the other hands. */
   | { type: "dismiss"; role: RoleId | null }
   /** From anywhere. */
-  | { type: "abandon"; island: number };
+  | { type: "abandon"; island: number }
+  /** Dealings with another power, by letter. The answer comes at once. */
+  | { type: "gift"; to: PowerId; coin: number }
+  | { type: "propose"; to: PowerId; what: Proposal }
+  | { type: "answer"; to: PowerId; yes: boolean }
+  | { type: "declare"; on: PowerId };
+
+/** What the player can ask of a power. Tribute can be offered, or asked for. */
+export type Proposal = "truce" | "pact" | "pay" | "be-paid";
 
 /** Why an order couldn't be carried out. */
 export type Refusal =
@@ -315,6 +395,9 @@ export type Refusal =
   | "no-slot"
   | "no-yard"
   | "no-harbour"
+  | "at-war"
+  | "pact"
+  | "too-soon"
   | "too-heavy";
 
 export type Mood = 0 | 1 | 2;
@@ -342,7 +425,8 @@ export type GameEvent =
   | { type: "hailed"; boat: number; toll: number | null }
   /** Something heard from another boat, now on the chart. */
   | { type: "rumour"; island: number }
-  | { type: "gossip" }
+  /** With what is moving the prices of a port, if that is what they talked about. */
+  | { type: "gossip"; news?: PortNews }
   /** They handed over coin rather than fight, or would not. */
   | { type: "gave-in"; boat: number; coin: number }
   | { type: "stood-up"; boat: number }
@@ -357,13 +441,13 @@ export type GameEvent =
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" | "they-sank" }
   | { type: "spoils"; choose: Spoils; boat: number }
   | { type: "claimed"; island: number; how: Holding["how"] }
-  /** `why` is null if you let it go yourself. `ships` names those lost with it, if any were. */
-  | { type: "holding-lost"; island: number; why: "revolt" | null; ships?: string[] }
+  /** `why` is null if you let it go yourself, or else says who has it now. */
+  | { type: "holding-lost"; island: number; why: "revolt" | PowerId | null; ships?: string[] }
   | { type: "stage"; island: number; stage: Stage; worse: boolean }
   | { type: "holding-hungry"; island: number }
   | { type: "built"; island: number; building: BuildingId }
   | { type: "made-at"; island: number; recipe: RecipeId }
-  | { type: "raid-coming"; island: number; days: number; strength: number }
+  | { type: "raid-coming"; island: number; days: number; strength: number; by?: PowerId }
   | { type: "raid"; island: number; held: boolean; hands: number; lost: Partial<Goods> }
   /** A new ship is ready, or a prize has been brought in. */
   | { type: "launched"; called: string; hull: HullId; island: number }
@@ -373,7 +457,29 @@ export type GameEvent =
   | { type: "person-lost"; person: Person; how: "fight" | "unpaid" }
   | { type: "unpaid" }
   | { type: "region-won"; region: number }
-  | { type: "region-lost"; region: number };
+  | { type: "region-lost"; region: number }
+  /** News of the other powers. `from` is who had it before, if a power did. */
+  | { type: "taken"; by: PowerId; island: number; from: PowerId | null }
+  | { type: "fell"; power: PowerId }
+  | { type: "powers-war"; between: [PowerId, PowerId] }
+  | { type: "powers-peace"; between: [PowerId, PowerId] }
+  /** What is agreed with the player has changed, and who changed it. */
+  | { type: "terms"; power: PowerId; kind: TermsKind; by: Side }
+  | { type: "tribute"; power: PowerId; by: Side; coin: number }
+  | { type: "tribute-over"; power: PowerId; paid: boolean }
+  | { type: "envoy"; power: PowerId; wants: Demand }
+  /** Only from ports the player has seen. */
+  | ({ type: "port-news" } & PortNews)
+  /** What a power says to a gift, or to something the player proposed. */
+  | { type: "answered"; power: PowerId; to: "gift" | Proposal; yes: boolean };
+
+/** Something has moved the price of a good in a port, up if `times` is over 1. */
+export interface PortNews {
+  island: number;
+  what: NewsId;
+  good: Good;
+  times: number;
+}
 
 export const refuse = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
 

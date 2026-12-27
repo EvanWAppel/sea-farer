@@ -19,6 +19,7 @@ import {
   hireBill,
   inPort,
   isFitted,
+  openPortHere,
   owned,
   portHere,
   repairBill,
@@ -70,7 +71,7 @@ const LIKES = 1.3;
  * would cost. Null once there is nothing left to do.
  */
 export function ashore(game: Game, me: Landlord): Command | null {
-  const port = portHere(game);
+  const port = openPortHere(game);
   const depot = depotHere(game);
   if (port) note(game, me, port);
   return (
