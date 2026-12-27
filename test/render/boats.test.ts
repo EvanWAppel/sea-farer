@@ -35,7 +35,7 @@ describe("other boats on the chart", () => {
     addBoat(game, "pirate");
     const named = (zoom: number) => {
       const { ctx, log } = fakeCanvas();
-      drawBoatNames(ctx, game.boats, viewFor(game.ship, zoom, 0, 1280, 800));
+      drawBoatNames(ctx, game.boats, viewFor(game.ship, zoom, 0, 1280, 800), game);
       return log.some((l) => l.startsWith("fillText(Civil Apology"));
     };
     expect([named(0.62), named(0.2)]).toEqual([true, false]);

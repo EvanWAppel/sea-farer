@@ -5,6 +5,7 @@ import { CREW_WORDS } from "../../content/fleet-words";
 import { PORT_WORDS } from "../../content/ports";
 import { Choice } from "../Choice";
 import { Press } from "../Press";
+import { Bridge } from "./Bridge";
 import type { Section } from "./section";
 
 /** Who is aboard: people with names, whoever would like to be one, and the other hands. */
@@ -56,6 +57,7 @@ export function Crew({ game, order }: Section) {
             <p>{nobody}</p>
           )}
         </section>
+        <Bridge game={game} order={order} />
         <section aria-label={CREW_WORDS.hands}>
           <h3>{CREW_WORDS.hands}</h3>
           <p>

@@ -4,7 +4,7 @@ import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import type { Game, GameEvent } from "../../src/sim/game";
-import { seedRng } from "../../src/sim/rng";
+import { type Rng, seedRng } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
 import { type Captain, type Holding, ticksIn } from "../../src/sim/state";
 import { noPowers } from "./game";
@@ -65,9 +65,10 @@ export function archipelago(count = 2, some: Partial<Holding> = {}) {
 }
 
 /** A copy of all but the land, with its own luck, for trying something many times over. */
-export function another(game: Game, luck: string): Game {
+export function another(game: Game, luck: string | Rng): Game {
   const { world, ...rest } = game;
-  return { ...structuredClone(rest), world, rng: seedRng(luck) };
+  const rng = typeof luck === "string" ? seedRng(luck) : luck;
+  return { ...structuredClone(rest), world, rng };
 }
 
 /** Everything the player has anywhere of every good. */

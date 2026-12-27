@@ -1,3 +1,4 @@
+import { CAPTAIN_BARS } from "../content/captain-words";
 import { BARS } from "../content/fleet-words";
 import { REFUSED } from "../content/text";
 import { obey } from "../sim/game";
@@ -25,7 +26,10 @@ const orderedBy = (command: Command): Ordered =>
 
 /** A refusal in words that fit the order. */
 export function whyNot(order: Ordered, why: Refusal): string {
-  const bars: Partial<Record<Ordered, Partial<Record<Refusal, string>>>> = BARS;
+  const bars: Partial<Record<Ordered, Partial<Record<Refusal, string>>>> = {
+    ...BARS,
+    ...CAPTAIN_BARS,
+  };
   return bars[order]?.[why] ?? REFUSED[why];
 }
 

@@ -212,7 +212,7 @@ function outward(game: Game, { island }: Holding): number {
   return x - (game.world.regions[region]?.x ?? 0);
 }
 
-function label(
+export function label(
   ctx: CanvasRenderingContext2D,
   text: string,
   x: number,

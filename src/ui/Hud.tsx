@@ -1,5 +1,7 @@
+import { knowsCaptains } from "../app/captains";
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
+import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EMPIRE } from "../content/empire-words";
 import { POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
@@ -10,6 +12,7 @@ import { inPort } from "../sim/port";
 import { offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
 import { BoatCard } from "./BoatCard";
+import { Offer } from "./captains/Offer";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
@@ -26,6 +29,7 @@ interface Props {
   onClaim: () => void;
   onEmpire: () => void;
   onPowers: () => void;
+  onCaptains: () => void;
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
@@ -55,7 +59,7 @@ export function Hud(props: Props) {
       : ship.sail > 0 && degrees <= noSail
         ? HUD.slack
         : HUD.sails[ship.sail];
-  const { envoy } = session;
+  const { envoy, offer, offers } = session;
   const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
   const bearingTo = (at: Vec) => bearing(Math.atan2(at.y - ship.y, at.x - ship.x));
@@ -99,6 +103,11 @@ export function Hud(props: Props) {
           <button type="button" onClick={props.onPowers}>
             {asked && !envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
           </button>
+          {knowsCaptains(game) && (
+            <button type="button" onClick={props.onCaptains}>
+              {offers > 0 && !offer ? CAPTAIN_WORDS.openOffer : CAPTAIN_WORDS.open}
+            </button>
+          )}
           <button type="button" onClick={props.onMenu}>
             {HUD.menu}
           </button>
@@ -114,6 +123,15 @@ export function Hud(props: Props) {
             onLater={() => session.setAside()}
           />
         )}
+        {offer && !session.point && (
+          <Offer
+            key={offer.id}
+            offer={offer}
+            others={offers - 1}
+            onMatch={() => props.onOrder({ type: "match-offer", id: offer.id })}
+            onLater={() => session.putOffer()}
+          />
+        )}
         {session.shown.map((n) => (
           <Said key={n.id} notice={n} onShow={props.onShow} />
         ))}
@@ -121,7 +139,7 @@ export function Hud(props: Props) {
 
       <footer>
         <div class="low">
-          {chartOpen && <Legend />}
+          {chartOpen && <Legend captains={game.captains.length > 0} />}
           <div class="card helm">
             <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
               <title>Compass</title>

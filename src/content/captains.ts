@@ -49,7 +49,7 @@ export const HABITS = {
   },
   grand: {
     name: "Has a uniform",
-    about: "Other ships think twice. So will you, on payday.",
+    about: "Raiders think twice. So will you, on payday.",
     strength: 1.2,
     wage: 1.35,
   },
