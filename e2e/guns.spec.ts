@@ -226,6 +226,7 @@ test("being sunk is a loss that explains itself, and says who went with it", asy
   game.people = [person("Ada Marrow", "gunner"), person("Hob Pell", "cook")];
   await open(page, sure(game, { do: "end" }, isSunk), "turn");
   await expect(card(page, "You").getByTestId("holed")).toBeVisible();
+  await expect(page.locator(".aim")).toContainText("sink them");
   await page.keyboard.press("Space");
   await expect(turn(page)).toContainText("Their turn");
   await expect(over(page)).toContainText("The ship has gone down", { timeout: 10_000 });
@@ -233,6 +234,8 @@ test("being sunk is a loss that explains itself, and says who went with it", asy
     /^(Ada Marrow and Hob Pell|Hob Pell and Ada Marrow) went with it\.$/,
   );
   await expect(page.getByRole("log")).toContainText("The ship goes down.");
+  // It is a little late for advice.
+  await expect(page.locator(".aim")).toHaveCount(0);
   await page.screenshot({ path: "shots/sunk.png" });
   await page.waitForTimeout(450);
   await page.keyboard.press("Enter");
@@ -271,6 +274,35 @@ test("a hurried key or click after their turn is not an order", async ({ page })
   await page.waitForTimeout(450);
   await page.keyboard.press("Digit4");
   await expect(turn(page)).toContainText("Action used");
+
+  // Nor is a click, the moment there is something to click on.
+  await page.keyboard.press("Space");
+  await expect(turn(page)).toContainText("Their turn");
+  await page.waitForTimeout(350);
+  await page.keyboard.press("KeyL");
+  const clicked = await page.evaluate(async () => {
+    const find = () =>
+      [...document.querySelectorAll<HTMLElement>(".orders .choice")].find((el) =>
+        el.textContent?.startsWith("Brace"),
+      );
+    while (find()?.ariaDisabled !== "false") await new Promise(requestAnimationFrame);
+    find()?.click();
+    return find()?.textContent;
+  });
+  expect(clicked).toMatch(/^Brace/);
+  await expect(turn(page)).toContainText("One action left");
+});
+
+test("a ship with guns and no muskets is armed, and says with what", async ({ page }) => {
+  const armed = { gear: ["guns", "strakes"] satisfies Gear[] };
+  await open(page, fight("cutter", { ...BESIDE, mine: armed, theirs: { gear: [] } }), "turn");
+  await expect(card(page, "You").getByTestId("crew")).toHaveText(/hands, armed$/);
+  await expect(card(page, "You").getByTestId("arms")).toHaveText("2 guns a side; strakes");
+  await expect(card(page, THEM).getByTestId("crew")).toHaveText(/hands$/);
+  await expect(card(page, THEM).getByTestId("arms")).toHaveText("Unarmed");
+  // With only one thing to fire, there is nothing to pick.
+  await expect(order(page, /^Guns/)).toHaveCount(0);
+  await expect(order(page, /^Fire at the hull/)).toBeEnabled();
 });
 
 test("each hull is drawn as itself", async ({ page }) => {

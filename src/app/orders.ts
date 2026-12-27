@@ -254,7 +254,7 @@ export function ordersFor(
     mend("rig", "5", BATTLE.mendRig),
     mend("hull", "6", BATTLE.mendHull),
     // Being held comes first: nothing else that could be done would help.
-    hooked ? { ...run, can: false, says: why.hooked } : run,
+    hooked ? { ...run, says: why.hooked } : run,
   ];
 }
 
