@@ -144,7 +144,7 @@ describe("what can be done this turn", () => {
 
   it("promises no more mending than there will be, and says what the hull is safe from", () => {
     const { game, scene } = setUp();
-    Object.assign(game.ship, { kind: "cutter", hands: 4, rig: 40, hull: 69.6 });
+    Object.assign(game.ship, { kind: "cutter", hands: 4, rig: 30, hull: 49.6 });
     const says = (id: string) => ordersFor(game, scene).find((o) => o.id === id)?.says;
     const by = mendable(game.ship, "rig");
     expect(by % 1).toBeGreaterThan(0); // or there is nothing to round

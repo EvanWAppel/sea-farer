@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { MEETING } from "../src/content/fight-words";
 import type { Gear } from "../src/content/goods";
 import { HULLS } from "../src/content/hulls";
 import { TRADES, type Trade } from "../src/content/trades";
@@ -248,5 +249,5 @@ test("hail by the button, and ask for their coin only once", async ({ page }) =>
   const demand = dialog.getByRole("button", { name: /^Demand their coin/ });
   await demand.click();
   await expect(demand).toBeDisabled();
-  await expect(demand).toContainText("You have asked");
+  await expect(demand).toContainText(MEETING.demanded);
 });
