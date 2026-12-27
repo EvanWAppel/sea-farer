@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEALS, OPINION, POWER_IDS, type PowerId, TREATY, VIEW } from "../../src/content/powers";
 import {
   bePaidPrice,
+  launchAt,
   mightOf,
   offend,
   payPrice,
@@ -13,8 +14,8 @@ import { type Game, obey } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { landOf } from "../../src/sim/regions";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { type Demand, type Proposal, refuse, ticksIn } from "../../src/sim/state";
-import { agreed, atWar, foes, neighbours, passTime, viewOf } from "../helpers/dealings";
+import { type Demand, type Holding, type Proposal, refuse, ticksIn } from "../../src/sim/state";
+import { agreed, atWar, foes, neighbours, passTime, SLOW, viewOf } from "../helpers/dealings";
 import { ofType } from "../helpers/game";
 import { hold, islandsIn } from "../helpers/upkeep";
 
@@ -333,7 +334,8 @@ describe("paying tribute", () => {
     ]);
     sound(game);
     expect(game.coin).toBe(1000 - coin);
-    game.tick += 8;
+    // The first of those moments is about a stretch that began before anything was agreed.
+    game.tick += 8 - SLOW;
     passTime(game, 0.5);
     expect(game.coin).toBe(1000 - coin);
     passTime(game, 1);
@@ -592,6 +594,15 @@ describe("a power declaring war", () => {
     expect(all[0]?.power).toBe("attendants");
     for (const [i, { day }] of all.slice(1).entries())
       expect(day - (all[i]?.day ?? 0)).toBeGreaterThanOrEqual(DEALS.war.every - 0.01);
+  });
+
+  it("waits for an attack it has on its way to land first", () => {
+    const game = neighbours();
+    game.domains = game.domains.filter((d) => d.by === "bureau");
+    hate(game);
+    while (wars(structuredClone(game), 1).length === 0) passTime(game, 1);
+    launchAt(game, "bureau", game.holdings[0] as Holding, 5);
+    expect(wars(game, 1)).toEqual([]);
   });
 
   it("isn't bound by nothing: a truce, a pact or tribute stops it", () => {

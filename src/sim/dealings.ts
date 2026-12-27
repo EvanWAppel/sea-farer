@@ -349,9 +349,8 @@ function loseTemper(game: Game): GameEvent[] {
 /** Whether a power has an attack on the player on its way. It lets that land before saying more. */
 const isComing = (game: Game, id: PowerId): boolean => game.holdings.some((h) => h.raid?.by === id);
 
-/** Somebody comes to ask for something, if anybody has a reason to and nobody else is waiting. */
+/** Somebody comes to ask for something, if anybody has a reason to. The last one has long gone home. */
 function sendEnvoy(game: Game): GameEvent[] {
-  if (game.powers.some((p) => p.wants)) return [];
   const wishes = game.powers.flatMap((power) => {
     const what = wishOf(game, power);
     return what ? [{ power, what }] : [];
