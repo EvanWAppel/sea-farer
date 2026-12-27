@@ -239,7 +239,7 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   if (what === "raid") return settleRaid(game, island, failed ? (sent as Boat) : null);
   const theirs = domainOn(game, island);
   if (!failed) {
-    if (theirs) wound(game, theirs.by, OPINION.taken);
+    if (theirs) offend(game, theirs.by, OPINION.taken);
     return takeIsland(game, island, "force");
   }
   if (theirs) weaken(game, theirs, sent as Boat);

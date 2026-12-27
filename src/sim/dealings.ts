@@ -178,7 +178,7 @@ function share(game: Game, id: PowerId): void {
   for (const island of islandsOf(game, id)) island.seen = true;
 }
 
-/** The player has attacked an island of theirs, or taken it. Nobody talks peace for a while after. */
+/** The player has attacked an island of theirs, and they won't talk peace for a while after. */
 export function wound(game: Game, id: PowerId, by: number): void {
   offend(game, id, by);
   powerOf(game, id).hears = game.tick + ticksIn(TREATY.sore);
