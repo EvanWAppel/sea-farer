@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MACHINERY, RELICS, RIM_SEA } from "../../src/content/rim";
+import { MACHINERY, RELIC_KINDS, RELICS, RIM_SEA } from "../../src/content/rim";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { currentAt } from "../../src/sim/fields";
 import { dist, wrap } from "../../src/sim/geometry";
@@ -19,16 +19,18 @@ const fed = (kind: "stiller" | "bellows" | "ear", days = 2) => {
 };
 
 describe("where the old machinery is", () => {
-  it("is in open water, clear of everything, each kind once in a region at most", () => {
+  it("is in open water, clear of everything, one to a region at most and nearly always one at the rim", () => {
     const { apart } = RIM_SEA;
     for (const seed of ["one", "two", "three"]) {
       const world = generateWorld(`relics-${seed}`);
       for (const { id, ring } of world.regions) {
         const here = world.relics.filter((r) => r.region === id);
-        expect(new Set(here.map((r) => r.kind)).size).toBe(here.length);
-        expect(here.length).toBeLessThanOrEqual(ring === "hub" ? 0 : RIM_SEA.relics[ring]);
+        const most = { hub: 0, inner: 0, middle: 1, rim: 1 }[ring];
+        expect(here.length).toBeLessThanOrEqual(most);
       }
-      expect(world.relics.length).toBeGreaterThan(20);
+      const atRim = world.regions.filter((r) => r.ring === "rim").length;
+      expect(world.relics.length).toBeGreaterThan(atRim - 2);
+      expect(new Set(world.relics.map((r) => r.kind)).size).toBe(RELIC_KINDS.length);
       for (const r of world.relics) {
         expect(regionAt(world, r).id).toBe(r.region);
         for (const i of world.islands) expect(dist(i, r) - i.reach).toBeGreaterThan(apart.coast);

@@ -171,7 +171,7 @@ export const MACHINERY = {
 export const RIM_SEA = {
   /** How many of each there are in a region, from least to most, by ring. */
   hazards: { inner: [0, 0], middle: [0, 1], rim: [1, 3] },
-  relics: { inner: 0, middle: 2, rim: 3 },
+  relics: { inner: [0, 0], middle: [0, 1], rim: [1, 1] },
   /** Beasts on the planet at once. */
   beasts: 3,
   /** Another one turns up this many times a day, while there is room for it. */
@@ -191,7 +191,7 @@ export const RIM_SEA = {
   between: [0.41, 0.88],
 } as const satisfies {
   hazards: Record<OuterRing, readonly [number, number]>;
-  relics: Record<OuterRing, number>;
+  relics: Record<OuterRing, readonly [number, number]>;
   beasts: number;
   seen: Record<BeastKind, number>;
   [more: string]: unknown;
