@@ -6,6 +6,7 @@ import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { CONTEST } from "../../src/content/hub";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
+import { PLACED } from "../../src/content/tales";
 import { RIG, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
@@ -23,13 +24,18 @@ type Loose = any;
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
 
-/** A game without what version 8 added, for comparing with older ones. */
-function withoutEdge(game: Game): Loose {
+/** A game without what version 8 added, for comparing with the older one it was. */
+function withoutEdge(game: Game, before: Loose): Loose {
   const { hub, beasts, nextBeast, tale, world, ...rest } = game;
   expect([hub.stage, beasts, nextBeast, tale]).toEqual(["sealed", [], 1, null]);
   const { slack, landmarks, hazards, relics, ...land } = world;
   expect(slack).toBe(1);
-  return { ...rest, world: land };
+  expect(landmarks).toHaveLength(PLACED.landmarks);
+  // Landmarks have names of their own. Nothing else about the land changes.
+  const islands = structuredClone(land.islands);
+  for (const { island } of landmarks)
+    Object.assign(islands[island] as object, { name: before.world.islands[island].name });
+  return { ...rest, world: { ...land, islands } };
 }
 
 describe("saves from older versions", () => {
@@ -52,7 +58,7 @@ describe("saves from older versions", () => {
 
   it("version 2 keeps everything it had", () => {
     const before = JSON.parse(fixture("save-v2")).game;
-    const after = withoutEdge(parseSave(fixture("save-v2")));
+    const after = withoutEdge(parseSave(fixture("save-v2")), before);
     // The save this was made from has something in each of these.
     expect(before.ship.gear).toHaveLength(2);
     expect(before.trades).toHaveLength(3);
@@ -73,7 +79,7 @@ describe("saves from older versions", () => {
     expect(before.stake).toMatchObject({ what: "raid" });
     expect(before.battle.log.length).toBeGreaterThan(5);
     const after = parseSave(fixture("save-v4"));
-    const { called, laidUp, locker, people, ...more } = withoutEdge(after);
+    const { called, laidUp, locker, people, ...more } = withoutEdge(after, before);
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect(rest).toEqual(before);
     expect([laidUp, locker, people]).toEqual([[], [], []]);
@@ -88,8 +94,10 @@ describe("saves from older versions", () => {
     for (const some of [before.holdings, before.laidUp, before.locker, before.people])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v5"));
-    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } =
-      withoutEdge(after);
+    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = withoutEdge(
+      after,
+      before,
+    );
     expect(rest).toEqual(before);
     expect([powers.length, fleets, nextFleet]).toEqual([POWER_IDS.length, [], 1]);
     const mine = [after.home, ...after.holdings.map((h) => h.island)];
@@ -104,7 +112,7 @@ describe("saves from older versions", () => {
     for (const some of [before.fleets, before.domains, before.laidUp, before.boats])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v6"));
-    expect(withoutEdge(after)).toEqual({ ...before, captains: [], nextCaptain: 1 });
+    expect(withoutEdge(after, before)).toEqual({ ...before, captains: [], nextCaptain: 1 });
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
@@ -116,10 +124,21 @@ describe("saves from older versions", () => {
     for (const some of [before.captains, before.fleets, before.holdings, before.people])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v7"));
-    expect(withoutEdge(after)).toEqual(before);
+    expect(withoutEdge(after, before)).toEqual(before);
     expect(parseSave(fixture("save-v7"))).toEqual(after);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 7 gets landmarks only where nobody lives, whatever the planet", () => {
+    const file = JSON.parse(fixture("save-v7"));
+    for (let i = 0; i < 12; i++) {
+      file.game.seed = `lived in ${i}`;
+      const { world, home, holdings, domains } = parseSave(JSON.stringify(file));
+      const held = [home, ...[...holdings, ...domains].map((h) => h.island)];
+      expect(world.landmarks).toHaveLength(PLACED.landmarks);
+      expect(world.landmarks.filter((l) => held.includes(l.island))).toEqual([]);
+    }
   });
 
   it("version 3 keeps everything it had, and is sailed on", () => {
@@ -136,7 +155,7 @@ describe("saves from older versions", () => {
     expect(parseSave(fixture("save-v3"))).toEqual(after);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
     const { stake, holdings, wary, called, laidUp, locker, people, ...more } = structuredClone(
-      withoutEdge(after),
+      withoutEdge(after, before),
     );
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect([stake, holdings, wary]).toEqual([null, [], []]);
@@ -165,6 +184,16 @@ describe("saves from older versions", () => {
         change(file.game);
         expect(() => parseSave(JSON.stringify(file)), `${name} ${change}`).toThrow(why);
       }
+    for (const [change, why] of [
+      [(g) => Object.assign(g.world, { ports: 3 }), /damaged \(ports\)/],
+      [(g) => Object.assign(g.world, { ports: [null] }), /damaged \(ports\)/],
+      [(g) => Object.assign(g.world, { sites: [null] }), /damaged \(sites\)/],
+      [(g) => Object.assign(g, { holdings: [null] }), /damaged \(holdings\)/],
+    ] as [(g: Loose) => void, RegExp][]) {
+      const file = JSON.parse(fixture("save-v7"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), `${change}`).toThrow(why);
+    }
   });
 });
 

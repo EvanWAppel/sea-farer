@@ -18,7 +18,14 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import { type BattleAct, type Boat, type Captain, isHeld, type Refusal } from "../sim/state";
+import {
+  type BattleAct,
+  type Boat,
+  type Captain,
+  isHeld,
+  type Refusal,
+  type TaleId,
+} from "../sim/state";
 import { islandById } from "../sim/world";
 import {
   answerTo,
@@ -75,6 +82,7 @@ import {
   standUp,
 } from "./replay";
 import { lenderOn } from "./ships";
+import type { Told } from "./tales";
 import {
   gaveInLine,
   gossipLine,
@@ -169,6 +177,8 @@ export class Session {
   point: { islands: readonly number[]; left: number } | null = null;
   /** The last thing said while a dialog or a fight was open. It is shown there, not behind it. */
   aside: string | null = null;
+  /** What came of the last choice on a card, until the player has read it and put the card away. */
+  told: Told | null = null;
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
   scene: Scene | null = null;
   /** What has happened in the fight but hasn't been shown yet. */
@@ -232,7 +242,18 @@ export class Session {
 
   /** Whether something is open over the sea that has its own place for words. */
   get #busy(): boolean {
-    return this.held || this.scene !== null || isHeld(this.game);
+    return this.held || this.scene !== null || this.told !== null || isHeld(this.game);
+  }
+
+  /** What the card that is up is about, answered or not, if there is one. */
+  get card(): TaleId | null {
+    return this.game.tale?.id ?? this.told?.id ?? null;
+  }
+
+  /** Put the card away, once it has been answered and read. */
+  closeCard(): void {
+    this.told = null;
+    this.aside = null;
   }
 
   /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
@@ -527,7 +548,11 @@ export class Session {
       }
       // A card says it all itself.
       case "tale":
+        this.#meet();
+        break;
       case "told":
+        this.told = event;
+        this.aside = null;
         break;
       case "hazard-seen":
       case "hazard":

@@ -176,6 +176,7 @@ const DEED_OF: Partial<Record<Command["type"], DeedId>> = {
   sell: "trade",
   demand: "boats",
   attack: "boats",
+  choose: "chosen",
 };
 
 /** What the player did, for somebody whose opinion has just moved. Orders in a fight can be about either. */

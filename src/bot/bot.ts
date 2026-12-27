@@ -1,5 +1,6 @@
 import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
+import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
 import { type Command, type Game, newGame, step } from "../sim/game";
@@ -7,7 +8,8 @@ import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
 import { atHome, isFitted, owned, repairCost } from "../sim/port";
 import { moodOf, type Site, siteInReach } from "../sim/sites";
-import { isHeld } from "../sim/state";
+import { isHeld, type TaleId } from "../sim/state";
+import { wayOut } from "../sim/tales";
 import { atCoast, coastRadius, islandById } from "../sim/world";
 import { deal, flee, type Hunter, hunt, newHunter } from "./hunt";
 
@@ -105,6 +107,13 @@ function nextJob(game: Game, plan: RecipeId[]): RecipeId | null {
   return null;
 }
 
+/** Leave a card alone: what they give isn't what is being measured, and a person can say no as well. */
+export function walkOn(id: TaleId): Command {
+  const choice = wayOut(TALES[id]);
+  if (choice === null) throw new Error(`there is no way out of ${id}`);
+  return { type: "choose", choice };
+}
+
 /** Where to anchor to reach a site: a little off its stretch of coast. */
 export function anchorage(game: Game, site: Site): Vec {
   if (site.island === null) return site;
@@ -188,6 +197,7 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
 }
 
 export function think(game: Game, bot: Bot): Command[] {
+  if (game.tale) return [walkOn(game.tale.id)];
   const armed = isFitted(game, "muskets");
   const urgent = deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;

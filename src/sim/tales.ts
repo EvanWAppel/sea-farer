@@ -1,11 +1,141 @@
-import { type Game, type GameEvent, refuse } from "./state";
+import { GOOD_IDS, type Goods } from "../content/goods";
+import { POWER_IDS } from "../content/powers";
+import { type Outcome, TALE_LEAVES, TALES, type Tale, type TaleChoice } from "../content/tales";
+import { HULL, RIG } from "../content/tuning";
+import { sway } from "./captains";
+import { roomFor } from "./cargo";
+import { dismay, please } from "./dealings";
+import { mostHands } from "./fittings";
+import { landmarkHere, tellLandmark } from "./landmarks";
+import { spareHands } from "./people";
+import { canAfford, pay } from "./port";
+import { next } from "./rng";
+import { unearth } from "./sites";
+import { type Came, type Game, type GameEvent, type Refusal, refuse, type TaleId } from "./state";
+import { takeOn } from "./trades";
+
+/**
+ * Cards with a choice on them. What a card is and does is here, and is the same whatever it is about.
+ * When one comes up, and what becomes of it afterwards, is for whatever it is about to say.
+ */
 
 /** Put a card up, if the player has come to where one is. */
-export function passTales(_game: Game): GameEvent[] {
-  return [];
+export function passTales(game: Game): GameEvent[] {
+  const id = landmarkHere(game);
+  return id ? show(game, id) : [];
+}
+
+function show(game: Game, id: TaleId): GameEvent[] {
+  game.tale = { id };
+  return [{ type: "tale", id }];
+}
+
+/** Why a choice can't be made, or null if it can. */
+export function barToChoose(game: Game, { costs }: TaleChoice): Refusal | null {
+  if (game.coin < (costs?.coin ?? 0)) return "no-coin";
+  return canAfford(game, costs?.goods ?? {}) ? null : "short";
+}
+
+/** The choice that does nothing at all, which is always safe to make. Null if a card has none. */
+export function wayOut({ choices }: Tale): number | null {
+  const at = choices.findIndex(({ costs, gives, or }) => !costs && !gives && !or);
+  return at < 0 ? null : at;
 }
 
 /** Answer the card that is up. */
-export function choose(_game: Game, _choice: number): GameEvent[] {
-  return refuse("not-now");
+export function choose(game: Game, choice: number): GameEvent[] {
+  const { tale } = game;
+  const chosen = tale && TALES[tale.id].choices[choice];
+  if (!tale || !chosen) return refuse("not-now");
+  const bar = barToChoose(game, chosen);
+  if (bar) return refuse(bar);
+  pay(game, chosen.costs?.goods ?? {});
+  game.coin -= chosen.costs?.coin ?? 0;
+  const other = chosen.or !== undefined && next(game.rng) < chosen.or.chance;
+  const { came, events } = undergo(game, (other ? chosen.or?.gives : chosen.gives) ?? {});
+  game.tale = null;
+  tellLandmark(game.world, tale.id);
+  return [{ type: "told", id: tale.id, choice, other, came }, ...events];
+}
+
+/** Add to a value, no farther than `most`. A loss stops at `least`, and there is none from below that. */
+function shift(value: number, by: number, least: number, most: number): number {
+  return by < 0 ? Math.min(value, Math.max(least, value + by)) : Math.min(most, value + by);
+}
+
+/** Do everything an outcome says, as far as it can be done, and say how far that was. */
+function undergo(game: Game, outcome: Outcome): { came: Came; events: GameEvent[] } {
+  const { ship } = game;
+  const { hull = 0, rig = 0, hands = 0, coin = 0, view = {}, loyalty = 0 } = outcome;
+  const was = { hull: ship.hull, rig: ship.rig, hands: ship.hands, coin: game.coin };
+  ship.hull = shift(ship.hull, hull, TALE_LEAVES.hull, HULL.max);
+  ship.rig = shift(ship.rig, rig, TALE_LEAVES.rig, RIG.max);
+  // Nobody with a name is lost to a card, nor the last one aboard.
+  ship.hands = shift(ship.hands, hands, ship.hands - spareHands(game), mostHands(ship));
+  game.coin = Math.max(0, game.coin + coin);
+  const joined = ship.hands - was.hands;
+  const came: Came = {
+    ...stow(game, outcome.goods ?? {}),
+    unberthed: Math.max(0, hands - joined),
+    coin: game.coin - was.coin,
+    hull: ship.hull - was.hull,
+    rig: ship.rig - was.rig,
+    hands: joined,
+    view: impress(game, view),
+    loyalty: game.captains.length > 0 ? loyalty : 0,
+  };
+  const events = game.captains.flatMap((c) =>
+    loyalty === 0 ? [] : sway(c, shift(c.loyalty, loyalty, TALE_LEAVES.loyalty, 100) - c.loyalty),
+  );
+  if (outcome.trade) {
+    const taken = takeOn(game, outcome.trade);
+    came.trade = taken.length > 0 ? outcome.trade : null;
+    events.push(...taken);
+  }
+  if (outcome.gadget) {
+    const found = unearth(game);
+    came.gadget = found.flatMap((e) => (e.type === "found-gadget" ? [e.gear] : []))[0] ?? null;
+    events.push(...found);
+  }
+  if (outcome.charts) came.charts = chart(game);
+  return { came, events };
+}
+
+/** Take goods aboard as far as there is room, or lose them as far as there are any. */
+function stow(game: Game, goods: Partial<Goods>): Pick<Came, "goods" | "left"> {
+  const moved: Partial<Goods> = {};
+  const left: Partial<Goods> = {};
+  const { hold } = game.ship;
+  for (const good of GOOD_IDS) {
+    const wanted = goods[good] ?? 0;
+    const by = wanted < 0 ? -Math.min(hold[good], -wanted) : Math.min(wanted, roomFor(game, good));
+    hold[good] += by;
+    if (by !== 0) moved[good] = by;
+    if (wanted > by) left[good] = wanted - Math.max(0, by);
+  }
+  return { goods: moved, left };
+}
+
+/** Change what the powers think. One with nothing left has nobody to think it. */
+function impress(game: Game, view: NonNullable<Outcome["view"]>): Came["view"] {
+  const said: Came["view"] = {};
+  if (view.all) {
+    dismay(game, -view.all);
+    said.all = view.all;
+  }
+  for (const id of POWER_IDS) {
+    const by = view[id];
+    if (!by || !game.domains.some((d) => d.by === id)) continue;
+    please(game, id, by);
+    said[id] = by;
+  }
+  return said;
+}
+
+/** Put all there is in these waters on the chart, and count the islands. */
+function chart({ world, region }: Game): number {
+  const fresh = world.islands.filter((i) => i.region === region && !i.seen);
+  for (const island of fresh) island.seen = true;
+  for (const site of world.sites) if (site.region === region) site.known = true;
+  return fresh.length;
 }

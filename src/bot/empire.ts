@@ -24,7 +24,7 @@ import { appetiteOf } from "../sim/stability";
 import { boatById, type Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { coastRadius, type Island } from "../sim/world";
-import { anchorage, nearest, newBot, offCoast, safe, think, toGather } from "./bot";
+import { anchorage, nearest, newBot, offCoast, safe, think, toGather, walkOn } from "./bot";
 import { command, pantry } from "./captains";
 import { deal, flee } from "./hunt";
 import {
@@ -99,6 +99,7 @@ export function hear(me: Landlord, events: readonly GameEvent[]): void {
 
 /** The orders for now. */
 export function rule(game: Game, me: Landlord): Command[] {
+  if (game.tale) return [walkOn(game.tale.id)];
   if (me.armer.plan.length > 0) {
     if (!isFitted(game, "muskets")) return think(game, me.armer);
     me.armer.plan = [];

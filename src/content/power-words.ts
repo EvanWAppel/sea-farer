@@ -173,6 +173,7 @@ export const DEEDS = {
   breach: "An agreement you broke",
   declared: "War, which you declared",
   squeezed: "Being made to pay you",
+  chosen: "Something you were seen to do",
   refused: "What you told their envoy",
   ignored: "What you didn't tell their envoy",
   unpaid: "Tribute you didn't pay",
