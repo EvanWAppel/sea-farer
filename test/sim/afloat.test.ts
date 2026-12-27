@@ -274,6 +274,27 @@ describe("a trader under a flag", () => {
     expect(swap()).toMatchObject([{ type: "bought", good: "metal", amount: 1 }]);
   });
 
+  it("costs nothing in a war, or on its way to take an island of yours", () => {
+    const { game, boat } = outWith("trader", 150);
+    expect(offenceOf(game, boat, "attacked")).toBe(OPINION.attacked);
+    const mine = game.world.islands.find((i) => !game.domains.some((d) => d.island === i.id));
+    const holding = hold(game, mine?.id ?? -1);
+    const { terms, seat } = powerOf(game, "bureau");
+    const bound = { by: "bureau", from: seat ?? -1, to: holding.island, strength: 5 } as const;
+    const fleet = afloat(game, { ...bound, why: "attack" });
+    boat.fleet = fleet.id;
+    expect(offenceOf(game, boat, "attacked")).toBe(0);
+    meet(game, boat);
+    const before = powerOf(game, "bureau").view;
+    Object.assign(game.ship, { gear: ["muskets"], hands: 5 });
+    expect(ofType(step(game, [{ type: "attack" }]), "battle-joined")).toHaveLength(1);
+    expect(powerOf(game, "bureau").view).toBeCloseTo(before, 1);
+    fleet.why = "trade";
+    expect(offenceOf(game, boat, "attacked")).toBe(OPINION.attacked);
+    terms.kind = "war";
+    expect(offenceOf(game, boat, "attacked")).toBe(0);
+  });
+
   it("costs its power's good opinion to rob or attack, and says how much first", () => {
     for (const how of ["robbed", "attacked"] as const) {
       const { game, boat } = outWith("trader", 150, {}, { hands: 1, gear: [], kind: "skiff" });
@@ -288,10 +309,12 @@ describe("a trader under a flag", () => {
         did = events.some((e) => e.type === "gave-in" || e.type === "battle-joined");
       }
       expect(did).toBe(true);
-      expect(offenceOf(boat, how)).toBe(OPINION[how]);
+      expect(offenceOf(game, boat, how)).toBe(OPINION[how]);
       const lost = game.powers.map((p, i) => (views[i] as number) - p.view);
       expect(lost[POWER_IDS.indexOf("bureau")]).toBeCloseTo(OPINION[how]);
-      expect(offenceOf({}, how)).toBe(0);
+      const plain = structuredClone(boat);
+      delete plain.flag;
+      expect(offenceOf(game, plain, how)).toBe(0);
     }
   });
 });

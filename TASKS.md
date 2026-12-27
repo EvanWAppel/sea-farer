@@ -129,10 +129,10 @@ New:
 - [x] T-601 Four factions with territory, stores and fleets
 - [x] T-602 Faction decisions: expand, defend, trade, fight, prey on the weak
 - [x] T-603 Attitudes, treaties, tribute and war
-- [ ] T-604 Prices that differ by port and respond to events
+- [x] T-604 Prices that differ by port and respond to events
 - [x] T-605 Attacks on your holdings, with time to respond
 - [x] T-606 Bot: whole-planet runs; no faction always wins and none always collapses
-- [ ] T-607 Measure frame time with a full sea; over 8 ms reopens D-004 (Canvas 2D)
+- [x] T-607 Measure frame time with a full sea; over 8 ms reopens D-004 (Canvas 2D)
 - [ ] T-608 Evan's playtest and edit of faction voices
 
 ## M7 · Captains

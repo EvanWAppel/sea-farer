@@ -6,7 +6,9 @@ import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
 import { offend } from "./dealings";
 import { dist } from "./geometry";
+import { holdingOn } from "./holdings";
 import { inPort } from "./port";
+import { powerOf } from "./powers";
 import { next, pick } from "./rng";
 import {
   type Boat,
@@ -38,9 +40,21 @@ export function hail(game: Game, id: number): GameEvent[] {
   return [];
 }
 
-/** What attacking a boat would cost, or robbing it, in the opinion of the power it sails for. */
-export const offenceOf = ({ flag }: Pick<Boat, "flag">, how: "attacked" | "robbed"): number =>
-  flag ? OPINION[how] : 0;
+/**
+ * What attacking a boat would cost, or robbing it, in the opinion of the power it sails for. Nothing in
+ * a war, or if it is on its way to take an island of the player's: they can't have expected better.
+ */
+export function offenceOf(game: Game, boat: Boat, how: "attacked" | "robbed"): number {
+  if (!boat.flag || powerOf(game, boat.flag).terms.kind === "war") return 0;
+  const fleet = game.fleets.find((f) => f.id === boat.fleet);
+  return fleet?.why === "attack" && holdingOn(game, fleet.to) ? 0 : OPINION[how];
+}
+
+/** Hold it against the player, if there is anything to hold. */
+function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
+  const by = offenceOf(game, boat, how);
+  if (boat.flag && by > 0) offend(game, boat.flag, by);
+}
 
 /** Hear of somewhere new, or what they are paying somewhere, or failing that, hear something. */
 export function talk(game: Game): GameEvent[] {
@@ -104,7 +118,7 @@ export function demand(game: Game): GameEvent[] {
   const { coin } = boat;
   game.coin += coin;
   boat.coin = 0;
-  if (boat.flag) offend(game, boat.flag, OPINION.robbed);
+  affront(game, boat, "robbed");
   end(game, boat);
   scatter(game);
   boat.mood = "fleeing";
@@ -169,7 +183,7 @@ export function attack(game: Game): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   if (!isArmed(game.ship)) return refuse("unarmed");
   const boat = boatById(game, game.meeting.boat);
-  if (boat.flag) offend(game, boat.flag, OPINION.attacked);
+  affront(game, boat, "attacked");
   end(game, boat);
   scatter(game);
   return startBattle(game, boat.id, "you");
