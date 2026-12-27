@@ -239,6 +239,8 @@ export function build(game: Game, building: BuildingId): GameEvent[] {
     holding.buildings.includes(building) ||
     (building === "harbour" && portOn(game, holding.island) !== null);
   if (has) return refuse("built");
+  // Nothing could be launched from it, nor kept there.
+  if (building === "yard" && !depotOn(game, holding.island)?.harbour) return refuse("no-harbour");
   if (holding.building) return refuse("busy");
   const { needs, days } = BUILDINGS[building];
   if (!canAfford(game, needs)) return refuse("short");

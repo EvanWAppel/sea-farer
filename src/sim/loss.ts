@@ -1,6 +1,8 @@
 import { START } from "../content/tuning";
 import { newShip } from "./berth";
+import { newName } from "./boats";
 import { dist } from "./geometry";
+import { seedRng } from "./rng";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
@@ -20,6 +22,8 @@ function nearestPort({ world, home, ship, holdings }: Game): Island {
 export function loseShip(game: Game): void {
   game.losses++;
   game.ship = newShip(game.world, nearestPort(game), secondsOf(game), START.washedUp);
+  // The old name went down with it.
+  game.called = newName(game, seedRng(`ship:${game.seed}:${game.losses}`));
   game.work = null;
   game.trades = [];
   game.people = [];

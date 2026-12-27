@@ -390,6 +390,18 @@ describe("dismissing somebody", () => {
     expect([game.people, game.ship.hands, game.coin]).toEqual([[], 2, 0]);
   });
 
+  it("puts ashore a hand without a name just as well, but never one with", () => {
+    const { game } = gameInPort();
+    game.people = [someone("cook", { owed: 5 })];
+    Object.assign(game.ship, { hands: 3 });
+    game.coin = 20;
+    const go = (g: Game) => obey(g, { type: "dismiss", role: null });
+    expect([go(game), go(game)]).toEqual([[], []]);
+    expect([game.people.length, game.ship.hands, game.coin]).toEqual([1, 1, 20]);
+    expectRefusal(game, go, "no-hands");
+    expectRefusal(crewed([]), go, "not-in-port");
+  });
+
   it("needs a port, and somebody left aboard", () => {
     expectRefusal(crewed([someone("cook")]), (g) => dismiss(g, "cook"), "not-in-port");
     const { game } = gameInPort();

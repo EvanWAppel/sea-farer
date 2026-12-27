@@ -282,7 +282,8 @@ export type Command =
   /** At a port with somebody looking for a berth. */
   | { type: "sign-on" }
   /** In any port. */
-  | { type: "dismiss"; role: RoleId }
+  /** Somebody with a name, or without a role, one of the other hands. */
+  | { type: "dismiss"; role: RoleId | null }
   /** From anywhere. */
   | { type: "abandon"; island: number };
 
@@ -313,6 +314,7 @@ export type Refusal =
   | "too-small"
   | "no-slot"
   | "no-yard"
+  | "no-harbour"
   | "too-heavy";
 
 export type Mood = 0 | 1 | 2;

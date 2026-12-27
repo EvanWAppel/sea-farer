@@ -271,6 +271,7 @@ export const REFUSED = {
   "no-room": "There is no more room for it ashore.",
   "too-small": "This hull is too small for one. It has offered to try.",
   "no-slot": "There is nowhere left to put it. Take something off first.",
+  "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
   "no-yard": "That needs a shipyard, and more slope than there is here.",
   "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",
 } as const;

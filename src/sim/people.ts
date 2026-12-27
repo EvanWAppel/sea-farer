@@ -55,8 +55,13 @@ export function signOn(game: Game): GameEvent[] {
 }
 
 /** Put somebody ashore, with what they are owed if there is the coin for it. */
-export function dismiss(game: Game, role: RoleId): GameEvent[] {
+export function dismiss(game: Game, role: RoleId | null): GameEvent[] {
   if (!inPort(game)) return refuse("not-in-port");
+  if (role === null) {
+    if (spareHands(game) < 1) return refuse("no-hands");
+    game.ship.hands--;
+    return [];
+  }
   const person = game.people.find((p) => p.role === role);
   // Already gone: a second click can land before the screen catches up.
   if (!person) return [];
