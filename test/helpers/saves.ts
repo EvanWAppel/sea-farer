@@ -1,5 +1,5 @@
 import { type Game, newGame } from "../../src/sim/game";
-import type { Battle, Boat, Fighter } from "../../src/sim/state";
+import { type Battle, type Boat, type Fighter, ticksIn } from "../../src/sim/state";
 import { anchorAt, siteOf } from "./game";
 import { emptyIslands, hold } from "./holdings";
 
@@ -38,6 +38,9 @@ export function richGame(): Game {
     visited: 7000,
     stability: 31.5,
     stage: "raids",
+    warned: 6000,
+    saidHungry: true,
+    quiet: 9000 + ticksIn(1),
     garrison: 4,
     buildings: ["workshop", "fort"],
     building: { id: "hall", ready: 12_000 },

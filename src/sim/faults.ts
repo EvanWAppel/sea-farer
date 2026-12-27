@@ -8,7 +8,14 @@ import {
   type Recipe,
   type RecipeId,
 } from "../content/goods";
-import { BUILDING_IDS, BUILDINGS, type BuildingId, RAIDS, STAGES } from "../content/holdings";
+import {
+  BUILDING_IDS,
+  BUILDINGS,
+  type BuildingId,
+  RAIDS,
+  STABILITY,
+  STAGES,
+} from "../content/holdings";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { SITE_KIND_IDS } from "../content/sites";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
@@ -123,14 +130,17 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
 function faultInHolding(holding: Rec, now: number): Fault {
   const { stability, buildings, building, job, raid } = holding;
   if (!oneOf(holding.how, ["agreement", "outpost", "force"])) return "origins";
-  if (!count(holding.since, now) || !count(holding.visited, now)) return "dates";
+  if (![holding.since, holding.visited, holding.warned].every((t) => count(t, now))) return "dates";
+  if (!soon(holding.quiet, now, STABILITY.nags)) return "dates";
   // The rest after a raid can be counted from when one that has yet to land does.
   const [, warning] = RAIDS.warning;
   if (!soon(holding.rested, now, warning + RAIDS.rest)) return "dates";
   if (!goods(holding.stores)) return "stores";
-  if (!upTo(stability, 100) || stability === 0 || !oneOf(holding.stage, STAGES)) return "stability";
+  // The stage can be behind, and it can be at 0 for a while: it isn't lost until fairly warned.
+  if (!upTo(stability, STABILITY.max) || !oneOf(holding.stage, STAGES)) return "stability";
   if (!count(holding.garrison, HEAPS)) return "garrison";
-  if (!share(holding.meal) || !share(holding.making)) return "supplies";
+  if (!share(holding.meal) || !share(holding.making) || !flag(holding.saidHungry))
+    return "supplies";
   if (!distinct(buildings, BUILDING_IDS)) return "buildings";
   const okBuilding = (b: unknown) =>
     isRecord(b) &&

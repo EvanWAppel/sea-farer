@@ -4,7 +4,7 @@ import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
-import { depotHere, inReach, shelve } from "./holdings";
+import { depotHere, inReach, shelve, unload } from "./holdings";
 import type { Port } from "./market";
 import { type Game, type GameEvent, refuse, ticksIn } from "./state";
 import { endTrade } from "./trades";
@@ -95,18 +95,12 @@ export function collect(game: Game): GameEvent[] {
   const depot = depotHere(game);
   if (!depot?.job || game.tick < depot.job.ready) return [];
   const { job } = depot;
+  const place = depot.holding ?? game;
   const { makes }: Recipe = RECIPES[job.recipe];
   if ("gear" in makes) {
     if (!isFitted(game, job.recipe)) game.ship.gear.push(makes.gear);
-  } else {
-    const made = job.left ?? makes.amount;
-    const left = made - shelve(depot, makes.good, made);
-    if (left > 0) {
-      job.left = left;
-      return [];
-    }
-  }
-  (depot.holding ?? game).job = null;
+    place.job = null;
+  } else if (!unload(place, depot.room)) return [];
   return [{ type: "job-done", recipe: job.recipe }];
 }
 

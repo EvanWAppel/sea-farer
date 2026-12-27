@@ -1,7 +1,9 @@
+import { BONUSES } from "../content/holdings";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { DISC, ISLANDS, SIGHT, SITES, TICKS_PER_SECOND, UNEASE, WORK } from "../content/tuning";
 import { roomFor } from "./cargo";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { bonusOf, controlled } from "./regions";
 import { int, next, pick, type Rng } from "./rng";
 import { type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsOf, strike } from "./trades";
@@ -178,13 +180,17 @@ function notice(game: Game, site: Site): GameEvent[] {
 
 /** What happens to every site over a stretch of time: regrowing, calming down, reopening. */
 export function passSites(game: Game, days: number): void {
+  const ours = controlled(game);
   for (const site of game.world.sites) {
     if (site.shutUntil !== null && game.tick >= site.shutUntil) {
       site.shutUntil = null;
       site.unease = 0;
     }
-    if (site.stock < site.max)
-      site.stock = Math.min(site.max, site.stock + (site.max * days) / SITES.recovers);
+    if (site.stock < site.max) {
+      const eager = ours[site.region] && bonusOf(site.region) === "growth";
+      const grown = (site.max * days * (eager ? BONUSES.growth.recovers : 1)) / SITES.recovers;
+      site.stock = Math.min(site.max, site.stock + grown);
+    }
     // Waiting beside it is not leaving it alone.
     if (site.unease > 0 && dist(site, game.ship) > SITES.reach)
       site.unease = Math.max(0, site.unease - days / UNEASE.calms);

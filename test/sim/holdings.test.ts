@@ -1,16 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { GOOD_IDS, type Good } from "../../src/content/goods";
 import {
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
   CLAIM,
+  REGION,
   STABILITY,
   SUPPLY,
 } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { noGoods } from "../../src/sim/cargo";
-import { type Command, type Game, newGame, obey } from "../../src/sim/game";
+import { type Command, type Game, type GameEvent, newGame, obey } from "../../src/sim/game";
 import {
   askingPrice,
   claimsHere,
@@ -19,7 +20,7 @@ import {
   shelve,
   takeIsland,
 } from "../../src/sim/holdings";
-import { ticksIn } from "../../src/sim/state";
+import { type Holding, ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, anchorHome, gameAt } from "../helpers/game";
 import {
@@ -30,13 +31,6 @@ import {
   hold,
 } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
-
-// Region control is its own rule, tested with it. Here, three islands in a region are a region.
-vi.mock("../../src/sim/regions", async (original) => ({
-  ...(await original<typeof import("../../src/sim/regions")>()),
-  controls: ({ holdings, world }: Game, region: number) =>
-    holdings.filter((h) => islandById(world, h.island).region === region).length >= 3,
-}));
 
 const refused = (why: string) => ({ type: "refused", why });
 const agree: Command = { type: "claim", how: "agreement" };
@@ -269,12 +263,15 @@ describe("an outpost", () => {
         job: null,
         stability: STABILITY.start.outpost,
         stage: "calm",
+        warned: 900,
         garrison: CLAIM.hands,
         buildings: [],
         building: null,
         visited: 900,
         meal: 0,
         making: 0,
+        saidHungry: false,
+        quiet: 0,
         raid: null,
         rested: 900,
       },
@@ -339,23 +336,49 @@ describe("taking an island", () => {
       expect(() => takeIsland(game, id, "force")).toThrow();
   });
 
+  /** Take four islands in a region and let them go again: what was said each time, after the first thing. */
+  const takeAndLeave = (game: Game, region: number) => {
+    const four = emptyIslands(game)
+      .filter((i) => i.region === region)
+      .slice(0, 4);
+    const say = (events: GameEvent[]) => events.slice(1);
+    return {
+      won: four.map((i) => say(takeIsland(game, i.id, "force"))),
+      lost: four.map((i) => say(obey(game, { type: "abandon", island: i.id }))),
+    };
+  };
+
   it("says when it wins a region, once, and letting go says when it loses it", () => {
-    const { game, island } = gameByEmptyIsland();
-    const { region } = island;
-    const there = emptyIslands(game).filter((i) => i.region === region);
-    const won = there.slice(0, 4).map((i) => takeIsland(game, i.id, "outpost"));
-    expect(won.map((events) => events.slice(1))).toEqual([
-      [],
-      [],
-      [{ type: "region-won", region }],
-      [],
-    ]);
-    const lost = there.slice(0, 3).map((i) => obey(game, { type: "abandon", island: i.id }));
-    expect(lost.map((events) => events.slice(1))).toEqual([
-      [],
-      [{ type: "region-lost", region }],
-      [],
-    ]);
+    const game = newGame("borders");
+    const home = islandById(game.world, game.home).region;
+    const region = emptyIslands(game).find((i) => i.region !== home)?.region ?? -1;
+    const won = [{ type: "region-won", region }];
+    const lost = [{ type: "region-lost", region }];
+    expect(REGION.hold).toBe(3);
+    expect(takeAndLeave(game, region)).toEqual({
+      won: [[], [], won, []],
+      lost: [[], lost, [], []],
+    });
+  });
+
+  it("counts home toward its own region", () => {
+    const game = newGame("borders");
+    const { region } = islandById(game.world, game.home);
+    const won = [{ type: "region-won", region }];
+    const lost = [{ type: "region-lost", region }];
+    expect(takeAndLeave(game, region)).toEqual({
+      won: [[], won, [], []],
+      lost: [[], [], lost, []],
+    });
+  });
+
+  it("wins nothing by letting go of an island in unrest, which counted for nothing", () => {
+    const game = newGame("borders");
+    const { region } = islandById(game.world, game.home);
+    const [a, b, c] = emptyIslands(game).filter((i) => i.region === region);
+    for (const i of [a, b, c]) takeIsland(game, i?.id ?? -1, "outpost");
+    (game.holdings[0] as Holding).stage = "unrest";
+    expect(obey(game, { type: "abandon", island: a?.id ?? -1 })).toHaveLength(1);
   });
 });
 
@@ -363,7 +386,7 @@ describe("letting an island go", () => {
   it("works from anywhere, and leaves behind what is there", () => {
     const { game, island, holding } = gameAtHolding({ garrison: 2 });
     holding.stores.ore = 9;
-    const kept = hold(game, emptyIslands(game)[1]?.id ?? -1);
+    const kept = hold(game, emptyIslands(game).at(-1)?.id ?? -1);
     anchorHome(game);
     const { stores, ship } = structuredClone(game);
     expect(obey(game, { type: "abandon", island: island.id })).toEqual([

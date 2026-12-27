@@ -63,6 +63,8 @@ export interface Holding {
   /** From 100 down to 0, when it stops being yours. */
   stability: number;
   stage: Stage;
+  /** The tick it last entered a worse stage, or was taken. The next one waits a while after this. */
+  warned: number;
   /** Hands stationed there. */
   garrison: number;
   buildings: BuildingId[];
@@ -72,6 +74,9 @@ export interface Holding {
   /** How far through its next provision it is, and how far along the next thing it makes (0 to 1). */
   meal: number;
   making: number;
+  /** Whether the present hunger has been announced, and the tick before which no other will be. */
+  saidHungry: boolean;
+  quiet: number;
   /** Raiders known to be on their way: when they land and how strong they are. */
   raid: { lands: number; strength: number } | null;
   /** The tick before which nobody will try again. */

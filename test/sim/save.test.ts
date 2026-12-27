@@ -112,6 +112,18 @@ describe("a rich game", () => {
     expect(parseSave(writeSave(game))).toEqual(game);
   });
 
+  it("may hold an island whose stage is behind its stability, or that is at nothing", () => {
+    const game = richGame();
+    const [held] = game.holdings;
+    for (const some of [
+      { stability: 0, stage: "raids" },
+      { stability: 90, stage: "unrest" },
+    ] as const) {
+      Object.assign(held ?? {}, some);
+      expect(parseSave(writeSave(game))).toEqual(game);
+    }
+  });
+
   it("carries on exactly as it would have", () => {
     const a = richGame();
     a.boats = [];
@@ -209,13 +221,19 @@ const AT_SEA: Damage[] = [
   ["a holding's dates", (g) => (g.holdings[0].since = -1)],
   ["a holding's dates", (g) => (g.holdings[0].visited = g.tick + 1)],
   ["a holding's dates", (g) => delete g.holdings[0].visited],
+  ["a holding's dates", (g) => delete g.holdings[0].warned],
+  ["a holding's dates", (g) => (g.holdings[0].warned = g.tick + 1)],
+  ["a holding's dates", (g) => delete g.holdings[0].quiet],
+  ["a holding's dates", (g) => (g.holdings[0].quiet = g.tick + 2 * DAY + 1)],
+  ["a holding's supplies", (g) => delete g.holdings[0].saidHungry],
+  ["a holding's supplies", (g) => (g.holdings[0].saidHungry = 1)],
   ["a holding's dates", (g) => (g.holdings[0].rested = null)],
   ["a holding's dates", (g) => (g.holdings[0].rested = g.tick + 30 * DAY)],
   ["a holding's stores", (g) => delete g.holdings[0].stores],
   ["a holding's stores", (g) => (g.holdings[0].stores.ore = -1)],
   ["a holding's stores", (g) => (g.holdings[0].stores.ore = 0.5)],
   ["a holding's stores", (g) => (g.holdings[0].stores.cheese = 1)],
-  ["a holding's stability", (g) => (g.holdings[0].stability = 0)],
+  ["a holding's stability", (g) => (g.holdings[0].stability = -0.1)],
   ["a holding's stability", (g) => (g.holdings[0].stability = 100.5)],
   ["a holding's stability", (g) => (g.holdings[0].stability = null)],
   ["a holding's stability", (g) => (g.holdings[0].stage = "sulking")],

@@ -1,9 +1,9 @@
 import { GOOD_IDS } from "../../src/content/goods";
-import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import type { Holding } from "../../src/sim/state";
 import { type Island, islandById } from "../../src/sim/world";
 import { anchorBy } from "./game";
+import { hold as holdAny } from "./upkeep";
 
 /** Islands nobody has a harbour on, outside the hub, nearest the start of the list first. */
 export function emptyIslands(game: Game): Island[] {
@@ -17,28 +17,8 @@ export function emptyIslands(game: Game): Island[] {
 }
 
 /** Make an island the player's, as an outpost with one hand and nothing in it. */
-export function hold(game: Game, island: number, more: Partial<Holding> = {}): Holding {
-  const holding: Holding = {
-    island,
-    how: "outpost",
-    since: game.tick,
-    stores: noGoods(),
-    job: null,
-    stability: 65,
-    stage: "calm",
-    garrison: 1,
-    buildings: [],
-    building: null,
-    visited: game.tick,
-    meal: 0,
-    making: 0,
-    raid: null,
-    rested: 0,
-    ...more,
-  };
-  game.holdings.push(holding);
-  return holding;
-}
+export const hold = (game: Game, island: number, more: Partial<Holding> = {}): Holding =>
+  holdAny(game, island, { how: "outpost", stability: 65, garrison: 1, ...more });
 
 /** A new game at anchor beside an island with nothing on it, with an empty hold. */
 export function gameByEmptyIsland(seed = "outpost"): { game: Game; island: Island } {

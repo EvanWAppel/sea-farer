@@ -1,4 +1,4 @@
-import type { Good, Goods } from "../content/goods";
+import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { noGoods } from "./cargo";
@@ -39,6 +39,10 @@ export interface Depot {
   room: number;
 }
 
+/** The most of any one good kept on an island you hold. */
+export const roomAt = ({ buildings }: Pick<Holding, "buildings">): number =>
+  buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room;
+
 /** The depot on an island, wherever the ship is. Null if the island isn't yours. */
 export function depotOn(game: Game, island: number): Depot | null {
   if (island === game.home) {
@@ -56,7 +60,7 @@ export function depotOn(game: Game, island: number): Depot | null {
     workshop: buildings.includes("workshop"),
     job,
     harbour: buildings.includes("harbour") || portOn(game, island) !== null,
-    room: buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room,
+    room: roomAt(holding),
   };
 }
 
@@ -156,12 +160,15 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     job: null,
     stability: STABILITY.start[how],
     stage: stageAt(STABILITY.start[how]),
+    warned: game.tick,
     garrison: how === "outpost" ? CLAIM.hands : 0,
     buildings: [],
     building: null,
     visited: game.tick,
     meal: 0,
     making: 0,
+    saidHungry: false,
+    quiet: 0,
     raid: null,
     rested: game.tick,
   };
@@ -241,7 +248,7 @@ export function abandon(game: Game, island: number): GameEvent[] {
 }
 
 /** Put a good into a depot's stores, or with a minus, take it out. Returns how much moved. */
-export function shelve(depot: Depot, good: Good, amount: number): number {
+export function shelve(depot: Pick<Depot, "stores" | "room">, good: Good, amount: number): number {
   const { stores, room } = depot;
   const n =
     amount > 0
@@ -249,4 +256,20 @@ export function shelve(depot: Depot, good: Good, amount: number): number {
       : Math.max(amount, 0 - stores[good]);
   stores[good] += n;
   return n;
+}
+
+/**
+ * Move the goods a workshop has finished into the stores beside it, at home or on an island you
+ * hold. What there is no room for stays with the job. Returns whether that was all of it.
+ */
+export function unload(place: Pick<Holding, "stores" | "job">, room: number): boolean {
+  const { stores, job } = place;
+  if (!job) throw new Error("no job to unload");
+  const { makes }: Recipe = RECIPES[job.recipe];
+  if (!("good" in makes)) throw new Error(`${job.recipe} makes no goods`);
+  const made = job.left ?? makes.amount;
+  const left = made - shelve({ stores, room }, makes.good, made);
+  // A new job, not the old one changed: a forecast shares the old one with the game.
+  place.job = left > 0 ? { ...job, left } : null;
+  return left === 0;
 }
