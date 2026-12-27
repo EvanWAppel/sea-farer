@@ -114,9 +114,9 @@ export function sendFleet(game: Game, power: Power, orders: Orders): Fleet {
 
 /** Take fleets off the sea. An attack on the player that isn't coming any more is no longer a raid. */
 export function callHome(game: Game, which: (fleet: Fleet) => boolean): void {
-  for (const { by, to, why } of game.fleets.filter(which)) {
+  for (const { to, why } of game.fleets.filter(which)) {
     const holding = why === "attack" ? holdingOn(game, to) : null;
-    if (holding?.raid?.by === by) holding.raid = null;
+    if (holding) holding.raid = null;
   }
   game.fleets = game.fleets.filter((f) => !which(f));
 }

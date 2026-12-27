@@ -1,5 +1,6 @@
 // Balance report: what the four powers make of each planet while the player sits at anchor at home.
-//   pnpm powers [planets=24] [days=300]
+//   pnpm powers [planets=24] [days=300] [name=realm]
+// Another name gives other planets, to see that numbers tuned on some hold on the rest.
 // Only the powers are run, since nothing else touches them. The last lines time them, and the whole game.
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -10,13 +11,13 @@ const outDir = "node_modules/.cache/powers";
 const load = () => import(new URL(`../${outDir}/powers.js`, import.meta.url).href);
 
 if (isMainThread) {
-  const [planets = "24", days = "300"] = process.argv.slice(2);
+  const [planets = "24", days = "300", name = "realm"] = process.argv.slice(2);
   await build({
     logLevel: "error",
     build: { ssr: "src/bot/powers.ts", outDir, emptyOutDir: true },
   });
   const started = performance.now();
-  const seeds = Array.from({ length: Number(planets) }, (_, i) => `realm-${i}`);
+  const seeds = Array.from({ length: Number(planets) }, (_, i) => `${name}-${i}`);
   const crews = Math.min(seeds.length, Math.max(1, Math.min(2, availableParallelism() - 1)));
   const parts = await Promise.all(
     Array.from({ length: crews }, (_, n) => {
@@ -126,16 +127,21 @@ function lead({ islands }, id) {
 async function time(days) {
   const { settled, step, STRIDE, tick } = await load();
   const game = settled("realm-0", days);
-  const ticks = [];
-  const powers = clock(() => {
-    for (let i = 0; i < (10 * 7200) / STRIDE; i++) ticks.push(clock(() => tick(game)));
+  // The same ten days over and over. A tick that is slow every time is slow, and the rest is
+  // whatever else the computer was doing.
+  const runs = Array.from({ length: 5 }, () => {
+    const copy = structuredClone(game);
+    return Array.from({ length: (10 * 7200) / STRIDE }, () => clock(() => tick(copy)));
   });
+  const ticks = runs[0].map((_, i) => Math.min(...runs.map((r) => r[i])));
+  const powers = ticks.reduce((sum, t) => sum + t, 0);
+  const worst = Math.max(...runs.flat());
   const whole = clock(() => {
     for (let i = 0; i < 3 * 7200; i++) step(game, []);
   });
   ticks.sort((a, b) => b - a);
   console.log(
-    `On day ${days}: the powers take ${(powers / 10).toFixed(1)} ms a day, ${ticks[0].toFixed(2)} ms at most in one tick (then ${ticks[1].toFixed(2)}, ${ticks[2].toFixed(2)}). The whole game takes ${(whole / 3).toFixed(0)} ms a day.`,
+    `On day ${days}: the powers take ${(powers / 10).toFixed(1)} ms a day, ${ticks[0].toFixed(2)} ms at most in one tick (then ${ticks[1].toFixed(2)}, ${ticks[2].toFixed(2)}), ${worst.toFixed(2)} with interruptions. The whole game takes ${(whole / 3).toFixed(0)} ms a day.`,
   );
 }
 

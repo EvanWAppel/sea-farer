@@ -9,6 +9,7 @@ import {
   placeOf,
   priceOf,
   sendFleet,
+  usualOn,
   wayTo,
 } from "../../src/sim/fleets";
 import type { Game } from "../../src/sim/game";
@@ -209,6 +210,13 @@ describe("a fleet that lands", () => {
     });
     expect(held).toBeGreaterThan(20);
     expect(fleet.strength).toBe(5);
+  });
+
+  it("leaves no more ashore than the island can keep", () => {
+    const { game, free } = pair();
+    afloat(game, { by: "bureau", why: "settle", to: free, strength: 500 });
+    land(game);
+    expect(domainOn(game, free)?.strength).toBe(usualOn(game, "bureau", free) * REALM.most);
   });
 
   it("goes home if the war is over, or if it is their own by now", () => {

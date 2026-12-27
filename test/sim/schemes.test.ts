@@ -155,6 +155,51 @@ describe("attacking", () => {
     expect(share("salvage")).toBeGreaterThan(share("attendants") + 0.05);
   });
 
+  /** Give a power so many islands far away that one more, if it has no harbour, isn't worth having. */
+  const sated = (game: Game, id: PowerId, times: number) => {
+    const { islands, regions } = game.world;
+    const seat = landOf(game, powerOf(game, id).seat ?? -1);
+    const far = islands.filter((i) => regions[i.region]?.ring !== "hub" && !isPort(game, i.id));
+    far.sort((a, b) => dist(b, seat) - dist(a, seat));
+    for (const i of far.slice(0, times)) give(game, id, i.id, 100);
+  };
+
+  it("is still worth it for a harbour when no other island is", () => {
+    const { game } = alone("attendants");
+    sated(game, "attendants", 35);
+    const all = thoughts(game, "attendants", 200);
+    expect(errands(all, "settle")).toBe(0);
+    expect(errands(all, "attack")).toBeGreaterThan(5);
+  });
+
+  it("is worth it for its own sake in a war, even with too much already", () => {
+    const { game, theirs } = facing("unmoored", "salvage");
+    sated(game, "unmoored", 70);
+    war(game, "unmoored", "salvage");
+    give(game, "salvage", theirs);
+    expect(at(game, "unmoored", theirs).length).toBeGreaterThan(5);
+  });
+
+  it("is more for an enemy's harbour than for a free one just as strong", () => {
+    const { game, seat } = alone("unmoored");
+    const [free, theirs] = islandsWith(game, "middle", true).map((i) => i.id) as [number, number];
+    for (const id of [free, theirs]) Object.assign(landOf(game, id), { x: seat.x, y: seat.y });
+    game.world.ports = game.world.ports.filter((p) => p.island === free || p.island === theirs);
+    give(game, "salvage", theirs, militiaOf(game, free));
+    war(game, "unmoored", "salvage");
+    const often = [theirs, free].map((id) => at(game, "unmoored", id, 1000).length);
+    expect(often[1]).toBeGreaterThan(0);
+    expect(often[0]).toBeGreaterThan((often[1] ?? 0) * 3);
+  });
+
+  it("is never a plain fleet to a harbour of the player's, which is for a raid", () => {
+    const { game } = alone("unmoored");
+    const [first] = thoughts(game, "unmoored").filter((t) => t.fleet?.why === "attack");
+    const port = first?.fleet?.to ?? -1;
+    hold(game, port);
+    expect(at(game, "unmoored", port)).toHaveLength(0);
+  });
+
   it("never takes the last free port near the hub", () => {
     const { game } = alone("unmoored", "inner");
     const ports = islandsWith(game, "inner", true).map((i) => i.id);
@@ -284,6 +329,15 @@ describe("a decision", () => {
     }
   });
 
+  it("is quite often to do nothing, whatever there is to do", () => {
+    const { game } = alone("attendants");
+    const idle = thoughts(game, "attendants").filter(
+      (t) => t.power.coin === 1000 && t.events.length === 0,
+    );
+    expect(idle.length).toBeGreaterThan(20);
+    expect(idle.length).toBeLessThan(200);
+  });
+
   it("sends nobody when everybody is out already", () => {
     const { game, seat } = alone("unmoored");
     const lands = game.tick + ticksIn(1);
@@ -337,6 +391,16 @@ describe("going to war", () => {
     expect(declared(first.game)).toHaveLength(0);
   });
 
+  it("is likelier the worse the opinion, and less likely with a war on already", () => {
+    const often = (view: number, busy = false) => {
+      const game = cross(view);
+      if (busy) war(game, "attendants", "unmoored");
+      return declared(game).length;
+    };
+    expect(often(-95)).toBeGreaterThan(often(-51) * 1.4);
+    expect(often(-95, true)).toBeLessThan(often(-95) * 0.85);
+  });
+
   it("needs less of a reason against the weak, for those who prey", () => {
     expect(warLevel(1, 10, 10)).toBe(RIVALRY.war);
     expect(warLevel(1, 10, 20)).toBe(RIVALRY.war);
@@ -370,6 +434,17 @@ describe("the player's islands", () => {
       expect(wanted(id, "war")).toBe(3);
       expect(wanted(id, "truce") + wanted(id, "pact")).toBe(0);
     }
+  });
+
+  it("are wanted for their own sake in a war, and only then, by a power with too much already", () => {
+    const { game, power } = beside("unmoored");
+    const far = islandsWith(game, "rim", false).filter(
+      (i) => !game.holdings.some((h) => h.island === i.id),
+    );
+    for (const { id } of far.slice(0, 70)) give(game, "unmoored", id);
+    expect(found(game, "unmoored")).toEqual([]);
+    power.terms.kind = "war";
+    expect(found(game, "unmoored")).toHaveLength(3);
   });
 
   it("are left alone until there are enough of them", () => {
