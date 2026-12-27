@@ -1,0 +1,37 @@
+interface Props {
+  name: string;
+  /** What it would do or cost. When it can't be done, why not. */
+  says?: string;
+  /** The key that does the same. */
+  hotkey?: string;
+  can?: boolean;
+  primary?: boolean;
+  first?: boolean;
+  onChoose: () => void;
+}
+
+/**
+ * A button that says what it will do before you press it. One that can't be used stays where the
+ * keyboard can reach it, because the reason is worth reading.
+ */
+export function Choice(props: Props) {
+  const { name, says, hotkey, can = true, primary = false, first = false, onChoose } = props;
+  return (
+    <button
+      type="button"
+      class={`choice${primary ? " primary" : ""}`}
+      aria-disabled={!can}
+      aria-keyshortcuts={hotkey}
+      data-first={first || undefined}
+      onClick={() => {
+        if (can) onChoose();
+      }}
+    >
+      <span>
+        {name}
+        {hotkey && <kbd>{hotkey}</kbd>}
+      </span>
+      {says && <small>{says}</small>}
+    </button>
+  );
+}

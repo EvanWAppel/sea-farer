@@ -1,14 +1,20 @@
+import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, RECIPES } from "../content/goods";
 import { SITE_KINDS } from "../content/sites";
-import { NOTICE, REFUSED } from "../content/text";
+import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
+import { boatsInSight } from "../sim/boats";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
+import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
+import { type BattleNote, type Boat, isHeld } from "../sim/state";
 import { islandById } from "../sim/world";
+import { gossipFor } from "./dealing";
+import { type Scene, sceneOf, showNote } from "./replay";
 import { endingOf } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -30,6 +36,17 @@ export interface Notice {
   left: number;
 }
 
+type Place = Pick<Ship, "x" | "y" | "heading">;
+
+const placeOf = ({ x, y, heading }: Ship): Place => ({ x, y, heading });
+
+/** Part way from one place to another. */
+const between = (from: Place, to: Place, t: number): Place => ({
+  x: from.x + (to.x - from.x) * t,
+  y: from.y + (to.y - from.y) * t,
+  heading: from.heading + wrap(to.heading - from.heading) * t,
+});
+
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
 function isFresh({ stores, ship, job }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
@@ -46,19 +63,35 @@ export class Session {
   wake: Vec[] = [];
   /** The warning to show while the rim is a danger. */
   adrift: string | null = null;
+  /** The last thing said while a dialog or a fight was open. It is shown there, not behind it. */
+  aside: string | null = null;
+  /** The fight as it is shown: behind the real one while the other side's turn plays back. */
+  scene: Scene | null = null;
+  /** What has happened in the fight but hasn't been shown yet. */
+  pending: BattleNote[] = [];
+  /** How the fight ended, once it has, until the player has seen it and moved on. */
+  ended: "lost" | "fled" | "they-fled" | null = null;
   #risk: EdgeRisk = "none";
   #owed = 0;
-  #before: Ship | null = null;
+  #before: Place | null = null;
+  #boatsBefore = new Map<number, Place>();
+  #chasers = new Set<number>();
   #noticeId = 0;
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
     this.order({ type: "rudder", to: 0 });
     if (isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
+    if (game.battle) this.scene = sceneOf(game);
+  }
+
+  /** Whether something is open over the sea that has its own place for words. */
+  get #busy(): boolean {
+    return this.held || this.scene !== null || isHeld(this.game);
   }
 
   frame(realMs: number): void {
-    if (this.paused || this.held) return;
+    if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
     for (const n of this.notices) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
@@ -70,9 +103,11 @@ export class Session {
   }
 
   #tick(): void {
-    this.#before = { ...this.game.ship };
+    this.#before = placeOf(this.game.ship);
+    this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
     for (const event of step(this.game, [])) this.#report(event);
     if (this.game.tick % EDGE_TICKS === 0) this.#watchEdge();
+    this.#watchChasers();
     const { ship } = this.game;
     const last = this.wake.at(-1);
     if (!last || dist(last, ship) > WAKE_GAP) {
@@ -88,6 +123,14 @@ export class Session {
     if (warning && EDGE_RISKS.indexOf(risk) > EDGE_RISKS.indexOf(this.#risk)) this.#alert(warning);
     this.#risk = risk;
     this.adrift = warning;
+  }
+
+  /** Being chased isn't an event, only something that is so. Say it once for each chase. */
+  #watchChasers(): void {
+    const chasing = this.game.boats.filter((b) => b.mood === "chasing");
+    const fresh = chasing.find((b) => !this.#chasers.has(b.id));
+    if (fresh && !isHeld(this.game)) this.#alert(NOTICE.chased(fresh.name));
+    this.#chasers = new Set(chasing.map((b) => b.id));
   }
 
   /** Something that needs the player now: say so, and stop hurrying. */
@@ -113,7 +156,7 @@ export class Session {
         this.#alert(NOTICE.hungry);
         break;
       case "refused":
-        this.notify(REFUSED[event.why]);
+        this.#say(REFUSED[event.why]);
         break;
       case "hold-full":
         this.notify(NOTICE.holdFull);
@@ -141,7 +184,7 @@ export class Session {
         break;
       }
       case "trade-over":
-        this.notify(TRADES[event.trade].farewell, LONG_NOTICE_MS);
+        this.#say(TRADES[event.trade].farewell, LONG_NOTICE_MS);
         break;
       case "job-done":
         this.notify(NOTICE.jobDone(RECIPES[event.recipe].name));
@@ -157,11 +200,113 @@ export class Session {
       }
       case "lost-over-rim":
       case "sunk":
-        this.#before = null;
-        this.wake = [];
-        this.#alert(event.type === "sunk" ? NOTICE.sunk : NOTICE.lost);
+        this.#washUp(event.type === "sunk" ? NOTICE.sunk : NOTICE.lost);
         break;
+      case "bought":
+      case "sold": {
+        const { good, amount, coin } = event;
+        this.#say(MARKET[event.type](amount, GOODS[good].name, coin));
+        break;
+      }
+      case "hailed":
+        // The dialog that opens says who, and what they want.
+        this.speed = 1;
+        this.aside = null;
+        break;
+      case "rumour":
+        this.#say(MEETING.rumour(islandById(this.game.world, event.island).name));
+        break;
+      case "gossip":
+        this.#say(gossipFor(this.game, this.game.meeting?.boat ?? 0));
+        break;
+      case "gave-in":
+        this.#say(event.coin > 0 ? MEETING.gaveIn(event.coin) : MEETING.gaveNothing);
+        break;
+      case "stood-up":
+        this.#say(MEETING.stoodUp);
+        break;
+      case "parted":
+        this.#say(MEETING.parted);
+        break;
+      case "battle-joined":
+        this.speed = 1;
+        this.scene = sceneOf(this.game);
+        this.aside = BATTLE.first[event.first];
+        break;
+      case "battle":
+        this.pending.push(event.note);
+        break;
+      case "battle-over":
+        // A win leads to spoils, which has a dialog of its own.
+        if (event.how !== "won") this.ended = event.how;
+        break;
+      case "spoils":
+        this.#leaveFight();
+        this.notify(SPOILS_WORDS.after[event.choose]);
+        break;
+      // The empire screen gives these their notices (T-406).
+      case "claimed":
+      case "holding-lost":
+      case "stage":
+      case "holding-hungry":
+      case "built":
+      case "made-at":
+      case "raid-coming":
+      case "raid":
+      case "region-won":
+      case "region-lost":
+        break;
+      default: {
+        const unheard: never = event;
+        throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);
+      }
     }
+  }
+
+  /** The old ship is gone, and there is a new one somewhere else. */
+  #washUp(words: (place: string) => string): void {
+    this.#before = null;
+    this.wake = [];
+    const port = atHome(this.game) ? null : portHere(this.game);
+    this.#alert(words(port ? islandById(this.game.world, port.island).name : NOTICE.home));
+  }
+
+  #leaveFight(): void {
+    this.scene = null;
+    this.ended = null;
+    this.aside = null;
+    this.#before = null;
+    this.wake = [];
+  }
+
+  /** Back to sea, once the player has seen how the fight ended. */
+  leaveFight(): void {
+    const lost = this.ended === "lost";
+    this.#leaveFight();
+    if (lost) this.#washUp(NOTICE.beaten);
+  }
+
+  /** Show the next thing that happened in the fight. */
+  showNext(): void {
+    const note = this.pending.shift();
+    if (note && this.scene) showNote(this.scene, note);
+    if (this.pending.length === 0) this.#catchUp();
+  }
+
+  /** Show all the rest at once. */
+  showRest(): void {
+    while (this.pending.length > 0) this.showNext();
+  }
+
+  /** With nothing left to play back, what is shown is what is so. */
+  #catchUp(): void {
+    if (this.scene && this.game.battle) this.scene = sceneOf(this.game, this.scene.log);
+  }
+
+  /** Say something where it will be seen: in whatever is open, or as a notice. */
+  #say(text: string, ms = NOTICE_MS): void {
+    if (this.#busy) this.aside = text;
+    else this.notify(text, ms);
   }
 
   notify(text: string, ms = NOTICE_MS): void {
@@ -171,7 +316,17 @@ export class Session {
 
   /** Orders count at once, even when paused; only time waits. */
   order(command: Command): void {
+    const act = command.type === "battle" ? command.act : null;
+    const fighting = this.scene !== null;
+    if (act) {
+      this.showRest();
+      this.aside = null;
+    }
     for (const event of obey(this.game, command)) this.#report(event);
+    // A new fight's scene already has everything that happened in it.
+    if (!fighting) this.pending = [];
+    // The player's own acts show at once. The other side's turn is played back a note at a time.
+    else if (act && act.do !== "end") this.showRest();
   }
 
   trimSail(by: 1 | -1): void {
@@ -200,14 +355,16 @@ export class Session {
   /** The ship as it should be drawn now, part way between its last two ticks. */
   shipNow(): Ship {
     const { ship } = this.game;
-    const from = this.#before;
-    if (!from) return ship;
+    if (!this.#before) return ship;
+    return { ...ship, ...between(this.#before, ship, this.#owed / TICK_MS) };
+  }
+
+  /** The boats in sight, drawn the same way. */
+  boatsNow(): Boat[] {
     const t = this.#owed / TICK_MS;
-    return {
-      ...ship,
-      x: from.x + (ship.x - from.x) * t,
-      y: from.y + (ship.y - from.y) * t,
-      heading: from.heading + wrap(ship.heading - from.heading) * t,
-    };
+    return boatsInSight(this.game).map((boat) => {
+      const from = this.#boatsBefore.get(boat.id);
+      return from ? { ...boat, ship: { ...boat.ship, ...between(from, boat.ship, t) } } : boat;
+    });
   }
 }

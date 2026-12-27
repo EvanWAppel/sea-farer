@@ -12,14 +12,12 @@ export interface Wind {
 /** Wind at a place and time in game seconds: slow swings laid over each other. */
 export function windAt(pattern: WindPattern, at: Vec, time: number): Wind {
   const days = time / DAY_SECONDS;
-  const [a, b, c, d] = pattern.phases;
-  const wave = (
-    [size, pace, length]: readonly [number, number, number],
-    along: number,
-    phase: number,
-  ) => size * Math.sin(days * pace + along / length + phase);
-  const swing = wave(WIND.swing.wide, at.x, a) + wave(WIND.swing.quick, at.y, b);
-  const gust = 0.5 + wave(WIND.gust.wide, at.y, c) + wave(WIND.gust.quick, at.x, d);
+  const { phases } = pattern;
+  // Every boat asks on every tick, so no unpacking of lists, which is slow.
+  const wave = (w: readonly [number, number, number], along: number, phase: number) =>
+    w[0] * Math.sin(days * w[1] + along / w[2] + phase);
+  const swing = wave(WIND.swing.wide, at.x, phases[0]) + wave(WIND.swing.quick, at.y, phases[1]);
+  const gust = 0.5 + wave(WIND.gust.wide, at.y, phases[2]) + wave(WIND.gust.quick, at.x, phases[3]);
   return { to: pattern.heading + swing, strength: WIND.min + (WIND.max - WIND.min) * gust };
 }
 

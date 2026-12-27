@@ -51,14 +51,19 @@ export const HUD = {
 export const SHIP = {
   title: "Your ship",
   hull: "Hull",
+  sails: "Sails",
   hold: "Hold",
   crew: "Crew",
+  coin: (n: number) => `${n} coin`,
+  short: "short-handed",
+  shortAbout: (needs: number) => `It wants ${needs} hands to sail as it should.`,
   hands: (n: number) => (n === 1 ? "one hand" : `${n} hands`),
   food: "Food",
   foodFor: (days: number) =>
     days < 1 ? "under a day" : days < 2 ? "about a day" : `about ${Math.floor(days)} days`,
   hungry: "None. Everyone is slow about it.",
   muskets: (n: number) => `${n} muskets`,
+  armed: "armed",
   patch: "Patch it",
   patchCost: (n: number) => `${n} timber, boat stopped`,
   drop: (good: string) => `Throw one ${good.toLowerCase()} overboard`,
@@ -70,6 +75,14 @@ export const SHIP = {
     [35, "Sprung a plank"],
     [15, "Holed: taking on water"],
     [0, "Mostly sea"],
+  ],
+  /** The sails and rigging, the same way. */
+  rigWords: [
+    [95, "Sound"],
+    [75, "Patched"],
+    [50, "Torn, and loud about it"],
+    [25, "In ribbons"],
+    [0, "Mostly rope"],
   ],
   empty: "Nothing aboard.",
 } as const;
@@ -88,6 +101,7 @@ export const SITE = {
   stop: "Stop work",
   home: "Home port",
   homeAbout: "It is where you left it.",
+  portAbout: "It has a harbour, a price for most things, and an opinion of your boat.",
   arrive: (trade: string) => `${trade}: this is the place.`,
   ashore: "Go ashore",
 } as const;
@@ -95,7 +109,7 @@ export const SITE = {
 export const TRADE = {
   title: "Strange trades",
   deliver: (island: string) => `Wants to go to ${island}. Anchor beside it.`,
-  pay: (what: string) => `Settle at home for ${what}.`,
+  pay: (what: string) => `Settle in any port for ${what}.`,
   wait: (days: number) =>
     days < 1 ? "Will pass within the day." : `Will pass in ${Math.ceil(days)} days.`,
 } as const;
@@ -123,13 +137,39 @@ export const PORT = {
   needs: "Needs",
   ship: "Ship and crew",
   repair: "Repair",
-  repairCost: (n: number) => `${n} timber to make the hull good`,
-  sound: "The hull is sound.",
+  sound: "Hull and sails are sound.",
   hire: "Sign on a hand",
   hireCost: (n: number) => `${n} provisions, and they will want feeding`,
-  crewFull: "A skiff has no room for more.",
+  crewFull: "The ship has no room for more.",
   settle: "Settle",
   leave: "Back aboard",
+} as const;
+
+/** Ports that aren't yours. */
+export const MARKET = {
+  title: "Market",
+  coin: (n: number) => `You have ${n} coin.`,
+  hold: (used: number, room: number) => `Hold: ${used} / ${room}`,
+  good: "Good",
+  theirs: "Theirs",
+  yours: "Aboard",
+  buy: "Buy",
+  sell: "Sell",
+  one: (coin: number) => `1 for ${coin}`,
+  most: (n: number, coin: number) => `${n} for ${coin}`,
+  /** Instead of a price, when they have none, or have seen enough of it. */
+  none: "none left",
+  unwanted: "not wanted",
+  /** Plenty of it here, or none to speak of. */
+  cheap: "cheap",
+  dear: "dear",
+  cantAfford: (n: number) => `You are ${n} coin short.`,
+  /** Mending goes as far as the coin does. */
+  partly: (n: number) => `All of it costs ${n} coin. They will do as much as you can pay for.`,
+  bought: (n: number, good: string, coin: number) =>
+    `Bought ${n} ${good.toLowerCase()} for ${coin} coin.`,
+  sold: (n: number, good: string, coin: number) =>
+    `Sold ${n} ${good.toLowerCase()} for ${coin} coin.`,
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
@@ -137,7 +177,8 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["A / D", "Steer"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
-  ["F", "Go ashore, at home"],
+  ["F", "Go ashore, in port"],
+  ["H", "Hail a boat alongside"],
   ["P", "Patch the hull"],
   ["Space", "Pause"],
   ["1 2 3", "Speed"],
@@ -154,10 +195,11 @@ export const NOTICE = {
   struck: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
   cracked: (island: string) =>
     `You have found ${island} at speed. Some of the hull has decided to stay there.`,
-  holed: "The hull is holed and the sea is coming in. Patch it, or get home while there is a boat.",
-  sunk:
-    "The ship goes down, politely. You wash up at home, in a different boat. The stores are as you " +
-    "left them.",
+  holed:
+    "The hull is holed and the sea is coming in. Patch it, or find a port while there is a boat.",
+  sunk: (place: string) =>
+    `The ship goes down, politely. You wash up at ${place}, in a different boat. The stores at home ` +
+    "are as you left them.",
   hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
   /** By how bad it is. */
   rim: {
@@ -182,16 +224,23 @@ export const NOTICE = {
   anchorDragged:
     "The anchor finds nothing willing to be held on to. The current is too strong here.",
   entered: (region: string) => `Now entering ${region}.`,
-  lost:
-    "You go over the edge. The view is remarkable. Some time later you wash up at home, in a " +
+  lost: (place: string) =>
+    `You go over the edge. The view is remarkable. Some time later you wash up at ${place}, in a ` +
     "different boat, and nobody wants to discuss it.",
+  /** After losing a fight. */
+  beaten: (place: string) =>
+    `You wash up at ${place}. Somebody there had a boat they weren't using, and you have not asked ` +
+    "why. The stores at home are as you left them.",
+  home: "home",
+  chased: (boat: string) =>
+    `The ${boat} has changed course to match yours. They are flying a very long flag about it.`,
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
   savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
 } as const;
 
 /** Why an order can't be carried out. */
 export const REFUSED = {
-  "not-in-port": "That is done ashore, at home. Anchor there first.",
+  "not-in-port": "That is done ashore. Anchor in a port first.",
   short: "There isn't enough to do that with.",
   busy: "The workshop does one thing at a time. It is a matter of principle.",
   fitted: "The ship already has that.",

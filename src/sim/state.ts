@@ -35,6 +35,8 @@ export interface Game {
   boats: Boat[];
   /** The id the next boat gets. */
   nextBoat: number;
+  /** The tick until which no pirate gives chase, having heard about the last one. */
+  quiet: number;
   /** Two boats alongside, talking. Time stops until it is over. */
   meeting: Meeting | null;
   /** A fight. Time at sea stops until it is over. */
@@ -207,7 +209,7 @@ export type Command =
   | { type: "attack" }
   | { type: "part" }
   | { type: "battle"; act: BattleAct }
-  /** `take` is cargo to move from the beaten ship into the one the player leaves in. */
+  /** `take` is cargo to bring along: from their hold when looting, from your old one when commandeering. */
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
   /** At anchor beside an island. */
   | { type: "claim"; how: "agreement" | "outpost" }
@@ -271,7 +273,8 @@ export type GameEvent =
   | { type: "gave-in"; boat: number; coin: number }
   | { type: "stood-up"; boat: number }
   | { type: "parted"; boat: number }
-  | { type: "battle-joined"; boat: number; first: Side }
+  /** `start` is every ship as it was before anyone moved, so the opening turn can be played back. */
+  | { type: "battle-joined"; boat: number; first: Side; start: Fighter[] }
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" }

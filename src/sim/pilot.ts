@@ -23,6 +23,10 @@ export function sailorOf(game: Game, ship: Ship = game.ship): Sailor {
 }
 
 const COURSES = 48;
+const HEADINGS = Array.from({ length: COURSES }, (_, i) => {
+  const heading = (i / COURSES) * TAU;
+  return { heading, ux: Math.cos(heading), uy: Math.sin(heading) };
+});
 /** How far ahead to look for land. */
 const LOOK = 800;
 const LOOK_STEP = 50;
@@ -58,14 +62,12 @@ function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: num
   const top = HULLS[ship.kind].speed;
 
   const courses: { heading: number; gain: number }[] = [];
-  for (let i = 0; i < COURSES; i++) {
-    const heading = (i / COURSES) * TAU;
-    const power = sailPower(wrap(heading - wind.to - Math.PI), how.noSail);
+  for (const { heading, ux: hx, uy: hy } of HEADINGS) {
+    const power = sailPower(heading - wind.to - Math.PI, how.noSail);
     if (power === 0) continue;
     const speed = top * power * wind.strength * how.speed;
     const gain =
-      ux * (Math.cos(heading) * speed + current.x * how.current) +
-      uy * (Math.sin(heading) * speed + current.y * how.current);
+      ux * (hx * speed + current.x * how.current) + uy * (hy * speed + current.y * how.current);
     courses.push({ heading, gain });
   }
   return courses;
@@ -107,24 +109,25 @@ export function edgeRisk(game: Game): EdgeRisk {
 export function courseTo(sailor: Sailor, to: Vec): number {
   const { ship, world } = sailor;
   const far = Math.min(LOOK, Math.max(LOOK_STEP, dist(ship, to)));
-  const courses = gains(sailor, ship, to).map(({ heading, gain }) => {
-    const turn = Math.abs(wrap(heading - ship.heading));
-    return { heading, score: gain - turn * FICKLE };
-  });
-  courses.sort((a, b) => b.score - a.score);
+  const courses = gains(sailor, ship, to);
+  for (const c of courses) c.gain -= Math.abs(wrap(c.heading - ship.heading)) * FICKLE;
 
   // Looking for land is the slow part, and it can only make a course worse. So take the most
   // promising first, and stop once none of the rest could beat the best one found.
   const near = world.islands.filter((i) => dist(i, ship) < far + i.reach + BERTH);
   let best = ship.heading;
   let bestScore = Number.NEGATIVE_INFINITY;
-  for (const { heading, score } of courses) {
-    if (score <= bestScore) break;
-    const real = score - (1 - clearAhead(near, ship, heading, far)) * HULLS[ship.kind].speed * 2;
+  for (;;) {
+    let first: (typeof courses)[number] | undefined;
+    for (const c of courses) if (c.gain > (first?.gain ?? bestScore)) first = c;
+    if (!first) break;
+    const clear = clearAhead(near, ship, first.heading, far);
+    const real = first.gain - (1 - clear) * HULLS[ship.kind].speed * 2;
     if (real > bestScore) {
-      best = heading;
+      best = first.heading;
       bestScore = real;
     }
+    first.gain = Number.NEGATIVE_INFINITY; // Looked at.
   }
   return best;
 }

@@ -18,7 +18,8 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.sim.json",
     "check": "node scripts/check.mjs",
-    "bot": "node scripts/bot.mjs"
+    "bot": "node scripts/bot.mjs",
+    "fights": "node scripts/fights.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0"
