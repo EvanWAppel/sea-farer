@@ -16,6 +16,7 @@ import { capacity, weightOf } from "./cargo";
 import { barToFit, mostHands, roomIn } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { type Depot, depotHere, depotOn } from "./holdings";
+import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
 import type { Ship } from "./sailing";
 import {
@@ -224,9 +225,9 @@ export function passFleet(game: Game): GameEvent[] {
  * or returns null once it is on its way.
  */
 export function sendHome(game: Game, boat: Boat): Refusal | null {
-  const { ship, people, world } = game;
+  const { ship, world } = game;
   const hands = Math.ceil(HULLS[boat.ship.kind].minHands * FLEET.prize);
-  if (hands > ship.hands - Math.max(1, people.length)) return "no-hands";
+  if (hands > spareHands(game)) return "no-hands";
   const [to] = [game.home, ...game.holdings.map((h) => h.island)]
     .filter((id) => depotOn(game, id)?.harbour && hasBerth(game, id))
     .map((id) => islandById(world, id))
