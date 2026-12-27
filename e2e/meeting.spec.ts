@@ -193,3 +193,18 @@ for (const [width, height] of [
     await page.waitForTimeout(700);
     await page.screenshot({ path: `shots/ports-${width}.png` });
   });
+
+test("nobody is robbed without muskets, and the buttons say why", async ({ page }) => {
+  const game = atSea();
+  game.ship.gear = [];
+  const boat = addBoat(game, "trader");
+  meet(game, boat);
+  await open(page, game);
+  const dialog = page.getByRole("dialog", { name: boat.name });
+  for (const name of [/^Demand their coin/, /^Attack/]) {
+    const button = dialog.getByRole("button", { name });
+    await expect(button).toBeDisabled();
+    await expect(button).toContainText("You have no muskets");
+  }
+  await page.screenshot({ path: "shots/unarmed.png" });
+});

@@ -69,6 +69,11 @@ const fighterIn = (scene: Scene, who: number): Shown => {
   return fighter;
 };
 
+/** Their turn has come: nobody stays behind the rail past the start of their own. */
+export function standUp(scene: Scene): void {
+  for (const ship of scene.fighters) if (ship.side === "them") ship.braced = false;
+}
+
 /** Move the picture on by one note. */
 export function showNote(scene: Scene, note: BattleNote): void {
   scene.log.push(note);

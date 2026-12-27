@@ -20,7 +20,7 @@ import {
   type Side,
 } from "../sim/state";
 import { islandById } from "../sim/world";
-import { openingOf, type Scene, sceneOf, showNote } from "./replay";
+import { openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
 import {
   gaveInLine,
   gossipLine,
@@ -367,6 +367,7 @@ export class Session {
       else this.#report(event);
     }
     this.#prior = null;
+    if (this.scene && act?.do === "end") standUp(this.scene);
     if (!this.scene) this.pending = [];
     // The player's own acts show at once. The other side's turn is played back a note at a time,
     // and so is its first, if it opened the fight.

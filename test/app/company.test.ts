@@ -154,6 +154,9 @@ describe("meetings, for real", () => {
     const sell = { type: "barter", way: "sell", good: "timber", amount: 1 } as const;
     s.order(sell);
     expect(s.aside).toBe(MEETING.broke);
+    // Buying more than they have is not about coin, even with some of your own.
+    s.order({ type: "barter", way: "buy", good: "timber", amount: 99 });
+    expect(s.aside).toBe(REFUSED.short);
     s.game.ship.hold.timber = 0;
     s.order(sell);
     expect(s.aside).toBe(REFUSED.short);
@@ -254,6 +257,21 @@ describe("a fight, as shown", () => {
     expect(hurt).toBeGreaterThan(0);
   });
 
+  it("has them up from behind the rail once it is their turn", () => {
+    const s = new Session(newGame("up"));
+    s.game.ship.gear = ["muskets"];
+    meet(s.game, addBoat(s.game, "pirate"));
+    s.order({ type: "attack" });
+    expect(s.scene?.fighters[1]?.braced).toBe(true); // they go second, so they are ready for it
+    s.order({ type: "battle", act: { do: "end" } });
+    expect(s.pending.length).toBeGreaterThan(0);
+    expect(s.scene?.fighters[1]?.braced).toBe(false);
+    s.showRest();
+    s.order({ type: "battle", act: { do: "brace" } });
+    s.order({ type: "battle", act: { do: "end" } });
+    expect(s.scene?.fighters[0]?.braced).toBe(true); // which is the whole point of it
+  });
+
   it("goes straight to your turn when you attack", () => {
     const s = new Session(newGame("joined"));
     s.game.ship.gear = ["muskets"];
@@ -271,6 +289,7 @@ describe("a fight, as shown", () => {
     s.notices = [];
     const joined: GameEvent = { type: "battle-joined", boat: boat.id, first: "them", start: [] };
     const gone: GameEvent = { type: "battle-over", how: "they-fled" };
+    s.notify("They are gaining on you.");
     answer(s, { type: "part" }, [joined, note({ what: "fled", who: 1 }), gone], (g) => {
       g.meeting = null;
     });
