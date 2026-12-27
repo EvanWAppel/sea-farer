@@ -103,6 +103,7 @@ export function showNote(scene: Scene, note: BattleNote): void {
       if (note.aim === "rig") hit.rig = Math.max(0, hit.rig - note.lost);
       else if (note.aim === "hull") hit.hull = Math.max(0, hit.hull - note.lost);
       else hit.hands = Math.max(0, hit.hands - note.lost);
+      hit.hands = Math.max(0, hit.hands - (note.felled ?? 0));
       return;
     }
     case "braced":

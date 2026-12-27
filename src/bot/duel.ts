@@ -1,5 +1,6 @@
 import type { BoatKind } from "../content/boats";
-import type { HullId } from "../content/hulls";
+import type { Gear } from "../content/goods";
+import { HULLS, type HullId } from "../content/hulls";
 import { DISC, HULL, RIG } from "../content/tuning";
 import { boardOdds, fight, reachOf, shotOdds, startBattle } from "../sim/battle";
 import { noGoods } from "../sim/cargo";
@@ -17,7 +18,10 @@ export interface Fit {
   hull: HullId;
   hands: number;
   unarmed?: boolean;
-  /** Condition of the sails, if they aren't whole. */
+  /** What is fitted, if it isn't just muskets. */
+  gear?: Gear[];
+  /** Condition of the hull and the sails, if they aren't whole. */
+  condition?: number;
   rig?: number;
   /** What sort of boat it is, for the other side. A pirate if not said. */
   kind?: BoatKind;
@@ -28,7 +32,7 @@ export type Style = (game: Game, who: number) => BattleAct;
 
 export interface Result {
   winner: Side | null;
-  how: "struck" | "boarded" | "fled" | "unfinished";
+  how: "struck" | "boarded" | "sunk" | "fled" | "unfinished";
   rounds: number;
   /** Share of its crew the winner lost. */
   lost: number;
@@ -63,18 +67,27 @@ export function duel(
 function meet(game: Game, seed: string, you: Fit, them: Fit): void {
   const rng = seedRng(seed);
   const at = polar(next(rng) * TAU, DISC.radius * 0.85 * Math.sqrt(next(rng)));
-  const here = clearWaterNear(game.world, at, 16);
-  const there = clearWaterNear(game.world, here, 16, 200, next(rng) * TAU);
-  Object.assign(game, { rng, battle: null, meeting: null, trades: [], tick: int(rng, 0, 500_000) });
+  // A cutter takes up as much room as a skiff does here, so that old results can be compared.
+  const wide = ({ hull }: Fit) => Math.max(HULLS.cutter.radius, HULLS[hull].radius);
+  const here = clearWaterNear(game.world, at, wide(you));
+  const there = clearWaterNear(game.world, here, wide(them), 200, next(rng) * TAU);
+  Object.assign(game, {
+    rng,
+    battle: null,
+    meeting: null,
+    trades: [],
+    people: [],
+    tick: int(rng, 0, 500_000),
+  });
   const refit = (from: Ship, fit: Fit, place: typeof here): Ship => ({
     ...from,
     ...place,
     kind: fit.hull,
     hands: fit.hands,
     heading: range(rng, 0, TAU),
-    hull: HULL.max,
+    hull: fit.condition ?? HULL.max,
     rig: fit.rig ?? RIG.max,
-    gear: fit.unarmed ? [] : ["muskets"],
+    gear: fit.unarmed ? [] : [...(fit.gear ?? ["muskets" as const])],
     hold: noGoods(),
   });
   const ship = refit(game.ship, them, there);
@@ -86,10 +99,11 @@ function meet(game: Game, seed: string, you: Fit, them: Fit): void {
 function resultOf(events: GameEvent[], rounds: number, you: Fit, them: Fit): Result {
   const over = events.find((e) => e.type === "battle-over");
   if (!over) return { winner: null, how: "unfinished", rounds, lost: 0 };
-  const winner = over.how === "won" || over.how === "they-fled" ? "you" : "them";
+  const winner = over.how === "lost" || over.how === "fled" ? "them" : "you";
   const notes = events.flatMap((e) => (e.type === "battle" ? [e.note] : []));
   const taken = notes.some((n) => n.what === "boarded" && n.won);
-  const how = over.how.endsWith("fled") ? "fled" : taken ? "boarded" : "struck";
+  const sunk = notes.some((n) => n.what === "sank");
+  const how = over.how.endsWith("fled") ? "fled" : sunk ? "sunk" : taken ? "boarded" : "struck";
   const began = winner === "you" ? you.hands : them.hands;
   return { winner, how, rounds, lost: lossesOf(notes, winner === "you" ? 0 : 1) / began };
 }
@@ -98,7 +112,8 @@ function resultOf(events: GameEvent[], rounds: number, you: Fit, them: Fit): Res
 function lossesOf(notes: BattleNote[], who: number): number {
   let lost = 0;
   for (const note of notes) {
-    if (note.what === "fired" && note.aim === "crew" && note.at === who) lost += note.lost;
+    if (note.what === "fired" && note.at === who)
+      lost += note.aim === "crew" ? note.lost : (note.felled ?? 0);
     if (note.what === "boarded") lost += note.who === who ? note.lost : note.felled;
   }
   return lost;
@@ -143,6 +158,13 @@ export const STYLES = {
       do: "fire",
       at: foeOf(who),
       aim: "rig",
+    }),
+  "all at the hull": (game, who) =>
+    goAndDo(game, who, (p) => shotOdds(game, who, foeOf(who), "hull", p, "guns")?.expect ?? 0, {
+      do: "fire",
+      at: foeOf(who),
+      aim: "hull",
+      by: "guns",
     }),
   "always boarding": (game, who) => {
     const foe = foeOf(who);

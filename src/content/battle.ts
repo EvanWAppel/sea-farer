@@ -30,11 +30,28 @@ export const MOVE = {
   ahead: [null, 2, 1, 1],
 } as const;
 
+/** What every weapon has. Damage is to a skiff; a bigger hull divides it by how tough it is. */
+interface WeaponClass {
+  /** Hexes it reaches. */
+  range: number;
+  /** Chance that one shot hits, at one hex away and up. */
+  chance: readonly number[];
+  /** What it can be pointed at, what it is best at first. */
+  aims: readonly ("hull" | "rig" | "crew")[];
+  /** Points one hit takes off the hull, or off the rig. */
+  hull: number;
+  rig: number;
+  /** Chance that a hit on the crew, or on the hull, puts a hand out of the fight for good. */
+  fells: number;
+}
+
 export const MUSKETS = {
   range: 5,
   /** Chance that one musket hits, at one hex away and up. */
   chance: [0.65, 0.56, 0.47, 0.38, 0.29],
-  /** Added when the smoke blows toward the target, taken away when it blows back. */
+  aims: ["crew", "rig"],
+  hull: 0,
+  /** Added when the smoke blows toward the target, taken away when it blows back. The same for all. */
   smoke: 0.08,
   /** Share of the hands that can fire past the bow or stern; the whole crew fires to the side. */
   ends: 0.5,
@@ -42,7 +59,36 @@ export const MUSKETS = {
   rig: 35,
   /** Chance that a hit on the crew puts a hand out of the fight for good. */
   fells: 0.18,
-};
+} satisfies WeaponClass & Record<string, unknown>;
+
+/** They bear to the sides only. */
+export const GUNS = {
+  range: 6,
+  /** Guns to a side in one fitting, */
+  side: 2,
+  /** and the hands it takes to serve each. */
+  serve: 2,
+  chance: [0.68, 0.61, 0.54, 0.47, 0.4, 0.33],
+  aims: ["hull", "rig"],
+  hull: 14,
+  rig: 18,
+  fells: 0.1,
+} satisfies WeaponClass & Record<string, unknown>;
+
+/** One gun, which bears ahead only. It is served like the others. */
+export const CHASER = {
+  range: 8,
+  chance: [0.76, 0.72, 0.68, 0.64, 0.6, 0.55, 0.5, 0.45],
+  aims: ["hull", "rig"],
+  hull: 14,
+  rig: 18,
+  fells: 0.1,
+} satisfies WeaponClass;
+
+export const WEAPONS = { muskets: MUSKETS, guns: GUNS, chaser: CHASER };
+
+/** Hexes off that a ship with grapnels can board from. Without, it has to be alongside. */
+export const GRAPNELS = { reach: 2 };
 
 export const BRACE = {
   /** Share of incoming shots that still hit. */
@@ -64,8 +110,8 @@ export const BOARD = {
 };
 
 export const MEND = {
-  /** Points of rig or hull mended by one hand in one action, for a skiff. */
-  perHand: 5,
+  /** Points mended by one hand in one action, for a skiff. A hull is mended from the wet side. */
+  perHand: { rig: 5, hull: 2 },
   /** Mending in a fight can't do better than this. */
   upTo: 70,
 };
@@ -77,6 +123,9 @@ export const STRIKE = {
 
 /** The latest things that happened, kept for the screen. */
 export const LOG = 40;
+
+/** Share of this that is left when a ship goes down in the fight, with nobody ready to catch it. */
+export const LOST_WRECKAGE = 0.5;
 
 /** What floats up when a ship is sunk, best first: there may not be room for all of it. */
 export const WRECKAGE: Record<HullId, readonly (readonly [Good, number])[]> = {
@@ -138,6 +187,8 @@ export const FOE = {
   restless: 0.3,
   /** Taken off for bracing, mending or doing nothing, each round, for the same reason. */
   idle: 0.008,
+  /** With guns the quicker way, it wants its side to them and to be no farther off than this. */
+  broadside: 3,
   /** A ship that is running and not yet taken may never be: count on it by this much. */
   away: 0.5,
   /** Added for being upwind of them and for having them abeam, taken off for a bow in the wind. */

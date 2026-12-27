@@ -140,12 +140,12 @@ export function ordersFor(game: Game, scene: Scene): Order[] {
     return order(aim, key, BATTLE[aim], act, odds && saysShot(aim, odds), not);
   };
   const mend = (part: Part, key: string, name: string) => {
-    const by = Math.ceil(mendable(ship, part));
+    const by = Math.ceil(mendable(game, 0, part));
     const says = by > 0 ? BATTLE.mends(by) : null;
     return order(`mend-${part}`, key, name, { do: "mend", part }, says, why.mended);
   };
   const board = boardOdds(game, 0, at);
-  const flee = canFlee(battle, 0);
+  const flee = canFlee(game, 0);
   return [
     fire("rig", "1"),
     fire("crew", "2"),

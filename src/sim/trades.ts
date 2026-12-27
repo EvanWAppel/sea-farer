@@ -1,4 +1,5 @@
 import { ROLES, TRAITS } from "../content/crew";
+import type { Gear } from "../content/goods";
 import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
 import { UNEASE } from "../content/tuning";
 import { combine, fittedEffects } from "./fittings";
@@ -31,7 +32,8 @@ export const effectsOf = (game: Company & { ship: Pick<Ship, "gear"> }): Effects
   effectsWith(game, game.ship);
 
 /** The same for a boat of somebody else's, which has only its fittings. */
-export const effectsAboard = (ship: Pick<Ship, "gear">): Effects => combine(fittedEffects(ship));
+export const effectsAboard = (ship: { gear: readonly Gear[] }): Effects =>
+  combine(fittedEffects(ship));
 
 /** Saddle the player with something from this ring, unless they have enough on their hands. */
 export function strike(game: Game, ring: Exclude<Ring, "hub">): GameEvent[] {

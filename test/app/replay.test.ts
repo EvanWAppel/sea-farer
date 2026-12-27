@@ -54,6 +54,9 @@ describe("playing a fight back", () => {
     expect(having(rig).fighters.map((f) => f.rig)).toEqual([0, 80]);
     const board = { what: "boarded", who: 1, at: 0, won: false, lost: 2, felled: 1 } as const;
     expect(having(board).fighters.map((f) => f.hands)).toEqual([3, 1]);
+    const guns = { what: "fired", who: 0, at: 1, by: "guns", aim: "hull" } as const;
+    const holed = having({ ...guns, shots: 2, hits: 1, lost: 12, felled: 1 }).fighters[1];
+    expect(holed).toMatchObject({ hull: 58, hands: 2 });
     expect(having({ what: "mended", who: 1, part: "hull", by: 9 }).fighters[1]?.hull).toBe(79);
     expect(having({ what: "mended", who: 1, part: "rig", by: 40 }).fighters[1]?.rig).toBe(100);
   });
