@@ -1,6 +1,7 @@
 import { FLASH, FOUGHT } from "../content/fight-words";
 import type { BattleNote, Side } from "../sim/state";
-import { type Scene, sideOf } from "./replay";
+import { type Scene, type SceneNote, sideOf } from "./replay";
+import { listed } from "./words";
 
 export interface LogLine {
   /** Which note it began with: steady, so the page can tell an old line from a new one. */
@@ -23,18 +24,20 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
     case "drifted":
       return you ? FOUGHT.drifted.you() : FOUGHT.drifted.them(who);
     case "fired": {
-      const { hits, shots, lost, aim } = note;
-      if (hits === 0) return you ? FOUGHT.missed.you(shots) : FOUGHT.missed.them(who, shots);
-      if (aim === "rig" && lost === 0) return you ? FOUGHT.bare.you(hits) : FOUGHT.bare.them(who);
+      const { hits, shots, lost, aim, by = "muskets" } = note;
+      if (hits === 0)
+        return you ? FOUGHT.missed.you(shots, by) : FOUGHT.missed.them(who, shots, by);
+      if (aim === "rig" && lost === 0)
+        return you ? FOUGHT.bare.you(hits, shots, by) : FOUGHT.bare.them(who);
       if (aim === "rig")
         return you
-          ? FOUGHT.sails.you(hits, shots, percent(lost))
-          : FOUGHT.sails.them(who, hits, shots, percent(lost));
+          ? FOUGHT.sails.you(hits, shots, percent(lost), by)
+          : FOUGHT.sails.them(who, hits, shots, percent(lost), by);
       if (aim === "hull") {
         const { felled = 0 } = note;
         const worse = you
-          ? FOUGHT.hull.you(hits, shots, percent(lost))
-          : FOUGHT.hull.them(who, hits, shots, percent(lost));
+          ? FOUGHT.hull.you(hits, shots, percent(lost), by)
+          : FOUGHT.hull.them(who, hits, shots, percent(lost), by);
         return felled > 0 ? worse + FOUGHT.splinters[you ? "you" : "them"](felled) : worse;
       }
       if (lost === 0) return you ? FOUGHT.grazed.you(hits) : FOUGHT.grazed.them(who, hits);
@@ -61,13 +64,19 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
 
 /**
  * The fight so far in sentences. Steps one after another by the same ship are one sentence, and a
- * turn on the way somewhere isn't worth its own.
+ * turn on the way somewhere isn't worth its own. Whoever was lost to something is named at the end of it.
  */
 export function logLines(scene: Scene): LogLine[] {
   const lines: LogLine[] = [];
   /** The ship whose steps are being counted, how many it has gone ahead, and its line. */
   let run: { who: number; ahead: number; line: LogLine } | null = null;
   scene.log.forEach((note, key) => {
+    if (note.what === "lost") {
+      const last = lines.at(-1);
+      if (!last) throw new Error("somebody was lost to nothing");
+      last.text += FOUGHT.lost(listed(note.names), note.names.length);
+      return;
+    }
     const side = note.what === "round" ? null : sideOf(scene, note.who);
     const who = note.what === "round" ? "" : (scene.fighters[note.who]?.name ?? "");
     const step = note.what === "moved" || note.what === "turned";
@@ -92,14 +101,15 @@ export function happened(scene: Scene): LogLine | null {
 }
 
 /** A word or two to show over a ship as something happens to it. */
-export function flashOf(note: BattleNote | undefined): { over: number; text: string } | null {
+export function flashOf(note: SceneNote | undefined): { over: number; text: string } | null {
   switch (note?.what) {
     case "fired": {
-      const { at: over, lost, hits, aim } = note;
+      const { at: over, lost, hits, aim, felled = 0 } = note;
       if (hits === 0) return { over, text: FLASH.missed };
       if (lost === 0) return { over, text: FLASH.hit };
       if (aim === "crew") return { over, text: FLASH.hands(lost) };
-      return { over, text: FLASH[aim === "rig" ? "sails" : "hull"](percent(lost)) };
+      const worse = FLASH[aim === "rig" ? "sails" : "hull"](percent(lost));
+      return { over, text: felled > 0 ? FLASH.both(worse, FLASH.hands(felled)) : worse };
     }
     case "braced":
       return { over: note.who, text: FLASH.braced };
@@ -109,6 +119,11 @@ export function flashOf(note: BattleNote | undefined): { over: number; text: str
       return { over: note.at, text: note.won ? FLASH.taken : FLASH.thrown };
     case "struck":
       return { over: note.who, text: FLASH.struck };
+    case "sank":
+      return { over: note.who, text: FLASH.sank };
+    case "lost":
+      // Only the player's people have names that anybody has told us.
+      return { over: 0, text: listed(note.names) };
     default:
       return null;
   }

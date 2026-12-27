@@ -203,6 +203,14 @@ describe("the chart", () => {
     const lines = prepareChart(game.world).borders.length;
     expect(lines).toBeGreaterThan(20);
     expect(strokes(log.slice(0, clip))).toHaveLength(1 + lines);
+    // So they have to stop at the rim by themselves.
+    const drawn = log.findIndex((l) => l.startsWith("stroke("));
+    const spokes = log.slice(0, drawn).filter((l) => l.startsWith("lineTo("));
+    expect(spokes.length).toBeGreaterThan(10);
+    for (const l of spokes) {
+      const [x, y] = l.slice("lineTo(".length, -1).split(",").map(Number);
+      expect(Math.hypot(x ?? 0, y ?? 0)).toBeLessThanOrEqual(DISC.radius * 1.001);
+    }
     const open = log.indexOf("restore()", clip);
     const land = (l: string) => /^fill\(.*quadraticCurveTo/.test(l);
     expect(log.slice(0, open).some(land)).toBe(false);

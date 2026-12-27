@@ -394,6 +394,7 @@ export type Refusal =
   | "no-yard"
   | "no-harbour"
   | "at-war"
+  | "pact"
   | "too-soon"
   | "too-heavy";
 

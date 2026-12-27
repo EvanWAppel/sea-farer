@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { nameOf } from "../../src/app/empire";
 import { Session } from "../../src/app/session";
+import { FIELD } from "../../src/content/battle";
 import { POINTS_FOR } from "../../src/content/empire-words";
-import { ASSAULT } from "../../src/content/holdings";
+import { ASSAULT, CLAIM } from "../../src/content/holdings";
 import { SITE_KINDS } from "../../src/content/sites";
 import { NOTICE, REFUSED } from "../../src/content/text";
 import { TRADES } from "../../src/content/trades";
@@ -15,6 +16,7 @@ import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
 import { anchorAt, anchorBy, noPowers, siteOf } from "../helpers/game";
+import { gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
 const FRAME = 1000 / 60;
@@ -35,6 +37,25 @@ describe("Session", () => {
     expect(texts()).toEqual(["trouble 1", "trouble 2", "trouble 3", "no"]);
     s.notify("trouble 4", 9000, { urgent: true });
     expect(texts()).toEqual(["trouble 2", "trouble 3", "no", "trouble 4"]);
+  });
+
+  it("says that an island is claimed, and let go, over any bad news, and keeps word of raiders", () => {
+    const { game, island } = gameByEmptyIsland();
+    Object.assign(game.ship.hold, CLAIM.outpost);
+    const s = new Session(game);
+    s.notices = [];
+    s.notify("Raiders are coming.", 9000, { urgent: true, show: [1] });
+    for (const n of [1, 2]) s.notify(`trouble ${n}`, 9000, { urgent: true });
+    const texts = () => s.notices.map((n) => n.text);
+    s.order({ type: "claim", how: "outpost" });
+    expect(texts()).toHaveLength(4);
+    expect(texts()[3]).toContain(nameOf(game, island.id));
+    const claimed = texts()[3];
+    s.order({ type: "abandon", island: island.id });
+    expect(texts()).toHaveLength(4);
+    expect(texts()[3]).not.toBe(claimed);
+    for (const n of [3, 4]) s.notify(`trouble ${n}`, 9000, { urgent: true });
+    expect(texts()).toContain("Raiders are coming.");
   });
 
   it("runs one game second per real second, whatever the frame rate", () => {
@@ -257,6 +278,28 @@ describe("pointing out islands on the chart", () => {
     expect(shown(s)).toHaveLength(2);
   });
 
+  it("doesn't hide an answer, and what it does hide keeps its time", () => {
+    const s = pointing();
+    s.pointOut([]);
+    s.reply("Nothing to claim here.");
+    expect(shown(s)).toEqual(["Nothing to claim here."]);
+    const left = () => s.notices.map((n) => Math.round(n.left / 1000));
+    play(s, 5);
+    expect(left()).toEqual([30, 30, 30, 4]);
+    play(s, POINTS_FOR);
+    expect(left()[0]).toBeLessThan(28);
+  });
+
+  it("ends when a fight begins", () => {
+    const { game } = gameInPort("Trivet Major");
+    game.ship.gear = ["muskets"];
+    const s = new Session(game);
+    s.pointOut([1]);
+    s.order({ type: "assault" });
+    expect(s.scene).not.toBeNull();
+    expect(s.point).toBeNull();
+  });
+
   it("never hides an alarm about the ship, and ends when there is a new one", () => {
     const s = pointing();
     noPowers(s.game);
@@ -296,6 +339,35 @@ describe("after losing the fight for a port", () => {
     s.leaveFight();
     return { s, name: nameOf(game, port.island), said: s.notices.map((n) => n.text) };
   };
+
+  it("says so to somebody who fled as well, however much else is wrong", () => {
+    const { game, port } = gameInPort("Trivet Major");
+    game.ship.gear = ["muskets"];
+    const s = new Session(game);
+    s.order({ type: "assault" });
+    const fighter = s.game.battle?.fighters.find((f) => f.boat === null);
+    Object.assign(fighter ?? {}, { at: { q: -FIELD.radius, r: 0 }, facing: 3 });
+    s.order({ type: "battle", act: { do: "flee" } });
+    s.showRest();
+    expect(s.ended).toBe("fled");
+    s.leaveFight();
+    const held = s.notices.find((n) => n.text.startsWith(`${nameOf(game, port.island)} held.`));
+    expect(held).toMatchObject({ urgent: true });
+  });
+
+  it("isn't said of a port that was taken", () => {
+    const { game } = gameInPort("Trivet Major");
+    game.ship.gear = ["muskets"];
+    const s = new Session(game);
+    s.order({ type: "assault" });
+    for (const f of s.game.battle?.fighters ?? []) if (f.boat !== null) f.out = "struck";
+    s.order({ type: "battle", act: { do: "brace" } });
+    s.showRest();
+    s.order({ type: "spoils", choose: "sink", take: {} });
+    expect(s.game.holdings).toHaveLength(1);
+    expect(s.scene).toBeNull();
+    expect(s.notices.map((n) => n.text).join()).not.toContain("held.");
+  });
 
   it.each([false, true])("says that it held, and for how long it will (reloaded: %s)", (reload) => {
     const { s, name, said } = beaten(reload);

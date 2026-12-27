@@ -294,6 +294,23 @@ describe("a ship with no hull left", () => {
     expect(parseSave(writeSave(game))).toEqual(game);
   });
 
+  it("leaves the same when another of them has given up, before anything is decided about that one", () => {
+    const game = sinking();
+    const other = addBoat(game);
+    const { battle } = game;
+    if (!battle) throw new Error("no fight");
+    battle.fighters.push({
+      ...structuredClone(at(game, 1)),
+      boat: other.id,
+      at: hex(FIELD.radius, 0),
+      out: "struck",
+    });
+    const before = { ...game.ship.hold };
+    expect(how(fight(game, FIRE))).toBe("won");
+    for (const [good, n] of WRECKAGE.cutter)
+      expect(game.ship.hold[good] - before[good]).toBe(Math.floor(n * LOST_WRECKAGE));
+  });
+
   it("leaves no more than there is room for", () => {
     const game = sinking({}, { hold: noGoods({ provisions: HULLS.cutter.hold - 3 }) });
     fight(game, FIRE);

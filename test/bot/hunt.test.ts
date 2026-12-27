@@ -6,6 +6,7 @@ import { powerOf } from "../../src/sim/powers";
 import { type Boat, ticksIn } from "../../src/sim/state";
 import { addBoat, meet } from "../helpers/fight";
 import { calmWind, gameAt, openSea } from "../helpers/game";
+import { give } from "../helpers/powers";
 
 const STRONG = { kind: "cutter", hands: 10, gear: ["muskets", "guns"] } as const;
 const WEAK = { kind: "skiff", hands: 2, gear: ["muskets"] } as const;
@@ -15,6 +16,8 @@ type Side = typeof STRONG | typeof WEAK;
 function sea(kind: Boat["kind"], mine: Side, theirs: Side, terms: "peace" | "war", off = 700) {
   const game = calmWind(openSea(gameAt({ x: 3000, y: 0 })));
   Object.assign(game.ship, { ...mine, gear: [...mine.gear] });
+  // With an island to its name, or there would be nobody left to be at war with.
+  give(game, "bureau", game.home);
   powerOf(game, "bureau").terms.kind = terms;
   const ship = { ...theirs, gear: [...theirs.gear], x: 3000 + off, y: 0, speed: 0 };
   const boat = addBoat(game, kind, ship, { flag: "bureau" });

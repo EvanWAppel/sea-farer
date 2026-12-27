@@ -1,20 +1,21 @@
 import { flashOf } from "../../app/log";
-import { nameOfHex, type Place, type Plan } from "../../app/orders";
+import { nameOfHex, type Place, type Plan, weaponsOf } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
-import { FIELD, MUSKETS } from "../../content/battle";
+import { FIELD, WEAPONS } from "../../content/battle";
 import { BATTLE } from "../../content/fight-words";
 import {
-  angleOf,
   arcs,
   coastPath,
   cornersOf,
   outlinePath,
   polygon,
   shotLines,
+  wordSpot,
 } from "../../render/hexes";
 import type { Reach } from "../../sim/battle";
+import { gunsServed } from "../../sim/guns";
 import { type Hex, hexesWithin, hexPoint, sameHex } from "../../sim/hex";
-import type { Side } from "../../sim/state";
+import type { Side, Weapon } from "../../sim/state";
 import { Vessel } from "./Vessel";
 
 interface Props {
@@ -23,6 +24,8 @@ interface Props {
   live: boolean;
   places: readonly Place[];
   plan: Plan | null;
+  /** The weapon the orders to fire are about. */
+  picked: Weapon;
   /** Null clears it. */
   onPlan: (plan: Plan | null) => void;
   onSail: (way: Reach) => void;
@@ -35,7 +38,11 @@ const EDGE = outlinePath(SEA);
 const WIDE = FIELD.radius * 2 + 1.3;
 const HIGH = (FIELD.radius * 2 * Math.sqrt(3)) / 2 + 1.5;
 const VIEW = `${-WIDE / 2} ${-HIGH / 2} ${WIDE} ${HIGH}`;
-const ARCS = arcs(MUSKETS.range);
+const ARCS = {
+  muskets: arcs(WEAPONS.muskets.range),
+  guns: arcs(WEAPONS.guns.range),
+  chaser: arcs(WEAPONS.chaser.range),
+};
 /** The hex under a ship, in its side's colour. */
 const UNDER = polygon(cornersOf({ q: 0, r: 0 }, 0.9));
 const glideTo = (at: Hex) => {
@@ -55,29 +62,18 @@ const SMOKE = [
   )
   .join("");
 
-export function Field({ scene, live, places, plan, onPlan, onSail }: Props) {
+export function Field({ scene, live, places, plan, picked, onPlan, onSail }: Props) {
   const you = scene.fighters[0] as Shown;
   const { land } = scene;
   const windTo = scene.wind.to;
   const from = plan?.way ?? you;
-  const middle = hexPoint(from.at);
-  const armed = live && you.gear.includes("muskets");
+  const manned = weaponsOf(you).filter((by) => by === "muskets" || gunsServed(you, by) > 0);
   const coast = coastPath(land);
 
   return (
     <svg class="field" viewBox={VIEW} aria-hidden="true">
       <path class="grid" d={GRID} />
-      {armed && (
-        <g clip-path="url(#sea-edge)">
-          <g
-            class="arcs"
-            transform={`translate(${middle.x} ${middle.y}) rotate(${(angleOf(from.facing) * 180) / Math.PI})`}
-          >
-            <path d={ARCS.sides} class="sides" />
-            <path d={ARCS.ends} class="ends" />
-          </g>
-        </g>
-      )}
+      {live && manned.length > 0 && <Arcs from={from} weapons={manned} picked={picked} />}
       <clipPath id="sea-edge">
         <path d={EDGE} />
       </clipPath>
@@ -121,7 +117,7 @@ export function Field({ scene, live, places, plan, onPlan, onSail }: Props) {
       {scene.fighters.map(
         (ship, i) =>
           ship.out !== "fled" && (
-            <g key={ship.boat ?? "you"} data-testid={i === 0 ? "you" : "them"}>
+            <g key={ship.boat ?? "you"} data-testid={i === 0 ? "you" : "them"} data-out={ship.out}>
               <Vessel ship={ship} at={ship.at} facing={ship.facing} windTo={windTo} />
               <Label at={ship.at} side={ship.side} text={ship.name ?? BATTLE.you} />
             </g>
@@ -130,10 +126,62 @@ export function Field({ scene, live, places, plan, onPlan, onSail }: Props) {
       {plan && plan.way.path.length > 0 && (
         <Vessel ship={you} at={plan.way.at} facing={plan.way.facing} windTo={windTo} ghost />
       )}
+      {live && manned.length > 0 && <ArcNames from={from} weapons={manned} />}
       <Shots scene={scene} />
       {plan?.pinned && <Ring plan={plan} onPlan={onPlan} onSail={onSail} />}
     </svg>
   );
+}
+
+interface ArcsProps {
+  /** Where the ship is, or would be. */
+  from: Pick<Shown, "at" | "facing">;
+  weapons: readonly Weapon[];
+}
+
+const degreesOf = ({ facing }: ArcsProps["from"]) => facing * 60;
+
+/**
+ * The water each weapon can fire over: guns to the sides, the chaser ahead, muskets all round. The
+ * picked one is filled in; every other has an edge of its own kind.
+ */
+function Arcs({ from, weapons, picked }: ArcsProps & { picked: Weapon }) {
+  const { x, y } = hexPoint(from.at);
+  // The picked one is on top.
+  const drawn = [...weapons].sort((a, b) => Number(a === picked) - Number(b === picked));
+  return (
+    <g clip-path="url(#sea-edge)">
+      <g class="arcs" transform={`translate(${x} ${y}) rotate(${degreesOf(from)})`}>
+        {drawn.map((by) => (
+          <g key={by} data-weapon={by} data-picked={by === picked}>
+            <path d={by === "chaser" ? ARCS[by].bow : ARCS[by].sides} class="sides" />
+            {by === "muskets" && <path d={ARCS[by].ends} class="ends" />}
+          </g>
+        ))}
+      </g>
+    </g>
+  );
+}
+
+/** Which arc is which, written just inside the far edge of each. One kind needs no telling apart. */
+function ArcNames({ from, weapons }: ArcsProps) {
+  if (weapons.length === 1) return null;
+  return weapons.map((by) => {
+    const ways = by === "chaser" ? [0] : [90, -90];
+    const spots = ways.flatMap(
+      (way) =>
+        wordSpot(from.at, degreesOf(from) + way, WEAPONS[by].range - 0.3, FIELD.radius) ?? [],
+    );
+    // The side with more of the map to it.
+    const spot = spots.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
+    return (
+      spot && (
+        <text key={by} class="arc-name" data-weapon={by} x={spot.x} y={spot.y}>
+          {BATTLE.arm[by]}
+        </text>
+      )
+    );
+  });
 }
 
 function Label({ at, side, text }: { at: Hex; side: Side; text: string }) {

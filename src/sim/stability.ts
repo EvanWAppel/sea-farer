@@ -14,6 +14,7 @@ import { LANDING } from "../content/tuning";
 import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
 import { bewary, roomAt, unload } from "./holdings";
+import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
@@ -183,8 +184,9 @@ function placeOf(game: Game, island: number): Place {
 }
 
 /**
- * Days until it is lost if nothing changes and nobody goes there, or null if that is far off. Raids
- * are left out, even one on its way: they are chance, and would make this one a guess.
+ * Days until it is lost if nothing changes and nobody goes there, or null if that is far off. Of
+ * raids, it counts only one by a power that is on its way and more likely than not to get through.
+ * The rest are chance, and can't end an island by themselves.
  */
 export function daysLeft(game: Game, holding: Holding): number | null {
   const { stores, buildings, island } = holding;
@@ -197,6 +199,11 @@ export function daysLeft(game: Game, holding: Holding): number | null {
     const { stage } = copy;
     tend(later, copy, place, STRIDE / DAY, []);
     if (hasRevolted(later, copy)) return daysSince(later, game.tick);
+    const { raid } = copy;
+    if (raid?.by && later.tick >= raid.lands) {
+      if (raidOdds(later, copy, raid) < RAIDS.doomed) return daysSince(later, game.tick);
+      copy.raid = null;
+    }
     if (copy.stage !== stage) place.ours = controls(later, place.region);
   }
   return null;

@@ -1,4 +1,4 @@
-import type { HullId } from "../content/hulls";
+import { HULLS, type HullId } from "../content/hulls";
 import { type Vec, wrap } from "../sim/geometry";
 import type { Sail } from "../sim/sailing";
 
@@ -85,15 +85,21 @@ export const HULL_ART: Record<HullId, HullArt> = {
   },
 };
 
-/**
- * The battle map still draws every ship as a skiff from these (T-502 is changing it): it should take
- * the rest from HULL_ART.
- */
-export const HULL_PATH = HULL_ART.skiff.path;
-export const DECK_OVAL = HULL_ART.skiff.deck;
-export const MAST = HULL_ART.skiff.masts[0] as Mast;
+const MAST = HULL_ART.skiff.masts[0] as Mast;
 /** The hull's length in the units of the path. */
 export const HULL_LENGTH = 33;
+/** How long a skiff is on the battle map, as a share of its hex. A leviathan fills one. */
+const SKIFF = 0.75;
+
+/** What to multiply a hull's path by on the battle map, where bigger ones have only one hex as well. */
+export function hexSize(kind: HullId): number {
+  const { skiff, leviathan } = HULLS;
+  const grown = Math.log(HULLS[kind].radius / skiff.radius);
+  const long = SKIFF ** (1 - grown / Math.log(leviathan.radius / skiff.radius));
+  const xs = [...HULL_ART[kind].path.matchAll(/(-?[\d.]+) -?[\d.]+/g)].map((m) => Number(m[1]));
+  return long / (Math.max(...xs) - Math.min(...xs));
+}
+
 /** Where a flag flies from: the stern, clear of the sail. */
 export const STAFF: Vec = { x: -13, y: 0 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arcs, coastPath, outlineOf, shotLines } from "../../src/render/hexes";
+import { arcs, coastPath, outlineOf, shotLines, wordSpot } from "../../src/render/hexes";
 import { ahead, FACINGS, type Facing, hexesWithin, hexPoint } from "../../src/sim/hex";
 
 const at = { q: 0, r: 0 };
@@ -37,7 +37,7 @@ describe("drawing hexes", () => {
         }
         return odd;
       });
-    const { sides, ends } = arcs(2);
+    const { sides, ends, bow } = arcs(2);
     const near = hexesWithin(2).filter((h) => h.q !== 0 || h.r !== 0);
     // Nudged, because some middles lie exactly on the line between side and end.
     const nudge = (f: { q: number; r: number }) => {
@@ -58,6 +58,26 @@ describe("drawing hexes", () => {
       true,
       true,
     ]);
+    // The bow is one of the ends, and only that one.
+    expect(FACINGS.map((f) => inside(bow, toward(f)))).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("finds room on the map for a word at the far end of an arc, or none", () => {
+    const spot = (q: number, r: number, facing: Facing, far: number) =>
+      wordSpot({ q, r }, facing * 60, far, 8);
+    expect(spot(0, 0, 0, 6)).toMatchObject({ x: 6, y: 0 });
+    // Closer in where the map ends first.
+    const near = spot(4, 0, 0, 6);
+    expect(near?.x).toBeGreaterThan(5);
+    expect(near?.x).toBeLessThanOrEqual(8);
+    expect(spot(8, 0, 0, 6)).toBeNull();
   });
 
   it("draws as many shots reaching the target as hit it, and the rest past it", () => {

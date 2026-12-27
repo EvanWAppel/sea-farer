@@ -4,9 +4,10 @@ import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
 import { barToFit, mostHands } from "./fittings";
-import { depotHere, inReach, shelve, unload } from "./holdings";
+import { depotHere, domainOn, inReach, shelve, unload } from "./holdings";
 import type { Port } from "./market";
-import { type Game, type GameEvent, refuse, ticksIn } from "./state";
+import { powerOf } from "./powers";
+import { type Game, type GameEvent, type Refusal, refuse, ticksIn } from "./state";
 import { endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
 
@@ -15,14 +16,33 @@ export function atHome(game: Game): boolean {
   return game.ship.anchored && atCoast(islandById(game.world, game.home), game.ship);
 }
 
-/** The port the ship is anchored at, if it is. It keeps its market when the island is yours. */
-export function portHere(game: Game): Port | null {
-  return inReach(game, game.world.ports)[0] ?? null;
+/** Whether an island belongs to somebody the player is at war with. No port there does anything. */
+export function isShut(game: Game, island: number): boolean {
+  const theirs = domainOn(game, island);
+  return theirs !== null && powerOf(game, theirs.by).terms.kind === "war";
 }
+
+/**
+ * The port the ship is anchored at, if it is: one that is shut only if there is no other. It keeps
+ * its market when the island is yours.
+ */
+export function portHere(game: Game): Port | null {
+  const ports = inReach(game, game.world.ports);
+  return ports.find((p) => !isShut(game, p.island)) ?? ports[0] ?? null;
+}
+
+/** The same, if it isn't shut. */
+export function openPortHere(game: Game): Port | null {
+  const port = portHere(game);
+  return port && !isShut(game, port.island) ? port : null;
+}
+
+/** Why nothing can be done here that takes a port. */
+export const noPort = (game: Game): Refusal => (portHere(game) ? "at-war" : "not-in-port");
 
 /** At anchor in any harbour that will have you. */
 export function inPort(game: Game): boolean {
-  return depotHere(game)?.harbour === true || portHere(game) !== null;
+  return depotHere(game)?.harbour === true || openPortHere(game) !== null;
 }
 
 /** What the player has of a good at home and aboard, leaving out the other islands. */
@@ -151,7 +171,7 @@ export function hireBill(game: Game): HireBill {
 
 /** Mend the hull, then the sails, as far as the goods or the coin go. */
 export function repair(game: Game): GameEvent[] {
-  if (!inPort(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse(noPort(game));
   const { ship } = game;
   if (ship.hull === HULL.max && ship.rig === RIG.max) return refuse("sound-enough");
   return "coin" in repairBill(game) ? mendForCoin(game) : mendForGoods(game);
@@ -181,7 +201,7 @@ function mend({ ship }: Game, hull: number, rig: number): void {
 }
 
 export function hire(game: Game): GameEvent[] {
-  if (!inPort(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse(noPort(game));
   if (game.ship.hands >= mostHands(game.ship)) return refuse("crew-full");
   const bill = hireBill(game);
   if ("coin" in bill) {
@@ -197,7 +217,7 @@ export function hire(game: Game): GameEvent[] {
 
 /** Pay to be rid of a strange trade. Any harbour will see to it. */
 export function settle(game: Game, id: TradeId): GameEvent[] {
-  if (!inPort(game)) return refuse("not-in-port");
+  if (!inPort(game)) return refuse(noPort(game));
   const { ending }: Trade = TRADES[id];
   if (ending.how !== "pay") throw new Error(`${id} doesn't end by paying`);
   // Already settled: a second click can land before the screen catches up.

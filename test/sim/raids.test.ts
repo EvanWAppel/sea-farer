@@ -11,11 +11,9 @@ import {
 } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
-import { facesOut } from "../../src/sim/battle";
 import { noGoods } from "../../src/sim/cargo";
 import { newGame, obey, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
-import { FACINGS, type Facing } from "../../src/sim/hex";
 import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, militiaOf, passRaids, raidChance } from "../../src/sim/raids";
 import { bonusOf, regionOf } from "../../src/sim/regions";
@@ -23,29 +21,19 @@ import { seedRng } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { daysLeft } from "../../src/sim/stability";
-import {
-  type BattleAct,
-  type Boat,
-  type Fighter,
-  type Game,
-  type GameEvent,
-  type Holding,
-  refuse,
-  type Spoils,
-  ticksIn,
-} from "../../src/sim/state";
+import { type Game, type GameEvent, type Holding, refuse, ticksIn } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy, ofType } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
+import { CUTTER, END, nobodySent, order, over, sent, spoils } from "../helpers/stakes";
 import { bareGame, firstOut, hold, islandsIn, pass } from "../helpers/upkeep";
 
 const RINGS = ["inner", "middle", "rim"] as const;
 type OuterRing = (typeof RINGS)[number];
 
 const BARE = bareGame("raids");
-const CUTTER = { kind: "cutter", hands: 10, gear: ["muskets"] } satisfies Partial<Ship>;
 
 /** An island held far from the ship. */
 function held(some: Partial<Holding> = {}, ring: OuterRing = "middle", seed = "raid") {
@@ -67,72 +55,7 @@ function defended(some: Partial<Holding> = {}, ship: Partial<Ship> = CUTTER, see
 }
 
 const land = (game: Game) => passRaids(game, 0);
-const order = (game: Game, act: BattleAct) => obey(game, { type: "battle", act });
 const raids = (events: GameEvent[]) => ofType(events, "raid");
-const over = (events: GameEvent[]) => ofType(events, "battle-over").map((e) => e.how);
-
-/** The one boat sent to fight over an island. */
-function sent(game: Game): Boat {
-  const [boat, ...more] = game.boats.filter((b) => b.kind === "raider" || b.kind === "militia");
-  if (!boat || more.length > 0) throw new Error("not one boat");
-  return boat;
-}
-
-/** Put the two ships at these places in the fight, with nothing in the way. */
-function post(game: Game, you: Partial<Fighter>, them: Partial<Fighter>): void {
-  const [mine, theirs] = game.battle?.fighters ?? [];
-  if (!game.battle || !mine || !theirs) throw new Error("no fight");
-  game.battle.land = [];
-  Object.assign(mine, you);
-  Object.assign(theirs, them);
-}
-
-const EDGE = { q: 8, r: 0 };
-const out = FACINGS.find((f) => facesOut({ at: EDGE, facing: f })) as Facing;
-const MIDDLE = { at: { q: 0, r: 0 }, facing: 0 as Facing };
-const BESIDE = { at: { q: 1, r: 0 }, facing: 0 as Facing };
-
-/** Ways for a fight to end. Each returns the events of the order that ended it. */
-const END = {
-  win: (game: Game): GameEvent[] => {
-    post(game, MIDDLE, BESIDE);
-    sent(game).ship.hands = 0;
-    const events = order(game, { do: "board", at: 1 });
-    expect(over(events)).toEqual(["won"]);
-    // It isn't settled until the player has said what becomes of their ship.
-    expect(game.stake).not.toBeNull();
-    return events;
-  },
-  theyFlee: (game: Game): GameEvent[] => {
-    post(game, MIDDLE, { at: EDGE, facing: out });
-    Object.assign(sent(game).ship, { hands: 1, rig: 100 });
-    const events = order(game, { do: "end" });
-    expect(over(events)).toEqual(["they-fled"]);
-    return events;
-  },
-  flee: (game: Game): GameEvent[] => {
-    post(game, { at: EDGE, facing: out }, MIDDLE);
-    const events = order(game, { do: "flee" });
-    expect(over(events)).toEqual(["fled"]);
-    return events;
-  },
-  lose: (game: Game): GameEvent[] => {
-    game.ship.hands = 1;
-    Object.assign(sent(game).ship, structuredClone(CUTTER), { rig: 100, hull: 100 });
-    post(game, MIDDLE, BESIDE);
-    for (let i = 0; i < 40; i++) {
-      const events = order(game, { do: "end" });
-      if (over(events).length === 0) continue;
-      expect(over(events)).toEqual(["lost"]);
-      return events;
-    }
-    throw new Error("nobody lost");
-  },
-} as const;
-
-const spoils = (game: Game, choose: Spoils) => obey(game, { type: "spoils", choose, take: {} });
-const nobodySent = (game: Game) =>
-  !game.boats.some((b) => b.kind === "raider" || b.kind === "militia");
 
 describe("a raid gathering", () => {
   it("is as likely as the stage says, and is announced a day or more ahead", () => {
@@ -575,6 +498,7 @@ describe("the militia of a free port", () => {
     const all: Record<string, number[]> = { inner: [], middle: [], rim: [] };
     for (const seed of ["one", "two", "three", "four", "five", "six"]) {
       const game = newGame(seed);
+      game.domains = [];
       for (const { island } of game.world.ports) {
         const ring = game.world.regions[regionOf(game, island)]?.ring as OuterRing;
         const strength = militiaOf(game, island);

@@ -3,7 +3,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 23rem;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(25rem, 50%);
+  container: battle / inline-size;
   background: var(--paper);
 }
 
@@ -13,12 +14,18 @@
 }
 
 .fighter > p {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.2rem;
   font-style: italic;
 }
 
 .fighter .state {
   gap: 0.25rem 0.6rem;
+}
+
+.arms {
+  margin-top: 0.35rem;
+  font-size: 0.85em;
+  line-height: 1.2;
 }
 
 .fighter[data-side="them"] h3 {
@@ -29,7 +36,7 @@
   padding: 0.5rem 0 0;
   border-top: 1px solid var(--ink);
   flex: 1 1 0;
-  min-height: 4rem;
+  min-height: 3.2rem;
   overflow: auto;
   font-size: 0.9rem;
 }
@@ -95,7 +102,7 @@
 
 .battle .water {
   position: absolute;
-  inset: 3.4rem 0.5rem 2.9rem;
+  inset: 3.4rem 0.5rem 3rem;
 }
 
 .battle .water:focus-visible {
@@ -172,17 +179,43 @@
   pointer-events: none;
 }
 
+/* What bears where: an edge for every weapon, each of its own kind, and the picked one filled in. */
 .field .sides {
-  fill: var(--red);
-  fill-opacity: 0.1;
+  fill: none;
   stroke: var(--red);
-  stroke-width: 0.02;
-  stroke-opacity: 0.35;
+  stroke-width: 0.03;
+  stroke-opacity: 0.45;
 }
 
 .field .ends {
+  fill: none;
+}
+
+.field [data-picked="true"] .sides {
+  fill: var(--red);
+  fill-opacity: 0.1;
+}
+
+.field [data-picked="true"] .ends {
   fill: var(--red);
   fill-opacity: 0.04;
+}
+
+.field [data-weapon="muskets"] .sides {
+  stroke-dasharray: 0.03 0.12;
+  stroke-linecap: round;
+}
+
+.field [data-weapon="chaser"] .sides {
+  stroke-dasharray: 0.35 0.15;
+}
+
+.field .arc-name {
+  fill: var(--red);
+  font-size: 0.3px;
+  paint-order: stroke;
+  stroke: rgb(236 226 198 / 85%);
+  stroke-width: 0.08;
 }
 
 .field .ring g {
@@ -244,6 +277,11 @@
 .vessel {
   pointer-events: none;
   transition: transform 0.35s ease-in-out;
+}
+
+.field [data-out="sunk"] {
+  opacity: 0.25;
+  transition: opacity 0.35s ease-in;
 }
 
 .vessel.ghost {
@@ -380,16 +418,16 @@
 .battle .plan {
   position: absolute;
   right: 0.6rem;
-  bottom: 0.5rem;
+  bottom: 0.3rem;
   left: 8.8rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.9rem;
   justify-content: flex-end;
-  padding: 0.3rem 0.7rem;
+  padding: 0.25rem 0.6rem;
   background: rgb(255 250 240 / 65%);
   line-height: 1.2;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
 }
 
 .battle .plan:empty {
@@ -411,10 +449,10 @@
 
 .battle aside {
   border-left: 1px solid var(--ink);
-  padding: 0.7rem 0.8rem;
+  padding: 0.5rem 0.8rem;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.5rem;
   min-height: 0;
   overflow: auto;
 }
@@ -446,10 +484,30 @@
   gap: 0.35rem;
 }
 
-.orders .steps {
+.orders .steps,
+.orders .arms-aboard {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.35rem;
+}
+
+.orders .arms-aboard {
+  position: relative; /* or its hidden name makes the page taller */
+  border: 0;
+  padding: 0;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+/* Which one is picked. The mark is not read out: the button says it is pressed. */
+.orders .choice[aria-pressed="true"] > span::before {
+  content: "▸" / "";
+  margin-right: -0.2rem;
+}
+
+.orders .choice[aria-pressed="true"] kbd {
+  margin-left: auto;
 }
 
 .orders .acts {
@@ -476,10 +534,51 @@
   font-style: italic;
 }
 
+/* A small window, or large text: the words get out of the map's way as far as they can. */
+@container battle (max-width: 50rem) {
+  .battle > header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 1rem;
+  }
+
+  .battle > header p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0 1.1rem;
+  }
+
+  .battle .water {
+    inset: 2.8rem 0.3rem;
+  }
+
+  .battle .map > .said,
+  .battle .plan {
+    right: 0.3rem;
+    left: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .weather {
+    left: 0.3rem;
+    width: 5rem;
+    font-size: 0.7rem;
+  }
+
+  .weather.wind {
+    top: 3rem;
+  }
+
+  .weather.current {
+    bottom: 3rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vessel,
   .field .under,
-  .field .label {
+  .field .label,
+  .field [data-out="sunk"] {
     transition: none;
   }
 

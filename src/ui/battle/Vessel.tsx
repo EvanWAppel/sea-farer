@@ -1,24 +1,11 @@
 import { useRef } from "preact/hooks";
 import type { Shown } from "../../app/replay";
-import { HULLS } from "../../content/hulls";
 import { NO_SAIL, RIG } from "../../content/tuning";
 import { angleOf } from "../../render/hexes";
 import { CLOTH, DECK, INK, RED, RED_CLOTH } from "../../render/ink";
-import {
-  boomEnd,
-  DECK_OVAL,
-  HULL_LENGTH,
-  HULL_PATH,
-  MAST,
-  STAFF,
-  sailPath,
-  trimOf,
-} from "../../render/rigging";
+import { boomEnd, HULL_ART, hexSize, STAFF, sailPath, trimOf } from "../../render/rigging";
 import { wrap } from "../../sim/geometry";
 import { type Facing, type Hex, hexPoint } from "../../sim/hex";
-
-/** How much of a hex a skiff is long. */
-const LENGTH = 0.82;
 
 const LOOKS = {
   player: { hull: RED, sail: CLOTH },
@@ -41,11 +28,10 @@ export function Vessel({ ship, at, facing, windTo, ghost = false }: Props) {
   const heading = useRef(angleOf(facing));
   heading.current += wrap(angleOf(facing) - heading.current);
   const { x, y } = hexPoint(at);
-  // Bigger ships are drawn bigger, but not so much that they don't fit their hex.
-  const size = (LENGTH / HULL_LENGTH) * Math.sqrt(HULLS[ship.kind].radius / HULLS.skiff.radius);
+  const size = hexSize(ship.kind);
+  const { path, deck, lines, masts } = HULL_ART[ship.kind];
   const trim = trimOf(angleOf(facing), angleOf(windTo), NO_SAIL, 0);
   const sail = ship.out === "struck" ? 0 : 2;
-  const end = boomEnd(trim, sail);
   const { hull, sail: cloth } = LOOKS[ship.look];
   return (
     <g
@@ -57,17 +43,18 @@ export function Vessel({ ship, at, facing, windTo, ghost = false }: Props) {
       stroke-width="1.5"
       stroke-linejoin="round"
     >
-      <path d={HULL_PATH} fill={hull} />
-      <ellipse
-        cx={DECK_OVAL.x}
-        cy={DECK_OVAL.y}
-        rx={DECK_OVAL.rx}
-        ry={DECK_OVAL.ry}
-        fill={DECK}
-        stroke="none"
-      />
-      <path d={sailPath(trim, sail, ship.rig / RIG.max, 0)} fill={cloth} />
-      <line x1={MAST.x} y1={MAST.y} x2={end.x} y2={end.y} />
+      <path d={path} fill={hull} />
+      <ellipse cx={deck.x} cy={deck.y} rx={deck.rx} ry={deck.ry} fill={DECK} stroke="none" />
+      {lines && <path d={lines} fill="none" />}
+      {masts.map((mast) => {
+        const end = boomEnd(trim, sail, mast);
+        return (
+          <g key={mast.x}>
+            <path d={sailPath(trim, sail, ship.rig / RIG.max, 0, mast)} fill={cloth} />
+            <line x1={mast.x} y1={mast.y} x2={end.x} y2={end.y} />
+          </g>
+        );
+      })}
       {ship.look === "pirate" && ship.out === null && (
         <path
           d="M0 -2.2Q8 0 20 1Q8 3 0 2.2Z"
@@ -76,7 +63,9 @@ export function Vessel({ ship, at, facing, windTo, ghost = false }: Props) {
           transform={`translate(${STAFF.x} ${STAFF.y}) rotate(${(trim.toWind * 180) / Math.PI})`}
         />
       )}
-      <circle cx={MAST.x} cy={MAST.y} r="1.8" fill={INK} stroke="none" />
+      {masts.map(({ x, y }) => (
+        <circle key={x} cx={x} cy={y} r="1.8" fill={INK} stroke="none" />
+      ))}
     </g>
   );
 }

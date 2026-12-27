@@ -1,4 +1,5 @@
 import { BONUS_IDS, BONUSES, type BonusId, REGION } from "../content/holdings";
+import type { PowerId } from "../content/powers";
 import type { Game } from "./state";
 import { type Island, islandById, type Ring } from "./world";
 
@@ -53,6 +54,16 @@ export function controls(game: Held, region: number): boolean {
     if (--wanted <= 0) return true;
   }
   return false;
+}
+
+/** Whether a power controls a region, by the same count as the player. */
+export function holdsRegion(
+  game: Pick<Game, "world" | "domains">,
+  id: PowerId,
+  region: number,
+): boolean {
+  const theirs = game.domains.filter((d) => d.by === id && regionOf(game, d.island) === region);
+  return theirs.length >= REGION.hold;
 }
 
 /** Whether the player controls this region and it gives this. */

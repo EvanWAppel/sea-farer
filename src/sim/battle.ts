@@ -727,14 +727,14 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     return over("lost");
   }
   if (stillIn(battle, "them").length === 0) {
+    const sunk = all("sunk").filter((f) => f.side === "them");
+    for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
     const struck = all("struck").filter((f) => f.side === "them");
     if (struck.length > 0) {
       for (const f of struck) loseFleet(game, boatById(game, f.boat as number));
       battle.stage = "spoils";
       return over("won");
     }
-    const sunk = all("sunk").filter((f) => f.side === "them");
-    for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
     partCompany(game);
     if (sunk.length > 0) return over("they-sank");
     return over("they-fled");

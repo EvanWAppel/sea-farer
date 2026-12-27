@@ -473,7 +473,10 @@ describe("fighting a fleet", () => {
       (out === "fled" ? you : them).out = out;
       step(game, [{ type: "battle", act: { do: "brace" } }]);
       if (out === "struck") step(game, [{ type: "spoils", choose: "release", take: {} }]);
-      expect([game.fleets, holding.raid, game.stake]).toEqual([[], null, null]);
+      // Holding it off or losing it, that was the raid.
+      const left = game.holdings.map((h) => h.raid);
+      expect([game.fleets, game.stake, left.filter(Boolean)]).toEqual([[], null, []]);
+      if (out !== "fled") expect(game.holdings).toContain(holding);
       expect(game.boats.some((b) => b.kind === "raider" || b.fleet !== undefined)).toBe(false);
       sound(game);
     }
