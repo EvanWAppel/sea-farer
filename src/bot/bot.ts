@@ -9,7 +9,7 @@ import { atHome, isFitted, owned, repairCost } from "../sim/port";
 import { moodOf, type Site, siteInReach } from "../sim/sites";
 import { isHeld } from "../sim/state";
 import { atCoast, coastRadius, islandById } from "../sim/world";
-import { deal, type Hunter, hunt, newHunter } from "./hunt";
+import { deal, flee, type Hunter, hunt, newHunter } from "./hunt";
 
 /**
  * A plain player for measuring balance. It knows only what a player would: charted islands and
@@ -188,7 +188,8 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
 }
 
 export function think(game: Game, bot: Bot): Command[] {
-  const urgent = deal(game, isFitted(game, "muskets"));
+  const armed = isFitted(game, "muskets");
+  const urgent = deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;
   if (bot.hunter && !game.job && bot.plan.every((id) => isFitted(game, id)))
     return hunt(game, bot.hunter);

@@ -23,6 +23,16 @@ export const OUTFITS = {
   boarders: { gear: ["muskets", "grapnels", "guns", "netting", "bunks"], least: "cutter" },
   hunter: { gear: ["muskets", "chaser", "guns", "sails", "copper"], least: "cutter" },
   stout: { gear: ["muskets", "guns", "strakes", "netting", "storm", "hold"], least: "cutter" },
+  /** Three ways to patrol: behind plate, behind guns, and somewhere else by now. */
+  plated: {
+    gear: ["muskets", "guns", "guns", "strakes", "strakes", "netting", "storm", "bunks"],
+    least: "cutter",
+  },
+  gunned: {
+    gear: ["muskets", "guns", "guns", "guns", "guns", "guns", "chaser", "sails", "strakes"],
+    least: "cutter",
+  },
+  swift: { gear: ["muskets", "grapnels", "sails", "lateen", "copper"], least: "cutter" },
 } as const satisfies Record<string, { gear: readonly Gear[]; least?: HullId }>;
 export type OutfitId = keyof typeof OUTFITS;
 
@@ -116,6 +126,25 @@ export const BOATS = {
       rim: { provisions: 3, metal: 1 },
     },
   },
+  /** Each power has its own idea of one: see `patrols` in POWERS. */
+  patrol: {
+    name: "Patrol",
+    about: "Making sure that the sea is still there, and still theirs.",
+    hulls: {
+      inner: { skiff: 2, cutter: 2 },
+      middle: { skiff: 1, cutter: 2, sloop: 1 },
+      rim: { cutter: 2, sloop: 2, brig: 0.5, frigate: 0.5 },
+    },
+    coin: [10, 25],
+    outfits: { muskets: 2, guns: 2, stout: 2 },
+    tolls: false,
+    laden: [0.05, 0.25],
+    cargo: {
+      inner: { provisions: 3, canvas: 1 },
+      middle: { provisions: 3, metal: 1 },
+      rim: { provisions: 3, metal: 1, glow: 1 },
+    },
+  },
 } as const satisfies Record<string, BoatClass>;
 
 export type BoatKind = keyof typeof BOATS;
@@ -132,6 +161,11 @@ export const TRAFFIC = {
   boats: { hub: 6, inner: 7, middle: 9, rim: 8 },
   /** Share of them that are pirates. */
   pirates: { hub: 0, inner: 0.25, middle: 0.4, rim: 0.5 },
+  /** This near an island of a power's, the waters are that power's: this share of the boats there are */
+  waters: 2200,
+  /** patrols, and this share of the traders are under its flag. */
+  patrols: 0.25,
+  theirs: 0.6,
   /** They appear this far off, out of sight, and are forgotten past `gone`. */
   appear: [2600, 5200],
   gone: 7500,
@@ -188,6 +222,8 @@ export const HAGGLE = {
   /** Other boats have heard of islands up to this far away, and mention one of the nearest few. */
   hearsay: 7000,
   mentions: 3,
+  /** How often a trader with news of a port tells that, rather than of an island nobody has charted. */
+  newsy: 0.5,
 } as const;
 
 /** How strong they look, by how many times the player's strength they have at least. */
@@ -222,6 +258,12 @@ export const MEETING_WORDS = {
       "They would like it noted that you started this conversation.",
       "They look over your boat as if one of you were going to sign for it.",
     ],
+    patrol: [
+      "They ask you to state your business. You say sailing. They write down a longer word.",
+      "They are on patrol. They have been past here twice, and it was fine both times.",
+      "They salute. It isn't clear whom, so you salute somebody as well.",
+      "They have a list of ships to look out for. They look for yours on it, slowly.",
+    ],
   },
   /** When they hail the player, and what they want. */
   toll: {
@@ -242,6 +284,9 @@ export const MEETING_WORDS = {
     (island: string) => `${island} comes up twice in conversation, so you write it down.`,
     (island: string) => `Somebody they owe money to lives on ${island}. You are welcome to visit.`,
   ],
+  /** What is moving the price of something in a port, and which way. */
+  news: (island: string, about: string, good: string, dear: boolean) =>
+    `They were at ${island} lately. ${about} Ask for ${good} there: it is ${dear ? "dear" : "cheap"}.`,
   /** When there is nothing left to tell. Stranger toward the rim. */
   gossip: {
     inner: [
@@ -288,6 +333,11 @@ export const MEETING_WORDS = {
       "They thank you for your custom.",
       "They leave. You count the crew, then the spoons.",
       "They say you should do this again. It is not clear who it is a threat to.",
+    ],
+    patrol: [
+      "They note the time, and that you left.",
+      "They wish you a safe voyage, in the tone of a regulation.",
+      "They go back to looking at the sea, which has not moved. That goes in the book.",
     ],
   },
   /** A toll refused. */

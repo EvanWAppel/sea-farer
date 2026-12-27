@@ -25,7 +25,7 @@ import { boatById, type Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { coastRadius, type Island } from "../sim/world";
 import { anchorage, nearest, newBot, offCoast, safe, think, toGather } from "./bot";
-import { deal } from "./hunt";
+import { deal, flee } from "./hunt";
 import {
   type Ambition,
   bestPrice,
@@ -95,7 +95,8 @@ export function rule(game: Game, me: Landlord): Command[] {
     if (!isFitted(game, "muskets")) return think(game, me.armer);
     me.armer.plan = [];
   }
-  const urgent = pay(game) ?? deal(game, isFitted(game, "muskets"));
+  const armed = isFitted(game, "muskets");
+  const urgent = pay(game) ?? deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;
   const { ship, world } = game;
   for (const r of world.regions)

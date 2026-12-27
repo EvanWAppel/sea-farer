@@ -1,9 +1,12 @@
 import { MEETING_WORDS } from "../content/boats";
 import { SENT_WORDS } from "../content/empire-words";
+import { GOODS } from "../content/goods";
+import { NEWS } from "../content/powers";
 import { boatInReach } from "../sim/boats";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
-import { type Boat, boatById, type Game } from "../sim/state";
+import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
+import { islandById } from "../sim/world";
 import type { Joined } from "./replay";
 
 /**
@@ -15,8 +18,8 @@ function oneOf<T>(lines: readonly T[], { tick }: Pick<Game, "tick">, boat: numbe
   return lines[mixed % lines.length] as T;
 }
 
-/** Whose words a boat uses. Those sent to fight over an island are never hailed, so only two have any. */
-const mannerOf = ({ kind }: Boat) => (kind === "pirate" ? "pirate" : "trader");
+/** Whose words a boat uses. Those sent to fight over an island are never hailed, so they have none. */
+const mannerOf = ({ kind }: Boat) => (kind === "pirate" || kind === "patrol" ? kind : "trader");
 
 /** Who a shout would reach, or failing that the nearest boat, so that it can be the one to say no. Nobody, in port. */
 export function boatToHail(game: Game): Boat | null {
@@ -47,6 +50,12 @@ export function gossipLine(game: Game): string {
   if (!ring) throw new Error(`no region ${game.region}`);
   // Hardly anyone sails the hub, and those who do have come from just outside it.
   return oneOf(MEETING_WORDS.gossip[ring === "hub" ? "inner" : ring], game, metBy(game).id);
+}
+
+/** What they say about a port that has news. */
+export function newsLine(game: Game, { island, what, good, times }: PortNews): string {
+  const { name } = islandById(game.world, island);
+  return MEETING_WORDS.news(name, NEWS[what].about, GOODS[good].name.toLowerCase(), times > 1);
 }
 
 // The rest are said as a meeting ends, so the boat has to be named.

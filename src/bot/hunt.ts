@@ -4,7 +4,7 @@ import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { battleOf, spoilsRoom } from "../sim/battle";
-import { boatsInSight, isShy } from "../sim/boats";
+import { boatsInSight, isEnemy, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
 import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
@@ -40,6 +40,8 @@ const STANDS = 0.9;
 /** Ticks before a boat it can't catch isn't worth it. */
 const PATIENCE = 3 * 60 * TICKS_PER_SECOND;
 const FOOD = 12;
+/** How far ahead it looks when it is only getting away. */
+const AWAY = 1500;
 
 const edgeOver = (game: Game, boat: Boat) => strengthNow(game) / strengthOf(boat.ship);
 
@@ -52,10 +54,14 @@ export function deal(game: Game, armed: boolean): Command[] | null {
   const edge = armed ? edgeOver(game, boat) : 0;
   if (meeting.toll !== null) return [{ type: edge >= STANDS ? "part" : "pay-toll" }];
   if (!meeting.talked) return [{ type: "talk" }];
+  if (!isFairGame(game, boat)) return [{ type: "part" }];
   if (armed && !meeting.demanded && demandOdds(game) > 0.5 && !isBigger(game, boat))
     return [{ type: "demand" }];
   return [{ type: edge >= LIKES ? "attack" : "part" }];
 }
+
+/** Whether anybody would mind. Under a flag, only an enemy's are worth what they would cost. */
+const isFairGame = (game: Game, boat: Boat) => !boat.flag || isEnemy(game, boat);
 
 const isBigger = (game: Game, boat: Boat) =>
   HULLS[boat.ship.kind].hold > HULLS[game.ship.kind].hold;
@@ -96,6 +102,24 @@ function needsPort({ ship, coin }: Game): boolean {
   const worn = ship.hull < HULL.max * 0.6 || ship.rig < RIG.max * 0.6;
   const thin = ship.hands < Math.min(mostHands(ship), minHands + 3);
   return worn || thin || full || ship.hold.provisions < ship.hands;
+}
+
+/** Away from a patrol that has come to fight and would win: into a port, if it can get to one first. */
+export function flee(game: Game, armed: boolean): Command[] | null {
+  const { ship } = game;
+  if (inPort(game) || game.tick < game.quiet) return null;
+  const after = boatsInSight(game).find(
+    (b) => b.kind === "patrol" && b.mood === "chasing" && (!armed || edgeOver(game, b) < STANDS),
+  );
+  if (!after) return null;
+  const port = nearestPort(game);
+  const at = port === null ? null : roadOf(game, port);
+  if (at && dist(at, ship) < dist(at, after.ship))
+    return dist(at, ship) < 60 ? [{ type: "anchor", down: true }] : sailToward(game, at);
+  const off = polar(Math.atan2(ship.y - after.ship.y, ship.x - after.ship.x), AWAY);
+  const to = { x: ship.x + off.x, y: ship.y + off.y };
+  const pull = Math.min(1, (DISC.radius * TRAFFIC.safe) / Math.hypot(to.x, to.y));
+  return sailToward(game, { x: to.x * pull, y: to.y * pull });
 }
 
 /** Orders for the open sea, once there is nothing left to make. */
@@ -160,7 +184,11 @@ function chase(game: Game, me: Hunter): Command[] | null {
     me.prey = null;
   }
   const wanted = boatsInSight(game).filter(
-    (b) => !isShy(game, b) && !me.bored.includes(b.id) && edgeOver(game, b) >= LIKES,
+    (b) =>
+      isFairGame(game, b) &&
+      !isShy(game, b) &&
+      !me.bored.includes(b.id) &&
+      edgeOver(game, b) >= LIKES,
   );
   const prey =
     wanted.find((b) => b.id === me.prey?.boat) ??

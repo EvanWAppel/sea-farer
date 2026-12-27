@@ -302,6 +302,7 @@ describe("pointing out islands on the chart", () => {
 
   it("never hides an alarm about the ship, and ends when there is a new one", () => {
     const s = pointing();
+    noPowers(s.game);
     s.game.world.sites = [];
     s.game.world.ports = [];
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
