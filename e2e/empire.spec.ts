@@ -412,7 +412,10 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await ashore.getByRole("button", { name: "Everything ashore" }).click();
   await expect(ashore.getByTestId("stores-provisions")).toHaveText(String(5 + 12 - kept));
   await expect(ashore.getByTestId("stores-canvas")).toHaveText("9");
-  // Whatever is said about it goes across the top, and leaves both columns where they were.
+  // Whatever is said goes across the top, and leaves both columns where they were.
+  await ashore.getByRole("tab", { name: "Harbour" }).click();
+  await ashore.getByRole("button", { name: "Sell 1 Timber, 1" }).click();
+  await ashore.getByRole("tab", { name: "The island" }).click();
   await expect(ashore.getByTestId("said")).toBeVisible();
   const left = (name: string) =>
     ashore.getByRole("region", { name, exact: true }).evaluate((e) => e.getBoundingClientRect().x);

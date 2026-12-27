@@ -14,9 +14,13 @@ import {
 } from "../../src/app/dealing";
 import { most } from "../../src/app/prices";
 import { type Gear, GOODS } from "../../src/content/goods";
+import { TRADE_IDS, TRADES, type Trade } from "../../src/content/trades";
+import { CREW } from "../../src/content/tuning";
 import { noGoods, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
+import { roomAt } from "../../src/sim/holdings";
 import type { Port } from "../../src/sim/market";
+import { effectsOf } from "../../src/sim/trades";
 import { addBoat } from "../helpers/fight";
 import { anchorHome } from "../helpers/game";
 import { gameAtHolding } from "../helpers/holdings";
@@ -54,6 +58,23 @@ describe("putting everything ashore", () => {
     game.ship.hold.provisions = 3;
     expect(everythingAshore(game).map(([good]) => good)).toEqual(["ore", "planks"]);
     expect(foodKept(game)).toBe(3);
+  });
+
+  it("keeps as much as the crew really eats", () => {
+    const { game } = gameAtHolding();
+    load(game);
+    const hungry = TRADE_IDS.find((id) => ((TRADES[id] as Trade).effects.appetite ?? 1) > 1);
+    if (!hungry) throw new Error("nobody eats more");
+    game.trades = [{ id: hungry, until: null, to: null }];
+    expect(foodKept(game)).toBe(Math.ceil(4 * CREW.eats * CREW.keeps * effectsOf(game).appetite));
+    expect(foodKept(game)).toBeGreaterThan(5);
+  });
+
+  it("puts ashore only what there is room for", () => {
+    const { game, holding } = gameAtHolding();
+    const room = roomAt(holding);
+    Object.assign(holding.stores, { provisions: room - 2, ore: room, planks: 0 });
+    expect(load(game)).toEqual({ provisions: 2, planks: 2 });
   });
 
   it("leaves the provisions aboard at home, which has no use for them", () => {
