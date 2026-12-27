@@ -10,7 +10,9 @@ import {
   wayBy,
 } from "../../src/app/orders";
 import { sceneOf } from "../../src/app/replay";
+import { MEND } from "../../src/content/battle";
 import { BATTLE } from "../../src/content/fight-words";
+import { HULLS } from "../../src/content/hulls";
 import { newGame } from "../../src/sim/game";
 import type { Facing, Hex } from "../../src/sim/hex";
 import type { Fighter, Step } from "../../src/sim/state";
@@ -108,7 +110,7 @@ describe("what can be done this turn", () => {
       says: "3 shots at 48%, about −10%",
     });
     expect(of("board")).toMatchObject({ can: true, says: "62% to take the ship" });
-    expect(of("mend-rig")).toMatchObject({ can: true, says: "9% better" });
+    expect(of("mend-rig")).toMatchObject({ can: true, says: `${3 * MEND.perHand}% better` });
   });
 
   it("says why not", () => {
@@ -134,8 +136,10 @@ describe("what can be done this turn", () => {
   });
 
   it("mends by the hand, less on a bigger ship, and never past good enough", () => {
-    expect(mendBy({ kind: "skiff", hands: 3, rig: 20, hull: 100 }, "rig")).toBe(9);
-    expect(mendBy({ kind: "cutter", hands: 8, rig: 20, hull: 100 }, "rig")).toBe(15);
+    expect(mendBy({ kind: "skiff", hands: 3, rig: 20, hull: 100 }, "rig")).toBe(3 * MEND.perHand);
+    expect(mendBy({ kind: "cutter", hands: 8, rig: 20, hull: 100 }, "rig")).toBe(
+      (8 * MEND.perHand) / HULLS.cutter.tough,
+    );
     expect(mendBy({ kind: "skiff", hands: 3, rig: 66, hull: 100 }, "rig")).toBe(4);
     expect(mendBy({ kind: "skiff", hands: 3, rig: 20, hull: 100 }, "hull")).toBe(0);
   });
