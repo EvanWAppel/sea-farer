@@ -6,7 +6,7 @@ import { holdingOn } from "../sim/holdings";
 import { bonusOf } from "../sim/regions";
 import { troubleOn } from "../sim/stability";
 import type { Game, GameEvent } from "../sim/state";
-import { nameOf, type Raid, raidOn, ringOf, worstOn } from "./empire";
+import { meansAt, nameOf, type Raid, raidOn, ringOf, worstOn } from "./empire";
 import { listed, listGoods } from "./words";
 
 /** Things that happen on islands you hold, and to the regions they are in. */
@@ -126,7 +126,7 @@ function sentence(game: Game, event: IslandEvent): string {
       return HOLDING_NOTICE.made(name, RECIPES[event.recipe].name);
     case "raid-coming": {
       const { days, strength, defence } = raidNow(game, event);
-      return ISLAND_NEWS.raidComing(name, days, strength, defence);
+      return ISLAND_NEWS.raidComing(name, days, strength, defence, meansAt(game, [island]));
     }
     case "raid":
       return event.held
@@ -160,7 +160,7 @@ function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEve
     case "made-at":
       return ISLAND_NEWS.made(names);
     case "raid-coming":
-      return ISLAND_NEWS.raidsComing(names);
+      return ISLAND_NEWS.raidsComing(names, meansAt(game, events.map(placeOf)));
     case "raid":
       return kindOf(first) === "raid true"
         ? ISLAND_NEWS.raidsHeld(names)

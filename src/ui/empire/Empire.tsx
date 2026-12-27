@@ -75,7 +75,7 @@ function IslandList({ islands, picked, onPick }: ListProps) {
         e.currentTarget.querySelectorAll<HTMLElement>("[role=option]")[to]?.focus();
       }}
     >
-      {islands.map(({ island, name, stability, stage, left, worst }, i) => (
+      {islands.map(({ island, name, stability, stage, leaving, worst }, i) => (
         <button
           type="button"
           role="option"
@@ -92,7 +92,7 @@ function IslandList({ islands, picked, onPick }: ListProps) {
           </span>
           <Stability at={stability} stage={stage} />
           <small>{worst?.says ?? WORST.none}</small>
-          <small class="left">{EMPIRE.left(left)}</small>
+          {leaving && <small class="left">{leaving}</small>}
         </button>
       ))}
     </div>

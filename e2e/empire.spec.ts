@@ -1,14 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
 import { nameOf } from "../src/app/empire";
-import { SENT_WORDS } from "../src/content/empire-words";
+import { ASHORE, CLAIMING, SENT_WORDS } from "../src/content/empire-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { CLAIM } from "../src/content/holdings";
-import { type Game, newGame } from "../src/sim/game";
+import { HULLS } from "../src/content/hulls";
+import { NOTICE } from "../src/content/text";
+import { DISC } from "../src/content/tuning";
+import { windAt } from "../src/sim/fields";
+import { type Game, newGame, secondsOf, step } from "../src/sim/game";
+import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
 import { empireOf } from "../test/helpers/empire";
 import { anchorBy } from "../test/helpers/game";
-import { emptyIslands, hold } from "../test/helpers/holdings";
+import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
 
@@ -44,8 +49,8 @@ function readyToClaim() {
   anchorBy(game, island);
   island.seen = true;
   const { planks, canvas, provisions } = CLAIM.outpost;
-  Object.assign(game.ship.hold, { canvas, metal: 1 });
-  Object.assign(game.ship.hold, { planks: (planks ?? 0) + 8, provisions: (provisions ?? 0) + 6 });
+  Object.assign(game.ship.hold, { canvas, metal: 6 });
+  Object.assign(game.ship.hold, { planks: (planks ?? 0) + 18, provisions: (provisions ?? 0) + 6 });
   return { game, island };
 }
 
@@ -79,8 +84,11 @@ test("claim an outpost, build there, land a hand and see it in the empire, by ke
   );
   await ashore.getByRole("button", { name: "Ashore: All Provisions" }).press("Enter");
   await expect(ashore.getByTestId("stores-provisions")).toHaveText("6");
+  await expect(ashore.getByRole("button", { name: "Build: Fort" })).toBeEnabled();
   await ashore.getByRole("button", { name: "Build: Storehouse" }).press("Enter");
   await expect(ashore.getByTestId("building-storehouse")).toContainText("Ready in 1 day");
+  // There are goods enough for a fort as well, but only one hammer.
+  await expect(ashore.getByTestId("building-fort")).toContainText(/Planks 10\/10\s*Metal 5\/5/);
   await expect(ashore.getByRole("button", { name: "Build: Fort" })).toBeDisabled();
   await page.keyboard.press("KeyF");
   await expect(ashore).toBeHidden();
@@ -170,6 +178,54 @@ test("islands come worst first, and the arrow keys go through them", async ({ pa
   await expect(picked(page)).toContainText(second ?? "nothing");
   await page.keyboard.press("End");
   await expect(rows.nth(5)).toBeFocused();
+  // It stops at both ends.
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(5)).toBeFocused();
+  await expect(rows.nth(5)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowUp");
+  await expect(rows.nth(0)).toBeFocused();
+  await expect(picked(page).getByTestId("raid")).toContainText(
+    /^Lands in 0\.8 days\. Strength 5\.5 against 1: \d+% it holds without you$/,
+  );
+  await expect(rows.nth(0)).not.toContainText("Safe");
+});
+
+/** Remember the words on the chart, a frame at a time. */
+const watchChart = (page: Page) =>
+  page.addInitScript(() => {
+    const words: string[] = [];
+    const { fillRect, fillText } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      words.push(args[0]);
+      fillText.apply(this, args);
+    };
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      // Each frame begins by painting all of it.
+      if (args[0] === 0 && args[1] === 0) {
+        document.documentElement.dataset.chart = words.join("|");
+        words.length = 0;
+      }
+      fillRect.apply(this, args);
+    };
+  });
+const onChart = async (page: Page) =>
+  ((await page.locator("html").getAttribute("data-chart")) ?? "").split("|");
+
+test("shows the island picked on the chart, and not another", async ({ page }) => {
+  await watchChart(page);
+  await open(page, empireOf(6));
+  await page.keyboard.press("KeyT");
+  await page.getByTestId("island").nth(2).click();
+  const name = await page.getByTestId("island").nth(2).locator("strong").innerText();
+  const others = await page.getByTestId("island").locator("strong").allInnerTexts();
+  await picked(page).getByRole("button", { name: "Show it on the chart" }).click();
+  // Close in, every island has its name. On the whole chart only this one does.
+  const named = async () => {
+    const words = await onChart(page);
+    return others.filter((o) => words.includes(o));
+  };
+  await expect.poll(named).toEqual([name]);
 });
 
 test("shows on the chart where raiders are headed", async ({ page }) => {
@@ -184,6 +240,49 @@ test("shows on the chart where raiders are headed", async ({ page }) => {
   await picked(page).getByRole("button", { name: "Show it on the chart" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();
+});
+
+/** Twelve badly kept islands, about to hear of raiders. */
+function aboutToBeRaided(): Game {
+  for (let n = 0; n < 500; n++) {
+    const game = empireOf(12);
+    for (const h of game.holdings) {
+      Object.assign(h, { raid: null, job: null, building: null, buildings: [], garrison: 0 });
+      Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });
+    }
+    for (const h of game.holdings) h.stores.provisions = 20;
+    game.rng = seedRng(`raiders ${n}`);
+    const later = structuredClone(game);
+    for (let i = 0; i < 40; i++) step(later, []);
+    if (later.holdings.some((h) => h.raid)) return game;
+  }
+  throw new Error("nobody is coming");
+}
+
+test("a warning of raiders can show where they are going", async ({ page }) => {
+  await open(page, aboutToBeRaided());
+  const raiders = page.getByTestId("raiders");
+  await expect(raiders).toContainText("Raiders are making for");
+  // No muskets aboard, so there is no use in going there.
+  await expect(raiders).not.toContainText("be there to meet them");
+  await page.screenshot({ path: "shots/raiders.png" });
+  await raiders.getByRole("button", { name: "Show me (V)" }).click();
+  await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();
+  await expect(raiders).toBeHidden();
+});
+
+test("the rim warning stays up while raiders are pointed out", async ({ page }) => {
+  const game = empireOf(6);
+  Object.assign(game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+  game.world.wind = { heading: 0, phases: [0, 0, 0, 0] };
+  game.world.wind.heading = -windAt(game.world.wind, game.ship, secondsOf(game)).to;
+  await open(page, game);
+  await expect(notices(page)).toContainText(NOTICE.rim.stuck);
+  await page.keyboard.press("KeyV");
+  await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();
+  await expect(notices(page)).toHaveText(NOTICE.rim.stuck);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "shots/rim-pointing.png" });
 });
 
 test("a raid that lands beside you is a fight, which a reload doesn't get you out of", async ({
@@ -243,6 +342,111 @@ test("a port says what each way of claiming it takes", async ({ page }) => {
   // What can't be done can't be pressed, but can be read.
   await ask.getByRole("button").click({ force: true });
   await expect(page.getByRole("dialog", { name: `Claiming ${name}` })).toBeVisible();
+});
+
+test("a port can be taken by force, once its defenders have been looked at", async ({ page }) => {
+  const { game, name } = atPort();
+  Object.assign(game.ship, { hands: 3, gear: ["muskets"] });
+  await open(page, game);
+  await page.keyboard.press("KeyC");
+  const claim = page.getByRole("dialog", { name: `Claiming ${name}` });
+  await page.keyboard.press("KeyC");
+  await expect(claim).toBeHidden();
+  await page.keyboard.press("KeyC");
+  await expect(claim.getByTestId("defenders")).toHaveText(
+    new RegExp(`^(${CLAIMING.looks.map(([, words]) => words).join("|")})\\.$`),
+  );
+  await claim.getByRole("button", { name: `Take ${name} by force` }).click();
+  await expect(page.getByTestId("turn")).toBeVisible();
+  await expect(page.getByText(SENT_WORDS.militia)).toBeVisible();
+});
+
+test("a port that beats you off says for how long it will", async ({ page }) => {
+  const { game, name } = atPort();
+  Object.assign(game.ship, { hull: 3, hands: 1, gear: ["muskets"] });
+  await open(page, game);
+  await page.keyboard.press("KeyC");
+  await page.getByRole("button", { name: `Take ${name} by force` }).click();
+  await expect(page.getByTestId("turn")).toBeVisible();
+  await page.waitForTimeout(450);
+  const back = page.getByRole("button", { name: /^Swim/ });
+  for (let i = 0; i < 20 && !(await back.isVisible()); i++) {
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(350);
+    await page.keyboard.press("KeyZ");
+    await page.waitForTimeout(450);
+  }
+  await back.click();
+  await expect(notices(page)).toContainText(`${name} held.`);
+  await expect(notices(page)).toContainText("no attacking it again for 3 days");
+  await page.screenshot({ path: "shots/port-held.png" });
+});
+
+test("letting a port go warns of what it will think, and a full crew takes nobody back", async ({
+  page,
+}) => {
+  const { game, name, take } = atPort();
+  take();
+  game.ship.hands = HULLS[game.ship.kind].maxHands;
+  const [holding] = game.holdings;
+  if (!holding) throw new Error("not taken");
+  holding.stores.timber = 30;
+  Object.assign(game.ship.hold, { provisions: 12 });
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const ashore = page.getByRole("dialog", { name });
+  const back = ashore.getByRole("button", { name: /^Take one back/ });
+  await expect(back).toContainText("There is no room for another aboard");
+  await expect(back).toHaveAttribute("aria-disabled", "true");
+  await back.click({ force: true });
+  await expect(ashore.getByTestId("garrison")).toContainText("One hand here");
+
+  // There is timber aboard, and no room for it ashore.
+  await expect(ashore.getByRole("button", { name: "Ashore: All Timber" })).toBeDisabled();
+  await expect(ashore.getByRole("button", { name: "Ashore: All Canvas" })).toBeEnabled();
+  await page.screenshot({ path: "shots/before-ashore.png" });
+  const stays = await ashore.getByTestId("stays").innerText();
+  const kept = Number(stays.match(/^(\d+) provisions stay aboard, for the crew\.$/)?.[1]);
+  expect(kept).toBeGreaterThan(0);
+  await ashore.getByRole("button", { name: "Everything ashore" }).click();
+  await expect(ashore.getByTestId("stores-provisions")).toHaveText(String(5 + 12 - kept));
+  await expect(ashore.getByTestId("stores-canvas")).toHaveText("9");
+  // Whatever is said about it goes across the top, and leaves both columns where they were.
+  await expect(ashore.getByTestId("said")).toBeVisible();
+  const left = (name: string) =>
+    ashore.getByRole("region", { name, exact: true }).evaluate((e) => e.getBoundingClientRect().x);
+  expect(await left("Goods")).toBeLessThan(await left("Buildings"));
+
+  await ashore.getByRole("button", { name: "Let this island go" }).click();
+  await expect(ashore.getByRole("region", { name: "Let this island go" })).toContainText(
+    ASHORE.letGoPort,
+  );
+  await page.screenshot({ path: "shots/let-go-port.png" });
+});
+
+test("a harbour you built sees to the ship, and a market across the water keeps its name", async ({
+  page,
+}) => {
+  const { game, name } = atPort();
+  const mine = emptyIslands(game)[0];
+  if (!mine) throw new Error("no empty islands");
+  mine.seen = true;
+  hold(game, mine.id, { buildings: ["harbour"] });
+  // Nearer than the port, so this is the one gone ashore on.
+  bringAlongside(game, mine.id, 20);
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const ashore = page.getByRole("dialog", { name: mine.name });
+  await expect(ashore.getByRole("tab", { name: `Harbour: ${name}` })).toBeVisible();
+  await page.screenshot({ path: "shots/two-in-reach.png" });
+
+  // Without the port, there is only what was built.
+  game.world.ports = game.world.ports.slice(1);
+  await reopen(page, game);
+  await page.keyboard.press("KeyF");
+  await expect(ashore.getByRole("tab")).toHaveCount(0);
+  await expect(ashore.getByRole("button", { name: /^Have it mended/ })).toBeVisible();
+  await expect(ashore.getByRole("button", { name: /^Sign on a hand/ })).toBeVisible();
 });
 
 test("a port of your own has its stores, its market and its workshop", async ({ page }) => {
