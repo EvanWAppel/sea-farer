@@ -27,17 +27,18 @@ export interface Site extends Vec {
 
 type OuterRing = Exclude<Ring, "hub">;
 
-function weighted(rng: Rng, chances: Partial<Record<SiteKind, number>>): SiteKind {
-  const entries = Object.entries(chances) as [SiteKind, number][];
+/** Draw one, by how likely each is. */
+export function weighted<K extends string>(rng: Rng, chances: Partial<Record<K, number>>): K {
+  const entries = Object.entries(chances) as [K, number][];
   let roll = next(rng) * entries.reduce((sum, [, n]) => sum + n, 0);
   for (const [kind, n] of entries) {
     roll -= n;
     if (roll < 0) return kind;
   }
-  return (entries.at(-1) as [SiteKind, number])[0];
+  return (entries.at(-1) as [K, number])[0];
 }
 
-/** Scatter sites over a planet. The islands nearest home always have the basics. */
+/** Scatter sites over a planet. The basics are always in home's region, or as near as there is land. */
 export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "home">): Site[] {
   const sites: Site[] = [];
   const add = (region: Region, ring: OuterRing, kind: SiteKind, at: Vec, island: number | null) => {
@@ -68,7 +69,7 @@ export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "
       const angle = next(rng) * TAU;
       const shore = polar(angle, coastRadius(island, angle));
       const at = { x: island.x + shore.x, y: island.y + shore.y };
-      add(region, ring, start ?? weighted(rng, SITES.onLand[ring]), at, island.id);
+      add(region, ring, start ?? weighted<SiteKind>(rng, SITES.onLand[ring]), at, island.id);
     }
     const wanted = int(rng, SITES.atSea[0], SITES.atSea[1]);
     for (let placed = 0, tries = 0; placed < wanted && tries < 200; tries++) {
@@ -77,7 +78,7 @@ export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "
       if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) continue;
       if (regionAt(world, at).id !== region.id) continue;
       if (world.islands.some((i) => dist(i, at) - i.reach < SITES.offshore)) continue;
-      add(region, ring, weighted(rng, SITES.inWater[ring]), at, null);
+      add(region, ring, weighted<SiteKind>(rng, SITES.inWater[ring]), at, null);
       placed++;
     }
   }
@@ -159,8 +160,8 @@ function notice(game: Game, site: Site): GameEvent[] {
   const mood = moodOf(site);
   if (mood !== before) events.push({ type: "site-mood", site: site.id, mood });
 
-  // The best finds need it uneasy already: no taking one from each visit and never risking a thing.
-  if (next(game.rng) < UNEASE.finds[before]) {
+  // The best finds come only with loads that risk something.
+  if (next(game.rng) < UNEASE.finds[fair ? 2 : before === 0 ? 0 : 1]) {
     const good = pick(game.rng, UNEASE.rare[ring]);
     if (roomFor(game, good) > 0) {
       game.ship.hold[good] += 1;

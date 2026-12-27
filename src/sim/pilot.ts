@@ -78,23 +78,29 @@ export function canReturn(game: Game, from: Vec = game.ship): boolean {
 }
 
 /**
- * How things stand with the rim. "near": carrying on like this soon leads somewhere the ship can't
- * get back from, or can't anchor. "stuck": it can't get back now, but the anchor holds. "lost":
- * neither.
+ * How things stand with the rim, mildest first. "near": carrying on like this soon leads somewhere
+ * the ship can't get back from, or can't anchor. "stuck": it can't get back now, but the anchor
+ * holds. "last": the anchor holds, but not for much longer. "lost": neither.
  */
-export type EdgeRisk = "none" | "near" | "stuck" | "lost";
+export const EDGE_RISKS = ["none", "near", "stuck", "last", "lost"] as const;
+export type EdgeRisk = (typeof EDGE_RISKS)[number];
 
 export function edgeRisk(game: Game): EdgeRisk {
   const { ship } = game;
-  if (!canReturn(game)) return canAnchor(ship) ? "stuck" : "lost";
-  if (ship.anchored) return "none";
+  const holds = canAnchor(ship);
+  const returns = canReturn(game);
+  if (!returns && !holds) return "lost";
+  if (ship.anchored) return returns ? "none" : "stuck";
   const current = currentAt(ship);
   const push = handlingOf(game).current;
-  const ahead = {
-    x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * RIM.warning,
-    y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * RIM.warning,
-  };
-  return canReturn(game, ahead) && canAnchor(ahead) ? "none" : "near";
+  const ahead = (seconds: number) => ({
+    x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * seconds,
+    y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * seconds,
+  });
+  if (holds && !canAnchor(ahead(RIM.last))) return "last";
+  if (!returns) return "stuck";
+  const soon = ahead(RIM.warning);
+  return canReturn(game, soon) && canAnchor(soon) ? "none" : "near";
 }
 
 /** The heading that gains on a place fastest, given the wind, the current and the land. */

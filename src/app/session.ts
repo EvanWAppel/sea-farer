@@ -7,8 +7,8 @@ import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { boatsInSight } from "../sim/boats";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
-import { edgeRisk } from "../sim/pilot";
-import { portHere } from "../sim/port";
+import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
+import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import { type BattleNote, type Boat, isHeld } from "../sim/state";
@@ -71,6 +71,7 @@ export class Session {
   pending: BattleNote[] = [];
   /** How the fight ended, once it has, until the player has seen it and moved on. */
   ended: "lost" | "fled" | "they-fled" | null = null;
+  #risk: EdgeRisk = "none";
   #owed = 0;
   #before: Place | null = null;
   #boatsBefore = new Map<number, Place>();
@@ -116,8 +117,11 @@ export class Session {
   }
 
   #watchEdge(): void {
-    const warning = NOTICE.rim[edgeRisk(this.game)];
-    if (warning && warning !== this.adrift) this.#alert(warning);
+    const risk = edgeRisk(this.game);
+    const warning = NOTICE.rim[risk];
+    // Say so when it gets worse. When it gets better, the player knows why.
+    if (warning && EDGE_RISKS.indexOf(risk) > EDGE_RISKS.indexOf(this.#risk)) this.#alert(warning);
+    this.#risk = risk;
     this.adrift = warning;
   }
 
@@ -251,7 +255,7 @@ export class Session {
   #washUp(words: (place: string) => string): void {
     this.#before = null;
     this.wake = [];
-    const port = portHere(this.game);
+    const port = atHome(this.game) ? null : portHere(this.game);
     this.#alert(words(port ? islandById(this.game.world, port.island).name : NOTICE.home));
   }
 

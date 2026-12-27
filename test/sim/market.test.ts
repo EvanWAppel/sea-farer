@@ -1,0 +1,339 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { GOOD_IDS, GOODS, type Good } from "../../src/content/goods";
+import { HULLS } from "../../src/content/hulls";
+import { harbourLine, PORT_WORDS, PORTS } from "../../src/content/ports";
+import { SITE_KINDS } from "../../src/content/sites";
+import { roomFor } from "../../src/sim/cargo";
+import { type Game, newGame, obey } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
+import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
+import { int, next, pick, seedRng } from "../../src/sim/rng";
+import { ticksIn } from "../../src/sim/state";
+import { generateWorld, islandById } from "../../src/sim/world";
+import { gameAt } from "../helpers/game";
+import { gameInPort } from "../helpers/ports";
+
+const SEEDS = Array.from({ length: 40 }, (_, i) => `ports-${i}`);
+const refused = (why: string) => ({ type: "refused", why });
+const buy = (game: Game, good: Good, amount: number) => obey(game, { type: "buy", good, amount });
+const sell = (game: Game, good: Good, amount: number) => obey(game, { type: "sell", good, amount });
+const load = (good: Good) => Math.floor(HULLS.skiff.hold / GOODS[good].weight);
+
+/** A port that makes or lacks only what a test says, at rest. */
+function plain(makes: Good[] = [], lacks: Good[] = []): Port {
+  const stock = Object.fromEntries(
+    GOOD_IDS.map((g) => {
+      const share = makes.includes(g)
+        ? PORTS.plenty.stock
+        : lacks.includes(g)
+          ? PORTS.scarce.stock
+          : 1;
+      return [g, Math.ceil(PORTS.keeps[g] * share)];
+    }),
+  ) as Port["stock"];
+  return { island: 1, makes, lacks, stock, usual: { ...stock } };
+}
+
+/** A new game at anchor in an ordinary port, with an empty hold. */
+function atMarket(seed?: string): { game: Game; port: Port } {
+  const { game, port } = gameInPort(seed);
+  Object.assign(port, { ...plain(), island: port.island });
+  return { game, port };
+}
+
+describe("where the ports are", () => {
+  it.each(SEEDS)("is sensible: %s", (seed) => {
+    const world = generateWorld(seed);
+    const { ports, regions, islands, home } = world;
+    expect(new Set(ports.map((p) => p.island)).size).toBe(ports.length);
+    expect(ports.some((p) => p.island === home)).toBe(false);
+    for (const region of regions) {
+      const here = ports.filter((p) => islandById(world, p.island).region === region.id);
+      if (region.ring === "hub") {
+        expect(here).toEqual([]);
+        continue;
+      }
+      const [fewest, most] = PORTS.harbours[region.ring];
+      expect(here.length).toBeGreaterThanOrEqual(fewest);
+      expect(here.length).toBeLessThanOrEqual(most);
+      // On the larger islands.
+      const sizes = islands
+        .filter((i) => i.region === region.id && i.id !== home)
+        .map((i) => i.reach)
+        .sort((a, b) => b - a);
+      for (const p of here)
+        expect(islandById(world, p.island).reach).toBeGreaterThanOrEqual(
+          sizes[PORTS.largest - 1] as number,
+        );
+    }
+    for (const { makes, lacks, stock, usual } of ports) {
+      for (const list of [makes, lacks]) {
+        expect(list.length).toBeGreaterThanOrEqual(1);
+        expect(list.length).toBeLessThanOrEqual(2);
+      }
+      expect(new Set([...makes, ...lacks]).size).toBe(makes.length + lacks.length);
+      expect(stock).toEqual(usual);
+      expect(GOOD_IDS.every((g) => Number.isInteger(usual[g]) && usual[g] >= 1)).toBe(true);
+    }
+  });
+
+  it.each(SEEDS)("the first one you reach wants something from home's own waters: %s", (seed) => {
+    const world = generateWorld(seed);
+    const home = islandById(world, world.home);
+    const near = (p: Port) => dist(islandById(world, p.island), home);
+    const nearest = world.ports.toSorted((a, b) => near(a) - near(b))[0] as Port;
+    const given: Good[] = world.sites
+      .filter((s) => s.region === home.region && s.island !== null)
+      .map((s) => SITE_KINDS[s.kind].good);
+    expect(nearest.lacks.some((g) => given.includes(g))).toBe(true);
+  });
+
+  it("raw goods are made near the hub, salvage and glow near the rim", () => {
+    const made = { inner: [] as Good[], middle: [] as Good[], rim: [] as Good[] };
+    for (const seed of SEEDS) {
+      const world = generateWorld(seed);
+      for (const p of world.ports) {
+        const ring = world.regions[islandById(world, p.island).region]?.ring;
+        if (ring && ring !== "hub") made[ring].push(...p.makes);
+      }
+    }
+    const share = (goods: Good[], of: Good[]) =>
+      goods.filter((g) => of.includes(g)).length / goods.length;
+    expect(share(made.inner, ["timber", "fibre", "ore", "provisions"])).toBeGreaterThan(0.6);
+    expect(share(made.inner, ["salvage", "glow"])).toBe(0);
+    expect(share(made.rim, ["salvage", "glow"])).toBeGreaterThan(0.6);
+  });
+
+  it("leaves the islands and sites of existing seeds where they were", () => {
+    const file = new URL("../fixtures/save-v2.json", import.meta.url);
+    const { seed, world: old } = JSON.parse(readFileSync(file, "utf8")).game;
+    const world = generateWorld(seed);
+    const land = (w: typeof world) => ({
+      regions: w.regions,
+      islands: w.islands.map(({ seen, ...i }) => i),
+      sites: w.sites.map(({ id, kind, x, y, max }) => ({ id, kind, x, y, max })),
+      home: w.home,
+      wind: w.wind,
+    });
+    expect(land(world)).toEqual(land(old));
+  });
+});
+
+describe("prices", () => {
+  it("are low for what a port makes, high for what it lacks, whole, and always a loss to turn round", () => {
+    for (const good of GOOD_IDS) {
+      const [makes, usual, lacks] = [plain([good]), plain(), plain([], [good])].map((p) =>
+        priceOf(p, good),
+      ) as [ReturnType<typeof priceOf>, ReturnType<typeof priceOf>, ReturnType<typeof priceOf>];
+      expect(makes.buy).toBeLessThan(usual.buy);
+      expect(usual.sell).toBeLessThan(lacks.sell);
+      expect(lacks.sell).toBeGreaterThan(makes.buy);
+      for (const stock of [0, 1, 5, 20, 100, 5000]) {
+        const port = plain([good]);
+        port.stock[good] = stock;
+        const { buy, sell } = priceOf(port, good);
+        expect([buy, sell].every(Number.isInteger)).toBe(true);
+        expect(sell).toBeGreaterThanOrEqual(0);
+        expect(buy).toBeGreaterThan(sell);
+      }
+    }
+  });
+
+  it("rise as the stock runs out and fall as it piles up", () => {
+    const { game, port } = atMarket();
+    game.coin = 10_000;
+    const before = priceOf(port, "metal").buy;
+    buy(game, "metal", port.stock.metal);
+    const bare = priceOf(port, "metal").buy;
+    expect(bare).toBeGreaterThan(before);
+    game.ship.hold.metal = 40;
+    sell(game, "metal", 40);
+    expect(priceOf(port, "metal").buy).toBeLessThan(before);
+  });
+
+  it("a quote is what it then costs, moves nothing, and grows by more than the first price", () => {
+    const { game, port } = atMarket();
+    game.coin = 10_000;
+    const was = structuredClone(port);
+    const cost = quote(port, "planks", "buy", 10);
+    expect(port).toEqual(was);
+    expect(quote(port, "planks", "buy", 1)).toBe(priceOf(port, "planks").buy);
+    expect(cost).toBeGreaterThan(priceOf(port, "planks").buy * 10);
+    expect(buy(game, "planks", 10)).toEqual([
+      { type: "bought", good: "planks", amount: 10, coin: cost },
+    ]);
+    expect(game.coin).toBe(10_000 - cost);
+
+    const back = quote(port, "planks", "sell", 10);
+    expect(back).toBeLessThan(cost);
+    expect(sell(game, "planks", 10)).toEqual([
+      { type: "sold", good: "planks", amount: 10, coin: back },
+    ]);
+    expect(game.coin).toBe(10_000 - cost + back);
+    expect(port).toEqual(was);
+  });
+
+  it("a quote for more than there is covers what there is", () => {
+    const port = plain();
+    expect(quote(port, "ore", "buy", 1e9)).toBe(quote(port, "ore", "buy", port.stock.ore));
+    expect(quote(port, "ore", "sell", 1e9)).toBeLessThan(1000);
+    expect(quote(port, "ore", "buy", 0)).toBe(0);
+  });
+});
+
+describe("buying and selling", () => {
+  it("moves goods and coin one way each", () => {
+    const { game, port } = atMarket();
+    game.coin = 1000;
+    const had = port.stock.ore;
+    buy(game, "ore", 3);
+    expect([game.ship.hold.ore, port.stock.ore]).toEqual([3, had - 3]);
+    sell(game, "ore", 2);
+    expect([game.ship.hold.ore, port.stock.ore]).toEqual([1, had - 1]);
+  });
+
+  it("stops at the coin, the stock and the room, whichever is first", () => {
+    const poor = atMarket();
+    poor.game.coin = quote(poor.port, "ore", "buy", 3) + 1;
+    expect(buy(poor.game, "ore", 99)).toMatchObject([{ type: "bought", amount: 3 }]);
+    expect(poor.game.coin).toBe(1);
+
+    const rich = atMarket();
+    rich.game.coin = 1e6;
+    rich.port.stock.ore = 5;
+    expect(buy(rich.game, "ore", 99)).toMatchObject([{ type: "bought", amount: 5 }]);
+    rich.port.stock.ore = 500;
+    const room = roomFor(rich.game, "ore");
+    expect(buy(rich.game, "ore", 99)).toMatchObject([{ type: "bought", amount: room }]);
+    expect(roomFor(rich.game, "ore")).toBe(0);
+
+    rich.port.stock.ore = rich.port.usual.ore;
+    rich.game.ship.hold.ore = 4;
+    expect(sell(rich.game, "ore", 99)).toMatchObject([{ type: "sold", amount: 4 }]);
+    expect(rich.game.ship.hold.ore).toBe(0);
+  });
+
+  it("says why not, and changes nothing", () => {
+    const { game, port } = atMarket();
+    const same = (act: () => unknown, why: string) => {
+      const before = structuredClone(game);
+      expect(act()).toEqual([refused(why)]);
+      expect(game).toEqual(before);
+    };
+    game.coin = 0;
+    same(() => buy(game, "timber", 1), "no-coin");
+    game.coin = 1000;
+    same(() => sell(game, "timber", 1), "short");
+    port.stock.timber = 0;
+    same(() => buy(game, "timber", 1), "short");
+    port.stock.timber = 9;
+    game.ship.hold.ore = 13;
+    same(() => buy(game, "timber", 1), "hold-full");
+    // Nobody will give anything for one more.
+    port.stock.ore = 9999;
+    same(() => sell(game, "ore", 1), "not-now");
+
+    game.ship.anchored = false;
+    same(() => sell(game, "ore", 1), "not-in-port");
+    same(() => buy(game, "timber", 1), "not-in-port");
+    const home = newGame("harbour");
+    expect(buy(home, "timber", 1)).toEqual([refused("not-in-port")]);
+    expect(buy(gameAt({ x: 0, y: 3000 }), "timber", 1)).toEqual([refused("not-in-port")]);
+  });
+
+  it("never makes money at one port, in any order, however long you wait between", () => {
+    for (let round = 0; round < 60; round++) {
+      const rng = seedRng(`haggle-${round}`);
+      const { game, port } = atMarket(`haggle-${round % 5}`);
+      port.makes = [pick(rng, ["timber", "glow"] as const)];
+      port.lacks = [pick(rng, ["fibre", "ore"] as const)];
+      const start = int(rng, 5, 2000);
+      game.coin = start;
+      for (let i = 0; i < 80; i++) {
+        const good = pick(rng, GOOD_IDS);
+        if (next(rng) < 0.2) {
+          game.tick += ticksIn(1);
+          passPorts(game, 1);
+        } else if (next(rng) < 0.5) buy(game, good, int(rng, 1, 30));
+        else sell(game, good, int(rng, 1, 30));
+      }
+      for (const good of GOOD_IDS) sell(game, good, 1000);
+      expect(game.coin).toBeLessThanOrEqual(start);
+    }
+  });
+});
+
+describe("a trade run", () => {
+  /** Buy where it is made and sell where it is lacked. `gain` is what the last unit added. */
+  const voyage = (good: Good, amount: number) => {
+    const from = plain([good]);
+    const to = plain([], [good]);
+    const cost = quote(from, good, "buy", amount);
+    const pay = quote(to, good, "sell", amount);
+    const last = (port: Port, way: "buy" | "sell") =>
+      quote(port, good, way, amount) - quote(port, good, way, amount - 1);
+    return { ratio: pay / cost, gain: last(to, "sell") - last(from, "buy") };
+  };
+
+  it.each(GOOD_IDS)("roughly doubles the cost of a load: %s", (good) => {
+    const { ratio } = voyage(good, Math.min(load(good), PORTS.keeps[good]));
+    expect(ratio).toBeGreaterThan(1.55);
+    expect(ratio).toBeLessThan(2.6);
+  });
+
+  it.each(GOOD_IDS)("stops paying soon after one load: %s", (good) => {
+    expect(voyage(good, Math.round(PORTS.keeps[good] / 2)).gain).toBeGreaterThan(0);
+    expect(voyage(good, Math.round(PORTS.keeps[good] * 1.3)).gain).toBeLessThanOrEqual(0);
+  });
+});
+
+describe("time", () => {
+  it("brings stocks back to usual in about six days, from either side, and no further", () => {
+    const { game, port } = atMarket();
+    const wait = (days: number) => {
+      for (let t = 0; t < days * 480; t++) {
+        game.tick += 15;
+        passPorts(game, 1 / 480);
+      }
+    };
+    port.stock.ore = port.usual.ore + PORTS.keeps.ore;
+    port.stock.timber = Math.max(0, port.usual.timber - PORTS.keeps.timber);
+    const gap = () => Math.abs(port.stock.ore - port.usual.ore);
+    wait(3);
+    expect(gap()).toBeGreaterThan(PORTS.keeps.ore * 0.35);
+    expect(gap()).toBeLessThan(PORTS.keeps.ore * 0.65);
+    wait(3.2);
+    expect(port.stock).toEqual(port.usual);
+    wait(2);
+    expect(port.stock).toEqual(port.usual);
+  });
+
+  it("comes to the same in one long wait as in many short ones, and goes by itself at sea", () => {
+    const a = atMarket();
+    const b = atMarket();
+    for (const { port } of [a, b]) port.stock.fibre += 30;
+    a.game.tick += ticksIn(2);
+    passPorts(a.game, 2);
+    for (let i = 0; i < 960; i++) {
+      b.game.tick += 15;
+      passPorts(b.game, 1 / 480);
+    }
+    expect(a.port.stock).toEqual(b.port.stock);
+    expect(a.port.stock.fibre).toBeLessThan(a.port.usual.fibre + 30);
+    a.game.tick += ticksIn(60);
+    passPorts(a.game, 60);
+    expect(a.port.stock).toEqual(a.port.usual);
+  });
+});
+
+describe("harbour words", () => {
+  it("has a steady line for every harbour, and several for each ring", () => {
+    for (const ring of ["inner", "middle", "rim"] as const) {
+      const lines = new Set(Array.from({ length: 200 }, (_, id) => harbourLine(ring, id)));
+      expect(lines.size).toBeGreaterThanOrEqual(6);
+      expect(lines.size).toBe(PORT_WORDS.harbours[ring].length);
+      expect(harbourLine(ring, 41)).toBe(harbourLine(ring, 41));
+    }
+  });
+});

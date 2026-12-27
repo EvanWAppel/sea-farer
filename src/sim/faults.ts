@@ -1,0 +1,366 @@
+import { FIELD } from "../content/battle";
+import { BOAT_KINDS } from "../content/boats";
+import {
+  GOOD_IDS,
+  type Goods,
+  RECIPE_IDS,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+} from "../content/goods";
+import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
+import { SITE_KIND_IDS } from "../content/sites";
+import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
+import { DISC, GEAR, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
+import { weightOf } from "./cargo";
+import { dist, type Vec } from "./geometry";
+import { FACINGS, type Hex, hexDistance } from "./hex";
+import { ticksIn } from "./state";
+
+/**
+ * What is wrong with a save, which may be a file from anywhere. Everything the game reads is
+ * checked here once, so that nothing else has to. Each function names the first fault, or null.
+ */
+
+export type Rec = Record<string, unknown>;
+type Fault = string | null;
+
+/** No list in a save needs to be longer than this, whatever becomes of the planet. */
+const LIMITS = { regions: 100, islands: 1000, sites: 2000, boats: 200, fighters: 8, log: 60 };
+/** More coin than this, or more of a good, is not a fortune but a mistake. */
+const RICH = 1e9;
+const HEAPS = 1e6;
+/** A million million ticks is a thousand years of play. */
+const AGES = 1e12;
+
+export const isRecord = (v: unknown): v is Rec =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+/** A number no farther from zero than `limit`: absurd ones hang the chart or turn into NaN. */
+const num = (v: unknown, limit = 1000): v is number =>
+  typeof v === "number" && Math.abs(v) <= limit;
+/** A number from 0 to `limit`. */
+const upTo = (v: unknown, limit: number): v is number => num(v, limit) && v >= 0;
+const share = (v: unknown): v is number => upTo(v, 1);
+const count = (v: unknown, limit = Number.MAX_SAFE_INTEGER): v is number =>
+  Number.isSafeInteger(v) && upTo(v, limit);
+const flag = (v: unknown): v is boolean => typeof v === "boolean";
+const text = (v: unknown): v is string => typeof v === "string" && v.length <= 200;
+const oneOf = <T>(v: unknown, allowed: readonly T[]): v is T => allowed.some((a) => a === v);
+/** Different entries, all from this list. */
+const distinct = (v: unknown, allowed: readonly unknown[]): v is unknown[] =>
+  Array.isArray(v) && new Set(v).size === v.length && v.every((i) => oneOf(i, allowed));
+/** A list of things, each its own, no longer than `limit`. */
+const list = (v: unknown, limit: number): v is Rec[] =>
+  Array.isArray(v) && v.length <= limit && v.every(isRecord);
+const goods = (v: unknown): v is Goods =>
+  isRecord(v) &&
+  Object.keys(v).length === GOOD_IDS.length &&
+  GOOD_IDS.every((id) => count(v[id], HEAPS));
+/** On the disc, with room for `reach` around it. */
+const point = (v: Rec, reach = 0) =>
+  num(v.x, DISC.radius) && num(v.y, DISC.radius) && Math.hypot(v.x, v.y) + reach <= DISC.radius;
+/** A tick to wait for, no farther off than the game would ever set one. */
+const soon = (v: unknown, now: number, days: number) => count(v, now + ticksIn(days));
+
+const GEAR_IDS = Object.values(RECIPES).flatMap(({ makes }: Recipe) =>
+  "gear" in makes ? [makes.gear] : [],
+);
+/** Room that strange trades can add. What it held stays aboard when they end. */
+const ODD_ROOM = TRADE_IDS.reduce((sum, id) => {
+  const { effects }: Trade = TRADES[id];
+  return sum + (effects.hold ?? 0);
+}, 0);
+/** The most this hull could have aboard, with every bit of room there is. */
+const mostAboard = (kind: HullId) => HULLS[kind].hold + GEAR.holdRoom + ODD_ROOM;
+
+export function findFault(game: unknown): Fault {
+  if (!isRecord(game)) return "no game";
+  if (!text(game.seed) || !count(game.tick, AGES) || !count(game.losses)) return "header";
+  if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
+  if (!isRecord(game.ship)) return "ship";
+  return (
+    faultInWorld(game) ??
+    faultInShip(game.ship, 1) ??
+    faultInHoldings(game) ??
+    faultInJobs(game) ??
+    faultInTrades(game) ??
+    faultInBoats(game) ??
+    faultInMeeting(game) ??
+    faultInBattle(game)
+  );
+}
+
+function faultInHoldings({ stores, coin }: Rec): Fault {
+  if (!goods(stores)) return "stores";
+  return count(coin, RICH) ? null : "coin";
+}
+
+/** Anybody's ship. Other people's can be left with nobody aboard, after a bad enough fight. */
+function faultInShip(ship: unknown, fewest: 0 | 1): Fault {
+  if (!isRecord(ship)) return "ship";
+  const { kind } = ship;
+  if (!oneOf(kind, HULL_IDS)) return "ship kind";
+  if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
+  if (!oneOf(ship.rudder, [-1, 0, 1]) || !oneOf(ship.sail, [0, 1, 2])) return "ship orders";
+  if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
+  if (!upTo(ship.hull, HULL.max) || ship.hull === 0) return "hull";
+  if (!upTo(ship.rig, RIG.max)) return "rig";
+  if (!count(ship.hands, HULLS[kind].maxHands) || ship.hands < fewest) return "crew";
+  if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
+  if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
+  if (!distinct(ship.gear, GEAR_IDS)) return "gear";
+  return null;
+}
+
+/** The ids of every island, once `faultInLand` has passed them. */
+const islandIds = (world: Rec) => (world.islands as Rec[]).map((i) => i.id);
+
+/** Regions, islands and home, which have kept their shape since version 1. */
+export function faultInLand(world: unknown, home: unknown): Fault {
+  if (!isRecord(world) || !Array.isArray(world.regions) || !Array.isArray(world.islands))
+    return "world";
+  const { regions, islands } = world;
+  if (regions.length === 0 || regions.length > LIMITS.regions) return "world size";
+  if (islands.length > LIMITS.islands) return "world size";
+  const okRegion = (r: unknown, i: number) =>
+    isRecord(r) &&
+    r.id === i &&
+    point(r) &&
+    text(r.name) &&
+    oneOf(r.ring, ["hub", "inner", "middle", "rim"]);
+  if (!regions.every(okRegion)) return "regions";
+  const okIsland = (i: unknown) =>
+    isRecord(i) &&
+    count(i.id) &&
+    count(i.region, regions.length - 1) &&
+    upTo(i.reach, DISC.radius) &&
+    point(i, i.reach) &&
+    text(i.name) &&
+    flag(i.seen) &&
+    Array.isArray(i.coast) &&
+    i.coast.length === ISLANDS.coastPoints &&
+    i.coast.every((r) => upTo(r, i.reach as number) && r > 0);
+  if (!islands.every(okIsland)) return "islands";
+  const ids = islandIds(world);
+  if (new Set(ids).size !== ids.length || !ids.includes(home) || !ids.includes(world.home))
+    return "home";
+  return null;
+}
+
+function faultInWorld(game: Rec): Fault {
+  const land = faultInLand(game.world, game.home);
+  if (land) return land;
+  const world = game.world as Rec;
+  if (!count(game.region, (world.regions as Rec[]).length - 1)) return "region";
+  return faultInSites(game, world) ?? faultInPorts(game, world) ?? faultInWind(world.wind);
+}
+
+function faultInSites(game: Rec, world: Rec): Fault {
+  const regions = world.regions as Rec[];
+  const ids = new Set(islandIds(world));
+  if (!list(world.sites, LIMITS.sites)) return "sites";
+  const okSite = (s: Rec, i: number) =>
+    s.id === i &&
+    point(s) &&
+    oneOf(s.kind, SITE_KIND_IDS) &&
+    count(s.region, regions.length - 1) &&
+    regions[s.region]?.ring !== "hub" &&
+    (s.island === null || ids.has(s.island)) &&
+    upTo(s.max, 1000) &&
+    upTo(s.stock, s.max) &&
+    share(s.unease) &&
+    (s.shutUntil === null || soon(s.shutUntil, game.tick as number, UNEASE.shut)) &&
+    flag(s.known);
+  return world.sites.every(okSite) ? null : "sites";
+}
+
+function faultInPorts(game: Rec, world: Rec): Fault {
+  const free = islandIds(world).filter((id) => id !== game.home);
+  if (!list(world.ports, LIMITS.islands)) return "ports";
+  const { ports } = world;
+  // Each at most once, or there would be two harbours to be in at the same time.
+  if (
+    !distinct(
+      ports.map((p) => p.island),
+      free,
+    )
+  )
+    return "ports";
+  const okPort = ({ makes, lacks, stock, usual }: Rec) =>
+    distinct(makes, GOOD_IDS) &&
+    distinct(lacks, GOOD_IDS) &&
+    !makes.some((g) => lacks.includes(g)) &&
+    goods(stock) &&
+    goods(usual) &&
+    // Prices divide by this.
+    GOOD_IDS.every((id) => usual[id] > 0);
+  return ports.every(okPort) ? null : "ports";
+}
+
+function faultInWind(wind: unknown): Fault {
+  if (!isRecord(wind) || !num(wind.heading) || !Array.isArray(wind.phases)) return "wind";
+  return wind.phases.length === 4 && wind.phases.every((p) => num(p)) ? null : "wind";
+}
+
+/** The workshop, and the site being worked. */
+function faultInJobs({ job, work, ship, world, tick }: Rec): Fault {
+  const okJob = (j: unknown) =>
+    isRecord(j) &&
+    oneOf(j.recipe, RECIPE_IDS) &&
+    soon(j.ready, tick as number, RECIPES[j.recipe as RecipeId].days);
+  if (job !== null && !okJob(job)) return "workshop";
+  const sites = (world as Rec).sites as Vec[];
+  const at = ship as unknown as Vec & { anchored: boolean };
+  const okWork = (w: unknown) =>
+    isRecord(w) &&
+    share(w.progress) &&
+    count(w.site, sites.length - 1) &&
+    at.anchored &&
+    dist(sites[w.site] as Vec, at) <= SITES.reach;
+  return work === null || okWork(work) ? null : "work";
+}
+
+function faultInTrades({ trades, world, home, tick }: Rec): Fault {
+  if (!list(trades, UNEASE.most)) return "trades";
+  if (
+    !distinct(
+      trades.map((t) => t.id),
+      TRADE_IDS,
+    )
+  )
+    return "trades";
+  const away = islandIds(world as Rec).filter((id) => id !== home);
+  // Each has the way out that its kind has, and only that, or it would never end.
+  const okTrade = (t: Rec) => {
+    const { ending }: Trade = TRADES[t.id as TradeId];
+    const okUntil =
+      ending.how === "wait" ? soon(t.until, tick as number, ending.days) : t.until === null;
+    const okTo = ending.how === "deliver" ? oneOf(t.to, away) : t.to === null;
+    return okUntil && okTo;
+  };
+  return trades.every(okTrade) ? null : "trades";
+}
+
+function faultInBoats({ boats, nextBoat, world }: Rec): Fault {
+  if (!count(nextBoat, RICH) || !list(boats, LIMITS.boats)) return "boats";
+  if (new Set(boats.map((b) => b.id)).size !== boats.length) return "boats";
+  const ids = islandIds(world as Rec);
+  const okBound = (b: unknown) =>
+    isRecord(b) && point(b) && (b.island === null || oneOf(b.island, ids));
+  const okBoat = (b: Rec) =>
+    count(b.id) &&
+    b.id < nextBoat &&
+    oneOf(b.kind, BOAT_KINDS) &&
+    text(b.name) &&
+    count(b.coin, RICH) &&
+    (b.bound === null || okBound(b.bound)) &&
+    oneOf(b.mood, ["sailing", "chasing", "fleeing"]) &&
+    count(b.shy, 2 * AGES);
+  for (const boat of boats) {
+    if (!okBoat(boat)) return "boats";
+    const fault = faultInShip(boat.ship, 0);
+    if (fault) return `another boat's ${fault}`;
+  }
+  return null;
+}
+
+/** Whether a boat of this id is about. */
+const isAbout = (boats: unknown, id: unknown) => (boats as Rec[]).some((b) => b.id === id);
+
+function faultInMeeting({ meeting, battle, boats }: Rec): Fault {
+  if (meeting === null) return null;
+  const ok =
+    isRecord(meeting) &&
+    battle === null &&
+    isAbout(boats, meeting.boat) &&
+    oneOf(meeting.by, ["you", "them"]) &&
+    (meeting.toll === null || count(meeting.toll, RICH)) &&
+    flag(meeting.talked) &&
+    flag(meeting.demanded);
+  return ok ? null : "meeting";
+}
+
+const facing = (v: unknown) => oneOf(v, FACINGS);
+const hex = (v: unknown): v is Rec =>
+  isRecord(v) &&
+  num(v.q, FIELD.radius) &&
+  num(v.r, FIELD.radius) &&
+  Number.isInteger(v.q) &&
+  Number.isInteger(v.r) &&
+  hexDistance(v as unknown as Hex, { q: 0, r: 0 }) <= FIELD.radius;
+
+function faultInBattle({ battle, boats, ship }: Rec): Fault {
+  if (battle === null) return null;
+  if (!isRecord(battle)) return "battle";
+  const { land, wind, drift, fighters, turn, round, stage, log } = battle;
+  if (!list(land, 3 * FIELD.radius * (FIELD.radius + 1) + 1) || !land.every(hex))
+    return "battle land";
+  if (!isRecord(wind) || !facing(wind.to) || !share(wind.strength)) return "battle wind";
+  const okDrift = (d: unknown) =>
+    isRecord(d) && facing(d.to) && count(d.every, 1000) && d.every > 0;
+  if (drift !== null && !okDrift(drift)) return "battle drift";
+
+  if (!list(fighters, LIMITS.fighters) || fighters.length < 2) return "fighters";
+  const [first, ...others] = fighters as [Rec, ...Rec[]];
+  if (first.boat !== null || first.side !== "you") return "fighters";
+  if (new Set(others.map((f) => f.boat)).size !== others.length) return "fighters";
+  if (!others.every((f) => isAbout(boats, f.boat))) return "fighters";
+  const shipOf = (f: Rec) =>
+    (f.boat === null ? ship : (boats as Rec[]).find((b) => b.id === f.boat)?.ship) as Rec;
+  const okFighter = (f: Rec) =>
+    oneOf(f.side, ["you", "them"]) &&
+    hex(f.at) &&
+    facing(f.facing) &&
+    upTo(f.most, 100) &&
+    upTo(f.moves, f.most) &&
+    flag(f.acted) &&
+    flag(f.braced) &&
+    count(f.began, HULLS[shipOf(f).kind as HullId].maxHands) &&
+    oneOf(f.out, ["struck", "fled", null]);
+  if (!fighters.every(okFighter)) return "fighters";
+
+  if (!count(turn, fighters.length - 1)) return "battle turn";
+  if (!count(round, 10_000)) return "battle round";
+  // Somebody has to be able to end it.
+  const left = (side: string) => fighters.some((f) => f.side === side && f.out === null);
+  const beaten = fighters.some((f) => f.side === "them" && f.out === "struck");
+  const okStage =
+    stage === "fight"
+      ? left("you") && left("them") && fighters[turn]?.out === null
+      : stage === "spoils" && first.out === null && beaten && !left("them");
+  if (!okStage) return "battle stage";
+  if (!list(log, LIMITS.log) || !log.every((n) => okNote(n, fighters.length))) return "battle log";
+  return null;
+}
+
+/** Each kind of note, and what the rest of it must be. */
+function okNote(note: Rec, fighters: number): boolean {
+  const who = (v: unknown) => count(v, fighters - 1);
+  const amount = (v: unknown) => upTo(v, 1000);
+  if (note.what === "round") return count(note.round, 10_000);
+  if (!who(note.who)) return false;
+  switch (note.what) {
+    case "moved":
+      return hex(note.from) && hex(note.to) && facing(note.facing);
+    case "turned":
+      return facing(note.facing);
+    case "drifted":
+      return hex(note.from) && hex(note.to);
+    case "fired":
+      return (
+        who(note.at) &&
+        oneOf(note.aim, ["rig", "crew"]) &&
+        [note.shots, note.hits, note.lost].every(amount)
+      );
+    case "mended":
+      return oneOf(note.part, ["hull", "rig"]) && amount(note.by);
+    case "boarded":
+      return who(note.at) && flag(note.won) && [note.lost, note.felled].every(amount);
+    case "braced":
+    case "struck":
+    case "fled":
+      return true;
+    default:
+      return false;
+  }
+}

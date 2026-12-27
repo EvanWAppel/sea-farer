@@ -120,7 +120,7 @@ export const TRADES = {
     name: "Tomorrow's log",
     story: "The ship's log has been filled in ahead of time, in your handwriting.",
     gift: "Sees islands twice as far off",
-    cost: "The hull takes half as much damage again. It was already written down.",
+    cost: "The hull takes half as much damage again. It was already written down",
     effects: { sight: 2, hurt: 1.5 },
     ending: { how: "wait", days: 6 },
     farewell: "The log has run out of things it is sure of.",
