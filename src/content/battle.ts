@@ -9,7 +9,7 @@ export const FIELD = {
   /** World units between the middles of two neighbouring hexes. */
   hex: 75,
   /** Hexes between the two sides at the start. */
-  apart: 5,
+  apart: 4,
   /** Current slower than this, in units a second, doesn't move ships about in a fight. */
   slack: 12,
   /** Faster than that, it moves every ship one hex each time this much current has gone by. */

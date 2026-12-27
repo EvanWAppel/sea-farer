@@ -661,7 +661,7 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   battle.turn = 0;
   if (choose === "sink") gatherWreckage(game, boat);
   if (choose === "commandeer") moveAboard(game, boat);
-  if (choose === "loot") {
+  if (choose === "loot" || choose === "commandeer") {
     game.coin += boat.coin;
     boat.coin = 0;
   }

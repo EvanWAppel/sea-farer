@@ -56,11 +56,7 @@ export function chooseAct(game: Game, who: number): BattleAct {
   const places = placesFor(battle, who, fighter);
 
   const running = isRunning(game, who);
-  if (running && !fighter.acted) {
-    if (canFlee(battle, who)) return { do: "flee" };
-    const exit = places.find((p) => facesOut(p) && p.cost < fighter.moves);
-    if (exit) return { do: "sail", path: pathTo(exit) };
-  }
+  if (running && canFlee(battle, who)) return { do: "flee" };
 
   const outlook = outlookFor(game, who, enemies);
   const near = (pose: Pose) =>

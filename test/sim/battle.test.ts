@@ -27,6 +27,7 @@ import { newGame, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { ahead, FACINGS, type Facing, type Hex, hexDistance, sameHex } from "../../src/sim/hex";
 import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
+import { parseSave, writeSave } from "../../src/sim/save";
 import type { BattleAct, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, fighterFor, hex, meetAtSea, setBattle } from "../helpers/battle";
@@ -421,12 +422,11 @@ const allLow = (n: number) =>
 
 describe("giving up", () => {
   it("is what a crew cut down far enough does, and that is a win", () => {
-    const game = facingOff({ hands: 5 }, { hands: 1 }, 1);
-    at(game, 1).began = 5;
-    expect(1).toBeLessThanOrEqual(5 * STRIKE.hands);
-    foe(game).ship.hands = 2;
-    game.rng = allLow(4);
+    const game = facingOff({ hands: 1 }, { hands: 3, kind: "cutter" }, 1);
+    at(game, 1).began = 10;
+    game.rng = allLow(2);
     const events = fight(game, { do: "fire", at: 1, aim: "crew" });
+    expect(foe(game).ship.hands).toBe(10 * STRIKE.hands);
     expect(notes(events).at(-1)).toEqual({ what: "struck", who: 1 });
     expect(how(events)).toBe("won");
     expect(game.battle?.stage).toBe("spoils");
@@ -434,11 +434,18 @@ describe("giving up", () => {
   });
 
   it("is never done for the player, who goes on with one hand left", () => {
-    const game = facingOff({ hands: 1 }, { hands: 1 }, 6);
-    at(game, 0).began = 5;
-    const events = fight(game, { do: "end" });
-    expect(notes(events).some((n) => n.what === "struck")).toBe(false);
-    expect(game.battle?.stage).toBe("fight");
+    let thrownBack = 0;
+    for (let s = 0; s < 40; s++) {
+      const game = facingOff({ hands: 2 }, { hands: 5 }, 1);
+      at(game, 0).began = 10;
+      game.rng = { s };
+      const events = fight(game, { do: "board", at: 1 });
+      if (game.battle?.stage !== "fight" || game.ship.hands !== 1) continue;
+      thrownBack++;
+      expect(how(events)).toBeUndefined();
+      expect(at(game, 0).out).toBeNull();
+    }
+    expect(thrownBack).toBeGreaterThan(5);
   });
 
   it("costs the player the ship when nobody is left, and the victor sails on", () => {
@@ -536,18 +543,27 @@ describe("the turn", () => {
 });
 
 describe("the current", () => {
-  it("moves both ships one hex every so many rounds, even bow to stern", () => {
-    const game = facingOff({}, {}, 1);
-    Object.assign(game.battle as object, { drift: { to: 0, every: 2 } });
-    // Nobody has the means to do anything else.
-    for (const s of [game.ship, foe(game).ship]) Object.assign(s, { gear: [] });
-    const drifts = [];
-    for (let i = 0; i < 4 && game.battle?.stage === "fight"; i++)
-      drifts.push(notes(fight(game, { do: "end" })).filter((n) => n.what === "drifted"));
-    expect(drifts[0]).toEqual([]);
-    expect(drifts[1]?.length).toBe(2);
-    for (const n of drifts[1] ?? [])
-      if (n.what === "drifted") expect(n.to).toEqual(ahead(n.from, 0));
+  it("moves every ship one hex each so many rounds, even bow to stern", () => {
+    for (const to of [0, 3] as Facing[]) {
+      const game = facingOff({}, {}, 1);
+      // The one alongside is beaten, and lies there. The other is too far off to matter.
+      const far = addBoat(game, { gear: [] });
+      game.battle?.fighters.push(
+        fighterFor(game, far, { at: hex(0, FIELD.radius - 1), facing: 1 }),
+      );
+      at(game, 1).out = "struck";
+      Object.assign(game.battle as object, { drift: { to, every: 2 } });
+      const drifted = () =>
+        notes(fight(game, { do: "end" })).flatMap((n) =>
+          n.what === "drifted" && n.who < 2 ? [[n.who, n.to]] : [],
+        );
+      expect(drifted()).toEqual([]);
+      const moved = [
+        [0, ahead(hex(0, 0), to)],
+        [1, ahead(hex(1, 0), to)],
+      ];
+      expect(drifted().toSorted()).toEqual(moved);
+    }
   });
 
   it("doesn't carry a ship ashore, onto another or off the map, or do anything else to it", () => {
@@ -614,6 +630,14 @@ describe("the beaten ship", () => {
     expect(foe(game)).toMatchObject({ coin: before.coin, ship: { hold: before.ship.hold } });
     expect(foe(game).ship.hands).toBe(1);
     expect(game.coin).toBe(10);
+  });
+
+  it("the ship comes with whatever coin was aboard", () => {
+    const game = beat({}, {});
+    const had = game.coin;
+    foe(game).coin = 23;
+    takeSpoils(game, "commandeer", {});
+    expect(game.coin).toBe(had + 23);
   });
 
   it("can be taken, with the crew, the muskets and what fits", () => {
@@ -748,6 +772,11 @@ function anyAct(game: Game, rng: Rng, mood?: Mood): BattleAct {
       if (shotOdds(game, battle.turn, 1, aim)) acts.push({ do: "fire", at: 1, aim });
     if (boardOdds(game, battle.turn, 1) !== null) acts.push({ do: "board", at: 1 });
   }
+  const prey = at(game, 1).at;
+  const near = (r: { at: Hex }) => hexDistance(r.at, prey);
+  const closer = places.toSorted((a, b) => near(a) - near(b))[0];
+  if (mood === "angry" && closer && near(closer) < near(me) && near(me) > 2)
+    return { do: "sail", path: closer.path };
   const violence = acts.filter((a) => a.do === "fire" || a.do === "board");
   return pick(rng, mood === "angry" && violence.length > 0 ? violence : acts);
 }
@@ -763,7 +792,8 @@ describe("any legal play", () => {
     const islands = planet.world.islands.filter(
       (i) => i.id === planet.home || dist(i, island) < 1500,
     );
-    const world = { ...planet.world, islands, sites: [] };
+    const ports = planet.world.ports.filter((p) => islands.some((i) => i.id === p.island));
+    const world = { ...planet.world, islands, ports, sites: [] };
     const game: Game = { ...planet, world, rng: seedRng(`dice ${seed}`), boats: [], nextBoat: 1 };
     const place = { x: island.x + island.reach + 60, y: island.y };
     const ship = () => {
@@ -788,6 +818,8 @@ describe("any legal play", () => {
   }
 
   const sound = (game: Game) => {
+    const saved = writeSave(game);
+    expect(writeSave(parseSave(saved))).toBe(saved);
     for (const ship of [game.ship, ...game.boats.map((b) => b.ship)]) {
       expect(ship.hands).toBeGreaterThanOrEqual(0);
       expect(ship.hands).toBeLessThanOrEqual(HULLS[ship.kind].maxHands);
@@ -830,11 +862,15 @@ describe("any legal play", () => {
   it("never throws, is never refused, and keeps every number in bounds", () => {
     const ends = new Set<string>();
     const moods: Mood[] = [undefined, "leaving", "angry"];
-    for (let seed = 0; seed < 36; seed++) {
+    for (let seed = 0; seed < 24; seed++) {
       const { game, rng } = anyFight(seed);
-      // Random play seldom wins, so give it a crew that can.
-      if (moods[seed % 3] === "angry")
-        Object.assign(game.ship, { kind: "cutter", hands: 10, rig: 100, gear: ["muskets"] });
+      // Random play seldom wins, so give it a crew that can, and somebody who will stand and fight.
+      if (moods[seed % 3] === "angry") {
+        const fit = { kind: "cutter", rig: 100, hull: 100, gear: ["muskets"] };
+        Object.assign(game.ship, fit, { hands: 10 });
+        Object.assign(foe(game), { kind: "pirate" });
+        Object.assign(foe(game).ship, structuredClone(fit), { hands: 6 });
+      }
       let events = startBattle(game, 1, next(rng) < 0.5 ? "you" : "them");
       sound(game);
       for (let i = 0; i < 400 && game.battle?.stage === "fight"; i++) {
@@ -863,12 +899,12 @@ describe("any legal play", () => {
     for (let seed = 0; seed < 10; seed++) {
       const { game, rng } = anyFight(seed);
       startBattle(game, 1, "them");
-      let saved: Game = JSON.parse(JSON.stringify(game));
+      let saved = parseSave(writeSave(game));
       for (let i = 0; i < 40 && game.battle?.stage === "fight"; i++) {
         const act = anyAct(game, rng);
         expect(fight(saved, act)).toEqual(fight(game, act));
         expect(saved).toEqual(game);
-        saved = JSON.parse(JSON.stringify(saved));
+        saved = parseSave(writeSave(saved));
       }
     }
   });

@@ -26,6 +26,8 @@ const BANNED = new Set([
 ]);
 
 const PURE = ["src/sim", "src/content"].map((d) => resolve(d));
+/** The bot plays the game from outside: it may use its own files, and nothing pure may use them. */
+const BOT = resolve("src/bot");
 
 interface Node {
   type: string;
@@ -41,11 +43,12 @@ export function violations(file: string, source: string): string[] {
   const parsed = parseSync(file, source);
   if (parsed.errors.length > 0) throw new Error(`${file}: ${parsed.errors[0]?.message}`);
   const found: string[] = [];
+  const allowed = resolve(file).startsWith(`${BOT}/`) ? [...PURE, BOT] : PURE;
 
   const checkImport = (from: Node) => {
     const target = String(from.value);
     const path = resolve(dirname(file), target);
-    if (!target.startsWith(".") || !PURE.some((d) => path.startsWith(`${d}/`)))
+    if (!target.startsWith(".") || !allowed.some((d) => path.startsWith(`${d}/`)))
       found.push(`import of ${target}`);
   };
 

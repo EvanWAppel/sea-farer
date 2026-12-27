@@ -179,8 +179,11 @@ describe("a fight, as shown", () => {
     const boat = addBoat(s.game, "pirate");
     meet(s.game, boat);
     s.setSpeed(4);
-    answer(s, { type: "attack" }, [{ type: "battle-joined", boat: boat.id, first: "you" }], (g) =>
-      joinBattle(g, boat),
+    answer(
+      s,
+      { type: "attack" },
+      [{ type: "battle-joined", boat: boat.id, first: "you", start: [] }],
+      (g) => joinBattle(g, boat),
     );
     expect([s.speed, s.aside, s.pending]).toEqual([1, BATTLE.first.you, []]);
     expect(s.scene?.fighters).toHaveLength(2);

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FIELD } from "../../src/content/battle";
 import { GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { GEAR, RIG, START } from "../../src/content/tuning";
@@ -172,10 +173,13 @@ const MEETING: Damage[] = [
 
 const BATTLE: Damage[] = [
   ["battle", (g) => (g.battle = "ongoing")],
-  ["battle land", (g) => (g.battle.land[0] = { q: 6, r: 1 })],
+  ["battle land", (g) => (g.battle.land[0] = { q: FIELD.radius, r: 1 })],
   ["battle land", (g) => (g.battle.land[0] = { q: 0.5, r: 1 })],
   ["battle land", (g) => (g.battle.land = null)],
-  ["battle land", (g) => (g.battle.land = Array(128).fill({ q: 0, r: 0 }))],
+  [
+    "battle land",
+    (g) => (g.battle.land = Array(3 * FIELD.radius * (FIELD.radius + 1) + 2).fill({ q: 0, r: 0 })),
+  ],
   ["battle wind", (g) => (g.battle.wind.to = 6)],
   ["battle wind", (g) => (g.battle.wind.strength = 1.5)],
   ["battle wind", (g) => delete g.battle.wind],
@@ -190,7 +194,7 @@ const BATTLE: Damage[] = [
   ["fighters", (g) => (g.battle.fighters[1].boat = 5)],
   ["fighters", (g) => (g.battle.fighters = Array(9).fill(g.battle.fighters[0]))],
   ["fighters", (g) => (g.battle.fighters[1].side = "us")],
-  ["fighters", (g) => (g.battle.fighters[1].at = { q: 4, r: 4 })],
+  ["fighters", (g) => (g.battle.fighters[1].at = { q: FIELD.radius, r: 4 })],
   ["fighters", (g) => (g.battle.fighters[1].facing = 1.5)],
   ["fighters", (g) => (g.battle.fighters[1].moves = 5)],
   ["fighters", (g) => (g.battle.fighters[1].moves = -1)],
