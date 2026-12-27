@@ -122,7 +122,7 @@ New:
 - [x] T-504 Gadgets: recovered machinery with side effects
 - [x] T-505 Keeping several ships: which to sail and what to do with the rest
 - [x] T-506 Crew as people you hire and lose
-- [ ] T-507 Bot: no hull or part that always wins; Evan's playtest
+- [ ] T-507 Bot: no hull or part that always wins (done, but bunks are close, and a brig has little use); Evan's playtest
 
 ## M6 · Other Powers
 *Done when* the map changes in interesting ways without you.
