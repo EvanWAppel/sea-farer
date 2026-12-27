@@ -397,14 +397,39 @@ describe("letting an island go", () => {
     obey(game, agree);
     obey(game, { type: "abandon", island: port.island });
     expect(port.goodwill).toBe(100 + CLAIM.abandoned);
-    game.coin = 1000;
-    let gifts = 0;
-    while (barTo(game, "agreement") === null) {
-      obey(game, agree);
-      obey(game, { type: "abandon", island: port.island });
-      gifts++;
-    }
-    expect(gifts).toBeLessThanOrEqual(1);
+    Object.assign(game, { coin: 1000 });
+    port.goodwill = 100;
+    game.ship.gear = ["muskets"];
+    expect([barTo(game, "agreement"), barTo(game, "force")]).toEqual(["on-guard", "on-guard"]);
+    game.tick += ticksIn(CLAIM.wary) - 1;
+    expect(barTo(game, "agreement")).toBe("on-guard");
+    game.tick++;
+    expect([barTo(game, "agreement"), barTo(game, "force")]).toEqual([null, null]);
+  });
+
+  it("an outpost can't be dropped and founded again to be rid of its troubles", () => {
+    const { game, island } = gameAtHolding({ stability: 2, stage: "unrest" });
+    game.ship.hold = noGoods(CLAIM.outpost);
+    game.ship.hands = 3;
+    obey(game, { type: "abandon", island: island.id });
+    expectRefusal(game, { type: "claim", how: "outpost" }, "on-guard");
+    game.tick += ticksIn(CLAIM.wary);
+    expect(obey(game, { type: "claim", how: "outpost" })).toMatchObject([{ type: "claimed" }]);
+  });
+
+  it("each island keeps its own count, and old ones are forgotten", () => {
+    const { game } = gameAtHolding();
+    const [a, b, c] = emptyIslands(game)
+      .slice(-4)
+      .map((i) => i.id);
+    for (const id of [a, b, c]) if (!holdingOn(game, id ?? -1)) hold(game, id ?? -1);
+    obey(game, { type: "abandon", island: a ?? -1 });
+    game.tick += ticksIn(1);
+    obey(game, { type: "abandon", island: b ?? -1 });
+    expect(game.wary.map((w) => w.island)).toEqual([a, b]);
+    game.tick += ticksIn(CLAIM.wary - 1);
+    obey(game, { type: "abandon", island: c ?? -1 });
+    expect(game.wary.map((w) => w.island)).toEqual([b, c]);
   });
 });
 
@@ -436,6 +461,21 @@ describe("hands ashore", () => {
     const { game } = gameAtHolding();
     game.ship.anchored = false;
     expectRefusal(game, station(1), "not-yours");
+  });
+
+  it("go to an island of yours beside home, though the stores there are home's", () => {
+    const game = newGame("channel");
+    const [a] = emptyIslands(game);
+    const holding = hold(game, a?.id ?? -1);
+    anchorHome(game);
+    bringAlongside(game, holding.island, 10);
+    game.ship.hands = 3;
+    expect(depotHere(game)?.island).toBe(game.home);
+    expect(obey(game, station(1))).toEqual([]);
+    expect(holding.garrison).toBe(2);
+    game.ship.hold = noGoods(BUILDINGS.fort.needs);
+    expect(obey(game, { type: "build", building: "fort" })).toEqual([]);
+    expect(holding.building?.id).toBe("fort");
   });
 });
 

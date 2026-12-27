@@ -13,6 +13,7 @@ import {
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
+  CLAIM,
   RAIDS,
   STABILITY,
   STAGES,
@@ -94,6 +95,7 @@ export function findFault(game: unknown): Fault {
     faultInShip(game.ship, 1) ??
     faultInPurse(game) ??
     faultInHoldings(game) ??
+    faultInWary(game) ??
     faultInJobs(game) ??
     faultInTrades(game) ??
     faultInBoats(game) ??
@@ -106,6 +108,18 @@ export function findFault(game: unknown): Fault {
 function faultInPurse({ stores, coin }: Rec): Fault {
   if (!goods(stores)) return "stores";
   return count(coin, RICH) ? null : "coin";
+}
+
+/** Islands that won't have the player back yet. */
+function faultInWary({ wary, world, home, tick }: Rec): Fault {
+  if (!list(wary, LIMITS.islands)) return "wary";
+  const others = islandIds(world as Rec).filter((id) => id !== home);
+  const each = distinct(
+    wary.map((w) => w.island),
+    others,
+  );
+  const most = Math.max(ASSAULT.wary, CLAIM.wary);
+  return each && wary.every((w) => soon(w.until, tick as number, most)) ? null : "wary";
 }
 
 function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
@@ -264,9 +278,8 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     )
   )
     return "ports";
-  const okPort = ({ makes, lacks, stock, usual, goodwill, ...rest }: Rec) =>
-    upTo(goodwill, 100) &&
-    (!("wary" in rest) || soon(rest.wary, game.tick as number, ASSAULT.wary)) &&
+  const okPort = ({ makes, lacks, stock, usual, goodwill }: Rec) =>
+    num(goodwill, CLAIM.most) &&
     distinct(makes, GOOD_IDS) &&
     distinct(lacks, GOOD_IDS) &&
     !makes.some((g) => lacks.includes(g)) &&

@@ -238,7 +238,9 @@ export const facesOut = ({ at, facing }: Pose): boolean => atEdge(at) && !onMap(
 /** Whether the ship is at the edge of the map with the movement and the action left to leave. */
 export function canFlee(battle: Battle, who: number): boolean {
   const fighter = fighterAt(battle, who);
-  return fighter.out === null && !fighter.acted && fighter.moves > 0 && facesOut(fighter);
+  if (fighter.out !== null || fighter.acted || !facesOut(fighter)) return false;
+  const { moves, most } = fighter;
+  return moves > 0 && (moves === most || moves >= (aheadCost(battle, fighter.facing) ?? most));
 }
 
 // Odds
@@ -649,6 +651,8 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   const { place, boat } = beaten(game);
   const from = choose === "commandeer" ? ship : boat.ship;
   const goods = noGoods(take);
+  if (!GOOD_IDS.every((id) => Number.isInteger(goods[id]) && goods[id] >= 0))
+    return refuse("not-now");
   if (GOOD_IDS.some((id) => goods[id] > from.hold[id])) return refuse("short");
   if (weightOf(goods) > spoilsRoom(game, choose)) return refuse("hold-full");
 

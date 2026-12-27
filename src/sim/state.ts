@@ -45,6 +45,8 @@ export interface Game {
   stake: { island: number; what: "assault" | "raid" } | null;
   /** Islands held, other than home, in the order they were taken. */
   holdings: Holding[];
+  /** Islands that won't have the player for now, and the tick that lasts until. */
+  wary: { island: number; until: number }[];
 }
 
 export interface Job {

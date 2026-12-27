@@ -32,7 +32,7 @@ export function richGame(): Game {
   if (!port) throw new Error("no ports");
   port.stock.ore += 7;
   port.goodwill = 62.75;
-  Object.assign(game.world.ports[1] ?? {}, { wary: 9000 + ticksIn(2) });
+  game.wary = [{ island: game.world.ports[1]?.island ?? -1, until: 9000 + ticksIn(2) }];
   const [first] = emptyIslands(game).slice(-1);
   const busy = hold(game, first?.id ?? -1, {
     since: 2000,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILDINGS, GUARD, STABILITY, SUPPLY } from "../../src/content/holdings";
+import { BUILDINGS, CLAIM, GUARD, STABILITY, SUPPLY } from "../../src/content/holdings";
 import { type Game, step } from "../../src/sim/game";
 import {
   appetiteOf,
@@ -374,6 +374,17 @@ describe("warnings", () => {
     ]);
     expect(game.holdings).toEqual([]);
     expect(game.world.ports.map((p) => p.goodwill)).toEqual([30, 60]);
+    // Nor will they have the player straight back.
+    expect(game.wary.map((w) => w.island)).toEqual([held.island]);
+    expect((game.wary[0]?.until ?? 0) - game.tick).toBeGreaterThan(ticksIn(CLAIM.wary - 1));
+  });
+
+  it("don't make a port that dislikes you think better of you", () => {
+    const { game, held } = holding({ stability: 0.01, stage: "unrest", meal: 1 });
+    const port = { makes: [], lacks: [], stock: held.stores, usual: held.stores };
+    game.world.ports = [{ island: held.island, ...port, goodwill: -40 }];
+    expect(ofType(pass(game, 1), "holding-lost")).toHaveLength(1);
+    expect(game.world.ports[0]?.goodwill).toBe(-40);
   });
 
   it("happen in the game itself, not only here", () => {
