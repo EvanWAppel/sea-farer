@@ -64,7 +64,7 @@ describe("the rigging", () => {
     const left = [1, 0.75, 0.6, 0.4, 0.2, 0.1].map((r) => stripsLeft(r).filter(Boolean).length);
     expect(left[0]).toBe(6);
     expect(left).toEqual([...left].sort((a, b) => b - a));
-    expect(left.at(-1)).toBeGreaterThan(0);
+    expect(left.at(-1)).toBe(1);
     const trim = trimOf(0, 1, 40, 0);
     const pieces = (rig: number) => sailPath(trim, 2, rig, 0).split("M").length - 1;
     expect([pieces(1), pieces(0.4), sailPath(trim, 0, 1, 0)]).toEqual([1, left[3], ""]);

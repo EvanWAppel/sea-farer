@@ -109,7 +109,7 @@ export const SITE = {
 export const TRADE = {
   title: "Strange trades",
   deliver: (island: string) => `Wants to go to ${island}. Anchor beside it.`,
-  pay: (what: string) => `Settle at home for ${what}.`,
+  pay: (what: string) => `Settle in any port for ${what}.`,
   wait: (days: number) =>
     days < 1 ? "Will pass within the day." : `Will pass in ${Math.ceil(days)} days.`,
 } as const;
@@ -137,8 +137,7 @@ export const PORT = {
   needs: "Needs",
   ship: "Ship and crew",
   repair: "Repair",
-  repairCost: (n: number) => `${n} timber to make the hull good`,
-  sound: "The hull is sound.",
+  sound: "Hull and sails are sound.",
   hire: "Sign on a hand",
   hireCost: (n: number) => `${n} provisions, and they will want feeding`,
   crewFull: "The ship has no room for more.",
@@ -148,9 +147,6 @@ export const PORT = {
 
 /** Ports that aren't yours. */
 export const MARKET = {
-  waits: "Nobody here has heard of you. It is a good start.",
-  /** Until somebody says something. */
-  quiet: "A man in the doorway is counting your masts. He seems satisfied with the total.",
   title: "Market",
   coin: (n: number) => `You have ${n} coin.`,
   hold: (used: number, room: number) => `Hold: ${used} / ${room}`,
@@ -161,15 +157,15 @@ export const MARKET = {
   sell: "Sell",
   one: (coin: number) => `1 for ${coin}`,
   most: (n: number, coin: number) => `${n} for ${coin}`,
+  /** Instead of a price, when they have none, or have seen enough of it. */
+  none: "none left",
+  unwanted: "not wanted",
   /** Plenty of it here, or none to speak of. */
   cheap: "cheap",
   dear: "dear",
-  repair: (coin: number) => `Make good for ${coin} coin`,
-  repairAbout: "Hull and sails, by people who have seen worse and will say so.",
-  sound: "There is nothing wrong with the ship that they can fix.",
-  hire: (coin: number) => `Sign on a hand for ${coin} coin`,
-  hireAbout: "They have their own hat. They will want feeding.",
   cantAfford: (n: number) => `You are ${n} coin short.`,
+  /** Mending goes as far as the coin does. */
+  partly: (n: number) => `All of it costs ${n} coin. They will do as much as you can pay for.`,
   bought: (n: number, good: string, coin: number) =>
     `Bought ${n} ${good.toLowerCase()} for ${coin} coin.`,
   sold: (n: number, good: string, coin: number) =>
@@ -199,7 +195,8 @@ export const NOTICE = {
   struck: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
   cracked: (island: string) =>
     `You have found ${island} at speed. Some of the hull has decided to stay there.`,
-  holed: "The hull is holed and the sea is coming in. Patch it, or get home while there is a boat.",
+  holed:
+    "The hull is holed and the sea is coming in. Patch it, or find a port while there is a boat.",
   sunk: (place: string) =>
     `The ship goes down, politely. You wash up at ${place}, in a different boat. The stores at home ` +
     "are as you left them.",
@@ -243,7 +240,7 @@ export const NOTICE = {
 
 /** Why an order can't be carried out. */
 export const REFUSED = {
-  "not-in-port": "That is done ashore, at home. Anchor there first.",
+  "not-in-port": "That is done ashore. Anchor in a port first.",
   short: "There isn't enough to do that with.",
   busy: "The workshop does one thing at a time. It is a matter of principle.",
   fitted: "The ship already has that.",

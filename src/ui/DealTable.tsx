@@ -9,6 +9,9 @@ interface Words {
   sell: string;
   cheap: string;
   dear: string;
+  /** Instead of a price, when there is none to be had, or none will be taken. */
+  none: string;
+  unwanted: string;
   /** What the buttons for one, and for as many as possible, say. */
   one: (coin: number) => string;
   most: (n: number, coin: number) => string;
@@ -62,15 +65,16 @@ function Deal(props: { way: "buy" | "sell"; row: Row; words: Words; onDeal: Prop
       ? [row.buys, row.buyAll, row.mostToBuy]
       : [row.sells, row.sellAll, row.mostToSell];
   const name = GOODS[row.good].name;
+  const refusal = way === "buy" ? words.none : words.unwanted;
   return (
     <span class="deal">
       <button
         type="button"
         disabled={most === 0}
-        aria-label={`${words[way]} 1 ${name}, ${one}`}
+        aria-label={`${words[way]} 1 ${name}, ${one || refusal}`}
         onClick={() => onDeal(way, row.good, 1)}
       >
-        {words.one(one)}
+        {one > 0 ? words.one(one) : refusal}
       </button>
       {most > 1 && (
         <button

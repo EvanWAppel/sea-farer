@@ -1,6 +1,9 @@
 import type { Session } from "../../app/session";
-import { MARKET, PORT } from "../../content/text";
-import type { Command } from "../../sim/game";
+import { namesOf } from "../../app/words";
+import { harbourLine, PORT_WORDS } from "../../content/ports";
+import { PORT } from "../../content/text";
+import type { Command, Game } from "../../sim/game";
+import type { Port as Harbour } from "../../sim/market";
 import { atHome, portHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
 import { Modal } from "../Modal";
@@ -18,6 +21,18 @@ interface Props {
   onLeave: () => void;
 }
 
+/** What the place is like. */
+function greeting(game: Game, port: Harbour): string {
+  const island = islandById(game.world, port.island);
+  const ring = game.world.regions[island.region]?.ring;
+  if (!ring || ring === "hub") throw new Error(`a harbour in the hub: ${island.name}`);
+  return harbourLine(ring, island.id);
+}
+
+/** What the place has too much of, and too little. */
+const newsOf = ({ makes, lacks }: Harbour) =>
+  `${PORT_WORDS.makes(namesOf(makes))} ${PORT_WORDS.lacks(namesOf(lacks))}`;
+
 /** Ashore: at home, with the stores and the workshop, or anywhere else, with a market. */
 export function Port({ session, order, onLeave }: Props) {
   const { game, aside } = session;
@@ -28,7 +43,7 @@ export function Port({ session, order, onLeave }: Props) {
     <Modal label={name} class="port" onClose={onLeave}>
       <header>
         <h2>{name}</h2>
-        <p>{port ? MARKET.waits : PORT.waits}</p>
+        <p>{port ? greeting(game, port) : PORT.waits}</p>
         <button type="button" class="primary" data-first onClick={onLeave}>
           {PORT.leave} (F)
         </button>
@@ -38,7 +53,7 @@ export function Port({ session, order, onLeave }: Props) {
           <Market game={game} port={port} order={order} />
           <div>
             <p class="said" role="status" data-testid="said">
-              {aside ?? MARKET.quiet}
+              {aside ?? newsOf(port)}
             </p>
             <Chandler game={game} order={order} />
             <Dues game={game} order={order} />

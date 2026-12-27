@@ -23,6 +23,11 @@ export function listGoods(goods: Partial<Goods>): string {
     .join(" and ");
 }
 
+/** Goods by name only: "timber and ore". */
+export function namesOf(goods: readonly Good[]): string {
+  return goods.map((good) => GOODS[good].name.toLowerCase()).join(" and ");
+}
+
 /** How to be rid of a strange trade. */
 export function endingOf(game: Game, held: HeldTrade): string {
   const { ending }: Trade = TRADES[held.id];

@@ -41,10 +41,9 @@ export function nextPlace(
   const side = way === "left" ? -1 : 1;
   const across = ({ q, r }: Hex) => q + r / 2;
   const level = way === "left" || way === "right";
+  // The nearest row first, then the nearest in it.
   const cost = ({ at }: Place) =>
-    level
-      ? Math.abs(across(at) - across(from)) + Math.abs(at.r - from.r) * 100
-      : Math.abs(at.r - from.r) * 100 + Math.abs(across(at) - across(from));
+    Math.abs(at.r - from.r) * 100 + Math.abs(across(at) - across(from));
   const ahead = places.filter(({ at }) =>
     level
       ? at.r === from.r && (across(at) - across(from)) * side > 0

@@ -1,5 +1,6 @@
 import type { Good } from "../content/goods";
-import { type Port, priceOf } from "../sim/market";
+import { type Port, quote } from "../sim/market";
+import { hireBill, repairBill } from "../sim/port";
 import type { Game } from "../sim/state";
 
 /** What amounts of one good cost and fetch, and how much coin the other side has to pay with. */
@@ -19,19 +20,24 @@ export function most(limit: number, coin: number, price: (amount: number) => num
   return n;
 }
 
-// --- SWITCH OVER HERE once the market is merged: quote(), repairBill() and hireBill() are the truth.
-
 export function pricesAt(port: Port, good: Good): Prices {
-  const { buy, sell } = priceOf(port, good);
-  return { buy: (n) => n * buy, sell: (n) => n * sell, purse: Number.POSITIVE_INFINITY };
+  return {
+    buy: (n) => quote(port, good, "buy", n),
+    sell: (n) => quote(port, good, "sell", n),
+    purse: Number.POSITIVE_INFINITY,
+  };
 }
 
 /** Coin to make the ship good in a port that isn't home, or null if nothing is wrong with it. */
-export function repairPrice(_game: Game): number | null {
-  return null;
+export function repairPrice(game: Game): number | null {
+  const bill = repairBill(game);
+  if (!("coin" in bill)) throw new Error("home is paid in timber");
+  return bill.coin === 0 ? null : bill.coin;
 }
 
 /** Coin to sign on one hand in a port that isn't home. */
-export function hirePrice(_game: Game): number {
-  return 0;
+export function hirePrice(game: Game): number {
+  const bill = hireBill(game);
+  if (!("coin" in bill)) throw new Error("home is paid in provisions");
+  return bill.coin;
 }

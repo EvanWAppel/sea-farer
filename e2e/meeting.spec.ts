@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { HULLS } from "../src/content/hulls";
+import { TRADES, type Trade } from "../src/content/trades";
 import { newGame } from "../src/sim/game";
 import { islandById } from "../src/sim/world";
 import { addBoat, meet } from "../test/helpers/fight";
 import { anchorBy, anchorHome } from "../test/helpers/game";
+import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
 
-/** These wait for the traffic, market and battle branches to be merged. */
+/** These wait for the traffic and battle branches to be merged. */
 const later = test.fixme;
 
 let errors: string[] = [];
@@ -94,7 +96,7 @@ later("refusing a pirate is a fight", async ({ page }) => {
   await expect(page.getByTestId("turn")).toBeVisible();
 });
 
-later("a port away from home buys, sells, mends and hires for coin", async ({ page }) => {
+test("a port away from home buys, sells, mends and hires for coin", async ({ page }) => {
   const game = newGame("Gasket Proper");
   const port = game.world.ports[0];
   if (!port) throw new Error("no ports");
@@ -114,8 +116,51 @@ later("a port away from home buys, sells, mends and hires for coin", async ({ pa
   await expect(dialog.getByTestId("said")).toContainText("Sold 5 timber");
   await dialog.getByRole("button", { name: /^Sign on a hand/ }).click();
   await expect(dialog.getByTestId("crew")).toHaveText("4 hands");
-  await dialog.getByRole("button", { name: /^Make good/ }).click();
+  await dialog.getByRole("button", { name: /^Have it mended/ }).click();
   await expect(dialog.getByTestId("hull")).toHaveText("Sound");
+  // The stores and the workshop are at home, and stay there.
+  await expect(dialog.getByRole("heading", { name: "Goods" })).toHaveCount(0);
+  await expect(dialog.getByRole("heading", { name: "Workshop" })).toHaveCount(0);
+});
+
+test("a port turns down what it has too much of, and settles strange trades", async ({ page }) => {
+  const { game, port } = gameInPort();
+  const island = islandById(game.world, port.island);
+  island.seen = true;
+  port.stock.fibre = 90_000;
+  port.stock.ore = 0;
+  const { ending }: Trade = TRADES.debt;
+  if (ending.how !== "pay") throw new Error("a debt should be paid");
+  Object.assign(game.ship.hold, { fibre: 3, ...ending.goods });
+  // Goods at home are no use here.
+  game.stores.timber = 77;
+  game.trades = [{ id: "debt", until: null, to: null }];
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog", { name: island.name });
+  await expect(dialog.getByRole("button", { name: "Sell 1 Fibre, not wanted" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Buy 1 Ore, none left" })).toBeDisabled();
+  await expect(dialog).not.toContainText("77");
+  await page.screenshot({ path: "shots/market-odd.png" });
+  await dialog.getByRole("button", { name: "Settle" }).click();
+  await expect(dialog.getByText(TRADES.debt.name)).toHaveCount(0);
+});
+
+test("home mends the sails with canvas, even with nothing wrong with the hull", async ({
+  page,
+}) => {
+  const game = newGame("Awning Minor");
+  anchorHome(game);
+  game.ship.rig = 60;
+  game.stores.canvas = 20;
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog", { name: "Home port" });
+  await expect(dialog.getByText(/^\d+ canvas to make the hull and sails good$/)).toBeVisible();
+  await page.screenshot({ path: "shots/home.png" });
+  await dialog.getByRole("button", { name: "Repair" }).click();
+  await expect(dialog.getByText("Hull and sails are sound.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Repair" })).toBeDisabled();
 });
 
 for (const [width, height] of [

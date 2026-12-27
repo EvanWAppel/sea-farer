@@ -71,6 +71,15 @@ describe("finding a way about the map", () => {
     expect(from({ q: 0, r: 0 }, "up")).toBeUndefined();
   });
 
+  it("goes to the next row before one that is more nearly straight below", () => {
+    // The first is straight down but two rows away; the second is off to one side, in the next.
+    const rows = [
+      { at: { q: -1, r: 2 }, ways: [] },
+      { at: { q: 1, r: 1 }, ways: [] },
+    ];
+    expect(nextPlace(rows, { q: 0, r: 0 }, "down")?.at).toEqual({ q: 1, r: 1 });
+  });
+
   it("turns to the next facing there is a way to, whichever way round", () => {
     const here = place({ q: 0, r: 0 });
     if (!here) throw new Error("no place");

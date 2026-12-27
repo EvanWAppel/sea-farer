@@ -75,6 +75,8 @@ export const BARTER = {
   sell: "Sell",
   one: (coin: number) => `1 for ${coin}`,
   most: (n: number, coin: number) => `${n} for ${coin}`,
+  none: "none left",
+  unwanted: "not wanted",
   cheap: "cheap",
   dear: "dear",
   coin: (yours: number, theirs: number) => `You have ${coins(yours)}, and they have ${theirs}.`,

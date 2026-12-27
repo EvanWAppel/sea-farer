@@ -1,5 +1,6 @@
 import { hirePrice, repairPrice } from "../../app/prices";
 import { HULLS } from "../../content/hulls";
+import { PORT_WORDS } from "../../content/ports";
 import { MARKET, PORT } from "../../content/text";
 import { Choice } from "../Choice";
 import { ShipState } from "../Condition";
@@ -11,22 +12,32 @@ export function Chandler({ game, order }: Section) {
   const mending = repairPrice(game);
   const hiring = hirePrice(game);
   const full = ship.hands >= HULLS[ship.kind].maxHands;
-  const says = (price: number, about: string) =>
-    price > coin ? MARKET.cantAfford(price - coin) : about;
   return (
     <section aria-label={PORT.ship}>
       <h3>{PORT.ship}</h3>
       <ShipState ship={ship} />
       <div class="choices">
         <Choice
-          name={mending === null ? PORT.repair : MARKET.repair(mending)}
-          says={mending === null ? MARKET.sound : says(mending, MARKET.repairAbout)}
-          can={mending !== null && mending <= coin}
+          name={PORT_WORDS.repair}
+          says={
+            mending === null
+              ? PORT_WORDS.sound
+              : mending > coin && coin > 0
+                ? MARKET.partly(mending)
+                : PORT_WORDS.repairCost(mending)
+          }
+          can={mending !== null && coin > 0}
           onChoose={() => order({ type: "repair" })}
         />
         <Choice
-          name={full ? PORT.hire : MARKET.hire(hiring)}
-          says={full ? PORT.crewFull : says(hiring, MARKET.hireAbout)}
+          name={PORT_WORDS.hire}
+          says={
+            full
+              ? PORT_WORDS.crewFull
+              : hiring > coin
+                ? `${PORT_WORDS.hireCost(hiring)} ${MARKET.cantAfford(hiring - coin)}`
+                : PORT_WORDS.hireCost(hiring)
+          }
           can={!full && hiring <= coin}
           onChoose={() => order({ type: "hire" })}
         />
