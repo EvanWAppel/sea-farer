@@ -1,0 +1,266 @@
+/* Islands held: the line on the HUD, the notices, the claim, ashore, and the empire screen. */
+.hud header > .card:first-child {
+  max-width: 17.5rem;
+}
+
+.tabs {
+  grid-column: 1 / -1;
+}
+
+.ashore .stands {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ashore section .choices {
+  margin-block: 0.5rem;
+}
+
+.ashore button.let-go {
+  justify-self: start;
+}
+
+.port > .tabs {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.tabs button {
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.empire-line {
+  flex-basis: 100%;
+  display: grid;
+  text-align: left;
+  line-height: 1.25;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.92rem;
+}
+
+.notices[data-waiting="true"] {
+  visibility: hidden;
+}
+
+.notices .raiders {
+  border: 2px solid var(--red);
+  font-style: normal;
+}
+
+.notices button {
+  pointer-events: auto;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+.site .ways {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.site .ways > button {
+  flex: 1;
+}
+
+.brief .ways > button {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+.modal.claim {
+  width: min(38rem, calc(100% - 2rem));
+  gap: 1rem;
+}
+
+.claim h2,
+.empire h2,
+.ashore h2 {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.way {
+  display: grid;
+  gap: 0.6rem;
+  border-top: 1px solid var(--ink);
+  padding-top: 0.8rem;
+}
+
+.way dl,
+.empire dl {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr;
+  gap: 0.25rem 0.8rem;
+}
+
+.way dt,
+.empire dt {
+  font-style: italic;
+}
+
+.way button[aria-disabled="true"] {
+  cursor: default;
+  border-color: rgb(43 58 66 / 35%);
+  color: rgb(43 58 66 / 62%);
+}
+
+.way button[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+/* A bar with a notch where each stage begins. */
+.stability {
+  position: relative;
+  height: 9px;
+}
+
+.stability i {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--ink);
+}
+
+.stability[data-stage="grumbling"] .filled {
+  background: #b98324;
+}
+
+.stability[data-stage="raids"] .filled,
+.stability[data-stage="unrest"] .filled {
+  background: var(--red);
+}
+
+.ashore > .wide,
+.ashore > .ashore .stability {
+  margin-block: 0.2rem 0.4rem;
+}
+
+/* The list and the page beside it scroll by themselves, so the header and both stay in view. */
+.modal.empire {
+  width: min(66rem, calc(100% - 2rem));
+  max-height: min(48rem, calc(100% - 2rem));
+  grid-template: auto minmax(0, 1fr) / 1.15fr 1fr;
+  gap: 1rem 1.5rem;
+  overflow: hidden;
+}
+
+.empire > header {
+  grid-column: 1 / -1;
+}
+
+.empire .islands,
+.empire .more {
+  overflow: auto;
+}
+
+.empire .islands {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 6px;
+}
+
+.empire .islands button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.8rem;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.empire .islands .bar,
+.empire .islands small {
+  grid-column: 1 / -1;
+}
+
+.empire .islands .bar {
+  margin-block: 0.1rem 0.2rem;
+}
+
+.empire .islands button[aria-selected="true"] {
+  background: #fffaf0;
+  box-shadow: inset 5px 0 0 var(--ink);
+  padding-left: 1rem;
+}
+
+.empire .left {
+  font-style: italic;
+}
+
+.empire .more {
+  display: grid;
+  align-content: start;
+  gap: 1.2rem;
+  padding: 6px;
+}
+
+.empire h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+.empire h3 em {
+  font-size: 0.9rem;
+}
+
+.empire h4 {
+  margin-top: 0.7rem;
+  font-size: 1rem;
+}
+
+.empire .forces {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.empire .forces th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.empire .forces td {
+  text-align: right;
+}
+
+.empire .forces .net > * {
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
+}
+
+.empire .regions,
+.empire .first {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.empire .first {
+  align-content: start;
+}
+
+.empire .regions p {
+  display: flex;
+  justify-content: space-between;
+}
+
+.empire .regions li[data-ours="true"] {
+  border-left: 3px solid var(--red);
+  padding-left: 0.6rem;
+}

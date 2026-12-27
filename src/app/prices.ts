@@ -1,7 +1,12 @@
+import { ASHORE } from "../content/empire-words";
 import type { Good } from "../content/goods";
+import { HULLS } from "../content/hulls";
+import { PORT_WORDS } from "../content/ports";
+import { MARKET } from "../content/text";
 import { type Port, quote } from "../sim/market";
-import { hireBill, repairBill } from "../sim/port";
+import { canAfford, hireBill, repairBill, toHand } from "../sim/port";
 import type { Game } from "../sim/state";
+import { listGoods } from "./words";
 
 /** What amounts of one good cost and fetch, and how much coin the other side has to pay with. */
 export interface Prices {
@@ -28,16 +33,38 @@ export function pricesAt(port: Port, good: Good): Prices {
   };
 }
 
-/** Coin to make the ship good in a port that isn't home, or null if nothing is wrong with it. */
-export function repairPrice(game: Game): number | null {
-  const bill = repairBill(game);
-  if (!("coin" in bill)) throw new Error("home is paid in timber");
-  return bill.coin === 0 ? null : bill.coin;
+/** Something a harbour does for the ship: what it takes, or why it can't be done. */
+export interface Service {
+  says: string;
+  can: boolean;
 }
 
-/** Coin to sign on one hand in a port that isn't home. */
-export function hirePrice(game: Game): number {
+/** Mending, paid for in coin or in goods. It goes as far as either does. */
+export function mending(game: Game): Service {
+  const bill = repairBill(game);
+  if ("coin" in bill) {
+    const { coin } = bill;
+    if (coin === 0) return { says: PORT_WORDS.sound, can: false };
+    const partly = coin > game.coin && game.coin > 0;
+    return { says: (partly ? MARKET.partly : PORT_WORDS.repairCost)(coin), can: game.coin > 0 };
+  }
+  const goods = listGoods(bill);
+  if (goods === "") return { says: PORT_WORDS.sound, can: false };
+  const some = (["timber", "canvas"] as const).some((g) => bill[g] > 0 && toHand(game, g) > 0);
+  if (!some) return { says: ASHORE.short(goods), can: false };
+  return { says: (canAfford(game, bill) ? ASHORE.mendGoods : ASHORE.mendPartly)(goods), can: true };
+}
+
+/** Signing on one more hand, paid for the same way. */
+export function hiring(game: Game): Service {
+  const { ship, coin } = game;
+  if (ship.hands >= HULLS[ship.kind].maxHands) return { says: PORT_WORDS.crewFull, can: false };
   const bill = hireBill(game);
-  if (!("coin" in bill)) throw new Error("home is paid in provisions");
-  return bill.coin;
+  if ("coin" in bill) {
+    const cost = PORT_WORDS.hireCost(bill.coin);
+    const can = coin >= bill.coin;
+    return { says: can ? cost : `${cost} ${MARKET.cantAfford(bill.coin - coin)}`, can };
+  }
+  const can = canAfford(game, bill);
+  return { says: (can ? ASHORE.hireGoods : ASHORE.short)(listGoods(bill)), can };
 }

@@ -1,20 +1,27 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { canLand, offersHere, raided } from "../app/empire";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
+import { ISLAND_CARD, ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { boatInReach } from "../sim/boats";
 import { type Command, dayOf, type Game } from "../sim/game";
-import { inPort } from "../sim/port";
 import { Battle } from "./battle/Battle";
 import { Chart, type View, ZOOM, zoomBy } from "./Chart";
 import "./dealing.css";
+import { Claim } from "./empire/Claim";
+import { Empire } from "./empire/Empire";
+import "./empire/empire.css";
 import { Hud } from "./Hud";
 import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
 import { Port } from "./port/Port";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
-type Screen = "menu" | "port" | null;
+type Screen = "menu" | "port" | "claim" | "empire" | null;
+
+/** The key that opens each of them closes it again. */
+const CLOSES = { menu: null, port: "KeyF", claim: "KeyC", empire: "KeyT" } as const;
 
 const HUD_MS = 100;
 const AUTOSAVE_MS = 10_000;
@@ -26,7 +33,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const session = useMemo(() => new Session(game), [game]);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
-  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
+  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0, point: null });
   /** The fight's own keys, while there is one. */
   const fightKeys = useRef<KeyTaker | null>(null);
 
@@ -63,6 +70,15 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   };
   const toggleChart = () => {
     view.current.chart = !view.current.chart;
+    view.current.point = null;
+    refresh(undefined);
+  };
+
+  /** Open the whole chart and point these islands out on it. */
+  const pointOut = (islands: number[]) => {
+    if (screen !== null) show(null);
+    session.notices = session.notices.filter((n) => !n.show);
+    Object.assign(view.current, { chart: true, point: { islands, left: POINTS_FOR } });
     refresh(undefined);
   };
 
@@ -107,13 +123,23 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       KeyG: () => session.toggleWork(),
       KeyP: () => session.order({ type: "patch" }),
       KeyF: () => {
-        if (inPort(session.game)) show("port");
+        if (canLand(session.game)) show("port");
         else session.notify(REFUSED["not-in-port"]);
       },
       KeyH: () => {
         const boat = boatInReach(session.game);
         if (boat) order({ type: "hail", boat: boat.id });
         else session.notify(REFUSED["too-far"]);
+      },
+      KeyC: () => {
+        if (offersHere(session.game).length > 0) show("claim");
+        else session.notify(ISLAND_CARD.nothing);
+      },
+      KeyT: () => show("empire"),
+      KeyV: () => {
+        const islands = raided(session.game);
+        if (islands.length > 0) pointOut(islands);
+        else session.notify(ISLAND_NEWS.noRaids);
       },
       KeyM: toggleChart,
       Equal: () => zoomBy(view.current, 1.2),
@@ -138,7 +164,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         else if (battle?.stage !== "spoils") show("menu");
         return;
       }
-      if (screen === "port" && e.code === "KeyF" && !e.repeat) show(null);
+      if (screen && CLOSES[screen] === e.code && !e.repeat) show(null);
       if (screen !== null || session.game.meeting || session.scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
@@ -207,14 +233,24 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           <Hud
             session={session}
             chartOpen={view.current.chart}
+            pointing={view.current.point !== null}
             onChart={toggleChart}
             onMenu={() => show("menu")}
             onPort={() => show("port")}
+            onClaim={() => show("claim")}
+            onEmpire={() => show("empire")}
+            onShow={pointOut}
             onOrder={order}
             onSpeed={(speed) => session.setSpeed(speed)}
           />
           {meeting && <Meeting session={session} meeting={meeting} order={order} />}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
+          {screen === "claim" && (
+            <Claim session={session} order={order} onClose={() => show(null)} />
+          )}
+          {screen === "empire" && (
+            <Empire game={game} onShow={pointOut} onClose={() => show(null)} />
+          )}
         </>
       )}
       {screen === "menu" && (

@@ -24,7 +24,7 @@ export const TROUBLES = {
   },
   bare: {
     label: "Poorly guarded",
-    wrong: "there are too few hands to guard it",
+    wrong: "there are too few hands to guard it, and raiders have noticed",
     fix: "Leave more hands there, or build a fort",
   },
   resentful: {
@@ -35,7 +35,7 @@ export const TROUBLES = {
 } as const satisfies Record<string, Trouble>;
 
 /** For an island set back by something that is already over, such as a raid. */
-const SHAKEN = {
+export const SHAKEN = {
   wrong: "it hasn't got over what happened",
   fix: "Keep it fed, guarded and visited",
 } as const;
