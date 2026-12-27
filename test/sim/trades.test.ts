@@ -50,6 +50,11 @@ describe("strange trades", () => {
     expect(helps.length).toBeLessThan(effects.length);
   });
 
+  it.each(TRADE_IDS)("%s is worded to fit in a sentence, which adds its own full stop", (id) => {
+    const { gift, cost } = TRADES[id];
+    for (const words of [gift, cost]) expect(words).not.toMatch(/[.!?]$/);
+  });
+
   it("differ by how far out you are, with a choice in every ring", () => {
     for (const ring of ["inner", "middle", "rim"])
       expect(TRADE_IDS.filter((id) => TRADES[id].ring === ring).length).toBeGreaterThanOrEqual(2);

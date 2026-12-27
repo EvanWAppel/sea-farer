@@ -5,7 +5,7 @@ import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
-import { edgeRisk } from "../sim/pilot";
+import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import { islandById } from "../sim/world";
@@ -46,6 +46,7 @@ export class Session {
   wake: Vec[] = [];
   /** The warning to show while the rim is a danger. */
   adrift: string | null = null;
+  #risk: EdgeRisk = "none";
   #owed = 0;
   #before: Ship | null = null;
   #noticeId = 0;
@@ -81,8 +82,11 @@ export class Session {
   }
 
   #watchEdge(): void {
-    const warning = NOTICE.rim[edgeRisk(this.game)];
-    if (warning && warning !== this.adrift) this.#alert(warning);
+    const risk = edgeRisk(this.game);
+    const warning = NOTICE.rim[risk];
+    // Say so when it gets worse. When it gets better, the player knows why.
+    if (warning && EDGE_RISKS.indexOf(risk) > EDGE_RISKS.indexOf(this.#risk)) this.#alert(warning);
+    this.#risk = risk;
     this.adrift = warning;
   }
 

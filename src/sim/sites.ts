@@ -37,7 +37,7 @@ function weighted(rng: Rng, chances: Partial<Record<SiteKind, number>>): SiteKin
   return (entries.at(-1) as [SiteKind, number])[0];
 }
 
-/** Scatter sites over a planet. The islands nearest home always have the basics. */
+/** Scatter sites over a planet. The basics are always in home's region, or as near as there is land. */
 export function makeSites(rng: Rng, world: Pick<World, "regions" | "islands" | "home">): Site[] {
   const sites: Site[] = [];
   const add = (region: Region, ring: OuterRing, kind: SiteKind, at: Vec, island: number | null) => {
@@ -159,8 +159,8 @@ function notice(game: Game, site: Site): GameEvent[] {
   const mood = moodOf(site);
   if (mood !== before) events.push({ type: "site-mood", site: site.id, mood });
 
-  // The best finds need it uneasy already: no taking one from each visit and never risking a thing.
-  if (next(game.rng) < UNEASE.finds[before]) {
+  // The best finds come only with loads that risk something.
+  if (next(game.rng) < UNEASE.finds[fair ? 2 : before === 0 ? 0 : 1]) {
     const good = pick(game.rng, UNEASE.rare[ring]);
     if (roomFor(game, good) > 0) {
       game.ship.hold[good] += 1;
