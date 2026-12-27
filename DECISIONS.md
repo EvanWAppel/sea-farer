@@ -166,3 +166,13 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** the boat you wash up in has a name of its own.
 **Rejected:** keeping the old name, as if nothing had happened.
 **Why:** small, but it makes a ship something you had.
+
+## D-033 · 2026-12-27 · Guns fire to the sides, and can sink a ship *(drafted, awaiting Evan's confirmation)*
+**Chose:** deck guns bear to the sides only, a bow chaser ahead only, and both hurt the hull. A holed ship goes down, and you pick up half of what sinking a beaten one would have given you. Muskets still never sink anybody.
+**Rejected:** guns that fire all round, which are muskets with a longer reach; full wreckage from a ship shot to pieces.
+**Why:** where you point the ship becomes the whole art of a gun fight, and there is a reason to stop shooting while there is still a ship to take.
+
+## D-034 · 2026-12-27 · Everybody judges a ship by the same sum *(drafted, awaiting Evan's confirmation)*
+**Chose:** one number for how strong a ship is, from its hull, hands, arms and plate, fitted to how fights between bots really go. Pirates use it to pick on you, raids and militias use it, and so do the odds you are shown.
+**Rejected:** separate rules of thumb for each.
+**Why:** the odds should be true. In the fights run so far, a ship half as strong again won 82% of the time. Known gap: it thinks better of a leviathan full of guns than it should.
