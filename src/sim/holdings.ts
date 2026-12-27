@@ -21,7 +21,7 @@ export function holdingOn(game: Pick<Game, "holdings">, island: number): Holding
   return game.holdings.find((h) => h.island === island) ?? null;
 }
 
-const portOn = ({ world }: Game, island: number): Port | null =>
+export const portOn = ({ world }: Game, island: number): Port | null =>
   world.ports.find((p) => p.island === island) ?? null;
 
 /** Somewhere goods are kept: home, or an island you hold. `stores` is the real thing, not a copy. */
@@ -90,7 +90,15 @@ const holdingHere = (game: Game): Holding | null => inReach(game, game.holdings)
 
 /** Why the island here can't be claimed this way now, or null if it can. */
 export type ClaimBar =
-  "not-here" | "held" | "goodwill" | "no-coin" | "short" | "no-hands" | "unarmed" | "home";
+  | "not-here"
+  | "held"
+  | "goodwill"
+  | "on-guard"
+  | "no-coin"
+  | "short"
+  | "no-hands"
+  | "unarmed"
+  | "home";
 
 export interface Claim {
   island: number;
@@ -99,9 +107,16 @@ export interface Claim {
 }
 
 /** What stands in the way of claiming an island that could be claimed like this. */
-function barTo(game: Game, island: number, how: Holding["how"]): (ClaimBar & Refusal) | null {
+export function barTo(
+  game: Game,
+  island: number,
+  how: Holding["how"],
+): (ClaimBar & Refusal) | null {
   const { ship } = game;
-  if (how === "force") return ship.gear.includes("muskets") ? null : "unarmed";
+  if (how === "force") {
+    if (!ship.gear.includes("muskets")) return "unarmed";
+    return game.tick < (portOn(game, island)?.wary ?? 0) ? "on-guard" : null;
+  }
   if (how === "outpost") {
     if (!canAfford(game, CLAIM.outpost)) return "short";
     return ship.hands > CLAIM.hands ? null : "no-hands";
@@ -175,7 +190,6 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
   game.holdings.push(holding);
   const port = portOn(game, island);
   if (port) handOver(game, port);
-  if (how === "force") resent(game, region);
   const events: GameEvent[] = [{ type: "claimed", island, how }];
   if (!had && controls(game, region)) events.push({ type: "region-won", region });
   return events;
@@ -198,8 +212,8 @@ function handOver(game: Game, { island, stock, usual }: Port): void {
   }
 }
 
-/** Every port in a region thinks less of somebody who took an island there by force. */
-function resent(game: Game, region: number): void {
+/** Every port in a region thinks less of somebody who attacks an island there, whoever wins. */
+export function resent(game: Game, region: number): void {
   for (const port of game.world.ports)
     if (islandById(game.world, port.island).region === region) warm(port, CLAIM.force);
 }

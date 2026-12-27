@@ -38,7 +38,6 @@ function claimed() {
   game.coin = askingPrice(CLAIM.goodwill);
   const events = obey(game, { type: "claim", how: "agreement" });
   anchorBy(game, at(stormed.island));
-  // The fight that goes before this isn't built yet (T-405).
   events.push(...takeIsland(game, stormed.island, "force"));
   anchorBy(game, settled);
   Object.assign(ship.hold, CLAIM.outpost);
@@ -58,6 +57,8 @@ describe("ten days of holding islands", () => {
     ];
     // Only the outpost is looked after: food, a second hand and a ship in the bay.
     game.ship.hold.provisions = 20;
+    // Raids would spoil the sums. They have tests of their own.
+    for (const h of game.holdings) h.rested = ticksIn(99);
     expect(obey(game, { type: "store", good: "provisions", amount: 20 })).toEqual([]);
     expect(obey(game, { type: "station", hands: 1 })).toEqual([]);
     const began = structuredClone(game);

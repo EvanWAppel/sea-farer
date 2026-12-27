@@ -1,5 +1,5 @@
 import { FIELD } from "../content/battle";
-import { BOAT_KINDS, TRAFFIC } from "../content/boats";
+import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import {
   GOOD_IDS,
   type Goods,
@@ -9,6 +9,7 @@ import {
   type RecipeId,
 } from "../content/goods";
 import {
+  ASSAULT,
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
@@ -150,20 +151,26 @@ function faultInHolding(holding: Rec, now: number): Fault {
   if (building !== null && !okBuilding(building)) return "buildings";
   if (job !== null && !(buildings.includes("workshop") && okJob(job, now))) return "workshop";
   const okRaid = (r: unknown) =>
-    isRecord(r) && soon(r.lands, now, warning) && upTo(r.strength, HORDE);
+    isRecord(r) && soon(r.lands, now, warning) && upTo(r.strength, HORDE) && r.strength > 0;
   return raid === null || okRaid(raid) ? null : "raid";
 }
 
 /** What the present fight is about: a held island being raided, or a free port under attack. */
-function faultInStake({ stake, battle, holdings, world }: Rec): Fault {
-  if (stake === null) return null;
+function faultInStake({ stake, battle, boats, holdings, world }: Rec): Fault {
+  // Whoever is sent to fight over an island is only about for as long as that fight.
+  const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
+  if (stake === null) return sent.length === 0 ? null : "stake";
   if (!isRecord(stake) || battle === null) return "stake";
+  const { fighters } = battle as { fighters: Rec[] };
+  const [boat] = sent;
+  if (sent.length !== 1 || !fighters.some((f) => f.boat === boat?.id)) return "stake";
   const on = (places: unknown) => (places as Rec[]).some((p) => p.island === stake.island);
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
     (stake.what === "assault" && !held && on((world as Rec).ports));
-  return fits ? null : "stake";
+  const theirs = boat?.kind === SENT[stake.what as keyof typeof SENT];
+  return fits && theirs ? null : "stake";
 }
 
 /** Anybody's ship. Other people's can be left with nobody aboard, after a bad enough fight. */
@@ -257,8 +264,9 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     )
   )
     return "ports";
-  const okPort = ({ makes, lacks, stock, usual, goodwill }: Rec) =>
+  const okPort = ({ makes, lacks, stock, usual, goodwill, ...rest }: Rec) =>
     upTo(goodwill, 100) &&
+    (!("wary" in rest) || soon(rest.wary, game.tick as number, ASSAULT.wary)) &&
     distinct(makes, GOOD_IDS) &&
     distinct(lacks, GOOD_IDS) &&
     !makes.some((g) => lacks.includes(g)) &&

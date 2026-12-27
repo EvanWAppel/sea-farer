@@ -206,7 +206,8 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
 
-  const region = regionAt(world, ship).id;
+  // A raid can have cost the player that ship.
+  const region = regionAt(world, game.ship).id;
   if (region !== game.region) {
     game.region = region;
     events.push({ type: "entered-region", region });

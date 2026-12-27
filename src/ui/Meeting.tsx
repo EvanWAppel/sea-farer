@@ -42,7 +42,7 @@ export function Meeting({ session, meeting, order }: Props) {
         </p>
       </header>
       <p class="said" role="status" data-testid="said">
-        {session.aside ?? MEETING.opens[kind][meeting.by]}
+        {session.aside ?? MEETING.opens[kind === "trader" ? kind : "pirate"][meeting.by]}
       </p>
       {toll !== null && <p class="toll">{MEETING.toll(toll)}</p>}
       {trading ? (

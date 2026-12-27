@@ -79,14 +79,26 @@ export const GUARD = { inner: 2, middle: 4, rim: 6 } as const;
 export const RAIDS = {
   /** Warning, in days. */
   warning: [1, 1.6],
-  /** Chance of one a day, by stage; `calm` ones are rare and depend on the ring. */
+  /** Chance of one a day, by stage. */
   chance: { calm: 0.02, grumbling: 0.06, raids: 0.3, unrest: 0.4 },
-  /** How strong they come, by ring. Compare GUARD, and a hand is about 1. */
-  strength: { inner: [1.5, 3.5], middle: [3, 7], rim: [5, 11] },
-  /** Each hand's worth in defence, doubled by a fort, and what the islanders add when calm. */
+  /** Added to that for an island with nobody on guard, and in proportion for one with too few. */
+  tempting: 0.16,
+  /** How strong they come, by ring. GUARD, with calm islanders, holds off about two in three. */
+  strength: { inner: [1.5, 3.5], middle: [2.5, 5.5], rim: [3.5, 8] },
+  /** Nobody comes with less than this, however well they are watched for. */
+  least: 1.35,
+  /** Met at sea, their ship is between these many times as strong as the raid. */
+  ship: [0.9, 1.1],
+  /** Each hand's worth in defence, doubled by a fort, and what the islanders add when calm, */
   hand: 1,
   fort: 2,
   islanders: 1,
+  /** and the share of that when grumbling. Any worse, and they watch. */
+  grudging: 0.5,
+  /** How sharply strength tells ashore, and the chance that the weaker or the stronger always has. */
+  odds: { curve: 4.5, luck: 0.02 },
+  /** Holding one off at worse odds than this may cost a hand, with this chance. Never the last one. */
+  close: { odds: 0.75, falls: 0.5 },
   /** How near the player must be for it to be their fight. */
   near: 900,
   /** What a raid that gets through takes: share of stores, share of garrison, stability. */
@@ -95,6 +107,13 @@ export const RAIDS = {
   beaten: 6,
   /** The fewest days between raids on one island. */
   rest: 3,
+} as const;
+
+export const ASSAULT = {
+  /** How strong a ship a free port sends out to defend it, by ring. */
+  militia: { inner: [2, 3.5], middle: [4, 7], rim: [7, 11] },
+  /** Days until a port that saw you off can be attacked again. */
+  wary: 3,
 } as const;
 
 export interface Building {
