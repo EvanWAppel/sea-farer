@@ -96,3 +96,18 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** one side moves and acts, then the other. Muskets hurt sails and crew only; hulls are safe until deck guns arrive in M5.
 **Rejected:** taking turns ship by ship in order of speed; letting muskets hole a hull.
 **Why:** whole turns are easier to read and to plan, and they still work with three ships a side. Muskets that thin crews lead to boarding, which is what Evan asked for in `PRD.md` §15.
+
+## D-019 · 2026-12-26 · A pirate giving chase can't be talked out of its toll *(drafted, awaiting Evan's confirmation)*
+**Chose:** hailing a pirate that is already chasing you brings on its demand. After any dealing with one, no pirate tries again for a day, even if you sank it.
+**Rejected:** letting whoever hails first set the terms, which made tolls optional; a quiet spell remembered only by the pirates still afloat, which made sinking one bring the next sooner.
+**Why:** a toll you can always dodge isn't a choice. Cost: one more number in the save.
+
+## D-020 · 2026-12-26 · Traders get away about half the time *(drafted, awaiting Evan's confirmation)*
+**Chose:** fights start with the ships four hexes apart. Between two computer captains, a weaker trader that runs escapes in about half of fights.
+**Rejected:** five hexes, where two in three escaped; three, where one in three did.
+**Why:** robbing traders should pay, but not every time. A person who shoots the sails first should do better than the computer does.
+
+## D-021 · 2026-12-26 · Taking a ship takes everything aboard it *(drafted, awaiting Evan's confirmation)*
+**Chose:** commandeering brings the ship's coin and cargo along with it. You choose what to carry over from your old ship.
+**Rejected:** coin only for looting, which left the money to vanish with the ship you were standing on.
+**Why:** it is what anybody would expect. Taking a ship already has a price: your old one, and hands enough to sail the new one.
