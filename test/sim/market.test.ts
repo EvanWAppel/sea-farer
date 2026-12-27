@@ -321,6 +321,9 @@ describe("time", () => {
     }
     expect(a.port.stock).toEqual(b.port.stock);
     expect(a.port.stock.fibre).toBeLessThan(a.port.usual.fibre + 30);
+    a.game.tick += ticksIn(60);
+    passPorts(a.game, 60);
+    expect(a.port.stock).toEqual(a.port.usual);
   });
 });
 

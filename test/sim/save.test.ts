@@ -204,6 +204,11 @@ const BATTLE: Damage[] = [
   ["battle round", (g) => (g.battle.round = 1.5)],
   ["battle stage", (g) => (g.battle.stage = "parley")],
   ["battle stage", (g) => (g.battle.stage = "spoils")],
+  // One struck, one still fighting.
+  [
+    "battle stage",
+    (g) => (Object.assign(g.battle, { stage: "spoils" }).fighters[1].out = "struck"),
+  ],
   // Nobody left whose turn it could be.
   ["battle stage", (g) => (g.battle.fighters[0].out = "fled")],
   ["battle stage", (g) => (Object.assign(g.battle, { turn: 1 }).fighters[1].out = "struck")],
