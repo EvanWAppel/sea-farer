@@ -444,6 +444,7 @@ function nextClaim(game: Game, me: Landlord): Project | null {
   for (const land of world.islands) {
     const { id, region } = land;
     if (!land.seen || id === home || !safe(land) || holdingOn(game, id)) continue;
+    if (game.wary.some((w) => w.island === id && game.tick < w.until)) continue;
     if (world.regions[region]?.ring === "hub") continue;
     const far = fromHome(game, id) - (region === regionOf(game, home) ? NEIGHBOUR : 0);
     if (world.ports.some((p) => p.island === id)) {
@@ -474,12 +475,24 @@ function worthOf(game: Game, { id, region }: Island): number {
   return makes.length === 0 ? guards * -500 : Math.max(...makes) * 450 - guards * 500;
 }
 
+/** How much more it thinks of takings from the harbour it hopes to win over. */
+const COURTS = 1.5;
+
+/** The harbour that likes it best and could still like it better, if it means to win any that way. */
+function courted(game: Game, me: Landlord): number | null {
+  if (!me.want.ways.includes("agreement") || !wantsMore(game, me)) return null;
+  const goodwill = (id: number) => me.notes[id]?.goodwill ?? Number.NEGATIVE_INFINITY;
+  const free = harbours(game).filter((id) => !holdingOn(game, id) && goodwill(id) > CLAIM.starts);
+  return free.sort((a, b) => goodwill(b) - goodwill(a))[0] ?? null;
+}
+
 /** Sell what there is, or gather what sells. */
 function earn(game: Game, me: Landlord): Errand | null {
   const cargo = forSale(game, me);
+  const friend = courted(game, me);
   const offers = harbours(game).map((id) => ({
     errand: toIsland(game, "earn", id),
-    coin: guessTakings(game, me, id, cargo),
+    coin: guessTakings(game, me, id, cargo) * (id === friend ? COURTS : 1),
     days: away(game, id) + 0.08,
   }));
   const markets = offers
