@@ -88,9 +88,9 @@ export const RAIDS = {
   /** Added to that for an island with nobody on guard, and in proportion for one with too few. */
   tempting: 0.16,
   /** How strong they come, by ring. GUARD, with calm islanders, holds off about two in three. */
-  strength: { inner: [1.5, 3.5], middle: [2.5, 5.5], rim: [3.5, 8] },
+  strength: { inner: [1.6, 3.5], middle: [2.5, 5.5], rim: [3.5, 8] },
   /** Nobody comes with less than this, however well they are watched for. */
-  least: 1.35,
+  least: 1.6,
   /** Met at sea, their ship is between these many times as strong as the raid. */
   ship: [0.9, 1.1],
   /** Each hand's worth in defence, doubled by a fort, and what the islanders add when calm, */

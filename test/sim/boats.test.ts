@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BOATS, type BoatKind, TRAFFIC } from "../../src/content/boats";
-import { HULLS } from "../../src/content/hulls";
+import { BOAT_NAMES, BOATS, type BoatClass, type BoatKind, TRAFFIC } from "../../src/content/boats";
+import { FITTINGS, GADGETS } from "../../src/content/fittings";
+import type { Gear } from "../../src/content/goods";
+import { HULL_IDS, HULLS, SLOTS } from "../../src/content/hulls";
 import { DISC } from "../../src/content/tuning";
-import { boatInReach, boatsInSight, match, scatter } from "../../src/sim/boats";
+import { boatInReach, boatsInSight, fitOut, match, scatter } from "../../src/sim/boats";
 import { noGoods, roomIn, weightOf } from "../../src/sim/cargo";
+import { barToFit, freeSlots, mostHands } from "../../src/sim/fittings";
 import { type Game, newGame, step } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
 import { seedRng } from "../../src/sim/rng";
@@ -215,6 +218,25 @@ describe("who is afloat", () => {
     expect(out(0.99)).toBe(false);
   });
 
+  it("aren't called what a ship of the player's is, wherever that is kept", () => {
+    const game = moored("inner");
+    const names = BOAT_NAMES.first.flatMap((a) => BOAT_NAMES.last.map((b) => `${a} ${b}`));
+    const [free, called, ...kept] = names as [string, string, ...string[]];
+    Object.assign(game, { called, boats: [] });
+    const ship = structuredClone(game.ship);
+    game.laidUp = kept.map((name) => ({
+      called: name,
+      ship,
+      island: game.home,
+      ready: 0,
+      how: "kept",
+    }));
+    const build = { kind: "skiff", hands: 2, hull: 100, rig: 100, gear: [] } as const;
+    const at = { x: ship.x + 900, y: ship.y };
+    const boat = fitOut(game, seedRng("name"), "trader", "inner", { ...build, gear: [] }, at);
+    expect(boat.name).toBe(free);
+  });
+
   it("have different names, enough hands, some coin, and holds that aren't too full", () => {
     for (const ring of RINGS)
       for (let i = 0; i < 8; i++) {
@@ -224,7 +246,7 @@ describe("who is afloat", () => {
         for (const { ship, coin, kind } of game.boats) {
           const hull = HULLS[ship.kind];
           expect(ship.hands).toBeGreaterThanOrEqual(hull.minHands);
-          expect(ship.hands).toBeLessThanOrEqual(hull.maxHands);
+          expect(ship.hands).toBeLessThanOrEqual(mostHands(ship));
           expect(weightOf(ship.hold)).toBeLessThanOrEqual(roomIn(ship));
           expect(Object.values(ship.hold).every((n) => Number.isInteger(n) && n >= 0)).toBe(true);
           expect(weightOf(ship.hold)).toBeGreaterThan(0);
@@ -266,6 +288,87 @@ describe("how strong they are", () => {
     });
   });
 
+  /** Everything that fits, for as many hands as there are berths. */
+  const bristling = (kind: Ship["kind"]) => {
+    const gear: Gear[] = [];
+    for (const id of ["muskets", ...Array(5).fill("guns"), "strakes", "strakes", "bunks"] as Gear[])
+      if (barToFit({ kind, gear }, id) === null) gear.push(id);
+    return { kind, gear, hands: mostHands({ kind, gear }), hull: 100, rig: 100 };
+  };
+
+  it.each(HULL_IDS)("gives a player in a %s somebody to face, wherever they are", (kind) => {
+    const { minHands, maxHands } = HULLS[kind];
+    const plain = { kind, gear: ["muskets"] as Gear[], hull: 100, rig: 100 };
+    const rng = seedRng(kind);
+    for (const ship of [
+      { ...plain, hands: minHands },
+      { ...plain, hands: maxHands },
+      bristling(kind),
+    ])
+      for (const ring of RINGS)
+        for (const cls of [BOATS.trader, BOATS.pirate])
+          for (let i = 0; i < 25; i++) {
+            const mine = strengthOf(ship);
+            const [least, most] = TRAFFIC.match[ring];
+            const boat = match(rng, cls, ring, [least, most], mine);
+            const ratio = strengthOf(boat) / mine;
+            expect(ratio).toBeLessThan(most + 1e-9);
+            // There is nothing bigger, and near the middle, nothing as big.
+            const top = kind === "leviathan";
+            expect(ratio).toBeGreaterThan(top ? least * 0.65 : least - 1e-9);
+            expect(boat.kind === "leviathan" && ring !== "rim").toBe(false);
+            for (const slot of SLOTS) expect(freeSlots(boat, slot)).toBeGreaterThanOrEqual(0);
+            expect(boat.hands).toBeLessThanOrEqual(mostHands(boat));
+          }
+  });
+
+  it("finds the nearest there is when nothing will do", () => {
+    const strongest = match(seedRng("top"), BOATS.pirate, "middle", [0.9, 1.1], 5000);
+    expect(strongest).toMatchObject({ kind: "frigate", hull: 100, rig: 100 });
+    expect(strongest.hands).toBeGreaterThanOrEqual(HULLS.frigate.maxHands);
+  });
+
+  it("puts guns only on hulls that take them, and leaves skiffs plain", () => {
+    const rng = seedRng("fitting out");
+    const seen = new Set<string>();
+    for (let i = 0; i < 600; i++) {
+      const mine = 1 + (i % 60);
+      const { kind, gear } = match(rng, BOATS.pirate, "rim", TRAFFIC.match.rim, mine, 0);
+      if (kind === "skiff") expect(gear).toEqual(["muskets"]);
+      for (const id of gear) seen.add(id);
+    }
+    for (const id of ["guns", "chaser", "grapnels", "strakes", "netting"])
+      expect(seen).toContain(id);
+    // Traders are mostly as unarmed as they were.
+    const armed = Array.from(
+      { length: 600 },
+      () => match(rng, BOATS.trader, "middle", TRAFFIC.match.middle, 8, 0).gear,
+    ).filter((gear) => gear.some((id) => FITTINGS[id].slot === "arms"));
+    expect(armed.length / 600).toBeGreaterThan(0.25);
+    expect(armed.length / 600).toBeLessThan(0.65);
+  });
+
+  it("puts a gadget aboard as often as it should", () => {
+    const rng = seedRng("gadgets");
+    const odd = (chance?: number) =>
+      Array.from({ length: 700 }, () =>
+        match(rng, BOATS.pirate, "rim", TRAFFIC.match.rim, 8, chance),
+      ).filter(({ gear }) => gear.some((id) => FITTINGS[id].slot === "gadget")).length / 700;
+    expect(odd(0)).toBe(0);
+    expect(Math.abs(odd() - GADGETS.boat.rim)).toBeLessThan(0.05);
+  });
+
+  it("keeps the big hulls for the outer rings, and the biggest for the rim", () => {
+    for (const { hulls } of Object.values<BoatClass>(BOATS)) {
+      expect(Object.keys(hulls.inner).toSorted()).not.toContain("sloop");
+      expect(hulls.inner.brig ?? hulls.inner.frigate ?? hulls.inner.leviathan).toBeUndefined();
+      expect(hulls.middle.leviathan).toBeUndefined();
+      expect(hulls.middle.sloop).toBeGreaterThan(0);
+      expect(hulls.middle.frigate ?? 0).toBeLessThan(0.2);
+      expect(hulls.rim.leviathan ?? 0).toBeLessThan(0.05);
+    }
+  });
+
   it("uses the whole of the range", () => {
     const rng = seedRng("range");
     const mine = players["three with muskets"];
@@ -288,6 +391,7 @@ describe("how strong they are", () => {
       game.ship.gear = ["muskets"];
       run(game, TRAFFIC.think);
       const [least, most] = TRAFFIC.match[ring];
+      expect(game.boats.length).toBeGreaterThan(0);
       for (const { ship } of game.boats) {
         const ratio = strengthOf(ship) / strengthOf(game.ship);
         expect(ratio).toBeGreaterThan(least - 1e-9);
@@ -465,6 +569,20 @@ describe("a pirate that likes its chances", () => {
     setRing(game, ring);
     game.ship.gear = [];
     expect(hailedIn(game, 5) !== null).toBe(robs);
+    // Guns are arms too.
+    const { game: gunner } = meetingOf("pirate", 200);
+    setRing(gunner, ring);
+    Object.assign(gunner.ship, { kind: "cutter", gear: ["guns"], hands: 2 });
+    expect(hailedIn(gunner, 5)).not.toBeNull();
+  });
+
+  it("is put off by who is aboard, not only by how many", () => {
+    const { game, boat } = meetingOf("pirate", 200);
+    boat.ship.hands = game.ship.hands;
+    boat.ship.rig = 70;
+    expect(strengthOf(boat.ship) / strengthOf(game.ship)).toBeGreaterThan(TRAFFIC.bold);
+    game.people = [{ name: "Ada Pell", role: "surgeon", trait: "brave", owed: 0 }];
+    expect(hailedIn(game, 5)).toBeNull();
   });
 
   it("doesn't follow anyone out toward the rim", () => {

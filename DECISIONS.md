@@ -146,3 +146,23 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** numbers at which the bot, which never dawdles, keeps eight islands on every planet tried and starts losing them at twelve. Each warning comes at least three minutes before the next, or the revolt.
 **Rejected:** a cap on islands; warnings eighty seconds apart, which is about one crossing.
 **Why:** the limit should be your own attention, and it is what makes captains worth having in M7. Not solved: a big empire earns about nothing, as its islands eat most of what they make.
+
+## D-029 · 2026-12-27 · Hulls differ by slots, and slots by kind *(drafted, awaiting Evan's confirmation)*
+**Chose:** each of the six hulls has a fixed number of slots for arms, sails, plate, holds and gadgets. A fitting goes only in its own kind of slot, and most have a drawback.
+**Rejected:** any fitting in any slot, where every ship ends up all guns; free-form building, which `PRD.md` rules out.
+**Why:** it gives each hull something it is for, and a refit something to think about.
+
+## D-030 · 2026-12-27 · Your other ships wait in your own harbours *(drafted, awaiting Evan's confirmation)*
+**Chose:** four ships at home and two at each other harbour of yours. They cost nothing to keep, can't be raided by themselves, and are lost with the island. A beaten ship can be sent home with half its least crew, if you can spare them.
+**Rejected:** upkeep for idle ships, one more bill for owning things; ships kept anywhere, which would make harbours pointless.
+**Why:** keeping ships should be a pleasure until captains need them in M7. Known gap: a laid up ship is also free storage.
+
+## D-031 · 2026-12-27 · Seven people with names, one to a job, among the ordinary hands *(drafted, awaiting Evan's confirmation)*
+**Chose:** a cook, bosun, pilot, carpenter, surgeon, gunner and forager, each with a wage and a trait. They look for work in ports, count as hands, and can die in a fight. Three days behind with their pay, they leave when you next sail from a port.
+**Rejected:** naming every hand, too many to care about; experience levels, which would make losing one a reason to reload.
+**Why:** losing somebody should be felt, and replaceable. A full set costs about 25 coin a day.
+
+## D-032 · 2026-12-27 · A lost ship takes its name with it *(drafted, awaiting Evan's confirmation)*
+**Chose:** the boat you wash up in has a name of its own.
+**Rejected:** keeping the old name, as if nothing had happened.
+**Why:** small, but it makes a ship something you had.

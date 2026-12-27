@@ -83,6 +83,12 @@ export function isAbeam(from: Hex, facing: Facing, to: Hex): boolean {
   return 3 * Math.abs(r) >= Math.abs(2 * q + r);
 }
 
+/** Whether `to` is in front, less than 30° from the line of the bow. */
+export function isAhead(from: Hex, facing: Facing, to: Hex): boolean {
+  const { q, r } = fromDeck(from, facing, to);
+  return 3 * Math.abs(r) < 2 * q + r;
+}
+
 function nearestHex(q: number, r: number): Hex {
   const s = -q - r;
   const [a, b, c] = [Math.round(q), Math.round(r), Math.round(s)];

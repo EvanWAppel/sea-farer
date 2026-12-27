@@ -30,10 +30,13 @@ function sentence(note: BattleNote, side: Side, who: string, run: number): strin
         return you
           ? FOUGHT.sails.you(hits, shots, percent(lost))
           : FOUGHT.sails.them(who, hits, shots, percent(lost));
-      if (aim === "hull")
-        return you
+      if (aim === "hull") {
+        const { felled = 0 } = note;
+        const worse = you
           ? FOUGHT.hull.you(hits, shots, percent(lost))
           : FOUGHT.hull.them(who, hits, shots, percent(lost));
+        return felled > 0 ? worse + FOUGHT.splinters[you ? "you" : "them"](felled) : worse;
+      }
       if (lost === 0) return you ? FOUGHT.grazed.you(hits) : FOUGHT.grazed.them(who, hits);
       return you ? FOUGHT.felled.you(lost) : FOUGHT.felled.them(who, lost);
     }

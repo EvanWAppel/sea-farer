@@ -155,7 +155,17 @@ export function battleGame(): Game {
     { what: "boarded", who: 0, at: 1, won: false, lost: 2, felled: 1 },
     { what: "struck", who: 1 },
     { what: "fled", who: 1 },
-    { what: "fired", who: 1, at: 0, by: "guns", aim: "hull", shots: 2, hits: 1, lost: 12 },
+    {
+      what: "fired",
+      who: 1,
+      at: 0,
+      by: "guns",
+      aim: "hull",
+      shots: 2,
+      hits: 1,
+      lost: 12,
+      felled: 1,
+    },
     { what: "sank", who: 1 },
   ];
   game.battle = {

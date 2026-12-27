@@ -10,6 +10,7 @@ import {
   hexesWithin,
   hexPoint,
   isAbeam,
+  isAhead,
   linesBetween,
   sameHex,
   turned,
@@ -61,6 +62,8 @@ describe("the side of a ship", () => {
       for (const f of FACINGS) {
         const off = Math.abs((((degrees(to) - f * 60) % 180) + 180) % 180);
         expect(isAbeam(MIDDLE, f, to)).toBe(off > 29.999 && off < 150.001);
+        const fromBow = (degrees(to) - f * 60 + 720) % 360;
+        expect(isAhead(MIDDLE, f, to)).toBe(fromBow < 29.999 || fromBow > 330.001);
       }
   });
 
