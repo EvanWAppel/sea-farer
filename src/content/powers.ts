@@ -29,10 +29,10 @@ export const POWERS = {
     about: "Officials who measure the sea, and insist that it is not going down.",
     ring: "inner",
     islands: 7,
-    coin: 200,
+    coin: 280,
     temper: { settle: 0.9, attack: 0.7, guard: 1.6, trade: 0.8, prey: 0.5 },
     earns: 1,
-    hires: 1.1,
+    hires: 0.95,
     pace: 0.8,
     walls: 1.35,
   },
@@ -42,10 +42,10 @@ export const POWERS = {
     about: "Merchants who believe that anything unattended is abandoned.",
     ring: "middle",
     islands: 7,
-    coin: 400,
+    coin: 300,
     temper: { settle: 1.1, attack: 0.8, guard: 0.8, trade: 1.8, prey: 1.6 },
-    earns: 1.25,
-    hires: 1.2,
+    earns: 1.2,
+    hires: 1.22,
     pace: 1,
     walls: 0.9,
   },
@@ -58,8 +58,8 @@ export const POWERS = {
     islands: 6,
     coin: 150,
     temper: { settle: 0.7, attack: 1.5, guard: 0.5, trade: 0.6, prey: 1.3 },
-    earns: 0.85,
-    hires: 0.7,
+    earns: 1.06,
+    hires: 1.12,
     pace: 1.4,
     walls: 0.8,
   },
@@ -69,10 +69,10 @@ export const POWERS = {
     about: "A devout order that listens to the machine, and takes minutes.",
     ring: "middle",
     islands: 6,
-    coin: 250,
-    temper: { settle: 1.2, attack: 0.6, guard: 1.2, trade: 1, prey: 0.4 },
-    earns: 1,
-    hires: 0.95,
+    coin: 340,
+    temper: { settle: 1.1, attack: 0.6, guard: 1.2, trade: 1, prey: 0.4 },
+    earns: 0.95,
+    hires: 0.92,
     pace: 0.95,
     walls: 1.1,
   },
@@ -102,6 +102,92 @@ export const REALM = {
   /** The longest a fleet is ever at sea, in days, and the least warning an attack on the player gives. */
   voyage: 12,
   warning: 1,
+  /** How far an ordinary fleet goes in a second, about as fast as a laden sloop, */
+  speed: 100,
+  /** and how wide a berth all of them give the hub. */
+  hub: 1700,
+  /** How far from its own islands a power will go to take another. Half as keen at half of this. */
+  reach: 5500,
+  /** The first day anybody takes anything in the player's home region, */
+  polite: 25,
+  /** and how many islands the player holds before anybody minds, not counting home. */
+  modest: 3,
+} as const;
+
+/** What the powers live on, in coin. */
+export const PURSE = {
+  /** What an island brings in a day, and what a harbour adds. */
+  island: 2.8,
+  port: 3,
+  /** What holding them costs a day: this, times how many there are to the power of `steep`. */
+  upkeep: 0.001,
+  steep: 3,
+  /** What is left of an island's strength after a day when there is no coin to pay for it. */
+  unpaid: 0.9,
+  /** What one point of strength costs, whether it sails or stays, */
+  strength: 16,
+  /** and what it costs to set up on an island with nothing on it, besides whoever goes. */
+  settle: 70,
+  /** What a cargo fetches where it lands, and what each thousand of the way there adds. */
+  cargo: 34,
+  distance: 0.7,
+} as const;
+
+/** How the powers weigh what they could do. Temper multiplies all of it. */
+export const SCHEMES = {
+  /** What doing nothing is worth, which is how they come to have savings. */
+  idle: 0.5,
+  /** How much stronger than the defence they like to be, and the least they go with, next to that. */
+  force: 1.5,
+  dares: 1,
+  /** The least anybody sends to take an island, next to what one like it usually has. */
+  least: 0.5,
+  /** What sending everything it has would take off the worth of a plan. */
+  thrift: 0.35,
+  /** What an island is worth for being the enemy's, next to what it earns. */
+  spite: 0.4,
+  /** What a free port is worth, next to that. It would have traded with them anyway. */
+  free: 0.45,
+  /** What a wall is worth where nobody is near, near somebody, and near an enemy. */
+  threat: { none: 0.2, near: 0.5, war: 1.6 },
+  /** The most added to an island's strength at once, next to the usual. */
+  wall: 0.75,
+  trade: 0.5,
+  patrol: 0.25,
+  war: 1,
+  /** A power that likes preying this much will do it to the player without a war. */
+  preys: 1.2,
+  /** What each kind of trouble on an island of the player's adds to its charms. */
+  unhappy: { calm: 0, grumbling: 0.3, raids: 0.6, unrest: 1 },
+} as const;
+
+/** What a trader has aboard to fight with, and what a patrol has, next to the usual, and its days out. */
+export const ESCORT = { trade: 2, patrol: 0.6, days: 2 } as const;
+
+/** How much of a fleet or a garrison is left after winning a fight it could easily have lost. */
+export const LEFT = 0.35;
+
+/** What the powers think of each other, in points a day, and what comes of it. */
+export const RIVALRY = {
+  /** Share of any opinion that wears off, */
+  fades: 0.03,
+  /** what it costs to be close by, if every island is, and how close that is, */
+  borders: 4,
+  close: 3200,
+  /** what being the largest costs, for each time the average it is above it, */
+  envy: 16,
+  /** and what an enemy in common is worth. */
+  shared: 1,
+  /** For taking an island: from whoever had it, and from everybody else. */
+  robbed: 7,
+  seen: 0.6,
+  /** War is declared below this, or above it by up to `prey` against somebody weak. */
+  war: -50,
+  prey: 15,
+  /** War tires, this much a day, and for each fleet lost. Both must be back above `peace` to end it. */
+  tires: 2.5,
+  cost: 5,
+  peace: -15,
 } as const;
 
 /** What a power thinks of somebody runs from minus this to this. */

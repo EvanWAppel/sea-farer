@@ -1,5 +1,12 @@
 import type { PowerId } from "../content/powers";
-import { type Game, type GameEvent, type Proposal, refuse } from "./state";
+import {
+  type Game,
+  type GameEvent,
+  type Holding,
+  type Power,
+  type Proposal,
+  refuse,
+} from "./state";
 
 /** What there is between the player and the other powers, on paper and otherwise (T-603). */
 
@@ -21,5 +28,18 @@ export function declare(_game: Game, _on: PowerId): GameEvent[] {
 
 /** Truces run out and tribute is paid, over the `days` that end now. */
 export function passTerms(_game: Game, _days: number): GameEvent[] {
+  return [];
+}
+
+/**
+ * A power sets out to take an island of the player's with this strength, which it can pay for: see
+ * `sendFleet`. Nothing yet, until its raid lands with it.
+ */
+export function launchAt(
+  _game: Game,
+  _power: Power,
+  _holding: Holding,
+  _strength: number,
+): GameEvent[] {
   return [];
 }

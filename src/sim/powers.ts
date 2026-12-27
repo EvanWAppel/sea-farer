@@ -1,11 +1,18 @@
-import { POWER_IDS, POWERS, type PowerId, REALM, VIEW } from "../content/powers";
+import { POWER_IDS, POWERS, type PowerId, PURSE, REALM, VIEW } from "../content/powers";
+import { callHome, landFleets, upkeepOf } from "./fleets";
 import { dist } from "./geometry";
+import { domainOn } from "./holdings";
 import { outerRing } from "./regions";
+import { makePeace, passRivalry } from "./rivalry";
 import { int, type Rng, range, seedRng } from "./rng";
-import type { Domain, Game, GameEvent, Power } from "./state";
+import { think } from "./schemes";
+import { type Domain, type Game, type GameEvent, type Power, ticksIn } from "./state";
 import { type Island, islandById } from "./world";
 
-/** The other powers: where they are, what they want, and what they do about it (T-601, T-602). */
+/** The other powers: where they are, what they live on, and what they do from day to day (T-601). */
+
+export { placeOf } from "./fleets";
+export { targetsAmong } from "./schemes";
 
 export function powerOf(game: Pick<Game, "powers">, id: PowerId): Power {
   const power = game.powers.find((p) => p.id === id);
@@ -85,7 +92,59 @@ function seatFor(rng: Rng, places: readonly Island[], others: readonly Island[])
   return best[int(rng, 0, best.length - 1)] ?? null;
 }
 
-/** What the powers do over the `days` that end now. */
-export function passPowers(_game: Game, _days: number): GameEvent[] {
-  return [];
+/** What the powers do over the `days` that end now. No two of them think at the same moment. */
+export function passPowers(game: Game, days: number): GameEvent[] {
+  const { tick } = game;
+  const events = [...keepSeats(game), ...landFleets(game), ...keepSeats(game)];
+  const since = tick - Math.round(ticksIn(1) * days);
+  if (Math.floor(tick / ticksIn(1)) > Math.floor(since / ticksIn(1))) {
+    for (const power of game.powers) earn(game, power);
+    events.push(...passRivalry(game));
+  }
+  const power = game.powers.find((p) => p.seat !== null && tick >= p.thinks);
+  if (!power) return events;
+  power.thinks = tick + ticksIn(REALM.thinks);
+  events.push(...think(game, power));
+  return events;
+}
+
+/** A power that has lost its seat runs things from its strongest island, or not at all. */
+function keepSeats(game: Game): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const power of game.powers) {
+    const { id, seat } = power;
+    if (seat === null || domainOn(game, seat)?.by === id) continue;
+    let best: Domain | null = null;
+    for (const domain of game.domains)
+      if (domain.by === id && domain.strength > (best?.strength ?? -1)) best = domain;
+    power.seat = best?.island ?? null;
+    if (!best) events.push(...fall(game, power));
+  }
+  return events;
+}
+
+/** There is nothing left of it. Its fleets go home, wherever that is now. */
+function fall(game: Game, power: Power): GameEvent[] {
+  callHome(game, (f) => f.by === power.id);
+  const over = game.powers.filter((p) => p.wars.includes(power.id));
+  return [{ type: "fell", power: power.id }, ...over.map((other) => makePeace(power, other))];
+}
+
+/**
+ * A day's coin from every island, less what it costs to run them all, which grows faster than they
+ * do. When there isn't enough, nobody on the walls is paid, and some of them notice.
+ */
+function earn(game: Game, power: Power): void {
+  const mine = game.domains.filter((d) => d.by === power.id);
+  const left = power.coin + incomeOf(game, power);
+  power.coin = Math.max(0, left);
+  if (left < 0) for (const domain of mine) domain.strength *= PURSE.unpaid;
+}
+
+/** The coin a power makes in a day, after upkeep. Large ones can lose money. */
+export function incomeOf(game: Pick<Game, "world" | "domains">, { id }: Power): number {
+  const mine = new Set(game.domains.filter((d) => d.by === id).map((d) => d.island));
+  const ports = game.world.ports.filter((p) => mine.has(p.island)).length;
+  const brings = (mine.size * PURSE.island + ports * PURSE.port) * POWERS[id].earns;
+  return Math.round(brings - upkeepOf(mine.size));
 }

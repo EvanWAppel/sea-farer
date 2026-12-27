@@ -1,0 +1,343 @@
+import { describe, expect, it } from "vitest";
+import { LEFT, POWERS, PURSE, REALM } from "../../src/content/powers";
+import { DAY_SECONDS } from "../../src/content/tuning";
+import {
+  callHome,
+  guardedBy,
+  isLastFree,
+  landFleets,
+  placeOf,
+  priceOf,
+  sendFleet,
+  wayTo,
+} from "../../src/sim/fleets";
+import type { Game } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
+import { domainOn, takeIsland } from "../../src/sim/holdings";
+import { powerOf } from "../../src/sim/powers";
+import { militiaOf } from "../../src/sim/raids";
+import { landOf } from "../../src/sim/regions";
+import { seedRng } from "../../src/sim/rng";
+import { type Fleet, ticksIn } from "../../src/sim/state";
+import { afloat, emptyRealm, give, islandsWith, war } from "../helpers/powers";
+import { hold } from "../helpers/upkeep";
+
+const id = (islands: { id: number }[], n = 0) => (islands[n] as { id: number }).id;
+
+/** The Bureau at one inner island and the Company at another, and nobody anywhere else. */
+function pair() {
+  const game = emptyRealm();
+  const bare = islandsWith(game, "inner", false);
+  const [ours, theirs, free] = [id(bare, 0), id(bare, 1), id(bare, 2)];
+  give(game, "bureau", ours);
+  give(game, "salvage", theirs, 4);
+  return { game, ours, theirs, free };
+}
+
+/** Let everything at sea land, this many times over with different luck, and count what `test` says. */
+function luck(game: Game, times: number, test: (after: Game) => boolean): number {
+  let count = 0;
+  for (let i = 0; i < times; i++) {
+    const copy = structuredClone(game);
+    copy.rng = seedRng(`luck ${i}`);
+    copy.tick += 15;
+    landFleets(copy);
+    if (test(copy)) count++;
+  }
+  return count;
+}
+
+function land(game: Game) {
+  game.tick += 15;
+  return landFleets(game);
+}
+
+describe("the way a fleet goes", () => {
+  const opposite = () => {
+    const game = emptyRealm();
+    const [a, b] = islandsWith(game, "inner", false);
+    if (!a || !b) throw new Error("no islands");
+    Object.assign(a, { x: -4000, y: 300 });
+    Object.assign(b, { x: 5000, y: 0 });
+    return { game, a, b };
+  };
+
+  it("begins where it left, ends where it is bound, and goes at one speed", () => {
+    const { game, a, b } = opposite();
+    const start = game.tick;
+    const fleet: Fleet = {
+      ...afloat(game, { by: "bureau", why: "trade", from: a.id, to: b.id }),
+      lands: start + 1000,
+    };
+    const at = (t: number) => placeOf({ ...game, tick: start + t }, fleet);
+    expect(dist(at(0), a)).toBeLessThan(1);
+    expect(dist(at(1000), b)).toBeLessThan(1);
+    // Past its time, it waits there.
+    expect(dist(at(1500), b)).toBeLessThan(1);
+    const step = wayTo(game, a.id, b.id) / 100;
+    for (let t = 10; t <= 1000; t += 10) {
+      expect(dist(at(t), at(t - 10))).toBeLessThanOrEqual(step + 0.01);
+      expect(dist(at(t), at(t - 10))).toBeGreaterThan(step * 0.95);
+    }
+  });
+
+  it("is round the hub, not through it, and straight when the hub isn't in the way", () => {
+    const { game, a, b } = opposite();
+    const fleet = afloat(game, { by: "bureau", why: "trade", from: a.id, to: b.id });
+    fleet.lands = game.tick + 100;
+    const nearest = () =>
+      Math.min(
+        ...Array.from({ length: 101 }, (_, t) => {
+          const { x, y } = placeOf({ ...game, tick: fleet.left + t }, fleet);
+          return Math.hypot(x, y);
+        }),
+      );
+    expect(nearest()).toBeGreaterThan(REALM.hub * 0.99);
+    expect(nearest()).toBeLessThan(REALM.hub * 1.1);
+    expect(wayTo(game, a.id, b.id)).toBeGreaterThan(dist(a, b));
+    Object.assign(b, { x: -4000, y: 5000 });
+    expect(wayTo(game, a.id, b.id)).toBeCloseTo(dist(a, b));
+    const { x } = placeOf({ ...game, tick: fleet.left + 50 }, fleet);
+    expect(x).toBeCloseTo(-4000);
+  });
+
+  it("doesn't mind a patrol that goes nowhere", () => {
+    const { game, ours } = pair();
+    const fleet = afloat(game, { by: "bureau", why: "patrol", from: ours, to: ours });
+    expect(placeOf(game, fleet)).toEqual({
+      x: landOf(game, ours).x,
+      y: landOf(game, ours).y,
+    });
+  });
+});
+
+describe("sending a fleet", () => {
+  it("takes as long as the way there at the power's own pace", () => {
+    const { game, ours, theirs } = pair();
+    const days = wayTo(game, ours, theirs) / (REALM.speed * DAY_SECONDS);
+    for (const by of ["bureau", "unmoored"] as const) {
+      const orders = { why: "trade", strength: 1, from: ours, to: theirs } as const;
+      const { left, lands } = sendFleet(game, powerOf(game, by), orders);
+      expect(left).toBe(game.tick);
+      expect(lands - left).toBe(ticksIn(days / POWERS[by].pace));
+    }
+  });
+
+  it("is never quicker than asked, and never longer than the longest voyage", () => {
+    const { game, ours, theirs } = pair();
+    const orders = { why: "attack", strength: 1, from: ours, to: theirs } as const;
+    const bureau = powerOf(game, "bureau");
+    expect(sendFleet(game, bureau, { ...orders, days: 1 }).lands).toBe(game.tick + ticksIn(1));
+    const far = sendFleet(game, bureau, { ...orders, days: 100 });
+    expect(far.lands).toBe(game.tick + ticksIn(REALM.voyage));
+  });
+
+  it("is paid for at once, in whole coins, and not on credit", () => {
+    const { game, ours, theirs } = pair();
+    const bureau = powerOf(game, "bureau");
+    const orders = { why: "attack", strength: 3.33, from: ours, to: theirs, extra: 7 } as const;
+    sendFleet(game, bureau, orders);
+    expect(bureau.coin).toBe(1000 - priceOf("bureau", 3.33) - 7);
+    expect(Number.isInteger(bureau.coin)).toBe(true);
+    bureau.coin = 5;
+    expect(() => sendFleet(game, bureau, orders)).toThrow("can't pay");
+  });
+});
+
+describe("a fleet that lands", () => {
+  it("makes an empty island its own, and not a moment sooner", () => {
+    const { game, free } = pair();
+    const fleet = afloat(game, { by: "bureau", why: "settle", to: free, strength: 1.5 });
+    game.tick = fleet.lands - 1;
+    expect(landFleets(game)).toEqual([]);
+    game.tick++;
+    expect(landFleets(game)).toEqual([{ type: "taken", by: "bureau", island: free, from: null }]);
+    expect(domainOn(game, free)).toEqual({
+      island: free,
+      by: "bureau",
+      strength: 1.5,
+      since: game.tick,
+    });
+    expect(game.fleets).toEqual([]);
+  });
+
+  it("settles nothing that somebody else has by then, whoever they are", () => {
+    const { game, theirs, free } = pair();
+    hold(game, free);
+    afloat(game, { by: "bureau", why: "settle", to: theirs });
+    afloat(game, { by: "bureau", why: "settle", to: free });
+    expect(land(game)).toEqual([]);
+    expect(domainOn(game, theirs)?.by).toBe("salvage");
+    expect(domainOn(game, free)).toBeNull();
+    expect(game.fleets).toEqual([]);
+  });
+
+  it("wins by strength, with some luck", () => {
+    const { game, theirs } = pair();
+    war(game, "bureau", "salvage");
+    const won = (after: Game) => domainOn(after, theirs)?.by === "bureau";
+    const fleet = afloat(game, { by: "bureau", why: "attack", to: theirs });
+    const odds = [2, 4, 8].map((strength) => {
+      fleet.strength = strength;
+      return luck(game, 300, won) / 300;
+    });
+    expect(odds[0]).toBeLessThan(0.12);
+    expect(odds[1]).toBeGreaterThan(0.4);
+    expect(odds[1]).toBeLessThan(0.6);
+    expect(odds[2]).toBeGreaterThan(0.88);
+  });
+
+  it("leaves the winner with what is left, and tells everybody", () => {
+    const { game, theirs } = pair();
+    war(game, "bureau", "salvage");
+    const domain = domainOn(game, theirs);
+    const fleet = afloat(game, { by: "bureau", why: "attack", to: theirs, strength: 5 });
+    if (!domain) throw new Error("nobody there");
+    domain.strength = 0;
+    const easy = structuredClone(game);
+    const taken = { type: "taken", by: "bureau", island: theirs, from: "salvage" };
+    expect(land(easy)).toEqual([taken]);
+    expect(domainOn(easy, theirs)?.strength).toBe(5);
+    domain.strength = 4;
+    let held = 0;
+    luck(game, 200, (after) => {
+      const { by, strength } = domainOn(after, theirs) ?? { by: null, strength: 0 };
+      // Three parts in five of the fleet, or the least of the garrison that a fluke leaves.
+      expect(strength).toBeCloseTo(by === "bureau" ? 3 : 4 * LEFT);
+      if (by === "salvage") held++;
+      return true;
+    });
+    expect(held).toBeGreaterThan(20);
+    expect(fleet.strength).toBe(5);
+  });
+
+  it("goes home if the war is over, or if it is their own by now", () => {
+    const { game, ours, theirs } = pair();
+    afloat(game, { by: "bureau", why: "attack", to: theirs, strength: 100 });
+    afloat(game, { by: "bureau", why: "attack", to: ours, strength: 100 });
+    expect(land(game)).toEqual([]);
+    expect(domainOn(game, theirs)).toMatchObject({ by: "salvage", strength: 4 });
+    expect(domainOn(game, ours)?.strength).toBe(4);
+  });
+
+  it("finds the militia at home in a free port", () => {
+    const { game } = pair();
+    const port = id(islandsWith(game, "inner", true));
+    const fleet = afloat(game, { by: "bureau", why: "attack", to: port });
+    const won = (after: Game) => domainOn(after, port)?.by === "bureau";
+    fleet.strength = militiaOf(game, port) / 2;
+    expect(luck(game, 100, won)).toBeLessThan(15);
+    fleet.strength *= 4;
+    expect(luck(game, 100, won)).toBeGreaterThan(85);
+  });
+
+  it("has a patrol to deal with too, which is gone if the island is", () => {
+    const { game, theirs } = pair();
+    war(game, "bureau", "salvage");
+    const domain = domainOn(game, theirs);
+    if (!domain) throw new Error("nobody there");
+    const lands = game.tick + ticksIn(1);
+    afloat(game, { by: "salvage", why: "patrol", to: theirs, strength: 8, lands });
+    afloat(game, { by: "salvage", why: "trade", to: theirs, strength: 50, lands });
+    afloat(game, { by: "unmoored", why: "patrol", to: theirs, strength: 50, lands });
+    expect(guardedBy(game, domain)).toBe(12);
+    const fleet = afloat(game, { by: "bureau", why: "attack", to: theirs, strength: 6 });
+    const won = (after: Game) => domainOn(after, theirs)?.by === "bureau";
+    expect(luck(game, 100, won)).toBeLessThan(15);
+    fleet.strength = 100;
+    land(game);
+    expect(won(game)).toBe(true);
+    expect(game.fleets.map((f) => `${f.by} ${f.why}`)).toEqual([
+      "salvage trade",
+      "unmoored patrol",
+    ]);
+  });
+
+  it("is paid for a cargo when it lands, and more for a longer way", () => {
+    const { game, ours } = pair();
+    const ports = game.world.ports.map((p) => p.island).filter((p) => !domainOn(game, p));
+    const by = (a: number, b: number) => wayTo(game, ours, a) - wayTo(game, ours, b);
+    const [near, far] = [ports.toSorted(by)[0] as number, ports.toSorted(by).at(-1) as number];
+    const paid = [near, far].map((to) => {
+      const copy = structuredClone(game);
+      const fleet = afloat(copy, { by: "bureau", why: "trade", to });
+      copy.tick = fleet.lands - 1;
+      landFleets(copy);
+      expect(powerOf(copy, "bureau").coin).toBe(1000);
+      copy.tick++;
+      landFleets(copy);
+      return powerOf(copy, "bureau").coin - 1000;
+    });
+    expect(paid[0]).toBeGreaterThan(PURSE.cargo * 0.9);
+    expect(paid[1]).toBeGreaterThan(paid[0] as number);
+    expect(paid.every(Number.isInteger)).toBe(true);
+    // Nobody pays an enemy.
+    give(game, "salvage", near);
+    war(game, "bureau", "salvage");
+    afloat(game, { by: "bureau", why: "trade", to: near });
+    land(game);
+    expect(powerOf(game, "bureau").coin).toBe(1000);
+  });
+
+  it("leaves the player's islands to the raids", () => {
+    const { game, free } = pair();
+    const lands = game.tick + 15;
+    hold(game, free, { raid: { lands, strength: 5, by: "bureau" } });
+    const fleet = afloat(game, { by: "bureau", why: "attack", to: free });
+    expect(land(game)).toEqual([]);
+    expect(game.fleets).toEqual([fleet]);
+    expect(domainOn(game, free)).toBeNull();
+  });
+});
+
+describe("the last free port near the hub", () => {
+  it("is left alone by everybody, even a fleet already on its way", () => {
+    const { game } = pair();
+    const ports = game.world.ports
+      .map((p) => p.island)
+      .filter((p) => game.world.regions[landOf(game, p).region]?.ring === "inner");
+    const [last, second, third, ...rest] = ports as [number, number, number, ...number[]];
+    for (const island of rest) give(game, "salvage", island);
+    hold(game, third);
+    expect(isLastFree(game, last)).toBe(false);
+    afloat(game, { by: "bureau", why: "attack", to: second, strength: 100 });
+    afloat(game, { by: "bureau", why: "attack", to: last, strength: 100 });
+    expect(land(game)).toHaveLength(1);
+    expect(domainOn(game, last)).toBeNull();
+    expect(isLastFree(game, last)).toBe(true);
+    // Only ports, only free ones, and only there.
+    expect(isLastFree(game, second)).toBe(false);
+    expect(isLastFree(game, id(islandsWith(game, "inner", false), 5))).toBe(false);
+    const [rim, ...others] = islandsWith(game, "rim", true).map((i) => i.id);
+    for (const island of others) give(game, "salvage", island);
+    expect(isLastFree(game, rim as number)).toBe(false);
+  });
+});
+
+describe("fleets that turn back", () => {
+  it("do so when the player gets there first", () => {
+    const { game, free } = pair();
+    const settlers = afloat(game, { by: "bureau", why: "settle", to: free });
+    afloat(game, { by: "bureau", why: "attack", to: free });
+    const other = afloat(game, { by: "bureau", why: "attack", to: free + 1 });
+    takeIsland(game, free, "outpost");
+    expect(game.fleets).toEqual([settlers, other]);
+  });
+
+  it("are no longer a raid on the player", () => {
+    const { game, theirs, free } = pair();
+    const raid = { lands: game.tick + 15, strength: 5 };
+    const [hit, spared] = [
+      hold(game, free, { raid: { ...raid, by: "bureau" } }),
+      hold(game, theirs),
+    ];
+    spared.raid = { ...raid };
+    afloat(game, { by: "bureau", why: "attack", to: free });
+    afloat(game, { by: "bureau", why: "trade", to: theirs });
+    const kept = afloat(game, { by: "salvage", why: "trade", to: free });
+    callHome(game, (f) => f.by === "bureau");
+    expect(hit.raid).toBeNull();
+    expect(spared.raid).toEqual(raid);
+    expect(game.fleets).toEqual([kept]);
+  });
+});

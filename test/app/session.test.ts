@@ -11,7 +11,7 @@ import { sailToward } from "../../src/sim/pilot";
 import { canAnchor } from "../../src/sim/sailing";
 import { parseSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
-import { anchorAt, anchorBy, siteOf } from "../helpers/game";
+import { anchorAt, anchorBy, noPowers, siteOf } from "../helpers/game";
 
 const FRAME = 1000 / 60;
 const play = (s: Session, seconds: number) => {
@@ -219,6 +219,7 @@ describe("the rim warning", () => {
       speed,
     });
     world.islands = world.islands.filter((i) => i.id === s.game.home);
+    noPowers(s.game);
     world.ports = [];
     world.sites = [];
     Object.assign(world.wind, { heading: 0, phases: [0, 0, 0, 0] });
@@ -267,6 +268,7 @@ describe("the rim warning", () => {
     s.game.world.sites = [];
     s.game.world.ports = [];
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
+    noPowers(s.game);
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     const put = (share: number, inward: boolean) => {
       const at = { x: DISC.radius * share, y: 0 };
