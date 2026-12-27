@@ -46,8 +46,10 @@ export const CURRENT = {
 };
 
 export const RIM = {
-  /** Seconds of warning before a course leads somewhere there is no way back from. */
+  /** Seconds of warning before a course leads somewhere there is no way back from, */
   warning: 14,
+  /** and before it leads somewhere an anchor won't hold. */
+  last: 6,
 };
 
 export const WIND = {

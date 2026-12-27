@@ -214,20 +214,33 @@ describe("pushing your luck", () => {
     expect(game.work?.site).toBe(site.id);
   });
 
-  it("keeps its best finds for those who stay after the last warning", () => {
+  it("keeps its best finds for loads that risk something", () => {
     const { game, site } = working("timber");
-    let finds = 0;
     const TRIES = 400;
-    for (let i = 0; i < TRIES; i++) {
-      // This load is the one that turns it uneasy.
-      Object.assign(site, { stock: 1000, max: 1000, unease: UNEASE.uneasy - 0.01 });
-      Object.assign(game, { rng: { s: i * 7919 }, work: { site: site.id, progress: 0.999 } });
-      game.ship.hold = noGoods();
-      const events = run(game, 1);
-      expect(ofType(events, "site-mood")).toHaveLength(1);
-      finds += ofType(events, "find").length;
+    /** How often one load from here turns something up, and how often it brings trouble. */
+    const load = (unease: number) => {
+      let [finds, strikes] = [0, 0];
+      for (let i = 0; i < TRIES; i++) {
+        Object.assign(site, { stock: 1000, max: 1000, unease, shutUntil: null });
+        Object.assign(game, { rng: { s: i * 7919 }, work: { site: site.id, progress: 0.999 } });
+        Object.assign(game, { trades: [] });
+        game.ship.hold = noGoods();
+        const events = run(game, 1);
+        finds += ofType(events, "find").length;
+        strikes += ofType(events, "site-shut").length;
+      }
+      return { finds: finds / TRIES, strikes: strikes / TRIES };
+    };
+    const one = 1 / UNEASE.patience.inner;
+    // The load that brings the last warning, and the safe one after it.
+    for (const unease of [UNEASE.uneasy - 0.01, UNEASE.uneasy + one - 0.01]) {
+      const safe = load(unease);
+      expect(safe.strikes).toBe(0);
+      expect(safe.finds).toBeCloseTo(UNEASE.finds[1], 1);
     }
-    expect(finds / TRIES).toBeCloseTo(UNEASE.finds[1], 1);
+    const risky = load(UNEASE.uneasy + one + 0.01);
+    expect(risky.strikes).toBeCloseTo(UNEASE.strikes, 1);
+    expect(risky.finds).toBeCloseTo(UNEASE.finds[2], 1);
   });
 
   it("puts up with exactly as much as it says, then always strikes", () => {
