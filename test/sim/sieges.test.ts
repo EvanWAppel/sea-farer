@@ -367,9 +367,13 @@ describe("a power attacking the player", () => {
     const lost = met();
     lost.holding.garrison = 0;
     lost.holding.stage = "raids";
-    Object.assign(sent(lost.game).ship, { kind: "sloop", hands: 20 });
+    const { ship } = sent(lost.game);
+    Object.assign(ship, { kind: "sloop", hands: 20, hull: 50 });
+    const landed = strengthOf(ship) - defenceOf(lost.game, lost.holding) * RAIDS.stays.costs;
     const events = END.flee(lost.game);
     expect(ofType(events, "holding-lost")).toMatchObject([{ why: "bureau" }]);
+    // The fight at sea has cost them what it cost their ship.
+    expect(domainOn(lost.game, lost.holding.island)?.strength).toBeCloseTo(landed);
     expect(lost.game.fleets).toEqual([]);
     sound(lost.game);
   });
