@@ -12,6 +12,7 @@ export function dist(a: Vec, b: Vec): number {
 
 /** The same angle, between -PI and PI. */
 export function wrap(angle: number): number {
+  if (angle >= -Math.PI && angle < Math.PI) return angle;
   const a = (((angle + Math.PI) % TAU) + TAU) % TAU;
   return a - Math.PI;
 }

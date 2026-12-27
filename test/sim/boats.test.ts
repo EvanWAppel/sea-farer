@@ -1,0 +1,509 @@
+import { describe, expect, it } from "vitest";
+import { BOATS, type BoatKind, TRAFFIC } from "../../src/content/boats";
+import { HULLS } from "../../src/content/hulls";
+import { DISC } from "../../src/content/tuning";
+import { boatInReach, boatsInSight, leaveBe, match, scatter } from "../../src/sim/boats";
+import { noGoods, roomIn, weightOf } from "../../src/sim/cargo";
+import { type Game, newGame, step } from "../../src/sim/game";
+import { dist, polar, type Vec } from "../../src/sim/geometry";
+import { seedRng } from "../../src/sim/rng";
+import type { Ship } from "../../src/sim/sailing";
+import { type Boat, ticksIn } from "../../src/sim/state";
+import { strengthOf } from "../../src/sim/strength";
+import { atCoast, coastRadius, islandById, type Ring, regionAt } from "../../src/sim/world";
+import { anchorHome, calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
+
+const RINGS = ["inner", "middle", "rim"] as const;
+
+/** A game with the player at anchor in open water, in the middle of some region of this ring. */
+function moored(ring: Ring, seed = "test"): Game {
+  const game = newGame(seed);
+  const region = game.world.regions.find((r) => r.ring === ring);
+  if (!region) throw new Error("no region");
+  for (let i = 0; i < 200; i++) {
+    const off = polar(i * 2.4, i * 12);
+    const at = { x: region.x + off.x, y: region.y + off.y };
+    if (game.world.islands.some((l) => dist(l, at) < l.reach + 250)) continue;
+    Object.assign(game.ship, { ...at, anchored: true });
+    game.ship.hold.provisions = 40;
+    game.region = region.id;
+    return game;
+  }
+  throw new Error("no open water");
+}
+
+/** Nobody new turns up: the sea is full of boats too far off and too sleepy to matter. */
+function alone(game: Game): Game {
+  game.boats = Array.from({ length: 9 }, (_, i) => {
+    const off = polar(i / 9, 6000);
+    const at = { x: game.ship.x + off.x, y: game.ship.y + off.y };
+    return makeBoat(game, "trader", at, { anchored: true });
+  });
+  return game;
+}
+
+function makeBoat(game: Game, kind: BoatKind, at: Vec, ship: Partial<Ship> = {}): Boat {
+  const own: Ship = { ...game.ship, hold: noGoods(), gear: [], anchored: false, sail: 2 };
+  return {
+    id: game.nextBoat++,
+    kind,
+    name: "Test",
+    ship: { ...own, x: at.x, y: at.y, ...ship },
+    coin: 20,
+    bound: { x: 0, y: 0, island: null },
+    mood: "sailing",
+    shy: 0,
+  };
+}
+
+/** Empty sea in the inner ring, no islands but home, with one boat this far east of the player. */
+function meetingOf(kind: BoatKind, away: number, ship: Partial<Ship> = {}) {
+  const game = alone(calmWind(openSea(gameAt({ x: 4000, y: 0 }))));
+  game.ship.anchored = true;
+  game.ship.gear = ["muskets"];
+  game.ship.hold.provisions = 40;
+  game.region = regionAt(game.world, game.ship).id;
+  setRing(game, "inner");
+  const boat = makeBoat(game, kind, { x: 4000 + away, y: 0 }, { gear: ["muskets"], ...ship });
+  game.boats.push(boat);
+  step(game, []);
+  return { game, boat };
+}
+
+const setRing = (game: Game, ring: Ring) => {
+  const region = game.world.regions[game.region];
+  if (region) region.ring = ring;
+};
+
+describe("who is afloat", () => {
+  it("is the same for the same planet", () => {
+    const [a, b] = [moored("middle"), moored("middle")];
+    run(a, 5000);
+    run(b, 5000);
+    expect(a.boats.length).toBeGreaterThan(0);
+    expect(a).toEqual(b);
+  });
+
+  it("is still the same after saving and loading half way", () => {
+    const whole = moored("middle");
+    run(whole, 1500);
+    const loaded = JSON.parse(JSON.stringify(whole)) as Game;
+    expect(loaded).toEqual(whole);
+    run(whole, 1500);
+    run(loaded, 1500);
+    expect(loaded).toEqual(whole);
+  });
+
+  it.each(["hub", ...RINGS] as const)("is as many as the %s should have", (ring) => {
+    const game = moored(ring === "hub" ? "inner" : ring);
+    setRing(game, ring);
+    run(game, TRAFFIC.think);
+    expect(game.boats).toHaveLength(TRAFFIC.boats[ring]);
+  });
+
+  it("is a mix of traders and pirates, except at the hub", () => {
+    const kindsIn = (ring: Ring) =>
+      Array.from({ length: 12 }, (_, i) => {
+        const game = moored("inner", `mix-${i}`);
+        setRing(game, ring);
+        run(game, TRAFFIC.think);
+        return game.boats.map((b) => b.kind);
+      }).flat();
+    const share = (kinds: BoatKind[]) => kinds.filter((k) => k === "pirate").length / kinds.length;
+    expect(share(kindsIn("hub"))).toBe(0);
+    expect(share(kindsIn("inner"))).toBeCloseTo(TRAFFIC.pirates.inner, 0.7);
+    expect(share(kindsIn("rim"))).toBeGreaterThan(share(kindsIn("inner")));
+  });
+
+  it("appear out of sight, in open water, away from the rim", () => {
+    for (const ring of RINGS)
+      for (let i = 0; i < 6; i++) {
+        const game = moored(ring, `appear-${i}`);
+        // The best eyes there are: these two make islands and boats visible three times as far off.
+        if (i % 2 === 1)
+          game.trades = [
+            { id: "log", until: 1e6, to: null },
+            { id: "gull", until: 1e6, to: null },
+          ];
+        run(game, TRAFFIC.think);
+        expect(game.boats.length).toBeGreaterThan(0);
+        expect(boatsInSight(game)).toEqual([]);
+        for (const { ship } of game.boats) {
+          expect(dist(ship, game.ship)).toBeGreaterThan(TRAFFIC.appear[0] - 10);
+          expect(dist(ship, game.ship)).toBeLessThan(TRAFFIC.gone);
+          expect(Math.hypot(ship.x, ship.y)).toBeLessThan(DISC.radius * TRAFFIC.safe + 10);
+          for (const l of game.world.islands) expect(dist(ship, l)).toBeGreaterThan(l.reach);
+        }
+      }
+  });
+
+  it("forgets the ones left far behind, and replaces them", () => {
+    const game = moored("inner");
+    run(game, TRAFFIC.think);
+    const [far, near] = game.boats as [Boat, Boat];
+    Object.assign(far.ship, { x: game.ship.x + TRAFFIC.gone + 100, anchored: true });
+    run(game, TRAFFIC.think);
+    expect(game.boats).not.toContain(far);
+    expect(game.boats).toContain(near);
+    expect(game.boats).toHaveLength(TRAFFIC.boats.inner);
+  });
+
+  it("drops a boat that strays toward the edge", () => {
+    const game = moored("rim");
+    run(game, TRAFFIC.think);
+    const boat = game.boats[0] as Boat;
+    const out = Math.atan2(game.ship.y, game.ship.x);
+    Object.assign(boat.ship, polar(out, DISC.radius * TRAFFIC.lost + 50));
+    run(game, TRAFFIC.think);
+    expect(game.boats).not.toContain(boat);
+  });
+
+  it("have different names, enough hands, some coin, and holds that aren't too full", () => {
+    for (const ring of RINGS)
+      for (let i = 0; i < 8; i++) {
+        const game = moored(ring, `crew-${i}`);
+        run(game, TRAFFIC.think);
+        expect(new Set(game.boats.map((b) => b.name)).size).toBe(game.boats.length);
+        for (const { ship, coin, kind } of game.boats) {
+          const hull = HULLS[ship.kind];
+          expect(ship.hands).toBeGreaterThanOrEqual(hull.minHands);
+          expect(ship.hands).toBeLessThanOrEqual(hull.maxHands);
+          expect(weightOf(ship.hold)).toBeLessThanOrEqual(roomIn(ship));
+          expect(Object.values(ship.hold).every((n) => Number.isInteger(n) && n >= 0)).toBe(true);
+          expect(weightOf(ship.hold)).toBeGreaterThan(0);
+          const [least, most] = BOATS[kind].coin;
+          const size = hull.hold / HULLS.skiff.hold;
+          expect(coin).toBeGreaterThanOrEqual(Math.floor(least * size));
+          expect(coin).toBeLessThanOrEqual(Math.ceil(most * size));
+        }
+      }
+  });
+});
+
+describe("how strong they are", () => {
+  const skiff = { kind: "skiff", hull: 100, rig: 100 } as const;
+  const cutter = { kind: "cutter", hull: 100, rig: 100 } as const;
+  const players = {
+    "three with nothing": strengthOf({ ...skiff, hands: 3, gear: [] }),
+    "three with muskets": strengthOf({ ...skiff, hands: 3, gear: ["muskets"] }),
+    "a full skiff": strengthOf({ ...skiff, hands: 5, gear: ["muskets"] }),
+    "a full cutter": strengthOf({ ...cutter, hands: 10, gear: ["muskets"] }),
+  };
+
+  describe.each(RINGS)("in the %s ring", (ring) => {
+    it.each(Object.entries(players))("suits %s", (_, mine) => {
+      const rng = seedRng(ring);
+      const [least, most] = TRAFFIC.match[ring];
+      for (const cls of Object.values(BOATS))
+        for (let i = 0; i < 200; i++) {
+          const boat = match(rng, cls, ring, TRAFFIC.match[ring], mine);
+          const ratio = strengthOf(boat) / mine;
+          expect(ratio).toBeGreaterThan(least - 1e-9);
+          expect(ratio).toBeLessThan(most + 1e-9);
+          expect(boat.hands).toBeGreaterThanOrEqual(HULLS[boat.kind].minHands);
+          for (const part of [boat.hull, boat.rig]) {
+            expect(part).toBeGreaterThan(TRAFFIC.worn - 1e-6);
+            expect(part).toBeLessThanOrEqual(100);
+          }
+        }
+    });
+  });
+
+  it("uses the whole of the range", () => {
+    const rng = seedRng("range");
+    const mine = players["three with muskets"];
+    const ratios = Array.from(
+      { length: 400 },
+      () => strengthOf(match(rng, BOATS.pirate, "middle", TRAFFIC.match.middle, mine)) / mine,
+    );
+    expect(Math.min(...ratios)).toBeLessThan(TRAFFIC.match.middle[0] + 0.1);
+    expect(Math.max(...ratios)).toBeGreaterThan(TRAFFIC.match.middle[1] - 0.1);
+  });
+
+  it("settles for the least there is when the player is weaker than anybody", () => {
+    const boat = match(seedRng("weak"), BOATS.pirate, "inner", TRAFFIC.match.inner, 0.2);
+    expect(boat).toMatchObject({ kind: "skiff", hands: 1, hull: TRAFFIC.worn, rig: TRAFFIC.worn });
+  });
+
+  it("is what the boats that turn up have", () => {
+    for (const ring of RINGS) {
+      const game = moored(ring);
+      game.ship.gear = ["muskets"];
+      run(game, TRAFFIC.think);
+      const [least, most] = TRAFFIC.match[ring];
+      for (const { ship } of game.boats) {
+        const ratio = strengthOf(ship) / strengthOf(game.ship);
+        expect(ratio).toBeGreaterThan(least - 1e-9);
+        expect(ratio).toBeLessThan(most + 1e-9);
+      }
+    }
+  });
+});
+
+describe("getting about", () => {
+  it.each(RINGS)("keeps out of the land and off the rim: %s", (ring) => {
+    const game = moored(ring, `long-${ring}`);
+    const moves = new Map<number, number>();
+    for (let i = 0; i < 200; i++) {
+      const was = new Map(game.boats.map((b) => [b.id, { x: b.ship.x, y: b.ship.y }]));
+      run(game, 60);
+      if (game.meeting) step(game, [{ type: "pay-toll" }]);
+      for (const { id, ship } of game.boats) {
+        moves.set(id, (moves.get(id) ?? 0) + dist(ship, was.get(id) ?? ship));
+        expect(Math.hypot(ship.x, ship.y)).toBeLessThan(DISC.radius * TRAFFIC.lost + 300);
+        for (const l of game.world.islands) {
+          const d = dist(ship, l);
+          if (d > l.reach) continue;
+          expect(d).toBeGreaterThan(coastRadius(l, Math.atan2(ship.y - l.y, ship.x - l.x)) - 1);
+        }
+      }
+    }
+    // A boat that goes nowhere passes every check above.
+    const total = [...moves.values()].reduce((a, b) => a + b, 0);
+    expect(total / moves.size).toBeGreaterThan(1500);
+  });
+
+  it("takes a trader to a port, where it stays a while and then leaves for another", () => {
+    const game = moored("inner", "ports");
+    const [here, there] = game.world.islands.filter((i) => i.region === game.region);
+    if (!here || !there) throw new Error("no islands");
+    game.world.ports = [here, there].map((i) => ({
+      island: i.id,
+      makes: [],
+      lacks: [],
+      stock: noGoods(),
+      usual: noGoods(),
+    }));
+    const at = { x: here.x + here.reach + 600, y: here.y };
+    const boat = makeBoat(game, "trader", at);
+    boat.bound = { x: here.x + (here.coast[0] as number) + 90, y: here.y, island: here.id };
+    game.boats = [boat];
+    const calls: number[] = [];
+    let stay = 0;
+    for (let i = 0; i < 20_000 && calls.length < 2; i++) {
+      step(game, []);
+      game.meeting = null;
+      if (!boat.ship.anchored) continue;
+      const port = game.world.islands.find((l) => atCoast(l, boat.ship))?.id ?? -1;
+      if (!calls.includes(port)) calls.push(port);
+      if (port === here.id) stay++;
+    }
+    expect(calls).toEqual([here.id, there.id]);
+    expect(stay).toBeGreaterThan(60);
+  });
+
+  it("gives traders somewhere to go before there are any ports", () => {
+    const game = moored("inner");
+    game.world.ports = [];
+    run(game, TRAFFIC.think);
+    const bounds = game.boats.filter((b) => b.kind === "trader").map((b) => b.bound?.island);
+    expect(bounds.length).toBeGreaterThan(0);
+    for (const id of bounds) expect(typeof id).toBe("number");
+  });
+
+  it("keeps pirates in the player's region, between places at sea", () => {
+    const game = moored("rim");
+    run(game, TRAFFIC.think);
+    const pirates = game.boats.filter((b) => b.kind === "pirate");
+    expect(pirates.length).toBeGreaterThan(0);
+    const centre = game.world.regions[game.region] as Vec;
+    for (const { bound } of pirates) {
+      expect(bound?.island).toBeNull();
+      expect(dist(bound as Vec, centre)).toBeLessThanOrEqual(TRAFFIC.prowl);
+    }
+  });
+});
+
+describe("a pirate that likes its chances", () => {
+  /** How many ticks until it hails, or null if it hasn't within these many seconds. */
+  function hailedIn(game: Game, seconds = 40): number | null {
+    for (let i = 0; i < seconds * 30; i++)
+      if (ofType(step(game, []), "hailed").length > 0) return i;
+    return null;
+  }
+
+  it("chases, comes alongside, and asks for a share of the player's coin", () => {
+    const { game, boat } = meetingOf("pirate", TRAFFIC.chase - 100);
+    game.coin = 100;
+    run(game, TRAFFIC.think);
+    expect(boat.mood).toBe("chasing");
+    const events = run(game, 40 * 30);
+    expect(ofType(events, "hailed")).toEqual([{ type: "hailed", boat: boat.id, toll: 40 }]);
+    expect(game.meeting).toEqual({
+      boat: boat.id,
+      by: "them",
+      toll: 40,
+      talked: false,
+      demanded: false,
+    });
+    expect(dist(boat.ship, game.ship)).toBeLessThanOrEqual(TRAFFIC.hail);
+  });
+
+  it("asks for a little even from the poor", () => {
+    const { game } = meetingOf("pirate", 200);
+    game.coin = 3;
+    hailedIn(game);
+    expect(game.meeting?.toll).toBe(8);
+  });
+
+  it("stops time, and is still plain data", () => {
+    const { game } = meetingOf("pirate", 200);
+    expect(hailedIn(game)).not.toBeNull();
+    const { tick } = game;
+    run(game, 10);
+    expect(game.tick).toBe(tick);
+    expect(JSON.parse(JSON.stringify(game))).toEqual(game);
+  });
+
+  it("doesn't notice anyone farther off than that", () => {
+    const { game, boat } = meetingOf("pirate", TRAFFIC.chase + 300, { anchored: true });
+    run(game, 60);
+    expect(boat.mood).toBe("sailing");
+  });
+
+  it("keeps up the chase for longer than it takes to start one, then gives up", () => {
+    const { game, boat } = meetingOf("pirate", TRAFFIC.chase - 100);
+    run(game, TRAFFIC.think);
+    boat.ship.x = game.ship.x + TRAFFIC.shake - 200;
+    run(game, TRAFFIC.think);
+    expect(boat.mood).toBe("chasing");
+    boat.ship.x = game.ship.x + TRAFFIC.shake + 100;
+    run(game, TRAFFIC.think);
+    expect(boat.mood).toBe("sailing");
+  });
+
+  it("leaves anyone much stronger alone", () => {
+    const { game } = meetingOf("pirate", 200, { hands: 1 });
+    expect(hailedIn(game, 5)).toBeNull();
+  });
+
+  it.each([
+    ["inner", false],
+    ["hub", false],
+    ["middle", true],
+    ["rim", true],
+  ] as const)("in the %s ring, robs the unarmed: %s", (ring, robs) => {
+    const { game } = meetingOf("pirate", 200);
+    setRing(game, ring);
+    game.ship.gear = [];
+    expect(hailedIn(game, 5) !== null).toBe(robs);
+  });
+
+  it("hails nobody at anchor in a port", () => {
+    const { game, boat } = meetingOf("pirate", 200);
+    const home = islandById(game.world, game.home);
+    Object.assign(home, { x: game.ship.x, y: game.ship.y });
+    anchorHome(game);
+    boat.ship.x = game.ship.x + 200;
+    boat.ship.y = game.ship.y;
+    expect(hailedIn(game, 5)).toBeNull();
+    // A foot off the bottom and it is fair game.
+    game.ship.anchored = false;
+    expect(hailedIn(game, 5)).not.toBeNull();
+  });
+
+  it("is only ever one of them at a time", () => {
+    const { game, boat } = meetingOf("pirate", 200);
+    game.boats.push({ ...structuredClone(boat), id: boat.id + TRAFFIC.think });
+    const events = run(game, 60);
+    expect(ofType(events, "hailed")).toHaveLength(1);
+  });
+
+  it("keeps away afterwards, and so do the others, for less long", () => {
+    const { game, boat } = meetingOf("pirate", 200);
+    hailedIn(game);
+    const other = makeBoat(game, "pirate", { x: 4200, y: 50 }, { gear: ["muskets"] });
+    game.boats.push(other);
+    step(game, [{ type: "pay-toll" }]);
+    expect(hailedIn(game, 20)).toBeNull();
+    expect(boat.shy - game.tick).toBeGreaterThan(ticksIn(TRAFFIC.shy) - 700);
+    expect(TRAFFIC.quiet).toBeGreaterThanOrEqual(0.5);
+    Object.assign(other.ship, { x: 4200, y: 0 });
+    Object.assign(boat.ship, { x: 4200, y: 0 });
+    game.tick += ticksIn(TRAFFIC.quiet);
+    hailedIn(game);
+    expect(game.meeting?.boat).toBe(other.id);
+  });
+
+  it("holds off too if it turns up just after a dealing", () => {
+    const game = moored("rim");
+    run(game, TRAFFIC.think);
+    leaveBe(game, game.boats.find((b) => b.kind === "trader") as Boat);
+    const old = game.boats.find((b) => b.kind === "pirate") as Boat;
+    game.boats = [old];
+    const quiet = game.tick + ticksIn(TRAFFIC.quiet);
+    run(game, TRAFFIC.think);
+    const pirates = game.boats.filter((b) => b.kind === "pirate" && b !== old);
+    expect(pirates.length).toBeGreaterThan(0);
+    for (const b of pirates) expect(b.shy).toBe(quiet);
+  });
+});
+
+describe("a trader", () => {
+  it("minds its own business", () => {
+    const { game, boat } = meetingOf("trader", 200);
+    run(game, 60);
+    expect(game.meeting).toBeNull();
+    expect(boat.mood).toBe("sailing");
+  });
+
+  it("flees from a player it has seen rob someone, and gets over it", () => {
+    const { game, boat } = meetingOf("trader", 600);
+    const far = makeBoat(game, "trader", { x: 4000, y: TRAFFIC.sight + 200 });
+    game.boats.push(far);
+    boat.bound = { x: 0, y: 0, island: null };
+    scatter(game);
+    expect(far.mood).toBe("sailing");
+    run(game, 10 * 30);
+    expect(boat.mood).toBe("fleeing");
+    expect(dist(boat.ship, game.ship)).toBeGreaterThan(900);
+    game.tick += ticksIn(TRAFFIC.shy);
+    run(game, TRAFFIC.think);
+    expect(boat.mood).toBe("sailing");
+  });
+
+  it("doesn't flee off the planet", () => {
+    const { game, boat } = meetingOf("trader", 0);
+    const edge = DISC.radius * TRAFFIC.safe;
+    Object.assign(game.ship, { x: edge - 600, y: 0 });
+    game.boats = [boat];
+    Object.assign(boat.ship, { x: edge - 200, y: 0 });
+    scatter(game);
+    for (let i = 0; i < 40; i++) {
+      run(game, 30);
+      expect(Math.hypot(boat.ship.x, boat.ship.y)).toBeLessThan(edge + 300);
+    }
+    expect(game.boats).toContain(boat);
+  });
+});
+
+describe("who can be seen and spoken to", () => {
+  it("sees as far as it should, and farther with help", () => {
+    const { game, boat } = meetingOf("trader", TRAFFIC.sight - 50, { anchored: true });
+    expect(boatsInSight(game)).toEqual([boat]);
+    boat.ship.x = game.ship.x + TRAFFIC.sight + 50;
+    expect(boatsInSight(game)).toEqual([]);
+    game.trades = [{ id: "gull", until: 1e6, to: null }];
+    expect(boatsInSight(game)).toEqual([boat]);
+  });
+
+  it("reaches the nearest that is willing", () => {
+    const { game, boat } = meetingOf("trader", 200, { anchored: true });
+    const near = makeBoat(game, "trader", { x: 4100, y: 0 });
+    game.boats.push(near);
+    expect(boatInReach(game)).toBe(near);
+    near.shy = game.tick + 1;
+    expect(boatInReach(game)).toBe(boat);
+    boat.ship.x = game.ship.x + TRAFFIC.hail + 10;
+    expect(boatInReach(game)).toBeNull();
+  });
+
+  it("reaches nobody from a berth", () => {
+    const { game, boat } = meetingOf("trader", 200, { anchored: true });
+    anchorHome(game);
+    Object.assign(boat.ship, { x: game.ship.x + 50, y: game.ship.y });
+    expect(boatInReach(game)).toBeNull();
+    game.ship.anchored = false;
+    expect(boatInReach(game)).toBe(boat);
+  });
+});

@@ -9,3 +9,8 @@ export function strengthOf(ship: Pick<Ship, "kind" | "hands" | "gear" | "hull" |
   const condition = 0.5 + (ship.hull / HULL.max + ship.rig / RIG.max) / 4;
   return ship.hands * arms * Math.sqrt(tough) * condition;
 }
+
+/** How sound a hull and rig must be, from 0 to 1, for a ship to have this share of its best strength. */
+export function soundnessFor(share: number): number {
+  return (share - 0.5) * 2;
+}
