@@ -51,13 +51,13 @@ export const FITTINGS = {
   // Sails.
   sails: {
     name: "Better sails",
-    about: "Cut by someone who has met the wind and did not care for it. A seventh faster.",
+    about: "Cut by someone who has met the wind and did not care for it.",
     slot: "sails",
     effects: { speed: 1.15 },
   },
   storm: {
     name: "Storm canvas",
-    about: "Thick, grey and unimpressed. Shot does half as much to it.",
+    about: "Thick, grey and unimpressed. Shot is sorry to have troubled it.",
     slot: "sails",
     effects: { rigHurt: 0.5 },
   },
@@ -99,7 +99,7 @@ export const FITTINGS = {
   },
   bunks: {
     name: "Bunks",
-    about: "Room for a third more hands. They sleep in shifts, and dream in order.",
+    about: "They sleep in shifts, and dream in order.",
     slot: "hold",
     berths: 0.33,
   },
