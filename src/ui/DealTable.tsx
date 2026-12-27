@@ -1,3 +1,4 @@
+import { useRef } from "preact/hooks";
 import type { Row } from "../app/dealing";
 import { GOODS, type Good } from "../content/goods";
 
@@ -14,6 +15,7 @@ interface Words {
   unwanted: string;
   broke: string;
   full: string;
+  poor: (coin: number) => string;
   /** What the buttons for one, and for as many as possible, say. */
   one: (coin: number) => string;
   most: (n: number, coin: number) => string;
@@ -67,15 +69,17 @@ function Deal(props: { way: "buy" | "sell"; row: Row; words: Words; onDeal: Prop
       ? [row.buys, row.buyAll, row.mostToBuy]
       : [row.sells, row.sellAll, row.mostToSell];
   const name = GOODS[row.good].name;
-  const refusal =
-    way === "sell" ? row.wont && words[row.wont] : row.theirs === 0 ? words.none : null;
+  const single = useRef<HTMLButtonElement>(null);
+  const refusal = way === "sell" ? row.wont && words[row.wont] : lackWords(row, words);
   return (
     <span class="deal">
       <button
         type="button"
-        disabled={most === 0}
+        ref={single}
+        // Not disabled, which would drop the keyboard's place: the reason is worth reading.
+        aria-disabled={most === 0}
         aria-label={`${words[way]} 1 ${name}, ${refusal ?? one}`}
-        onClick={() => onDeal(way, row.good, 1)}
+        onClick={() => most > 0 && onDeal(way, row.good, 1)}
       >
         {refusal ?? (one > 0 ? words.one(one) : words.unwanted)}
       </button>
@@ -83,11 +87,19 @@ function Deal(props: { way: "buy" | "sell"; row: Row; words: Words; onDeal: Prop
         <button
           type="button"
           aria-label={`${words[way]} ${most} ${name}, ${all}`}
-          onClick={() => onDeal(way, row.good, most)}
+          onClick={() => {
+            // This button goes once there is no more to be had. The other one stays.
+            single.current?.focus();
+            onDeal(way, row.good, most);
+          }}
         >
           {words.most(most, all)}
         </button>
       )}
     </span>
   );
+}
+
+function lackWords({ cant, buys }: Row, words: Words): string | null {
+  return cant && (cant === "poor" ? words.poor(buys) : words[cant]);
 }

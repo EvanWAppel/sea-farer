@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sceneOf } from "../../src/app/replay";
 import { Session } from "../../src/app/session";
 import { partedLine, stoodUpLine } from "../../src/app/talking";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../../src/content/fight-words";
 import { MARKET, NOTICE, REFUSED } from "../../src/content/text";
 import { type Game, type GameEvent, newGame } from "../../src/sim/game";
-import type { BattleNote } from "../../src/sim/state";
+import { type BattleNote, type Boat, boatById } from "../../src/sim/state";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
 
 // What the simulation answers is up to each test: this is about what the player gets to see of it.
 const sim = vi.hoisted(() => ({
   obey: null as ((game: Game) => GameEvent[]) | null,
+  step: null as ((game: Game) => GameEvent[]) | null,
 }));
 vi.mock("../../src/sim/game", async (original) => {
   const real = await original<typeof import("../../src/sim/game")>();
@@ -17,10 +19,13 @@ vi.mock("../../src/sim/game", async (original) => {
     ...real,
     obey: (...args: Parameters<typeof real.obey>) =>
       sim.obey ? sim.obey(args[0]) : real.obey(...args),
+    step: (...args: Parameters<typeof real.step>) =>
+      sim.step ? sim.step(args[0]) : real.step(...args),
   };
 });
 afterEach(() => {
   sim.obey = null;
+  sim.step = null;
 });
 
 const FRAME = 1000 / 60;
@@ -282,19 +287,89 @@ describe("a fight, as shown", () => {
     expect(s.scene?.log).toEqual([{ what: "round", round: 1 }]);
   });
 
-  it("says how it went when it is over before there was anything to show", () => {
+  /** What the simulation says as a fight begins between these two, and what follows. */
+  const joinedBy = (game: Game, boat: Boat, first: "you" | "them", after: GameEvent[]) => {
+    const copy = structuredClone(game);
+    joinBattle(copy, boatById(copy, boat.id));
+    if (!copy.battle) throw new Error("no fight");
+    const start = { ...copy.battle, log: [] };
+    const ships = [
+      { ship: copy.ship, boat: null },
+      { ship: structuredClone(boat.ship), boat: { name: boat.name, kind: boat.kind } },
+    ];
+    const joined: GameEvent = { type: "battle-joined", boat: boat.id, first, start, ships };
+    return [joined, note({ what: "round", round: 1 }), ...after];
+  };
+
+  it("plays back a fight that was over in its first turn, and then says how it went", () => {
     const s = new Session(newGame("gone"));
     const boat = addBoat(s.game, "pirate");
     meet(s.game, boat, { by: "them", toll: 9 });
-    s.notices = [];
-    const joined: GameEvent = { type: "battle-joined", boat: boat.id, first: "them", start: [] };
-    const gone: GameEvent = { type: "battle-over", how: "they-fled" };
+    const events = joinedBy(s.game, boat, "them", [
+      note({ what: "fled", who: 1 }),
+      { type: "battle-over", how: "they-fled" },
+    ]);
     s.notify("They are gaining on you.");
-    answer(s, { type: "part" }, [joined, note({ what: "fled", who: 1 }), gone], (g) => {
+    answer(s, { type: "part" }, events, (g) => {
       g.meeting = null;
     });
-    expect([s.scene, s.ended, s.pending]).toEqual([null, null, []]);
-    expect(said(s)).toEqual([BATTLE.over["they-fled"]]);
+    expect(s.scene?.fighters[1]?.out).toBeNull();
+    expect([s.ended, s.pending.length]).toEqual(["they-fled", 2]);
+    s.showRest();
+    expect(s.scene?.fighters[1]?.out).toBe("fled");
+    s.leaveFight();
+    expect([s.scene, s.ended, s.pending, said(s)]).toEqual([null, null, [], []]);
+  });
+
+  it("begins from a tick just as well as from an order, and time stops there", () => {
+    for (const first of ["them", "you"] as const) {
+      const s = new Session(newGame("raid"));
+      const boat = addBoat(s.game, "pirate");
+      s.setSpeed(4);
+      s.pending = [shot(0, 5)]; // nothing left over from before may turn up in it
+      let ticks = 0;
+      sim.step = (game) => {
+        game.tick++;
+        if (++ticks < 3) return [];
+        const events = joinedBy(game, boat, first, first === "them" ? [note(shot(1, 30))] : []);
+        joinBattle(game, boat);
+        if (first === "them") game.ship.rig = 70;
+        return events;
+      };
+      play(s, 1);
+      expect([ticks, s.speed, s.aside]).toEqual([3, 1, BATTLE.first[first]]);
+      expect(s.scene?.fighters[0]?.rig).toBe(100);
+      expect(s.scene?.fighters[1]?.name).toBe(boat.name);
+      // Their turn plays back. Yours is yours at once.
+      expect(s.pending.map((n) => n.what)).toEqual(first === "them" ? ["round", "fired"] : []);
+      s.showRest();
+      expect(s.scene?.fighters[0]?.rig).toBe(first === "them" ? 70 : 100);
+      sim.step = null;
+    }
+  });
+
+  it("isn't hurried along by letting go of the tiller", () => {
+    const { s } = refuse("tiller");
+    const left = s.pending.length;
+    s.order({ type: "rudder", to: 0 });
+    expect(s.pending).toHaveLength(left);
+  });
+
+  it("leaves no wake across the gap to where the ship comes out of it", () => {
+    const s = new Session(newGame("wake"));
+    Object.assign(s.game.ship, { x: 3000, y: 0, anchored: false, sail: 2 });
+    play(s, 4);
+    expect(s.wake.length).toBeGreaterThan(1);
+    joinBattle(s.game, addBoat(s.game, "pirate"));
+    s.scene = sceneOf(s.game);
+    answer(s, act("end"), [{ type: "battle-over", how: "fled" }], (g) => {
+      g.battle = null;
+      g.ship.x += 5000;
+    });
+    s.showRest();
+    s.leaveFight();
+    expect(s.wake).toEqual([]);
+    expect(s.shipNow().x).toBe(s.game.ship.x);
   });
 
   it("keeps a lost fight on show until you have seen it, then says where you washed up", () => {

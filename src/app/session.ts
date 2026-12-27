@@ -11,16 +11,9 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import {
-  type BattleNote,
-  type Boat,
-  type Fighter,
-  isHeld,
-  type Refusal,
-  type Side,
-} from "../sim/state";
+import { type BattleNote, type Boat, isHeld, type Refusal } from "../sim/state";
 import { islandById } from "../sim/world";
-import { openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
+import { type Joined, openingOf, type Scene, sceneOf, showNote, standUp } from "./replay";
 import {
   gaveInLine,
   gossipLine,
@@ -61,15 +54,6 @@ const between = (from: Place, to: Place, t: number): Place => ({
   heading: from.heading + wrap(to.heading - from.heading) * t,
 });
 
-/** The game with its ships as they are now, whatever becomes of them. */
-const copyOf = (game: Game): Game => ({
-  ...game,
-  ship: structuredClone(game.ship),
-  boats: structuredClone(game.boats),
-});
-
-const isTheirOpening = (e: GameEvent) => e.type === "battle-joined" && e.first === "them";
-
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
 function isFresh({ stores, ship, job }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
@@ -95,8 +79,6 @@ export class Session {
   /** How the fight ended, once it has, until the player has seen it and moved on. */
   ended: "lost" | "fled" | "they-fled" | null = null;
   #risk: EdgeRisk = "none";
-  /** The game as it was before the order being carried out, if that could start a fight. */
-  #prior: Game | null = null;
   #owed = 0;
   #before: Place | null = null;
   #boatsBefore = new Map<number, Place>();
@@ -121,16 +103,20 @@ export class Session {
     for (const n of this.notices) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
-    while (this.#owed >= TICK_MS) {
+    while (this.#owed >= TICK_MS && !this.#busy) {
       this.#owed -= TICK_MS;
       this.#tick();
     }
+    // Whatever stopped the clock, the ticks it was owed don't pile up.
+    this.#owed = Math.min(this.#owed, TICK_MS);
   }
 
   #tick(): void {
     this.#before = placeOf(this.game.ship);
     this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
-    for (const event of step(this.game, [])) this.#report(event);
+    const events = step(this.game, []);
+    for (const event of events) this.#report(event);
+    this.#openFight(events);
     if (this.game.tick % EDGE_TICKS === 0) this.#watchEdge();
     this.#watchChasers();
     const { ship } = this.game;
@@ -252,7 +238,7 @@ export class Session {
         this.#say(partedLine(this.game, event.boat));
         break;
       case "battle-joined":
-        this.#joinFight(event.boat, event.first, event.start);
+        this.#joinFight(event);
         break;
       case "battle":
         this.pending.push(event.note);
@@ -261,11 +247,6 @@ export class Session {
         // A win leads to spoils, which has a dialog of its own.
         if (event.how === "won") break;
         this.ended = event.how;
-        // Over before it could be shown.
-        if (!this.scene) {
-          this.leaveFight();
-          if (event.how !== "lost") this.notify(BATTLE.over[event.how]);
-        }
         break;
       case "spoils":
         this.#leaveFight();
@@ -292,21 +273,27 @@ export class Session {
     this.aside = null;
   }
 
-  #joinFight(boat: number, first: Side, start: Fighter[]): void {
+  /** A fight begins as it was before anyone moved, whatever has become of it since. */
+  #joinFight(joined: Joined): void {
     this.speed = 1;
-    const { battle } = this.game;
-    // The other side can end it in its first turn, by leaving or by a very good shot.
-    if (!battle) return;
-    if (!this.#prior) throw new Error("a fight began without an order");
-    this.scene = openingOf(battle, this.#prior, start);
-    // They only go first when the player has refused to pay them.
-    if (first === "them") this.aside = `${refusedLine(this.game, boat)} ${BATTLE.first.them}`;
+    this.scene = openingOf(joined);
+    this.pending = [];
+  }
+
+  /** Say who has the first move, if a fight has just begun. Theirs is then played back. */
+  #openFight(events: readonly GameEvent[], refused = false): void {
+    const joined = events.find((e) => e.type === "battle-joined");
+    if (!joined) return;
+    if (joined.first === "you") this.showRest();
+    const opening = BATTLE.first[joined.first];
+    this.aside = refused ? `${refusedLine(this.game, joined.boat)} ${opening}` : opening;
   }
 
   #leaveFight(): void {
     // Whatever was up before the fight is old news.
     this.notices = [];
     this.scene = null;
+    this.pending = [];
     this.ended = null;
     this.aside = null;
     this.#before = null;
@@ -352,13 +339,11 @@ export class Session {
   /** Orders count at once, even when paused; only time waits. */
   order(command: Command): void {
     const act = command.type === "battle" ? command.act : null;
-    const fighting = this.scene !== null;
     if (act) {
       this.showRest();
       this.aside = null;
     }
     const { meeting } = this.game;
-    this.#prior = meeting && copyOf(this.game);
     const events = obey(this.game, command);
     // Being answered is not an event.
     if (!meeting && this.game.meeting) this.#meet();
@@ -366,13 +351,10 @@ export class Session {
       if (event.type === "refused" && this.#isBroke(command, event.why)) this.#say(MEETING.broke);
       else this.#report(event);
     }
-    this.#prior = null;
-    if (this.scene && act?.do === "end") standUp(this.scene);
-    if (!this.scene) this.pending = [];
-    // The player's own acts show at once. The other side's turn is played back a note at a time,
-    // and so is its first, if it opened the fight.
-    else if (fighting ? act && act.do !== "end" : !events.some(isTheirOpening)) this.showRest();
-    if (!fighting && this.scene && this.pending.length === 0) this.aside = BATTLE.first.you;
+    this.#openFight(events, command.type === "part");
+    // The player's own acts show at once. The other side's turn is played back a note at a time.
+    if (act?.do === "end" && this.scene) standUp(this.scene);
+    else if (act) this.showRest();
   }
 
   /** "Short" is said of the player's goods. When a boat can't pay for them, that is its trouble. */

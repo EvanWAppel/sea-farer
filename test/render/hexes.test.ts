@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arcs, coastPath, outlineOf } from "../../src/render/hexes";
+import { arcs, coastPath, outlineOf, shotLines } from "../../src/render/hexes";
 import { ahead, FACINGS, type Facing, hexesWithin, hexPoint } from "../../src/sim/hex";
 
 const at = { q: 0, r: 0 };
@@ -58,5 +58,20 @@ describe("drawing hexes", () => {
       true,
       true,
     ]);
+  });
+
+  it("draws as many shots reaching the target as hit it, and the rest past it", () => {
+    const [gun, over] = [
+      { x: 1, y: 2 },
+      { x: 4, y: 6 },
+    ];
+    const lines = shotLines(gun, over, 5, 2);
+    expect(lines.map((l) => l.hit)).toEqual([true, true, false, false, false]);
+    for (const { from, to, hit } of lines) {
+      const far = Math.hypot(to.x - from.x, to.y - from.y);
+      if (hit) expect(far).toBeCloseTo(5);
+      else expect(far).toBeGreaterThan(5.8);
+      expect(Math.hypot(from.x - gun.x, from.y - gun.y)).toBeLessThan(0.3);
+    }
   });
 });

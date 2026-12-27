@@ -103,6 +103,12 @@ describe("the log of a fight", () => {
       "The Civil Apology fires on the crew. You have lost one hand.",
       "1 of the Civil Apology's 3 shots go through your sails: 7% worse.",
     ]);
+    // Nothing left to tear is nothing torn.
+    const bare = { ...fired, aim: "rig", hits: 2, lost: 0 } as const;
+    expect(lines({ ...bare, who: 0, at: 1 }, { ...bare, who: 1, at: 0 })).toEqual([
+      "2 of your shots go through where the sails were.",
+      "The Civil Apology fires at where your sails were.",
+    ]);
   });
 
   it("puts your losses first in a boarding, whoever started it", () => {

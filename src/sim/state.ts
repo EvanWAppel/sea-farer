@@ -110,6 +110,12 @@ export interface Battle {
   log: BattleNote[];
 }
 
+/** The ship behind a fighter, and who sails it. Null for the player. */
+export interface Entrant {
+  ship: Ship;
+  boat: Pick<Boat, "name" | "kind"> | null;
+}
+
 /** Something that happened in a fight. `who` and `at` are places in the list of fighters. */
 export type BattleNote =
   | { what: "round"; round: number }
@@ -225,8 +231,11 @@ export type GameEvent =
   | { type: "gave-in"; boat: number; coin: number }
   | { type: "stood-up"; boat: number }
   | { type: "parted"; boat: number }
-  /** `start` is every ship as it was before anyone moved, so the opening turn can be played back. */
-  | { type: "battle-joined"; boat: number; first: Side; start: Fighter[] }
+  /**
+   * `start` and `ships` are copies of how it all was before anyone moved, one ship for each fighter,
+   * so the opening turn can be played back even if it was also the last.
+   */
+  | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" }
