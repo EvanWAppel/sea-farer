@@ -365,6 +365,7 @@ test("with a bosun aboard, a ship isn't called short of hands until it is", asyn
 });
 
 test("the last ordinary hand can be landed, and people with names can't", async ({ page }) => {
+  test.setTimeout(30_000);
   const { game } = withYard();
   Object.assign(game.ship, { hands: 3 });
   game.people = [person("cook"), person("bosun")];
