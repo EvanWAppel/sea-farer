@@ -223,7 +223,8 @@ export type GameEvent =
   | { type: "gave-in"; boat: number; coin: number }
   | { type: "stood-up"; boat: number }
   | { type: "parted"; boat: number }
-  | { type: "battle-joined"; boat: number; first: Side }
+  /** `start` is every ship as it was before anyone moved, so the opening turn can be played back. */
+  | { type: "battle-joined"; boat: number; first: Side; start: Fighter[] }
   | { type: "battle"; note: BattleNote }
   /** "won" leads to spoils; the others end it. "lost" costs the ship. */
   | { type: "battle-over"; how: "won" | "lost" | "fled" | "they-fled" }
