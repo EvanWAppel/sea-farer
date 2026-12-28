@@ -15,19 +15,22 @@ import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawSitePictures } from "./illustrations";
-import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
+import { FOAM, GLOW, INK, PAPER, RED, SERIF, SPACE } from "./ink";
 import { Layer } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { scatter } from "./scatter";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
+import { drawThemePictures, landOf, washesIn } from "./themes";
 
 /** Below this zoom the chart names regions; above it, islands. */
 const NAMES_ZOOM = 0.16;
 
 interface IslandArt {
   island: Island;
+  /** The colour of its ground: the paper, under the wash of its region's theme. */
+  land: string;
   coast: Path2D;
   /** The same with fewer corners, for when it is a few pixels wide. */
   speck: Path2D;
@@ -102,6 +105,7 @@ export function prepareChart(world: World): ChartArt {
   });
   const islands = world.islands.map((island) => ({
     island,
+    land: landOf(world, island),
     coast: outline(island, (r) => r),
     speck: outline(island, (r) => r, 4),
     depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
@@ -174,7 +178,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.restore();
   drawLand(ctx, near, px);
   // Under the night, like the land they stand on, and under every mark and flag.
-  drawSitePictures(ctx, game.world, camera, px);
+  drawThemePictures(ctx, game, camera, px);
+  drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
   drawSettlements(ctx, game, camera, px);
   drawNight(ctx, time);
 
@@ -364,9 +369,9 @@ function drawWake(ctx: CanvasRenderingContext2D, wake: readonly Vec[], px: numbe
 
 function drawLand(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number): void {
   const isFar = px > 1 / 0.09;
-  for (const { coast, speck, hills } of near) {
+  for (const { land, coast, speck, hills } of near) {
     const shore = isFar ? speck : coast;
-    ctx.fillStyle = LAND;
+    ctx.fillStyle = land;
     ctx.fill(shore);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2 * px;
