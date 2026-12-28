@@ -184,25 +184,27 @@ Zoom:
   disc, but the chart changes to its whole-disc drawing sooner: make the two agree
 
 Resources:
-- [ ] T-H05 Region themes in the generator: about six, one to each outer region, by seed and ring;
+- [x] T-H05 Region themes in the generator: about six, one to each outer region, by seed and ring;
   theme and ring together decide which sites are likely (D-062)
-- [ ] T-H06 One to four sites an island, by its size, spaced along the coast (D-061)
-- [ ] T-H07 Home's sites: timber, fibre, ore, a garden and a shoal offshore; no unease and no strange
+- [x] T-H06 One to four sites an island, by its size, spaced along the coast (D-061)
+- [x] T-H07 Home's sites: timber, fibre, ore, a garden and a shoal offshore; no unease and no strange
   trades; smaller stock. The rule that put the basics on the four nearest islands goes
-- [ ] T-H08 Save version up by one (the next free number when this merges); a migration that gives an
+- [x] T-H08 Save version up by one (the next free number when this merges); a migration that gives an
   old planet its themes, its extra sites and home's sites, the same every time for the same save;
   fixture and tests
 - [ ] T-H09 Bots: time to first weapon with home's sites (T-207's measure); whether anything still
   draws a player out in the first hour; what holdings make now their islands have more sites
-  (`SUPPLY.makes`); port prices. Retune stock and recovery from what they report
+  (`SUPPLY.makes`); port prices. Retune stock and recovery from what they report. Sites are kept 400
+  apart, so about 140 of a planet's 215 islands still have one: if islands feel thin in play, let
+  sites sit closer (`SITES.apart`) and accept that a ship can be beside two
 
 Illustrations:
-- [ ] T-H10 A drawing kit in `src/render`: inked shapes with a wash, placed by a fixed scatter for each
+- [x] T-H10 A drawing kit in `src/render`: inked shapes with a wash, placed by a fixed scatter for each
   island so nothing moves between frames or saves; theme colours in `src/content` (D-063)
-- [ ] T-H11 Site drawings: timber, reed beds, ore face and garden on land; shoal and wreck at sea (lit
+- [x] T-H11 Site drawings: timber, reed beds, ore face and garden on land; shoal and wreck at sea (lit
   water has its light already). Drawn only once the site is known
 - [ ] T-H12 Theme drawings and washes for the six themes. Nothing drawn on an island nobody has seen
-- [ ] T-H13 Buildings drawn on the islands you hold: storehouse, fort, workshop, harbour, shipyard,
+- [x] T-H13 Buildings drawn on the islands you hold: storehouse, fort, workshop, harbour, shipyard,
   meeting hall, and one half built
 
 Harbour:
