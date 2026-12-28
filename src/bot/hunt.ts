@@ -1,4 +1,4 @@
-import { TRAFFIC } from "../content/boats";
+import { BOATS, HAGGLE, TRAFFIC } from "../content/boats";
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
@@ -10,11 +10,13 @@ import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
+import { handlingAt } from "../sim/handling";
 import { priceOf } from "../sim/market";
 import { demandOdds } from "../sim/meeting";
 import { sailToward } from "../sim/pilot";
 import { hireBill, inPort, isShut, openPortHere, repairBill } from "../sim/port";
-import { type Boat, boatById } from "../sim/state";
+import { windIn } from "../sim/relics";
+import { type Boat, boatById, isNight, secondsOf } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
 import { coastRadius, islandById, regionAt } from "../sim/world";
 
@@ -127,6 +129,44 @@ export function flee(game: Game, armed: boolean): Command[] | null {
   const to = { x: ship.x + off.x, y: ship.y + off.y };
   const pull = Math.min(1, (DISC.radius * TRAFFIC.safe) / Math.hypot(to.x, to.y));
   return sailToward(game, { x: to.x * pull, y: to.y * pull });
+}
+
+/** How much faster than a pirate it has to be to get away in reasonable time, and a toll worth the trouble. */
+const OUTRUNS = 1.1;
+const TROUBLE = 12;
+/** How far off straight away it will turn for a better wind, in radians, and in how many steps. */
+const VEERS = { most: 1.2, steps: 4 };
+
+/** How fast a ship is with this rig and crew, whatever the wind. */
+const paceOf = (game: Game, ship: Boat["ship"]): number =>
+  HULLS[ship.kind].speed * handlingAt(game, ship, isNight(game)).speed;
+
+/**
+ * Away from a pirate it can outrun and wouldn't fight, unless it is all but in port: a toll is a share
+ * of all the coin there is, wherever it is kept, and they give up once they are far enough behind.
+ */
+export function evade(game: Game, likes: number, port: Vec | null = null): Command[] | null {
+  const { ship } = game;
+  const toll = Math.min(game.coin, Math.floor(game.coin * HAGGLE.toll));
+  if (toll < TROUBLE || inPort(game) || game.tick < game.quiet) return null;
+  const [after] = boatsInSight(game)
+    .filter((b) => b.mood === "chasing" && BOATS[b.kind].tolls && edgeOver(game, b) < likes)
+    .sort((a, b) => dist(a.ship, ship) - dist(b.ship, ship));
+  if (!after || paceOf(game, ship) < paceOf(game, after.ship) * OUTRUNS) return null;
+  if (port && dist(port, ship) < dist(after.ship, ship)) return null;
+  const straight = Math.atan2(ship.y - after.ship.y, ship.x - after.ship.x);
+  const wind = windIn(game.world, ship, secondsOf(game)).to;
+  let best: { at: Vec; gain: number } | null = null;
+  for (let i = -VEERS.steps; i <= VEERS.steps; i++) {
+    const veer = (i / VEERS.steps) * VEERS.most;
+    const off = polar(straight + veer, AWAY);
+    const at = { x: ship.x + off.x, y: ship.y + off.y };
+    if (Math.hypot(at.x, at.y) > DISC.radius * TRAFFIC.safe) continue;
+    // Best with the wind behind, and no worse than that for being nearly so.
+    const gain = Math.cos(veer) * (2 + Math.cos(straight + veer - wind));
+    if (gain > (best?.gain ?? 0)) best = { at, gain };
+  }
+  return best && sailToward(game, best.at);
 }
 
 /** Orders for the open sea, once there is nothing left to make. */

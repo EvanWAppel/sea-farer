@@ -30,7 +30,7 @@ import { anchorage, nearest, newBot, offCoast, safe, think, toGather, walkOn } f
 import { command, isBigger, pantry, payroll } from "./captains";
 import { DARES, fromHome, nextClaim, openRegions, prizesOf } from "./claims";
 import { isFairTarget, isThreatened, parley } from "./envoys";
-import { deal, flee, newHunter, pounce } from "./hunt";
+import { deal, evade, flee, newHunter, pounce } from "./hunt";
 import {
   type Ambition,
   bestPrice,
@@ -129,8 +129,12 @@ export function rule(game: Game, me: Landlord): Command[] {
     me.armer.plan = [];
   }
   const armed = isFitted(game, "muskets");
+  const { campaign } = me.want;
   const urgent =
-    pay(game, me) ?? deal(game, armed, me.want.campaign ? CHOOSY : undefined) ?? flee(game, armed);
+    pay(game, me) ??
+    deal(game, armed, campaign ? CHOOSY : undefined) ??
+    flee(game, armed) ??
+    (campaign ? evade(game, SAFE, portAhead(game, me)) : null);
   if (urgent) return urgent;
   if (me.want.campaign) wage(game, me);
   const letter =
@@ -161,6 +165,12 @@ export function rule(game: Game, me: Landlord): Command[] {
   const order = business(game, me, errand);
   if (order) return order;
   return finish(game, me);
+}
+
+/** The harbour it is making for, if it is one. Nobody asks for a toll in port. */
+function portAhead(game: Game, { errand }: Landlord): Vec | null {
+  if (!errand || errand.island === null) return null;
+  return errand.island === game.home || harbours(game).includes(errand.island) ? errand.at : null;
 }
 
 /** Pay a toll rather than risk the ship, unless it is worth more than one or the fight is a safe one. */
