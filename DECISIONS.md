@@ -265,6 +265,11 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Why:** no arrangement a player can make leaves the game unplayable.
 
 ## D-052 · 2026-12-27 · Lessons come up as they are needed, and never stop the game *(drafted, awaiting Evan's confirmation)*
-**Chose:** 38 short lessons, each on a card beside what it is about, at most one every 30 seconds and none during an alarm. What a player has plainly worked out is never explained. One press turns all of them off, and the help page keeps them.
+**Chose:** 38 short lessons, each on a card beside what it is about, at most one every 30 seconds (10 in a fight, where time stands still) and none during an alarm. It goes when what it is about has gone, and comes back another time. What a player has plainly worked out is never explained. One press turns all of them off, and the help page keeps them.
 **Rejected:** a tutorial to play through first; pages that stop time.
 **Why:** the first ten minutes should be sailing. Help on the title page shows every lesson, so it gives away what is in the middle.
+
+## D-053 · 2026-12-27 · What stands still on the chart is painted once *(drafted, awaiting Evan's confirmation)*
+**Chose:** the sea with its lines, and the land, are each kept as a picture a little larger than the window, which slides along with the ship and is painted again only when the window reaches its side.
+**Rejected:** drawing with WebGL, which is a second way to draw everything; drawing less.
+**Why:** 60 frames a second leaves 16.7 ms for each. Measured on a late game with 20 boats and 13 fleets, without a graphics card, on the machine this was built on: the usual view takes 3 ms, sailing 4.9, zoomed out 6 and the whole chart 9.3. Nobody has tried it on a 2019 laptop, which is what PRD asks for.

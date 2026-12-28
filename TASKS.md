@@ -160,5 +160,5 @@ New:
 - [x] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
 - [x] T-905 Several save slots
 - [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play
-- [ ] T-907 Speed: 60 frames a second with a full late-game disc
+- [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
