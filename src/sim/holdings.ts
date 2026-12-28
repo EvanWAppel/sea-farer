@@ -97,7 +97,7 @@ export function depotHere(game: Game): Depot | null {
 }
 
 /** The held island the ship is anchored at, if it is, even with home in reach as well. */
-const holdingHere = (game: Game): Holding | null => inReach(game, game.holdings)[0] ?? null;
+export const holdingHere = (game: Game): Holding | null => inReach(game, game.holdings)[0] ?? null;
 
 /** Why the island here can't be claimed this way now, or null if it can. */
 export type ClaimBar =

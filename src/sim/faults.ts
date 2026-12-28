@@ -3,7 +3,7 @@ import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
-import { EVENT_IDS } from "../content/events";
+import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import {
   type Gear,
@@ -42,6 +42,7 @@ import {
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS } from "../content/sites";
 import { LANDMARK_IDS } from "../content/tales";
+import type { Tale } from "../content/talk";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { weightOf } from "./cargo";
@@ -879,16 +880,31 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
   return beasts.every(okBeast) ? null : "beasts";
 }
 
-/** The card that is up. A landmark's is only up at that landmark, before it has been told. An event's can be any. */
-function faultInTale({ tale, meeting, battle, world }: Rec): Fault {
+/** The card that is up. A landmark's is only up at that landmark, before it has been told. An event's needs whoever it names. */
+function faultInTale({ tale, meeting, battle, world, captains, people }: Rec): Fault {
   if (tale === null) return null;
   const { landmarks } = world as { landmarks: Rec[] };
   const ok =
     isRecord(tale) &&
     meeting === null &&
     battle === null &&
-    (oneOf(tale.id, EVENT_IDS) || landmarks.some((l) => l.id === tale.id && !l.told));
+    (isEventWith(tale.id, captains as Rec[], people as Rec[]) ||
+      landmarks.some((l) => l.id === tale.id && !l.told));
   return ok ? null : "tale";
+}
+
+/** Whether it is an event, and everybody in its words is there to be called by name. */
+function isEventWith(id: unknown, captains: readonly Rec[], people: readonly Rec[]): boolean {
+  if (!oneOf(id, EVENT_IDS)) return false;
+  const { when }: Happening = EVENTS[id];
+  const hasCaptain = !when?.captains || captains.length > 0;
+  return hasCaptain && (!when?.role || people.some((p) => p.role === when.role));
+}
+
+/** What a choice is remembered as has to be something that one of them is. */
+function okMark(id: string, as: unknown): boolean {
+  const { choices }: Tale = EVENTS[id as EventId];
+  return as === undefined || choices.some((c) => as === c.as || as === c.or?.as);
 }
 
 /** What has been told of what happens, when the next may, and what has been taught. */
@@ -897,7 +913,7 @@ function faultInEvents({ told, nextEvent, taught, tick }: Rec): Fault {
   const okTold =
     isRecord(told) &&
     distinct(Object.keys(told), EVENT_IDS) &&
-    Object.values(told).every((at) => count(at, now));
+    Object.entries(told).every(([id, t]) => isRecord(t) && count(t.at, now) && okMark(id, t.as));
   if (!okTold || !soon(nextEvent, now, 30)) return "events";
   return distinct(taught, LESSON_IDS) ? null : "lessons";
 }

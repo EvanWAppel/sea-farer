@@ -9,6 +9,7 @@ import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
+import { passEvents, rest } from "./events";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
 import { anchorOf, handlingOf } from "./handling";
@@ -118,7 +119,11 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
 /** Carry out one order. It counts at once, even while time is stopped. */
 export function obey(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
-  if (isHeld(game) && !WHILE_HELD.has(command.type)) return refuse("engaged");
+  if (isHeld(game)) {
+    if (!WHILE_HELD.has(command.type)) return refuse("engaged");
+    // Whatever this is about, it may be the end of it.
+    rest(game);
+  }
   switch (command.type) {
     case "rudder":
       ship.rudder = command.to;
@@ -305,7 +310,10 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
   events.push(...passBoats(game));
-  if (!isHeld(game) && game.tick % SLOW_TICKS === 0) events.push(...passTales(game));
+  if (!isHeld(game) && game.tick % SLOW_TICKS === 0) {
+    events.push(...passTales(game));
+    if (!isHeld(game)) events.push(...passEvents(game, SLOW_TICKS / ticksIn(1), events));
+  }
   return events;
 }
 

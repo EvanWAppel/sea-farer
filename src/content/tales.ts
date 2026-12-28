@@ -628,6 +628,8 @@ export const TALE_WORDS = {
   },
   everybody: "everybody",
   loyalty: { up: "Your captains think better of you.", down: "Your captains think less of you." },
+  goodwill: { up: "This port thinks better of you.", down: "This port thinks less of you." },
+  stability: { up: "The island is steadier for it.", down: "The island is less steady for it." },
   gadget: (name: string) => `You have ${name}.`,
   noGadget: "You have one of those already. You have one of everything.",
   trade: (name: string) => `Now aboard: ${name}.`,

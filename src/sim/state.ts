@@ -83,8 +83,8 @@ export interface Game {
   nextBeast: number;
   /** A card with a choice on it, if one is up. Time stops until it is answered. */
   tale: { id: TaleId } | null;
-  /** The tick each event was last told, for those that have been. */
-  told: Partial<Record<EventId, number>>;
+  /** The last time each event was told, for those that have been. */
+  told: Partial<Record<EventId, Telling>>;
   /** The tick before which nothing else happens. */
   nextEvent: number;
   /** What the player has been taught, in that order. */
@@ -131,6 +131,12 @@ export interface Beast extends Vec {
   site: number | null;
 }
 
+/** When something was told, and what the choice that was made is remembered as, if it is. */
+export interface Telling {
+  at: number;
+  as?: string;
+}
+
 /** Everything a card can be about. */
 export type TaleId = LandmarkId | EventId;
 
@@ -150,6 +156,8 @@ export interface Came {
   hands: number;
   view: Partial<Record<PowerId | "all", number>>;
   loyalty: number;
+  goodwill?: number;
+  stability?: number;
   trade?: TradeId | null;
   gadget?: Gear | null;
   /** Islands put on the chart. */

@@ -1,5 +1,6 @@
 import { EVENTS, type EventId } from "../content/events";
 import { GOOD_IDS, type Goods } from "../content/goods";
+import { STABILITY } from "../content/holdings";
 import { POWER_IDS } from "../content/powers";
 import { type Outcome, TALE_LEAVES, TALES, type Tale, type TaleChoice } from "../content/tales";
 import { HULL, RIG } from "../content/tuning";
@@ -7,9 +8,11 @@ import { sway } from "./captains";
 import { roomFor } from "./cargo";
 import { dismay, please } from "./dealings";
 import { mostHands } from "./fittings";
+import { holdingHere } from "./holdings";
 import { landmarkHere, tellLandmark } from "./landmarks";
+import { warm } from "./market";
 import { spareHands } from "./people";
-import { canAfford, pay } from "./port";
+import { canAfford, openPortHere, pay } from "./port";
 import { next } from "./rng";
 import { isPassing, unearth } from "./sites";
 import { type Came, type Game, type GameEvent, type Refusal, refuse, type TaleId } from "./state";
@@ -28,7 +31,7 @@ export function passTales(game: Game): GameEvent[] {
 
 const isEvent = (id: TaleId): id is EventId => id in EVENTS;
 
-function show(game: Game, id: TaleId): GameEvent[] {
+export function show(game: Game, id: TaleId): GameEvent[] {
   game.tale = { id };
   return [{ type: "tale", id }];
 }
@@ -41,7 +44,7 @@ export function barToChoose(game: Game, { costs }: TaleChoice): Refusal | null {
 
 /** The choice that does nothing at all, which is always safe to make. Null if a card has none. */
 export function wayOut({ choices }: Tale): number | null {
-  const at = choices.findIndex(({ costs, gives, or }) => !costs && !gives && !or);
+  const at = choices.findIndex(({ costs, gives, or, as }) => !costs && !gives && !or && !as);
   return at < 0 ? null : at;
 }
 
@@ -55,9 +58,10 @@ export function choose(game: Game, choice: number): GameEvent[] {
   pay(game, chosen.costs?.goods ?? {});
   game.coin -= chosen.costs?.coin ?? 0;
   const other = chosen.or !== undefined && next(game.rng) < chosen.or.chance;
-  const { came, events } = undergo(game, (other ? chosen.or?.gives : chosen.gives) ?? {});
+  const { gives = {}, as } = (other ? chosen.or : chosen) ?? {};
+  const { came, events } = undergo(game, gives);
   game.tale = null;
-  if (isEvent(tale.id)) game.told[tale.id] = game.tick;
+  if (isEvent(tale.id)) game.told[tale.id] = as ? { at: game.tick, as } : { at: game.tick };
   else tellLandmark(game.world, tale.id);
   return [{ type: "told", id: tale.id, choice, other, came }, ...events];
 }
@@ -91,6 +95,19 @@ function undergo(game: Game, outcome: Outcome): { came: Came; events: GameEvent[
   const events = game.captains.flatMap((c) =>
     loyalty === 0 ? [] : sway(c, shift(c.loyalty, loyalty, TALE_LEAVES.loyalty, 100) - c.loyalty),
   );
+  if (outcome.goodwill) {
+    const port = openPortHere(game);
+    const before = port?.goodwill ?? 0;
+    if (port) warm(port, outcome.goodwill);
+    came.goodwill = (port?.goodwill ?? 0) - before;
+  }
+  if (outcome.stability) {
+    const holding = holdingHere(game);
+    const before = holding?.stability ?? 0;
+    if (holding)
+      holding.stability = shift(before, outcome.stability, TALE_LEAVES.stability, STABILITY.max);
+    came.stability = (holding?.stability ?? 0) - before;
+  }
   if (outcome.trade) {
     const taken = takeOn(game, outcome.trade);
     came.trade = taken.length > 0 ? outcome.trade : null;

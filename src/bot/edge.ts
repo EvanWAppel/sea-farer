@@ -8,7 +8,7 @@ import { repairBill } from "../sim/port";
 import { isRich, moodOf, type Site, siteInReach } from "../sim/sites";
 import { isHeld } from "../sim/state";
 import { atCoast, islandById } from "../sim/world";
-import { anchorage, offCoast, wayRound } from "./bot";
+import { anchorage, offCoast, walkOn, wayRound } from "./bot";
 import { deal, flee } from "./hunt";
 
 /** A ship to send out, with its crew and what is fitted. */
@@ -44,7 +44,8 @@ export function trip(seed: string, { kind, hands, gear }: Outfit, site: number):
   const home = islandById(world, game.home);
   let isDone = false;
   while (game.tick < LIMIT && game.losses === 0) {
-    const urgent = deal(game, false) ?? flee(game, false);
+    const card = game.tale && [walkOn(game.tale.id)];
+    const urgent = card ?? deal(game, false) ?? flee(game, false);
     if (urgent) step(game, urgent);
     else if (!isDone && ship.anchored && siteInReach(game)?.id === site) {
       const events = step(game, game.work ? [] : [{ type: "work", on: true }]);
