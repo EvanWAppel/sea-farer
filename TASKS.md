@@ -23,9 +23,10 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 | M7 | Captains | Delegate patrols and supply runs | 45 min | 1 to 2 h play |
 | M8 | Rim and Hub | Brave the rim, open the hub, win | 50 min | 2 h play |
 | M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full 15 to 25 h campaign |
+| H | Home Waters *(side track)* | Get started without leaving home, zoom from deck to disc, see regions and settlements | 100 min | 45 min play |
 
 Build times are estimates of Claude's own working time, including running the checks and one round of
-review fixes: about 8 hours in total. They will be off for milestones where playtesting changes the
+review fixes: about 10 hours in total. They will be off for milestones where playtesting changes the
 design. The calendar is set by the right-hand column. On 2026-12-26 Evan asked for M3 onward to be built
 ahead of the playtests (D-015): each milestone is a branch on top of the last, with its own PR, and still
 closes only when Evan has played it. M4 is still the point to stop and rethink if it isn't fun yet.
@@ -161,3 +162,84 @@ New:
 - [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play
 - [ ] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
+
+## H · Home Waters *(side track)*
+*Done when* a new player can arm the skiff without leaving home, tell one region from another at a
+glance, zoom from the deck to the whole disc, and watch home grow from a landing into a great port.
+
+Asked for by Evan on 2026-12-27 (PRD §16; D-060 to D-065). It is not part of the milestone stack: its
+own branch off `main`, `home-waters`, with its own PR, and it closes when Evan has played it. It should
+merge before T-906, because it changes what the balance bot measures. The three strands below (zoom,
+resources, harbour) don't depend on each other. Inside them, **[parallel]** T-H11 to T-H13.
+
+- [x] T-H01 Interview; PRD §16, tasks and decisions drafted 2026-12-27
+
+Zoom:
+- [ ] T-H02 One zoom from the deck to the whole disc: wheel toward the pointer, + and −, two buttons on
+  screen; M as a shortcut to the whole disc and back (D-060)
+- [ ] T-H03 Drag to look around when zoomed out; a key and a button that bring the view back to the
+  ship; the view follows the ship again close in
+- [ ] T-H04 What is drawn at each zoom: names, soundings, sites and illustrations come and go by zoom;
+  frame time measured across the whole range against T-607's 8 ms
+
+Resources:
+- [ ] T-H05 Region themes in the generator: about six, one to each outer region, by seed and ring;
+  theme and ring together decide which sites are likely (D-062)
+- [ ] T-H06 One to four sites an island, by its size, spaced along the coast (D-061)
+- [ ] T-H07 Home's sites: timber, fibre, ore, a garden and a shoal offshore; no unease and no strange
+  trades; smaller stock. The rule that put the basics on the four nearest islands goes
+- [ ] T-H08 Save version up by one (the next free number when this merges); a migration that gives an
+  old planet its themes, its extra sites and home's sites, the same every time for the same save;
+  fixture and tests
+- [ ] T-H09 Bots: time to first weapon with home's sites (T-207's measure); whether anything still
+  draws a player out in the first hour; what holdings make now their islands have more sites
+  (`SUPPLY.makes`); port prices. Retune stock and recovery from what they report
+
+Illustrations:
+- [ ] T-H10 A drawing kit in `src/render`: inked shapes with a wash, placed by a fixed scatter for each
+  island so nothing moves between frames or saves; theme colours in `src/content` (D-063)
+- [ ] T-H11 Site drawings: timber, reed beds, ore face and garden on land; shoal and wreck at sea (lit
+  water has its light already). Drawn only once the site is known
+- [ ] T-H12 Theme drawings and washes for the six themes. Nothing drawn on an island nobody has seen
+- [ ] T-H13 Buildings drawn on the islands you hold: storehouse, fort, workshop, harbour, shipyard,
+  meeting hall, and one half built
+
+Harbour:
+- [ ] T-H14 Home's five levels in the rules: costs and days in `src/content`, an order to improve,
+  saved with the game (D-064)
+- [ ] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
+  the big hulls built at home (D-065)
+- [!] T-H22 A second and third workshop bench. Waits for the workshop's list of jobs (T-508) to reach
+  `main`: benches are jobs running side by side, and that branch changes how jobs are kept
+- [ ] T-H16 Home drawn at its level on the chart
+- [ ] T-H17 The harbour screen's picture: a larger drawing at the top, for home and for islands you
+  hold, that changes with level and buildings; the button to improve, with what it costs and adds
+- [ ] T-H18 Words for Evan's edit: level names and descriptions, theme names
+
+Closing:
+- [ ] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
+  home at each level; narrow screens and big text, as the other screens are checked
+- [ ] T-H20 Review in which the reviewer breaks each new rule on purpose in a copy; fixes
+- [ ] T-H21 Evan's playtest
+
+## V · Voice *(side track)*
+*Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds
+like the Bureau.
+
+Asked for by Evan on 2026-12-27 (PRD §12 and §16; D-066). Evan read the sample the same day and said
+to go with it. Built on the `home-waters` branch with side track H, because the crew's names for
+places are saved with the planet (T-H08).
+
+- [x] T-V01 Interview, 2026-12-27; PRD, decisions and the rule in `CLAUDE.md`
+- [x] T-V02 Sample: the site lines in `src/content/sites.ts`. Evan, 2026-12-27: "let's go with that"
+- [ ] T-V03 Two names for a place: the official one on the chart, and the crew's for the log and for
+  what people say. Crude names outright for ships, captains and pirates. Old saves get the crew's
+  names by a migration
+- [x] T-V04 The disc's own writers, songs and sayings in one list, `src/content/canon.ts`, so references
+  repeat. Working names for Evan's edit
+- [ ] T-V05 Go through every content file by who is speaking: crew, captains, pirates and the log in
+  the crew's voice; officials, notices and the machine left deadpan; buttons, keys and warnings plain,
+  fact first. Browser tests that match on words follow
+- [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
+- [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
+

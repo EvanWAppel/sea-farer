@@ -231,3 +231,39 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** in a harbour of yours a captain signs on hands, up to the least the ship needs, at the usual price. Putting one in a dearer ship costs what it would have cost more to hire them for it. An island that is robbed loses a quarter of its strength, and nobody sails for less than 10 coin. A captain at zero loyalty takes no more orders, and pay won't win them back.
 **Rejected:** leaving hands lost for good, which slowly made every captain useless; free promotion, which got you a leviathan's captain for a skiff's fee; raiding the same power for ever, for loyalty and no coin.
 **Why:** a rules review found each of these, and players would too.
+
+## D-060 · 2026-12-27 · One zoom, from the deck to the whole disc *(chosen by Evan 2026-12-27)*
+**Chose:** a single zoom that runs without a break from close on the ship to the whole disc, by wheel, keys and buttons on screen. Zoomed out, the view can be dragged. M stays as a shortcut to the whole disc.
+**Rejected:** leaving the helm alone and adding zoom and dragging to the whole-disc chart only; keeping both views as they were and only adding buttons and a wider range.
+**Why:** Evan asked to zoom in and out on the map. The helm zoomed already, between narrow limits, and the whole-disc chart was fixed, so there were two views with a gap between them. One zoom removes the gap, and it gives the island drawings (D-063) a distance at which to be seen. Numbered from 60 so it can't collide with what M8 and the workshop queue are numbering at the same time.
+
+## D-061 · 2026-12-27 · Home has the basics, safely, and islands have more to gather *(chosen by Evan 2026-12-27)*
+**Chose:** timber, fibre, ore and a garden on the home island, with a shoal off it. Those sites never notice you and never offer a strange trade, and they hold less than sites elsewhere. Other islands have one to four sites by size, of the seven kinds there already are. Old saves are given the new sites by a migration, as D-012 did for the bigger disc.
+**Rejected:** the basics on the four nearest islands, as it was; home's sites as generous as you like, which leaves salvage and glow as the only reasons to sail; home's sites behaving like any other, which puts a strange trade on the doorstep; new raw goods, which would move every recipe and price; one deeper site an island.
+**Why:** Evan's words: "They only need to leave their island when they need to expand." It costs the first hour its errand: until now the first weapon meant sailing to four islands, and that trip taught sailing. The balance bot's time to first weapon (T-207) has to be measured again, and so does what a holding makes, since it makes goods out of its sites.
+
+## D-062 · 2026-12-27 · A region's theme decides its look and what is common there *(chosen by Evan 2026-12-27)*
+**Chose:** about six themes, one to each outer region, picked by the seed and weighted by ring. A theme sets the wash of colour, the drawings and which sites are likely.
+**Rejected:** themes that change only the look; one theme a ring.
+**Why:** a theme that also says what a region is good for makes the chart worth reading before you anchor, which is the third design pillar. It costs some evenness: a planet can deal a player a home region short of something, so home's own sites (D-061) have to cover the basics whatever the theme.
+
+## D-063 · 2026-12-27 · Illustrations are drawn in code, in ink and wash *(chosen by Evan 2026-12-27)*
+**Chose:** small inked drawings with a light wash of colour that changes by theme, drawn by the chart's own code.
+**Rejected:** line only, like the rest of the chart; image files.
+**Why:** it keeps PRD §12 (no sprite sheets) and D-004, scales with the new zoom, and needs no artist or licence. Image files would be richer, and somebody would have to supply them. Every drawing is one more thing to draw each frame, so T-607's 8 ms is measured again (T-H04).
+
+## D-064 · 2026-12-27 · Home climbs levels; every building is drawn *(chosen by Evan 2026-12-27)*
+**Chose:** five levels for the home harbour, each costing goods and days. Between them they bring richer home sites, a market at home, a second and third workshop bench and a shipyard for the big hulls. Home starts with what it has today. Buildings on any island you hold are drawn on the island, and the harbour screen opens with a larger picture of the place.
+**Rejected:** the same ladder on every island you hold, which is more to build and to balance against stability and supply; pictures of what exists already, with no new rules; showing the settlement on the chart only, or in the harbour screen only.
+**Why:** Evan wants the player to see a settlement being built up. A ladder at home gives the goods from home's sites somewhere to go before there is an empire to spend them on.
+
+## D-065 · 2026-12-27 · The order of the levels, and no buildings at home *(drafted, awaiting Evan's confirmation)*
+**Chose:** Landing, Jetty (richer sites), Harbour (market), Port (second bench), Great Port (shipyard and third bench), with home's sites a little richer at every level. Home doesn't take the six buildings of a holding.
+**Rejected:** letting home take the six buildings as well, which is what the option Evan picked said. Home's stores are unlimited and it is never raided or neglected, so the storehouse, fort, harbour, workshop and meeting hall would do nothing there; only the shipyard would, and the last level brings it.
+**Why:** five buildings that cost goods and change nothing would be a trap. The order puts the cheapest help first and the shipyard last, so the big hulls still come late. Evan chose the four things the levels bring; which level brings which is Claude's draft.
+
+## D-066 · 2026-12-27 · The crew swears and the officials don't *(chosen by Evan 2026-12-27)*
+**Chose:** the game's words and names use the Personal/Raw register of `VOICE.md`, with full profanity and no slurs, for the people who work the sea: crew, captains, pirates and the ship's log. Officials, notices and the machine keep the deadpan. Buttons, keys and warnings stay plain. A place keeps its official name on the chart and gets a second one, the crew's, for the log and for talk. Literary references are to writers and songs of the disc, made up and kept in one list. Project documents stay in the Professional register and commits in the Code register.
+**Rejected:** crude throughout, which drops the straight-face pillar; a crude narrator with every character left as written; mild language, or crude without swearing; references to real writers, which would break PRD §10; crude names printed on the chart, or for people and ships only; rewriting every content file at once, before Evan has seen a sample.
+**Why:** Evan wants the content in the crude, colloquial side of his own voice. Keeping the officials stiff costs nothing already written for the Bureau and gives the swearing something to push against. It does mean a public repository, and later a public address, with the language in full; Evan chose that knowing where it would be shown. Text written on other branches in the old tone has to be brought over (T-V06).
+
