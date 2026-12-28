@@ -1,7 +1,6 @@
 import { useLayoutEffect } from "preact/hooks";
-import { keyName } from "../../app/keys";
-import { withKeys } from "../../app/lessons";
 import { LESSON_CARD, LESSONS, type Lesson, type LessonId } from "../../content/lessons";
+import { Key, Says } from "../keys";
 import "./lessons.css";
 import { pointAt } from "./spots";
 
@@ -31,10 +30,12 @@ export function LessonCard({ id, onDone, onStop }: Props) {
           key={id}
         >
           <h2>{lesson.title}</h2>
-          <p>{withKeys(lesson.text)}</p>
+          <p>
+            <Says text={lesson.text} />
+          </p>
           <div>
             <button type="button" class="primary" onClick={onDone}>
-              {LESSON_CARD.done} ({keyName(LESSON_CARD.key)})
+              {LESSON_CARD.done} <Key of={LESSON_CARD.key} />
             </button>
             <button type="button" onClick={onStop}>
               {LESSON_CARD.stop}

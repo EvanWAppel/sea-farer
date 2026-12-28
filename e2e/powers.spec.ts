@@ -377,7 +377,8 @@ test("an envoy ignored goes home, and it is written down", async ({ page }) => {
   await screen(page).getByTestId("power-salvage").click();
   await expect(screen(page).getByTestId("why")).toContainText("What you didn't tell their envoy");
   await screen(page).getByRole("tab", { name: POWER_WORDS.pages.news }).click();
-  await expect(screen(page).getByTestId("heard")).toContainText("gone home without an answer");
+  const gone = { hasText: "gone home without an answer" };
+  await expect(screen(page).getByTestId("heard").filter(gone)).toHaveCount(1);
   await shot(page, "news");
 });
 
@@ -545,6 +546,8 @@ test("news of a port, heard at sea, names it and is on the page", async ({ page 
   const { game, port, land } = offPort();
   // Just before the next round of news.
   game.tick = Math.ceil(game.tick / ticksIn(0.25)) * ticksIn(0.25) + ticksIn(0.25) - 20;
+  // As it will be on the page, or its luck would run differently.
+  game.nextEvent = game.tick + ticksIn(6);
   const here = (e: GameEvent) => e.type === "port-news" && e.island === port.island;
   const soon = (g: Game) => Array.from({ length: 40 }, () => step(g, [])).flat();
   await open(page, lucky(game, soon, here));

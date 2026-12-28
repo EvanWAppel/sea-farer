@@ -28,7 +28,7 @@
 }
 
 .captains .bar[data-bad="true"] .filled {
-  background: var(--red);
+  background: var(--stripes);
 }
 
 /* The two ends of a supply run, side by side while there is room. */

@@ -42,6 +42,7 @@ import { AT_WORKS } from "../../content/hub-words";
 import type { Reach } from "../../sim/battle";
 import type { BattleAct, Command, Weapon } from "../../sim/state";
 import { effectsOf } from "../../sim/trades";
+import { Says } from "../keys";
 import type { KeyTaker } from "../Sea";
 import "./battle.css";
 import { Cards } from "./Cards";
@@ -382,7 +383,7 @@ export function Battle(props: Props) {
         </p>
         {caption && (
           <p class="said" data-side={caption.side} role="status" data-testid="said">
-            {caption.text}
+            <Says text={caption.text} />
           </p>
         )}
       </div>

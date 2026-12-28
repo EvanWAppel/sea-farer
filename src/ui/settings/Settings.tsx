@@ -1,6 +1,8 @@
 import { SETTINGS } from "../../content/settings-words";
 import { Modal } from "../Modal";
+import { Keys } from "./Keys";
 import { Lessons } from "./Lessons";
+import { Looks } from "./Looks";
 import { Sound } from "./Sound";
 import "./settings.css";
 
@@ -17,6 +19,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <p>{SETTINGS.about}</p>
       <Lessons />
       <Sound />
+      <Looks />
+      <Keys />
     </Modal>
   );
 }

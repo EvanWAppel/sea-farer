@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allKeys, chaptersOf, lessonDue, type Screen, Teacher } from "../../src/app/lessons";
+import { ALL_KEYS, chaptersOf, lessonDue, type Screen, Teacher } from "../../src/app/lessons";
 import { CLAIM } from "../../src/content/holdings";
 import {
   LESSON_IDS,
@@ -8,6 +8,7 @@ import {
   type LessonId,
   TEACHING,
 } from "../../src/content/lessons";
+import { ACTIONS } from "../../src/content/settings-words";
 import { type Game, newGame } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
@@ -331,9 +332,20 @@ describe("the page of help", () => {
   });
 
   it("has every key, at sea and in a fight", () => {
-    const [sea, fight] = allKeys().map(({ keys }) => keys.map(([key]) => key));
+    const [sea, fight] = ALL_KEYS.map(({ keys }) => keys.map(([key]) => key));
     expect(sea).toEqual(expect.arrayContaining(["W / S", "M", "L", "Esc"]));
     expect(fight).toEqual(expect.arrayContaining(["Q / E", "T", "0", "L"]));
+  });
+});
+
+describe("the keys in a lesson", () => {
+  it("are ones that do something where the lesson is given, and that can be moved", () => {
+    for (const { lessons } of chaptersOf(LESSON_IDS))
+      for (const { text, set, id } of lessons)
+        for (const [, key = ""] of text.matchAll(/\(([A-Z\d])\)/g)) {
+          const code = /\d/.test(key) ? `Digit${key}` : `Key${key}`;
+          expect(Object.keys(ACTIONS[set]), `${id} (${key})`).toContain(code);
+        }
   });
 });
 

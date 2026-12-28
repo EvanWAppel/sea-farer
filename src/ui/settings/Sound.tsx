@@ -1,5 +1,6 @@
 import { change } from "../../app/settings";
 import { SETTINGS } from "../../content/settings-words";
+import { Says } from "../keys";
 import { useSettings } from "./useSettings";
 import "./sound.css";
 
@@ -33,7 +34,7 @@ export function Sound() {
           checked={now.muted}
           onChange={(e) => change({ muted: e.currentTarget.checked })}
         />
-        {WORDS.muted}
+        <Says text={WORDS.muted} />
       </label>
     </section>
   );

@@ -6,6 +6,7 @@ import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { HUD, KEYS } from "../content/text";
 import { PLACES } from "../content/tuning";
+import { useKeys } from "./keys";
 import { Modal } from "./Modal";
 
 interface Props {
@@ -41,6 +42,7 @@ export function Menu(props: Props) {
     onExport,
     onLeave,
   } = props;
+  const { shown } = useKeys(fighting ? "fight" : "sea");
   const inFight = [
     ...BATTLE.keys,
     ...(company ? TOGETHER.keys : []),
@@ -53,7 +55,6 @@ export function Menu(props: Props) {
       <h2>{name}</h2>
       {place !== null && <p class="kept">{PLACE.of(place, PLACES)}</p>}
       {problem && <p role="alert">{problem}</p>}
-      <dl>{keys.map(([key, does]) => [<dt key={key}>{key}</dt>, <dd key={does}>{does}</dd>])}</dl>
       <button type="button" class="primary" data-first onClick={onClose}>
         {fighting ? BATTLE.resume : HUD.resume}
       </button>
@@ -69,6 +70,15 @@ export function Menu(props: Props) {
       <button type="button" onClick={onLeave}>
         {problem ? HUD.abandon : HUD.quit}
       </button>
+      <h3>{SETTINGS.keys.title}</h3>
+      <dl>
+        {keys.map(([key, does]) => (
+          <div key={key}>
+            <dt>{shown(key)}</dt>
+            <dd>{does}</dd>
+          </div>
+        ))}
+      </dl>
     </Modal>
   );
 }

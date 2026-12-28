@@ -4,6 +4,7 @@ import type { Session } from "../../app/session";
 import { change, settings } from "../../app/settings";
 import { LESSON_CARD, type LessonId } from "../../content/lessons";
 import { obey } from "../../sim/game";
+import type { Pressed } from "../Sea";
 import { LessonCard } from "./LessonCard";
 
 /** How often to look whether one is due. */
@@ -61,7 +62,7 @@ export function useLessons(session: Session, chart: boolean, covered: boolean) {
   return {
     card: <LessonCard id={covered ? null : given} onDone={done} onStop={stop} />,
     /** Given a key: true if it was for the lesson that is up. */
-    take: (e: KeyboardEvent): boolean => {
+    take: (e: Pressed): boolean => {
       const isOurs = e.code === `Key${LESSON_CARD.key}` && now.current.given !== null;
       if (isOurs && !e.repeat && !now.current.covered) done();
       return isOurs && !now.current.covered;

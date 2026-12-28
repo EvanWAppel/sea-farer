@@ -258,3 +258,13 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** every sound and note is made as it is heard, from oscillators and noise. The music is composed as it plays, from the ring, the hour and the danger. `docs/SOUND.md` lists every sound.
 **Rejected:** recordings or bought music, which need licenses, downloads and a record of sources; no music.
 **Why:** nothing to license and nothing to fetch. What it costs is that nobody knows yet whether it is any good: it was set by measuring, and needs Evan's ears.
+
+## D-051 · 2026-12-27 · Keys only ever change places *(drafted, awaiting Evan's confirmation)*
+**Chose:** moving a key swaps it with whatever was on the new one. There are two sets, one for the sea and one for fights. Escape, Enter, Space, Tab and the arrows stay put.
+**Rejected:** free choice, where two things can end up on one key and something can be left with none; one set for everything, since the same letters already mean other things in a fight.
+**Why:** no arrangement a player can make leaves the game unplayable.
+
+## D-052 · 2026-12-27 · Lessons come up as they are needed, and never stop the game *(drafted, awaiting Evan's confirmation)*
+**Chose:** 38 short lessons, each on a card beside what it is about, at most one every 30 seconds and none during an alarm. What a player has plainly worked out is never explained. One press turns all of them off, and the help page keeps them.
+**Rejected:** a tutorial to play through first; pages that stop time.
+**Why:** the first ten minutes should be sailing. Help on the title page shows every lesson, so it gives away what is in the middle.

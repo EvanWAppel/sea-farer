@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../src/content/events";
+import { LESSON_IDS } from "../src/content/lessons";
 import { TALE_WORDS } from "../src/content/tales";
 import { type Game, newGame, step } from "../src/sim/game";
 import { parseSave } from "../src/sim/save";
@@ -68,7 +69,7 @@ const kept = async (page: Page): Promise<Game> => {
 };
 
 test("comes up by itself, and nothing meant for the boat answers it", async ({ page }) => {
-  await open(page, soon("fish"));
+  await open(page, soon("fish"), "status", LESSON_IDS, true);
   const dialog = card(page, "fish");
   await page.keyboard.down("KeyA");
   await pressAsItComesUp(page);
@@ -89,7 +90,7 @@ test("comes up by itself, and nothing meant for the boat answers it", async ({ p
 });
 
 test("the rudder is let go of as soon as the card is up", async ({ page }) => {
-  await open(page, soon("rain"));
+  await open(page, soon("rain"), "status", LESSON_IDS, true);
   await page.keyboard.down("ArrowRight");
   const dialog = card(page, "rain");
   await expect(dialog).toBeVisible({ timeout: 9000 });

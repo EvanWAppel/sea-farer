@@ -73,6 +73,14 @@
   line-height: 1.25;
 }
 
+/* In a small window, or with large text, it would cover most of them: it goes first, and scrolls too. */
+@container battle (max-width: 50rem) {
+  .battle .lesson {
+    position: static;
+    order: -1;
+  }
+}
+
 /* What it is about. The line is outside, so nothing under it moves or is hidden. */
 [data-pointed] {
   outline: 3px dashed var(--glow);

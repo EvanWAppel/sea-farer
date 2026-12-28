@@ -30,7 +30,7 @@ import { isArmed } from "../sim/strength";
 import { atCoast, islandById } from "../sim/world";
 import { knowsCaptains } from "./captains";
 import { edgeHere } from "./edge";
-import { keyName } from "./keys";
+import type { KeySet } from "./keys";
 import { ownerOf } from "./powers";
 import { foodDays } from "./words";
 
@@ -215,7 +215,8 @@ export class Teacher {
 
 export interface Chapter {
   title: string;
-  lessons: { id: LessonId; title: string; text: string }[];
+  /** With which keys the ones it names are among. */
+  lessons: { id: LessonId; title: string; text: string; set: KeySet }[];
 }
 
 /** Lessons under their headings, leaving out a heading with none. */
@@ -223,33 +224,27 @@ export function chaptersOf(ids: readonly LessonId[]): Chapter[] {
   const all = HEADING_IDS.map((under) => ({
     title: HEADINGS[under],
     lessons: LESSON_IDS.filter((id) => LESSONS[id].under === under && ids.includes(id)).map(
-      (id) => ({ id, title: LESSONS[id].title, text: withKeys(LESSONS[id].text) }),
+      (id): Chapter["lessons"][number] => ({
+        id,
+        title: LESSONS[id].title,
+        text: LESSONS[id].text,
+        set: id in IN_FIGHT ? "fight" : "sea",
+      }),
     ),
   }));
   return all.filter((c) => c.lessons.length > 0);
 }
 
-/** A key by itself in brackets, as it is in the words. */
-const IN_BRACKETS = /\(([A-Z\d]|Space)\)/g;
-
-/** A sentence with keys in it, as they are now. */
-export const withKeys = (text: string): string =>
-  text.replace(IN_BRACKETS, (_, key: string) => `(${keyName(key)})`);
-
-const keysOf = (keys: readonly (readonly [string, string])[]): [string, string][] =>
-  keys.map(([key, does]) => [
-    key
-      .split(" ")
-      .map((name) => (name === "/" ? name : keyName(name)))
-      .join(" "),
-    does,
-  ]);
-
 /** Every key there is, at sea and in any sort of fight. */
-export const allKeys = (): { title: string; keys: [string, string][] }[] => [
-  { title: HELP.keys.sea, keys: keysOf([...KEYS, SETTINGS.sound.key]) },
+export const ALL_KEYS: readonly {
+  title: string;
+  set: KeySet;
+  keys: readonly (readonly [string, string])[];
+}[] = [
+  { title: HELP.keys.sea, set: "sea", keys: [...KEYS, SETTINGS.sound.key] },
   {
     title: HELP.keys.fight,
-    keys: keysOf([...BATTLE.keys, ...TOGETHER.keys, AT_WORKS.key, SETTINGS.sound.key]),
+    set: "fight",
+    keys: [...BATTLE.keys, ...TOGETHER.keys, AT_WORKS.key, SETTINGS.sound.key],
   },
 ];

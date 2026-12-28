@@ -1,25 +1,28 @@
 import { CAPTAIN_LEGEND } from "../../content/captain-words";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
-import { INK, RED } from "../../render/ink";
+import { GAP, type Holder, LINES } from "../../render/borders";
+import { INK, POWER_INK, RED } from "../../render/ink";
+import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
 /** What the flags and lines on the whole chart mean. */
 export function Legend({ captains }: { captains: boolean }) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: it can scroll, so the keyboard has to reach it
-    <section class="card legend" aria-label={LEGEND.title} tabIndex={0}>
+    <section class="card legend" aria-label={LEGEND.title} ref={useScrolls()}>
       <h2>{LEGEND.title}</h2>
       <ul>
         <li>
           <svg class="sign" viewBox="-15 -21 16 13" aria-hidden="true">
             <path d="M0 -20 L-14 -20 L-10 -15.5 L-14 -11 L0 -11 Z" fill={RED} />
           </svg>
+          <Border of="you" />
           {LEGEND.you}
         </li>
         {POWER_IDS.map((id) => (
           <li key={id}>
             <Sign of={id} />
+            <Border of={id} />
             {POWERS[id].name}
           </li>
         ))}
@@ -69,5 +72,28 @@ export function Legend({ captains }: { captains: boolean }) {
         <li>{LEGEND.hearsay}</li>
       </ul>
     </section>
+  );
+}
+
+/** The line round a region somebody controls: a kind of its own for each of them. */
+function Border({ of }: { of: Holder }) {
+  const { dash, round, wide, lanes } = LINES[of];
+  const all = lanes * wide + (lanes - 1) * GAP;
+  return (
+    <svg class="border" viewBox="0 0 34 8" data-border={of} aria-hidden="true">
+      {Array.from({ length: lanes }, (_, i) => {
+        const y = 4 - all / 2 + wide / 2 + i * (wide + GAP);
+        return (
+          <path
+            key={i}
+            d={`M2 ${y} H32`}
+            stroke={of === "you" ? RED : POWER_INK[of]}
+            stroke-width={wide}
+            stroke-dasharray={dash.join(" ")}
+            stroke-linecap={round ? "round" : "butt"}
+          />
+        );
+      })}
+    </svg>
   );
 }

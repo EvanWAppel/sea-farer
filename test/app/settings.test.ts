@@ -1,7 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NONE_MOVED } from "../../src/app/keys";
 import { change, onChange, readSettings, settings } from "../../src/app/settings";
 
-const USUAL = { lessons: true, sounds: 70, music: 50, muted: false };
+const USUAL = {
+  lessons: true,
+  sounds: 70,
+  music: 50,
+  muted: false,
+  text: 100,
+  motion: "system",
+  palette: "usual",
+  strong: false,
+  keys: NONE_MOVED,
+};
 
 describe("settings", () => {
   const stored = new Map<string, string>();
@@ -35,7 +46,19 @@ describe("settings", () => {
     '{"sounds":101}',
     '{"music":-1}',
     '{"music":"loud"}',
+    '{"text":110}',
+    '{"text":"200"}',
+    '{"motion":"none"}',
+    '{"palette":"toString"}',
+    '{"strong":1}',
+    '{"keys":{"sea":{"KeyE":"KeyR"},"fight":{}}}',
   ])("are as usual where %s makes no sense", (text) => expect(readSettings(text)).toEqual(USUAL));
+
+  it("keep how things look, and the keys, with everything else", () => {
+    const keys = { sea: { KeyE: "KeyR", KeyR: "KeyE" }, fight: {} };
+    const chosen = { text: 150, motion: "less", palette: "clear", strong: true, keys };
+    expect(readSettings(JSON.stringify(chosen))).toEqual({ ...USUAL, ...chosen });
+  });
 
   it("keep a change, and tell whoever asked to be told", () => {
     const tell = vi.fn();

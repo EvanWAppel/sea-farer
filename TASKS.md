@@ -157,7 +157,7 @@ New:
 - [x] T-901 Teaching the game as you play; a help screen
 - [x] T-902 Events and encounters, enough for 20 hours
 - [x] T-903 Sound and music
-- [ ] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
+- [x] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
 - [x] T-905 Several save slots
 - [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play
 - [ ] T-907 Speed: 60 frames a second with a full late-game disc

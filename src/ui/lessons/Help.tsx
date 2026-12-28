@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
-import { allKeys, chaptersOf } from "../../app/lessons";
+import { ALL_KEYS, chaptersOf } from "../../app/lessons";
 import { HELP, LESSON_IDS, type LessonId } from "../../content/lessons";
+import { Keys, Says, useKeys } from "../keys";
 import { Modal } from "../Modal";
 import "./lessons.css";
 
@@ -37,18 +38,33 @@ export function Help({ taught, onClose }: Props) {
         <section key={title}>
           <h3>{title}</h3>
           <dl class="told">
-            {lessons.map((l) => [<dt key={l.id}>{l.title}</dt>, <dd key={l.text}>{l.text}</dd>])}
+            {lessons.map((l) => [
+              <dt key={l.id}>{l.title}</dt>,
+              <dd key={l.text}>
+                <Keys.Provider value={l.set}>
+                  <Says text={l.text} />
+                </Keys.Provider>
+              </dd>,
+            ])}
           </dl>
         </section>
       ))}
-      {allKeys().map(({ title, keys }) => (
-        <section key={title}>
-          <h3>{title}</h3>
-          <dl class="keys">
-            {keys.map(([key, does]) => [<dt key={key}>{key}</dt>, <dd key={does}>{does}</dd>])}
-          </dl>
-        </section>
+      {ALL_KEYS.map((list) => (
+        <KeyList key={list.set} {...list} />
       ))}
     </Modal>
+  );
+}
+
+/** What each key does, wherever the player has put it. */
+function KeyList({ title, set, keys }: (typeof ALL_KEYS)[number]) {
+  const { shown } = useKeys(set);
+  return (
+    <section>
+      <h3>{title}</h3>
+      <dl class="keys">
+        {keys.map(([key, does]) => [<dt key={key}>{shown(key)}</dt>, <dd key={does}>{does}</dd>])}
+      </dl>
+    </section>
   );
 }

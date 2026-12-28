@@ -177,6 +177,7 @@ test("the volumes, by keyboard and by mouse, are kept", async ({ page }) => {
   await expect(slider(WORDS.sounds)).toHaveAttribute("aria-valuetext", "65%");
   const box = await slider(WORDS.music).boundingBox();
   if (!box) throw new Error("no slider");
+  expect(box.width).toBeGreaterThan(100);
   await page.mouse.click(box.x + 1, box.y + box.height / 2);
   await expect(slider(WORDS.music)).toHaveValue("0");
   await page.getByRole("checkbox", { name: WORDS.muted }).check();

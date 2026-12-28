@@ -1,6 +1,6 @@
 import type { SiteKind } from "../content/sites";
 import { TAU } from "../sim/geometry";
-import { GLOW, INK, RED } from "./ink";
+import { forShow, GLOW, INK, PAPER, RED } from "./ink";
 
 /** Lighter than the sea around them, so symbols stand out. */
 const LABEL = "#fbf4e0";
@@ -108,13 +108,15 @@ export function drawSite(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   if (mood > 0 && !shut) {
-    // It has noticed you: a slow ring of light, quicker and wider when it is uneasy.
-    const beat = (time * (mood === 2 ? 0.9 : 0.4)) % 1;
+    // It has noticed you: a slow ring of light, and when it is uneasy two, quicker and wider.
     ctx.strokeStyle = mood === 2 ? RED : GLOW;
-    ctx.globalAlpha = 1 - beat;
-    ctx.beginPath();
-    ctx.arc(0, 0, 12 + beat * (mood === 2 ? 16 : 9), 0, TAU);
-    ctx.stroke();
+    for (const lag of mood === 2 ? [0.2, 0.7] : [0.4]) {
+      const beat = (forShow(time) * (mood === 2 ? 0.9 : 0.4) + lag) % 1;
+      ctx.globalAlpha = 1 - beat;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12 + beat * (mood === 2 ? 16 : 9), 0, TAU);
+      ctx.stroke();
+    }
   }
   ctx.globalAlpha = shut || bare ? 0.55 : 1;
   ctx.fillStyle = LABEL;
@@ -123,7 +125,7 @@ export function drawSite(
   ctx.arc(0, 0, 12, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  SYMBOLS[kind](ctx, time);
+  SYMBOLS[kind](ctx, forShow(time));
   if (shut) {
     ctx.strokeStyle = RED;
     line(ctx, [-8, 8], [8, -8]);
@@ -131,15 +133,26 @@ export function drawSite(
   ctx.restore();
 }
 
-/** A small flag planted at a screen position. */
-export function drawFlag(ctx: CanvasRenderingContext2D, x: number, y: number, colour = RED): void {
-  ctx.fillStyle = colour;
+/** A small flag planted at a screen position: the one at home, or with a hole in it, somewhere wanted. */
+export function drawFlag(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  what: "home" | "wanted",
+): void {
+  ctx.fillStyle = what === "home" ? RED : GLOW;
   ctx.beginPath();
   ctx.moveTo(x, y - 20);
   ctx.lineTo(x + 13, y - 15);
   ctx.lineTo(x, y - 10);
   ctx.closePath();
   ctx.fill();
+  if (what === "wanted") {
+    ctx.fillStyle = PAPER;
+    ctx.beginPath();
+    ctx.arc(x + 4.2, y - 15, 2.1, 0, TAU);
+    ctx.fill();
+  }
   ctx.fillStyle = INK;
   ctx.fillRect(x - 1, y - 21, 2, 21);
 }
