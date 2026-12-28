@@ -8,6 +8,7 @@ import { OWNED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
+import { levelOf } from "../sim/harbour";
 import { atHome, openPortHere } from "../sim/port";
 import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
@@ -64,6 +65,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   return (
     <Place
       name={name}
+      level={at === undefined ? levelOf(game).name : undefined}
       crew={crewCallsIt(game, at ?? game.home)}
       about={about}
       owner={owner}
@@ -79,6 +81,8 @@ export function Harbour({ session, onPort, onClaim }: Props) {
 
 interface PlaceProps {
   name: string;
+  /** What home has been built up to, if this is home. */
+  level?: string | undefined;
   /** What the crew calls it, said once under the chart's name. */
   crew: string;
   about: string;
@@ -89,13 +93,18 @@ interface PlaceProps {
 }
 
 /** Where the ship is anchored. Working a site there, its mood is what needs watching, so this is brief. */
-function Place({ name, crew, about, owner, session, children }: PlaceProps) {
+function Place({ name, level, crew, about, owner, session, children }: PlaceProps) {
   if (siteInReach(session.game))
     return (
       <>
         <section class="card site brief" aria-label={name}>
           <strong>
             {name}
+            {level && (
+              <small class="level" data-testid="home-level">
+                {level}
+              </small>
+            )}
             {owner && (
               <small class="owner">
                 <Sign of={owner.by} /> {owner.brief}
@@ -112,6 +121,11 @@ function Place({ name, crew, about, owner, session, children }: PlaceProps) {
       <h2>
         {owner && <Sign of={owner.by} />} {name}
       </h2>
+      {level && (
+        <strong class="level" data-testid="home-level">
+          {level}
+        </strong>
+      )}
       <p>
         <CrewName says={crew} />
         {about}
@@ -161,6 +175,7 @@ function Nearby({ session }: { session: Session }) {
       session={session}
       label={due ? TRADES[due.id].name : name}
       name={name}
+      level={at === undefined ? levelOf(game).name : undefined}
       crew={crewCallsIt(game, at ?? game.home)}
       about={due ? SITE.arrive(TRADES[due.id].name) : about}
       owner={due ? undefined : owner?.by}
@@ -172,18 +187,25 @@ interface AnchorProps {
   session: Session;
   label?: string;
   name: string;
+  /** What home has been built up to, if this is home. */
+  level?: string | undefined;
   /** What the crew calls it. */
   crew: string;
   about: string;
   owner?: PowerId | undefined;
 }
 
-function Anchor({ session, name, crew, label = name, about, owner }: AnchorProps) {
+function Anchor({ session, name, level, crew, label = name, about, owner }: AnchorProps) {
   return (
     <section class="card site" aria-label={label}>
       <h2>
         {owner && <Sign of={owner} />} {name}
       </h2>
+      {level && (
+        <strong class="level" data-testid="home-level">
+          {level}
+        </strong>
+      )}
       <p>
         <CrewName says={crew} />
         {about}

@@ -16,6 +16,7 @@ export const PAGES = {
   ship: "Ship",
   crew: "Crew",
   yard: "Shipyard",
+  home: "The harbour",
   stores: "Stores",
   island: "The island",
   harbour: "Harbour",

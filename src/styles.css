@@ -515,6 +515,12 @@ button:disabled {
   text-align: left;
 }
 
+/* What home has been built up to, under its name where the card is brief. */
+.site small.level {
+  display: block;
+  font-weight: 400;
+}
+
 .boat:not(:last-child) > p:not(.flag) {
   display: none;
 }

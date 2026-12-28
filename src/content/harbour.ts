@@ -3,6 +3,7 @@
  * Names are plain labels; the rest is drafted by Claude for Evan's edit (T-H18), in the crew's voice
  * (D-066).
  */
+import { days } from "./empire-words";
 import type { Goods } from "./goods";
 
 export interface HarbourLevel {
@@ -102,6 +103,44 @@ export const HARBOUR_WORDS = {
     "and not one of the lazy bastards lifted a plank.",
 } as const;
 
+/** "A jetty", "an anchorage": a level or a building by name, in the middle of a sentence. */
+export const a = (name: string) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name.toLowerCase()}`;
+
+/** The harbour's page ashore, and its line on the card at sea. Labels, so plain (D-066). */
+export const HARBOUR_SCREEN = {
+  title: "Home",
+  levelOf: (level: number, of: number) => `Level ${level} of ${of}`,
+  next: "The next level",
+  improve: "Improve",
+  underWay: (n: number) => `Ready in ${days(n)}`,
+  top: "This is the last level. There is nothing more to build at home.",
+  /** What a level adds, given a list made of the pieces below. */
+  brings: (what: string) => `Brings ${what}.`,
+  /** How much more home's own sites hold, and grow back, than at the level before. */
+  sites: (percent: number) => `home's sites ${percent}% richer`,
+  market: "a market at home",
+  yard: "a shipyard for the bigger hulls",
+  /** Beside the page's name. */
+  note: {
+    can: "could be improved",
+    ready: (name: string, n: number) => `${name.toLowerCase()} in ${days(n)}`,
+  },
+} as const;
+
+/** What the picture at the top of a harbour's screen is of, for whoever can't see it. */
+export const PICTURE_WORDS = {
+  home: (level: string, going: string | null) =>
+    `Home, ${a(level)}${going ? `, with ${a(going)} going up` : ""}`,
+  /** An island of the player's: what is built there, and what is going up, each as a list. */
+  held: (island: string, built: string, going: string) =>
+    [
+      island,
+      built ? `with ${built}` : "with nothing built",
+      ...(going ? [`${going} going up`] : []),
+    ].join(", "),
+  port: (island: string) => `${island}, a harbour`,
+} as const;
+
 /** Why home can't be improved, by the order refused and then the reason, as `BARS` has the others. */
 export const HARBOUR_BARS = {
   improve: {
@@ -112,4 +151,93 @@ export const HARBOUR_BARS = {
     short:
       "There isn't enough here to build that with. The crew looked at the pile a while. It didn't grow.",
   },
+} as const;
+
+/**
+ * How home is drawn (T-H16): what each level puts up, and where each part stands. Places are along
+ * the shore and inland of it, in widths of one building, as `SETTLEMENT.slots` has the others.
+ * *Start values*, for Evan's eye.
+ */
+export const HARBOUR_ART = {
+  parts: {
+    landing: ["beach", "post", "shed"],
+    jetty: ["jetty"],
+    harbour: ["wall", "crane", "stalls"],
+    port: ["works", "roofs"],
+    great: ["slip", "statue"],
+  },
+  slots: {
+    beach: [-1.0, 0],
+    post: [-2.0, -0.45],
+    shed: [-0.9, 1.0],
+    jetty: [0, 0],
+    wall: [2.0, 0],
+    crane: [2.8, 0.16],
+    stalls: [2.1, 1.05],
+    works: [-2.4, 1.0],
+    roofs: [0.7, 2.1],
+    slip: [5.0, 0],
+    statue: [0.85, 0.8],
+  },
+  /** How far from its spot on the coast any of it can be, in widths. */
+  reach: 8,
+} as const satisfies {
+  parts: Record<HarbourLevelId, readonly string[]>;
+  slots: Record<string, readonly [number, number]>;
+  reach: number;
+};
+
+/**
+ * The picture at the top of a harbour's screen (T-H17): the place drawn larger, on a straight piece
+ * of shore, seen from a little above and to one side. *Start values*, for Evan's eye.
+ */
+export const PLACE_ART = {
+  /** The height these sizes are for, in pixels. A shorter picture is smaller by as much. */
+  tall: 150,
+  /** One step out to sea, and one along the shore, as they lie on the paper: across, then down. */
+  sea: [-0.6, 0.45],
+  shore: [-1, 0],
+  /** One building's width in pixels, and where the middle of the place is, as shares of the picture. */
+  home: { width: 40, at: [0.55, 0.6] },
+  held: { width: 36, at: [0.5, 0.66] },
+  port: { width: 36, at: [0.5, 0.6] },
+  /** How much heavier the pen is than on the chart, where everything is smaller. */
+  pen: 1.3,
+  /** How far inside the coast the parts stand, as they do on the chart, in widths. */
+  inset: 0.12,
+  /** How heavy the line of the coast is, and the finer lines of depth and height, in pixels. */
+  lines: { coast: 2.2, fine: 1 },
+  /**
+   * The coast: how far it strays up and down, in pixels, how many widths from the middle it starts
+   * to, and how long its two swells are, in pixels, at their shortest and at most that much longer.
+   */
+  coast: {
+    strays: 9,
+    from: 5.5,
+    swells: [
+      [38, 30],
+      [17, 9],
+    ],
+  },
+  /** How strong the wash of water along the shore is, and how far out it goes, in pixels. */
+  shallows: { wash: 0.3, wide: 9 },
+  /** Lines of depth off the shore: how far out each is, in pixels, and how strong, as on the chart. */
+  depths: [
+    [12, 0.3],
+    [29, 0.21],
+  ],
+  /**
+   * The rise of the land behind: how far up from the shore each line is and how high it swells, as
+   * shares of the picture's height; how long the swells are, in pixels; and how strong the lines.
+   */
+  hills: {
+    lines: [
+      [0.3, 0.14],
+      [0.44, 0.1],
+    ],
+    long: 130,
+    ink: 0.32,
+  },
+  /** The anchor that marks a harbour with nothing of the player's on it: its size, and how far up the shore. */
+  mark: { size: 1.8, up: 14 },
 } as const;

@@ -1,11 +1,14 @@
 /* Ashore. The page of a harbour scrolls by itself, so that its name, its tabs and what was last said
    stay in view, and it is the same size whichever page is open. */
 .modal.port {
+  /* How tall the drawing of the place is. The dialog is taller by that much, where the screen is. */
+  --picture: 150px;
+  --gap: 0.8rem;
   width: min(66rem, calc(100% - 2rem));
-  height: min(46rem, calc(100% - 2rem));
+  height: min(calc(46rem + var(--picture) + var(--gap)), calc(100% - 2rem));
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: var(--gap);
   padding-bottom: 0;
   overflow: auto;
 }
@@ -14,11 +17,38 @@
   flex: none;
 }
 
+/* The place, drawn across the top. */
+.port > .picture {
+  /* Not laid over everything, as the chart's own canvas is. */
+  position: static;
+  width: 100%;
+  height: var(--picture);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+}
+
+/* Lower where the screen is, since the page under it needs the room more: low enough on the lowest
+   that a debt can still be settled without scrolling down to it. */
+@media (max-height: 860px) {
+  .modal.port {
+    --picture: 120px;
+  }
+}
+
+@media (max-height: 720px) {
+  .modal.port {
+    --picture: 80px;
+  }
+}
+
 .port .page {
   /* With no room to scroll by itself, on a low screen or with large text, the whole dialog does. */
   flex: 1 0 16rem;
   height: 0;
   overflow: auto;
+  /* Words for a screen reader only are taken out of the page's flow. They are to scroll with it all
+     the same, and not make the dialog scroll after them. */
+  position: relative;
   /* Room for the outline of whatever has the focus. */
   padding: 4px 6px 1.5rem;
   margin-inline: -6px;

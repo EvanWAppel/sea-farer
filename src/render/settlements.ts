@@ -27,27 +27,46 @@ import { scatter } from "./scatter";
  * own, so that a new one moves none of the others.
  */
 
-type P = [number, number];
+export type P = [number, number];
 
 /** A coat, and how far down the paper the thing in it stands: what is lower is nearer, and drawn later. */
-interface Stood {
+export interface Stood {
   coat: Coat;
   depth: number;
 }
 
 /** Lying flat, so under everything that stands. */
-const FLAT = Number.NEGATIVE_INFINITY;
+export const FLAT = Number.NEGATIVE_INFINITY;
 
 /**
- * Draws one part standing at `at`, `s` wide or thereabouts. `out` points from there out to sea. A part
- * that isn't `done` is drawn half built.
+ * Draws one part standing at `at`, `s` wide or thereabouts. `out` points from there out to sea, and
+ * `along` the way the shore runs. A part that isn't `done` is drawn half built.
  */
-type Build = (at: Vec, s: number, done: boolean, roll: Roll, out: Vec, washes: Washes) => Stood[];
+export type Build = (
+  at: Vec,
+  s: number,
+  done: boolean,
+  roll: Roll,
+  out: Vec,
+  washes: Washes,
+  along: Vec,
+) => Stood[];
 
-const mix = (p: P, q: P, t: number): P => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+/** Points on the ground about `at`: so far out to sea, and so far along the shore, in widths. */
+export const lieOf =
+  (at: Vec, s: number, out: Vec, along: Vec) =>
+  (seaward: number, across: number): P => [
+    at.x + (out.x * seaward + along.x * across) * s,
+    at.y + (out.y * seaward + along.y * across) * s,
+  ];
+
+export const mix = (p: P, q: P, t: number): P => [
+  p[0] + (q[0] - p[0]) * t,
+  p[1] + (q[1] - p[1]) * t,
+];
 
 /** Poles, ledgers, a brace and a ladder round something `w` wide and `h` high standing at (x, y). */
-function scaffold(to: Coat, x: number, y: number, w: number, h: number, roll: Roll): void {
+export function scaffold(to: Coat, x: number, y: number, w: number, h: number, roll: Roll): void {
   const [left, right] = [x - w / 2 - h * 0.07, x + w / 2 + h * 0.07];
   const wobble = h * 0.012;
   for (const pole of [left, x - w * 0.08, right])
@@ -75,7 +94,7 @@ function scaffold(to: Coat, x: number, y: number, w: number, h: number, roll: Ro
 }
 
 /** Planks or blocks stacked at (x, y), `w` long. */
-function pile(to: Coat, x: number, y: number, w: number, roll: Roll): void {
+export function pile(to: Coat, x: number, y: number, w: number, roll: Roll): void {
   const high = w * 0.13;
   for (let i = 0; i < 3; i++) {
     const [from, to_] = [x - w / 2 + i * w * 0.07 + roll() * w * 0.05, x + w / 2 - i * w * 0.1];
@@ -96,7 +115,7 @@ function pile(to: Coat, x: number, y: number, w: number, roll: Roll): void {
 }
 
 /** A barrel standing at (x, y). */
-function barrel(to: Coat, x: number, y: number, size: number, roll: Roll): void {
+export function barrel(to: Coat, x: number, y: number, size: number, roll: Roll): void {
   const [w, h] = [size * 0.5, size];
   const staves = shaky(roll, size * 0.03, [
     x - w * 0.8,
@@ -120,7 +139,7 @@ function barrel(to: Coat, x: number, y: number, size: number, roll: Roll): void 
 }
 
 /** A pennant on a pole, flown to the left as the player's is. */
-function pennant(to: Coat, x: number, y: number, size: number): void {
+export function pennant(to: Coat, x: number, y: number, size: number): void {
   trace(to.ink, [x, y, x, y - size]);
   const cloth = [
     x,
@@ -139,7 +158,7 @@ function pennant(to: Coat, x: number, y: number, size: number): void {
 }
 
 /** The corners of a house seen from a little to one side: its gable end, and the long side going back. */
-interface House {
+export interface House {
   /** The gable end at ground level, left and right, and where its walls stop. */
   fl: P;
   fr: P;
@@ -165,7 +184,7 @@ interface Shape {
  * A house standing at (x, y): walls, and a roof with a wash on it. Half built, it is boarded half way
  * up and the rest is posts and rafters.
  */
-function house(
+export function house(
   to: Coat,
   x: number,
   y: number,
@@ -237,7 +256,14 @@ function house(
 }
 
 /** A dark opening in a wall that goes back from `foot` to `far`: so wide, so high, this far along. */
-function opening(to: Coat, foot: P, far: P, along: number, wide: number, high: number): void {
+export function opening(
+  to: Coat,
+  foot: P,
+  far: P,
+  along: number,
+  wide: number,
+  high: number,
+): void {
   const [a, b] = [mix(foot, far, along - wide / 2), mix(foot, far, along + wide / 2)];
   trace(to.solid, [...a, a[0], a[1] - high, b[0], b[1] - high, ...b], true);
 }
@@ -499,12 +525,9 @@ const fort: Build = (at, s, done, roll, _out, washes) => {
   ];
 };
 
-const harbour: Build = (at, s, done, roll, out, washes) => {
+const harbour: Build = (at, s, done, roll, out, washes, along) => {
   const coat = newCoat(washes.wood);
-  const p = (along: number, across: number): P => [
-    at.x + (out.x * along - out.y * across) * s,
-    at.y + (out.y * along + out.x * across) * s,
-  ];
+  const p = lieOf(at, s, out, along);
   const wobble = s * 0.012;
   const half = 0.17;
   const [root, end, head] = [-0.3, 2.3, 1.95];
@@ -609,12 +632,9 @@ const harbour: Build = (at, s, done, roll, out, washes) => {
   ];
 };
 
-const yard: Build = (at, s, done, roll, out, washes) => {
+const yard: Build = (at, s, done, roll, out, washes, along) => {
   const slip = newCoat(washes.wood);
-  const p = (along: number, across: number): P => [
-    at.x + (out.x * along - out.y * across) * s,
-    at.y + (out.y * along + out.x * across) * s,
-  ];
+  const p = lieOf(at, s, out, along);
   const wobble = s * 0.012;
   // Two rails down into the water on sleepers, and no deck.
   const [top, foot] = [-0.5, 1.15];
@@ -712,7 +732,7 @@ const yard: Build = (at, s, done, roll, out, washes) => {
  * Everything a settlement can have, and how each is drawn. A new kind of part needs a line here and a
  * place to stand in `SETTLEMENT.slots`.
  */
-const BUILDS = { storehouse, fort, workshop, harbour, yard, hall } satisfies Record<
+export const BUILDS = { storehouse, fort, workshop, harbour, yard, hall } satisfies Record<
   keyof typeof SETTLEMENT.slots,
   Build
 >;
@@ -720,15 +740,34 @@ export type PartKind = keyof typeof BUILDS;
 export const PART_KINDS = Object.keys(BUILDS) as PartKind[];
 
 /** One thing standing in a settlement, finished or going up. */
-export interface Part {
-  kind: PartKind;
+export interface Part<Kind extends string = PartKind> {
+  kind: Kind;
   done: boolean;
 }
 
-type Land = Pick<Island, "id" | "coast" | "reach">;
+/**
+ * A kind of settlement: how each of its parts is drawn, where each stands, and the numbers its hand
+ * shakes by, so that two kinds on one island are not drawn alike.
+ */
+export interface Kit<Kind extends string> {
+  builds: Readonly<Record<Kind, Build>>;
+  slots: Readonly<Record<Kind, readonly [number, number]>>;
+  salt: number;
+}
+
+/** What stands on an island that is held. */
+export const BUILDINGS_KIT: Kit<PartKind> = { builds: BUILDS, slots: SETTLEMENT.slots, salt: 50 };
+
+/**
+ * The ground a settlement stands on: where a place so far along the shore and so far inland is, in
+ * widths, which way the sea is from there, and which way the shore runs.
+ */
+export type Ground = (along: number, inland: number) => { at: Vec; out: Vec; along: Vec };
+
+export type Land = Pick<Island, "id" | "coast" | "reach">;
 
 /** One building's width on this island. */
-function sizeOn(island: Pick<Island, "reach">): number {
+export function sizeOn(island: Pick<Island, "reach">): number {
   const { share, min, max } = SETTLEMENT.size;
   return Math.min(max, Math.max(min, island.reach * share));
 }
@@ -765,29 +804,70 @@ export function settlementSpot(
   return best;
 }
 
-/** The parts of a settlement about the middle of their island, with the spot they gather at given. */
-function pictureAt(island: Land, parts: readonly Part[], spot: number, washes: Washes): Picture {
+/**
+ * An island's own ground about a spot on its coast, about the middle of the island. The sea is
+ * straight out from the middle of the island, unless the ground is to be `square` to the shore:
+ * then it is whichever way the shore faces just there, which is what something long that lies
+ * along the shore has to go by.
+ */
+export function groundOn(island: Land, spot: number, square = false): Ground {
   const s = sizeOn(island);
   const shore = coastRadius(island, spot);
-  const back = polar(spot, 1);
+  const coast = (angle: number) => polar(angle, coastRadius(island, angle));
+  const facing = (angle: number): Vec => {
+    if (!square) return polar(angle, 1);
+    const half = s / shore / 2;
+    const [a, b] = [coast(angle - half), coast(angle + half)];
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    return { x: (b.y - a.y) / long, y: -(b.x - a.x) / long };
+  };
+  const back = facing(spot);
+  return (along, inland) => {
+    // Along the shore as it bends, not straight off into the sea.
+    const angle = spot + (along * s) / shore;
+    const out = facing(angle);
+    // Inland the way the spot faces, so that the ones behind don't crowd together.
+    const shoreAt = polar(angle, coastRadius(island, angle) - 0.12 * s);
+    return {
+      at: { x: shoreAt.x - back.x * inland * s, y: shoreAt.y - back.y * inland * s },
+      out,
+      along: { x: -out.y, y: out.x },
+    };
+  };
+}
+
+/**
+ * The parts of a settlement on a piece of ground, each `s` wide. `seed` is the island's number, so
+ * that the hand shakes the same way every time.
+ */
+export function pictureOf<Kind extends string>(
+  kit: Kit<Kind>,
+  parts: readonly Part<Kind>[],
+  ground: Ground,
+  s: number,
+  seed: number,
+  washes: Washes,
+): Picture {
+  const kinds = Object.keys(kit.builds) as Kind[];
   const stood: (Stood & { order: number })[] = [];
-  const seen = new Set<PartKind>();
+  const seen = new Set<Kind>();
   for (const { kind, done } of parts) {
     if (seen.has(kind)) continue;
     seen.add(kind);
-    const [along, inland] = SETTLEMENT.slots[kind];
-    // Along the shore as it bends, not straight off into the sea.
-    const angle = spot + (along * s) / shore;
-    const out = polar(angle, 1);
-    // Inland the way the spot faces, so that the ones behind don't crowd together.
-    const shoreAt = polar(angle, coastRadius(island, angle) - 0.12 * s);
-    const at = { x: shoreAt.x - back.x * inland * s, y: shoreAt.y - back.y * inland * s };
-    const order = PART_KINDS.indexOf(kind);
-    const roll = rolls(island.id, 50 + order * 2 + (done ? 0 : 1));
-    for (const one of BUILDS[kind](at, s, done, roll, out, washes)) stood.push({ ...one, order });
+    const [far, inland] = kit.slots[kind];
+    const { at, out, along } = ground(far, inland);
+    const order = kinds.indexOf(kind);
+    const roll = rolls(seed, kit.salt + order * 2 + (done ? 0 : 1));
+    for (const one of kit.builds[kind](at, s, done, roll, out, washes, along))
+      stood.push({ ...one, order });
   }
   stood.sort((a, b) => a.depth - b.depth || a.order - b.order);
   return stood.map((one) => one.coat);
+}
+
+/** The parts of a settlement about the middle of their island, with the spot they gather at given. */
+function pictureAt(island: Land, parts: readonly Part[], spot: number, washes: Washes): Picture {
+  return pictureOf(BUILDINGS_KIT, parts, groundOn(island, spot), sizeOn(island), island.id, washes);
 }
 
 /** The drawing of a settlement, about the middle of its island. */
