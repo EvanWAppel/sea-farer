@@ -47,6 +47,7 @@ import {
   crewKept,
   DAY,
   entries,
+  FLAGSHIP,
   foodAfield,
   foodOwed,
   forSale,
@@ -99,7 +100,7 @@ export function ashore(game: Game, me: Landlord): Command | null {
     (inPort(game) ? mendHere(game) : null) ??
     (depot?.holding ? tendHere(game, me, depot.holding) : null) ??
     (depot && !depot.holding ? atHomeQuay(game, me, depot) : null) ??
-    (inPort(game) ? hireHere(game) : null) ??
+    (inPort(game) ? hireHere(game, me) : null) ??
     (port && buyHere(game, me, port)) ??
     claimHere(game, me)
   );
@@ -131,14 +132,16 @@ function mendHere(game: Game): Command | null {
   return can ? { type: "repair" } : null;
 }
 
-function hireHere(game: Game): Command | null {
+function hireHere(game: Game, { project }: Landlord): Command | null {
   const { ship, coin } = game;
   if (ship.hands >= HULLS[ship.kind].maxHands) return null;
   const wanted = game.holdings.reduce(
     (sum, h) => sum + Math.max(0, handsFor(game, h) - h.garrison),
     0,
   );
-  if (ship.hands >= crewKept(game) + Math.max(2, wanted)) return null;
+  // An island somebody has to be driven off takes everybody there are berths for.
+  const isFight = project?.what === "claim" && project.how === "force";
+  if (!isFight && ship.hands >= crewKept(game) + Math.max(2, wanted)) return null;
   const bill = hireBill(game);
   const can =
     "coin" in bill
@@ -202,7 +205,7 @@ const spaceUnder = (game: Game, share: number, good: Good) =>
 function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null {
   const { hold } = game.ship;
   const needs = owing(game, me.project);
-  const change = changeShip(game) ?? startAtHome(game, me);
+  const change = changeShip(game) ?? sellOld(game, me) ?? startAtHome(game, me);
   if (change) return change;
   // Everything there is goes into the ship it wants for itself first.
   const hull = me.project?.what === "ship" ? null : layDown(game, captainsFor(game, me));
@@ -274,6 +277,26 @@ function changeShip(game: Game): Command | null {
   const cargo = GOOD_IDS.find((g) => g !== "provisions" && ship.hold[g] > 0);
   if (gear && cargo) return { type: "store", good: cargo, amount: ship.hold[cargo] };
   return gear ? { type: "unfit", gear } : { type: "take-ship", which };
+}
+
+/**
+ * Sell what it has outgrown. There are only so many berths at home, and every ship lost at sea leaves
+ * one more skiff in them, until there is nowhere left to build anything better.
+ */
+function sellOld(game: Game, me: Landlord): Command | null {
+  if (!me.want.campaign) return null;
+  const { laidUp, home, ship, captains } = game;
+  const isOld = (l: (typeof laidUp)[number]) =>
+    l.island === home &&
+    l.how === "kept" &&
+    l.ship.kind !== FLAGSHIP &&
+    !isBigger(l.ship, ship) &&
+    l.ship.hands === 0 &&
+    weightOf(l.ship.hold) === 0;
+  // One of them does for the next captain.
+  const wanted = Math.max(0, captainsFor(game, me) - captains.length);
+  if (laidUp.filter(isOld).length <= wanted) return null;
+  return { type: "sell-ship", which: laidUp.findIndex(isOld) };
 }
 
 /** What the workshop at home could be getting on with. */

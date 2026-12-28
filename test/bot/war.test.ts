@@ -8,12 +8,13 @@ import { ashore } from "../../src/bot/quay";
 import { chooseFoe, isOver, type War, wage } from "../../src/bot/war";
 import { REGION } from "../../src/content/holdings";
 import type { PowerId } from "../../src/content/powers";
-import { type Game, obey } from "../../src/sim/game";
+import { type Game, newGame, obey } from "../../src/sim/game";
 import { domainOn, holdingOn } from "../../src/sim/holdings";
+import type { Port } from "../../src/sim/market";
 import { powerOf } from "../../src/sim/powers";
 import { regionOf } from "../../src/sim/regions";
 import { type Domain, type Holding, ticksIn } from "../../src/sim/state";
-import { islandById } from "../../src/sim/world";
+import { type Island, islandById } from "../../src/sim/world";
 import { agreed, atWar, neighbours } from "../helpers/dealings";
 import { anchorBy } from "../helpers/game";
 import { hold, islandsIn } from "../helpers/upkeep";
@@ -199,6 +200,26 @@ describe("an island of its foe's", () => {
       throw new Error("going in circles");
     };
     expect([attacks(9), attacks(16)]).toEqual([false, true]);
+  });
+
+  it("is worth a full crew, which nothing else is", () => {
+    const hires = (how: "force" | "outpost") => {
+      const { game, me, theirs } = crowded();
+      const port = game.world.islands.find((i) => i.id === theirs[1]) as Island;
+      game.world.ports.push({ ...(newGame("treaty").world.ports[0] as Port), island: port.id });
+      anchorBy(game, port);
+      game.ship.hands = 15;
+      me.war = warOn(game, "bureau");
+      me.project = { what: "claim", how, island: theirs[0] as number, needs: {} };
+      for (let i = 0; i < 40; i++) {
+        const order = ashore(game, me);
+        if (!order) return false;
+        if (order.type === "hire") return true;
+        obey(game, order);
+      }
+      throw new Error("going in circles");
+    };
+    expect([hires("force"), hires("outpost")]).toEqual([true, false]);
   });
 
   it("has whoever can be spared left on it as soon as it is taken", () => {

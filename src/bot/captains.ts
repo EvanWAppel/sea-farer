@@ -13,6 +13,7 @@ import { heldIn, landOf, regionOf } from "../sim/regions";
 import type { Ship } from "../sim/sailing";
 import { appetiteOf } from "../sim/stability";
 import { type Captain, type Holding, type Order, ticksIn } from "../sim/state";
+import { FLAGSHIP } from "./outlook";
 
 /** How the empire bot uses captains: on rounds of the islands nearest home, and the odd patrol. */
 
@@ -119,8 +120,10 @@ const wants = ({ captains, holdings }: Game, most: number): boolean =>
 /** Sign on whoever is looking for a ship here, if there is one for them. */
 export function takeOn(game: Game, most: number): Command | null {
   if (!wants(game, most) || !applicantHere(game)) return null;
-  // The best ship is for itself.
-  const which = game.laidUp.findIndex((l) => l.how === "kept" && !isBigger(l.ship, game.ship));
+  // The best ship is for itself, and so is the one that will have to replace it.
+  const which = game.laidUp.findIndex(
+    (l) => l.how === "kept" && !isBigger(l.ship, game.ship) && l.ship.kind !== FLAGSHIP,
+  );
   if (which < 0 || barToHire({ ...game, coin: game.coin - RESERVE }, which)) return null;
   return { type: "hire-captain", which };
 }
@@ -131,7 +134,8 @@ export const isBigger = (a: Pick<Ship, "kind">, b: Pick<Ship, "kind">): boolean 
 
 /** Build something small for the next one to sail. */
 export function layDown(game: Game, most: number): Command | null {
-  const spare = game.captains.length + game.laidUp.length < most;
+  const theirs = game.laidUp.filter((l) => l.ship.kind !== FLAGSHIP);
+  const spare = game.captains.length + theirs.length < most;
   if (!spare || !wants(game, most) || !atHome(game) || barToBuild(game, "skiff")) return null;
   return { type: "build-ship", hull: "skiff" };
 }
