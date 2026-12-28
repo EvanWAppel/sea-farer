@@ -63,7 +63,9 @@ test("an office at work, and the one at home", async ({ page }) => {
   Object.assign(game.hub, { stage: "settled", answer: "keep", settled: game.tick });
   anchorHome(game);
   await open(page, game);
-  // What came of the hub is read first.
+  // What came of the hub is read first, and a press just as it comes up counts for nothing.
+  await expect(page.getByRole("button", { name: "Sail on" })).toBeVisible();
+  await page.waitForTimeout(450);
   await page.getByRole("button", { name: "Sail on" }).click();
   await page.keyboard.press("KeyT");
   const empire = empireOf(page);
