@@ -257,7 +257,7 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Rejected:** the same ladder on every island you hold, which is more to build and to balance against stability and supply; pictures of what exists already, with no new rules; showing the settlement on the chart only, or in the harbour screen only.
 **Why:** Evan wants the player to see a settlement being built up. A ladder at home gives the goods from home's sites somewhere to go before there is an empire to spend them on.
 
-## D-065 · 2026-12-27 · The order of the levels, and no buildings at home *(drafted, awaiting Evan's confirmation)*
+## D-065 · 2026-12-27 · The order of the levels, and no buildings at home *(drafted 2026-12-27, confirmed by Evan 2026-12-28)*
 **Chose:** Landing, Jetty (richer sites), Harbour (market), Port (second bench), Great Port (shipyard and third bench), with home's sites a little richer at every level. Home doesn't take the six buildings of a holding.
 **Rejected:** letting home take the six buildings as well, which is what the option Evan picked said. Home's stores are unlimited and it is never raided or neglected, so the storehouse, fort, harbour, workshop and meeting hall would do nothing there; only the shipyard would, and the last level brings it.
 **Why:** five buildings that cost goods and change nothing would be a trap. The order puts the cheapest help first and the shipyard last, so the big hulls still come late. Evan chose the four things the levels bring; which level brings which is Claude's draft.
@@ -267,18 +267,18 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Rejected:** crude throughout, which drops the straight-face pillar; a crude narrator with every character left as written; mild language, or crude without swearing; references to real writers, which would break PRD §10; crude names printed on the chart, or for people and ships only; rewriting every content file at once, before Evan has seen a sample.
 **Why:** Evan wants the content in the crude, colloquial side of his own voice. Keeping the officials stiff costs nothing already written for the Bureau and gives the swearing something to push against. It does mean a public repository, and later a public address, with the language in full; Evan chose that knowing where it would be shown. Text written on other branches in the old tone has to be brought over (T-V06).
 
-## D-067 · 2026-12-27 · A new boat waits clear of home's sites *(drafted, awaiting Evan's confirmation)*
+## D-067 · 2026-12-27 · A new boat waits clear of home's sites *(drafted 2026-12-27, confirmed by Evan 2026-12-28)*
 **Chose:** a boat put beside an island, at the start of a game or after losing a ship, is moored on a side with no place to work in reach, leaning downwind if it can. A new game opens on the home card, and the sites are a short sail round the player's own coast.
 **Rejected:** leaving the berth where the wind put it, which opened about half of all planets beside a home site, with the brief card in place of the home card; opening every game beside the timber stand, so the first load takes no sailing at all.
 **Why:** every game should open the same way, and the opening hint has to be true on every planet. Starting beside the timber would be the fastest start there is, and it would make the home card something a new player has to go looking for. Evan asked for a start that needs no leaving home, which both give.
 
 
-## D-068 · 2026-12-27 · A richer home site is a bigger one, and home's market trades with the hold *(drafted, awaiting Evan's confirmation)*
+## D-068 · 2026-12-27 · A richer home site is a bigger one, and home's market trades with the hold *(drafted 2026-12-27, confirmed by Evan 2026-12-28)*
 **Chose:** a level makes each of home's five sites hold more by the level's number (1.5 at the jetty, 2.5 at the great port), the shoal included. What grows back in a day rises by the same number, since a site recovers a share of what it holds; filling from bare still takes the same days. Home's market, from the third level, buys and sells against the ship's hold as a free port's does, and home is never listed among the ports.
 **Rejected:** raising the rate of recovery as well, which would multiply the two (over six times the goods a day at the top); a market that trades straight out of home's stores, which would turn the unlimited stores into unlimited money; making home a free port, which would let it be claimed, assaulted and counted by the powers.
 **Why:** one number a level is easier to tune and to explain than two that multiply. Trading from the hold keeps a cargo's size as the limit on a trade, as it is everywhere else.
 
-## D-069 · 2026-12-27 · What the rules review changed *(drafted, awaiting Evan's confirmation)*
+## D-069 · 2026-12-27 · What the rules review changed *(drafted 2026-12-27, confirmed by Evan 2026-12-28)*
 **Chose:** three changes from the review of the rules (T-H20). Home's market trades no salvage and no glow. An old save's islands that the player holds keep exactly the sites they had; every other island gains its new ones. A crew name is never the chart name of another place on the same planet.
 **Rejected:** a market at home with a free port's full stock, which let all five levels be built without leaving the anchorage, since the last two need salvage and glow; giving held islands their new sites too, which cut the share of an island that is garden and left outposts in old saves hungry on the day they were opened; leaving the names to chance, which gave about one planet in ten an island whose crew name was another island's chart name.
 **Why:** PRD §5 says of home that "volume, salvage and glow are elsewhere", and the harbour's later levels are meant to send the player out. Opening a save should never cost the player something they had built. A name in the log has to point at one island.

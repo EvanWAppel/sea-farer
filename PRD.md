@@ -156,7 +156,7 @@ is what opens up fighting, and winning fights is what opens up territory.
 
 ### The home harbour
 Home is a settlement, and it grows. It climbs five levels, each paid for in goods and game days like
-any building. Names are for Evan's edit; the order and the costs are *start values* (drafted, D-065).
+any building. Names are for Evan's edit; the order and the costs are *start values* (D-065).
 
 | Level | Working name | What it adds |
 |---|---|---|
@@ -170,7 +170,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   with the settlement.
 - Home doesn't take the six buildings that an island you hold can. Its stores are already unlimited,
   and it is never raided or neglected, so only the shipyard would do anything there. The levels stand
-  in for them (drafted, D-065).
+  in for them (D-065).
 - **You can see it** (§12). Home is drawn at its level, and every building on an island you hold is
   drawn on that island.
 
