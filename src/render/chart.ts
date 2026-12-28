@@ -1,6 +1,7 @@
 import type { PowerId } from "../content/powers";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
+import { VIEW } from "../content/view";
 import { currentAt, windAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
@@ -26,7 +27,7 @@ import { drawSeals, type Marked } from "./signs";
 import { drawThemePictures, landOf, washesIn } from "./themes";
 
 /** Below this zoom the chart names regions; above it, islands. */
-const NAMES_ZOOM = 0.16;
+const NAMES_ZOOM = VIEW.zoom.regions;
 
 interface IslandArt {
   island: Island;

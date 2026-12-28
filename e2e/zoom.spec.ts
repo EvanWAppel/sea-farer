@@ -613,3 +613,23 @@ test("an island pointed out is shown on the whole chart, for as long as that is 
   await expect(button(page, "Chart")).toBeVisible();
   await expect(page.locator(".notices")).toBeVisible();
 });
+
+test("the legend is up whenever the chart is of regions, not only at the whole disc", async ({
+  page,
+}) => {
+  test.slow();
+  await atHome(page);
+  const legend = page.getByRole("region", { name: "Whose is whose" });
+  await expect(legend).toBeHidden();
+
+  // Out to where regions are named, and no further: well short of the whole disc.
+  const { regions } = VIEW.zoom;
+  await wheel(page, MIDDLE, 60, (v) => v.zoom < regions * 0.95);
+  const out = (await seen(page)) as Seen;
+  expect(out.zoom).toBeGreaterThan(WHOLE * 1.2);
+  await expect(legend).toBeVisible();
+  await expect(button(page, "Close chart")).toBeHidden();
+
+  await wheel(page, MIDDLE, -60, (v) => v.zoom > regions * 1.1);
+  await expect(legend).toBeHidden();
+});

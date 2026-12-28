@@ -31,6 +31,8 @@ interface Props {
   /** For the cards at the top, which take each other's place. */
   settling: Settling;
   chartOpen: boolean;
+  /** Whether the chart is of regions and who holds them, which the legend explains. */
+  legend: boolean;
   /** Where the zoom has got to: all the way in, all the way out, or close enough to be the ship's. */
   zoomed: { in: boolean; out: boolean; close: boolean };
   onChart: () => void;
@@ -59,7 +61,7 @@ function wordsUpTo(degrees: number, noSail: number): string {
 }
 
 export function Hud(props: Props) {
-  const { session, chartOpen, zoomed } = props;
+  const { session, chartOpen, legend, zoomed } = props;
   const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
@@ -210,7 +212,7 @@ export function Hud(props: Props) {
 
       <footer>
         <div class="low">
-          {chartOpen && <Legend captains={game.captains.length > 0} />}
+          {legend && <Legend captains={game.captains.length > 0} />}
           <div class="card helm">
             <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
               <title>Compass</title>

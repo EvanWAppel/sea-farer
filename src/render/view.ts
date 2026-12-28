@@ -40,6 +40,11 @@ export function isWhole(view: View): boolean {
   return view.back !== null || view.zoom <= least(view);
 }
 
+/** Whether the chart is far enough out to be of regions and who holds them, which the legend explains. */
+export function namesRegions(view: View): boolean {
+  return zoomOf(view) < VIEW.zoom.regions;
+}
+
 /** Whether the view is close enough in to be the ship's, and not the player's to move. */
 export function isClose(view: View): boolean {
   return zoomOf(view) >= VIEW.zoom.free;

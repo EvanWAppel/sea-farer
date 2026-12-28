@@ -9,6 +9,7 @@ import {
   dragBy,
   isClose,
   isWhole,
+  namesRegions,
   openWhole,
   pass,
   reach,
@@ -381,5 +382,17 @@ describe("before the screen is laid out", () => {
     Object.assign(view, SCREEN);
     settle(view);
     expect(cameraOf(view, ship)).toEqual({ x: 0, y: 0, zoom: WHOLE, ...SCREEN });
+  });
+});
+
+describe("the chart of regions", () => {
+  it("is what is drawn from a little above the whole disc outward, and the legend goes with it", () => {
+    const { regions } = VIEW.zoom;
+    expect(regions).toBeGreaterThan(WHOLE);
+    expect(regions).toBeLessThan(DRAWING.zoom.from);
+    expect(namesRegions(viewAt(WHOLE, ship))).toBe(true);
+    expect(namesRegions(viewAt(regions * 0.99, ship))).toBe(true);
+    expect(namesRegions(viewAt(regions, ship))).toBe(false);
+    expect(namesRegions(viewAt(start, ship))).toBe(false);
   });
 });

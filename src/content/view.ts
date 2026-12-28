@@ -10,6 +10,11 @@ export const VIEW = {
      * `DRAWING.zoom.full`, or no drawing could be looked at from anywhere but beside it.
      */
     free: 0.5,
+    /**
+     * Further out than this the chart names regions and shows whose they are, and the legend is up.
+     * Closer in it names islands.
+     */
+    regions: 0.16,
   },
   /** The whole disc is fitted to this much more than its own radius, which leaves space round it. */
   margin: 1.07,

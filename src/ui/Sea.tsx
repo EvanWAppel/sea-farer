@@ -13,6 +13,7 @@ import { VIEW } from "../content/view";
 import {
   isClose,
   isWhole,
+  namesRegions,
   newView,
   openWhole,
   toggleWhole,
@@ -328,6 +329,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
             session={session}
             settling={settling}
             chartOpen={isWhole(view.current)}
+            legend={namesRegions(view.current)}
             zoomed={{
               in: zoomOf(view.current) >= VIEW.zoom.max,
               out: isWhole(view.current),
