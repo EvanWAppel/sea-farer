@@ -225,7 +225,7 @@ function chase(game: Game, me: Hunter, likes = LIKES): Command[] | null {
 function wander(game: Game, me: Hunter): Command[] {
   const { ship, world } = game;
   const here = regionAt(world, ship).id;
-  if (!me.searched.includes(here) && dist(world.regions[here] as Vec, ship) < 700)
+  if (!me.searched.includes(here) && isInMiddle(game, world.regions[here] as Vec))
     me.searched.push(here);
   const open = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
   if (open.every((r) => me.searched.includes(r.id))) me.searched = [here];
@@ -233,4 +233,14 @@ function wander(game: Game, me: Hunter): Command[] {
     .filter((r) => !me.searched.includes(r.id))
     .sort((a, b) => dist(a, ship) - dist(b, ship))[0] as Vec;
   return sailToward(game, next);
+}
+
+/** Whether it has got to the middle of a region, or to whatever land there is on top of that. */
+function isInMiddle({ ship, world }: Game, middle: Vec): boolean {
+  if (dist(middle, ship) < 700) return true;
+  return world.islands.some(
+    (i) =>
+      dist(i, middle) < coastRadius(i, Math.atan2(middle.y - i.y, middle.x - i.x)) &&
+      dist(i, ship) < i.reach + 400,
+  );
 }

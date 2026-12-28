@@ -146,6 +146,13 @@ function coastOf(shares: readonly number[], reach: number): number[] {
   });
 }
 
+/** The same drawing, with its beginning in this direction, as near as its points allow. */
+function turned(shares: readonly number[], to: number): number[] {
+  const n = shares.length;
+  const by = Math.round((to / TAU) * n);
+  return shares.map((_, i) => shares[(((i - by) % n) + n) % n] as number);
+}
+
 /** Give an island another coast, and move whatever there is to work on it to where the coast is now. */
 function shape(land: Land, island: Island, shares: readonly number[], reach = island.reach): void {
   island.coast = coastOf(shares, reach);
@@ -177,7 +184,7 @@ function raise(rng: Rng, land: Land, id: LandmarkId, used: Set<number>): number 
     for (const { what, to } of moved) move(land, what, to);
     move(land, island, at);
     island.name = name;
-    shape(land, island, coast, at.reach);
+    shape(land, island, turned(coast, Math.atan2(-at.y, -at.x)), at.reach);
     return island.id;
   }
   throw new Error(`there is no room on this planet for ${name}`);

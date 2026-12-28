@@ -1,7 +1,7 @@
 import { HULLS } from "../content/hulls";
-import { HELM, RIM } from "../content/tuning";
+import { DISC, HELM, RIM } from "../content/tuning";
 import { currentAt } from "./fields";
-import { dist, TAU, type Vec, wrap } from "./geometry";
+import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { anchorOf, handlingAt, handlingOf } from "./handling";
 import { going, windIn } from "./relics";
 import { canAnchor, type Handling, type Rudder, type Sail, type Ship, sailPower } from "./sailing";
@@ -55,8 +55,16 @@ function clearAhead(near: readonly Island[], from: Vec, heading: number, far: nu
   return 1;
 }
 
+interface Course {
+  heading: number;
+  /** Units a second gained on the place, */
+  gain: number;
+  /** and through the water. */
+  speed: number;
+}
+
 /** Every heading the sails can stand, or an engine push along, with how fast each one gains on a place, starting from `from`. */
-function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: number }[] {
+function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const { ship, world, time, how, leads } = sailor;
   const wind = windIn(world, from, time);
   const isLed = leads && going(world, "bellows", from) !== null;
@@ -66,14 +74,14 @@ function gains(sailor: Sailor, from: Vec, to: Vec): { heading: number; gain: num
   const uy = (to.y - from.y) / away;
   const top = HULLS[ship.kind].speed;
 
-  const courses: { heading: number; gain: number }[] = [];
+  const courses: Course[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
     const power = isLed ? 1 : sailPower(heading - wind.to - Math.PI, how.noSail);
     const speed = top * Math.max(power * wind.strength * how.speed, how.thrust);
     if (speed === 0) continue;
     const gain =
       ux * (hx * speed + current.x * how.current) + uy * (hy * speed + current.y * how.current);
-    courses.push({ heading, gain });
+    courses.push({ heading, gain, speed });
   }
   return courses;
 }
@@ -111,11 +119,121 @@ export function edgeRisk(game: Game): EdgeRisk {
   return canReturn(game, soon) && canHold(soon) ? "none" : "near";
 }
 
+/** Land this far across can't be got round by looking a little way ahead. The hub is, and continents. */
+const LARGE = 800;
+/** How far off its capes to go round it. All channels are twice as wide. */
+const OFFING = 160;
+/** How far to either side, in radians, a cape counts. */
+const CAPE = 0.15;
+/** How far ahead along the way round to steer for. */
+const STRIDE = 800;
+/** How far round to go between looks at the wind, in radians, when working out how long a side takes. */
+const LEG = 0.6;
+/**
+ * On the way round it looks no farther ahead than this, or beating along a coast every tack would seem
+ * to end on land. Beside large land it leaves alone any course with less than this share of the speed
+ * of the fastest one, or it would lie there with its bow nearly in the wind.
+ */
+const ROUNDING = { look: 400, drive: 0.3 };
+/** How much quicker the other side has to be, as a share, to be worth turning right round for. */
+const LOYAL = 0.3;
+/** Slower than this, in units a second, counts as not getting anywhere. */
+const CRAWL = 4;
+/** Farther out than this share of the disc, a ship that has to tack is soon over the rim. */
+const BRINK = 0.84;
+
+/** Whether a place is on this island. There is no way round to that. */
+const isAshore = (island: Island, at: Vec) =>
+  dist(at, island) < coastRadius(island, Math.atan2(at.y - island.y, at.x - island.x));
+
+/** Whether the coast of this island is in the way, in a straight line. */
+function isBehind(island: Island, from: Vec, to: Vec): boolean {
+  const away = dist(from, to);
+  const ux = (to.x - from.x) / away;
+  const uy = (to.y - from.y) / away;
+  // Along the line: how far to where it is nearest the middle, and half of what is within reach.
+  const middle = (island.x - from.x) * ux + (island.y - from.y) * uy;
+  const off = Math.abs((island.x - from.x) * uy - (island.y - from.y) * ux);
+  if (off >= island.reach) return false;
+  const half = Math.sqrt(island.reach ** 2 - off ** 2);
+  const end = Math.min(away, middle + half);
+  for (let d = Math.max(0, middle - half); d < end; d += LOOK_STEP) {
+    const x = from.x + ux * d - island.x;
+    const y = from.y + uy * d - island.y;
+    if (Math.hypot(x, y) < coastRadius(island, Math.atan2(y, x))) return true;
+  }
+  return false;
+}
+
+/** A place on the way round an island, in this direction from its middle. */
+function offCoast(island: Island, angle: number): Vec {
+  let out = 0;
+  for (const by of [-1, -0.5, 0, 0.5, 1])
+    out = Math.max(out, coastRadius(island, angle + by * CAPE));
+  const step = polar(angle, out + OFFING);
+  return { x: island.x + step.x, y: island.y + step.y };
+}
+
+const best = (courses: readonly Course[]) => courses.reduce((n, c) => Math.max(n, c.gain), 0);
+
+/**
+ * About how many seconds it takes along this arc round an island, with the wind there will be by
+ * then: they know their weather. By the rim it takes for ever.
+ */
+function secondsRound(sailor: Sailor, island: Island, here: number, by: number): number {
+  const legs = Math.max(1, Math.ceil(Math.abs(by) / LEG));
+  const at = (leg: number) => offCoast(island, here + (by * leg) / legs);
+  let seconds = 0;
+  for (let leg = 0; leg < legs; leg++) {
+    const [from, to] = [at(leg), at(leg + 1)];
+    const isSafe = Math.hypot(to.x, to.y) < DISC.radius * BRINK;
+    const pace = isSafe ? best(gains({ ...sailor, time: sailor.time + seconds }, from, to)) : 0;
+    seconds += dist(from, to) / Math.max(CRAWL, pace);
+  }
+  return seconds;
+}
+
+/** The next place to steer for on the way round an island, by the side that is quicker from here. */
+function wayRound(sailor: Sailor, island: Island, to: Vec): Vec {
+  const { ship } = sailor;
+  const off = island.reach + OFFING;
+  const here = Math.atan2(ship.y - island.y, ship.x - island.x);
+  const there = Math.atan2(to.y - island.y, to.x - island.x);
+  const left = (((there - here) % TAU) + TAU) % TAU;
+  // Whichever side it is already pointing along has a head start, or it would go to and fro.
+  const headway = Math.sin(ship.heading - here);
+  const seconds = (by: number) =>
+    secondsRound(sailor, island, here, by) * (1 - LOYAL * headway * Math.sign(by));
+  const by = seconds(left) < seconds(left - TAU) ? left : left - TAU;
+  // From out at sea, to where the way round is a tangent. From close by, a stretch along it.
+  const tangent = Math.acos(Math.min(1, off / Math.max(off, dist(ship, island))));
+  const ahead = Math.min(Math.abs(by), Math.max(tangent, STRIDE / off));
+  return offCoast(island, here + ahead * Math.sign(by));
+}
+
+/** Where to steer for to get to a place: the place itself, unless there is large land in the way. */
+function toward(sailor: Sailor, large: readonly Island[], to: Vec): Vec {
+  const { ship } = sailor;
+  let first: Island | null = null;
+  for (const island of large) {
+    if (!isBehind(island, ship, to)) continue;
+    if (!first || dist(ship, island) < dist(ship, first)) first = island;
+  }
+  return first && !isAshore(first, to) ? wayRound(sailor, first, to) : to;
+}
+
 /** The heading that gains on a place fastest, given the wind, the current and the land. */
-export function courseTo(sailor: Sailor, to: Vec): number {
+export function courseTo(sailor: Sailor, place: Vec): number {
   const { ship, world } = sailor;
-  const far = Math.min(LOOK, Math.max(LOOK_STEP, dist(ship, to)));
-  const courses = gains(sailor, ship, to);
+  const large = world.islands.filter((i) => i.reach >= LARGE);
+  const to = toward(sailor, large, place);
+  const isRounding = to !== place;
+  const far = Math.min(isRounding ? ROUNDING.look : LOOK, Math.max(LOOK_STEP, dist(ship, to)));
+  let courses = gains(sailor, ship, to);
+  if (isRounding || large.some((i) => dist(i, ship) < i.reach + STRIDE)) {
+    const fastest = courses.reduce((n, c) => Math.max(n, c.speed), 0);
+    courses = courses.filter((c) => c.speed >= fastest * ROUNDING.drive);
+  }
   for (const c of courses) c.gain -= Math.abs(wrap(c.heading - ship.heading)) * FICKLE;
 
   // Looking for land is the slow part, and it can only make a course worse. So take the most
