@@ -1,0 +1,136 @@
+/* The games kept, beside what begins another, or above it where there isn't the width. */
+.title .choices {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.title [role="alert"],
+.title [role="status"] {
+  max-width: 44rem;
+  padding: 0.4rem 0.8rem;
+  background: var(--paper);
+  border-radius: 3px;
+}
+
+.title [role="status"]:empty {
+  display: none;
+}
+
+.title .continue small {
+  display: block;
+}
+
+.title .begin {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  max-width: 18rem;
+}
+
+.title .games {
+  flex: 1 1 32rem;
+  max-width: 44rem;
+  min-width: 0;
+  padding: 0.6rem 1rem;
+  text-align: left;
+  background: rgb(243 233 208 / 93%);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+}
+
+/* Beside the games it needs something behind it, out where the planet ends. */
+.title .games + .begin {
+  padding: 0.9rem 1rem;
+  background: rgb(243 233 208 / 93%);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+}
+
+.games h2 {
+  font-size: 1.1rem;
+}
+
+.games ul {
+  list-style: none;
+  padding: 0;
+}
+
+.games li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-top: 1px solid rgb(43 58 66 / 30%);
+}
+
+.games .number {
+  width: 3.6rem;
+}
+
+.games .about {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.games h3 {
+  font-size: 1.05rem;
+  font-style: italic;
+}
+
+.games .about p {
+  font-size: 0.9rem;
+}
+
+.games .main,
+.games .more,
+.games .ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.games .more,
+.games .ask {
+  flex-basis: 100%;
+}
+
+.games .ask {
+  border: 0;
+  padding: 0;
+}
+
+.games .ask legend {
+  padding: 0 0 0.4rem;
+  font-weight: 700;
+}
+
+.games li .file {
+  padding: 0.35rem 0.3rem;
+}
+
+.games li button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* With games to show, the name of this one takes up less of the page. */
+.title:has(.games) {
+  gap: 0.6rem;
+  padding-block: 1rem;
+}
+
+.title:has(.games) h1 {
+  font-size: 2.8rem;
+  line-height: 1.1;
+}
+
+.title:has(.games) .tagline {
+  max-width: none;
+}

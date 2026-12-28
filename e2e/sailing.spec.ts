@@ -88,16 +88,15 @@ test("pausing stops the world", async ({ page }) => {
   await expect.poll(() => read(page, "speed")).toBeGreaterThan(speed);
 });
 
-test("a game survives closing the page, and asks before being replaced", async ({ page }) => {
+test("a game survives closing the page, and isn't in the way of a new one", async ({ page }) => {
   await setSail(page, "Ladle Pending");
   await page.keyboard.press("KeyW");
   await expect.poll(() => read(page, "speed")).toBeGreaterThan(0.5);
   const heading = await read(page, "heading");
   await page.reload();
-  await page.getByRole("button", { name: "New planet" }).click();
-  await expect(page.getByText("This replaces your saved game.")).toBeVisible();
-  await page.getByRole("button", { name: "Keep it" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await setSail(page, "Tilt Again");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play: “Ladle Pending”" }).click();
   await expect(page.getByTestId("status")).toHaveText("Half sail");
   expect(Math.abs((await read(page, "heading")) - heading)).toBeLessThan(3);
   await page.keyboard.press("Escape");
@@ -127,37 +126,6 @@ test("an old tab can't overwrite newer progress", async ({ page, context }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alert")).toContainText("another tab");
   expect(await savedTick(page)).toBe(progress);
-});
-
-test("nothing replaces a saved game by accident", async ({ page }) => {
-  await setSail(page, "My Campaign");
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Save and leave" }).click();
-  const saved = () => page.evaluate(() => localStorage.getItem("sea-farer:save") ?? "");
-  const before = await saved();
-
-  // A double-click must not answer the question it brings up.
-  await page.getByRole("button", { name: "New planet" }).dblclick();
-  await expect(page.getByText("This replaces your saved game.")).toBeVisible();
-  await page.getByRole("button", { name: "Keep it" }).click();
-  // From the keyboard, the safe answer is the one that's ready.
-  await page.getByLabel("Planet name").press("Enter");
-  await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
-
-  const other = {
-    name: "o.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(writeSave(newGame("Other"))),
-  };
-  await page.getByLabel("Open a save file").setInputFiles(other);
-  await expect(page.getByText("This replaces your saved game.")).toBeVisible();
-  expect(await saved()).toBe(before);
-  await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "Replace it" }).click();
-  await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Other");
 });
 
 test("the menu stops the world and takes the keyboard", async ({ page }) => {
@@ -205,8 +173,6 @@ test("a save can be exported and opened again, and a wrong file is refused", asy
   await open.setInputFiles(wrong);
   await expect(page.getByRole("alert")).toHaveText("That file isn't a Sea Farer save.");
   await open.setInputFiles(file);
-  await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "Replace it" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog")).toContainText("Trivet Proper");
 });

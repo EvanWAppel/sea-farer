@@ -141,8 +141,9 @@ function addEvents(old: unknown): unknown {
 
 export class SaveError extends Error {}
 
-export function writeSave(game: Game): string {
-  return JSON.stringify({ app: APP, version: SAVE_VERSION, game });
+/** The whole of a save. `played` is when, for whoever keeps it: it is no part of the game. */
+export function writeSave(game: Game, played?: number): string {
+  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, game });
 }
 
 /** Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. */
