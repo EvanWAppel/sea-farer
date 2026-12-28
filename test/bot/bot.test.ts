@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { play } from "../../src/bot/bot";
+import { newBot, play, think } from "../../src/bot/bot";
+import { newGame } from "../../src/sim/game";
 
 // `pnpm bot` measures balance over many planets. These only prove that the milestone can be played
 // from an empty hold to an armed skiff, by the same orders a player gives.
@@ -27,4 +28,32 @@ describe("a whole M3 game", () => {
     expect(won).toBeGreaterThanOrEqual(3);
     expect(bigger).toBeGreaterThanOrEqual(1);
   }, 180_000);
+});
+
+describe("after losing a ship", () => {
+  it("doesn't go back to look at what it was lost on the way to", () => {
+    const game = newGame("campaign-1");
+    for (const land of game.world.islands) land.seen = false;
+    const bot = newBot(["muskets"]);
+    think(game, bot);
+    const first = bot.goal;
+    expect(first?.for).toBe("look");
+    think(game, bot);
+    expect(bot.goal).toBe(first);
+    game.losses++;
+    think(game, bot);
+    expect(bot.goal).toMatchObject({ for: "look" });
+    expect(bot.goal?.at).not.toEqual(first?.at);
+  });
+
+  it("doesn't go round an island that has already cost it one", () => {
+    const game = newGame("campaign-1");
+    const bot = newBot(["muskets"]);
+    const [island] = game.world.islands.filter((i) => i.id !== game.home);
+    const { id, x, y } = island as { id: number; x: number; y: number };
+    bot.goal = { for: "look", at: { x, y }, near: 200, island: id };
+    game.losses++;
+    think(game, bot);
+    expect(bot.visited).toContain(id);
+  });
 });

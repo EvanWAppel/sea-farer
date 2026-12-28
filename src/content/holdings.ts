@@ -139,7 +139,7 @@ export interface Building {
 /** What an office costs once it stands. */
 export const OFFICE = {
   /** Coin a day that each island there sends while it is open, as long as anybody on it is working. */
-  dues: 4,
+  dues: 6,
   /**
    * Coin a day while it is open, out of what they send first. It opens with a day's pay in hand for it
    * and for all the others.

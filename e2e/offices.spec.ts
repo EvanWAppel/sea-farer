@@ -63,6 +63,8 @@ test("an office at work, and the one at home", async ({ page }) => {
   Object.assign(game.hub, { stage: "settled", answer: "keep", settled: game.tick });
   anchorHome(game);
   await open(page, game);
+  // What came of the hub is read first.
+  await page.getByRole("button", { name: "Sail on" }).click();
   await page.keyboard.press("KeyT");
   const empire = empireOf(page);
   await expect(empire).toContainText(

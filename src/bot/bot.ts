@@ -27,6 +27,8 @@ export interface Bot {
   /** Islands and regions already looked over. */
   visited: number[];
   searched: number[];
+  /** Ships lost, as far as it has noticed. */
+  losses: number;
   /** What it does with itself once the plan is made, if it is to go on. */
   hunter: Hunter | null;
 }
@@ -34,7 +36,7 @@ export interface Bot {
 type Goal = { at: Vec } & (
   | { for: "site"; site: number }
   | { for: "home" }
-  | { for: "look"; near: number }
+  | { for: "look"; near: number; island?: number; region?: number }
 );
 
 export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
@@ -43,6 +45,7 @@ export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
   goal: null,
   visited: [],
   searched: [],
+  losses: 0,
   hunter: null,
 });
 
@@ -173,14 +176,14 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   );
   if (island) {
     const angle = Math.atan2(ship.y - island.y, ship.x - island.x);
-    return { for: "look", at: offCoast(game, island.id, angle), near: 200 };
+    return { for: "look", at: offCoast(game, island.id, angle), near: 200, island: island.id };
   }
   // Nothing left in sight. The regions are on the chart from the start, so try the nearest new one.
   const region = nearest(
     world.regions.filter((r) => r.ring !== "hub" && safe(r) && !bot.searched.includes(r.id)),
     ship,
   );
-  return region ? { for: "look", at: region, near: 690 } : goHome(game);
+  return region ? { for: "look", at: region, near: 690, region: region.id } : goHome(game);
 }
 
 function inHarbour(game: Game, bot: Bot): Command[] | null {
@@ -203,7 +206,18 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
   return null;
 }
 
+/** Whatever it was only going to look at when it lost the ship isn't worth another. */
+function thinkAgain(game: Game, bot: Bot): void {
+  const { goal } = bot;
+  bot.losses = game.losses;
+  bot.goal = null;
+  if (goal?.for !== "look") return;
+  if (goal.island !== undefined) bot.visited.push(goal.island);
+  if (goal.region !== undefined) bot.searched.push(goal.region);
+}
+
 export function think(game: Game, bot: Bot): Command[] {
+  if (game.losses > bot.losses) thinkAgain(game, bot);
   if (game.tale) return [walkOn(game.tale.id)];
   const armed = isFitted(game, "muskets");
   const urgent = deal(game, armed) ?? flee(game, armed);
