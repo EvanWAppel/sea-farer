@@ -154,7 +154,7 @@ test("a passenger's island offers the anchor, and the passenger leaves", async (
   await open(page, game);
   await expect(page.getByRole("region", { name: "A passenger" })).toContainText(island.name);
   await page.getByRole("button", { name: "Anchor here (E)" }).click();
-  await expect(page.getByRole("status")).toContainText("does not thank you");
+  await expect(page.getByRole("status")).toContainText("doesn't thank you");
   await expect(page.getByTestId("trades")).toBeHidden();
 });
 

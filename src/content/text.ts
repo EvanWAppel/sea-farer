@@ -1,4 +1,7 @@
-/** Everything the game says. Drafted by Claude for Evan's edit (T-208). */
+/**
+ * Everything the game says. Drafted by Claude for Evan's edit (T-208); the log's lines are in the
+ * crew's voice (D-066), and the working parts are left plain.
+ */
 
 export const TITLE = {
   name: "Sea Farer",
@@ -56,12 +59,12 @@ export const SHIP = {
   crew: "Crew",
   coin: (n: number) => `${n} coin`,
   short: "short-handed",
-  shortAbout: (needs: number) => `It wants ${needs} hands to sail as it should.`,
+  shortAbout: (needs: number) => `It wants ${needs} hands to sail worth a damn.`,
   hands: (n: number) => (n === 1 ? "one hand" : `${n} hands`),
   food: "Food",
   foodFor: (days: number) =>
     days < 1 ? "under a day" : days < 2 ? "about a day" : `about ${Math.floor(days)} days`,
-  hungry: "None. Everyone is slow about it.",
+  hungry: "None. Everyone's slow, and pissy about it.",
   muskets: (n: number) => `${n} muskets`,
   armed: "armed",
   patch: "Patch it",
@@ -100,8 +103,8 @@ export const SITE = {
   work: "Get to work",
   stop: "Stop work",
   home: "Home port",
-  homeAbout: "It is where you left it.",
-  portAbout: "It has a harbour, a price for most things, and an opinion of your boat.",
+  homeAbout: "It's where you left it. Nobody else wanted it.",
+  portAbout: "It has a harbour, a price for most things, and a shitty opinion of your boat.",
   arrive: (trade: string) => `${trade}: this is the place.`,
   ashore: "Go ashore",
 } as const;
@@ -116,7 +119,7 @@ export const TRADE = {
 
 export const PORT = {
   title: "Home port",
-  waits: "The world waits while you are ashore.",
+  waits: "The world waits while you're ashore. Nice of it.",
   goods: "Goods",
   aboard: "Aboard",
   stores: "Stores",
@@ -125,7 +128,7 @@ export const PORT = {
   take: "Aboard",
   one: "1",
   all: "All",
-  noGoods: "Nothing in the hold or the stores. The shelves are keen.",
+  noGoods: "Nothing in the hold or the stores. Bare-ass shelves.",
   workshop: "Workshop",
   start: "Start",
   making: "Making",
@@ -202,17 +205,17 @@ export const KEYS: readonly (readonly [string, string])[] = [
 
 export const NOTICE = {
   start:
-    "There is timber, fibre, ore and a garden on the islands around home. Anchor beside them and " +
-    "the crew will see to it. Then bring it home, where there is a workshop.",
-  aground: (island: string) => `You have come to rest against ${island}. It didn't mind.`,
+    "There's timber, fibre, ore and a garden on the islands around home. Anchor beside them and " +
+    "the crew will see to it. They'll bitch. Let them. Then bring it home, where there's a workshop.",
+  aground: (island: string) => `You've come to rest against ${island}. It didn't give a shit.`,
   struck: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
   cracked: (island: string) =>
-    `You have found ${island} at speed. Some of the hull has decided to stay there.`,
+    `You found ${island} at speed. Some of the hull has decided to stay there. Nice fucking sailing.`,
   holed:
     "The hull is holed and the sea is coming in. Patch it, or find a port while there is a boat.",
   sunk: (place: string) =>
-    `The ship goes down, politely. You wash up at ${place}, in a different boat. The stores at home ` +
-    "are as you left them.",
+    "The ship goes down, the crew singing Home Is a Hole in the Water, badly. You wash up at " +
+    `${place}, in a different boat. The stores at home are as you left them.`,
   hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
   /** By how bad it is. */
   rim: {
@@ -226,27 +229,28 @@ export const NOTICE = {
       "one, or make your peace with the view.",
     lost:
       "There is nothing down there for the anchor to hold, and the wind has other plans. The edge " +
-      "is that way. It is quite something, people say.",
+      "is that way. Venn-Hask called it a rumour, then went to check.",
   },
   holdFull: "The hold is full. The crew has stopped, and is looking at you.",
-  siteEmpty: "There is nothing left here for now. It will grow back. It always does.",
-  find: (good: string) => `Among the rest: ${good.toLowerCase()}. Nobody saw where it came from.`,
+  siteEmpty: "Nothing left here for now. It'll grow back. It always fucking does.",
+  find: (good: string) =>
+    `Among the rest: ${good.toLowerCase()}. Nobody saw where it came from. Nobody's asking.`,
   trade: (story: string, gift: string, cost: string, ending: string) =>
     `${story} ${gift}. ${cost}. ${ending}`,
   jobDone: (what: string) => `The workshop has finished: ${what.toLowerCase()}.`,
   anchorDragged:
-    "The anchor finds nothing willing to be held on to. The current is too strong here.",
+    "The current is too strong here. The anchor can't find anything willing to be held on to.",
   entered: (region: string) => `Now entering ${region}.`,
   lost: (place: string) =>
-    `You go over the edge. The view is remarkable. Some time later you wash up at ${place}, in a ` +
-    "different boat, and nobody wants to discuss it.",
+    `You go over the edge. Hell of a view. Some time later you wash up at ${place}, in a ` +
+    "different boat, and nobody wants to talk about it.",
   /** After losing a fight. */
   beaten: (place: string) =>
-    `You wash up at ${place}. Somebody there had a boat they weren't using, and you have not asked ` +
-    "why. The stores at home are as you left them.",
+    `You wash up at ${place} with your ass handed to you. Somebody there had a boat they weren't ` +
+    "using, and you haven't asked why. The stores at home are as you left them.",
   home: "home",
   chased: (boat: string) =>
-    `The ${boat} has changed course to match yours. They are flying a very long flag about it.`,
+    `The ${boat} has changed course to match yours. The bastards are flying a very long flag about it.`,
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
   savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
 } as const;
@@ -255,27 +259,27 @@ export const NOTICE = {
 export const REFUSED = {
   "not-in-port": "That is done ashore. Anchor in a port first.",
   short: "There isn't enough to do that with.",
-  busy: "The workshop does one thing at a time. It is a matter of principle.",
+  busy: "The workshop does one thing at a time, and takes its sweet time about it.",
   fitted: "The ship already has that.",
   "crew-full": "There is no room for another hand.",
   "no-site": "There is nothing to work here. Anchor closer to a site.",
-  "site-shut": "This place is shut, for reasons it has been kind enough not to give.",
-  "not-stopped": "Stop the boat first. Nobody can hammer at this speed.",
+  "site-shut": "This place is shut. It hasn't said why, and you don't want it to.",
+  "not-stopped": "Stop the boat first. Nobody can hammer for shit at this speed.",
   "sound-enough": "The hull will do. The rest needs a port.",
-  "no-coin": "You haven't the coin for that. They have checked.",
+  "no-coin": "You don't have the coin for that. They checked. Twice.",
   "hold-full": "There is no room for it in the hold.",
   engaged: "You are in the middle of something.",
-  "too-far": "They are too far off to hear you.",
-  shy: "They have seen you already, and would like that to be enough.",
-  unarmed: "With what? You would need a weapon, or a very good story.",
+  "too-far": "They're too far off to hear you. Yell all you like.",
+  shy: "They've seen you already, and once was plenty.",
+  unarmed: "You'd need a weapon for that, or one hell of a story.",
   "not-now": "That can't be done now.",
-  "not-yours": "This place isn't yours. It has been quite clear about it.",
+  "not-yours": "This place isn't yours. It's been pretty fucking clear about it.",
   goodwill: "They don't know you well enough. Trade with them first.",
   "on-guard": "They haven't forgotten last time. Give them a few days to get tired of it.",
   "no-hands": "There is nobody to spare for that.",
   built: "There is one here already.",
   "no-room": "There is no more room for it ashore.",
-  "too-small": "This hull is too small for one. It has offered to try.",
+  "too-small": "This hull is too small for one. It offered to try, bless its heart.",
   "no-slot": "There is nowhere left to put it. Take something off first.",
   "at-war": "You are at war with them. They mention it.",
   pact: "You have a pact with them. You would have to declare war first.",

@@ -1,4 +1,7 @@
-/** People with names. Numbers are *start values*, words drafted by Claude for Evan's edit (T-507). */
+/**
+ * People with names. Numbers are *start values*, words drafted by Claude for Evan's edit (T-507), in
+ * the crew's voice (D-066).
+ */
 import type { Effects } from "./trades";
 
 export interface Role {
@@ -31,19 +34,19 @@ export const ROLES = {
   },
   cook: {
     name: "Cook",
-    about: "Makes the provisions last. Nobody asks how, twice.",
+    about: "Makes the provisions last. Faye: I've had worse, and I married it.",
     wage: 2,
     effects: { appetite: 0.75 },
   },
   surgeon: {
     name: "Surgeon",
-    about: "A third of those who would have been lost in a fight aren't.",
+    about: "A third of the hands you'd lose in a fight live to bitch about it.",
     wage: 4,
     effects: { fells: 0.67 },
   },
   bosun: {
     name: "Bosun",
-    about: "The ship sails properly with a quarter fewer hands.",
+    about: "The ship sails properly with a quarter fewer hands, and more yelling.",
     wage: 3,
     effects: { needs: 0.75 },
   },
@@ -68,15 +71,15 @@ export interface Trait {
 /** What else is true of them. Small, and not always welcome. */
 export const TRAITS = {
   hums: { about: "who hums, and is hummed back to", effects: { unease: 1.05 } },
-  hungry: { about: "who eats for a friend", effects: { appetite: 1.08 } },
+  hungry: { about: "who eats like it's a dare", effects: { appetite: 1.08 } },
   frugal: { about: "who has never been seen to eat", effects: { appetite: 0.95 } },
-  sharp: { about: "who sees things first, and says so", effects: { sight: 1.08 } },
+  sharp: { about: "who sees it first and won't shut up", effects: { sight: 1.08 } },
   heavy: { about: "who travels with an anvil", effects: { hold: -4 } },
   tidy: { about: "who folds everything, including rope", effects: { hold: 5 } },
-  brave: { about: "who goes first over the rail", effects: { rail: 1.06 } },
+  brave: { about: "who goes first over the rail, yelling", effects: { rail: 1.06 } },
   noble: { about: "who used to be owed money by a king", effects: {}, wage: 1.4 },
-  cheap: { about: "who is hiding, and will work for less", effects: {}, wage: 0.6 },
-  swift: { about: "who is in a hurry to be elsewhere", effects: { speed: 1.02 } },
+  cheap: { about: "who's hiding, and works cheap for it", effects: {}, wage: 0.6 },
+  swift: { about: "who's in a damn hurry to be elsewhere", effects: { speed: 1.02 } },
   dreams: { about: "who dreams the weather, a day late", effects: { noSail: -1 } },
   leans: { about: "who leans, so the ship does", effects: { turn: 0.97 } },
 } as const satisfies Record<string, Trait>;
