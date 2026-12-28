@@ -161,7 +161,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 | Level | Working name | What it adds |
 |---|---|---|
 | 1 | Landing | What you start with: unlimited stores, one workshop bench, repairs, hiring, hulls up to a sloop |
-| 2 | Jetty | Richer sites: home's timber, fibre, ore and garden hold more and recover faster |
+| 2 | Jetty | Richer sites: home's timber, fibre, ore, garden and shoal hold more, and so grow back more in a day |
 | 3 | Harbour | A market. Traders call, and you buy and sell at home by a free port's rules |
 | 4 | Port | A second workshop bench, so two jobs run at once |
 | 5 | Great Port | A shipyard for the big hulls, and a third bench |
