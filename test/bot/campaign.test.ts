@@ -119,6 +119,30 @@ describe("a campaign whose captains want feeding", () => {
   });
 });
 
+describe("a campaign running out of land it knows of", () => {
+  /** Controls a region and a bit, and has seen everything within so many regions of it. */
+  const looks = (seen: number, hull: "sloop" | "skiff" = "sloop") => {
+    const { game } = tended(1000);
+    game.ship.kind = hull;
+    game.ship.gear = ["muskets", "sails", "hold"];
+    game.ship.hands = 12;
+    const shown = game.world.regions.filter((r) => r.ring !== "hub").slice(0, seen);
+    for (const land of game.world.islands) land.seen = shown.some((r) => r.id === land.region);
+    game.ship.hold.provisions = 40;
+    const me = newLandlord(WANT);
+    // Its letters go first.
+    for (let i = 0; i < 20 && !me.errand; i++)
+      for (const order of rule(game, me)) obey(game, order);
+    return me.errand?.why;
+  };
+
+  it("goes to look for more before it has run out, in a ship fit for it", () => {
+    expect(looks(3)).toBe("look");
+    expect(looks(12)).not.toBe("look");
+    expect(looks(3, "skiff")).not.toBe("look");
+  });
+});
+
 describe("a region with an office", () => {
   it("wants nothing brought, by the player or a captain, but hands", () => {
     const { game, others } = tended(1000, { garrison: 2 });

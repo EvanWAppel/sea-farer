@@ -12,7 +12,8 @@ export const WANT: Ambition = {
   islands: null,
   ways: ["outpost", "agreement", "force"],
   builds: ["office", "fort"],
-  captains: 4,
+  // With four it held fewer regions on day 200: 5.3 against 7.2, over the same six planets.
+  captains: 1,
   patrols: 0,
   campaign: true,
 };
