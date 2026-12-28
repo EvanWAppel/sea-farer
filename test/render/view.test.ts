@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DRAWING } from "../../src/content/drawing";
 import { DISC } from "../../src/content/tuning";
 import { VIEW } from "../../src/content/view";
 import { discZoom, inView, toScreen } from "../../src/render/camera";
@@ -58,13 +59,26 @@ describe("one zoom", () => {
     expect(free).toBeLessThan(start);
     expect(start).toBeLessThan(max);
   });
+
+  it("is loose far enough in to look at a drawing anywhere, and the ship's again by the helm's zoom", () => {
+    // Every drawing is all there by `full`. If the view went back to the ship before that, nothing
+    // drawn on an island could be looked at from anywhere but beside it.
+    expect(free).toBeGreaterThan(DRAWING.zoom.full);
+    expect(start).toBeGreaterThan(free);
+    const view = viewAt(DRAWING.zoom.full, ship);
+    expect(isClose(view)).toBe(false);
+    expect(dragBy(view, ship, 300, -200)).toBe(true);
+    expect(isClose(viewOn())).toBe(true);
+  });
 });
 
 describe("close in", () => {
   it("follows the ship, wherever the wheel points", () => {
     const view = viewOn();
-    zoomBy(view, ship, 0.5, { x: 100, y: 700 });
-    expect(zoomOf(view)).toBeCloseTo(start / 2);
+    // Out as far as halfway to where the view goes loose, which is still the ship's.
+    const to = (free + start) / 2;
+    zoomBy(view, ship, to / start, { x: 100, y: 700 });
+    expect(zoomOf(view)).toBeCloseTo(to);
     expect(aim(view, ship)).toMatchObject(ship);
     expect(aim(view, { x: 1, y: 2 })).toMatchObject({ x: 1, y: 2 });
     expect(view.at).toBeNull();
@@ -115,7 +129,7 @@ describe("zoomed out", () => {
   });
 
   it("can't be dragged until the disc has left the screen", () => {
-    for (const zoom of [0.19, 0.1, 0.05, 0.03]) {
+    for (const zoom of [free * 0.95, 0.19, 0.1, 0.05, 0.03]) {
       const view = viewAt(zoom, ship);
       for (let i = 0; i < 50; i++) dragBy(view, ship, -900, 600);
       const cam = aim(view, ship);
@@ -126,8 +140,25 @@ describe("zoomed out", () => {
     }
   });
 
+  it("is left at the limit by a drag past it, so that dragging back moves it at once", () => {
+    for (const zoom of [free * 0.95, 0.1, 0.04]) {
+      const view = viewAt(zoom, ship);
+      const limit = reach(zoomOf(view), WHOLE);
+      for (let i = 0; i < 10; i++) dragBy(view, ship, -900, 600);
+      // What is kept is the place the view is at, and not somewhere past the limit it was pulled to.
+      expect(view.at).not.toBeNull();
+      expect(far(view.at ?? ship)).toBeLessThanOrEqual(limit + 1e-6);
+      const edge = aim(view, ship);
+      expect(view.at).toEqual({ x: edge.x, y: edge.y });
+      dragBy(view, ship, 90, -60);
+      const now = aim(view, ship);
+      expect(now.x - edge.x).toBeCloseTo(-90 / zoom);
+      expect(now.y - edge.y).toBeCloseTo(60 / zoom);
+    }
+  });
+
   it("lets the rim be looked at from anywhere short of the whole disc", () => {
-    for (const zoom of [0.19, 0.1, 0.05, 0.03, WHOLE * 1.05]) {
+    for (const zoom of [free * 0.95, 0.19, 0.1, 0.05, 0.03, WHOLE * 1.05]) {
       const edge = reach(zoom, WHOLE) + SCREEN.height / 2 / zoom;
       expect(edge).toBeGreaterThanOrEqual(DISC.radius);
     }
@@ -198,9 +229,10 @@ describe("coming back to the ship", () => {
   });
 
   it("keeps up with the wheel while it glides", () => {
-    const view = viewAt(0.19, ship);
+    const view = viewAt(free * 0.95, ship);
     dragBy(view, ship, 500, 0);
     zoomBy(view, ship, 1.2, MIDDLE);
+    expect(view.glide).not.toBeNull();
     pass(view, VIEW.glide / 2);
     const before = cameraOf(view, ship).zoom;
     zoomBy(view, ship, 1.5, MIDDLE);

@@ -9,6 +9,8 @@ export const RED = "#b5482f";
 export const GLOW = "#1f9e96";
 export const FOAM = "#f4fbf6";
 export const SPACE = "#10181d";
+/** What dusk, night and dawn are washed over the disc with. */
+export const NIGHT = "#1a2c4a";
 export const CLOTH = "#fffaf0";
 export const RED_CLOTH = "#e9b9a6";
 export const DECK = "#d9b98a";

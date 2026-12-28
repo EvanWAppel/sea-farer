@@ -186,11 +186,65 @@ export const HARBOUR_ART = {
     slip: [5.0, 0],
     statue: [0.85, 0.8],
   },
+  /**
+   * The room each part takes up, built or half built, as rounds about the place it stands: how far
+   * along the shore the middle of each is, how far out to sea, how far up the paper, and how far it
+   * reaches, in widths. Whatever else is drawn on the island keeps out of all of them from the
+   * start, so that a new level moves nothing. A part drawn bigger needs more room here.
+   */
+  room: {
+    beach: [
+      [-0.9, 0, 0, 0.7],
+      [0, 0, 0, 0.7],
+      [0.9, 0, 0, 0.7],
+    ],
+    post: [[0, -0.1, 0.2, 0.9]],
+    shed: [[0, 0, 0.3, 1.2]],
+    jetty: [
+      [0, -0.45, 0.1, 0.9],
+      [0, 0.45, 0, 0.6],
+      [0, 1.3, 0, 1.0],
+      [0.15, 2.1, 0.35, 1.1],
+    ],
+    wall: [
+      [-0.6, 0.1, 0, 0.7],
+      [0.6, 0.1, 0, 0.9],
+    ],
+    crane: [[0, 0, 0.6, 1.05]],
+    stalls: [
+      [-0.55, 0, 0.2, 0.7],
+      [0.55, 0, 0.2, 0.7],
+    ],
+    works: [[0, 0, 0.6, 1.55]],
+    roofs: [
+      [-0.86, 0, 0.25, 0.9],
+      [0, 0, 0.25, 0.9],
+      [0.86, 0, 0.25, 0.9],
+    ],
+    slip: [
+      [0, 0.65, 0, 0.75],
+      [0, -0.1, 0, 1.3],
+      [0, -1.1, 0.45, 1.3],
+    ],
+    statue: [[0, 0, 0.6, 1.1]],
+  },
+  /** How much wider than a part's room the ground kept bare round it is, in widths. */
+  clear: 0.15,
+  /**
+   * Places round the coast tried for home, starting from where a settlement would stand. It takes
+   * the first that keeps all its rooms this many widths from the drawing of every place to work.
+   */
+  tries: 36,
+  apart: 0.5,
   /** How far from its spot on the coast any of it can be, in widths. */
   reach: 8,
 } as const satisfies {
   parts: Record<HarbourLevelId, readonly string[]>;
   slots: Record<string, readonly [number, number]>;
+  room: Record<string, readonly (readonly [number, number, number, number])[]>;
+  clear: number;
+  tries: number;
+  apart: number;
   reach: number;
 };
 

@@ -5,8 +5,11 @@ export const VIEW = {
     start: 0.62,
     /** As close as the deck gets. */
     max: 2.2,
-    /** From here in, the view follows the ship. Further out it can be dragged about. */
-    free: 0.2,
+    /**
+     * From here in, the view follows the ship. Further out it can be dragged about. It has to be past
+     * `DRAWING.zoom.full`, or no drawing could be looked at from anywhere but beside it.
+     */
+    free: 0.5,
   },
   /** The whole disc is fitted to this much more than its own radius, which leaves space round it. */
   margin: 1.07,

@@ -1,7 +1,7 @@
-import { SETTLEMENT, WASH, type Washes } from "../content/drawing";
+import { SETTLEMENT, SITE_ART, WASH, type Washes } from "../content/drawing";
 import { HARBOUR_ART, HARBOUR_LEVELS } from "../content/harbour";
 import type { Game } from "../sim/game";
-import { TAU, type Vec } from "../sim/geometry";
+import { TAU, type Vec, wrap } from "../sim/geometry";
 import type { Site } from "../sim/sites";
 import { islandById } from "../sim/world";
 import { type Camera, inView } from "./camera";
@@ -15,6 +15,7 @@ import {
   type Points,
   paintPicture,
   shaky,
+  siteSpot,
   trace,
 } from "./illustrations";
 import {
@@ -394,7 +395,7 @@ const HOME_BUILDS = {
   roofs,
   slip: BUILDS.yard,
   statue,
-} satisfies Record<keyof typeof HARBOUR_ART.slots, Build>;
+} satisfies Record<keyof typeof HARBOUR_ART.slots & keyof typeof HARBOUR_ART.room, Build>;
 export type HomeKind = keyof typeof HOME_BUILDS;
 export const HOME_KINDS = Object.keys(HOME_BUILDS) as HomeKind[];
 export type HomePart = Part<HomeKind>;
@@ -412,15 +413,109 @@ export function homeParts({ level, ready }: Pick<Game["harbour"], "level" | "rea
 }
 
 type Sites = readonly Pick<Site, "island" | "x" | "y">[];
+type Isle = Land & Vec;
+
+/** A round of ground about the middle of an island. */
+interface Round extends Vec {
+  r: number;
+}
+
+/** A round that a part of home takes up, built or not. */
+export interface HomeRoom extends Round {
+  kind: HomeKind;
+}
+
+/** The ground home stands on about a spot on its coast: square to the shore, as a jetty has to be. */
+const groundAt = (island: Land, spot: number) => groundOn(island, spot, true);
+
+/**
+ * The room every part of home would take up about a spot on the coast, about the middle of the
+ * island. Each part's place is the one it is drawn at, from the same ground.
+ */
+function roomsAt(island: Land, spot: number): HomeRoom[] {
+  const ground = groundAt(island, spot);
+  const s = sizeOn(island);
+  return HOME_KINDS.flatMap((kind) => {
+    const [far, inland] = HARBOUR_ART.slots[kind];
+    const { at, out, along } = ground(far, inland);
+    return HARBOUR_ART.room[kind].map(([across, seaward, up, r]) => ({
+      kind,
+      x: at.x + (along.x * across + out.x * seaward) * s,
+      y: at.y + (along.y * across + out.y * seaward - up) * s,
+      r: r * s,
+    }));
+  });
+}
+
+/** What the places to work on an island and just off it take up: the mark of each, and its drawing. */
+function worked(island: Isle, sites: Sites): Round[] {
+  const near = island.reach + SETTLEMENT.size.max * HARBOUR_ART.reach;
+  const taken: Round[] = [];
+  for (const site of sites) {
+    const at = { x: site.x - island.x, y: site.y - island.y };
+    if (site.island === island.id) {
+      const drawing = siteSpot(site, island);
+      taken.push({ ...at, r: SITE_ART.clear });
+      taken.push({ x: at.x + drawing.x, y: at.y + drawing.y, r: drawing.r });
+    } else if (site.island === null && Math.hypot(at.x, at.y) < near + SITE_ART.atSea)
+      taken.push({ ...at, r: siteSpot(site, null).r });
+  }
+  return taken;
+}
+
+/** Where home was found to stand, for as long as the planet has the same places to work. */
+const stood = new WeakMap<Land, { sites: Sites; count: number; spot: number }>();
+
+/**
+ * Where on its island's coast home stands, as an angle clockwise from east. It looks first where a
+ * settlement would stand, and moves on round the coast until everything its last level will have
+ * is clear of the drawings of the places to work, known or not, and of the name written under the
+ * island. If nowhere is, it takes the place that comes nearest. It is the same at every level, so
+ * nothing moves when one is built.
+ */
+export function homeSpot(island: Isle, sites: Sites = []): number {
+  const have = stood.get(island);
+  if (have && have.sites === sites && have.count === sites.length) return have.spot;
+  const { tries, apart } = HARBOUR_ART;
+  const first = settlementSpot(island, sites);
+  const want = apart * sizeOn(island);
+  const taken = worked(island, sites);
+  const named = (at: Vec) =>
+    Math.abs(wrap(Math.atan2(at.y, at.x) - Math.PI / 2)) < SETTLEMENT.name * TAU;
+  let spot = first;
+  let most = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < tries && most < want; i++) {
+    const angle = (first + (i / tries) * TAU) % TAU;
+    const rooms = roomsAt(island, angle);
+    if (rooms.some(named)) continue;
+    let free = want;
+    for (const room of rooms)
+      for (const other of taken)
+        free = Math.min(free, Math.hypot(room.x - other.x, room.y - other.y) - room.r - other.r);
+    if (free <= most) continue;
+    spot = angle;
+    most = free;
+  }
+  stood.set(island, { sites, count: sites.length, spot });
+  return spot;
+}
+
+/**
+ * The room home takes up on its island by its last level, about the middle of the island. Whatever
+ * else is drawn there keeps out of it.
+ */
+export function homeRooms(island: Isle, sites: Sites = []): HomeRoom[] {
+  return roomsAt(island, homeSpot(island, sites));
+}
 
 /** The drawing of home, about the middle of its island. */
 export function homePicture(
-  island: Land & Vec,
+  island: Isle,
   parts: readonly HomePart[],
   sites: Sites = [],
   washes: Washes = WASH,
 ): Picture {
-  const ground = groundOn(island, settlementSpot(island, sites), true);
+  const ground = groundAt(island, homeSpot(island, sites));
   return pictureOf(HOME_KIT, parts, ground, sizeOn(island), island.id, washes);
 }
 
@@ -444,11 +539,11 @@ export function drawHome(
   const far = island.reach + SETTLEMENT.size.max * HARBOUR_ART.reach;
   if (!island.seen || !inView(camera, island, far)) return;
   const { level, ready } = game.harbour;
-  const spot = settlementSpot(island, game.world.sites);
+  const spot = homeSpot(island, game.world.sites);
   const key = `${spot} ${level} ${ready !== null}`;
   let have = kept.get(island);
   if (!have || have.key !== key) {
-    const ground = groundOn(island, spot, true);
+    const ground = groundAt(island, spot);
     have = {
       key,
       picture: pictureOf(

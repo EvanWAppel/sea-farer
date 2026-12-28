@@ -7,14 +7,17 @@ import {
   THEME_WASH,
   WASH,
 } from "../../src/content/drawing";
+import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { BUILDING_IDS } from "../../src/content/holdings";
 import { THEME_IDS, type ThemeId } from "../../src/content/themes";
+import { DAY_SECONDS, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { VIEW } from "../../src/content/view";
 import type { Camera } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
+import { homeParts, homePicture, homeSpot } from "../../src/render/home";
 import { type Picture, sitePicture } from "../../src/render/illustrations";
-import { LAND } from "../../src/render/ink";
-import { partsOf, settlementPicture } from "../../src/render/settlements";
+import { LAND, NIGHT } from "../../src/render/ink";
+import { partsOf, settlementPicture, settlementSpot } from "../../src/render/settlements";
 import {
   clearingsOn,
   drawThemePictures,
@@ -24,12 +27,14 @@ import {
   tiersAt,
   washesIn,
 } from "../../src/render/themes";
-import type { Game } from "../../src/sim/game";
+import { type Game, isNight, newGame } from "../../src/sim/game";
+import { polar } from "../../src/sim/geometry";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { coastRadius, type Island, islandById, type Region } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
+import { setHome } from "../helpers/harbour";
 import { hold } from "../helpers/holdings";
-import { opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
+import { hullOf, inside, opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
 import { biggest, first, lookAt, siteOn, smallest, themed } from "../helpers/themes";
 
 const CLOSE = THEME_ART.fine * 2;
@@ -74,6 +79,11 @@ function inkOf(picture: Picture): string {
 
 const pictureOf = (game: Game, island: Island, theme: ThemeId) =>
   themePicture(island, theme, clearingsOn(game, island));
+
+/** Planets enough that what holds on all of them is no accident of one coast. */
+const PLANETS = [..."abcdefghijklmnopqrst"];
+/** Everything home has by its last level. */
+const GREAT = homeParts({ level: HARBOUR_LEVELS.length, ready: null });
 
 describe("what a region is like, drawn on its islands", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
@@ -370,6 +380,105 @@ describe("what a region is like, drawn on its islands", () => {
     expect(after).toContain(`stroke(${inkOf(pictureOf(game, island, "rock"))})`);
   });
 
+  it.each(THEME_IDS)(
+    "keeps %s clear of a place to work just off the coast, once it is known",
+    (theme) => {
+      const { game, island } = themed(theme, first);
+      const bare = pointsOf(pictureOf(game, island, theme));
+      const room = THEME_ART.clear.atSea;
+      // Near enough in that some of what is drawn on the island is within the room it is given.
+      const off = (angle: number): Point => {
+        const { x, y } = polar(angle, coastRadius(island, angle) + room / 4);
+        return [x, y];
+      };
+      const within = (at: Point) =>
+        bare.filter(([x, y]) => Math.hypot(x - at[0], y - at[1]) < room).length;
+      const angles = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2);
+      const [dx, dy] = angles.map(off).sort((a, b) => within(b) - within(a))[0] as Point;
+      expect(within([dx, dy])).toBeGreaterThan(0);
+      const at = { island: null, x: island.x + dx, y: island.y + dy };
+      const site = siteOn(game, island, "fish", 0, { ...at, known: false });
+      const before = drawn(game, lookAt(island, CLOSE));
+      expect(pointsOf(pictureOf(game, island, theme))).toEqual(bare);
+
+      site.known = true;
+      const about = pointsOf(pictureOf(game, island, theme));
+      expect(about.length).toBeLessThan(bare.length);
+      expect(nearest([[dx, dy]], about, room + 1)).toBeGreaterThanOrEqual(room);
+      const had = new Set(bare.map(String));
+      for (const point of about) expect(had.has(String(point))).toBe(true);
+      // And the chart draws it afresh, as it does for one found on the island.
+      const after = drawn(game, lookAt(island, CLOSE));
+      expect(after).not.toEqual(before);
+      expect(after).toContain(`stroke(${inkOf(pictureOf(game, island, theme))})`);
+    },
+  );
+
+  it.each(THEME_IDS)(
+    "makes the drawing of %s again when the island is taken, and again when it is lost",
+    (theme) => {
+      const { game, island } = themed(theme, first);
+      const bare = drawn(game, lookAt(island, CLOSE));
+      const holding = hold(game, island.id);
+      const held = drawn(game, lookAt(island, CLOSE));
+      expect(held).not.toEqual(bare);
+      expect(held).toContain(`stroke(${inkOf(pictureOf(game, island, theme))})`);
+      game.holdings = game.holdings.filter((h) => h !== holding);
+      expect(drawn(game, lookAt(island, CLOSE))).toEqual(bare);
+    },
+  );
+
+  it.each(THEME_IDS)(
+    "stands a town in %s where the places to work leave it room, and clears the ground there",
+    (theme) => {
+      const { game, island } = themed(theme, first);
+      // A place to work just where the town would stand moves the town on round the coast.
+      const alone = settlementSpot(island);
+      siteOn(game, island, "ore", alone);
+      expect(settlementSpot(island, game.world.sites)).not.toBe(alone);
+      const parts = partsOf(hold(game, island.id, { buildings: [...BUILDING_IDS] }));
+      const town = settlementPicture(island, parts, game.world.sites);
+      const unmoved = settlementPicture(island, parts);
+      expect(inkOf(town)).not.toBe(inkOf(unmoved));
+      // The chart draws it there, and not where it would have stood.
+      const log = charted(game, lookAt(island, CLOSE));
+      expect(log).toContain(`stroke(${inkOf(town)})`);
+      expect(log).not.toContain(`stroke(${inkOf(unmoved)})`);
+      // And that is the ground the theme leaves bare for it.
+      expect(nearest(pointsOf(town), pointsOf(pictureOf(game, island, theme)))).toBeGreaterThan(2);
+    },
+  );
+
+  it("paints every drawing under the night, like the land it stands on", () => {
+    const { game, island } = themed("pinewood", first);
+    game.tick = 1.8 * DAY_SECONDS * TICKS_PER_SECOND;
+    expect(isNight(game)).toBe(true);
+    const site = siteOn(game, island, "ore", settlementSpot(island) + 2);
+    const parts = partsOf(hold(game, island.id, { buildings: [...BUILDING_IDS] }));
+    const home = islandById(game.world, game.home);
+    home.seen = true;
+    const shed = homePicture(home, [{ kind: "shed", done: true }], game.world.sites);
+    const spot = homeSpot(home, game.world.sites);
+    const town = polar(spot, coastRadius(home, spot));
+    const drawings: [Picture, Camera][] = [
+      [pictureOf(game, island, "pinewood"), lookAt(island, CLOSE)],
+      [sitePicture(site, island, THEME_WASH.pinewood) ?? [], lookAt(island, CLOSE)],
+      [settlementPicture(island, parts, game.world.sites), lookAt(island, CLOSE)],
+      [shed, lookAt({ x: home.x + town.x, y: home.y + town.y }, CLOSE)],
+    ];
+    for (const [picture, camera] of drawings) {
+      const log = charted(game, camera);
+      const night = log.indexOf(`fillStyle=${NIGHT}`);
+      expect(night).toBeGreaterThan(-1);
+      const at = log.indexOf(`stroke(${inkOf(picture)})`);
+      expect(at).toBeGreaterThan(-1);
+      expect(at).toBeLessThan(night);
+      // By day there is no night to be under.
+      const day = charted({ ...game, tick: 0 }, camera);
+      expect(day).not.toContain(`fillStyle=${NIGHT}`);
+    }
+  });
+
   it.each(THEME_IDS)("keeps %s clear of what is built on an island that is held", (theme) => {
     const { game, island } = themed(theme, first);
     const holding = hold(game, island.id, { buildings: [...BUILDING_IDS] });
@@ -384,14 +493,43 @@ describe("what a region is like, drawn on its islands", () => {
     const { game } = themed("gardens", first);
     const home = islandById(game.world, game.home);
     expect(clearingsOn(game, home).length).toBeGreaterThan(1);
-    const town = pointsOf(
-      settlementPicture(
-        home,
-        BUILDING_IDS.map((kind) => ({ kind, done: true })),
-        game.world.sites,
-      ),
-    );
+    const town = pointsOf(homePicture(home, GREAT, game.world.sites));
     expect(nearest(town, pointsOf(pictureOf(game, home, "gardens")))).toBeGreaterThan(2);
+  });
+
+  it.each(THEME_IDS)(
+    "keeps %s out of everything home has by its last level, on any planet",
+    (theme) => {
+      for (const seed of PLANETS) {
+        const game = newGame(seed);
+        const home = islandById(game.world, game.home);
+        const scatter = pointsOf(pictureOf(game, home, theme));
+        expect(scatter.length, seed).toBeGreaterThan(100);
+        const town = pointsOf(homePicture(home, GREAT, game.world.sites));
+        expect(nearest(town, scatter), seed).toBeGreaterThan(2);
+        // Nothing of the theme's stands inside a part either, where no line of the part is near it.
+        for (const part of GREAT) {
+          const hull = hullOf(pointsOf(homePicture(home, [part], game.world.sites)));
+          const within = scatter.filter((point) => inside(point, hull));
+          expect(within, `${seed}, the ${part.kind}`).toEqual([]);
+        }
+      }
+    },
+  );
+
+  it("leaves home the room for every level from the first, so that building one moves nothing", () => {
+    const game = newGame("d");
+    const home = islandById(game.world, game.home);
+    const theme = game.world.regions[home.region]?.theme;
+    if (!theme) throw new Error("home in a region with no theme");
+    setHome(game, 1);
+    const first = opsOf(pictureOf(game, home, theme));
+    for (const [n] of HARBOUR_LEVELS.entries()) {
+      setHome(game, n + 1);
+      expect(opsOf(pictureOf(game, home, theme))).toEqual(first);
+      if (n + 1 < HARBOUR_LEVELS.length) game.harbour.ready = game.tick + 100;
+      expect(opsOf(pictureOf(game, home, theme))).toEqual(first);
+    }
   });
 
   it("draws the home island by its region's theme, like any other", () => {

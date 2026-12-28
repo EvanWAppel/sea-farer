@@ -7,7 +7,7 @@ import {
   HARBOUR_SCREEN,
   HARBOUR_WORDS,
 } from "../src/content/harbour";
-import { settlementSpot } from "../src/render/settlements";
+import { homeSpot } from "../src/render/home";
 import type { Game } from "../src/sim/game";
 import { polar, type Vec } from "../src/sim/geometry";
 import { freshStock } from "../src/sim/market";
@@ -55,7 +55,7 @@ function homeAt(level: number, improving = false): Game {
 /** Where on the chart home's settlement stands. */
 function townOf(game: Game): Vec {
   const island = islandById(game.world, game.home);
-  const spot = settlementSpot(island, game.world.sites);
+  const spot = homeSpot(island, game.world.sites);
   const shore = polar(spot, coastRadius(island, spot));
   return { x: island.x + shore.x, y: island.y + shore.y };
 }
@@ -63,7 +63,7 @@ function townOf(game: Game): Vec {
 /** Lie at anchor a little along the shore from the town, so that it is on the screen and not under the ship. */
 function anchorByTown(game: Game): void {
   const island = islandById(game.world, game.home);
-  anchorBy(game, island, settlementSpot(island, game.world.sites) + 0.42);
+  anchorBy(game, island, homeSpot(island, game.world.sites) + 0.42);
 }
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Home port" });

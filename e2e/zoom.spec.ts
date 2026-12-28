@@ -1,10 +1,18 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { DRAWING } from "../src/content/drawing";
+import { HARBOUR_LEVELS } from "../src/content/harbour";
 import { KEYS } from "../src/content/text";
 import { DISC } from "../src/content/tuning";
 import { VIEW, VIEW_WORDS } from "../src/content/view";
 import { discZoom } from "../src/render/camera";
+import { homeRooms } from "../src/render/home";
 import { type Game, newGame } from "../src/sim/game";
+import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
+import { freshStock } from "../src/sim/market";
+import { islandById, regionAt } from "../src/sim/world";
 import { empireOf } from "../test/helpers/empire";
+import { addBoat, joinBattle } from "../test/helpers/fight";
+import { noPowers } from "../test/helpers/game";
 import { open } from "./open";
 
 let errors: string[] = [];
@@ -67,6 +75,16 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const zoomOut = (page: Page) => button(page, VIEW_WORDS.zoomOut.label);
 const zoomIn = (page: Page) => button(page, VIEW_WORDS.zoomIn.label);
 const toShip = (page: Page) => button(page, VIEW_WORDS.toShip.label);
+/**
+ * Out of use, the way the game's buttons are: said to be, and still a button the keyboard can be
+ * on. One that was disabled outright would drop the keyboard's place the moment it was.
+ */
+const expectSpent = async (it: Locator) => {
+  await expect(it).toHaveAttribute("aria-disabled", "true");
+  await expect(it).not.toHaveAttribute("disabled");
+};
+const expectReady = (it: Locator) => expect(it).toHaveAttribute("aria-disabled", "false");
+const isReady = async (it: Locator) => (await it.getAttribute("aria-disabled")) === "false";
 
 async function drag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(from.x, from.y);
@@ -106,19 +124,20 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   test.slow();
   const { ship } = await atHome(page);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
-  await expect(toShip(page)).toBeDisabled();
+  await expectSpent(toShip(page));
 
   // Close in, the ship stays in the middle wherever the pointer is.
-  await wheel(page, { x: 200, y: 650 }, 100, (v) => v.zoom < 0.4);
+  await wheel(page, { x: 200, y: 650 }, 30, (v) => v.zoom < (start + free) / 2);
   const close = (await seen(page)) as Seen;
+  expect(close.zoom).toBeLessThan(start);
   expect(close.zoom).toBeGreaterThan(free);
   expect(off(close, { ...ship, zoom: close.zoom })).toBeLessThan(0.5);
 
   await wheel(page, MIDDLE, 400, (v) => v.zoom <= WHOLE * 1.0001);
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await expect(button(page, "Close chart")).toBeVisible();
-  await expect(zoomOut(page)).toBeDisabled();
-  await expect(toShip(page)).toBeEnabled();
+  await expectSpent(zoomOut(page));
+  await expectReady(toShip(page));
   await page.screenshot({ path: "shots/zoom-whole.png" });
 
   // Zoomed out, what is under the pointer stays under it.
@@ -138,7 +157,7 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await wheel(page, pointer, -150, (v) => v.zoom >= free);
   const back = (await seen(page)) as Seen;
   await arrive(page, { ...ship, zoom: back.zoom });
-  await expect(toShip(page)).toBeDisabled();
+  await expectSpent(toShip(page));
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
 });
 
@@ -233,29 +252,28 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
 test("the buttons zoom all the way out and in, and go back to the ship", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
-  for (let i = 0; i < 40 && (await zoomOut(page).isEnabled()); i++) await zoomOut(page).click();
-  await expect(zoomOut(page)).toBeDisabled();
+  for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await zoomOut(page).click();
+  await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await expect(button(page, "Close chart")).toBeVisible();
 
   await toShip(page).click();
   await arrive(page, ship);
-  await expect(toShip(page)).toBeDisabled();
+  await expectSpent(toShip(page));
   await expect(button(page, "Chart")).toBeVisible();
 
-  for (let i = 0; i < 40 && (await zoomIn(page).isEnabled()); i++) await zoomIn(page).click();
-  await expect(zoomIn(page)).toBeDisabled();
+  for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) await zoomIn(page).click();
+  await expectSpent(zoomIn(page));
   await arrive(page, { ...ship, zoom: max });
   await page.screenshot({ path: "shots/zoom-deck.png" });
   await zoomOut(page).click();
   await arrive(page, { ...ship, zoom: max / VIEW.step });
-  await expect(zoomIn(page)).toBeEnabled();
+  await expectReady(zoomIn(page));
 
   // A key held down goes on zooming.
-  for (let i = 0; i < 40 && (await zoomOut(page).isEnabled()); i++)
-    await page.keyboard.down("Minus");
+  for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await page.keyboard.down("Minus");
   await page.keyboard.up("Minus");
-  await expect(zoomOut(page)).toBeDisabled();
+  await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
 
   await page.keyboard.press("Escape");
@@ -265,6 +283,318 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
     expect(does).toBeDefined();
     await expect(menu).toContainText(does ?? "");
   }
+});
+
+test("a button pressed at its limit by keyboard keeps the keyboard's place", async ({ page }) => {
+  test.slow();
+  const { ship } = await atHome(page);
+  // All the way in, a press at a time, and then once more for luck.
+  await zoomIn(page).focus();
+  for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) {
+    await page.keyboard.press("Enter");
+    await expect(zoomIn(page)).toBeFocused();
+  }
+  await expectSpent(zoomIn(page));
+  await arrive(page, { ...ship, zoom: max });
+  await page.keyboard.press("Enter");
+  await expect(zoomIn(page)).toBeFocused();
+  await arrive(page, { ...ship, zoom: max });
+  // From there the keyboard goes on to the next button, and doesn't start again at the top.
+  await page.keyboard.press("Tab");
+  await expect(toShip(page)).toBeFocused();
+  // Which has nothing to do, with the view on the ship already, and keeps the keyboard too.
+  await expectSpent(toShip(page));
+  await page.keyboard.press("Enter");
+  await expect(toShip(page)).toBeFocused();
+  await arrive(page, { ...ship, zoom: max });
+
+  // All the way out the same.
+  await zoomOut(page).focus();
+  for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await page.keyboard.press("Enter");
+  await expectSpent(zoomOut(page));
+  await expect(zoomOut(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(zoomOut(page)).toBeFocused();
+  await arrive(page, { x: 0, y: 0, zoom: WHOLE });
+  // Back to the ship by keyboard, which uses that button up, and leaves the keyboard on it.
+  await toShip(page).focus();
+  await page.keyboard.press("Enter");
+  await arrive(page, ship);
+  await expectSpent(toShip(page));
+  await expect(toShip(page)).toBeFocused();
+});
+
+test("the wheel over the chart is the chart's alone, and so is a finger on it", async ({
+  page,
+}) => {
+  const { ship } = await atHome(page);
+  // Whatever the chart does with a turn of the wheel, the page is not to scroll or zoom as well.
+  await page.evaluate(() => {
+    const { dataset } = document.documentElement;
+    dataset.wheels = "";
+    window.addEventListener("wheel", (e) => {
+      dataset.wheels += e.defaultPrevented ? "kept " : "passed ";
+    });
+  });
+  const wheels = () => page.evaluate(() => document.documentElement.dataset.wheels?.trim());
+  await page.mouse.move(MIDDLE.x, MIDDLE.y);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(wheels).toBe("kept");
+  await arrive(page, { ...ship, zoom: start * Math.exp(-100 * VIEW.wheel) });
+  // A pinch on a trackpad comes as a wheel with Ctrl held, which would zoom the whole page.
+  const pinched = await page.evaluate(() => {
+    const pinch = { deltaY: -40, ctrlKey: true, bubbles: true, cancelable: true };
+    const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+    const box = canvas.getBoundingClientRect();
+    const at = { clientX: box.width / 2, clientY: box.height / 2 };
+    return canvas.dispatchEvent(new WheelEvent("wheel", { ...pinch, ...at }));
+  });
+  expect(pinched).toBe(false);
+  expect(await wheels()).toBe("kept kept");
+  await arrive(page, { ...ship, zoom: start * Math.exp(-60 * VIEW.wheel) });
+  // And a drag with a finger or a pen is not the browser's to pan or zoom the page with.
+  expect(await page.locator("canvas").evaluate((el) => getComputedStyle(el).touchAction)).toBe(
+    "none",
+  );
+});
+
+/** Press a key the way some other keyboard would: where it is, and what it types. */
+const type = (page: Page, code: string, key: string) =>
+  page.evaluate(
+    ([code, key]) => {
+      const press = { code, key, bubbles: true, cancelable: true };
+      window.dispatchEvent(new KeyboardEvent("keydown", press));
+      window.dispatchEvent(new KeyboardEvent("keyup", press));
+    },
+    [code, key] as const,
+  );
+
+test("plus and minus zoom wherever the keyboard has them", async ({ page }) => {
+  test.slow();
+  const { ship } = await atHome(page);
+  let zoom = start;
+  const step = async (by: 1 | -1, press: () => Promise<void>) => {
+    await press();
+    zoom *= VIEW.step ** by;
+    await arrive(page, { ...ship, zoom });
+  };
+  // On the number pad.
+  await step(1, () => page.keyboard.press("NumpadAdd"));
+  await step(-1, () => page.keyboard.press("NumpadSubtract"));
+  await step(-1, () => page.keyboard.press("NumpadSubtract"));
+  await step(1, () => page.keyboard.press("NumpadAdd"));
+  // By what the key types: a German keyboard has + and - beside Enter and the right Shift, a
+  // French one has - on the 6, and = and _ are what the same keys type with or without Shift.
+  await step(1, () => type(page, "BracketRight", "+"));
+  await step(-1, () => type(page, "Slash", "-"));
+  await step(-1, () => type(page, "Digit6", "-"));
+  await step(1, () => type(page, "Digit0", "="));
+  await step(-1, () => type(page, "Slash", "_"));
+  await step(1, () => type(page, "Backquote", "+"));
+  // And still by where they are on this one, whatever they type there.
+  await step(1, () => type(page, "Equal", "´"));
+  await step(-1, () => type(page, "Minus", "ß"));
+  expect(zoom).toBeCloseTo(start);
+
+  // A key with a job of its own keeps it. On a Czech keyboard the 1 types a plus.
+  await page.keyboard.press("Digit2");
+  await expect(button(page, "2×")).toHaveAttribute("aria-pressed", "true");
+  await type(page, "Digit1", "+");
+  await expect(button(page, "1×")).toHaveAttribute("aria-pressed", "true");
+  await type(page, "Space", "-");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
+  await type(page, "Space", "_");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "false");
+  await page.waitForTimeout(200);
+  expect(off(await seen(page), { ...ship, zoom })).toBeLessThan(0.5);
+  // Nor are they the browser's own zoom, which is the same keys with Ctrl or ⌘ held.
+  await page.keyboard.press("Control+NumpadAdd");
+  await page.keyboard.press("Control+Equal");
+  await page.waitForTimeout(200);
+  expect(off(await seen(page), { ...ship, zoom })).toBeLessThan(0.5);
+});
+
+/** Every way there is to ask for a zoom by key. */
+async function pressZoomKeys(page: Page) {
+  for (const key of ["Equal", "Minus", "NumpadAdd", "NumpadSubtract"])
+    await page.keyboard.press(key);
+  for (const [code, key] of [
+    ["BracketRight", "+"],
+    ["Backslash", "="],
+    ["Slash", "-"],
+    ["Slash", "_"],
+  ] as const)
+    await type(page, code, key);
+  await page.keyboard.press("NumpadAdd");
+  await type(page, "BracketRight", "+");
+}
+
+test("the zoom keys are the sea's, and do nothing while a dialog or a meeting has the screen", async ({
+  page,
+}) => {
+  test.slow();
+  const game = newGame("Trivet Major");
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, sail: 0, speed: 0 });
+  const boat = addBoat(game, "trader", { speed: 0, sail: 0, anchored: true });
+  await open(page, game);
+  await expect.poll(async () => (await seen(page))?.zoom).toBeCloseTo(start);
+
+  // The menu.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await pressZoomKeys(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.waitForTimeout(200);
+  expect(((await seen(page)) as Seen).zoom).toBeCloseTo(start);
+
+  // Alongside somebody, talking.
+  await page.keyboard.press("KeyH");
+  const meeting = page.getByRole("dialog", { name: boat.name });
+  await expect(meeting).toBeVisible();
+  await pressZoomKeys(page);
+  await page.waitForTimeout(200);
+  expect(((await seen(page)) as Seen).zoom).toBeCloseTo(start);
+  await page.keyboard.press("Escape");
+  await expect(meeting).toBeHidden();
+  await page.waitForTimeout(200);
+  expect(((await seen(page)) as Seen).zoom).toBeCloseTo(start);
+
+  // Back at sea they are the sea's again.
+  await page.keyboard.press("NumpadAdd");
+  await expect.poll(async () => (await seen(page))?.zoom).toBeCloseTo(start * VIEW.step);
+});
+
+test("nor do they while a fight has the screen", async ({ page }) => {
+  test.slow();
+  const game = newGame("Trivet Major");
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear: ["muskets"], hands: 4 });
+  // At the edge of the fight with the bow pointing off it, so that one order ends it.
+  joinBattle(game, addBoat(game, "pirate"), { at: { q: -8, r: 3 }, facing: 3 });
+  await open(page, game, "turn");
+  await expect(page.getByTestId("turn")).toContainText("Your turn");
+  await pressZoomKeys(page);
+  await page.keyboard.press("Digit7");
+  await expect(page.locator(".over")).toContainText("You're away");
+  await pressZoomKeys(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("status")).toBeVisible();
+  // The sea comes back as it would have been had nothing been pressed.
+  await expect.poll(async () => (await seen(page))?.zoom).toBeCloseTo(start);
+});
+
+/**
+ * How much of a patch of the chart this many pixels across has something on it: is not the colour
+ * most of the patch is, which on bare land is the land's.
+ */
+function drawnAt(page: Page, at: Vec, across: number): Promise<number> {
+  return page.evaluate(
+    ([x, y, size]) => {
+      const c = document.querySelector("canvas") as HTMLCanvasElement;
+      const dpr = c.width / c.clientWidth;
+      const side = Math.round(size * dpr);
+      const [left, top] = [Math.round(x * dpr - side / 2), Math.round(y * dpr - side / 2)];
+      const pixels = c.getContext("2d")?.getImageData(left, top, side, side).data ?? [];
+      const counts = new Map<number, number>();
+      const shade = (i: number) =>
+        ((pixels[i] ?? 0) >> 4) * 256 +
+        ((pixels[i + 1] ?? 0) >> 4) * 16 +
+        ((pixels[i + 2] ?? 0) >> 4);
+      for (let i = 0; i < pixels.length; i += 4)
+        counts.set(shade(i), (counts.get(shade(i)) ?? 0) + 1);
+      const most = Math.max(...counts.values());
+      return 1 - most / (side * side);
+    },
+    [at.x, at.y, across] as const,
+  );
+}
+
+test("a far-off island's drawings can be looked at from wherever the ship is, and B comes back", async ({
+  page,
+}) => {
+  test.slow();
+  const game = newGame("Brim Major");
+  noPowers(game);
+  game.harbour = { level: HARBOUR_LEVELS.length, ready: null, market: freshStock() };
+  const home = islandById(game.world, game.home);
+  // At anchor in open water, three screens and more from home at the helm's zoom.
+  const far = (3.2 * SCREEN.width) / start;
+  const { islands } = game.world;
+  const berth = Array.from({ length: 48 }, (_, i) => polar((i / 48) * TAU, far))
+    .map((off) => ({ x: home.x + off.x, y: home.y + off.y }))
+    .find(
+      (at) =>
+        Math.hypot(at.x, at.y) < DISC.radius * 0.8 &&
+        islands.every((i) => dist(i, at) > i.reach + 400),
+    );
+  if (!berth) throw new Error("no open water that far from home");
+  Object.assign(game.ship, { ...berth, speed: 0, turn: 0, sail: 0, anchored: true, aground: null });
+  game.region = regionAt(game.world, game.ship).id;
+  await open(page, game);
+  await expect(page.getByTestId("status")).toHaveText("At anchor");
+  const ship = await arrive(page, { ...berth, zoom: start });
+  await page.getByTestId("pause").click();
+
+  // The row of houses behind home's harbour, which have roofs the red of nothing else there.
+  const rooms = homeRooms(home, game.world.sites).filter((room) => room.kind === "roofs");
+  const town = {
+    x: home.x + rooms.reduce((sum, room) => sum + room.x, 0) / rooms.length,
+    y: home.y + rooms.reduce((sum, room) => sum + room.y, 0) / rooms.length,
+  };
+  /** Where on the screen the houses are, as the chart is now. */
+  const where = async (): Promise<Vec & { zoom: number }> => {
+    const view = (await seen(page)) as Seen;
+    return {
+      x: MIDDLE.x + (town.x - view.x) * view.zoom,
+      y: MIDDLE.y + (town.y - view.y) * view.zoom,
+      zoom: view.zoom,
+    };
+  };
+  const onChart = (at: Vec) => at.x > 250 && at.x < 1100 && at.y > 160 && at.y < 520;
+  /** How far across the houses' own ground is, in the world's measure. */
+  const PATCH = 2 * Math.max(...rooms.map((room) => room.r));
+
+  // Out until home is on the screen, and the chart dragged to bring it clear of the cards.
+  for (let i = 0; i < 14; i++) await page.keyboard.press("Minus");
+  await page.waitForTimeout(200);
+  const out = await where();
+  expect(out.zoom).toBeCloseTo(start / VIEW.step ** 14);
+  await drag(page, MIDDLE, 900 - out.x, 300 - out.y);
+  await page.waitForTimeout(200);
+  const before = await where();
+  expect(onChart(before)).toBe(true);
+  expect(before.zoom).toBeLessThan(DRAWING.zoom.from);
+
+  // In on it with the wheel, until every drawing is all there.
+  let bare = Number.NaN;
+  for (let i = 0; i < 80; i++) {
+    const at = await where();
+    if (at.zoom > DRAWING.zoom.full) break;
+    expect(onChart(at)).toBe(true);
+    // The ground the houses stand on, while it is still too far off for them to be drawn.
+    if (at.zoom < DRAWING.zoom.from) bare = await drawnAt(page, at, PATCH * at.zoom);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.wheel(0, at.zoom < DRAWING.zoom.from ? -150 : -30);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(VIEW.glide * 1000 + 200);
+  const near = await where();
+  expect(near.zoom).toBeGreaterThan(DRAWING.zoom.full);
+  expect(near.zoom).toBeLessThan(free);
+  // Still looking at home, and not back on the ship, which is screens away.
+  expect(onChart(near)).toBe(true);
+  expect(Math.abs(near.x - before.x)).toBeLessThan(40);
+  expect(Math.abs(near.y - before.y)).toBeLessThan(40);
+  await expect(page.locator("canvas")).toHaveClass(/loose/);
+  await expectReady(toShip(page));
+  await page.screenshot({ path: "shots/zoom-far-home.png" });
+  const built = await drawnAt(page, near, PATCH * near.zoom);
+  expect(built).toBeGreaterThan(bare + 0.15);
+
+  await page.keyboard.press("KeyB");
+  await arrive(page, ship);
+  await expect(page.locator("canvas")).not.toHaveClass(/loose/);
+  await expectSpent(toShip(page));
 });
 
 test("an island pointed out is shown on the whole chart, for as long as that is open", async ({
