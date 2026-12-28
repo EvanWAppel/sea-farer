@@ -36,7 +36,8 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
-import { SITE_KIND_IDS } from "../content/sites";
+import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
+import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { weightOf } from "./cargo";
@@ -323,7 +324,24 @@ function faultInWorld(game: Rec): Fault {
   if (land) return land;
   const world = game.world as Rec;
   if (!count(game.region, (world.regions as Rec[]).length - 1)) return "region";
-  return faultInSites(game, world) ?? faultInPorts(game, world) ?? faultInWind(world.wind);
+  return (
+    faultInPlaces(world) ??
+    faultInSites(game, world) ??
+    faultInPorts(game, world) ??
+    faultInWind(world.wind)
+  );
+}
+
+/** What regions are like, and what the crew calls every place, which a planet has had since version 8. */
+function faultInPlaces(world: Rec): Fault {
+  const { regions, islands } = world as { islands: Rec[]; regions: Rec[] };
+  // Every region has a theme but the hub, which has none.
+  const okTheme = (r: Rec) => (r.ring === "hub" ? r.theme === null : oneOf(r.theme, THEME_IDS));
+  if (!regions.every(okTheme)) return "themes";
+  // No two places share one, or the log couldn't say where anything happened.
+  const nicks = [...regions, ...islands].map((place) => place.nick);
+  const named = nicks.every((n) => text(n) && n.length > 0);
+  return named && new Set(nicks).size === nicks.length ? null : "nicknames";
 }
 
 function faultInSites(game: Rec, world: Rec): Fault {
@@ -341,8 +359,35 @@ function faultInSites(game: Rec, world: Rec): Fault {
     upTo(s.stock, s.max) &&
     share(s.unease) &&
     (s.shutUntil === null || soon(s.shutUntil, game.tick as number, UNEASE.shut)) &&
-    flag(s.known);
-  return world.sites.every(okSite) ? null : "sites";
+    flag(s.known) &&
+    flag(s.home);
+  if (!world.sites.every(okSite)) return "sites";
+  return faultInHomeSites(
+    world.sites,
+    (world.islands as Rec[]).find((i) => i.id === game.home),
+  );
+}
+
+/**
+ * Home's own sites: on its coast or just off it, of the kinds home has and no two of a kind, charted
+ * from the start, and never uneasy or shut. Nothing else is on the home island. A planet stripped
+ * of some or all of them can still be played, so that much is let in.
+ */
+function faultInHomeSites(sites: Rec[], home: Rec | undefined): Fault {
+  const own = sites.filter((s) => s.home);
+  const okOwn = (s: Rec) =>
+    s.region === home?.region &&
+    s.island === (s.kind === SITES.homeSea ? null : home?.id) &&
+    s.known === true &&
+    s.unease === 0 &&
+    s.shutUntil === null;
+  const kinds: readonly SiteKind[] = [...SITES.homeLand, SITES.homeSea];
+  const each = distinct(
+    own.map((s) => s.kind),
+    kinds,
+  );
+  const others = sites.every((s) => s.home || s.island !== home?.id);
+  return each && own.every(okOwn) && others ? null : "home's sites";
 }
 
 function faultInPorts(game: Rec, world: Rec): Fault {

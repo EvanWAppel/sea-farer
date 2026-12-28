@@ -1,22 +1,31 @@
 import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
+import type { ThemeId } from "../content/themes";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { makePorts, type Port } from "./market";
+import { nicksFor, themesFor } from "./places";
 import { int, next, type Rng, range, seedRng } from "./rng";
-import { makeSites, type Site } from "./sites";
+import { makeSites, oldSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
 export interface Region extends Vec {
   id: number;
   ring: Ring;
+  /** What the chart calls it, */
   name: string;
+  /** and what the crew does. */
+  nick: string;
+  /** What it is like, which decides what is common there. The hub has none. */
+  theme: ThemeId | null;
 }
 
 export interface Island extends Vec {
   id: number;
   region: number;
   name: string;
+  /** What the crew calls it. */
+  nick: string;
   /** Whether the player has ever been close enough to see it. */
   seen: boolean;
   /** Distance to the coast at evenly spaced angles, clockwise from east. */
@@ -89,7 +98,9 @@ function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
 }
 
 function makeRegions(rng: Rng): Region[] {
-  const regions: Region[] = [{ id: 0, ring: "hub", name: HUB.region, ...CENTRE }];
+  // What they are like and what the crew calls them come afterwards, from generators of their own.
+  const bare = { nick: "", theme: null };
+  const regions: Region[] = [{ id: 0, ring: "hub", name: HUB.region, ...bare, ...CENTRE }];
   for (const { ring, count, at } of REGIONS.rings) {
     const names = shuffled(rng, REGION_NAMES[ring]);
     const turn = next(rng) * TAU;
@@ -98,7 +109,7 @@ function makeRegions(rng: Rng): Region[] {
       const r = DISC.radius * (at + range(rng, -0.025, 0.025));
       const name = names[i];
       if (!name) throw new Error("not enough region names");
-      regions.push({ id: regions.length, ring, name, ...polar(angle, r) });
+      regions.push({ id: regions.length, ring, name, ...bare, ...polar(angle, r) });
     }
   }
   return regions;
@@ -133,7 +144,7 @@ function makeIslands(rng: Rng, regions: Region[]): Island[] {
     if (!name) throw new Error("not enough island names");
     const reach = Math.max(...coast);
     const id = islands.length;
-    islands.push({ id, region: region.id, name, coast, reach, seen: false, ...at });
+    islands.push({ id, region: region.id, name, nick: "", coast, reach, seen: false, ...at });
   };
 
   for (const region of regions) {
@@ -178,6 +189,22 @@ export function generateWorld(seed: string): World {
     phases: [next(rng) * TAU, next(rng) * TAU, next(rng) * TAU, next(rng) * TAU],
   };
   const land = { regions, islands, home: home.id };
-  const sites = makeSites(rng, land);
-  return { ...land, wind, sites, ports: makePorts(rng, land) };
+  // Ports were always drawn after the sites, from the same generator. The sites of older planets
+  // are still drawn here and thrown away, so that every seed's ports stay where they were.
+  oldSites(rng, land);
+  const ports = makePorts(rng, land);
+  const rings = regions.map((r) => r.ring);
+  const themes = themesFor(seed, rings);
+  const nicks = nicksFor(
+    seed,
+    rings,
+    islands.map((i) => i.region),
+  );
+  regions.forEach((region, i) => {
+    Object.assign(region, { theme: themes[i], nick: nicks.regions[i] });
+  });
+  islands.forEach((island, i) => {
+    island.nick = nicks.islands[i] as string;
+  });
+  return { ...land, wind, sites: makeSites(seed, land), ports };
 }

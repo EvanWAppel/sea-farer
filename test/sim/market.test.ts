@@ -11,7 +11,7 @@ import { dist } from "../../src/sim/geometry";
 import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
 import { int, next, pick, seedRng } from "../../src/sim/rng";
 import { ticksIn } from "../../src/sim/state";
-import { generateWorld, islandById } from "../../src/sim/world";
+import { generateWorld, type Island, islandById } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
 
@@ -106,18 +106,22 @@ describe("where the ports are", () => {
     expect(share(made.rim, ["salvage", "glow"])).toBeGreaterThan(0.6);
   });
 
-  it("leaves the islands and sites of existing seeds where they were", () => {
+  it("leaves the islands of existing seeds where they were", () => {
     const file = new URL("../fixtures/save-v2.json", import.meta.url);
     const { seed, world: old } = JSON.parse(readFileSync(file, "utf8")).game;
     const world = generateWorld(seed);
-    const land = (w: typeof world) => ({
-      regions: w.regions,
-      islands: w.islands.map(({ seen, ...i }) => i),
-      sites: w.sites.map(({ id, kind, x, y, max }) => ({ id, kind, x, y, max })),
-      home: w.home,
-      wind: w.wind,
+    // Version 8 gave places themes and a second name, and scattered the sites afresh.
+    expect({
+      regions: world.regions.map(({ theme, nick, ...r }) => r),
+      islands: world.islands.map(({ seen, nick, ...i }) => i),
+      home: world.home,
+      wind: world.wind,
+    }).toEqual({
+      regions: old.regions,
+      islands: old.islands.map(({ seen, ...i }: Island) => i),
+      home: old.home,
+      wind: old.wind,
     });
-    expect(land(world)).toEqual(land(old));
   });
 });
 

@@ -1,0 +1,186 @@
+import { describe, expect, it } from "vitest";
+import { GOOD_IDS } from "../../src/content/goods";
+import { HUB } from "../../src/content/names";
+import { HUB_NICK, ISLAND_NICKS, type NickForm, REGION_NICKS } from "../../src/content/nicknames";
+import { THEME_IDS, THEME_MOST, THEMES } from "../../src/content/themes";
+import { nicksFor, themesFor } from "../../src/sim/places";
+import { seedRng } from "../../src/sim/rng";
+import { generateWorld, type Ring, type World } from "../../src/sim/world";
+
+const SEEDS = Array.from({ length: 40 }, (_, i) => `place-${i}`);
+const OUTER = ["inner", "middle", "rim"] as const;
+/** Each planet once, however many tests look at it. None of them changes one. */
+const planets = new Map<string, World>();
+function planet(seed: string): World {
+  const world = planets.get(seed) ?? generateWorld(seed);
+  planets.set(seed, world);
+  return world;
+}
+
+/** Everything about a planet that was there before version 8, boiled down to one number. */
+const landmarks = (w: World) =>
+  seedRng(
+    JSON.stringify([
+      w.home,
+      w.wind.heading,
+      w.wind.phases,
+      w.regions.map((r) => [r.id, r.ring, r.name, r.x, r.y]),
+      w.islands.map((i) => [i.id, i.region, i.name, i.x, i.y, i.reach, i.coast]),
+      w.ports.map((p) => [
+        p.island,
+        p.makes,
+        p.lacks,
+        p.goodwill,
+        GOOD_IDS.map((g) => [p.stock[g], p.usual[g]]),
+      ]),
+    ]),
+  ).s;
+
+describe("a planet from before themes", () => {
+  // Taken from the generator as it was at version 7. If one of these moves, so has every planet
+  // anybody is playing on: its land, its official names, its ports or its wind.
+  it.each([
+    ["brim", 2755401535],
+    ["test", 1746843859],
+    ["rich", 2999866757],
+    ["seed-7", 205276782],
+    ["", 137293677],
+  ])("is where it was: %j", (seed, was) => {
+    expect(landmarks(generateWorld(seed))).toBe(was);
+  });
+});
+
+describe("themes", () => {
+  it("are the six of the chart, each making something common", () => {
+    expect(THEME_IDS).toEqual(["pinewood", "marsh", "rock", "gardens", "shoals", "ruins"]);
+    for (const id of THEME_IDS) {
+      expect(THEMES[id].name).toMatch(/^[A-Z][a-z]+( [a-z]+)?$/);
+      const times = Object.values<number>(THEMES[id].common);
+      expect(times.length).toBeGreaterThan(0);
+      for (const n of times) expect(n).toBeGreaterThan(1);
+    }
+  });
+
+  it.each(SEEDS)("give every region but the hub one, and no ring too much of one: %s", (seed) => {
+    const { regions } = planet(seed);
+    for (const region of regions) {
+      if (region.ring === "hub") expect(region.theme).toBeNull();
+      else expect(THEME_IDS).toContain(region.theme);
+    }
+    for (const ring of OUTER)
+      for (const id of THEME_IDS) {
+        const sharing = regions.filter((r) => r.ring === ring && r.theme === id);
+        expect(sharing.length, `${ring} ${id}`).toBeLessThanOrEqual(THEME_MOST[ring]);
+      }
+  });
+
+  it("lean by ring: ruins at the rim, pinewood and gardens in the inner sea", () => {
+    const share = (ring: Ring, ids: string[]) => {
+      const all = SEEDS.flatMap((seed) => planet(seed).regions).filter((r) => r.ring === ring);
+      return all.filter((r) => ids.includes(r.theme ?? "")).length / all.length;
+    };
+    expect(share("inner", ["ruins"])).toBe(0);
+    expect(share("rim", ["ruins"])).toBeGreaterThan(share("middle", ["ruins"]) * 2);
+    expect(share("rim", ["ruins"])).toBeGreaterThan(0.25);
+    const woods = ["pinewood", "gardens"];
+    expect(share("inner", woods)).toBeGreaterThan(0.5);
+    expect(share("inner", woods)).toBeGreaterThan(share("middle", woods) * 1.4);
+    expect(share("middle", woods)).toBeGreaterThan(share("rim", woods));
+  });
+
+  it("differ between planets, and every one turns up", () => {
+    const of = (seed: string) => planet(seed).regions.map((r) => r.theme);
+    expect(generateWorld("place-0").regions.map((r) => r.theme)).toEqual(of("place-0"));
+    expect(of("place-0")).not.toEqual(of("place-1"));
+    expect(new Set(SEEDS.flatMap(of))).toEqual(new Set([null, ...THEME_IDS]));
+  });
+
+  it("cope with more regions than any planet has, as an edited save might", () => {
+    const rings: Ring[] = ["hub", ...Array<Ring>(60).fill("inner"), ...Array<Ring>(39).fill("rim")];
+    const themes = themesFor("crowded", rings);
+    expect(themes).toHaveLength(100);
+    expect(themes.slice(1).every((t) => t !== null)).toBe(true);
+  });
+});
+
+/** Every name one way of making them can make. */
+const everyNick = (form: NickForm) =>
+  form.first.flatMap((a) => form.last.filter((b) => b !== a).map((b) => `${a}${form.join}${b}`));
+const SWEARS = /shit|shat|fuck|piss|crap|fart|damn|bastard|balls|\bass\b/i;
+
+describe("what the crew calls places", () => {
+  const islandForms = Object.values<NickForm>(ISLAND_NICKS);
+  const regionForms = Object.values<NickForm>(REGION_NICKS);
+
+  it("has names to spare for the biggest planet a save can hold", () => {
+    for (const form of [...islandForms, ...regionForms]) {
+      expect(new Set(form.first).size).toBe(form.first.length);
+      expect(new Set(form.last).size).toBe(form.last.length);
+    }
+    const islands = islandForms.flatMap(everyNick);
+    const regions = regionForms.flatMap(everyNick);
+    expect(new Set(islands).size).toBe(islands.length);
+    expect(new Set(regions).size).toBe(regions.length);
+    expect(islands.length).toBeGreaterThan(2000);
+    expect(regions.length).toBeGreaterThan(200);
+    for (const hub of [HUB_NICK.region, HUB_NICK.island]) {
+      expect(islands).not.toContain(hub);
+      expect(regions).not.toContain(hub);
+    }
+  });
+
+  it("can make the ones in the brief", () => {
+    const islands = islandForms.flatMap(everyNick);
+    for (const nick of ["Shitpan", "Widow's Elbow", "That Fucking Reef", "Dead Goat", "Old Wet"])
+      expect(islands).toContain(nick);
+  });
+
+  it.each(SEEDS)("gives every place one of its own, beside the official name: %s", (seed) => {
+    const { regions, islands } = planet(seed);
+    const nicks = [...regions, ...islands].map((p) => p.nick);
+    for (const nick of nicks) expect(nick).toMatch(/^[A-Z][A-Za-z' ]+$/);
+    expect(new Set(nicks).size).toBe(nicks.length);
+    expect(nicks.length).toBeGreaterThan(200);
+    const official = new Set([...regions, ...islands].map((p) => p.name));
+    for (const nick of nicks) expect(official.has(nick)).toBe(false);
+
+    const hub = regions.find((r) => r.ring === "hub");
+    expect(hub).toMatchObject({ name: HUB.region, nick: HUB_NICK.region });
+    expect(islands.find((i) => i.region === hub?.id)).toMatchObject({
+      name: HUB.island,
+      nick: HUB_NICK.island,
+    });
+    // About one in three swears, at most.
+    expect(islands.filter((i) => SWEARS.test(i.nick)).length).toBeLessThan(islands.length / 3);
+  });
+
+  it("swears now and then, about whole waters too, and uses every way of making a name", () => {
+    const worlds = SEEDS.map((seed) => planet(seed));
+    const waters = worlds.flatMap((w) => w.regions.map((r) => r.nick));
+    const crude = waters.filter((nick) => SWEARS.test(nick)).length;
+    expect(crude).toBeGreaterThan(waters.length / 20);
+    expect(crude).toBeLessThan(waters.length / 3);
+    const rocks = worlds.flatMap((w) => w.islands.map((i) => i.nick));
+    expect(rocks.filter((nick) => SWEARS.test(nick)).length).toBeGreaterThan(rocks.length / 8);
+    for (const form of islandForms) {
+      const made = new Set(everyNick(form));
+      expect(rocks.some((nick) => made.has(nick))).toBe(true);
+    }
+  });
+
+  it("is the same for one seed and different for another", () => {
+    const of = (seed: string) => planet(seed).islands.map((i) => i.nick);
+    expect(generateWorld("place-0").islands.map((i) => i.nick)).toEqual(of("place-0"));
+    expect(of("place-0")).not.toEqual(of("place-1"));
+  });
+
+  it("copes with the most places a save can hold", () => {
+    const rings: Ring[] = ["hub", ...Array<Ring>(99).fill("rim")];
+    const homes = Array.from({ length: 1000 }, (_, i) => i % 100);
+    const nicks = nicksFor("crowded", rings, homes);
+    expect(new Set(nicks.regions).size).toBe(100);
+    expect(new Set(nicks.islands).size).toBe(1000);
+    // Only the first island in the hub is the hub's.
+    expect(nicks.islands.filter((n) => n === HUB_NICK.island)).toHaveLength(1);
+  });
+});

@@ -38,7 +38,7 @@ type OuterRing = Exclude<Ring, "hub">;
 type Land = Pick<World, "regions" | "islands" | "home">;
 
 /** What home's own waters give, whatever the planet. */
-const HOME_GOODS: readonly Good[] = SITES.starters.map((kind) => SITE_KINDS[kind].good);
+const HOME_GOODS: readonly Good[] = SITES.homeLand.map((kind) => SITE_KINDS[kind].good);
 
 export function makePorts(rng: Rng, world: Land): Port[] {
   const places = harbours(rng, world);

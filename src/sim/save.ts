@@ -4,14 +4,15 @@ import { christen } from "./boats";
 import { noGoods } from "./cargo";
 import { faultInLand, findFault, isRecord, type Rec } from "./faults";
 import { makePorts } from "./market";
+import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
-import { lookAround, makeSites } from "./sites";
+import { lookAround, moreSites, oldSites, type Site } from "./sites";
 import type { Game } from "./state";
 import type { World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const APP = "sea-farer";
 
@@ -27,6 +28,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   4: addFleet,
   5: addPowers,
   6: addCaptains,
+  7: addHomeWaters,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -55,7 +57,7 @@ function growPlanet(old: unknown): unknown {
   // Only a sound planet can have sites put on it. An unsound one is reported by the caller.
   if (faultInLand(game.world, old.home)) return game;
   const planet = game.world as unknown as World;
-  planet.sites = makeSites(seedRng(`sites:${old.seed}`), planet);
+  planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
   lookAround({ ...game, people: [] } as unknown as Game);
@@ -107,6 +109,34 @@ function addPowers(old: unknown): unknown {
 /** Version 7 let somebody else sail the player's other ships. */
 function addCaptains(old: unknown): unknown {
   return isRecord(old) ? { ...old, captains: [], nextCaptain: 1 } : old;
+}
+
+/**
+ * Version 8 gave regions themes, every place a second name, islands more sites and home its own
+ * (D-061, D-062, D-066). All of it comes from the seed and the planet, so the same save always
+ * opens as the same game. The sites there were keep their numbers, places and state, and the new
+ * ones come after them.
+ */
+function addHomeWaters(old: unknown): unknown {
+  if (!isRecord(old) || faultInLand(old.world, old.home)) return old;
+  const world = old.world as Rec;
+  const land = world as unknown as World;
+  const seed = String(old.seed);
+  const rings = land.regions.map((r) => r.ring);
+  const themes = themesFor(seed, rings);
+  const nicks = nicksFor(
+    seed,
+    rings,
+    land.islands.map((i) => i.region),
+  );
+  const regions = land.regions.map((r, i) => ({ ...r, theme: themes[i], nick: nicks.regions[i] }));
+  const islands = land.islands.map((island, i) => ({ ...island, nick: nicks.islands[i] }));
+  const planet = { ...world, regions, islands };
+  // Sites that aren't even a list of things are reported by the caller, like an unsound planet.
+  if (!Array.isArray(world.sites) || !world.sites.every(isRecord)) return { ...old, world: planet };
+  const sites = world.sites.map((s) => ({ ...s, home: false })) as unknown as Site[];
+  moreSites(seed, { regions, islands, home: old.home } as World, sites);
+  return { ...old, world: { ...planet, sites } };
 }
 
 export class SaveError extends Error {}
