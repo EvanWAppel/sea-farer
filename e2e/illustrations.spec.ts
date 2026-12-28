@@ -154,7 +154,8 @@ test("places to work are drawn on the chart, and come in as you zoom toward them
     x: timber.x + ((island.x - timber.x) / far) * inland,
     y: timber.y + ((island.y - timber.y) / far) * inland,
   };
-  expect(await greenAt(page, game, stand, START_ZOOM, 30)).toBeGreaterThan(0.08);
+  // The first frame may not be drawn yet when the page says it is open.
+  await expect.poll(() => greenAt(page, game, stand, START_ZOOM, 30)).toBeGreaterThan(0.08);
   const around = island.reach + 150;
   await picture(page, "illustrations", game, island, around, START_ZOOM);
 
