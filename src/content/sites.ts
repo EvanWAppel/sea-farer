@@ -1,8 +1,9 @@
 import type { Good } from "./goods";
 
 /**
- * Places to work, and what they say as you outstay your welcome.
- * Drafted by Claude for Evan's edit (T-208).
+ * Places to work, and what the crew makes of them as you outstay your welcome.
+ * The first sample of the crew's voice (D-066, T-V02): drafted by Claude for Evan to react to.
+ * Names stay plain until Evan settles who names things.
  */
 export interface SiteWords {
   good: Good;
@@ -21,58 +22,59 @@ export const SITE_KINDS = {
   timber: {
     good: "timber",
     name: "Stand of timber",
-    quiet: "Ordinary trees, as far as anyone has asked.",
-    noticed: "The trees have stopped moving. There is still wind.",
-    uneasy: "The stumps are warm. One of them has your initials.",
-    closed: "The wood is closed. Somebody has taken in the path.",
+    quiet: "Trees. Just trees, doing jack shit.",
+    noticed: "The trees have quit moving. There's still wind. Nobody likes that.",
+    uneasy: "The stumps are warm, and one has your initials on it. Fuck this wood.",
+    closed: "The wood's closed. Some asshole rolled up the path and took it home.",
   },
   fibre: {
     good: "fibre",
     name: "Reed beds",
-    quiet: "Reeds, standing about.",
-    noticed: "The reeds are leaning toward the boat.",
-    uneasy: "The reeds are humming something the crew half remembers.",
-    closed: "The reeds have gone back under. They will be up when they are ready.",
+    quiet: "Reeds, standing around like they're owed money.",
+    noticed: "Every reed is leaning toward the boat. Nosy little shits.",
+    uneasy: "The reeds are humming the song you get before a funeral. Time to go.",
+    closed: "The reeds went back under. They'll be up when they feel like it.",
   },
   ore: {
     good: "ore",
     name: "Ore face",
-    quiet: "A hill with some of its inside showing.",
-    noticed: "The hill has noticed.",
-    uneasy: "The hill has begun counting. It is counting down.",
-    closed: "The hill is resting. Residents ask that you not help it.",
+    quiet: "A hill with its guts showing.",
+    noticed: "The hill knows you're here. It's being quiet about it, which is worse.",
+    uneasy: "The hill has started counting. Counting down, the patient son of a bitch.",
+    closed: "The hill is lying down. Leave it the fuck alone.",
   },
   garden: {
     good: "provisions",
     name: "Kept garden",
-    quiet: "Rows of vegetables, all recently watered by nobody.",
-    noticed: "Somebody has laid a table.",
-    uneasy: "There is a place set for each of you, and one more.",
-    closed: "The gate is shut and there was no gate.",
+    quiet: "Rows of vegetables, all freshly watered by nobody at all.",
+    noticed: "Somebody set a table. There is no somebody.",
+    uneasy: "A place set for each of you, and one more. Nobody wants to meet one more.",
+    closed: "The gate's shut. There was never a gate. Don't think about it.",
   },
   fish: {
     good: "provisions",
     name: "Shoal",
-    quiet: "Fish, going about it.",
-    noticed: "The fish have begun taking turns.",
-    uneasy: "The fish have formed a queue. You appear to be in it.",
-    closed: "The shoal has adjourned.",
+    quiet: "Fish, getting on with it.",
+    noticed: "The fish are taking turns. Fish don't do that.",
+    uneasy: "The fish have formed a line and, shit, you're in it.",
+    closed: "The shoal has knocked off for the day.",
   },
   wreck: {
     good: "salvage",
     name: "Wreck",
-    quiet: "A ship that has finished.",
-    noticed: "There is a light on below decks.",
-    uneasy: "The wreck would like to know which of you is the replacement.",
-    closed: "The wreck has sailed. It left a note about when it will be back.",
+    quiet:
+      "A ship that's finished. Ebberwick called a wreck a house the sea got tired of renting. Ebberwick drowned.",
+    noticed: "There's a light on below decks. Nobody is going down to check.",
+    uneasy: "The wreck wants to know which of you is the replacement. Hell no.",
+    closed: "The wreck sailed. It left a note saying when it'll be back, the smug bastard.",
   },
   glow: {
     good: "glow",
     name: "Lit water",
-    quiet: "Something underneath is switched on.",
-    noticed: "The light has started following the boat.",
-    uneasy: "The light is now the shape of the boat.",
-    closed: "It is dark here now, in a deliberate way.",
+    quiet: "Something down there is switched on.",
+    noticed: "The light is following the boat around like a bad smell.",
+    uneasy: "The light is now the exact shape of the boat. It's trying you on.",
+    closed: "It's dark here now. On purpose. You can tell.",
   },
 } as const satisfies Record<string, SiteWords>;
 
