@@ -73,8 +73,8 @@ const sailTicks = (kind: HullId, from: Vec, to: Vec): number =>
 export function barToBuild(game: Game, hull: HullId): Refusal | null {
   const depot = harbourHere(game);
   if (!depot) return "not-in-port";
-  const { island, holding } = depot;
-  if (!HULLS[hull].home && !holding?.buildings.includes("yard")) return "no-yard";
+  const { island } = depot;
+  if (!HULLS[hull].home && !depot.yard) return "no-yard";
   if (game.laidUp.some((l) => l.island === island && l.how === "building")) return "busy";
   if (!hasBerth(game, island)) return "no-room";
   return canAfford(game, HULLS[hull].needs) ? null : "short";

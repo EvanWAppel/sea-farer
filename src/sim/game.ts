@@ -9,6 +9,7 @@ import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
 import { handlingOf } from "./handling";
+import { improve, passHarbour } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
@@ -78,6 +79,7 @@ export function newGame(name: string): Game {
     nextFleet: 1,
     captains: [],
     nextCaptain: 1,
+    harbour: { level: 1, ready: null, market: null },
   };
   Object.assign(game, seatPowers(game));
   home.seen = true;
@@ -168,6 +170,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return station(game, command.hands);
     case "build":
       return build(game, command.building);
+    case "improve":
+      return improve(game);
     case "build-ship":
       return buildShip(game, command.hull);
     case "take-ship":
@@ -251,6 +255,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     mendSelf(game, days);
     passSites(game, days);
     passPorts(game, days);
+    events.push(...passHarbour(game));
     events.push(...passHoldings(game, days), ...passRaids(game, days));
     events.push(...passPeople(game, days), ...passFleet(game));
     events.push(...passCaptains(game, days), ...passCompany(game));

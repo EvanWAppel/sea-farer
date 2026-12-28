@@ -364,7 +364,8 @@ export const BARS = {
     busy: "There is a hull on the slip already. They won't build one on top of the other.",
     "no-room": "Every berth here is taken. Sell a ship to free one.",
     short: "There isn't enough here to build one with.",
-    "no-yard": "Too big to build here. It takes an island of yours with a harbour and a shipyard.",
+    "no-yard":
+      "Too big to build here. It takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
   },
   "take-ship": {
     "not-now": "It isn't ready to go anywhere yet.",

@@ -69,6 +69,18 @@ export interface Game {
   /** People in command of the player's other ships. A ship is laid up or has one of these, not both. */
   captains: Captain[];
   nextCaptain: number;
+  /** The settlement at home, and what is being done to it. */
+  harbour: Harbour;
+}
+
+/** How far home has been built up. What each level is and brings is in `HARBOUR_LEVELS`. */
+export interface Harbour {
+  /** From 1, which is where it starts, to as many levels as there are. */
+  level: number;
+  /** The tick the step up to the next level is finished, or null if nothing is under way. */
+  ready: number | null;
+  /** What its market has of each good, from the level that brings one. Null before that. */
+  market: Goods | null;
 }
 
 /** Somebody the player pays to sail one of their ships. */
@@ -403,6 +415,8 @@ export type Command =
   | { type: "assault" }
   | { type: "station"; hands: number }
   | { type: "build"; building: BuildingId }
+  /** At anchor at home: begin the step up to its next level. */
+  | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
   | { type: "take-ship"; which: number }
@@ -463,7 +477,10 @@ export type Refusal =
   | "at-war"
   | "pact"
   | "too-soon"
-  | "too-heavy";
+  | "too-heavy"
+  | "not-home"
+  | "improving"
+  | "top-level";
 
 /** How a captain feels about it all. */
 export type CaptainMood = "content" | "sour" | "for-sale";
@@ -519,6 +536,8 @@ export type GameEvent =
   | { type: "stage"; island: number; stage: Stage; worse: boolean }
   | { type: "holding-hungry"; island: number }
   | { type: "built"; island: number; building: BuildingId }
+  /** Home has reached this level. */
+  | { type: "improved"; level: number }
   | { type: "made-at"; island: number; recipe: RecipeId }
   | { type: "raid-coming"; island: number; days: number; strength: number; by?: PowerId }
   | { type: "raid"; island: number; held: boolean; hands: number; lost: Partial<Goods> }

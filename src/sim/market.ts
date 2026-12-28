@@ -8,7 +8,7 @@ import { roomFor } from "./cargo";
 import { please } from "./dealings";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
-import { noPort, openPortHere } from "./port";
+import { atHome, noPort, openPortHere } from "./port";
 import { int, pick, type Rng } from "./rng";
 import { weighted } from "./sites";
 import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
@@ -34,6 +34,12 @@ export interface Port {
   news?: { what: NewsId; good: Good; times: number; until: number };
 }
 
+/**
+ * Somewhere goods are bought and sold: a port, or home once it has a market (T-H15). This is all of
+ * a port that a price depends on.
+ */
+export type Market = Pick<Port, "makes" | "lacks" | "stock" | "usual" | "news">;
+
 type OuterRing = Exclude<Ring, "hub">;
 type Land = Pick<World, "regions" | "islands" | "home">;
 
@@ -52,12 +58,7 @@ export function makePorts(rng: Rng, world: Land): Port[] {
     const first = place === nearest ? [pick(rng, without(HOME_GOODS, makes))] : [];
     const more = int(rng, ...PORTS.lacks) - first.length;
     const lacks = [...first, ...draw(rng, PORTS.wanted[ring], more, [...makes, ...first])];
-    const usual = Object.fromEntries(
-      GOOD_IDS.map((good) => [
-        good,
-        Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
-      ]),
-    ) as Goods;
+    const usual = usualFor(makes, lacks);
     return {
       island: island.id,
       makes,
@@ -68,6 +69,43 @@ export function makePorts(rng: Rng, world: Land): Port[] {
     };
   });
 }
+
+/** What a port that makes and lacks these settles back to. */
+function usualFor(makes: readonly Good[], lacks: readonly Good[]): Goods {
+  return Object.fromEntries(
+    GOOD_IDS.map((good) => [
+      good,
+      Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
+    ]),
+  ) as Goods;
+}
+
+/** Home's market is an ordinary port's: it makes nothing and lacks nothing. */
+const HOME_USUAL: Goods = usualFor([], []);
+
+/** What home's market has on the day it opens. */
+export const freshStock = (): Goods => ({ ...HOME_USUAL });
+
+/**
+ * The market at home, if home has one yet. Its stock is the real thing, kept with the harbour and
+ * not among the ports: home is nobody's port, with no goodwill to win and nothing to claim.
+ */
+export function homeMarket({ harbour }: Pick<Game, "harbour">): Market | null {
+  const { market: stock } = harbour;
+  return stock && { makes: [], lacks: [], stock, usual: HOME_USUAL };
+}
+
+/** Where the ship can trade now, and the port that is, unless it is home. */
+function trading(game: Game): { market: Market; port: Port | null } | null {
+  // At home, home's market: the port a narrow channel puts in reach as well is somewhere else.
+  const home = atHome(game) ? homeMarket(game) : null;
+  if (home) return { market: home, port: null };
+  const port = openPortHere(game);
+  return port && { market: port, port };
+}
+
+/** The market that buying and selling here would be done at, if there is one. */
+export const marketHere = (game: Game): Market | null => trading(game)?.market ?? null;
 
 /** Which islands have a harbour: a few of the larger ones in each region but the hub. */
 function harbours(rng: Rng, world: Land): { island: Island; ring: OuterRing }[] {
@@ -120,7 +158,7 @@ export type Way = "buy" | "sell";
  * What the unit that takes the stock from `level` to one fewer costs, and what bringing it back
  * fetches. Every unit is dearer to buy than to put back, so going in circles only loses money.
  */
-function priceAt(port: Port, good: Good, level: number): Record<Way, number> {
+function priceAt(port: Market, good: Good, level: number): Record<Way, number> {
   const crowd = (1 + level / port.usual[good]) / 2;
   const usual = GOODS[good].value * standing(good, port.makes, port.lacks, "price");
   const news = port.news?.good === good ? port.news.times : 1;
@@ -130,13 +168,13 @@ function priceAt(port: Port, good: Good, level: number): Record<Way, number> {
 }
 
 /** What one more of this costs to buy here, and what one fetches, in whole coins. */
-export function priceOf(port: Port, good: Good): { buy: number; sell: number } {
+export function priceOf(port: Market, good: Good): { buy: number; sell: number } {
   const stock = port.stock[good];
   return { buy: priceAt(port, good, stock).buy, sell: priceAt(port, good, stock + 1).sell };
 }
 
 /** Go through up to `most` units one at a time, as the price moves. Changes nothing. */
-function reckon(port: Port, good: Good, way: Way, most: number, purse: number) {
+function reckon(port: Market, good: Good, way: Way, most: number, purse: number) {
   const stock = port.stock[good];
   let amount = 0;
   let coin = 0;
@@ -156,7 +194,7 @@ function reckon(port: Port, good: Good, way: Way, most: number, purse: number) {
  * The total in coin for this many units, without doing it. Asking for more than they have, or more
  * than they would pay anything for, gives the total for as many as they would do.
  */
-export function quote(port: Port, good: Good, way: Way, amount: number): number {
+export function quote(port: Market, good: Good, way: Way, amount: number): number {
   return reckon(port, good, way, amount, Number.POSITIVE_INFINITY).coin;
 }
 
@@ -179,44 +217,49 @@ function thank(game: Game, port: Port, good: Good, way: Way, coin: number): void
 }
 
 export function buy(game: Game, good: Good, amount: number): GameEvent[] {
-  const port = openPortHere(game);
-  if (!port) return refuse(noPort(game));
-  if (port.stock[good] < 1) return refuse("short");
+  const here = trading(game);
+  if (!here) return refuse(noPort(game));
+  const { market, port } = here;
+  if (market.stock[good] < 1) return refuse("short");
   const room = roomFor(game, good);
   if (room < 1) return refuse("hold-full");
-  if (priceOf(port, good).buy > game.coin) return refuse("no-coin");
-  const deal = reckon(port, good, "buy", Math.min(amount, room), game.coin);
-  port.stock[good] -= deal.amount;
+  if (priceOf(market, good).buy > game.coin) return refuse("no-coin");
+  const deal = reckon(market, good, "buy", Math.min(amount, room), game.coin);
+  market.stock[good] -= deal.amount;
   game.ship.hold[good] += deal.amount;
   game.coin -= deal.coin;
-  thank(game, port, good, "buy", deal.coin);
+  // Home has no opinion of you to change.
+  if (port) thank(game, port, good, "buy", deal.coin);
   return [{ type: "bought", good, ...deal }];
 }
 
 export function sell(game: Game, good: Good, amount: number): GameEvent[] {
-  const port = openPortHere(game);
-  if (!port) return refuse(noPort(game));
+  const here = trading(game);
+  if (!here) return refuse(noPort(game));
+  const { market, port } = here;
   const { hold } = game.ship;
   if (hold[good] < 1) return refuse("short");
-  if (priceOf(port, good).sell < 1) return refuse("not-now");
-  const deal = reckon(port, good, "sell", Math.min(amount, hold[good]), Number.POSITIVE_INFINITY);
-  port.stock[good] += deal.amount;
+  if (priceOf(market, good).sell < 1) return refuse("not-now");
+  const deal = reckon(market, good, "sell", Math.min(amount, hold[good]), Number.POSITIVE_INFINITY);
+  market.stock[good] += deal.amount;
   hold[good] -= deal.amount;
   game.coin += deal.coin;
-  thank(game, port, good, "sell", deal.coin);
+  if (port) thank(game, port, good, "sell", deal.coin);
   return [{ type: "sold", good, ...deal }];
 }
 
-/** Stocks drift back toward what is usual, over the `days` that end now. */
+/** Stocks drift back toward what is usual, over the `days` that end now. Home's market too. */
 export function passPorts(game: Game, days: number): void {
   const since = game.tick - Math.round(ticksIn(1) * days);
+  const home = homeMarket(game);
+  const markets: readonly Market[] = home ? [...game.world.ports, home] : game.world.ports;
   for (const good of GOOD_IDS) {
     // Whole units only, each on its own tick, so short waits add up to the same as long ones.
     const arrived = (tick: number) =>
       Math.floor((tick * PORTS.keeps[good]) / (PORTS.settles * ticksIn(1)));
     const moved = arrived(game.tick) - arrived(since);
     if (moved === 0) continue;
-    for (const { stock, usual } of game.world.ports) {
+    for (const { stock, usual } of markets) {
       const gap = usual[good] - stock[good];
       stock[good] += Math.sign(gap) * Math.min(moved, Math.abs(gap));
     }

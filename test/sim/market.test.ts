@@ -13,28 +13,13 @@ import { int, next, pick, seedRng } from "../../src/sim/rng";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, type Island, islandById } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
-import { gameInPort } from "../helpers/ports";
+import { gameInPort, plainPort as plain } from "../helpers/ports";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => `ports-${i}`);
 const refused = (why: string) => ({ type: "refused", why });
 const buy = (game: Game, good: Good, amount: number) => obey(game, { type: "buy", good, amount });
 const sell = (game: Game, good: Good, amount: number) => obey(game, { type: "sell", good, amount });
 const load = (good: Good) => Math.floor(HULLS.skiff.hold / GOODS[good].weight);
-
-/** A port that makes or lacks only what a test says, at rest. */
-function plain(makes: Good[] = [], lacks: Good[] = []): Port {
-  const stock = Object.fromEntries(
-    GOOD_IDS.map((g) => {
-      const share = makes.includes(g)
-        ? PORTS.plenty.stock
-        : lacks.includes(g)
-          ? PORTS.scarce.stock
-          : 1;
-      return [g, Math.ceil(PORTS.keeps[g] * share)];
-    }),
-  ) as Port["stock"];
-  return { island: 1, makes, lacks, stock, usual: { ...stock }, goodwill: 0 };
-}
 
 /** A new game at anchor in an ordinary port, with an empty hold. */
 function atMarket(seed?: string): { game: Game; port: Port } {

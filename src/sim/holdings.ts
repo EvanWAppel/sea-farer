@@ -5,6 +5,7 @@ import { mostHands } from "./fittings";
 import { holdingLost } from "./fleet";
 import { disband } from "./fleets";
 import { dist } from "./geometry";
+import { levelOf } from "./harbour";
 import { type Port, warm } from "./market";
 import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
@@ -45,6 +46,8 @@ export interface Depot {
   job: Job | null;
   /** Whether ships are mended and hands signed on here. */
   harbour: boolean;
+  /** Whether the hulls too big for home can be built here. */
+  yard: boolean;
   /** The most of any one good it keeps. */
   room: number;
 }
@@ -58,7 +61,8 @@ export function depotOn(game: Game, island: number): Depot | null {
   if (island === game.home) {
     const { stores, job } = game;
     const room = Number.POSITIVE_INFINITY;
-    return { island, stores, holding: null, workshop: true, job, harbour: true, room };
+    const { yard } = levelOf(game);
+    return { island, stores, holding: null, workshop: true, job, harbour: true, yard, room };
   }
   const holding = holdingOn(game, island);
   if (!holding) return null;
@@ -70,6 +74,7 @@ export function depotOn(game: Game, island: number): Depot | null {
     workshop: buildings.includes("workshop"),
     job,
     harbour: buildings.includes("harbour") || portOn(game, island) !== null,
+    yard: buildings.includes("yard"),
     room: roomAt(holding),
   };
 }
