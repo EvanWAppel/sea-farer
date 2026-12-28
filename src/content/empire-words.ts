@@ -1,6 +1,9 @@
 import { ASSAULT, CLAIM, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
 
-/** The empire screen, the island card and the notices about islands. Drafted by Claude for Evan's edit (T-408). */
+/**
+ * The empire screen, the island card and the notices about islands. Drafted by Claude for Evan's edit
+ * (T-408). Labels and warnings are plain; the remarks are in the crew's voice (D-066).
+ */
 
 type How = "agreement" | "outpost" | "force";
 
@@ -54,8 +57,8 @@ export const EMPIRE = {
   title: "Your islands",
   close: "Back to sea",
   count: (n: number) => `${start(islands(n))} held, besides home.`,
-  waits: "Worst first. They have been told it isn't a competition.",
-  none: "You hold nothing but home. It has never complained, which is why nobody mentions it.",
+  waits: "Worst first. They've been told it isn't a competition. They don't buy it.",
+  none: "You hold nothing but home. Home has never bitched about it, which is why nobody brings it up.",
   first: [
     `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
       `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
@@ -140,7 +143,7 @@ export const WORST = {
 
 /** At anchor beside an island. */
 export const ISLAND_CARD = {
-  free: "Nobody holds this. It has been left out in all weathers.",
+  free: "Nobody holds this. It's been left out in the rain like a bad dog.",
   ready: "Nobody holds this, and you could.",
   anchor: "Nobody holds this. Anchor beside it, and somebody might.",
   claim: "Claim it",
@@ -185,7 +188,7 @@ export const CLAIMING = {
     [1.2, "Stronger than you"],
     [0.8, "About as strong as you"],
     [0.45, "Weaker than you"],
-    [0, "Mostly a man with a bell"],
+    [0, "Mostly some old guy with a bell"],
   ],
   /** What stands in the way, and what to do about it. */
   bars: {
@@ -203,7 +206,7 @@ export const CLAIMING = {
       "They haven't forgotten last time, and somebody is still watching for you. Give it a few days.",
     pact: () => "You have a pact with whoever holds it. Declare war first, if you must.",
     unarmed: () =>
-      "You are unarmed, except for a tone of voice. The workshop at home makes muskets.",
+      "You are unarmed. The workshop at home makes muskets. A shitty tone of voice won't do it.",
   },
 } as const;
 
@@ -243,7 +246,7 @@ export const ASHORE = {
   built: "Built",
   comes: "Came with the place",
   underWay: (n: number) => `Ready in ${days(n)}`,
-  oneAtATime: "One building at a time. The hammer is shared.",
+  oneAtATime: "One building at a time. They've only got the one damn hammer.",
   letGo: "Let this island go",
   letGoAbout: `Whatever and whoever is here stays here. It won't have you back for ${CLAIM.wary} days.`,
   letGoPort:
@@ -263,7 +266,7 @@ export const ISLAND_NEWS = {
     agreement: (island: string) =>
       `${island} is yours, by agreement. They kept a copy. Bring provisions, and leave hands to guard it.`,
     outpost: (island: string) =>
-      `${island} is yours. The hand you left is already in charge of it. Bring provisions, and more hands.`,
+      `${island} is yours. Bring provisions, and more hands. The hand you left already thinks they're the mayor.`,
     force: (island: string) =>
       `${island} is yours, by force. Nobody will make or pay anything until it settles, so feed it, ` +
       "guard it and anchor there often.",
@@ -281,7 +284,7 @@ export const ISLAND_NEWS = {
   better: (names: string, stage: string) => `Doing better: ${names}. ${stage}.`,
   /** Where the fixes are, when there are too many to list. */
   seeAll: "Your islands (T) says what each one needs.",
-  built: (names: string) => `Finished: ${names}. All mostly level.`,
+  built: (names: string) => `Finished: ${names}. All mostly level. It'll do.`,
   buildingOn: (building: string, island: string) => `${building.toLowerCase()} on ${island}`,
   made: (names: string) => `The workshops on ${names} have finished.`,
   raidComing: (island: string, n: number, strength: number, defence: number, means: Means) =>
@@ -291,7 +294,7 @@ export const ISLAND_NEWS = {
     `Raiders are making for ${names}. ${against(means)}`,
   raidOn: (island: string, n: number) => `${island} (${days(n)})`,
   raidHeld: (island: string, n: number) =>
-    `${island} has seen off a raid${n > 0 ? `, and lost ${hands(n)}` : ""}. The raiders left a boat hook.`,
+    `${island} has seen off a raid${n > 0 ? `, and lost ${hands(n)}` : ""}. The raiders left a boat hook. Keep it. Fuck 'em.`,
   /** `took` is goods, joined, or nothing. */
   raidLost: (island: string, n: number, took: string) =>
     `Raiders got through at ${island}${took ? ` and took ${took}` : ""}. ` +
@@ -317,6 +320,6 @@ export const ON_CHART = {
 
 /** Said as a fight over an island begins, by who was sent to it. */
 export const SENT_WORDS = {
-  raider: "These are the raiders. They came for the island, and you are between them and it.",
-  militia: "The port has sent out everyone who owns a boat. It is one boat.",
+  raider: "These are the raiders. They came for the island, and you're in the fucking way.",
+  militia: "The port has sent out everybody who owns a boat. It's one goddamn boat.",
 } as const;

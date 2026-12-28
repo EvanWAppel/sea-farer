@@ -1,4 +1,7 @@
-/** Holding islands: numbers are *start values*, words drafted by Claude for Evan's edit (T-408). */
+/**
+ * Holding islands: numbers are *start values*, words drafted by Claude for Evan's edit (T-408), in the
+ * crew's voice (D-066).
+ */
 import type { Goods } from "./goods";
 
 /** How things stand on an island you hold, best first. Each is announced when it is reached. */
@@ -139,37 +142,40 @@ export interface Building {
 export const BUILDINGS = {
   storehouse: {
     name: "Storehouse",
-    about: "Room for three times as much. The rats have been given their own room.",
+    about: "Room for three times as much. The rats got a room of their own. It's the nice one.",
     needs: { planks: 8, metal: 1 },
     days: 1,
   },
   fort: {
     name: "Fort",
-    about: "Every hand stationed here is worth two. The walls face out, by majority vote.",
+    about:
+      "Every hand stationed here is worth two. The walls face out. That took a vote, for fuck's sake.",
     needs: { planks: 10, metal: 5 },
     days: 2,
   },
   workshop: {
     name: "Workshop",
-    about: "Makes what the one at home makes, with more opinions.",
+    about: "Makes what the one at home makes, with more goddamn opinions.",
     needs: { planks: 8, metal: 4 },
     days: 1.5,
   },
   harbour: {
     name: "Harbour",
-    about: "Mends ships and signs on hands, as home does.",
+    about: "Mends ships and signs on hands, same as home. Worse beer.",
     needs: { planks: 12, metal: 3, canvas: 3 },
     days: 2,
   },
   yard: {
     name: "Shipyard",
-    about: "Builds any hull there is. The slope down to the water was already here.",
+    about:
+      "Builds any hull there is. The slope to the water was already here. First free thing all year.",
     needs: { planks: 24, metal: 10, canvas: 6 },
     days: 3,
   },
   hall: {
     name: "Meeting hall",
-    about: "Your portrait hangs in it. Reports are read to the portrait. It counts as a visit.",
+    about:
+      "Your portrait hangs in it. They read reports to the portrait, poor bastards. It counts as a visit.",
     needs: { planks: 10, canvas: 6, salvage: 2 },
     days: 2,
   },
@@ -186,7 +192,7 @@ export const REGION = {
 export const BONUSES = {
   tithe: {
     name: "Tithes",
-    about: "The region pays you 6 coin a day, and calls it a gift.",
+    about: "The region pays you 6 coin a day and calls it a gift. Through its teeth.",
     coin: 6,
   },
   calm: { name: "Good manners", about: "Islands you hold here settle faster.", stability: 1.5 },
@@ -199,7 +205,7 @@ export const BONUSES = {
   growth: { name: "Eager soil", about: "Sites here recover twice as fast.", recovers: 2 },
   watch: {
     name: "Lookouts",
-    about: "Raids here are weaker, having been seen coming.",
+    about: "Raids here are weaker. The sneaky fucks get seen coming.",
     raids: 0.65,
   },
 } as const;
