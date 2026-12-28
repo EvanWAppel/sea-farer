@@ -154,7 +154,7 @@ New:
 
 ## M9 · Full Campaign
 *Done when* Evan has finished a campaign and would hand it to a friend. **[parallel]** T-901 to T-904.
-- [ ] T-901 Teaching the game as you play; a help screen
+- [x] T-901 Teaching the game as you play; a help screen
 - [x] T-902 Events and encounters, enough for 20 hours
 - [x] T-903 Sound and music
 - [ ] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size

@@ -1,6 +1,7 @@
 import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
+import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { HUD, KEYS } from "../content/text";
@@ -21,6 +22,7 @@ interface Props {
   machine: boolean;
   onClose: () => void;
   onSettings: () => void;
+  onHelp: () => void;
   onExport: () => void;
   onLeave: () => void;
 }
@@ -35,6 +37,7 @@ export function Menu(props: Props) {
     machine,
     onClose,
     onSettings,
+    onHelp,
     onExport,
     onLeave,
   } = props;
@@ -56,6 +59,9 @@ export function Menu(props: Props) {
       </button>
       <button type="button" onClick={onSettings}>
         {SETTINGS.title}
+      </button>
+      <button type="button" onClick={onHelp}>
+        {HELP.title}
       </button>
       <button type="button" onClick={onExport}>
         {HUD.save}

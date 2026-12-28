@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
 import { shortOf } from "../app/powers";
@@ -45,6 +46,8 @@ interface Props {
   onSpeed: (speed: Speed) => void;
   /** Draw what has just been put aside as gone now, and not at the next look. */
   refresh: () => void;
+  /** Whatever the player is being taught, if anything. */
+  lesson: ComponentChildren;
 }
 
 /** Where the wind is coming from, in words. */
@@ -117,17 +120,17 @@ export function Hud(props: Props) {
                 {s}×
               </button>
             ))}
-            <button type="button" onClick={props.onChart}>
+            <button type="button" onClick={props.onChart} data-spot="chart">
               {chartOpen ? HUD.closeMap : HUD.map}
             </button>
             <button type="button" onClick={props.onEmpire}>
               {EMPIRE.open}
             </button>
-            <button type="button" onClick={props.onPowers} ref={powers}>
+            <button type="button" onClick={props.onPowers} ref={powers} data-spot="powers">
               {asked && !session.envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
             </button>
             {knowsCaptains(game) && (
-              <button type="button" onClick={props.onCaptains} ref={captains}>
+              <button type="button" onClick={props.onCaptains} ref={captains} data-spot="captains">
                 {session.offers > 0 && !session.offer
                   ? CAPTAIN_WORDS.openOffer
                   : idle > 0
@@ -188,6 +191,7 @@ export function Hud(props: Props) {
 
       <footer>
         <div class="low">
+          {props.lesson}
           {chartOpen && <Legend captains={game.captains.length > 0} />}
           <div class="card helm">
             <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">

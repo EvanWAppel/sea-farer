@@ -1,4 +1,4 @@
-import type { RefObject } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   beatenIn,
@@ -82,6 +82,8 @@ interface Props {
   order: (command: Command) => void;
   refresh: () => void;
   onMenu: () => void;
+  /** Whatever the player is being taught, if anything. */
+  lesson: ComponentChildren;
 }
 
 export function Battle(props: Props) {
@@ -311,8 +313,8 @@ export function Battle(props: Props) {
       class="battle"
       data-company={company || undefined}
       onClickCapture={(e) => {
-        // The menu is open to anyone at any time.
-        if (!playing || (e.target as Element).closest("header button")) return;
+        // The menu is open to anyone at any time, and a lesson can be put away.
+        if (!playing || (e.target as Element).closest("header button, .lesson")) return;
         e.stopPropagation();
         skip();
       }}
@@ -446,6 +448,7 @@ export function Battle(props: Props) {
             onEnd={end}
           />
         )}
+        {props.lesson}
         {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
           <p class="aim">
             {works

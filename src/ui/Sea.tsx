@@ -28,6 +28,8 @@ import { Below } from "./hub/Below";
 import { Epilogue } from "./hub/Epilogue";
 import { Opening } from "./hub/Opening";
 import { Question } from "./hub/Question";
+import { Help } from "./lessons/Help";
+import { useLessons } from "./lessons/useLessons";
 import "./hub/hub.css";
 import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
@@ -41,6 +43,7 @@ import { useSound } from "./useSound";
 type Screen =
   | "menu"
   | "settings"
+  | "help"
   | "port"
   | "claim"
   | "empire"
@@ -54,6 +57,7 @@ type Screen =
 const CLOSES = {
   menu: null,
   settings: null,
+  help: null,
   port: "KeyF",
   claim: "KeyC",
   empire: "KeyT",
@@ -175,6 +179,18 @@ export function Sea({ game, keeper, onLeave }: Props) {
     [session, keeper],
   );
 
+  const { meeting } = game;
+  const { card, page } = session;
+  const open =
+    screen !== null ||
+    meeting !== null ||
+    card !== null ||
+    page !== null ||
+    game.battle?.stage === "spoils";
+  const lessons = useLessons(session, view.current.chart, open);
+  const teaching = useRef(lessons);
+  teaching.current = lessons;
+
   const since = useRef({ hud: 0, save: 0 });
   const onFrame = (ms: number) => {
     const s = since.current;
@@ -260,7 +276,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
 
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (screen === null && ownKeys.current?.(e)) {
+      if (teaching.current.take(e) || (screen === null && ownKeys.current?.(e))) {
         e.preventDefault();
         return;
       }
@@ -271,7 +287,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         if (meeting) {
           // Leaving is refusing when they want paying, and that shouldn't be done by reflex.
           if (meeting.toll === null) order({ type: "part" });
-        } else if (screen === "settings") show("menu");
+        } else if (screen === "settings" || screen === "help") show("menu");
         else if (screen !== null) show(null);
         else show("menu");
         return;
@@ -321,14 +337,6 @@ export function Sea({ game, keeper, onLeave }: Props) {
     // Done again when a card comes up, so that whatever is held down is let go of.
   }, [session, screen, session.card !== null]);
 
-  const { meeting } = game;
-  const { card, page } = session;
-  const open =
-    screen !== null ||
-    meeting !== null ||
-    card !== null ||
-    page !== null ||
-    game.battle?.stage === "spoils";
   return (
     <div
       class="sea"
@@ -350,6 +358,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
           order={order}
           refresh={() => refresh(undefined)}
           onMenu={() => show("menu")}
+          lesson={lessons.card}
         />
       ) : (
         <>
@@ -368,6 +377,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
             onHub={show}
             onShow={pointOut}
             onOrder={order}
+            lesson={lessons.card}
             onSpeed={(speed) => session.setSpeed(speed)}
             refresh={() => refresh(undefined)}
           />
@@ -436,6 +446,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       )}
       {sound}
       {screen === "settings" && <Settings onClose={() => show("menu")} />}
+      {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu
           name={game.seed}
@@ -446,6 +457,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
           machine={session.scene?.works !== undefined}
           onClose={() => show(null)}
           onSettings={() => show("settings")}
+          onHelp={() => show("help")}
           onExport={() => downloadSave(game)}
           onLeave={() => {
             if (problem || save()) onLeave();
