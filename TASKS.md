@@ -150,7 +150,7 @@ New:
 - [x] T-802 Hand-designed landmarks and continents placed into generated planets
 - [x] T-803 Sea creatures and leftover machinery
 - [x] T-804 Unsealing the hub; the final contest
-- [ ] T-805 Victory, epilogue, playing on; Evan's playtest. Built. Open until Evan has played it, and until somebody or something has got to 12 regions from a skiff (T-906)
+- [ ] T-805 Victory, epilogue, playing on; Evan's playtest. Built. Open until Evan has played it. The bot has now got from a skiff to the epilogue (T-906)
 
 ## M9 · Full Campaign
 *Done when* Evan has finished a campaign and would hand it to a friend. **[parallel]** T-901 to T-904.
@@ -159,6 +159,6 @@ New:
 - [x] T-903 Sound and music
 - [x] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
 - [x] T-905 Several save slots
-- [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play
+- [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play. Measured, and not met: 2 of 10 planets were won in that time, at 20 and 24 hours (D-054). Open until Evan decides whether that is enough
 - [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
