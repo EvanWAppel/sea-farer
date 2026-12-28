@@ -199,7 +199,8 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["Space", "Pause"],
   ["1 2 3", "Speed"],
   ["M", "Whole chart"],
-  ["+ / −", "Zoom"],
+  ["+ / −", "Zoom. Far out, drag to look around"],
+  ["B", "Back to the ship"],
   ["Esc", "Menu"],
 ];
 

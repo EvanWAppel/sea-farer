@@ -9,12 +9,24 @@ import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
+import { VIEW } from "../content/view";
+import {
+  isClose,
+  isWhole,
+  newView,
+  openWhole,
+  toggleWhole,
+  toShip,
+  type View,
+  zoomBy,
+  zoomOf,
+} from "../render/view";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
 import { useSettle } from "./settle";
 import "./captains/captains.css";
-import { Chart, type View, ZOOM, zoomBy } from "./Chart";
+import { Chart } from "./Chart";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
@@ -51,7 +63,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const [screen, setScreen] = useState<Screen>(null);
   /** Whom the captains' screen was opened for, if anybody. */
   const [asked, ask] = useState<number | null>(null);
-  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
+  const view = useRef<View>(newView());
   /** The keys of the fight or meeting going on, if there is one. */
   const ownKeys = useRef<KeyTaker | null>(null);
 
@@ -102,8 +114,16 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     show("captains");
   };
   const toggleChart = () => {
-    view.current.chart = !view.current.chart;
+    toggleWhole(view.current, session.shipNow());
     session.point = null;
+    refresh(undefined);
+  };
+  const zoom = (factor: number) => {
+    zoomBy(view.current, session.shipNow(), factor);
+    refresh(undefined);
+  };
+  const backToShip = () => {
+    toShip(view.current, session.shipNow());
     refresh(undefined);
   };
 
@@ -111,7 +131,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const pointOut = (islands: number[]) => {
     if (screen !== null) show(null);
     session.pointOut(islands);
-    view.current.chart = true;
+    openWhole(view.current, session.shipNow());
     refresh(undefined);
   };
 
@@ -191,8 +211,12 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         else session.reply(ISLAND_NEWS.noRaids);
       },
       KeyM: toggleChart,
-      Equal: () => zoomBy(view.current, 1.2),
-      Minus: () => zoomBy(view.current, 1 / 1.2),
+      KeyB: backToShip,
+    };
+    /** These go on for as long as the key is held. */
+    const hold: Record<string, () => void> = {
+      Equal: () => zoom(VIEW.step),
+      Minus: () => zoom(1 / VIEW.step),
     };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
@@ -227,7 +251,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         }
       } else if (press[e.code]) {
         if (!e.repeat) press[e.code]?.();
-      } else return;
+      } else if (hold[e.code]) hold[e.code]?.();
+      else return;
       e.preventDefault();
     };
     const up = (e: KeyboardEvent) => {
@@ -286,8 +311,15 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           <Hud
             session={session}
             settling={settling}
-            chartOpen={view.current.chart}
+            chartOpen={isWhole(view.current)}
+            zoomed={{
+              in: zoomOf(view.current) >= VIEW.zoom.max,
+              out: isWhole(view.current),
+              close: isClose(view.current),
+            }}
             onChart={toggleChart}
+            onZoom={zoom}
+            onShip={backToShip}
             onMenu={() => show("menu")}
             onPort={() => show("port")}
             onClaim={() => show("claim")}

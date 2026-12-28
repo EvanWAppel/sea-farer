@@ -1,25 +1,9 @@
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { Session } from "../app/session";
-import { viewFor } from "../render/camera";
+import { VIEW } from "../content/view";
 import { type ChartArt, drawChart, prepareChart } from "../render/chart";
-
-export const ZOOM = { start: 0.62, min: 0.2, max: 1.6 };
-/** Seconds for the chart to open or close. */
-const CHART_SECONDS = 0.45;
-
-/** What the player has done to the view. The frame loop reads it, so it isn't component state. */
-export interface View {
-  zoom: number;
-  chart: boolean;
-  /** How far the whole chart has opened, from 0 to 1. */
-  open: number;
-}
-
-export function zoomBy(view: View, factor: number): void {
-  if (view.chart) return;
-  view.zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, view.zoom * factor));
-}
+import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
 
 interface Props {
   session: Session;
@@ -33,6 +17,8 @@ export function Chart({ session, view, onFrame }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const each = useRef(onFrame);
   each.current = onFrame;
+  /** The press that may turn into a drag: whose it is, where it was last, and whether it has yet. */
+  const held = useRef<{ id: number; x: number; y: number; dragged: boolean } | null>(null);
 
   useEffect(() => {
     const el = canvas.current;
@@ -47,20 +33,22 @@ export function Chart({ session, view, onFrame }: Props) {
       session.frame(ms);
 
       const v = view.current as View;
-      const change = ms / 1000 / CHART_SECONDS;
-      v.open = Math.min(1, Math.max(0, v.open + (v.chart ? change : -change)));
       const dpr = window.devicePixelRatio || 1;
       const { clientWidth: width, clientHeight: height } = el;
       if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
         el.width = Math.round(width * dpr);
         el.height = Math.round(height * dpr);
       }
+      Object.assign(v, { width, height });
+      pass(v, ms / 1000);
+      // Islands are pointed out on the whole chart, and for no longer than it is open.
+      if (session.point && !isWhole(v)) session.point = null;
+      el.classList.toggle("loose", canDrag(v));
       const ship = session.shipNow();
-      const eased = v.open * v.open * (3 - 2 * v.open);
       // Until the page is laid out, there is nothing to draw on.
       if (width > 0 && height > 0)
         drawChart(ctx, art, {
-          camera: viewFor(ship, v.zoom, eased, width, height),
+          camera: cameraOf(v, ship),
           ship,
           wake: session.wake,
           boats: session.boatsNow(),
@@ -73,12 +61,43 @@ export function Chart({ session, view, onFrame }: Props) {
     return () => cancelAnimationFrame(id);
   }, [session]);
 
+  const letGo = (e: PointerEvent) => {
+    if (held.current?.id !== e.pointerId) return;
+    if (held.current.dragged) swallowClick();
+    held.current = null;
+  };
   return (
     <canvas
       ref={canvas}
-      onWheel={(e) => zoomBy(view.current as View, Math.exp(-e.deltaY * 0.0015))}
+      onWheel={(e) => {
+        const turned = Math.exp(-e.deltaY * VIEW.wheel);
+        zoomBy(view.current as View, session.shipNow(), turned, { x: e.offsetX, y: e.offsetY });
+      }}
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        held.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const h = held.current;
+        if (h?.id !== e.pointerId) return;
+        const [dx, dy] = [e.clientX - h.x, e.clientY - h.y];
+        if (!h.dragged && Math.hypot(dx, dy) < VIEW.drag) return;
+        dragBy(view.current as View, session.shipNow(), dx, dy);
+        Object.assign(h, { x: e.clientX, y: e.clientY, dragged: true });
+      }}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
     />
   );
+}
+
+/** A drag ends in a click on wherever it began. That one is nobody's: stop it before it is heard. */
+function swallowClick(): void {
+  const stop = (e: Event) => e.stopPropagation();
+  window.addEventListener("click", stop, { capture: true, once: true });
+  // If no click comes of it, the next one is somebody's.
+  setTimeout(() => window.removeEventListener("click", stop, { capture: true }));
 }
 
 /** The chart's fixed shapes, kept while a fight has the screen. */
