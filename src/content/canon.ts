@@ -26,7 +26,11 @@ export const CANON = {
     name: "Mother Pell",
     what: "Wrote the almanac every boat carries and nobody has read past the weather.",
     works: ["Mother Pell's Almanac"],
-    lines: ["Red sky at night, somebody's fault.", "Never trust an island that's glad to see you."],
+    lines: [
+      "Red sky at night, somebody's fault.",
+      "Never trust an island that's glad to see you.",
+      "News keeps like fish.",
+    ],
   },
   vennHask: {
     name: "Orla Venn-Hask",
