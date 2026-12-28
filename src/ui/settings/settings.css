@@ -1,5 +1,12 @@
 .settings {
   width: min(40rem, calc(100% - 2rem));
+  text-align: left;
+}
+
+.settings input {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .settings section {
@@ -14,6 +21,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 0.2rem 1.2rem;
 }
 
@@ -50,6 +58,7 @@
 }
 
 .settings li kbd {
+  flex: none;
   font-size: 1rem;
   min-width: 1.6rem;
   text-align: center;
@@ -66,10 +75,14 @@
 .settings .keys .said {
   position: sticky;
   top: -1.5rem;
+  box-sizing: content-box;
+  min-height: 1.5em;
   background: #fffaf0;
   z-index: 1;
 }
 
+/* It keeps its room, so nothing jumps, and stays on the page, so a screen reader hears it change. */
 .settings .keys .said:empty {
-  display: none;
+  background: none;
+  border-color: transparent;
 }

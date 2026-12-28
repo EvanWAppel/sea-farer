@@ -360,3 +360,20 @@ test("the colours and patterns chosen are on the page at once", async ({ page })
   await sheet(page).getByRole("radio", { name: "150%" }).check();
   await expect.poll(pixels).toBeCloseTo(before * 1.5);
 });
+
+test("at twice the size, the buttons to tick grow too, and asking for a key fits its box", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("sea-farer:settings", '{"text":200}'));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings" }).click();
+  const tick = await page.getByRole("checkbox").first().boundingBox();
+  expect(tick?.width).toBeGreaterThanOrEqual(24);
+  await page.getByRole("button", { name: /Anchor, and get to work/ }).click();
+  const spills = await page.locator("[data-waiting] kbd").evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    return words.getBoundingClientRect().right - el.getBoundingClientRect().right;
+  });
+  expect(spills).toBeLessThanOrEqual(0);
+});
