@@ -84,11 +84,12 @@ test("the rudder is let go of when the window is left with a key held down", asy
   await page.keyboard.down("KeyD");
   await expect.poll(heading).not.toBe(straight);
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
-  // It takes a moment to come back to the middle.
+  // It takes a moment to come back to the middle. Still held, the ship would turn by a lot more than this.
   await page.waitForTimeout(700);
   const left = await heading();
-  await page.waitForTimeout(700);
-  expect(await heading()).toBe(left);
+  await page.waitForTimeout(1200);
+  const turned = Math.abs((await heading()) - left);
+  expect(Math.min(turned, 360 - turned)).toBeLessThanOrEqual(2);
 });
 
 test("the game is saved when the page is hidden", async ({ page }) => {

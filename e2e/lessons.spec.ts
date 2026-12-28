@@ -139,7 +139,8 @@ test("what a player has shown they know is on the page of help, without having b
 }) => {
   await open(page, newGame("green"), "status", but("chart"));
   await page.keyboard.press("KeyM");
-  await page.waitForTimeout(400);
+  // By the page's own clock, which is what looks at it now and then, and can be late.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 600)));
   await page.keyboard.press("KeyM");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: HELP.title }).click();
