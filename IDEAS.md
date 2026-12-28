@@ -36,3 +36,40 @@
 - **Risks and questions:** It softens losing. What share survives: a third? Should fitted gear stay lost? Does working your own wreck make it uneasy, as other sites do? In M3, does the winner of a fight take it first?
 - **Done when:** tests show that sinking leaves one wreck with the set share of cargo, that it never regrows, that it expires on time, that sinking in the hub region still saves and loads, and that the rim leaves none.
 - **Challenges:** PRD §7 ("ship and cargo are gone") and the matching choice in §14; D-014 also reasons from losing everything aboard. Gained: a reason to sail back out after a loss. Lost: some of the sting, and the simplicity of a clean loss.
+
+## Night of 2026-12-27
+
+Written against M9 as merged. The open Home Waters pull request (#12) was read too, and nothing here repeats it.
+
+### I-004 · Terms, while there is still a ship to discuss
+- **Status:** proposed
+- **Fits:** M3 follow-up, T-305 and T-308
+- **The idea:** In a fight, you can spend an action calling on a ship to give up, on the promise that it sails away afterwards. The captain names what it would take: their coin, or the coin and the cargo. The worse their chances look to them, the more they agree to. Accept, and the fight with that ship is over at once, with everyone left on both sides still standing. Hold out for the ship itself and you fight on, as now.
+- **Why:** Today a crew gives up only when a fifth of it is left, so a fight that is plainly won still has to be ground out, and costs hands and repairs. This makes stopping early a real decision: a smaller prize now, or a bigger one that may shoot back.
+- **How:** Demanding coin before a fight already exists (`demand` in `src/sim/meeting.ts`); this is for once it has started. A new act in `BattleAct` (`src/sim/state.ts`), handled by `fight` in `src/sim/battle.ts`. The answer comes from `strengthOf` for each side, with the lines drawn in `src/content/battle.ts` beside `STRIKE`. As with the powers (D-037), there are no dice, and the screen shows what they would say before you ask. Accepting marks the ship `struck`, and `takeSpoils` then allows only what was agreed. The button goes in `src/ui/battle/Orders.tsx` and the words in `src/content/fight-words.ts`. The agreement is kept in the battle, so the save version goes up, with a check in `src/sim/faults.ts`.
+- **Size:** medium
+- **Risks and questions:** Too generous, and robbing people gets safer than trading with them. Should pirates and raiders ever accept? Can a losing ship offer first? Should a power think better of you for keeping your word?
+- **Done when:** tests show that a ship far behind accepts, that one ahead refuses, that the answer shown beforehand is always the answer given, that an agreed ship can't be sunk or taken, and that `pnpm fights` still gives even sides about even odds.
+- **Challenges:** none
+
+### I-005 · They have put in a transfer request
+- **Status:** proposed
+- **Fits:** M4 and M6 follow-up, T-401 and T-603
+- **The idea:** People on another power's islands can see how yours are run. When a badly guarded island of theirs lies near a region of yours that has been calm for a while, it may ask to be transferred. The form is in order. Accept, and it is yours with no fight, but you must supply and guard it from that day, and its old owner takes it badly. Decline, and the owner hears that you did, and thinks a little better of you.
+- **Why:** It pays for looking after what you hold, which is a design pillar, with something other than coin. It also speaks to the question in `BLOCKED.md` about whether reaching 12 regions should need a war: this would be a slow way there without one.
+- **How:** Once a day, look through `game.domains` for islands within reach of a region the player controls (`controls` in `src/sim/regions.ts`) where every holding is `calm`, and whose `strength` is under `usualOn` (`src/sim/fleets.ts`). Keep one open request in the game state, with a day it lapses. Accepting calls `takeIsland` in `src/sim/holdings.ts`, which already removes the old owner, and moves opinion with `please` in `src/sim/dealings.ts`. The request shows on the empire screen (`src/ui/empire/Empire.tsx`), with words in `src/content/empire-words.ts`. The save version goes up, with a migration.
+- **Size:** medium
+- **Risks and questions:** Too often, and nobody needs to fight. Should a pact rule it out, as it does an attack? Should a power's seat ever ask? Could your own neglected islands ask to join somebody else?
+- **Done when:** tests show that only a poorly guarded island near a calm region asks, that one request is open at a time, that both answers move the owner's opinion the right way, and that a request survives save and load. `pnpm campaign` reports how many regions are won with and without it.
+- **Challenges:** no numbered decision. It does change a rule in `src/sim/holdings.ts`, that nobody comes to an agreement about somebody else's island. Gained: a peaceful way to grow once free land runs out. Lost: some of the reason to go to war.
+
+### I-006 · One item, large
+- **Status:** proposed
+- **Fits:** M5 follow-up, T-507
+- **The idea:** Now and then a port has one thing to send somewhere and nothing big enough to send it in: a bell, a staircase, a lighthouse lamp that is still on. It is too heavy for a sloop and travels in one piece. You agree a destination, a day and a fee, half of it on loading. While it is aboard, it does something to the ship, a little good and a little bad, as a strange trade does. The bell can be heard, so pirates find you sooner and so do traders.
+- **Why:** `BLOCKED.md` asks what a brig's hold is for, since the best trading trips fill only about 26 of it. This is a job that only a big hold can do, and a slow, valuable, awkward passage to plan.
+- **How:** Orders live in the game state and are offered by free ports, beside `src/sim/market.ts`. The item isn't one of the `Goods`, so its weight must be added wherever `weightOf(ship.hold)` stands for the load, starting with `capacity`, `roomFor` and `loadOf` in `src/sim/cargo.ts`. Its effects reuse `Effects` from `src/content/trades.ts` through `effectsOf`. The items and their words get a content file of their own. The save version goes up, with a migration and a check in `src/sim/faults.ts`.
+- **Size:** large. A first version with one item and no effects would be medium
+- **Risks and questions:** The fee has to beat ordinary trading without becoming the only thing worth doing. What happens to goodwill if it is late, or at the bottom of the sea? Can it be thrown overboard? Can a captain carry one?
+- **Done when:** tests show that a sloop is refused and a brig isn't, that the item slows the ship by its weight, that arriving on time pays and arriving late pays less, and that losing the ship loses the item. A bot run shows a brig earning more a day with orders than without.
+- **Challenges:** D-039 tried ports that deal in bulk and dropped them, because they doubled what a skiff could earn and gave a brig almost nothing. This is one heavy item at a time, which a skiff can't lift. Gained: a reason to own a brig. Lost: some simplicity in how cargo is counted.
