@@ -175,12 +175,13 @@ resources, harbour) don't depend on each other. Inside them, **[parallel]** T-H1
 - [x] T-H01 Interview; PRD §16, tasks and decisions drafted 2026-12-27
 
 Zoom:
-- [ ] T-H02 One zoom from the deck to the whole disc: wheel toward the pointer, + and −, two buttons on
+- [x] T-H02 One zoom from the deck to the whole disc: wheel toward the pointer, + and −, two buttons on
   screen; M as a shortcut to the whole disc and back (D-060)
-- [ ] T-H03 Drag to look around when zoomed out; a key and a button that bring the view back to the
+- [x] T-H03 Drag to look around when zoomed out; a key and a button that bring the view back to the
   ship; the view follows the ship again close in
 - [ ] T-H04 What is drawn at each zoom: names, soundings, sites and illustrations come and go by zoom;
-  frame time measured across the whole range against T-607's 8 ms
+  frame time measured across the whole range against T-607's 8 ms. The legend shows only at the whole
+  disc, but the chart changes to its whole-disc drawing sooner: make the two agree
 
 Resources:
 - [ ] T-H05 Region themes in the generator: about six, one to each outer region, by seed and ring;
@@ -232,14 +233,16 @@ places are saved with the planet (T-H08).
 
 - [x] T-V01 Interview, 2026-12-27; PRD, decisions and the rule in `CLAUDE.md`
 - [x] T-V02 Sample: the site lines in `src/content/sites.ts`. Evan, 2026-12-27: "let's go with that"
-- [ ] T-V03 Two names for a place: the official one on the chart, and the crew's for the log and for
-  what people say. Crude names outright for ships, captains and pirates. Old saves get the crew's
-  names by a migration
+- [~] T-V03 Two names for a place: the official one on the chart, and the crew's for the log and for
+  what people say. Crude names outright for ships, captains and pirates (done). Old saves get the
+  crew's names by a migration
 - [x] T-V04 The disc's own writers, songs and sayings in one list, `src/content/canon.ts`, so references
   repeat. Working names for Evan's edit
-- [ ] T-V05 Go through every content file by who is speaking: crew, captains, pirates and the log in
+- [x] T-V05 Go through every content file by who is speaking: crew, captains, pirates and the log in
   the crew's voice; officials, notices and the machine left deadpan; buttons, keys and warnings plain,
   fact first. Browser tests that match on words follow
+- [ ] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
+  Rewrite it once home has them (T-H07)
 - [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
 

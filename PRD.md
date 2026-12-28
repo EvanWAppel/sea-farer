@@ -71,8 +71,8 @@ is what opens up fighting, and winning fights is what opens up territory.
   on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
 - **One zoom.** The wheel, the + and − keys and two buttons on screen all run the same zoom, without a
   break, from the deck out to the whole disc. Close in, the view follows the ship. Zoomed out, drag to
-  look around, and one key brings the view back to the ship. M still jumps straight to the whole disc
-  and back.
+  look around, and one key (B) brings the view back to the ship at the helm's usual zoom. M still jumps
+  straight to the whole disc and back.
 - **Pause** at any time; menus pause the world. Fast-forward at 2× and 4× for long passages.
 - A game day lasts 4 real minutes at normal speed (*start value*).
 
