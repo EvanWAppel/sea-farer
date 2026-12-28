@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { nameOf } from "../src/app/empire";
+import { crewName, officialName } from "../src/app/places";
 import type { RoleId } from "../src/content/crew";
 import { GOOD_IDS } from "../src/content/goods";
 import type { Game } from "../src/sim/game";
@@ -37,7 +37,8 @@ export function richHome(ship: Partial<Game["ship"]> = {}): Game {
 }
 
 /** A port of the player's with a shipyard, a workshop and plenty of everything. */
-export function withYard(): { game: Game; port: Port; name: string } {
+/** `name` is what the chart and the dialog call it, and `nick` what the log does. */
+export function withYard(): { game: Game; port: Port; name: string; nick: string } {
   const { game, port } = gameInPort("Trivet Major");
   islandById(game.world, port.island).seen = true;
   const holding = hold(game, port.island, { how: "agreement", garrison: 2, stability: 71 });
@@ -45,7 +46,8 @@ export function withYard(): { game: Game; port: Port; name: string } {
   for (const good of GOOD_IDS) holding.stores[good] = 80;
   game.coin = 400;
   port.berth = { person: person("gunner", { trait: "hums" }), until: ticksIn(9) };
-  return { game, port, name: nameOf(game, port.island) };
+  const [name, nick] = [officialName(game, port.island), crewName(game, port.island)];
+  return { game, port, name, nick };
 }
 
 /** A frigate with everything there is to show about a ship. */

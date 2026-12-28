@@ -38,7 +38,7 @@ import type { Port } from "../sim/market";
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
-import { bonusOf, controls, holdsRegion, landOf, regionOf } from "../sim/regions";
+import { bonusOf, controls, holdsRegion, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
 import {
   appetiteOf,
@@ -56,11 +56,9 @@ import type { Ring } from "../sim/world";
 import { callersAt, isSupplied } from "./callers";
 import { joinersAgainst } from "./company";
 import { asPercent } from "./orders";
+import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
-
-export const nameOf = (game: Pick<Game, "world">, island: number): string =>
-  landOf(game, island).name;
 
 /** Which ring an island is in. Nobody holds the hub. */
 export function ringOf(game: Pick<Game, "world">, island: number): Exclude<Ring, "hub"> {
@@ -259,8 +257,8 @@ function reportOn(game: Game, holding: Holding): IslandReport {
   const hungry = isHungry(holding);
   return {
     island,
-    name: nameOf(game, island),
-    region: game.world.regions[regionOf(game, island)]?.name ?? "",
+    name: officialName(game, island),
+    region: officialRegion(game, regionOf(game, island)),
     stability: holding.stability,
     stage: holding.stage,
     leaving: leavingOf(game, holding),
@@ -301,7 +299,7 @@ export function regionReports(game: Game): RegionReport[] {
     const { name, about } = BONUSES[bonusOf(region)];
     return {
       region,
-      name: game.world.regions[region]?.name ?? "",
+      name: officialRegion(game, region),
       counted: here.length - unrest + Number(home),
       unrest,
       home,
@@ -335,7 +333,7 @@ export function empireLine(
     const worst = worstOn(game, holding);
     if (!worst) continue;
     const bad = holding.stage !== "calm" || holding.raid !== null;
-    return { count, worst: EMPIRE.worst(nameOf(game, holding.island), worst.label), bad };
+    return { count, worst: EMPIRE.worst(officialName(game, holding.island), worst.label), bad };
   }
   return { count, worst: null, bad: false };
 }
@@ -452,7 +450,7 @@ export function offersHere(game: Game): Offer[] {
     .map((c) => ({
       how: c.how,
       island: c.island,
-      name: CLAIMING.ways[c.how].name(nameOf(game, c.island)),
+      name: CLAIMING.ways[c.how].name(officialName(game, c.island)),
       costs: costOf(game, c),
       gives: giftsOf(game, c),
       defenders: c.how === "force" ? defendersOf(game, c.island) : null,

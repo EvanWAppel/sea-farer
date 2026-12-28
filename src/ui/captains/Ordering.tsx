@@ -11,7 +11,7 @@ import {
   suggested,
   suggestionWords,
 } from "../../app/captains";
-import { nameOf } from "../../app/empire";
+import { officialName } from "../../app/places";
 import { shortOf } from "../../app/powers";
 import { listed } from "../../app/words";
 import { CAPTAIN_WORDS, ORDERING } from "../../content/captain-words";
@@ -61,7 +61,7 @@ export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
     <section class="ordering" aria-label={ORDERING.title} ref={box}>
       <h3>{page ? CAPTAIN_WORDS.orders[page] : ORDERING.title}</h3>
       {leg && captain.order?.kind !== "escort" && (
-        <p>{ORDERING.after(inside(nameOf(game, island)))}</p>
+        <p>{ORDERING.after(inside(officialName(game, island)))}</p>
       )}
       {bar && <p class="alarm">{bar}</p>}
       {page === null && (

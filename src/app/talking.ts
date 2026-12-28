@@ -9,7 +9,7 @@ import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
-import { islandById } from "../sim/world";
+import { chartedName } from "./places";
 import { shortOf } from "./powers";
 import type { Joined } from "./replay";
 
@@ -63,8 +63,13 @@ export function gossipLine(game: Game): string {
 
 /** What they say about a port that has news. */
 export function newsLine(game: Game, { island, what, good, times }: PortNews): string {
-  const { name } = islandById(game.world, island);
-  return MEETING_WORDS.news(name, NEWS[what].about, GOODS[good].name.toLowerCase(), times > 1);
+  // A trader is talking, and sending the player somewhere they will have to find.
+  return MEETING_WORDS.news(
+    chartedName(game, island),
+    NEWS[what].about,
+    GOODS[good].name.toLowerCase(),
+    times > 1,
+  );
 }
 
 // The rest are said as a meeting ends, so the boat has to be named.

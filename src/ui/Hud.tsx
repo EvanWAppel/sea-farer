@@ -1,5 +1,6 @@
 import { useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
+import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
@@ -94,7 +95,7 @@ export function Hud(props: Props) {
       <div class="top">
         <header>
           <div class="card">
-            <strong data-testid="region">{game.world.regions[game.region]?.name}</strong>
+            <strong data-testid="region">{officialRegion(game, game.region)}</strong>
             <span data-testid="day">
               {HUD.day} {dayOf(game)}
               {isNight(game) && `, ${HUD.night}`}

@@ -2,6 +2,7 @@
  * Everything the game says. Drafted by Claude for Evan's edit (T-208); the log's lines are in the
  * crew's voice (D-066), and the working parts are left plain.
  */
+import { inside } from "./empire-words";
 
 export const TITLE = {
   name: "Sea Farer",
@@ -109,6 +110,17 @@ export const SITE = {
   ashore: "Go ashore",
 } as const;
 
+/**
+ * A place has two names (PRD §12, D-066): the one the chart prints, and what the crew calls it.
+ * These say so, plainly, wherever a place is introduced or looked at.
+ */
+export const PLACE = {
+  /** A quiet second line under the chart's name, on a card or as a notice. The name comes mid-sentence. */
+  crewCalls: (nick: string) => `The crew calls it ${inside(nick)}.`,
+  /** The crew's name in talk that sends you to the chart to find the place. */
+  charted: (nick: string, name: string) => `${nick} (${name} on the chart)`,
+} as const;
+
 export const TRADE = {
   title: "Strange trades",
   deliver: (island: string) => `Wants to go to ${island}. Anchor beside it.`,
@@ -206,8 +218,9 @@ export const KEYS: readonly (readonly [string, string])[] = [
 
 export const NOTICE = {
   start:
-    "There's timber, fibre, ore and a garden on the islands around home. Anchor beside them and " +
-    "the crew will see to it. They'll bitch. Let them. Then bring it home, where there's a workshop.",
+    "There's timber, fibre, ore and a garden on home's own coast, and a shoal just off it, all on " +
+    "the chart already. Anchor beside one and the crew gathers. Take it ashore at home, where the " +
+    "workshop is. They'll bitch. Let them.",
   aground: (island: string) => `You've come to rest against ${island}. It didn't give a shit.`,
   struck: (island: string) => `You have found ${island}, mostly with the front of the boat.`,
   cracked: (island: string) =>
@@ -242,6 +255,9 @@ export const NOTICE = {
   anchorDragged:
     "The current is too strong here. The anchor can't find anything willing to be held on to.",
   entered: (region: string) => `Now entering ${region}.`,
+  /** The first time, with the chart's name, and then what the crew calls it. */
+  enteredFirst: (region: string, nick: string) =>
+    `Now entering ${region}. ${PLACE.crewCalls(nick)}`,
   lost: (place: string) =>
     `You go over the edge. Hell of a view. Some time later you wash up at ${place}, in a ` +
     "different boat, and nobody wants to talk about it.",

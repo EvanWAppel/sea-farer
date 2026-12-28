@@ -6,7 +6,7 @@ import { dist } from "../sim/geometry";
 import { powerOf } from "../sim/powers";
 import { landOf, regionOf } from "../sim/regions";
 import type { Command, Game, GameEvent, PortNews, Power, Side } from "../sim/state";
-import { nameOf } from "./empire";
+import { chartedName, crewName } from "./places";
 import { type Deed, leftOf, shortOf } from "./powers";
 
 /** What the player gets to hear of the powers, and what the powers have heard of the player. */
@@ -72,7 +72,7 @@ export function doingLine(game: Game, event: Rumour): Omit<Heard, "tick"> {
   switch (event.type) {
     case "taken": {
       const { by, from, island } = event;
-      const text = RUMOURS.taken(shortOf(by), nameOf(game, island), from && shortOf(from));
+      const text = RUMOURS.taken(shortOf(by), crewName(game, island), from && shortOf(from));
       return { text, of: from ? [by, from] : [by] };
     }
     case "fell":
@@ -90,7 +90,7 @@ export function doingLine(game: Game, event: Rumour): Omit<Heard, "tick"> {
 export function portLine(game: Game, { island, what, good, times }: PortNews): string | null {
   if (!isNear(game, island)) return null;
   const { about } = NEWS[what];
-  return RUMOURS.port(nameOf(game, island), about, GOODS[good].name.toLowerCase(), times > 1);
+  return RUMOURS.port(chartedName(game, island), about, GOODS[good].name.toLowerCase(), times > 1);
 }
 
 /** Several things that have happened, in one notice: the latest of them, and how many more there are. */

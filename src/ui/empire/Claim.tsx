@@ -1,4 +1,5 @@
-import { nameOf, type Offer, offersHere } from "../../app/empire";
+import { type Offer, offersHere } from "../../app/empire";
+import { officialName } from "../../app/places";
 import type { Session } from "../../app/session";
 import { CLAIMING } from "../../content/empire-words";
 import { FORCE } from "../../content/power-words";
@@ -18,7 +19,7 @@ export function Claim({ session, order, onClose }: Props) {
   const offers = offersHere(game);
   const [first] = offers;
   if (!first) throw new Error("there is nothing to claim here");
-  const title = CLAIMING.title(nameOf(game, first.island));
+  const title = CLAIMING.title(officialName(game, first.island));
   const choose = ({ how }: Offer) => {
     // Back at sea first, so that what comes of it is seen there.
     onClose();

@@ -6,7 +6,7 @@ import type { Game } from "../sim/game";
 import { toHand } from "../sim/port";
 import type { HeldTrade } from "../sim/state";
 import { effectsOf } from "../sim/trades";
-import { islandById } from "../sim/world";
+import { officialName } from "./places";
 
 /** The words for a value, from a list of [least value, words], highest first. */
 export function wordsFor(value: number, scale: readonly (readonly [number, string])[]): string {
@@ -46,7 +46,7 @@ export function namesOf(goods: readonly Good[]): string {
 export function endingOf(game: Game, held: HeldTrade): string {
   const { ending }: Trade = TRADES[held.id];
   if (ending.how === "pay") return TRADE.pay(listGoods(ending.goods));
-  if (held.to !== null) return TRADE.deliver(islandById(game.world, held.to).name);
+  if (held.to !== null) return TRADE.deliver(officialName(game, held.to));
   return TRADE.wait(daysUntil(game, held.until ?? game.tick));
 }
 

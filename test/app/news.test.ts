@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nameOf } from "../../src/app/empire";
 import { byKind, type IslandEvent, newsOf } from "../../src/app/news";
+import { crewName, crewRegion, officialName, officialRegion } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { ISLAND_NEWS } from "../../src/content/empire-words";
 import type { Game, GameEvent } from "../../src/sim/game";
@@ -33,7 +33,10 @@ function empire() {
   for (const holding of game.holdings.slice(0, 2)) holding.raid = raid;
   const s = new Session(game);
   s.notices = [];
-  return { game, s, ids, names: ids.map((id) => nameOf(game, id)) };
+  /** As the chart has them, which is how a warning names them, and as the crew does, for the log. */
+  const names = ids.map((id) => officialName(game, id));
+  const nicks = ids.map((id) => crewName(game, id));
+  return { game, s, ids, names, nicks };
 }
 const happens = (s: Session, ...events: GameEvent[]) => {
   sim.events = events;
@@ -55,29 +58,44 @@ const worse = (island: number): GameEvent => ({
 });
 
 describe("news of the islands", () => {
-  it("says something about every kind of event, naming the place, one or several at once", () => {
-    const { game, ids, names } = empire();
+  /** Every kind of event about two places, with what a notice of it calls them, and what it doesn't. */
+  function everyKind() {
+    const { game, ids, names, nicks } = empire();
     const [a, b] = ids;
     const both = (make: (island: number) => IslandEvent) => [make(a), make(b)];
-    const regions = [1, 2].map((region) => game.world.regions[region]?.name);
-    const cases: [IslandEvent[], (string | undefined)[]][] = [
-      [both((island) => ({ type: "claimed", island, how: "force" })), names],
-      [both((island) => ({ type: "holding-lost", island, why: "revolt" })), names],
-      [both((island) => ({ type: "holding-lost", island, why: null })), names],
-      [both((island) => worse(island) as IslandEvent), names],
-      [both((island) => ({ type: "stage", island, stage: "calm", worse: false })), names],
-      [both((island) => hungry(island) as IslandEvent), names],
-      [both((island) => ({ type: "built", island, building: "fort" })), names],
-      [both((island) => ({ type: "made-at", island, recipe: "planks" })), names],
-      [both((island) => coming(island) as IslandEvent), names],
-      [both((island) => ({ type: "raid", island, held: true, hands: 1, lost: {} })), names],
+    const regions = [1, 2].map((region) => officialRegion(game, region));
+    const waters = [1, 2].map((region) => crewRegion(game, region));
+    type Case = [IslandEvent[], string[], string[]];
+    /** Warnings: something is wrong or about to be, and the player has to find the place. */
+    const warnings: Case[] = [
+      [both((island) => ({ type: "holding-lost", island, why: "revolt" })), names, nicks],
+      [both((island) => ({ type: "holding-lost", island, why: "bureau" })), names, nicks],
+      [both((island) => worse(island) as IslandEvent), names, nicks],
+      [both((island) => hungry(island) as IslandEvent), names, nicks],
+      [both((island) => coming(island) as IslandEvent), names, nicks],
       [
         both((island) => ({ type: "raid", island, held: false, hands: 0, lost: { ore: 2 } })),
         names,
+        nicks,
       ],
-      [[1, 2].map((region) => ({ type: "region-won", region })), regions],
-      [[1, 2].map((region) => ({ type: "region-lost", region })), regions],
+      [[1, 2].map((region) => ({ type: "region-lost", region })), regions, waters],
     ];
+    /** The log: something is over, and the crew has a word for where. */
+    const log: Case[] = [
+      [both((island) => ({ type: "claimed", island, how: "force" })), nicks, names],
+      [both((island) => ({ type: "holding-lost", island, why: null })), nicks, names],
+      [both((island) => ({ type: "stage", island, stage: "calm", worse: false })), nicks, names],
+      [both((island) => ({ type: "built", island, building: "fort" })), nicks, names],
+      [both((island) => ({ type: "made-at", island, recipe: "planks" })), nicks, names],
+      [both((island) => ({ type: "raid", island, held: true, hands: 1, lost: {} })), nicks, names],
+      [[1, 2].map((region) => ({ type: "region-won", region })), waters, regions],
+    ];
+    return { game, warnings, log };
+  }
+
+  it("says something about every kind of event, naming the place, one or several at once", () => {
+    const { game, warnings, log } = everyKind();
+    const cases = [...warnings, ...log];
     const texts = new Set<string>();
     for (const [events, places] of cases) {
       const [first] = events as [IslandEvent];
@@ -89,6 +107,18 @@ describe("news of the islands", () => {
       texts.add(one).add(two);
     }
     expect(texts.size).toBe(cases.length * 2);
+  });
+
+  it("names a place as the chart does in a warning, and as the crew does in the log", () => {
+    const { game, warnings, log } = everyKind();
+    for (const [events, , others] of [...warnings, ...log]) {
+      const [first] = events as [IslandEvent];
+      expect(newsOf(game, [first]).text).not.toContain(others[0]);
+      for (const other of others) expect(newsOf(game, events).text).not.toContain(other);
+    }
+    // A warning is whatever stops the game, and nothing else.
+    for (const [events] of warnings) expect(newsOf(game, events).urgent).toBe(true);
+    for (const [events] of log) expect(newsOf(game, events).urgent).toBe(false);
   });
 
   it("tells what was lost to a raid that got through", () => {
@@ -286,7 +316,7 @@ describe("news of the islands", () => {
   });
 
   it("waits until a dialog is closed", () => {
-    const { game, s, ids, names } = empire();
+    const { game, s, ids, nicks } = empire();
     sim.events = [hungry(ids[0])];
     s.held = true;
     s.frame(40);
@@ -301,13 +331,13 @@ describe("news of the islands", () => {
     expect(said(s)).toHaveLength(1);
     s.held = false;
     s.frame(40);
-    expect(said(s)).toContain(ISLAND_NEWS.letGo(names[2] ?? ""));
+    expect(said(s)).toContain(ISLAND_NEWS.letGo(nicks[2] ?? ""));
 
     // Heard in the same moment as being hailed: it doesn't talk over them.
     meet(game, addBoat(game, "trader"));
     s.order({ type: "abandon", island: ids[1] });
     game.meeting = null;
     s.order({ type: "abandon", island: ids[1] });
-    expect(said(s)).toContain(ISLAND_NEWS.letGo(`${names[2]} and ${names[1]}`));
+    expect(said(s)).toContain(ISLAND_NEWS.letGo(`${nicks[2]} and ${nicks[1]}`));
   });
 });

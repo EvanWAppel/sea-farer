@@ -1,5 +1,6 @@
-import { ashoreOn, eachEats, handsWanted, nameOf, worstOn } from "../../app/empire";
+import { ashoreOn, eachEats, handsWanted, worstOn } from "../../app/empire";
 import type { PageId } from "../../app/pages";
+import { crewCallsIt, officialName } from "../../app/places";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { CREW_WORDS } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
@@ -42,7 +43,8 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
   const { island } = holding;
   const port = openPortHere(game);
   // A narrow channel can put somebody else's market in reach as well.
-  const elsewhere = port && port.island !== island ? { market: nameOf(game, port.island) } : {};
+  const elsewhere =
+    port && port.island !== island ? { market: officialName(game, port.island) } : {};
   /** Gone from here first, or there would be nowhere for the page to be about. */
   const letGo = () => {
     onLeave();
@@ -52,7 +54,8 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
-      name={nameOf(game, island)}
+      name={officialName(game, island)}
+      crew={crewCallsIt(game, island)}
       says={aside ?? PORT.waits}
       pages={pagesOf(game)}
       elsewhere={elsewhere}

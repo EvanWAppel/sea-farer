@@ -62,7 +62,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
   page,
 }) => {
   test.setTimeout(30_000);
-  const { game, name } = withYard();
+  const { game, name, nick } = withYard();
   Object.assign(game.ship, { hands: 5 });
   game.locker = ["storm"];
   await open(page, game);
@@ -94,7 +94,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
 
   await waitForShip(page);
   await expect(notices(page)).toContainText(
-    `The ${sloop} is finished, and waits for you at ${name}`,
+    `The ${sloop} is finished, and waits for you at ${nick}`,
   );
   await page.keyboard.press("KeyF");
   await expect(yard).toContainText("a ship waits");
