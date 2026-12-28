@@ -12,7 +12,8 @@ import { DAY, type Landlord } from "./outlook";
 /**
  * War, for land there is no other way to. It picks one power, stops paying it, takes what finishes a
  * region or two, and buys peace. What it takes costs about what outposts would, 100 coin an island in
- * hands and a garrison. The war itself costs several days in which that power can take some back.
+ * hands and a garrison. The war itself costs more: they come for its own from the day it stops paying,
+ * which is some time before the day it is ready for them.
  */
 export interface War {
   on: PowerId;
@@ -59,17 +60,13 @@ const isReady = (game: Game): boolean =>
   game.coin >= payroll(game) + CHEST &&
   game.holdings.length >= SETTLED * REGION.hold;
 
-/** Whom to go to war with, if that is a cheaper way to another region than any without one. */
+/** Whom to go to war with for another region, if there is none to be had without. */
 export function chooseFoe(game: Game, me: Landlord): War | null {
   if (!isReady(game)) return null;
   // What anybody at war with it has isn't free: it would be fighting them and asking for peace at once.
-  const free = openRegions(
-    game,
-    prizesOf(game, me)
-      .filter((p) => p.by === null)
-      .sort((a, b) => a.cost - b.cost),
-  );
-  let least = Math.min(...free.map(priceOf), Number.POSITIVE_INFINITY);
+  const free = prizesOf(game, me).filter((p) => p.by === null);
+  if (openRegions(game, free).length > 0) return null;
+  let least = Number.POSITIVE_INFINITY;
   let war: War | null = null;
   for (const { id, terms } of game.powers) {
     if (isGone(game, id) || terms.kind === "pact" || terms.kind === "truce") continue;

@@ -16,6 +16,7 @@ import { capacity, roomFor, weightOf } from "../sim/cargo";
 import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
 import { domainOn, holdingOn, inReach } from "../sim/holdings";
+import { hubIsland } from "../sim/hub";
 import { barToOffice, isTended, officeBill } from "../sim/offices";
 import { sailToward } from "../sim/pilot";
 import { isFitted, owned } from "../sim/port";
@@ -31,6 +32,7 @@ import { command, isBigger, pantry, payroll } from "./captains";
 import { DARES, fromHome, nextClaim, openRegions, prizesOf } from "./claims";
 import { isFairTarget, isThreatened, parley } from "./envoys";
 import { deal, evade, flee, newHunter, pounce } from "./hunt";
+import { isFitFor, isWaitedFor, settle } from "./middle";
 import {
   type Ambition,
   bestPrice,
@@ -136,6 +138,8 @@ export function rule(game: Game, me: Landlord): Command[] {
     flee(game, armed) ??
     (campaign ? evade(game, SAFE, portAhead(game, me)) : null);
   if (urgent) return urgent;
+  const last = campaign ? settle(game) : null;
+  if (last) return [last];
   if (me.want.campaign) wage(game, me);
   const letter =
     command(game, me.want.patrols ?? 0) ?? (me.want.campaign ? parley(game, me.war) : null);
@@ -262,6 +266,7 @@ function choose(game: Game, me: Landlord): Errand {
     mend,
     defend,
     eat,
+    descend,
     advance,
     keep,
     collect,
@@ -332,6 +337,12 @@ export function defend(game: Game, { want: { campaign } }: Landlord): Errand | n
   });
   const [first] = worth.sort((a, b) => a.stability - b.stability);
   return first ? toIsland(game, "raid", first.island) : null;
+}
+
+/** To the middle, by way of a harbour if the ship isn't fit for it, once there is a way down. */
+function descend(game: Game, me: Landlord): Errand | null {
+  if (!me.want.campaign || !isWaitedFor(game)) return null;
+  return isFitFor(game) ? toIsland(game, "middle", hubIsland(game).id) : hireAt(game);
 }
 
 /** Coin over what is owed at which a campaign gets on with something new before it goes on its rounds. */

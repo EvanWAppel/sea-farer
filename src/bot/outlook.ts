@@ -75,7 +75,8 @@ export type Errand = { at: Vec; why: Why } & (
   | { island: null; site: number }
   | { island: null; site: null }
 );
-export type Why = "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look";
+export type Why =
+  "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look" | "middle";
 
 /** Something to put together the goods for, and then to go and do. */
 export type Project = { island: number; needs: Partial<Goods> } & (

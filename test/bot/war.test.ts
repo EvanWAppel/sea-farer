@@ -9,12 +9,13 @@ import { chooseFoe, isOver, type War, wage } from "../../src/bot/war";
 import { REGION } from "../../src/content/holdings";
 import type { PowerId } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
 import { domainOn, holdingOn } from "../../src/sim/holdings";
 import type { Port } from "../../src/sim/market";
 import { powerOf } from "../../src/sim/powers";
-import { regionOf } from "../../src/sim/regions";
+import { landOf, regionOf } from "../../src/sim/regions";
 import { type Domain, type Holding, ticksIn } from "../../src/sim/state";
-import { type Island, islandById } from "../../src/sim/world";
+import { type Island, islandById, type Region } from "../../src/sim/world";
 import { agreed, atWar, neighbours } from "../helpers/dealings";
 import { anchorBy } from "../helpers/game";
 import { hold, islandsIn } from "../helpers/upkeep";
@@ -66,6 +67,26 @@ describe("whether to go to war", () => {
     const near = regionOf(game, theirs[0] as number) + 1;
     game.domains = game.domains.filter((d) => regionOf(game, d.island) !== near);
     expect(chooseFoe(game, me)).toBeNull();
+  });
+
+  it("is with whoever comes cheapest, whichever of them that is", () => {
+    const picks = (near: PowerId, far: PowerId) => {
+      const { game, me, theirs } = crowded();
+      const home = landOf(game, game.home);
+      const away = (region: number) => dist(game.world.regions[region] as Region, home);
+      const its = regionOf(game, theirs[0] as number);
+      const [last] = game.world.regions
+        .filter((r) => r.ring === "middle" && r.id !== its)
+        .sort((a, b) => away(b.id) - away(a.id));
+      for (const d of game.domains) {
+        const region = regionOf(game, d.island);
+        if (region === its) d.by = near;
+        if (region === last?.id) Object.assign(d, { by: far, strength: 5 });
+      }
+      return chooseFoe(game, me)?.on;
+    };
+    expect(picks("bureau", "salvage")).toBe("bureau");
+    expect(picks("salvage", "bureau")).toBe("salvage");
   });
 
   it("isn't with somebody whose walls are too good for the ship", () => {
