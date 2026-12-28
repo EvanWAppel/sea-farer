@@ -328,6 +328,8 @@ export const FOUGHT = {
   braced: {
     you: () => "Everyone holds on to something.",
     them: (who: string) => `The crew of the ${who} gets down behind the rail.`,
+    /** With nobody aboard. */
+    built: (who: string) => `The ${who} folds itself up.`,
   },
   mended: {
     rig: {

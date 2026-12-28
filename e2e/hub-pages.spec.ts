@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { inside } from "../src/content/empire-words";
 import { ANSWERS, type AnswerId } from "../src/content/hub";
 import {
   ACCOUNT,
@@ -164,7 +165,8 @@ test("the opening stops everything until it is read, and shows the way", async (
   await page.getByRole("button", { name: "4×" }).focus();
   const news = dialog(page, OPENING.title);
   await expect(news.getByRole("heading")).toBeFocused();
-  await expect(news.getByTestId("opening-where")).toContainText(HUB.island);
+  await expect(news.getByTestId("opening-where")).toContainText(inside(HUB.island));
+  await ignoresAtOnce(page);
   await shot(page, "opening");
   await settled(page);
   // Nobody reads this by steering, and the menu isn't in the way of it.
@@ -184,6 +186,25 @@ test("the opening stops everything until it is read, and shows the way", async (
   await button(page, TITLE.resume).click();
   await expect(page.getByTestId("status")).toBeVisible();
   await expect(news).toBeHidden();
+});
+
+/** Put a page up again, and press its keys in the same moment: they were meant for what was there before. */
+async function ignoresAtOnce(page: Page) {
+  await page.reload();
+  await button(page, TITLE.resume).evaluate(async (resume: HTMLElement) => {
+    resume.click();
+    while (!document.querySelector(".card-of h2, .said-of h2"))
+      await new Promise(requestAnimationFrame);
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
+  });
+  await page.waitForTimeout(150);
+  await expect(page.getByRole("dialog")).toBeVisible();
+}
+
+test("the epilogue isn't put away by what was being pressed as it came up", async ({ page }) => {
+  await open(page, answered("keep"));
+  await expect(dialog(page, EPILOGUE.titles.keep)).toBeVisible();
+  await ignoresAtOnce(page);
 });
 
 test("the question can't be got rid of, or answered by accident", async ({ page }) => {

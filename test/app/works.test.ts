@@ -6,6 +6,7 @@ import { type Scene, type Shown, sceneOf } from "../../src/app/replay";
 import { Session } from "../../src/app/session";
 import { sentLine } from "../../src/app/talking";
 import { worksIn } from "../../src/app/works";
+import { FOUGHT } from "../../src/content/fight-words";
 import { AT_WORKS, WARDENS } from "../../src/content/hub-words";
 import { hexDistance } from "../../src/sim/hex";
 import { goDown } from "../../src/sim/hub";
@@ -185,6 +186,25 @@ describe("playing it back", () => {
     expect(session.game.hub.stage).toBe("asking");
     // It has nobody left to move along.
     expect(worksIn(session.scene as Scene)).toMatchObject({ done: 6, pushes: null, moves: [] });
+  });
+});
+
+describe("with every warden out of it", () => {
+  it("has nothing more to say of what is left to do, or of moving anybody", () => {
+    const game = one();
+    Object.assign(game.battle?.fighters[1] ?? {}, { out: "sunk" });
+    expect(worksIn(sceneOf(game))).toMatchObject({
+      progress: AT_WORKS.settled,
+      pushes: null,
+      isSoon: false,
+      moves: [],
+    });
+  });
+
+  it("nobody aboard them ducks", () => {
+    const scene = sceneOf(one());
+    scene.log.push({ what: "braced", who: 1 } as never);
+    expect(texts(scene).at(-1)).toBe(FOUGHT.braced.built(scene.fighters[1]?.name as string));
   });
 });
 

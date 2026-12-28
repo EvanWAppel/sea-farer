@@ -49,7 +49,7 @@ export const ANSWERS = {
   },
   slow: {
     name: "Slow down",
-    about: "The sea runs out at half the speed. So does everything it was holding up.",
+    about: "The sea runs out at half the speed. The edge will have to make do with half.",
     /** Share of the current that is left, everywhere. */
     current: 0.5,
   },

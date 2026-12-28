@@ -22,7 +22,7 @@ interface Props {
 /** Every island held, worst first, with all there is to know about the one picked, and the regions. */
 export function Empire({ game, onShow, onClose }: Props) {
   // The world waits while this is open, so once is enough. Looking ahead for every island is slow.
-  const [{ islands, regions, control, bill }] = useState(() => empireReport(game));
+  const [{ islands, regions, control, bill, machine }] = useState(() => empireReport(game));
   const [picked, pick] = useState(0);
   const at = islands[picked];
   const { length } = islands;
@@ -65,7 +65,7 @@ export function Empire({ game, onShow, onClose }: Props) {
       <div class="more" tabIndex={0}>
         {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
         <Fleet game={game} onShow={(island) => onShow([island])} />
-        <Regions regions={regions} says={[control, bill]} />
+        <Regions regions={regions} says={[control, bill, machine]} />
       </div>
     </Modal>
   );

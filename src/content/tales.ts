@@ -600,6 +600,8 @@ export const TALE_WORDS = {
   short: "You haven't got it.",
   gives: (what: string) => `Gives ${what}.`,
   chance: (percent: number) => `${percent}% that it goes another way.`,
+  /** On the way out: there is no second time. */
+  once: "It won't be offered again.",
   /** For the button that puts the card away. */
   close: "Carry on",
   came: "What came of it",

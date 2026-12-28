@@ -58,11 +58,13 @@ describe("a card on the page", () => {
     const card = cardOf(newGame("app tales"), id);
     expect(card).toMatchObject({ title: LANDMARKS[id].title, note: LANDMARKS[id].note });
     const out = card.choices[card.out ?? -1];
-    expect(out).toMatchObject({ about: "", can: true });
+    // There is no second time, and the way out says so.
+    expect(out).toMatchObject({ about: TALE_WORDS.once, can: true });
     TALES[id].choices.forEach(
       ({ costs, promised, or }: (typeof TALES)[typeof id]["choices"][number], i) => {
         // Whatever is said about a choice is about something, and the other way round.
-        expect(card.choices[i]?.about !== "").toBe(Boolean(costs || promised || or));
+        const isOut = i === card.out;
+        expect(card.choices[i]?.about !== "").toBe(Boolean(costs || promised || or || isOut));
         expect(card.choices[i]?.about).not.toMatch(/undefined|NaN| {2}|Gives \./);
       },
     );

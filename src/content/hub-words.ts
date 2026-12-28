@@ -1,6 +1,8 @@
 /** What is said about the hub, the machine, and the end of it all. Drafted by Claude for Evan's edit (T-805). */
+import { inside, start } from "./empire-words";
 import { hexes } from "./fight-words";
 import type { AnswerId } from "./hub";
+import { has, verb } from "./power-words";
 
 export const HUB_WORDS = {
   cleared: "Whoever came to stop you has gone to tell somebody. The door is still open.",
@@ -30,13 +32,17 @@ export const AT_WORKS = {
   title: "A disagreement with the machine",
   /** Said as the fight begins, before who moves first. */
   met: "Whatever keeps the machine has no crew, and nothing to discuss.",
-  rivals: (who: string) => `${who} has sent its best. You are to be stopped, with regret.`,
+  rivals: (who: string) =>
+    `${start(who)} ${verb(who, "has sent its", "have sent their")} best. You are to be stopped, with regret.`,
   /** How it is won, in the first round. */
   rule: (needs: number) =>
     `Get beside the machine and work on it, ${needs} times in all, and it is settled, whoever is left. ` +
     "Putting every warden out of it does as well. Lose your own ship and it is over.",
   machine: "The machine",
   progress: (done: number, needs: number) => `${done} of ${needs} done`,
+  /** With every warden out of it, however much of the work is left. */
+  settled: "Nothing left to keep it",
+  won: "They have gone down, and nothing keeps the machine any more. It has stopped, and is looking at you.",
 
   tend: "Work on the machine",
   tendDoes: (next: number, needs: number) =>
@@ -97,7 +103,7 @@ export const BELOW = {
   them: "Waiting",
   you: "You",
   rivals: (who: string, n: number) =>
-    `${who} has ${n === 1 ? "a ship" : `${n} ships`} waiting for you.`,
+    `${start(who)} ${has(who)} ${n === 1 ? "a ship" : `${n} ships`} waiting for you.`,
   machine: (n: number) =>
     `The machine, and ${n === 1 ? "something" : `${n} things`} made out of it that would rather you left.`,
   /** Added to how strong they look, which is only so much use here. */
@@ -122,13 +128,13 @@ export const HUB_BARS = {
 export const OPENING = {
   title: "It is open",
   text: (held: number, of: number) =>
-    `The door in the middle of the planet had been shut for longer than there have been doors. You control ${held} of the ${of} regions, and now it is open. The sea stopped to look, and then went on leaving.`,
+    `The door in the middle of the planet had been shut since before anybody thought of trying the handle. You control ${held} of the ${of} regions, and now it is open. The sea stopped to look, and then went on leaving.`,
   /** `points` is what each of them takes off. */
   minds: (who: string, n: number, points: number) =>
     `${who} had hoped it would be somebody else. That is ${points} points off what ${n === 1 ? "they think" : "each of them thinks"} of you.`,
   nobody: "Nobody minds. You have an understanding with everybody there is.",
   where: (island: string, way: string) =>
-    `It is on ${island}, ${way}. The chart has it marked until you have seen to it.`,
+    `It is on ${inside(island)}, ${way}. The chart has it marked until you have seen to it.`,
   way: (way: string) => `to the ${way} of here`,
   beside: "right beside you",
   show: "Show me where",
@@ -162,6 +168,12 @@ export const ANSWER_DOES = {
     `The current runs at ${percent}% of what it was, everywhere, for good.`,
   share: (view: number, days: number) =>
     `Every war ends, yours too. Everybody thinks ${view} points better of you, and there is a truce of ${days} days.`,
+} as const;
+
+/** The same of the one that wears off, for whenever it is read afterwards. */
+export const ANSWER_DID = {
+  share: (view: number, days: number) =>
+    `Every war ended, yours too. Everybody thought ${view} points better of you, and there was a truce of ${days} days.`,
 } as const;
 
 /** The end of the campaign, which isn't the end of the game. */

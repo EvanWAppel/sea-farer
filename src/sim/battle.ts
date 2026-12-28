@@ -845,6 +845,8 @@ function forgetSunk(game: Game): void {
 
 /** It has had enough of the player for a while. Whatever it lost, the fleet it is has lost. */
 function calm(game: Game, boat: Boat): void {
+  // Whoever is left, however few, somebody is found to steer.
+  boat.ship.hands = Math.max(1, boat.ship.hands);
   countLosses(game, boat);
   boat.shy = game.tick + ticksIn(TRAFFIC.shy);
   boat.mood = "sailing";
@@ -871,8 +873,6 @@ function sendOff(game: Game, boat: Boat): void {
   const way = Math.atan2(boat.ship.y - ship.y, boat.ship.x - ship.x);
   const { radius } = HULLS[boat.ship.kind];
   Object.assign(boat.ship, clearWaterNear(world, ship, radius, FIELD.part, way), { aground: null });
-  // Whoever is left, however few, somebody is found to steer.
-  boat.ship.hands = Math.max(1, boat.ship.hands);
   calm(game, boat);
 }
 

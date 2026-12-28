@@ -57,7 +57,7 @@ export const EDGE_CARD = {
   manners: "If nobody offers, it helps itself. A fast boat can lose it.",
   fond: "It has been fed, and is grateful. It has begun bringing things up.",
   bored: "It has lost interest, and is leaving at its own pace.",
-  throw: (n: number) => `Throw it ${n} provisions`,
+  throw: (n: number) => `Throw it ${n === 1 ? "one provision" : `${n} provisions`}`,
   noFood: "There is nothing left aboard that it would like.",
   inside: "There is no wind in here. The crew is rowing, and would like that noted.",
   outside: (way: string) => `No wind in there. It is drifting ${way}, without any.`,

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { nameOf } from "../src/app/empire";
 import { BUILDINGS, OFFICE, REGION } from "../src/content/holdings";
+import { ANSWERS } from "../src/content/hub";
 import { regionOf } from "../src/sim/regions";
 import type { Holding } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
@@ -34,7 +35,9 @@ test("build an office, by keyboard, and see on the empire screen what it does", 
   const name = nameOf(game, seat.island);
   const ashore = page.getByRole("dialog", { name });
   const line = ashore.getByTestId("building-office");
-  await expect(line).toContainText(`Costs ${OFFICE.coin} coin a day`);
+  await expect(line).toContainText(
+    `sends ${OFFICE.dues} coin a day. The office costs ${OFFICE.coin}`,
+  );
   await expect(line).toContainText(`You don't control this region. Hold ${REGION.hold} islands`);
   await expect(line.getByRole("button")).toBeDisabled();
 
@@ -57,16 +60,19 @@ test("an office at work, and the one at home", async ({ page }) => {
   const near = islandsIn(game, regionOf(game, game.home)).slice(0, REGION.hold - 1);
   for (const id of near) hold(game, id, { garrison: 2 }).stores.provisions = 9;
   Object.assign(game.stores, office.needs);
+  Object.assign(game.hub, { stage: "settled", answer: "keep", settled: game.tick });
   anchorHome(game);
   await open(page, game);
+  // What came of the hub is read first.
+  await page.getByRole("button", { name: "Sail on" }).click();
   await page.keyboard.press("KeyT");
   const empire = empireOf(page);
   await expect(empire).toContainText(
-    `One region looks after itself, for ${OFFICE.coin} coin a day`,
+    `One region looks after itself. It sends ${REGION.hold * OFFICE.dues} coin a day, and costs ${OFFICE.coin}.`,
   );
-  await expect(empire).toContainText("There is coin for 6 days.");
+  await expect(empire).toContainText(`The machine pays you ${ANSWERS.keep.coin} coin a day`);
   await expect(empire.getByTestId("office")).toHaveText([
-    `Looks after itself, for ${OFFICE.coin} coin a day.`,
+    `Looks after itself. Sends ${REGION.hold * OFFICE.dues} coin a day, and costs ${OFFICE.coin}.`,
     "A regional office would let it look after itself.",
   ]);
   await page.keyboard.press("KeyT");

@@ -1,18 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { endowRegions, WANT } from "../../src/bot/campaign";
-import { command, payroll, servedBy } from "../../src/bot/captains";
-import { newLandlord, rule } from "../../src/bot/empire";
-import { dueIn, larderFor } from "../../src/bot/outlook";
+import { command, pantry, payroll, servedBy } from "../../src/bot/captains";
+import { defend, mend, newLandlord, rule } from "../../src/bot/empire";
+import { crewKept, dueIn, larderFor, note } from "../../src/bot/outlook";
 import { ashore } from "../../src/bot/quay";
-import { GOOD_IDS } from "../../src/content/goods";
-import { BUILDINGS, OFFICE, REGION } from "../../src/content/holdings";
+import { GOOD_IDS, GOODS } from "../../src/content/goods";
+import { BUILDINGS, CLAIM, OFFICE, REGION } from "../../src/content/holdings";
+import { HULLS } from "../../src/content/hulls";
+import { capacity } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import type { Port } from "../../src/sim/market";
 import { controlled, regionOf } from "../../src/sim/regions";
 import { type Holding, ticksIn } from "../../src/sim/state";
-import { islandById } from "../../src/sim/world";
+import { islandById, type Region } from "../../src/sim/world";
+import { addBoat, meet } from "../helpers/fight";
 import { layUp } from "../helpers/fleet";
 import { anchorBy, anchorHome } from "../helpers/game";
 import { tended } from "../helpers/offices";
+import { gameInPort } from "../helpers/ports";
 import { commission } from "../helpers/routes";
 import { bareGame, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
 
@@ -85,6 +90,56 @@ describe("a campaign out for food", () => {
     expect(stillAfter(0, 14)).toBe(true);
     expect(stillAfter(2, 14)).toBe(false);
     expect(stillAfter(2, 2)).toBe(true);
+  });
+});
+
+describe("a campaign whose captains want feeding", () => {
+  const goesFor = (planks: number) => {
+    const { game, others } = tended(1000);
+    const [left, full] = others as [Holding, Holding];
+    full.stores.provisions = 90;
+    commission(game, game.home, { order: { kind: "supply", from: game.home, to: left.island } });
+    for (const land of game.world.islands) land.seen = true;
+    game.stores.provisions = 0;
+    // Until there is an office, everything they bring comes from home.
+    game.offices.open = [];
+    Object.assign(game.ship, { kind: "skiff", hands: 4, gear: ["muskets"] });
+    Object.assign(game.ship.hold, { provisions: 6, planks });
+    const me = newLandlord(WANT);
+    me.project = { what: "ship", hull: "sloop", island: game.home, needs: { planks: 99 } };
+    // Its letters go first.
+    for (let i = 0; i < 20 && !me.errand; i++)
+      for (const order of rule(game, me)) obey(game, order);
+    return me.errand?.why;
+  };
+
+  it("goes for food, but not with a hold full of planks", () => {
+    expect(goesFor(0)).toBe("food");
+    expect(goesFor(30)).not.toBe("food");
+  });
+});
+
+describe("a campaign running out of land it knows of", () => {
+  /** Controls a region and a bit, and has seen everything within so many regions of it. */
+  const looks = (seen: number, hull: "sloop" | "skiff" = "sloop") => {
+    const { game } = tended(1000);
+    game.ship.kind = hull;
+    game.ship.gear = ["muskets", "sails", "hold"];
+    game.ship.hands = 12;
+    const shown = game.world.regions.filter((r) => r.ring !== "hub").slice(0, seen);
+    for (const land of game.world.islands) land.seen = shown.some((r) => r.id === land.region);
+    game.ship.hold.provisions = 40;
+    const me = newLandlord(WANT);
+    // Its letters go first.
+    for (let i = 0; i < 20 && !me.errand; i++)
+      for (const order of rule(game, me)) obey(game, order);
+    return me.errand?.why;
+  };
+
+  it("goes to look for more before it has run out, in a ship fit for it", () => {
+    expect(looks(3)).toBe("look");
+    expect(looks(12)).not.toBe("look");
+    expect(looks(3, "skiff")).not.toBe("look");
   });
 });
 
@@ -180,6 +235,43 @@ describe("at a quay, on a campaign", () => {
   });
 });
 
+describe("a landlord with goods to trade", () => {
+  it("doesn't sell what it has just bought, however full the hold is", () => {
+    const { game, port } = gameInPort();
+    Object.assign(game.ship, { kind: "sloop", hands: 14, gear: ["muskets", "sails", "hold"] });
+    const there = game.world.ports[1] as Port;
+    islandById(game.world, there.island).seen = true;
+    const me = newLandlord(WANT);
+    note(game, me, there);
+    const { sells, usual } = me.notes[there.island] as NonNullable<(typeof me.notes)[number]>;
+    for (const good of GOOD_IDS) sells[good] = usual[good] = 0;
+    sells.metal = usual.metal = 20;
+    port.stock.metal = 8;
+    // So much ore about that nobody wants more, and the hold stays nearly full.
+    port.stock.ore = 900;
+    game.ship.hold.provisions = 30;
+    game.ship.hold.ore = (capacity(game) * 0.7 - 30) / GOODS.ore.weight;
+    game.coin = 500;
+    const did = doAll(game, me);
+    expect(did).toContain("buy");
+    expect(did).not.toContain("sell");
+  });
+
+  it("gives up on somewhere it can't get to, and doesn't go back for another look", () => {
+    const game = ready(bareGame());
+    const me = newLandlord({ ...WANT, ways: [] });
+    const region = game.world.regions.find((r) => r.ring === "rim") as Region;
+    const errand = { why: "look", island: null, site: null, at: region } as const;
+    me.errand = errand;
+    rule(game, me);
+    expect(me.errand).toBe(errand);
+    game.tick += ticksIn(3);
+    rule(game, me);
+    expect(me.errand).toBeNull();
+    expect(me.searched).toContain(region.id);
+  });
+});
+
 describe("regions to be given at the start", () => {
   it("are controlled, and have an office each", () => {
     const game = newGame("campaign-0");
@@ -189,5 +281,88 @@ describe("regions to be given at the start", () => {
     expect(game.offices.open).toHaveLength(5);
     expect(game.holdings.every((h) => h.garrison >= 2)).toBe(true);
     expect(game.tick).toBeLessThan(ticksIn(1));
+  });
+});
+
+describe("what a campaign keeps by it", () => {
+  it("fetches what every outpost in a region takes in one load", () => {
+    const game = ready(bareGame());
+    const [first] = islandsOut(game, "inner") as [number];
+    hold(game, first, content).stores.provisions = 25;
+    const planks = () => nextProject(game)?.needs.planks;
+    const each = CLAIM.outpost.planks as number;
+    expect(planks()).toBe((REGION.hold - 1) * each);
+    const next = islandsIn(game, regionOf(game, first)).find((id) => id !== first) as number;
+    hold(game, next, content).stores.provisions = 25;
+    expect(planks()).toBe(each);
+  });
+
+  it("feeds a full crew once it can afford to", () => {
+    const game = ready(bareGame());
+    const rich = crewKept(game);
+    game.coin = 100;
+    expect(rich).toBeGreaterThanOrEqual(HULLS.sloop.maxHands * 0.75);
+    expect(crewKept(game)).toBeLessThan(rich);
+    expect(crewKept(game)).toBeGreaterThan(HULLS.sloop.minHands);
+  });
+
+  it("has more food at home for its captains once there is an office", () => {
+    const { game, others } = tended(1000);
+    const [left] = others as [Holding];
+    commission(game, game.home, { order: { kind: "supply", from: game.home, to: left.island } });
+    const { open } = game.offices;
+    game.offices.open = [];
+    const before = pantry(game);
+    // Another region's, so that these islands still want feeding.
+    game.offices.open = [open[0] === 0 ? 1 : 0];
+    expect(before).toBeGreaterThan(0);
+    expect(pantry(game)).toBeGreaterThan(before);
+  });
+});
+
+describe("the ship a campaign is fought from", () => {
+  const outWith = (hands: number, hull = 100) => {
+    const game = ready(bareGame());
+    Object.assign(game.ship, { hands, hull });
+    return mend(game, newLandlord(WANT))?.why;
+  };
+
+  it("doesn't go out half manned or half mended", () => {
+    expect(outWith(12)).toBeUndefined();
+    expect(outWith(7)).toBe("mend");
+    expect(outWith(12, 60)).toBe("mend");
+  });
+
+  it("has most of its berths filled before it leaves a quay, given the coin", () => {
+    const game = bareGame();
+    game.coin = 1000;
+    anchorHome(game);
+    Object.assign(game.ship, { kind: "sloop", gear: ["muskets"], hands: 6 });
+    game.stores.provisions = 200;
+    doAll(game);
+    expect(game.ship.hands).toBeGreaterThanOrEqual(HULLS.sloop.maxHands * 0.75);
+  });
+
+  it("isn't risked for a toll, however dear", () => {
+    const game = ready(bareGame());
+    game.coin = 900;
+    const { x, y } = game.ship;
+    const boat = addBoat(game, "pirate", { kind: "sloop", hands: 11, gear: ["muskets"], x, y });
+    meet(game, boat, { toll: 360 });
+    expect(rule(game, newLandlord(WANT))).toEqual([{ type: "pay-toll" }]);
+    boat.ship.hands = 5;
+    expect(rule(game, newLandlord(WANT))).not.toEqual([{ type: "pay-toll" }]);
+  });
+
+  it("stays out of a raid it could well lose", () => {
+    const meets = (strength: number) => {
+      const game = ready(bareGame());
+      const holding = hold(game, islandsOut(game, "inner")[0] as number, { garrison: 0 });
+      const land = islandById(game.world, holding.island);
+      Object.assign(game.ship, { x: land.x + 1200, y: land.y });
+      holding.raid = { lands: game.tick + ticksIn(0.2), strength };
+      return defend(game, newLandlord(WANT)) !== null;
+    };
+    expect([meets(7), meets(9)]).toEqual([true, false]);
   });
 });

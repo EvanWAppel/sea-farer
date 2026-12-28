@@ -422,7 +422,11 @@ export function Battle(props: Props) {
                 if (!isSoon(SETTLE_MS)) leave();
               }}
             >
-              {BATTLE.onward[session.ended]}
+              {
+                BATTLE.onward[
+                  scene.works && session.ended === "they-sank" ? "tended" : session.ended
+                ]
+              }
             </button>
           </section>
         ) : beaten ? (
@@ -500,12 +504,15 @@ function Ending({ session, sunk, fates }: EndingProps) {
   const { ended, missing, salvaged } = session;
   if (ended === null) throw new Error("it isn't over");
   const names = listed(missing);
+  const isWon = ended === "they-sank" && session.scene?.works !== undefined;
   const isMixed =
     ended === "they-sank" &&
     session.scene?.fighters.some((f) => f.side === "them" && f.out === "fled");
   return (
     <div role="status">
-      <p>{isMixed ? TOGETHER.someSank : BATTLE.over[sunk ? "sunk" : ended]}</p>
+      <p>
+        {isWon ? AT_WORKS.won : isMixed ? TOGETHER.someSank : BATTLE.over[sunk ? "sunk" : ended]}
+      </p>
       {ended === "they-sank" && (
         <p data-testid="salvaged">{BATTLE.salvaged(listGoods(salvaged))}</p>
       )}

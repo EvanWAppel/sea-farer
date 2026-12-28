@@ -9,6 +9,7 @@ import {
 } from "../content/goods";
 import { BUILDINGS, CLAIM, GUARD, OFFICE, REGION, STABILITY } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
+import { REALM } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { DAY_SECONDS, HULL, WORK } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
@@ -24,9 +25,10 @@ import { moodOf, type Site, siteById, siteInReach } from "../sim/sites";
 import { appetiteOf } from "../sim/stability";
 import { boatById, type Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
-import { coastRadius, type Island } from "../sim/world";
+import { coastRadius, type Island, type Region, regionAt } from "../sim/world";
 import { anchorage, nearest, newBot, offCoast, safe, think, toGather, walkOn } from "./bot";
 import { command, isBigger, pantry, payroll } from "./captains";
+import { isFairTarget, isThreatened, parley } from "./envoys";
 import { deal, flee, newHunter, pounce } from "./hunt";
 import {
   type Ambition,
@@ -63,6 +65,8 @@ export const newLandlord = (want: Ambition): Landlord => ({
   armer: newBot(["muskets"]),
   hunter: newHunter(),
   errand: null,
+  out: null,
+  stocked: null,
   project: null,
   notes: {},
   searched: [],
@@ -71,8 +75,8 @@ export const newLandlord = (want: Ambition): Landlord => ({
   comfort: { tick: 0, days: 0 },
 });
 
-/** How much stronger than a raid it wants to be before it turns up for one, */
-const LIKES = 1.15;
+/** How much stronger than a raid it wants to be before it turns up for one, with a skiff to lose and with more, */
+const LIKES = { skiff: 1.15, campaign: 1.5 };
 /** and than anybody else it could leave alone, in a campaign. Hands cost more than most cargoes. */
 const CHOOSY = 1.8;
 /** and how likely the island must be to manage by itself before it stays away. */
@@ -91,10 +95,12 @@ const WORTH_SHOPPING = 30;
 /** Coin a day from what its islands have made, at which it is worth calling for: when broke, and ever. */
 const WORTH_PICKING = 50;
 const RICH = 150;
+/** Days on the way somewhere, against the wind as like as not, after which it thinks of somewhere else. */
+const PATIENCE = 2;
 /** Coin worth going to market for. */
 const WORTH_SELLING = 70;
 
-/** Strength over a pirate's at which it would sooner fight than pay, and a toll worth fighting over. */
+/** Strength over a pirate's at which it would sooner fight than pay, and a toll worth risking a skiff for. */
 const SAFE = 1.3;
 const DEAR = 60;
 
@@ -116,13 +122,13 @@ export function rule(game: Game, me: Landlord): Command[] {
   }
   const armed = isFitted(game, "muskets");
   const urgent =
-    pay(game) ?? deal(game, armed, me.want.campaign ? CHOOSY : undefined) ?? flee(game, armed);
+    pay(game, me) ?? deal(game, armed, me.want.campaign ? CHOOSY : undefined) ?? flee(game, armed);
   if (urgent) return urgent;
-  const letter = command(game, me.want.patrols ?? 0);
+  const letter = command(game, me.want.patrols ?? 0) ?? (me.want.campaign ? parley(game) : null);
   if (letter) return [letter];
-  const { ship, world } = game;
-  for (const r of world.regions)
-    if (dist(r, ship) < 700 && !me.searched.includes(r.id)) me.searched.push(r.id);
+  const { ship } = game;
+  const here = game.world.regions[game.region] as Region;
+  if (dist(here, ship) < 700 && !me.searched.includes(here.id)) me.searched.push(here.id);
 
   const raid = defend(game, me);
   if (raid && me.errand?.why !== "raid") me.errand = raid;
@@ -132,7 +138,12 @@ export function rule(game: Game, me: Landlord): Command[] {
   if (me.errand && me.errand.why !== "raid" && !safe(me.errand.at, game)) me.errand = null;
   me.errand ??= choose(game, me);
   const { errand } = me;
-  if (!isThere(game, errand)) return sailToward(game, errand.at);
+  if (me.out?.errand !== errand) me.out = { errand, since: game.tick };
+  if (!ship.anchored) me.stocked = null;
+  if (!isThere(game, errand)) {
+    if (game.tick - me.out.since > PATIENCE * DAY) return giveUp(game, me, errand);
+    return sailToward(game, errand.at);
+  }
   if (!ship.anchored) {
     if (errand.why === "look") return finish(game, me);
     return [{ type: "anchor", down: true }];
@@ -142,12 +153,20 @@ export function rule(game: Game, me: Landlord): Command[] {
   return finish(game, me);
 }
 
-/** Pay a toll rather than risk the ship, unless it is dear or the fight is a safe one. */
-function pay(game: Game): Command[] | null {
+/** Pay a toll rather than risk the ship, unless it is worth more than one or the fight is a safe one. */
+function pay(game: Game, { want }: Landlord): Command[] | null {
   const { meeting, ship } = game;
   if (!meeting?.toll) return null;
   const edge = strengthOf(ship) / strengthOf(boatById(game, meeting.boat).ship);
-  return edge < SAFE && meeting.toll < DEAR ? [{ type: "pay-toll" }] : null;
+  // A campaign has the ship, whatever is aboard, and a day or two of getting another to think of.
+  const dear = want.campaign ? Number.POSITIVE_INFINITY : DEAR;
+  return edge < SAFE && meeting.toll < dear ? [{ type: "pay-toll" }] : null;
+}
+
+/** There is no getting there. A region it only wanted a look at can go without. */
+function giveUp(game: Game, me: Landlord, { why, at }: Errand): Command[] {
+  if (why === "look") me.searched.push(regionAt(game.world, at).id);
+  return finish(game, me);
 }
 
 function finish(game: Game, me: Landlord): Command[] {
@@ -218,7 +237,7 @@ const away = (game: Game, island: number) => daysBetween(game, game.ship, landAt
 
 /** What to do next, by what can least afford to wait. */
 function choose(game: Game, me: Landlord): Errand {
-  const ways = [mend, defend, keep, collect, pursue, scout, earn, explore];
+  const ways = [mend, defend, keep, collect, prospect, pursue, scout, earn, explore];
   for (const way of ways) {
     const errand = way(game, me);
     if (isFresh(game, me, errand)) return errand;
@@ -226,11 +245,18 @@ function choose(game: Game, me: Landlord): Errand {
   return { ...toIsland(game, "look", game.home) };
 }
 
+/** Hull and rig a ship goes on with, and hands it can be short of a full crew: a skiff, and in a campaign. */
+const FIT = { hull: 50, rig: 45 };
+const FITTER = { hull: 65, rig: 60, short: 3 };
+
 /** A harbour, if the ship is in no state to go on. */
-function mend(game: Game, me: Landlord): Errand | null {
+export function mend(game: Game, me: Landlord): Errand | null {
   const { ship, coin } = game;
-  const sound = ship.hull > 50 && ship.rig > 45 && ship.hands >= HULLS[ship.kind].minHands + 1;
-  if (sound) return null;
+  const { campaign } = me.want;
+  const { hull, rig } = campaign ? FITTER : FIT;
+  const fewest = HULLS[ship.kind].minHands + 1;
+  const crew = campaign ? Math.max(fewest, crewKept(game) - FITTER.short) : fewest;
+  if (ship.hull > hull && ship.rig > rig && ship.hands >= crew) return null;
   const cargo = guessTakings(game, me, -1, forSale(game, me));
   const ports = coin + cargo >= 15 ? harbours(game) : [];
   const timber = owned(game, "timber") > 0 || ship.hull > 50 ? [game.home] : [];
@@ -244,18 +270,20 @@ function mend(game: Game, me: Landlord): Errand | null {
   return wood ? toSite(game, "mend", wood) : null;
 }
 
-/** Days a campaign will go out of its way for a raid. There is always one somewhere. */
-const OUT_OF_THE_WAY = 0.3;
+/** Days a campaign will go out of its way for a raid: there is always one somewhere. A power takes the island. */
+const OUT_OF_THE_WAY = { raiders: 0.3, power: 0.8 };
 
 /** An island about to be raided, if the ship can be there and expects to win. */
-function defend(game: Game, { want: { campaign } }: Landlord): Errand | null {
+export function defend(game: Game, { want: { campaign } }: Landlord): Errand | null {
   const { ship, tick } = game;
   if (!isFitted(game, "muskets")) return null;
   const mine = strengthOf(ship);
+  const likes = LIKES[campaign ? "campaign" : "skiff"];
   const worth = game.holdings.filter((h) => {
-    if (!h.raid || mine < h.raid.strength * LIKES) return false;
+    if (!h.raid || mine < h.raid.strength * likes) return false;
     if (holdOdds(defenceOf(game, h), h.raid.strength) > MANAGES) return false;
-    if (campaign && away(game, h.island) > OUT_OF_THE_WAY) return false;
+    const far = OUT_OF_THE_WAY[h.raid.by ? "power" : "raiders"];
+    if (campaign && away(game, h.island) > far) return false;
     const left = (h.raid.lands - tick) / DAY - away(game, h.island);
     // Early enough to be there, and not so early as to wait about for it.
     return left > -0.05 && left < 0.35;
@@ -284,7 +312,9 @@ function keep(game: Game, me: Landlord): Errand | null {
     if (spareFood(game) >= WORTH_LANDING) return toIsland(game, "food", game.home);
     // Without coin or anything to sell, earning some first gets more food than looking for it does.
     if (purseOf(game, me) < WORTH_SHOPPING && hungriest(game) > HUNGRY) return null;
-    const food = findFood(game, me, Math.min(capacity(game) * 0.6, foodOwed(game)));
+    // Nor is there any sense in going from port to port with a hold that is full of something else.
+    const room = !me.want.campaign || roomFor(game, "provisions") >= WORTH_LANDING;
+    const food = room && findFood(game, me, Math.min(capacity(game) * 0.6, foodOwed(game)));
     if (food) return food;
   }
   const waits = game.holdings
@@ -479,7 +509,7 @@ function canBuyAt(game: Game, me: Landlord, port: number, list: Partial<Goods>):
 }
 
 /** Whether a project has been overtaken by events. */
-function isPointless(game: Game, me: Landlord, project: Project): boolean {
+export function isPointless(game: Game, me: Landlord, project: Project): boolean {
   const holding = holdingOn(game, project.island);
   if (project.what === "fit") return isFitted(game, project.gear);
   if (project.what === "ship") return wantsShip(game) !== project.hull;
@@ -487,6 +517,7 @@ function isPointless(game: Game, me: Landlord, project: Project): boolean {
   if (project.what === "claim")
     return (
       holding !== null ||
+      !isFairTarget(game, project.island) ||
       (project.how !== "force" && domainOn(game, project.island) !== null) ||
       !wantsMore(game, me)
     );
@@ -495,7 +526,7 @@ function isPointless(game: Game, me: Landlord, project: Project): boolean {
   return !holding || holding.building !== null || holding.buildings.includes(project.building);
 }
 
-function newProject(game: Game, me: Landlord): Project | null {
+export function newProject(game: Game, me: Landlord): Project | null {
   const { home, holdings } = game;
   const making = game.job?.recipe;
   const fit = GEAR.find((gear) => !isFitted(game, gear) && gear !== making);
@@ -503,7 +534,9 @@ function newProject(game: Game, me: Landlord): Project | null {
     return { what: "fit", gear: fit, island: home, needs: RECIPES[fit].needs };
   const next = nextStep(game, me);
   if (next) return next;
-  const wall = holdings.find((h) => me.sacked.includes(h.island) && lacks(h, "fort"));
+  const wall = holdings.find(
+    (h) => lacks(h, "fort") && (me.sacked.includes(h.island) || isThreatened(game, h)),
+  );
   if (wall && me.want.builds.includes("fort")) return toBuild(wall, "fort");
   if (wantsMore(game, me)) return nextClaim(game, me);
   const far = [...holdings].sort((a, b) => fromHome(game, b.island) - fromHome(game, a.island));
@@ -599,17 +632,26 @@ function nextClaim(game: Game, me: Landlord): Project | null {
   // The region that takes the least to finish, and only one that can be.
   let best: Project | null = null;
   let least = Number.POSITIVE_INFINITY;
-  for (const { id } of game.world.regions) {
-    const short = REGION.hold - heldIn(game, id);
-    if (short <= 0) continue;
-    const wanted = prizes.filter((p) => p.region === id).slice(0, short);
-    if (wanted.length < short) continue;
+  for (const wanted of openRegions(game, prizes)) {
     const cost = wanted.reduce((sum, p) => sum + p.cost + ISLAND, 0);
-    if (cost >= least) continue;
+    const [first] = wanted;
+    if (cost >= least || !first) continue;
     least = cost;
-    best = wanted[0]?.project ?? null;
+    // What all of them take is one load, and saves going back for the rest.
+    const loads = wanted.filter((p) => p.project.needs === first.project.needs).length;
+    const needs = entries(first.project.needs).map(([g, n]) => [g, n * loads] as const);
+    best = { ...first.project, needs: Object.fromEntries(needs) };
   }
   return best;
+}
+
+/** What it would take in each region that it doesn't control and could, best first. */
+function openRegions(game: Game, prizes: readonly Prize[]): Prize[][] {
+  return game.world.regions.flatMap(({ id }) => {
+    const short = REGION.hold - heldIn(game, id);
+    const wanted = prizes.filter((p) => p.region === id).slice(0, Math.max(0, short));
+    return short > 0 && wanted.length === short ? [wanted] : [];
+  });
 }
 
 /** What each island short of a region counts for next to distance, and somebody at war for taking theirs. */
@@ -620,7 +662,7 @@ const ENMITY = 3000;
 const LASTING = 1.6;
 
 /** Every island it knows of and could claim. */
-function prizesOf(game: Game, me: Landlord): Prize[] {
+export function prizesOf(game: Game, me: Landlord): Prize[] {
   const { world, home, coin } = game;
   const { ways, campaign } = me.want;
   const prizes: Prize[] = [];
@@ -634,8 +676,8 @@ function prizesOf(game: Game, me: Landlord): Prize[] {
     if (world.regions[region]?.ring === "hub") continue;
     const far = fromHome(game, id) - (region === regionOf(game, home) ? NEIGHBOUR : 0);
     if (domainOn(game, id)) {
-      // Taking on a power is more than most of these players are up to.
-      if (campaign && ways.includes("force") && strengthOf(game.ship) > militiaOf(game, id) * 1.35)
+      const canWin = strengthOf(game.ship) > militiaOf(game, id) * 1.35;
+      if (campaign && ways.includes("force") && isFairTarget(game, id) && canWin)
         consider({ what: "claim", how: "force", island: id, needs: {} }, far + ENMITY);
       continue;
     }
@@ -749,16 +791,36 @@ function scout(game: Game, me: Landlord): Errand | null {
   return explore(game, me);
 }
 
+/** Regions it wants to know it could take, over and above what it holds, while there are any it hasn't seen. */
+const AHEAD = 3;
+
+/**
+ * The next region to look at, in a ship fit for it, before what it knows of runs out. The powers go
+ * on taking islands all the while, so what is left is mostly where nobody has looked.
+ */
+function prospect(game: Game, me: Landlord): Errand | null {
+  if (!me.want.campaign || me.project?.what === "ship" || wantsShip(game)) return null;
+  if (!canSpread(game) || game.holdings.length < REALM.modest) return null;
+  const known = openRegions(game, prizesOf(game, me)).length;
+  return known < AHEAD ? unseen(game, me) : null;
+}
+
 /** Somewhere it hasn't been: a harbour it has only seen, or the middle of the next region. */
 function explore(game: Game, me: Landlord): Errand | null {
-  const { world, ship } = game;
   const [port] = harbours(game)
     .filter((id) => !me.notes[id])
     .sort((a, b) => away(game, a) - away(game, b));
   if (port !== undefined && away(game, port) < 0.6) return toIsland(game, "earn", port);
+  return unseen(game, me);
+}
+
+/** The middle of the nearest region it hasn't been to. */
+function unseen(game: Game, me: Landlord): Errand | null {
   const region = nearest(
-    world.regions.filter((r) => r.ring !== "hub" && safe(r, game) && !me.searched.includes(r.id)),
-    ship,
+    game.world.regions.filter(
+      (r) => r.ring !== "hub" && safe(r, game) && !me.searched.includes(r.id),
+    ),
+    game.ship,
   );
   return region ? { why: "look", island: null, site: null, at: region as Vec } : null;
 }

@@ -91,5 +91,9 @@ describe("what a page can say of the hub", () => {
     obey(game, { type: "answer-machine", answer: "slow" });
     expect(hubReport(game).settled).toMatchObject({ id: "slow", epilogue: EPILOGUES.slow });
     expect(hubReport(game).bar).toBe(HUB_BARS["go-down"]["not-now"]);
+    const asked = hubGame(0, { stage: "asking" });
+    obey(asked, { type: "answer-machine", answer: "share" });
+    // It is read long afterwards as well, when there are wars again.
+    expect(hubReport(asked).settled?.does).toMatch(/^Every war ended.* there was a truce/);
   });
 });

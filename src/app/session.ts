@@ -1,6 +1,6 @@
 import { OFFER } from "../content/captain-words";
 import { TOGETHER } from "../content/company-words";
-import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
+import { ISLAND_NEWS, inside, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
@@ -67,6 +67,7 @@ import {
   replyTo,
   rumourNotice,
   standings,
+  trucesOver,
 } from "./hearsay";
 import { type News, unread } from "./hub";
 import { hubLine } from "./hub-news";
@@ -95,7 +96,7 @@ import {
   stoodUpLine,
 } from "./talking";
 import { whyRefused } from "./trial";
-import { endingOf } from "./words";
+import { endingOf, listed } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -435,7 +436,7 @@ export class Session {
       case "entered-region": {
         const region = this.game.world.regions[event.region];
         if (!region) throw new Error(`no region ${event.region}`);
-        this.notify(NOTICE.entered(region.name));
+        this.notify(NOTICE.entered(inside(region.name)));
         break;
       }
       case "lost-over-rim":
@@ -656,10 +657,17 @@ export class Session {
 
   /** What has changed between the player and a power without being asked for. Nobody hurries past it. */
   #tellDealt(): void {
-    for (const event of this.#dealt.splice(0)) {
-      const text = dealtLine(this.game, event, this.#stood);
+    const dealt = this.#dealt.splice(0);
+    const over = trucesOver(this.game, dealt, this.#stood);
+    for (const event of dealt) {
+      const isOver = event.type === "terms" && over.includes(event.power);
+      // The first of them speaks for them all.
+      if (isOver && event.power !== over[0]) continue;
+      const text = isOver
+        ? NOTIFIED.trucesOver(listed(over.map(shortOf)))
+        : dealtLine(this.game, event, this.#stood);
       if (!text) continue;
-      this.#hear(text, [event.power]);
+      this.#hear(text, isOver ? over : [event.power]);
       this.speed = 1;
       // An envoy says the rest in person.
       if (event.type === "envoy") continue;

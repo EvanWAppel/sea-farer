@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { GOODS, type Good } from "../../src/content/goods";
 import { BUILDINGS, OFFICE, REGION, STABILITY, SUPPLY } from "../../src/content/holdings";
+import { ANSWERS, type AnswerId } from "../../src/content/hub";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { depotOn } from "../../src/sim/holdings";
-import { officeBill, officeIn, payLasts, whyShut } from "../../src/sim/offices";
+import { officeBill, officeIn, officePay, payLasts, whyShut } from "../../src/sim/offices";
+import { powerOf } from "../../src/sim/powers";
 import { passRaids } from "../../src/sim/raids";
 import { controls, regionOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
 import { shortOf } from "../../src/sim/routes";
-import { appetiteOf, daysLeft, forcesOn, isHungry } from "../../src/sim/stability";
+import { appetiteOf, daysLeft, forcesOn, isHungry, tithesOf } from "../../src/sim/stability";
 import { type Command, type Holding, ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, anchorHome, noPowers, ofType } from "../helpers/game";
-import { region, tended } from "../helpers/offices";
+import { idle, region, tended } from "../helpers/offices";
 import { commission } from "../helpers/routes";
 import { addSite, bareGame, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
 
@@ -24,6 +26,10 @@ const refusal = (game: Game) => {
   const [event] = obey(game, ORDER);
   return event?.type === "refused" ? event.why : null;
 };
+
+/** As if the machine had been asked and told, a moment ago. */
+const settle = (game: Game, answer: AnswerId) =>
+  Object.assign(game.hub, { stage: "settled", answer, settled: game.tick });
 
 describe("building an office", () => {
   /** At anchor beside the first of so many islands held in one region, with the goods for an office. */
@@ -193,11 +199,37 @@ describe("a region with an open office", () => {
 
 describe("paying for an office", () => {
   it("costs what it says each day, for each, in whole coins", () => {
-    const { game } = tended();
+    const { game } = tended(1000, idle);
     const before = game.coin;
     pass(game, 10);
     expect(before - game.coin).toBe(10 * OFFICE.coin);
     expect(officeBill(game)).toBe(OFFICE.coin);
+  });
+
+  it("comes out of what its islands send, which is as much for each that is working", () => {
+    const { game, others } = tended(1000);
+    const made = (days: number) => {
+      const before = game.coin;
+      pass(game, days);
+      return (game.coin - before) / days;
+    };
+    expect(made(10)).toBe(REGION.hold * OFFICE.dues - OFFICE.coin);
+    expect(tithesOf(game)).toBe(REGION.hold * OFFICE.dues);
+    Object.assign(others[0], { ...idle, since: game.tick });
+    expect(made(2)).toBe((REGION.hold - 1) * OFFICE.dues - OFFICE.coin);
+    expect(tithesOf(game)).toBe((REGION.hold - 1) * OFFICE.dues);
+    // Nobody anywhere else sends a thing, and nor does anybody once it is shut.
+    game.offices.open = [];
+    game.coin = 0;
+    expect([made(1), tithesOf(game)]).toEqual([0, 0]);
+  });
+
+  it("never shuts for want of coin while they send enough", () => {
+    const { game, id } = tended();
+    game.coin = 0;
+    expect(ofType(pass(game, 3), "office-shut")).toEqual([]);
+    expect(game.offices.open).toEqual([id]);
+    expect(payLasts(game)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it("costs nothing before it opens, which takes a day's pay in hand", () => {
@@ -211,7 +243,7 @@ describe("paying for an office", () => {
   });
 
   it("a second one takes a day's pay for both", () => {
-    const { game } = tended();
+    const { game } = tended(1000, idle);
     const far = islandsOut(game, "middle")
       .slice(0, REGION.hold)
       .map((i) => hold(game, i));
@@ -225,7 +257,7 @@ describe("paying for an office", () => {
   });
 
   it("says once a day that it is running out, from days before it does", () => {
-    const { game, id } = tended(8 * OFFICE.coin);
+    const { game, id } = tended(8 * OFFICE.coin, idle);
     const said: number[] = [];
     let shut = 0;
     while (shut === 0 && game.tick < ticksIn(20)) {
@@ -244,15 +276,19 @@ describe("paying for an office", () => {
     expect(shut - (said[0] as number)).toBeGreaterThan(OFFICE.warns - 1);
     expect(said.length).toBeGreaterThanOrEqual(OFFICE.warns - 1);
     expect(said.length).toBeLessThanOrEqual(OFFICE.warns + 1);
+    // Once it has shut there is nothing to run out of, though there still isn't the coin to open it.
+    expect(officeBill(game)).toBe(OFFICE.coin);
+    expect(officePay(game)).toBe(0);
+    expect(ofType(pass(game, 3), "office-pay")).toEqual([]);
   });
 
   it("says nothing of it while there is plenty", () => {
-    const { game } = tended((OFFICE.warns + 5) * OFFICE.coin);
+    const { game } = tended((OFFICE.warns + 5) * OFFICE.coin, idle);
     expect(pass(game, 4)).toEqual([]);
   });
 
   it("knows how long there is coin for, wages and tithes and all", () => {
-    const { game } = tended(300);
+    const { game } = tended(300, idle);
     expect(payLasts(game)).toBeCloseTo(300 / OFFICE.coin);
     commission(game, game.home);
     const paid = payLasts(game);
@@ -264,11 +300,32 @@ describe("paying for an office", () => {
     Object.assign(game.world.ports[0] ?? {}, { island });
     expect(payLasts(game)).toBeCloseTo(300 / (OFFICE.coin - SUPPLY.tithe));
   });
+
+  it("counts tribute, and what the machine pays", () => {
+    const { game } = tended(300, idle);
+    const { terms } = powerOf(game, "bureau");
+    terms.tribute = { by: "you", coin: 6, until: ticksIn(10) };
+    expect(payLasts(game)).toBeCloseTo(300 / (OFFICE.coin + 6));
+    terms.tribute = { by: "them", coin: 1, until: ticksIn(10) };
+    expect(payLasts(game)).toBeCloseTo(300 / (OFFICE.coin - 1));
+    terms.tribute = null;
+    settle(game, "slow");
+    expect(tithesOf(game)).toBe(0);
+    settle(game, "keep");
+    expect(tithesOf(game)).toBe(ANSWERS.keep.coin);
+    expect(payLasts(game)).toBe(Number.POSITIVE_INFINITY);
+  });
 });
 
 describe("an office that stops", () => {
   const ways: [string, (at: ReturnType<typeof tended>) => void][] = [
-    ["coin", ({ game }) => (game.coin = 0)],
+    [
+      "coin",
+      ({ game, holdings }) => {
+        game.coin = 0;
+        for (const h of holdings) Object.assign(h, { ...idle, since: game.tick });
+      },
+    ],
     ["unrest", ({ seat }) => Object.assign(seat, { stage: "unrest", stability: 10 })],
     [
       "region",
@@ -305,10 +362,10 @@ describe("an office that stops", () => {
   });
 
   it("leaves its islands as if the player had fed and visited them all a moment ago", () => {
-    const { game, others } = tended();
+    const { game, seat, others } = tended();
     pass(game, 60);
     const [left] = others;
-    game.coin = 0;
+    obey(game, { type: "abandon", island: seat.island });
     pass(game, 0.2);
     const from = game.tick;
     // Beside it, one that the player has really just left, with as much to eat.
@@ -341,8 +398,8 @@ describe("looking ahead with an office", () => {
   });
 
   it.each([
-    ["when the pay runs out", 5 * OFFICE.coin, {}],
-    ["soon, with nobody on guard", 2 * OFFICE.coin, { garrison: 0 }],
+    ["when the pay runs out", 5 * OFFICE.coin, idle],
+    ["soon after that, in unhappier places", 2 * OFFICE.coin, { ...idle, stability: 19 }],
   ])("is right about losing it %s", (_, coin, some) => {
     const { game, others } = tended(coin, { garrison: 2, stability: 70, ...some });
     const seen = daysLeft(game, others[0]);

@@ -65,6 +65,36 @@ test("the last of the work ends it, by mouse, and the game asks", async ({ page 
   await page.screenshot({ path: "shots/hub-over.png" });
 });
 
+test("putting every warden out of it settles the machine as well, and says so", async ({
+  page,
+}) => {
+  // With guns, broadside on, and one good hit from sinking it.
+  const game = below(
+    [{ fighter: { at: { q: 2, r: -4 } }, ship: { hands: 1, rig: 5, hull: 0.1 } }],
+    [],
+    { fighter: { at: { q: 0, r: -3 }, facing: 1 }, ship: { gear: ["muskets", "guns"] } },
+  );
+  await open(page, game, "turn");
+  const over = page.locator(".over");
+  const fire = page.getByRole("button", { name: /^Fire at the hull/ });
+  await page.keyboard.press("KeyX");
+  // However often they miss.
+  for (let i = 0; i < 12 && !(await over.isVisible()); i++) {
+    for (let turned = 0; turned < 3 && (await fire.isDisabled()); turned++)
+      await page.keyboard.press("KeyE");
+    if (await fire.isEnabled()) await page.keyboard.press("Digit2");
+    await settle(page);
+    if (await over.isVisible()) break;
+    await page.keyboard.press("Space");
+    await settle(page);
+  }
+  await expect(over).toContainText(AT_WORKS.won);
+  await expect(state(page)).toContainText(AT_WORKS.settled);
+  await expect(state(page)).not.toContainText("moves everybody");
+  await expect(page.getByRole("button", { name: "See what it wants" })).toBeVisible();
+  await page.screenshot({ path: "shots/hub-sank.png" });
+});
+
 for (const captains of [0, 2])
   test(`the fight about the machine fits, with ${captains} captains`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });

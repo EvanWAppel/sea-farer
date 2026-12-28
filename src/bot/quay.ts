@@ -32,6 +32,7 @@ import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { RAW } from "./bot";
 import { isBigger, layDown, pantry, payroll, takeOn } from "./captains";
+import { isFairTarget } from "./envoys";
 import {
   bestPrice,
   crewFood,
@@ -84,7 +85,7 @@ export function ashore(game: Game, me: Landlord): Command | null {
   const depot = depotHere(game);
   if (port) note(game, me, port);
   return (
-    (port && sellHere(game, me, port)) ??
+    (port && me.stocked !== port.island ? sellHere(game, me, port) : null) ??
     takeOn(game, captainsFor(game, me)) ??
     (inPort(game) ? mendHere(game) : null) ??
     (depot?.holding ? tendHere(game, me, depot.holding) : null) ??
@@ -304,7 +305,9 @@ function buyHere(game: Game, me: Landlord, port: Port): Command | null {
     const lot = PORTS.keeps[good] * (me.want.campaign ? 1 : LOT);
     const most = Math.min(spaceUnder(game, 0.8, good), lot - ship.hold[good]);
     const some = order(good, most, price, RESERVE);
-    if (some) return some;
+    if (!some) continue;
+    me.stocked = port.island;
+    return some;
   }
   return null;
 }
@@ -317,7 +320,7 @@ function claimHere(game: Game, me: Landlord): Command | null {
   const here = claimsHere(game).find((c) => c.how === how);
   if (holdingOn(game, island)) me.project = null;
   if (here?.island !== island) return null;
-  if (here.bar) {
+  if (here.bar || !isFairTarget(game, island)) {
     // It was worth coming to look, and it won't do.
     me.project = null;
     return null;

@@ -18,6 +18,7 @@ import { type Holding, secondsOf, ticksIn } from "../sim/state";
 import { islandById } from "../sim/world";
 import { type Bot, safe, toGather } from "./bot";
 import { pantry, payroll, servedBy } from "./captains";
+import { isThreatened } from "./envoys";
 import type { Hunter } from "./hunt";
 
 /** What sort of empire to build. */
@@ -46,6 +47,10 @@ export interface Landlord {
   /** Boats it is after, or has given up on, in a campaign. */
   hunter: Hunter;
   errand: Errand | null;
+  /** The last errand it set out on, and when. */
+  out: { errand: Errand; since: number } | null;
+  /** The harbour it has begun to stock up in. It sells nothing more there, or it would go round in circles. */
+  stocked: number | null;
   project: Project | null;
   /** What each harbour was like when it was last there. */
   notes: Record<number, PortNote>;
@@ -106,20 +111,26 @@ export function daysBetween(game: Game, a: Vec, b: Vec): number {
   return dist(a, b) / (HULLS[game.ship.kind].speed * share * DAY_SECONDS);
 }
 
-/** Share of its berths a ship has filled when it is looking for a fight. */
-const CREWED = 0.5;
+/** Coin at which it can afford to feed a crew that is mostly for show. */
+const RICH = 250;
+/** Share of its berths a ship has filled when it goes out, before that and after. A pirate asks less of a full one. */
+const CREWED = { rich: 0.75, poor: 0.5 };
 
 /** Hands it won't sail with fewer than, if it can help it. */
-export const crewKept = ({ ship }: Game): number =>
-  Math.max(3, HULLS[ship.kind].minHands + 1, Math.floor(HULLS[ship.kind].maxHands * CREWED));
+export function crewKept({ ship, coin }: Game): number {
+  const { minHands, maxHands } = HULLS[ship.kind];
+  const share = CREWED[coin >= RICH ? "rich" : "poor"];
+  return Math.max(3, minHands + 1, Math.floor(maxHands * share));
+}
 
 /** Food for the crew itself. */
 export const crewFood = ({ ship }: Game): number => Math.ceil(ship.hands * CREW.eats * PACKS);
 
-/** Hands an island needs to feel safe. */
-export function handsFor(game: Game, { island, buildings }: Holding): number {
-  const worth = buildings.includes("fort") ? RAIDS.fort : 1;
-  return Math.ceil(GUARD[outerRing(game, regionOf(game, island))] / worth);
+/** Hands an island needs to feel safe. Walls save some of them, unless a power could come for it. */
+export function handsFor(game: Game, holding: Holding): number {
+  const guard = GUARD[outerRing(game, regionOf(game, holding.island))];
+  if (!holding.buildings.includes("fort") || isThreatened(game, holding)) return guard;
+  return Math.ceil(guard / RAIDS.fort);
 }
 
 /** Provisions an island ought to have in store: none, where an office sees to that. */
