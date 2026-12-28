@@ -85,20 +85,6 @@ button.primary {
   justify-items: center;
 }
 
-.title legend {
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
-
-.title fieldset {
-  border: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-}
-
 .title label {
   display: grid;
   gap: 0.25rem;
@@ -294,6 +280,10 @@ button.primary {
 .menu h2 {
   font-weight: 400;
   font-style: italic;
+  text-align: center;
+}
+
+.menu .kept {
   text-align: center;
 }
 

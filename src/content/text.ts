@@ -9,9 +9,6 @@ export const TITLE = {
   start: "New planet",
   seed: "Planet name",
   seedHint: "The same name always makes the same planet.",
-  replace: "This replaces your saved game.",
-  replaceYes: "Replace it",
-  replaceNo: "Keep it",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
 } as const;
@@ -252,7 +249,16 @@ export const NOTICE = {
   chased: (boat: string) =>
     `The ${boat} has changed course to match yours. They are flying a very long flag about it.`,
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
+  saveFull:
+    "There is no room left in this browser to save the game. Use “Save to a file” in the menu. " +
+    "Deleting another game, from the title page, makes room.",
   savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
+  savedDeleted:
+    "This game was deleted in another tab, so it has stopped saving. To keep it, use “Save to a " +
+    "file” in the menu.",
+  savedReplaced:
+    "Another game was put in this one's place in another tab, so this one has stopped saving. To " +
+    "keep it, use “Save to a file” in the menu.",
 } as const;
 
 /** Why an order can't be carried out. */

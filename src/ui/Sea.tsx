@@ -6,13 +6,13 @@ import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
-import { claimSave, downloadSave, storeSave } from "../app/storage";
+import { downloadSave, isFull, type Keeper, onMoved } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
-import { type Command, dayOf, type Game } from "../sim/game";
+import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
 import { useSettle } from "./settle";
@@ -68,7 +68,20 @@ const AUTOSAVE_MS = 10_000;
 /** Whatever is open, given a key: true if it was for that. */
 export type KeyTaker = (e: KeyboardEvent) => boolean;
 
-export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
+/** What to say when another tab has done something with the place this game is kept in. */
+const MOVED = {
+  elsewhere: NOTICE.savedElsewhere,
+  deleted: NOTICE.savedDeleted,
+  replaced: NOTICE.savedReplaced,
+};
+
+interface Props {
+  game: Game;
+  keeper: Keeper;
+  onLeave: () => void;
+}
+
+export function Sea({ game, keeper, onLeave }: Props) {
   const session = useMemo(() => new Session(game), [game]);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
@@ -78,7 +91,6 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   /** The keys of the fight or meeting going on, if there is one. */
   const ownKeys = useRef<KeyTaker | null>(null);
 
-  const owner = useRef<string | null>(null);
   /** Why the game isn't being saved, if it isn't. A ref too, as the key handlers outlive a render. */
   const [problem, setProblem] = useState<string | null>(null);
   const told = useRef<string | null>(null);
@@ -97,11 +109,11 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const save = () => {
     let trouble: string | null = null;
     try {
-      owner.current ??= claimSave();
-      if (storeSave(session.game, owner.current) === "elsewhere") trouble = NOTICE.savedElsewhere;
+      const kept = keeper.keep(session.game);
+      if (kept !== "saved") trouble = MOVED[kept];
     } catch (error) {
       console.warn("saving failed", error);
-      trouble = NOTICE.saveFailed;
+      trouble = isFull(error) ? NOTICE.saveFull : NOTICE.saveFailed;
     }
     if (trouble && trouble !== told.current) session.notify(trouble, undefined, { urgent: true });
     told.current = trouble;
@@ -155,6 +167,11 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     told.current = null;
     save();
   }, [session, fighting]);
+  // Another tab may delete this game, or play it. Trying to save finds out which, and says so.
+  useEffect(
+    () => (keeper.place === null ? undefined : onMoved(save, keeper.place)),
+    [session, keeper],
+  );
 
   const since = useRef({ hud: 0, save: 0 });
   const onFrame = (ms: number) => {
@@ -419,13 +436,14 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       {screen === "menu" && (
         <Menu
           name={game.seed}
+          place={keeper.place}
           problem={problem}
           fighting={fighting}
           company={session.scene !== null && isCompany(session.scene)}
           machine={session.scene?.works !== undefined}
           onClose={() => show(null)}
           onSettings={() => show("settings")}
-          onExport={() => downloadSave(game, dayOf(game))}
+          onExport={() => downloadSave(game)}
           onLeave={() => {
             if (problem || save()) onLeave();
           }}

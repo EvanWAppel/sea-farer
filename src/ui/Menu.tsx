@@ -1,12 +1,16 @@
 import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
+import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { HUD, KEYS } from "../content/text";
+import { PLACES } from "../content/tuning";
 import { Modal } from "./Modal";
 
 interface Props {
   name: string;
+  /** Which place the game is kept in, if it is. */
+  place: number | null;
   /** Why the game isn't being saved, if it isn't. */
   problem: string | null;
   /** Whether it is over a fight, which has keys of its own. */
@@ -22,8 +26,18 @@ interface Props {
 }
 
 export function Menu(props: Props) {
-  const { name, problem, fighting, company, machine, onClose, onSettings, onExport, onLeave } =
-    props;
+  const {
+    name,
+    place,
+    problem,
+    fighting,
+    company,
+    machine,
+    onClose,
+    onSettings,
+    onExport,
+    onLeave,
+  } = props;
   const inFight = [
     ...BATTLE.keys,
     ...(company ? TOGETHER.keys : []),
@@ -32,6 +46,7 @@ export function Menu(props: Props) {
   return (
     <Modal label={HUD.menu} class="menu" onClose={onClose}>
       <h2>{name}</h2>
+      {place !== null && <p class="kept">{PLACE.of(place, PLACES)}</p>}
       {problem && <p role="alert">{problem}</p>}
       <dl>
         {(fighting ? inFight : KEYS).map(([key, does]) => [
