@@ -48,7 +48,7 @@ function illustrated(
   game.world.sites = game.world.sites.filter((s) => s.island !== island.id);
   const spot = settlementSpot(island);
   const place = (kind: SiteKind, at: Vec, land: boolean) => {
-    const rest = { stock: 20, max: 20, unease: 0, shutUntil: null, known: true };
+    const rest = { stock: 20, max: 20, unease: 0, shutUntil: null, known: true, home: false };
     const site: Site = {
       id: 0,
       kind,

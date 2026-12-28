@@ -45,6 +45,7 @@ function scene(kind: SiteKind, more: Partial<Site> = {}) {
     unease: 0,
     shutUntil: null,
     known: true,
+    home: false,
     ...more,
   };
   game.world.sites = [site];
