@@ -147,7 +147,7 @@ function spread(rng: Rng, island: Island, mine: readonly Site[], most: number): 
   const from = first ? Math.atan2(first.y - island.y, first.x - island.x) : next(rng) * TAU;
   const spots: Vec[] = [];
   for (let i = first ? 1 : 0; i < most; i++) {
-    const spot = shore(island, from + ((i + range(rng, -0.2, 0.2)) / most) * TAU);
+    const spot = shore(island, from + ((i + range(rng, -SITES.jitter, SITES.jitter)) / most) * TAU);
     // A place one of its others is already near counts as that one's.
     if (gapTo(spot, rest) >= SITES.apart) spots.push(spot);
   }
@@ -230,7 +230,13 @@ function put(survey: Survey, site: Site): void {
  * is added after it. Every island, sea and home draws from a generator of its own, made from the
  * seed, so the same planet is always given the same ones.
  */
-function addSites(seed: string, world: Land, sites: Site[], sea: boolean): void {
+function addSites(
+  seed: string,
+  world: Land,
+  sites: Site[],
+  sea: boolean,
+  leave: ReadonlySet<unknown> = new Set(),
+): void {
   const widest = Math.max(...world.islands.map((i) => i.reach));
   const survey = { world, sites, placed: nearby<Vec>(sites), land: nearby(world.islands), widest };
   const own = new Map<number, Site[]>();
@@ -241,6 +247,7 @@ function addSites(seed: string, world: Land, sites: Site[], sea: boolean): void 
     if (ring === "hub") continue;
     for (const island of world.islands) {
       if (island.region !== region.id || island.id === world.home) continue;
+      if (leave.has(island.id)) continue;
       const rng = seedRng(`land:${seed}:${island.id}`);
       settle(rng, survey, region, ring, island, own.get(island.id) ?? []);
     }
@@ -261,7 +268,7 @@ function settle(
   const near = survey.placed.around(island, island.reach + SITES.apart);
   // A small island gets fewer, not sites so close that a ship is beside two of them.
   for (let most = sitesFor(island); most > mine.length; most--) {
-    const found = roomiest(12, near, () => spread(rng, island, mine, most));
+    const found = roomiest(SITES.tries.island, near, () => spread(rng, island, mine, most));
     // Every island has one, all the same, however hemmed in it is.
     if (!found || (found.room < SITES.apart && most > 1)) continue;
     const had = mine.map((s) => s.kind);
@@ -315,11 +322,11 @@ function settleHome(rng: Rng, survey: Survey): void {
   };
   const near = () => placed.around(home, home.reach + SITES.homeOff + SITES.apart);
   const kinds: readonly SiteKind[] = SITES.homeLand;
-  const land = roomiest(40, near(), () => spread(rng, home, [], kinds.length));
+  const land = roomiest(SITES.tries.home, near(), () => spread(rng, home, [], kinds.length));
   land?.spots.forEach((spot, i) => {
     add(kinds[i] as SiteKind, spot, home.id);
   });
-  const shoal = roomiest(120, near(), () => {
+  const shoal = roomiest(SITES.tries.shoal, near(), () => {
     const angle = next(rng) * TAU;
     const out = polar(angle, coastRadius(home, angle) + SITES.homeOff);
     const at = { x: home.x + out.x, y: home.y + out.y };
@@ -337,9 +344,18 @@ export function makeSites(seed: string, world: Land): Site[] {
   return sites;
 }
 
-/** Give an older planet the sites a new one has and it hasn't. Its seas are left as they are. */
-export function moreSites(seed: string, world: Land, sites: Site[]): void {
-  addSites(seed, world, sites, false);
+/**
+ * Give an older planet the sites a new one has and it hasn't. Its seas are left as they are, and
+ * so are the islands in `leave`, by id: what the player holds grows and makes by the sites it has,
+ * shared among them, so one more site there would change what a holding gives.
+ */
+export function moreSites(
+  seed: string,
+  world: Land,
+  sites: Site[],
+  leave: ReadonlySet<unknown>,
+): void {
+  addSites(seed, world, sites, false, leave);
 }
 
 export function siteById(world: World, id: number): Site {

@@ -115,8 +115,8 @@ function addCaptains(old: unknown): unknown {
  * Version 8 gave regions themes, every place a second name, islands more sites and home its own
  * (D-061, D-062, D-066). All of it comes from the seed and the planet, so the same save always
  * opens as the same game. The sites there were keep their numbers, places and state, and the new
- * ones come after them. It also made home a settlement that grows (D-064): an older one is a
- * landing, as every home was.
+ * ones come after them. Islands the player holds are given none. It also made home a settlement
+ * that grows (D-064): an older one is a landing, as every home was.
  */
 function addHomeWaters(before: unknown): unknown {
   if (!isRecord(before)) return before;
@@ -131,6 +131,7 @@ function addHomeWaters(before: unknown): unknown {
     seed,
     rings,
     land.islands.map((i) => i.region),
+    [...land.regions, ...land.islands].map((place) => place.name),
   );
   const regions = land.regions.map((r, i) => ({ ...r, theme: themes[i], nick: nicks.regions[i] }));
   const islands = land.islands.map((island, i) => ({ ...island, nick: nicks.islands[i] }));
@@ -138,7 +139,12 @@ function addHomeWaters(before: unknown): unknown {
   // Sites that aren't even a list of things are reported by the caller, like an unsound planet.
   if (!Array.isArray(world.sites) || !world.sites.every(isRecord)) return { ...old, world: planet };
   const sites = world.sites.map((s) => ({ ...s, home: false })) as unknown as Site[];
-  moreSites(seed, { regions, islands, home: old.home } as World, sites);
+  // An island of the player's keeps exactly the sites it had: its harvest and what it makes are
+  // shared among them. Holdings that make no sense hold nothing here, and are reported by the caller.
+  const held = Array.isArray(old.holdings)
+    ? old.holdings.filter(isRecord).map((h) => h.island)
+    : [];
+  moreSites(seed, { regions, islands, home: old.home } as World, sites, new Set(held));
   return { ...old, world: { ...planet, sites } };
 }
 

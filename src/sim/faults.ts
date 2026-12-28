@@ -13,7 +13,7 @@ import {
   type Recipe,
   type RecipeId,
 } from "../content/goods";
-import { HARBOUR_LEVELS } from "../content/harbour";
+import { HARBOUR_LEVELS, type HarbourLevel } from "../content/harbour";
 import {
   ASSAULT,
   BUILDING_IDS,
@@ -45,6 +45,7 @@ import { weightOf } from "./cargo";
 import { freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
+import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { ticksIn } from "./state";
 
@@ -76,6 +77,8 @@ const HEAPS = 1e6;
 const HORDE = 1000;
 /** A million million ticks is a thousand years of play. */
 const AGES = 1e12;
+/** How far past where the rule puts it a place can be, from rounding alone. */
+const SLACK = 1;
 
 export const isRecord = (v: unknown): v is Rec =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -96,10 +99,10 @@ const distinct = (v: unknown, allowed: readonly unknown[]): v is unknown[] =>
 /** A list of things, each its own, no longer than `limit`. */
 const list = (v: unknown, limit: number): v is Rec[] =>
   Array.isArray(v) && v.length <= limit && v.every(isRecord);
-const goods = (v: unknown): v is Goods =>
-  isRecord(v) &&
-  Object.keys(v).length === GOOD_IDS.length &&
-  GOOD_IDS.every((id) => count(v[id], HEAPS));
+/** A count of each of these goods and of nothing else. */
+const goodsOf = (v: unknown, ids: readonly string[]): v is Partial<Goods> =>
+  isRecord(v) && Object.keys(v).length === ids.length && ids.every((id) => count(v[id], HEAPS));
+const goods = (v: unknown): v is Goods => goodsOf(v, GOOD_IDS);
 /** On the disc, with room for `reach` around it. */
 const point = (v: Rec, reach = 0) =>
   num(v.x, DISC.radius) && num(v.y, DISC.radius) && Math.hypot(v.x, v.y) + reach <= DISC.radius;
@@ -127,6 +130,7 @@ export function findFault(game: unknown): Fault {
     faultInShip(game.ship, 1) ??
     faultInPurse(game) ??
     faultInHarbour(game) ??
+    faultInHomeStock(game) ??
     faultInHoldings(game) ??
     faultInWary(game) ??
     faultInFleet(game) ??
@@ -150,7 +154,7 @@ function faultInPurse({ stores, coin }: Rec): Fault {
 /**
  * Home's level, the step up that is under way, and its market. Nothing is being built at the top,
  * and nothing takes longer than its own days. There is a market from the level that brings one,
- * and none before.
+ * and none before. It has a count of every good it deals in, and none of the ones it doesn't.
  */
 function faultInHarbour({ harbour, tick }: Rec): Fault {
   if (!isRecord(harbour)) return "harbour";
@@ -158,8 +162,22 @@ function faultInHarbour({ harbour, tick }: Rec): Fault {
   if (!count(level, HARBOUR_LEVELS.length) || level < 1) return "harbour";
   const next = HARBOUR_LEVELS[level];
   const okReady = ready === null || (next !== undefined && soon(ready, tick as number, next.days));
-  const okMarket = HARBOUR_LEVELS[level - 1]?.market ? goods(market) : market === null;
+  const okMarket = HARBOUR_LEVELS[level - 1]?.market
+    ? goodsOf(market, HOME_DEALS)
+    : market === null;
   return okReady && okMarket ? null : "harbour";
+}
+
+/**
+ * How much home's own sites hold: no more than the most one starts with, times what home's level
+ * makes of it, rounded as the step up rounds it. Comes after the harbour, which says the level.
+ */
+function faultInHomeStock({ world, harbour }: Rec): Fault {
+  // The harbour has passed, so this is one of the levels there are.
+  const level = HARBOUR_LEVELS[((harbour as Rec).level as number) - 1] as HarbourLevel;
+  const most = Math.round(SITES.homeStock[1] * level.sites);
+  const { sites } = world as { sites: Rec[] };
+  return sites.every((s) => !s.home || (s.max as number) <= most) ? null : "home's sites";
 }
 
 /** Islands that won't have the player back yet. */
@@ -356,9 +374,13 @@ function faultInPlaces(world: Rec): Fault {
   const okTheme = (r: Rec) => (r.ring === "hub" ? r.theme === null : oneOf(r.theme, THEME_IDS));
   if (!regions.every(okTheme)) return "themes";
   // No two places share one, or the log couldn't say where anything happened.
-  const nicks = [...regions, ...islands].map((place) => place.nick);
+  const places = [...regions, ...islands];
+  const nicks = places.map((place) => place.nick);
   const named = nicks.every((n) => text(n) && n.length > 0);
-  return named && new Set(nicks).size === nicks.length ? null : "nicknames";
+  if (!named || new Set(nicks).size !== nicks.length) return "nicknames";
+  // Nor is one what the chart calls a place, or two places would answer to the same name.
+  const official = new Set(places.map((place) => place.name));
+  return nicks.some((n) => official.has(n)) ? "nicknames" : null;
 }
 
 function faultInSites(game: Rec, world: Rec): Fault {
@@ -386,15 +408,22 @@ function faultInSites(game: Rec, world: Rec): Fault {
 }
 
 /**
- * Home's own sites: on its coast or just off it, of the kinds home has and no two of a kind, charted
- * from the start, and never uneasy or shut. Nothing else is on the home island. A planet stripped
- * of some or all of them can still be played, so that much is let in.
+ * Home's own sites: on its island, or as far off it as the shoal lies and no farther, of the kinds
+ * home has and no two of a kind, charted from the start, and never uneasy or shut. Nothing else is
+ * on the home island. A planet stripped of some or all of them can still be played, so that much is
+ * let in. How much they hold depends on home's level: see `faultInHomeStock`.
  */
 function faultInHomeSites(sites: Rec[], home: Rec | undefined): Fault {
   const own = sites.filter((s) => s.home);
+  /** No farther from home's middle than its coast gets, and the shoal that and its distance off. */
+  const okPlace = (s: Rec) =>
+    home !== undefined &&
+    dist(s as unknown as Vec, home as unknown as Vec) <=
+      (home.reach as number) + (s.island === null ? SITES.homeOff : 0) + SLACK;
   const okOwn = (s: Rec) =>
     s.region === home?.region &&
     s.island === (s.kind === SITES.homeSea ? null : home?.id) &&
+    okPlace(s) &&
     s.known === true &&
     s.unease === 0 &&
     s.shutUntil === null;
