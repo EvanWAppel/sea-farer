@@ -534,6 +534,8 @@ const AT_SEA: Damage[] = [
   ["hazards", (g) => (g.world.hazards[1].reach = -1)],
   ["hazards", (g) => (g.world.hazards[1].phase = 2)],
   ["hazards", (g) => (g.world.hazards[0].held = -1)],
+  ["hazards", (g) => delete g.world.hazards[0].met],
+  ["hazards", (g) => (g.world.hazards[1].met = true)],
   ["hazards", (g) => delete g.world.hazards[1].held],
   ["relics", (g) => (g.world.relics[0].toward = null)],
   ["beasts", (g) => (g.beasts[0].next = 1e11)],

@@ -89,6 +89,8 @@ function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
 /** Whether full sail on the best course from here would carry the ship away from the rim. */
 export function canReturn(game: Game, from: Vec = game.ship): boolean {
   if (from.x === 0 && from.y === 0) return true;
+  // Stilled water is no help to a ship that has gone over the edge of it.
+  if (Math.hypot(from.x, from.y) >= DISC.radius) return false;
   return gains(sailorOf(game, game.ship, from), from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
 }
 
@@ -120,7 +122,7 @@ export function edgeRisk(game: Game): EdgeRisk {
 }
 
 /** Land this far across can't be got round by looking a little way ahead. The hub is, and continents. */
-const LARGE = 800;
+export const LARGE = 800;
 /** How far off its capes to go round it. All channels are twice as wide. */
 const OFFING = 160;
 /** How far to either side, in radians, a cape counts. */

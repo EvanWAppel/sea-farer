@@ -102,8 +102,30 @@ function addEdge(game: Game): void {
   if (!land) throw new Error("no empty islands");
   world.landmarks = [{ id: "stairs", island: land.id, told: false }];
   world.hazards = [
-    { id: 0, kind: "light", region, x, y, reach: 600, phase: 0.25, known: true, held: 2.5 },
-    { id: 1, kind: "wave", region, x: x + 900, y, reach: 300, phase: 0, known: false, held: null },
+    {
+      id: 0,
+      kind: "light",
+      region,
+      x,
+      y,
+      reach: 600,
+      phase: 0.25,
+      known: true,
+      met: true,
+      held: 2.5,
+    },
+    {
+      id: 1,
+      kind: "wave",
+      region,
+      x: x + 900,
+      y,
+      reach: 300,
+      phase: 0,
+      known: false,
+      met: false,
+      held: null,
+    },
   ];
   world.relics = [
     {

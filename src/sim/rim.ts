@@ -28,7 +28,10 @@ export interface Hazard extends Vec {
   reach: number;
   /** Where in its round it was when the planet was made, from 0 to 1. For a wave, which way it lies. */
   phase: number;
+  /** Whether it is on the chart, */
   known: boolean;
+  /** and whether the ship has been near enough to be told what it does. */
+  met: boolean;
   /** What it has done to the player's ship since it got hold of it, in points, or null if it hasn't. */
   held: number | null;
 }
@@ -60,7 +63,7 @@ export function makeHazards(rng: Rng, land: Land): Hazard[] {
       const place = roomFor(rng, { land, region, coasts, hazards }, kind, waters.shift());
       const phase = next(rng);
       if (!place) continue;
-      const fresh = { phase, known: false, held: null };
+      const fresh = { phase, known: false, met: false, held: null };
       hazards.push({ id: hazards.length, kind, region: region.id, ...place, ...fresh });
     }
   }
@@ -219,9 +222,10 @@ function release(hazard: Hazard): GameEvent[] {
 export function passRim(game: Game): GameEvent[] {
   const events: GameEvent[] = [];
   for (const hazard of game.world.hazards) {
-    if (hazard.known) continue;
+    if (hazard.met) continue;
     if (dist(hazard, game.ship) > hazard.reach + RIM_SEA.sight.hazard) continue;
-    hazard.known = true;
+    // It may have been heard of before. Being told what it does is something else.
+    Object.assign(hazard, { known: true, met: true });
     events.push({ type: "hazard-seen", hazard: hazard.id });
   }
   return [...events, ...passRelics(game)];

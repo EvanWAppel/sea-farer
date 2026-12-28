@@ -338,7 +338,5 @@ function mendSelf(game: Game, days: number): void {
 
 function lose(game: Game, how: "lost-over-rim" | "sunk"): GameEvent[] {
   loseShip(game);
-  // Whatever had hold of it has nothing left to say.
-  for (const hazard of game.world.hazards) hazard.held = null;
   return [{ type: how }];
 }

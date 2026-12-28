@@ -17,7 +17,7 @@ export const EDGE_WORDS = {
   } satisfies Record<HazardKind, readonly (readonly [number, string])[]>,
   relicSeen: (kind: RelicKind) => `${RELICS[kind].name}. ${RELICS[kind].about}`,
   relicFed: {
-    stiller: "The stiller has been fed. The sea here has stopped going anywhere.",
+    stiller: "The stiller has been fed. The sea here has nearly stopped going anywhere.",
     bellows: "The bellows have been fed. The wind is waiting to see which way you turn.",
     ear: "The ear has been fed. It is telling the chart what it hears, in small writing.",
   } satisfies Record<RelicKind, string>,

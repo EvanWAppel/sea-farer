@@ -6,6 +6,7 @@ import { DAY_SECONDS, DAYLIGHT, DISC, SITES, TICKS_PER_SECOND } from "../content
 import { roomFor } from "./cargo";
 import { clearWaterNear } from "./field";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { inPort } from "./port";
 import { int, next, pick, range } from "./rng";
 import { weighted } from "./sites";
 import { type Beast, type Game, type GameEvent, secondsOf, ticksIn } from "./state";
@@ -123,7 +124,8 @@ const ACTS: Record<BeastKind, (game: Game, beast: Beast) => GameEvent[]> = {
       beast.until = tick;
       return [];
     }
-    if (tick < beast.next || away > FOLLOWER.near) return [];
+    // In a port they eat ashore, and nothing is within its reach.
+    if (tick < beast.next || away > FOLLOWER.near || inPort(game)) return [];
     if (isFond(beast)) {
       beast.next = tick + ticksIn(FOLLOWER.every);
       const good: Good = pick(rng, FOLLOWER.brings);

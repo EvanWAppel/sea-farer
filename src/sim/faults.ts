@@ -37,7 +37,7 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
-import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS } from "../content/rim";
+import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS } from "../content/sites";
 import { LANDMARK_IDS } from "../content/tales";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
@@ -380,6 +380,8 @@ function faultInOddities({ tick }: Rec, world: Rec): Fault {
     oneOf(h.kind, HAZARD_KINDS) &&
     upTo(h.reach, 5000) &&
     share(h.phase) &&
+    flag(h.met) &&
+    (h.known || !h.met) &&
     (h.held === null || upTo(h.held, 100));
   if (!list(hazards, LIMITS.oddities) || !hazards.every(okHazard)) return "hazards";
   // Fed more than once, one can have a while to go.
@@ -844,6 +846,9 @@ function faultInHub({ hub, battle, boats, tick }: Rec): Fault {
   return fits ? null : "hub";
 }
 
+/** As far out as a beast can be before it is lost sight of, which is looked into now and then. */
+const BEYOND = DISC.radius + RIM_SEA.forgotten + 200;
+
 function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
   if (!count(nextBeast, RICH) || !list(beasts, LIMITS.beasts)) return "beasts";
   // There is never more than one of a kind.
@@ -858,7 +863,10 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
     count(b.id) &&
     b.id < nextBeast &&
     oneOf(b.kind, BEAST_KINDS) &&
-    point(b) &&
+    // One that is leaving goes wherever the ship isn't, over the edge if need be.
+    num(b.x, BEYOND) &&
+    num(b.y, BEYOND) &&
+    Math.hypot(b.x, b.y) <= BEYOND &&
     num(b.heading) &&
     soon(b.until, tick as number, 30) &&
     flag(b.known) &&

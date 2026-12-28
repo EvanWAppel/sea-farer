@@ -61,6 +61,23 @@ describe("where the hazards are", () => {
     }
   });
 
+  it("lies across the way to the best there is to find at sea in its region", () => {
+    let [beside, regions] = [0, 0];
+    for (const world of worlds)
+      for (const { id } of world.regions) {
+        const here = world.hazards.filter((h) => h.region === id);
+        const [best] = world.sites
+          .filter((s) => s.region === id && s.island === null)
+          .sort((a, b) => b.max - a.max);
+        if (!best || here.length === 0) continue;
+        regions++;
+        if (here.some((h) => dist(h, best) < h.reach)) beside++;
+      }
+    expect(regions).toBeGreaterThan(20);
+    // Not always: there may be no room beside it.
+    expect(beside / regions).toBeGreaterThan(0.7);
+  });
+
   it("comes from the seed alone", () => {
     expect(generateWorld("hazards-a").hazards).toEqual(worlds[0]?.hazards);
   });

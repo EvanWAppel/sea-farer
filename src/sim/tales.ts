@@ -10,7 +10,7 @@ import { landmarkHere, tellLandmark } from "./landmarks";
 import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
 import { next } from "./rng";
-import { unearth } from "./sites";
+import { isPassing, unearth } from "./sites";
 import { type Came, type Game, type GameEvent, type Refusal, refuse, type TaleId } from "./state";
 import { takeOn } from "./trades";
 
@@ -133,9 +133,12 @@ function impress(game: Game, view: NonNullable<Outcome["view"]>): Came["view"] {
 }
 
 /** Put all there is in these waters on the chart, and count the islands. */
-function chart({ world, region }: Game): number {
+function chart(game: Game): number {
+  const { world, region } = game;
   const fresh = world.islands.filter((i) => i.region === region && !i.seen);
   for (const island of fresh) island.seen = true;
-  for (const site of world.sites) if (site.region === region) site.known = true;
+  // An island that is only there for the day is no use on a chart.
+  for (const site of world.sites)
+    if (site.region === region && !isPassing(game, site)) site.known = true;
   return fresh.length;
 }
