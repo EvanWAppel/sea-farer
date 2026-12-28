@@ -30,7 +30,7 @@ import {
   repairBill,
   toHand,
 } from "../../src/sim/port";
-import { islandById } from "../../src/sim/world";
+import { islandById, regionAt } from "../../src/sim/world";
 import { anchorBy, anchorHome, calmWind, gameAt, openSea, run } from "../helpers/game";
 import { bringAlongside, emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
@@ -508,10 +508,11 @@ describe("losing the ship", () => {
   };
 
   it("washes you up at the nearest port you have seen, at anchor there", () => {
-    const { game, port, island } = doomed(true);
+    const { game, port } = doomed(true);
     loseShip(game);
     expect(portHere(game)).toBe(port);
-    expect(game.region).toBe(island.region);
+    // The region is the ship's, which is the island's unless a border runs along its coast.
+    expect(game.region).toBe(regionAt(game.world, game.ship).id);
   });
 
   it("or at home, if that is nearer or nothing else is known", () => {

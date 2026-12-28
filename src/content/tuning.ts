@@ -164,6 +164,8 @@ export const BERTH = {
   look: 3000,
   /** if it is worth this much for each of four steps away from downwind. */
   step: 100,
+  /** Never beside a place to work, if the coast allows: this much past a site's reach. */
+  clear: 30,
 };
 
 /** How near an island's coast counts as being at it, when anchored. */
