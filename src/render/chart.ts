@@ -14,10 +14,13 @@ import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
+import { drawSitePictures } from "./illustrations";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
 import { Layer } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
+import { scatter } from "./scatter";
+import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
 
 /** Below this zoom the chart names regions; above it, islands. */
@@ -114,13 +117,6 @@ export function prepareChart(world: World): ChartArt {
   };
 }
 
-/** A steady pseudo-random number in [0, 1) for a grid square, for scattering marks. */
-function scatter(i: number, j: number, salt: number): number {
-  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(salt, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
 export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: Scene): void {
   const { camera, dpr, game } = scene;
   // Game time, so everything that moves stops when the game is paused.
@@ -177,6 +173,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   drawLand(ctx, near, px);
+  // Under the night, like the land they stand on, and under every mark and flag.
+  drawSitePictures(ctx, game.world, camera, px);
+  drawSettlements(ctx, game, camera, px);
   drawNight(ctx, time);
 
   useWorld();
