@@ -236,7 +236,7 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** in a region you control you can build one office. While it stands and is paid, the islands you hold there feed each other and count as visited. They still need hands and walls, and can still be raided and taken. An office costs 4 coin a day, out of the 6 that each working island there sends it. The hub opens at 12 regions, not 16.
 **Rejected:** more food on every island, which only moves the ceiling; captains who buy food, which makes them compulsory; leaving it, since given 48 islands and eight captains the bot was down to 14 islands and 2.3 regions in 30 days, with 85% of the losses from hunger.
 **Why:** holding has to be harder than taking, but not impossible. Twelve is the fewest that is most of the disc, which is what PRD §1 asks for.
-**Measured** on six planets with the campaign bot: given 12 regions it still holds 11.3 after 60 days, 11 at worst. From a skiff it has 5.8 on average at day 200 and 6.2 at day 375, about 25 hours of play, and never reached 12. The other powers fill the planet first, to about 145 islands by day 300, and this bot never starts a war. So holding enough is shown, and getting there is not. T-906 has to show it, with a bot that fights.
+**Measured** on six planets with the campaign bot: given 12 regions it still holds 11.3 after 60 days, 11 at worst. From a skiff it has 5.8 on average at day 200 and 6.2 at day 375, about 25 hours of play, and never reached 12. The other powers fill the planet first, to about 145 islands by day 300, and this bot never starts a war. So holding enough is shown, and getting there is not. T-906 has to show it, with a bot that fights. *(Later: it did, on 2 of 10 planets. The figures from a skiff here were held down by a fault in the bot, which could never build again once it had lost four ships. See D-054.)*
 
 ## D-047 · 2026-12-27 · The machine is settled, not sunk *(drafted, awaiting Evan's confirmation)*
 **Chose:** going down is two fights. The first, once won, stays won, so you can go home and mend before the second. First whoever minds most that it is you. Then the machine and what looks after it: work beside it for enough turns while it pushes you away, or put its wardens out of the fight. Then it asks one question, with three answers. Each is an ending and changes the planet you go on playing on.
@@ -248,3 +248,34 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** hand-made places, each on an island of its own, with a few lines and two to four choices, told once. The same cards carry M9's events.
 **Rejected:** landmarks that are only scenery; a script for each.
 **Why:** a card is data, so Evan can edit every word and number of it.
+
+## D-049 · 2026-12-27 · Five saved games, and the first keeps its old name *(drafted, awaiting Evan's confirmation)*
+**Chose:** five places for games. The first is kept under the names the game has always used in the browser, the others under the same names with a number.
+**Rejected:** moving every save to new names, which risks the one game a player has; as many games as you like, since a browser gives a page only a few megabytes.
+**Why:** a game begun in any earlier version is simply place one. Five long games fit.
+
+## D-050 · 2026-12-27 · All sound is made in the browser from code *(drafted, awaiting Evan's confirmation)*
+**Chose:** every sound and note is made as it is heard, from oscillators and noise. The music is composed as it plays, from the ring, the hour and the danger. `docs/SOUND.md` lists every sound.
+**Rejected:** recordings or bought music, which need licenses, downloads and a record of sources; no music.
+**Why:** nothing to license and nothing to fetch. What it costs is that nobody knows yet whether it is any good: it was set by measuring, and needs Evan's ears.
+
+## D-051 · 2026-12-27 · Keys only ever change places *(drafted, awaiting Evan's confirmation)*
+**Chose:** moving a key swaps it with whatever was on the new one. There are two sets, one for the sea and one for fights. Escape, Enter, Space, Tab and the arrows stay put.
+**Rejected:** free choice, where two things can end up on one key and something can be left with none; one set for everything, since the same letters already mean other things in a fight.
+**Why:** no arrangement a player can make leaves the game unplayable.
+
+## D-052 · 2026-12-27 · Lessons come up as they are needed, and never stop the game *(drafted, awaiting Evan's confirmation)*
+**Chose:** 38 short lessons, each on a card beside what it is about, at most one every 30 seconds (10 in a fight, where time stands still) and none during an alarm. It goes when what it is about has gone, and comes back another time. What a player has plainly worked out is never explained. One press turns all of them off, and the help page keeps them.
+**Rejected:** a tutorial to play through first; pages that stop time.
+**Why:** the first ten minutes should be sailing. Help on the title page shows every lesson, so it gives away what is in the middle.
+
+## D-053 · 2026-12-27 · What stands still on the chart is painted once *(drafted, awaiting Evan's confirmation)*
+**Chose:** the sea with its lines, and the land, are each kept as a picture a little larger than the window, which slides along with the ship and is painted again only when the window reaches its side.
+**Rejected:** drawing with WebGL, which is a second way to draw everything; drawing less.
+**Why:** 60 frames a second leaves 16.7 ms for each. Measured on a late game with 20 boats and 13 fleets, without a graphics card, on the machine this was built on: the usual view takes 3 ms, sailing 4.9, zoomed out 6 and the whole chart 9.3. Nobody has tried it on a 2019 laptop, which is what PRD asks for.
+
+## D-054 · 2026-12-28 · The balance is left as it is until somebody has played it *(drafted, awaiting Evan's confirmation)*
+**Chose:** no number changed. A better bot, which goes to war when free land runs out, spends what it has and finishes the hub, plays from a skiff to the epilogue on 2 of 10 planets by day 375: on day 297 (about 20 hours) and day 359 (about 24). A day is four minutes at normal speed, and fights and pages come on top.
+**Measured** at day 375 on 10 planets: 7.1 regions on average, from 1 to 14, where the older bot had 5.8. Half of them have 6 regions by day 168, and 6 of 10 get to nine. Three stay poor for good: they never have more than about 200 coin, and spend a third to a half of their time looking for food, while islands they claimed revolt.
+**Rejected, for now:** eating less (`CREW.eats` from 0.7 to 0.5), which gave 0.5 regions more, give or take 0.4, and didn't help the three poor ones; smaller tolls (`HAGGLE.toll` from 0.4 to 0.2), which gave nothing. No single number was in the way.
+**Why:** which planets are won is largely luck, and one ship hauls everything for this bot. A person may well do better, or worse, and only playing will say.

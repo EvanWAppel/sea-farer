@@ -90,6 +90,11 @@ export function richGame(): Game {
   addPowers(game, port.island);
   addCaptains(game, busy.island);
   addEdge(game);
+  Object.assign(game, {
+    told: { bottle: { at: 4000, as: "answered" }, rain: { at: 3000 } },
+    nextEvent: 9000 + ticksIn(1),
+    taught: ["sail"],
+  });
   return game;
 }
 

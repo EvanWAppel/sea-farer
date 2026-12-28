@@ -60,6 +60,7 @@ describe("a new game", () => {
 describe("the rim", () => {
   it("can be reached from home, and takes the ship", () => {
     const g = newGame("over-the-edge");
+    g.nextEvent = 1e6;
     step(g, [{ type: "sail", set: 2 }]);
     let lost = false;
     let steps = 0;

@@ -5,7 +5,7 @@ import { regionsHeld } from "../sim/hub";
 import { heldIn, landOf, regionOf } from "../sim/regions";
 import type { Game, Holding } from "../sim/state";
 import { type Ambition, DAY, handsFor } from "./outlook";
-import { arm, desert, type Loss, reign } from "./reign";
+import { arm, desert, type Loss, type Progress, reign } from "./reign";
 
 /** Whether the planet can be won at all: one bot, one region after another, for as long as it takes. */
 export const WANT: Ambition = {
@@ -47,8 +47,7 @@ export interface Mark {
 export interface Campaign {
   seed: string;
   marks: Mark[];
-  /** The day it first controlled enough regions to open the hub, or null if it hasn't. */
-  won: number | null;
+  progress: Progress;
   /** After everybody left: how many islands there were, the day on which each of them went, and regions still held. */
   alone: { had: number; gone: number[]; regions: number } | null;
 }
@@ -88,6 +87,13 @@ export function endowRegions(game: Game, regions: number, coin: number): void {
   game.coin += coin;
 }
 
+/** Add the days of a later stretch. What was reached twice was reached the first time. */
+export function keep(all: Progress, later: Progress): void {
+  for (const [regions, day] of later.regions.entries())
+    if (day !== undefined) all.regions[regions] ??= day;
+  all.answered ??= later.answered;
+}
+
 /**
  * Play one planet, and look at how it is going on each of these days. With `given`, it starts with
  * that many regions, and is left alone for `LEFT` days at the end.
@@ -96,14 +102,19 @@ export function campaign(seed: string, days: readonly number[], given = 0): Camp
   const from = arm(seed);
   const { game } = from;
   if (given > 0) endowRegions(game, given, GIFT);
-  const report: Campaign = { seed, marks: [], won: null, alone: null };
+  const report: Campaign = {
+    seed,
+    marks: [],
+    progress: { regions: [], answered: null },
+    alone: null,
+  };
   for (const day of days) {
-    const { won, coin, sales, lost, time, stuck, refused, purse, wrecks } = reign(
+    const { progress, coin, sales, lost, time, stuck, refused, purse, wrecks } = reign(
       from,
       WANT,
       day - game.tick / DAY,
     );
-    report.won ??= won;
+    keep(report.progress, progress);
     const causes: Mark["lost"] = {};
     for (const { cause } of lost) causes[cause] = (causes[cause] ?? 0) + 1;
     report.marks.push({

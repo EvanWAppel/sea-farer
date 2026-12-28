@@ -5,6 +5,7 @@ import { PAGES } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
 import type { Game } from "../../sim/game";
 import { Tabs } from "../empire/Tabs";
+import { Key, Says } from "../keys";
 import { Modal } from "../Modal";
 
 interface Props {
@@ -45,12 +46,12 @@ export function Shore(props: Props) {
         <h2>{name}</h2>
         {about && <p>{about}</p>}
         <button type="button" class="primary" data-first onClick={onLeave}>
-          {PORT.leave} (F)
+          {PORT.leave} <Key of="F" />
         </button>
       </header>
       {tabs.length > 1 && <Tabs tabs={tabs} at={page} onPick={setPage} />}
       <p class="said" role="status" data-testid="said">
-        {says}
+        <Says text={says} />
       </p>
       <div
         class="page"

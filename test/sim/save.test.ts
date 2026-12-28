@@ -10,6 +10,7 @@ import { PLACED } from "../../src/content/tales";
 import { RIG, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { learntBefore } from "../../src/sim/lessons";
 import { portHere } from "../../src/sim/port";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
@@ -25,9 +26,10 @@ type Loose = any;
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
 
-/** A game without what version 8 added, for comparing with the older one it was. */
+/** A game without what versions 8 and 9 added, for comparing with the older one it was. */
 function withoutEdge(game: Game, before: Loose): Loose {
-  const { hub, beasts, nextBeast, tale, world, offices, ...rest } = game;
+  const { hub, beasts, nextBeast, tale, world, offices, told, nextEvent, taught, ...rest } = game;
+  expect([told, nextEvent, taught]).toEqual([{}, before.tick, learntBefore(game)]);
   expect(offices).toEqual({ home: null, open: [] });
   expect([hub.stage, beasts, nextBeast, tale]).toEqual(["sealed", [], 1, null]);
   const { slack, landmarks, hazards, relics, ...land } = world;
@@ -128,6 +130,23 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v7"));
     expect(withoutEdge(after, before)).toEqual(before);
     expect(parseSave(fixture("save-v7"))).toEqual(after);
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 8 keeps everything it had, and whoever got that far isn't taught to sail", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v8"));
+    expect(version).toBe(8);
+    // The save this was made from has something in each of these.
+    for (const some of [before.beasts, before.world.hazards, before.world.relics])
+      expect(some.length).toBeGreaterThan(1);
+    const after = parseSave(fixture("save-v8"));
+    const { told, nextEvent, taught, ...rest } = after;
+    expect(rest).toEqual(before);
+    expect([told, nextEvent, taught]).toEqual([{}, before.tick, learntBefore(after)]);
+    // This one has been about, but nobody has shown it the machine.
+    expect(taught).toEqual(expect.arrayContaining(["sail", "hazards", "claim"]));
+    expect(taught).not.toContain("machine");
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
@@ -565,6 +584,21 @@ const AT_SEA: Damage[] = [
   ["tale", (g) => delete g.tale],
   ["tale", (g) => (g.tale = { id: "door" })],
   ["tale", (g) => Object.assign(g, { tale: { id: "stairs" } }).world.landmarks.pop()],
+  ["tale", (g) => Object.assign(g, { people: [], tale: { id: "stew" } })],
+  ["tale", (g) => Object.assign(g, { captains: [], tale: { id: "letter" } })],
+  ["events", (g) => delete g.told],
+  ["events", (g) => (g.told = [])],
+  ["events", (g) => (g.told.stairs = { at: 1 })],
+  ["events", (g) => (g.told.bottle.at = g.tick + 1)],
+  ["events", (g) => (g.told.bottle = "lately")],
+  ["events", (g) => delete g.told.bottle.at],
+  ["events", (g) => (g.told.bottle.as = "bearer")],
+  ["events", (g) => (g.told.rain.as = "answered")],
+  ["events", (g) => (g.nextEvent = 1e11)],
+  ["events", (g) => (g.nextEvent = null)],
+  ["lessons", (g) => delete g.taught],
+  ["lessons", (g) => (g.taught = ["sail", "sail"])],
+  ["lessons", (g) => (g.taught = ["fencing"])],
 ];
 
 const MEETING: Damage[] = [

@@ -12,11 +12,19 @@ const outDir = "node_modules/.cache/campaign";
 /** Hours of play at normal speed in a day. */
 const HOURS = 4 / 60;
 const MARKS = [25, 50, 100, 150, 200, 250, 300];
+/** Regions it is worth knowing the day of. The last of them opens the hub. */
+const STEPS = [1, 3, 6, 9, 12];
 /** Planets played at once. */
 const WORKERS = 3;
 
 const time = (won) =>
-  won === null ? "never" : `day ${won.toFixed(0)}, ${(won * HOURS).toFixed(0)} h`;
+  won == null ? "never" : `day ${won.toFixed(0)}, ${(won * HOURS).toFixed(0)} h`;
+/** The day in the middle, where never is later than any. */
+const median = (days) => {
+  const sorted = days.map((d) => d ?? Infinity).sort((a, b) => a - b);
+  const half = (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+  return Number.isFinite(half) ? half : null;
+};
 const sum = (lost) => Object.values(lost).reduce((a, b) => a + b, 0);
 
 if (isMainThread) {
@@ -68,8 +76,9 @@ function row(name, ...cells) {
   console.log(String(name).padEnd(10) + cells.map((c) => String(c).padStart(9)).join(""));
 }
 
-function describe({ seed, marks, won, alone }) {
-  console.log(`\n${seed}: twelve regions ${time(won)}`);
+function describe({ seed, marks, progress, alone }) {
+  const { regions, answered } = progress;
+  console.log(`\n${seed}: twelve regions ${time(regions[12])}, the end ${time(answered)}`);
   row(
     "day",
     "regions",
@@ -149,6 +158,17 @@ function report(days, all) {
     );
   }
   console.log("Lost: islands since the day above, by what did for them.");
-  const won = all.map((c) => c.won).sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
-  console.log(`Twelve regions: ${won.map(time).join("; ")}.`);
+  console.log(
+    "First day with so many regions, and of the end: how many got there, and the median.",
+  );
+  const line = (what, day) => {
+    const reached = all.map((c) => day(c.progress));
+    row(
+      what,
+      `${reached.filter((d) => d != null).length} of ${all.length}`,
+      `  ${time(median(reached))}`,
+    );
+  };
+  for (const n of STEPS) line(n, (p) => p.regions[n]);
+  line("the end", (p) => p.answered);
 }

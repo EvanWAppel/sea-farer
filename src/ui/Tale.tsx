@@ -6,6 +6,7 @@ import { TALE_WORDS } from "../content/tales";
 import type { Command } from "../sim/game";
 import type { TaleId } from "../sim/state";
 import { Choice } from "./Choice";
+import { Says } from "./keys";
 import { Modal } from "./Modal";
 import type { KeyTaker } from "./Sea";
 import { ignoreRepeats, useSettle } from "./settle";
@@ -66,7 +67,7 @@ export function Tale({ session, id, keys, order, onClose }: Props) {
           {note && <p>{note}</p>}
         </header>
         <div class="says" aria-live="polite">
-          <p data-testid="tale-text">{told ? afterOf(told) : text}</p>
+          <p data-testid="tale-text">{told ? afterOf(session.game, told) : text}</p>
           {told && <Came lines={cameLines(told.came)} />}
         </div>
         {told ? (
@@ -88,7 +89,7 @@ export function Tale({ session, id, keys, order, onClose }: Props) {
           </div>
         )}
         <p role="status" class="aside">
-          {told ? "" : session.aside}
+          {!told && session.aside && <Says text={session.aside} />}
         </p>
       </div>
     </Modal>

@@ -4,6 +4,7 @@ import { christen } from "./boats";
 import { noGoods } from "./cargo";
 import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
 import { sealed } from "./hub";
+import { learntBefore } from "./lessons";
 import { makePorts } from "./market";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
@@ -12,7 +13,10 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
+
+/** The first version that teaches anybody anything. */
+const TEACHES = 9;
 
 const APP = "sea-farer";
 
@@ -29,6 +33,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   5: addPowers,
   6: addCaptains,
   7: addEdge,
+  8: addEvents,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -131,10 +136,17 @@ function addEdge(old: unknown): unknown {
   return { ...old, world: planet, offices, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
 }
 
+/** Version 9 let things happen, and taught whoever was new. `parseSave` sees what is known already. */
+function addEvents(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  return { ...old, told: {}, nextEvent: old.tick, taught: [] };
+}
+
 export class SaveError extends Error {}
 
-export function writeSave(game: Game): string {
-  return JSON.stringify({ app: APP, version: SAVE_VERSION, game });
+/** The whole of a save. `played` is when, for whoever keeps it: it is no part of the game. */
+export function writeSave(game: Game, played?: number): string {
+  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, game });
 }
 
 /** Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. */
@@ -158,5 +170,8 @@ export function parseSave(text: string): Game {
   }
   const fault = findFault(game);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
-  return game as Game;
+  const opened = game as Game;
+  // What its player has learnt can only be read off a game that makes sense.
+  if ((file.version as number) < TEACHES) opened.taught = learntBefore(opened);
+  return opened;
 }

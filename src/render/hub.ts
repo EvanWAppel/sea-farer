@@ -4,7 +4,7 @@ import { TAU } from "../sim/geometry";
 import { hubIsland } from "../sim/hub";
 import type { Game } from "../sim/state";
 import { type Camera, toScreen } from "./camera";
-import { GLOW, PAPER, SERIF } from "./ink";
+import { forShow, GLOW, lettering, PAPER } from "./ink";
 
 /** Around the island in the middle on the whole chart, from when it opens until it is settled. */
 export function drawHubMark(
@@ -27,10 +27,10 @@ export function drawHubMark(
   };
   ring(inner, PAPER, 6, 0.9);
   ring(inner, GLOW, 2.5, 1);
-  const beat = (time * 0.4) % 1;
+  const beat = (forShow(time) * 0.4 + 0.35) % 1;
   ring(inner + beat * 18, GLOW, 2, 0.8 * (1 - beat));
   ctx.globalAlpha = 1;
-  ctx.font = `italic 700 15px ${SERIF}`;
+  ctx.font = lettering(15, "italic 700");
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;

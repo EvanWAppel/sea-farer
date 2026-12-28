@@ -4,7 +4,7 @@ import { POWER_IDS, type PowerId } from "../../src/content/powers";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { POWER_INK, RED } from "../../src/render/ink";
-import { fleetsKnown, realmsSeen } from "../../src/render/powers";
+import { drawFleets, fleetsKnown, realmsSeen } from "../../src/render/powers";
 import { drawStandards, signPath } from "../../src/render/signs";
 import type { Game } from "../../src/sim/game";
 import { raidOdds } from "../../src/sim/raids";
@@ -128,7 +128,7 @@ describe("the powers on the chart", () => {
     const course = () => {
       const log = drawing(game, 1);
       return log.filter(
-        (l, i) => l === "setLineDash(5,5)" && log[i - 2]?.includes(POWER_INK.bureau),
+        (l, i) => l === "setLineDash(7,4)" && log[i - 2]?.includes(POWER_INK.bureau),
       ).length;
     };
     expect(course()).toBe(1);
@@ -149,6 +149,25 @@ describe("the powers on the chart", () => {
       return fleetsKnown(game).length;
     };
     expect([off(0.95), off(1.05)]).toEqual([1, 0]);
+  });
+
+  it("have only as much of a fleet's course drawn as is on the screen", () => {
+    const { ctx, log } = fakeCanvas();
+    const { game, islands } = start();
+    const [from, to] = islands;
+    Object.assign(islandById(game.world, from), { x: game.ship.x - 9000, y: game.ship.y });
+    Object.assign(islandById(game.world, to), {
+      x: game.ship.x + 9000,
+      y: game.ship.y,
+      seen: true,
+    });
+    const lands = game.tick + ticksIn(2);
+    afloat(game, { by: "bureau", why: "patrol", from, to, left: game.tick - ticksIn(2), lands });
+    drawFleets(ctx, game, viewFor(game.ship, 0.62, 0, 1280, 800), []);
+    const lines = log.filter((l) => l.startsWith("moveTo("));
+    expect(lines.length).toBeGreaterThan(0);
+    // Of twelve.
+    expect(lines.length).toBeLessThan(6);
   });
 
   it("have flags that change hands, even while the chart stands still", () => {

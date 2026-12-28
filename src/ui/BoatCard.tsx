@@ -9,6 +9,7 @@ import { HAIL } from "../content/fight-words";
 import { HULLS } from "../content/hulls";
 import { boatInReach } from "../sim/boats";
 import type { Command } from "../sim/game";
+import { Key } from "./keys";
 import { Sign } from "./powers/Sign";
 
 interface Props {
@@ -42,7 +43,7 @@ export function BoatCard({ session: { game }, order }: Props) {
         </p>
       )}
       <button type="button" class="primary" onClick={() => order({ type: "hail", boat: boat.id })}>
-        {HAIL.hail} (H)
+        {HAIL.hail} <Key of="H" />
       </button>
     </section>
   );

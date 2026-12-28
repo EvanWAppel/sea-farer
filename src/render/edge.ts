@@ -18,7 +18,8 @@ import { isRich } from "../sim/sites";
 import type { Beast, Game } from "../sim/state";
 import { inView, toScreen } from "./camera";
 import type { Scene } from "./chart";
-import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF } from "./ink";
+import { FOAM, forShow, GLOW, INK, LAND, lettering, look, PAPER, RED, SERIF } from "./ink";
+import { nameSizes } from "./names";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -49,7 +50,7 @@ export function drawEdgeWaters(ctx: Ctx, { camera, game }: Scene, time: number, 
   for (const hush of only(beasts, "hush"))
     if (inView(camera, hush, HUSH.reach)) drawHush(ctx, hush, px);
   for (const follower of only(beasts, "follower"))
-    if (inView(camera, follower, 160)) drawFollower(ctx, follower, time);
+    if (inView(camera, follower, 160)) drawFollower(ctx, follower, forShow(time));
   ctx.globalAlpha = 1;
 }
 
@@ -65,7 +66,7 @@ const WATERS: Record<HazardKind, (ctx: Ctx, hazard: Hazard, time: number, px: nu
         const tall = height * Math.cos((s / reach) * (Math.PI / 2));
         ctx.lineTo(
           s,
-          off + tall * Math.sin(s / 34 + off) + tall * 0.4 * Math.sin(time * 1.3 + s / 90),
+          off + tall * Math.sin(s / 34 + off) + tall * 0.4 * Math.sin(forShow(time) * 1.3 + s / 90),
         );
       }
       ctx.stroke();
@@ -278,7 +279,7 @@ export function drawPassing(
       for (let i = 0; i <= 32; i++) {
         const angle = (i / 32) * TAU;
         const bend =
-          0.13 * Math.sin(3 * angle + island.id) + 0.07 * Math.sin(5 * angle + time * 0.4);
+          0.13 * Math.sin(3 * angle + island.id) + 0.07 * Math.sin(5 * angle + forShow(time) * 0.4);
         const r = VISITOR.size * share * (0.85 + bend);
         ctx.lineTo(island.x + Math.cos(angle) * r, island.y + Math.sin(angle) * r);
       }
@@ -362,14 +363,26 @@ export function drawEdgeMarks(
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
-  ctx.font = `italic ${whole ? 11 : 14}px ${SERIF}`;
+  const sizes = whole ? nameSizes(ctx, world.regions, camera, game.region) : null;
   // Out at this distance some names have to go without. The regions' come first, then the hazards'.
-  const taken: Box[] = whole ? world.regions.map((r) => around(toScreen(camera, r), 104, 34)) : [];
+  const taken: Box[] = whole
+    ? world.regions.map((r) => {
+        const size = sizes?.get(r.id) ?? 1;
+        return around(toScreen(camera, r), 104 * size, 34 * size);
+      })
+    : [];
   for (const [text, at, below, colour] of names) {
-    const y = at.y + below + (whole ? 9 : 14);
-    const box = around({ x: at.x, y: y - 4 }, ctx.measureText(text).width, 12);
-    if (whole && taken.some((t) => meets(t, box))) continue;
-    taken.push(box);
+    /** Where it would go, this large, if there is room for it. */
+    const placed = (size: number): number | null => {
+      ctx.font = lettering(whole ? 11 : 14, "italic", SERIF, size);
+      const y = at.y + below + (whole ? 9 : 14) * size;
+      const box = around({ x: at.x, y: y - 4 }, ctx.measureText(text).width, 12 * size);
+      if (whole && taken.some((t) => meets(t, box))) return null;
+      taken.push(box);
+      return y;
+    };
+    const y = placed(look.text) ?? placed(1);
+    if (y === null) continue;
     ctx.globalAlpha = 0.8;
     ctx.lineWidth = 3.5;
     ctx.strokeText(text, at.x, y);

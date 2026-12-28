@@ -46,12 +46,12 @@
 
 .company .fighter[data-turn="true"] {
   border-left: 5px solid var(--glow);
-  background: rgb(20 117 111 / 9%);
+  background: color-mix(in srgb, var(--glow) 9%, transparent);
 }
 
 .company .fighter[data-aimed="true"] {
   border-left: 5px double var(--red);
-  background: rgb(181 72 47 / 7%);
+  background: color-mix(in srgb, var(--red) 7%, transparent);
 }
 
 .company .fighter[data-side="them"][data-turn="true"] {
@@ -136,10 +136,6 @@
   justify-content: center;
 }
 
-.field .under[data-company][data-side="them"] {
-  stroke-dasharray: 0.14 0.09;
-}
-
 .field .mark {
   pointer-events: none;
   fill: none;
@@ -164,7 +160,7 @@
 }
 
 .field .name .state {
-  font-size: 0.27px;
+  font-size: 0.84em;
   font-weight: 700;
 }
 
@@ -244,12 +240,5 @@
   .spoils > header > .fates {
     grid-column: 1;
     grid-row: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .field .mark,
-  .field .name {
-    transition: none;
   }
 }

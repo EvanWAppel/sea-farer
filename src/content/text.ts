@@ -9,9 +9,6 @@ export const TITLE = {
   start: "New planet",
   seed: "Planet name",
   seedHint: "The same name always makes the same planet.",
-  replace: "This replaces your saved game.",
-  replaceYes: "Replace it",
-  replaceNo: "Keep it",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
 } as const;
@@ -21,7 +18,27 @@ export const SEED_WORDS = {
   last: ["Major", "Minor", "Secundus", "Regardless", "Pending", "Again", "Proper", "Adjacent"],
 } as const;
 
+/** What the chart shows, for anybody who can't see it. Courses are as on the compass. */
+export const AROUND = {
+  chart: (all: readonly string[]) => `The chart. ${all.join(". ")}.`,
+  at: (name: string, course: number, lengths: number) =>
+    `${name} at ${course}°, ${lengths === 0 ? "alongside" : `${lengths} ${lengths === 1 ? "length" : "lengths"} off`}`,
+  nothing: "Nothing but sea that anybody has written down",
+};
+/** Whatever is said beside a list, about the one that is picked. */
+export const DETAILS = "About the one picked";
+
 export const HUD = {
+  /** What the compass shows, for anybody who can't see it. */
+  compass: (heading: number, home: number | null, wanted: readonly number[]) =>
+    [
+      `Compass. Heading ${heading}°`,
+      ...(home === null ? [] : [`home ${home}°`]),
+      ...wanted.map((w) => `where somebody aboard is going ${w}°`),
+    ].join(", "),
+  low: "Course, and what the chart means",
+  side: "Your ship, and what is here",
+  here: "What is here",
   day: "Day",
   night: "night",
   knots: "knots",
@@ -182,8 +199,8 @@ export const MARKET = {
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
-  ["W / S", "More or less sail"],
-  ["A / D", "Steer"],
+  ["W / S", "More or less sail. So do the up and down arrows"],
+  ["A / D", "Steer. So do the left and right arrows"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
   ["F", "Go ashore, in port or on your island"],
@@ -198,9 +215,10 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["U", "See about the island in the middle"],
   ["P", "Patch the hull"],
   ["Space", "Pause"],
-  ["1 2 3", "Speed"],
+  ["1 2 3", "Speed. On a card, which choice"],
   ["M", "Whole chart"],
   ["+ / −", "Zoom"],
+  ["L", "Put away what you have just been told"],
   ["Esc", "Menu"],
 ];
 
@@ -252,7 +270,16 @@ export const NOTICE = {
   chased: (boat: string) =>
     `The ${boat} has changed course to match yours. They are flying a very long flag about it.`,
   saveFailed: "Your browser refused to save the game. Use “Save to a file” in the menu.",
+  saveFull:
+    "There is no room left in this browser to save the game. Use “Save to a file” in the menu. " +
+    "Deleting another game, from the title page, makes room.",
   savedElsewhere: "This game has moved on in another tab, so this one has stopped saving.",
+  savedDeleted:
+    "This game was deleted in another tab, so it has stopped saving. To keep it, use “Save to a " +
+    "file” in the menu.",
+  savedReplaced:
+    "Another game was put in this one's place in another tab, so this one has stopped saving. To " +
+    "keep it, use “Save to a file” in the menu.",
 } as const;
 
 /** Why an order can't be carried out. */

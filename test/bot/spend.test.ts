@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+import { WANT } from "../../src/bot/campaign";
+import { layDown, payroll, takeOn } from "../../src/bot/captains";
+import { isPointless, newLandlord, newProject, refit, rule } from "../../src/bot/empire";
+import { crewFood, FLAGSHIP, type Landlord, type Project } from "../../src/bot/outlook";
+import { ashore } from "../../src/bot/quay";
+import { GOOD_IDS } from "../../src/content/goods";
+import { STABILITY } from "../../src/content/holdings";
+import { HULL_IDS } from "../../src/content/hulls";
+import { DISC, FLEET } from "../../src/content/tuning";
+import { type Game, obey } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
+import { isTended } from "../../src/sim/offices";
+import { ticksIn } from "../../src/sim/state";
+import { layUp } from "../helpers/fleet";
+import { anchorHome, noPowers } from "../helpers/game";
+import { emptyIslands } from "../helpers/holdings";
+import { realm } from "../helpers/offices";
+import { gameInPort } from "../helpers/ports";
+import { addSite, bareGame, hold, islandsOut } from "../helpers/upkeep";
+
+/** Regions with offices, a sloop with nothing wrong with it, and the whole planet on the chart. */
+function settled(regions = 2, coin = 2000): { game: Game; me: Landlord } {
+  const game = realm(regions);
+  Object.assign(game, { coin });
+  Object.assign(game.ship, { kind: "sloop", hands: 12, gear: ["muskets", "sails", "hold"] });
+  game.ship.hold.provisions = 40;
+  for (const land of game.world.islands) land.seen = true;
+  return { game, me: newLandlord(WANT) };
+}
+
+/** Everything it orders at home, until there is nothing left to do. */
+function atHome(game: Game, me = newLandlord(WANT)): string[] {
+  anchorHome(game);
+  const did: string[] = [];
+  for (let order = ashore(game, me); order; order = ashore(game, me)) {
+    expect(obey(game, order).filter((e) => e.type === "refused")).toEqual([]);
+    did.push(order.type);
+    if (did.length > 60) throw new Error(`going in circles: ${did.slice(-8)}`);
+  }
+  return did;
+}
+
+describe("after losing a ship", () => {
+  it("has a berth to build another in, however many it has lost", () => {
+    const game = bareGame();
+    for (let i = 0; i < FLEET.home; i++) layUp(game, "skiff");
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    const me = newLandlord(WANT);
+    me.project = newProject(game, me);
+    expect(me.project).toMatchObject({ what: "fit" });
+    game.ship.gear = ["muskets", "sails", "hold"];
+    me.project = newProject(game, me);
+    expect(me.project).toMatchObject({ what: "ship", hull: FLAGSHIP });
+    expect(atHome(game, me)).toContain("build-ship");
+    expect(game.laidUp.map((l) => l.ship.kind)).toContain(FLAGSHIP);
+  });
+
+  it("sells no ship that is better, or has somebody or something in it, or is for a captain", () => {
+    const { game, me } = settled();
+    game.ship.kind = "cutter";
+    layUp(game, "skiff", { hands: 1 });
+    layUp(game, "skiff", { hold: { ...game.ship.hold, planks: 2 } });
+    layUp(game, FLAGSHIP, {}, { how: "building", ready: game.tick + ticksIn(9) });
+    layUp(game, "skiff");
+    expect(atHome(game, me)).not.toContain("sell-ship");
+    layUp(game, "skiff");
+    expect(atHome(game, me).filter((o) => o === "sell-ship")).toHaveLength(1);
+  });
+
+  it("goes home for the one that is waiting there, before anything else", () => {
+    const { game } = settled();
+    layUp(game, FLAGSHIP);
+    expect(refit(game)).toBeNull();
+    game.ship.kind = "skiff";
+    expect(refit(game)).toMatchObject({ island: game.home });
+    const [spare] = game.laidUp;
+    Object.assign(spare as object, { how: "building" });
+    expect(refit(game)).toBeNull();
+  });
+
+  it("takes to the next one however much food there is in the old one", () => {
+    const { game } = settled();
+    Object.assign(game.ship, { kind: "skiff", hands: 5, gear: ["muskets", "sails", "hold"] });
+    game.ship.hold.provisions = 48;
+    layUp(game, FLAGSHIP);
+    atHome(game);
+    expect(game.ship.kind).toBe(FLAGSHIP);
+    expect(game.ship.gear).toContain("hold");
+  });
+
+  it("doesn't set out for an island that a skiff can't get back from", () => {
+    const { game, me } = settled(1);
+    const far = game.world.islands.find((i) => {
+      const out = Math.hypot(i.x, i.y) / DISC.radius;
+      return out > 0.785 && out < 0.815;
+    });
+    hold(game, far?.id as number, { garrison: 6, visited: game.tick - ticksIn(30) });
+    const goes = (kind: "skiff" | "sloop") => {
+      Object.assign(game.ship, { kind, hands: kind === "skiff" ? 4 : 12 });
+      Object.assign(me, { errand: null, project: null, done: {} });
+      game.coin = 60;
+      for (let i = 0; i < 20 && !me.errand; i++)
+        for (const order of rule(game, me)) obey(game, order);
+      return me.errand?.island;
+    };
+    expect(goes("sloop")).toBe(far?.id);
+    expect(goes("skiff")).not.toBe(far?.id);
+  });
+});
+
+describe("a spare ship", () => {
+  it("is built with coin to spare, once there is enough to lose, and only one", () => {
+    const next = (regions: number, over: number) => {
+      const { game, me } = settled(regions, 0);
+      game.coin = payroll(game) + over;
+      return { game, me, project: newProject(game, me) };
+    };
+    const { game, me, project } = next(2, 400);
+    expect(project).toMatchObject({ what: "ship", hull: FLAGSHIP, island: game.home });
+    expect(next(2, 300).project).not.toMatchObject({ what: "ship" });
+    expect(next(1, 400).project).not.toMatchObject({ what: "ship" });
+    layUp(game, FLAGSHIP);
+    expect(newProject(game, me)).not.toMatchObject({ what: "ship" });
+  });
+
+  it("is finished, though what it takes was bought with the coin that was to spare", () => {
+    const { game, me } = settled(2, 0);
+    game.coin = payroll(game) + 400;
+    me.project = newProject(game, me);
+    game.coin = 60;
+    expect(isPointless(game, me, me.project as Project)).toBe(false);
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    expect(atHome(game, me)).toContain("build-ship");
+  });
+
+  it("isn't for a captain, who still gets something small", () => {
+    const { game } = gameInPort();
+    game.coin = 900;
+    for (const id of islandsOut(game, "inner").slice(0, 3)) hold(game, id);
+    const port = game.world.ports[0] as (typeof game.world.ports)[number];
+    port.bridge = {
+      captain: { name: "Ines Marl", habit: "early" },
+      until: game.tick + ticksIn(5),
+    };
+    game.ship.kind = FLAGSHIP;
+    layUp(game, FLAGSHIP);
+    expect(takeOn(game, 1)).toBeNull();
+    layUp(game, "skiff");
+    expect(takeOn(game, 1)).toEqual({ type: "hire-captain", which: 1 });
+
+    const other = bareGame();
+    for (const id of islandsOut(other, "inner").slice(0, 3)) hold(other, id);
+    layUp(other, FLAGSHIP);
+    for (const good of GOOD_IDS) other.stores[good] = 60;
+    anchorHome(other);
+    expect(layDown(other, 1)).toEqual({ type: "build-ship", hull: "skiff" });
+  });
+});
+
+describe("coin to spare", () => {
+  /** What it does about an island that hasn't been seen for this long, with nothing else wrong. */
+  const does = (coin: number, unseen: number) => {
+    const { game, me } = settled(2, 0);
+    noPowers(game);
+    game.ship.hands = 15;
+    layUp(game, FLAGSHIP);
+    game.coin = payroll(game) + coin;
+    const [near] = emptyIslands(game).sort((a, b) => dist(a, game.ship) - dist(b, game.ship));
+    const its = near?.id as number;
+    const holding = hold(game, its, { garrison: 6, visited: game.tick - ticksIn(unseen) });
+    holding.stores.provisions = 60;
+    // In a region that is finished, or it would finish that one first.
+    game.region = game.offices.open[0] as number;
+    for (const [good, n] of [
+      ["planks", 40],
+      ["canvas", 40],
+    ] as const)
+      game.ship.hold[good] = n;
+    for (let i = 0; i < 20 && !me.errand; i++)
+      for (const order of rule(game, me)) obey(game, order);
+    return me.errand?.why;
+  };
+
+  it("goes on the next island before a round of the last ones, unless one can't wait", () => {
+    const soon = STABILITY.lately - 0.6;
+    expect(does(1000, soon)).toBe("claim");
+    expect(does(100, soon)).toBe("visit");
+    expect(does(1000, 30)).toBe("visit");
+  });
+
+  it("is enough to look after more islands than there are offices for", () => {
+    const claims = (coin: number, strays: number) => {
+      const { game, me } = settled(2, 0);
+      noPowers(game);
+      layUp(game, FLAGSHIP);
+      game.coin = payroll(game) + coin;
+      // One to a region, so that none of them is about to have an office.
+      const apart = emptyIslands(game).filter(
+        (i, n, all) =>
+          !isTended(game, i.region) && all.findIndex((o) => o.region === i.region) === n,
+      );
+      for (const { id } of apart.slice(0, strays)) hold(game, id, { garrison: 6 });
+      return newProject(game, me)?.what === "claim";
+    };
+    expect(claims(100, 4)).toBe(true);
+    expect(claims(100, 6)).toBe(false);
+    expect(claims(900, 6)).toBe(true);
+  });
+
+  it("goes on food for longer", () => {
+    const { game } = settled();
+    const rich = crewFood(game);
+    game.coin = 100;
+    expect(rich).toBeGreaterThan(crewFood(game) * 1.4);
+  });
+});
+
+describe("what its islands have made", () => {
+  it("is fetched for what it is building, before anybody is sent to dig for the same", () => {
+    const goes = (ore: number) => {
+      const { game, me } = settled(2, 60);
+      const holding = game.holdings[3] as (typeof game.holdings)[number];
+      holding.stores.ore = ore;
+      addSite(game, game.holdings[0]?.island as number, "ore");
+      me.project = { what: "build", building: "fort", island: game.home, needs: { metal: 9 } };
+      for (let i = 0; i < 20 && !me.errand; i++)
+        for (const order of rule(game, me)) obey(game, order);
+      return [me.errand?.why, me.errand?.island === holding.island];
+    };
+    expect(goes(30)).toEqual(["kit", true]);
+    expect(goes(1)).toEqual(["kit", false]);
+  });
+});
+
+it("fights from something it can build at home", () => {
+  expect(HULL_IDS).toContain(FLAGSHIP);
+});

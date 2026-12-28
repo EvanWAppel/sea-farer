@@ -12,11 +12,13 @@ import {
 import type { Session } from "../../app/session";
 import { DEALING, POWER_WORDS, RUMOURS } from "../../content/power-words";
 import { POWER_IDS, type PowerId, VIEW } from "../../content/powers";
+import { DETAILS } from "../../content/text";
 import type { Command } from "../../sim/game";
 import { powerOf } from "../../sim/powers";
 import { dayOf, type Game, type Power as Rival } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Tabs } from "../empire/Tabs";
+import { Key, Says } from "../keys";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
 import { useSettle } from "../settle";
@@ -58,7 +60,7 @@ export function Powers({ session, order, onClose }: Props) {
         <h2>{POWER_WORDS.title}</h2>
         <p data-testid="coin-left">{POWER_WORDS.coin(game.coin)}</p>
         <button type="button" class="primary" onClick={onClose}>
-          {POWER_WORDS.close} (O)
+          {POWER_WORDS.close} <Key of="O" />
         </button>
       </header>
       <Tabs
@@ -140,8 +142,11 @@ function Power({ game, report, said, orders, act }: PowerProps) {
   }, [game, id, orders]);
   const { settle, ignoreSoon } = useSettle();
   return (
+    // biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form
     <div
       class="more"
+      role="group"
+      aria-label={DETAILS}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
       tabIndex={0}
       ref={panel}
@@ -149,7 +154,7 @@ function Power({ game, report, said, orders, act }: PowerProps) {
       onClickCapture={ignoreSoon}
     >
       <p class="said" role="status" data-testid="said">
-        {said}
+        <Says text={said} />
       </p>
       {envoy && (
         <Envoy

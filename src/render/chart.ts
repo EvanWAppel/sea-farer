@@ -11,7 +11,7 @@ import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
-import { coastRadius, type Island, islandById, type Region, type World } from "../sim/world";
+import { coastRadius, type Island, islandById, type World } from "../sim/world";
 import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
@@ -19,10 +19,24 @@ import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHubMark } from "./hub";
-import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
+import {
+  FOAM,
+  forShow,
+  GLOW,
+  INK,
+  LAND,
+  lettering,
+  look,
+  PAPER,
+  RED,
+  SEA,
+  SERIF,
+  SPACE,
+} from "./ink";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
-import { Layer } from "./layer";
+import { Layer, Sliding, snapped } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
+import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawSeals, type Marked } from "./signs";
 
@@ -52,8 +66,11 @@ export interface ChartArt {
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
   regions: Vec[][];
   islands: IslandArt[];
-  /** Whose land is whose, under the land and over it. */
-  realm: Layer;
+  /** What stands still: the water with every line on it, the land, and on the whole chart the names. */
+  sea: Sliding;
+  land: Sliding;
+  names: Layer;
+  /** Whose land is whose, over it. */
   flags: Layer;
 }
 
@@ -116,7 +133,9 @@ export function prepareChart(world: World): ChartArt {
     borders: lines,
     regions: cells.map(cutToDisc),
     islands,
-    realm: new Layer(),
+    sea: new Sliding(),
+    land: new Sliding(),
+    names: new Layer(),
     flags: new Layer(),
   };
 }
@@ -128,30 +147,122 @@ function scatter(i: number, j: number, salt: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: Scene): void {
-  const { camera, dpr, game } = scene;
+export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): void {
+  const { dpr, game } = given;
+  const camera = snapped(given.camera, dpr);
+  const scene = { ...given, camera };
   // Game time, so everything that moves stops when the game is paused.
   const time = secondsOf(game);
+  const show = forShow(time);
   const px = 1 / camera.zoom; // one screen pixel, in world units
 
   const useScreen = (to = ctx) => to.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const useWorld = (to = ctx) => {
-    const k = dpr * camera.zoom;
+  const useWorld = (to = ctx, cam = camera) => {
+    const k = dpr * cam.zoom;
     to.setTransform(
       k,
       0,
       0,
       k,
-      dpr * (camera.width / 2) - camera.x * k,
-      dpr * (camera.height / 2) - camera.y * k,
+      Math.round(dpr * (cam.width / 2) - cam.x * k),
+      Math.round(dpr * (cam.height / 2) - cam.y * k),
     );
   };
+  const inside = (cam: Camera) =>
+    art.islands.filter(({ island }) => island.seen && inView(cam, island, island.reach + 120));
 
   ctx.globalAlpha = 1;
   useScreen();
-  drawSpace(ctx, camera);
+  if (showsRim(camera)) drawSpace(ctx, camera);
+
+  const realms = realmsSeen(game);
+  const ours = controlled(game);
+  const seen = game.world.islands.reduce((n, i) => n + Number(i.seen), 0);
+  const key = [
+    ...Object.values(look),
+    seen,
+    ours,
+    ...realms.regions.map((by) => by.join("+")),
+  ].join();
+  art.sea.draw(ctx, key, camera, dpr, (to, cam) => {
+    useWorld(to, cam);
+    drawWater(to, art, cam, inside(cam), game, () =>
+      drawRealm(to, art.regions, ours, realms.regions, px),
+    );
+  });
+  useWorld();
+  ctx.save();
+  if (showsRim(camera)) {
+    ctx.beginPath();
+    ctx.arc(0, 0, DISC.radius, 0, TAU);
+    ctx.clip();
+  }
+  drawMachine(ctx, show, px);
+  drawLitWater(ctx, scene, show);
+  drawFlow(ctx, scene, show, px);
+  drawEdgeWaters(ctx, scene, time, px);
+  drawWake(ctx, scene.wake, px);
+  ctx.restore();
+  art.land.draw(ctx, key, camera, dpr, (to, cam) => {
+    useWorld(to, cam);
+    drawLand(to, inside(cam), px);
+  });
+  useWorld();
+  drawPassing(ctx, scene, time, px);
+  drawNight(ctx, time);
 
   useWorld();
+  drawRim(ctx, scene, show, px);
+  drawReach(ctx, scene, px);
+  useScreen();
+  const whole = camera.zoom < NAMES_ZOOM;
+  drawSites(ctx, scene, time, whole ? nameBoxes(ctx, art.world.regions, camera, game.region) : []);
+  useWorld();
+  drawBoats(ctx, scene.boats, game, camera);
+  drawShip(ctx, scene.ship, game, camera.zoom);
+
+  useScreen();
+  if (whole) drawRoutes(ctx, game, camera);
+  drawFleets(ctx, game, camera, scene.boats);
+  const size = { ...camera, dpr };
+  const all = `${Object.values(size)} ${key} ${[...realms.owners].join()}`;
+  art.flags.draw(ctx, all, size, (to) => {
+    useScreen(to);
+    drawOwners(to, game, realms, camera, whole);
+    if (whole) drawHolders(to, art, camera, realms.regions, ours, game.region);
+  });
+  drawEdgeMarks(ctx, scene, time, whole);
+  if (whole) drawHubMark(ctx, game, camera, time);
+  if (whole) {
+    const flagged = [
+      game.region,
+      ...game.trades.map(({ to }) => to),
+      ...game.holdings.map((h) => h.island),
+      ...game.world.landmarks.map((l) => l.island),
+    ];
+    art.names.draw(ctx, `${all} ${flagged}`, size, (to) => {
+      useScreen(to);
+      drawNames(to, art, scene, inside(camera), realms);
+    });
+  } else drawNames(ctx, art, scene, inside(camera), realms);
+  drawLandmarks(ctx, game, camera, whole);
+  drawHoldings(ctx, scene, whole);
+  drawCaptains(ctx, game, camera, scene.boats, whole);
+  drawBoatFlags(ctx, scene.boats, camera);
+  drawBoatNames(ctx, scene.boats, camera, game);
+  if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
+}
+
+/** The water, and everything on it that never moves. */
+function drawWater(
+  ctx: CanvasRenderingContext2D,
+  art: ChartArt,
+  camera: Camera,
+  near: IslandArt[],
+  game: Game,
+  realm: () => void,
+): void {
+  const px = 1 / camera.zoom;
   ctx.save();
   ctx.beginPath();
   ctx.arc(0, 0, DISC.radius, 0, TAU);
@@ -159,62 +270,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   ctx.fill();
   // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
   drawGrid(ctx, px);
-  const realms = realmsSeen(game);
-  const size = { ...camera, dpr };
-  const ours = controlled(game);
-  const key = [...Object.values(size), ours, ...realms.regions.map((by) => by.join("+"))].join();
-  art.realm.draw(ctx, key, size, (to) => {
-    useWorld(to);
-    drawRealm(to, art.regions, ours, realms.regions, px);
-  });
+  realm();
   drawBorders(ctx, art, camera, px);
   if (showsRim(camera)) {
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
   }
-  drawMachine(ctx, time, px);
-  const near = art.islands.filter(
-    ({ island }) => island.seen && inView(camera, island, island.reach + 120),
-  );
   drawDepths(ctx, near, px);
-  drawSoundings(ctx, scene, px);
-  drawLitWater(ctx, scene, time);
-  drawFlow(ctx, scene, time, px);
-  drawEdgeWaters(ctx, scene, time, px);
-  drawWake(ctx, scene.wake, px);
+  drawSoundings(ctx, { camera, game }, px);
   ctx.restore();
-  drawLand(ctx, near, px);
-  drawPassing(ctx, scene, time, px);
-  drawNight(ctx, time);
-
-  useWorld();
-  drawRim(ctx, scene, time, px);
-  drawReach(ctx, scene, px);
-  useScreen();
-  drawSites(ctx, scene, time);
-  useWorld();
-  drawBoats(ctx, scene.boats, game, camera);
-  drawShip(ctx, scene.ship, game, camera.zoom);
-
-  useScreen();
-  const whole = camera.zoom < NAMES_ZOOM;
-  if (whole) drawRoutes(ctx, game, camera);
-  drawFleets(ctx, game, camera, scene.boats);
-  art.flags.draw(ctx, `${key} ${[...realms.owners].join()}`, size, (to) => {
-    useScreen(to);
-    drawOwners(to, game, realms, camera, whole);
-    if (whole) drawHolders(to, art, camera, realms.regions, ours);
-  });
-  drawEdgeMarks(ctx, scene, time, whole);
-  if (whole) drawHubMark(ctx, game, camera, time);
-  drawNames(ctx, art, scene, near, realms);
-  drawLandmarks(ctx, game, camera, whole);
-  drawHoldings(ctx, scene, whole);
-  drawCaptains(ctx, game, camera, scene.boats, whole);
-  drawBoatFlags(ctx, scene.boats, camera);
-  drawBoatNames(ctx, scene.boats, camera, game);
-  if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
 }
 
 function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {
@@ -231,10 +296,7 @@ function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {
 
 function seaColour(ctx: CanvasRenderingContext2D): CanvasGradient {
   const sea = ctx.createRadialGradient(0, 0, 0, 0, 0, DISC.radius);
-  sea.addColorStop(0, "#ece2c6");
-  sea.addColorStop(0.55, "#dcdfc8");
-  sea.addColorStop(0.86, "#b5cec4");
-  sea.addColorStop(1, "#74aeac");
+  for (const [at, colour] of SEA) sea.addColorStop(at, colour);
   return sea;
 }
 
@@ -354,7 +416,16 @@ function stroke(
   const y = Math.sin(angle);
   ctx.beginPath();
   ctx.moveTo(at.x + x * along, at.y + y * along);
-  ctx.lineTo(at.x + x * (along + length), at.y + y * (along + length));
+  const tip = { x: at.x + x * (along + length), y: at.y + y * (along + length) };
+  ctx.lineTo(tip.x, tip.y);
+  if (look.still) {
+    // It doesn't go anywhere, so it has to point.
+    const barb = length * 0.3;
+    for (const side of [-1, 1]) {
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(tip.x - (x - y * side * 0.7) * barb, tip.y - (y + x * side * 0.7) * barb);
+    }
+  }
   ctx.stroke();
 }
 
@@ -398,6 +469,9 @@ const reachOf = ({ width, height, zoom }: Camera): number => Math.hypot(width, h
 const showsRim = (camera: Camera): boolean =>
   Math.hypot(camera.x, camera.y) + reachOf(camera) >= DISC.radius - 100;
 
+/** How many steps the foam fades in as it falls. */
+const SHADES = 12;
+
 /** The edge, and the sea going over it. */
 function drawRim(
   ctx: CanvasRenderingContext2D,
@@ -412,21 +486,25 @@ function drawRim(
   const slots = Math.floor(TAU / gap);
   const spread = middle < 1 ? Math.PI : Math.min(Math.PI, (reach * 1.3) / DISC.radius);
   const facing = Math.atan2(camera.y, camera.x);
-  ctx.strokeStyle = "#8cc4c0";
-  ctx.lineWidth = Math.max(1.4 * px, 6);
+  // By how faint they are, as a stroke of many lines takes hardly longer than of one.
+  const shades = Array.from({ length: SHADES }, () => new Path2D());
   for (let s = 0; s < slots; s++) {
     const angle = (s / slots) * TAU;
     if (middle > 1 && reach < DISC.radius && Math.abs(wrap(angle - facing)) > spread) continue;
     // It goes over no faster than it gets there.
     const fall = (time * 0.35 * game.world.slack + scatter(s, 0, 5)) % 1;
     const from = DISC.radius + fall * 420;
-    ctx.globalAlpha = (1 - fall) * 0.7;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
     const to = from + 60 + 130 * scatter(s, 1, 5);
-    ctx.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
-    ctx.stroke();
+    const path = shades[Math.floor(fall * SHADES)] as Path2D;
+    path.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
+    path.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
   }
+  ctx.strokeStyle = "#8cc4c0";
+  ctx.lineWidth = Math.max(1.4 * px, 6);
+  shades.forEach((path, i) => {
+    ctx.globalAlpha = (1 - (i + 0.5) / SHADES) * 0.7;
+    ctx.stroke(path);
+  });
   ctx.globalAlpha = 0.9;
   ctx.strokeStyle = FOAM;
   ctx.lineWidth = Math.max(2.5 * px, 22);
@@ -437,7 +515,11 @@ function drawRim(
 }
 
 /** Depths in fathoms scattered over the sea, as on any chart, and what the surveyors made of it. */
-function drawSoundings(ctx: CanvasRenderingContext2D, { camera, game }: Scene, px: number): void {
+function drawSoundings(
+  ctx: CanvasRenderingContext2D,
+  { camera, game }: Pick<Scene, "camera" | "game">,
+  px: number,
+): void {
   if (camera.zoom < 0.34) return;
   const GAP = 330;
   const halfW = (camera.width / 2) * px + GAP;
@@ -464,7 +546,7 @@ function drawSoundings(ctx: CanvasRenderingContext2D, { camera, game }: Scene, p
         ? (notes[Math.floor(scatter(i, j, 16) * notes.length)] as string)
         : String(depth);
       ctx.globalAlpha = noted ? 0.62 : 0.4;
-      ctx.font = `italic ${(noted ? 14 : 12) * px}px ${SERIF}`;
+      ctx.font = lettering((noted ? 14 : 12) * px);
       ctx.fillText(text, at.x, at.y);
     }
   ctx.globalAlpha = 1;
@@ -504,10 +586,11 @@ function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
 /** How near to anchor, around the sites close by. */
 function drawReach(ctx: CanvasRenderingContext2D, { ship, game }: Scene, px: number): void {
   ctx.lineWidth = 1.5 * px;
-  ctx.setLineDash([7 * px, 7 * px]);
   for (const site of game.world.sites) {
     const away = dist(site, ship);
     if (!site.known || site.shutUntil !== null || away > SITES.reach * 4) continue;
+    // Unbroken once the ship is near enough.
+    ctx.setLineDash(away <= SITES.reach ? [] : [7 * px, 7 * px]);
     ctx.strokeStyle = away <= SITES.reach ? GLOW : INK;
     ctx.globalAlpha = away <= SITES.reach ? 0.9 : 0.3;
     ctx.beginPath();
@@ -518,11 +601,19 @@ function drawReach(ctx: CanvasRenderingContext2D, { ship, game }: Scene, px: num
   ctx.globalAlpha = 1;
 }
 
-function drawSites(ctx: CanvasRenderingContext2D, { camera, game }: Scene, time: number): void {
+/** Marks for places to work. On the whole chart those that would be behind a name are left out. */
+function drawSites(
+  ctx: CanvasRenderingContext2D,
+  { camera, game }: Scene,
+  time: number,
+  names: readonly Box[],
+): void {
   const size = Math.min(1.5, Math.max(0.42, camera.zoom * 2));
   for (const site of game.world.sites) {
     if (!site.known || !inView(camera, site, 40 / camera.zoom)) continue;
     const at = toScreen(camera, site);
+    if (names.some((n) => Math.abs(at.x - n.x) < n.wide / 2 && Math.abs(at.y - n.y) < n.tall / 2))
+      continue;
     drawSite(ctx, site.kind, at.x, at.y, size, {
       shut: site.shutUntil !== null,
       bare: site.stock < 1,
@@ -551,22 +642,22 @@ function drawNames(
     ctx.fillText(text, x, y);
   };
 
-  const flag = (id: number, colour: string) => {
+  const flag = (id: number, what: "home" | "wanted") => {
     const at = toScreen(camera, islandById(art.world, id));
-    drawFlag(ctx, at.x, at.y, colour);
+    drawFlag(ctx, at.x, at.y, what);
   };
-  flag(game.home, RED);
-  for (const { to } of game.trades) if (to !== null) flag(to, GLOW);
+  flag(game.home, "home");
+  for (const { to } of game.trades) if (to !== null) flag(to, "wanted");
 
   const harbours = new Set(game.world.ports.map((p) => p.island));
   ctx.fillStyle = INK;
   if (camera.zoom >= NAMES_ZOOM) {
-    ctx.font = `italic 16px ${SERIF}`;
+    ctx.font = lettering(16);
     const drawn = new Set(game.world.landmarks.map((l) => l.island));
     for (const { island } of near) {
       if (drawn.has(island.id)) continue;
       const s = toScreen(camera, island);
-      const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 24;
+      const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 8 + 16 * look.text;
       write(island.name, s.x, y);
       if (!harbours.has(island.id)) continue;
       const wide = ctx.measureText(island.name).width;
@@ -583,25 +674,23 @@ function drawNames(
     drawHarbour(ctx, s.x, s.y, 0.8);
   }
   ctx.fillStyle = INK;
-  ctx.font = `italic 13px ${SERIF}`;
+  const sizes = nameSizes(ctx, art.world.regions, camera, game.region);
   const hearsay = hearsayOf(game);
   const charted = new Set(art.world.islands.filter((i) => i.seen).map((i) => i.region));
   for (const region of art.world.regions) {
-    ctx.fillStyle = charted.has(region.id) ? INK : "rgb(43 58 66 / 55%)";
+    ctx.fillStyle = charted.has(region.id) ? INK : "rgb(43 58 66 / 75%)";
     const s = toScreen(camera, region);
     const lines = twoLines(region.name);
-    const top = s.y + topOf(region, lines);
+    const size = sizes.get(region.id) ?? 1;
+    const top = s.y + topOf(region, lines, size);
+    ctx.font = lettering(NAME.size, "italic", SERIF, size);
     lines.forEach((line, i) => {
-      write(line, s.x, top + i * 14);
+      write(line, s.x, top + i * NAME.line * size);
     });
     const said = hearsay.get(region.id);
-    if (said) writeHearsay(ctx, said, s.x, top + lines.length * 14);
+    if (said) writeHearsay(ctx, said, s.x, top + lines.length * NAME.line * size);
   }
 }
-
-/** How far below the middle of a region the first line of its name is, in pixels. */
-const topOf = ({ ring }: Region, lines: readonly string[]): number =>
-  4 - (lines.length - 1) * 7 + (ring === "hub" ? 34 : 0);
 
 /** Over the names of regions, the signs of whoever controls each. */
 function drawHolders(
@@ -610,14 +699,17 @@ function drawHolders(
   camera: Camera,
   theirs: readonly (readonly PowerId[])[],
   ours: readonly boolean[],
+  here: number,
 ): void {
   const seals: Marked[] = [];
+  const sizes = nameSizes(ctx, art.world.regions, camera, here);
   for (const region of art.world.regions) {
     const by = theirs[region.id] ?? [];
     const mine = ours[region.id] ? 1 : 0;
+    const size = sizes.get(region.id) ?? 1;
     const at = toScreen(camera, region);
     const x = at.x - (by.length + mine - 1) * 8;
-    const y = at.y + topOf(region, twoLines(region.name)) - 17;
+    const y = at.y + topOf(region, twoLines(region.name), size) - 4 - 13 * size;
     by.forEach((id, i) => {
       seals.push({ by: id, x: x + (i + mine) * 16, y });
     });
@@ -629,21 +721,4 @@ function drawHolders(
     ctx.restore();
   }
   drawSeals(ctx, seals, 0.85);
-}
-
-/** Break a long name near its middle. */
-function twoLines(name: string): string[] {
-  if (name.length < 14) return [name];
-  const words = name.split(" ");
-  let best = [name];
-  let bestLength = name.length;
-  for (let i = 1; i < words.length; i++) {
-    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
-    const longest = Math.max(...lines.map((l) => l.length));
-    if (longest < bestLength) {
-      best = lines;
-      bestLength = longest;
-    }
-  }
-  return best;
 }

@@ -63,6 +63,13 @@ export function courseOf(
   );
 }
 
+/** Whether any of the line between two places could be on the screen. */
+const crosses = ({ width, height }: Camera, a: Vec, b: Vec): boolean =>
+  Math.min(a.x, b.x) < width &&
+  Math.min(a.y, b.y) < height &&
+  Math.max(a.x, b.x) > 0 &&
+  Math.max(a.y, b.y) > 0;
+
 /** Fleets on their way, and where to. If the player has never seen the place, only the fleet. */
 export function drawFleets(
   ctx: CanvasRenderingContext2D,
@@ -78,11 +85,20 @@ export function drawFleets(
     const points = courseOf(game, fleet).map((at) => toScreen(camera, at));
     ctx.strokeStyle = POWER_INK[fleet.by];
     ctx.lineWidth = 2;
-    ctx.setLineDash([5, 5]);
+    ctx.setLineDash([7, 4]);
+    // Round ends on every dash take longer than all the rest of it.
+    ctx.lineCap = "butt";
     ctx.beginPath();
-    for (const { x, y } of points) ctx.lineTo(x, y);
+    for (const [i, to] of points.entries()) {
+      const from = points[i - 1];
+      // Every dash costs time, on the screen or off it.
+      if (!from || !crosses(camera, from, to)) continue;
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.lineCap = "round";
     drawHead(ctx, points.at(-2) as Vec, points.at(-1) as Vec);
   }
   // One that is in sight is a boat, with a flag of its own.
