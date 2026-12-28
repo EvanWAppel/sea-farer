@@ -38,9 +38,9 @@ test("anchor beside a site, gather, and hear about it when it notices", async ({
   await expect(status(page)).toHaveText("At work");
   await expect(page.getByTestId("hold-timber")).toBeVisible();
   // In the notices and on the card.
-  await expect(page.getByRole("status")).toContainText("The trees have stopped moving.");
+  await expect(page.getByRole("status")).toContainText("The trees have quit moving.");
   const card = page.getByRole("region", { name: "Stand of timber" });
-  await expect(card).toContainText("The trees have stopped moving.");
+  await expect(card).toContainText("The trees have quit moving.");
   await page.screenshot({ path: "shots/gathering.png" });
 
   await page.keyboard.press("KeyG");
