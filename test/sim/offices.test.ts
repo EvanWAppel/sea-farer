@@ -228,7 +228,7 @@ describe("paying for an office", () => {
     const { game, id } = tended(8 * OFFICE.coin);
     const said: number[] = [];
     let shut = 0;
-    while (shut === 0) {
+    while (shut === 0 && game.tick < ticksIn(20)) {
       const events = pass(game, 0.05);
       const at = game.tick / ticksIn(1);
       for (const { days } of ofType(events, "office-pay")) {
@@ -286,12 +286,14 @@ describe("an office that stops", () => {
     pass(game, 40);
     if (why === "region") expect(controls(game, id)).toBe(true);
     stop(at);
-    const events = pass(game, 0.2);
+    // Long enough for a coin to come due.
+    const soon = 1.1 / OFFICE.coin;
+    const events = pass(game, soon);
     expect(ofType(events, "office-shut")).toEqual([{ type: "office-shut", region: id, why }]);
     expect(game.offices.open).toEqual([]);
     expect(whyShut(game, id)).toBe(why);
     // It counts from now: nobody has been away for forty days.
-    for (const h of others) expect(game.tick - h.visited).toBeLessThanOrEqual(ticksIn(0.2));
+    for (const h of others) expect(game.tick - h.visited).toBeLessThanOrEqual(ticksIn(soon));
   });
 
   it("opens again when it can", () => {
@@ -345,7 +347,7 @@ describe("looking ahead with an office", () => {
     const { game, others } = tended(coin, { garrison: 2, stability: 70, ...some });
     const seen = daysLeft(game, others[0]);
     const before = game.tick;
-    while (game.holdings.includes(others[0])) pass(game, 0.1);
+    while (game.holdings.includes(others[0]) && game.tick - before < ticksIn(60)) pass(game, 0.1);
     const days = (game.tick - before) / ticksIn(1);
     expect(Math.abs((seen ?? 0) - days)).toBeLessThan(0.6);
   });

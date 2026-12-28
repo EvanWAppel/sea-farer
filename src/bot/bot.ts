@@ -1,4 +1,5 @@
 import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { SITE_KINDS } from "../content/sites";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
@@ -46,7 +47,12 @@ export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
 const THINK_TICKS = 5;
 /** Share of the disc's radius beyond which a skiff may not get back against a bad wind. */
 const TOO_FAR = 0.78;
-export const safe = (at: Vec) => Math.hypot(at.x, at.y) < DISC.radius * TOO_FAR;
+/** The same for anything with more sail on it than a cutter. */
+const FARTHER = 0.82;
+export const safe = (at: Vec, { ship }: Pick<Game, "ship"> | { ship: null } = { ship: null }) => {
+  const swift = ship !== null && HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
+  return Math.hypot(at.x, at.y) < DISC.radius * (swift ? FARTHER : TOO_FAR);
+};
 export const RAW: Partial<Record<Good, RecipeId>> = {
   planks: "planks",
   canvas: "canvas",

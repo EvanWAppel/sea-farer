@@ -139,7 +139,7 @@ export interface Building {
 /** What an office costs once it stands. */
 export const OFFICE = {
   /** Coin a day while it is open. It opens with a day's pay in hand for it and for all the others. */
-  coin: 9,
+  coin: 4,
   /** Days of pay left at which the player starts hearing about it, once a day. */
   warns: 4,
 } as const;
@@ -186,7 +186,7 @@ export const BUILDINGS = {
     about:
       "The islands you hold in the region feed each other, and somebody goes round them in your hat, " +
       `which counts as a visit. Costs ${OFFICE.coin} coin a day while it is open. They still need hands and walls.`,
-    needs: { planks: 20, canvas: 10, metal: 10, salvage: 4 },
+    needs: { planks: 20, canvas: 8, metal: 10, salvage: 2 },
     days: 3,
   },
 } as const satisfies Record<string, Building>;

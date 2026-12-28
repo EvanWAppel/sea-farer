@@ -41,13 +41,15 @@ const STANDS = 0.9;
 const PATIENCE = 3 * 60 * TICKS_PER_SECOND;
 /** What it has aboard when it leaves a port, for each hand, and at least. */
 const FOOD = { each: 1.5, least: 12 };
+/** How near a boat has to come to be worth leaving off something else for. */
+const POUNCES = 1500;
 /** How far ahead it looks when it is only getting away. */
 const AWAY = 1500;
 
 const edgeOver = (game: Game, boat: Boat) => strengthNow(game) / strengthOf(boat.ship);
 
-/** Any order that can't wait: a fight, its spoils, or a conversation. */
-export function deal(game: Game, armed: boolean): Command[] | null {
+/** Any order that can't wait: a fight, its spoils, or a conversation. `likes` is as for `LIKES`. */
+export function deal(game: Game, armed: boolean, likes = LIKES): Command[] | null {
   if (game.battle) return [inBattle(game)];
   const { meeting } = game;
   if (!meeting) return null;
@@ -58,11 +60,15 @@ export function deal(game: Game, armed: boolean): Command[] | null {
   if (!isFairGame(game, boat)) return [{ type: "part" }];
   if (armed && !meeting.demanded && demandOdds(game) > 0.5 && !isBigger(game, boat))
     return [{ type: "demand" }];
-  return [{ type: edge >= LIKES ? "attack" : "part" }];
+  return [{ type: edge >= likes ? "attack" : "part" }];
 }
 
-/** Whether anybody would mind. Under a flag, only an enemy's are worth what they would cost. */
-const isFairGame = (game: Game, boat: Boat) => !boat.flag || isEnemy(game, boat);
+/**
+ * Whether it may be robbed. Never its own captains, and under a flag only an enemy's: anybody else's
+ * would cost more than they are worth.
+ */
+const isFairGame = (game: Game, boat: Boat) =>
+  boat.captain === undefined && (!boat.flag || isEnemy(game, boat));
 
 const isBigger = (game: Game, boat: Boat) =>
   HULLS[boat.ship.kind].hold > HULLS[game.ship.kind].hold;
@@ -181,7 +187,15 @@ function roadOf(game: Game, id: number): Vec {
   return { x: island.x + off.x, y: island.y + off.y };
 }
 
-function chase(game: Game, me: Hunter): Command[] | null {
+/** Orders for a ship that isn't out hunting, and won't say no: after anybody near enough, if it is fit for it. */
+export function pounce(game: Game, me: Hunter, likes: number): Command[] | null {
+  const { ship } = game;
+  if (ship.anchored || needsPort(game)) return null;
+  const near = boatsInSight(game).some((b) => dist(b.ship, ship) < POUNCES);
+  return near || me.prey ? chase(game, me, likes) : null;
+}
+
+function chase(game: Game, me: Hunter, likes = LIKES): Command[] | null {
   const { ship, tick } = game;
   if (me.prey && tick - me.prey.since > PATIENCE) {
     me.bored.push(me.prey.boat);
@@ -192,7 +206,7 @@ function chase(game: Game, me: Hunter): Command[] | null {
       isFairGame(game, b) &&
       !isShy(game, b) &&
       !me.bored.includes(b.id) &&
-      edgeOver(game, b) >= LIKES,
+      edgeOver(game, b) >= likes,
   );
   const prey =
     wanted.find((b) => b.id === me.prey?.boat) ??

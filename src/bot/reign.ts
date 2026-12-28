@@ -1,4 +1,5 @@
 import { HABIT_IDS, type HabitId, LOYALTY } from "../content/captains";
+import { WIN } from "../content/hub";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { newShip } from "../sim/berth";
 import { type Game, newGame, step } from "../sim/game";
@@ -44,6 +45,8 @@ export interface Reign {
   /** Regions controlled at the end, and minutes from the start of the game to the first. */
   regions: number;
   region: number | null;
+  /** Day, from the start of the game, on which it first controlled enough of them to open the hub. */
+  won: number | null;
   /** Ships lost, and the last errand if it got nowhere for a long time. */
   wrecks: number;
   stuck: string | null;
@@ -114,6 +117,9 @@ function turn(game: Game, me: Landlord, purse: Record<string, number> = {}): Gam
   return events;
 }
 
+/** Ticks between one look at what is wearing the islands down and the next. It is slow to change. */
+const LOOKS = 60;
+
 /** Build an empire and look after it for this many days. Uses up the game. */
 export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days: number): Reign {
   me.want = want;
@@ -137,6 +143,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     purse: {},
     regions: 0,
     region: null,
+    won: null,
     wrecks: -game.losses,
     stuck: null,
     refused: [],
@@ -145,13 +152,17 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
   /** Points each island has lost to each cause since it was last calm. */
   const blame = new Map<number, Record<Cause, number>>();
   let still = { x: 0, y: 0, tick: game.tick };
+  let looked = game.tick;
   let ours = controlled(game).filter(Boolean).length;
   while (game.tick < began + days * DAY) {
     const from = game.tick;
     const events = turn(game, me, report.purse);
     const why = me.errand?.why ?? "none";
     report.time[why] = (report.time[why] ?? 0) + (game.tick - from) / (days * DAY);
-    keepBlame(game, blame, (game.tick - from) / DAY);
+    if (game.tick - looked >= LOOKS) {
+      keepBlame(game, blame, (game.tick - looked) / DAY);
+      looked = game.tick;
+    }
     hear(me, events);
     for (const e of events) {
       if (e.type === "refused") report.refused.push(`${e.why} on ${JSON.stringify(me.errand)}`);
@@ -166,12 +177,14 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
       if (e.type === "region-won") {
         report.region ??= minutes(0);
         ours++;
+        if (ours >= WIN.regions) report.won ??= game.tick / DAY;
       }
       if (e.type === "region-lost") ours--;
       if (e.type === "raid") {
         if (e.held) report.raids.held++;
         else {
-          (blame.get(e.island) as Record<Cause, number>).raids += 22;
+          const mine = blame.get(e.island);
+          if (mine) mine.raids += 22;
         }
       }
       if (e.type === "holding-lost" && e.why === "revolt") {

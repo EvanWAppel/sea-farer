@@ -73,14 +73,14 @@ const harvest = (holding: Holding, { garden }: Place) =>
 
 /** How hungry it is, from 0 to 1: the share of its appetite that nothing covers. */
 function hungerOf(holding: Holding, place: Place): number {
-  if (place.tended || !isHungry(holding)) return 0;
+  if (!isHungry(holding)) return 0;
   return Math.max(0, 1 - harvest(holding, place) / appetite(holding, place));
 }
 
 /** What having been seen or forgotten does, in points a day. The next three are the same for theirs. */
-function visiting(game: Game, { visited, buildings }: Holding, { tended }: Place): number {
+function visiting(game: Game, { visited, buildings }: Holding): number {
   const late = Math.ceil(daysSince(game, visited) - STABILITY.lately);
-  if (late <= 0 || tended || buildings.includes("hall")) return STABILITY.visited;
+  if (late <= 0 || buildings.includes("hall")) return STABILITY.visited;
   return Math.max(STABILITY.forgotten, STABILITY.each * late);
 }
 
@@ -111,7 +111,7 @@ function driftOf(game: Game, holding: Holding, place: Place): number {
   const hunger = hungerOf(holding, place);
   const feeding = STABILITY.fed * (1 - hunger) + STABILITY.hungry * hunger;
   const near = ours ? STABILITY.region + calming(region, ours) : 0;
-  const own = feeding + visiting(game, holding, place) + guarding(game, holding, region);
+  const own = feeding + visiting(game, holding) + guarding(game, holding, region);
   return own + near + resenting(game, holding);
 }
 
@@ -120,7 +120,7 @@ export function forcesOn(game: Game, holding: Holding): Force[] {
   const place = placeOf(game, holding.island);
   const { region, ours } = place;
   const hunger = hungerOf(holding, place);
-  const seen = visiting(game, holding, place);
+  const seen = visiting(game, holding);
   const safe = guarding(game, holding, region);
   const forces: Force[] = [
     { what: "fed", by: STABILITY.fed * (1 - hunger) },
