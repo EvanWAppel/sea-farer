@@ -61,7 +61,7 @@ export type RoleId = keyof typeof ROLES;
 export const ROLE_IDS = Object.keys(ROLES) as RoleId[];
 
 export interface Trait {
-  /** Follows a name: "Ada Quill, who hums". */
+  /** Follows a name: "Mabel Knuckles, who hums". */
   about: string;
   effects: Partial<Effects>;
   /** Multiplies the wage. */

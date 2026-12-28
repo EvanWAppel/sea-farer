@@ -217,7 +217,7 @@ describe("changing ship", () => {
     Object.assign(game.ship, { hands: 3 });
     layUp(game, "cutter");
     expect(changing(game, 0).says).toMatch(
-      /stays here\. It wants 4 hands to sail as it should, and would have 3\.$/,
+      /stays here\. It wants 4 hands to sail worth a damn, and would have 3\.$/,
     );
     game.people = [ada()];
     expect(changing(game, 0).says).toMatch(/stays here\.$/);

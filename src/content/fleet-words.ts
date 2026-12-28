@@ -87,7 +87,7 @@ export const YARD = {
       : `${start(stays.join(" and "))} would stay here, in the ${called}.`;
   },
   changeShort: (has: number, needs: number) =>
-    `It wants ${needs} hands to sail as it should, and would have ${has}.`,
+    `It wants ${needs} hands to sail worth a damn, and would have ${has}.`,
   sell: "Sell it",
   sellAbout: (n: number) => `They will give you ${coin(n)}`,
   sellSure: (n: number) => `Sell it for ${coin(n)}`,
@@ -306,7 +306,7 @@ export const CREW_WORDS = {
   fee: (fee: number, wage: number) => `${coin(fee)} now, then ${coin(wage)} a day`,
   hands: "Hands",
   aboard: (n: number, most: number) => `${start(hands(n))} aboard, with room for ${most}.`,
-  needs: (n: number) => `It wants ${n} to sail as it should.`,
+  needs: (n: number) => `It wants ${n} to sail worth a damn.`,
   eats: (n: number) => `They eat ${Number(n.toFixed(1))} provisions a day at sea.`,
   ashore: "Put a hand ashore",
   ashoreLeaves: (n: number) => `Leaves ${n} aboard. They will find something else.`,
@@ -357,7 +357,7 @@ const NO_BERTHS = "It hasn't berths for everyone aboard who has a name, and they
 export const BARS = {
   craft: { short: "The workshop hasn't enough here to make that with." },
   build: {
-    busy: "One building at a time. The hammer is shared.",
+    busy: "One building at a time. They've only got the one damn hammer.",
     short: "There isn't enough here to build that with.",
   },
   "build-ship": {

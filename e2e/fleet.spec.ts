@@ -199,7 +199,7 @@ test("the crew page marks a ship short of hands, and says where people with name
   page,
 }) => {
   await goTo(page, richHome({ kind: "cutter", hands: 3 }), /^Crew/);
-  const wants = page.getByText("It wants 4 to sail as it should.");
+  const wants = page.getByText("It wants 4 to sail worth a damn.");
   await expect(wants).toHaveClass("alarm");
   await expect(page.getByTestId("seeking")).toContainText("They wait in ports with a market");
   await page.getByRole("button", { name: /^Sign on (a|one more) hand/ }).click();
