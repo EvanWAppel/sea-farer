@@ -287,7 +287,7 @@ test.describe("why not, in words", () => {
     await page.getByTestId("hull-cutter").click();
     await barred(picked(page).getByRole("button", { name: /^Build/ }), "Short of 4 planks.");
     await page.getByTestId("hull-brig").click();
-    await barred(picked(page).getByRole("button", { name: /^Build/ }), "a harbour and a shipyard");
+    await barred(picked(page).getByRole("button", { name: /^Build/ }), "a harbour and a yard");
     await expect(page.getByTestId("berthed")).toHaveCount(0);
   });
 
