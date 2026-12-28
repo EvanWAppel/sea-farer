@@ -272,3 +272,8 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Rejected:** leaving the berth where the wind put it, which opened about half of all planets beside a home site, with the brief card in place of the home card; opening every game beside the timber stand, so the first load takes no sailing at all.
 **Why:** every game should open the same way, and the opening hint has to be true on every planet. Starting beside the timber would be the fastest start there is, and it would make the home card something a new player has to go looking for. Evan asked for a start that needs no leaving home, which both give.
 
+
+## D-068 · 2026-12-27 · A richer home site is a bigger one, and home's market trades with the hold *(drafted, awaiting Evan's confirmation)*
+**Chose:** a level makes each of home's five sites hold more by the level's number (1.5 at the jetty, 2.5 at the great port), the shoal included. What grows back in a day rises by the same number, since a site recovers a share of what it holds; filling from bare still takes the same days. Home's market, from the third level, buys and sells against the ship's hold as a free port's does, and home is never listed among the ports.
+**Rejected:** raising the rate of recovery as well, which would multiply the two (over six times the goods a day at the top); a market that trades straight out of home's stores, which would turn the unlimited stores into unlimited money; making home a free port, which would let it be claimed, assaulted and counted by the powers.
+**Why:** one number a level is easier to tune and to explain than two that multiply. Trading from the hold keeps a cargo's size as the limit on a trade, as it is everywhere else.
