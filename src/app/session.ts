@@ -514,6 +514,9 @@ export class Session {
       case "captain-sunk":
       case "captain-idle":
         break;
+      // Nothing says it yet. The words are `HARBOUR_WORDS.improved`, for the harbour screen (T-H17).
+      case "improved":
+        break;
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);

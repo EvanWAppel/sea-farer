@@ -14,7 +14,8 @@ import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/sav
 import { sitesFor } from "../../src/sim/sites";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
-import { anchorBy, run } from "../helpers/game";
+import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
+import { levelAt, raiseHome, usualStock } from "../helpers/harbour";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
 
 // biome-ignore lint/suspicious/noExplicitAny: the point is to put anything anywhere.
@@ -23,13 +24,14 @@ type Loose = any;
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
 
-/** A game opened from before version 8, without what that version added: themes, the crew's names, and the sites past the ones it came with. */
+/** A game opened from before version 8, without what that version added: themes, the crew's names, the sites past the ones it came with, and the harbour's level. */
 function before8(game: Game, sites: number): Loose {
   const old = structuredClone(game) as Loose;
   for (const region of old.world.regions) for (const key of ["theme", "nick"]) delete region[key];
   for (const island of old.world.islands) delete island.nick;
   old.world.sites = old.world.sites.slice(0, sites);
   for (const site of old.world.sites) delete site.home;
+  delete old.harbour;
   return old;
 }
 
@@ -125,6 +127,31 @@ describe("saves from older versions", () => {
     expect(after.world.sites[after.work?.site ?? -1]).toMatchObject({
       kind: "timber",
       unease: 0.45,
+    });
+  });
+
+  it.each(["save-v1", "save-v4", "save-v7"])(
+    "%s has a landing for a home, and can build on it",
+    (name) => {
+      const game = parseSave(fixture(name));
+      expect(game.harbour).toEqual({ level: 1, ready: null, market: null });
+      if (game.battle || game.meeting) return;
+      expect(ofType(raiseHome(game, 3), "improved")).toEqual([
+        { type: "improved", level: 2 },
+        { type: "improved", level: 3 },
+      ]);
+      expect(game.harbour.market).toEqual(usualStock());
+      expect(() => parseSave(writeSave(game))).not.toThrow();
+    },
+  );
+
+  it("version 7 with a harbour already, which it can't have had, is given a landing all the same", () => {
+    const file = JSON.parse(fixture("save-v7"));
+    file.game.harbour = { level: 9, ready: "soon", market: 4 };
+    expect(parseSave(JSON.stringify(file)).harbour).toEqual({
+      level: 1,
+      ready: null,
+      market: null,
     });
   });
 
@@ -276,6 +303,23 @@ describe("a rich game", () => {
     }
   });
 
+  it("may have a home at any level, building or not, with whatever its market has", () => {
+    const game = richGame();
+    const market = game.harbour.market;
+    const days = (level: number) => game.tick + ticksIn(levelAt(level).days);
+    for (const harbour of [
+      { level: 1, ready: null, market: null },
+      { level: 1, ready: days(2), market: null },
+      { level: 2, ready: 0, market: null },
+      { level: 3, ready: null, market },
+      { level: 4, ready: days(5), market },
+      { level: 5, ready: null, market },
+    ]) {
+      game.harbour = harbour;
+      expect(parseSave(writeSave(game))).toEqual(game);
+    }
+  });
+
   it("carries on exactly as it would have", () => {
     const a = richGame();
     a.boats = [];
@@ -342,6 +386,33 @@ const AT_SEA: Damage[] = [
   ["home's sites", (g) => (ownOf(g)[0].island = null)],
   ["home's sites", (g) => (ownOf(g)[0].island = g.world.ports[0].island)],
   ["home's sites", (g) => (ownOf(g)[3].region = awayFrom(g))],
+  ["harbour", (g) => delete g.harbour],
+  ["harbour", (g) => (g.harbour = null)],
+  ["harbour", (g) => (g.harbour = [3, null, null])],
+  ["harbour", (g) => (g.harbour.level = 0)],
+  ["harbour", (g) => (g.harbour = { level: 0, ready: null, market: null })],
+  ["harbour", (g) => (g.harbour = { level: -1, ready: null, market: null })],
+  ["harbour", (g) => (g.harbour.level = 6)],
+  ["harbour", (g) => (g.harbour.level = 3.5)],
+  ["harbour", (g) => (g.harbour.level = "3")],
+  ["harbour", (g) => delete g.harbour.level],
+  // No market below a harbour, and always one from there up.
+  ["harbour", (g) => (g.harbour.level = 2)],
+  ["harbour", (g) => Object.assign(g.harbour, { level: 1, ready: null })],
+  ["harbour", (g) => (g.harbour.market = null)],
+  ["harbour", (g) => delete g.harbour.market],
+  ["harbour", (g) => delete g.harbour.market.glow],
+  ["harbour", (g) => (g.harbour.market.ore = -1)],
+  ["harbour", (g) => (g.harbour.market.ore = 2.5)],
+  ["harbour", (g) => (g.harbour.market.ore = 1e9)],
+  ["harbour", (g) => (g.harbour.market.gold = 1)],
+  // Nothing takes longer than its own days, and nothing is built past the top.
+  ["harbour", (g) => (g.harbour.ready = g.tick + ticksIn(levelAt(4).days) + 1)],
+  ["harbour", (g) => (g.harbour.ready = -1)],
+  ["harbour", (g) => (g.harbour.ready = 9000.5)],
+  ["harbour", (g) => (g.harbour.ready = "soon")],
+  ["harbour", (g) => delete g.harbour.ready],
+  ["harbour", (g) => Object.assign(g.harbour, { level: 5, ready: g.tick + 1 })],
   ["coin", (g) => (g.coin = -1)],
   ["coin", (g) => (g.coin = 2.5)],
   ["coin", (g) => (g.coin = 1e12)],
@@ -749,6 +820,15 @@ describe("damaged saves", () => {
         obey(game, { type: "station", hands: -1 });
         run(game, 1);
       }
+      anchorHome(game);
+      for (const good of GOOD_IDS) {
+        game.stores[good] += 60;
+        obey(game, { type: "sell", good, amount: 5 });
+        obey(game, { type: "buy", good, amount: 5 });
+      }
+      obey(game, { type: "improve" });
+      obey(game, { type: "build-ship", hull: "brig" });
+      run(game, 1);
       expect(() => parseSave(writeSave(game)), path.join(".")).not.toThrow();
     }
     expect(played).toBeGreaterThan(10);

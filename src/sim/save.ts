@@ -115,10 +115,13 @@ function addCaptains(old: unknown): unknown {
  * Version 8 gave regions themes, every place a second name, islands more sites and home its own
  * (D-061, D-062, D-066). All of it comes from the seed and the planet, so the same save always
  * opens as the same game. The sites there were keep their numbers, places and state, and the new
- * ones come after them.
+ * ones come after them. It also made home a settlement that grows (D-064): an older one is a
+ * landing, as every home was.
  */
-function addHomeWaters(old: unknown): unknown {
-  if (!isRecord(old) || faultInLand(old.world, old.home)) return old;
+function addHomeWaters(before: unknown): unknown {
+  if (!isRecord(before)) return before;
+  const old: Rec = { ...before, harbour: { level: 1, ready: null, market: null } };
+  if (faultInLand(old.world, old.home)) return old;
   const world = old.world as Rec;
   const land = world as unknown as World;
   const seed = String(old.seed);

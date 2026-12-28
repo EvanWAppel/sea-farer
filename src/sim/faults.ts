@@ -13,6 +13,7 @@ import {
   type Recipe,
   type RecipeId,
 } from "../content/goods";
+import { HARBOUR_LEVELS } from "../content/harbour";
 import {
   ASSAULT,
   BUILDING_IDS,
@@ -125,6 +126,7 @@ export function findFault(game: unknown): Fault {
     faultInWorld(game) ??
     faultInShip(game.ship, 1) ??
     faultInPurse(game) ??
+    faultInHarbour(game) ??
     faultInHoldings(game) ??
     faultInWary(game) ??
     faultInFleet(game) ??
@@ -143,6 +145,21 @@ export function findFault(game: unknown): Fault {
 function faultInPurse({ stores, coin }: Rec): Fault {
   if (!goods(stores)) return "stores";
   return count(coin, RICH) ? null : "coin";
+}
+
+/**
+ * Home's level, the step up that is under way, and its market. Nothing is being built at the top,
+ * and nothing takes longer than its own days. There is a market from the level that brings one,
+ * and none before.
+ */
+function faultInHarbour({ harbour, tick }: Rec): Fault {
+  if (!isRecord(harbour)) return "harbour";
+  const { level, ready, market } = harbour;
+  if (!count(level, HARBOUR_LEVELS.length) || level < 1) return "harbour";
+  const next = HARBOUR_LEVELS[level];
+  const okReady = ready === null || (next !== undefined && soon(ready, tick as number, next.days));
+  const okMarket = HARBOUR_LEVELS[level - 1]?.market ? goods(market) : market === null;
+  return okReady && okMarket ? null : "harbour";
 }
 
 /** Islands that won't have the player back yet. */

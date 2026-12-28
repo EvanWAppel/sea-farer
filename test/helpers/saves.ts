@@ -8,6 +8,7 @@ import {
   ticksIn,
 } from "../../src/sim/state";
 import { anchorAt, siteOf } from "./game";
+import { setHome } from "./harbour";
 import { emptyIslands, hold } from "./holdings";
 
 /** Somebody else's boat, near the player. */
@@ -29,6 +30,10 @@ export function richGame(): Game {
   game.ship.gear = ["muskets", "sails"];
   game.stores.planks = 6;
   game.job = { recipe: "metal", ready: 11_000 };
+  // A harbour, halfway to a port, with a market somebody has been at.
+  setHome(game, 3);
+  Object.assign(game.harbour, { ready: 9000 + ticksIn(3.5) });
+  Object.assign(game.harbour.market ?? {}, { timber: 3, glow: 19 });
   game.work = { site: siteOf(game, "timber").id, progress: 0.4 };
   game.trades = [
     { id: "gull", until: 20_000, to: null },

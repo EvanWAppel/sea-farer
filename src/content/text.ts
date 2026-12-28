@@ -2,6 +2,7 @@
  * Everything the game says. Drafted by Claude for Evan's edit (T-208); the log's lines are in the
  * crew's voice (D-066), and the working parts are left plain.
  */
+import { HARBOUR_BARS } from "./harbour";
 
 export const TITLE = {
   name: "Sea Farer",
@@ -288,6 +289,9 @@ export const REFUSED = {
   "no-harbour": "Build a harbour first. A yard needs somewhere to launch into.",
   "no-yard": "That needs a shipyard, and more slope than there is here.",
   "too-heavy": "It wouldn't carry what is aboard. Put some of it ashore first.",
+  "not-home": HARBOUR_BARS.improve["not-home"],
+  improving: HARBOUR_BARS.improve.improving,
+  "top-level": HARBOUR_BARS.improve["top-level"],
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

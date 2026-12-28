@@ -1,4 +1,5 @@
-import { GOOD_IDS } from "../../src/content/goods";
+import { GOOD_IDS, type Good } from "../../src/content/goods";
+import { PORTS } from "../../src/content/ports";
 import { type Game, newGame } from "../../src/sim/game";
 import type { Port } from "../../src/sim/market";
 import { islandById } from "../../src/sim/world";
@@ -12,4 +13,19 @@ export function gameInPort(seed = "harbour"): { game: Game; port: Port } {
   anchorBy(game, islandById(game.world, port.island));
   for (const id of GOOD_IDS) game.ship.hold[id] = 0;
   return { game, port };
+}
+
+/** A port that makes or lacks only what a test says, at rest. */
+export function plainPort(makes: Good[] = [], lacks: Good[] = []): Port {
+  const stock = Object.fromEntries(
+    GOOD_IDS.map((g) => {
+      const share = makes.includes(g)
+        ? PORTS.plenty.stock
+        : lacks.includes(g)
+          ? PORTS.scarce.stock
+          : 1;
+      return [g, Math.ceil(PORTS.keeps[g] * share)];
+    }),
+  ) as Port["stock"];
+  return { island: 1, makes, lacks, stock, usual: { ...stock }, goodwill: 0 };
 }
