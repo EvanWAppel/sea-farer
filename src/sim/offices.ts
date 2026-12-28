@@ -4,7 +4,7 @@ import { depotHere } from "./holdings";
 import { wageOf } from "./people";
 import { canAfford, pay } from "./port";
 import { controls, regionOf } from "./regions";
-import { tithesOf } from "./stability";
+import { isWorking, tithesOf } from "./stability";
 import { type Game, type GameEvent, type Holding, type Refusal, refuse, ticksIn } from "./state";
 
 /**
@@ -66,16 +66,45 @@ export const officeBill = (game: Game): number =>
   officesOf(game).filter((o) => reasonShut(o, controls(game, o.region)) === null).length *
   OFFICE.coin;
 
+/** Coin a day for the offices that are open. One that is shut costs nothing. */
+export const officePay = (game: Game): number =>
+  game.offices.open.filter((region) => isTended(game, region)).length * OFFICE.coin;
+
+/** Coin a day that the islands of each region would send an office there, by region. */
+export function duesIn(game: Game): number[] {
+  const dues = game.world.regions.map(() => 0);
+  for (const holding of game.holdings) {
+    if (!isWorking(holding)) continue;
+    const region = regionOf(game, holding.island);
+    dues[region] = (dues[region] as number) + OFFICE.dues;
+  }
+  return dues;
+}
+
+/** Coin a day that comes in from every office that is open. */
+export function duesOf(game: Game): number {
+  const dues = duesIn(game);
+  const open = game.offices.open.filter((region) => isTended(game, region));
+  return open.reduce((sum, region) => sum + (dues[region] as number), 0);
+}
+
+/** Coin a day in tribute that the player pays, less what is paid to them. */
+const tributePaid = ({ powers }: Game): number =>
+  powers.reduce((sum, { terms: { tribute } }) => {
+    if (!tribute) return sum;
+    return sum + (tribute.by === "you" ? tribute.coin : -tribute.coin);
+  }, 0);
+
 /**
  * Days until there is no coin for the offices, or Infinity if there always will be. It counts what
- * comes and goes by itself: tithes, the offices, captains and crew.
+ * comes and goes by itself: tithes and dues, the offices, tribute, captains and crew.
  */
 export function payLasts(game: Game): number {
   const { coin, captains, people } = game;
   const wages =
     captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0) +
     people.reduce((sum, p) => sum + wageOf(p), 0);
-  const drain = officeBill(game) + wages - tithesOf(game);
+  const drain = officePay(game) + wages + tributePaid(game) - tithesOf(game);
   return drain > 0 ? coin / drain : Number.POSITIVE_INFINITY;
 }
 
@@ -94,10 +123,13 @@ export function passOffices(game: Game, days: number, ours: readonly boolean[]):
   const all = officesOf(game);
   if (all.length === 0 && offices.open.length === 0) return events;
 
-  const due = coinDue(game, days, OFFICE.coin);
+  const dues = duesIn(game);
   const shutIn = (region: number) =>
     reasonShut(all.find((o) => o.region === region) ?? null, ours[region] === true);
   offices.open = offices.open.filter((region) => {
+    // Its pay comes out of what its islands send, and only the rest of it out of the player's box.
+    const costs = OFFICE.coin - (dues[region] as number);
+    const due = Math.sign(costs) * coinDue(game, days, Math.abs(costs));
     const why = shutIn(region) ?? (game.coin < due ? "coin" : null);
     if (why) events.push({ type: "office-shut", region, why });
     else game.coin -= due;
@@ -109,7 +141,7 @@ export function passOffices(game: Game, days: number, ours: readonly boolean[]):
     offices.open.push(region);
     events.push({ type: "office-open", region });
   }
-  if (coinDue(game, days, 1) > 0 && officeBill(game) > 0) {
+  if (coinDue(game, days, 1) > 0 && officePay(game) > 0) {
     const left = payLasts(game);
     if (left < OFFICE.warns) events.push({ type: "office-pay", days: left });
   }

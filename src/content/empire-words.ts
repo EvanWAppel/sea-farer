@@ -127,11 +127,16 @@ export const OFFICES = {
     `You control ${n} of the ${WIN.regions} regions it takes. Something in the middle of the planet is counting too.`,
   control: (n: number) => `You control ${regions(n)}.`,
   /** With how long there is coin for it, if that isn't for ever. */
-  bill: (open: number, coin: number, lasts: number) =>
-    `${start(regions(open))} ${open === 1 ? "looks after itself" : "look after themselves"}, ` +
-    `for ${coin} coin a day in all.${lasts === Number.POSITIVE_INFINITY ? "" : ` There is coin for ${days(lasts)}.`}`,
+  bill: (open: number, sent: number, coin: number, lasts: number) =>
+    `${start(regions(open))} ${open === 1 ? "looks after itself. It sends" : "look after themselves. They send"} ` +
+    `${sent > 0 ? `${sent} coin a day` : "nothing"}, and ${open === 1 ? "costs" : "cost"} ${coin}.` +
+    `${lasts === Number.POSITIVE_INFINITY ? "" : ` There is coin for ${days(lasts)}.`}`,
+  /** Once the machine has been told to carry on. */
+  machine: (coin: number) =>
+    `The machine pays you ${coin} coin a day for the supervision. It has not said who supervises you.`,
   /** How one region is getting on. */
-  open: `Looks after itself, for ${OFFICE.coin} coin a day.`,
+  open: (sent: number) =>
+    `Looks after itself. ${sent > 0 ? `Sends ${sent} coin a day` : "Sends nothing"}, and costs ${OFFICE.coin}.`,
   none: "A regional office would let it look after itself.",
   coming: (island: string, n: number) => `The office on ${island} is ready in ${days(n)}.`,
   shut: {

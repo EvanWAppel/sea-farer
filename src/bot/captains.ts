@@ -18,8 +18,8 @@ import { type Captain, type Holding, type Order, ticksIn } from "../sim/state";
 
 /** Islands each of them can look after, being told where to go next whenever they are home. */
 const ROUND = 3;
-/** Days of food for all of those to keep at home. */
-const PANTRY = 2;
+/** Days of food for all of those to keep at home, and once there is an office to pay for it. */
+const PANTRY = { usual: 2, office: 4 };
 /** Days of pay it keeps for them. */
 const PAYS = 3;
 /** Coin it keeps after signing one on. */
@@ -48,14 +48,20 @@ export function pantry(game: Game): number {
     const { perDay, grows } = appetiteOf(game, holding);
     return sum + perDay - grows;
   }, crews / 2);
-  return Math.ceil(eaten * PANTRY);
+  return Math.ceil(eaten * PANTRY[game.offices.open.length > 0 ? "office" : "usual"]);
 }
 
+/** Coin a day that goes to the powers for leaving it alone. */
+const tributes = (game: Game): number =>
+  game.powers.reduce((sum, { terms: { tribute } }) => {
+    return sum + (tribute?.by === "you" ? tribute.coin : 0);
+  }, 0);
+
 /** Coin it doesn't spend, or its captains would be somebody else's and its offices shut by the end of the week. */
-export const payroll = (game: Game): number =>
-  Math.ceil(
-    (game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0) + officeBill(game)) * PAYS,
-  );
+export function payroll(game: Game): number {
+  const wages = game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0);
+  return Math.ceil((wages + officeBill(game) + tributes(game)) * PAYS);
+}
 
 /** Tell a captain who has nothing to do, or is home again, what to do next. By letter, from anywhere. */
 export function command(game: Game, patrols: number): Command | null {

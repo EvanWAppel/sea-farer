@@ -138,7 +138,12 @@ export interface Building {
 
 /** What an office costs once it stands. */
 export const OFFICE = {
-  /** Coin a day while it is open. It opens with a day's pay in hand for it and for all the others. */
+  /** Coin a day that each island there sends while it is open, as long as anybody on it is working. */
+  dues: 6,
+  /**
+   * Coin a day while it is open, out of what they send first. It opens with a day's pay in hand for it
+   * and for all the others.
+   */
   coin: 4,
   /** Days of pay left at which the player starts hearing about it, once a day. */
   warns: 4,
@@ -185,7 +190,8 @@ export const BUILDINGS = {
     name: "Regional office",
     about:
       "The islands you hold in the region feed each other, and somebody goes round them in your hat, " +
-      `which counts as a visit. Costs ${OFFICE.coin} coin a day while it is open. They still need hands and walls.`,
+      `which counts as a visit. Each that is working sends ${OFFICE.dues} coin a day. The office costs ` +
+      `${OFFICE.coin} while it is open. They still need hands and walls.`,
     needs: { planks: 20, canvas: 8, metal: 10, salvage: 2 },
     days: 3,
   },

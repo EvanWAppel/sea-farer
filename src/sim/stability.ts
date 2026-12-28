@@ -9,12 +9,13 @@ import {
   type Stage,
   SUPPLY,
 } from "../content/holdings";
+import { ANSWERS } from "../content/hub";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
 import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
 import { bewary, roomAt, unload } from "./holdings";
-import { coinDue, isTended, passOffices, payLasts } from "./offices";
+import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
 import type { Site } from "./sites";
@@ -253,7 +254,7 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
   return [...official, ...events];
 }
 
-/** Coin a day that comes in by itself, as things are. */
+/** Coin a day that comes in by itself, as things are: tithes, what offices are sent, and the machine. */
 export function tithesOf(game: Game): number {
   const { ports, regions } = game.world;
   const paying = game.holdings.filter(
@@ -261,7 +262,9 @@ export function tithesOf(game: Game): number {
   );
   const ours = controlled(game);
   const gifts = regions.filter(({ id }) => ours[id] && bonusOf(id) === "tithe");
-  return paying.length * SUPPLY.tithe + gifts.length * BONUSES.tithe.coin;
+  const machine = game.hub.answer === "keep" ? ANSWERS.keep.coin : 0;
+  const gifted = paying.length * SUPPLY.tithe + gifts.length * BONUSES.tithe.coin;
+  return gifted + duesOf(game) + machine;
 }
 
 function payTithes(game: Game, days: number, ours: readonly boolean[]): void {

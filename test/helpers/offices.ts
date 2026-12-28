@@ -8,6 +8,14 @@ import { bareGame, hold, islandsOut, pass } from "./upkeep";
 /** Well guarded, and with nothing to eat. */
 const guarded: Partial<Holding> = { garrison: GUARD.inner };
 
+/** Too unhappy for about two weeks to send its office anything, and in no danger of revolt. */
+export const idle: Partial<Holding> = {
+  garrison: 0,
+  how: "force",
+  stage: "raids",
+  stability: 22,
+};
+
 /** A region of the player's, with an office on the first island that is about to open. */
 export function region(coin = 1000, some: Partial<Holding> = guarded, count: number = REGION.hold) {
   const game = bareGame();
