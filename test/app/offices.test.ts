@@ -4,12 +4,12 @@ import { empireReport, officeWords } from "../../src/app/empire";
 import { type IslandEvent, newsOf } from "../../src/app/news";
 import { barWords } from "../../src/app/trial";
 import { BUILDINGS, OFFICE, REGION } from "../../src/content/holdings";
-import { WIN } from "../../src/content/hub";
+import { ANSWERS, WIN } from "../../src/content/hub";
 import type { Holding } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy } from "../helpers/game";
-import { realm, region, tended } from "../helpers/offices";
+import { idle, realm, region, tended } from "../helpers/offices";
 import { commission } from "../helpers/routes";
 import { bareGame, hold, islandsOut } from "../helpers/upkeep";
 
@@ -25,18 +25,31 @@ describe("what the empire screen says of offices", () => {
   it("is which regions look after themselves, and what they cost in all", () => {
     const game = realm(3);
     game.coin = 6 * 3 * OFFICE.coin;
-    const { bill, regions } = empireReport(game);
-    expect(bill).toBe(
-      `3 regions look after themselves, for ${3 * OFFICE.coin} coin a day in all. There is coin for 6 days.`,
+    const sent = 3 * REGION.hold * OFFICE.dues;
+    const says = () => empireReport(game).bill;
+    expect(says()).toBe(
+      `3 regions look after themselves. They send ${sent} coin a day, and cost ${3 * OFFICE.coin}.`,
     );
-    const open = regions.filter((r) => r.office?.startsWith("Looks after itself"));
+    const open = empireReport(game).regions.filter((r) => r.office?.startsWith("Looks after"));
     expect(open).toHaveLength(3);
+    expect(open[0]?.office).toContain(`Sends ${REGION.hold * OFFICE.dues} coin a day`);
+    expect(open[0]?.office).toContain(`costs ${OFFICE.coin}`);
+    for (const h of game.holdings) Object.assign(h, idle);
+    expect(says()).toContain(`They send nothing, and cost ${3 * OFFICE.coin}.`);
+    expect(says()).toContain("There is coin for 6 days.");
+  });
+
+  it("is what the machine pays, if it was told to carry on", () => {
+    const { game } = tended();
+    expect(empireReport(game).machine).toBeNull();
+    Object.assign(game.hub, { stage: "settled", answer: "keep", settled: game.tick });
+    expect(empireReport(game).machine).toContain(`${ANSWERS.keep.coin} coin a day`);
   });
 
   it("is what is the matter with one that doesn't", () => {
     const { game, id, seat, others } = tended();
     const says = () => officeWords(game, id);
-    expect(says()).toContain(`${OFFICE.coin} coin a day`);
+    expect(says()).toContain("Looks after itself");
     game.offices.open = [];
     expect(says()).toContain("isn't the coin");
     seat.stage = "unrest";
@@ -57,12 +70,14 @@ describe("what the empire screen says of offices", () => {
   });
 
   it("is that an island in one is fed, and safe for as long as there is pay", () => {
-    const { game } = tended(5 * OFFICE.coin);
+    const { game } = tended(5 * OFFICE.coin, { ...idle, stability: 28 });
     const [first] = empireReport(game).islands;
-    expect(first).toMatchObject({ food: "The region sees to it", hungry: false, worst: null });
+    expect(first).toMatchObject({ food: "The region sees to it", hungry: false });
     expect(first?.leaving).toBe("Safe while its office is open. There is coin for 5 days");
-    game.coin = 1e6;
-    expect(empireReport(game).islands[0]?.leaving).toBe("Safe if you leave it");
+    expect(empireReport(tended().game).islands[0]).toMatchObject({
+      leaving: "Safe if you leave it",
+      worst: null,
+    });
   });
 });
 

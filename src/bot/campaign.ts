@@ -1,7 +1,8 @@
 import { REGION } from "../content/holdings";
 import { dist } from "../sim/geometry";
 import { domainOn, holdingOn, takeIsland } from "../sim/holdings";
-import { controlled, heldIn, landOf, regionOf } from "../sim/regions";
+import { regionsHeld } from "../sim/hub";
+import { heldIn, landOf, regionOf } from "../sim/regions";
 import type { Game, Holding } from "../sim/state";
 import { type Ambition, DAY, handsFor } from "./outlook";
 import { arm, desert, type Loss, reign } from "./reign";
@@ -32,6 +33,9 @@ export interface Mark {
   /** Coin made and spent in a day, by the order that did it, and ships lost. */
   purse: Record<string, number>;
   wrecks: number;
+  /** Powers it is at war with, and coin a day it pays any of them. */
+  wars: number;
+  tribute: number;
   /** Share of the time spent on each sort of errand. */
   time: Record<string, number>;
   /** The last errand, if it got nowhere for a long time. */
@@ -44,8 +48,8 @@ export interface Campaign {
   marks: Mark[];
   /** The day it first controlled enough regions to open the hub, or null if it hasn't. */
   won: number | null;
-  /** After everybody left: how many islands there were, and the day on which each of them went. */
-  alone: { had: number; gone: number[] } | null;
+  /** After everybody left: how many islands there were, the day on which each of them went, and regions still held. */
+  alone: { had: number; gone: number[]; regions: number } | null;
 }
 
 /** Coin that comes with regions it is given, and how long they are left alone for afterwards. */
@@ -103,7 +107,7 @@ export function campaign(seed: string, days: readonly number[], given = 0): Camp
     for (const { cause } of lost) causes[cause] = (causes[cause] ?? 0) + 1;
     report.marks.push({
       day,
-      regions: controlled(game).filter(Boolean).length,
+      regions: regionsHeld(game),
       offices: game.offices.open.length,
       islands: game.holdings.length,
       captains: game.captains.length,
@@ -115,13 +119,22 @@ export function campaign(seed: string, days: readonly number[], given = 0): Camp
       time,
       purse,
       wrecks,
+      wars: game.powers.filter((p) => p.terms.kind === "war").length,
+      tribute: game.powers.reduce(
+        (sum, { terms: { tribute } }) => sum + (tribute?.by === "you" ? tribute.coin : 0),
+        0,
+      ),
       stuck,
       refused: refused.length,
     });
   }
   if (given > 0) {
-    const gone = desert(game, LEFT);
-    report.alone = { had: report.marks.at(-1)?.islands ?? 0, gone: gone.map((g) => g.day) };
+    const gone = desert(game, LEFT, true);
+    report.alone = {
+      had: report.marks.at(-1)?.islands ?? 0,
+      gone: gone.map((g) => g.day),
+      regions: regionsHeld(game),
+    };
   }
   return report;
 }

@@ -2,9 +2,12 @@ import { HABIT_IDS, type HabitId, LOYALTY } from "../content/captains";
 import { WIN } from "../content/hub";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { newShip } from "../sim/berth";
+import { passCaptains } from "../sim/captains";
+import { passTerms } from "../sim/dealings";
 import { type Game, newGame, step } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { holdingOn, takeIsland } from "../sim/holdings";
+import { passPowers } from "../sim/powers";
 import { passRaids } from "../sim/raids";
 import { controlled } from "../sim/regions";
 import { forcesOn, passHoldings } from "../sim/stability";
@@ -227,8 +230,11 @@ export interface Gone {
   far: number;
 }
 
-/** Sail away for good, and see what happens. Only the islands are played, which is far quicker. */
-export function desert(game: Game, days: number): Gone[] {
+/**
+ * Sail away for good, and see what happens. Only the islands are played, which is far quicker, and
+ * with `others`, the powers and the captains too, who are most of what an empire with offices has to fear.
+ */
+export function desert(game: Game, days: number, others = false): Gone[] {
   // At sea by the hub, where it can't turn up for anything.
   Object.assign(game.ship, { x: 0, y: 0, anchored: false });
   const stride = TICKS_PER_SECOND / 2;
@@ -242,7 +248,14 @@ export function desert(game: Game, days: number): Gone[] {
   const gone: Gone[] = [];
   while (game.tick < began + days * DAY && game.holdings.length > 0) {
     game.tick += stride;
-    const events = [...passHoldings(game, stride / DAY), ...passRaids(game, stride / DAY)];
+    const passed = stride / DAY;
+    const events = [...passHoldings(game, passed), ...passRaids(game, passed)];
+    if (others)
+      events.push(
+        ...passCaptains(game, passed),
+        ...passPowers(game, passed),
+        ...passTerms(game, passed),
+      );
     for (const e of events) {
       if (e.type === "stage" && e.worse && e.stage === "grumbling")
         grumbled.set(e.island, game.tick);

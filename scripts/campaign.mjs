@@ -11,7 +11,9 @@ import { build } from "vite";
 const outDir = "node_modules/.cache/campaign";
 /** Hours of play at normal speed in a day. */
 const HOURS = 4 / 60;
-const MARKS = [25, 50, 100, 150, 200, 300];
+const MARKS = [25, 50, 100, 150, 200, 250, 300];
+/** Planets played at once. */
+const WORKERS = 3;
 
 const time = (won) =>
   won === null ? "never" : `day ${won.toFixed(0)}, ${(won * HOURS).toFixed(0)} h`;
@@ -29,7 +31,7 @@ if (isMainThread) {
   const next = seeds.values();
   const done = [];
   await Promise.all(
-    Array.from({ length: Math.min(2, seeds.length) }, () =>
+    Array.from({ length: Math.min(WORKERS, seeds.length) }, () =>
       work({ marks, given: Number(given) }, next, done),
     ),
   );
@@ -78,15 +80,28 @@ function describe({ seed, marks, won, alone }) {
     "coin",
     "gain/day",
     "sales/day",
+    "wars",
+    "tribute",
+    "wrecks",
     "lost",
   );
   for (const m of marks) {
     const numbers = [m.coin, m.gain, m.sales].map((n) => n.toFixed(0));
-    row(m.day, m.regions, m.offices, m.islands, m.captains, m.hull, ...numbers, sum(m.lost));
-    const purse = Object.entries(m.purse).filter(([, c]) => Math.abs(c) >= 0.5);
-    console.log(
-      `  a day: ${purse.map(([w, c]) => `${w} ${c}`).join(", ")}; ships lost ${m.wrecks}`,
+    row(
+      m.day,
+      m.regions,
+      m.offices,
+      m.islands,
+      m.captains,
+      m.hull,
+      ...numbers,
+      m.wars,
+      m.tribute,
+      m.wrecks,
+      sum(m.lost),
     );
+    const purse = Object.entries(m.purse).filter(([, c]) => Math.abs(c) >= 0.5);
+    console.log(`  a day: ${purse.map(([w, c]) => `${w} ${c}`).join(", ")}`);
     if (m.stuck) console.log(`  stuck at ${m.stuck}`);
     if (m.refused) console.log(`  refused ${m.refused} times`);
   }
@@ -94,7 +109,7 @@ function describe({ seed, marks, won, alone }) {
     const [half] = alone.gone.slice(Math.floor(alone.had / 2));
     const days = (n) => (n === undefined ? "never" : `day ${n.toFixed(0)}`);
     console.log(
-      `  left alone with ${alone.had}: first lost ${days(alone.gone[0])}, half ${days(half)}, ${alone.gone.length} in 60 days`,
+      `  left alone with ${alone.had}: first lost ${days(alone.gone[0])}, half ${days(half)}, ${alone.gone.length} in 60 days, ${alone.regions} regions left`,
     );
   }
   const last = marks.at(-1).time;
@@ -111,6 +126,8 @@ function report(days, all) {
     "offices",
     "islands",
     "gain/day",
+    "wars",
+    "wrecks",
     "hunger",
     "neglect",
     "bare",
@@ -126,6 +143,8 @@ function report(days, all) {
       at((m) => m.offices),
       at((m) => m.islands),
       at((m) => m.gain),
+      at((m) => m.wars),
+      at((m) => m.wrecks),
       ...lost,
     );
   }

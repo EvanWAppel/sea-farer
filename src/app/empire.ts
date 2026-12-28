@@ -22,6 +22,7 @@ import {
   type Stage,
   SUPPLY,
 } from "../content/holdings";
+import { ANSWERS } from "../content/hub";
 import { ATTACK, FORCE } from "../content/power-words";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { PORT } from "../content/text";
@@ -36,7 +37,7 @@ import {
   takeIsland,
 } from "../sim/holdings";
 import type { Port } from "../sim/market";
-import { isTended, officeBill, officeIn, payLasts, whyShut } from "../sim/offices";
+import { duesIn, duesOf, isTended, officeBill, officeIn, payLasts, whyShut } from "../sim/offices";
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
@@ -304,7 +305,8 @@ export function officeWords(game: Game, region: number): string | null {
   const { island, ready } = office;
   if (ready !== null) return OFFICES.coming(nameOf(game, island), daysUntil(game, ready));
   const why = whyShut(game, region);
-  return why && why !== "lost" ? OFFICES.shut[why] : OFFICES.open;
+  if (why && why !== "lost") return OFFICES.shut[why];
+  return OFFICES.open(duesIn(game)[region] as number);
 }
 
 /** Every region the player holds something in, home included: nearest to control first. */
@@ -335,8 +337,10 @@ export interface EmpireReport {
   regions: RegionReport[];
   /** How many of those are the player's, next to what opens the hub, */
   control: string;
-  /** and what the ones that look after themselves cost, if any do. */
+  /** what the ones that look after themselves send and cost, if any do, */
   bill: string | null;
+  /** and what the machine pays, if it does. */
+  machine: string | null;
 }
 
 /** The whole empire. Looking ahead for every island is slow, so ask once and keep it. */
@@ -348,7 +352,8 @@ export function empireReport(game: Game): EmpireReport {
     islands: worstFirst(game).map((h) => reportOn(game, h)),
     regions,
     control: (game.hub.stage === "sealed" ? OFFICES.toWin : OFFICES.control)(ours),
-    bill: open > 0 ? OFFICES.bill(open, officeBill(game), payLasts(game)) : null,
+    bill: open > 0 ? OFFICES.bill(open, duesOf(game), officeBill(game), payLasts(game)) : null,
+    machine: game.hub.answer === "keep" ? OFFICES.machine(ANSWERS.keep.coin) : null,
   };
 }
 
