@@ -126,10 +126,10 @@ test("it makes room for whatever is opened, and comes back", async ({ page }) =>
   await given(page, "holding");
   await sticksClear(page);
   await page.keyboard.press("KeyT");
+  // Its key does nothing to it once it is covered, not even at once.
+  await page.keyboard.press("KeyL");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
-  // Its key does nothing to it while it can't be seen.
-  await page.keyboard.press("KeyL");
   await page.keyboard.press("Escape");
   await given(page, "holding");
 });
