@@ -20,6 +20,7 @@ import { type Bot, safe, toGather } from "./bot";
 import { pantry, payroll, servedBy } from "./captains";
 import { isThreatened } from "./envoys";
 import type { Hunter } from "./hunt";
+import type { War } from "./war";
 
 /** What sort of empire to build. */
 export interface Ambition {
@@ -62,6 +63,10 @@ export interface Landlord {
   done: Record<string, number>;
   /** The fewest days any island has left, and when that was worked out. */
   comfort: { tick: number; days: number };
+  /** The war it is in, or means to be, when the last one ended, and when it last thought about it. */
+  war: War | null;
+  peace: number;
+  mused: number;
 }
 
 /** Somewhere to go, and why. */

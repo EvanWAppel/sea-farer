@@ -7,8 +7,10 @@ import { powerOf } from "../sim/powers";
 import { landOf } from "../sim/regions";
 import type { Holding, Power } from "../sim/state";
 import { payroll } from "./captains";
+import type { Landlord } from "./outlook";
+import type { War } from "./war";
 
-/** How a campaign gets on with the powers: by letter, and mostly by paying them. It never starts a war. */
+/** How a campaign gets on with the powers: by letter, and mostly by paying them. Wars are in `war.ts`. */
 
 /** Coin a day it pays to be left alone, for each island there is to lose, times that in a war, and the most it ever does. */
 const WORTH = { each: 3, war: 3, most: 40 };
@@ -49,10 +51,17 @@ function isWorth(game: Game, id: PowerId, coin: number): boolean {
   return coin <= most && game.coin >= payroll(game) + coin * HAND;
 }
 
-/** The next letter to send to any of the powers, if there is anything to say. */
-export function parley(game: Game): Command | null {
+/**
+ * The next letter to send to any of the powers, if there is anything to say. Whoever it means to be at
+ * war with hears nothing, and is promised nothing.
+ */
+export function parley(game: Game, war: Pick<War, "on"> | null = null): Command | null {
   for (const power of game.powers) {
     const { id: to, wants } = power;
+    if (war?.on === to) {
+      if (wants) return { type: "answer", to, yes: false };
+      continue;
+    }
     if (wants) {
       const yes = wants.what !== "tribute" || isWorth(game, to, wants.coin);
       return { type: "answer", to, yes };
@@ -65,9 +74,14 @@ export function parley(game: Game): Command | null {
   return null;
 }
 
-/** Whether an island is its to attack: nobody's, or that of somebody weaker who is at war with it already. */
-export function isFairTarget(game: Game, island: number): boolean {
+/**
+ * Whether an island is its to attack: nobody's, that of whoever it has chosen to be at war with, or of
+ * somebody weaker who is at war with it already. Never of anybody it has an agreement with.
+ */
+export function isFairTarget(game: Game, { war }: Pick<Landlord, "war">, island: number): boolean {
   const by = domainOn(game, island)?.by;
   if (!by) return true;
-  return powerOf(game, by).terms.kind === "war" && playersMight(game) > mightOf(game, by);
+  const { kind, tribute } = powerOf(game, by).terms;
+  if (war?.on === by) return kind === "war" || (kind === "peace" && !tribute);
+  return kind === "war" && playersMight(game) > mightOf(game, by);
 }

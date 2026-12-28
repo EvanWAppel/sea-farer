@@ -166,7 +166,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
       keepBlame(game, blame, (game.tick - looked) / DAY);
       looked = game.tick;
     }
-    hear(me, events);
+    hear(game, me, events);
     for (const e of events) {
       if (e.type === "refused") report.refused.push(`${e.why} on ${JSON.stringify(me.errand)}`);
       if (e.type === "captain-gone") report.captains.left++;

@@ -14,7 +14,14 @@ import { capacity, roomFor, weightOf } from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
 import { barToBuild } from "../sim/fleet";
 import type { Command, Game } from "../sim/game";
-import { askingPrice, claimsHere, type Depot, depotHere, holdingOn } from "../sim/holdings";
+import {
+  askingPrice,
+  claimsHere,
+  type Depot,
+  depotHere,
+  domainOn,
+  holdingOn,
+} from "../sim/holdings";
 import { type Port, priceOf } from "../sim/market";
 import {
   canAfford,
@@ -32,11 +39,13 @@ import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { RAW } from "./bot";
 import { isBigger, layDown, pantry, payroll, takeOn } from "./captains";
+import { DARES } from "./claims";
 import { isFairTarget } from "./envoys";
 import {
   bestPrice,
   crewFood,
   crewKept,
+  DAY,
   entries,
   foodAfield,
   foodOwed,
@@ -147,7 +156,9 @@ function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
   if (give >= 1) return { type: "store", good: "provisions", amount: give };
 
   const short = handsFor(game, holding) - holding.garrison;
-  const spare = short > 0 ? ship.hands - crewKept(game) : HULLS[ship.kind].maxHands - ship.hands;
+  // Whoever has just been beaten won't stay so by themselves, and the crew can be made up in a harbour.
+  const kept = isNew(game, holding) ? HULLS[ship.kind].minHands + 1 : crewKept(game);
+  const spare = short > 0 ? ship.hands - kept : HULLS[ship.kind].maxHands - ship.hands;
   const hands = Math.sign(short) * Math.min(Math.abs(short), Math.max(0, spare));
   if (hands !== 0) return { type: "station", hands };
 
@@ -175,6 +186,11 @@ function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
   if (best && room >= 1) return { type: "load", good: best, amount: room };
   return null;
 }
+
+/** Days after taking an island by force in which it leaves whoever it can spare there. */
+const NEW = 1;
+const isNew = (game: Game, { how, since }: Holding): boolean =>
+  how === "force" && game.tick - since < NEW * DAY;
 
 const worth = (good: Good) => GOODS[good].value / GOODS[good].weight;
 
@@ -320,14 +336,15 @@ function claimHere(game: Game, me: Landlord): Command | null {
   const here = claimsHere(game).find((c) => c.how === how);
   if (holdingOn(game, island)) me.project = null;
   if (here?.island !== island) return null;
-  if (here.bar || !isFairTarget(game, island)) {
+  if (here.bar || !isFairTarget(game, me, island)) {
     // It was worth coming to look, and it won't do.
     me.project = null;
     return null;
   }
   if (how === "force") {
     me.project = null;
-    return strengthOf(game.ship) < militiaOf(game, island) * LIKES ? null : { type: "assault" };
+    const likes = domainOn(game, island) ? DARES : LIKES;
+    return strengthOf(game.ship) < militiaOf(game, island) * likes ? null : { type: "assault" };
   }
   if (how === "agreement" && game.coin < askingPrice(portHere(game)?.goodwill ?? 0) + RESERVE)
     return null;
