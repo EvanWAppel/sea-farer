@@ -1,10 +1,12 @@
 import { useMemo, useState } from "preact/hooks";
 import { hasSave, loadSave } from "../app/storage";
+import { HELP } from "../content/lessons";
 import { SETTINGS } from "../content/settings-words";
 import { SEED_WORDS, TITLE } from "../content/text";
 import { SEED_LENGTH } from "../content/tuning";
 import { type Game, newGame } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
+import { Help } from "./lessons/Help";
 import { Settings } from "./settings/Settings";
 
 function anySeed(): string {
@@ -33,6 +35,7 @@ export function Title({ onPlay }: { onPlay: (game: Game) => void }) {
   const [waiting, setWaiting] = useState<{ game: Game; since: number } | null>(null);
 
   const [setting, set] = useState(false);
+  const [helping, help] = useState(false);
 
   const begin = (game: Game) => {
     if (saved) setWaiting({ game, since: performance.now() });
@@ -123,8 +126,12 @@ export function Title({ onPlay }: { onPlay: (game: Game) => void }) {
           <button type="button" onClick={() => set(true)}>
             {SETTINGS.title}
           </button>
+          <button type="button" onClick={() => help(true)}>
+            {HELP.title}
+          </button>
         </>
       )}
+      {helping && <Help taught={null} onClose={() => help(false)} />}
       {setting && <Settings onClose={() => set(false)} />}
       {problem && <p role="alert">{problem}</p>}
     </main>

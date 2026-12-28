@@ -56,6 +56,18 @@ export function Legend({ captains }: { captains: boolean }) {
           {LEGEND.fleet}
         </li>
       </ul>
+      <ul data-spot="drawn">
+        <li>
+          <svg class="sign" viewBox="-15 -14 30 25" aria-hidden="true">
+            <path
+              d="M-10 9 L-8 -9 L8 -9.4 L10 9 M-5 4 Q-3 1 -3 -4 Q0 -8.5 3 -4 Q3 1 5 4 Z"
+              stroke={INK}
+            />
+          </svg>
+          {LEGEND.drawn}
+        </li>
+        <li>{LEGEND.hearsay}</li>
+      </ul>
     </section>
   );
 }

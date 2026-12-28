@@ -1,0 +1,117 @@
+/* A lesson, where nothing else is: over the compass at sea, and under the orders in a fight. */
+.lessons {
+  display: contents;
+}
+
+.lesson {
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  gap: 0.45rem;
+  background: var(--paper);
+  border-color: var(--glow);
+  overflow: auto;
+}
+
+.lesson h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.lesson div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* No wider than what the notices leave beside them. */
+.low .lesson {
+  width: 17rem;
+  max-width: calc(100vw - 2rem);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+/* It may have the chart's own card under it, and both have to fit. */
+.low:has(.lesson) .legend {
+  max-height: max(6rem, calc(100vh - 32.5rem));
+}
+
+/* By how many lines fit, whatever makes them few: a small window or large text. */
+.hud {
+  container: hud / size;
+}
+
+@container hud (max-height: 34rem) {
+  .low .lesson {
+    position: absolute;
+    bottom: 1rem;
+    z-index: 1;
+    max-height: calc(100cqh - 2rem);
+  }
+
+  /* There isn't room for both, so the compass makes way, */
+  .low:has(.lesson:not([data-about="helm"])) .helm {
+    visibility: hidden;
+  }
+
+  /* unless it is what this is about. Then it is the toolbar that is covered. */
+  .low .lesson[data-about="helm"] {
+    bottom: 11rem;
+    width: 30rem;
+    max-height: calc(100cqh - 9.5rem);
+  }
+}
+
+/* Where the orders need all the room there is, it stays in sight at the bottom, and they scroll. */
+.battle .lesson {
+  flex: none;
+  position: sticky;
+  bottom: 4px;
+  z-index: 1;
+  margin: 0.3rem 4px;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+/* What it is about. The line is outside, so nothing under it moves or is hidden. */
+[data-pointed] {
+  outline: 3px dashed var(--glow);
+  outline-offset: 3px;
+}
+
+.modal.help {
+  text-align: left;
+  width: min(48rem, calc(100% - 2rem));
+}
+
+.help section {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgb(43 58 66 / 30%);
+}
+
+.help input {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.4em 0 0;
+  vertical-align: -0.1em;
+}
+
+.help dl {
+  display: grid;
+  gap: 0.2rem 1rem;
+}
+
+.help dl.keys {
+  grid-template-columns: minmax(3.5rem, auto) 1fr;
+}
+
+.help dt {
+  font-weight: 700;
+}
+
+.help .told dd {
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}

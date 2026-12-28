@@ -5,12 +5,12 @@ import { CAPTAINS, LOYALTY } from "../../src/content/captains";
 import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { CONTEST } from "../../src/content/hub";
-import { LESSON_IDS } from "../../src/content/lessons";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
 import { RIG, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { learntBefore } from "../../src/sim/lessons";
 import { portHere } from "../../src/sim/port";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
@@ -29,7 +29,7 @@ const fixture = (name: string) =>
 /** A game without what versions 8 and 9 added, for comparing with the older one it was. */
 function withoutEdge(game: Game, before: Loose): Loose {
   const { hub, beasts, nextBeast, tale, world, offices, told, nextEvent, taught, ...rest } = game;
-  expect([told, nextEvent, taught]).toEqual([{}, before.tick, LESSON_IDS]);
+  expect([told, nextEvent, taught]).toEqual([{}, before.tick, learntBefore(game)]);
   expect(offices).toEqual({ home: null, open: [] });
   expect([hub.stage, beasts, nextBeast, tale]).toEqual(["sealed", [], 1, null]);
   const { slack, landmarks, hazards, relics, ...land } = world;
@@ -143,7 +143,10 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v8"));
     const { told, nextEvent, taught, ...rest } = after;
     expect(rest).toEqual(before);
-    expect([told, nextEvent, taught]).toEqual([{}, before.tick, LESSON_IDS]);
+    expect([told, nextEvent, taught]).toEqual([{}, before.tick, learntBefore(after)]);
+    // This one has been about, but nobody has shown it the machine.
+    expect(taught).toEqual(expect.arrayContaining(["sail", "hazards", "claim"]));
+    expect(taught).not.toContain("machine");
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });

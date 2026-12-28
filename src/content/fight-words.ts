@@ -184,6 +184,7 @@ export const BATTLE = {
     ["5 / 6", "Mend the sails, or the hull"],
     ["7", "Run for it"],
     ["Space", "End the turn"],
+    ["L", "Put away what you have just been told"],
     ["Esc", "Never mind, or this menu"],
   ],
 
