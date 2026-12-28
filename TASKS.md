@@ -208,9 +208,9 @@ Illustrations:
   meeting hall, and one half built
 
 Harbour:
-- [ ] T-H14 Home's five levels in the rules: costs and days in `src/content`, an order to improve,
+- [x] T-H14 Home's five levels in the rules: costs and days in `src/content`, an order to improve,
   saved with the game (D-064)
-- [ ] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
+- [x] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
   the big hulls built at home (D-065)
 - [!] T-H22 A second and third workshop bench. Waits for the workshop's list of jobs (T-508) to reach
   `main`: benches are jobs running side by side, and that branch changes how jobs are kept
