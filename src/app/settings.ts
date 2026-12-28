@@ -5,13 +5,23 @@
 export interface Settings {
   /** Whether a new player is told how things work as they come up. */
   lessons: boolean;
+  /** How loud the sea and what happens on it are, and the music, from 0 to 100. */
+  sounds: number;
+  music: number;
+  /** Whether all of it is off, whatever the volumes say. */
+  muted: boolean;
 }
 
 const KEY = "sea-farer:settings";
 
+const isVolume = (v: unknown): boolean => typeof v === "number" && v >= 0 && v <= 100;
+
 /** For each setting, what it is until somebody changes it, and whether a value makes any sense for it. */
 const KNOWN: { [K in keyof Settings]: { usual: Settings[K]; allows: (v: unknown) => boolean } } = {
   lessons: { usual: true, allows: (v) => typeof v === "boolean" },
+  sounds: { usual: 70, allows: isVolume },
+  music: { usual: 50, allows: isVolume },
+  muted: { usual: false, allows: (v) => typeof v === "boolean" },
 };
 
 /** Read settings from whatever was stored. What is missing or makes no sense is as usual again. */

@@ -35,6 +35,7 @@ import { Port } from "./port/Port";
 import { Powers } from "./powers/Powers";
 import "./powers/powers.css";
 import { Settings } from "./settings/Settings";
+import { useSound } from "./useSound";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
 type Screen =
@@ -70,6 +71,7 @@ export type KeyTaker = (e: KeyboardEvent) => boolean;
 
 export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const session = useMemo(() => new Session(game), [game]);
+  const sound = useSound(session);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
   /** Whom the captains' screen was opened for, if anybody. */
@@ -414,6 +416,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           )}
         </>
       )}
+      {sound}
       {screen === "settings" && <Settings onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu
