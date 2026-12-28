@@ -213,10 +213,23 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       KeyM: toggleChart,
       KeyB: backToShip,
     };
-    /** These go on for as long as the key is held. */
+    const [closer, farther] = [() => zoom(VIEW.step), () => zoom(1 / VIEW.step)];
+    /** These go on for as long as the key is held: beside the numbers, and on the number pad. */
     const hold: Record<string, () => void> = {
-      Equal: () => zoom(VIEW.step),
-      Minus: () => zoom(1 / VIEW.step),
+      Equal: closer,
+      Minus: farther,
+      NumpadAdd: closer,
+      NumpadSubtract: farther,
+    };
+    /**
+     * The same by what a key types, for a keyboard that has them somewhere else. A key with a job
+     * of its own keeps it, whatever it types.
+     */
+    const typed: Record<string, () => void> = {
+      "+": closer,
+      "=": closer,
+      "-": farther,
+      _: farther,
     };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
@@ -251,8 +264,11 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         }
       } else if (press[e.code]) {
         if (!e.repeat) press[e.code]?.();
-      } else if (hold[e.code]) hold[e.code]?.();
-      else return;
+      } else {
+        const zooms = hold[e.code] ?? typed[e.key];
+        if (!zooms) return;
+        zooms();
+      }
       e.preventDefault();
     };
     const up = (e: KeyboardEvent) => {

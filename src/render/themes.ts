@@ -8,12 +8,14 @@ import {
   WASH,
   type Washes,
 } from "../content/drawing";
+import { HARBOUR_ART } from "../content/harbour";
 import type { ThemeId } from "../content/themes";
 import type { Game } from "../sim/game";
 import { polar, TAU, type Vec, wrap } from "../sim/geometry";
 import type { Site } from "../sim/sites";
 import { coastRadius, type Island, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
+import { homeRooms } from "./home";
 import {
   bend,
   blot,
@@ -31,7 +33,7 @@ import {
   trace,
 } from "./illustrations";
 import { INK, LAND } from "./ink";
-import { settlementSpot } from "./settlements";
+import { settlementSpot, sizeOn } from "./settlements";
 
 /**
  * What a region is like, drawn on its islands (T-H12, D-062): a wash for the land, a palette for
@@ -84,7 +86,8 @@ const isHeld = (game: Pick<Game, "holdings" | "home">, island: Land): boolean =>
 
 /**
  * Where a theme's drawings give way on an island: the drawing and the mark of each place to work that
- * is known, and where the buildings stand if the island is the player's.
+ * is known, where the buildings stand if the island is the player's, and at home everything that
+ * home will ever have.
  */
 export function clearingsOn(
   game: Pick<Game, "world" | "holdings" | "home">,
@@ -103,10 +106,15 @@ export function clearingsOn(
     const spot = siteSpot(site, island);
     keep.push({ x: at.x + spot.x, y: at.y + spot.y, r: spot.r + clear.site });
   }
+  const s = sizeOn(island);
+  if (island.id === game.home) {
+    // Home's own parts where it draws them, and every level's from the first.
+    const more = HARBOUR_ART.clear * s;
+    for (const { x, y, r } of homeRooms(island, game.world.sites)) keep.push({ x, y, r: r + more });
+    return keep;
+  }
   if (!isHeld(game, island)) return keep;
   // Every place a building may stand, built on yet or not, so that a new one moves nothing.
-  const { share, min, max } = SETTLEMENT.size;
-  const s = Math.min(max, Math.max(min, island.reach * share));
   const spot = settlementSpot(island, game.world.sites);
   const shore = coastRadius(island, spot);
   const back = polar(spot, 1);

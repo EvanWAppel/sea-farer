@@ -35,3 +35,28 @@ export function strongest(log: readonly string[]): number {
 /** How many shapes a fake canvas was asked to fill or stroke. */
 export const painted = (log: readonly string[]): number =>
   log.filter((l) => l.startsWith("fill(") || l.startsWith("stroke(")).length;
+
+type Point = readonly [number, number];
+const turn = (o: Point, a: Point, b: Point): number =>
+  (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+/** The outline of the least shape with no dents that holds all of these points, going one way round. */
+export function hullOf(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (from: readonly Point[]): Point[] => {
+    const side: Point[] = [];
+    for (const p of from) {
+      while (side.length >= 2 && turn(side.at(-2) as Point, side.at(-1) as Point, p) <= 0)
+        side.pop();
+      side.push(p);
+    }
+    return side.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+/** Whether a point is within such an outline, and not just on its edge. */
+export function inside(point: Point, hull: readonly Point[]): boolean {
+  if (hull.length < 3) return false;
+  return hull.every((a, i) => turn(a, hull[(i + 1) % hull.length] as Point, point) > 1e-9);
+}

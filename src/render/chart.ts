@@ -16,7 +16,7 @@ import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawSitePictures } from "./illustrations";
-import { FOAM, GLOW, INK, PAPER, RED, SERIF, SPACE } from "./ink";
+import { FOAM, GLOW, INK, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
 import { Layer } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
@@ -483,7 +483,7 @@ function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
   // The game starts in daylight, not at the end of a night that never was.
   if (dark <= 0 || time < DAY_SECONDS / 2) return;
   ctx.globalAlpha = dark * 0.34;
-  ctx.fillStyle = "#1a2c4a";
+  ctx.fillStyle = NIGHT;
   ctx.beginPath();
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fill();

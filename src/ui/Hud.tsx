@@ -20,6 +20,7 @@ import { Offer } from "./captains/Offer";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
+import { Press } from "./Press";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
@@ -124,30 +125,23 @@ export function Hud(props: Props) {
             <button type="button" onClick={props.onChart}>
               {chartOpen ? HUD.closeMap : HUD.map}
             </button>
-            <button
-              type="button"
-              aria-label={VIEW_WORDS.zoomOut.label}
-              disabled={zoomed.out}
-              onClick={() => props.onZoom(1 / VIEW.step)}
+            <Press
+              label={VIEW_WORDS.zoomOut.label}
+              can={!zoomed.out}
+              onPress={() => props.onZoom(1 / VIEW.step)}
             >
               {VIEW_WORDS.zoomOut.on}
-            </button>
-            <button
-              type="button"
-              aria-label={VIEW_WORDS.zoomIn.label}
-              disabled={zoomed.in}
-              onClick={() => props.onZoom(VIEW.step)}
+            </Press>
+            <Press
+              label={VIEW_WORDS.zoomIn.label}
+              can={!zoomed.in}
+              onPress={() => props.onZoom(VIEW.step)}
             >
               {VIEW_WORDS.zoomIn.on}
-            </button>
-            <button
-              type="button"
-              aria-label={VIEW_WORDS.toShip.label}
-              disabled={zoomed.close}
-              onClick={props.onShip}
-            >
+            </Press>
+            <Press label={VIEW_WORDS.toShip.label} can={!zoomed.close} onPress={props.onShip}>
               {VIEW_WORDS.toShip.on}
-            </button>
+            </Press>
             <button type="button" onClick={props.onEmpire}>
               {EMPIRE.open}
             </button>

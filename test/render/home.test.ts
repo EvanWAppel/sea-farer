@@ -1,19 +1,27 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { DRAWING, SETTLEMENT } from "../../src/content/drawing";
+import { DRAWING, SETTLEMENT, SITE_ART } from "../../src/content/drawing";
 import { HARBOUR_ART, HARBOUR_LEVELS } from "../../src/content/harbour";
 import type { Camera } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
-import { drawHome, HOME_KINDS, homeParts, homePicture } from "../../src/render/home";
+import {
+  drawHome,
+  HOME_KINDS,
+  homeParts,
+  homePicture,
+  homeRooms,
+  homeSpot,
+} from "../../src/render/home";
+import { sitePicture, siteSpot } from "../../src/render/illustrations";
 import { settlementSpot } from "../../src/render/settlements";
 import { type Game, newGame } from "../../src/sim/game";
-import { dist, polar } from "../../src/sim/geometry";
+import { dist, polar, TAU, wrap } from "../../src/sim/geometry";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { anchorHome } from "../helpers/game";
 import { setHome } from "../helpers/harbour";
-import { opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
+import { hullOf, inside, opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
 
 const CLOSE = DRAWING.zoom.full * 2;
 const LEVELS = HARBOUR_LEVELS.map((_, i) => i + 1);
@@ -37,7 +45,7 @@ const view = (at: { x: number; y: number }, zoom = CLOSE): Camera => ({
 /** Where on the chart home's settlement stands. */
 function townOf(game: Game) {
   const island = islandById(game.world, game.home);
-  const spot = settlementSpot(island, game.world.sites);
+  const spot = homeSpot(island, game.world.sites);
   const shore = polar(spot, coastRadius(island, spot));
   return { x: island.x + shore.x, y: island.y + shore.y };
 }
@@ -46,6 +54,22 @@ function drawn(game: Game, camera = view(townOf(game))): string[] {
   const { ctx, log } = fakeCanvas();
   drawHome(ctx, game, camera, 1 / camera.zoom);
   return log;
+}
+
+/** Planets enough that what holds on all of them is no accident of one coast. */
+const PLANETS = [..."abcdefghijklmnopqrst"];
+/** Everything home has by its last level. */
+const GREAT = homeParts({ level: HARBOUR_LEVELS.length, ready: null });
+
+/** Every point of the drawings of the places to work on an island, about the middle of it. */
+function workedOn(game: Game, island: { id: number; x: number; y: number; reach: number }) {
+  return game.world.sites
+    .filter((site) => site.island === island.id)
+    .flatMap((site) =>
+      pointsOf(sitePicture(site, island) ?? []).map(
+        ([x, y]) => [x + site.x - island.x, y + site.y - island.y] as [number, number],
+      ),
+    );
 }
 
 const pictureAt = (level: number, improving = false) => {
@@ -62,6 +86,7 @@ describe("home drawn at its level", () => {
     expect([...put].sort()).toEqual([...HOME_KINDS].sort());
     expect(new Set(put).size).toBe(put.length);
     expect(Object.keys(HARBOUR_ART.slots).sort()).toEqual([...HOME_KINDS].sort());
+    expect(Object.keys(HARBOUR_ART.room).sort()).toEqual([...HOME_KINDS].sort());
     for (const { id } of HARBOUR_LEVELS) expect(HARBOUR_ART.parts[id].length).toBeGreaterThan(0);
   });
 
@@ -121,6 +146,93 @@ describe("home drawn at its level", () => {
     const far = SETTLEMENT.size.max * HARBOUR_ART.reach;
     for (const [x, y] of pointsOf(homePicture(island, homeParts(game.harbour), game.world.sites)))
       expect(dist({ x, y }, spot)).toBeLessThan(far);
+  });
+
+  it("keeps every part inside the room it says it takes, built or half built", () => {
+    for (const seed of PLANETS.slice(0, 8)) {
+      const game = newGame(seed);
+      const island = islandById(game.world, game.home);
+      const rooms = homeRooms(island, game.world.sites);
+      expect(new Set(rooms.map((room) => room.kind))).toEqual(new Set(HOME_KINDS));
+      for (const kind of HOME_KINDS)
+        for (const done of [true, false]) {
+          const own = rooms.filter((room) => room.kind === kind);
+          for (const [x, y] of pointsOf(homePicture(island, [{ kind, done }], game.world.sites)))
+            expect(
+              own.some((room) => dist({ x, y }, room) <= room.r),
+              `${seed}: the ${kind}${done ? "" : ", going up"}, at ${x},${y}`,
+            ).toBe(true);
+        }
+    }
+  });
+
+  it("stands where a settlement would, unless a place to work is in the way of what it will have", () => {
+    const moved: string[] = [];
+    for (const seed of PLANETS) {
+      const game = newGame(seed);
+      const island = islandById(game.world, game.home);
+      const { sites } = game.world;
+      const spot = homeSpot(island, sites);
+      if (spot !== settlementSpot(island, sites)) moved.push(seed);
+      // The same every time, on a copy of the island, and after a save.
+      expect(homeSpot(island, sites)).toBe(spot);
+      expect(homeSpot({ ...island }, [...sites])).toBe(spot);
+      const saved = parseSave(writeSave(game));
+      expect(homeSpot(islandById(saved.world, saved.home), saved.world.sites)).toBe(spot);
+      // Clear of every place to work on the island and of its drawing, by the room it wants.
+      const want = HARBOUR_ART.apart * SETTLEMENT.size.max - 1e-6;
+      for (const room of homeRooms(island, sites)) {
+        expect(Math.abs(wrap(Math.atan2(room.y, room.x) - Math.PI / 2))).toBeGreaterThanOrEqual(
+          SETTLEMENT.name * TAU,
+        );
+        for (const site of sites.filter((one) => one.island === island.id)) {
+          const at = { x: site.x - island.x, y: site.y - island.y };
+          const drawing = siteSpot(site, island);
+          const middle = { x: at.x + drawing.x, y: at.y + drawing.y };
+          expect(dist(room, at) - room.r - SITE_ART.clear, seed).toBeGreaterThanOrEqual(want);
+          expect(dist(room, middle) - room.r - drawing.r, seed).toBeGreaterThanOrEqual(want);
+        }
+      }
+    }
+    // Some of them had to move, and most of them hadn't.
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.length).toBeLessThan(PLANETS.length / 2);
+  });
+
+  it("doesn't move when a place to work is found, or a level is built", () => {
+    const { game, island } = scene(1);
+    const spot = homeSpot(island, game.world.sites);
+    for (const site of game.world.sites) site.known = !site.known;
+    setHome(game, HARBOUR_LEVELS.length);
+    expect(homeSpot(island, game.world.sites)).toBe(spot);
+    expect(homeSpot({ ...island }, game.world.sites)).toBe(spot);
+  });
+
+  it("keeps clear of the drawings of its own places to work, on any planet", () => {
+    for (const seed of PLANETS) {
+      const game = newGame(seed);
+      const island = islandById(game.world, game.home);
+      const worked = workedOn(game, island);
+      expect(worked.length, seed).toBeGreaterThan(100);
+      for (const part of GREAT) {
+        const points = pointsOf(homePicture(island, [part], game.world.sites));
+        const hull = hullOf(points);
+        expect(
+          worked.filter((point) => inside(point, hull)),
+          `${seed}, the ${part.kind}`,
+        ).toEqual([]);
+        // Nor does any line of one come up against a line of the other.
+        const xs = points.map(([x]) => x);
+        const ys = points.map(([, y]) => y);
+        const [left, right] = [Math.min(...xs) - 2, Math.max(...xs) + 2];
+        const [top, bottom] = [Math.min(...ys) - 2, Math.max(...ys) + 2];
+        const by = worked.filter(([u, v]) => u > left && u < right && v > top && v < bottom);
+        const touching = by.filter(([u, v]) =>
+          points.some(([x, y]) => Math.hypot(x - u, y - v) <= 2),
+        );
+        expect(touching, `${seed}, by the ${part.kind}`).toEqual([]);
+      }
+    }
   });
 
   it("is drawn on the chart at home, more of it at each level", () => {

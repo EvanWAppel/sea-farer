@@ -58,7 +58,18 @@ export function Chart({ session, view, onFrame }: Props) {
         });
       each.current(ms);
     });
-    return () => cancelAnimationFrame(id);
+    // Not passive, so that the wheel is the chart's alone. Left to itself the page would scroll with
+    // it, and zoom as well when a pinch on a trackpad comes through as a wheel with Ctrl held.
+    const turn = (e: WheelEvent) => {
+      e.preventDefault();
+      const turned = Math.exp(-e.deltaY * VIEW.wheel);
+      zoomBy(view.current as View, session.shipNow(), turned, { x: e.offsetX, y: e.offsetY });
+    };
+    el.addEventListener("wheel", turn, { passive: false });
+    return () => {
+      cancelAnimationFrame(id);
+      el.removeEventListener("wheel", turn);
+    };
   }, [session]);
 
   const letGo = (e: PointerEvent) => {
@@ -69,10 +80,6 @@ export function Chart({ session, view, onFrame }: Props) {
   return (
     <canvas
       ref={canvas}
-      onWheel={(e) => {
-        const turned = Math.exp(-e.deltaY * VIEW.wheel);
-        zoomBy(view.current as View, session.shipNow(), turned, { x: e.offsetX, y: e.offsetY });
-      }}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
         held.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false };

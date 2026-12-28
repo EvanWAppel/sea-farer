@@ -143,6 +143,11 @@ button.primary {
   height: 100%;
 }
 
+/* A finger or a pen on the chart moves the chart, and the browser leaves it be. */
+.sea canvas {
+  touch-action: none;
+}
+
 /* Zoomed out, the chart is the player's to move. */
 .sea canvas.loose {
   cursor: grab;
@@ -194,6 +199,16 @@ button.primary {
 
 .hud header nav.card {
   gap: 0.35rem;
+}
+
+/* Out of use for now, and still where the keyboard left it. */
+.hud header nav button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hud header nav button[aria-disabled="true"]:hover {
+  background: transparent;
 }
 
 .hud .top {
