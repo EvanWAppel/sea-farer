@@ -511,11 +511,13 @@ const ASTERN: readonly number[] = POSES.reduce<number[]>((all, { at, facing }) =
 /** How much movement it takes to get from any pose to one that will do, worked out backward. */
 function coursesTo(battle: Battle, willDo: (pose: Pose) => boolean): (pose: Pose) => number {
   const costs: number[] = new Array(WIDE * WIDE * 6).fill(Number.POSITIVE_INFINITY);
-  const land = new Set(battle.land.map(placeOf));
+  // Ships that have struck stay where they are. Everybody else will have moved by the time it matters.
+  const hulks = battle.fighters.filter((f) => f.out === "struck").map((f) => f.at);
+  const inTheWay = new Set([...battle.land, ...hulks].map(placeOf));
   const sailing = FACINGS.map((facing) => aheadCost(battle, facing) ?? FOE.oars);
   const byCost: number[][] = [];
   const reach = (pose: number, cost: number) => {
-    if (cost >= (costs[pose] as number) || land.has(Math.floor(pose / 6))) return;
+    if (cost >= (costs[pose] as number) || inTheWay.has(Math.floor(pose / 6))) return;
     costs[pose] = cost;
     byCost[cost] ??= [];
     byCost[cost]?.push(pose);

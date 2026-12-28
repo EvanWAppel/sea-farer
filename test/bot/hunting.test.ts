@@ -14,5 +14,5 @@ describe("a whole M3 game", () => {
       if (report.fights.won > 0) won++;
     }
     expect(won).toBeGreaterThanOrEqual(2);
-  }, 180_000);
+  });
 });

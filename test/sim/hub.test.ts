@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
+import { GADGET_IDS } from "../../src/content/fittings";
+import type { Gear } from "../../src/content/goods";
 import { ANSWER_IDS, ANSWERS, CONTEST, WIN } from "../../src/content/hub";
+import { HULLS } from "../../src/content/hulls";
 import { POWER_IDS, type PowerId, TREATY } from "../../src/content/powers";
 import { findFault } from "../../src/sim/faults";
+import { fieldBelow } from "../../src/sim/field";
 import { type Game, obey, step } from "../../src/sim/game";
 import { hubIsland, passHub, regionsHeld, whoWaits } from "../../src/sim/hub";
 import { powerOf } from "../../src/sim/powers";
@@ -165,6 +169,55 @@ describe("going down", () => {
     expect(findFault(game)).toBeNull();
   });
 
+  it("a truce only means they are polite about it: they come all the same", () => {
+    const game = hubGame();
+    for (const id of POWER_IDS) agreed(game, id, { kind: "truce" });
+    expect(whoWaits(game).what).toBe("rivals");
+  });
+
+  it("meets somebody else each time, and the same ones however often you look", () => {
+    const game = hubGame(2);
+    const look = (tries: number) => {
+      game.hub.tries = tries;
+      return JSON.stringify(whoWaits(game).ships);
+    };
+    expect(look(0)).toBe(look(0));
+    expect(new Set([0, 1, 2, 3].map(look)).size).toBeGreaterThan(1);
+  });
+
+  it.each([0, 1, 2])("brings out wardens to match all of them, with %i captains", (n) => {
+    const { many, each } = CONTEST.wardens[n] as (typeof CONTEST.wardens)[number];
+    for (let tries = 0; tries < 12; tries++) {
+      const { ships, yours } = whoWaits(hubGame(n, { cleared: true, tries }));
+      const all = yours.reduce((a, b) => a + b, 0);
+      expect(ships).toHaveLength(many);
+      expect(yours).toHaveLength(n + 1);
+      for (const ship of ships) {
+        expect(strengthOf(ship)).toBeGreaterThan(all * each[0] * 0.9);
+        expect(strengthOf(ship)).toBeLessThan(all * each[1] * 1.1);
+        // They have never been anywhere to pick up anything odd.
+        expect(ship.gear.some((g) => GADGET_IDS.some((id) => id === g))).toBe(false);
+      }
+    }
+  });
+
+  it("starts on the side of it where the player anchored, with room before the wardens", () => {
+    const starts = [0, 1, 2, 3].map((quarter) => {
+      const game = hubGame(0, { cleared: true });
+      const far = Math.hypot(game.ship.x, game.ship.y);
+      const way = (quarter * Math.PI) / 2;
+      const { places } = fieldBelow(
+        { ...game, ship: { ...game.ship, x: far * Math.cos(way), y: far * Math.sin(way) } },
+        1,
+      );
+      const [you, them] = places as [Fighter["at"], Fighter["at"]];
+      expect(farFrom(them)).toBe(CONTEST.start);
+      expect(farFrom(you)).toBe(CONTEST.start + FIELD.apart);
+      return JSON.stringify(you);
+    });
+    expect(new Set(starts).size).toBe(4);
+  });
+
   it("isn't worth it for what they have aboard", () => {
     const game = hubGame(1);
     goDown(game);
@@ -191,6 +244,21 @@ describe("going down", () => {
     anchorBy(game, hubIsland(game));
     goDown(game);
     expect(game.hub.fight).toBe("machine");
+  });
+
+  it("brings out wardens for the ship and not only for who is in it", () => {
+    const against = (ship: Partial<Game["ship"]>) => {
+      const game = hubGame(0, { cleared: true });
+      Object.assign(game.ship, { kind: "frigate", gear: ["muskets", "guns"], ...ship });
+      return whoWaits(game).yours[0] as number;
+    };
+    const most = HULLS.frigate.maxHands;
+    // Leaving people on the beach doesn't make it any easier, but bringing them all is still noticed.
+    expect(against({ hands: 16 })).toBeCloseTo(against({ hands: most * CONTEST.crewed }));
+    expect(against({ hands: most })).toBeGreaterThan(against({ hands: 16 }));
+    // Nor does plate go unnoticed.
+    const plated: Gear[] = ["muskets", "guns", "strakes"];
+    expect(against({ hands: most, gear: plated })).toBeGreaterThan(against({ hands: most }) * 1.1);
   });
 
   it("puts the machine in the middle, the wardens before it, and everybody else before them", () => {
@@ -314,7 +382,13 @@ describe("the answer", () => {
       foes(g, COMPANY, ATTENDANTS);
       foes(g, BUREAU, COMPANY);
     });
+    powerOf(game, UNMOORED).toward[BUREAU] = 40;
     const events = obey(game, { type: "answer-machine", answer: "share" });
+    // Whoever hated somebody has let it go, or they would be at war again tomorrow. Friends stay friends.
+    for (const p of game.powers)
+      for (const id of POWER_IDS.filter((other) => other !== p.id))
+        expect(p.toward[id]).toBeGreaterThanOrEqual(0);
+    expect(powerOf(game, UNMOORED).toward[BUREAU]).toBe(40);
     expect(ofType(events, "powers-peace")).toHaveLength(2);
     expect(game.powers.flatMap((p) => p.wars)).toEqual([]);
     const until = game.tick + ticksIn(TREATY.truce);

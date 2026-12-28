@@ -2,6 +2,7 @@ import {
   DEALS,
   GIFT,
   OPINION,
+  POWER_IDS,
   type PowerId,
   REALM,
   type ReasonId,
@@ -210,12 +211,14 @@ export function goToWar(game: Game, id: PowerId, by: Side): GameEvent[] {
 
 /**
  * Every war there is ends, the player's too, and everybody thinks this much better of the player. A
- * pact is worth more than a truce, so those who have one keep it.
+ * pact is worth more than a truce, so those who have one keep it. Whatever they held against each other
+ * is let go, or the same wars would be back within days.
  */
 export function callTruce(game: Game, by: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (const [i, one] of game.powers.entries()) {
     sway(game, one.id, by);
+    for (const id of POWER_IDS) if (id !== one.id) one.toward[id] = Math.max(0, one.toward[id]);
     for (const other of game.powers.slice(i + 1))
       if (one.wars.includes(other.id)) events.push(makePeace(one, other));
     if (!isGone(game, one.id) && one.terms.kind !== "pact")

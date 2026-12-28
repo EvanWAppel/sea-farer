@@ -238,8 +238,9 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Why:** holding has to be harder than taking, but not impossible. Twelve is the fewest that is most of the disc, which is what PRD §1 asks for.
 
 ## D-047 · 2026-12-27 · The machine is settled, not sunk *(drafted, awaiting Evan's confirmation)*
-**Chose:** going down is two fights with no harbour between. First whoever minds most that it is you. Then the machine and what looks after it: work beside it for enough turns while it pushes you away, or put its wardens out of the fight. Then it asks one question, with three answers. Each is an ending and changes the planet you go on playing on.
-**Rejected:** a bigger ship with more hull; several kinds of victory (turned down in PRD §14).
+**Chose:** going down is two fights. The first, once won, stays won, so you can go home and mend before the second. First whoever minds most that it is you. Then the machine and what looks after it: work beside it for enough turns while it pushes you away, or put its wardens out of the fight. Then it asks one question, with three answers. Each is an ending and changes the planet you go on playing on.
+The wardens are matched to the ships you bring, counting each as at least three quarters crewed and counting its plate, so leaving people on the beach doesn't make it easier.
+**Rejected:** a bigger ship with more hull; several kinds of victory (turned down in PRD §14); two fights in a row with no way back, which would mean doing the first again after every loss.
 **Why:** a last fight should ask for something the others didn't. The question is the ending, so you should be able to live with it.
 
 ## D-048 · 2026-12-27 · Landmarks are cards with a choice *(drafted, awaiting Evan's confirmation)*

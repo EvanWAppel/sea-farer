@@ -1,6 +1,8 @@
 import { ANSWERS, type AnswerId, CONTEST, WIN } from "../content/hub";
 import { WARDENS } from "../content/hub-words";
+import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import type { Effects } from "../content/trades";
 import { startBattle } from "./battle";
 import { type Build, classFor, fitOut, match } from "./boats";
 import { noGoods } from "./cargo";
@@ -10,6 +12,7 @@ import { powerOf } from "./powers";
 import { metAt } from "./raids";
 import { controlled } from "./regions";
 import { type Rng, seedRng } from "./rng";
+import type { Ship } from "./sailing";
 import {
   type Boat,
   type Game,
@@ -20,6 +23,7 @@ import {
   ticksIn,
 } from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
+import { effectsAboard, effectsOf } from "./trades";
 import { atCoast, type Island } from "./world";
 
 /** The hub: how it opens, who is in the way, and what the machine is told (M8). */
@@ -109,12 +113,20 @@ function muster(game: Game): { waiting: Waiting; rng: Rng } {
   const what = power ? "rivals" : "machine";
   const rng = seedRng(`hub:${seed}:${what}:${hub.tries}`);
   const { cls, gadgets } = classFor(power ? "patrol" : "warden", power, "rim");
-  const captains = withYouBelow(game).map((b) => strengthOf(b.ship));
-  const yours = [strengthNow(game), ...captains];
+  const captains = withYouBelow(game).map((b) => b.ship);
+  const yours = power
+    ? [strengthNow(game), ...captains.map((ship) => strengthOf(ship))]
+    : [strengthBelow(game.ship, effectsOf(game)), ...captains.map((ship) => strengthBelow(ship))];
   const ships = power
     ? yours.map((mine) => match(rng, cls, "rim", CONTEST.rivals, mine, gadgets))
     : builtFor(yours).map(({ each, all }) => match(rng, cls, "rim", each, all, 0));
   return { waiting: { what, power, ships, yours }, rng };
+}
+
+/** How strong a ship is to the machine, which goes by what it is built for and not only by who is in it. */
+function strengthBelow(ship: Ship, effects: Effects = effectsAboard(ship)): number {
+  const hands = Math.max(ship.hands, HULLS[ship.kind].maxHands * CONTEST.crewed);
+  return strengthOf({ ...ship, hands }, effects) * effects.hurt ** -CONTEST.plate;
 }
 
 /** What wardens there are for these: how strong each is, next to all of the player's ships together. */

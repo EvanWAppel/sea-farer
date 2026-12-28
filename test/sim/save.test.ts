@@ -685,7 +685,7 @@ const MACHINE: Damage[] = [
   ["hub", (g) => (g.boats[0].kind = "pirate")],
   ["hub", (g) => g.boats.push({ ...g.boats[0], id: g.nextBoat++ })],
   ["hub", (g) => (g.hub.stage = "asking")],
-  ["battle works", (g) => (g.battle.works.done = 9)],
+  ["battle works", (g) => (g.battle.works.done = CONTEST.needs[2] + 1)],
   ["battle works", (g) => (g.battle.works.at = null)],
 ];
 

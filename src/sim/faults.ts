@@ -240,16 +240,19 @@ function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): 
   const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
   if (stake === null) return sent.length === 0 ? null : "stake";
   if (!isRecord(stake) || battle === null) return "stake";
-  const { fighters } = battle as { fighters: Rec[] };
-  const [boat] = sent;
-  if (sent.length !== 1 || !fighters.some((f) => f.boat === boat?.id)) return "stake";
+  const { fighters, stage } = battle as { fighters: Rec[]; stage: unknown };
+  const [boat, ...more] = sent;
+  if (more.length > 0) return "stake";
+  // Once it is beaten the player may have seen to it already, with others still waiting their turn.
+  const isSeenTo = stage === "spoils" && !fighters.some((f) => f.boat === boat?.id);
+  if (!isSeenTo && !fighters.some((f) => boat && f.boat === boat.id)) return "stake";
   const on = (places: unknown) =>
     list(places, LIMITS.islands) && places.some((p) => p.island === stake.island);
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
     (stake.what === "assault" && !held && (on((world as Rec).ports) || on(domains)));
-  const theirs = boat?.kind === SENT[stake.what as keyof typeof SENT];
+  const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }
 
