@@ -224,7 +224,10 @@ Harbour:
 Closing:
 - [ ] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
   home at each level; narrow screens and big text, as the other screens are checked
-- [ ] T-H20 Review in which the reviewer breaks each new rule on purpose in a copy; fixes
+- [x] T-H20 Review in which the reviewer breaks each new rule on purpose in a copy; fixes. Two reviewers,
+  rules and page: no high finding, six medium, 228 breaks of which 35 went unnoticed; fixed and tested
+  (D-069). Left: a home site's first size is worked back from its level, not saved, so retuning a
+  level's `sites` number needs a migration; the theme scatter's cost against 8 ms (with T-H04)
 - [ ] T-H21 Evan's playtest
 
 ## V · Voice *(side track)*
