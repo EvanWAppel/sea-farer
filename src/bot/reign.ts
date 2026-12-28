@@ -1,5 +1,4 @@
 import { HABIT_IDS, type HabitId, LOYALTY } from "../content/captains";
-import { WIN } from "../content/hub";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { newShip } from "../sim/berth";
 import { passCaptains } from "../sim/captains";
@@ -21,6 +20,14 @@ const MINUTE = 60 * TICKS_PER_SECOND;
 export type Cause = "hunger" | "neglect" | "bare" | "raids";
 /** "taken" is by a power, however well it was looked after. */
 export type Loss = Cause | "taken";
+
+/** The days, from the start of the game, on which it got somewhere for the first time. */
+export interface Progress {
+  /** By how many regions it controlled. There is nothing for a number it started with, or never had. */
+  regions: number[];
+  /** When it answered the machine, which is the end of the story. */
+  answered: number | null;
+}
 
 export interface Reign {
   seed: string;
@@ -48,8 +55,7 @@ export interface Reign {
   /** Regions controlled at the end, and minutes from the start of the game to the first. */
   regions: number;
   region: number | null;
-  /** Day, from the start of the game, on which it first controlled enough of them to open the hub. */
-  won: number | null;
+  progress: Progress;
   /** Ships lost, and the last errand if it got nowhere for a long time. */
   wrecks: number;
   stuck: string | null;
@@ -64,6 +70,15 @@ export function arm(seed: string, limit = 90): { game: Game; me: Landlord } {
   const me = newLandlord({ islands: 0, ways: [], builds: [] });
   while (game.tick < limit * MINUTE && !game.ship.gear.includes("muskets")) turn(game, me);
   return { game, me };
+}
+
+/** Write down how far it got by what happened on a day, and return how many regions that leaves it. */
+export function follow(progress: Progress, regions: number, e: GameEvent, day: number): number {
+  if (e.type === "won") progress.answered ??= day;
+  if (e.type === "region-lost") return regions - 1;
+  if (e.type !== "region-won") return regions;
+  progress.regions[regions + 1] ??= day;
+  return regions + 1;
 }
 
 /**
@@ -146,7 +161,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     purse: {},
     regions: 0,
     region: null,
-    won: null,
+    progress: { regions: [], answered: null },
     wrecks: -game.losses,
     stuck: null,
     refused: [],
@@ -177,12 +192,8 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
       }
       if (e.type === "raid-coming") report.raids.came++;
       if (e.type === "battle-joined" && game.stake?.what === "raid") report.raids.met++;
-      if (e.type === "region-won") {
-        report.region ??= minutes(0);
-        ours++;
-        if (ours >= WIN.regions) report.won ??= game.tick / DAY;
-      }
-      if (e.type === "region-lost") ours--;
+      if (e.type === "region-won") report.region ??= minutes(0);
+      ours = follow(report.progress, ours, e, game.tick / DAY);
       if (e.type === "raid") {
         if (e.held) report.raids.held++;
         else {

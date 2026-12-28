@@ -10,6 +10,7 @@ import { HULL_IDS } from "../../src/content/hulls";
 import { DISC, FLEET } from "../../src/content/tuning";
 import { type Game, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
+import { isTended } from "../../src/sim/offices";
 import { ticksIn } from "../../src/sim/state";
 import { layUp } from "../helpers/fleet";
 import { anchorHome, noPowers } from "../helpers/game";
@@ -77,6 +78,16 @@ describe("after losing a ship", () => {
     const [spare] = game.laidUp;
     Object.assign(spare as object, { how: "building" });
     expect(refit(game)).toBeNull();
+  });
+
+  it("takes to the next one however much food there is in the old one", () => {
+    const { game } = settled();
+    Object.assign(game.ship, { kind: "skiff", hands: 5, gear: ["muskets", "sails", "hold"] });
+    game.ship.hold.provisions = 48;
+    layUp(game, FLAGSHIP);
+    atHome(game);
+    expect(game.ship.kind).toBe(FLAGSHIP);
+    expect(game.ship.gear).toContain("hold");
   });
 
   it("doesn't set out for an island that a skiff can't get back from", () => {
@@ -160,6 +171,8 @@ describe("coin to spare", () => {
     const its = near?.id as number;
     const holding = hold(game, its, { garrison: 6, visited: game.tick - ticksIn(unseen) });
     holding.stores.provisions = 60;
+    // In a region that is finished, or it would finish that one first.
+    game.region = game.offices.open[0] as number;
     for (const [good, n] of [
       ["planks", 40],
       ["canvas", 40],
@@ -175,6 +188,25 @@ describe("coin to spare", () => {
     expect(does(1000, soon)).toBe("claim");
     expect(does(100, soon)).toBe("visit");
     expect(does(1000, 30)).toBe("visit");
+  });
+
+  it("is enough to look after more islands than there are offices for", () => {
+    const claims = (coin: number, strays: number) => {
+      const { game, me } = settled(2, 0);
+      noPowers(game);
+      layUp(game, FLAGSHIP);
+      game.coin = payroll(game) + coin;
+      // One to a region, so that none of them is about to have an office.
+      const apart = emptyIslands(game).filter(
+        (i, n, all) =>
+          !isTended(game, i.region) && all.findIndex((o) => o.region === i.region) === n,
+      );
+      for (const { id } of apart.slice(0, strays)) hold(game, id, { garrison: 6 });
+      return newProject(game, me)?.what === "claim";
+    };
+    expect(claims(100, 4)).toBe(true);
+    expect(claims(100, 6)).toBe(false);
+    expect(claims(900, 6)).toBe(true);
   });
 
   it("goes on food for longer", () => {

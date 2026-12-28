@@ -276,6 +276,9 @@ function changeShip(game: Game): Command | null {
   const [gear] = ship.gear;
   const cargo = GOOD_IDS.find((g) => g !== "provisions" && ship.hold[g] > 0);
   if (gear && cargo) return { type: "store", good: cargo, amount: ship.hold[cargo] };
+  // Nothing comes off a ship that couldn't carry its food without it.
+  const over = Math.ceil(ship.hold.provisions - HULLS[ship.kind].hold);
+  if (gear && over > 0) return { type: "store", good: "provisions", amount: over };
   return gear ? { type: "unfit", gear } : { type: "take-ship", which };
 }
 

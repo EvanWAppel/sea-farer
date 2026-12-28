@@ -1,21 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { endowRegions, WANT } from "../../src/bot/campaign";
+import { endowRegions, keep, WANT } from "../../src/bot/campaign";
 import { command, pantry, payroll, servedBy } from "../../src/bot/captains";
-import { defend, mend, newLandlord, rule } from "../../src/bot/empire";
+import { defend, mend, newLandlord, press, rule } from "../../src/bot/empire";
 import { crewKept, dueIn, larderFor, note } from "../../src/bot/outlook";
 import { ashore } from "../../src/bot/quay";
+import { follow, type Progress } from "../../src/bot/reign";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
 import { BUILDINGS, CLAIM, OFFICE, REGION } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { capacity } from "../../src/sim/cargo";
-import { type Game, newGame, obey } from "../../src/sim/game";
+import { type Game, type GameEvent, newGame, obey } from "../../src/sim/game";
 import type { Port } from "../../src/sim/market";
 import { controlled, regionOf } from "../../src/sim/regions";
+import type { Ship } from "../../src/sim/sailing";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { islandById, type Region } from "../../src/sim/world";
 import { addBoat, meet } from "../helpers/fight";
 import { layUp } from "../helpers/fleet";
-import { anchorBy, anchorHome } from "../helpers/game";
+import { anchorBy, anchorHome, noPowers } from "../helpers/game";
 import { tended } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
 import { commission } from "../helpers/routes";
@@ -69,6 +71,89 @@ describe("what a campaign does next", () => {
       hold(game, id, content).stores.provisions = 25;
     game.coin = OFFICE.coin;
     expect(nextProject(game)).not.toMatchObject({ building: "office" });
+  });
+});
+
+describe("how far a campaign got", () => {
+  it("counts the first day with so many regions, and the day of the answer", () => {
+    const progress: Progress = { regions: [], answered: null };
+    const won: GameEvent = { type: "region-won", region: 1 };
+    const lost: GameEvent = { type: "region-lost", region: 1 };
+    let held = 1;
+    for (const [day, e] of [won, won, lost, won, won].entries())
+      held = follow(progress, held, e, day);
+    held = follow(progress, held, { type: "won", answer: "keep" }, 9);
+    expect(held).toBe(4);
+    expect(progress).toEqual({ regions: [undefined, undefined, 0, 1, 4], answered: 9 });
+  });
+
+  it("is told by the first time it got there, however often it is looked at", () => {
+    const all: Progress = { regions: [], answered: null };
+    const first: number[] = [];
+    first[1] = 10;
+    first[2] = 30;
+    const second: number[] = [];
+    second[2] = 60;
+    second[3] = 70;
+    keep(all, { regions: first, answered: null });
+    keep(all, { regions: second, answered: 80 });
+    keep(all, { regions: [], answered: null });
+    expect(all).toEqual({ regions: [undefined, 10, 30, 70], answered: 80 });
+  });
+});
+
+describe("a region at the far end of a voyage", () => {
+  const kit = CLAIM.outpost;
+  /** Off an island it has just claimed there, with what one more takes and this much food. */
+  const begun = (some: Partial<Ship["hold"]> = {}, had = 1) => {
+    const game = ready(bareGame());
+    const its = islandsOut(game, "middle");
+    for (const id of its.slice(0, had)) hold(game, id, content);
+    anchorBy(game, islandById(game.world, its[0] as number));
+    game.region = regionOf(game, its[0] as number);
+    Object.assign(game.ship.hold, kit, { provisions: 6 }, some);
+    return { game, me: newLandlord(WANT), its };
+  };
+
+  it("is finished while what that takes is aboard, whatever else there is to do", () => {
+    const { game, me, its } = begun();
+    rule(game, me);
+    expect(me.errand?.why).toBe("claim");
+    expect(its.slice(1)).toContain(me.errand?.island);
+    expect(me.project).toMatchObject({ how: "outpost", island: me.errand?.island });
+  });
+
+  it("isn't once it is held, or without the planks, or the hands to leave one", () => {
+    const goes = ({ game, me }: ReturnType<typeof begun>, hands = 12) => {
+      game.ship.hands = hands;
+      return press(game, me) !== null;
+    };
+    expect(goes(begun())).toBe(true);
+    expect(goes(begun({ planks: 5 }))).toBe(false);
+    expect(goes(begun({}, REGION.hold))).toBe(false);
+    expect(goes(begun({}, 0))).toBe(false);
+    expect(goes(begun(), HULLS.sloop.minHands)).toBe(false);
+  });
+
+  it("isn't set out for without food for the way and for everybody left there", () => {
+    const sets = (provisions: number) => {
+      const game = ready(bareGame());
+      // Nobody gets hungry, or has anything to say.
+      noPowers(game);
+      const all = { planks: 18, canvas: 9, provisions: 12 };
+      const [island] = islandsOut(game, "middle") as [number];
+      Object.assign(game.ship.hold, { ...all, provisions });
+      Object.assign(game.ship, { hands: 14 });
+      layUp(game, "sloop");
+      game.coin = 1000;
+      game.stores.provisions = 60;
+      const me = newLandlord(WANT);
+      me.project = { what: "claim", how: "outpost", island, needs: all };
+      rule(game, me);
+      return me.errand;
+    };
+    expect(sets(20)).toMatchObject({ why: "food" });
+    expect(sets(50)).toMatchObject({ why: "claim" });
   });
 });
 
