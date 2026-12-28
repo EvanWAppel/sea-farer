@@ -14,7 +14,14 @@ import { capacity, roomFor, weightOf } from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
 import { barToBuild } from "../sim/fleet";
 import type { Command, Game } from "../sim/game";
-import { askingPrice, claimsHere, type Depot, depotHere, holdingOn } from "../sim/holdings";
+import {
+  askingPrice,
+  claimsHere,
+  type Depot,
+  depotHere,
+  domainOn,
+  holdingOn,
+} from "../sim/holdings";
 import { type Port, priceOf } from "../sim/market";
 import {
   canAfford,
@@ -32,12 +39,15 @@ import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { RAW } from "./bot";
 import { isBigger, layDown, pantry, payroll, takeOn } from "./captains";
+import { DARES } from "./claims";
 import { isFairTarget } from "./envoys";
 import {
   bestPrice,
   crewFood,
   crewKept,
+  DAY,
   entries,
+  FLAGSHIP,
   foodAfield,
   foodOwed,
   forSale,
@@ -90,7 +100,7 @@ export function ashore(game: Game, me: Landlord): Command | null {
     (inPort(game) ? mendHere(game) : null) ??
     (depot?.holding ? tendHere(game, me, depot.holding) : null) ??
     (depot && !depot.holding ? atHomeQuay(game, me, depot) : null) ??
-    (inPort(game) ? hireHere(game) : null) ??
+    (inPort(game) ? hireHere(game, me) : null) ??
     (port && buyHere(game, me, port)) ??
     claimHere(game, me)
   );
@@ -122,14 +132,16 @@ function mendHere(game: Game): Command | null {
   return can ? { type: "repair" } : null;
 }
 
-function hireHere(game: Game): Command | null {
+function hireHere(game: Game, { project }: Landlord): Command | null {
   const { ship, coin } = game;
   if (ship.hands >= HULLS[ship.kind].maxHands) return null;
   const wanted = game.holdings.reduce(
     (sum, h) => sum + Math.max(0, handsFor(game, h) - h.garrison),
     0,
   );
-  if (ship.hands >= crewKept(game) + Math.max(2, wanted)) return null;
+  // An island somebody has to be driven off takes everybody there are berths for.
+  const isFight = project?.what === "claim" && project.how === "force";
+  if (!isFight && ship.hands >= crewKept(game) + Math.max(2, wanted)) return null;
   const bill = hireBill(game);
   const can =
     "coin" in bill
@@ -147,7 +159,9 @@ function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
   if (give >= 1) return { type: "store", good: "provisions", amount: give };
 
   const short = handsFor(game, holding) - holding.garrison;
-  const spare = short > 0 ? ship.hands - crewKept(game) : HULLS[ship.kind].maxHands - ship.hands;
+  // Whoever has just been beaten won't stay so by themselves, and the crew can be made up in a harbour.
+  const kept = isNew(game, holding) ? HULLS[ship.kind].minHands + 1 : crewKept(game);
+  const spare = short > 0 ? ship.hands - kept : HULLS[ship.kind].maxHands - ship.hands;
   const hands = Math.sign(short) * Math.min(Math.abs(short), Math.max(0, spare));
   if (hands !== 0) return { type: "station", hands };
 
@@ -176,6 +190,11 @@ function tendHere(game: Game, me: Landlord, holding: Holding): Command | null {
   return null;
 }
 
+/** Days after taking an island by force in which it leaves whoever it can spare there. */
+const NEW = 1;
+const isNew = (game: Game, { how, since }: Holding): boolean =>
+  how === "force" && game.tick - since < NEW * DAY;
+
 const worth = (good: Good) => GOODS[good].value / GOODS[good].weight;
 
 /** How many of a good fit before the hold passes this share of full. */
@@ -186,7 +205,7 @@ const spaceUnder = (game: Game, share: number, good: Good) =>
 function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null {
   const { hold } = game.ship;
   const needs = owing(game, me.project);
-  const change = changeShip(game) ?? startAtHome(game, me);
+  const change = changeShip(game) ?? sellOld(game, me) ?? startAtHome(game, me);
   if (change) return change;
   // Everything there is goes into the ship it wants for itself first.
   const hull = me.project?.what === "ship" ? null : layDown(game, captainsFor(game, me));
@@ -257,7 +276,30 @@ function changeShip(game: Game): Command | null {
   const [gear] = ship.gear;
   const cargo = GOOD_IDS.find((g) => g !== "provisions" && ship.hold[g] > 0);
   if (gear && cargo) return { type: "store", good: cargo, amount: ship.hold[cargo] };
+  // Nothing comes off a ship that couldn't carry its food without it.
+  const over = Math.ceil(ship.hold.provisions - HULLS[ship.kind].hold);
+  if (gear && over > 0) return { type: "store", good: "provisions", amount: over };
   return gear ? { type: "unfit", gear } : { type: "take-ship", which };
+}
+
+/**
+ * Sell what it has outgrown. There are only so many berths at home, and every ship lost at sea leaves
+ * one more skiff in them, until there is nowhere left to build anything better.
+ */
+function sellOld(game: Game, me: Landlord): Command | null {
+  if (!me.want.campaign) return null;
+  const { laidUp, home, ship, captains } = game;
+  const isOld = (l: (typeof laidUp)[number]) =>
+    l.island === home &&
+    l.how === "kept" &&
+    l.ship.kind !== FLAGSHIP &&
+    !isBigger(l.ship, ship) &&
+    l.ship.hands === 0 &&
+    weightOf(l.ship.hold) === 0;
+  // One of them does for the next captain.
+  const wanted = Math.max(0, captainsFor(game, me) - captains.length);
+  if (laidUp.filter(isOld).length <= wanted) return null;
+  return { type: "sell-ship", which: laidUp.findIndex(isOld) };
 }
 
 /** What the workshop at home could be getting on with. */
@@ -320,14 +362,15 @@ function claimHere(game: Game, me: Landlord): Command | null {
   const here = claimsHere(game).find((c) => c.how === how);
   if (holdingOn(game, island)) me.project = null;
   if (here?.island !== island) return null;
-  if (here.bar || !isFairTarget(game, island)) {
+  if (here.bar || !isFairTarget(game, me, island)) {
     // It was worth coming to look, and it won't do.
     me.project = null;
     return null;
   }
   if (how === "force") {
     me.project = null;
-    return strengthOf(game.ship) < militiaOf(game, island) * LIKES ? null : { type: "assault" };
+    const likes = domainOn(game, island) ? DARES : LIKES;
+    return strengthOf(game.ship) < militiaOf(game, island) * likes ? null : { type: "assault" };
   }
   if (how === "agreement" && game.coin < askingPrice(portHere(game)?.goodwill ?? 0) + RESERVE)
     return null;

@@ -75,7 +75,7 @@ export function live(seed: string, style: Style, days: number, planet: number): 
     const orders = tale && isEvent(tale.id) ? [answer(game, tale.id, style, rng)] : rule(game, me);
     const events = step(game, orders);
     for (let i = 1; i < THINKS && !isHeld(game); i++) events.push(...step(game, []));
-    hear(me, events);
+    hear(game, me, events);
     for (const e of events) {
       if (e.type === "sold") {
         diary.sales += e.coin;

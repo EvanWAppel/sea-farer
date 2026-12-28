@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { WANT } from "../../src/bot/campaign";
 import { payroll } from "../../src/bot/captains";
-import { defend, isPointless, newLandlord, newProject, prizesOf } from "../../src/bot/empire";
+import { prizesOf } from "../../src/bot/claims";
+import { defend, isPointless, newLandlord, newProject } from "../../src/bot/empire";
 import { isThreatened, parley } from "../../src/bot/envoys";
 import { daysBetween, handsFor } from "../../src/bot/outlook";
 import type { PowerId } from "../../src/content/powers";

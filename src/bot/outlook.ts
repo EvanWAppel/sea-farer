@@ -20,6 +20,7 @@ import { type Bot, safe, toGather } from "./bot";
 import { pantry, payroll, servedBy } from "./captains";
 import { isThreatened } from "./envoys";
 import type { Hunter } from "./hunt";
+import type { War } from "./war";
 
 /** What sort of empire to build. */
 export interface Ambition {
@@ -62,6 +63,10 @@ export interface Landlord {
   done: Record<string, number>;
   /** The fewest days any island has left, and when that was worked out. */
   comfort: { tick: number; days: number };
+  /** The war it is in, or means to be, when the last one ended, and when it last thought about it. */
+  war: War | null;
+  peace: number;
+  mused: number;
 }
 
 /** Somewhere to go, and why. */
@@ -70,7 +75,8 @@ export type Errand = { at: Vec; why: Why } & (
   | { island: null; site: number }
   | { island: null; site: null }
 );
-export type Why = "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look";
+export type Why =
+  "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look" | "middle";
 
 /** Something to put together the goods for, and then to go and do. */
 export type Project = { island: number; needs: Partial<Goods> } & (
@@ -95,8 +101,8 @@ export const DAY = ticksIn(1);
 const MAKES_GOOD = { upwind: 0.2, downwind: 0.5 };
 /** Days of food to leave on an island: when there is coin for it, and when there isn't. */
 const LARDER = { ample: 13, lean: 7 };
-/** Days of it to keep aboard. */
-const PACKS = 2.5;
+/** Days of it to keep aboard, and with coin to spare: every call for more takes about half a day. */
+const PACKS = { usual: 2.5, rich: 4 };
 /** Coin that is needed to make more. */
 export const CAPITAL = 80;
 export const entries = (goods: Partial<Goods>) => Object.entries(goods) as [Good, number][];
@@ -124,7 +130,14 @@ export function crewKept({ ship, coin }: Game): number {
 }
 
 /** Food for the crew itself. */
-export const crewFood = ({ ship }: Game): number => Math.ceil(ship.hands * CREW.eats * PACKS);
+export const crewFood = ({ ship, coin }: Game): number =>
+  Math.ceil(ship.hands * CREW.eats * PACKS[coin >= RICH ? "rich" : "usual"]);
+
+/** Food with which the crew can't put off looking for more. */
+export const lastFood = ({ ship }: Game): number => ship.hands * CREW.eats;
+
+/** What a campaign is fought from. One more of them, laid up at home, is for when this one is lost. */
+export const FLAGSHIP: HullId = "sloop";
 
 /** Hands an island needs to feel safe. Walls save some of them, unless a power could come for it. */
 export function handsFor(game: Game, holding: Holding): number {
@@ -164,14 +177,19 @@ const MANAGES = 1;
 export function dueIn(game: Game, holding: Holding): number {
   const missing = handsFor(game, holding) - holding.garrison;
   const hands = missing > 0 && game.ship.hands > crewKept(game) ? 0.5 : Number.POSITIVE_INFINITY;
-  if (isTended(game, regionOf(game, holding.island))) return hands;
+  return Math.min(spoilsIn(game, holding), hands);
+}
+
+/** Days until an island goes hungry, or thinks itself forgotten. Never, where an office sees to it. */
+export function spoilsIn(game: Game, holding: Holding): number {
+  if (isTended(game, regionOf(game, holding.island))) return Number.POSITIVE_INFINITY;
   const { lasts } = appetiteOf(game, holding);
   // Somebody else is seeing to it, unless it is about to go wrong.
   if (servedBy(game).includes(holding) && lasts > MANAGES) return Number.POSITIVE_INFINITY;
   const seen = holding.buildings.includes("hall")
     ? Number.POSITIVE_INFINITY
     : STABILITY.lately - (game.tick - holding.visited) / DAY;
-  return Math.min(lasts - 1, seen, hands);
+  return Math.min(lasts - 1, seen);
 }
 
 /** The fewest days any island has left. Working it out is slow, so it only looks now and then. */
