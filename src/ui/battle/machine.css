@@ -1,5 +1,5 @@
-/* The machine is the one thing on the map that isn't drawn in ink. */
-.field .machine {
+/* The machine is the one thing on the map that isn't drawn in ink. It has a page or two as well. */
+.machine {
   --lit: #1f9e96;
   pointer-events: none;
 }

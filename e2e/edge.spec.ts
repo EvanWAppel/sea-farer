@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { EDGE_CARD, EDGE_WORDS } from "../src/content/edge-words";
 import { FOLLOWER, RELICS } from "../src/content/rim";
 import { addBeast, addRelic, outThere } from "../test/helpers/edge";
+import { withMiddle } from "../test/helpers/hub";
 import { open } from "./open";
 
 let errors: string[] = [];
@@ -12,9 +13,9 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-/** Out at the rim, with an island for home, which a save has to have. */
+/** Out at the rim, with an island for home, which a save has to have, and one in the middle. */
 const afar = () => {
-  const game = outThere();
+  const game = withMiddle(outThere());
   game.ship.hold.metal = RELICS.stiller.amount * 2;
   game.ship.hold.provisions = 20;
   return game;

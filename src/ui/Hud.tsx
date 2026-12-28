@@ -19,6 +19,7 @@ import { EdgeCard } from "./EdgeCard";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
+import { HubCard } from "./hub/HubCard";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
@@ -36,6 +37,8 @@ interface Props {
   onEmpire: () => void;
   onPowers: () => void;
   onCaptains: () => void;
+  /** Go down, or read what came of it. */
+  onHub: (what: "below" | "epilogue") => void;
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
@@ -239,6 +242,7 @@ export function Hud(props: Props) {
         <div class="here">
           <BoatCard session={session} order={props.onOrder} />
           <EdgeCard session={session} order={props.onOrder} />
+          <HubCard session={session} onOpen={props.onHub} />
           <Harbour session={session} onPort={props.onPort} onClaim={props.onClaim} />
         </div>
         <ShipCard session={session} />

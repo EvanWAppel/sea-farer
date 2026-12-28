@@ -18,6 +18,7 @@ import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
+import { drawHubMark } from "./hub";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer } from "./layer";
@@ -206,6 +207,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
     if (whole) drawHolders(to, art, camera, realms.regions, ours);
   });
   drawEdgeMarks(ctx, scene, time, whole);
+  if (whole) drawHubMark(ctx, game, camera, time);
   drawNames(ctx, art, scene, near, realms);
   drawLandmarks(ctx, game, camera, whole);
   drawHoldings(ctx, scene, whole);
@@ -330,7 +332,7 @@ function drawFlow(
       const current = currentAt(game.world, spot);
       const speed = Math.hypot(current.x, current.y) * currentShare(game, spot);
       if (speed < 7) continue;
-      const c = (time * 0.4 + scatter(i, j, 4)) % 1;
+      const c = (time * 0.4 * game.world.slack + scatter(i, j, 4)) % 1;
       const from = { x: spot.x + gap / 2, y: spot.y + gap / 2 };
       ctx.strokeStyle = FOAM;
       ctx.globalAlpha = Math.sin(c * Math.PI) * Math.min(0.85, speed / 45);
@@ -397,7 +399,12 @@ const showsRim = (camera: Camera): boolean =>
   Math.hypot(camera.x, camera.y) + reachOf(camera) >= DISC.radius - 100;
 
 /** The edge, and the sea going over it. */
-function drawRim(ctx: CanvasRenderingContext2D, { camera }: Scene, time: number, px: number): void {
+function drawRim(
+  ctx: CanvasRenderingContext2D,
+  { camera, game }: Scene,
+  time: number,
+  px: number,
+): void {
   if (!showsRim(camera)) return;
   const reach = reachOf(camera);
   const middle = Math.hypot(camera.x, camera.y);
@@ -410,7 +417,8 @@ function drawRim(ctx: CanvasRenderingContext2D, { camera }: Scene, time: number,
   for (let s = 0; s < slots; s++) {
     const angle = (s / slots) * TAU;
     if (middle > 1 && reach < DISC.radius && Math.abs(wrap(angle - facing)) > spread) continue;
-    const fall = (time * 0.35 + scatter(s, 0, 5)) % 1;
+    // It goes over no faster than it gets there.
+    const fall = (time * 0.35 * game.world.slack + scatter(s, 0, 5)) % 1;
     const from = DISC.radius + fall * 420;
     ctx.globalAlpha = (1 - fall) * 0.7;
     ctx.beginPath();

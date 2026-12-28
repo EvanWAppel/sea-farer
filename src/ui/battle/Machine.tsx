@@ -11,7 +11,7 @@ const RINGS = [
 ].map(({ r, teeth, back }) => ({ d: ringOf(r, teeth, 0.62).join(""), back }));
 
 /** The machine: old, and lit from inside. A ring of it fills in as the work is done. */
-export function Machine({ at, works }: { at: Hex; works: Works }) {
+export function Machine({ at, works }: { at: Hex; works: Pick<Works, "done" | "needs"> }) {
   const { x, y } = hexPoint(at);
   return (
     <g class="machine" data-testid="machine" transform={`translate(${x} ${y})`}>

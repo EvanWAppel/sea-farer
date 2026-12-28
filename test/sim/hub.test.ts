@@ -1,21 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
-import { REGION } from "../../src/content/holdings";
 import { ANSWER_IDS, ANSWERS, CONTEST, WIN } from "../../src/content/hub";
 import { POWER_IDS, type PowerId, TREATY } from "../../src/content/powers";
 import { findFault } from "../../src/sim/faults";
 import { type Game, obey, step } from "../../src/sim/game";
 import { hubIsland, passHub, regionsHeld, whoWaits } from "../../src/sim/hub";
 import { powerOf } from "../../src/sim/powers";
-import { controls } from "../../src/sim/regions";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { type Fighter, type GameEvent, ticksIn } from "../../src/sim/state";
 import { strengthNow, strengthOf } from "../../src/sim/strength";
 import { agreed, atWar, foes, neighbours, viewOf } from "../helpers/dealings";
 import { addBoat } from "../helpers/fight";
 import { anchorBy, ofType, run } from "../helpers/game";
-import { farFrom, hubGame, settleBy } from "../helpers/hub";
-import { hold, islandsIn } from "../helpers/upkeep";
+import { control, farFrom, hubGame, settleBy } from "../helpers/hub";
 
 const [BUREAU, COMPANY, UNMOORED, ATTENDANTS] = POWER_IDS as unknown as [
   PowerId,
@@ -34,22 +31,18 @@ const kinds = (game: Game) =>
     .filter((f) => f.side === "them")
     .map((f) => game.boats.find((b) => b.id === f.boat)?.kind);
 
-/** Hold enough of so many regions, home's among them, to control them. */
-function control(game: Game, regions: number): void {
-  const outer = game.world.regions.filter((r) => r.ring !== "hub").map((r) => r.id);
-  for (const region of outer) {
-    if (regionsHeld(game) >= regions) return;
-    for (const island of islandsIn(game, region).slice(0, REGION.hold)) {
-      if (controls(game, region)) break;
-      if (!game.holdings.some((h) => h.island === island)) hold(game, island, { garrison: 5 });
-    }
-  }
-}
-
 /** To the next time slow things are worked out. */
 const tick = (game: Game) => run(game, 15);
 
 describe("the hub opens", () => {
+  it("and the game knows when, until somebody has been down", () => {
+    const game = neighbours();
+    control(game, WIN.regions);
+    tick(game);
+    expect(game.hub).toMatchObject({ stage: "open", ready: game.tick, tries: 0 });
+    expect(findFault(JSON.parse(JSON.stringify(game)))).toBeNull();
+  });
+
   it("once the player controls enough regions, and not one sooner", () => {
     const game = neighbours();
     control(game, WIN.regions - 1);

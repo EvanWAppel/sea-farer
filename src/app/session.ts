@@ -68,6 +68,7 @@ import {
   rumourNotice,
   standings,
 } from "./hearsay";
+import { type News, unread } from "./hub";
 import { hubLine } from "./hub-news";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
@@ -179,6 +180,8 @@ export class Session {
   aside: string | null = null;
   /** What came of the last choice on a card, until the player has read it and put the card away. */
   told: Told | null = null;
+  /** News that has a page of its own, until the player has read it. */
+  #unread: News | null = null;
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
   scene: Scene | null = null;
   /** What has happened in the fight but hasn't been shown yet. */
@@ -238,11 +241,28 @@ export class Session {
     this.order({ type: "rudder", to: 0 });
     if (isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
     if (game.battle) this.scene = sceneOf(game);
+    this.#unread = unread(game);
   }
 
   /** Whether something is open over the sea that has its own place for words. */
   get #busy(): boolean {
-    return this.held || this.scene !== null || this.told !== null || isHeld(this.game);
+    const { held, scene, told, game } = this;
+    return held || scene !== null || told !== null || this.#unread !== null || isHeld(game);
+  }
+
+  /**
+   * The page about the hub that is up, which nobody gets past without reading, or answering. It waits
+   * for a fight, a meeting or a card to be over.
+   */
+  get page(): News | "question" | null {
+    if (this.scene || this.card || this.game.meeting) return null;
+    return this.game.hub.stage === "asking" ? "question" : this.#unread;
+  }
+
+  /** Put the news away, once it has been read. A question is there until it is answered. */
+  turnPage(): void {
+    this.#unread = null;
+    this.aside = null;
   }
 
   /** What the card that is up is about, answered or not, if there is one. */
@@ -537,15 +557,19 @@ export class Session {
       case "captain-sunk":
       case "captain-idle":
         break;
-      case "hub-open":
       case "hub-cleared":
       case "hub-shut":
-      case "hub-asks":
-      case "won": {
-        const text = hubLine(this.game, event);
-        if (text) this.#alert(text);
+        this.#tellLater(hubLine(event));
         break;
-      }
+      // These have a page each.
+      case "hub-open":
+        this.#readFirst("opening");
+        break;
+      case "won":
+        this.#readFirst("epilogue");
+        break;
+      case "hub-asks":
+        break;
       // A card says it all itself.
       case "tale":
         this.#meet();
@@ -749,6 +773,14 @@ export class Session {
     this.wake = [];
     const port = atHome(this.game) ? null : portHere(this.game);
     this.#alert(words(port ? islandById(this.game.world, port.island).name : NOTICE.home));
+  }
+
+  /** Something that nobody is to miss. */
+  #readFirst(news: News): void {
+    this.#unread = news;
+    this.speed = 1;
+    this.point = null;
+    this.aside = null;
   }
 
   /** Somebody is alongside. The dialog that opens says who, and what they want. */

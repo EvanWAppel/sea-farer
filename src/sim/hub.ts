@@ -4,7 +4,7 @@ import type { PowerId } from "../content/powers";
 import { startBattle } from "./battle";
 import { type Build, classFor, fitOut, match } from "./boats";
 import { noGoods } from "./cargo";
-import { withPlayer } from "./company";
+import { type Foe, withPlayer } from "./company";
 import { callTruce, isGone, mightOf, sway } from "./dealings";
 import { powerOf } from "./powers";
 import { metAt } from "./raids";
@@ -48,6 +48,10 @@ export const regionsHeld = (game: Game): number => controlled(game).filter(Boole
 const minds = (game: Game, id: PowerId): boolean =>
   !isGone(game, id) && powerOf(game, id).terms.kind !== "pact";
 
+/** Every power that would, and minds that it is open. */
+export const whoMinds = (game: Game): PowerId[] =>
+  game.powers.map((p) => p.id).filter((id) => minds(game, id));
+
 /**
  * Open the hub, once the player controls enough of the planet, and after it is settled, pay for the
  * supervision, over the `days` that end now.
@@ -56,8 +60,9 @@ export function passHub(game: Game, days: number): GameEvent[] {
   const { hub } = game;
   if (hub.answer === "keep") game.coin += ANSWERS.keep.coin * paydays(game, days);
   if (hub.stage !== "sealed" || regionsHeld(game) < WIN.regions) return [];
-  hub.stage = "open";
-  const alarmed = game.powers.map((p) => p.id).filter((id) => minds(game, id));
+  // When it opened is kept for as long as it takes somebody to hear of it.
+  Object.assign(hub, { stage: "open", ready: game.tick });
+  const alarmed = whoMinds(game);
   // Each for its own reasons. Nobody thinks better of the player for upsetting somebody else.
   for (const id of alarmed) sway(game, id, CONTEST.alarm);
   return [{ type: "hub-open", alarmed }];
@@ -83,12 +88,19 @@ export interface Waiting {
 /** The strongest power that would send somebody to stop the player, if any would. */
 function rival(game: Game): PowerId | null {
   const might = (id: PowerId) => mightOf(game, id);
-  const [first] = game.powers
-    .map((p) => p.id)
-    .filter((id) => minds(game, id))
-    .sort((a, b) => might(b) - might(a));
+  const [first] = whoMinds(game).sort((a, b) => might(b) - might(a));
   return first ?? null;
 }
+
+/** Whoever is sent first, for asking who would be with the player against them. */
+const leadOf = (game: Game): Foe => ({
+  id: game.nextBoat,
+  kind: "patrol",
+  ship: meetingPlace(game),
+});
+
+/** The captains who would go down with the player now. */
+export const withYouBelow = (game: Game): Boat[] => withPlayer(game, leadOf(game));
 
 /** Chance has no part in who it is, so they are there to be looked at. */
 function muster(game: Game): { waiting: Waiting; rng: Rng } {
@@ -97,9 +109,7 @@ function muster(game: Game): { waiting: Waiting; rng: Rng } {
   const what = power ? "rivals" : "machine";
   const rng = seedRng(`hub:${seed}:${what}:${hub.tries}`);
   const { cls, gadgets } = classFor(power ? "patrol" : "warden", power, "rim");
-  // Whoever is near enough to join in depends on where they are met.
-  const lead = { id: game.nextBoat, kind: "patrol", ship: meetingPlace(game) } as const;
-  const captains = withPlayer(game, lead).map((b) => strengthOf(b.ship));
+  const captains = withYouBelow(game).map((b) => strengthOf(b.ship));
   const yours = [strengthNow(game), ...captains];
   const ships = power
     ? yours.map((mine) => match(rng, cls, "rim", CONTEST.rivals, mine, gadgets))

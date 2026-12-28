@@ -40,7 +40,9 @@ const COMPASS = [
   "west",
   "north-west",
 ];
-const wayWords = (angle: number): string => COMPASS[Math.round(bearing(angle) / 45) % 8] as string;
+/** A way in words, to the nearest of eight. */
+export const wayWords = (angle: number): string =>
+  COMPASS[Math.round(bearing(angle) / 45) % 8] as string;
 
 /** The nearest thing that can be fed has the card, then whichever beast can be seen. */
 export function edgeHere(game: Game): EdgeReport | null {

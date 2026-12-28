@@ -1,11 +1,14 @@
-import { obey } from "../../src/sim/game";
+import { REGION } from "../../src/content/holdings";
+import { newGame, obey } from "../../src/sim/game";
 import { type Hex, hexDistance } from "../../src/sim/hex";
-import { hubIsland } from "../../src/sim/hub";
+import { hubIsland, regionsHeld } from "../../src/sim/hub";
+import { controls } from "../../src/sim/regions";
 import type { Ship } from "../../src/sim/sailing";
 import type {
   Battle,
   BattleAct,
   Boat,
+  Command,
   Fighter,
   Game,
   GameEvent,
@@ -17,6 +20,13 @@ import { alongside, command } from "./captains";
 import { crowd, type Entry } from "./company";
 import { neighbours } from "./dealings";
 import { anchorBy } from "./game";
+import { hold, islandsIn } from "./upkeep";
+
+/** Give a planet whose land has been cleared its middle back, which every page at sea counts on. */
+export function withMiddle(game: Game): Game {
+  game.world.islands.push(hubIsland(newGame(game.seed)));
+  return game;
+}
 
 /** Where the machine is, in every fight about it. */
 export const MIDDLE: Hex = { q: 0, r: 0 };
@@ -62,11 +72,18 @@ export function hubGame(captains = 0, hub: Partial<Hub> = {}): Game {
   return game;
 }
 
-/** End the fight at the hub in one act, whichever way it is to go, and see to whatever comes of it. */
-export function settleBy(game: Game, how: "won" | "lost" | "fled" | "tended"): GameEvent[] {
+/**
+ * End the fight at the hub in one act, whichever way it is to go, and see to whatever comes of it.
+ * The orders go by way of `give`, for whoever else has to hear of them.
+ */
+export function settleBy(
+  game: Game,
+  how: "won" | "lost" | "fled" | "tended",
+  give = (command: Command): GameEvent[] => obey(game, command),
+): GameEvent[] {
   const { fighters, works } = game.battle as Battle;
   const [you, ...others] = fighters as [Fighter, ...Fighter[]];
-  const act = (a: BattleAct) => obey(game, { type: "battle", act: a });
+  const act = (a: BattleAct) => give({ type: "battle", act: a });
   if (how === "tended") {
     Object.assign(works as Works, { done: (works as Works).needs - 1 });
     you.at = { q: 0, r: -2 };
@@ -97,6 +114,18 @@ export function settleBy(game: Game, how: "won" | "lost" | "fled" | "tended"): G
     game.ship.hands = 10;
     events.push(...act({ do: "board", at: 1 }));
   }
-  while (game.battle) events.push(...obey(game, { type: "spoils", choose: "release", take: {} }));
+  while (game.battle) events.push(...give({ type: "spoils", choose: "release", take: {} }));
   return events;
+}
+
+/** Hold enough of so many regions, home's among them, to control them. */
+export function control(game: Game, regions: number): void {
+  const outer = game.world.regions.filter((r) => r.ring !== "hub").map((r) => r.id);
+  for (const region of outer) {
+    if (regionsHeld(game) >= regions) return;
+    for (const island of islandsIn(game, region).slice(0, REGION.hold)) {
+      if (controls(game, region)) break;
+      if (!game.holdings.some((h) => h.island === island)) hold(game, island, { garrison: 5 });
+    }
+  }
 }

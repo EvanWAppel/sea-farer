@@ -62,7 +62,10 @@ describe("what a page can say of the hub", () => {
     };
     expect(barred((g) => Object.assign(g.ship, { anchored: false }))).toBe(bars["too-far"]);
     expect(barred((g) => Object.assign(g.ship, { gear: [] }))).toBe(bars.unarmed);
-    expect(barred((g) => Object.assign(g.hub, { ready: g.tick + 5 }))).toBe(bars["too-soon"]);
+    // An order doesn't know for how long. The page does.
+    const shut = hubGame(0, { ready: ticksIn(100) });
+    expect(barWords(shut, { type: "go-down" })).toBe(bars["too-soon"]);
+    expect(hubReport(shut).bar).toMatch(/opens again in 60 days/);
   });
 
   it("counts the days until it opens again", () => {
@@ -76,7 +79,7 @@ describe("what a page can say of the hub", () => {
     const [keep, slow, share] = answersFor();
     expect(keep?.does).toContain(`${ANSWERS.keep.coin} coin a day`);
     expect(slow?.does).toContain("50%");
-    expect(share?.does).toContain(`${ANSWERS.share.view} better`);
+    expect(share?.does).toContain(`${ANSWERS.share.view} points better`);
     const names = answersFor().map((a) => a.name);
     expect(new Set(names).size).toBe(3);
   });
