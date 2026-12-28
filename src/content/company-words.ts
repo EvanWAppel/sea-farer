@@ -1,4 +1,7 @@
-/** The words for a fight with several ships in it, and how fast it is told (M7). Every word here is a draft. */
+/**
+ * The words for a fight with several ships in it, and how fast it is told (M7). Every word here is a draft.
+ * The log is in the crew's voice (D-066). Orders, odds and what a hit did stay plain.
+ */
 import { better, type Fired, hands, hexes, shotsFrom, volley } from "./fight-words";
 
 /** How long each thing in a crowded fight stays up, in ms, before the next. */
@@ -24,7 +27,7 @@ const down = (p: Party, n: number) => ` ${The(p)} ${does(p, "are", "is")} down $
 /** The log, for when it matters who did it to whom. What is missing here is said as it is for two ships. */
 export const FOUGHT_TOGETHER = {
   sailed: (who: Party, n: number) => `${The(who)} ${does(who, "go", "goes")} ahead ${hexes(n)}.`,
-  drifted: "The current moves everybody along. Nobody asked it.",
+  drifted: "The current shoves everybody along. Nobody asked it to.",
   missed: (who: Party, at: Party, n: number, by: Fired) =>
     `${The(who)} ${does(who, "fire", "fires")} ${shotsFrom(n, by)} at ${the(at)}. ` +
     (n === 1 ? "It misses." : "They all miss."),
@@ -157,9 +160,9 @@ export const TOGETHER = {
     you: {
       safe: (who: string, ship: string) => `${who} and the ${ship} are safe.`,
       back: (who: string, ship: string) =>
-        `${who} gave up the ${ship}, and has it back. Nobody mentions it.`,
+        `${who} gave up the ${ship}, and has it back. Nobody says a damn word.`,
       left: (who: string, ship: string) =>
-        `${who} got the ${ship} away early, and has come back to see.`,
+        `${who} got the ${ship} away early, and has come slinking back to see.`,
       away: (who: string, ship: string) => `${who} got the ${ship} away.`,
       taken: (who: string, ship: string) => `The ${ship} is taken, and ${who} with it.`,
       sunk: (who: string, ship: string) => `The ${ship} is sunk, and ${who} with it.`,
@@ -172,7 +175,7 @@ export const TOGETHER = {
     },
   },
   /** Some of them went down, and some went home. */
-  someSank: "What is left of them has gone. What the rest didn't need is floating.",
+  someSank: "What's left of them has gone. What the rest didn't need is floating.",
 
   /** Several beaten ships, one after the other. */
   more: (n: number) =>
@@ -186,6 +189,6 @@ export const TOGETHER = {
     does: (ship: string) =>
       `Some of the ${ship}'s crew sail it to your harbour, where it waits for you.`,
     after: (ship: string) =>
-      `Some of the ${ship}'s crew take it home, slowly. They have promised not to rename it.`,
+      `Some of the ${ship}'s crew take it home, slowly. They've sworn not to rename it. Like hell.`,
   },
 } as const;

@@ -4,7 +4,10 @@ import type { REFUSED } from "./text";
 import { type Effects, NO_EFFECTS } from "./trades";
 import { HULL } from "./tuning";
 
-/** Ships, what is fitted to them, and people with names. Drafted by Claude for Evan's edit (T-507). */
+/**
+ * Ships, what is fitted to them, and people with names. Drafted by Claude for Evan's edit (T-507).
+ * The notices are the ship's log, in the crew's voice (D-066). Labels, figures, effects and refusals stay plain.
+ */
 
 const coin = (n: number) => `${Number(n.toFixed(1))} coin`;
 
@@ -52,7 +55,7 @@ export const WANTED = {
   sloop: "The fastest there is, and carries two gadgets.",
   brig: "Carries more for each hand it needs than anything else that takes guns.",
   frigate: "Room for four arms and two of plate, and only a sloop outruns it.",
-  leviathan: "Carries, takes and holds the most of everything. Turns when it is ready.",
+  leviathan: "Carries, takes and holds the most of everything. Turns when it's good and ready.",
 } as const satisfies Record<HullId, string>;
 
 export const YARD = {
@@ -325,18 +328,20 @@ export const SENDING = {
 
 export const FLEET_NOTICE = {
   launched: (called: string, hull: string, place: string) =>
-    `The ${called} is finished, and waits for you at ${place}. It is a ${hull.toLowerCase()}, and has been told about you.`,
+    `The ${called} is finished, and waits for you at ${place}. It's a ${hull.toLowerCase()}, and it's been warned about you.`,
   broughtIn: (called: string, hull: string, place: string) =>
     `The ${called} has been brought in to ${place}: one ${hull.toLowerCase()}, slightly used. Your hands are still aboard it.`,
   found: (name: string, does: string, fitted: boolean) =>
     `Under the rest was something somebody made: ${name.toLowerCase()}. ${does} ` +
-    (fitted ? "It has fitted itself." : "It is in the locker, until there is somewhere to put it."),
+    (fitted
+      ? "It has fitted itself. Nobody's arguing."
+      : "It's in the locker, until there's somewhere to put it."),
   signedOn: (name: string, role: string) =>
     `${name} is aboard as ${role.toLowerCase()}, and has already moved somebody's hammock.`,
   fell: (name: string, role: string) =>
     `${name}, your ${role.toLowerCase()}, was lost in the fight. The hands have asked what the name was for.`,
   left: (name: string, role: string) =>
-    `${name}, your ${role.toLowerCase()}, has gone ashore over unpaid wages, and taken the good spoon.`,
+    `${name}, your ${role.toLowerCase()}, has gone ashore over unpaid wages, and taken the good spoon, the son of a bitch.`,
   unpaid: (patience: number) =>
     `The coin has run out, and people with names are owed wages. ${patience} days of that and they leave at the next port. ` +
     "Sell something.",

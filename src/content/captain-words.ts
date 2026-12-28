@@ -3,7 +3,10 @@ import { CAPTAINS, type Habit, LOYALTY, type OrderKind } from "./captains";
 import { COMPANY } from "./company";
 import { days, short, start } from "./empire-words";
 
-/** Captains: who they are, what they are told, and what they think of it. Every word is a draft (T-705). */
+/**
+ * Captains: who they are, what they are told, and what they think of it. Every word is a draft (T-705).
+ * What the log says of them is in the crew's voice (D-066). Labels, orders, odds and refusals stay plain.
+ */
 
 const coins = (n: number) => `${short(n)} coin`;
 const share = (times: number) => `${Math.round(Math.abs(times - 1) * 100)}%`;
@@ -30,7 +33,7 @@ export const CAPTAIN_WORDS = {
     "They want a ship to go with it, so have one laid up: build it, or take it from somebody.",
     "Once hired, they do what they were last told until told otherwise, for a wage.",
   ],
-  notYet: `Nobody wants to work for you yet. Hold ${CAPTAINS.islands} islands, and somebody will ask.`,
+  notYet: `Nobody wants to work for you yet. Hold ${CAPTAINS.islands} islands, and some fool will ask.`,
   /** What a habit is good for, and what it costs. */
   good: (s: string) => `For: ${s}.`,
   bad: (s: string) => `Against: ${s}.`,
@@ -248,7 +251,8 @@ export const CAPTAIN_NEWS = {
   hired: (name: string, called: string) =>
     `${name} has the ${called}, and has asked what for. Tell them in Captains (K).`,
   ordered: (name: string, order: string) => `${name} has your letter. ${order}.`,
-  idle: (name: string) => `${name} has your letter, and will wait to be told something else.`,
+  idle: (name: string) =>
+    `${name} has your letter, and will sit on their ass until told something else.`,
   matched: (name: string) =>
     `${name} is staying, and has stopped leaving the other letter where you could see it.`,
   moved: (name: string, called: string) => `${name} has the ${called} now. The hat came along.`,
@@ -263,7 +267,7 @@ export const CAPTAIN_NEWS = {
   sour: (name: string, why: string) => `${name} is unhappy: ${why}.`,
   sourMany: (names: string) => `${names} are unhappy. Captains (K) says what about.`,
   lessSour: (names: string, many: boolean) =>
-    `${names} ${isOrAre(many)} only unhappy now. It is a start.`,
+    `${names} ${isOrAre(many)} only unhappy now. It's a start.`,
   forSale: (name: string, why: string) =>
     `${name} would listen to an offer from somebody else: ${why}. See to it before there is one.`,
   forSaleMany: (names: string) =>
@@ -271,7 +275,7 @@ export const CAPTAIN_NEWS = {
   content: (names: string, many: boolean) =>
     `${names} ${isOrAre(many)} content again, and ${hasOrHave(many)} said so to the ship.`,
   quit: (name: string, called: string, place: string) =>
-    `${name} has had enough of you, and has gone. The ${called} was left at ${place}, very tidy.`,
+    `${name} has had enough of your shit, and has gone. The ${called} was left at ${place}, very tidy.`,
   boughtOff: (name: string, them: string, called: string) =>
     `${name} has gone over to ${them}, and taken the ${called}. There was a note. It was the wage slip.`,
   taken: (name: string, called: string) =>
@@ -282,11 +286,11 @@ export const CAPTAIN_NEWS = {
     `${name} went for ${them} and was beaten. The ${called} is at the bottom, and so is the hat.`,
   sunkMany: (names: string) => `${names} have gone down, and their ships with them.`,
   won: (name: string, them: string, coin: number) =>
-    `${name} has robbed ${them}, and sent home ${coins(coin)}.`,
+    `${name} has robbed ${them} blind, and sent home ${coins(coin)}.`,
   wonOne: (name: string, coin: number) => `${name} (${coins(coin)})`,
   wonMany: (names: string) => `Raids that came off: ${names}.`,
   lost: (name: string, them: string) =>
-    `${name} went for ${them}, and was seen off. The ship has been told it wasn't its fault.`,
+    `${name} went for ${them}, and got run off like a stray dog. The ship has been told it wasn't its fault.`,
   lostMany: (names: string) => `Raids that didn't come off: ${names}.`,
   /** An order that is over by itself. */
   island: (name: string) =>
@@ -329,33 +333,33 @@ export const AT_SEA = {
   greeting: [
     "They salute, and then look to see whether you did.",
     "They ask if this is an inspection. You say no. They stop standing in front of something.",
-    "They are glad to see you, and gladder that you are not staying.",
-    "They have a list of things that are not their fault. It has been kept up to date.",
+    "They're glad to see you, and gladder that you're not staying.",
+    "They have a list of shit that isn't their fault. It's been kept up to date.",
   ],
   talkAbout: "Ask how it is going",
   talk: {
     content: [
-      "It is going well. They would like that in writing, so you write it down.",
-      "The ship is sound, the crew is fed, and nobody has asked them what they are for.",
+      "It's going well. They'd like that in writing, so you write it down.",
+      "The ship's sound, the crew's fed, and nobody has asked what the hell they're for.",
       "They have no complaints. They have looked.",
     ],
     sour: [
-      "It is going. They leave it there, and so do you.",
-      "They say they are fine, twice, with a pause in it.",
-      "They ask whether you have been getting their letters. You both know that you have.",
+      "\"I've had worse, and I married it.\" That's Faye. They leave it there, and so do you.",
+      "They say they're fine, twice, with a fuck-you folded into the pause.",
+      "They ask whether you've been getting their letters. You both know that you have.",
     ],
     "for-sale": [
       "They mention, not to you in particular, what other people pay.",
-      "There is a letter on the table, turned over. It has somebody else's crest on the back.",
-      "They ask what you would do without them. They seem to want a number.",
+      "There's a letter on the table, turned over. It has some other bastard's crest on the back.",
+      "They ask what you'd do without them. They seem to want a number.",
     ],
   } satisfies Record<CaptainMood, readonly string[]>,
   orders: "See their orders",
   ordersAbout: "You both go on sailing afterwards",
   leaveAbout: "They have work to do",
   parted: [
-    "They go back to work, in the manner of somebody being watched.",
-    "They wave until you are out of sight, to be sure that you are.",
+    "They go back to work, like somebody who knows they're being watched.",
+    "They wave until you're out of sight, to make damn sure that you are.",
     "They thank you for coming. It was your sea to begin with.",
   ],
 } as const;

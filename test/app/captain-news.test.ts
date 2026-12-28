@@ -91,7 +91,7 @@ describe("news of captains", () => {
     meanwhile(s, turns(all[0], 15, "for-sale"));
     expect(said(s)).toEqual([expect.stringMatching(/^Ada Quill would listen to an offer/)]);
     meanwhile(s, turns(all[0], 25, "sour"));
-    expect(said(s)).toEqual(["Ada Quill is only unhappy now. It is a start."]);
+    expect(said(s)).toEqual(["Ada Quill is only unhappy now. It's a start."]);
     meanwhile(s, turns(all[0], 50, "content"));
     expect(said(s)).toEqual([expect.stringMatching(/^Ada Quill is content again/)]);
   });
@@ -126,7 +126,7 @@ describe("news of captains", () => {
       coin,
     });
     happens(s, raid(all[0].id, true, 24));
-    expect(said(s)[0]).toBe("Ada Quill has robbed the Company, and sent home 24 coin.");
+    expect(said(s)[0]).toBe("Ada Quill has robbed the Company blind, and sent home 24 coin.");
     happens(s, raid(all[1].id, true, 10));
     expect(said(s)).toEqual(["Raids that came off: Ada Quill (24 coin) and Bo Marl (10 coin)."]);
     s.notices = [];
@@ -340,7 +340,9 @@ describe("telling captains things", () => {
     s.order({ type: "order-captain", id, order: { kind: "escort" } });
     expect(answers(s)).toEqual(["Ada Quill has your letter. Escort, with you."]);
     s.order({ type: "order-captain", id, order: null });
-    expect(answers(s)).toEqual([expect.stringMatching(/wait to be told something else/)]);
+    expect(answers(s)).toEqual([
+      expect.stringMatching(/sit on their ass until told something else/),
+    ]);
     layUp(game, "brig", { hands: 9 }, { called: "Late Ledger" });
     s.order({ type: "promote", id, which: 0 });
     expect(answers(s)).toEqual([expect.stringMatching(/^Ada Quill has the Late Ledger now/)]);

@@ -239,10 +239,20 @@ export const LOOKS: readonly (readonly [number, string])[] = [
   [0, "Held together by optimism"],
 ];
 
-/** One word from each makes a boat's name. */
+/** One word from each makes a boat's name: what a tired crew or a proud idiot would paint on one (D-066). */
 export const BOAT_NAMES = {
-  first: ["Prudent", "Second", "Reluctant", "Good", "Late", "Patient", "Other", "Sudden", "Civil"],
-  last: ["Margaret", "Offer", "Intention", "Heron", "Apology", "Interval", "Ledger", "Tuesday"],
+  first: [
+    "Second",
+    "Tolerable",
+    "Bastard's",
+    "Sorry",
+    "Half-Assed",
+    "Drunk",
+    "Unpaid",
+    "Last",
+    "Shit",
+  ],
+  last: ["Mortgage", "Kate", "Luck", "Creek", "Idea", "Bucket", "Excuse", "Divorce"],
 } as const;
 
 /** What is said alongside. Any line of a list will do. */
