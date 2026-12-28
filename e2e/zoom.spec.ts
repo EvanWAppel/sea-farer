@@ -56,12 +56,15 @@ const watchView = (page: Page) =>
 const seen = (page: Page) =>
   page.evaluate(() => JSON.parse(document.documentElement.dataset.view ?? "null") as Seen | null);
 
-/** How far the view is from this, in world units, or in thousandths of the zoom if that is further. */
+/**
+ * How far the view is from this, in world units, or in thousandths of the zoom if that is further.
+ * The chart is drawn to the nearest whole pixel, so a pixel either way is nothing.
+ */
 const off = (view: Seen | null, want: Seen) =>
   view
     ? Math.max(
-        Math.abs(view.x - want.x),
-        Math.abs(view.y - want.y),
+        Math.abs(view.x - want.x) - 1 / view.zoom,
+        Math.abs(view.y - want.y) - 1 / view.zoom,
         Math.abs(view.zoom / want.zoom - 1) * 1000,
       )
     : Number.POSITIVE_INFINITY;
@@ -147,8 +150,9 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await wheel(page, pointer, -150, (v) => v.zoom > WHOLE * 2);
   const part = (await seen(page)) as Seen;
   expect(part.zoom).toBeLessThan(free);
-  expect(part.x + dx / part.zoom).toBeCloseTo(under.x, 0);
-  expect(part.y + dy / part.zoom).toBeCloseTo(under.y, 0);
+  // To the pixel, which this far out is a good many world units.
+  expect(Math.abs(part.x + dx / part.zoom - under.x)).toBeLessThan(1 / part.zoom + 0.5);
+  expect(Math.abs(part.y + dy / part.zoom - under.y)).toBeLessThan(1 / part.zoom + 0.5);
   await expect(button(page, "Chart")).toBeVisible();
   await expect(page.locator("canvas")).toHaveClass(/loose/);
   await page.screenshot({ path: "shots/zoom-loose.png" });
@@ -208,7 +212,7 @@ test("zoomed out, the chart is dragged about, and a key brings the view back", a
   expect(Math.hypot(edge.x, edge.y)).toBeLessThanOrEqual(DISC.radius);
   await page.screenshot({ path: "shots/zoom-edge.png" });
 
-  await page.keyboard.press("KeyB");
+  await page.keyboard.press("KeyR");
   await arrive(page, ship);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
 });
@@ -278,7 +282,7 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
 
   await page.keyboard.press("Escape");
   const menu = page.getByRole("dialog");
-  for (const key of ["+ / −", "B", "M"]) {
+  for (const key of ["+ / −", "R", "M"]) {
     const does = KEYS.find(([k]) => k === key)?.[1];
     expect(does).toBeDefined();
     await expect(menu).toContainText(does ?? "");
@@ -509,7 +513,7 @@ function drawnAt(page: Page, at: Vec, across: number): Promise<number> {
   );
 }
 
-test("a far-off island's drawings can be looked at from wherever the ship is, and B comes back", async ({
+test("a far-off island's drawings can be looked at from wherever the ship is, and R comes back", async ({
   page,
 }) => {
   test.slow();
@@ -591,7 +595,7 @@ test("a far-off island's drawings can be looked at from wherever the ship is, an
   const built = await drawnAt(page, near, PATCH * near.zoom);
   expect(built).toBeGreaterThan(bare + 0.15);
 
-  await page.keyboard.press("KeyB");
+  await page.keyboard.press("KeyR");
   await arrive(page, ship);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
   await expectSpent(toShip(page));

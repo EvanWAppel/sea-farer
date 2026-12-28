@@ -17,7 +17,7 @@ import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { atHome } from "../../src/sim/port";
-import { moodOf, type Site, siteInReach, sitesFor, work } from "../../src/sim/sites";
+import { isRich, moodOf, type Site, siteInReach, sitesFor, work } from "../../src/sim/sites";
 import {
   coastRadius,
   generateWorld,
@@ -158,7 +158,8 @@ describe("where sites are", () => {
   it.each(SEEDS)("hold more the further out they are: %s", (seed) => {
     const { sites, regions } = planet(seed);
     for (const site of sites) {
-      if (site.home) continue;
+      // Home's own hold less, and the ones beside a hazard several times as much (`riches.test.ts`).
+      if (site.home || isRich(site)) continue;
       const ring = regions[site.region]?.ring;
       if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
       const [least, most] = SITES.stock[ring];
@@ -179,7 +180,7 @@ describe("where sites are", () => {
         const sizes = SEEDS.flatMap((seed) => {
           const { sites, regions } = planet(seed);
           return sites
-            .filter((s) => !s.home && regions[s.region]?.ring === ring)
+            .filter((s) => !s.home && !isRich(s) && regions[s.region]?.ring === ring)
             .filter((s) => (s.island !== null) === land)
             .map((s) => s.max);
         });
@@ -521,7 +522,7 @@ describe("pushing your luck", () => {
     world.islands = world.islands.filter((i) => i.id === start.site.island || i.id === home);
     noPowers(start.game);
     world.ports = [];
-    world.sites = [Object.assign(start.site, { id: 0, stock: 1000, max: 1000, unease: 0.5 })];
+    world.sites = [Object.assign(start.site, { id: 0, stock: 1000, max: 50, unease: 0.5 })];
     start.game.work = { site: 0, progress: 0 };
     for (let i = 0; i < 200; i++) {
       const game = structuredClone(start.game);
@@ -573,7 +574,7 @@ describe("pushing your luck", () => {
     const load = (unease: number) => {
       let [finds, strikes] = [0, 0];
       for (let i = 0; i < TRIES; i++) {
-        Object.assign(site, { stock: 1000, max: 1000, unease, shutUntil: null });
+        Object.assign(site, { stock: 1000, max: 50, unease, shutUntil: null });
         Object.assign(game, { rng: { s: i * 7919 }, work: { site: site.id, progress: 0.999 } });
         Object.assign(game, { trades: [] });
         game.ship.hold = noGoods();
@@ -602,7 +603,7 @@ describe("pushing your luck", () => {
       const site = game.world.sites.find((s) => regions[s.region]?.ring === ring);
       if (!site) throw new Error(`no ${ring} site`);
       anchorAt(game, site);
-      Object.assign(site, { stock: 1000, max: 1000 });
+      Object.assign(site, { stock: 1000, max: 50 });
       let most = 0;
       for (let i = 0; i < 60; i++) {
         Object.assign(site, { unease: 0, shutUntil: null });
@@ -629,7 +630,7 @@ describe("pushing your luck", () => {
       { id: "log", until: 1e9, to: null },
       { id: "debt", until: null, to: null },
     ];
-    Object.assign(site, { stock: 1000, max: 1000, unease: 0.9 });
+    Object.assign(site, { stock: 1000, max: 50, unease: 0.9 });
     const events = run(game, S * 30);
     expect(ofType(events, "trade")).toEqual([]);
     expect(ofType(events, "site-shut")).toHaveLength(1);
@@ -638,7 +639,7 @@ describe("pushing your luck", () => {
 
   it("never finds more than there is room for", () => {
     const { game, site } = working("timber");
-    Object.assign(site, { stock: 1000, max: 1000 });
+    Object.assign(site, { stock: 1000, max: 50 });
     let full = 0;
     for (let i = 0; i < 60; i++) {
       Object.assign(site, { unease: 0.5, shutUntil: null });

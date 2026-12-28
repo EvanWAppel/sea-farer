@@ -139,6 +139,13 @@ export const RECIPES = {
     days: 2,
     makes: { gear: "copper" },
   },
+  keel: {
+    name: FITTINGS.keel.name,
+    about: FITTINGS.keel.about,
+    needs: { metal: 8, planks: 6, salvage: 4 },
+    days: 2,
+    makes: { gear: "keel" },
+  },
 } as const satisfies Record<string, Recipe>;
 
 export type RecipeId = keyof typeof RECIPES;

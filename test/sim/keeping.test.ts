@@ -63,6 +63,7 @@ describe("ten days of holding islands", () => {
     for (const h of game.holdings) h.rested = ticksIn(99);
     expect(obey(game, { type: "store", good: "provisions", amount: 20 })).toEqual([]);
     expect(obey(game, { type: "station", hands: 1 })).toEqual([]);
+    game.nextEvent = ticksIn(11);
     const began = structuredClone(game);
     const gift = heldOn(began, agreed).stores;
     const lasts = [friend, foe].map((h) => appetiteOf(game, h).lasts) as [number, number];
@@ -130,6 +131,7 @@ function busy(): Game {
   Object.assign(kept.stores, { provisions: 80 });
   Object.assign(making, { garrison: 6, buildings: ["workshop"] });
   Object.assign(making.stores, { provisions: 25, planks: SUPPLY.room - 1 });
+  game.nextEvent = ticksIn(25);
   making.job = { recipe: "planks", ready: ticksIn(0.4) };
   making.building = { id: "fort", ready: ticksIn(2) };
   const friend = heldOn(game, agreed);

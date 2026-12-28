@@ -8,9 +8,12 @@ import { EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { FLEET_WORDS, YARD } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
 import { ATTACK } from "../../content/power-words";
+import { DETAILS } from "../../content/text";
 import type { Game } from "../../sim/game";
+import { Key } from "../keys";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
+import { useScrolls } from "../scrolls";
 import { Stability } from "./Stability";
 
 interface Props {
@@ -22,9 +25,10 @@ interface Props {
 /** Every island held, worst first, with all there is to know about the one picked, and the regions. */
 export function Empire({ game, onShow, onClose }: Props) {
   // The world waits while this is open, so once is enough. Looking ahead for every island is slow.
-  const [{ islands, regions }] = useState(() => empireReport(game));
+  const [{ islands, regions, control, bill, machine }] = useState(() => empireReport(game));
   const [picked, pick] = useState(0);
   const at = islands[picked];
+  const first = useScrolls<HTMLUListElement>();
   const { length } = islands;
   return (
     <Modal label={EMPIRE.title} class="empire" onClose={onClose}>
@@ -35,7 +39,7 @@ export function Empire({ game, onShow, onClose }: Props) {
           {game.laidUp.length > 0 && ` ${FLEET_WORDS.count(game.laidUp.length)}`}
         </p>
         <button type="button" class="primary" data-first={!at || undefined} onClick={onClose}>
-          {EMPIRE.close} (T)
+          {EMPIRE.close} <Key of="T" />
         </button>
       </header>
       {at ? (
@@ -55,17 +59,23 @@ export function Empire({ game, onShow, onClose }: Props) {
           onPick={pick}
         />
       ) : (
-        <ul class="first">
+        <ul class="first" aria-label={EMPIRE.title} ref={first}>
           {EMPIRE.first.map((way) => (
             <li key={way}>{way}</li>
           ))}
         </ul>
       )}
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it */}
-      <div class="more" tabIndex={0}>
+      {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
+      <div
+        class="more"
+        role="group"
+        aria-label={DETAILS}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
+        tabIndex={0}
+      >
         {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
         <Fleet game={game} onShow={(island) => onShow([island])} />
-        <Regions regions={regions} />
+        <Regions regions={regions} says={[control, bill, machine]} />
       </div>
     </Modal>
   );
@@ -187,12 +197,19 @@ function Island({ report, onShow }: { report: IslandReport; onShow: () => void }
   );
 }
 
-function Regions({ regions }: { regions: readonly RegionReport[] }) {
+interface Held {
+  regions: readonly RegionReport[];
+  /** What to say about all of them. */
+  says: readonly (string | null)[];
+}
+
+function Regions({ regions, says }: Held) {
   return (
     <section aria-label={EMPIRE.regions}>
       <h3>{EMPIRE.regions}</h3>
+      {says.map((line) => line && <p key={line}>{line}</p>)}
       <ul class="regions">
-        {regions.map(({ region, name, counted, unrest, home, ours, bonus }) => (
+        {regions.map(({ region, name, counted, unrest, home, ours, bonus, office }) => (
           <li key={region} data-ours={ours}>
             <p>
               <strong>{name}</strong>
@@ -202,6 +219,7 @@ function Regions({ regions }: { regions: readonly RegionReport[] }) {
               {(ours ? EMPIRE.regionGives : EMPIRE.regionWould)(bonus.name)}. {bonus.about}
               {unrest > 0 && ` ${EMPIRE.regionUnrest(unrest)}`}
             </small>
+            {office && <small data-testid="office">{office}</small>}
           </li>
         ))}
       </ul>

@@ -87,7 +87,7 @@ describe("the other anchor", () => {
   /** The first place along the x axis where the current runs at this many times an anchor's limit. */
   const whereCurrentIs = (times: number) => {
     for (let x = 0; x < DISC.radius; x += 10) {
-      const c = currentAt({ x, y: 0 });
+      const c = currentAt({ slack: 1 }, { x, y: 0 });
       if (Math.hypot(c.x, c.y) > CURRENT.anchorLimit * times) return { x, y: 0 };
     }
     throw new Error("no such current");
@@ -229,7 +229,7 @@ describe("finding gadgets", () => {
     const start = structuredClone({ gear: game.ship.gear, locker: game.locker });
     const found: Gear[] = [];
     for (let i = 0; i < tries; i++) {
-      Object.assign(site, { stock: 1000, max: 1000, unease, shutUntil: null });
+      Object.assign(site, { stock: 50, max: 50, unease, shutUntil: null });
       Object.assign(game, { trades: [], locker: [...start.locker] });
       Object.assign(game.ship, { gear: [...start.gear], hold: noGoods() });
       Object.assign(game, { rng: { s: i * 7919 }, work: { site: site.id, progress: 0.999 } });
@@ -263,7 +263,7 @@ describe("finding gadgets", () => {
     if (!site) throw new Error("no sites");
     anchorAt(game, site);
     for (let i = 0; i < 300; i++) {
-      Object.assign(site, { stock: 1000, max: 1000, unease: deep, shutUntil: null });
+      Object.assign(site, { stock: 50, max: 50, unease: deep, shutUntil: null });
       Object.assign(game.ship, { hold: noGoods() });
       Object.assign(game, { trades: [], rng: { s: i * 7919 } });
       game.work = { site: site.id, progress: 0.999 };
@@ -281,7 +281,7 @@ describe("finding gadgets", () => {
       const before = game.ship.gear.length;
       for (let i = 0; i < 400; i++) {
         if (game.ship.gear.length + game.locker.length > before) break;
-        Object.assign(site, { stock: 1000, max: 1000, unease: deep, shutUntil: null });
+        Object.assign(site, { stock: 50, max: 50, unease: deep, shutUntil: null });
         Object.assign(game.ship, { hold: noGoods() });
         Object.assign(game, { trades: [], rng: { s: i * 7919 } });
         game.work = { site: site.id, progress: 0.999 };

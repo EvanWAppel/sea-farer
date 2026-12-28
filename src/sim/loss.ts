@@ -32,5 +32,7 @@ export function loseShip(game: Game): void {
   game.people = [];
   game.meeting = null;
   game.battle = null;
+  // Whatever had hold of the old ship has let go.
+  for (const hazard of game.world.hazards) hazard.held = null;
   game.region = regionAt(game.world, game.ship).id;
 }

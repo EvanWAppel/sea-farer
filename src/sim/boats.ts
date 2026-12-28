@@ -21,7 +21,7 @@ import { edgeOver, handlingIn, isFollowing, isGuarding, keepStation, withPlayer 
 import { callCaptains, callFleets, isOnErrand } from "./convoy";
 import { barToFit, mostHands } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
-import { sailorOf, steerFor } from "./pilot";
+import { LARGE, sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
 import { powerOf } from "./powers";
 import { landOf } from "./regions";
@@ -80,7 +80,7 @@ const AROUND = 1300;
 const STALE = 400;
 
 /**
- * The planet, with only the islands near a boat. Going through all of them for every boat on every
+ * The planet, with only the islands near a boat, and the large ones the pilot goes round. Going through all of them for every boat on every
  * tick is most of the work there is. Only a memory of what the planet already says: with it or
  * without it, everything happens the same.
  */
@@ -88,10 +88,11 @@ const surroundings = new WeakMap<Ship, { from: Island[]; at: Vec; near: World }>
 
 function around(world: World, ship: Ship): World {
   const known = surroundings.get(ship);
-  if (known?.from === world.islands && dist(known.at, ship) < STALE) return known.near;
+  const same = known?.from === world.islands && known.near.slack === world.slack;
+  if (known && same && dist(known.at, ship) < STALE) return known.near;
   const near = {
     ...world,
-    islands: world.islands.filter((i) => dist(i, ship) < i.reach + AROUND),
+    islands: world.islands.filter((i) => i.reach >= LARGE || dist(i, ship) < i.reach + AROUND),
   };
   surroundings.set(ship, { from: world.islands, at: { x: ship.x, y: ship.y }, near });
   return near;

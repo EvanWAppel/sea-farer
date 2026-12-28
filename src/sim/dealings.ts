@@ -2,6 +2,7 @@ import {
   DEALS,
   GIFT,
   OPINION,
+  POWER_IDS,
   type PowerId,
   REALM,
   type ReasonId,
@@ -17,6 +18,7 @@ import { holdingOn } from "./holdings";
 import { powerOf } from "./powers";
 import { ashoreOn } from "./raids";
 import { controlled, landOf } from "./regions";
+import { makePeace } from "./rivalry";
 import { int, next, pick, seedRng } from "./rng";
 import {
   type Demand,
@@ -53,8 +55,14 @@ export function please(game: Game, id: PowerId, by: number): void {
 /** The other way round. */
 export const offend = (game: Game, id: PowerId, by: number): void => please(game, id, -by);
 
+/** One of them thinks this much better of the player, and nobody else thinks anything of it. */
+export function sway(game: Game, id: PowerId, by: number): void {
+  const power = powerOf(game, id);
+  power.view = clamp(power.view + by);
+}
+
 /** All of them think less of the player, whoever their enemies are. */
-function dismay(game: Game, by: number): void {
+export function dismay(game: Game, by: number): void {
   for (const power of game.powers) power.view = clamp(power.view - by);
 }
 
@@ -74,7 +82,7 @@ const islandsOf = (game: Game, id: PowerId): Island[] =>
   game.domains.filter((d) => d.by === id).map((d) => landOf(game, d.island));
 
 /** Whether a power has nothing left, and so nobody to deal with. */
-const isGone = (game: Game, id: PowerId): boolean => !game.domains.some((d) => d.by === id);
+export const isGone = (game: Game, id: PowerId): boolean => !game.domains.some((d) => d.by === id);
 
 /** Everything a power could fight with, ashore and afloat. */
 export function mightOf(game: Game, id: PowerId): number {
@@ -199,6 +207,24 @@ export function goToWar(game: Game, id: PowerId, by: Side): GameEvent[] {
     dismay(game, OPINION.breach);
   const over: GameEvent[] = tribute ? [{ type: "tribute-over", power: id, paid: false }] : [];
   return [...over, settleOn(power, "war", by, game)];
+}
+
+/**
+ * Every war there is ends, the player's too, and everybody thinks this much better of the player. A
+ * pact is worth more than a truce, so those who have one keep it. Whatever they held against each other
+ * is let go, or the same wars would be back within days.
+ */
+export function callTruce(game: Game, by: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const [i, one] of game.powers.entries()) {
+    sway(game, one.id, by);
+    for (const id of POWER_IDS) if (id !== one.id) one.toward[id] = Math.max(0, one.toward[id]);
+    for (const other of game.powers.slice(i + 1))
+      if (one.wars.includes(other.id)) events.push(makePeace(one, other));
+    if (!isGone(game, one.id) && one.terms.kind !== "pact")
+      events.push(settleOn(one, "truce", "them", game));
+  }
+  return events;
 }
 
 export function gift(game: Game, to: PowerId, coin: number): GameEvent[] {

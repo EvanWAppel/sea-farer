@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
 import { officialRegion } from "../app/places";
@@ -9,21 +10,25 @@ import { EMPIRE } from "../content/empire-words";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
 import { VIEW, VIEW_WORDS } from "../content/view";
-import { windAt } from "../sim/fields";
-import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
+import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
+import { windOver } from "../sim/handling";
 import { inPort } from "../sim/port";
 import { offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
 import { BoatCard } from "./BoatCard";
 import { Offer } from "./captains/Offer";
+import { EdgeCard } from "./EdgeCard";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
+import { HubCard } from "./hub/HubCard";
+import { Says } from "./keys";
 import { Press } from "./Press";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
+import { useScrolls } from "./scrolls";
 import type { Settling } from "./settle";
 
 interface Props {
@@ -46,12 +51,16 @@ interface Props {
   onEmpire: () => void;
   onPowers: () => void;
   onCaptains: () => void;
+  /** Go down, or read what came of it. */
+  onHub: (what: "below" | "epilogue") => void;
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
   onSpeed: (speed: Speed) => void;
   /** Draw what has just been put aside as gone now, and not at the next look. */
   refresh: () => void;
+  /** Whatever the player is being taught, if anything. */
+  lesson: ComponentChildren;
 }
 
 /** Where the wind is coming from, in words. */
@@ -65,7 +74,7 @@ export function Hud(props: Props) {
   const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
-  const wind = windAt(game.world.wind, ship, secondsOf(game));
+  const wind = windOver(game, ship);
   const { noSail } = handlingOf(game);
   const degrees = (Math.abs(offWind(ship, wind)) * 180) / Math.PI;
   const windWords = wordsUpTo(degrees, noSail);
@@ -80,12 +89,21 @@ export function Hud(props: Props) {
         : HUD.sails[ship.sail];
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
+  const [low, side, here] = [
+    useScrolls<HTMLDivElement>(),
+    useScrolls<HTMLDivElement>(),
+    useScrolls<HTMLDivElement>(),
+  ];
   const envoy = session.point ? null : session.envoy;
   const offer = session.point ? null : session.offer;
   const idle = idlers(game).length;
   const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
   const bearingTo = (at: Vec) => bearing(Math.atan2(at.y - ship.y, at.x - ship.x));
+
+  const home = inPort(game) ? null : bearingTo(islandById(game.world, game.home));
+  const others = wanted.map((id) => bearingTo(islandById(game.world, id)));
+  const compass = HUD.compass(bearing(ship.heading), home, others);
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
@@ -94,7 +112,7 @@ export function Hud(props: Props) {
   };
 
   return (
-    <div class="hud" onClickCapture={ignore}>
+    <div class="hud" data-chart={chartOpen || undefined} onClickCapture={ignore}>
       <div class="top">
         <header>
           <div class="card">
@@ -124,7 +142,7 @@ export function Hud(props: Props) {
                 {s}×
               </button>
             ))}
-            <button type="button" onClick={props.onChart}>
+            <button type="button" onClick={props.onChart} data-spot="chart">
               {chartOpen ? HUD.closeMap : HUD.map}
             </button>
             <Press
@@ -147,11 +165,11 @@ export function Hud(props: Props) {
             <button type="button" onClick={props.onEmpire}>
               {EMPIRE.open}
             </button>
-            <button type="button" onClick={props.onPowers} ref={powers}>
+            <button type="button" onClick={props.onPowers} ref={powers} data-spot="powers">
               {asked && !session.envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
             </button>
             {knowsCaptains(game) && (
-              <button type="button" onClick={props.onCaptains} ref={captains}>
+              <button type="button" onClick={props.onCaptains} ref={captains} data-spot="captains">
                 {session.offers > 0 && !session.offer
                   ? CAPTAIN_WORDS.openOffer
                   : idle > 0
@@ -202,7 +220,11 @@ export function Hud(props: Props) {
             {/* The card has buttons, and would be read out whole each time it changed. */}
             {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
             {offer && <span class="unseen">{offer.title}.</span>}
-            {session.alarm && <p class="alarm">{session.alarm}</p>}
+            {session.alarm && (
+              <p class="alarm">
+                <Says text={session.alarm} />
+              </p>
+            )}
             {session.shown.map((n) => (
               <Said key={n.id} notice={n} onShow={props.onShow} />
             ))}
@@ -211,11 +233,12 @@ export function Hud(props: Props) {
       </div>
 
       <footer>
-        <div class="low">
+        {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
+        <div class="low" role="group" aria-label={HUD.low} ref={low}>
+          {props.lesson}
           {legend && <Legend captains={game.captains.length > 0} />}
           <div class="card helm">
-            <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
-              <title>Compass</title>
+            <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
               <circle r="46" class="dial" />
               <path
                 class="no-sail"
@@ -231,19 +254,15 @@ export function Hud(props: Props) {
               <g transform={`rotate(${bearing(ship.heading)})`} class="heading">
                 <path d="M0 -33 L8 14 L0 8 L-8 14 Z" />
               </g>
-              {!inPort(game) && (
-                <path
-                  class="to-home"
-                  d="M0 -48 L5 -39 L-5 -39 Z"
-                  transform={`rotate(${bearingTo(islandById(game.world, game.home))})`}
-                />
+              {home !== null && (
+                <path class="to-home" d="M0 -48 L5 -39 L-5 -39 Z" transform={`rotate(${home})`} />
               )}
-              {wanted.map((id) => (
+              {others.map((to) => (
                 <path
-                  key={id}
+                  key={to}
                   class="to-trade"
-                  d="M0 -48 L5 -39 L-5 -39 Z"
-                  transform={`rotate(${bearingTo(islandById(game.world, id))})`}
+                  d="M0 -49 L4.5 -43 L0 -37 L-4.5 -43 Z"
+                  transform={`rotate(${to})`}
                 />
               ))}
             </svg>
@@ -263,11 +282,17 @@ export function Hud(props: Props) {
             </dl>
           </div>
         </div>
-        <div class="here">
-          <BoatCard session={session} order={props.onOrder} />
-          <Harbour session={session} onPort={props.onPort} onClaim={props.onClaim} />
+        {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
+        <div class="side" role="group" aria-label={HUD.side} ref={side}>
+          {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
+          <div class="here" role="group" aria-label={HUD.here} ref={here}>
+            <BoatCard session={session} order={props.onOrder} />
+            <EdgeCard session={session} order={props.onOrder} />
+            <HubCard session={session} onOpen={props.onHub} />
+            <Harbour session={session} onPort={props.onPort} onClaim={props.onClaim} />
+          </div>
+          <ShipCard session={session} />
         </div>
-        <ShipCard session={session} />
       </footer>
     </div>
   );

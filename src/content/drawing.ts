@@ -77,6 +77,7 @@ export const SETTLEMENT = {
     workshop: [0.7, 1.05],
     hall: [-0.5, 2.5],
     fort: [-3.7, 1.0],
+    office: [1.7, 2.4],
   },
 } as const;
 

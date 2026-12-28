@@ -2,10 +2,12 @@ import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
 import type { ThemeId } from "../content/themes";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { type Landmark, nameLandmarks, placeLandmarks } from "./landmarks";
 import { makePorts, type Port } from "./market";
 import { nicksFor, themesFor } from "./places";
+import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
-import { makeSites, oldSites, type Site } from "./sites";
+import { enrich, makeSites, oldSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
@@ -47,6 +49,11 @@ export interface World {
   ports: Port[];
   home: number;
   wind: WindPattern;
+  /** Share of the current that is left. All of it, until somebody has a word with the machine. */
+  slack: number;
+  landmarks: Landmark[];
+  hazards: Hazard[];
+  relics: Relic[];
 }
 
 const CENTRE: Vec = { x: 0, y: 0 };
@@ -88,7 +95,7 @@ export function atCoast(island: Island, at: Vec): boolean {
   return dist(at, island) - coastRadius(island, angle) <= LANDING;
 }
 
-function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
+export function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = int(rng, 0, i);
@@ -190,11 +197,21 @@ export function generateWorld(seed: string): World {
   };
   const land = { regions, islands, home: home.id };
   // Ports were always drawn after the sites, from the same generator. The sites of older planets
-  // are still drawn here and thrown away, so that every seed's ports stay where they were.
-  oldSites(rng, land);
+  // are still drawn here, so that every seed's ports stay where they were.
+  const before = oldSites(rng, land);
   const ports = makePorts(rng, land);
   const rings = regions.map((r) => r.ring);
   const themes = themesFor(seed, rings);
+  regions.forEach((region, i) => {
+    region.theme = themes[i] as ThemeId | null;
+  });
+  // Landmarks reshape the islands they are on, and a continent moves its neighbours. They make room
+  // among those older sites, which are then thrown away, so that every seed's land is where it was.
+  // The sites there are now come after, spaced along the coasts as they end up, and hazards after those.
+  const landmarks = placeLandmarks(seedRng(`landmarks:${seed}`), { ...land, sites: before, ports });
+  const sites = makeSites(seed, land);
+  const odd = { landmarks, ...makeWaters(seed, { ...land, sites, ports }) };
+  // Landmarks rename their islands too, so the crew's names come last, and keep clear of those names.
   const nicks = nicksFor(
     seed,
     rings,
@@ -202,10 +219,36 @@ export function generateWorld(seed: string): World {
     [...regions, ...islands].map((place) => place.name),
   );
   regions.forEach((region, i) => {
-    Object.assign(region, { theme: themes[i], nick: nicks.regions[i] });
+    region.nick = nicks.regions[i] as string;
   });
   islands.forEach((island, i) => {
     island.nick = nicks.islands[i] as string;
   });
-  return { ...land, wind, sites: makeSites(seed, land), ports };
+  const world = { ...land, wind, sites, ports, slack: 1, ...odd };
+  enrich(seedRng(`riches:${seed}`), world);
+  return world;
+}
+
+/**
+ * What makes one part of the sea unlike another. Drawn from seeds of their own, so that adding to
+ * them moves nothing else on any planet, and so that a planet from an old save can be given them.
+ * On one of those somebody lives already: `held` are the islands that are taken, and no land moves.
+ */
+export function makeOddities(
+  seed: string,
+  land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
+  held?: ReadonlySet<number>,
+): Pick<World, "landmarks" | "hazards" | "relics"> {
+  const rng = seedRng(`landmarks:${seed}`);
+  const landmarks = held ? nameLandmarks(rng, land, held) : placeLandmarks(rng, land);
+  return { landmarks, ...makeWaters(seed, land) };
+}
+
+/** What is in the water: hazards, each beside a site at sea if it can be, and relics clear of both. */
+function makeWaters(
+  seed: string,
+  land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
+): Pick<World, "hazards" | "relics"> {
+  const hazards = makeHazards(seedRng(`hazards:${seed}`), land);
+  return { hazards, relics: makeRelics(seedRng(`relics:${seed}`), { ...land, hazards }) };
 }

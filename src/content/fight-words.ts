@@ -188,6 +188,7 @@ export const BATTLE = {
     ["5 / 6", "Mend the sails, or the hull"],
     ["7", "Run for it"],
     ["Space", "End the turn"],
+    ["L", "Put away what you have just been told"],
     ["Esc", "Never mind, or this menu"],
   ],
 
@@ -225,6 +226,8 @@ export const BATTLE = {
     "they-fled":
       "They've gone over the edge of the map. Nobody's gone after to see. Venn-Hask did, once.",
     "they-sank": "They've gone down. What they didn't need is floating.",
+    /** Won by work on the machine: see hub-words.ts for the rest of what is said there. */
+    tended: "It is done. The machine has stopped, and so has everything that worked for it.",
   },
   /** What was got out of the water after they sank. */
   salvaged: (goods: string) =>
@@ -239,6 +242,7 @@ export const BATTLE = {
     fled: "Back to sea",
     "they-fled": "Back to sea",
     "they-sank": "Back to sea",
+    tended: "See what it wants",
   },
 } as const;
 
@@ -330,6 +334,8 @@ export const FOUGHT = {
   braced: {
     you: () => "Everybody hangs the hell on.",
     them: (who: string) => `The crew of the ${who} gets down behind the rail.`,
+    /** With nobody aboard. */
+    built: (who: string) => `The ${who} folds itself up.`,
   },
   mended: {
     rig: {

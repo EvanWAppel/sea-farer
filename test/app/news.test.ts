@@ -79,6 +79,7 @@ describe("news of the islands", () => {
         nicks,
       ],
       [[1, 2].map((region) => ({ type: "region-lost", region })), regions, waters],
+      [[1, 2].map((region) => ({ type: "office-shut", region, why: "coin" })), regions, waters],
     ];
     /** The log: something is over, and the crew has a word for where. */
     const log: Case[] = [
@@ -89,6 +90,7 @@ describe("news of the islands", () => {
       [both((island) => ({ type: "made-at", island, recipe: "planks" })), nicks, names],
       [both((island) => ({ type: "raid", island, held: true, hands: 1, lost: {} })), nicks, names],
       [[1, 2].map((region) => ({ type: "region-won", region })), waters, regions],
+      [[1, 2].map((region) => ({ type: "office-open", region })), waters, regions],
     ];
     return { game, warnings, log };
   }

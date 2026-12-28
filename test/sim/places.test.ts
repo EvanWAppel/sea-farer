@@ -17,7 +17,11 @@ function planet(seed: string): World {
   return world;
 }
 
-/** Everything about a planet that was there before version 8, boiled down to one number. */
+/**
+ * What was on a planet before version 10 and has stayed put since, boiled down to one number. The
+ * islands' names, places and coasts aren't in it: landmarks rename and reshape some, and a continent
+ * moves its neighbours (`landmarks.test.ts` and `market.test.ts` look after those).
+ */
 const landmarks = (w: World) =>
   seedRng(
     JSON.stringify([
@@ -25,7 +29,7 @@ const landmarks = (w: World) =>
       w.wind.heading,
       w.wind.phases,
       w.regions.map((r) => [r.id, r.ring, r.name, r.x, r.y]),
-      w.islands.map((i) => [i.id, i.region, i.name, i.x, i.y, i.reach, i.coast]),
+      w.islands.map((i) => [i.id, i.region]),
       w.ports.map((p) => [
         p.island,
         p.makes,
@@ -40,11 +44,11 @@ describe("a planet from before themes", () => {
   // Taken from the generator as it was at version 7. If one of these moves, so has every planet
   // anybody is playing on: its land, its official names, its ports or its wind.
   it.each([
-    ["brim", 2755401535],
-    ["test", 1746843859],
-    ["rich", 2999866757],
-    ["seed-7", 205276782],
-    ["", 137293677],
+    ["brim", 1812616915],
+    ["test", 1918262571],
+    ["rich", 1729021610],
+    ["seed-7", 3727420399],
+    ["", 357146294],
   ])("is where it was: %j", (seed, was) => {
     expect(landmarks(generateWorld(seed))).toBe(was);
   });

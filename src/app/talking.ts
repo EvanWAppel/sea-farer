@@ -2,6 +2,7 @@ import { MEETING_WORDS } from "../content/boats";
 import { AT_SEA } from "../content/captain-words";
 import { SENT_WORDS } from "../content/empire-words";
 import { GOODS } from "../content/goods";
+import { AT_WORKS } from "../content/hub-words";
 import { ATTACK } from "../content/power-words";
 import { NEWS } from "../content/powers";
 import { boatInReach } from "../sim/boats";
@@ -94,6 +95,8 @@ export function sentLine(game: Game, { boat, ships, first }: Joined): string | n
   const kind = ships.find((s) => s.boat)?.boat?.kind;
   // If they have won already, the boat has gone home, and whose it was is told with what came of it.
   const flag = game.boats.find((b) => b.id === boat)?.flag;
+  if (kind === "warden") return AT_WORKS.met;
+  if (flag && game.hub.fight === "rivals") return AT_WORKS.rivals(shortOf(flag));
   if (kind === "patrol") return flag && first === "them" ? ATTACK.patrol(shortOf(flag)) : null;
   if (kind !== "raider" && kind !== "militia") return null;
   if (!flag) return SENT_WORDS[kind];

@@ -1,13 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { settled } from "../../src/bot/powers";
 import { DISC } from "../../src/content/tuning";
 import { toScreen, viewFor } from "../../src/render/camera";
 import { onDisc } from "../../src/render/cells";
 import { drawChart, prepareChart } from "../../src/render/chart";
+import { setLook, USUAL_LOOK } from "../../src/render/ink";
+import { snapped } from "../../src/render/layer";
 import { type Game, newGame } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
+import { emptyIslands } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { bareGame, hold, islandsIn } from "../helpers/upkeep";
 
@@ -44,6 +48,8 @@ describe("the chart", () => {
     const site = game.world.sites.find((s) => s.region === 9 && s.island !== null);
     if (!site) throw new Error("no site");
     Object.assign(game.ship, { x: site.x + 400, y: site.y });
+    // Those are hinted at, which has tests of its own.
+    game.world.landmarks = [];
     return game;
   };
 
@@ -126,7 +132,7 @@ describe("the chart", () => {
     const { game, holding } = holder();
     const circles = (point?: number[]) =>
       drawing(game, 0.62, 0, point).filter((l) => l.startsWith("arc("));
-    const camera = viewFor(game.ship, 0.62, 0, 1280, 800);
+    const camera = snapped(viewFor(game.ship, 0.62, 0, 1280, 800), 1);
     const at = toScreen(camera, islandById(game.world, holding.island));
     const rings = (point?: number[]) =>
       circles(point).filter((l) => l.startsWith(`arc(${at.x},${at.y},`)).length;
@@ -284,5 +290,63 @@ describe("the part of a line on the disc", () => {
         { x: 1.5 * R, y: 0 },
       ]),
     ).toBeNull();
+  });
+});
+
+describe("the pictures the chart keeps of what stands still", () => {
+  beforeAll(() => {
+    vi.stubGlobal("Path2D", FakePath);
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        #ctx = fakeCanvas().ctx;
+        getContext = () => this.#ctx;
+      },
+    );
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    setLook(USUAL_LOOK);
+  });
+
+  /** How many of the four are used, on the whole chart, once nothing has changed for a while, and then after this. */
+  function kept(change: (game: Game) => void): number[] {
+    const game = settled("pictures", 40);
+    const art = prepareChart(game.world);
+    const pictures = () => {
+      const { ctx, log } = fakeCanvas();
+      const camera = viewFor(game.ship, 0.62, 1, 1280, 800);
+      drawChart(ctx, art, { camera, ship: game.ship, wake: [], boats: [], game, dpr: 1 });
+      return log.filter((l) => l.startsWith("drawImage(")).length;
+    };
+    pictures();
+    pictures();
+    const before = pictures();
+    change(game);
+    return [before, pictures()];
+  }
+
+  it("are all used while nothing changes, however time goes by", () => {
+    expect(kept((game) => Object.assign(game, { tick: game.tick + 30 }))).toEqual([4, 4]);
+  });
+
+  it("are all painted again once an island is seen, or the colours change", () => {
+    const see = (game: Game) => {
+      const island = game.world.islands.find((i) => !i.seen);
+      if (island) island.seen = true;
+    };
+    expect(kept(see)).toEqual([4, 0]);
+    expect(kept(() => setLook({ palette: "clear" }))).toEqual([4, 0]);
+  });
+
+  it.each<[string, (game: Game) => void]>([
+    ["an island is taken", (game) => hold(game, emptyIslands(game)[0]?.id ?? 0)],
+    ["the ship is in another region", (game) => Object.assign(game, { region: game.region + 1 })],
+    [
+      "somebody is waiting for goods",
+      (game) => game.trades.push({ id: "passenger", until: null, to: 5 }),
+    ],
+  ])("have the names painted again when %s", (_, change) => {
+    expect(kept(change)).toEqual([4, 3]);
   });
 });

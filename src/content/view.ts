@@ -32,5 +32,5 @@ export const VIEW = {
 export const VIEW_WORDS = {
   zoomOut: { on: "−", label: "Zoom out" },
   zoomIn: { on: "+", label: "Zoom in" },
-  toShip: { on: "To the ship", label: "Back to the ship" },
+  toShip: { on: "Ship", label: "Back to the ship" },
 } as const;

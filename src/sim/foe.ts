@@ -10,6 +10,7 @@ import {
   enemyOf,
   facesOut,
   fighterAt,
+  isBuilt,
   isHooked,
   mendedBy,
   movesFor,
@@ -41,6 +42,7 @@ import {
 } from "./hex";
 import type { Aim, Battle, BattleAct, Game, Weapon } from "./state";
 import { strengthOf } from "./strength";
+import { awayFrom, canTend } from "./works";
 
 /**
  * What the computer does with a ship. It weighs every place it can reach and everything it could do
@@ -74,7 +76,8 @@ export function chooseAct(game: Game, who: number): BattleAct {
     .map((i) => leftOf(game, i, false));
   const outlook = outlookFor(game, us, friends, foes);
   const wayOut = (pose: Pose) => facesOut(pose) && !isHooked(game, fighter.side, pose.at);
-  const toGo = coursesTo(battle, running ? wayOut : (pose) => isInPlace(battle, us, foes, pose));
+  const inPlace = placeFor(battle, us, foes);
+  const toGo = coursesTo(battle, running ? wayOut : inPlace);
   const eager = FOE.far * (1 + battle.round * FOE.restless);
   let best: { place: Place; act: BattleAct } | null = null;
   let bestScore = Number.NEGATIVE_INFINITY;
@@ -104,14 +107,28 @@ function isRunning(game: Game, who: number): boolean {
   const { side, boat } = fighterAt(battle, who);
   const strength = (of: number[]) =>
     of.reduce((sum, i) => {
-      const { ship, effects } = partyOf(game, fighterAt(battle, i));
-      return sum + strengthOf(ship, effects);
+      const fighter = fighterAt(battle, i);
+      const { ship, effects } = partyOf(game, fighter);
+      return sum + (isBuilt(game, fighter) ? strengthOf(ship) : strengthOf(ship, effects));
     }, 0);
   const kind = game.boats.find((b) => b.id === boat)?.kind ?? "pirate";
+  if (kind === "warden") return false;
   if (side === "them" && fighterAt(battle, 1).out !== null) return true;
   return (
     strength(stillIn(battle, side)) < FOE.runs[kind] * strength(stillIn(battle, enemyOf(side)))
   );
+}
+
+/** The poses a ship makes for: where it fights best from, unless there is a machine to see to. */
+function placeFor(battle: Battle, us: Left, foes: readonly Left[]): (pose: Pose) => boolean {
+  const { works } = battle;
+  if (!works) return (pose) => isInPlace(battle, us, foes, pose);
+  if (!us.built) return ({ at }) => awayFrom(works, at) === 0;
+  // A warden keeps by the machine, with its side to whoever is nearest to it.
+  const near = foes
+    .map(({ i }) => fighterAt(battle, i).at)
+    .reduce((a, b) => (hexDistance(works.at, b) < hexDistance(works.at, a) ? b : a));
+  return ({ at, facing }) => awayFrom(works, at) <= FOE.leash && isAbeam(at, facing, near);
 }
 
 /** Whether a ship here is where it fights best from: side on for guns, near enough to board for hands. */
@@ -129,11 +146,14 @@ function actsAt(battle: Battle, us: Left, foes: readonly Left[], place: Pose): B
   const acts: BattleAct[] = [{ do: "end" }, { do: "brace" }];
   for (const part of ["rig", "hull"] as const)
     if (mendedBy(us, part) > 0) acts.push({ do: "mend", part });
-  for (const { i: at } of foes) {
+  const { side } = fighterAt(battle, us.i);
+  if (battle.works && canTend(battle.works, { side, at: place.at })) acts.push({ do: "tend" });
+  for (const { i: at, built } of foes) {
     const target = fighterAt(battle, at).at;
-    if (canBoard(battle, us.ship, place.at, target)) acts.push({ do: "board", at });
+    if (!built && !us.built && canBoard(battle, us.ship, place.at, target))
+      acts.push({ do: "board", at });
     for (const { by, aim } of SHOTS)
-      if (bearing(battle, us.ship, by, place, target, false))
+      if (!(built && aim === "crew") && bearing(battle, us.ship, by, place, target, false))
         acts.push({ do: "fire", at, aim, ...(by === "muskets" ? {} : { by }) });
   }
   return acts;
@@ -164,6 +184,8 @@ interface Left extends Party, Build {
   stops: number;
   /** Whether it is an enemy that would rather be elsewhere. */
   runs: boolean;
+  /** Whether nobody is aboard: it can't be boarded, and doesn't board. */
+  built: boolean;
   /** Whether its side has lost once it is: true of the player's own ship, as the player's side knows. */
   leads: boolean;
 }
@@ -182,6 +204,7 @@ function leftOf(game: Game, i: number, runs: boolean): Left {
     rig,
     stops,
     runs,
+    built: isBuilt(game, fighter),
     leads: fighter.boat === null,
   };
 }
@@ -218,8 +241,9 @@ function byGun(us: Left, them: Left): number {
   return (them.arms * Math.max(guns, chaser) * (us.hands / us.ship.hands)) / them.hull;
 }
 
-/** How fast one ship is beating another, going whichever way is quicker. */
-const pace = (us: Left, them: Left): number => Math.max(byHand(us, them), byGun(us, them));
+/** How fast one ship is beating another, going whichever way is quicker. Muskets are no use on a warden. */
+const pace = (us: Left, them: Left): number =>
+  Math.max(byHand(us, them), byGun(us, them), them.built ? FOE.hopeless : 0);
 
 /** How well a ship can keep doing it, by its size and its sails. */
 function bearingUp({ tough, rig, runs }: Left): number {
@@ -267,6 +291,25 @@ function chance(ours: readonly Left[], theirs: readonly Left[]): number {
   return 1 / (1 + Math.sqrt(costOf(them, us) / costOf(us, them)));
 }
 
+/**
+ * The same, where there is a machine to see to: the player's side can win by the work as well, if it
+ * lasts for as many rounds as there are left of it.
+ */
+function chanceBelow(ours: readonly Left[], theirs: readonly Left[], left: number): number {
+  if (ours.some((s) => s.leads && isDone(s))) return 0;
+  if (left <= 0) return 1;
+  const us = ours.filter((s) => !isDone(s));
+  const them = theirs.filter((s) => !isDone(s));
+  if (us.length === 0) return 0;
+  if (them.length === 0) return 1;
+  const lasts = us.reduce(
+    (sum, one) => sum + bearingUp(one) / them.reduce((all, foe) => all + pace(foe, one), 0),
+    0,
+  );
+  const work = 1 / (1 + (left / us.length / lasts) ** 2);
+  return 1 - (1 - chance(us, them)) * (1 - work);
+}
+
 /** How likely its side is to win if this ship acts from a given place, and then each enemy does its worst. */
 function outlookFor(
   game: Game,
@@ -276,6 +319,13 @@ function outlookFor(
 ): (place: Pose, act: BattleAct) => number {
   const battle = battleOf(game);
   const fighter = fighterAt(battle, mine.i);
+  const { works } = battle;
+  const left = works ? works.needs - works.done : 0;
+  const odds = (ours: readonly Left[], theirs: readonly Left[], done: number): number => {
+    if (!works) return chance(ours, theirs);
+    if (fighter.side === "you") return chanceBelow(ours, theirs, left - done);
+    return 1 - chanceBelow(theirs, ours, left);
+  };
   const foes = enemies.map((foe) => {
     const threat = threatOf(game, foe);
     // One that could go for any of several ships won't always go for this one.
@@ -284,7 +334,13 @@ function outlookFor(
   });
 
   /** The outlook once every enemy has replied. */
-  const afterReplies = (at: Hex, braced: boolean, ours: Left, theirs: typeof foes): number => {
+  const afterReplies = (
+    at: Hex,
+    braced: boolean,
+    ours: Left,
+    theirs: typeof foes,
+    done = 0,
+  ): number => {
     let us = ours;
     let safe = 1;
     for (const foe of theirs) {
@@ -332,8 +388,8 @@ function outlookFor(
     const away = loose ? FOE.away : 1;
     // Taken, it is no more use to the others, who go on without it.
     const goesOn = safe < 1 && friends.length > 0 && !us.leads;
-    const without = goesOn ? (1 - safe) * chance(friends, theirs) : 0;
-    return away * (safe * chance([us, ...friends], theirs) + without);
+    const without = goesOn ? (1 - safe) * odds(friends, theirs, done) : 0;
+    return away * (safe * odds([us, ...friends], theirs, done) + without);
   };
 
   const swap = (at: number, change: Partial<Left>) =>
@@ -345,7 +401,10 @@ function outlookFor(
       const mended = { ...mine, [act.part]: mine[act.part] + mendedBy(mine, act.part) };
       return afterReplies(place.at, false, mended, foes);
     }
-    if (!target) return afterReplies(place.at, act.do === "brace" || fighter.braced, mine, foes);
+    if (!target) {
+      const braced = act.do === "brace" || fighter.braced;
+      return afterReplies(place.at, braced, mine, foes, act.do === "tend" ? 1 : 0);
+    }
     if (act.do === "board") {
       const { braced } = fighterAt(battle, target.i);
       const won = railOdds(mine.ship, target.ship, braced, target.effects);
@@ -362,13 +421,13 @@ function outlookFor(
     if (act.do !== "fire") throw new Error(`${act.do} has no target`);
     const { aim, by = "muskets" } = act;
     const at = fighterAt(battle, target.i);
-    const odds = oddsBetween(battle, mine, target, at, aim, place, by) as ShotOdds;
+    const shot = oddsBetween(battle, mine, target, at, aim, place, by) as ShotOdds;
     const change =
       aim === "crew"
-        ? { hands: target.hands - odds.expect }
+        ? { hands: target.hands - shot.expect }
         : aim === "rig"
-          ? { rig: target.rig - odds.expect }
-          : afterHits(target, by, odds.shots * odds.chance);
+          ? { rig: target.rig - shot.expect }
+          : afterHits(target, by, shot.shots * shot.chance);
     return afterReplies(place.at, false, mine, swap(target.i, change));
   };
 }
@@ -398,7 +457,7 @@ const isThreat = ({ alongside, muskets, guns, chaser }: Threat): boolean =>
   alongside || muskets + guns + chaser > 0;
 
 /** What an enemy could do on its next turn to a ship left in a given hex. */
-function threatOf(game: Game, { i, ship }: Left): (at: Hex) => Threat {
+function threatOf(game: Game, { i, ship, built }: Left): (at: Hex) => Threat {
   const battle = battleOf(game);
   const fighter = fighterAt(battle, i);
   const most = movesFor(game, fighter);
@@ -419,7 +478,7 @@ function threatOf(game: Game, { i, ship }: Left): (at: Hex) => Threat {
       const from = there[0] as Pose;
       const d = hexDistance(from.at, at);
       if (d === 0 || d > range) continue;
-      if (canBoard(battle, ship, from.at, at)) threat.alongside = true;
+      if (!built && canBoard(battle, ship, from.at, at)) threat.alongside = true;
       const abeam = there.find((p) => isAbeam(p.at, p.facing, at));
       for (const by of armed) {
         const pose =
@@ -452,11 +511,13 @@ const ASTERN: readonly number[] = POSES.reduce<number[]>((all, { at, facing }) =
 /** How much movement it takes to get from any pose to one that will do, worked out backward. */
 function coursesTo(battle: Battle, willDo: (pose: Pose) => boolean): (pose: Pose) => number {
   const costs: number[] = new Array(WIDE * WIDE * 6).fill(Number.POSITIVE_INFINITY);
-  const land = new Set(battle.land.map(placeOf));
+  // Ships that have struck stay where they are. Everybody else will have moved by the time it matters.
+  const hulks = battle.fighters.filter((f) => f.out === "struck").map((f) => f.at);
+  const inTheWay = new Set([...battle.land, ...hulks].map(placeOf));
   const sailing = FACINGS.map((facing) => aheadCost(battle, facing) ?? FOE.oars);
   const byCost: number[][] = [];
   const reach = (pose: number, cost: number) => {
-    if (cost >= (costs[pose] as number) || land.has(Math.floor(pose / 6))) return;
+    if (cost >= (costs[pose] as number) || inTheWay.has(Math.floor(pose / 6))) return;
     costs[pose] = cost;
     byCost[cost] ??= [];
     byCost[cost]?.push(pose);

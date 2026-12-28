@@ -60,6 +60,7 @@ describe("a new game", () => {
 describe("the rim", () => {
   it("can be reached from home, and takes the ship", () => {
     const g = newGame("over-the-edge");
+    g.nextEvent = 1e6;
     step(g, [{ type: "sail", set: 2 }]);
     let lost = false;
     let steps = 0;
@@ -176,9 +177,11 @@ describe("a game saved by M1", () => {
     const game = parseSave(old);
     expect(game.tick).toBe(before.tick);
     expect(game.ship).toMatchObject({ x: before.ship.x * 1.4, heading: before.ship.heading });
-    expect(game.world.islands.map((i) => i.name)).toEqual(
-      before.world.islands.map((i: { name: string }) => i.name),
-    );
+    // Landmarks have names of their own.
+    const marks = new Set(game.world.landmarks.map((l) => l.island));
+    const names = (islands: { id: number; name: string }[]) =>
+      islands.filter((i) => !marks.has(i.id)).map((i) => i.name);
+    expect(names(game.world.islands)).toEqual(names(before.world.islands));
     // Everything on it, by the same amount: the disc is the same planet, 1.4 times bigger.
     const bigger = (n: number) => n * 1.4;
     type Old = { x: number; y: number; reach: number; coast: number[] };

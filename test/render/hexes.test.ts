@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { arcs, coastPath, namesOver, outlineOf, shotLines, wordSpot } from "../../src/render/hexes";
+import {
+  arcs,
+  arrowPath,
+  coastPath,
+  namesOver,
+  outlineOf,
+  ringOf,
+  shotLines,
+  wordSpot,
+} from "../../src/render/hexes";
 import { ahead, FACINGS, type Facing, hexesWithin, hexPoint } from "../../src/sim/hex";
 
 const at = { q: 0, r: 0 };
@@ -106,6 +115,30 @@ describe("drawing hexes", () => {
       if (hit) expect(far).toBeCloseTo(5);
       else expect(far).toBeGreaterThan(5.8);
       expect(Math.hypot(from.x - gun.x, from.y - gun.y)).toBeLessThan(0.3);
+    }
+  });
+});
+
+describe("the machine", () => {
+  it("draws a ring in as many pieces as asked, with gaps between them", () => {
+    const pieces = ringOf(1, 4, 0.5);
+    expect(pieces).toHaveLength(4);
+    const ends = pieces.map((d) => d.match(/-?\d+\.\d{3}/g)?.map(Number) ?? []);
+    for (const [x = 0, y = 0, x2 = 0, y2 = 0] of ends) {
+      expect(Math.hypot(x, y)).toBeCloseTo(1, 2);
+      expect(Math.hypot(x2 - x, y2 - y)).toBeCloseTo(2 * Math.sin(Math.PI / 8), 2);
+    }
+    // Clockwise from the top, so that the first piece done is where anybody would look for it.
+    const [x = 0, y = 0] = ends[0] ?? [];
+    expect(x).toBeGreaterThan(0);
+    expect(y).toBeLessThan(0);
+  });
+
+  it("points an arrow at the hex somebody is moved to", () => {
+    for (const facing of FACINGS) {
+      const to = ahead(at, facing);
+      const { x, y } = hexPoint(to);
+      expect(arrowPath(at, to)).toContain(`L${x.toFixed(3)} ${y.toFixed(3)}`);
     }
   });
 });

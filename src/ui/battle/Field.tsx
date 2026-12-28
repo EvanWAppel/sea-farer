@@ -2,6 +2,7 @@ import { isCompany, isHeld, stillAt } from "../../app/company";
 import { flashOf } from "../../app/log";
 import { nameOfHex, type Place, type Plan, weaponsOf } from "../../app/orders";
 import type { Scene, Shown } from "../../app/replay";
+import { worksIn } from "../../app/works";
 import { FIELD, WEAPONS } from "../../content/battle";
 import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
@@ -19,6 +20,8 @@ import type { Reach } from "../../sim/battle";
 import { gunsServed } from "../../sim/guns";
 import { type Hex, hexesWithin, hexPoint, sameHex } from "../../sim/hex";
 import type { Side, Weapon } from "../../sim/state";
+import { isWorks } from "../../sim/works";
+import { Machine, Pushes } from "./Machine";
 import { Vessel } from "./Vessel";
 
 interface Props {
@@ -94,7 +97,9 @@ export function Field(props: Props) {
         marked,
       )
     : new Set();
-  const { land } = scene;
+  // The machine is no land, though nobody can sail over it.
+  const land = scene.land.filter((h) => !isWorks(scene, h));
+  const works = worksIn(scene, plan ? { who, at: plan.way.at } : undefined);
   const windTo = scene.wind.to;
   const from = plan?.way ?? you;
   const manned = weaponsOf(you).filter((by) => by === "muskets" || gunsServed(you, by) > 0);
@@ -121,6 +126,7 @@ export function Field(props: Props) {
       </g>
       <path class="land coast" d={coast} />
       <path class="edge" d={EDGE} />
+      {scene.works && works && <Machine at={scene.works.at} works={works} />}
       {live && <path class="reach" d={outlinePath(places.map((p) => p.at))} />}
       {places.map((place) => (
         <Spot
@@ -139,7 +145,6 @@ export function Field(props: Props) {
               key={boat ?? "you"}
               class="under"
               data-side={side}
-              data-company={company || undefined}
               d={UNDER}
               style={{ transform: glideTo(at) }}
             />
@@ -179,6 +184,7 @@ export function Field(props: Props) {
             onClick={() => onAim(i)}
           />
         ))}
+      {works && !done && <Pushes works={works} />}
       {plan && plan.way.path.length > 0 && (
         <Vessel ship={you} at={plan.way.at} facing={plan.way.facing} windTo={windTo} ghost />
       )}
@@ -209,14 +215,23 @@ function Mark({ at, what }: { at: Hex; what: "turn" | "aimed" }) {
 function Name({ scene, who, over }: { scene: Scene; who: number; over: boolean }) {
   const { at, out, side, name } = scene.fighters[who] as Shown;
   const state = out ?? (isHeld(scene, who) ? "hooked" : null);
-  const [first, second] = over ? [-0.95, -0.66] : [0.75, 1.04];
+  /** Where a line starts, and how many lines of its own size further down it is. */
+  const [first, second] = over
+    ? [
+        { y: -0.66, dy: "-0.9em" },
+        { y: -0.66, dy: "0" },
+      ]
+    : [
+        { y: 0.45, dy: "0.94em" },
+        { y: 0.45, dy: "1.85em" },
+      ];
   return (
     <g class="name" data-name={who} data-out={out} style={{ transform: glideTo(at) }}>
-      <text class="label" data-side={side} y={over && !state ? second : first}>
+      <text class="label" data-side={side} {...(over && !state ? second : first)}>
         {name ?? BATTLE.you}
       </text>
       {state && (
-        <text class="label state" data-side={side} y={second}>
+        <text class="label state" data-side={side} {...second}>
           {TOGETHER.states[state]}
         </text>
       )}
@@ -277,7 +292,7 @@ function ArcNames({ from, weapons }: ArcsProps) {
 
 function Label({ at, side, text }: { at: Hex; side: Side; text: string }) {
   return (
-    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.75">
+    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.45" dy="0.94em">
       {text}
     </text>
   );

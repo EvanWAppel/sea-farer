@@ -659,7 +659,7 @@ describe("a captain on the way, saved and loaded", () => {
     // The land has to be a real planet's to be saved, so put everything on one.
     const ids = islandsOut(real, "inner").slice(0, 2);
     for (const id of ids) hold(real, id, { garrison: 2 });
-    Object.assign(real, { coin: 300, tick: ticksIn(20) });
+    Object.assign(real, { coin: 300, tick: ticksIn(20), nextEvent: ticksIn(22) });
     real.stores.provisions = 80;
     const [from, to] = [real.home, ids[0] as number];
     commission(real, from, { order: { kind: "supply", from, to } });

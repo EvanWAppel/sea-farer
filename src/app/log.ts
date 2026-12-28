@@ -1,4 +1,5 @@
 import { FLASH, FOUGHT } from "../content/fight-words";
+import { WORKS_WORDS } from "../content/hub-words";
 import type { BattleNote, Side } from "../sim/state";
 import { isCompany, toldTogether } from "./company";
 import { type Scene, type SceneNote, sideOf } from "./replay";
@@ -48,6 +49,7 @@ function sentence(scene: Scene, note: BattleNote, side: Side, who: string, run: 
       return you ? FOUGHT.felled.you(lost) : FOUGHT.felled.them(who, lost);
     }
     case "braced":
+      if (scene.fighters[note.who]?.look === "warden") return FOUGHT.braced.built(who);
       return you ? FOUGHT.braced.you() : FOUGHT.braced.them(who);
     case "mended": {
       const words = FOUGHT.mended[note.part];
@@ -63,8 +65,18 @@ function sentence(scene: Scene, note: BattleNote, side: Side, who: string, run: 
       return you ? FOUGHT.sank.you() : FOUGHT.sank.them(who);
     case "fled":
       return you ? FOUGHT.fled.you() : FOUGHT.fled.them(who);
+    case "tended": {
+      const { done, needs } = note;
+      return you ? WORKS_WORDS.tended.you(done, needs) : WORKS_WORDS.tended.them(who, done, needs);
+    }
+    case "pushed":
+      if (isCompany(scene)) return WORKS_WORDS.cleared;
+      return you ? WORKS_WORDS.pushed.you() : WORKS_WORDS.pushed.them(who);
   }
 }
+
+const goesTogether = (scene: Scene, before: SceneNote | undefined, note: SceneNote): boolean =>
+  isCompany(scene) && before?.what === note.what;
 
 /**
  * The fight so far in sentences. Steps one after another by the same ship are one sentence, and a
@@ -85,9 +97,10 @@ export function logLines(scene: Scene): LogLine[] {
       lines.push({ key, side: note.side, text: note.text });
       return;
     }
-    // Everybody drifts at once, and once is enough to say so.
+    // Everybody drifts at once, or is moved along by the machine, and once is enough to say so.
     const before = scene.log[key - 1];
-    if (isCompany(scene) && note.what === "drifted" && before?.what === "drifted") return;
+    if ((note.what === "drifted" || note.what === "pushed") && goesTogether(scene, before, note))
+      return;
     const side = note.what === "round" ? null : sideOf(scene, note.who);
     const who = note.what === "round" ? "" : (scene.fighters[note.who]?.name ?? "");
     const step = note.what === "moved" || note.what === "turned";

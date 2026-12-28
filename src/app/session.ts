@@ -1,6 +1,6 @@
 import { OFFER } from "../content/captain-words";
 import { TOGETHER } from "../content/company-words";
-import { ISLAND_NEWS, POINTS_FOR } from "../content/empire-words";
+import { ISLAND_NEWS, inside, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
@@ -18,7 +18,14 @@ import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
-import { type BattleAct, type Boat, type Captain, isHeld, type Refusal } from "../sim/state";
+import {
+  type BattleAct,
+  type Boat,
+  type Captain,
+  isHeld,
+  type Refusal,
+  type TaleId,
+} from "../sim/state";
 import {
   answerTo,
   canPay,
@@ -42,6 +49,7 @@ import {
   passTurn,
   scatter,
 } from "./company";
+import { edgeLine } from "./edge-news";
 import { fleetLine } from "./fleet-news";
 import { improvedLine } from "./harbour";
 import {
@@ -58,7 +66,10 @@ import {
   replyTo,
   rumourNotice,
   standings,
+  trucesOver,
 } from "./hearsay";
+import { type News, unread } from "./hub";
+import { hubLine } from "./hub-news";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { chartedName, crewName, crewRegion, officialName, officialRegion } from "./places";
 import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
@@ -73,6 +84,8 @@ import {
   standUp,
 } from "./replay";
 import { lenderOn } from "./ships";
+import type { Happening } from "./sounds";
+import type { Told } from "./tales";
 import {
   gaveInLine,
   gossipLine,
@@ -84,7 +97,7 @@ import {
   stoodUpLine,
 } from "./talking";
 import { whyRefused } from "./trial";
-import { endingOf } from "./words";
+import { endingOf, listed } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -167,12 +180,16 @@ export class Session {
   point: { islands: readonly number[]; left: number } | null = null;
   /** The last thing said while a dialog or a fight was open. It is shown there, not behind it. */
   aside: string | null = null;
+  /** What came of the last choice on a card, until the player has read it and put the card away. */
+  told: Told | null = null;
+  /** News that has a page of its own, until the player has read it. */
+  #unread: News | null = null;
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
   scene: Scene | null = null;
   /** What has happened in the fight but hasn't been shown yet. */
   pending: SceneNote[] = [];
   /** How the fight ended, once it has, until the player has seen it and moved on. */
-  ended: "lost" | "fled" | "they-fled" | "they-sank" | null = null;
+  ended: "lost" | "fled" | "they-fled" | "they-sank" | "tended" | null = null;
   /** What came out of the water with the last order. It matters when they have just sunk. */
   salvaged: Goods = noGoods();
   /** Captains' ships that didn't get away once the player had left the fight, or lost it, by name. */
@@ -222,17 +239,47 @@ export class Session {
   #offersAside = new Set<string>();
   /** Regions whose two names the player has been told since the game was opened. */
   #introduced = new Set<number>();
+  /** Whoever is listening to all this, told of each thing as it is shown. */
+  hear: ((happening: Happening) => void) | null = null;
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
     this.order({ type: "rudder", to: 0 });
     if (isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
     if (game.battle) this.scene = sceneOf(game);
+    this.#unread = unread(game);
   }
 
   /** Whether something is open over the sea that has its own place for words. */
   get #busy(): boolean {
-    return this.held || this.scene !== null || isHeld(this.game);
+    const { held, scene, told, game } = this;
+    return held || scene !== null || told !== null || this.#unread !== null || isHeld(game);
+  }
+
+  /**
+   * The page about the hub that is up, which nobody gets past without reading, or answering. It waits
+   * for a fight, a meeting or a card to be over.
+   */
+  get page(): News | "question" | null {
+    if (this.scene || this.card || this.game.meeting) return null;
+    return this.game.hub.stage === "asking" ? "question" : this.#unread;
+  }
+
+  /** Put the news away, once it has been read. A question is there until it is answered. */
+  turnPage(): void {
+    this.#unread = null;
+    this.aside = null;
+  }
+
+  /** What the card that is up is about, answered or not, if there is one. */
+  get card(): TaleId | null {
+    return this.game.tale?.id ?? this.told?.id ?? null;
+  }
+
+  /** Put the card away, once it has been answered and read. */
+  closeCard(): void {
+    this.told = null;
+    this.aside = null;
   }
 
   /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
@@ -340,6 +387,7 @@ export class Session {
   /** `why` is what to say of a refused order, where the usual words won't fit it. */
   #report(event: GameEvent, why?: string): void {
     console.debug("event", this.game.tick, event);
+    this.hear?.({ what: "event", event });
     switch (event.type) {
       case "aground": {
         // The log's, so the place is what the crew calls it.
@@ -461,6 +509,9 @@ export class Session {
       case "raid":
       case "region-won":
       case "region-lost":
+      case "office-open":
+      case "office-shut":
+      case "office-pay":
         this.#news.push(event);
         break;
       case "launched":
@@ -519,6 +570,49 @@ export class Session {
       case "improved":
         this.#tellLater(improvedLine(event.level));
         break;
+      case "hub-cleared":
+      case "hub-shut":
+        this.#tellLater(hubLine(event));
+        break;
+      // These have a page each.
+      case "hub-open":
+        this.#readFirst("opening");
+        break;
+      case "won":
+        this.#readFirst("epilogue");
+        break;
+      case "hub-asks":
+        break;
+      // A card says it all itself.
+      case "tale":
+        this.#meet();
+        break;
+      case "told":
+        this.told = event;
+        this.aside = null;
+        break;
+      case "hazard-seen":
+      case "hazard":
+      case "relic-seen":
+      case "relic-fed":
+      case "relic-stopped":
+      case "beast-seen":
+      case "beast-gone":
+      case "beast-ate":
+      case "beast-fed":
+      case "beast-brought":
+      case "beast-leaving":
+      case "carried-off": {
+        const { text, urgent } = edgeLine(this.game, event);
+        // The ship is somewhere else all at once, so nothing is drawn on the way.
+        if (event.type === "carried-off") {
+          this.#before = null;
+          this.wake = [];
+        }
+        if (urgent) this.#alert(text);
+        else this.notify(text);
+        break;
+      }
       default: {
         const unheard: never = event;
         throw new Error(`nothing to say about ${JSON.stringify(unheard)}`);
@@ -572,10 +666,17 @@ export class Session {
 
   /** What has changed between the player and a power without being asked for. Nobody hurries past it. */
   #tellDealt(): void {
-    for (const event of this.#dealt.splice(0)) {
-      const text = dealtLine(this.game, event, this.#stood);
+    const dealt = this.#dealt.splice(0);
+    const over = trucesOver(this.game, dealt, this.#stood);
+    for (const event of dealt) {
+      const isOver = event.type === "terms" && over.includes(event.power);
+      // The first of them speaks for them all.
+      if (isOver && event.power !== over[0]) continue;
+      const text = isOver
+        ? NOTIFIED.trucesOver(listed(over.map(shortOf)))
+        : dealtLine(this.game, event, this.#stood);
       if (!text) continue;
-      this.#hear(text, [event.power]);
+      this.#hear(text, isOver ? over : [event.power]);
       this.speed = 1;
       // An envoy says the rest in person.
       if (event.type === "envoy") continue;
@@ -688,9 +789,10 @@ export class Session {
 
   /** Both names of a region the first time it is entered, the chart's first. After that, the crew's. */
   #entering(region: number): string {
-    if (this.#introduced.has(region)) return NOTICE.entered(crewRegion(this.game, region));
+    const crew = crewRegion(this.game, region);
+    if (this.#introduced.has(region)) return NOTICE.entered(inside(crew));
     this.#introduced.add(region);
-    return NOTICE.enteredFirst(officialRegion(this.game, region), crewRegion(this.game, region));
+    return NOTICE.enteredFirst(inside(officialRegion(this.game, region)), crew);
   }
 
   /** The old ship is gone, and there is a new one somewhere else. */
@@ -699,6 +801,14 @@ export class Session {
     this.wake = [];
     const port = atHome(this.game) ? null : portHere(this.game);
     this.#alert(words(port ? crewName(this.game, port.island) : NOTICE.home));
+  }
+
+  /** Something that nobody is to miss. */
+  #readFirst(news: News): void {
+    this.#unread = news;
+    this.speed = 1;
+    this.point = null;
+    this.aside = null;
   }
 
   /** Somebody is alongside. The dialog that opens says who, and what they want. */
@@ -787,7 +897,10 @@ export class Session {
   /** Show the next thing that happened in the fight. */
   showNext(): void {
     const note = this.pending.shift();
-    if (note && this.scene) showNote(this.scene, note);
+    if (note && this.scene) {
+      showNote(this.scene, note);
+      this.hear?.({ what: "note", note, scene: this.scene });
+    }
     if (this.pending.length === 0) this.#catchUp();
     else if (this.scene) passTurn(this.scene, this.pending);
   }
@@ -857,7 +970,9 @@ export class Session {
     const over = (n: Notice) =>
       n.text === text || (more.reply && n.reply) || (more.urgent && n.rumours);
     const others = this.notices.filter((n) => !over(n));
-    this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
+    const notice = { id: ++this.#noticeId, text, left: ms, ...more };
+    this.notices = [...others, notice];
+    this.hear?.({ what: "notice", notice });
     // The oldest goes first, but only once there is nothing left that isn't urgent, and raiders on
     // their way go last.
     const rest = () => this.notices.filter((n) => !n.reply);
@@ -919,6 +1034,7 @@ export class Session {
     this.#tellDealt();
     this.#tellNews();
     this.#tellCaptains();
+    this.hear?.({ what: "order" });
   }
 
   /** The island an order to attack is about, before it is carried out. */

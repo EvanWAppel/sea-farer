@@ -6,6 +6,9 @@ export const DAY_SECONDS = 240;
 /** Longest planet name; anything past it is ignored. */
 export const SEED_LENGTH = 40;
 
+/** How many games the browser keeps. With fewer, whatever is in the last ones would be out of reach. */
+export const PLACES = 5;
+
 export const DISC = {
   radius: 16_800,
   /** No land beyond this share of the radius: past it is only current and edge. */
@@ -231,6 +234,11 @@ export const SITES = {
   stock: { inner: [14, 22], middle: [20, 32], rim: [30, 44] },
   /** and one of home's, which are safe and so hold less. */
   homeStock: [10, 12],
+  /**
+   * The ones beside a hazard, on planets made since there were hazards: four to six times what an
+   * inner one holds, and that many loads before one minds.
+   */
+  rich: { stock: { middle: [72, 90], rim: [90, 108] }, patience: 40 },
   /** Days to fill up again from nothing. */
   recovers: 8,
 } as const;
@@ -245,10 +253,11 @@ export const NICKNAMES = {
 };
 
 /**
- * How sites were scattered before version 8: one on this share of islands, the basics on the four
- * nearest home. Not for tuning. A planet's ports are drawn after these from the same generator, so
- * a new planet still draws them and throws them away, and a version 1 save still gets its sites
- * this way. Change a number here and every seed's ports move.
+ * How sites were scattered before version 10: one on this share of islands, the basics on the four
+ * nearest home. Not for tuning. A planet's ports are drawn after these from the same generator, and
+ * its landmarks make room among them, so a new planet still draws them and then throws them away,
+ * and a version 1 save still gets its sites this way. Change a number here and every seed's ports
+ * and continents move.
  */
 export const OLD_SITES = {
   share: 0.8,

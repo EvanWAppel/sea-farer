@@ -237,7 +237,8 @@ test("keeps still for those who would rather it did, and still shows their turn"
   await expect(turn(page)).toContainText("Round 2", { timeout: 10_000 });
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  expect((await styleOf(".flow.wind")).animationName).toBe("flow");
+  // The page hears of it a moment later.
+  await expect.poll(async () => (await styleOf(".flow.wind")).animationName).toBe("flow");
 });
 
 test("moving into a smaller ship says who won't fit", async ({ page }) => {

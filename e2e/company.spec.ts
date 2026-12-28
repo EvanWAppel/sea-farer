@@ -9,6 +9,7 @@ import { alongside, command } from "../test/helpers/captains";
 import { crowd, type Entry } from "../test/helpers/company";
 import { addBoat, meet } from "../test/helpers/fight";
 import { openSea } from "../test/helpers/game";
+import { withMiddle } from "../test/helpers/hub";
 import { gameInPort } from "../test/helpers/ports";
 import { give } from "../test/helpers/powers";
 import { open, sure } from "./open";
@@ -509,7 +510,7 @@ test("the menu explains the extra keys, in company", async ({ page }) => {
 
 /** Somebody hailing the player, with company on both sides: another pirate, or a patrol of theirs. */
 function waylaid(kind: "pirate" | "trader", toll: number | null): Game {
-  const game = openSea(crowd([{}], []));
+  const game = withMiddle(openSea(crowd([{}], [])));
   game.battle = null;
   game.boats = [];
   const flag = game.powers[0]?.id;

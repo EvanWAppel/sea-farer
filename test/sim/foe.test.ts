@@ -6,6 +6,7 @@ import { between, type Facing, hexDistance, isAbeam } from "../../src/sim/hex";
 import type { Ship } from "../../src/sim/sailing";
 import type { Battle, BattleAct, Fighter, Game } from "../../src/sim/state";
 import { hex, meetAtSea, type Post, setBattle } from "../helpers/battle";
+import { below } from "../helpers/hub";
 
 /** A position with the computer (fighter 1) to move, on open water with the wind blowing east. */
 function position(
@@ -132,6 +133,24 @@ describe("the opponent", () => {
       turnOf(game);
     }
     expect(game.battle).toBeNull();
+  });
+
+  it("goes round a ship that has struck, instead of waiting behind it for ever", () => {
+    const hulk = (q: number, r: number) => ({
+      ship: { kind: "skiff" as const, hands: 0 },
+      fighter: { at: hex(q, r), facing: 2 as const, out: "struck" as const },
+    });
+    const guns: Ship["gear"] = ["muskets", "guns", "guns", "guns"];
+    const game = below(
+      [{ ship: { kind: "sloop", hands: 6, rig: 50 }, fighter: { at: hex(-2, 0), facing: 0 } }],
+      [hulk(6, -7), hulk(5, -6)],
+      {
+        ship: { kind: "frigate", hands: 44, gear: guns },
+        fighter: { at: hex(7, -8), facing: 2, moves: 2, most: 2 },
+      },
+      { round: 60, wind: { to: 4, strength: 0.72 } },
+    );
+    expect(chooseAct(game, 0).do).toBe("sail");
   });
 
   it("runs from an equal if it is a trader, and stands if it is a pirate", () => {

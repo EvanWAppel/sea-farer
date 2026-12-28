@@ -3,6 +3,7 @@ import { crewName, crewRegion, officialName, officialRegion } from "../../src/ap
 import { Session } from "../../src/app/session";
 import { crewPlace, placeName } from "../../src/app/ships";
 import { endingOf } from "../../src/app/words";
+import { inside } from "../../src/content/empire-words";
 import { NOTICE, PLACE } from "../../src/content/text";
 import { HULL } from "../../src/content/tuning";
 import { type Game, type GameEvent, newGame } from "../../src/sim/game";
@@ -65,11 +66,14 @@ describe("what the log calls a place", () => {
     const game = gameAtHome();
     const s = new Session(game);
     const [name, nick] = [officialRegion(game, 1), crewRegion(game, 1)];
-    expect(told(s, { type: "entered-region", region: 1 })).toBe(NOTICE.enteredFirst(name, nick));
-    expect(told(s, { type: "entered-region", region: 1 })).toBe(NOTICE.entered(nick));
+    // In the middle of a sentence, "The" is "the".
+    expect(told(s, { type: "entered-region", region: 1 })).toBe(
+      NOTICE.enteredFirst(inside(name), nick),
+    );
+    expect(told(s, { type: "entered-region", region: 1 })).toBe(NOTICE.entered(inside(nick)));
     // Somewhere else is new again.
     expect(told(s, { type: "entered-region", region: 2 })).toBe(
-      NOTICE.enteredFirst(officialRegion(game, 2), crewRegion(game, 2)),
+      NOTICE.enteredFirst(inside(officialRegion(game, 2)), crewRegion(game, 2)),
     );
     // And the two names are told once more to somebody who has only just sat down.
     expect(told(new Session(game), { type: "entered-region", region: 1 })).toContain(name);

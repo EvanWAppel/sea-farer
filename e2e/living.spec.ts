@@ -249,7 +249,7 @@ test("the compass points the way the ship and the wind are going", async ({ page
   await open(page, game);
   const turned = async (arrow: string) => {
     const transform = await page
-      .locator(`svg[aria-label="Compass"] g.${arrow}`)
+      .locator(`svg[aria-label^="Compass"] g.${arrow}`)
       .getAttribute("transform");
     return Number(transform?.match(/rotate\((\d+)\)/)?.[1]);
   };

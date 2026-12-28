@@ -65,10 +65,37 @@ function fresh(sites: Site[], kind: SiteKind, at: Vec, full: number, place: Plac
   return { id: sites.length, kind, ...place, x: at.x, y: at.y, ...state };
 }
 
+/** Whether it holds several times what others do. The more there is, the longer it takes to mind. */
+export const isRich = ({ max }: Pick<Site, "max">): boolean => max >= SITES.rich.stock.middle[0];
+
+/** Fill the site at sea nearest to each hazard, so that there is a reason to go there. */
+export function enrich(
+  rng: Rng,
+  { sites, hazards, regions }: Pick<World, "sites" | "hazards" | "regions">,
+): void {
+  for (const hazard of hazards) {
+    const ring = regions[hazard.region]?.ring === "rim" ? "rim" : "middle";
+    const beside = sites
+      .filter((s) => s.island === null && s.region === hazard.region && !isRich(s))
+      .sort((a, b) => dist(a, hazard) - dist(b, hazard))[0];
+    const [min, max] = SITES.rich.stock[ring];
+    const full = int(rng, min, max);
+    // Nobody goes to the edge for fish.
+    const kind = next(rng) < 0.5 ? "glow" : "wreck";
+    if (!beside || dist(beside, hazard) > hazard.reach) continue;
+    Object.assign(beside, { stock: full, max: full });
+    if (beside.kind === "fish") beside.kind = kind;
+  }
+}
+
+/** Whether it is only there for the day. It isn't put on the chart. */
+export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean =>
+  beasts.some((b) => b.site === site.id);
+
 /**
- * How sites were scattered before version 8 (see `OLD_SITES`). A version 1 save still gets its
+ * How sites were scattered before version 10 (see `OLD_SITES`). A version 1 save still gets its
  * sites this way, and a new planet draws them only to throw them away, because its ports come
- * next out of the same generator.
+ * next out of the same generator and its landmarks make room among them.
  */
 export function oldSites(rng: Rng, world: Land): Site[] {
   const sites: Site[] = [];
@@ -428,7 +455,8 @@ function notice(game: Game, site: Site): GameEvent[] {
   const ring = ringOf(game, site);
   const before = moodOf(site);
   // The first load after the last warning is always safe, to leave time to act on it.
-  const load = effectsOf(game).unease / UNEASE.patience[ring];
+  const patience = isRich(site) ? SITES.rich.patience : UNEASE.patience[ring];
+  const load = effectsOf(game).unease / patience;
   const fair = site.unease - load >= UNEASE.uneasy;
   // Fractions added up fall a hair short of 1, which would allow one load too many.
   site.unease = site.unease + load > 1 - load / 2 ? 1 : site.unease + load;
@@ -454,7 +482,7 @@ function notice(game: Game, site: Site): GameEvent[] {
 }
 
 /** A piece of recovered machinery the player hasn't got anywhere, if there is one left. */
-function unearth(game: Game): GameEvent[] {
+export function unearth(game: Game): GameEvent[] {
   const { ship, laidUp, locker, rng } = game;
   const have = new Set([...ship.gear, ...laidUp.flatMap((l) => l.ship.gear), ...locker]);
   const left = GADGET_IDS.filter((id) => !have.has(id));
@@ -490,5 +518,6 @@ export function lookAround(game: Game): void {
   const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
   for (const island of islands) if (!island.seen && sighted(island)) island.seen = true;
   for (const site of sites)
-    if (!site.known && dist(site, game.ship) < SIGHT.site) site.known = true;
+    if (!site.known && dist(site, game.ship) < SIGHT.site && !isPassing(game, site))
+      site.known = true;
 }

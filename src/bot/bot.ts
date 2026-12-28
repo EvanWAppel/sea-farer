@@ -1,5 +1,7 @@
 import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { SITE_KINDS } from "../content/sites";
+import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
 import { type Command, type Game, newGame, step } from "../sim/game";
@@ -7,7 +9,8 @@ import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
 import { atHome, isFitted, owned, repairCost } from "../sim/port";
 import { moodOf, type Site, siteInReach } from "../sim/sites";
-import { isHeld } from "../sim/state";
+import { isHeld, type TaleId } from "../sim/state";
+import { wayOut } from "../sim/tales";
 import { atCoast, coastRadius, islandById } from "../sim/world";
 import { deal, flee, type Hunter, hunt, newHunter } from "./hunt";
 
@@ -24,6 +27,8 @@ export interface Bot {
   /** Islands and regions already looked over. */
   visited: number[];
   searched: number[];
+  /** Ships lost, as far as it has noticed. */
+  losses: number;
   /** What it does with itself once the plan is made, if it is to go on. */
   hunter: Hunter | null;
 }
@@ -31,7 +36,7 @@ export interface Bot {
 type Goal = { at: Vec } & (
   | { for: "site"; site: number }
   | { for: "home" }
-  | { for: "look"; near: number }
+  | { for: "look"; near: number; island?: number; region?: number }
 );
 
 export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
@@ -40,13 +45,19 @@ export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
   goal: null,
   visited: [],
   searched: [],
+  losses: 0,
   hunter: null,
 });
 
 const THINK_TICKS = 5;
 /** Share of the disc's radius beyond which a skiff may not get back against a bad wind. */
 const TOO_FAR = 0.78;
-export const safe = (at: Vec) => Math.hypot(at.x, at.y) < DISC.radius * TOO_FAR;
+/** The same for anything with more sail on it than a cutter. */
+const FARTHER = 0.82;
+export const safe = (at: Vec, { ship }: Pick<Game, "ship"> | { ship: null } = { ship: null }) => {
+  const swift = ship !== null && HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
+  return Math.hypot(at.x, at.y) < DISC.radius * (swift ? FARTHER : TOO_FAR);
+};
 export const RAW: Partial<Record<Good, RecipeId>> = {
   planks: "planks",
   canvas: "canvas",
@@ -105,6 +116,13 @@ function nextJob(game: Game, plan: RecipeId[]): RecipeId | null {
   return null;
 }
 
+/** Leave a card alone: what they give isn't what is being measured, and a person can say no as well. */
+export function walkOn(id: TaleId): Command {
+  const choice = wayOut(TALES[id]);
+  if (choice === null) throw new Error(`there is no way out of ${id}`);
+  return { type: "choose", choice };
+}
+
 /** Where to anchor to reach a site: a little off its stretch of coast. */
 export function anchorage(game: Game, site: Site): Vec {
   if (site.island === null) return site;
@@ -141,6 +159,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
     (s) =>
       s.known &&
       safe(s) &&
+      !isHazardous(game, s) &&
       s.shutUntil === null &&
       s.stock >= 5 &&
       moodOf(s) === 0 &&
@@ -157,14 +176,14 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   );
   if (island) {
     const angle = Math.atan2(ship.y - island.y, ship.x - island.x);
-    return { for: "look", at: offCoast(game, island.id, angle), near: 200 };
+    return { for: "look", at: offCoast(game, island.id, angle), near: 200, island: island.id };
   }
   // Nothing left in sight. The regions are on the chart from the start, so try the nearest new one.
   const region = nearest(
     world.regions.filter((r) => r.ring !== "hub" && safe(r) && !bot.searched.includes(r.id)),
     ship,
   );
-  return region ? { for: "look", at: region, near: 690 } : goHome(game);
+  return region ? { for: "look", at: region, near: 690, region: region.id } : goHome(game);
 }
 
 function inHarbour(game: Game, bot: Bot): Command[] | null {
@@ -187,7 +206,19 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
   return null;
 }
 
+/** Whatever it was only going to look at when it lost the ship isn't worth another. */
+function thinkAgain(game: Game, bot: Bot): void {
+  const { goal } = bot;
+  bot.losses = game.losses;
+  bot.goal = null;
+  if (goal?.for !== "look") return;
+  if (goal.island !== undefined) bot.visited.push(goal.island);
+  if (goal.region !== undefined) bot.searched.push(goal.region);
+}
+
 export function think(game: Game, bot: Bot): Command[] {
+  if (game.losses > bot.losses) thinkAgain(game, bot);
+  if (game.tale) return [walkOn(game.tale.id)];
   const armed = isFitted(game, "muskets");
   const urgent = deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;
@@ -219,8 +250,44 @@ export function think(game: Game, bot: Bot): Command[] {
   // On arriving somewhere only to look, there is nothing to stop for.
   if (bot.goal?.for === "look" && atGoal(game, bot.goal)) bot.goal = null;
   bot.goal ??= chooseGoal(game, bot);
-  if (atGoal(game, bot.goal)) return ship.anchored ? [] : [{ type: "anchor", down: true }];
-  return sailToward(game, bot.goal.at);
+  if (atGoal(game, bot.goal)) {
+    if (!ship.anchored) return [{ type: "anchor", down: true }];
+    // Dropping anchor starts the work, but a fight, say, stops it.
+    return bot.goal.for === "site" ? [{ type: "work", on: true }] : [];
+  }
+  return sailToward(game, wayRound(game, bot.goal.at));
+}
+
+/** Room to leave beside a hazard. */
+const WIDE = 120;
+
+/** Whether a place is in the reach of a hazard that is on the chart. */
+const isHazardous = ({ world }: Game, at: Vec): boolean =>
+  world.hazards.some((h) => h.known && dist(h, at) < h.reach);
+
+/** Where to steer for to get to a place, so as to go round whatever hazard on the chart is in the way. */
+export function wayRound({ ship, world }: Pick<Game, "ship" | "world">, to: Vec): Vec {
+  const far = dist(ship, to);
+  if (far === 0) return to;
+  const [ux, uy] = [(to.x - ship.x) / far, (to.y - ship.y) / far];
+  let first = { along: far, at: to };
+  for (const h of world.hazards) {
+    const room = h.reach + WIDE;
+    // Already in it, or going to it, there is no way round.
+    if (!h.known || dist(h, ship) < h.reach || dist(h, to) < h.reach) continue;
+    const along = (h.x - ship.x) * ux + (h.y - ship.y) * uy;
+    if (along <= 0 || along >= first.along) continue;
+    const off = { x: ship.x + ux * along - h.x, y: ship.y + uy * along - h.y };
+    const by = Math.hypot(off.x, off.y);
+    if (by >= room) continue;
+    // Past it on the side it is already nearer to, unless there is no coming back from there.
+    const side = by > 1 ? { x: off.x / by, y: off.y / by } : { x: -uy, y: ux };
+    const wide = h.reach + WIDE * 1.5;
+    const sides = [wide, -wide].map((w) => ({ x: h.x + side.x * w, y: h.y + side.y * w }));
+    const at = sides.find((side) => safe(side, { ship }));
+    if (at) first = { along, at };
+  }
+  return first.at;
 }
 
 function atGoal(game: Game, goal: Goal): boolean {
@@ -242,7 +309,7 @@ export interface Report {
   stuck: string | null;
   /** Meetings with pirates that ended in paying. */
   tolls: number;
-  fights: Record<"won" | "lost" | "fled" | "they-fled" | "they-sank", number>;
+  fights: Record<"won" | "lost" | "fled" | "they-fled" | "they-sank" | "tended", number>;
   /** Minutes until it took a bigger ship, or null if it never did. */
   bigger: number | null;
   coin: number;
@@ -269,7 +336,7 @@ export function play(
     knocks: 0,
     stuck: null,
     tolls: 0,
-    fights: { won: 0, lost: 0, fled: 0, "they-fled": 0, "they-sank": 0 },
+    fights: { won: 0, lost: 0, fled: 0, "they-fled": 0, "they-sank": 0, tended: 0 },
     bigger: null,
     coin: 0,
   };

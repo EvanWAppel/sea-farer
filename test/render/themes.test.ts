@@ -267,7 +267,9 @@ describe("what a region is like, drawn on its islands", () => {
           expect(Math.hypot(x - part.x, y - part.y)).toBeLessThanOrEqual(part.r);
       const wide = { ...lookAt(island, THEME_ART.fine), width: 8000, height: 8000 };
       const all = drawn(game, wide);
-      const end = drawn(game, lookAt({ x: island.x - island.reach, y: island.y }, VIEW.zoom.max));
+      // Its coast due west, which on a continent is well short of as far as it reaches.
+      const west = island.x - coastRadius(island, Math.PI);
+      const end = drawn(game, lookAt({ x: west, y: island.y }, VIEW.zoom.max));
       expect(painted(end)).toBeGreaterThan(0);
       expect(painted(end)).toBeLessThan(painted(all) / 2);
     },

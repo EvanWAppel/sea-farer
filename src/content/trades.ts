@@ -26,6 +26,8 @@ export const NO_EFFECTS = {
   hurt: 1,
   /** Multiplies how hard the current pushes the boat. */
   current: 1,
+  /** Multiplies what the hazards near the edge do to the ship. */
+  hazards: 1,
   /** Adds room in the hold. */
   hold: 0,
   /** Adds degrees to the no-sail zone. */

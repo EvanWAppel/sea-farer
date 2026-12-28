@@ -248,7 +248,8 @@ export const feel = (captain: Captain, how: "won" | "lost"): GameEvent[] =>
 
 const sulksOf = (captain: Captain): number => habitOf(captain).sulks ?? 1;
 
-function sway(captain: Captain, by: number): GameEvent[] {
+/** Change what a captain thinks of working for the player, by this many points. */
+export function sway(captain: Captain, by: number): GameEvent[] {
   const was = moodOf(captain);
   captain.loyalty = Math.min(LOYALTY.most, Math.max(0, captain.loyalty + by));
   const mood = moodOf(captain);

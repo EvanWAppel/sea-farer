@@ -14,6 +14,7 @@ import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
 import { CrewName } from "./CrewName";
+import { Key } from "./keys";
 import { Sign } from "./powers/Sign";
 import { SiteCard } from "./SiteCard";
 
@@ -32,7 +33,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
 
   const claim = offer && (
     <button type="button" onClick={onClaim}>
-      {ISLAND_CARD.claim} (C)
+      {ISLAND_CARD.claim} <Key of="C" />
     </button>
   );
   if (!canLand(game)) {
@@ -72,7 +73,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       session={session}
     >
       <button type="button" class="primary" onClick={onPort}>
-        {SITE.ashore} (F)
+        {SITE.ashore} <Key of="F" />
       </button>
       {claim}
     </Place>
@@ -211,7 +212,7 @@ function Anchor({ session, name, level, crew, label = name, about, owner }: Anch
         {about}
       </p>
       <button type="button" class="primary" onClick={() => session.toggleAnchor()}>
-        {SITE.anchor} (E)
+        {SITE.anchor} <Key of="E" />
       </button>
     </section>
   );

@@ -5,13 +5,14 @@ import { CLAIM } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { harbourLine, PORT_WORDS, PORTS } from "../../src/content/ports";
 import { SITE_KINDS } from "../../src/content/sites";
+import { LANDMARKS, PLACED } from "../../src/content/tales";
 import { roomFor } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
 import { int, next, pick, seedRng } from "../../src/sim/rng";
 import { ticksIn } from "../../src/sim/state";
-import { generateWorld, type Island, islandById } from "../../src/sim/world";
+import { generateWorld, islandById } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
 import { gameInPort, plainPort as plain } from "../helpers/ports";
 
@@ -95,18 +96,24 @@ describe("where the ports are", () => {
     const file = new URL("../fixtures/save-v2.json", import.meta.url);
     const { seed, world: old } = JSON.parse(readFileSync(file, "utf8")).game;
     const world = generateWorld(seed);
-    // Version 8 gave places themes and a second name, and scattered the sites afresh.
-    expect({
-      regions: world.regions.map(({ theme, nick, ...r }) => r),
-      islands: world.islands.map(({ seen, nick, ...i }) => i),
-      home: world.home,
-      wind: world.wind,
-    }).toEqual({
-      regions: old.regions,
-      islands: old.islands.map(({ seen, ...i }: Island) => i),
-      home: old.home,
-      wind: old.wind,
+    // Landmarks have a shape and a name of their own, and make room only in a continent's region.
+    const marks = new Map(world.landmarks.map((l) => [l.island, l.id]));
+    const cleared = world.landmarks
+      .filter(({ id }) => "continent" in LANDMARKS[id])
+      .map(({ island }) => world.islands[island]?.region);
+    // Version 10 gave places themes and a second name, and scattered the sites afresh.
+    const land = (w: typeof world) => ({
+      regions: w.regions.map(({ theme, nick, ...r }) => r),
+      islands: w.islands
+        .filter((i) => !cleared.includes(i.region))
+        .map(({ seen, name, reach, coast, nick, ...i }) =>
+          marks.has(i.id) ? i : { ...i, name, reach, coast },
+        ),
+      home: w.home,
+      wind: w.wind,
     });
+    expect(cleared).toHaveLength(PLACED.continents);
+    expect(land(world)).toEqual(land(old));
   });
 });
 

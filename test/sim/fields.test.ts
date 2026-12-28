@@ -27,13 +27,13 @@ describe("wind", () => {
 
 describe("current", () => {
   const speedAt = (r: number) => {
-    const c = currentAt({ x: r, y: 0 });
+    const c = currentAt({ slack: 1 }, { x: r, y: 0 });
     return Math.hypot(c.x, c.y);
   };
 
   it("runs outward and strengthens toward the rim", () => {
-    expect(currentAt({ x: 5000, y: 0 }).x).toBeGreaterThan(0);
-    expect(currentAt({ x: 0, y: -5000 }).y).toBeLessThan(0);
+    expect(currentAt({ slack: 1 }, { x: 5000, y: 0 }).x).toBeGreaterThan(0);
+    expect(currentAt({ slack: 1 }, { x: 0, y: -5000 }).y).toBeLessThan(0);
     for (let r = 500; r < DISC.radius; r += 500)
       expect(speedAt(r)).toBeGreaterThan(speedAt(r - 400));
   });
@@ -41,6 +41,6 @@ describe("current", () => {
   it("is gentle where there is land and beats a starter skiff at the edge", () => {
     expect(speedAt(DISC.radius * 0.5)).toBeLessThan(HULLS.skiff.speed * 0.1);
     expect(speedAt(DISC.radius * DISC.landLimit)).toBeLessThan(HULLS.skiff.speed * 0.55);
-    expect(currentAt({ x: DISC.radius, y: 0 }).x).toBeGreaterThan(HULLS.skiff.speed);
+    expect(currentAt({ slack: 1 }, { x: DISC.radius, y: 0 }).x).toBeGreaterThan(HULLS.skiff.speed);
   });
 });

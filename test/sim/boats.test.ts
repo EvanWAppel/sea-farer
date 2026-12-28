@@ -283,6 +283,9 @@ describe("who is afloat", () => {
   });
 });
 
+/** Every kind there is but those that keep the machine, which are met nowhere else, and matched otherwise. */
+const AT_SEA = Object.values<BoatClass>(BOATS).filter((cls) => !cls.built);
+
 describe("how strong they are", () => {
   const skiff = { kind: "skiff", hull: 100, rig: 100 } as const;
   const cutter = { kind: "cutter", hull: 100, rig: 100 } as const;
@@ -297,7 +300,7 @@ describe("how strong they are", () => {
     it.each(Object.entries(players))("suits %s", (_, mine) => {
       const rng = seedRng(ring);
       const [least, most] = TRAFFIC.match[ring];
-      for (const cls of Object.values(BOATS))
+      for (const cls of AT_SEA)
         for (let i = 0; i < 200; i++) {
           const boat = match(rng, cls, ring, TRAFFIC.match[ring], mine);
           const ratio = strengthOf(boat) / mine;
@@ -383,7 +386,7 @@ describe("how strong they are", () => {
   });
 
   it("keeps the big hulls for the outer rings, and the biggest for the rim", () => {
-    for (const { hulls } of Object.values<BoatClass>(BOATS)) {
+    for (const { hulls } of AT_SEA) {
       expect(Object.keys(hulls.inner).toSorted()).not.toContain("sloop");
       expect(hulls.inner.brig ?? hulls.inner.frigate ?? hulls.inner.leviathan).toBeUndefined();
       expect(hulls.middle.leviathan).toBeUndefined();
@@ -466,6 +469,7 @@ describe("getting about", () => {
     game.boats = [boat];
     const calls: number[] = [];
     let stay = 0;
+    game.nextEvent = 1e6;
     for (let i = 0; i < 20_000 && calls.length < 2; i++) {
       step(game, []);
       game.meeting = null;

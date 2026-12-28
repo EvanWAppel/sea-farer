@@ -13,6 +13,7 @@ import { type Port as Harbour, homeMarket } from "../../sim/market";
 import { atHome, openPortHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
 import { Ashore } from "../empire/Ashore";
+import { HomeOffice } from "../empire/Buildings";
 import { Chandler } from "./Chandler";
 import { Crew } from "./Crew";
 import { Dues } from "./Dues";
@@ -81,7 +82,12 @@ function Home({ session: { game, aside }, order, onLeave }: Props) {
           {page === "crew" && <Crew {...at} />}
           {page === "yard" && <Shipyard {...at} />}
           {page === "home" && <Levels {...at} />}
-          {page === "stores" && <Stores {...at} />}
+          {page === "stores" && (
+            <>
+              <Stores {...at} />
+              <HomeOffice {...at} />
+            </>
+          )}
           {page === "market" && market && <Market {...at} port={market} />}
           {page === "workshop" && <Workshop {...at} />}
         </>

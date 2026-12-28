@@ -1,4 +1,5 @@
 import type { SiteKind } from "../../src/content/sites";
+import { CONTINENT } from "../../src/content/tales";
 import type { ThemeId } from "../../src/content/themes";
 import type { Camera } from "../../src/render/camera";
 import type { Game } from "../../src/sim/game";
@@ -19,9 +20,13 @@ export function themed(theme: ThemeId | null, pick: (islands: Island[]) => Islan
   return { game, island, region };
 }
 
-/** The first island with nothing on it, and the biggest and smallest there are. */
+/**
+ * The first island with nothing on it, and the biggest and smallest there are. A continent is left
+ * out: it is drawn as thinly as the most of everything allows, which is another matter.
+ */
 export const first = (islands: Island[]) => islands[0];
-export const biggest = (islands: Island[]) => [...islands].sort((a, b) => b.reach - a.reach)[0];
+export const biggest = (islands: Island[]) =>
+  [...islands].filter((i) => i.reach < CONTINENT.size[0]).sort((a, b) => b.reach - a.reach)[0];
 export const smallest = (islands: Island[]) => [...islands].sort((a, b) => a.reach - b.reach)[0];
 
 /** A place to work on an island's coast at this angle, known unless it says otherwise. */

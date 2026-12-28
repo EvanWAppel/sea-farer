@@ -4,6 +4,7 @@ import type { Session } from "../../app/session";
 import { CLAIMING } from "../../content/empire-words";
 import { FORCE } from "../../content/power-words";
 import type { Command } from "../../sim/game";
+import { Key } from "../keys";
 import { Modal } from "../Modal";
 import { Twice } from "../Twice";
 
@@ -31,7 +32,7 @@ export function Claim({ session, order, onClose }: Props) {
         <h2>{title}</h2>
         <p>{CLAIMING.about}</p>
         <button type="button" class="primary" data-first onClick={onClose}>
-          {CLAIMING.leave} (C)
+          {CLAIMING.leave} <Key of="C" />
         </button>
       </header>
       {offers.map((offer) => (

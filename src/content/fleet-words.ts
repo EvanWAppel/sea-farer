@@ -200,6 +200,11 @@ const EFFECT_WORDS: Record<keyof Effects, EffectWords> = {
     more: (n) => `the current pulls ${n} harder`,
     less: (n) => `the current pulls ${n} less`,
   },
+  hazards: {
+    good: "less",
+    more: (n) => `waves, lights and engines do ${n} more to it`,
+    less: (n) => `waves, lights and engines do ${n} less to it`,
+  },
   hold: {
     good: "more",
     points: true,

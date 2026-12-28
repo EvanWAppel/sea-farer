@@ -155,12 +155,12 @@
 }
 
 .stability[data-stage="grumbling"] .filled {
-  background: #b98324;
+  background: repeating-linear-gradient(90deg, #8a5f12 0 6px, var(--paper) 6px 7.5px);
 }
 
 .stability[data-stage="raids"] .filled,
 .stability[data-stage="unrest"] .filled {
-  background: var(--red);
+  background: var(--stripes);
 }
 
 .ashore > .wide {
@@ -185,6 +185,7 @@
 }
 
 .empire .picks,
+.empire .first,
 .empire .more {
   overflow: auto;
 }
@@ -269,6 +270,11 @@
 
 .empire .first {
   align-content: start;
+}
+
+/* Under what is said about all of them. */
+.empire p + .regions {
+  margin-top: 0.6rem;
 }
 
 .empire .regions p {

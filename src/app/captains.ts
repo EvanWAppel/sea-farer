@@ -34,6 +34,7 @@ import {
 import { boatOfCaptain, sailDays } from "../sim/convoy";
 import { quarryFor } from "../sim/forays";
 import { type Depot, depotOn } from "../sim/holdings";
+import { isTended } from "../sim/offices";
 import { openPortHere } from "../sim/port";
 import { ashoreOn, defenceOf, holdOdds } from "../sim/raids";
 import { regionOf } from "../sim/regions";
@@ -334,9 +335,11 @@ export function suggested(game: Game, captain: Captain): Run | null {
   const seen = game.captains.flatMap((c) =>
     c !== captain && c.order?.kind === "supply" ? [c.order.to] : [],
   );
-  const free = game.holdings.filter((h) => !seen.includes(h.island));
+  // An island with an office to see to it wants nobody.
+  const needy = game.holdings.filter((h) => !isTended(game, regionOf(game, h.island)));
+  const free = needy.filter((h) => !seen.includes(h.island));
   const lasts = new Map(game.holdings.map((h) => [h.island, appetiteOf(game, h).lasts]));
-  const [to] = (free.length > 0 ? free : game.holdings)
+  const [to] = (free.length > 0 ? free : needy.length > 0 ? needy : game.holdings)
     .map((h) => h.island)
     .sort((a, b) => {
       const [x, y] = [lasts.get(a) ?? 0, lasts.get(b) ?? 0];

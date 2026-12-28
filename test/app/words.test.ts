@@ -16,6 +16,7 @@ describe("what the panels say", () => {
     game.ship.hold.provisions = 6;
     game.trades = [...trades];
     const promised = foodDays(game);
+    game.nextEvent = 1e9;
     while (!game.ship.hungry) step(game, []);
     const lasted = game.tick / TICKS_PER_SECOND / DAY_SECONDS;
     // The crew goes hungry when the next meal is due and isn't there: up to one meal later.

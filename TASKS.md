@@ -146,21 +146,22 @@ New:
 
 ## M8 · Rim and Hub
 *Done when* the game can be won. **[parallel]** T-801 to T-803.
-- [ ] T-801 Rim hazards, rim riches, ships that can work the edge
-- [ ] T-802 Hand-designed landmarks and continents placed into generated planets
-- [ ] T-803 Sea creatures and leftover machinery
-- [ ] T-804 Unsealing the hub; the final contest
-- [ ] T-805 Victory, epilogue, playing on; Evan's playtest
+- [x] T-800 Regions that look after themselves, so that an empire can be big enough to win
+- [x] T-801 Rim hazards, rim riches, ships that can work the edge
+- [x] T-802 Hand-designed landmarks and continents placed into generated planets
+- [x] T-803 Sea creatures and leftover machinery
+- [x] T-804 Unsealing the hub; the final contest
+- [ ] T-805 Victory, epilogue, playing on; Evan's playtest. Built. Open until Evan has played it. The bot has now got from a skiff to the epilogue (T-906)
 
 ## M9 · Full Campaign
 *Done when* Evan has finished a campaign and would hand it to a friend. **[parallel]** T-901 to T-904.
-- [ ] T-901 Teaching the game as you play; a help screen
-- [ ] T-902 Events and encounters, enough for 20 hours
-- [ ] T-903 Sound and music
-- [ ] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
-- [ ] T-905 Several save slots
-- [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play
-- [ ] T-907 Speed: 60 frames a second with a full late-game disc
+- [x] T-901 Teaching the game as you play; a help screen
+- [x] T-902 Events and encounters, enough for 20 hours
+- [x] T-903 Sound and music
+- [x] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
+- [x] T-905 Several save slots
+- [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play. Measured, and not met: 2 of 10 planets were won in that time, at 20 and 24 hours (D-054). Open until Evan decides whether that is enough
+- [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
 
 ## H · Home Waters *(side track)*

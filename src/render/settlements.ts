@@ -728,11 +728,60 @@ const yard: Build = (at, s, done, roll, out, washes, along) => {
   ];
 };
 
+/** A region's office: a small square house kept tidier than anything near it, with its notices out front. */
+const office: Build = (at, s, done, roll, _out, washes) => {
+  const coat = newCoat(washes.roof);
+  const { x, y } = at;
+  const shape = { front: s * 0.58, wall: s * 0.44, peak: s * 0.74, deep: s * 0.7 };
+  const h = house(coat, x, y, shape, done, roll);
+  if (!done) {
+    pile(coat, h.fl[0] - s * 0.5, y + s * 0.05, s * 0.5, roll);
+    return [{ coat, depth: y }];
+  }
+  // A plain door with one step, a window each side of the corner, and the flag.
+  const [dl, dr] = [mix(h.fl, h.fr, 0.34), mix(h.fl, h.fr, 0.66)];
+  const tall = shape.wall * 0.7;
+  trace(coat.solid, [...dl, dl[0], dl[1] - tall, dr[0], dr[1] - tall, ...dr], true);
+  trace(coat.ink, [dl[0] - s * 0.05, y + s * 0.04, dr[0] + s * 0.05, y + s * 0.04]);
+  const sill = shape.wall * 0.3;
+  for (const t of [0.3, 0.7])
+    opening(coat, [h.fr[0], h.fr[1] - sill], [h.br[0], h.br[1] - sill], t, 0.12, shape.wall * 0.4);
+  pennant(coat, h.top[0], h.top[1], s * 0.36);
+  // The board, on two posts, with what has been pinned to it.
+  const board = newCoat(washes.wood);
+  const [bx, by] = [h.fl[0] - s * 0.34, y + s * 0.08];
+  for (const side of [-1, 1])
+    trace(board.ink, [bx + side * s * 0.13, by, bx + side * s * 0.13, by - s * 0.34]);
+  const face = shaky(roll, s * 0.012, [
+    bx - s * 0.17,
+    by - s * 0.16,
+    bx - s * 0.17,
+    by - s * 0.36,
+    bx + s * 0.17,
+    by - s * 0.36,
+    bx + s * 0.17,
+    by - s * 0.16,
+  ]);
+  trace(board.ground, face, true);
+  trace(board.wash, face, true);
+  trace(board.ink, face, true);
+  for (const [dx, dy] of [
+    [-0.08, -0.3],
+    [0.05, -0.27],
+    [-0.02, -0.21],
+  ] as const)
+    trace(board.ink, [bx + dx * s, by + dy * s, bx + (dx + 0.07) * s, by + dy * s]);
+  return [
+    { coat, depth: y },
+    { coat: board, depth: by },
+  ];
+};
+
 /**
  * Everything a settlement can have, and how each is drawn. A new kind of part needs a line here and a
  * place to stand in `SETTLEMENT.slots`.
  */
-export const BUILDS = { storehouse, fort, workshop, harbour, yard, hall } satisfies Record<
+export const BUILDS = { storehouse, fort, workshop, harbour, yard, hall, office } satisfies Record<
   keyof typeof SETTLEMENT.slots,
   Build
 >;

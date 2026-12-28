@@ -45,6 +45,7 @@ const MORE_IS_BETTER: Record<keyof Effects, boolean> = {
   hurt: false,
   current: false,
   noSail: false,
+  hazards: false,
   thrust: true,
   mends: true,
   anchor: true,

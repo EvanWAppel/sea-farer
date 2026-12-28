@@ -1,4 +1,4 @@
-import type { RefObject } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   beatenIn,
@@ -35,19 +35,24 @@ import {
 import type { Scene, Shown } from "../../app/replay";
 import type { Session } from "../../app/session";
 import { listed, listGoods } from "../../app/words";
+import { worksIn } from "../../app/works";
 import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
+import { AT_WORKS } from "../../content/hub-words";
 import type { Reach } from "../../sim/battle";
 import type { BattleAct, Command, Weapon } from "../../sim/state";
 import { effectsOf } from "../../sim/trades";
+import { Says } from "../keys";
 import type { KeyTaker } from "../Sea";
 import "./battle.css";
 import { Cards } from "./Cards";
 import "./company.css";
+import "./machine.css";
 import { Fates } from "./Fates";
 import { Field } from "./Field";
 import { FighterCard } from "./FighterCard";
 import { Log } from "./Log";
+import { WorksState } from "./Machine";
 import { Orders, STEPS } from "./Orders";
 import { Spoils } from "./Spoils";
 import { Flow, Weather } from "./Weather";
@@ -78,6 +83,8 @@ interface Props {
   order: (command: Command) => void;
   refresh: () => void;
   onMenu: () => void;
+  /** Whatever the player is being taught, if anything. */
+  lesson: ComponentChildren;
 }
 
 export function Battle(props: Props) {
@@ -298,6 +305,7 @@ export function Battle(props: Props) {
   };
   // Whoever it began with, whatever becomes of them.
   const leading = useRef(calledIn(scene, shipsOf(scene, "them")[0] as number));
+  const works = worksIn(scene);
   const [turnOf, side] = whoseTurn(scene, playing, live);
   const fates = company ? fatesOf(scene, session.ended !== "lost" && session.ended !== "fled") : [];
 
@@ -306,14 +314,20 @@ export function Battle(props: Props) {
       class="battle"
       data-company={company || undefined}
       onClickCapture={(e) => {
-        // The menu is open to anyone at any time.
-        if (!playing || (e.target as Element).closest("header button")) return;
+        // The menu is open to anyone at any time, and a lesson can be put away.
+        if (!playing || (e.target as Element).closest("header button, .lesson")) return;
         e.stopPropagation();
         skip();
       }}
     >
       <header>
-        <h2>{company ? TOGETHER.title(leading.current) : BATTLE.title(them.name ?? "")}</h2>
+        <h2>
+          {works
+            ? AT_WORKS.title
+            : company
+              ? TOGETHER.title(leading.current)
+              : BATTLE.title(them.name ?? "")}
+        </h2>
         <p data-testid="turn">
           <span>
             {BATTLE.round} {scene.round}
@@ -361,6 +375,7 @@ export function Battle(props: Props) {
           />
         </div>
         <Weather wind={scene.wind} drift={scene.drift} />
+        {works && <WorksState works={works} />}
         <p class="plan" role="status" data-testid="plan">
           {says.map((line) => (
             <span key={line}>{line}</span>
@@ -368,7 +383,7 @@ export function Battle(props: Props) {
         </p>
         {caption && (
           <p class="said" data-side={caption.side} role="status" data-testid="said">
-            {caption.text}
+            <Says text={caption.text} />
           </p>
         )}
       </div>
@@ -410,7 +425,11 @@ export function Battle(props: Props) {
                 if (!isSoon(SETTLE_MS)) leave();
               }}
             >
-              {BATTLE.onward[session.ended]}
+              {
+                BATTLE.onward[
+                  scene.works && session.ended === "they-sank" ? "tended" : session.ended
+                ]
+              }
             </button>
           </section>
         ) : beaten ? (
@@ -430,8 +449,17 @@ export function Battle(props: Props) {
             onEnd={end}
           />
         )}
+        {props.lesson}
         {scene.round === 1 && scene.stage === "fight" && session.ended === null && (
-          <p class="aim">{company ? ruleIn(scene) : guns ? BATTLE.aimGuns : BATTLE.aim}</p>
+          <p class="aim">
+            {works
+              ? AT_WORKS.rule(works.needs)
+              : company
+                ? ruleIn(scene)
+                : guns
+                  ? BATTLE.aimGuns
+                  : BATTLE.aim}
+          </p>
         )}
         <Log scene={scene} />
       </aside>
@@ -480,12 +508,15 @@ function Ending({ session, sunk, fates }: EndingProps) {
   const { ended, missing, salvaged } = session;
   if (ended === null) throw new Error("it isn't over");
   const names = listed(missing);
+  const isWon = ended === "they-sank" && session.scene?.works !== undefined;
   const isMixed =
     ended === "they-sank" &&
     session.scene?.fighters.some((f) => f.side === "them" && f.out === "fled");
   return (
     <div role="status">
-      <p>{isMixed ? TOGETHER.someSank : BATTLE.over[sunk ? "sunk" : ended]}</p>
+      <p>
+        {isWon ? AT_WORKS.won : isMixed ? TOGETHER.someSank : BATTLE.over[sunk ? "sunk" : ended]}
+      </p>
       {ended === "they-sank" && (
         <p data-testid="salvaged">{BATTLE.salvaged(listGoods(salvaged))}</p>
       )}

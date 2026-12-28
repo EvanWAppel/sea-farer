@@ -1,6 +1,6 @@
 import { CURRENT, DAY_SECONDS, DISC, WIND } from "../content/tuning";
 import type { Vec } from "./geometry";
-import type { WindPattern } from "./world";
+import type { WindPattern, World } from "./world";
 
 export interface Wind {
   /** The direction it blows toward. */
@@ -21,12 +21,15 @@ export function windAt(pattern: WindPattern, at: Vec, time: number): Wind {
   return { to: pattern.heading + swing, strength: WIND.min + (WIND.max - WIND.min) * gust };
 }
 
-/** The sea's own movement, in units a second: outward, turning slightly, fierce at the rim. */
-export function currentAt(at: Vec): Vec {
+/**
+ * The sea's own movement, in units a second: outward, turning slightly, fierce at the rim. `slack` is
+ * the share of it that is left, once somebody has asked the machine for less.
+ */
+export function currentAt({ slack }: Pick<World, "slack">, at: Vec): Vec {
   const r = Math.hypot(at.x, at.y);
   if (r === 0) return { x: 0, y: 0 };
   const out = r / DISC.radius;
-  const speed = CURRENT.base * out + CURRENT.rim * out ** CURRENT.steepness;
+  const speed = slack * (CURRENT.base * out + CURRENT.rim * out ** CURRENT.steepness);
   const ux = at.x / r;
   const uy = at.y / r;
   return {

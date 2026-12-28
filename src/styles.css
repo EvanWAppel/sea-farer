@@ -1,10 +1,13 @@
 :root {
   --ink: #2b3a42;
   --paper: #f3e9d0;
-  --red: #b5482f;
-  --glow: #14756f;
+  /* These are the usual ones. src/ui/looks.ts puts the chosen palette over them. */
+  --red: #ac3818;
+  --glow: #116a65;
+  --stripes: repeating-linear-gradient(120deg, var(--red) 0 5px, var(--paper) 5px 6.5px);
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  font-size: 16px;
+  /* The player's own size, on top of what the browser is set to. */
+  font-size: calc(var(--text, 1) * 100%);
   color: var(--ink);
   background: #10181d;
 }
@@ -12,6 +15,16 @@
 * {
   box-sizing: border-box;
   margin: 0;
+}
+
+/* Nothing moves only for show. What happens still does, a step at a time. */
+[data-motion="less"] *,
+[data-motion="less"] *::before,
+[data-motion="less"] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: over every animation there is, whatever sets it */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: the same */
+  transition: none !important;
 }
 
 html,
@@ -85,20 +98,6 @@ button.primary {
   justify-items: center;
 }
 
-.title legend {
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
-
-.title fieldset {
-  border: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-}
-
 .title label {
   display: grid;
   gap: 0.25rem;
@@ -133,6 +132,11 @@ button.primary {
 [role="alert"] {
   color: var(--red);
   font-weight: 700;
+}
+
+/* What is over the sea is arranged by how much text fits across, so by the size of that too. */
+.sea {
+  container: sea / size;
 }
 
 .sea,
@@ -321,11 +325,28 @@ button.primary {
   text-align: center;
 }
 
+.menu .kept {
+  text-align: center;
+}
+
+.modal.menu {
+  width: min(46rem, calc(100% - 2rem));
+}
+
+/* Beside each other where there is room, so that everything there is to press stays in sight. */
 .menu dl {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.2rem 1rem;
-  margin-bottom: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.15rem 1.2rem;
+}
+
+.menu dl > div {
+  display: grid;
+  grid-template-columns: 3.8rem 1fr;
+}
+
+.menu h3 {
+  margin-top: 0.4rem;
 }
 
 .menu dt {
@@ -418,8 +439,21 @@ button:disabled {
   transition: width 0.2s;
 }
 
+/* Something is wrong with it: striped as well as red. */
 .bar[data-alarm="true"] .filled {
-  background: var(--red);
+  background: var(--stripes);
+}
+
+.side {
+  display: contents;
+}
+
+/* Too much for the screen scrolls. The room around it is for the lines round the cards. */
+.here {
+  max-height: calc(100cqh - 7rem);
+  overflow: auto;
+  margin: -5px;
+  padding: 5px;
 }
 
 .ship {
@@ -472,6 +506,24 @@ button:disabled {
   color: var(--red);
 }
 
+/* For better and for worse. */
+.trades .gift::before {
+  content: "+ " / "";
+}
+
+.trades .cost::before {
+  content: "\2212 " / "";
+}
+
+/* With stronger patterns a warning has a mark, and the bars are thick enough to see theirs. */
+[data-patterns="strong"] .alarm:not(:empty)::before {
+  content: "\25B2 " / "";
+}
+
+[data-patterns="strong"] .bar {
+  height: 11px;
+}
+
 .site {
   width: 100%;
   padding: 0.7rem 0.9rem;
@@ -488,12 +540,6 @@ button:disabled {
 .site[data-mood="2"] > p,
 .site[data-mood="2"] h2 {
   color: var(--red);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar .filled {
-    transition: none;
-  }
 }
 
 /* Ships looked over: on the ship card, alongside, and in a fight. */
@@ -572,5 +618,124 @@ button:disabled {
   .bar .filled {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+}
+
+/* On the whole chart what is alongside goes over the ship's card, off the planet. */
+@container sea (min-width: 62.01rem) {
+  .hud[data-chart] .here {
+    position: absolute;
+    top: 5.2rem;
+    right: 1rem;
+    width: 17rem;
+    max-height: calc(100cqh - 23rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hud[data-chart] .here > .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * Large text, or a small window. The toolbar goes across the top; under it what is said and the cards
+ * on the right, the rest on the left, and the ship between them. Whatever is too tall scrolls.
+ */
+@container sea (max-width: 62rem) {
+  .hud {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 15rem) minmax(0, 1fr) minmax(0, 16rem);
+    gap: 0.9rem;
+  }
+
+  .hud header,
+  .hud footer {
+    display: contents;
+  }
+
+  /* On one row at twice the size, zoom and all, so that a lesson over the compass covers none of it. */
+  .hud header nav.card {
+    grid-area: 1 / 1 / auto / -1;
+    justify-content: space-between;
+    padding: 0.4rem 0.5rem;
+    gap: 0.25rem;
+  }
+
+  .hud nav button {
+    padding-inline: 0.3rem;
+  }
+
+  .hud header .card:not(nav) {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+
+  .notices {
+    grid-area: 2 / 2 / auto / -1;
+    position: static;
+    justify-self: end;
+    translate: 0;
+    max-width: 100%;
+    max-height: 9rem;
+    overflow: auto;
+  }
+
+  .hud .low,
+  .hud .side {
+    display: grid;
+    gap: 0.9rem;
+    align-self: end;
+    max-height: calc(100% + 10px);
+    overflow: auto;
+    margin: -5px;
+    padding: 5px;
+  }
+
+  .hud .low {
+    grid-area: 3 / 1;
+  }
+
+  .hud .side {
+    grid-area: 3 / 3;
+  }
+
+  /* With nothing being said, that is their room too. */
+  .hud:not(:has(.notices p, .notices .envoy)) .side {
+    grid-row: 2 / 4;
+  }
+
+  .hud .side > * {
+    grid-column: 1;
+  }
+
+  .hud .helm,
+  .hud .ship,
+  .hud .legend {
+    width: 100%;
+    max-width: none;
+  }
+
+  .hud .helm {
+    padding: 0.5rem 0.6rem;
+    gap: 0.6rem;
+  }
+
+  .helm dl {
+    flex: 1;
+    min-width: 0;
+    gap: 0.15rem 0.5rem;
+  }
+
+  .hud .here,
+  .hud .ship {
+    max-height: none;
+  }
+
+  /* The whole chart needs the room, and is closed again with the key that opened it. */
+  .hud[data-chart] :is(.helm, .side, header .card:not(nav)) {
+    display: none;
+  }
+
+  .hud .legend {
+    max-height: 40cqh;
   }
 }

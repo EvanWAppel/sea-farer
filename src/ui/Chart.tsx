@@ -1,9 +1,14 @@
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { aroundShip } from "../app/around";
 import type { Session } from "../app/session";
 import { VIEW } from "../content/view";
 import { type ChartArt, drawChart, prepareChart } from "../render/chart";
+import { look, setLook } from "../render/ink";
 import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
+
+/** How tall the page's words are when nobody has changed anything, in pixels. */
+const USUAL_TEXT = 16;
 
 interface Props {
   session: Session;
@@ -40,13 +45,17 @@ export function Chart({ session, view, onFrame }: Props) {
         el.height = Math.round(height * dpr);
       }
       Object.assign(v, { width, height });
-      pass(v, ms / 1000);
+      // With motion turned off, the view is where it is going at once.
+      pass(v, look.still ? VIEW.glide : ms / 1000);
       // Islands are pointed out on the whole chart, and for no longer than it is open.
       if (session.point && !isWhole(v)) session.point = null;
       el.classList.toggle("loose", canDrag(v));
       const ship = session.shipNow();
       // Until the page is laid out, there is nothing to draw on.
-      if (width > 0 && height > 0)
+      if (width > 0 && height > 0) {
+        // As large as the page's own words are, by the player's wish here or in the browser.
+        const { fontSize } = getComputedStyle(document.documentElement);
+        setLook({ text: Number.parseFloat(fontSize) / USUAL_TEXT });
         drawChart(ctx, art, {
           camera: cameraOf(v, ship),
           ship,
@@ -56,6 +65,7 @@ export function Chart({ session, view, onFrame }: Props) {
           point: session.point,
           dpr,
         });
+      }
       each.current(ms);
     });
     // Not passive, so that the wheel is the chart's alone. Left to itself the page would scroll with
@@ -80,6 +90,8 @@ export function Chart({ session, view, onFrame }: Props) {
   return (
     <canvas
       ref={canvas}
+      role="img"
+      aria-label={aroundShip(session.game)}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
         held.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false };

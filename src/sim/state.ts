@@ -1,10 +1,15 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { EventId } from "../content/events";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
+import type { AnswerId } from "../content/hub";
 import type { HullId } from "../content/hulls";
+import type { LessonId } from "../content/lessons";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
+import type { BeastKind } from "../content/rim";
+import type { LandmarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
@@ -49,6 +54,8 @@ export interface Game {
   stake: { island: number; what: "assault" | "raid" } | null;
   /** Islands held, other than home, in the order they were taken. */
   holdings: Holding[];
+  /** What looks after whole regions of them. */
+  offices: Offices;
   /** Islands that won't have the player for now, and the tick that lasts until. */
   wary: { island: number; until: number }[];
   /** What the player's ship is called. */
@@ -71,6 +78,19 @@ export interface Game {
   nextCaptain: number;
   /** The settlement at home, and what is being done to it. */
   harbour: Harbour;
+  /** The middle of the planet, and how far the player has got with it. */
+  hub: Hub;
+  /** What is swimming about, wherever the player is. */
+  beasts: Beast[];
+  nextBeast: number;
+  /** A card with a choice on it, if one is up. Time stops until it is answered. */
+  tale: { id: TaleId } | null;
+  /** The last time each event was told, for those that have been. */
+  told: Partial<Record<EventId, Telling>>;
+  /** The tick before which nothing else happens. */
+  nextEvent: number;
+  /** What the player has been taught, in that order. */
+  taught: LessonId[];
 }
 
 /** How far home has been built up. What each level is and brings is in `HARBOUR_LEVELS`. */
@@ -84,6 +104,79 @@ export interface Harbour {
    * that. It has no count of the goods in `HARBOUR_MARKET.without`.
    */
   market: Partial<Goods> | null;
+}
+
+export interface Offices {
+  /** The tick the one at home is finished, if there is one. The others are buildings on an island. */
+  home: number | null;
+  /** Regions that one of them is looking after now. */
+  open: number[];
+}
+
+export interface Hub {
+  /** "asking" once the machine is settled and has a question. Time stops until it is answered. */
+  stage: "sealed" | "open" | "asking" | "settled";
+  /** The tick before which nobody can go down. */
+  ready: number;
+  /** Whether whoever came to stop the player has been seen off. */
+  cleared: boolean;
+  /** What the present fight is about, if it is about the hub. */
+  fight: "rivals" | "machine" | null;
+  /** Times the player has gone down. */
+  tries: number;
+  /** What the machine was told, and when. */
+  answer: AnswerId | null;
+  settled: number | null;
+}
+
+/** Something alive, or near enough. */
+export interface Beast extends Vec {
+  id: number;
+  kind: BeastKind;
+  heading: number;
+  /** The tick it loses interest, or the day is over for it. */
+  until: number;
+  /** Whether the player has seen it. */
+  known: boolean;
+  /** The tick it next does something: eats, brings something up, or gives warning. */
+  next: number;
+  /** Provisions the player has thrown to it. */
+  had: number;
+  /** Where it can be worked, if it can: always the last site in the list, which leaves when it does. */
+  site: number | null;
+}
+
+/** When something was told, and what the choice that was made is remembered as, if it is. */
+export interface Telling {
+  at: number;
+  as?: string;
+}
+
+/** Everything a card can be about. */
+export type TaleId = LandmarkId | EventId;
+
+/**
+ * What really came of a choice, which can be less than the card would give. Null is for something
+ * there was no use for; what the choice had nothing to do with isn't there at all.
+ */
+export interface Came {
+  /** Gained, or lost if below 0. */
+  goods: Partial<Goods>;
+  /** There was no room for these, nor berths for so many hands. */
+  left: Partial<Goods>;
+  unberthed: number;
+  coin: number;
+  hull: number;
+  rig: number;
+  hands: number;
+  view: Partial<Record<PowerId | "all", number>>;
+  loyalty: number;
+  goodwill?: number;
+  stability?: number;
+  trade?: TradeId | null;
+  gadget?: Gear | null;
+  /** Islands put on the chart. */
+  charts?: number;
 }
 
 /** Somebody the player pays to sail one of their ships. */
@@ -325,6 +418,15 @@ export interface Battle {
   stage: "fight" | "spoils";
   /** The latest things that happened, oldest first. */
   log: BattleNote[];
+  /** The machine, in the fight that is about it. Work beside it settles it. */
+  works?: Works;
+}
+
+export interface Works {
+  at: Hex;
+  /** Turns of work done, and how many it takes. */
+  done: number;
+  needs: number;
 }
 
 /** The ship behind a fighter, and who sails it. Null for the player. */
@@ -356,6 +458,9 @@ export type BattleNote =
   | { what: "boarded"; who: number; at: number; won: boolean; lost: number; felled: number }
   | { what: "struck"; who: number }
   | { what: "sank"; who: number }
+  /** Work done on the machine, and the machine moving somebody away from it. */
+  | { what: "tended"; who: number; done: number; needs: number }
+  | { what: "pushed"; who: number; from: Hex; to: Hex }
   | { what: "fled"; who: number };
 
 /** One step of movement. */
@@ -368,6 +473,8 @@ export type BattleAct =
   | { do: "brace" }
   | { do: "mend"; part: Part }
   | { do: "board"; at: number }
+  /** Work on the machine, from beside it. */
+  | { do: "tend" }
   /** Leave over the edge of the map. */
   | { do: "flee" }
   /** Let a captain do as they think best with what is left of this turn, or of the whole fight. */
@@ -444,7 +551,16 @@ export type Command =
   | { type: "match-offer"; id: number }
   /** By letter too, once the captain is at rest in a harbour of the player's. */
   | { type: "promote"; id: number; which: number }
-  | { type: "pay-off"; id: number };
+  | { type: "pay-off"; id: number }
+  /** At anchor beside the hub, once it is open. */
+  | { type: "go-down" }
+  | { type: "answer-machine"; answer: AnswerId }
+  /** The card that is up. `choice` is a place in its list. */
+  | { type: "choose"; choice: number }
+  /** A lesson has been read, and isn't given again. */
+  | { type: "learn"; lesson: LessonId }
+  /** At anchor beside old machinery. */
+  | { type: "feed"; relic: number };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
 export type Proposal = "truce" | "pact" | "pay" | "be-paid";
@@ -483,7 +599,10 @@ export type Refusal =
   | "too-heavy"
   | "not-home"
   | "improving"
-  | "top-level";
+  | "top-level"
+  | "not-ruled"
+  | "served"
+  | "sealed";
 
 /** How a captain feels about it all. */
 export type CaptainMood = "content" | "sour" | "for-sale";
@@ -525,11 +644,11 @@ export type GameEvent =
    */
   | { type: "battle-joined"; boat: number; first: Side; start: Battle; ships: Entrant[] }
   | { type: "battle"; note: BattleNote }
-  /** "won" leads to spoils; the others end it. "lost" costs the ship. */
+  /** "won" leads to spoils; the others end it. "lost" costs the ship. "tended" is winning by work. */
   /** With the captains who were in it beside the player, if any were. */
   | {
       type: "battle-over";
-      how: "won" | "lost" | "fled" | "they-fled" | "they-sank";
+      how: "won" | "lost" | "fled" | "they-fled" | "they-sank" | "tended";
       captains?: number[];
     }
   | { type: "spoils"; choose: Spoils; boat: number }
@@ -553,6 +672,11 @@ export type GameEvent =
   | { type: "unpaid" }
   | { type: "region-won"; region: number }
   | { type: "region-lost"; region: number }
+  /** An office has begun looking after its region, or stopped. "lost" is the office itself. */
+  | { type: "office-open"; region: number }
+  | { type: "office-shut"; region: number; why: "coin" | "region" | "unrest" | "lost" }
+  /** Before long there will be no coin to pay them all with. */
+  | { type: "office-pay"; days: number }
   /** News of the other powers. `from` is who had it before, if a power did. */
   | { type: "taken"; by: PowerId; island: number; from: PowerId | null }
   | { type: "fell"; power: PowerId }
@@ -573,6 +697,29 @@ export type GameEvent =
   | { type: "captain-sunk"; name: string; called: string }
   /** What they had been told to do is over, by itself: an island it was about is lost, or the war is. */
   | { type: "captain-idle"; id: number; why: "island" | "peace" }
+  /** Of the hub. `alarmed` are the powers that minded. "hub-shut" is having to come back another day. */
+  | { type: "hub-open"; alarmed: PowerId[] }
+  | { type: "hub-cleared" }
+  | { type: "hub-shut"; days: number }
+  | { type: "hub-asks" }
+  | { type: "won"; answer: AnswerId }
+  /** A card has come up, and what came of it. `other` is whether chance took it the other way. */
+  | { type: "tale"; id: TaleId }
+  | { type: "told"; id: TaleId; choice: number; other: boolean; came: Came }
+  /** Of the edge: something seen for the first time, and something it did to the ship. */
+  | { type: "hazard-seen"; hazard: number }
+  | { type: "hazard"; hazard: number; hull: number; rig: number }
+  | { type: "relic-seen"; relic: number }
+  | { type: "relic-fed"; relic: number }
+  | { type: "relic-stopped"; relic: number }
+  | { type: "beast-seen"; beast: BeastKind }
+  | { type: "beast-gone"; beast: BeastKind }
+  | { type: "beast-ate"; beast: BeastKind; good: Good; amount: number }
+  /** It has been given enough, has brought something up, is about to go, or took the player along. */
+  | { type: "beast-fed"; beast: BeastKind }
+  | { type: "beast-brought"; beast: BeastKind; good: Good }
+  | { type: "beast-leaving"; beast: BeastKind }
+  | { type: "carried-off"; beast: BeastKind }
   /** Only from ports the player has seen. */
   | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */
@@ -603,8 +750,11 @@ export function isNight(game: Pick<Game, "tick">): boolean {
 }
 
 /** Whether time at sea is stopped, waiting for the player to finish something. */
-export const isHeld = (game: Pick<Game, "meeting" | "battle">): boolean =>
-  game.meeting !== null || game.battle !== null;
+export const isHeld = (game: Pick<Game, "meeting" | "battle" | "tale" | "hub">): boolean =>
+  game.meeting !== null ||
+  game.battle !== null ||
+  game.tale !== null ||
+  game.hub.stage === "asking";
 
 export function boatById(game: Pick<Game, "boats">, id: number): Boat {
   const boat = game.boats.find((b) => b.id === id);

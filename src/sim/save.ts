@@ -2,17 +2,22 @@ import { CLAIM } from "../content/holdings";
 import { HULL, RIG, START } from "../content/tuning";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
-import { faultInLand, findFault, isRecord, type Rec } from "./faults";
+import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
+import { sealed } from "./hub";
+import { learntBefore } from "./lessons";
 import { makePorts } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
 import { lookAround, moreSites, oldSites, type Site } from "./sites";
 import type { Game } from "./state";
-import type { World } from "./world";
+import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 10;
+
+/** The first version that teaches anybody anything. */
+const TEACHES = 9;
 
 const APP = "sea-farer";
 
@@ -28,7 +33,9 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   4: addFleet,
   5: addPowers,
   6: addCaptains,
-  7: addHomeWaters,
+  7: addEdge,
+  8: addEvents,
+  9: addHomeWaters,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -60,7 +67,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [] } as unknown as Game);
+  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -111,8 +118,38 @@ function addCaptains(old: unknown): unknown {
   return isRecord(old) ? { ...old, captains: [], nextCaptain: 1 } : old;
 }
 
+/** Islands that are somebody's, in a save that hasn't been checked yet. */
+function heldIn({ holdings, domains }: Rec): Set<number> {
+  const all = [holdings, domains].flatMap((list) => (Array.isArray(list) ? list : []));
+  return new Set(all.flatMap((h) => (isRecord(h) ? [h.island as number] : [])));
+}
+
+/** Version 8 gave the planet a middle and an edge: the hub, landmarks, what is in the water, and offices. */
+function addEdge(old: unknown): unknown {
+  if (!isRecord(old) || !isRecord(old.world)) return old;
+  const { world } = old;
+  // Sites of that age don't say whether they are home's, and none were.
+  const sites = Array.isArray(world.sites)
+    ? world.sites.map((s) => (isRecord(s) ? { home: false, ...s } : s))
+    : world.sites;
+  // As with sites: an unsound planet gets none, and is reported by the caller.
+  const odd =
+    faultInLand(world, old.home) || faultInPlaces(old, { ...world, sites })
+      ? { landmarks: [], hazards: [], relics: [] }
+      : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
+  const planet = { ...world, slack: 1, ...odd };
+  const offices = { home: null, open: [] };
+  return { ...old, world: planet, offices, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
+}
+
+/** Version 9 let things happen, and taught whoever was new. `parseSave` sees what is known already. */
+function addEvents(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  return { ...old, told: {}, nextEvent: old.tick, taught: [] };
+}
+
 /**
- * Version 8 gave regions themes, every place a second name, islands more sites and home its own
+ * Version 10 gave regions themes, every place a second name, islands more sites and home its own
  * (D-061, D-062, D-066). All of it comes from the seed and the planet, so the same save always
  * opens as the same game. The sites there were keep their numbers, places and state, and the new
  * ones come after them. Islands the player holds are given none. It also made home a settlement
@@ -139,19 +176,36 @@ function addHomeWaters(before: unknown): unknown {
   // Sites that aren't even a list of things are reported by the caller, like an unsound planet.
   if (!Array.isArray(world.sites) || !world.sites.every(isRecord)) return { ...old, world: planet };
   const sites = world.sites.map((s) => ({ ...s, home: false })) as unknown as Site[];
+  // An island that is only there for the day is worked at the last site in the list, so it is taken
+  // off while the new ones are added, and put back after them.
+  const visitor = Array.isArray(old.beasts)
+    ? old.beasts.find((b) => isRecord(b) && b.site !== null && b.site === sites.at(-1)?.id)
+    : undefined;
+  const passing = visitor ? sites.pop() : undefined;
   // An island of the player's keeps exactly the sites it had: its harvest and what it makes are
   // shared among them. Holdings that make no sense hold nothing here, and are reported by the caller.
   const held = Array.isArray(old.holdings)
     ? old.holdings.filter(isRecord).map((h) => h.island)
     : [];
   moreSites(seed, { regions, islands, home: old.home } as World, sites, new Set(held));
-  return { ...old, world: { ...planet, sites } };
+  const game = { ...old, world: { ...planet, sites } };
+  if (!passing) return game;
+  // Whoever was there, and whoever was working it, are still at the same place under its new number.
+  const id = sites.length;
+  sites.push({ ...passing, id });
+  const beasts = (old.beasts as unknown[]).map((b) =>
+    b === visitor ? { ...(b as Rec), site: id } : b,
+  );
+  const work =
+    isRecord(old.work) && old.work.site === passing.id ? { ...old.work, site: id } : old.work;
+  return { ...game, beasts, work };
 }
 
 export class SaveError extends Error {}
 
-export function writeSave(game: Game): string {
-  return JSON.stringify({ app: APP, version: SAVE_VERSION, game });
+/** The whole of a save. `played` is when, for whoever keeps it: it is no part of the game. */
+export function writeSave(game: Game, played?: number): string {
+  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, game });
 }
 
 /** Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. */
@@ -175,5 +229,8 @@ export function parseSave(text: string): Game {
   }
   const fault = findFault(game);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
-  return game as Game;
+  const opened = game as Game;
+  // What its player has learnt can only be read off a game that makes sense.
+  if ((file.version as number) < TEACHES) opened.taught = learntBefore(opened);
+  return opened;
 }
