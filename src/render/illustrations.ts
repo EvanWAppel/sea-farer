@@ -270,7 +270,7 @@ const stand: Scene = (a, r, roll, washes) => {
   const ROWS = 3;
   const picture: Picture = [];
   for (let row = 0; row < ROWS; row++) {
-    const coat = newCoat(washes.timber);
+    const coat = newCoat(washes.timber, washes.paper);
     const from = Math.floor((row * placed.length) / ROWS);
     const to = Math.floor(((row + 1) * placed.length) / ROWS);
     for (const tree of placed.slice(from, to)) conifer(coat, tree.x, tree.y, tree.tall, roll);
@@ -283,7 +283,7 @@ const stand: Scene = (a, r, roll, washes) => {
 const reedBed: Scene = (a, r, roll, washes) => {
   const { clumps, tall, apart } = SITE_ART.fibre;
   const small = Math.sqrt(r / SITE_ART.spread.max);
-  const pool = newCoat(washes.water);
+  const pool = newCoat(washes.water, washes.paper);
   const edge = round(a.x, a.y + r * 0.1, r * 0.92, r * 0.5, roll, 10);
   bend(pool.ground, edge, true);
   bend(pool.wash, edge, true);
@@ -326,7 +326,7 @@ const oreFace: Scene = (a, r, roll, washes) => {
   const wide = r * 1.25;
   const at = (points: Points): Points =>
     points.map((v, i) => (i % 2 ? a.y + (v + 0.28) * wide : a.x + v * wide));
-  const rock = newCoat(washes.rock);
+  const rock = newCoat(washes.rock, washes.paper);
   const hill = shaky(
     roll,
     wide * 0.014,
@@ -352,7 +352,7 @@ const oreFace: Scene = (a, r, roll, washes) => {
   }
 
   // The cut: a bare face under a lip, stepping down to one side, with the seams showing in it.
-  const cut = newCoat(washes.ore);
+  const cut = newCoat(washes.ore, washes.paper);
   const lip = [-0.24, -0.33, -0.13, -0.42, 0.02, -0.46, 0.14, -0.41, 0.22, -0.34];
   const steps = [0.24, -0.23, 0.32, -0.22, 0.34, -0.12, 0.42, -0.11, 0.44, -0.02, -0.27, -0.02];
   const face = shaky(roll, wide * 0.01, at([...lip, ...steps]));
@@ -392,7 +392,7 @@ const oreFace: Scene = (a, r, roll, washes) => {
   }
 
   // Scree: a heap to one side of the way in, and stones that rolled farther.
-  const spill = newCoat(washes.rock);
+  const spill = newCoat(washes.rock, washes.paper);
   const heap = shaky(
     roll,
     wide * 0.012,
@@ -426,8 +426,8 @@ const garden: Scene = (a, r, roll, washes) => {
     p[0] + (q[0] - p[0]) * t,
     p[1] + (q[1] - p[1]) * t,
   ];
-  const soil = newCoat(washes.soil);
-  const green = newCoat(washes.crop);
+  const soil = newCoat(washes.soil, washes.paper);
+  const green = newCoat(washes.crop, washes.paper);
   const rows = SITE_ART.garden.rows;
   const wobble = w * 0.008;
 
@@ -646,6 +646,20 @@ function spreadOn(island: Pick<Island, "reach"> | null): number {
   return Math.min(max, Math.max(min, island.reach * share));
 }
 
+/** The middle of a site's drawing, from the site's own point, and how far it reaches from there. */
+export function siteSpot(
+  site: Vec,
+  island: Pick<Island, "x" | "y" | "reach"> | null,
+): Vec & { r: number } {
+  const r = spreadOn(island);
+  if (!island) return { x: 0, y: 0, r };
+  const [dx, dy] = [island.x - site.x, island.y - site.y];
+  const far = Math.hypot(dx, dy);
+  const inland = SITE_ART.clear + r;
+  if (far < 1) return { x: 0, y: inland, r };
+  return { x: (dx / far) * inland, y: (dy / far) * inland, r };
+}
+
 /**
  * The drawing of a place to work, about the place's own point: just inland of it for one on a coast,
  * and round or beside it for one at sea. None for a kind that has no drawing.
@@ -660,12 +674,7 @@ export function sitePicture(
   // By where it is, which no save or new site can change.
   const seed = Math.imul(Math.round(site.x), 73856093) ^ Math.imul(Math.round(site.y), 19349663);
   const roll = rolls(seed, SALTS[site.kind]);
-  const r = spreadOn(island);
-  if (!island) return scene({ x: 0, y: 0 }, r, roll, washes);
-  const [dx, dy] = [island.x - site.x, island.y - site.y];
-  const far = Math.hypot(dx, dy);
-  const inland = SITE_ART.clear + r;
-  const a = far < 1 ? { x: 0, y: inland } : { x: (dx / far) * inland, y: (dy / far) * inland };
+  const { r, ...a } = siteSpot(site, island);
   return scene(a, r, roll, washes);
 }
 
