@@ -72,6 +72,10 @@ describe("keys that have been moved", () => {
     expect(zoomKey(onZ, "BracketRight", "+")).toBe(0);
     expect(zoomKey(onZ, "Minus", "-")).toBe(-1);
     expect(zoomKey(onZ, "Slash", "-")).toBe(-1);
+    // The number pad stays as it is, whatever it types and wherever the zoom has gone.
+    expect(zoomKey(onZ, "NumpadAdd", "+")).toBe(1);
+    expect(zoomKey(onZ, "NumpadAdd", "")).toBe(1);
+    expect(zoomKey(swap({}, "Minus", "Digit4"), "NumpadSubtract", "")).toBe(-1);
     // Changed places with a key that has work to do: that work is all the old key does.
     const withL = swap({}, "Equal", "KeyL");
     expect(zoomKey(withL, "KeyL", "l")).toBe(1);
@@ -182,10 +186,15 @@ describe("what can be moved", () => {
   it("is said once: no key is in the menu's list for two things", () => {
     const names = listed(KEYS);
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
-    // And what the list says of a key is what the settings say of it.
-    const said = (key: string) => KEYS.find(([keys]) => keys === key)?.[1] ?? "";
-    expect(ACTIONS.sea.KeyR).toContain(said("R"));
-    expect(said("R")).not.toBe("");
+    // And what the list says of a key is what the settings say of it: by how each begins, for
+    // every row that is one letter.
+    const letters = KEYS.filter(([keys]) => /^[A-Z]$/.test(keys));
+    expect(letters.length).toBeGreaterThan(12);
+    for (const [key, says] of letters) {
+      const start = says.toLowerCase().split(" ").slice(0, 2).join(" ");
+      const action = ACTIONS.sea[`Key${key}` as keyof typeof ACTIONS.sea];
+      expect(action.toLowerCase(), key).toContain(start);
+    }
   });
 
   it("is on a key that can be moved, and has a name of its own", () => {
