@@ -1,4 +1,5 @@
 import { type Game, newGame } from "../../src/sim/game";
+import { regionOf } from "../../src/sim/regions";
 import {
   type Battle,
   type Boat,
@@ -83,6 +84,9 @@ export function richGame(): Game {
     until: 10_000,
   };
   game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
+  // One at home and one at work, which may not be the same.
+  (game.holdings[1] as Holding).buildings = ["office"];
+  game.offices = { home: 7000, open: [regionOf(game, port.island)] };
   addPowers(game, port.island);
   addCaptains(game, busy.island);
   addEdge(game);

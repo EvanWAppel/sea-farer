@@ -22,7 +22,7 @@ interface Props {
 /** Every island held, worst first, with all there is to know about the one picked, and the regions. */
 export function Empire({ game, onShow, onClose }: Props) {
   // The world waits while this is open, so once is enough. Looking ahead for every island is slow.
-  const [{ islands, regions }] = useState(() => empireReport(game));
+  const [{ islands, regions, control, bill }] = useState(() => empireReport(game));
   const [picked, pick] = useState(0);
   const at = islands[picked];
   const { length } = islands;
@@ -65,7 +65,7 @@ export function Empire({ game, onShow, onClose }: Props) {
       <div class="more" tabIndex={0}>
         {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
         <Fleet game={game} onShow={(island) => onShow([island])} />
-        <Regions regions={regions} />
+        <Regions regions={regions} says={[control, bill]} />
       </div>
     </Modal>
   );
@@ -187,12 +187,19 @@ function Island({ report, onShow }: { report: IslandReport; onShow: () => void }
   );
 }
 
-function Regions({ regions }: { regions: readonly RegionReport[] }) {
+interface Held {
+  regions: readonly RegionReport[];
+  /** What to say about all of them. */
+  says: readonly (string | null)[];
+}
+
+function Regions({ regions, says }: Held) {
   return (
     <section aria-label={EMPIRE.regions}>
       <h3>{EMPIRE.regions}</h3>
+      {says.map((line) => line && <p key={line}>{line}</p>)}
       <ul class="regions">
-        {regions.map(({ region, name, counted, unrest, home, ours, bonus }) => (
+        {regions.map(({ region, name, counted, unrest, home, ours, bonus, office }) => (
           <li key={region} data-ours={ours}>
             <p>
               <strong>{name}</strong>
@@ -202,6 +209,7 @@ function Regions({ regions }: { regions: readonly RegionReport[] }) {
               {(ours ? EMPIRE.regionGives : EMPIRE.regionWould)(bonus.name)}. {bonus.about}
               {unrest > 0 && ` ${EMPIRE.regionUnrest(unrest)}`}
             </small>
+            {office && <small data-testid="office">{office}</small>}
           </li>
         ))}
       </ul>

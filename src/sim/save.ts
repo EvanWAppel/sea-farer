@@ -117,7 +117,7 @@ function heldIn({ holdings, domains }: Rec): Set<number> {
   return new Set(all.flatMap((h) => (isRecord(h) ? [h.island as number] : [])));
 }
 
-/** Version 8 gave the planet a middle and an edge: the hub, landmarks, and what is in the water. */
+/** Version 8 gave the planet a middle and an edge: the hub, landmarks, what is in the water, and offices. */
 function addEdge(old: unknown): unknown {
   if (!isRecord(old) || !isRecord(old.world)) return old;
   const { world } = old;
@@ -127,7 +127,8 @@ function addEdge(old: unknown): unknown {
       ? { landmarks: [], hazards: [], relics: [] }
       : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
   const planet = { ...world, slack: 1, ...odd };
-  return { ...old, world: planet, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
+  const offices = { home: null, open: [] };
+  return { ...old, world: planet, offices, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
 }
 
 export class SaveError extends Error {}

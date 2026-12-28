@@ -1,4 +1,5 @@
 import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
@@ -48,7 +49,12 @@ export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
 const THINK_TICKS = 5;
 /** Share of the disc's radius beyond which a skiff may not get back against a bad wind. */
 const TOO_FAR = 0.78;
-export const safe = (at: Vec) => Math.hypot(at.x, at.y) < DISC.radius * TOO_FAR;
+/** The same for anything with more sail on it than a cutter. */
+const FARTHER = 0.82;
+export const safe = (at: Vec, { ship }: Pick<Game, "ship"> | { ship: null } = { ship: null }) => {
+  const swift = ship !== null && HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
+  return Math.hypot(at.x, at.y) < DISC.radius * (swift ? FARTHER : TOO_FAR);
+};
 export const RAW: Partial<Record<Good, RecipeId>> = {
   planks: "planks",
   canvas: "canvas",
@@ -260,7 +266,7 @@ export function wayRound({ ship, world }: Pick<Game, "ship" | "world">, to: Vec)
     const side = by > 1 ? { x: off.x / by, y: off.y / by } : { x: -uy, y: ux };
     const wide = h.reach + WIDE * 1.5;
     const sides = [wide, -wide].map((w) => ({ x: h.x + side.x * w, y: h.y + side.y * w }));
-    const at = sides.find(safe);
+    const at = sides.find((side) => safe(side, { ship }));
     if (at) first = { along, at };
   }
   return first.at;

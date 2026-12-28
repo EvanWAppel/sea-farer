@@ -44,6 +44,15 @@ describe("the bot and the powers", () => {
     }
   });
 
+  it("never goes after its own captains, nor fights one it has met", () => {
+    const { game, boat } = sea("trader", STRONG, WEAK, "peace", 150);
+    delete boat.flag;
+    boat.captain = 1;
+    expect(hunt(game, newHunter()).some((o) => o.type === "hail")).toBe(false);
+    meet(game, boat, { talked: true });
+    expect(deal(game, true)).toEqual([{ type: "part" }]);
+  });
+
   it("runs from a patrol that would beat it, and only while it is being chased", () => {
     const { game, boat } = sea("patrol", WEAK, STRONG, "war");
     expect(flee(game, true)).toBeNull();

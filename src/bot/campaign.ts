@@ -1,0 +1,127 @@
+import { REGION } from "../content/holdings";
+import { dist } from "../sim/geometry";
+import { domainOn, holdingOn, takeIsland } from "../sim/holdings";
+import { controlled, heldIn, landOf, regionOf } from "../sim/regions";
+import type { Game, Holding } from "../sim/state";
+import { type Ambition, DAY, handsFor } from "./outlook";
+import { arm, desert, type Loss, reign } from "./reign";
+
+/** Whether the planet can be won at all: one bot, one region after another, for as long as it takes. */
+export const WANT: Ambition = {
+  islands: null,
+  ways: ["outpost", "agreement", "force"],
+  builds: ["office", "fort"],
+  captains: 4,
+  patrols: 0,
+  campaign: true,
+};
+
+/** How things stood on one day, counted from the start of the game, and since the one before. */
+export interface Mark {
+  day: number;
+  regions: number;
+  offices: number;
+  islands: number;
+  captains: number;
+  hull: string;
+  /** Coin in hand, made in a day after costs, and made in a day from sales. */
+  coin: number;
+  gain: number;
+  sales: number;
+  lost: Partial<Record<Loss, number>>;
+  /** Coin made and spent in a day, by the order that did it, and ships lost. */
+  purse: Record<string, number>;
+  wrecks: number;
+  /** Share of the time spent on each sort of errand. */
+  time: Record<string, number>;
+  /** The last errand, if it got nowhere for a long time. */
+  stuck: string | null;
+  refused: number;
+}
+
+export interface Campaign {
+  seed: string;
+  marks: Mark[];
+  /** The day it first controlled enough regions to open the hub, or null if it hasn't. */
+  won: number | null;
+  /** After everybody left: how many islands there were, and the day on which each of them went. */
+  alone: { had: number; gone: number[] } | null;
+}
+
+/** Coin that comes with regions it is given, and how long they are left alone for afterwards. */
+const GIFT = 500;
+const LEFT = 60;
+
+/**
+ * Hand the bot this many regions, home's and then the nearest, with as many islands as control them,
+ * guarded, making something where they can, and an office in each. It asks only whether that can be held.
+ */
+export function endowRegions(game: Game, regions: number, coin: number): void {
+  const { world, home } = game;
+  const from = landOf(game, home);
+  const makes = (id: number) => world.sites.some((s) => s.island === id);
+  const near = world.regions
+    .filter((r) => r.ring !== "hub")
+    .sort((a, b) => dist(a, from) - dist(b, from));
+  const its = regionOf(game, home);
+  for (const { id } of near
+    .sort((a, b) => Number(b.id === its) - Number(a.id === its))
+    .slice(0, regions)) {
+    const free = world.islands
+      .filter((i) => i.region === id && i.id !== home && !domainOn(game, i.id))
+      .filter((i) => !world.ports.some((p) => p.island === i.id))
+      .sort((a, b) => dist(a, from) - dist(b, from))
+      .sort((a, b) => Number(makes(b.id)) - Number(makes(a.id)));
+    for (const [i, { id: island }] of free.slice(0, REGION.hold - heldIn(game, id)).entries()) {
+      landOf(game, island).seen = true;
+      takeIsland(game, island, "outpost");
+      const holding = holdingOn(game, island) as Holding;
+      holding.garrison = handsFor(game, holding);
+      if (i === 0) holding.buildings.push("office");
+    }
+  }
+  game.coin += coin;
+}
+
+/**
+ * Play one planet, and look at how it is going on each of these days. With `given`, it starts with
+ * that many regions, and is left alone for `LEFT` days at the end.
+ */
+export function campaign(seed: string, days: readonly number[], given = 0): Campaign {
+  const from = arm(seed);
+  const { game } = from;
+  if (given > 0) endowRegions(game, given, GIFT);
+  const report: Campaign = { seed, marks: [], won: null, alone: null };
+  for (const day of days) {
+    const { won, coin, sales, lost, time, stuck, refused, purse, wrecks } = reign(
+      from,
+      WANT,
+      day - game.tick / DAY,
+    );
+    report.won ??= won;
+    const causes: Mark["lost"] = {};
+    for (const { cause } of lost) causes[cause] = (causes[cause] ?? 0) + 1;
+    report.marks.push({
+      day,
+      regions: controlled(game).filter(Boolean).length,
+      offices: game.offices.open.length,
+      islands: game.holdings.length,
+      captains: game.captains.length,
+      hull: game.ship.kind,
+      coin: game.coin,
+      gain: coin,
+      sales,
+      lost: causes,
+      time,
+      purse,
+      wrecks,
+      stuck,
+      refused: refused.length,
+    });
+  }
+  if (given > 0) {
+    const gone = desert(game, LEFT);
+    report.alone = { had: report.marks.at(-1)?.islands ?? 0, gone: gone.map((g) => g.day) };
+  }
+  return report;
+}

@@ -198,8 +198,8 @@ export function shortOf(game: Game, depot: Depot, good: Good): number {
     return Math.min(wants, room) - stores[good];
   }
   if (!holding) return Number.POSITIVE_INFINITY;
-  const { perDay, grows } = appetiteOf(game, holding);
-  return Math.min(room, Math.ceil((perDay - grows) * SUPPLY.fills)) - stores.provisions;
+  const { perDay, grows, given } = appetiteOf(game, holding);
+  return Math.min(room, Math.ceil((perDay - grows - given) * SUPPLY.fills)) - stores.provisions;
 }
 
 /** How much of a good the workshop there could use: for more of the same, or for anything if it is idle. */

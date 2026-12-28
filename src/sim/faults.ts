@@ -130,6 +130,7 @@ export function findFault(game: unknown): Fault {
     faultInShip(game.ship, 1) ??
     faultInPurse(game) ??
     faultInHoldings(game) ??
+    faultInOffices(game) ??
     faultInWary(game) ??
     faultInFleet(game) ??
     faultInPeople(game) ??
@@ -183,6 +184,24 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
   }
   return null;
 }
+
+/** At most one to a region, home's among them, and none open in the hub. */
+function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
+  if (!isRecord(offices)) return "offices";
+  const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
+  const outer = regions.filter((r) => r.ring !== "hub").map((r) => r.id);
+  if (!distinct(offices.open, outer)) return "offices";
+  if (offices.home !== null && !soon(offices.home, tick as number, BUILDINGS.office.days))
+    return "offices";
+  const places = (holdings as Rec[])
+    .filter((h) => (h.buildings as unknown[]).includes("office") || isOffice(h.building))
+    .map((h) => h.island);
+  if (offices.home !== null) places.push(home);
+  const where = places.map((id) => islands.find((i) => i.id === id)?.region);
+  return new Set(where).size === where.length ? null : "offices";
+}
+
+const isOffice = (building: unknown): boolean => isRecord(building) && building.id === "office";
 
 function faultInHolding(holding: Rec, now: number): Fault {
   const { stability, buildings, building, job, raid } = holding;

@@ -503,6 +503,9 @@ export class Session {
       case "raid":
       case "region-won":
       case "region-lost":
+      case "office-open":
+      case "office-shut":
+      case "office-pay":
         this.#news.push(event);
         break;
       case "launched":

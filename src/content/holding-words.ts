@@ -214,6 +214,14 @@ const REVOLT = {
   rim: "They maintain that you were never there, and have the tide to back them up.",
 } as const satisfies Record<OuterRing, string>;
 
+/** Why an office has stopped, after "The office in Somewhere". */
+const SHUT = {
+  coin: "has shut: there was no coin to pay it.",
+  region: "has shut: you no longer control the region.",
+  unrest: "has shut: the island it stands on is in open unrest.",
+  lost: "went with the island it stood on.",
+} as const;
+
 export const HOLDING_NOTICE = {
   hungry: (island: string, ring: OuterRing) =>
     `${island} is hungry: the provisions there have run out. Bring some. ${HUNGRY[ring]}`,
@@ -229,4 +237,12 @@ export const HOLDING_NOTICE = {
   regionLost: (region: string, bonus: BonusId) =>
     `You no longer control ${region}, and have lost its gift: ${BONUSES[bonus].name.toLowerCase()}. ` +
     `Hold ${REGION.hold} islands there, none of them in open unrest, to have it back.`,
+  officeOpen: (region: string) =>
+    `The office in ${region} is open. The islands there feed each other, and have been introduced to your hat.`,
+  officeShut: (region: string, why: keyof typeof SHUT) =>
+    `The office in ${region} ${SHUT[why]} The islands there are back on their own stores, and will want visits again.`,
+  /** Given how long there is coin for, in words. */
+  officePay: (days: string) =>
+    `There is coin to pay your offices for ${days}. After that they shut, and every island there wants food and visits again. ` +
+    "The clerks have started saying good morning.",
 } as const;

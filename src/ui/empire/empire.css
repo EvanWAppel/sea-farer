@@ -271,6 +271,11 @@
   align-content: start;
 }
 
+/* Under what is said about all of them. */
+.empire p + .regions {
+  margin-top: 0.6rem;
+}
+
 .empire .regions p {
   display: flex;
   justify-content: space-between;

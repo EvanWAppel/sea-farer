@@ -484,7 +484,10 @@ describe("building", () => {
 
   it.each(BUILDING_IDS)("a %s is paid for from the stores, then the hold, and takes days", (id) => {
     const had: BuildingId[] = id === "yard" ? ["harbour"] : [];
-    const { game, holding } = gameAtHolding({ buildings: [...had] });
+    const { game, holding, island } = gameAtHolding({ buildings: [...had] });
+    // One of them is only for somebody who controls the region.
+    const near = emptyIslands(game).filter((i) => i.region === island.region && i !== island);
+    for (const { id: other } of near.slice(0, REGION.hold - 1)) hold(game, other);
     game.tick = 500;
     const { needs, days } = BUILDINGS[id];
     Object.assign(holding.stores, needs, { planks: 3 });
