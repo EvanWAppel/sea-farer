@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { nameOf } from "../../src/app/empire";
+import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { FIELD } from "../../src/content/battle";
 import { POINTS_FOR } from "../../src/content/empire-words";
@@ -72,7 +72,7 @@ describe("Session", () => {
     const texts = () => s.notices.map((n) => n.text);
     s.order({ type: "claim", how: "outpost" });
     expect(texts()).toHaveLength(4);
-    expect(texts()[3]).toContain(nameOf(game, island.id));
+    expect(texts()[3]).toContain(crewName(game, island.id));
     const claimed = texts()[3];
     s.order({ type: "abandon", island: island.id });
     expect(texts()).toHaveLength(4);
@@ -360,7 +360,7 @@ describe("after losing the fight for a port", () => {
     s.showRest();
     expect(s.ended).toBe("lost");
     s.leaveFight();
-    return { s, name: nameOf(game, port.island), said: s.notices.map((n) => n.text) };
+    return { s, name: officialName(game, port.island), said: s.notices.map((n) => n.text) };
   };
 
   it("says so to somebody who fled as well, however much else is wrong", () => {
@@ -374,7 +374,9 @@ describe("after losing the fight for a port", () => {
     s.showRest();
     expect(s.ended).toBe("fled");
     s.leaveFight();
-    const held = s.notices.find((n) => n.text.startsWith(`${nameOf(game, port.island)} held.`));
+    const held = s.notices.find((n) =>
+      n.text.startsWith(`${officialName(game, port.island)} held.`),
+    );
     expect(held).toMatchObject({ urgent: true });
   });
 

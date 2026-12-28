@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { nameOf } from "../src/app/empire";
+import { officialName } from "../src/app/places";
 import { ASHORE, CLAIMING, SENT_WORDS } from "../src/content/empire-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { CLAIM } from "../src/content/holdings";
@@ -66,7 +66,8 @@ test("claim an outpost, build there, land a hand and see it in the empire, by ke
   await expect(claim.getByRole("button", { name: /^Found an outpost/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(claim).toBeHidden();
-  await expect(notices(page)).toContainText(`${island.name} is yours.`);
+  // The log's, so it is the crew's name for the place.
+  await expect(notices(page)).toContainText(`${island.nick} is yours.`);
   await expect(page.getByTestId("empire")).toContainText("1 island");
 
   // No harbour here, and still somewhere to go ashore.
@@ -120,7 +121,7 @@ test("the same by mouse, and back again: take the hand back and let the island g
   await ashore.getByRole("button", { name: "Let this island go" }).click();
   await ashore.getByRole("button", { name: "Let it go for good" }).click();
   await expect(ashore).toBeHidden();
-  await expect(notices(page)).toContainText(`You have let ${island.name} go.`);
+  await expect(notices(page)).toContainText(`You have let ${island.nick} go.`);
   await expect(page.getByTestId("empire")).toBeHidden();
   await expect(page.getByRole("button", { name: "Claim it (C)" })).toBeVisible();
 });
@@ -324,7 +325,7 @@ function atPort(): { game: Game; name: string; take: () => void } {
     holding.buildings.push("workshop");
     for (const good of GOOD_IDS) holding.stores[good] = 5;
   };
-  return { game, name: nameOf(game, port.island), take };
+  return { game, name: officialName(game, port.island), take };
 }
 
 test("a port says what each way of claiming it takes", async ({ page }) => {

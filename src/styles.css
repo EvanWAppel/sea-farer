@@ -342,6 +342,14 @@ button:disabled {
   grid-column: 2;
 }
 
+/* What the crew calls a place, on a line of its own under what the chart calls it. Quieter than either. */
+.aka {
+  display: block;
+  font-size: 0.85em;
+  font-style: normal;
+  opacity: 0.8;
+}
+
 .alarm {
   color: var(--red);
 }

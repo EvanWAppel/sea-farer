@@ -4,12 +4,15 @@ import { noteFor, type PageId } from "../../app/pages";
 import { PAGES } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
 import type { Game } from "../../sim/game";
+import { CrewName } from "../CrewName";
 import { Tabs } from "../empire/Tabs";
 import { Modal } from "../Modal";
 
 interface Props {
   game: Game;
   name: string;
+  /** What the crew calls the place, to go once under the name. */
+  crew: string;
   /** What the place is like. */
   about?: string;
   /** The last thing that was said here, or what is said before anything has been. */
@@ -23,7 +26,7 @@ interface Props {
 
 /** Ashore anywhere: a dialog with a page for each part of the place, and a line for what is said. */
 export function Shore(props: Props) {
-  const { game, name, about, says, pages, elsewhere, onLeave, children } = props;
+  const { game, name, crew, about, says, pages, elsewhere, onLeave, children } = props;
   const [page, setPage] = useState<PageId>(pages[0] as PageId);
   const panel = useRef<HTMLDivElement>(null);
   const last = useRef<EventTarget | null>(null);
@@ -43,7 +46,10 @@ export function Shore(props: Props) {
     <Modal label={name} class="port" onClose={onLeave}>
       <header>
         <h2>{name}</h2>
-        {about && <p>{about}</p>}
+        <p>
+          <CrewName says={crew} />
+          {about}
+        </p>
         <button type="button" class="primary" data-first onClick={onLeave}>
           {PORT.leave} (F)
         </button>

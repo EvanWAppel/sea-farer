@@ -17,8 +17,9 @@ import {
   shipsFor,
   suggested,
 } from "../../src/app/captains";
-import { empireReport, nameOf, standingOf } from "../../src/app/empire";
+import { empireReport, standingOf } from "../../src/app/empire";
 import { noteFor } from "../../src/app/pages";
+import { officialName } from "../../src/app/places";
 import { barWords, whyNot } from "../../src/app/trial";
 import { CAPTAIN_BARS, habitWords } from "../../src/content/captain-words";
 import { CAPTAINS, HABIT_IDS, HABITS, LOYALTY, RAIDING } from "../../src/content/captains";
@@ -141,7 +142,7 @@ describe("what is said about a captain", () => {
     const [a = 0] = islands;
     const supply = { kind: "supply", from: game.home, to: a } as const;
     const captain = commission(game, game.home, { order: supply, called: "Late Ledger" });
-    const name = nameOf(game, a);
+    const name = officialName(game, a);
     expect(captainReport(game, captain)).toMatchObject({
       ship: "Late Ledger, a cutter",
       where: "At home",
@@ -233,7 +234,7 @@ describe("what is said about a captain", () => {
     const leg = { from: game.home, left: game.tick, lands: game.tick + ticksIn(1) };
     const captain = commission(game, island, { order: { kind: "escort" }, leg });
     expect(captainReport(game, captain).where).toBe(
-      `Catching you up, by way of ${nameOf(game, island)}`,
+      `Catching you up, by way of ${officialName(game, island)}`,
     );
     alongside(game, captain);
     expect(captainReport(game, captain).where).toBe("With you");
@@ -414,7 +415,7 @@ describe("other orders", () => {
     const [raid, ...rest] = raidsFor(game, captain);
     if (!quarry || !raid) throw new Error("nothing to raid");
     expect(rest).toEqual([]);
-    expect(raid.target).toContain(nameOf(game, quarry.island));
+    expect(raid.target).toContain(officialName(game, quarry.island));
     expect(raid.says).toContain(`${Math.round(quarry.odds * 100)}% that they win`);
     expect(raid.says).toContain(`${quarry.coin} coin if they do`);
   });
@@ -531,8 +532,8 @@ describe("an island with captains", () => {
     const { game, a, b, holding } = withCaptains();
     const order = { kind: "supply", from: b, to: a } as const;
     const captain = commission(game, b, { name: "Ada Quill", order });
-    expect(callersAt(game, a)).toEqual([`Ada Quill brings supplies from ${nameOf(game, b)}`]);
-    expect(callersAt(game, b)).toEqual([`Ada Quill loads here for ${nameOf(game, a)}`]);
+    expect(callersAt(game, a)).toEqual([`Ada Quill brings supplies from ${officialName(game, b)}`]);
+    expect(callersAt(game, b)).toEqual([`Ada Quill loads here for ${officialName(game, a)}`]);
     const leg = { from: b, left: game.tick, lands: game.tick + ticksIn(1) };
     Object.assign(captain, { island: a, leg });
     expect(callersAt(game, a)[0]).toContain("next in 1 day");

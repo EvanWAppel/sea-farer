@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { patrolsFor, raidsFor, runWords } from "../../src/app/captains";
-import { nameOf } from "../../src/app/empire";
 import { toPatrol, toRaid } from "../../src/app/passage";
+import { officialName } from "../../src/app/places";
 import { RAIDING } from "../../src/content/captains";
 import { FORAY } from "../../src/content/company";
 import { days as inDays } from "../../src/content/empire-words";
@@ -108,7 +108,7 @@ describe("what a captain sees to before going where they are told", () => {
     const said = () => patrolsFor(game, captain).find((p) => p.region === far);
     holding.raid = { lands: game.tick + ticksIn(days - 0.1), strength: 8 };
     expect(said()?.raids).toEqual([
-      `Too far to be in time for the raid on ${nameOf(game, other)}.`,
+      `Too far to be in time for the raid on ${officialName(game, other)}.`,
     ]);
     expect(said()?.says).toContain(`There in ${inDays(days)}`);
     expect(said()?.says).toContain("mended first");

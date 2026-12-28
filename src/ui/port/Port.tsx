@@ -1,5 +1,6 @@
 import { ashoreOn } from "../../app/empire";
 import type { PageId } from "../../app/pages";
+import { crewCallsIt, officialName } from "../../app/places";
 import { ownerOf, shortOf } from "../../app/powers";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
@@ -60,6 +61,7 @@ function Home({ session: { game, aside }, order, onLeave }: Props) {
     <Shore
       game={game}
       name={PORT.title}
+      crew={crewCallsIt(game, game.home)}
       says={aside ?? PORT.waits}
       pages={AT_HOME}
       onLeave={onLeave}
@@ -82,7 +84,8 @@ function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { po
   return (
     <Shore
       game={game}
-      name={islandById(game.world, port.island).name}
+      name={officialName(game, port.island)}
+      crew={crewCallsIt(game, port.island)}
       about={greeting(game, port)}
       says={aside ?? newsOf(port)}
       pages={ABROAD}

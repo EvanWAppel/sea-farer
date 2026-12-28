@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nameOf } from "../../src/app/empire";
+import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { DEEDS, ENVOY, HEARD, NOTIFIED, RUMOURS, VOICES } from "../../src/content/power-words";
 import { NEWS, OPINION } from "../../src/content/powers";
+import { PLACE } from "../../src/content/text";
 import type { Game, GameEvent } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { powerOf } from "../../src/sim/powers";
@@ -71,10 +72,10 @@ describe("news of what the powers do", () => {
     const far = farAway(game);
     happens(s, taken(far));
     expect(said(s)).toEqual([]);
-    expect(s.heard[0]?.text).toContain(nameOf(game, far));
+    expect(s.heard[0]?.text).toContain(crewName(game, far));
     happens(s, taken(nearBy(game)));
     expect(said(s)).toEqual([
-      RUMOURS.taken("the Company", nameOf(game, nearBy(game)), "the Bureau"),
+      RUMOURS.taken("the Company", crewName(game, nearBy(game)), "the Bureau"),
     ]);
     expect(s.heard[0]).toMatchObject({ of: ["salvage", "bureau"], tick: game.tick });
   });
@@ -128,8 +129,11 @@ describe("news of what the powers do", () => {
     expect([said(s), s.heard]).toEqual([[], []]);
     happens(s, { type: "port-news", island: nearBy(game), ...news });
     const [text] = said(s);
-    for (const part of [nameOf(game, nearBy(game)), NEWS.wreck.about, "metal", "cheap"])
+    // It sends the player there, so the crew's name comes with the one to find on the chart.
+    const [nick, name] = [crewName(game, nearBy(game)), officialName(game, nearBy(game))];
+    for (const part of [nick, name, NEWS.wreck.about, "metal", "cheap"])
       expect(text).toContain(part);
+    expect(text).toContain(`Word from ${PLACE.charted(nick, name)}:`);
     expect(s.heard[0]).toMatchObject({ of: [], text });
     expect(s.notices[0]?.urgent).toBeUndefined();
   });
@@ -141,11 +145,13 @@ describe("news of what the powers do", () => {
     happens(s, ...islands.slice(2).map(taken));
     expect(s.notices).toHaveLength(1);
     const [text] = said(s);
-    expect(text).toContain(nameOf(game, islands[3] as number));
-    expect(text).not.toContain(nameOf(game, islands[0] as number));
+    expect(text).toContain(crewName(game, islands[3] as number));
+    expect(text).not.toContain(crewName(game, islands[0] as number));
+    // Who has taken what is talk, and nobody talking uses the chart's name.
+    expect(text).not.toContain(officialName(game, islands[3] as number));
     expect(text).toContain(RUMOURS.more(2));
     expect(s.heard).toHaveLength(4);
-    expect(s.heard[0]?.text).toContain(nameOf(game, islands[3] as number));
+    expect(s.heard[0]?.text).toContain(crewName(game, islands[3] as number));
   });
 
   it("keeps out of the way of the player's own trouble, and comes after", () => {

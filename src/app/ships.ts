@@ -35,7 +35,7 @@ import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
 import { lenderOf } from "./company";
-import { nameOf } from "./empire";
+import { crewName, officialName } from "./places";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, lackOf, listed, wordsFor } from "./words";
 
@@ -208,9 +208,16 @@ export function fleetOf(game: Game): Berthed[] {
   }));
 }
 
-/** Home is home. Everywhere else has a name. Either way it is for the middle of a sentence. */
+/**
+ * Home is home. Everywhere else has a name. Either way it is for the middle of a sentence.
+ * This is the chart's name, for lists, labels and orders: the working parts.
+ */
 export const placeName = (game: Game, island: number): string =>
-  island === game.home ? FLEET_WORDS.home : inside(nameOf(game, island));
+  island === game.home ? FLEET_WORDS.home : inside(officialName(game, island));
+
+/** The same in the crew's words, for what the log says of somewhere. */
+export const crewPlace = (game: Game, island: number): string =>
+  island === game.home ? FLEET_WORDS.home : inside(crewName(game, island));
 
 /** The ones in the harbour the player is in. */
 export const fleetHere = (game: Game): Berthed[] => {
@@ -293,7 +300,7 @@ export function sendingOf(game: Game, boat: number): Sending {
     why: null,
     hands: sent.ship.hands,
     left: copy.ship.hands,
-    place: sent.island === game.home ? SENDING.home : nameOf(game, sent.island),
+    place: sent.island === game.home ? SENDING.home : officialName(game, sent.island),
     days: daysUntil(game, sent.ready),
   };
 }

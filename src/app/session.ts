@@ -19,7 +19,6 @@ import { atHome, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import { type BattleAct, type Boat, type Captain, isHeld, type Refusal } from "../sim/state";
-import { islandById } from "../sim/world";
 import {
   answerTo,
   canPay,
@@ -43,7 +42,6 @@ import {
   passTurn,
   scatter,
 } from "./company";
-import { nameOf } from "./empire";
 import { fleetLine } from "./fleet-news";
 import {
   type Dealt,
@@ -61,6 +59,7 @@ import {
   standings,
 } from "./hearsay";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
+import { chartedName, crewName, crewRegion, officialName, officialRegion } from "./places";
 import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
 import {
   fallenIn,
@@ -220,6 +219,8 @@ export class Session {
   #toldUnpaid = false;
   /** Offers for them that the player has put aside, by whose they are and when they run out. */
   #offersAside = new Set<string>();
+  /** Regions whose two names the player has been told since the game was opened. */
+  #introduced = new Set<number>();
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
@@ -340,7 +341,8 @@ export class Session {
     console.debug("event", this.game.tick, event);
     switch (event.type) {
       case "aground": {
-        const { name } = islandById(this.game.world, event.island);
+        // The log's, so the place is what the crew calls it.
+        const name = crewName(this.game, event.island);
         if (event.damage < 1) this.notify(NOTICE.aground(name));
         else
           this.#alert(event.damage < HULL.worst / 2 ? NOTICE.struck(name) : NOTICE.cracked(name));
@@ -390,9 +392,7 @@ export class Session {
         this.notify(NOTICE.anchorDragged);
         break;
       case "entered-region": {
-        const region = this.game.world.regions[event.region];
-        if (!region) throw new Error(`no region ${event.region}`);
-        this.notify(NOTICE.entered(region.name));
+        this.notify(this.#entering(event.region));
         break;
       }
       case "lost-over-rim":
@@ -409,7 +409,7 @@ export class Session {
         this.#meet();
         break;
       case "rumour":
-        this.#say(rumourLine(this.game, islandById(this.game.world, event.island).name));
+        this.#say(rumourLine(this.game, chartedName(this.game, event.island)));
         break;
       case "gossip":
         this.#say(event.news ? newsLine(this.game, event.news) : gossipLine(this.game));
@@ -681,12 +681,19 @@ export class Session {
     else this.reply(this.offers > 0 ? OFFER.hidden : ENVOY.nobody);
   }
 
+  /** Both names of a region the first time it is entered, the chart's first. After that, the crew's. */
+  #entering(region: number): string {
+    if (this.#introduced.has(region)) return NOTICE.entered(crewRegion(this.game, region));
+    this.#introduced.add(region);
+    return NOTICE.enteredFirst(officialRegion(this.game, region), crewRegion(this.game, region));
+  }
+
   /** The old ship is gone, and there is a new one somewhere else. */
   #washUp(words: (place: string) => string): void {
     this.#before = null;
     this.wake = [];
     const port = atHome(this.game) ? null : portHere(this.game);
-    this.#alert(words(port ? islandById(this.game.world, port.island).name : NOTICE.home));
+    this.#alert(words(port ? crewName(this.game, port.island) : NOTICE.home));
   }
 
   /** Somebody is alongside. The dialog that opens says who, and what they want. */
@@ -766,7 +773,8 @@ export class Session {
     this.#leaveFight();
     if (lost) this.#washUp(NOTICE.beaten);
     if (this.#repelled === null) return;
-    const port = nameOf(this.game, this.#repelled);
+    // A warning to act on: the name is the chart's, to find the place by.
+    const port = officialName(this.game, this.#repelled);
     this.notify(ISLAND_NEWS.portHeld(port), LONG_NOTICE_MS, { urgent: true });
     this.#repelled = null;
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nameOf } from "../../src/app/empire";
+import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { CAPTAIN_NEWS, OFFER } from "../../src/content/captain-words";
 import { ENVOY } from "../../src/content/power-words";
@@ -110,7 +110,9 @@ describe("news of captains", () => {
     s.notices = [];
     all[1].island = game.holdings[0]?.island ?? 0;
     meanwhile(s, goes(all[1], gone(all[1], null, false)));
-    expect(said(s)[0]).toContain(`Ship 1 was left at ${nameOf(game, all[1].island)}`);
+    // The log's, so it is the crew's name for the place.
+    expect(said(s)[0]).toContain(`Ship 1 was left at ${crewName(game, all[1].island)}`);
+    expect(said(s)[0]).not.toContain(officialName(game, all[1].island));
     s.notices = [];
     meanwhile(s, goes(all[2], { type: "captain-sunk", name: "Cass Wren", called: "Ship 2" }));
     expect(said(s)[0]).toMatch(/^The Ship 2 has gone down, and Cass Wren/);
