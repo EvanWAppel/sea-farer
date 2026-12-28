@@ -235,7 +235,7 @@ places are saved with the planet (T-H08).
 
 - [x] T-V01 Interview, 2026-12-27; PRD, decisions and the rule in `CLAUDE.md`
 - [x] T-V02 Sample: the site lines in `src/content/sites.ts`. Evan, 2026-12-27: "let's go with that"
-- [~] T-V03 Two names for a place: the official one on the chart, and the crew's for the log and for
+- [x] T-V03 Two names for a place: the official one on the chart, and the crew's for the log and for
   what people say. Crude names outright for ships, captains and pirates (done). Old saves get the
   crew's names by a migration
 - [x] T-V04 The disc's own writers, songs and sayings in one list, `src/content/canon.ts`, so references
@@ -243,7 +243,7 @@ places are saved with the planet (T-H08).
 - [x] T-V05 Go through every content file by who is speaking: crew, captains, pirates and the log in
   the crew's voice; officials, notices and the machine left deadpan; buttons, keys and warnings plain,
   fact first. Browser tests that match on words follow
-- [ ] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
+- [x] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
   Rewrite it once home has them (T-H07)
 - [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
