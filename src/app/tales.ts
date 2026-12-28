@@ -39,16 +39,17 @@ export type Told = Extract<GameEvent, { type: "told" }>;
 export function cardOf(game: Game, id: TaleId): Card {
   const { title, text, choices } = TALES[id];
   const { note }: Landmark = LANDMARKS[id];
+  const out = wayOut(TALES[id]);
   return {
     title,
     note,
     text,
-    choices: choices.map((choice: TaleChoice) => ({
+    choices: choices.map((choice: TaleChoice, i) => ({
       says: choice.says,
-      about: aboutChoice(game, choice),
+      about: i === out ? TALE_WORDS.once : aboutChoice(game, choice),
       can: barToChoose(game, choice) === null,
     })),
-    out: wayOut(TALES[id]),
+    out,
   };
 }
 

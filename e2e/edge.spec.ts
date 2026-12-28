@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EDGE_CARD, EDGE_WORDS } from "../src/content/edge-words";
 import { FOLLOWER, RELICS } from "../src/content/rim";
-import { addBeast, addRelic, outThere } from "../test/helpers/edge";
+import { addBeast, addRelic, outThere, siteBy } from "../test/helpers/edge";
 import { withMiddle } from "../test/helpers/hub";
 import { open } from "./open";
 
@@ -36,6 +36,20 @@ test("anchor beside old machinery and feed it, by key and by button", async ({ p
   await expect(page.getByTestId("edge-bar")).toBeVisible();
   await expect(card.getByRole("button")).toBeDisabled();
 });
+
+for (const [what, share, times] of [
+  ["a rich place is said to be rich", 1, 1],
+  ["a place like any other isn't", 0.2, 0],
+] as const)
+  test(what, async ({ page }) => {
+    const game = afar();
+    const site = siteBy(game);
+    Object.assign(site, { max: site.max * share, stock: site.stock * share });
+    game.world.sites = [site];
+    await open(page, game);
+    await expect(page.getByTestId("site")).toBeVisible();
+    await expect(page.getByTestId("rich")).toHaveCount(times);
+  });
 
 test("make a friend of the follower", async ({ page }) => {
   const game = afar();

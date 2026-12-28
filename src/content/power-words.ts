@@ -26,9 +26,9 @@ const points = (n: number) => (Math.abs(n) === 1 ? "1 point" : `${Math.abs(n)} p
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "The Bureau holds", but "the Unmoored hold". */
 const PLURAL = new Set<string>([POWERS.unmoored.short, POWERS.attendants.short]);
-const verb = (them: string, one: string, many: string) => (PLURAL.has(them) ? many : one);
+export const verb = (them: string, one: string, many: string) => (PLURAL.has(them) ? many : one);
 const is = (them: string) => verb(them, "is", "are");
-const has = (them: string) => verb(them, "has", "have");
+export const has = (them: string) => verb(them, "has", "have");
 const holds = (them: string) => verb(them, "holds", "hold");
 const lands = (them: string) => verb(them, "lands", "land");
 /** "The Bureau's", but "the Unmoored's" and "the Attendants'". */
@@ -290,6 +290,9 @@ export const NOTIFIED = {
   warYours: (them: string) => `You are at war with ${them}. Their ports are shut to you.`,
   truceOver: (them: string) =>
     `The truce with ${them} has run out. It is peace now, which has less paperwork.`,
+  /** Several at once, as after everybody has been asked. */
+  trucesOver: (them: string) =>
+    `The truces with ${them} have run out. It is peace now, for as long as anybody can stand it.`,
   pactOver: (them: string) =>
     `${start(them)} ${has(them)} gone off you, and ended the pact. They were very polite.`,
   tributeDone: {

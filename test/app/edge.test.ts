@@ -6,8 +6,9 @@ import { EDGE_BARS, EDGE_CARD, EDGE_WORDS } from "../../src/content/edge-words";
 import { FOLLOWER, HAZARD_KINDS, RELIC_KINDS } from "../../src/content/rim";
 import type { Game } from "../../src/sim/game";
 import { obey } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
 import { ticksIn } from "../../src/sim/state";
-import { addBeast, addHazard, addRelic, outThere } from "../helpers/edge";
+import { addBeast, addHazard, addRelic, outThere, siteBy } from "../helpers/edge";
 
 describe("the card for what is close by", () => {
   it("is about nothing, where there is nothing", () => {
@@ -42,7 +43,14 @@ describe("the card for what is close by", () => {
       ...{ type: "jettison", good: "provisions" },
       amount: FOLLOWER.fill,
     });
+    game.ship.hold.provisions = 2;
+    expect(edgeHere(game)?.give?.order).toMatchObject({ amount: 2 });
+    game.ship.hold.provisions = 20;
     beast.had = 3;
+    expect(edgeHere(game)?.give).toMatchObject({
+      says: "Throw it one provision",
+      order: { amount: 1 },
+    });
     expect(edgeHere(game)?.now).toBe("It would like one more provision.");
     game.ship.hold.provisions = 0;
     expect(edgeHere(game)?.give?.bar).toBe(EDGE_CARD.noFood);
@@ -93,6 +101,11 @@ describe("news from the edge", () => {
     expect(stopped(0)).toBe(false);
     expect(edgeLine(game, { type: "hazard-seen", hazard: 0 }).urgent).toBe(true);
     expect(edgeLine(game, { type: "beast-leaving", beast: "visitor" }).urgent).toBe(true);
+    expect(edgeLine(game, { type: "carried-off", x: 0, y: 0 } as never).urgent).toBe(true);
+    // The sea is no different without an ear.
+    game.region--;
+    const ear = game.world.relics.findIndex((r) => r.kind === "ear");
+    expect(stopped(ear)).toBe(false);
   });
 
   it("reaches the player, in normal time", () => {
@@ -103,6 +116,22 @@ describe("news from the edge", () => {
     for (let i = 0; i < 30; i++) s.frame(1000 / 60);
     expect(s.notices.map((n) => n.text)).toContain(EDGE_WORDS.hazardSeen("light"));
     expect(s.speed).toBe(1);
+  });
+
+  it("draws no wake to wherever the visitor has carried the ship off to", () => {
+    const game = outThere();
+    const s = new Session(game);
+    Object.assign(game.ship, { anchored: false, sail: 1 });
+    for (let i = 0; i < 300; i++) s.frame(1000 / 60);
+    expect(s.wake.length).toBeGreaterThan(1);
+    const { x, y } = game.ship;
+    game.world.sites = [siteBy(game)];
+    addBeast(game, "visitor", 0, { x, y, site: 0, until: game.tick + 2 });
+    Object.assign(game.ship, { anchored: true, sail: 0, speed: 0 });
+    for (let i = 0; i < 120; i++) s.frame(1000 / 60);
+    expect(s.notices.map((n) => n.text)).toContain(EDGE_WORDS.carriedOff);
+    expect(dist(game.ship, { x, y })).toBeGreaterThan(1000);
+    for (const at of s.wake) expect(dist(at, game.ship)).toBeLessThan(500);
   });
 
   it("answers the key with a reason, when something can't be fed", () => {

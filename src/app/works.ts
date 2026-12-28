@@ -42,14 +42,15 @@ export function worksIn(scene: Scene, thinking?: { who: number; at: Hex }): Work
   const rounds = nextPush(scene);
   if (!works || rounds === null) return null;
   const { done, needs } = works;
-  const isDone = done >= needs;
+  const isKept = scene.fighters.some((f) => f.side === "them" && !f.out);
+  const isDone = done >= needs || !isKept;
   const fighters = scene.fighters.map((f, i) =>
     thinking?.who === i ? { ...f, at: thinking.at } : f,
   );
   return {
     done,
     needs,
-    progress: AT_WORKS.progress(done, needs),
+    progress: isKept || done >= needs ? AT_WORKS.progress(done, needs) : AT_WORKS.settled,
     pushes: isDone ? null : AT_WORKS.pushes(rounds),
     isSoon: rounds === 0 && !isDone,
     moves: isDone ? [] : pushesNow({ ...scene, fighters }),

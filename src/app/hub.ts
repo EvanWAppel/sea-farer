@@ -2,7 +2,7 @@ import { LOOKS } from "../content/boats";
 import { TOGETHER } from "../content/company-words";
 import { start } from "../content/empire-words";
 import { ANSWER_IDS, ANSWERS, type AnswerId, CONTEST, WIN } from "../content/hub";
-import { ANSWER_DOES, BELOW, EPILOGUES, HUB_CARD, OPENING } from "../content/hub-words";
+import { ANSWER_DID, ANSWER_DOES, BELOW, EPILOGUES, HUB_CARD, OPENING } from "../content/hub-words";
 import { type PowerId, TREATY } from "../content/powers";
 import { captainById } from "../sim/captains";
 import {
@@ -80,7 +80,7 @@ export function hubReport(game: Game): HubReport {
     below: hub.stage === "open" ? belowNow(game) : null,
     bar: shut ? HUB_CARD.shut(stretch(daysUntil(game, hub.ready))) : why && whyNot("go-down", why),
     shutFor: shut ? daysUntil(game, hub.ready) : null,
-    settled: hub.answer && { ...answerFor(hub.answer), epilogue: EPILOGUES[hub.answer] },
+    settled: hub.answer && settledBy(hub.answer),
   };
 }
 
@@ -95,7 +95,7 @@ function belowNow(game: Game): Below {
     ships: ships.length,
     yours: yours.length,
     strength,
-    who: power ? BELOW.rivals(start(shortOf(power)), ships.length) : BELOW.machine(ships.length),
+    who: power ? BELOW.rivals(shortOf(power), ships.length) : BELOW.machine(ships.length),
     looks: wordsFor(strength, LOOKS),
     but: power ? null : BELOW.built,
     joins: captains.length > 0 ? TOGETHER.would.you(listed(captains)) : null,
@@ -111,6 +111,13 @@ function answerFor(id: AnswerId): Answer {
     share: does.share(share.view, TREATY.truce),
   };
   return { id, name: ANSWERS[id].name, about: ANSWERS[id].about, does: says[id] };
+}
+
+/** What was answered, as it is told from then on. */
+function settledBy(id: AnswerId): NonNullable<HubReport["settled"]> {
+  const answer = { ...answerFor(id), epilogue: EPILOGUES[id] };
+  if (id !== "share") return answer;
+  return { ...answer, does: ANSWER_DID.share(ANSWERS.share.view, TREATY.truce) };
 }
 
 /** The three things it can be told. */
@@ -147,7 +154,12 @@ export function hubCard(game: Game): HubCard | null {
     return { ...card, now: [HUB_CARD.told(settled.name), settled.does], go };
   }
   if (!below) return card;
-  const now = [...(cleared ? [HUB_CARD.gone] : []), below.who, `${below.looks}.`];
+  const now = [
+    ...(cleared ? [HUB_CARD.gone] : []),
+    below.who,
+    `${below.looks}.`,
+    ...(below.but ? [below.but] : []),
+  ];
   const anchor = barDown(game) === "too-far";
   return {
     ...card,

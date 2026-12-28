@@ -49,6 +49,7 @@ function sentence(scene: Scene, note: BattleNote, side: Side, who: string, run: 
       return you ? FOUGHT.felled.you(lost) : FOUGHT.felled.them(who, lost);
     }
     case "braced":
+      if (scene.fighters[note.who]?.look === "warden") return FOUGHT.braced.built(who);
       return you ? FOUGHT.braced.you() : FOUGHT.braced.them(who);
     case "mended": {
       const words = FOUGHT.mended[note.part];

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { edgeHere } from "../../src/app/edge";
 import { hubCard, hubReport, openingOf, seeAbout } from "../../src/app/hub";
+import { shortOf } from "../../src/app/powers";
+import { inside } from "../../src/content/empire-words";
 import { ANSWER_IDS, ANSWERS, CONTEST, WIN } from "../../src/content/hub";
-import { HUB_BARS, HUB_CARD, OPENING } from "../../src/content/hub-words";
+import { AT_WORKS, BELOW, HUB_BARS, HUB_CARD, OPENING } from "../../src/content/hub-words";
 import { HUB } from "../../src/content/names";
 import { POWER_IDS } from "../../src/content/powers";
 import { REFUSED } from "../../src/content/text";
@@ -52,6 +54,15 @@ describe("the card for the island in the middle", () => {
     expect(seeAbout(game)).toEqual({ opens: "below", says: null });
     expect(below?.joins).toContain("would be with you");
     expect(hubReport(hubGame()).below?.joins).toBeNull();
+    // What the looks of the machine's don't tell is told here too, before the way down.
+    expect(cardOf(hubGame(0, { cleared: true })).now).toContain(BELOW.built);
+  });
+
+  it.each(POWER_IDS)("calls %s by its name in proper sentences", (id) => {
+    const who = shortOf(id);
+    const many = who.endsWith("Unmoored") || who.endsWith("Attendants");
+    expect(BELOW.rivals(who, 2)).toMatch(many ? /^The .* have 2 ships/ : /^The .* has 2 ships/);
+    expect(AT_WORKS.rivals(who)).toMatch(many ? /^The .* have sent their/ : /^The .* has sent its/);
   });
 
   it("asks for the anchor before anything else that is in the way", () => {
@@ -117,7 +128,7 @@ describe("the news that it is open", () => {
     Object.assign(game.ship, { x: x + 9000, y });
     const { where, minds, island } = openingOf(game);
     expect(island).toBe(hubIsland(game).id);
-    expect(where).toContain(HUB.island);
+    expect(where).toContain(inside(HUB.island));
     expect(where).toContain("to the west");
     Object.assign(game.ship, { x, y: y - 9000 });
     expect(openingOf(game).where).toContain("to the south");

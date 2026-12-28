@@ -1,7 +1,9 @@
 import type { BeastKind, HazardKind, RelicKind } from "../../src/content/rim";
+import { SITES } from "../../src/content/tuning";
 import { type Game, newGame } from "../../src/sim/game";
 import type { Relic } from "../../src/sim/relics";
 import type { Hazard } from "../../src/sim/rim";
+import type { Site } from "../../src/sim/sites";
 import { type Beast, ticksIn } from "../../src/sim/state";
 import { calmWind, openSea } from "./game";
 
@@ -56,6 +58,13 @@ export function addRelic(game: Game, kind: RelicKind, some: Partial<Relic> = {})
   };
   world.relics.push(relic);
   return relic;
+}
+
+/** A place to work right beside the ship, as rich as any. */
+export function siteBy({ region, ship }: Game): Site {
+  const [max] = SITES.rich.stock.middle;
+  const at = { x: ship.x + 30, y: ship.y, island: null, region };
+  return { id: 0, kind: "ore", ...at, stock: max, max, unease: 0, shutUntil: null, known: true };
 }
 
 /** A beast this far to the east of the ship, there for a day. The visitor needs a site as well. */
