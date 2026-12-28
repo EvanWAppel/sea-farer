@@ -45,6 +45,35 @@ export const placeOf = (moved: Moved, code: string): string => moved[code] ?? co
 export const standsFor = (moved: Moved, pressed: string): string =>
   Object.keys(moved).find((code) => moved[code] === pressed) ?? pressed;
 
+/** The two keys that zoom, and the two on the number pad, which stay where they are. */
+const ZOOMS: Readonly<Record<string, 1 | -1>> = {
+  Equal: 1,
+  Minus: -1,
+  NumpadAdd: 1,
+  NumpadSubtract: -1,
+};
+/** What those type, on a keyboard that has plus and minus somewhere else. */
+const TYPED: Readonly<Record<string, "Equal" | "Minus">> = {
+  "+": "Equal",
+  "=": "Equal",
+  "-": "Minus",
+  _: "Minus",
+};
+
+/**
+ * Which way a key zooms: 1 in, -1 out, 0 if it doesn't. By the key it is, wherever the zoom has been
+ * put. Failing that by what it types, but only while neither that key nor the zoom has been moved:
+ * a zoom that is moved is on one key, and not on its old one as well.
+ */
+export function zoomKey(moved: Moved, pressed: string, types: string): 1 | -1 | 0 {
+  const code = standsFor(moved, pressed);
+  const byPlace = ZOOMS[code];
+  if (byPlace) return byPlace;
+  const usual = TYPED[types];
+  if (!usual || code !== pressed || placeOf(moved, usual) !== usual) return 0;
+  return ZOOMS[usual] as 1 | -1;
+}
+
 /** Put the work of one key on another, whose own work goes where the first one's was. */
 export function swap(moved: Moved, code: string, to: string): Moved {
   if (!canMove(code) || !canMove(to)) throw new Error(`${code} can't go on ${to}`);

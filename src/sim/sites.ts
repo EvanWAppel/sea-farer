@@ -76,7 +76,8 @@ export function enrich(
   for (const hazard of hazards) {
     const ring = regions[hazard.region]?.ring === "rim" ? "rim" : "middle";
     const beside = sites
-      .filter((s) => s.island === null && s.region === hazard.region && !isRich(s))
+      // Home's own shoal is modest, wherever hazards turn up.
+      .filter((s) => s.island === null && s.region === hazard.region && !isRich(s) && !s.home)
       .sort((a, b) => dist(a, hazard) - dist(b, hazard))[0];
     const [min, max] = SITES.rich.stock[ring];
     const full = int(rng, min, max);

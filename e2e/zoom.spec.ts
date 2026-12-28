@@ -212,6 +212,12 @@ test("zoomed out, the chart is dragged about, and a key brings the view back", a
   expect(Math.hypot(edge.x, edge.y)).toBeLessThanOrEqual(DISC.radius);
   await page.screenshot({ path: "shots/zoom-edge.png" });
 
+  // The key that feeds whatever is alongside has that to do, and nothing else.
+  await page.keyboard.press("KeyB");
+  await page.waitForTimeout(250);
+  expect(off(await seen(page), edge)).toBeLessThan(0.5);
+  await expect(page.locator("canvas")).toHaveClass(/loose/);
+
   await page.keyboard.press("KeyR");
   await arrive(page, ship);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
@@ -372,6 +378,33 @@ const type = (page: Page, code: string, key: string) =>
     },
     [code, key] as const,
   );
+
+test("a zoom that has been put on another key is on that one, and not on its old one as well", async ({
+  page,
+}) => {
+  test.slow();
+  // Zoom in is on Z, and Z's work, which is none, on the key beside the numbers.
+  const moved = { keys: { sea: { Equal: "KeyZ", KeyZ: "Equal" }, fight: {} } };
+  await page.addInitScript((text) => {
+    if (!localStorage.getItem("sea-farer:settings"))
+      localStorage.setItem("sea-farer:settings", text);
+  }, JSON.stringify(moved));
+  const { ship } = await atHome(page);
+  const closer = { ...ship, zoom: start * VIEW.step };
+  await page.keyboard.press("KeyZ");
+  await arrive(page, closer);
+  // Not from where it was, nor from wherever else a plus is typed.
+  await page.keyboard.press("Equal");
+  await type(page, "Equal", "+");
+  await type(page, "BracketRight", "+");
+  await page.waitForTimeout(250);
+  expect(off(await seen(page), closer)).toBeLessThan(0.5);
+  // Zoom out hasn't been moved, and goes on as it did.
+  await page.keyboard.press("Minus");
+  await arrive(page, ship);
+  await type(page, "Slash", "-");
+  await arrive(page, { ...ship, zoom: start / VIEW.step });
+});
 
 test("plus and minus zoom wherever the keyboard has them", async ({ page }) => {
   test.slow();

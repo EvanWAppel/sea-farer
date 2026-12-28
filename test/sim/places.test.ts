@@ -18,9 +18,9 @@ function planet(seed: string): World {
 }
 
 /**
- * What was on a planet before version 10 and has stayed put since, boiled down to one number. The
+ * What was on a planet before version 8 and has stayed put since, boiled down to one number. The
  * islands' names, places and coasts aren't in it: landmarks rename and reshape some, and a continent
- * moves its neighbours (`landmarks.test.ts` and `market.test.ts` look after those).
+ * moves its neighbours. `land` below has those, as they have been since.
  */
 const landmarks = (w: World) =>
   seedRng(
@@ -40,9 +40,20 @@ const landmarks = (w: World) =>
     ]),
   ).s;
 
+/** Where the land is, what it is called and what is on it, since landmarks: the same in one number. */
+const land = (w: World) =>
+  seedRng(
+    JSON.stringify([
+      w.islands.map((i) => [i.id, i.region, i.name, i.x, i.y, i.reach, i.coast]),
+      w.landmarks.map((l) => [l.id, l.island]),
+      w.ports.map((p) => [p.island, GOOD_IDS.map((g) => [p.stock[g], p.usual[g]])]),
+    ]),
+  ).s;
+
 describe("a planet from before themes", () => {
-  // Taken from the generator as it was at version 7. If one of these moves, so has every planet
-  // anybody is playing on: its land, its official names, its ports or its wind.
+  // Taken from the generator as it was at version 7, less the islands, which landmarks have moved
+  // since. If one of these moves, so has every planet anybody is playing on: its regions, its
+  // ports or its wind.
   it.each([
     ["brim", 1812616915],
     ["test", 1918262571],
@@ -51,6 +62,20 @@ describe("a planet from before themes", () => {
     ["", 357146294],
   ])("is where it was: %j", (seed, was) => {
     expect(landmarks(generateWorld(seed))).toBe(was);
+  });
+
+  // Taken from the generator as it was at version 9, before planets had more sites. The land, its
+  // official names, its landmarks and continents and its ports are where they were then.
+  it.each([
+    ["brim", 2825576273],
+    ["test", 1197452051],
+    ["rich", 3484646613],
+    ["seed-7", 128493880],
+    ["", 429913739],
+    ["round-3", 590654264],
+    ["marks-12", 3687745851],
+  ])("has its land where landmarks left it: %j", (seed, was) => {
+    expect(land(generateWorld(seed))).toBe(was);
   });
 });
 

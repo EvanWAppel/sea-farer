@@ -67,8 +67,8 @@ export const LESSONS = {
   goal: {
     title: "What you are here for",
     text:
-      "First, muskets. The workshop at home makes them, out of ore and timber from the islands around " +
-      "it and salvage from a wreck or a port. After that you want islands, and after that the planet.",
+      "First, muskets. The workshop at home makes them, out of ore and timber from home's own coast " +
+      "and salvage from a wreck or a port. After that you want islands, and after that the planet.",
     under: "sailing",
   },
   wind: {
@@ -108,9 +108,9 @@ export const LESSONS = {
   sites: {
     title: "Gathering",
     text:
-      "At anchor here the crew gathers by itself, and (G) stops them. The longer they are at it, the " +
-      "less the place likes it, so leave when it turns uneasy, or it may saddle you with a bargain. It forgets " +
-      "you in a couple of days.",
+      "At anchor here the crew gathers by itself, and (G) stops them. Away from home, the longer they " +
+      "are at it, the less the place likes it, so leave when it turns uneasy, or it may saddle you with " +
+      "a bargain. It forgets you in a couple of days.",
     under: "living",
     about: "place",
   },

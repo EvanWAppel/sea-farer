@@ -64,6 +64,13 @@ describe("buildings drawn on the islands you hold", () => {
     expect(Object.keys(SETTLEMENT.slots).sort()).toEqual([...BUILDING_IDS].sort());
   });
 
+  it("gives every building a place of its own, clear of the others", () => {
+    const slots = Object.entries(SETTLEMENT.slots);
+    for (const [a, [ax, ay]] of slots)
+      for (const [b, [bx, by]] of slots)
+        if (a < b) expect(Math.hypot(ax - bx, ay - by), `${a} and ${b}`).toBeGreaterThan(1);
+  });
+
   it("draws each building its own way, and half built another way again", () => {
     const { island } = scene();
     const pictures = PART_KINDS.flatMap((kind) =>

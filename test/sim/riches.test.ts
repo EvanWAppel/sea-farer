@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SITES, UNEASE } from "../../src/content/tuning";
 import { dist } from "../../src/sim/geometry";
+import { seedRng } from "../../src/sim/rng";
 import { parseSave } from "../../src/sim/save";
-import { isRich, type Site } from "../../src/sim/sites";
+import { enrich, isRich, type Site } from "../../src/sim/sites";
 import { generateWorld } from "../../src/sim/world";
 import { outThere } from "../helpers/edge";
 import { ofType, run } from "../helpers/game";
@@ -33,6 +34,18 @@ describe("rich sites", () => {
       for (const s of rich) expect(["glow", "wreck"]).toContain(s.kind);
       expect(sites.some((s) => ringOf(s) === "inner" && isRich(s))).toBe(false);
     }
+  });
+
+  it("are never home's own shoal, whatever is beside it", () => {
+    const world = generateWorld("riches-a");
+    const shoal = world.sites.find((s) => s.home && s.island === null);
+    if (!shoal) throw new Error("home has no shoal");
+    const [hazard] = world.hazards;
+    if (!hazard) throw new Error("no hazards");
+    const before = { ...shoal };
+    world.hazards = [{ ...hazard, region: shoal.region, x: shoal.x + 10, y: shoal.y }];
+    enrich(seedRng("riches"), world);
+    expect(shoal).toEqual(before);
   });
 
   it("take longer to mind", () => {

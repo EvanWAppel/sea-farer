@@ -4,7 +4,7 @@ import { isCompany } from "../app/company";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
-import { standsFor } from "../app/keys";
+import { standsFor, zoomKey } from "../app/keys";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { settings } from "../app/settings";
@@ -308,24 +308,6 @@ export function Sea({ game, keeper, onLeave }: Props) {
       KeyM: toggleChart,
       KeyR: backToShip,
     };
-    const [closer, farther] = [() => zoom(VIEW.step), () => zoom(1 / VIEW.step)];
-    /** These go on for as long as the key is held: beside the numbers, and on the number pad. */
-    const hold: Record<string, () => void> = {
-      Equal: closer,
-      Minus: farther,
-      NumpadAdd: closer,
-      NumpadSubtract: farther,
-    };
-    /**
-     * The same by what a key types, for a keyboard that has them somewhere else. A key with a job
-     * of its own keeps it, whatever it types.
-     */
-    const typed: Record<string, () => void> = {
-      "+": closer,
-      "=": closer,
-      "-": farther,
-      _: farther,
-    };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
     /** The one place where a key that was pressed becomes the one it stands for. */
@@ -371,9 +353,10 @@ export function Sea({ game, keeper, onLeave }: Props) {
       } else if (code in press) {
         if (!e.repeat) press[code as keyof typeof press]();
       } else {
-        const zooms = hold[code] ?? typed[e.key];
-        if (!zooms) return;
-        zooms();
+        // Held, these go on for as long as they are. A key with a job of its own has done it by now.
+        const way = zoomKey(settings().keys.sea, e.code, e.key);
+        if (way === 0) return;
+        zoom(VIEW.step ** way);
       }
       e.preventDefault();
     };

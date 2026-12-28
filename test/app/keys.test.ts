@@ -13,6 +13,7 @@ import {
   swap,
   withKeys,
   written,
+  zoomKey,
 } from "../../src/app/keys";
 import { TOGETHER } from "../../src/content/company-words";
 import { BATTLE } from "../../src/content/fight-words";
@@ -48,6 +49,38 @@ describe("keys that have been moved", () => {
     // R did nothing, and is on the key nobody wanted.
     expect(standsFor(MOVED, "KeyE")).toBe("KeyR");
     expect(standsFor(MOVED, "KeyW")).toBe("KeyW");
+  });
+
+  it("zoom by where plus and minus are, or by what a key types where they are somewhere else", () => {
+    expect(zoomKey({}, "Equal", "=")).toBe(1);
+    expect(zoomKey({}, "Minus", "-")).toBe(-1);
+    expect(zoomKey({}, "NumpadAdd", "+")).toBe(1);
+    expect(zoomKey({}, "NumpadSubtract", "-")).toBe(-1);
+    // A keyboard with plus on the key that is a bracket elsewhere.
+    expect(zoomKey({}, "BracketRight", "+")).toBe(1);
+    expect(zoomKey({}, "Slash", "_")).toBe(-1);
+    expect(zoomKey({}, "KeyZ", "z")).toBe(0);
+  });
+
+  it("zoom from one key only once the zoom has been moved", () => {
+    // Zoom in is on Z, and what Z did, which was nothing, is on the key that types a plus.
+    const onZ = swap({}, "Equal", "KeyZ");
+    expect(zoomKey(onZ, "KeyZ", "z")).toBe(1);
+    expect(zoomKey(onZ, "Equal", "=")).toBe(0);
+    expect(zoomKey(onZ, "Equal", "+")).toBe(0);
+    // Nor from wherever else a plus is typed. Zoom out hasn't moved, and goes on as it did.
+    expect(zoomKey(onZ, "BracketRight", "+")).toBe(0);
+    expect(zoomKey(onZ, "Minus", "-")).toBe(-1);
+    expect(zoomKey(onZ, "Slash", "-")).toBe(-1);
+    // Changed places with a key that has work to do: that work is all the old key does.
+    const withL = swap({}, "Equal", "KeyL");
+    expect(zoomKey(withL, "KeyL", "l")).toBe(1);
+    expect(zoomKey(withL, "Equal", "=")).toBe(0);
+    const with4 = swap({}, "Minus", "Digit4");
+    expect(zoomKey(with4, "Digit4", "4")).toBe(-1);
+    expect(zoomKey(with4, "Minus", "-")).toBe(0);
+    // A key that has been moved for some other reason doesn't zoom by what it types either.
+    expect(zoomKey(swap({}, "KeyE", "BracketRight"), "BracketRight", "+")).toBe(0);
   });
 
   it("are as they were once they are moved back", () => {
@@ -144,6 +177,15 @@ describe("what can be moved", () => {
     const fight = [...listed(BATTLE.keys), ...listed(TOGETHER.keys), AT_WORKS.key[0]];
     for (const code of codesOf(fight)) expect(Object.keys(ACTIONS.fight)).toContain(code);
     for (const { code } of STEPS) expect(Object.keys(ACTIONS.fight)).toContain(code);
+  });
+
+  it("is said once: no key is in the menu's list for two things", () => {
+    const names = listed(KEYS);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+    // And what the list says of a key is what the settings say of it.
+    const said = (key: string) => KEYS.find(([keys]) => keys === key)?.[1] ?? "";
+    expect(ACTIONS.sea.KeyR).toContain(said("R"));
+    expect(said("R")).not.toBe("");
   });
 
   it("is on a key that can be moved, and has a name of its own", () => {

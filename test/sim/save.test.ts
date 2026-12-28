@@ -11,6 +11,7 @@ import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
 import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
+import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { learntBefore } from "../../src/sim/lessons";
@@ -352,6 +353,36 @@ describe("saves from older versions", () => {
     // This one has been about, but nobody has shown it the machine.
     expect(taught).toEqual(expect.arrayContaining(["sail", "hazards", "claim"]));
     expect(taught).not.toContain("machine");
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 9 keeps everything it had, and the crew goes on working an island that is there for the day", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v9"));
+    expect(version).toBe(9);
+    // The save this was made from is at work on the last site, which is a visitor's.
+    const last = before.world.sites.length - 1;
+    expect(before.work.site).toBe(last);
+    expect(before.beasts.map((b: Loose) => b.site)).toContain(last);
+    const after = parseSave(fixture("save-v9"));
+    expect(findFault(after)).toBeNull();
+    // It is still the last, after the new ones, and the work and the visitor have followed it.
+    const passing = after.world.sites.at(-1);
+    expect(after.world.sites.length).toBeGreaterThan(before.world.sites.length);
+    expect(passing).toEqual({ ...before.world.sites[last], id: passing?.id, home: false });
+    expect(after.work).toEqual({ ...before.work, site: passing?.id });
+    expect(after.beasts.map((b) => b.site)).toContain(passing?.id);
+    // What version 9 added is as it was, and not made again as for an older save.
+    expect([after.told, after.nextEvent, after.taught]).toEqual([
+      before.told,
+      before.nextEvent,
+      before.taught,
+    ]);
+    const had = before10(after, last);
+    had.world.sites.push(before.world.sites[last]);
+    Object.assign(had, { beasts: before.beasts, work: before.work });
+    expect(had).toEqual(before);
+    expect(parseSave(fixture("save-v9"))).toEqual(after);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
