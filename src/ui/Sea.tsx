@@ -299,7 +299,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       window.removeEventListener("pagehide", save);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [session, screen]);
+    // Done again when a card comes up, so that whatever is held down is let go of.
+  }, [session, screen, session.card !== null]);
 
   const { meeting } = game;
   const { card, page } = session;

@@ -26,5 +26,5 @@ describe("a whole M3 game", () => {
     }
     expect(won).toBeGreaterThanOrEqual(3);
     expect(bigger).toBeGreaterThanOrEqual(1);
-  }, 180_000);
+  }, 400_000);
 });

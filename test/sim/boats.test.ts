@@ -469,6 +469,7 @@ describe("getting about", () => {
     game.boats = [boat];
     const calls: number[] = [];
     let stay = 0;
+    game.nextEvent = 1e6;
     for (let i = 0; i < 20_000 && calls.length < 2; i++) {
       step(game, []);
       game.meeting = null;

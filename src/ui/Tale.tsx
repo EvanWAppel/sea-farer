@@ -66,7 +66,7 @@ export function Tale({ session, id, keys, order, onClose }: Props) {
           {note && <p>{note}</p>}
         </header>
         <div class="says" aria-live="polite">
-          <p data-testid="tale-text">{told ? afterOf(told) : text}</p>
+          <p data-testid="tale-text">{told ? afterOf(session.game, told) : text}</p>
           {told && <Came lines={cameLines(told.came)} />}
         </div>
         {told ? (

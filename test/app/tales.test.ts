@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
 import { afterOf, cameLines, cardOf } from "../../src/app/tales";
-import { LANDMARK_IDS, LANDMARKS, TALE_WORDS, TALES } from "../../src/content/tales";
+import { EVENT_IDS, EVENTS } from "../../src/content/events";
+import {
+  LANDMARK_IDS,
+  LANDMARKS,
+  TALE_WORDS,
+  TALES,
+  type TaleChoice,
+} from "../../src/content/tales";
 import { newGame } from "../../src/sim/game";
 import type { Came } from "../../src/sim/state";
+import { bringAbout } from "../helpers/events";
 import { anchorBy } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 
@@ -60,6 +68,33 @@ describe("a card on the page", () => {
     );
   });
 
+  it.each(EVENT_IDS)("%s is drawn up with everybody's names in it", (id) => {
+    const game = bringAbout(id);
+    game.tale = { id };
+    const card = cardOf(game, id);
+    expect([card.title, card.note]).toEqual([EVENTS[id].title, null]);
+    expect(card.choices[card.out ?? -1]).toMatchObject({ about: "", can: true });
+    const choices: readonly TaleChoice[] = EVENTS[id].choices;
+    const afters = choices.flatMap(({ or }, choice) =>
+      (or ? [false, true] : [false]).map((other) =>
+        afterOf(game, { type: "told", id, choice, other, came: NOTHING }),
+      ),
+    );
+    for (const { about } of card.choices) expect(about).not.toMatch(/undefined|NaN| {2}|Gives \./);
+    for (const words of [card.text, ...afters]) expect(words).not.toMatch(/[{}]|undefined/);
+  });
+
+  it("calls people and ships what they are called", () => {
+    const stew = bringAbout("stew");
+    expect(cardOf(stew, "stew").text).toContain("Ada Pell has had the same stew");
+    const told = { type: "told", id: "stew", choice: 0, other: false, came: NOTHING } as const;
+    expect(afterOf(stew, told)).toContain("nods to Ada Pell");
+    const other = bringAbout("namesake");
+    expect(cardOf(other, "namesake").text).toContain(`the ${other.called}.`);
+    const letter = bringAbout("letter");
+    expect(cardOf(letter, "letter").text).toContain(letter.captains[0]?.name);
+  });
+
   it("says what came of it, a line for each thing", () => {
     expect(cameLines(NOTHING)).toEqual([]);
     const lines = cameLines({
@@ -73,16 +108,21 @@ describe("a card on the page", () => {
       rig: 6,
       view: { all: 2, bureau: -3 },
       loyalty: 1,
+      goodwill: 3,
+      stability: -2,
       gadget: null,
       trade: null,
       charts: 1,
     });
-    expect(lines).toHaveLength(12);
+    expect(lines).toHaveLength(14);
     expect(lines[0]).toBe(TALE_WORDS.got("3 ore and 2 hands"));
     expect(lines[1]).toBe(TALE_WORDS.lost("2 glow and 5 coin"));
     expect(lines).toContain(TALE_WORDS.hull.down);
     expect(lines).toContain(TALE_WORDS.rig.up);
     expect(lines).toContain(TALE_WORDS.view.up(TALE_WORDS.everybody));
+    expect(lines).toContain(TALE_WORDS.goodwill.up);
+    expect(lines).toContain(TALE_WORDS.stability.down);
+    expect(cameLines({ ...NOTHING, goodwill: 0, stability: 0 })).toEqual([]);
     expect(lines).toContain(TALE_WORDS.left("4 ore"));
     expect(lines).toContain(TALE_WORDS.charts(1));
   });
@@ -100,7 +140,7 @@ describe("a session with a card up", () => {
     expect(game.tick).toBe(tick);
     session.order({ type: "choose", choice: 0 });
     expect(session.card).toBe("stairs");
-    expect(session.told && afterOf(session.told)).toBe(TALES.stairs.choices[0]?.after);
+    expect(session.told && afterOf(game, session.told)).toBe(TALES.stairs.choices[0]?.after);
     wait();
     expect(game.tick).toBe(tick);
     session.closeCard();

@@ -36,7 +36,14 @@ export function calmWind(game: Game): Game {
   return game;
 }
 
+/** Pass some time, in which nothing happens by itself: a card would stop the clock. */
 export function run(game: Game, steps: number, commands: Command[] = []): GameEvent[] {
+  game.nextEvent = Math.max(game.nextEvent, game.tick + steps + 1);
+  return runOn(game, steps, commands);
+}
+
+/** The same, with whatever may happen. */
+export function runOn(game: Game, steps: number, commands: Command[] = []): GameEvent[] {
   const events = step(game, commands);
   for (let i = 1; i < steps; i++) events.push(...step(game, []));
   return events;

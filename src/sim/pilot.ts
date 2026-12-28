@@ -40,7 +40,12 @@ const BERTH = 45;
 const FICKLE = 7;
 
 /** How far this course stays clear of these islands, as a share of `far`. */
-function clearAhead(near: readonly Island[], from: Vec, heading: number, far: number): number {
+export function clearAhead(
+  near: readonly Island[],
+  from: Vec,
+  heading: number,
+  far: number,
+): number {
   const ux = Math.cos(heading);
   const uy = Math.sin(heading);
   for (let d = LOOK_STEP; d <= far; d += LOOK_STEP) {

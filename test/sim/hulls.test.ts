@@ -17,6 +17,7 @@ const angleFrom = (island: Island, at: Vec) => Math.atan2(at.y - island.y, at.x 
 /** A new game, begun by changing to this hull at home, with just enough hands. */
 function setOff(kind: HullId, seed: string): Game {
   const game = newGame(seed);
+  game.nextEvent = 1e6;
   layUp(game, kind, { hands: HULLS[kind].minHands - Math.min(3, HULLS[kind].minHands - 1) });
   expect(obey(game, { type: "take-ship", which: 0 })).toEqual([]);
   return game;

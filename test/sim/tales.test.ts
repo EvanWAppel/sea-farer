@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { walkOn } from "../../src/bot/bot";
+import { EVENT_IDS, EVENTS, type Happening } from "../../src/content/events";
 import { GOOD_IDS } from "../../src/content/goods";
+import { STABILITY } from "../../src/content/holdings";
 import {
   LANDMARK_IDS,
+  LANDMARKS,
   type LandmarkId,
   type Outcome,
   TALE_LEAVES,
   TALES,
+  type Tale,
   type TaleChoice,
 } from "../../src/content/tales";
 import { HULL, RIG, UNEASE } from "../../src/content/tuning";
@@ -14,9 +18,12 @@ import { capacity, weightOf } from "../../src/sim/cargo";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
 import { next } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
+import type { TaleId } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
+import { command } from "../helpers/captains";
+import { goTo } from "../helpers/events";
 import { anchorBy, ofType, run } from "../helpers/game";
-import { emptyIslands } from "../helpers/holdings";
+import { emptyIslands, hold } from "../helpers/holdings";
 import { luckyRng } from "../helpers/rng";
 import { richGame } from "../helpers/saves";
 
@@ -30,9 +37,18 @@ function beside<T extends Game>(game: T, id: LandmarkId): T {
   return game;
 }
 
-/** The same with its card up. */
-function reading<T extends Game>(game: T, id: LandmarkId): T {
-  beside(game, id).tale = { id };
+const isLandmark = (id: TaleId): id is LandmarkId => id in LANDMARKS;
+
+/** The same with its card up, or that of something that happens, with whoever it is about aboard. */
+function reading<T extends Game>(game: T, id: TaleId): T {
+  if (isLandmark(id)) beside(game, id);
+  else {
+    const { at, when }: Happening = EVENTS[id];
+    if (at[0] === "port" || at[0] === "island") goTo(game, at[0]);
+    if (when?.captains && game.captains.length === 0) command(game);
+    if (when?.role) game.people = [{ name: "Ada Pell", role: when.role, trait: "hums", owed: 0 }];
+  }
+  game.tale = { id };
   return game;
 }
 
@@ -61,8 +77,8 @@ function poor(): Game {
   return game;
 }
 
-const every = LANDMARK_IDS.flatMap((id) =>
-  TALES[id].choices.flatMap((choice, at) =>
+const every = [...LANDMARK_IDS, ...EVENT_IDS].flatMap((id) =>
+  (TALES[id] as Tale).choices.flatMap((choice, at) =>
     (choice.or ? [false, true] : [false]).map((other) => ({
       name: `${id}, ${choice.says}${other ? ", the other way" : ""}`,
       id,
@@ -124,7 +140,7 @@ describe("a landmark's card", () => {
 
   it("is something the bots can get past", () => {
     const start = newGame("cards");
-    for (const id of LANDMARK_IDS) {
+    for (const id of [...LANDMARK_IDS, ...EVENT_IDS]) {
       const game = reading(structuredClone(start), id);
       expect(ofType(obey(game, walkOn(id)), "told")).toHaveLength(1);
     }
@@ -320,6 +336,54 @@ it("keeps every view within bounds", () => {
   for (const p of game.powers) expect(p.view).toBeLessThanOrEqual(100);
 });
 
+describe("where the ship is", () => {
+  /** Answer something that gives this, in a game set up like this. */
+  function get(
+    place: "port" | "island" | "sea",
+    gives: Outcome,
+    set: (g: Game) => void = () => {},
+  ) {
+    const game = goTo(newGame("places"), place);
+    set(game);
+    game.tale = { id: "bottle" };
+    const real = TALES.bottle.choices[1] as TaleChoice;
+    const kept = real.gives;
+    try {
+      Object.assign(real, { gives });
+      const [told] = ofType(obey(game, { type: "choose", choice: 1 }), "told");
+      return { game, came: told?.came };
+    } finally {
+      Object.assign(real, { gives: kept });
+    }
+  }
+  const [port, island] = ["port", "island"] as const;
+
+  it("is a port that thinks better or worse of the player", () => {
+    const { game, came } = get(port, { goodwill: 7 });
+    expect(came?.goodwill).toBe(7);
+    expect(game.world.ports.filter((p) => p.goodwill === 17)).toHaveLength(1);
+    expect(game.world.ports.filter((p) => p.goodwill !== 10)).toHaveLength(1);
+    expect(get(port, { goodwill: -3 }).came?.goodwill).toBe(-3);
+    expect(get("sea", { goodwill: 7 }).came?.goodwill).toBe(0);
+  });
+
+  it("is an island that is steadier or less so, but no card starts a revolt", () => {
+    const at = (stability: number) => (g: Game) => {
+      for (const h of g.holdings) h.stability = stability;
+      hold(g, emptyIslands(g).at(-1)?.id ?? -1, { stability });
+    };
+    const { game, came } = get(island, { stability: 9 }, at(50));
+    expect(came?.stability).toBe(9);
+    expect(game.holdings.map((h) => h.stability)).toEqual([59, 50]);
+    expect(get(island, { stability: 9 }, at(96)).came?.stability).toBe(STABILITY.max - 96);
+    expect(get(island, { stability: -9 }, at(45)).game.holdings[0]?.stability).toBe(
+      TALE_LEAVES.stability,
+    );
+    expect(get(island, { stability: -9 }, at(12)).came?.stability).toBe(0);
+    expect(TALE_LEAVES.stability).toBeGreaterThan(STABILITY.falls.raids);
+  });
+});
+
 describe("events", () => {
   it("are answered like anything else, and it is written down when", () => {
     const game = richGame();
@@ -329,7 +393,7 @@ describe("events", () => {
     const [told] = ofType(obey(game, { type: "choose", choice: 1 }), "told");
     expect(told).toMatchObject({ id: "bottle", came: { goods: { salvage: 1 } } });
     expect(game.ship.hold.salvage).toBe(salvage + 1);
-    expect([game.tale, game.told.bottle]).toEqual([null, game.tick]);
+    expect([game.tale, game.told.bottle]).toEqual([null, { at: game.tick }]);
     // It is about nowhere in particular.
     expect(game.world.landmarks.some((l) => l.told)).toBe(false);
   });

@@ -14,6 +14,9 @@ export interface Outcome {
   view?: Partial<Record<PowerId | "all", number>>;
   /** Every captain's loyalty, in points. */
   loyalty?: number;
+  /** What the port the ship is in thinks of the player, and how steady the island of theirs it is at. */
+  goodwill?: number;
+  stability?: number;
   trade?: TradeId;
   /** A piece of recovered machinery the player hasn't got. */
   gadget?: true;
@@ -31,19 +34,21 @@ export interface TaleChoice {
   /** Said afterwards. */
   after: string;
   gives?: Outcome;
+  /** What the game remembers it by, if something else follows from it. Only for events. */
+  as?: string;
   /** With a chance, it goes this other way instead. The page says the chance. */
-  or?: { chance: number; after: string; gives?: Outcome };
+  or?: { chance: number; after: string; gives?: Outcome; as?: string };
 }
 
 export interface Tale {
   title: string;
   text: string;
   /**
-   * From two to four. One of them does nothing at all: no cost, no chance and nothing given. It is
-   * what Escape does.
+   * From two to four. One of them does nothing at all: no cost, no chance, nothing given and nothing
+   * to follow. It is what Escape does.
    */
   choices: readonly TaleChoice[];
 }
 
 /** What a loss always leaves, where there was that much. No card sinks a ship or empties it. */
-export const TALE_LEAVES = { hull: 35, rig: 10, hands: 1, loyalty: 1 } as const;
+export const TALE_LEAVES = { hull: 35, rig: 10, hands: 1, loyalty: 1, stability: 40 } as const;

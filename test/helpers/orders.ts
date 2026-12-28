@@ -180,6 +180,8 @@ export function daysOfOrders(seed: string): void {
   it.each(Array.from({ length: DAYS }, (_, i) => i + 1))("are all in order on day %i", () => {
     for (const power of POWER_IDS) if (next(rng) < 0.2) atWar(game, power);
     for (const end = game.tick + ticksIn(1); game.tick < end; ) {
+      // Cards have tests of their own, for every choice on them.
+      game.nextEvent = game.tick + ticksIn(1);
       if (next(rng) < 0.1) refit(game);
       if (!game.battle && !game.meeting && next(rng) < 0.3) bringNear(game, rng);
       count(step(game, anyOrder(game, rng)));

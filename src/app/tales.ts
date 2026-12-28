@@ -1,3 +1,4 @@
+import { EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTINGS } from "../content/fittings";
 import type { Goods } from "../content/goods";
 import type { PowerId } from "../content/powers";
@@ -43,7 +44,7 @@ export function cardOf(game: Game, id: TaleId): Card {
   return {
     title,
     note: place?.note ?? null,
-    text,
+    text: named(game, id, text),
     choices: choices.map((choice: TaleChoice) => ({
       says: choice.says,
       about: aboutChoice(game, choice),
@@ -51,6 +52,25 @@ export function cardOf(game: Game, id: TaleId): Card {
     })),
     out: wayOut(TALES[id]),
   };
+}
+
+/** Whoever a card is about, by what its words call them. */
+const NAMES: Record<string, (game: Game, id: EventId) => string | undefined> = {
+  ship: ({ called }) => called,
+  captain: ({ captains }) => captains[0]?.name,
+  hand: ({ people }, id) => {
+    const { when }: Happening = EVENTS[id];
+    return people.find((p) => p.role === when?.role)?.name;
+  },
+};
+
+/** Words with everybody's names put in. An event only happens where there is somebody for each. */
+function named(game: Game, id: TaleId, words: string): string {
+  return words.replace(/\{(\w+)\}/g, (_, who: string) => {
+    const name = NAMES[who]?.(game, id as EventId);
+    if (name === undefined) throw new Error(`there is no ${who} for ${id}`);
+    return name;
+  });
 }
 
 const purse = (goods: Partial<Goods> = {}, coin = 0): string =>
@@ -80,11 +100,11 @@ function offered({ goods, coin, hull, rig, hands, charts }: Outcome): string {
 }
 
 /** What was said when the choice was made. */
-export function afterOf({ id, choice, other }: Told): string {
+export function afterOf(game: Game, { id, choice, other }: Told): string {
   const chosen: TaleChoice | undefined = TALES[id].choices[choice];
   const after = other ? chosen?.or?.after : chosen?.after;
   if (after === undefined) throw new Error(`nothing was said about choice ${choice} of ${id}`);
-  return after;
+  return named(game, id, after);
 }
 
 /** What really came of a choice, a line for each thing. */
@@ -106,6 +126,8 @@ export function cameLines(came: Came): string[] {
     came.rig !== 0 && W.rig[way(came.rig)],
     ...viewLines(came.view),
     came.loyalty !== 0 && W.loyalty[way(came.loyalty)],
+    Boolean(came.goodwill) && W.goodwill[way(came.goodwill as number)],
+    Boolean(came.stability) && W.stability[way(came.stability as number)],
     came.gadget !== undefined && (came.gadget ? W.gadget(FITTINGS[came.gadget].name) : W.noGadget),
     came.trade !== undefined && (came.trade ? W.trade(TRADES[came.trade].name) : W.noTrade),
     came.charts !== undefined && (came.charts > 0 ? W.charts(came.charts) : W.noCharts),
