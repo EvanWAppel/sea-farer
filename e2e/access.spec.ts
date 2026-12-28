@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BATTLE } from "../src/content/fight-words";
 import { EPILOGUE } from "../src/content/hub-words";
-import { HELP, LESSON_CARD } from "../src/content/lessons";
+import { HELP, LESSON_CARD, LESSONS } from "../src/content/lessons";
 import { ACTIONS, SETTINGS } from "../src/content/settings-words";
 import { HUD, SITE } from "../src/content/text";
 import { newGame } from "../src/sim/game";
@@ -118,7 +118,8 @@ test("Escape gets out of moving a key, and keys that can't be used are refused",
 });
 
 test("every key goes back once that is asked twice", async ({ page }) => {
-  await choose(page, { keys: { sea: { KeyE: "KeyR", KeyR: "KeyE" }, fight: {} } });
+  const swapped = { KeyE: "KeyR", KeyR: "KeyE" };
+  await choose(page, { keys: { sea: swapped, fight: swapped } });
   await page.goto("/");
   await button(page, SETTINGS.title).click();
   await expect(action(page, "sea", "KeyE")).toContainText("R");
@@ -128,6 +129,7 @@ test("every key goes back once that is asked twice", async ({ page }) => {
   await button(page, WORDS.reset.name).click();
   await button(page, WORDS.reset.sure).click();
   await expect(action(page, "sea", "KeyE").locator("kbd")).toHaveText("E");
+  await expect(action(page, "fight", "KeyE").locator("kbd")).toHaveText("E");
   await expect(said(page)).toHaveText(WORDS.reset.done);
 });
 
@@ -172,6 +174,46 @@ test("a fight has keys of its own to move", async ({ page }) => {
   await expect(page.getByTestId("turn")).toContainText(BATTLE.ready);
   await page.keyboard.press("KeyB");
   await expect(page.getByTestId("turn")).toContainText(BATTLE.acted);
+});
+
+test("whatever is opened over a fight goes by the fight's keys", async ({ page }) => {
+  const sea = { KeyJ: "KeyX", KeyX: "KeyJ", KeyQ: "KeyZ", KeyZ: "KeyQ" };
+  const fight = { KeyJ: "KeyR", KeyR: "KeyJ", KeyQ: "KeyB", KeyB: "KeyQ" };
+  await choose(page, { keys: { sea, fight } });
+  await goTo(page, SCREENS.duel);
+  await page.keyboard.press("Escape");
+  const menu = dialog(page, HUD.menu);
+  await expect(menu.locator("dt", { hasText: "B / E" })).toBeVisible();
+  await expect(menu.locator("dt", { hasText: /^R$/ })).toBeVisible();
+  await button(page, SETTINGS.title).click();
+  await expect(sheet(page)).toContainText(SETTINGS.sound.muted.replace("(J)", "(R)"));
+  await page.keyboard.press("Escape");
+  await button(page, HELP.title).click();
+  const help = dialog(page, HELP.title);
+  await help.getByRole("checkbox", { name: HELP.showAll }).check();
+  await expect(help).toContainText(LESSONS.moving.text.replace("(Q)", "(B)"));
+});
+
+test("asking for a key ends when the keyboard or the mouse goes elsewhere", async ({ page }) => {
+  await open(page, newGame("Trivet Major"));
+  await toSettings(page);
+  const waiting = sheet(page).locator("[data-waiting]");
+  // Whichever is asked for next, the first click on it counts.
+  const codes = Object.keys(ACTIONS.sea).slice(0, 12);
+  for (const code of codes) {
+    await action(page, "sea", code).click();
+    await expect(waiting).toHaveCount(1);
+    await expect(action(page, "sea", code)).toHaveAttribute("data-waiting", "true");
+  }
+  // Shift is on the way to something else, and not an answer.
+  const before = await said(page).textContent();
+  await page.keyboard.press("Shift");
+  await expect(waiting).toHaveCount(1);
+  expect(await said(page).textContent()).toBe(before);
+  await page.keyboard.press("Tab");
+  await expect(waiting).toHaveCount(0);
+  await page.keyboard.press("KeyR");
+  await expect(action(page, "sea", codes.at(-1) as string).locator("kbd")).not.toHaveText("R");
 });
 
 /** The names of everything animated or with a transition, where that takes any time. */
@@ -418,11 +460,15 @@ test("on the whole chart nothing that is alongside covers the planet, or is cut 
 test("the colours and patterns chosen are on the page at once", async ({ page }) => {
   await page.goto("/");
   await button(page, SETTINGS.title).click();
-  const red = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--red"));
-  const usual = await red();
+  const inks = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return ["--red", "--glow"].map((name) => style.getPropertyValue(name));
+    });
+  const [red, glow] = await inks();
   await sheet(page).getByRole("radio", { name: SETTINGS.looks.palettes.clear }).check();
-  await expect.poll(red).not.toBe(usual);
+  await expect.poll(async () => (await inks())[0]).not.toBe(red);
+  expect((await inks())[1]).not.toBe(glow);
   await sheet(page).getByRole("checkbox", { name: SETTINGS.looks.strong }).check();
   await expect(page.locator("html")).toHaveAttribute("data-patterns", "strong");
   // The browser's own size counts as well.
@@ -448,4 +494,52 @@ test("at twice the size, the buttons to tick grow too, and asking for a key fits
     return words.getBoundingClientRect().right - el.getBoundingClientRect().right;
   });
   expect(spills).toBeLessThanOrEqual(0);
+});
+
+test("with stronger patterns a warning has a mark as well as a colour", async ({ page }) => {
+  await choose(page, { strong: true });
+  const game = newGame("Trivet Major");
+  Object.assign(game.ship, { kind: "cutter", hands: 1 });
+  await open(page, game);
+  const mark = page
+    .getByTestId("short")
+    .evaluate((el) => getComputedStyle(el, "::before").content.includes("\u25b2"));
+  expect(await mark).toBe(true);
+});
+
+test("less motion reaches the chart, which opens at once", async ({ page }) => {
+  /** How light it is off to the side of the planet, a few frames after the whole chart is asked for. */
+  const beyond = async (motion: string) => {
+    await page.goto("/");
+    await page.evaluate(
+      (m) => localStorage.setItem("sea-farer:settings", `{"motion":"${m}"}`),
+      motion,
+    );
+    await open(page, newGame("Trivet Major"));
+    return page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" }));
+      for (let i = 0; i < 3; i++) await frame();
+      const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+      const at = [canvas.width * 0.22, canvas.height * 0.2] as const;
+      return canvas.getContext("2d")?.getImageData(...at, 1, 1).data[0] ?? 0;
+    });
+  };
+  expect(await beyond("less")).toBeLessThan(60);
+  expect(await beyond("all")).toBeGreaterThan(120);
+});
+
+test("a choice in one tab is not undone by another", async ({ page, context }) => {
+  await page.goto("/");
+  const other = await context.newPage();
+  await other.goto("/");
+  for (const p of [page, other]) await button(p, SETTINGS.title).click();
+  await sheet(page).getByRole("radio", { name: "150%" }).check();
+  await expect(sheet(other).getByRole("radio", { name: "150%" })).toBeChecked();
+  await sheet(other).getByRole("radio", { name: SETTINGS.looks.palettes.clear }).check();
+  await page.reload();
+  await button(page, SETTINGS.title).click();
+  await expect(sheet(page).getByRole("radio", { name: "150%" })).toBeChecked();
+  const clear = sheet(page).getByRole("radio", { name: SETTINGS.looks.palettes.clear });
+  await expect(clear).toBeChecked();
 });

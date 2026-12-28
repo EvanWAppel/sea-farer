@@ -91,19 +91,21 @@ export function Keys() {
           <ul>
             {Object.entries(ACTIONS[set]).map(([code, does]) => {
               const isWaiting = waiting?.set === set && waiting.code === code;
-              const key = printedFor(keys[set], code);
+              const now = isWaiting ? WORDS.waiting : printedFor(keys[set], code);
               return (
                 <li key={code}>
                   <button
                     type="button"
-                    aria-label={WORDS.move(does, isWaiting ? WORDS.waiting : key)}
+                    aria-label={WORDS.move(does, now)}
                     data-action={`${set}-${code}`}
                     data-waiting={isWaiting || undefined}
                     onClick={() => (isWaiting ? leave(waiting) : ask({ set, code }))}
                     onBlur={() => isWaiting && leave(waiting)}
                   >
                     <span>{does}</span>
-                    <kbd>{isWaiting ? WORDS.waiting : printedFor(keys[set], code)}</kbd>
+                    <kbd data-widest={WORDS.waiting}>
+                      {isWaiting ? WORDS.waiting : printedFor(keys[set], code)}
+                    </kbd>
                   </button>
                 </li>
               );

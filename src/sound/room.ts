@@ -36,16 +36,27 @@ interface Open {
 export const isSilent = ({ muted, sounds, music }: Settings): boolean =>
   muted || (sounds === 0 && music === 0);
 
-/** A context, or null where the browser has none to give. The game says all of it in words anyway. */
-function openContext(): AudioContext | null {
+/** All of it, or null where the browser can't give it. The game says all of it in words anyway. */
+function openUp(chance: Chance): Open | null {
   if (typeof AudioContext === "undefined") {
     console.warn("this browser has no sound");
     return null;
   }
+  let ctx: AudioContext | null = null;
   try {
-    return new AudioContext();
+    ctx = new AudioContext();
+    if (stock?.air.sampleRate !== ctx.sampleRate) stock = makeStock(ctx, chance);
+    const desk = makeDesk(ctx, stock);
+    return {
+      ctx,
+      desk,
+      bed: makeBed(desk, chance),
+      band: makeMusician(desk, chance),
+      speaker: makeSpeaker(desk, chance),
+    };
   } catch (error) {
     console.warn("the sound can't be started, so there is none", error);
+    if (ctx) settle(ctx.close());
     return null;
   }
 }
@@ -69,20 +80,11 @@ export function listen(session: Session, chance: Chance = Math.random): () => vo
 
   const start = () => {
     if (open || isDeaf || isSilent(settings())) return;
-    const ctx = openContext();
-    if (!ctx) {
+    open = openUp(chance);
+    if (!open) {
       isDeaf = true;
       return;
     }
-    if (stock?.air.sampleRate !== ctx.sampleRate) stock = makeStock(ctx, chance);
-    const desk = makeDesk(ctx, stock);
-    open = {
-      ctx,
-      desk,
-      bed: makeBed(desk, chance),
-      band: makeMusician(desk, chance),
-      speaker: makeSpeaker(desk, chance),
-    };
     pending = [];
     seen = lookAt(session);
     soon = { creak: within(chance, BED.creaks), lap: within(chance, BED.laps), stroke: 0 };

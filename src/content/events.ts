@@ -1,4 +1,8 @@
-/** Things that happen: cards with a choice, that come up by themselves (T-902). Drafts, for Evan's edit. */
+/**
+ * Things that happen: cards with a choice, that come up by themselves (T-902). Drafts, for Evan's edit.
+ * Words and numbers can be changed freely. Saves hold the name of each card that has come up, and what
+ * a choice is remembered `as`: take one out or rename it, and they won't open without a migration.
+ */
 import type { RoleId } from "./crew";
 import type { AnswerId } from "./hub";
 import type { OuterRing, PowerId } from "./powers";
@@ -27,9 +31,11 @@ export interface Span {
   most?: number;
 }
 
-/** Things about the game that can be counted. `provisions` are those aboard, and `islands` don't include home. */
+/**
+ * Things about the game that can be counted. `spare` are hands who could leave the ship: not those with
+ * names, nor the last one aboard. `provisions` are those aboard, and `islands` don't include home. */
 export type Fact =
-  "day" | "hands" | "captains" | "islands" | "coin" | "provisions" | "hull" | "rig";
+  "day" | "hands" | "spare" | "captains" | "islands" | "coin" | "provisions" | "hull" | "rig";
 
 /** What has to be so for something to happen. All of it at once. */
 export interface When extends Partial<Record<Fact, Span>> {
@@ -151,7 +157,7 @@ export const EVENTS = {
   },
   vote: {
     at: ["sea"],
-    when: { hands: { least: 4 } },
+    when: { hands: { least: 4 }, spare: { least: 1 } },
     again: 60,
     title: "A vote",
     text: "The crew took a vote. It was close. Nobody will say what the hell the question was.",
@@ -367,7 +373,7 @@ export const EVENTS = {
   },
   biscuit: {
     at: ["sea"],
-    when: { provisions: { most: 2 } },
+    when: { provisions: { least: 1, most: 2 } },
     weight: 3,
     again: 40,
     title: "The last biscuit",
@@ -578,6 +584,7 @@ export const EVENTS = {
   dinner: {
     at: ["sea"],
     when: {
+      spare: { least: 1 },
       rings: ["middle", "rim"],
       follows: { event: "chair", as: ["supper"], days: 5 },
     },
@@ -675,7 +682,7 @@ export const EVENTS = {
   },
   below: {
     at: ["rim"],
-    when: { follows: { event: "bucket", as: ["filled"], days: 4 } },
+    when: { spare: { least: 1 }, follows: { event: "bucket", as: ["filled"], days: 4 } },
     title: "From below",
     text: "The bucket's back, with a letter. They want to know what it's like up here, and if it's true about the sky.",
     choices: [
@@ -770,7 +777,7 @@ export const EVENTS = {
     weight: 2,
     again: 80,
     title: "The other one",
-    text: "The boat over there is called the {ship}. So is this one. They just noticed too, and it got real quiet.",
+    text: "The boat over there was the {ship} before you were. You can still read it under the new paint. They just noticed yours, and it got real quiet.",
     choices: [
       {
         says: "Flip a coin for it",
@@ -892,7 +899,7 @@ export const EVENTS = {
     at: ["sea", "port"],
     when: { follows: { event: "flag", as: ["bearer"], days: 5 } },
     title: "The bearer",
-    text: "A man has rowed all the way out here with a folder. He is looking for the bearer of an island. It is in regard to the upkeep.",
+    text: "A man has rowed a long way with a folder. He is looking for the bearer of an island. It is in regard to the upkeep.",
     choices: [
       {
         says: "Say that you are",
@@ -1224,7 +1231,7 @@ export const EVENTS = {
     at: ["island"],
     when: { follows: { event: "delegation", as: ["promised"], days: 6 } },
     title: "The something",
-    text: "They'd like to ask about the something you promised. They built a place to put it, with a little fence. It's the little fence that gets you.",
+    text: "Word of the something you promised has gotten around. They built a place to put it here, with a little fence. It's the little fence that gets you.",
     choices: [
       {
         says: "Give them an anchor",
@@ -1286,7 +1293,7 @@ export const EVENTS = {
     weight: 2,
     again: 60,
     title: "A letter from a captain",
-    text: "{captain} writes to say there's nothing to report. It's eleven pages long. Ebberwick got famous on less.",
+    text: "{captain} writes to say there's nothing to report. It's eleven pages long. The novelist Ebberwick got famous on less.",
     choices: [
       {
         says: "Answer in twelve",
@@ -1364,7 +1371,7 @@ export const EVENTS = {
       },
       {
         says: "Pour a bucket back in",
-        after: "He measures it again, and says that every bit helps. He means it, too.",
+        after: "They measure it again, and say that every bit helps. They mean it, too.",
       },
     ],
   },

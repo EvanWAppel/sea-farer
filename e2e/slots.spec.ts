@@ -333,6 +333,30 @@ test("the title page keeps up with other tabs, and never acts on what has change
   await expect(page.getByRole("alert")).toHaveText(PLACE.changed);
   expect(await textIn(page, 1)).toContain("Precious");
   await settled(page);
+  // The same game, further on, is not the one that was asked about either.
+  await button(page, /^Delete/).click();
+  await settled(page);
+  await other.evaluate(([k, t]) => localStorage.setItem(k, t), [
+    key(1),
+    writeSave({ ...game("Precious"), tick: ticksIn(89) }),
+  ] as const);
+  await expect(row(page, 1)).toContainText("Day 90");
+  await button(page, PLACE.deleteYes).click();
+  await expect(page.getByRole("alert")).toHaveText(PLACE.changed);
+  expect(await textIn(page, 1)).toContain("Precious");
+  // And all of it can go at once.
+  await settled(page);
+  await other.evaluate((k) => {
+    sessionStorage.setItem("kept", localStorage.getItem(k) ?? "");
+    localStorage.clear();
+  }, key(1));
+  await expect(row(page, 1)).toHaveCount(0);
+  await other.evaluate(
+    (k) => localStorage.setItem(k, sessionStorage.getItem("kept") ?? ""),
+    key(1),
+  );
+  await expect(row(page, 1)).toContainText("Precious");
+  await settled(page);
   // A new one goes round whatever has turned up meanwhile.
   await other.evaluate(([k, t]) => localStorage.setItem(k, t), [
     key(2),

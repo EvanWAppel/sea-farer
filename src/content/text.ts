@@ -199,8 +199,8 @@ export const MARKET = {
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
-  ["W / S", "More or less sail"],
-  ["A / D", "Steer"],
+  ["W / S", "More or less sail. So do the up and down arrows"],
+  ["A / D", "Steer. So do the left and right arrows"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
   ["F", "Go ashore, in port or on your island"],
@@ -215,7 +215,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["U", "See about the island in the middle"],
   ["P", "Patch the hull"],
   ["Space", "Pause"],
-  ["1 2 3", "Speed"],
+  ["1 2 3", "Speed. On a card, which choice"],
   ["M", "Whole chart"],
   ["+ / −", "Zoom"],
   ["L", "Put away what you have just been told"],

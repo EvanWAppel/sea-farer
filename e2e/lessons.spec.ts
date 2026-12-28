@@ -128,8 +128,30 @@ test("it makes room for whatever is opened, and comes back", async ({ page }) =>
   await page.keyboard.press("KeyT");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
+  // Its key does nothing to it while it can't be seen.
+  await page.keyboard.press("KeyL");
   await page.keyboard.press("Escape");
   await given(page, "holding");
+});
+
+test("what a player has shown they know is on the page of help, without having been told", async ({
+  page,
+}) => {
+  await open(page, newGame("green"), "status", but("chart"));
+  await page.keyboard.press("KeyM");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("KeyM");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: HELP.title }).click();
+  await expect(page.getByRole("dialog", { name: HELP.title })).toContainText(LESSONS.chart.text);
+});
+
+test("in a fight, a lesson about sailing points at the steps, and not at the orders", async ({
+  page,
+}) => {
+  await open(page, inFight(), "turn", but("moving"));
+  await given(page, "moving");
+  await expect(page.locator(".orders .steps[data-pointed]")).toBeVisible();
 });
 
 test("beside a boat it points at the boat, and with the chart open, at the key to it", async ({

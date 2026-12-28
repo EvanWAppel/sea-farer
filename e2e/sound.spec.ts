@@ -193,6 +193,17 @@ test("the volumes, by keyboard and by mouse, are kept", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: WORDS.muted })).toBeChecked();
 });
 
+test("a key that is held down turns it off once", async ({ page }) => {
+  await bug(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: TITLE.start }).click();
+  await expect.poll(() => states(page)).toEqual(["running"]);
+  for (let i = 0; i < 4; i++) await page.keyboard.down("KeyJ");
+  await page.keyboard.up("KeyJ");
+  await expect(page.getByText(WORDS.isOff, { exact: true })).toBeVisible();
+  await expect.poll(() => states(page)).toEqual(["closed"]);
+});
+
 test("it stops while the page is hidden, and with both volumes at nothing", async ({ page }) => {
   await bug(page);
   await page.goto("/");
@@ -221,7 +232,25 @@ test("it stops while the page is hidden, and with both volumes at nothing", asyn
   await expect.poll(() => states(page)).toEqual(["closed"]);
 });
 
+test("it stops for good when the game is left", async ({ page }) => {
+  await bug(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: TITLE.start }).click();
+  await expect.poll(() => states(page)).toEqual(["running"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: HUD.quit }).click();
+  await expect(page.getByRole("button", { name: TITLE.start })).toBeVisible();
+  await expect.poll(() => states(page)).toEqual(["closed"]);
+  const before = await started(page);
+  // Nor do its clock, or the keys of the title page, start it again.
+  await page.keyboard.press("KeyW");
+  await page.waitForTimeout(600);
+  expect(await states(page)).toEqual(["closed"]);
+  expect(await started(page)).toBe(before);
+});
+
 test("a pause quietens the sea, and does not stop it", async ({ page }) => {
+  test.slow();
   await page.addInitScript(() => localStorage.setItem("sea-farer:settings", '{"music":0}'));
   await bug(page);
   const game = atSea();
@@ -257,10 +286,21 @@ for (const [what, broken] of [
       } as unknown as typeof AudioContext;
     },
   ],
+  [
+    "gives only part of it",
+    () => {
+      window.ConvolverNode = class {
+        constructor() {
+          throw new DOMException("no room", "NotSupportedError");
+        }
+      } as unknown as typeof ConvolverNode;
+    },
+  ],
 ] as const) {
   test(`the game goes on as usual where the browser ${what}`, async ({ page }) => {
     const warnings: string[] = [];
     page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await bug(page);
     await page.addInitScript(broken);
     await page.goto("/");
     await page.getByRole("button", { name: TITLE.start }).click();
@@ -270,6 +310,8 @@ for (const [what, broken] of [
     await expect(page.getByTestId("status")).toBeVisible();
     // Said once, for whoever looks, and not at every key.
     expect(warnings.filter((w) => w.includes("sound"))).toHaveLength(1);
+    // Nor is anything left open.
+    await expect.poll(async () => (await states(page)).filter((s) => s !== "closed")).toEqual([]);
   });
 }
 

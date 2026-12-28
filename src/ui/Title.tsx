@@ -46,9 +46,8 @@ function lookRound() {
   }
 }
 
-/** Whether that is still the same game, however much further it has got. */
-const isSame = (a: Found, b: Found) =>
-  a.is === "game" && b.is === "game" ? a.about.seed === b.about.seed : a.is === b.is;
+/** Whether nothing has been saved there since. One that has got further is more than was asked about. */
+const isSame = (a: Found, b: Found) => JSON.stringify(a) === JSON.stringify(b);
 
 interface Props {
   /** The place of the game that was just left, if one was. */

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NONE_MOVED } from "../../src/app/keys";
-import { change, onChange, readSettings, settings } from "../../src/app/settings";
+import { change, followOthers, onChange, readSettings, settings } from "../../src/app/settings";
 
 const USUAL = {
   lessons: true,
@@ -70,6 +70,31 @@ describe("settings", () => {
     stop();
     change({ lessons: true });
     expect(tell).toHaveBeenCalledTimes(1);
+  });
+
+  it("keep up with other tabs, so that a change here undoes nothing there", () => {
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    followOthers();
+    const tell = vi.fn();
+    const stop = onChange(tell);
+    const elsewhere = (key: string | null, newValue: string | null) =>
+      page.dispatchEvent(Object.assign(new Event("storage"), { key, newValue }));
+    change({ text: 100 });
+    const [key] = [...stored.keys()];
+    if (!key) throw new Error("nothing was stored");
+    elsewhere(key, JSON.stringify({ ...USUAL, muted: true }));
+    expect(tell).toHaveBeenCalledTimes(2);
+    change({ text: 150 });
+    expect(settings()).toEqual({ ...USUAL, muted: true, text: 150 });
+    expect(readSettings(stored.get(key) ?? null)).toEqual(settings());
+    // Something else is no business of this.
+    elsewhere("sea-farer:save", "{}");
+    expect(settings().muted).toBe(true);
+    // Everything cleared.
+    elsewhere(null, null);
+    expect(settings()).toEqual(USUAL);
+    stop();
   });
 
   it("still count when the browser won't store them", () => {

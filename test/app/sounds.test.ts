@@ -165,6 +165,9 @@ describe("what is heard of news", () => {
     const found: GameEvent = { type: "found-gadget", gear: "engine" };
     expect(event(found)).toEqual(["find"]);
     expect(event(found, fight())).toEqual([]);
+    const terms: GameEvent = { type: "terms", power: "bureau", kind: "war", by: "them" };
+    expect(event(terms)).toEqual(["war"]);
+    expect(event(terms, fight())).toEqual([]);
   });
 
   it.each<[GameEvent, SoundId]>([

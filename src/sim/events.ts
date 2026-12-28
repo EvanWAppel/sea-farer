@@ -13,6 +13,7 @@ import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
 import { dist } from "./geometry";
 import { domainOn, holdingOn, inReach, portOn } from "./holdings";
+import { spareHands } from "./people";
 import { clearAhead, edgeRisk } from "./pilot";
 import { atHome, isShut } from "./port";
 import { regionOf } from "./regions";
@@ -43,12 +44,13 @@ const PRESSING: ReadonlySet<GameEvent["type"]> = new Set([
   "terms",
 ]);
 
-/**
- * Something may happen, over the `days` that end now. `news` is what else just has. Chance is only
- * asked once something could.
- */
-export function passEvents(game: Game, days: number, news: readonly GameEvent[]): GameEvent[] {
+/** Leave the player some time for this, if any of it is pressing. */
+export function heed(game: Game, news: readonly GameEvent[]): void {
   if (news.some((e) => PRESSING.has(e.type))) rest(game);
+}
+
+/** Something may happen, over the `days` that end now. Chance is only asked once something could. */
+export function passEvents(game: Game, days: number): GameEvent[] {
   if (game.tick < game.nextEvent) return [];
   const places = placesNow(game);
   const could = EVENT_IDS.filter((id) => canHappen(game, id, places));
@@ -112,6 +114,7 @@ function isFresh({ told, tick }: Game, id: EventId): boolean {
 const FACTS: Record<Fact, (game: Game) => number> = {
   day: dayOf,
   hands: ({ ship }) => ship.hands,
+  spare: spareHands,
   captains: ({ captains }) => captains.length,
   islands: ({ holdings }) => holdings.length,
   coin: ({ coin }) => coin,

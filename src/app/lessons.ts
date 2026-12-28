@@ -7,7 +7,9 @@ import {
   HELP,
   LESSON_IDS,
   LESSONS,
+  type Lesson,
   type LessonId,
+  type Spot,
   TEACHING,
 } from "../content/lessons";
 import { SETTINGS } from "../content/settings-words";
@@ -73,6 +75,11 @@ const degreesOff = (game: Game): number =>
 const hasCargo = ({ ship: { hold } }: Game): boolean =>
   hold.timber + hold.fibre + hold.ore + hold.salvage > 0;
 
+const isMiddling = ({ world, region }: Game): boolean => {
+  const ring = world.regions[region]?.ring;
+  return ring === "inner" || ring === "hub";
+};
+
 /** An island that is there for the taking, with what it takes aboard. */
 const couldClaim = (game: Game): boolean => claimsHere(game).some((c) => c.bar === null);
 
@@ -89,7 +96,10 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   creatures: (game) => edgeHere(game)?.kind === "beast",
   machinery: (game) => edgeHere(game)?.kind === "relic",
   hub: ({ hub }) => hub.stage === "open",
-  pirates: (game) => boatsInSight(game).some((b) => b.kind === "pirate"),
+  // Close to the middle they leave the unarmed alone.
+  pirates: (game) =>
+    (isArmed(game.ship) || !isMiddling(game)) &&
+    boatsInSight(game).some((b) => b.kind === "pirate"),
   hazards: ({ world, ship }) =>
     world.hazards.some((h) => h.known && dist(h, ship) <= h.reach + SIGHT.island),
   boats: (game) => {
@@ -116,6 +126,8 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   hold: (game) => weightOf(game.ship.hold) >= DUE.full * capacity(game),
   guards: ({ holdings }) => holdings.length > 0,
   landmarks: (game, { chart }) =>
+    // One that can be seen from home can wait until the player has set off.
+    (chart || !atHome(game)) &&
     game.world.landmarks.some((l) => !l.told && (chart || isInSight(game, l.island))),
   crew: (game) => isArmed(game.ship) && inPort(game) && game.ship.hands < mostHands(game.ship),
   chart: (game) => isAfloat(game) && awayFromHome(game) > SIGHT.island,
@@ -160,6 +172,20 @@ const IN_FIGHT: Record<FightLesson, FightRule> = {
 
 // ---- Which one
 
+/** About something that is alongside or asks something, and pointless once it has gone. */
+const HERE: ReadonlySet<Spot | undefined> = new Set<Spot>([
+  "shore",
+  "place",
+  "boat",
+  "edge",
+  "hub",
+  "envoy",
+]);
+
+/** Whether what a lesson about the sea is about is still so. */
+const isStillSo = (game: Game, screen: Screen, id: LessonId): boolean =>
+  !(id in AT_SEA) || AT_SEA[id as SeaLesson](game, screen);
+
 /** What the player shows they know already, by what they have done or what they have open. */
 export const known = (game: Game, { chart, speed }: Screen): LessonId[] => [
   ...mastered(game),
@@ -185,18 +211,29 @@ export class Teacher {
   #given: { id: LessonId; fight: boolean; at: number } | null = null;
   /** Nothing new is said before this. */
   #from: number;
+  /** What the screen was like the last time. */
+  #inFight = false;
+  #wasHidden = false;
 
   constructor(now: number) {
     this.#from = now + TEACHING.first * 1000;
   }
 
-  /** The lesson to show on this screen now, if there is one. It stays until it is put away. */
+  /**
+   * The lesson to show on this screen now, if there is one. It stays until it is put away, or what it
+   * is about has gone. Then it can come up again.
+   */
   look(game: Game, screen: Screen, now: number): LessonId | null {
-    // One about the sea is no use in a fight, nor the other way round. It can come up again.
-    if (this.#given && this.#given.fight !== screen.fight) {
-      this.#from = Math.max(this.#from, this.#given.at + TEACHING.rest * 1000);
+    const given = this.#given;
+    // One about the sea is no use in a fight, nor the other way round.
+    if (given && (given.fight !== screen.fight || this.#isOver(given.id, game, screen))) {
+      this.#from = Math.max(this.#from, given.at + restIn(given.fight));
       this.#given = null;
     }
+    // A fight doesn't wait for whatever was said before it.
+    if (screen.fight && !this.#inFight) this.#from = now + TEACHING.first * 1000;
+    this.#inFight = screen.fight;
+    this.#wasHidden = screen.alarm;
     if (!this.#given && now >= this.#from) {
       const id = lessonDue(game, screen);
       if (id) this.#given = { id, fight: screen.fight, at: now };
@@ -204,12 +241,22 @@ export class Teacher {
     return screen.alarm ? null : (this.#given?.id ?? null);
   }
 
+  /** An alarm can hide it for so long that it is about nothing any more. */
+  #isOver(id: LessonId, game: Game, screen: Screen): boolean {
+    const about: Spot | undefined = (LESSONS[id] as Lesson).about;
+    const isBack = this.#wasHidden && !screen.alarm;
+    return (isBack || HERE.has(about)) && !isStillSo(game, screen, id);
+  }
+
   /** It has been read, or isn't wanted. The next one waits a while. */
   putAway(now: number): void {
     this.#given = null;
-    this.#from = now + TEACHING.rest * 1000;
+    this.#from = now + restIn(this.#inFight);
   }
 }
+
+/** How long it is from one to the next, in milliseconds. A fight is soon over. */
+const restIn = (fight: boolean): number => (fight ? TEACHING.restInFight : TEACHING.rest) * 1000;
 
 // ---- The page of help
 

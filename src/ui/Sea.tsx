@@ -472,7 +472,11 @@ export function Sea({ game, keeper, onLeave }: Props) {
         </>
       )}
       {sound}
-      {screen === "settings" && <Settings onClose={() => show("menu")} />}
+      {screen === "settings" && (
+        <Keys.Provider value={fighting ? "fight" : "sea"}>
+          <Settings onClose={() => show("menu")} />
+        </Keys.Provider>
+      )}
       {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu

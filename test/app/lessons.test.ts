@@ -60,7 +60,8 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["ports", gameInPort().game, (g) => (g.ship.anchored = false)],
   ["damage", hulled(60), (g) => (g.ship.hull = 90)],
   ["boats", withBoat("trader"), (g) => (g.boats = [])],
-  ["pirates", withBoat("pirate"), (g) => (g.boats = [])],
+  ["pirates", armed(withBoat("pirate")), (g) => (g.boats = [])],
+  ["pirates", armed(withBoat("pirate")), (g) => (g.ship.gear = [])],
   ["crew", armed(gameInPort().game), (g) => (g.ship.gear = [])],
   ["claim", armed(under()), (g) => (g.ship.gear = [])],
   ["claim", withOutpost(), (g) => (g.ship.hold.planks = 0)],
@@ -198,6 +199,11 @@ describe("which lesson is due at sea", () => {
     expect(dueAlone(game, "landmarks")).toBeNull();
     island.seen = true;
     expect(dueAlone(game, "landmarks")).toBe("landmarks");
+    // One that can be seen from home can wait.
+    const { home } = game;
+    game.home = island.id;
+    expect(dueAlone(game, "landmarks")).toBeNull();
+    game.home = home;
     for (const l of game.world.landmarks) l.told = true;
     expect(dueAlone(game, "landmarks")).toBeNull();
     expect(dueAlone(game, "landmarks", CHART)).toBeNull();
@@ -311,13 +317,66 @@ describe("giving them", () => {
     expect(teacher.look(game, SEA, first + 2)).toBe("sail");
   });
 
+  it("doesn't come back after an alarm if what it is about is no longer so", () => {
+    const game = under();
+    game.taught = LESSON_IDS.filter((id) => id !== "goal");
+    const teacher = new Teacher(0);
+    expect(teacher.look(game, SEA, first)).toBe("goal");
+    // It is no matter while it is being read.
+    game.ship.sail = 0;
+    expect(teacher.look(game, SEA, first + S)).toBe("goal");
+    expect(teacher.look(game, { ...SEA, alarm: true }, first + 2 * S)).toBeNull();
+    expect(teacher.look(game, SEA, first + 3 * S)).toBeNull();
+    expect(game.taught).not.toContain("goal");
+    game.ship.sail = 2;
+    expect(teacher.look(game, SEA, first + rest - 1)).toBeNull();
+    expect(teacher.look(game, SEA, first + rest)).toBe("goal");
+  });
+
+  it.each<[LessonId, Game, (game: Game) => void]>([
+    ["sites", atSite(true), (g) => (g.ship.anchored = false)],
+    ["boats", withBoat("trader"), (g) => (g.boats = [])],
+    ["creatures", withBeast(), (g) => (g.beasts = [])],
+  ])("goes when what is alongside does, and isn't counted as given: %s", (id, game, leave) => {
+    game.taught = LESSON_IDS.filter((l) => l !== id);
+    const teacher = new Teacher(0);
+    expect(teacher.look(game, SEA, first)).toBe(id);
+    leave(game);
+    expect(teacher.look(game, SEA, first + S)).toBeNull();
+    expect(game.taught).not.toContain(id);
+  });
+
+  it("goes when an envoy has had an answer", () => {
+    const game = under();
+    game.taught = LESSON_IDS.filter((l) => l !== "envoys");
+    const teacher = new Teacher(0);
+    expect(teacher.look(game, { ...SEA, envoy: true }, first)).toBe("envoys");
+    expect(teacher.look(game, SEA, first + S)).toBeNull();
+  });
+
+  it("doesn't keep a fight waiting for something said at sea, and is quicker in one", () => {
+    const game = meetAtSea({ gear: [] });
+    const teacher = new Teacher(0);
+    teacher.look(game, SEA, first);
+    teacher.putAway(10 * S);
+    setBattle(game, { at: hex(0, 0), facing: 0 }, { at: hex(4, 0), facing: 0 });
+    const begins = 11 * S;
+    expect(teacher.look(game, FIGHT, begins)).toBeNull();
+    expect(teacher.look(game, FIGHT, begins + first)).toBe("fight");
+    game.taught = ["fight"];
+    teacher.putAway(20 * S);
+    const next = 20 * S + TEACHING.restInFight * S;
+    expect(teacher.look(game, FIGHT, next - 1)).toBeNull();
+    expect(teacher.look(game, FIGHT, next)).toBe("running");
+  });
+
   it("gives up one about the sea when a fight begins, without counting it as given", () => {
     const game = meetAtSea({ gear: [] });
     const teacher = new Teacher(0);
     expect(teacher.look(game, SEA, first)).toBe("sail");
     setBattle(game, { at: hex(0, 0), facing: 0 }, { at: hex(4, 0), facing: 0 });
     expect(teacher.look(game, FIGHT, first + 5 * S)).toBeNull();
-    expect(teacher.look(game, FIGHT, first + rest)).toBe("fight");
+    expect(teacher.look(game, FIGHT, 2 * first + 5 * S)).toBe("fight");
     // Theirs is no time to take it away again.
     expect(teacher.look(game, { ...FIGHT, turn: false }, first + rest + 1)).toBe("fight");
     expect(game.taught).toEqual([]);

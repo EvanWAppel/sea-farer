@@ -109,7 +109,7 @@ export const LESSONS = {
     title: "Gathering",
     text:
       "At anchor here the crew gathers by itself, and (G) stops them. The longer they are at it, the " +
-      "less the place likes it, so leave when it turns uneasy, or it may offer you a bargain. It forgets " +
+      "less the place likes it, so leave when it turns uneasy, or it may saddle you with a bargain. It forgets " +
       "you in a couple of days.",
     under: "living",
     about: "place",
@@ -208,7 +208,8 @@ export const LESSONS = {
   running: {
     title: "Getting away",
     text:
-      "This isn't going well. Sail to the edge of the map, point the bow off it, and (7) gets you out. " +
+      "This isn't going well. Sail to the edge of the map, point the bow off it with a move left, and (7) gets you " +
+      "out, if you haven't given another order. " +
       "Lose, and the boat goes with everything in it, but not what is in the stores at home.",
     under: "fighting",
     about: "acts",
@@ -391,6 +392,8 @@ export const TEACHING = {
   /** Real seconds after the game appears before the first is given, and from one being put away to the next. */
   first: 1.5,
   rest: 30,
+  /** The same in a fight, which is over sooner and stands still while the player reads. */
+  restInFight: 10,
   /** When some of them are due: at so many days of food, points of hull, or share of the hold, */
   due: {
     food: 2,

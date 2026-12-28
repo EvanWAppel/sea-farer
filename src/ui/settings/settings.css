@@ -67,6 +67,15 @@
   opacity: 1;
 }
 
+/* As wide as it ever gets, or a row would change height under a click on the next. */
+.settings li kbd::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 .settings li [data-waiting] {
   outline: 3px solid var(--red);
   outline-offset: 1px;

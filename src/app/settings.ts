@@ -92,6 +92,16 @@ export function change(some: Partial<Settings>): void {
   for (const tell of listeners) tell();
 }
 
+/** Keep up with what is changed in other tabs. Otherwise the next change here would undo it. */
+export function followOthers(): void {
+  window.addEventListener("storage", ({ key, newValue }) => {
+    // Without a key, everything has been cleared.
+    if (key !== KEY && key !== null) return;
+    current = readSettings(newValue);
+    for (const tell of listeners) tell();
+  });
+}
+
 /** Be told of every change. Returns how to stop. */
 export function onChange(tell: () => void): () => void {
   listeners.add(tell);
