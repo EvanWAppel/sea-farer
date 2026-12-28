@@ -143,6 +143,15 @@ button.primary {
   height: 100%;
 }
 
+/* Zoomed out, the chart is the player's to move. */
+.sea canvas.loose {
+  cursor: grab;
+}
+
+.sea canvas.loose:active {
+  cursor: grabbing;
+}
+
 .hud {
   position: absolute;
   inset: 0;
