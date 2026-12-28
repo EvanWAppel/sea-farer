@@ -1,4 +1,7 @@
-/** Who else is afloat. Words drafted by Claude for Evan's edit (T-311). */
+/**
+ * Who else is afloat. Words drafted by Claude for Evan's edit (T-311), in the crew's voice (D-066).
+ * Patrols are officials, and are left as stiff as they were.
+ */
 import type { Gear, Good } from "./goods";
 import type { HullId } from "./hulls";
 
@@ -55,7 +58,7 @@ export interface BoatClass {
 export const BOATS = {
   trader: {
     name: "Trader",
-    about: "Carries things from where they are to where they are not.",
+    about: "Moves shit from where it is to where it isn't, at a markup.",
     hulls: {
       inner: { skiff: 3, cutter: 1 },
       middle: { skiff: 1, cutter: 2, sloop: 1, brig: 0.25, frigate: 0.05 },
@@ -73,7 +76,7 @@ export const BOATS = {
   },
   pirate: {
     name: "Pirate",
-    about: "Also a trader, in a sense they are happy to explain.",
+    about: "Also a trader, in a sense they'll happily explain at gunpoint.",
     hulls: {
       inner: { skiff: 4, cutter: 1 },
       middle: { skiff: 2, cutter: 2, sloop: 1, brig: 0.1, frigate: 0.1 },
@@ -110,7 +113,8 @@ export const BOATS = {
   },
   militia: {
     name: "Militia",
-    about: "Everybody on the island who could be found in time. They all have other jobs.",
+    about:
+      "Everybody on the island who could be found in time. They all have day jobs, and they're pissed.",
     hulls: {
       inner: { skiff: 1 },
       middle: { skiff: 1, cutter: 2, sloop: 0.5 },
@@ -246,17 +250,17 @@ export const MEETING_WORDS = {
   /** When the player hails them. */
   greeting: {
     trader: [
-      "They slow down, in case it is money.",
-      "They wave. It is a professional wave, and commits them to nothing.",
-      "They come alongside and ask if you are buying, selling or lost.",
-      "They have been out here for some time and would like to look at somebody else.",
+      "They slow down, in case you're money.",
+      "They wave. It's a professional wave, and commits them to jack shit.",
+      "They come alongside and ask if you're buying, selling or lost.",
+      "They've been out here a long time and are sick of each other's faces. Yours will do.",
       "They are pleased to meet you, subject to the usual conditions.",
     ],
     pirate: [
-      "They are surprised to be asked. It is usually the other way around.",
-      "They say this is their day off. They do not say from what.",
-      "They would like it noted that you started this conversation.",
-      "They look over your boat as if one of you were going to sign for it.",
+      "They're surprised to be hailed. That's usually their job.",
+      "They say it's their day off. They don't say from what, and you don't ask.",
+      "They want it noted that you started this shit.",
+      "They look over your boat like one of you is about to sign for it.",
     ],
     patrol: [
       "They ask you to state your business. You say sailing. They write down a longer word.",
@@ -268,9 +272,9 @@ export const MEETING_WORDS = {
   /** When they hail the player, and what they want. */
   toll: {
     lines: [
-      "They explain that this is a toll road. You point out the sea. They say it is a wide one.",
-      "They are collecting for a good cause. They are the cause.",
-      "They have calculated what you would pay to be somewhere else, and rounded up.",
+      "They explain that this is a toll road. You point at the sea. They say it's a wide fucking road.",
+      "They're collecting for a good cause. They're the cause.",
+      "They've worked out what you'd pay to be anywhere else, and rounded up.",
       "They regret the inconvenience, and have a form for it. The form has a fee.",
     ],
     ask: (coin: number) => `They want ${coin} coin to have never seen you.`,
@@ -278,11 +282,12 @@ export const MEETING_WORDS = {
   /** An island nobody had told you about. */
   rumour: [
     (island: string) =>
-      `They mark ${island} on your chart. They would rather not say how they know.`,
-    (island: string) => `They have been to ${island}. It was there at the time.`,
-    (island: string) => `They say to try ${island}. They do not say what to try.`,
+      `They mark ${island} on your chart. They'd rather not say how they know, and you'd rather not hear.`,
+    (island: string) => `They've been to ${island}. It was there at the time.`,
+    (island: string) => `They say to try ${island}. Try what, they don't say.`,
     (island: string) => `${island} comes up twice in conversation, so you write it down.`,
-    (island: string) => `Somebody they owe money to lives on ${island}. You are welcome to visit.`,
+    (island: string) =>
+      `Somebody they owe money to lives on ${island}. Go say hi. Don't mention them.`,
   ],
   /** What is moving the price of something in a port, and which way. */
   news: (island: string, about: string, good: string, dear: boolean) =>
@@ -292,20 +297,20 @@ export const MEETING_WORDS = {
     inner: [
       "Timber is up. Their opinion of timber is down.",
       "The tide went out on Tuesday and has asked for an extension.",
-      "Their cousin has bought a jetty. It is two feet higher than it was when he bought it.",
+      "Their dumbass cousin bought a jetty. It's two feet higher than it was when he bought it.",
       "A man in the last port sells maps of where the water used to be. He has had to reprint.",
       "Someone has been numbering the gulls. The gulls have started answering to it.",
     ],
     middle: [
       "They passed a lighthouse going the other way.",
-      "They dropped a coin overboard last month. It was returned, with change.",
-      "Their compass has been right all week, and nobody aboard is comfortable with it.",
+      "They dropped a coin overboard last month. It came back, with change. Nobody's spending it.",
+      "Their compass has been right all week, and it's scaring the shit out of everybody.",
       "An island they trade with has stopped receiving visitors. It has asked to be written to.",
-      "They hired a new hand in the fog. In better light he is a very good drawing of one.",
+      "They hired a new hand in the fog. In better light he's a very good drawing of one. Works hard, though.",
     ],
     rim: [
-      "They have met you before. It went well. They ask you not to change anything.",
-      "They were here first, and then they were here again, and they would like to stop.",
+      "They've met you before. It went well. They ask you not to fuck it up this time.",
+      "They were here first, and then they were here again, and they'd like to stop now.",
       "The sea has asked them how much they weigh. They gave a false name.",
       "They used to have a larger ship. It is still out there, they say, being larger.",
       "At night you can hear the water land. They will not say on what, only that it says thank you.",
@@ -313,15 +318,15 @@ export const MEETING_WORDS = {
   },
   /** Asked for their coin, and handing it over. */
   gaveIn: [
-    "They hand it over without counting it, so you will have to.",
+    "They hand it over without counting it, so now you get to, like a clerk.",
     "They pay, and ask for a receipt. You find that you have written one.",
-    "They say they were going to throw it away in any case, and seem to believe it by the end.",
+    "They say they were going to throw it away anyway, and by the end they believe it.",
   ],
   /** Asked for their coin, and keeping it. */
   stoodUp: [
-    "They think about it for as long as is polite. No.",
-    "They ask what happens otherwise. You had hoped it would not come to that.",
-    "They laugh, then see that you were serious, then laugh again.",
+    "They think about it for as long as is polite. Fuck no.",
+    "They ask: or what? You were hoping nobody would ask that.",
+    "They laugh, then see you're serious, then laugh harder.",
   ],
   parted: {
     trader: [
@@ -330,9 +335,9 @@ export const MEETING_WORDS = {
       "They leave in the direction they were going, but faster.",
     ],
     pirate: [
-      "They thank you for your custom.",
+      "They thank you for your business. The balls on them.",
       "They leave. You count the crew, then the spoons.",
-      "They say you should do this again. It is not clear who it is a threat to.",
+      "They say you should do this again. Hard to tell who that's a threat to.",
     ],
     patrol: [
       "They note the time, and that you left.",
@@ -343,6 +348,6 @@ export const MEETING_WORDS = {
   /** A toll refused. */
   refusedToll: [
     "They are disappointed. They begin loading the disappointment.",
-    "They had hoped to avoid this, though they have clearly practised it.",
+    "They say they'd hoped to avoid this. They've clearly practised the hell out of it.",
   ],
 } as const;

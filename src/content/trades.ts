@@ -2,7 +2,8 @@ import type { Goods } from "./goods";
 
 /**
  * Strange trades: what a site gives you for staying too long. Each one helps and hinders, and lasts
- * until it is dealt with. Drafted by Claude for Evan's edit (T-208).
+ * until it is dealt with. Drafted by Claude for Evan's edit (T-208). The trade itself stays strange and
+ * straight-faced; what the crew makes of it is in their voice (D-066).
  */
 
 /** Multipliers are 1 when nothing is going on; additions are 0. */
@@ -81,17 +82,18 @@ export interface Trade {
 export const TRADES = {
   passenger: {
     name: "A passenger",
-    story: "Someone in a good coat is sitting on the cargo. They say they were always coming.",
+    story:
+      "Somebody in a good coat is sitting on the cargo. They say they were always coming. Sure, pal.",
     gift: "The wind favours you: a tenth faster",
     cost: "Eats as much as the rest of you together",
     effects: { speed: 1.1, appetite: 2 },
     ending: { how: "deliver", near: 3000, far: 8000 },
-    farewell: "The passenger steps off, thanks the boat by name, and does not thank you.",
+    farewell: "The passenger steps off, thanks the boat by name, and doesn't thank you. Asshole.",
     ring: "inner",
   },
   gull: {
     name: "An assigned gull",
-    story: "A gull has been assigned to you. It has the paperwork with it.",
+    story: "A gull has been assigned to you. It has the paperwork, and has shit on it.",
     gift: "Sees islands half as far again",
     cost: "Sits on the tiller: turning is a fifth slower",
     effects: { sight: 1.5, turn: 0.8 },
@@ -101,7 +103,7 @@ export const TRADES = {
   },
   debt: {
     name: "A debt to a hill",
-    story: "The hill has lent you some room. You did not ask, and it did not ask if you had.",
+    story: "The hill has lent you some room. You didn't ask. It didn't ask if you'd asked.",
     gift: "Room for ten more in the hold",
     cost: "The crew works a quarter slower, out of guilt",
     effects: { hold: 10, gather: 0.75 },
@@ -111,17 +113,18 @@ export const TRADES = {
   },
   ballast: {
     name: "Night ballast",
-    story: "The cargo has begun keeping hours.",
+    story: "The cargo has started keeping hours. Better hours than you.",
     gift: "Cargo weighs half as much by day",
     cost: "Cargo weighs double by night",
     effects: { dayWeight: 0.5, nightWeight: 2 },
     ending: { how: "wait", days: 6 },
-    farewell: "The cargo weighs what it weighs again. It seems embarrassed.",
+    farewell: "The cargo weighs what it weighs again. It looks embarrassed. Good.",
     ring: "middle",
   },
   extra: {
     name: "One more than you left with",
-    story: "Everyone aboard remembers everyone aboard. There is one too many of you.",
+    story:
+      "Everyone aboard remembers everyone aboard. There's one too many of you. Nobody says shit.",
     gift: "The crew works a third faster",
     cost: "Eats half as much again",
     effects: { gather: 1.35, appetite: 1.5 },
@@ -131,7 +134,7 @@ export const TRADES = {
   },
   engine: {
     name: "Something under the deck",
-    story: "There is a hum below that was not there before. It is in tune with the wind.",
+    story: "There's a hum below that wasn't there before. It's in tune with the wind.",
     gift: "Sails ten degrees closer to the wind",
     cost: "Turns a quarter slower",
     effects: { noSail: -10, turn: 0.75 },
@@ -141,12 +144,12 @@ export const TRADES = {
   },
   log: {
     name: "Tomorrow's log",
-    story: "The ship's log has been filled in ahead of time, in your handwriting.",
+    story: "The ship's log is filled in ahead of time, in your handwriting. It's not flattering.",
     gift: "Sees islands twice as far off",
     cost: "The hull takes half as much damage again. It was already written down",
     effects: { sight: 2, hurt: 1.5 },
     ending: { how: "wait", days: 6 },
-    farewell: "The log has run out of things it is sure of.",
+    farewell: "The log has run out of things it's sure of. Join the club.",
     ring: "rim",
   },
   opinion: {
@@ -156,7 +159,7 @@ export const TRADES = {
     cost: "A tenth slower: it would like you to stay",
     effects: { current: 0.5, speed: 0.9 },
     ending: { how: "pay", goods: { glow: 3 } },
-    farewell: "The sea has reconsidered. It would like you to know that this is not about you.",
+    farewell: "The sea has reconsidered. It says this isn't about you. That's what they all say.",
     ring: "rim",
   },
 } as const satisfies Record<string, Trade>;

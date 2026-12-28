@@ -90,7 +90,7 @@ test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   await expect(page.getByRole("button", { name: "1×" })).toHaveAttribute("aria-pressed", "true");
   // Having said goodbye, they mean it.
   await page.keyboard.press("KeyH");
-  await expect(page.locator(".notices")).toContainText("They have seen you already");
+  await expect(page.locator(".notices")).toContainText("They've seen you already");
 });
 
 test("a pirate wants paying, and Escape doesn't answer for you", async ({ page }) => {

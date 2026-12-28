@@ -1,4 +1,7 @@
-/** Independent harbours: numbers are *start values*, words drafted by Claude for Evan's edit (T-310). */
+/**
+ * Independent harbours: numbers are *start values*, words drafted by Claude for Evan's edit (T-310),
+ * in the crew's voice (D-066).
+ */
 import type { Good, Goods } from "./goods";
 
 type OuterRing = "inner" | "middle" | "rim";
@@ -58,44 +61,45 @@ export const PORT_WORDS = {
   /** What the place is like, by ring. `harbourLine` chooses. */
   harbours: {
     inner: [
-      "A harbour wall, a bell, and a man who is paid to disagree with the bell.",
-      "The harbour master has been expecting you, or somebody, for some time.",
-      "Moorings are free. The rope is not.",
+      "A harbour wall, a bell, and a man who's paid to argue with the bell.",
+      "The harbour master has been expecting you, or some other asshole, for a while now.",
+      "Moorings are free. The rope sure as shit isn't.",
       "Everything here is weighed twice, in case it changes its mind.",
-      "The sign says Welcome. A smaller sign lists the exceptions.",
-      "There is a queue for the harbour office, and nobody at the front of it.",
+      "The sign says Welcome. A smaller sign lists the exceptions. You're on it.",
+      "There's a line for the harbour office, and nobody at the front of it.",
       "A tidy quay. The sea has been asked to wipe its feet.",
     ],
     middle: [
-      "The quay has been extended to reach the sea, which keeps moving.",
+      "They keep extending the quay to reach the sea. The sea keeps leaving. Take a hint.",
       "The lighthouse points inland. Nobody has complained from that direction.",
-      "The harbour clock is right. Everything else is adjusted to suit.",
-      "They charge by the length of the boat, and measure it in the evening, when it is longer.",
-      "The locals wave. It takes a while to see that it isn't at you.",
+      "The harbour clock is right. Everything else gets adjusted until it damn well agrees.",
+      "They charge by the length of the boat, and measure it in the evening, when it's longer. Thieving bastards.",
+      "The locals wave. You wave back like a jackass. It wasn't at you.",
       "The harbour was here first. The island was brought in later, to go with it.",
-      "All the boats here face the same way. Yours has started to.",
+      "All the boats here face the same way. Yours has started to, the little suck-up.",
     ],
     rim: [
       "The jetty is tied on. So is the harbour master.",
       "They ask which way you came from, and write down the other one.",
-      "The harbour bell rings by itself, to keep in practice.",
+      "The harbour bell rings by itself. Keeping in practice, they say. For what, they don't.",
       "The inn has a view of the edge. Rooms without one cost more.",
-      "Nothing here is put down without a rope on it.",
+      "Nothing here gets put down without a rope on it. Not a cup. Not a kid.",
       "The tide goes out here. Nobody likes to ask it about the rest.",
-      "There is a visitors' book. It is mostly first names, and mostly the same one.",
+      "There's a visitors' book. Mostly first names, and mostly the same one. Don't sign it.",
     ],
   } satisfies Record<OuterRing, readonly string[]>,
   /** Given names of goods, already joined: "timber and ore". */
-  makes: (goods: string) => `They have more ${goods} than they have room for. It is cheap.`,
-  lacks: (goods: string) => `They are short of ${goods}, and past pretending otherwise.`,
+  makes: (goods: string) => `They're up to their asses in ${goods}. It's cheap.`,
+  lacks: (goods: string) => `They're short of ${goods}, and done pretending they aren't.`,
   hire: "Sign on a hand",
   hireCost: (coin: number) => `${coin} coin. They have already packed.`,
   crewFull: "There is no room for another hand. They have looked.",
   repair: "Have it mended",
-  repairCost: (coin: number) => `${coin} coin to make the hull and sails good. They tutted first.`,
+  repairCost: (coin: number) =>
+    `${coin} coin to make the hull and sails good. They winced first, for free.`,
   /** For home, given what it takes: "4 timber and 2 canvas". */
   repairHome: (goods: string) => `${goods} to make the hull and sails good`,
-  sound: "Nothing to mend. They seem a little let down.",
+  sound: "Nothing to mend. They look a little let down, the vultures.",
 } as const;
 
 /** The line for a harbour: always the same one for the same island. */
