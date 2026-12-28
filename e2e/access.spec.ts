@@ -5,6 +5,7 @@ import { HELP, LESSON_CARD } from "../src/content/lessons";
 import { ACTIONS, SETTINGS } from "../src/content/settings-words";
 import { HUD, SITE } from "../src/content/text";
 import { newGame } from "../src/sim/game";
+import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
 import { goTo, SCREENS, type Screen } from "./screens";
 
@@ -396,6 +397,23 @@ for (const text of [100, 200]) {
     await expect(epilogue.locator(".choice")).toBeInViewport({ ratio: 1 });
   });
 }
+
+test("on the whole chart nothing that is alongside covers the planet, or is cut off", async ({
+  page,
+}) => {
+  await open(page, gameInPort().game);
+  await page.keyboard.press("KeyM");
+  await expect(page.locator(".hud[data-chart]")).toBeVisible();
+  for (const card of await page.locator(".here > .card").all()) {
+    const box = await card.boundingBox();
+    // The planet is as wide as the window is tall, and in the middle.
+    expect(box?.x).toBeGreaterThan(640 + 340);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(1280);
+  }
+  for (const b of await page.locator(".here button").all())
+    await expect(b).toBeInViewport({ ratio: 1 });
+  expect(await outOfReach(page)).toEqual([]);
+});
 
 test("the colours and patterns chosen are on the page at once", async ({ page }) => {
   await page.goto("/");

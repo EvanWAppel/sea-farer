@@ -583,6 +583,22 @@ button:disabled {
   }
 }
 
+/* On the whole chart what is alongside goes over the ship's card, off the planet. */
+@container sea (min-width: 62.01rem) {
+  .hud[data-chart] .here {
+    position: absolute;
+    top: 5.2rem;
+    right: 1rem;
+    width: 17rem;
+    max-height: calc(100cqh - 23rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hud[data-chart] .here > .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /*
  * Large text, or a small window. The toolbar goes across the top; under it what is said and the cards
  * on the right, the rest on the left, and the ship between them. Whatever is too tall scrolls.

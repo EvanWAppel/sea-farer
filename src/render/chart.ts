@@ -11,7 +11,7 @@ import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
-import { coastRadius, type Island, islandById, type Region, type World } from "../sim/world";
+import { coastRadius, type Island, islandById, type World } from "../sim/world";
 import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
@@ -34,9 +34,9 @@ import {
   SPACE,
 } from "./ink";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
-import { Layer } from "./layer";
+import { Layer, Sliding, snapped } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
-import { NAME, nameSizes, twoLines } from "./names";
+import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawSeals, type Marked } from "./signs";
 
@@ -66,8 +66,11 @@ export interface ChartArt {
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
   regions: Vec[][];
   islands: IslandArt[];
-  /** Whose land is whose, under the land and over it. */
-  realm: Layer;
+  /** What stands still: the water with every line on it, the land, and on the whole chart the names. */
+  sea: Sliding;
+  land: Sliding;
+  names: Layer;
+  /** Whose land is whose, over it. */
   flags: Layer;
 }
 
@@ -130,7 +133,9 @@ export function prepareChart(world: World): ChartArt {
     borders: lines,
     regions: cells.map(cutToDisc),
     islands,
-    realm: new Layer(),
+    sea: new Sliding(),
+    land: new Sliding(),
+    names: new Layer(),
     flags: new Layer(),
   };
 }
@@ -142,69 +147,67 @@ function scatter(i: number, j: number, salt: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: Scene): void {
-  const { camera, dpr, game } = scene;
+export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): void {
+  const { dpr, game } = given;
+  const camera = snapped(given.camera, dpr);
+  const scene = { ...given, camera };
   // Game time, so everything that moves stops when the game is paused.
   const time = secondsOf(game);
   const show = forShow(time);
   const px = 1 / camera.zoom; // one screen pixel, in world units
 
   const useScreen = (to = ctx) => to.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const useWorld = (to = ctx) => {
-    const k = dpr * camera.zoom;
+  const useWorld = (to = ctx, cam = camera) => {
+    const k = dpr * cam.zoom;
     to.setTransform(
       k,
       0,
       0,
       k,
-      dpr * (camera.width / 2) - camera.x * k,
-      dpr * (camera.height / 2) - camera.y * k,
+      Math.round(dpr * (cam.width / 2) - cam.x * k),
+      Math.round(dpr * (cam.height / 2) - cam.y * k),
     );
   };
+  const inside = (cam: Camera) =>
+    art.islands.filter(({ island }) => island.seen && inView(cam, island, island.reach + 120));
 
   ctx.globalAlpha = 1;
   useScreen();
-  drawSpace(ctx, camera);
+  if (showsRim(camera)) drawSpace(ctx, camera);
 
-  useWorld();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, DISC.radius, 0, TAU);
-  ctx.fillStyle = seaColour(ctx);
-  ctx.fill();
-  // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
-  drawGrid(ctx, px);
   const realms = realmsSeen(game);
-  const size = { ...camera, dpr };
   const ours = controlled(game);
+  const seen = game.world.islands.reduce((n, i) => n + Number(i.seen), 0);
   const key = [
-    ...Object.values(size),
     ...Object.values(look),
+    seen,
     ours,
     ...realms.regions.map((by) => by.join("+")),
   ].join();
-  art.realm.draw(ctx, key, size, (to) => {
-    useWorld(to);
-    drawRealm(to, art.regions, ours, realms.regions, px);
+  art.sea.draw(ctx, key, camera, dpr, (to, cam) => {
+    useWorld(to, cam);
+    drawWater(to, art, cam, inside(cam), game, () =>
+      drawRealm(to, art.regions, ours, realms.regions, px),
+    );
   });
-  drawBorders(ctx, art, camera, px);
+  useWorld();
+  ctx.save();
   if (showsRim(camera)) {
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
   }
   drawMachine(ctx, show, px);
-  const near = art.islands.filter(
-    ({ island }) => island.seen && inView(camera, island, island.reach + 120),
-  );
-  drawDepths(ctx, near, px);
-  drawSoundings(ctx, scene, px);
   drawLitWater(ctx, scene, show);
   drawFlow(ctx, scene, show, px);
   drawEdgeWaters(ctx, scene, time, px);
   drawWake(ctx, scene.wake, px);
   ctx.restore();
-  drawLand(ctx, near, px);
+  art.land.draw(ctx, key, camera, dpr, (to, cam) => {
+    useWorld(to, cam);
+    drawLand(to, inside(cam), px);
+  });
+  useWorld();
   drawPassing(ctx, scene, time, px);
   drawNight(ctx, time);
 
@@ -212,29 +215,71 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
-  drawSites(ctx, scene, time);
+  const whole = camera.zoom < NAMES_ZOOM;
+  drawSites(ctx, scene, time, whole ? nameBoxes(ctx, art.world.regions, camera, game.region) : []);
   useWorld();
   drawBoats(ctx, scene.boats, game, camera);
   drawShip(ctx, scene.ship, game, camera.zoom);
 
   useScreen();
-  const whole = camera.zoom < NAMES_ZOOM;
   if (whole) drawRoutes(ctx, game, camera);
   drawFleets(ctx, game, camera, scene.boats);
-  art.flags.draw(ctx, `${key} ${[...realms.owners].join()}`, size, (to) => {
+  const size = { ...camera, dpr };
+  const all = `${Object.values(size)} ${key} ${[...realms.owners].join()}`;
+  art.flags.draw(ctx, all, size, (to) => {
     useScreen(to);
     drawOwners(to, game, realms, camera, whole);
     if (whole) drawHolders(to, art, camera, realms.regions, ours, game.region);
   });
   drawEdgeMarks(ctx, scene, time, whole);
   if (whole) drawHubMark(ctx, game, camera, time);
-  drawNames(ctx, art, scene, near, realms);
+  if (whole) {
+    const flagged = [
+      game.region,
+      ...game.trades.map(({ to }) => to),
+      ...game.holdings.map((h) => h.island),
+      ...game.world.landmarks.map((l) => l.island),
+    ];
+    art.names.draw(ctx, `${all} ${flagged}`, size, (to) => {
+      useScreen(to);
+      drawNames(to, art, scene, inside(camera), realms);
+    });
+  } else drawNames(ctx, art, scene, inside(camera), realms);
   drawLandmarks(ctx, game, camera, whole);
   drawHoldings(ctx, scene, whole);
   drawCaptains(ctx, game, camera, scene.boats, whole);
   drawBoatFlags(ctx, scene.boats, camera);
   drawBoatNames(ctx, scene.boats, camera, game);
   if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
+}
+
+/** The water, and everything on it that never moves. */
+function drawWater(
+  ctx: CanvasRenderingContext2D,
+  art: ChartArt,
+  camera: Camera,
+  near: IslandArt[],
+  game: Game,
+  realm: () => void,
+): void {
+  const px = 1 / camera.zoom;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, DISC.radius, 0, TAU);
+  ctx.fillStyle = seaColour(ctx);
+  ctx.fill();
+  // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
+  drawGrid(ctx, px);
+  realm();
+  drawBorders(ctx, art, camera, px);
+  if (showsRim(camera)) {
+    ctx.beginPath();
+    ctx.arc(0, 0, DISC.radius, 0, TAU);
+    ctx.clip();
+  }
+  drawDepths(ctx, near, px);
+  drawSoundings(ctx, { camera, game }, px);
+  ctx.restore();
 }
 
 function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {
@@ -424,6 +469,9 @@ const reachOf = ({ width, height, zoom }: Camera): number => Math.hypot(width, h
 const showsRim = (camera: Camera): boolean =>
   Math.hypot(camera.x, camera.y) + reachOf(camera) >= DISC.radius - 100;
 
+/** How many steps the foam fades in as it falls. */
+const SHADES = 12;
+
 /** The edge, and the sea going over it. */
 function drawRim(
   ctx: CanvasRenderingContext2D,
@@ -438,21 +486,25 @@ function drawRim(
   const slots = Math.floor(TAU / gap);
   const spread = middle < 1 ? Math.PI : Math.min(Math.PI, (reach * 1.3) / DISC.radius);
   const facing = Math.atan2(camera.y, camera.x);
-  ctx.strokeStyle = "#8cc4c0";
-  ctx.lineWidth = Math.max(1.4 * px, 6);
+  // By how faint they are, as a stroke of many lines takes hardly longer than of one.
+  const shades = Array.from({ length: SHADES }, () => new Path2D());
   for (let s = 0; s < slots; s++) {
     const angle = (s / slots) * TAU;
     if (middle > 1 && reach < DISC.radius && Math.abs(wrap(angle - facing)) > spread) continue;
     // It goes over no faster than it gets there.
     const fall = (time * 0.35 * game.world.slack + scatter(s, 0, 5)) % 1;
     const from = DISC.radius + fall * 420;
-    ctx.globalAlpha = (1 - fall) * 0.7;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
     const to = from + 60 + 130 * scatter(s, 1, 5);
-    ctx.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
-    ctx.stroke();
+    const path = shades[Math.floor(fall * SHADES)] as Path2D;
+    path.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
+    path.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
   }
+  ctx.strokeStyle = "#8cc4c0";
+  ctx.lineWidth = Math.max(1.4 * px, 6);
+  shades.forEach((path, i) => {
+    ctx.globalAlpha = (1 - (i + 0.5) / SHADES) * 0.7;
+    ctx.stroke(path);
+  });
   ctx.globalAlpha = 0.9;
   ctx.strokeStyle = FOAM;
   ctx.lineWidth = Math.max(2.5 * px, 22);
@@ -463,7 +515,11 @@ function drawRim(
 }
 
 /** Depths in fathoms scattered over the sea, as on any chart, and what the surveyors made of it. */
-function drawSoundings(ctx: CanvasRenderingContext2D, { camera, game }: Scene, px: number): void {
+function drawSoundings(
+  ctx: CanvasRenderingContext2D,
+  { camera, game }: Pick<Scene, "camera" | "game">,
+  px: number,
+): void {
   if (camera.zoom < 0.34) return;
   const GAP = 330;
   const halfW = (camera.width / 2) * px + GAP;
@@ -545,11 +601,19 @@ function drawReach(ctx: CanvasRenderingContext2D, { ship, game }: Scene, px: num
   ctx.globalAlpha = 1;
 }
 
-function drawSites(ctx: CanvasRenderingContext2D, { camera, game }: Scene, time: number): void {
+/** Marks for places to work. On the whole chart those that would be behind a name are left out. */
+function drawSites(
+  ctx: CanvasRenderingContext2D,
+  { camera, game }: Scene,
+  time: number,
+  names: readonly Box[],
+): void {
   const size = Math.min(1.5, Math.max(0.42, camera.zoom * 2));
   for (const site of game.world.sites) {
     if (!site.known || !inView(camera, site, 40 / camera.zoom)) continue;
     const at = toScreen(camera, site);
+    if (names.some((n) => Math.abs(at.x - n.x) < n.wide / 2 && Math.abs(at.y - n.y) < n.tall / 2))
+      continue;
     drawSite(ctx, site.kind, at.x, at.y, size, {
       shut: site.shutUntil !== null,
       bare: site.stock < 1,
@@ -627,10 +691,6 @@ function drawNames(
     if (said) writeHearsay(ctx, said, s.x, top + lines.length * NAME.line * size);
   }
 }
-
-/** How far below the middle of a region the first line of its name is, in pixels. */
-const topOf = ({ ring }: Region, lines: readonly string[], size: number): number =>
-  (4 - (lines.length - 1) * 7) * size + (ring === "hub" ? 20 + 14 * size : 0);
 
 /** Over the names of regions, the signs of whoever controls each. */
 function drawHolders(

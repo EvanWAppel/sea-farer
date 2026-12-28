@@ -20,7 +20,7 @@ import {
   setLook,
   USUAL_LOOK,
 } from "../../src/render/ink";
-import { nameSizes, twoLines } from "../../src/render/names";
+import { nameBoxes, nameSizes, topOf, twoLines } from "../../src/render/names";
 import { type Game, newGame } from "../../src/sim/game";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { apart, contrast, EYES, type Eyes, over } from "../helpers/sight";
@@ -226,6 +226,23 @@ describe("the names of regions on the whole chart", () => {
     expect(Math.min(...all.values())).toBeGreaterThanOrEqual(1);
     expect(Math.max(...all.values())).toBe(2);
     expect(all.get(here)).toBeGreaterThan(1);
+  });
+
+  it.each([1, 2])("take the room that is kept clear of marks for sites (text %d)", (text) => {
+    setLook({ text });
+    const all = sizes();
+    const boxes = nameBoxes(pen, world.regions, camera, here);
+    for (const [i, region] of world.regions.entries()) {
+      const size = all.get(region.id) ?? 1;
+      const lines = twoLines(region.name);
+      const box = boxes[i];
+      if (!box) throw new Error("a region without a name");
+      expect(box.tall).toBe(lines.length * 14 * size);
+      expect(box.wide).toBeCloseTo(Math.max(...lines.map((l) => l.length)) * 5.6 * size);
+      // The feet of the last line are in it, and the top of the first.
+      const first = toScreen(camera, region).y + topOf(region, lines, size);
+      expect(box.y + box.tall / 2).toBeCloseTo(first + (lines.length - 1) * 14 * size);
+    }
   });
 
   it("don't run into each other when they grow", () => {

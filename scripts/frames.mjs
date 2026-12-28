@@ -90,12 +90,20 @@ const results = await page.evaluate(async (frames) => {
         .sort((a, b) => a - b)
         [Math.min(all.length - 1, Math.floor(all.length * q))].toFixed(2),
     );
-  const views = { usual: [0.62, 0], "zoomed out": [0.2, 0], "whole chart": [0.62, 1] };
-  return Object.entries(views).map(([name, [zoom, open]]) => {
+  // The last number is how fast the view goes by, in units a second: a quick ship at four times the speed.
+  const views = {
+    usual: [0.62, 0, 0],
+    sailing: [0.62, 0, 480],
+    "zoomed out": [0.2, 0, 0],
+    "whole chart": [0.62, 1, 0],
+  };
+  return Object.entries(views).map(([name, [zoom, open, speed]]) => {
     const [ticks, draws, both, bare] = [[], [], [], []];
     for (let i = 0; i < frames; i++) {
       const t = tick();
       const camera = viewFor(ship, zoom, open, 1280, 720);
+      // Back and forth, or it would be over the edge.
+      camera.x += Math.abs((((i * speed) / 60) % 3000) - 1500);
       const draw = (game) => {
         const from = performance.now();
         drawChart(ctx, art, { camera, ship, wake, boats: boatsInSight(game), game, dpr: 1 });
@@ -112,8 +120,9 @@ const results = await page.evaluate(async (frames) => {
       both.push(t + d);
     }
     const spread = (all) => `${at(all, 0.5)} / ${at(all, 0.99)}`;
+    const late = draws.filter((d) => d > 16.7).length;
     const about = `${game.boats.length} boats (${boatsInSight(game).length} in sight), ${game.fleets.length} fleets, ${game.holdings.length} holdings`;
-    return `${name}: tick ${spread(ticks)}, drawing ${spread(draws)}, together ${spread(both)}, without captains ${spread(bare)}, quickest tenth ${at(draws, 0.1)} and ${at(bare, 0.1)} (${about})`;
+    return `${name}: tick ${spread(ticks)}, drawing ${spread(draws)}, together ${spread(both)}, without captains ${spread(bare)}, quickest tenth ${at(draws, 0.1)} and ${at(bare, 0.1)}, ${late} over 16.7 (${about})`;
   });
 }, frames);
 console.log(`${frames} frames each, in milliseconds, median / 99th percentile`);
