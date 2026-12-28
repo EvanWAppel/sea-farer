@@ -70,8 +70,8 @@ export const HARBOUR_LEVELS = [
     id: "port",
     name: "Port",
     about:
-      "A second bench in the workshop, and somebody to stand at it. Two jobs at once. " +
-      "The two of them haven't spoken since.",
+      "A second shed for the workshop, and more roofs than you've got people to put under them. " +
+      "The bench for the shed is on order. It's been on order a while.",
     needs: { planks: 30, metal: 14, canvas: 10, salvage: 4 },
     days: 4,
     sites: 2.1,
@@ -83,7 +83,7 @@ export const HARBOUR_LEVELS = [
     id: "great",
     name: "Great Port",
     about:
-      "A slip for the big hulls, and a third bench. Somebody put up a statue. " +
+      "A slip for the big hulls. Somebody put up a statue. " +
       "Nobody will say who it's of, and it sure as shit isn't you.",
     needs: { planks: 50, metal: 24, canvas: 16, salvage: 8, glow: 4 },
     days: 6,
@@ -115,9 +115,9 @@ export const HARBOUR_SCREEN = {
   underWay: (n: number) => `Ready in ${days(n)}`,
   top: "This is the last level. There is nothing more to build at home.",
   /** What a level adds, given a list made of the pieces below. */
-  brings: (what: string) => `Brings ${what}.`,
+  brings: (what: string) => `It brings ${what}.`,
   /** How much more home's own sites hold, and grow back, than at the level before. */
-  sites: (percent: number) => `home's sites ${percent}% richer`,
+  sites: (percent: number) => `richer sites at home (${percent}% more)`,
   market: "a market at home",
   yard: "a shipyard for the bigger hulls",
   /** Beside the page's name. */

@@ -213,9 +213,11 @@ Harbour:
 - [x] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
   the big hulls built at home (D-065)
 - [!] T-H22 A second and third workshop bench. Waits for the workshop's list of jobs (T-508) to reach
-  `main`: benches are jobs running side by side, and that branch changes how jobs are kept
-- [ ] T-H16 Home drawn at its level on the chart
-- [ ] T-H17 The harbour screen's picture: a larger drawing at the top, for home and for islands you
+  `main`: benches are jobs running side by side, and that branch changes how jobs are kept. Until
+  then the Port's and Great Port's descriptions promise no bench (the Port's says it is on order);
+  put the benches back in those two lines and in "what it brings" when this lands
+- [x] T-H16 Home drawn at its level on the chart
+- [x] T-H17 The harbour screen's picture: a larger drawing at the top, for home and for islands you
   hold, that changes with level and buildings; the button to improve, with what it costs and adds
 - [ ] T-H18 Words for Evan's edit: level names and descriptions, theme names
 

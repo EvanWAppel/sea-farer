@@ -92,7 +92,7 @@ describe("the home harbour in words", () => {
     expect(brought[1]).toContain(HARBOUR_SCREEN.sites(20));
     expect(brought[2]).not.toContain(HARBOUR_SCREEN.market);
     expect(brought[3]).toContain(HARBOUR_SCREEN.yard);
-    for (const words of brought) expect(words).toMatch(/^Brings .+\.$/);
+    for (const words of brought) expect(words).toMatch(/^It brings .+\.$/);
     // Benches aren't built yet, so nothing is promised of them.
     for (const words of brought) expect(words).not.toMatch(/bench/i);
   });

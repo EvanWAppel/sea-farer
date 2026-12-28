@@ -157,7 +157,7 @@ test("home's first level: its picture, its name, and why it can't be improved ye
   const row = dialog(page).getByTestId("improve");
   await expect(row).toContainText("Jetty");
   await expect(row).toContainText("1.5 days");
-  await expect(row).toContainText("Brings home's sites 50% richer.");
+  await expect(row).toContainText("It brings richer sites at home (50% more).");
   await expect(row).toContainText("Planks 0/12");
   await expect(row).toContainText(HARBOUR_BARS.improve.short);
   await expect(improve(page, 2)).toBeDisabled();
@@ -213,7 +213,7 @@ test("improve home with the mouse, and find a market there when it is done", asy
   await expect(dialog(page).getByRole("tab", { name: /^Market/ })).toHaveCount(0);
   await turnTo(page, /^The harbour/);
   await expect(dialog(page).getByTestId("improve")).toContainText(
-    "Brings home's sites 20% richer and a market at home.",
+    "It brings richer sites at home (20% more) and a market at home.",
   );
   const before = await inked(dialog(page).getByTestId("picture"));
   await improve(page, 3).click();
