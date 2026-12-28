@@ -1,6 +1,7 @@
 /**
  * Captains (M7): people who sail the player's other ships, each to a standing order.
- * Every word here is a draft, for Evan to change.
+ * Every word here is a draft, for Evan to change. What a habit is said to be is in the crew's voice
+ * (D-066); the name of one is a label, and stays plain.
  */
 
 /** What a captain is known for. Each helps with something, and costs something. */
@@ -19,13 +20,13 @@ export interface Habit {
 export const HABITS = {
   early: {
     name: "Leaves early",
-    about: "Sails before anybody has finished loading.",
+    about: "Sails before anybody's done loading.",
     pace: 1.25,
     hold: 0.8,
   },
   packs: {
     name: "Packs well",
-    about: "Gets more in than there is room for, and then goes slowly so as not to disturb it.",
+    about: "Crams in more than there's room for, then crawls so as not to piss any of it off.",
     pace: 0.85,
     hold: 1.25,
   },
@@ -37,7 +38,7 @@ export const HABITS = {
   },
   thrifty: {
     name: "Lives on very little",
-    about: "Costs less than the others, and so does everything aboard.",
+    about: "Costs less than the others, and so does every damn thing aboard.",
     wage: 0.7,
     strength: 0.85,
   },
@@ -55,13 +56,13 @@ export const HABITS = {
   },
   lamps: {
     name: "Sails by night",
-    about: "Gets there sooner, having met nobody, and is short with everybody the next day.",
+    about: "Gets there sooner, having met nobody, and is an asshole to everybody the next day.",
     pace: 1.15,
     sulks: 1.3,
   },
   peace: {
     name: "Would rather not fight",
-    about: "Fills the space where the powder goes with something useful.",
+    about: "Stows something useful where the powder ought to go.",
     hold: 1.2,
     strength: 0.75,
   },
