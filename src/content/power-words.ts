@@ -1,7 +1,10 @@
 import { days, short, start } from "./empire-words";
 import { OPINION, POWERS, type PowerId, TREATY, VIEW } from "./powers";
 
-/** The powers' screen, their envoys, and news of them. Drafted by Claude for Evan's edit (T-608). */
+/**
+ * The powers' screen, their envoys, and news of them. Drafted by Claude for Evan's edit (T-608).
+ * The log and the Unmoored talk like the crew (D-066). The Bureau, the Company and the Attendants don't.
+ */
 
 /** Who hears of what. *Start values.* */
 export const HEARD = {
@@ -39,7 +42,8 @@ const coins = (n: number) => `${n} coin`;
 export const POWER_WORDS = {
   open: "Powers",
   title: "The other powers",
-  about: "They write to each other about you. This is what can be read through the envelope.",
+  about:
+    "They write to each other about you, like you can't read. Here's what shows through the envelope.",
   close: "Back to sea",
   pages: { powers: "Who they are", news: "What has happened" },
   coin: (n: number) => `You have ${coins(n)}.`,
@@ -90,7 +94,7 @@ export const POWER_WORDS = {
     truce: (left: number) =>
       `A truce for another ${days(left)}, and peace after that, if nobody spoils it.`,
     pact: () =>
-      "A pact. Neither attacks the other, and their islands are on your chart. It lasts until they go off you.",
+      "A pact. Neither attacks the other, and their islands are on your chart. It lasts until they sour on you.",
     war: () => "War. Their ports are shut to you, and your islands are somewhere for them to go.",
   },
   tribute: {
@@ -270,14 +274,15 @@ export const RUMOURS = {
   fell: (them: string) =>
     `${start(them)} ${has(them)} lost their last island, and ${is(them)} no longer a power. There was a short speech.`,
   war: (a: string, b: string) => `${start(a)} and ${b} are at war.`,
-  peace: (a: string, b: string) => `${start(a)} and ${b} have made peace. Both say they won.`,
+  peace: (a: string, b: string) =>
+    `${start(a)} and ${b} have made peace. Both say they won. Both are full of shit.`,
   /** What people are saying in a port, and what it does to the price of something. */
   port: (island: string, about: string, good: string, dear: boolean) =>
     `Word from ${island}: ${about} It has made ${good} ${dear ? "dear" : "cheap"}.`,
   more: (n: number) =>
     `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
   /** The page of all of it. */
-  none: "Nothing has reached you since you sat down. News keeps badly, and none of it is saved.",
+  none: "Nothing has reached you since you sat down. News keeps like fish, says Mother Pell, and none of it is saved.",
   about: "As far as anybody told you, newest first. None of it is written down when you leave.",
   day: (n: number) => `Day ${n}`,
 } as const;
@@ -285,12 +290,12 @@ export const RUMOURS = {
 /** What has changed between the player and a power without the player asking. */
 export const NOTIFIED = {
   war: (them: string) =>
-    `${start(them)} ${has(them)} declared war on you. Their ports are shut to you, and your islands should expect visitors.`,
+    `${start(them)} ${has(them)} declared war on you. Their ports are shut to you, and your islands should expect visitors. Well, shit.`,
   warYours: (them: string) => `You are at war with ${them}. Their ports are shut to you.`,
   truceOver: (them: string) =>
     `The truce with ${them} has run out. It is peace now, which has less paperwork.`,
   pactOver: (them: string) =>
-    `${start(them)} ${has(them)} gone off you, and ended the pact. They were very polite.`,
+    `${start(them)} ${has(them)} soured on you, and ended the pact. They were very polite. Assholes usually are.`,
   tributeDone: {
     /** With a truce or a pact as well, they still can't attack. */
     you: (them: string, open: boolean) =>
@@ -379,14 +384,14 @@ export const VOICES = {
   unmoored: {
     asks: {
       tribute:
-        "You keep talking about islands. We don't know what those are, but we could stop landing on them.",
-      truce: "We have run out of people to hit. Give us a few days.",
-      pact: "You float. We respect that in a person.",
+        "You keep going on about islands. We don't know what the fuck those are, but we could quit landing on them.",
+      truce: "We're fresh out of people to hit. Give us a few days.",
+      pact: "You float. We respect the shit out of that.",
     },
     thanks: "It's heavy. We'll take it. It keeps the hat on.",
-    agrees: "Aye. Nobody has written it down, so nobody can lose it.",
-    refuses: "The captain read your letter out. Everyone enjoyed it.",
-    declares: "We are coming over. Don't get up.",
+    agrees: "Aye. Nobody wrote it down, so no bastard can lose it.",
+    refuses: "The captain read your letter out loud. We laughed our asses off.",
+    declares: "We're coming over. Don't get up.",
   },
   attendants: {
     asks: {

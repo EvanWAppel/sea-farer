@@ -1,6 +1,9 @@
 import { BONUSES, type BonusId, BUILDINGS, type BuildingId, REGION, type Stage } from "./holdings";
 
-/** What the islands you hold have to say. Drafted by Claude for Evan's edit (T-408). */
+/**
+ * What the islands you hold have to say. Drafted by Claude for Evan's edit (T-408), in the crew's voice
+ * (D-066): what is wrong and what fixes it stay plain, and the remark after them is the log's.
+ */
 
 type OuterRing = "inner" | "middle" | "rim";
 /** Said after the useful part, one of them each time. Stranger toward the rim. */
@@ -55,18 +58,18 @@ const WORSE = {
     head: (island: string) => `${island} is grumbling`,
     asides: {
       inner: [
-        "Somebody has started a list.",
-        "A meeting has been held about it, and another is planned.",
-        "They would like it known that they are not upset.",
+        "Somebody's started a list. You're on it.",
+        "They held a meeting about it. There's another planned, God help us.",
+        "They'd like it known they're not upset. They are upset as hell.",
       ],
       middle: [
         "The complaints are numbered. The numbers don't start at one.",
-        "All the chairs have been turned to face the sea.",
-        "They have written to you. The letter was addressed to the boat.",
+        "Every chair on the island now faces the sea. Petty as fuck.",
+        "They've written to you. They addressed it to the boat.",
       ],
       rim: [
         "The grumbling is coming from under the floor. The people have joined in to be polite.",
-        "They are grumbling in turns, so that it never stops.",
+        "They're grumbling in shifts now, so it never lets up.",
         "The echo was the first to complain.",
       ],
     },
@@ -75,18 +78,18 @@ const WORSE = {
     head: (island: string) => `${island} is weak enough to raid, and raiders can tell`,
     asides: {
       inner: [
-        "There are boats offshore, counting the windows.",
-        "Somebody has asked what time the harbour shuts.",
+        "There are boats offshore, counting your windows. Out loud.",
+        "Some asshole's been asking what time the harbour shuts.",
         "Two strangers have been seen admiring the storehouse door.",
       ],
       middle: [
-        "The lookout reports sails, and has asked to stop being the lookout.",
+        "The lookout reports sails, and wants to quit being the lookout. Smart.",
         "Raiders have sent a card. It has a space for the date.",
-        "The dogs have started barking at one particular bit of horizon.",
+        "The dogs are all barking at the same bit of horizon. Dogs know.",
       ],
       rim: [
         "Lights have been seen past the edge. They are getting on with something.",
-        "The raiders have been practising. You can hear the applause.",
+        "The raiders have been practising. You can hear the goddamn applause.",
         "Tomorrow's tide has brought in footprints.",
       ],
     },
@@ -95,18 +98,18 @@ const WORSE = {
     head: (island: string) => `${island} is in open unrest and will soon be lost`,
     asides: {
       inner: [
-        "The flag has been taken in for washing.",
-        "They have elected somebody. It isn't you.",
+        "They took the flag in for washing. Bullshit they did.",
+        "They've elected somebody. It sure as shit wasn't you.",
         "Your portrait has been turned to the wall, for its own good.",
       ],
       middle: [
-        "They have stopped using your name, and started spelling it.",
+        "They quit saying your name. Now they spell it. Slowly.",
         "The bell is being rung from both ends.",
         "Everyone has gone indoors, including some who don't live there.",
       ],
       rim: [
-        "The island has begun facing the other way.",
-        "They have removed you from the oldest songs. It took one evening.",
+        "The island's facing the other way now. Well, fuck you too.",
+        "They've cut you out of the Wet Hymnal, oldest songs first. It took one evening.",
         "The shadows have already left.",
       ],
     },
@@ -119,17 +122,17 @@ const BETTER = {
     head: (island: string) => `${island} is calm again.`,
     asides: {
       inner: [
-        "The list has been filed.",
-        "Somebody waved. It has been confirmed as a wave.",
-        "The meeting has been adjourned, for lack of anything to be cross about.",
+        "The list got filed. In the stove.",
+        "Somebody waved. All five fingers. They checked.",
+        "The meeting's adjourned. Nobody could find a damn thing to be mad about.",
       ],
       middle: [
-        "The chairs have been turned back around.",
-        "They have apologised to the boat.",
+        "The chairs face inland again. Nobody's mentioning it.",
+        "They've apologised. To the boat.",
         "The complaints have been let go. Some of them flew.",
       ],
       rim: [
-        "The floor has gone quiet. It would like to be thanked.",
+        "The floor's gone quiet. It wants thanking. Nobody's thanking a floor.",
         "The echo has withdrawn its remarks.",
         "Everyone slept, and at the usual time, and only once.",
       ],
@@ -141,11 +144,11 @@ const BETTER = {
       inner: [
         "The boats offshore have lost interest, or count.",
         "The strangers have gone. They left the door a good review.",
-        "The list is now in order of size, which is progress.",
+        "The list is in order of size now. Around here that's progress.",
       ],
       middle: [
-        "The raiders have written to cancel.",
-        "The lookout has agreed to go on being the lookout.",
+        "The raiders wrote to cancel. Polite sons of bitches.",
+        "The lookout's agreed to stay the lookout. Under protest.",
         "The dogs have been told, and have accepted it.",
       ],
       rim: [
@@ -160,9 +163,9 @@ const BETTER = {
       `${island} is out of open unrest, but still weak enough to raid. Keep looking after it.`,
     asides: {
       inner: [
-        "The flag is back up. It has shrunk.",
+        "The flag's back up. It shrank in the wash.",
         "The person they elected has resigned, to spend more time with a goat.",
-        "Your portrait faces the room again. It looks as though it heard everything.",
+        "Your portrait faces the room again. It looks like it heard every damn word.",
       ],
       middle: [
         "Your name is back in use, in lower case.",
@@ -171,7 +174,7 @@ const BETTER = {
       ],
       rim: [
         "The island has turned back around. Mind the corners.",
-        "You have been put back into the songs, in a minor part.",
+        "You're back in the songs. A bit part in The Bosun's Other Leg.",
         "Most of the shadows have come home.",
       ],
     },
@@ -203,15 +206,15 @@ export function stageNotice({ island, ring, stage, worse, trouble, turn }: Stage
 }
 
 const HUNGRY = {
-  inner: "They have been looking at the seagulls, and the seagulls at them.",
-  middle: "Dinner is being described instead.",
+  inner: "They're eyeing the seagulls. The seagulls are eyeing them right back.",
+  middle: "Dinner's being described instead. Grim as hell.",
   rim: "They have laid the table anyway. Something has sat down.",
 } as const satisfies Record<OuterRing, string>;
 
 const REVOLT = {
-  inner: "They have asked for the keys back, and thanked you for your interest.",
-  middle: "The paperwork says that you left them.",
-  rim: "They maintain that you were never there, and have the tide to back them up.",
+  inner: "They asked for the keys back and thanked you for your interest. Thanked you.",
+  middle: "The paperwork says you left them. Slick fuckers.",
+  rim: "They say you were never there, and they've got the tide to back them up.",
 } as const satisfies Record<OuterRing, string>;
 
 export const HOLDING_NOTICE = {
@@ -220,7 +223,7 @@ export const HOLDING_NOTICE = {
   revolt: (island: string, ring: OuterRing) =>
     `${island} has revolted, and is no longer yours. What was there is theirs. ${REVOLT[ring]}`,
   built: (island: string, building: BuildingId) =>
-    `${BUILDINGS[building].name} finished on ${island}. It is mostly level.`,
+    `${BUILDINGS[building].name} finished on ${island}. Mostly level. Fuck it, it'll do.`,
   /** Given the name of the recipe. */
   made: (island: string, recipe: string) =>
     `The workshop on ${island} has finished: ${recipe.toLowerCase()}.`,
