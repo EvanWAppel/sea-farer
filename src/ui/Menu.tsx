@@ -43,17 +43,14 @@ export function Menu(props: Props) {
     ...(company ? TOGETHER.keys : []),
     ...(machine ? [AT_WORKS.key] : []),
   ];
+  // The same everywhere.
+  const keys = [...(fighting ? inFight : KEYS), SETTINGS.sound.key];
   return (
     <Modal label={HUD.menu} class="menu" onClose={onClose}>
       <h2>{name}</h2>
       {place !== null && <p class="kept">{PLACE.of(place, PLACES)}</p>}
       {problem && <p role="alert">{problem}</p>}
-      <dl>
-        {(fighting ? inFight : KEYS).map(([key, does]) => [
-          <dt key={key}>{key}</dt>,
-          <dd key={does}>{does}</dd>,
-        ])}
-      </dl>
+      <dl>{keys.map(([key, does]) => [<dt key={key}>{key}</dt>, <dd key={does}>{does}</dd>])}</dl>
       <button type="button" class="primary" data-first onClick={onClose}>
         {fighting ? BATTLE.resume : HUD.resume}
       </button>

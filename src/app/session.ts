@@ -84,6 +84,7 @@ import {
   standUp,
 } from "./replay";
 import { lenderOn } from "./ships";
+import type { Happening } from "./sounds";
 import type { Told } from "./tales";
 import {
   gaveInLine,
@@ -236,6 +237,8 @@ export class Session {
   #toldUnpaid = false;
   /** Offers for them that the player has put aside, by whose they are and when they run out. */
   #offersAside = new Set<string>();
+  /** Whoever is listening to all this, told of each thing as it is shown. */
+  hear: ((happening: Happening) => void) | null = null;
 
   constructor(readonly game: Game) {
     // Nobody is holding a key yet, even if they were when the game was saved.
@@ -382,6 +385,7 @@ export class Session {
   /** `why` is what to say of a refused order, where the usual words won't fit it. */
   #report(event: GameEvent, why?: string): void {
     console.debug("event", this.game.tick, event);
+    this.hear?.({ what: "event", event });
     switch (event.type) {
       case "aground": {
         const { name } = islandById(this.game.world, event.island);
@@ -879,7 +883,10 @@ export class Session {
   /** Show the next thing that happened in the fight. */
   showNext(): void {
     const note = this.pending.shift();
-    if (note && this.scene) showNote(this.scene, note);
+    if (note && this.scene) {
+      showNote(this.scene, note);
+      this.hear?.({ what: "note", note, scene: this.scene });
+    }
     if (this.pending.length === 0) this.#catchUp();
     else if (this.scene) passTurn(this.scene, this.pending);
   }
@@ -949,7 +956,9 @@ export class Session {
     const over = (n: Notice) =>
       n.text === text || (more.reply && n.reply) || (more.urgent && n.rumours);
     const others = this.notices.filter((n) => !over(n));
-    this.notices = [...others, { id: ++this.#noticeId, text, left: ms, ...more }];
+    const notice = { id: ++this.#noticeId, text, left: ms, ...more };
+    this.notices = [...others, notice];
+    this.hear?.({ what: "notice", notice });
     // The oldest goes first, but only once there is nothing left that isn't urgent, and raiders on
     // their way go last.
     const rest = () => this.notices.filter((n) => !n.reply);
@@ -1011,6 +1020,7 @@ export class Session {
     this.#tellDealt();
     this.#tellNews();
     this.#tellCaptains();
+    this.hear?.({ what: "order" });
   }
 
   /** The island an order to attack is about, before it is carried out. */

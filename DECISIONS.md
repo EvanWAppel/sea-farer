@@ -248,3 +248,13 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** hand-made places, each on an island of its own, with a few lines and two to four choices, told once. The same cards carry M9's events.
 **Rejected:** landmarks that are only scenery; a script for each.
 **Why:** a card is data, so Evan can edit every word and number of it.
+
+## D-049 · 2026-12-27 · Five saved games, and the first keeps its old name *(drafted, awaiting Evan's confirmation)*
+**Chose:** five places for games. The first is kept under the names the game has always used in the browser, the others under the same names with a number.
+**Rejected:** moving every save to new names, which risks the one game a player has; as many games as you like, since a browser gives a page only a few megabytes.
+**Why:** a game begun in any earlier version is simply place one. Five long games fit.
+
+## D-050 · 2026-12-27 · All sound is made in the browser from code *(drafted, awaiting Evan's confirmation)*
+**Chose:** every sound and note is made as it is heard, from oscillators and noise. The music is composed as it plays, from the ring, the hour and the danger. `docs/SOUND.md` lists every sound.
+**Rejected:** recordings or bought music, which need licenses, downloads and a record of sources; no music.
+**Why:** nothing to license and nothing to fetch. What it costs is that nobody knows yet whether it is any good: it was set by measuring, and needs Evan's ears.

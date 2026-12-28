@@ -1,0 +1,29 @@
+.volume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem) 3.5em;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+  text-align: left;
+}
+
+.volume input {
+  width: 100%;
+  accent-color: var(--ink);
+}
+
+.volume output {
+  text-align: right;
+}
+
+/* In the gap at the top, over nothing that has to be pressed. */
+.sound-said {
+  position: fixed;
+  inset: 0.9rem auto auto 30%;
+  pointer-events: none;
+  translate: -50%;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  color: var(--ink);
+  background: var(--paper);
+}

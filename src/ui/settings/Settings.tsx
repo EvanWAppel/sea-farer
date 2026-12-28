@@ -1,6 +1,7 @@
 import { SETTINGS } from "../../content/settings-words";
 import { Modal } from "../Modal";
 import { Lessons } from "./Lessons";
+import { Sound } from "./Sound";
 import "./settings.css";
 
 /** Everything the player can decide about the page. Each section sees to itself. */
@@ -15,6 +16,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
       </header>
       <p>{SETTINGS.about}</p>
       <Lessons />
+      <Sound />
     </Modal>
   );
 }

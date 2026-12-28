@@ -8,3 +8,12 @@
   padding-top: 0.6rem;
   border-top: 1px solid rgb(43 58 66 / 30%);
 }
+
+/* On the title page as well, where a label usually goes above what it is for. */
+.modal.settings label:not(.volume) {
+  display: block;
+}
+
+.modal.settings input[type="checkbox"] {
+  margin-right: 0.45rem;
+}
