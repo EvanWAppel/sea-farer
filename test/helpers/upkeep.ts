@@ -69,7 +69,7 @@ export function firstOut(game: Game, ring: Ring = "inner"): number {
 export function addSite(game: Game, island: number, kind: SiteKind): void {
   const { sites, islands } = game.world;
   const { x, y, region } = islands[island] as (typeof islands)[number];
-  const rest = { stock: 20, max: 20, unease: 0, shutUntil: null, known: true };
+  const rest = { stock: 20, max: 20, unease: 0, shutUntil: null, known: true, home: false };
   sites.push({ id: sites.length, kind, region, island, x, y, ...rest });
 }
 

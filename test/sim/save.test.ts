@@ -5,14 +5,15 @@ import { CAPTAINS, LOYALTY } from "../../src/content/captains";
 import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
-import { RIG, START } from "../../src/content/tuning";
+import { RIG, SITES, START } from "../../src/content/tuning";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { portHere } from "../../src/sim/port";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
+import { sitesFor } from "../../src/sim/sites";
 import { ticksIn } from "../../src/sim/state";
-import { islandById } from "../../src/sim/world";
+import { generateWorld, islandById } from "../../src/sim/world";
 import { anchorBy, run } from "../helpers/game";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
 
@@ -21,6 +22,16 @@ type Loose = any;
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
+
+/** A game opened from before version 8, without what that version added: themes, the crew's names, and the sites past the ones it came with. */
+function before8(game: Game, sites: number): Loose {
+  const old = structuredClone(game) as Loose;
+  for (const region of old.world.regions) for (const key of ["theme", "nick"]) delete region[key];
+  for (const island of old.world.islands) delete island.nick;
+  old.world.sites = old.world.sites.slice(0, sites);
+  for (const site of old.world.sites) delete site.home;
+  return old;
+}
 
 describe("saves from older versions", () => {
   it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
@@ -42,7 +53,7 @@ describe("saves from older versions", () => {
 
   it("version 2 keeps everything it had", () => {
     const before = JSON.parse(fixture("save-v2")).game;
-    const after = parseSave(fixture("save-v2"));
+    const after = before8(parseSave(fixture("save-v2")), before.world.sites.length);
     // The save this was made from has something in each of these.
     expect(before.ship.gear).toHaveLength(2);
     expect(before.trades).toHaveLength(3);
@@ -62,7 +73,7 @@ describe("saves from older versions", () => {
     expect(before.holdings).toHaveLength(2);
     expect(before.stake).toMatchObject({ what: "raid" });
     expect(before.battle.log.length).toBeGreaterThan(5);
-    const after = parseSave(fixture("save-v4"));
+    const after = before8(parseSave(fixture("save-v4")), before.world.sites.length);
     const { called, laidUp, locker, people, ...more } = after;
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect(rest).toEqual(before);
@@ -79,7 +90,7 @@ describe("saves from older versions", () => {
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v5"));
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = after;
-    expect(rest).toEqual(before);
+    expect(before8(rest as Game, before.world.sites.length)).toEqual(before);
     expect([powers.length, fleets, nextFleet]).toEqual([POWER_IDS.length, [], 1]);
     const mine = [after.home, ...after.holdings.map((h) => h.island)];
     expect(domains.some((d) => mine.includes(d.island))).toBe(false);
@@ -93,9 +104,94 @@ describe("saves from older versions", () => {
     for (const some of [before.fleets, before.domains, before.laidUp, before.boats])
       expect(some.length).toBeGreaterThan(1);
     const after = parseSave(fixture("save-v6"));
-    expect(after).toEqual({ ...before, captains: [], nextCaptain: 1 });
+    const had = { ...before, captains: [], nextCaptain: 1 };
+    expect(before8(after, before.world.sites.length)).toEqual(had);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 7 keeps everything it had, sites and all", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v7"));
+    expect(version).toBe(7);
+    // The save this was made from has something in each of these.
+    const touched = (s: Loose) => s.stock < s.max || s.unease > 0 || s.shutUntil !== null;
+    expect(before.world.sites.filter(touched)).toHaveLength(3);
+    expect(before.world.sites.some((s: Loose) => s.shutUntil !== null)).toBe(true);
+    expect(before.work).toMatchObject({ progress: 0.4 });
+    expect(before.captains).toHaveLength(2);
+    const after = parseSave(fixture("save-v7"));
+    expect(before8(after, before.world.sites.length)).toEqual(before);
+    // The site being worked is still the one it was, by number.
+    expect(after.world.sites[after.work?.site ?? -1]).toMatchObject({
+      kind: "timber",
+      unease: 0.45,
+    });
+  });
+
+  it("version 7 is given what a new planet of the same name has", () => {
+    const { game: before } = JSON.parse(fixture("save-v7"));
+    const { world, home } = parseSave(fixture("save-v7"));
+    const fresh = generateWorld(before.seed);
+    expect(world.regions.map((r) => [r.theme, r.nick])).toEqual(
+      fresh.regions.map((r) => [r.theme, r.nick]),
+    );
+    expect(world.islands.map((i) => i.nick)).toEqual(fresh.islands.map((i) => i.nick));
+
+    const had = before.world.sites.length;
+    const added = world.sites.slice(had);
+    expect(added.length).toBeGreaterThan(100);
+    expect(world.sites.map((s) => s.id)).toEqual(world.sites.map((_, i) => i));
+    // Home's five, last, and nothing new out at sea.
+    const own = added.filter((s) => s.home);
+    expect(added.slice(-own.length)).toEqual(own);
+    expect(own.map((s) => s.kind)).toEqual([...SITES.homeLand, SITES.homeSea]);
+    expect(own.every((s) => s.known && s.stock === s.max)).toBe(true);
+    expect(added.filter((s) => s.island === null)).toEqual(own.slice(-1));
+    expect(world.sites.slice(0, had).some((s) => s.home || s.island === home)).toBe(false);
+
+    // Every island is brought up to what its size calls for, or as near as there is room for,
+    let short = 0;
+    for (const island of world.islands) {
+      const mine = world.sites.filter((s) => s.island === island.id);
+      const hub = world.regions[island.region]?.ring === "hub";
+      const most = hub ? 0 : island.id === home ? SITES.homeLand.length : sitesFor(island);
+      expect(mine.length).toBeLessThanOrEqual(most);
+      expect(mine.length).toBeGreaterThanOrEqual(Math.min(most, 1));
+      if (mine.length < most) short++;
+    }
+    expect(short).toBeLessThan(world.islands.length / 10);
+    // and nothing new is close enough to anything to leave a ship beside two.
+    for (const site of added)
+      for (const other of world.sites)
+        if (other.id < site.id && Math.hypot(site.x - other.x, site.y - other.y) < SITES.apart)
+          throw new Error(`sites ${site.id} and ${other.id} are too close`);
+    for (const site of added.filter((s) => !s.home))
+      expect(site).toMatchObject({ known: false, unease: 0, shutUntil: null, stock: site.max });
+  });
+
+  it("version 7 comes out the same every time it is opened, and plays on", () => {
+    const after = parseSave(fixture("save-v7"));
+    expect(parseSave(fixture("save-v7"))).toEqual(after);
+    // Saved as version 8, it is opened as it is: nothing is added a second time.
+    expect(parseSave(writeSave(after))).toEqual(after);
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 7 with sites that make no sense is refused, not tripped over", () => {
+    const cases: [(g: Loose) => void, RegExp][] = [
+      [(g) => Object.assign(g.world, { sites: null }), /damaged \(sites\)/],
+      [(g) => Object.assign(g.world, { sites: [null, 4] }), /damaged \(sites\)/],
+      [(g) => Object.assign(g.world.sites[3], { x: "east", island: {} }), /damaged \(sites\)/],
+      [(g) => Object.assign(g.world.sites[3], { kind: 9, home: true }), /damaged \(sites\)/],
+      [(g) => Object.assign(g, { seed: null }), /damaged \(header\)/],
+      [(g) => Object.assign(g.world, { regions: [] }), /damaged \(world size\)/],
+    ];
+    for (const [change, why] of cases) {
+      const file = JSON.parse(fixture("save-v7"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(why);
+    }
   });
 
   it("version 3 keeps everything it had, and is sailed on", () => {
@@ -111,8 +207,10 @@ describe("saves from older versions", () => {
     const after = parseSave(fixture("save-v3"));
     expect(parseSave(fixture("save-v3"))).toEqual(after);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
-    const { stake, holdings, wary, called, laidUp, locker, people, ...more } =
-      structuredClone(after);
+    const { stake, holdings, wary, called, laidUp, locker, people, ...more } = before8(
+      after,
+      before.world.sites.length,
+    );
     const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
     expect([stake, holdings, wary]).toEqual([null, [], []]);
     for (const p of rest.world.ports as Loose[]) delete p.goodwill;
@@ -208,7 +306,42 @@ const hubOf = (g: Loose) => g.world.islands.find((i: Loose) => i.region === 0).i
 const [WARNING] = RAIDS.warning.slice(-1) as [number];
 
 /** One for each rule: what to break, and the reason given. */
+/** Home's own sites, which are the last five. */
+const ownOf = (g: Loose) => g.world.sites.filter((s: Loose) => s.home);
+/** A region that isn't home's or the hub. */
+const awayFrom = (g: Loose) =>
+  g.world.regions.find((r: Loose) => r.ring !== "hub" && r.id !== ownOf(g)[0].region).id;
+
 const AT_SEA: Damage[] = [
+  ["themes", (g) => (g.world.regions[1].theme = null)],
+  ["themes", (g) => (g.world.regions[0].theme = "ruins")],
+  ["themes", (g) => (g.world.regions[2].theme = "swamp")],
+  ["themes", (g) => (g.world.regions[2].theme = "toString")],
+  ["themes", (g) => delete g.world.regions[3].theme],
+  ["nicknames", (g) => (g.world.islands[4].nick = "")],
+  ["nicknames", (g) => (g.world.islands[4].nick = 7)],
+  ["nicknames", (g) => (g.world.islands[4].nick = "x".repeat(201))],
+  ["nicknames", (g) => delete g.world.regions[1].nick],
+  ["nicknames", (g) => delete g.world.islands[0].nick],
+  ["nicknames", (g) => (g.world.islands[5].nick = g.world.islands[6].nick)],
+  ["nicknames", (g) => (g.world.regions[2].nick = g.world.regions[1].nick)],
+  ["nicknames", (g) => (g.world.regions[2].nick = g.world.islands[9].nick)],
+  ["sites", (g) => delete g.world.sites[3].home],
+  ["sites", (g) => (g.world.sites[3].home = 1)],
+  ["sites", (g) => delete ownOf(g)[0].home],
+  ["home's sites", (g) => (g.world.sites[3].home = true)],
+  ["home's sites", (g) => (g.world.sites[3].island = g.home)],
+  ["home's sites", (g) => (ownOf(g)[0].home = false)],
+  ["home's sites", (g) => (ownOf(g)[0].unease = 0.3)],
+  ["home's sites", (g) => (ownOf(g)[1].shutUntil = g.tick + 5)],
+  ["home's sites", (g) => (ownOf(g)[2].known = false)],
+  ["home's sites", (g) => (ownOf(g)[0].kind = ownOf(g)[1].kind)],
+  ["home's sites", (g) => (ownOf(g)[0].kind = "wreck")],
+  ["home's sites", (g) => (ownOf(g)[0].kind = "fish")],
+  ["home's sites", (g) => (ownOf(g)[4].island = g.home)],
+  ["home's sites", (g) => (ownOf(g)[0].island = null)],
+  ["home's sites", (g) => (ownOf(g)[0].island = g.world.ports[0].island)],
+  ["home's sites", (g) => (ownOf(g)[3].region = awayFrom(g))],
   ["coin", (g) => (g.coin = -1)],
   ["coin", (g) => (g.coin = 2.5)],
   ["coin", (g) => (g.coin = 1e12)],
@@ -619,6 +752,14 @@ describe("damaged saves", () => {
       expect(() => parseSave(writeSave(game)), path.join(".")).not.toThrow();
     }
     expect(played).toBeGreaterThan(10);
+  });
+
+  it("a planet stripped of home's own sites, as tests strip them, is still let in", () => {
+    const game = richGame();
+    game.world.sites.pop();
+    expect(parseSave(writeSave(game))).toEqual(game);
+    game.world.sites = game.world.sites.filter((s) => !s.home);
+    expect(parseSave(writeSave(game))).toEqual(game);
   });
 
   it("a new game is sound, whatever it is called", () => {

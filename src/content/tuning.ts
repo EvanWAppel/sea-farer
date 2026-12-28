@@ -179,8 +179,12 @@ export const SIGHT = {
 export const SITES = {
   /** Anchor within this distance to work a site. */
   reach: 190,
-  /** Share of islands with one. */
-  share: 0.8,
+  /** No two are put closer than this. More than twice the reach, so a ship is never beside two. */
+  apart: 400,
+  /** An island reaching this far from its middle has two, three and four. A smaller one has one. */
+  sizes: [240, 290, 335],
+  /** How much less likely a kind is for each of it the island already has. */
+  again: 0.2,
   /** How many each region has out at sea. */
   atSea: [2, 4],
   /** Clear water between a site at sea and any coast. */
@@ -196,12 +200,30 @@ export const SITES = {
     middle: { fish: 2, wreck: 2, glow: 1 },
     rim: { fish: 1, wreck: 2, glow: 2 },
   },
-  /** Always found near home. */
-  starters: ["timber", "fibre", "ore", "garden"],
-  /** How much a full site holds. */
+  /** What the home island always has on its coast, whatever its region is like, */
+  homeLand: ["timber", "fibre", "ore", "garden"],
+  /** and what lies this far off it. */
+  homeSea: "fish",
+  homeOff: 260,
+  /** How much a full site holds, */
   stock: { inner: [14, 22], middle: [20, 32], rim: [30, 44] },
+  /** and one of home's, which are safe and so hold less. */
+  homeStock: [10, 12],
   /** Days to fill up again from nothing. */
   recovers: 8,
+} as const;
+
+/**
+ * How sites were scattered before version 8: one on this share of islands, the basics on the four
+ * nearest home. Not for tuning. A planet's ports are drawn after these from the same generator, so
+ * a new planet still draws them and throws them away, and a version 1 save still gets its sites
+ * this way. Change a number here and every seed's ports move.
+ */
+export const OLD_SITES = {
+  share: 0.8,
+  starters: ["timber", "fibre", "ore", "garden"],
+  atSea: [2, 4],
+  offshore: 260,
 } as const;
 
 export const WORK = {

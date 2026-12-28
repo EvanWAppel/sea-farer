@@ -50,9 +50,17 @@ export function anchorBy(game: Game, island: Island, angle = 0): void {
 
 export const anchorHome = (game: Game) => anchorBy(game, islandById(game.world, game.home));
 
+/** The first site of a kind out in the world: not one of home's own, which never mind being worked. */
 export function siteOf(game: Game, kind: SiteKind): Site {
-  const site = game.world.sites.find((s) => s.kind === kind);
+  const site = game.world.sites.find((s) => s.kind === kind && !s.home);
   if (!site) throw new Error(`no ${kind} on this planet`);
+  return site;
+}
+
+/** One of the home island's own sites. */
+export function homeSite(game: Game, kind: SiteKind): Site {
+  const site = game.world.sites.find((s) => s.kind === kind && s.home);
+  if (!site) throw new Error(`no ${kind} at home`);
   return site;
 }
 

@@ -26,10 +26,12 @@ const makesGoods = (game: Game, island: number) =>
 function claimed() {
   const game = newGame("keeping");
   const { world, ship } = game;
-  const [agreed, stormed] = world.ports.filter((p) => madeOn(game, p.island).length > 0);
-  const settled = emptyIslands(game).find(
-    (i) => makesGoods(game, i.id) && !madeOn(game, i.id).includes("provisions"),
+  const grows = (island: number) => madeOn(game, island).includes("provisions");
+  // Ports with something to work and no food of their own, so that both run out of it.
+  const [agreed, stormed] = world.ports.filter(
+    (p) => madeOn(game, p.island).length > 0 && !grows(p.island),
   );
+  const settled = emptyIslands(game).find((i) => makesGoods(game, i.id) && !grows(i.id));
   if (!agreed || !stormed || !settled) throw new Error("not enough islands");
   const at = (island: number): Island => islandById(world, island);
 

@@ -195,7 +195,7 @@ describe("a game saved by M1", () => {
     expect(() => run(game, 2000, [{ type: "sail", set: 2 }])).not.toThrow();
   });
 
-  it("has the basics near home, even if home's own waters have too few islands", () => {
+  it("has the basics at home, even if home's own waters have no other island", () => {
     const file = JSON.parse(old);
     const { world, home } = file.game;
     const at = world.islands.find((i: { id: number }) => i.id === home);
@@ -203,15 +203,13 @@ describe("a game saved by M1", () => {
     world.islands = world.islands.filter(
       (i: { id: number; region: number }) => i.id === home || i.region !== at.region,
     );
-    const { islands, sites, regions } = parseSave(JSON.stringify(file)).world;
-    const from = islandById({ islands }, home);
-    const nearest = islands
-      .filter((i) => i.id !== home && regions[i.region]?.ring !== "hub")
-      .sort((a, b) => dist(a, from) - dist(b, from))
-      .slice(0, SITES.starters.length);
-    expect(nearest).toHaveLength(SITES.starters.length);
-    const kinds = nearest.map((i) => sites.find((s) => s.island === i.id)?.kind);
-    expect(kinds.toSorted()).toEqual([...SITES.starters].toSorted());
+    const { sites } = parseSave(JSON.stringify(file)).world;
+    const own = sites.filter((s) => s.home);
+    expect(own.map((s) => s.kind).toSorted()).toEqual(
+      [...SITES.homeLand, SITES.homeSea].toSorted(),
+    );
+    expect(own.filter((s) => s.island === home)).toHaveLength(SITES.homeLand.length);
+    expect(sites.filter((s) => s.island === home)).toHaveLength(SITES.homeLand.length);
   });
 
   it("is still refused when damaged, with a reason and not a crash", () => {
