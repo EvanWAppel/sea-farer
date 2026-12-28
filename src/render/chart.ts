@@ -14,6 +14,7 @@ import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
+import { drawHome } from "./home";
 import { drawSitePictures } from "./illustrations";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
 import { Layer } from "./layer";
@@ -176,6 +177,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   // Under the night, like the land they stand on, and under every mark and flag.
   drawSitePictures(ctx, game.world, camera, px);
   drawSettlements(ctx, game, camera, px);
+  drawHome(ctx, game, camera, px);
   drawNight(ctx, time);
 
   useWorld();

@@ -1,4 +1,5 @@
 import { ashoreOn, eachEats, handsWanted, worstOn } from "../../app/empire";
+import { holdingInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
 import { crewCallsIt, officialName } from "../../app/places";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
@@ -10,9 +11,11 @@ import { depotHere } from "../../sim/holdings";
 import { spareHands } from "../../sim/people";
 import { inPort, openPortHere } from "../../sim/port";
 import type { Holding } from "../../sim/state";
+import { islandById } from "../../sim/world";
 import { Choice } from "../Choice";
 import { Crew } from "../port/Crew";
 import { Market } from "../port/Market";
+import { Picture } from "../port/Picture";
 import type { Props } from "../port/Port";
 import { ShipPage } from "../port/ShipPage";
 import { Shipyard } from "../port/Shipyard";
@@ -56,6 +59,12 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
       game={game}
       name={officialName(game, island)}
       crew={crewCallsIt(game, island)}
+      picture={
+        <Picture
+          place={{ of: "held", island: islandById(game.world, island), holding }}
+          label={holdingInWords(game, holding)}
+        />
+      }
       says={aside ?? PORT.waits}
       pages={pagesOf(game)}
       elsewhere={elsewhere}

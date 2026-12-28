@@ -13,6 +13,8 @@ interface Props {
   name: string;
   /** What the crew calls the place, to go once under the name. */
   crew: string;
+  /** A drawing of the place, to go across the top. */
+  picture: ComponentChildren;
   /** What the place is like. */
   about?: string;
   /** The last thing that was said here, or what is said before anything has been. */
@@ -26,7 +28,7 @@ interface Props {
 
 /** Ashore anywhere: a dialog with a page for each part of the place, and a line for what is said. */
 export function Shore(props: Props) {
-  const { game, name, crew, about, says, pages, elsewhere, onLeave, children } = props;
+  const { game, name, crew, picture, about, says, pages, elsewhere, onLeave, children } = props;
   const [page, setPage] = useState<PageId>(pages[0] as PageId);
   const panel = useRef<HTMLDivElement>(null);
   const last = useRef<EventTarget | null>(null);
@@ -44,6 +46,7 @@ export function Shore(props: Props) {
   });
   return (
     <Modal label={name} class="port" onClose={onLeave}>
+      {picture}
       <header>
         <h2>{name}</h2>
         <p>

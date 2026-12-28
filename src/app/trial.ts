@@ -1,5 +1,6 @@
 import { CAPTAIN_BARS } from "../content/captain-words";
 import { BARS } from "../content/fleet-words";
+import { HARBOUR_BARS } from "../content/harbour";
 import { REFUSED } from "../content/text";
 import { obey } from "../sim/game";
 import type { Command, Game, Refusal } from "../sim/state";
@@ -29,6 +30,7 @@ export function whyNot(order: Ordered, why: Refusal): string {
   const bars: Partial<Record<Ordered, Partial<Record<Refusal, string>>>> = {
     ...BARS,
     ...CAPTAIN_BARS,
+    ...HARBOUR_BARS,
   };
   return bars[order]?.[why] ?? REFUSED[why];
 }

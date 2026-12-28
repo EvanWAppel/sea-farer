@@ -12,6 +12,7 @@ import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { areUnpaid, seekerHere } from "./crew";
 import { ashoreOn, worstOn } from "./empire";
+import { harbourNote } from "./harbour";
 import { canBuild, fittable } from "./ships";
 import { daysUntil } from "./words";
 
@@ -38,6 +39,8 @@ export function noteFor(game: Game, page: PageId): string | null {
       const worst = holding && worstOn(game, holding);
       return worst ? amid(worst.label) : null;
     }
+    case "home":
+      return harbourNote(game);
     case "stores":
     case "market":
       return null;

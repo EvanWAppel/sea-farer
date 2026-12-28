@@ -43,6 +43,7 @@ import {
   scatter,
 } from "./company";
 import { fleetLine } from "./fleet-news";
+import { improvedLine } from "./harbour";
 import {
   type Dealt,
   dealtLine,
@@ -514,8 +515,9 @@ export class Session {
       case "captain-sunk":
       case "captain-idle":
         break;
-      // Nothing says it yet. The words are `HARBOUR_WORDS.improved`, for the harbour screen (T-H17).
+      // Good news, and nothing to be done about it: it is said, and the game goes on.
       case "improved":
+        this.#tellLater(improvedLine(event.level));
         break;
       default: {
         const unheard: never = event;
