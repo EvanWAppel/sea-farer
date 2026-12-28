@@ -179,9 +179,12 @@ Zoom:
   screen; M as a shortcut to the whole disc and back (D-060)
 - [x] T-H03 Drag to look around when zoomed out; a key and a button that bring the view back to the
   ship; the view follows the ship again close in
-- [ ] T-H04 What is drawn at each zoom: names, soundings, sites and illustrations come and go by zoom;
-  frame time measured across the whole range against T-607's 8 ms. The legend shows only at the whole
-  disc, but the chart changes to its whole-disc drawing sooner: make the two agree
+- [~] T-H04 What is drawn at each zoom: names, soundings, sites and illustrations come and go by zoom;
+  frame time measured across the whole range against T-607's 8 ms. Done: the legend is up whenever
+  the chart is of regions (`VIEW.zoom.regions`), not only at the whole disc. Owed: frame time on a
+  quiet machine in a real browser. In headless software Chromium under load the whole chart took 9
+  to 14 ms, of which site drawings 0.7 to 2.3 and theme scatter 0.5 to 1.2; the counts in
+  `THEME_ART` are the lever if it is over
 
 Resources:
 - [x] T-H05 Region themes in the generator: about six, one to each outer region, by seed and ring;
