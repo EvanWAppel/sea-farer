@@ -9,6 +9,7 @@ import {
 } from "../content/goods";
 import { BUILDINGS, CLAIM, GUARD, OFFICE, REGION, STABILITY } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
+import { REALM } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { DAY_SECONDS, HULL, WORK } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
@@ -236,7 +237,7 @@ const away = (game: Game, island: number) => daysBetween(game, game.ship, landAt
 
 /** What to do next, by what can least afford to wait. */
 function choose(game: Game, me: Landlord): Errand {
-  const ways = [mend, defend, keep, collect, pursue, scout, earn, explore];
+  const ways = [mend, defend, keep, collect, prospect, pursue, scout, earn, explore];
   for (const way of ways) {
     const errand = way(game, me);
     if (isFresh(game, me, errand)) return errand;
@@ -631,11 +632,7 @@ function nextClaim(game: Game, me: Landlord): Project | null {
   // The region that takes the least to finish, and only one that can be.
   let best: Project | null = null;
   let least = Number.POSITIVE_INFINITY;
-  for (const { id } of game.world.regions) {
-    const short = REGION.hold - heldIn(game, id);
-    if (short <= 0) continue;
-    const wanted = prizes.filter((p) => p.region === id).slice(0, short);
-    if (wanted.length < short) continue;
+  for (const wanted of openRegions(game, prizes)) {
     const cost = wanted.reduce((sum, p) => sum + p.cost + ISLAND, 0);
     const [first] = wanted;
     if (cost >= least || !first) continue;
@@ -646,6 +643,15 @@ function nextClaim(game: Game, me: Landlord): Project | null {
     best = { ...first.project, needs: Object.fromEntries(needs) };
   }
   return best;
+}
+
+/** What it would take in each region that it doesn't control and could, best first. */
+function openRegions(game: Game, prizes: readonly Prize[]): Prize[][] {
+  return game.world.regions.flatMap(({ id }) => {
+    const short = REGION.hold - heldIn(game, id);
+    const wanted = prizes.filter((p) => p.region === id).slice(0, Math.max(0, short));
+    return short > 0 && wanted.length === short ? [wanted] : [];
+  });
 }
 
 /** What each island short of a region counts for next to distance, and somebody at war for taking theirs. */
@@ -785,16 +791,36 @@ function scout(game: Game, me: Landlord): Errand | null {
   return explore(game, me);
 }
 
+/** Regions it wants to know it could take, over and above what it holds, while there are any it hasn't seen. */
+const AHEAD = 3;
+
+/**
+ * The next region to look at, in a ship fit for it, before what it knows of runs out. The powers go
+ * on taking islands all the while, so what is left is mostly where nobody has looked.
+ */
+function prospect(game: Game, me: Landlord): Errand | null {
+  if (!me.want.campaign || me.project?.what === "ship" || wantsShip(game)) return null;
+  if (!canSpread(game) || game.holdings.length < REALM.modest) return null;
+  const known = openRegions(game, prizesOf(game, me)).length;
+  return known < AHEAD ? unseen(game, me) : null;
+}
+
 /** Somewhere it hasn't been: a harbour it has only seen, or the middle of the next region. */
 function explore(game: Game, me: Landlord): Errand | null {
-  const { world, ship } = game;
   const [port] = harbours(game)
     .filter((id) => !me.notes[id])
     .sort((a, b) => away(game, a) - away(game, b));
   if (port !== undefined && away(game, port) < 0.6) return toIsland(game, "earn", port);
+  return unseen(game, me);
+}
+
+/** The middle of the nearest region it hasn't been to. */
+function unseen(game: Game, me: Landlord): Errand | null {
   const region = nearest(
-    world.regions.filter((r) => r.ring !== "hub" && safe(r, game) && !me.searched.includes(r.id)),
-    ship,
+    game.world.regions.filter(
+      (r) => r.ring !== "hub" && safe(r, game) && !me.searched.includes(r.id),
+    ),
+    game.ship,
   );
   return region ? { why: "look", island: null, site: null, at: region as Vec } : null;
 }
