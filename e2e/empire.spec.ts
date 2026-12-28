@@ -12,7 +12,7 @@ import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
 import { empireOf } from "../test/helpers/empire";
-import { anchorBy, noPowers } from "../test/helpers/game";
+import { anchorBy, anchorClear, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
@@ -39,14 +39,11 @@ async function reopen(page: Page, game: Game) {
   await open(page, game);
 }
 
-/** At anchor beside an empty island, carrying what an outpost and a storehouse take. */
+/** At anchor beside an empty island, clear of its sites, carrying what an outpost and a storehouse take. */
 function readyToClaim() {
   const game = newGame("Gasket Proper");
-  const island = emptyIslands(game).find(
-    (i) => !game.world.sites.some((s) => s.island === i.id && s.shutUntil === null),
-  );
-  if (!island) throw new Error("no island without a site");
-  anchorBy(game, island);
+  const island = emptyIslands(game).find((i) => anchorClear(game, i));
+  if (!island) throw new Error("no island with a side clear of its sites");
   island.seen = true;
   const { planks, canvas, provisions } = CLAIM.outpost;
   Object.assign(game.ship.hold, { canvas, metal: 6 });

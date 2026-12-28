@@ -1,8 +1,8 @@
 import { HULLS } from "../../src/content/hulls";
 import type { SiteKind } from "../../src/content/sites";
 import { type Command, type Game, type GameEvent, newGame, step } from "../../src/sim/game";
-import { polar, type Vec } from "../../src/sim/geometry";
-import type { Site } from "../../src/sim/sites";
+import { polar, TAU, type Vec } from "../../src/sim/geometry";
+import { type Site, siteInReach } from "../../src/sim/sites";
 import { coastRadius, type Island, islandById } from "../../src/sim/world";
 
 /** A game with the ship lifted out of harbour into open water, sails furled. */
@@ -48,7 +48,20 @@ export function anchorBy(game: Game, island: Island, angle = 0): void {
   Object.assign(game.ship, { ...at, speed: 0, turn: 0, sail: 0, anchored: true, aground: null });
 }
 
-export const anchorHome = (game: Game) => anchorBy(game, islandById(game.world, game.home));
+/** At anchor off an island, on a side with no place to work in reach. False if it has no such side. */
+export function anchorClear(game: Game, island: Island): boolean {
+  for (let turn = 0; turn < 64; turn++) {
+    anchorBy(game, island, (turn / 64) * TAU);
+    if (!siteInReach(game)) return true;
+  }
+  return false;
+}
+
+/** At home, and beside none of its places to work, so that home is what the ship is at. */
+export function anchorHome(game: Game): void {
+  if (!anchorClear(game, islandById(game.world, game.home)))
+    throw new Error("home has a site on every side");
+}
 
 /** The first site of a kind out in the world: not one of home's own, which never mind being worked. */
 export function siteOf(game: Game, kind: SiteKind): Site {

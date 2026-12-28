@@ -27,7 +27,12 @@ const status = (page: Page) => page.getByTestId("status");
 
 test("anchor beside a site, gather, and hear about it when it notices", async ({ page }) => {
   const game = newGame("Trivet Major");
-  const site = siteOf(game, "timber");
+  // Not at a harbour, where the card is the harbour's.
+  const { sites, ports } = game.world;
+  const site = sites.find(
+    (s) => s.kind === "timber" && !s.home && !ports.some((p) => p.island === s.island),
+  );
+  if (!site) throw new Error("no timber away from a harbour");
   anchorAt(game, site);
   Object.assign(game.ship, { anchored: false, hands: 5 });
   site.known = true;
