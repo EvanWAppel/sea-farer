@@ -29,7 +29,7 @@ export const HAZARD_KINDS = Object.keys(HAZARDS) as HazardKind[];
 export const WAVE = {
   /** How thick it is. Its crest is as long as it reaches, both ways. */
   wide: 110,
-  /** Slower than this, it lets a ship through. Half sail does it in anything but a sloop in a hurry. */
+  /** Slower than this, it lets a ship through. Half sail does it, or near enough to do little harm. */
   slow: 82,
   /** Damage to a skiff from crossing it straight at the skiff's top speed, */
   worst: 26,
@@ -127,7 +127,7 @@ export const VISITOR = {
 export const RELICS = {
   stiller: {
     name: "The stiller",
-    about: "Holds the current in its region still, for as long as it is fed.",
+    about: "Holds the current in its region nearly still, for as long as it is fed.",
     eats: "metal",
     amount: 4,
     days: 4,

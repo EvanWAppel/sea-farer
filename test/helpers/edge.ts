@@ -26,7 +26,16 @@ export function outThere(ring: "inner" | "middle" | "rim" = "rim"): Game {
 export function addHazard(game: Game, kind: HazardKind, x = 0, y = 0, some: Partial<Hazard> = {}) {
   const { world, ship, region } = game;
   const at = { id: world.hazards.length, region, x: ship.x + x, y: ship.y + y };
-  const hazard: Hazard = { kind, ...at, reach: 600, phase: 0, known: true, held: null, ...some };
+  const hazard: Hazard = {
+    kind,
+    ...at,
+    reach: 600,
+    phase: 0,
+    known: true,
+    met: some.known ?? true,
+    held: null,
+    ...some,
+  };
   world.hazards.push(hazard);
   return hazard;
 }

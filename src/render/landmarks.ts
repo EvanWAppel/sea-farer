@@ -2,7 +2,7 @@ import { LANDMARKS, type Landmark, type LandmarkId } from "../content/tales";
 import { TAU } from "../sim/geometry";
 import { landOf } from "../sim/regions";
 import type { Game } from "../sim/state";
-import { coastRadius } from "../sim/world";
+import { coastRadius, type Island } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
 import { INK, LAND, PAPER } from "./ink";
 
@@ -228,6 +228,45 @@ function write(ctx: Pen, text: string, x: number, y: number, strength = 1): void
   ctx.globalAlpha = 1;
 }
 
+/** Baselines of a name and of the note under it, from the middle of the land, in pixels. */
+interface Lines {
+  name: number;
+  note: number;
+  /** How far up the drawing moves to make room. */
+  lift: number;
+}
+
+const FONTS = { name: `21px ${HAND}`, note: `15px ${HAND}` } as const;
+/** Room for the mark of a place to work, which can be anywhere on a coast. */
+const MARK = 18;
+/** How far over and under the middle of a region its name, its seals and what is said of it reach. */
+const REGION = { above: 32, below: 47 };
+
+/**
+ * Where to write about a landmark: under its drawing, if the land has room for that inside its coast,
+ * and otherwise off the coast, on the side where the ship isn't.
+ */
+function linesOf(land: Island, zoom: number, half: number, isShipBelow: boolean): Lines {
+  const lift = 20;
+  const lines = { name: 30, note: 48, lift };
+  const isInside = (x: number, y: number) =>
+    Math.hypot(x, y) + MARK < coastRadius(land, Math.atan2(y, x)) * zoom;
+  const [top, bottom] = [lines.name - 15, lines.note + 5];
+  // Along the edges too, not only at the corners, or a bay could come in between.
+  const across = [-1, -0.5, 0, 0.5, 1].flatMap((x) => [
+    isInside(x * half, top),
+    isInside(x * half, bottom),
+  ]);
+  if (across.every(Boolean) && isInside(0, -lift - 28)) return lines;
+  const ends = land.coast.map((c, i) => c * Math.sin((i / land.coast.length) * TAU) * zoom);
+  if (!isShipBelow) {
+    const edge = Math.max(...ends) + MARK;
+    return { name: edge + 16, note: edge + 34, lift: 0 };
+  }
+  const edge = Math.min(...ends) - MARK;
+  return { name: edge - 24, note: edge - 6, lift: 0 };
+}
+
 /** Every landmark the player has seen: its drawing and its name, or a name right across it. */
 export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boolean): void {
   ctx.save();
@@ -246,20 +285,31 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
       ctx.font = `${size}px ${HAND}`;
       // Spread out over the land, as far as the letters will stretch.
       ctx.letterSpacing = whole ? "0px" : `${size * 0.35}px`;
-      // The region's name is written about there as well, on the whole chart.
-      const { y: middle } = game.world.regions[land.region] ?? land;
-      const clear = wide * (land.y < middle ? -0.45 : 0.55);
-      write(ctx, name, x, y + (whole ? clear : size * 0.3), whole ? 1 : 0.7);
+      // The region's name is written about there as well, on the whole chart, in the middle of it.
+      const middle = toScreen(camera, game.world.regions[land.region] ?? land).y;
+      const [over, under] = [middle - REGION.above, middle + REGION.below];
+      // Whichever side has more land to write on.
+      const room = (at: number) =>
+        coastRadius(land, at < y ? -Math.PI / 2 : Math.PI / 2) * camera.zoom - Math.abs(at - y);
+      const clear = room(over) > room(under) ? over : under;
+      write(ctx, name, x, whole ? clear : y + size * 0.3, whole ? 1 : 0.7);
       ctx.letterSpacing = "0px";
       continue;
     }
-    drawPlace(ctx, id, x, y, whole ? 0.55 : Math.min(1.9, Math.max(0.8, camera.zoom * 2.4)));
-    if (whole) continue;
-    const below = y + coastRadius(land, Math.PI / 2) * camera.zoom + 26;
-    ctx.font = `21px ${HAND}`;
-    write(ctx, name, x, below);
-    ctx.font = `15px ${HAND}`;
-    write(ctx, note, x, below + 18, 0.7);
+    const size = whole ? 0.55 : Math.min(1.9, Math.max(0.8, camera.zoom * 2.4));
+    if (whole) {
+      drawPlace(ctx, id, x, y, size);
+      continue;
+    }
+    ctx.font = FONTS.name;
+    const wide = ctx.measureText(name).width;
+    ctx.font = FONTS.note;
+    const half = Math.max(wide, ctx.measureText(note).width) / 2;
+    const lines = linesOf(land, camera.zoom, half, game.ship.y > land.y);
+    drawPlace(ctx, id, x, y - lines.lift, size);
+    write(ctx, note, x, y + lines.note, 0.7);
+    ctx.font = FONTS.name;
+    write(ctx, name, x, y + lines.name);
   }
   ctx.restore();
 }

@@ -185,7 +185,7 @@ export const EPILOGUES = {
     "At the edge, the sea now hesitates before it goes over, and some of it stays. The harbours have more water than they had planned for, and have moved the benches back. " +
     "Every tide table on the planet is wrong by the same amount. They have been printed again, with your name on the cover.",
   share:
-    "It asks everybody, one at a time, in the order they arrived. The guns have stopped, because nobody wants to be out when it gets to them. " +
+    "It asks everybody, one at a time, in the order they arrived. The guns have stopped, for now, because nobody wants to be out when it gets to them. " +
     "Most people say carry on, or slow down. Somebody out by the rim asked it how it was, and it has gone back to her twice. " +
     "At this rate there will be a result in about four hundred years. Until then there is a queue on the beach, and everybody is in it.",
 } as const satisfies Record<AnswerId, string>;

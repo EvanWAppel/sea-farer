@@ -12,7 +12,11 @@ export interface Landmark extends Tale {
   name: string;
   note: string;
   ring: LandmarkRing;
-  /** Distance to the coast at evenly spaced angles, as shares of the farthest. Any number of them. */
+  /**
+   * Distance to the coast at evenly spaced angles, as shares of the farthest. Any number of them. A
+   * continent's begins on the side toward the hub, which is where its bays have to be: nobody gets out
+   * of one that opens on the rim.
+   */
   coast?: readonly number[];
   /** A piece of land far bigger than an island. */
   continent?: true;
@@ -475,8 +479,9 @@ export const LANDMARKS = {
     ring: "middle",
     continent: true,
     coast: [
-      0.93, 0.99, 1, 0.95, 0.88, 0.84, 0.86, 0.92, 0.96, 0.93, 0.86, 0.8, 0.78, 0.82, 0.9, 0.97,
-      0.99, 0.94, 0.86, 0.81, 0.8, 0.83, 0.87, 0.89,
+      0.88, 0.72, 0.52, 0.38, 0.33, 0.36, 0.5, 0.72, 0.9, 1, 0.97, 0.84, 0.74, 0.7, 0.72, 0.78,
+      0.86, 0.92, 0.9, 0.84, 0.8, 0.82, 0.88, 0.95, 0.98, 0.92, 0.84, 0.8, 0.74, 0.66, 0.56, 0.5,
+      0.52, 0.62, 0.74, 0.82, 0.8, 0.86, 0.94, 0.94,
     ],
     title: "The Mainland",
     text: "It goes on past where an island would have stopped. There is a hut on the beach, for people who want to know how large it is. The queue goes inland.",
@@ -504,8 +509,9 @@ export const LANDMARKS = {
     ring: "rim",
     continent: true,
     coast: [
-      0.86, 0.92, 0.98, 1, 0.96, 0.88, 0.8, 0.76, 0.78, 0.84, 0.9, 0.93, 0.9, 0.84, 0.8, 0.82, 0.88,
-      0.95, 0.97, 0.92, 0.84, 0.78, 0.77, 0.81,
+      0.33, 0.34, 0.4, 0.52, 0.68, 0.84, 0.95, 1, 0.96, 0.86, 0.8, 0.82, 0.78, 0.74, 0.76, 0.84,
+      0.88, 0.82, 0.74, 0.7, 0.72, 0.7, 0.76, 0.84, 0.86, 0.8, 0.78, 0.84, 0.9, 0.88, 0.94, 0.99,
+      0.97, 0.9, 0.78, 0.64, 0.5, 0.41, 0.36, 0.34,
     ],
     title: "The Overdue Country",
     text: "All of it is on loan. A label at the high water mark gives the date it is due back, which was before there were dates. There has been a fine building up.",
@@ -536,8 +542,9 @@ export const LANDMARKS = {
     ring: "rim",
     continent: true,
     coast: [
-      1, 0.95, 0.87, 0.82, 0.83, 0.88, 0.92, 0.9, 0.84, 0.79, 0.8, 0.87, 0.95, 0.99, 0.96, 0.89,
-      0.82, 0.78, 0.79, 0.85, 0.9, 0.9, 0.91, 0.96,
+      0.8, 0.78, 0.68, 0.54, 0.4, 0.34, 0.36, 0.48, 0.66, 0.84, 0.95, 1, 0.94, 0.84, 0.78, 0.8,
+      0.88, 0.92, 0.86, 0.78, 0.8, 0.9, 0.96, 0.9, 0.8, 0.76, 0.8, 0.88, 0.94, 0.98, 0.92, 0.76,
+      0.58, 0.44, 0.38, 0.4, 0.52, 0.66, 0.76, 0.82,
     ],
     title: "The Inland",
     text: "The people here have heard of the sea, and don't believe in it. You are standing in it. They are being very kind about this.",

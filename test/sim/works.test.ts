@@ -125,6 +125,15 @@ describe("the machine", () => {
     expect(pushesNow(hemmed.battle as Battle)).toEqual([]);
   });
 
+  it("moves those that have struck as well, and has nothing to move of one that sank", () => {
+    const game = below([at(0, 3)], [at(3, 0)], at(-3, 0));
+    const moved = () => pushesNow(game.battle as Battle).map((p) => p.who);
+    expect(moved()).toEqual([0, 1, 2]);
+    fighterOf(game, 1).out = "sunk";
+    fighterOf(game, 2).out = "struck";
+    expect(moved()).toEqual([0, 2]);
+  });
+
   it("can be seen coming", () => {
     const game = below([IDLE], [], BESIDE);
     const battle = game.battle as Battle;

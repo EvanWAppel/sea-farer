@@ -308,7 +308,11 @@ describe("what a choice does", () => {
     const { region } = islandById(game.world, game.world.landmarks[0]?.island ?? -1);
     for (const i of game.world.islands)
       expect(i.seen).toBe(i.region === region || before.world.islands[i.id]?.seen);
-    for (const s of game.world.sites) if (s.region === region) expect(s.known).toBe(true);
+    // All but an island that is only there for the day.
+    const passing = game.beasts.map((b) => b.site);
+    expect(passing.some((site) => site !== null)).toBe(true);
+    for (const s of game.world.sites)
+      if (s.region === region) expect(s.known).toBe(!passing.includes(s.id));
   });
 });
 

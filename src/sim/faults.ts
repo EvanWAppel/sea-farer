@@ -39,7 +39,7 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
-import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS } from "../content/rim";
+import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS } from "../content/sites";
 import { LANDMARK_IDS } from "../content/tales";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
@@ -243,16 +243,19 @@ function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): 
   const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
   if (stake === null) return sent.length === 0 ? null : "stake";
   if (!isRecord(stake) || battle === null) return "stake";
-  const { fighters } = battle as { fighters: Rec[] };
-  const [boat] = sent;
-  if (sent.length !== 1 || !fighters.some((f) => f.boat === boat?.id)) return "stake";
+  const { fighters, stage } = battle as { fighters: Rec[]; stage: unknown };
+  const [boat, ...more] = sent;
+  if (more.length > 0) return "stake";
+  // Once it is beaten the player may have seen to it already, with others still waiting their turn.
+  const isSeenTo = stage === "spoils" && !fighters.some((f) => f.boat === boat?.id);
+  if (!isSeenTo && !fighters.some((f) => boat && f.boat === boat.id)) return "stake";
   const on = (places: unknown) =>
     list(places, LIMITS.islands) && places.some((p) => p.island === stake.island);
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
     (stake.what === "assault" && !held && (on((world as Rec).ports) || on(domains)));
-  const theirs = boat?.kind === SENT[stake.what as keyof typeof SENT];
+  const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }
 
@@ -380,6 +383,8 @@ function faultInOddities({ tick }: Rec, world: Rec): Fault {
     oneOf(h.kind, HAZARD_KINDS) &&
     upTo(h.reach, 5000) &&
     share(h.phase) &&
+    flag(h.met) &&
+    (h.known || !h.met) &&
     (h.held === null || upTo(h.held, 100));
   if (!list(hazards, LIMITS.oddities) || !hazards.every(okHazard)) return "hazards";
   // Fed more than once, one can have a while to go.
@@ -844,6 +849,9 @@ function faultInHub({ hub, battle, boats, tick }: Rec): Fault {
   return fits ? null : "hub";
 }
 
+/** As far out as a beast can be before it is lost sight of, which is looked into now and then. */
+const BEYOND = DISC.radius + RIM_SEA.forgotten + 200;
+
 function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
   if (!count(nextBeast, RICH) || !list(beasts, LIMITS.beasts)) return "beasts";
   // There is never more than one of a kind.
@@ -858,7 +866,10 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
     count(b.id) &&
     b.id < nextBeast &&
     oneOf(b.kind, BEAST_KINDS) &&
-    point(b) &&
+    // One that is leaving goes wherever the ship isn't, over the edge if need be.
+    num(b.x, BEYOND) &&
+    num(b.y, BEYOND) &&
+    Math.hypot(b.x, b.y) <= BEYOND &&
     num(b.heading) &&
     soon(b.until, tick as number, 30) &&
     flag(b.known) &&

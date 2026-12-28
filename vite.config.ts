@@ -8,7 +8,7 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     environment: "node",
     // Only to catch a test that never ends. On a busy machine, honest ones can take ten times as long.
-    testTimeout: 60_000,
+    testTimeout: 300_000,
     maxWorkers: 5,
   },
 });

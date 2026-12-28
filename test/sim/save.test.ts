@@ -550,6 +550,8 @@ const AT_SEA: Damage[] = [
   ["hazards", (g) => (g.world.hazards[1].reach = -1)],
   ["hazards", (g) => (g.world.hazards[1].phase = 2)],
   ["hazards", (g) => (g.world.hazards[0].held = -1)],
+  ["hazards", (g) => delete g.world.hazards[0].met],
+  ["hazards", (g) => (g.world.hazards[1].met = true)],
   ["hazards", (g) => delete g.world.hazards[1].held],
   ["relics", (g) => (g.world.relics[0].toward = null)],
   ["beasts", (g) => (g.beasts[0].next = 1e11)],
@@ -711,7 +713,7 @@ const MACHINE: Damage[] = [
   ["hub", (g) => (g.boats[0].kind = "pirate")],
   ["hub", (g) => g.boats.push({ ...g.boats[0], id: g.nextBoat++ })],
   ["hub", (g) => (g.hub.stage = "asking")],
-  ["battle works", (g) => (g.battle.works.done = 9)],
+  ["battle works", (g) => (g.battle.works.done = CONTEST.needs[2] + 1)],
   ["battle works", (g) => (g.battle.works.at = null)],
 ];
 

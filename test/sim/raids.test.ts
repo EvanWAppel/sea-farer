@@ -12,6 +12,7 @@ import {
 import { HULLS } from "../../src/content/hulls";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
+import { findFault } from "../../src/sim/faults";
 import { newGame, obey, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
@@ -21,7 +22,14 @@ import { seedRng } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { daysLeft } from "../../src/sim/stability";
-import { type Game, type GameEvent, type Holding, refuse, ticksIn } from "../../src/sim/state";
+import {
+  type Fighter,
+  type Game,
+  type GameEvent,
+  type Holding,
+  refuse,
+  ticksIn,
+} from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { addBoat, meet } from "../helpers/fight";
@@ -626,6 +634,27 @@ describe("attacking a free port", () => {
       expect([game.stake, game.battle, nobodySent(game)]).toEqual([null, null, true]);
       expect(game.ship === theirs).toBe(choose === "commandeer");
       expect(game.wary).toEqual([]);
+    },
+  );
+
+  it.each(["sink", "loot", "release", "commandeer"] as const)(
+    "can be saved with their ship seen to and a friend of theirs still waiting: %s",
+    (choose) => {
+      const { game, island } = atPort();
+      attack(game);
+      const friend = addBoat(game, "patrol", { hands: 1 });
+      const { fighters } = game.battle as NonNullable<Game["battle"]>;
+      const theirs = fighters[1] as Fighter;
+      fighters.push({ ...theirs, boat: friend.id, at: { q: -5, r: 0 }, out: "struck" });
+      END.win(game);
+      expect(game.battle?.stage).toBe("spoils");
+      expect(spoils(game, choose).map((e) => e.type)).toEqual(["spoils"]);
+      expect(game.stake).toEqual({ island, what: "assault" });
+      expect(findFault(game)).toBeNull();
+      const again = parseSave(writeSave(game));
+      expect(spoils(again, "release").map((e) => e.type)).toEqual(["spoils", "claimed"]);
+      expect([again.stake, nobodySent(again)]).toEqual([null, true]);
+      expect(findFault(again)).toBeNull();
     },
   );
 

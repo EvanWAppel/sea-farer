@@ -20,14 +20,21 @@ export const CONTEST = {
   wardens: [
     { many: 1, each: [0.5, 0.6] },
     { many: 1, each: [0.28, 0.34] },
-    { many: 2, each: [0.12, 0.16] },
+    { many: 2, each: [0.14, 0.18] },
   ],
+  /**
+   * They are built for the ship as well as for whoever is in it: it counts as having at least this share
+   * of the hands it has room for,
+   */
+  crewed: 0.75,
+  /** and this is how sharply its plate tells, over and above what plate is worth in any fight. */
+  plate: 0.6,
   /** Hexes the machine reaches from its middle. */
   size: 1,
   /** Hexes from the middle of it that the wardens wait at. */
   start: 3,
   /** Turns of work beside the machine that settle it, by how many ships are on the player's side. */
-  needs: [6, 7, 8],
+  needs: [6, 7, 10],
   /** Every so many rounds it moves everybody one hex away from it. */
   pushes: 2,
 } as const;
