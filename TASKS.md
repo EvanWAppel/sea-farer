@@ -203,7 +203,7 @@ Illustrations:
   island so nothing moves between frames or saves; theme colours in `src/content` (D-063)
 - [x] T-H11 Site drawings: timber, reed beds, ore face and garden on land; shoal and wreck at sea (lit
   water has its light already). Drawn only once the site is known
-- [ ] T-H12 Theme drawings and washes for the six themes. Nothing drawn on an island nobody has seen
+- [x] T-H12 Theme drawings and washes for the six themes. Nothing drawn on an island nobody has seen
 - [x] T-H13 Buildings drawn on the islands you hold: storehouse, fort, workshop, harbour, shipyard,
   meeting hall, and one half built
 
