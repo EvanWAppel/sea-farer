@@ -15,7 +15,7 @@ import {
 } from "../../src/content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
-import { dist } from "../../src/sim/geometry";
+import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { atHome } from "../../src/sim/port";
 import { moodOf, type Site, siteInReach, sitesFor, work } from "../../src/sim/sites";
 import {
@@ -126,14 +126,67 @@ describe("where sites are", () => {
     expect(four).toBeLessThanOrEqual(ISLANDS.mainSize[0] * 1.12);
   });
 
-  it.each(SEEDS)("never puts a ship beside two at once: %s", (seed) => {
-    const { sites } = planet(seed);
-    expect(SITES.apart).toBeGreaterThan(SITES.reach * 2);
-    // One assertion on the tightest pair: an expect for each is eighty thousand of them.
-    let tightest = Number.POSITIVE_INFINITY;
+  /** The nearest two sites on a planet: any two of home's own, and any other two. */
+  function tightest({ sites }: World): { atHome: number; away: number } {
+    // One number for each, not an expect for every pair: there are eighty thousand pairs.
+    const gaps = { atHome: Number.POSITIVE_INFINITY, away: Number.POSITIVE_INFINITY };
     for (const a of sites)
-      for (const b of sites) if (a.id < b.id) tightest = Math.min(tightest, dist(a, b));
-    expect(tightest).toBeGreaterThanOrEqual(SITES.apart);
+      for (const b of sites) {
+        if (a.id >= b.id) continue;
+        const which = a.home && b.home ? "atHome" : "away";
+        gaps[which] = Math.min(gaps[which], dist(a, b));
+      }
+    return gaps;
+  }
+
+  // The last two have a home too small to keep its own five as far apart as the rest are kept.
+  it.each([...SEEDS, "scan-61", "scan-68"])("never puts a ship beside two at once: %s", (seed) => {
+    const { atHome, away } = tightest(planet(seed));
+    expect(SITES.apart).toBeGreaterThan(SITES.reach * 2);
+    // Away from home no two are nearer than this, and neither is one of home's to anything else.
+    expect(away).toBeGreaterThanOrEqual(SITES.apart);
+    // Home always has all five, so on a small home they are only as far apart as they will go.
+    // That is still too far for a ship to be beside two.
+    expect(atHome).toBeGreaterThan(SITES.reach * 2);
+  });
+
+  it("has planets where home's own are nearer each other than sites are put elsewhere", () => {
+    for (const seed of ["scan-61", "scan-68"])
+      expect(tightest(planet(seed)).atHome).toBeLessThan(SITES.apart);
+  });
+
+  it.each(SEEDS)("hold more the further out they are: %s", (seed) => {
+    const { sites, regions } = planet(seed);
+    for (const site of sites) {
+      if (site.home) continue;
+      const ring = regions[site.region]?.ring;
+      if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
+      const [least, most] = SITES.stock[ring];
+      expect(Number.isInteger(site.max)).toBe(true);
+      expect(site.max, `${ring} ${site.kind}`).toBeGreaterThanOrEqual(least);
+      expect(site.max, `${ring} ${site.kind}`).toBeLessThanOrEqual(most);
+    }
+  });
+
+  it("hold anything in their ring's range, on land and at sea, and each ring's is higher", () => {
+    const [inner, middle, rim] = [SITES.stock.inner, SITES.stock.middle, SITES.stock.rim];
+    expect(middle[0]).toBeGreaterThan(inner[0]);
+    expect(middle[1]).toBeGreaterThan(inner[1]);
+    expect(rim[0]).toBeGreaterThan(middle[0]);
+    expect(rim[1]).toBeGreaterThan(middle[1]);
+    for (const ring of ["inner", "middle", "rim"] as const)
+      for (const land of [true, false]) {
+        const sizes = SEEDS.flatMap((seed) => {
+          const { sites, regions } = planet(seed);
+          return sites
+            .filter((s) => !s.home && regions[s.region]?.ring === ring)
+            .filter((s) => (s.island !== null) === land)
+            .map((s) => s.max);
+        });
+        // Both ends turn up, so it is the whole of that range and no other.
+        const where = `${ring} ${land ? "land" : "sea"}`;
+        expect([Math.min(...sizes), Math.max(...sizes)], where).toEqual(SITES.stock[ring]);
+      }
   });
 
   it("prefers different kinds on one island", () => {
@@ -223,6 +276,25 @@ describe("home's own sites", () => {
         expect(dist(other, shoal) - other.reach).toBeGreaterThanOrEqual(SITES.offshore);
   });
 
+  // Two planets where another island is near enough that the shoal can't lie off every side of home.
+  it.each(["scan-102", "scan-155"])(
+    "keep the shoal clear of the next island, which is in the way: %s",
+    (seed) => {
+      const world = planet(seed);
+      const home = islandById(world, world.home);
+      const others = world.islands.filter((i) => i.id !== home.id);
+      const clear = (at: Vec) => Math.min(...others.map((o) => dist(o, at) - o.reach));
+      const sides = Array.from({ length: 360 }, (_, i) => {
+        const off = polar((i / 360) * TAU, coastRadius(home, (i / 360) * TAU) + SITES.homeOff);
+        return clear({ x: home.x + off.x, y: home.y + off.y });
+      });
+      expect(Math.min(...sides)).toBeLessThan(SITES.offshore);
+      const shoal = world.sites.find((s) => s.home && s.island === null);
+      if (!shoal) throw new Error("no shoal");
+      expect(clear(shoal)).toBeGreaterThanOrEqual(SITES.offshore);
+    },
+  );
+
   it("hold less than any site out in the world", () => {
     const least = Math.min(...Object.values(SITES.stock).map(([min]) => min));
     expect(SITES.homeStock[1]).toBeLessThan(least);
@@ -257,6 +329,34 @@ describe("home's own sites", () => {
     anchorAt(game, shoal);
     run(game, S * 16, [{ type: "work", on: true }]);
     expect(game.ship.hold.provisions).toBeGreaterThan(START.provisions);
+  });
+
+  it("are no less safe out on the shoal than ashore, however long you stay", () => {
+    for (let i = 0; i < 4; i++) {
+      const game = newGame(`shoal-${i}`);
+      const site = homeSite(game, SITES.homeSea);
+      expect(site).toMatchObject({ island: null, home: true });
+      anchorAt(game, site);
+      expect(siteInReach(game)).toBe(site);
+      site.stock = site.max = 1000;
+      const { good } = SITE_KINDS[site.kind];
+      const events = run(game, 1, [{ type: "work", on: true }]);
+      let loads = 0;
+      for (let t = 0; t < S * 150; t++) {
+        game.ship.hold[good] = 0;
+        events.push(...run(game, 1));
+        loads += game.ship.hold[good];
+      }
+      // Far more than a shoal anywhere else would stand for, and that one would have shut by now.
+      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
+      expect(game.work?.site).toBe(site.id);
+      expect(site).toMatchObject({ unease: 0, shutUntil: null });
+      expect(moodOf(site)).toBe(0);
+      expect(game.trades).toEqual([]);
+      const odd = ["site-mood", "find", "found-gadget", "trade", "site-shut"];
+      expect(events.filter((e) => odd.includes(e.type))).toEqual([]);
+    }
   });
 
   it("never notice, turn anything up or offer a strange trade, however long you stay", () => {

@@ -9,7 +9,7 @@ import { CREW } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
 import { depotHere } from "../sim/holdings";
-import type { Market } from "../sim/market";
+import { dealsIn, type Market } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
@@ -102,11 +102,14 @@ export function marketNews(game: Game, { news }: Market): string | null {
   return MARKET.news(NEWS[what].about, GOODS[good].name, times > 1, daysUntil(game, until));
 }
 
-/** Everything a port deals in, with what is plentiful or short there marked, and what is in the news. */
+/**
+ * Everything a market deals in, with what is plentiful or short there marked, and what is in the
+ * news. A port deals in every good. Home's market has no row for the ones it leaves out.
+ */
 export function marketRows(game: Game, port: Market): Row[] {
   const { news } = port;
-  return GOOD_IDS.map((good) => ({
-    ...rowFor(game, good, port.stock[good], Number.POSITIVE_INFINITY, pricesAt(port, good)),
+  return GOOD_IDS.filter((good) => dealsIn(port, good)).map((good) => ({
+    ...rowFor(game, good, port.stock[good] ?? 0, Number.POSITIVE_INFINITY, pricesAt(port, good)),
     mark: port.makes.includes(good) ? "cheap" : port.lacks.includes(good) ? "dear" : null,
     news: news?.good !== good ? null : news.times > 1 ? "up" : "down",
   }));

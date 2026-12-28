@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { GOOD_IDS } from "../../src/content/goods";
-import { HARBOUR_BARS, HARBOUR_LEVELS, HARBOUR_WORDS } from "../../src/content/harbour";
+import { GOOD_IDS, GOODS, type Good } from "../../src/content/goods";
+import {
+  HARBOUR_BARS,
+  HARBOUR_LEVELS,
+  HARBOUR_MARKET,
+  HARBOUR_WORDS,
+} from "../../src/content/harbour";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { PORTS } from "../../src/content/ports";
 import { REFUSED } from "../../src/content/text";
 import { SITES } from "../../src/content/tuning";
-import { noGoods } from "../../src/sim/cargo";
+import { noGoods, roomFor } from "../../src/sim/cargo";
 import { findFault } from "../../src/sim/faults";
 import { type Command, type Game, newGame, obey } from "../../src/sim/game";
 import { barToImprove, levelOf, nextLevel } from "../../src/sim/harbour";
 import { claimsHere, depotOn } from "../../src/sim/holdings";
-import { homeMarket, marketHere, passPorts, priceOf, quote } from "../../src/sim/market";
+import { dealsIn, homeMarket, marketHere, passPorts, priceOf, quote } from "../../src/sim/market";
 import { portHere } from "../../src/sim/port";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { passSites } from "../../src/sim/sites";
@@ -33,6 +38,10 @@ const improve: Command = { type: "improve" };
 const TOP = HARBOUR_LEVELS.length;
 /** Every level there is to climb to. */
 const STEPS = HARBOUR_LEVELS.map((_, i) => i + 1).slice(1);
+/** What home's market deals in: everything but what has to be fetched from further out. */
+const DEALT = GOOD_IDS.filter(
+  (good) => !(HARBOUR_MARKET.without as readonly Good[]).includes(good),
+);
 const plenty = () =>
   noGoods(Object.fromEntries(GOOD_IDS.map((good) => [good, 500])) as Record<string, number>);
 
@@ -147,6 +156,22 @@ describe("improving home", () => {
     setHome(game, TOP);
     expectRefusal(game, improve, "top-level");
     expect(nextLevel(game)).toBeNull();
+  });
+
+  it("says it is being built already before it says there isn't enough, when both are so", () => {
+    const game = gameAtHome();
+    emptyHold(game);
+    game.stores = noGoods(levelAt(2).needs);
+    expect(obey(game, improve)).toEqual([]);
+    // Nothing is left to build the level after with, and nobody is asking for that yet.
+    expect(game.stores).toEqual(noGoods());
+    expect(barToImprove(game)).toBe("improving");
+    expectRefusal(game, improve, "improving");
+    // Once it is done, what stands in the way is the goods.
+    skipTo(game, game.harbour.ready as number);
+    anchorHome(game);
+    expect(game.harbour).toMatchObject({ level: 2, ready: null });
+    expect(barToImprove(game)).toBe("short");
   });
 
   it("is finished when the days are up, wherever the ship is, and says so once", () => {
@@ -266,7 +291,89 @@ describe("the market at home", () => {
     expect(market.stock).toBe(game.harbour.market);
     expect(market).toMatchObject({ makes: [], lacks: [], usual: usualStock() });
     const port = plainPort();
-    for (const good of GOOD_IDS) expect(priceOf(market, good)).toEqual(priceOf(port, good));
+    for (const good of DEALT) expect(priceOf(market, good)).toEqual(priceOf(port, good));
+  });
+
+  it("has no salvage and no glow, and wants none: those are found away from home", () => {
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
+    expect(DEALT).toHaveLength(GOOD_IDS.length - 2);
+    for (const level of [3, 4, 5]) {
+      const game = gameAtHome();
+      raiseHome(game, level);
+      const market = homeMarket(game);
+      if (!market) throw new Error("no market at home");
+      expect(Object.keys(market.stock).sort()).toEqual([...DEALT].sort());
+      expect(Object.keys(market.usual).sort()).toEqual([...DEALT].sort());
+      for (const good of DEALT) {
+        expect(dealsIn(market, good)).toBe(true);
+        const { buy, sell } = priceOf(market, good);
+        expect(buy).toBeGreaterThan(0);
+        expect(Number.isFinite(buy) && Number.isFinite(sell)).toBe(true);
+      }
+      emptyHold(game);
+      Object.assign(game, { coin: 100_000 });
+      for (const good of HARBOUR_MARKET.without) {
+        expect(dealsIn(market, good)).toBe(false);
+        // No price is worked out from stock it doesn't keep: nothing divided by nothing.
+        const { buy, sell } = priceOf(market, good);
+        expect(Number.isNaN(buy) || Number.isNaN(sell)).toBe(false);
+        expect(sell).toBe(0);
+        expect([quote(market, good, "buy", 5), quote(market, good, "sell", 5)]).toEqual([0, 0]);
+        // There is none to buy, whatever is offered, and nothing is given for any.
+        expectRefusal(game, { type: "buy", good, amount: 1 }, "short");
+        expectRefusal(game, { type: "sell", good, amount: 1 }, "short");
+        game.ship.hold[good] = 6;
+        expectRefusal(game, { type: "sell", good, amount: 6 }, "not-now");
+        game.ship.hold[good] = 0;
+      }
+      expect(findFault(game)).toBeNull();
+      expect(resaved(game)).toBe(writeSave(game));
+    }
+  });
+
+  it("can't be what takes home to its last two levels: those need what it doesn't sell", () => {
+    const wanted = (level: number) => Object.keys(levelAt(level).needs);
+    expect(wanted(4)).toContain("salvage");
+    expect(wanted(5)).toEqual(expect.arrayContaining(["salvage", "glow"]));
+    // Everything the levels before them need is sold at home, or gathered and made there.
+    for (const level of [2, 3])
+      for (const good of wanted(level)) expect(HARBOUR_MARKET.without).not.toContain(good);
+  });
+
+  it("never comes by any, however long it is left", () => {
+    const game = gameAtHome();
+    setHome(game, 3);
+    for (let day = 0; day < PORTS.settles * 2; day++) {
+      game.tick += ticksIn(1);
+      passPorts(game, 1);
+    }
+    expect(game.harbour.market).toEqual(usualStock());
+    expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual([...DEALT].sort());
+    // A free port goes on dealing in both.
+    for (const port of game.world.ports)
+      for (const good of HARBOUR_MARKET.without) {
+        expect(dealsIn(port, good)).toBe(true);
+        expect(port.stock[good]).toBe(port.usual[good]);
+        expect(port.usual[good]).toBeGreaterThan(0);
+      }
+  });
+
+  it("sells no more than there is room for in the hold", () => {
+    const game = gameAtHome();
+    setHome(game, 3);
+    emptyHold(game);
+    Object.assign(game, { coin: 100_000 });
+    // Whatever is in the stores is no room at all: the market deals with the ship.
+    game.stores = noGoods();
+    const room = roomFor(game, "timber");
+    game.ship.hold.fibre = (room - 2) * GOODS.timber.weight;
+    expect(roomFor(game, "timber")).toBe(2);
+    expect(obey(game, { ...buy, amount: 5 })).toMatchObject([{ type: "bought", amount: 2 }]);
+    expect(game.ship.hold.timber).toBe(2);
+    expect(game.harbour.market?.timber).toBe(PORTS.keeps.timber - 2);
+    expect(roomFor(game, "timber")).toBe(0);
+    expectRefusal(game, buy, "hold-full");
+    expect(findFault(game)).toBeNull();
   });
 
   it.each([3, 4, 5])("is kept at level %i", (level) => {
@@ -319,6 +426,25 @@ describe("the market at home", () => {
       passPorts(game, 1 / 48);
     }
     expect(game.harbour.market).toEqual(usualStock());
+  });
+
+  it("settles at a port's pace and no faster: halfway there in half the days", () => {
+    const game = gameAtHome();
+    setHome(game, 3);
+    const market = game.harbour.market as Record<string, number>;
+    const [port] = game.world.ports;
+    if (!port) throw new Error("no ports");
+    Object.assign(port, { ...plainPort(), island: port.island });
+    for (const stock of [market, port.stock]) Object.assign(stock, { timber: 0, ore: 100 });
+    for (let t = 0; t < (PORTS.settles / 2) * 48; t++) {
+      game.tick += ticksIn(1) / 48;
+      passPorts(game, 1 / 48);
+    }
+    // In half the days it takes all of what is usual to come in, half of it has, and half of it gone.
+    expect(market.timber).toBe(Math.floor(PORTS.keeps.timber / 2));
+    expect(market.ore).toBe(100 - Math.floor(PORTS.keeps.ore / 2));
+    expect([market.timber, market.ore]).toEqual([port.stock.timber, port.stock.ore]);
+    expect(market.timber).toBeLessThan(PORTS.keeps.timber);
   });
 
   it("pleases and offends nobody: no port's goodwill moves, and no power's view", () => {

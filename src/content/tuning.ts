@@ -166,6 +166,11 @@ export const BERTH = {
   step: 100,
   /** Never beside a place to work, if the coast allows: this much past a site's reach. */
   clear: 30,
+  /**
+   * When every side that leans downwind is beside one, it looks all the way round, this far apart
+   * in radians: under two degrees, so that a gap a few degrees wide between two sites is found.
+   */
+  fine: 0.03,
 };
 
 /** How near an island's coast counts as being at it, when anchored. */
@@ -181,8 +186,23 @@ export const SIGHT = {
 export const SITES = {
   /** Anchor within this distance to work a site. */
   reach: 190,
-  /** No two are put closer than this. More than twice the reach, so a ship is never beside two. */
+  /**
+   * No two are put closer than this. More than twice the reach, so a ship is never beside two.
+   * Home's own five are the exception: home always has them all, so on a small home island they
+   * are as far apart as they will go, which is still more than twice the reach.
+   */
   apart: 400,
+  /**
+   * An island's sites are spread evenly round its coast, each up to this share of the gap between
+   * two of them to either side of its place.
+   */
+  jitter: 0.2,
+  /**
+   * How many arrangements are tried before settling for the roomiest: of an island's sites, of
+   * home's four on its coast, and of the shoal off it. Each try draws from the planet's generator,
+   * so change one and the sites of every planet move.
+   */
+  tries: { island: 12, home: 40, shoal: 120 },
   /** An island reaching this far from its middle has two, three and four. A smaller one has one. */
   sizes: [240, 290, 335],
   /** How much less likely a kind is for each of it the island already has. */
@@ -214,6 +234,15 @@ export const SITES = {
   /** Days to fill up again from nothing. */
   recovers: 8,
 } as const;
+
+/** What the crew calls places (`nicknames.ts`). */
+export const NICKNAMES = {
+  /**
+   * How often a name is made again because it was taken, or said one word twice, before giving up.
+   * There are several names for every place a save can hold, so it never gets near this.
+   */
+  tries: 1000,
+};
 
 /**
  * How sites were scattered before version 8: one on this share of islands, the basics on the four

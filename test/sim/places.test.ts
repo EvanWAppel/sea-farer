@@ -154,6 +154,61 @@ describe("what the crew calls places", () => {
     expect(islands.filter((i) => SWEARS.test(i.nick)).length).toBeLessThan(islands.length / 3);
   });
 
+  // "Old Turnip" can be made from the chart's words as well as from the crew's, and four more can.
+  it.each(["scan-25", "scan-38", "scan-55"])(
+    "never calls a place what the chart calls any place: %s",
+    (seed) => {
+      const { regions, islands } = generateWorld(seed);
+      const places = [...regions, ...islands];
+      const official = new Set(places.map((p) => p.name));
+      expect(places.map((p) => p.nick).filter((nick) => official.has(nick))).toEqual([]);
+      expect(new Set(places.map((p) => p.nick)).size).toBe(places.length);
+    },
+  );
+
+  it("never does on any of a hundred and sixty planets", () => {
+    const shared: string[] = [];
+    for (let i = 0; i < 160; i++) {
+      const { regions, islands } = generateWorld(`sweep-${i}`);
+      const places = [...regions, ...islands];
+      const official = new Set(places.map((p) => p.name));
+      for (const { nick } of places) if (official.has(nick)) shared.push(`sweep-${i}: ${nick}`);
+    }
+    expect(shared).toEqual([]);
+  });
+
+  it("keeps clear of whatever names it is told the chart has", () => {
+    const rings: Ring[] = ["hub", "inner", "middle", "rim"];
+    const homes = Array.from({ length: 300 }, (_, i) => i % rings.length);
+    const free = nicksFor("taken", rings, homes, []);
+    // Every name it would have used is the chart's now, so none of them will do.
+    const taken = [...free.regions, ...free.islands].filter(
+      (nick) => nick !== HUB_NICK.region && nick !== HUB_NICK.island,
+    );
+    const nicks = nicksFor("taken", rings, homes, taken);
+    const made = [...nicks.regions, ...nicks.islands];
+    expect(made.filter((nick) => taken.includes(nick))).toEqual([]);
+    expect(new Set(made).size).toBe(made.length);
+    expect(made).toHaveLength(rings.length + homes.length);
+  });
+
+  it("never says one word twice, as in Wet Wet", () => {
+    const forms = [...islandForms, ...regionForms];
+    const twice = forms.flatMap((form) =>
+      form.first.filter((word) => form.last.includes(word)).map((w) => `${w}${form.join}${w}`),
+    );
+    // Some word has to be in both halves of one way of making a name, or this shows nothing.
+    expect(twice).toContain("Wet Wet");
+    const rings: Ring[] = ["hub", ...Array<Ring>(99).fill("rim")];
+    const homes = Array.from({ length: 1000 }, (_, i) => i % 100);
+    const said: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const nicks = nicksFor(`twice-${i}`, rings, homes, []);
+      said.push(...[...nicks.regions, ...nicks.islands].filter((nick) => twice.includes(nick)));
+    }
+    expect(said).toEqual([]);
+  });
+
   it("swears now and then, about whole waters too, and uses every way of making a name", () => {
     const worlds = SEEDS.map((seed) => planet(seed));
     const waters = worlds.flatMap((w) => w.regions.map((r) => r.nick));
@@ -177,7 +232,7 @@ describe("what the crew calls places", () => {
   it("copes with the most places a save can hold", () => {
     const rings: Ring[] = ["hub", ...Array<Ring>(99).fill("rim")];
     const homes = Array.from({ length: 1000 }, (_, i) => i % 100);
-    const nicks = nicksFor("crowded", rings, homes);
+    const nicks = nicksFor("crowded", rings, homes, []);
     expect(new Set(nicks.regions).size).toBe(100);
     expect(new Set(nicks.islands).size).toBe(1000);
     // Only the first island in the hub is the hub's.

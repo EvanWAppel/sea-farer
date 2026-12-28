@@ -1,8 +1,7 @@
 import { expect } from "vitest";
-import { GOOD_IDS, type Good } from "../../src/content/goods";
-import { HARBOUR_LEVELS, type HarbourLevel } from "../../src/content/harbour";
+import { GOOD_IDS, type Good, type Goods } from "../../src/content/goods";
+import { HARBOUR_LEVELS, HARBOUR_MARKET, type HarbourLevel } from "../../src/content/harbour";
 import { PORTS } from "../../src/content/ports";
-import { noGoods } from "../../src/sim/cargo";
 import { type Command, type Game, type GameEvent, obey } from "../../src/sim/game";
 import type { Refusal } from "../../src/sim/state";
 import { anchorHome, run } from "./game";
@@ -44,12 +43,15 @@ export function raiseHome(game: Game, level: number): GameEvent[] {
  * sites are left as they were.
  */
 export function setHome(game: Game, level: number): void {
-  const market = levelAt(level).market ? noGoods(PORTS.keeps) : null;
+  const market = levelAt(level).market ? usualStock() : null;
   game.harbour = { level, ready: null, market };
 }
 
-/** What an ordinary port keeps, which is what home's market does. */
-export const usualStock = () => noGoods(PORTS.keeps);
+/** What an ordinary port keeps, which is what home's market does, of everything it deals in. */
+export function usualStock(): Partial<Goods> {
+  const dealt = GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good));
+  return Object.fromEntries(dealt.map((good) => [good, PORTS.keeps[good]]));
+}
 
 /** An empty hold, to see what an order puts in it. */
 export function emptyHold(game: Game): void {

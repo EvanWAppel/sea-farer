@@ -199,6 +199,7 @@ export function generateWorld(seed: string): World {
     seed,
     rings,
     islands.map((i) => i.region),
+    [...regions, ...islands].map((place) => place.name),
   );
   regions.forEach((region, i) => {
     Object.assign(region, { theme: themes[i], nick: nicks.regions[i] });

@@ -4,7 +4,7 @@
  * (D-066).
  */
 import { days } from "./empire-words";
-import type { Goods } from "./goods";
+import type { Good, Goods } from "./goods";
 
 export interface HarbourLevel {
   id: string;
@@ -95,6 +95,13 @@ export const HARBOUR_LEVELS = [
 ] as const satisfies readonly HarbourLevel[];
 
 export type HarbourLevelId = (typeof HARBOUR_LEVELS)[number]["id"];
+
+/**
+ * Home's market, from the level that brings one. It is a free port's in every way but this: it
+ * neither sells nor buys these. They are found further out, and the last levels need them, so home
+ * can't be built to the top without leaving it (PRD §5).
+ */
+export const HARBOUR_MARKET: { without: readonly Good[] } = { without: ["salvage", "glow"] };
 
 export const HARBOUR_WORDS = {
   /** A level is finished. Given its name. */

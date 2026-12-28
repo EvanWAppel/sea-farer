@@ -79,8 +79,11 @@ export interface Harbour {
   level: number;
   /** The tick the step up to the next level is finished, or null if nothing is under way. */
   ready: number | null;
-  /** What its market has of each good, from the level that brings one. Null before that. */
-  market: Goods | null;
+  /**
+   * What its market has of each good it deals in, from the level that brings one. Null before
+   * that. It has no count of the goods in `HARBOUR_MARKET.without`.
+   */
+  market: Partial<Goods> | null;
 }
 
 /** Somebody the player pays to sail one of their ships. */

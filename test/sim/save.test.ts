@@ -3,16 +3,20 @@ import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { CAPTAINS, LOYALTY } from "../../src/content/captains";
 import { GOOD_IDS } from "../../src/content/goods";
+import { HARBOUR_LEVELS, HARBOUR_MARKET } from "../../src/content/harbour";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
+import { PORTS } from "../../src/content/ports";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
-import { RIG, SITES, START } from "../../src/content/tuning";
+import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
+import { noGoods } from "../../src/sim/cargo";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { portHere } from "../../src/sim/port";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { sitesFor } from "../../src/sim/sites";
-import { ticksIn } from "../../src/sim/state";
+import { appetiteOf, madeOn } from "../../src/sim/stability";
+import { type Holding, ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
 import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
 import { levelAt, raiseHome, usualStock } from "../helpers/harbour";
@@ -205,6 +209,68 @@ describe("saves from older versions", () => {
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
+  it("version 7 leaves an island of the player's with the sites it had, so it grows what it grew", () => {
+    const file = JSON.parse(fixture("save-v7"));
+    const before = file.game;
+    const had: number = before.world.sites.length;
+    const on = (sites: Loose[], island: number) =>
+      sites.filter((s) => s.island === island).map((s) => [s.id, s.kind]);
+    // A second outpost, quiet and fed, on an island big enough for four sites that has only a garden.
+    const garden = 1;
+    expect(on(before.world.sites, garden)).toEqual([[expect.any(Number), "garden"]]);
+    const quiet = { stability: 80, stage: "calm", raid: null, building: null, job: null };
+    before.holdings.push({ ...before.holdings[0], ...quiet, island: garden, buildings: [] });
+
+    const after = parseSave(JSON.stringify(file));
+    expect(sitesFor(islandById(after.world, garden))).toBe(4);
+    expect(after.holdings.map((h) => h.island)).toEqual([218, 2, garden]);
+    for (const { island } of after.holdings) {
+      expect(on(after.world.sites, island)).toEqual(on(before.world.sites, island));
+      expect(madeOn(after, island)).toHaveLength(1);
+    }
+    // All of it is garden still, so it feeds itself as it did.
+    const outpost = after.holdings.at(-1) as Holding;
+    const asItWas = { ...after, world: { ...after.world, sites: after.world.sites.slice(0, had) } };
+    expect(appetiteOf(after, outpost)).toEqual(appetiteOf(asItWas, outpost));
+    expect(appetiteOf(after, outpost).grows).toBeGreaterThan(0);
+
+    // An island nobody holds is given its sites all the same, and so is one of a power's.
+    const gained = (island: number) => on(after.world.sites, island).length > 1;
+    expect(on(before.world.sites, 31)).toHaveLength(1);
+    expect(gained(31)).toBe(true);
+    expect(after.domains.filter((d) => gained(d.island)).length).toBeGreaterThan(5);
+    // Without the outpost, its island would have been too.
+    const unheld = parseSave(fixture("save-v7"));
+    expect(on(unheld.world.sites, garden)).toHaveLength(4);
+    // The same every time, with a holding as without.
+    expect(parseSave(JSON.stringify(file))).toEqual(after);
+  });
+
+  it("version 1 still gets the sites of its day: some in every sea, the basics nearest home", () => {
+    const { world, home } = parseSave(fixture("save-v1"));
+    const old = world.sites.filter((s) => !s.home && s.island === null);
+    for (const region of world.regions) {
+      const here = old.filter((s) => s.region === region.id);
+      if (region.ring === "hub") expect(here).toEqual([]);
+      else expect(here.length, region.name).toBeGreaterThanOrEqual(OLD_SITES.atSea[0]);
+    }
+    // Nothing since has put a site out at sea on an older planet, but home's shoal.
+    const shoal = world.sites.filter((s) => s.home && s.island === null);
+    expect(shoal.map((s) => s.kind)).toEqual([SITES.homeSea]);
+    expect(world.sites.filter((s) => s.island === null)).toEqual([...old, ...shoal]);
+    // The four islands nearest home had the basics, one each, before home had its own.
+    const from = islandById(world, home);
+    const far = (i: { x: number; y: number }) => Math.hypot(i.x - from.x, i.y - from.y);
+    const handy = world.islands
+      .filter((i) => i.id !== home && world.regions[i.region]?.ring !== "hub")
+      .sort((a, b) => {
+        const own = Number(b.region === from.region) - Number(a.region === from.region);
+        return own || far(a) - far(b);
+      });
+    const oldest = handy.slice(0, 4).map((i) => world.sites.find((s) => s.island === i.id));
+    expect(oldest.map((s) => s?.kind)).toEqual([...OLD_SITES.starters]);
+  });
+
   it("version 7 with sites that make no sense is refused, not tripped over", () => {
     const cases: [(g: Loose) => void, RegExp][] = [
       [(g) => Object.assign(g.world, { sites: null }), /damaged \(sites\)/],
@@ -320,6 +386,33 @@ describe("a rich game", () => {
     }
   });
 
+  it("may have a market at home with anything in it but salvage and glow, which it never has", () => {
+    const game = richGame();
+    expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual(
+      GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good as never)).sort(),
+    );
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
+    Object.assign(game.harbour.market ?? {}, { timber: 0, metal: 900 });
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("may have home's sites as big as its level makes them, anywhere on its coast", () => {
+    const game = richGame();
+    const home = islandById(game.world, game.home);
+    const own = game.world.sites.filter((s) => s.home);
+    HARBOUR_LEVELS.forEach(({ market }, i) => {
+      game.harbour = { level: i + 1, ready: null, market: market ? usualStock() : null };
+      for (const site of own) Object.assign(site, { max: mostAt(i + 1), stock: mostAt(i + 1) });
+      expect(parseSave(writeSave(game))).toEqual(game);
+    });
+    // The far end of the island, and as far out as a shoal lies.
+    const [land] = own;
+    const shoal = own.at(-1);
+    Object.assign(land ?? {}, { x: home.x - home.reach, y: home.y });
+    Object.assign(shoal ?? {}, { x: home.x, y: home.y + home.reach + SITES.homeOff });
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
   it("carries on exactly as it would have", () => {
     const a = richGame();
     a.boats = [];
@@ -356,6 +449,12 @@ const ownOf = (g: Loose) => g.world.sites.filter((s: Loose) => s.home);
 const awayFrom = (g: Loose) =>
   g.world.regions.find((r: Loose) => r.ring !== "hub" && r.id !== ownOf(g)[0].region).id;
 
+const homeOf = (g: Loose) => g.world.islands.find((i: Loose) => i.id === g.home);
+/** The most one of home's sites can hold at a level: the top of what they start with, times the level's number. */
+const mostAt = (level: number) => Math.round(SITES.homeStock[1] * levelAt(level).sites);
+/** A site as big as this, and full. */
+const sized = (site: Loose, max: number) => Object.assign(site, { max, stock: max });
+
 const AT_SEA: Damage[] = [
   ["themes", (g) => (g.world.regions[1].theme = null)],
   ["themes", (g) => (g.world.regions[0].theme = "ruins")],
@@ -370,6 +469,12 @@ const AT_SEA: Damage[] = [
   ["nicknames", (g) => (g.world.islands[5].nick = g.world.islands[6].nick)],
   ["nicknames", (g) => (g.world.regions[2].nick = g.world.regions[1].nick)],
   ["nicknames", (g) => (g.world.regions[2].nick = g.world.islands[9].nick)],
+  // Nor is one what the chart calls a place, its own or any other.
+  ["nicknames", (g) => (g.world.islands[5].nick = g.world.islands[6].name)],
+  ["nicknames", (g) => (g.world.islands[5].nick = g.world.islands[5].name)],
+  ["nicknames", (g) => (g.world.islands[5].nick = g.world.regions[2].name)],
+  ["nicknames", (g) => (g.world.regions[2].nick = g.world.islands[9].name)],
+  ["nicknames", (g) => (g.world.regions[2].nick = g.world.regions[0].name)],
   ["sites", (g) => delete g.world.sites[3].home],
   ["sites", (g) => (g.world.sites[3].home = 1)],
   ["sites", (g) => delete ownOf(g)[0].home],
@@ -386,6 +491,30 @@ const AT_SEA: Damage[] = [
   ["home's sites", (g) => (ownOf(g)[0].island = null)],
   ["home's sites", (g) => (ownOf(g)[0].island = g.world.ports[0].island)],
   ["home's sites", (g) => (ownOf(g)[3].region = awayFrom(g))],
+  // On home's island, or as far off it as a shoal lies, and no farther.
+  ["home's sites", (g) => (ownOf(g)[0].x += 1000)],
+  ["home's sites", (g) => (ownOf(g)[4].x += 1000)],
+  ["home's sites", (g) => Object.assign(ownOf(g)[1], { x: g.ship.x, y: g.ship.y })],
+  [
+    "home's sites",
+    (g) => Object.assign(ownOf(g)[2], { x: homeOf(g).x + homeOf(g).reach + 2, y: homeOf(g).y }),
+  ],
+  [
+    "home's sites",
+    (g) =>
+      Object.assign(ownOf(g)[4], {
+        x: homeOf(g).x,
+        y: homeOf(g).y - homeOf(g).reach - SITES.homeOff - 2,
+      }),
+  ],
+  // No bigger than a harbour makes them, which is what home is here, and never fuller than that.
+  ["home's sites", (g) => sized(ownOf(g)[0], mostAt(3) + 1)],
+  ["home's sites", (g) => sized(ownOf(g)[4], mostAt(3) + 1)],
+  ["home's sites", (g) => (ownOf(g)[3].max = 1000)],
+  ["home's sites", (g) => outgrown(g, 2)],
+  ["home's sites", (g) => outgrown(g, 1)],
+  ["home's sites", (g) => outgrown(g, 5)],
+  ["sites", (g) => (ownOf(g)[0].stock = ownOf(g)[0].max + 1)],
   ["harbour", (g) => delete g.harbour],
   ["harbour", (g) => (g.harbour = null)],
   ["harbour", (g) => (g.harbour = [3, null, null])],
@@ -393,6 +522,9 @@ const AT_SEA: Damage[] = [
   ["harbour", (g) => (g.harbour = { level: 0, ready: null, market: null })],
   ["harbour", (g) => (g.harbour = { level: -1, ready: null, market: null })],
   ["harbour", (g) => (g.harbour.level = 6)],
+  // With nothing else wrong with it: nothing under way, and no market or one.
+  ["harbour", (g) => (g.harbour = { level: 6, ready: null, market: null })],
+  ["harbour", (g) => (g.harbour = { level: 6, ready: null, market: g.harbour.market })],
   ["harbour", (g) => (g.harbour.level = 3.5)],
   ["harbour", (g) => (g.harbour.level = "3")],
   ["harbour", (g) => delete g.harbour.level],
@@ -401,7 +533,11 @@ const AT_SEA: Damage[] = [
   ["harbour", (g) => Object.assign(g.harbour, { level: 1, ready: null })],
   ["harbour", (g) => (g.harbour.market = null)],
   ["harbour", (g) => delete g.harbour.market],
-  ["harbour", (g) => delete g.harbour.market.glow],
+  ["harbour", (g) => delete g.harbour.market.planks],
+  // It deals in neither salvage nor glow, so it has none of either, not even a count of none.
+  ["harbour", (g) => (g.harbour.market.glow = 8)],
+  ["harbour", (g) => (g.harbour.market.salvage = 0)],
+  ["harbour", (g) => (g.harbour.market = noGoods(PORTS.keeps))],
   ["harbour", (g) => (g.harbour.market.ore = -1)],
   ["harbour", (g) => (g.harbour.market.ore = 2.5)],
   ["harbour", (g) => (g.harbour.market.ore = 1e9)],
@@ -752,6 +888,17 @@ const BATTLE: Damage[] = [
   ["battle log", (g) => (g.battle.log[7].won = 0)],
   ["battle log", (g) => (g.battle.log[7].at = 77)],
 ];
+
+/** Home at this level, with nothing under way, and a market if the level has one. */
+function setLevel(g: Loose, level: number): void {
+  g.harbour = { level, ready: null, market: level < 3 ? null : g.harbour.market };
+}
+
+/** Home at this level, with one of its sites a size bigger than that level makes them. */
+function outgrown(g: Loose, level: number): void {
+  setLevel(g, level);
+  sized(ownOf(g)[1], mostAt(level) + 1);
+}
 
 describe("damaged saves", () => {
   it.each([
