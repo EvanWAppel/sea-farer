@@ -119,10 +119,26 @@ describe("the pilot, with a continent in the way", () => {
     expect(crossing.arrived).toBe(true);
   });
 
+  const bays = [...Array(10).keys()].flatMap((i) =>
+    [1, 2].flatMap((k) => [0, 0.5].map((end) => [i, k, end] as const)),
+  );
+  it.each(bays)(
+    "gets out of the deepest bay, and into it: planet %d, land %d, from %d",
+    (i, k, end) => {
+      const game = gameAt({ x: 0, y: 0 }, 0, `round-${i}`);
+      const land = largeLands(game)[k] as Island;
+      const bay = land.coast.indexOf(Math.min(...land.coast)) / land.coast.length;
+      const crossing = cross(game, land, (bay + end) * Math.PI * 2, i + k * 3);
+      if (!crossing) return;
+      crossings.push(crossing);
+      expect(crossing.arrived).toBe(true);
+    },
+  );
+
   it("does so in good time, hardly ever touching land or turning back", () => {
     const middling = (of: (c: Crossing) => number) =>
       crossings.map(of).sort((a, b) => a - b)[crossings.length >> 1] as number;
-    expect(crossings.length).toBeGreaterThanOrEqual(24);
+    expect(crossings.length).toBeGreaterThanOrEqual(40);
     expect(middling((c) => c.seconds / c.best)).toBeLessThan(3);
     expect(middling((c) => c.turns)).toBe(0);
     expect(crossings.filter((c) => c.turns > 2).length).toBeLessThanOrEqual(crossings.length / 10);
@@ -160,15 +176,15 @@ describe("the pilot, close in to a large coast", () => {
     "gets going when stopped with its bow in the wind: berth %d",
     (berth) => {
       const slack = (NO_SAIL * Math.PI) / 180 - 0.02;
+      const game = calmWind(gameAt({ x: 0, y: 0 }, 0, "round-1"));
+      const { world } = game;
+      const land = largeLands(game)[0] as Island;
+      world.islands = [land];
+      const round = (berth / 24) * Math.PI * 2;
+      const off = polar(round, coastRadius(land, round) + 120);
       for (const tack of [1, -1])
         for (let k = 0; k < 8; k++) {
-          const game = calmWind(gameAt({ x: 0, y: 0 }, 0, "round-1"));
-          const { world, ship } = game;
-          const land = largeLands(game)[0] as Island;
-          world.islands = [land];
-          const round = (berth / 24) * Math.PI * 2;
-          const off = polar(round, coastRadius(land, round) + 120);
-          Object.assign(ship, { x: land.x + off.x, y: land.y + off.y });
+          const ship = { ...game.ship, x: land.x + off.x, y: land.y + off.y };
           ship.heading = windAt(world.wind, ship, 0).to + Math.PI + tack * slack;
           const how = handlingFor(ship, false);
           const way = polar((k / 8) * Math.PI * 2, 3000);
@@ -180,6 +196,26 @@ describe("the pilot, close in to a large coast", () => {
           }
           expect(ship.speed, `tack ${tack}, course ${k}`).toBeGreaterThan(5);
         }
+    },
+  );
+});
+
+describe("the pilot, bound for somewhere ashore", () => {
+  it.each([0, 1, 2, 3])(
+    "doesn't wait off the coast for a way round to it: from side %d",
+    (side) => {
+      const { world, how, ...rest } = between(0);
+      const land = world.islands[0] as Island;
+      const off = polar((side / 4) * Math.PI * 2, land.reach + 160);
+      const ship = { ...rest.ship, x: land.x + off.x, y: land.y + off.y };
+      let farthest = 0;
+      for (let t = 0; t < 120 * S; t++) {
+        const sailor = { ship, world, time: t / S, how };
+        if (t % 5 === 0) Object.assign(ship, steerFor(sailor, land));
+        sail(ship, world, sailor.time, how);
+        farthest = Math.max(farthest, dist(ship, { x: land.x + off.x, y: land.y + off.y }));
+      }
+      expect(farthest).toBeGreaterThan(300);
     },
   );
 });

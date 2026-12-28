@@ -8,7 +8,7 @@ import {
   PLACED,
 } from "../../src/content/tales";
 import { DISC, ISLANDS, REGIONS, SITES } from "../../src/content/tuning";
-import { dist } from "../../src/sim/geometry";
+import { dist, TAU, wrap } from "../../src/sim/geometry";
 import { nameLandmarks } from "../../src/sim/landmarks";
 import { seedRng } from "../../src/sim/rng";
 import { coastRadius, generateWorld, islandById, regionAt, type World } from "../../src/sim/world";
@@ -36,7 +36,13 @@ function faults(world: World): string[] {
     check(land.coast.length === ISLANDS.coastPoints, `${id} has another number of points`);
   }
   for (const { id, island } of big) {
-    const { reach, region } = islandById(world, island);
+    const land = islandById(world, island);
+    const { reach, region } = land;
+    const inward = Math.atan2(-land.y, -land.x);
+    land.coast.forEach((c, i) => {
+      const aside = Math.abs(wrap((i / land.coast.length) * TAU - inward));
+      if (c < reach * 0.65) check(aside < 2, `${id} has a bay open to the rim`);
+    });
     const others = islands.filter((i) => !big.some((l) => l.island === i.id));
     const next = Math.max(...others.map((i) => i.reach));
     check(reach >= CONTINENT.size[0] && reach > next * 1.2, `${id} is only ${reach}, by ${next}`);
@@ -83,16 +89,16 @@ describe("landmarks on a new planet", () => {
     expect(new Set(sets.flat()).size).toBe(LANDMARK_IDS.length);
   });
 
-  it("have the coast they were drawn with, where they were", () => {
-    for (const { id, island } of generateWorld("shapes").landmarks) {
+  it("have the coast they were drawn with, and the continents begin theirs toward the hub", () => {
+    const world = generateWorld("shapes");
+    for (const { id, island } of world.landmarks) {
       const { coast } = drawn(id);
       if (!coast) continue;
-      const land = islandById(generateWorld("shapes"), island);
-      const longest = coast.indexOf(Math.max(...coast)) / coast.length;
-      expect(land.coast.indexOf(Math.max(...land.coast)) / ISLANDS.coastPoints).toBeCloseTo(
-        longest,
-        1,
-      );
+      const land = islandById(world, island);
+      const inward = isContinent(id) ? Math.atan2(-land.y, -land.x) : 0;
+      const longest = (coast.indexOf(Math.max(...coast)) / coast.length) * TAU;
+      const at = (land.coast.indexOf(Math.max(...land.coast)) / ISLANDS.coastPoints) * TAU;
+      expect(Math.abs(wrap(at - inward - longest)), id).toBeLessThan(0.3);
     }
   });
 });

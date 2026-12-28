@@ -100,3 +100,43 @@ describe("the cards", () => {
     expect(best).toBeLessThanOrEqual(most);
   });
 });
+
+describe("the continents", () => {
+  const coasts = LANDMARK_IDS.filter((id) => landmark(id).continent).map(
+    (id) => landmark(id).coast ?? [],
+  );
+
+  /** Stretches of coast less than 0.75 of the way out, by how many points and how far in they go. */
+  const bays = (coast: readonly number[]) => {
+    const from = coast.indexOf(1);
+    const round = [...coast.slice(from), ...coast.slice(0, from)];
+    return round
+      .map((c) => (c < 0.75 ? c.toFixed(2) : "|"))
+      .join(" ")
+      .split("|")
+      .map((b) => b.trim().split(" ").filter(Boolean).map(Number))
+      .filter((b) => b.length > 0)
+      .map((b) => ({ wide: b.length / coast.length, deep: Math.min(...b) }));
+  };
+
+  it("have a coast worth sailing along: a cape or two, and a bay or two", () => {
+    for (const coast of coasts) {
+      expect(Math.max(...coast)).toBe(1);
+      const deep = bays(coast).filter((b) => b.deep < 0.6);
+      expect(deep.length).toBeGreaterThanOrEqual(1);
+      expect(deep.length).toBeLessThanOrEqual(3);
+      expect(Math.min(...deep.map((b) => b.deep))).toBeLessThan(0.4);
+      // Wide enough to turn round in.
+      for (const { wide } of deep) expect(wide).toBeGreaterThanOrEqual(0.1);
+    }
+  });
+
+  it("are not each other turned round", () => {
+    const apart = (a: readonly number[], b: readonly number[], by: number) =>
+      a.reduce((n, c, i) => n + Math.abs(c - (b[(i + by) % b.length] ?? 0)), 0) / a.length;
+    coasts.forEach((a, i) => {
+      for (const b of coasts.slice(i + 1))
+        for (let by = 0; by < b.length; by++) expect(apart(a, b, by)).toBeGreaterThan(0.05);
+    });
+  });
+});
