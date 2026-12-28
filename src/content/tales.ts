@@ -1,52 +1,8 @@
-/** Cards with a few lines and a choice: what is said at landmarks now, and events later. Drafts. */
-import type { Goods } from "./goods";
-import type { PowerId } from "./powers";
-import type { TradeId } from "./trades";
+/** Landmarks, each with a card to answer, and everything else there is a card about. Drafts, for Evan's edit. */
+import { EVENTS, type EventId } from "./events";
+import type { Tale } from "./talk";
 
-/** What a choice does. Everything is optional, and minus is a loss. TALE_LEAVES says how far one can go. */
-export interface Outcome {
-  goods?: Partial<Goods>;
-  coin?: number;
-  hull?: number;
-  rig?: number;
-  hands?: number;
-  /** What a power thinks of the player, or all of them, in points. */
-  view?: Partial<Record<PowerId | "all", number>>;
-  /** Every captain's loyalty, in points. */
-  loyalty?: number;
-  trade?: TradeId;
-  /** A piece of recovered machinery the player hasn't got. */
-  gadget?: true;
-  /** Puts the islands and sites of the region the ship is in on the chart. */
-  charts?: true;
-}
-
-export interface TaleChoice {
-  /** On the button. */
-  says: string;
-  /** What has to be paid, and the page says so. It can't be chosen without. */
-  costs?: { goods?: Partial<Goods>; coin?: number };
-  /** Whether the page says beforehand what it gives. Otherwise that is a surprise. */
-  promised?: true;
-  /** Said afterwards. */
-  after: string;
-  gives?: Outcome;
-  /** With a chance, it goes this other way instead. The page says the chance. */
-  or?: { chance: number; after: string; gives?: Outcome };
-}
-
-export interface Tale {
-  title: string;
-  text: string;
-  /**
-   * From two to four. One of them does nothing at all: no cost, no chance and nothing given. It is
-   * what Escape does.
-   */
-  choices: readonly TaleChoice[];
-}
-
-/** What a loss always leaves, where there was that much. No card sinks a ship or empties it. */
-export const TALE_LEAVES = { hull: 35, rig: 10, hands: 1, loyalty: 1 } as const;
+export { type Outcome, TALE_LEAVES, type Tale, type TaleChoice } from "./talk";
 
 type LandmarkRing = "inner" | "middle" | "rim";
 
@@ -615,7 +571,7 @@ export type LandmarkId = keyof typeof LANDMARKS;
 export const LANDMARK_IDS = Object.keys(LANDMARKS) as LandmarkId[];
 
 /** Every card there is, whatever it is about. */
-export const TALES: Record<LandmarkId, Tale> = LANDMARKS;
+export const TALES: Record<LandmarkId | EventId, Tale> = { ...LANDMARKS, ...EVENTS };
 
 /** How many landmarks and continents a planet has. */
 export const PLACED = { landmarks: 7, continents: 2 } as const;

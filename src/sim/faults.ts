@@ -3,6 +3,7 @@ import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
+import { EVENT_IDS } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import {
   type Gear,
@@ -25,6 +26,7 @@ import {
 } from "../content/holdings";
 import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, type HullId, SLOTS } from "../content/hulls";
+import { LESSON_IDS } from "../content/lessons";
 import {
   ERRANDS,
   NEWS,
@@ -144,7 +146,8 @@ export function findFault(game: unknown): Fault {
     faultInCaptains(game) ??
     faultInHub(game) ??
     faultInBeasts(game) ??
-    faultInTale(game)
+    faultInTale(game) ??
+    faultInEvents(game)
   );
 }
 
@@ -865,7 +868,7 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
   return beasts.every(okBeast) ? null : "beasts";
 }
 
-/** The card that is up. A landmark's is only up at that landmark, before it has been told. */
+/** The card that is up. A landmark's is only up at that landmark, before it has been told. An event's can be any. */
 function faultInTale({ tale, meeting, battle, world }: Rec): Fault {
   if (tale === null) return null;
   const { landmarks } = world as { landmarks: Rec[] };
@@ -873,6 +876,17 @@ function faultInTale({ tale, meeting, battle, world }: Rec): Fault {
     isRecord(tale) &&
     meeting === null &&
     battle === null &&
-    landmarks.some((l) => l.id === tale.id && !l.told);
+    (oneOf(tale.id, EVENT_IDS) || landmarks.some((l) => l.id === tale.id && !l.told));
   return ok ? null : "tale";
+}
+
+/** What has been told of what happens, when the next may, and what has been taught. */
+function faultInEvents({ told, nextEvent, taught, tick }: Rec): Fault {
+  const now = tick as number;
+  const okTold =
+    isRecord(told) &&
+    distinct(Object.keys(told), EVENT_IDS) &&
+    Object.values(told).every((at) => count(at, now));
+  if (!okTold || !soon(nextEvent, now, 30)) return "events";
+  return distinct(taught, LESSON_IDS) ? null : "lessons";
 }

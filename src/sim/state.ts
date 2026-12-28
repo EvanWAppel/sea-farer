@@ -1,10 +1,12 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { EventId } from "../content/events";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
 import type { AnswerId } from "../content/hub";
 import type { HullId } from "../content/hulls";
+import type { LessonId } from "../content/lessons";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { BeastKind } from "../content/rim";
 import type { LandmarkId } from "../content/tales";
@@ -81,6 +83,12 @@ export interface Game {
   nextBeast: number;
   /** A card with a choice on it, if one is up. Time stops until it is answered. */
   tale: { id: TaleId } | null;
+  /** The tick each event was last told, for those that have been. */
+  told: Partial<Record<EventId, number>>;
+  /** The tick before which nothing else happens. */
+  nextEvent: number;
+  /** What the player has been taught, in that order. */
+  taught: LessonId[];
 }
 
 export interface Offices {
@@ -124,7 +132,7 @@ export interface Beast extends Vec {
 }
 
 /** Everything a card can be about. */
-export type TaleId = LandmarkId;
+export type TaleId = LandmarkId | EventId;
 
 /**
  * What really came of a choice, which can be less than the card would give. Null is for something
@@ -524,6 +532,8 @@ export type Command =
   | { type: "answer-machine"; answer: AnswerId }
   /** The card that is up. `choice` is a place in its list. */
   | { type: "choose"; choice: number }
+  /** A lesson has been read, and isn't given again. */
+  | { type: "learn"; lesson: LessonId }
   /** At anchor beside old machinery. */
   | { type: "feed"; relic: number };
 

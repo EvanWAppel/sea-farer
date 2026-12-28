@@ -1,4 +1,5 @@
 import { CLAIM } from "../content/holdings";
+import { LESSON_IDS } from "../content/lessons";
 import { HULL, RIG, START } from "../content/tuning";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
@@ -12,7 +13,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 const APP = "sea-farer";
 
@@ -29,6 +30,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   5: addPowers,
   6: addCaptains,
   7: addEdge,
+  8: addEvents,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -129,6 +131,12 @@ function addEdge(old: unknown): unknown {
   const planet = { ...world, slack: 1, ...odd };
   const offices = { home: null, open: [] };
   return { ...old, world: planet, offices, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
+}
+
+/** Version 9 let things happen, and taught whoever was new. Whoever has got this far isn't. */
+function addEvents(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  return { ...old, told: {}, nextEvent: old.tick, taught: [...LESSON_IDS] };
 }
 
 export class SaveError extends Error {}

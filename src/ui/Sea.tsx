@@ -34,14 +34,25 @@ import { Menu } from "./Menu";
 import { Port } from "./port/Port";
 import { Powers } from "./powers/Powers";
 import "./powers/powers.css";
+import { Settings } from "./settings/Settings";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
 type Screen =
-  "menu" | "port" | "claim" | "empire" | "powers" | "captains" | "below" | "epilogue" | null;
+  | "menu"
+  | "settings"
+  | "port"
+  | "claim"
+  | "empire"
+  | "powers"
+  | "captains"
+  | "below"
+  | "epilogue"
+  | null;
 
 /** The key that opens each of them closes it again. */
 const CLOSES = {
   menu: null,
+  settings: null,
   port: "KeyF",
   claim: "KeyC",
   empire: "KeyT",
@@ -241,7 +252,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         if (meeting) {
           // Leaving is refusing when they want paying, and that shouldn't be done by reflex.
           if (meeting.toll === null) order({ type: "part" });
-        } else if (screen !== null) show(null);
+        } else if (screen === "settings") show("menu");
+        else if (screen !== null) show(null);
         else show("menu");
         return;
       }
@@ -402,6 +414,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           )}
         </>
       )}
+      {screen === "settings" && <Settings onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu
           name={game.seed}
@@ -410,6 +423,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           company={session.scene !== null && isCompany(session.scene)}
           machine={session.scene?.works !== undefined}
           onClose={() => show(null)}
+          onSettings={() => show("settings")}
           onExport={() => downloadSave(game, dayOf(game))}
           onLeave={() => {
             if (problem || save()) onLeave();

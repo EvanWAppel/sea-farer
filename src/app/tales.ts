@@ -4,6 +4,7 @@ import type { PowerId } from "../content/powers";
 import {
   LANDMARKS,
   type Landmark,
+  type LandmarkId,
   type Outcome,
   TALE_WORDS,
   TALES,
@@ -38,10 +39,10 @@ export type Told = Extract<GameEvent, { type: "told" }>;
 
 export function cardOf(game: Game, id: TaleId): Card {
   const { title, text, choices } = TALES[id];
-  const { note }: Landmark = LANDMARKS[id];
+  const place: Landmark | null = id in LANDMARKS ? LANDMARKS[id as LandmarkId] : null;
   return {
     title,
-    note,
+    note: place?.note ?? null,
     text,
     choices: choices.map((choice: TaleChoice) => ({
       says: choice.says,

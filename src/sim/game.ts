@@ -1,3 +1,4 @@
+import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
@@ -88,6 +89,9 @@ export function newGame(name: string): Game {
     beasts: [],
     nextBeast: 1,
     tale: null,
+    told: {},
+    nextEvent: ticksIn(HAPPENS.first),
+    taught: [],
   };
   Object.assign(game, seatPowers(game));
   home.seen = true;
@@ -107,6 +111,7 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "battle",
   "spoils",
   "choose",
+  "learn",
   "answer-machine",
 ]);
 
@@ -219,6 +224,9 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return answerMachine(game, command.answer);
     case "choose":
       return choose(game, command.choice);
+    case "learn":
+      if (!game.taught.includes(command.lesson)) game.taught.push(command.lesson);
+      return [];
     case "feed":
       return feed(game, command.relic);
   }

@@ -1,6 +1,7 @@
 import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
+import { SETTINGS } from "../content/settings-words";
 import { HUD, KEYS } from "../content/text";
 import { Modal } from "./Modal";
 
@@ -15,12 +16,14 @@ interface Props {
   /** Whether it is the one about the machine, which has one more. */
   machine: boolean;
   onClose: () => void;
+  onSettings: () => void;
   onExport: () => void;
   onLeave: () => void;
 }
 
 export function Menu(props: Props) {
-  const { name, problem, fighting, company, machine, onClose, onExport, onLeave } = props;
+  const { name, problem, fighting, company, machine, onClose, onSettings, onExport, onLeave } =
+    props;
   const inFight = [
     ...BATTLE.keys,
     ...(company ? TOGETHER.keys : []),
@@ -38,6 +41,9 @@ export function Menu(props: Props) {
       </dl>
       <button type="button" class="primary" data-first onClick={onClose}>
         {fighting ? BATTLE.resume : HUD.resume}
+      </button>
+      <button type="button" onClick={onSettings}>
+        {SETTINGS.title}
       </button>
       <button type="button" onClick={onExport}>
         {HUD.save}

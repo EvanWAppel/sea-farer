@@ -319,3 +319,25 @@ it("keeps every view within bounds", () => {
   obey(game, { type: "choose", choice: 0 });
   for (const p of game.powers) expect(p.view).toBeLessThanOrEqual(100);
 });
+
+describe("events", () => {
+  it("are answered like anything else, and it is written down when", () => {
+    const game = richGame();
+    game.tale = { id: "bottle" };
+    expect(parseSave(writeSave(game))).toEqual(game);
+    const salvage = game.ship.hold.salvage;
+    const [told] = ofType(obey(game, { type: "choose", choice: 1 }), "told");
+    expect(told).toMatchObject({ id: "bottle", came: { goods: { salvage: 1 } } });
+    expect(game.ship.hold.salvage).toBe(salvage + 1);
+    expect([game.tale, game.told.bottle]).toEqual([null, game.tick]);
+    // It is about nowhere in particular.
+    expect(game.world.landmarks.some((l) => l.told)).toBe(false);
+  });
+
+  it("has a lesson learnt once, even while a card is up", () => {
+    const game = newGame("green");
+    game.tale = { id: "bottle" };
+    for (let i = 0; i < 2; i++) expect(obey(game, { type: "learn", lesson: "sail" })).toEqual([]);
+    expect(game.taught).toEqual(["sail"]);
+  });
+});

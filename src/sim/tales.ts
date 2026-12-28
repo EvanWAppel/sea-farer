@@ -1,3 +1,4 @@
+import { EVENTS, type EventId } from "../content/events";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { POWER_IDS } from "../content/powers";
 import { type Outcome, TALE_LEAVES, TALES, type Tale, type TaleChoice } from "../content/tales";
@@ -24,6 +25,8 @@ export function passTales(game: Game): GameEvent[] {
   const id = landmarkHere(game);
   return id ? show(game, id) : [];
 }
+
+const isEvent = (id: TaleId): id is EventId => id in EVENTS;
 
 function show(game: Game, id: TaleId): GameEvent[] {
   game.tale = { id };
@@ -54,7 +57,8 @@ export function choose(game: Game, choice: number): GameEvent[] {
   const other = chosen.or !== undefined && next(game.rng) < chosen.or.chance;
   const { came, events } = undergo(game, (other ? chosen.or?.gives : chosen.gives) ?? {});
   game.tale = null;
-  tellLandmark(game.world, tale.id);
+  if (isEvent(tale.id)) game.told[tale.id] = game.tick;
+  else tellLandmark(game.world, tale.id);
   return [{ type: "told", id: tale.id, choice, other, came }, ...events];
 }
 
