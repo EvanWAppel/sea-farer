@@ -24,6 +24,7 @@ import { Arms } from "./Arms";
 import { Choice } from "./Choice";
 import { ShipState } from "./Condition";
 import { DealTable } from "./DealTable";
+import { Says } from "./keys";
 import { Modal } from "./Modal";
 import { Sign } from "./powers/Sign";
 import type { KeyTaker } from "./Sea";
@@ -81,7 +82,7 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
         )}
       </header>
       <p class="said" role="status" data-testid="said">
-        {session.aside ?? openingLine(game)}
+        <Says text={session.aside ?? openingLine(game)} />
       </p>
       {toll !== null && <p class="toll">{MEETING_WORDS.toll.ask(toll)}</p>}
       {trading ? (

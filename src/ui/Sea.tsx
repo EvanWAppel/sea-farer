@@ -4,17 +4,22 @@ import { isCompany } from "../app/company";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
+import { standsFor } from "../app/keys";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
+import { settings } from "../app/settings";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
+import type { SeaKey } from "../content/settings-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
+import { Keys } from "./keys";
+import { isScrolling } from "./scrolls";
 import { useSettle } from "./settle";
 import { Tale } from "./Tale";
 import "./captains/captains.css";
@@ -65,8 +70,14 @@ const CLOSES = {
 const HUD_MS = 100;
 const AUTOSAVE_MS = 10_000;
 
+/** Steering is held rather than pressed, and the fourth choice is only ever on a card. */
+type NotPressed = "KeyA" | "KeyD" | "Digit4";
+type AtSea = Exclude<SeaKey, NotPressed> | "ArrowUp" | "ArrowDown" | "Space";
+
+/** A key, by where it is to begin with, wherever the player has put it. */
+export type Pressed = Pick<KeyboardEvent, "code" | "repeat">;
 /** Whatever is open, given a key: true if it was for that. */
-export type KeyTaker = (e: KeyboardEvent) => boolean;
+export type KeyTaker = (e: Pressed) => boolean;
 
 export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const session = useMemo(() => new Session(game), [game]);
@@ -174,17 +185,19 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
 
   // Keys, and saving when the page goes away. Ready before the first paint, so no key is missed.
   useLayoutEffect(() => {
-    const held = new Set<string>();
+    /** Keys being held down to steer, each with the one it stands for. */
+    const held = new Map<string, string>();
     const steer = () => {
-      const left = held.has("KeyA") || held.has("ArrowLeft");
-      const right = held.has("KeyD") || held.has("ArrowRight");
+      const ways = new Set(held.values());
+      const left = ways.has("KeyA") || ways.has("ArrowLeft");
+      const right = ways.has("KeyD") || ways.has("ArrowRight");
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
     const answer = (yes: boolean) => {
       if (!settling.isSettling() && session.waiting === seen.current) session.answer(yes);
       refresh(undefined);
     };
-    const press: Record<string, () => void> = {
+    const press: Record<AtSea, () => void> = {
       KeyW: () => session.trimSail(1),
       ArrowUp: () => session.trimSail(1),
       KeyS: () => session.trimSail(-1),
@@ -239,13 +252,20 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
     };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
+    /** The one place where a key that was pressed becomes the one it stands for. */
+    const meant = ({ code, repeat }: KeyboardEvent): Pressed => {
+      const { keys } = settings();
+      return { code: standsFor(keys[session.scene ? "fight" : "sea"], code), repeat };
+    };
+
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (screen === null && ownKeys.current?.(e)) {
+      const { code } = meant(e);
+      if (screen === null && ownKeys.current?.(meant(e))) {
         e.preventDefault();
         return;
       }
-      if (e.code === "Escape") {
+      if (code === "Escape") {
         e.preventDefault(); // or the browser closes the dialog as well
         if (e.repeat) return;
         const { meeting } = session.game;
@@ -257,21 +277,23 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         else show("menu");
         return;
       }
-      if (screen && CLOSES[screen] === e.code && !e.repeat) show(null);
+      if (screen && CLOSES[screen] === code && !e.repeat) show(null);
       // Whoever has just been hired there wants telling what for.
-      if (screen === "port" && e.code === "KeyK" && !e.repeat && knowsCaptains(session.game))
+      if (screen === "port" && code === "KeyK" && !e.repeat && knowsCaptains(session.game))
         showCaptain(null);
       const { card, page, scene } = session;
       if (screen !== null || session.game.meeting || card || page || scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
-      if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
-      if (steering.test(e.code)) {
+      // The arrows belong to whatever is too tall for its place, if the keyboard is on that.
+      if (/^Arrow(Up|Down)$/.test(code) && isScrolling()) return;
+      if (code === "Space" && document.activeElement?.matches("button, summary")) return;
+      if (steering.test(code)) {
         if (!e.repeat) {
-          held.add(e.code);
+          held.set(e.code, code);
           steer();
         }
-      } else if (press[e.code]) {
-        if (!e.repeat) press[e.code]?.();
+      } else if (code in press) {
+        if (!e.repeat) press[code as keyof typeof press]();
       } else return;
       e.preventDefault();
     };
@@ -321,16 +343,18 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       }}
     >
       {session.scene ? (
-        <Battle
-          session={session}
-          scene={session.scene}
-          keys={ownKeys}
-          covered={screen !== null}
-          problem={problem}
-          order={order}
-          refresh={() => refresh(undefined)}
-          onMenu={() => show("menu")}
-        />
+        <Keys.Provider value="fight">
+          <Battle
+            session={session}
+            scene={session.scene}
+            keys={ownKeys}
+            covered={screen !== null}
+            problem={problem}
+            order={order}
+            refresh={() => refresh(undefined)}
+            onMenu={() => show("menu")}
+          />
+        </Keys.Provider>
       ) : (
         <>
           <Chart session={session} view={view} onFrame={onFrame} />

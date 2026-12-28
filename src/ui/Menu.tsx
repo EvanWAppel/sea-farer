@@ -3,6 +3,7 @@ import { BATTLE } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
 import { SETTINGS } from "../content/settings-words";
 import { HUD, KEYS } from "../content/text";
+import { useKeys } from "./keys";
 import { Modal } from "./Modal";
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
 export function Menu(props: Props) {
   const { name, problem, fighting, company, machine, onClose, onSettings, onExport, onLeave } =
     props;
+  const { shown } = useKeys(fighting ? "fight" : "sea");
   const inFight = [
     ...BATTLE.keys,
     ...(company ? TOGETHER.keys : []),
@@ -35,7 +37,7 @@ export function Menu(props: Props) {
       {problem && <p role="alert">{problem}</p>}
       <dl>
         {(fighting ? inFight : KEYS).map(([key, does]) => [
-          <dt key={key}>{key}</dt>,
+          <dt key={key}>{shown(key)}</dt>,
           <dd key={does}>{does}</dd>,
         ])}
       </dl>

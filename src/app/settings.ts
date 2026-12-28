@@ -1,3 +1,15 @@
+import { isMoved, type MovedKeys, NONE_MOVED } from "./keys";
+
+/** How large the words are, in percent of what the browser is set to. */
+export const TEXT_SIZES = [100, 125, 150, 200] as const;
+/** "system" is whatever the computer has been told about motion. */
+export const MOTIONS = ["system", "less", "all"] as const;
+export const PALETTE_IDS = ["usual", "clear"] as const;
+const oneOf =
+  (list: readonly unknown[]) =>
+  (v: unknown): boolean =>
+    list.includes(v);
+
 /**
  * What the player has chosen about the page rather than the game: kept in the browser beside the
  * saves, the same for all of them, and never in a save.
@@ -5,6 +17,12 @@
 export interface Settings {
   /** Whether a new player is told how things work as they come up. */
   lessons: boolean;
+  text: (typeof TEXT_SIZES)[number];
+  motion: (typeof MOTIONS)[number];
+  palette: (typeof PALETTE_IDS)[number];
+  /** Whether borders, bars and warnings have patterns that can't be overlooked. */
+  strong: boolean;
+  keys: MovedKeys;
 }
 
 const KEY = "sea-farer:settings";
@@ -12,6 +30,11 @@ const KEY = "sea-farer:settings";
 /** For each setting, what it is until somebody changes it, and whether a value makes any sense for it. */
 const KNOWN: { [K in keyof Settings]: { usual: Settings[K]; allows: (v: unknown) => boolean } } = {
   lessons: { usual: true, allows: (v) => typeof v === "boolean" },
+  text: { usual: 100, allows: oneOf(TEXT_SIZES) },
+  motion: { usual: "system", allows: oneOf(MOTIONS) },
+  palette: { usual: "usual", allows: oneOf(PALETTE_IDS) },
+  strong: { usual: false, allows: (v) => typeof v === "boolean" },
+  keys: { usual: NONE_MOVED, allows: isMoved },
 };
 
 /** Read settings from whatever was stored. What is missing or makes no sense is as usual again. */

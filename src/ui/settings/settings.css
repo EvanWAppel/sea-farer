@@ -8,3 +8,68 @@
   padding-top: 0.6rem;
   border-top: 1px solid rgb(43 58 66 / 30%);
 }
+
+.settings fieldset {
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+}
+
+.settings label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+}
+
+.settings legend {
+  font-weight: 700;
+}
+
+.settings .keys section {
+  border: 0;
+  padding: 0;
+}
+
+.settings .keys ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.35rem;
+}
+
+.settings li button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8rem;
+  text-align: left;
+}
+
+.settings li kbd {
+  font-size: 1rem;
+  min-width: 1.6rem;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 1;
+}
+
+.settings li [data-waiting] {
+  outline: 3px solid var(--red);
+  outline-offset: 1px;
+}
+
+/* In sight wherever on the page the key is, as it says what to do next. */
+.settings .keys .said {
+  position: sticky;
+  top: -1.5rem;
+  background: #fffaf0;
+  z-index: 1;
+}
+
+.settings .keys .said:empty {
+  display: none;
+}

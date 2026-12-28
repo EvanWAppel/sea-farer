@@ -1,8 +1,10 @@
+import { useKeys } from "./keys";
+
 interface Props {
   name: string;
   /** What it would do or cost. When it can't be done, why not. */
   says?: string;
-  /** The key that does the same. */
+  /** The key that does the same, by its usual name. */
   hotkey?: string;
   can?: boolean;
   primary?: boolean;
@@ -19,12 +21,13 @@ interface Props {
 export function Choice(props: Props) {
   const { name, says, hotkey, can = true, primary = false, first = false } = props;
   const { pressed, onChoose } = props;
+  const { shown, aria } = useKeys();
   return (
     <button
       type="button"
       class={`choice${primary ? " primary" : ""}`}
       aria-disabled={!can}
-      aria-keyshortcuts={hotkey}
+      aria-keyshortcuts={hotkey && aria(hotkey)}
       aria-pressed={pressed}
       data-first={first || undefined}
       onClick={() => {
@@ -33,7 +36,7 @@ export function Choice(props: Props) {
     >
       <span>
         {name}
-        {hotkey && <kbd>{hotkey}</kbd>}
+        {hotkey && <kbd>{shown(hotkey)}</kbd>}
       </span>
       {says && <small>{says}</small>}
     </button>

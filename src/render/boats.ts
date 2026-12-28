@@ -8,7 +8,18 @@ import type { Ship } from "../sim/sailing";
 import type { Boat } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawPennant as drawOurs } from "./holdings";
-import { CLOTH, DECK, FOAM, INK, PAPER, RED, RED_CLOTH, SERIF } from "./ink";
+import {
+  CLOTH,
+  DECK,
+  FOAM,
+  forShow,
+  INK,
+  lettering,
+  PAPER,
+  RED,
+  RED_CLOTH,
+  look as wanted,
+} from "./ink";
 import { boomEnd, HULL_ART, HULL_LENGTH, STAFF, sailPath, trimOf } from "./rigging";
 import { drawStandards, type Marked } from "./signs";
 
@@ -25,17 +36,17 @@ interface Look {
   pennant: boolean;
 }
 
-const PLAYER: Look = { hull: RED, sail: CLOTH, pennant: false };
-const HONEST: Look = { hull: INK, sail: CLOTH, pennant: false };
-const PIRATE: Look = { hull: RED, sail: RED_CLOTH, pennant: true };
-const OTHERS: Record<Boat["kind"], Look> = {
-  trader: HONEST,
-  pirate: PIRATE,
-  raider: PIRATE,
-  militia: HONEST,
-  patrol: HONEST,
+const player = (): Look => ({ hull: RED, sail: CLOTH, pennant: false });
+const honest = (): Look => ({ hull: INK, sail: CLOTH, pennant: false });
+const pirate = (): Look => ({ hull: RED, sail: RED_CLOTH, pennant: true });
+const OTHERS: Record<Boat["kind"], () => Look> = {
+  trader: honest,
+  pirate: pirate,
+  raider: pirate,
+  militia: honest,
+  patrol: honest,
   // Never seen on the chart.
-  warden: HONEST,
+  warden: honest,
 };
 
 const scaleOf = (ship: Ship, zoom: number, least: number) =>
@@ -48,8 +59,8 @@ export function drawShip(
   game: Game,
   zoom: number,
 ): void {
-  const time = secondsOf(game);
-  drawBoat(ctx, ship, game, PLAYER, {
+  const time = forShow(secondsOf(game));
+  drawBoat(ctx, ship, game, player(), {
     size: scaleOf(ship, zoom, SMALLEST.player),
     noSail: handlingOf(game).noSail,
     time,
@@ -69,8 +80,8 @@ export function drawBoats(
     if (!inView(camera, ship, HULL_LENGTH * size)) continue;
     drawTrail(ctx, ship, size);
     // Each keeps its own time, or every slack sail on the sea would flap in step.
-    const time = secondsOf(game) + id;
-    drawBoat(ctx, ship, game, OTHERS[kind], {
+    const time = forShow(secondsOf(game) + id);
+    drawBoat(ctx, ship, game, OTHERS[kind](), {
       size,
       noSail: handlingFor(ship, night).noSail,
       time,
@@ -112,12 +123,15 @@ export function drawBoatNames(
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
-  ctx.font = `italic 13px ${SERIF}`;
+  ctx.font = lettering(13);
   for (const { ship, name: called, kind, captain } of boats) {
     if (!inView(camera, ship, 120)) continue;
     const name = captains.find((c) => c.id === captain)?.name ?? called;
     const at = toScreen(camera, ship);
-    const y = at.y + HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.other) * camera.zoom + 8;
+    const y =
+      at.y +
+      HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.other) * camera.zoom +
+      8 * wanted.text;
     ctx.globalAlpha = 0.8;
     ctx.lineWidth = 3.5;
     ctx.strokeText(name, at.x, y);

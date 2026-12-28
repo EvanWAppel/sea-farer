@@ -8,9 +8,12 @@ import { EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { FLEET_WORDS, YARD } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
 import { ATTACK } from "../../content/power-words";
+import { DETAILS } from "../../content/text";
 import type { Game } from "../../sim/game";
+import { Key } from "../keys";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
+import { useScrolls } from "../scrolls";
 import { Stability } from "./Stability";
 
 interface Props {
@@ -25,6 +28,7 @@ export function Empire({ game, onShow, onClose }: Props) {
   const [{ islands, regions, control, bill }] = useState(() => empireReport(game));
   const [picked, pick] = useState(0);
   const at = islands[picked];
+  const first = useScrolls<HTMLUListElement>();
   const { length } = islands;
   return (
     <Modal label={EMPIRE.title} class="empire" onClose={onClose}>
@@ -35,7 +39,7 @@ export function Empire({ game, onShow, onClose }: Props) {
           {game.laidUp.length > 0 && ` ${FLEET_WORDS.count(game.laidUp.length)}`}
         </p>
         <button type="button" class="primary" data-first={!at || undefined} onClick={onClose}>
-          {EMPIRE.close} (T)
+          {EMPIRE.close} <Key of="T" />
         </button>
       </header>
       {at ? (
@@ -55,14 +59,20 @@ export function Empire({ game, onShow, onClose }: Props) {
           onPick={pick}
         />
       ) : (
-        <ul class="first">
+        <ul class="first" aria-label={EMPIRE.title} ref={first}>
           {EMPIRE.first.map((way) => (
             <li key={way}>{way}</li>
           ))}
         </ul>
       )}
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it */}
-      <div class="more" tabIndex={0}>
+      {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
+      <div
+        class="more"
+        role="group"
+        aria-label={DETAILS}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
+        tabIndex={0}
+      >
         {at && <Island key={at.island} report={at} onShow={() => onShow([at.island])} />}
         <Fleet game={game} onShow={(island) => onShow([island])} />
         <Regions regions={regions} says={[control, bill]} />

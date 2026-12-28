@@ -13,6 +13,13 @@
   stroke-linejoin: round;
 }
 
+.legend .border {
+  flex: none;
+  width: 2.1rem;
+  height: 0.5rem;
+  fill: none;
+}
+
 .card small.owner {
   display: block;
   font-weight: 400;
@@ -226,7 +233,7 @@
 }
 
 .opinion[data-bad="true"] .filled {
-  background: var(--red);
+  background: var(--stripes);
 }
 
 .opinion i {

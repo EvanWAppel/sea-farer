@@ -21,7 +21,27 @@ export const SEED_WORDS = {
   last: ["Major", "Minor", "Secundus", "Regardless", "Pending", "Again", "Proper", "Adjacent"],
 } as const;
 
+/** What the chart shows, for anybody who can't see it. Courses are as on the compass. */
+export const AROUND = {
+  chart: (all: readonly string[]) => `The chart. ${all.join(". ")}.`,
+  at: (name: string, course: number, lengths: number) =>
+    `${name} at ${course}°, ${lengths === 0 ? "alongside" : `${lengths} ${lengths === 1 ? "length" : "lengths"} off`}`,
+  nothing: "Nothing but sea that anybody has written down",
+};
+/** Whatever is said beside a list, about the one that is picked. */
+export const DETAILS = "About the one picked";
+
 export const HUD = {
+  /** What the compass shows, for anybody who can't see it. */
+  compass: (heading: number, home: number | null, wanted: readonly number[]) =>
+    [
+      `Compass. Heading ${heading}°`,
+      ...(home === null ? [] : [`home ${home}°`]),
+      ...wanted.map((w) => `where somebody aboard is going ${w}°`),
+    ].join(", "),
+  low: "Course, and what the chart means",
+  side: "Your ship, and what is here",
+  here: "What is here",
   day: "Day",
   night: "night",
   knots: "knots",

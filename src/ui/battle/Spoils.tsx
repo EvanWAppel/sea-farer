@@ -11,6 +11,7 @@ import { SENDING } from "../../content/fleet-words";
 import { GOOD_IDS, type Goods } from "../../content/goods";
 import { spoilsRoom } from "../../sim/battle";
 import { type Boat, boatById, type Command, type Game, type Spoils as Way } from "../../sim/state";
+import { Says } from "../keys";
 import { Modal } from "../Modal";
 import { Cargo } from "./Cargo";
 import { Fates } from "./Fates";
@@ -66,7 +67,7 @@ export function Spoils(props: Props) {
         <h2>{title}</h2>
         {fates.length > 0 && said && (
           <p role="status" data-testid="last">
-            {said}
+            <Says text={said} />
           </p>
         )}
         <p>{SPOILS_WORDS.about}</p>

@@ -11,10 +11,12 @@ import type { Session } from "../../app/session";
 import { CAPTAIN_WORDS, COMMAND, MOOD_WORDS } from "../../content/captain-words";
 import { LOYALTY } from "../../content/captains";
 import { EMPIRE } from "../../content/empire-words";
+import { DETAILS } from "../../content/text";
 import { captainById } from "../../sim/captains";
 import type { Command } from "../../sim/game";
 import type { Game } from "../../sim/state";
 import { Choice } from "../Choice";
+import { Key, Says } from "../keys";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
@@ -72,7 +74,7 @@ export function Captains({ session, at, order, onClose }: Props) {
           ref={leave}
           onClick={onClose}
         >
-          {CAPTAIN_WORDS.close} (K)
+          {CAPTAIN_WORDS.close} <Key of="K" />
         </button>
       </header>
       {report ? (
@@ -92,8 +94,11 @@ export function Captains({ session, at, order, onClose }: Props) {
             first
             onPick={pick}
           />
+          {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
           <div
             class="more"
+            role="group"
+            aria-label={DETAILS}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
             tabIndex={0}
             ref={panel}
@@ -102,7 +107,7 @@ export function Captains({ session, at, order, onClose }: Props) {
             onKeyDownCapture={ignoreRepeats}
           >
             <p class="said" role="status" data-testid="said">
-              {session.aside ?? CAPTAIN_WORDS.about}
+              <Says text={session.aside ?? CAPTAIN_WORDS.about} />
             </p>
             <Captain
               key={report.id}
@@ -119,7 +124,7 @@ export function Captains({ session, at, order, onClose }: Props) {
         <div class="how">
           {session.aside && (
             <p class="said" role="status">
-              {session.aside}
+              <Says text={session.aside} />
             </p>
           )}
           <p>{CAPTAIN_WORDS.none}</p>
