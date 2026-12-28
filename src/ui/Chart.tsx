@@ -1,10 +1,14 @@
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { aroundShip } from "../app/around";
 import type { Session } from "../app/session";
 import { viewFor } from "../render/camera";
 import { type ChartArt, drawChart, prepareChart } from "../render/chart";
+import { look, setLook } from "../render/ink";
 
 export const ZOOM = { start: 0.62, min: 0.2, max: 1.6 };
+/** How tall the page's words are when nobody has changed anything, in pixels. */
+const USUAL_TEXT = 16;
 /** Seconds for the chart to open or close. */
 const CHART_SECONDS = 0.45;
 
@@ -48,7 +52,9 @@ export function Chart({ session, view, onFrame }: Props) {
 
       const v = view.current as View;
       const change = ms / 1000 / CHART_SECONDS;
-      v.open = Math.min(1, Math.max(0, v.open + (v.chart ? change : -change)));
+      v.open = look.still
+        ? Number(v.chart)
+        : Math.min(1, Math.max(0, v.open + (v.chart ? change : -change)));
       const dpr = window.devicePixelRatio || 1;
       const { clientWidth: width, clientHeight: height } = el;
       if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
@@ -58,9 +64,13 @@ export function Chart({ session, view, onFrame }: Props) {
       const ship = session.shipNow();
       const eased = v.open * v.open * (3 - 2 * v.open);
       // Until the page is laid out, there is nothing to draw on.
-      if (width > 0 && height > 0)
+      if (width > 0 && height > 0) {
+        const camera = viewFor(ship, v.zoom, eased, width, height);
+        // As large as the page's own words are, by the player's wish here or in the browser.
+        const { fontSize } = getComputedStyle(document.documentElement);
+        setLook({ text: Number.parseFloat(fontSize) / USUAL_TEXT });
         drawChart(ctx, art, {
-          camera: viewFor(ship, v.zoom, eased, width, height),
+          camera,
           ship,
           wake: session.wake,
           boats: session.boatsNow(),
@@ -68,6 +78,7 @@ export function Chart({ session, view, onFrame }: Props) {
           point: session.point,
           dpr,
         });
+      }
       each.current(ms);
     });
     return () => cancelAnimationFrame(id);
@@ -76,6 +87,8 @@ export function Chart({ session, view, onFrame }: Props) {
   return (
     <canvas
       ref={canvas}
+      role="img"
+      aria-label={aroundShip(session.game)}
       onWheel={(e) => zoomBy(view.current as View, Math.exp(-e.deltaY * 0.0015))}
     />
   );

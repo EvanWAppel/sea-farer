@@ -281,6 +281,11 @@ describe("what a choice does", () => {
     expect(game.captains.map((c) => c.loyalty)).toEqual(before.captains.map((c) => c.loyalty + 10));
     expect(came.loyalty).toBe(10);
     expect(get({ loyalty: 10 }, () => {}, poor).came.loyalty).toBe(0);
+    // Nobody leaves over a card, which they would at nothing.
+    expect(TALE_LEAVES.loyalty).toBeGreaterThan(0);
+    expect(get({ loyalty: -500 }).game.captains.map((c) => c.loyalty)).toEqual(
+      before.captains.map(() => TALE_LEAVES.loyalty),
+    );
   });
 
   it("saddles the player with a trade, but not twice, nor with more than anybody could bear", () => {

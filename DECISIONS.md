@@ -248,3 +248,28 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** hand-made places, each on an island of its own, with a few lines and two to four choices, told once. The same cards carry M9's events.
 **Rejected:** landmarks that are only scenery; a script for each.
 **Why:** a card is data, so Evan can edit every word and number of it.
+
+## D-049 · 2026-12-27 · Five saved games, and the first keeps its old name *(drafted, awaiting Evan's confirmation)*
+**Chose:** five places for games. The first is kept under the names the game has always used in the browser, the others under the same names with a number.
+**Rejected:** moving every save to new names, which risks the one game a player has; as many games as you like, since a browser gives a page only a few megabytes.
+**Why:** a game begun in any earlier version is simply place one. Five long games fit.
+
+## D-050 · 2026-12-27 · All sound is made in the browser from code *(drafted, awaiting Evan's confirmation)*
+**Chose:** every sound and note is made as it is heard, from oscillators and noise. The music is composed as it plays, from the ring, the hour and the danger. `docs/SOUND.md` lists every sound.
+**Rejected:** recordings or bought music, which need licenses, downloads and a record of sources; no music.
+**Why:** nothing to license and nothing to fetch. What it costs is that nobody knows yet whether it is any good: it was set by measuring, and needs Evan's ears.
+
+## D-051 · 2026-12-27 · Keys only ever change places *(drafted, awaiting Evan's confirmation)*
+**Chose:** moving a key swaps it with whatever was on the new one. There are two sets, one for the sea and one for fights. Escape, Enter, Space, Tab and the arrows stay put.
+**Rejected:** free choice, where two things can end up on one key and something can be left with none; one set for everything, since the same letters already mean other things in a fight.
+**Why:** no arrangement a player can make leaves the game unplayable.
+
+## D-052 · 2026-12-27 · Lessons come up as they are needed, and never stop the game *(drafted, awaiting Evan's confirmation)*
+**Chose:** 38 short lessons, each on a card beside what it is about, at most one every 30 seconds (10 in a fight, where time stands still) and none during an alarm. It goes when what it is about has gone, and comes back another time. What a player has plainly worked out is never explained. One press turns all of them off, and the help page keeps them.
+**Rejected:** a tutorial to play through first; pages that stop time.
+**Why:** the first ten minutes should be sailing. Help on the title page shows every lesson, so it gives away what is in the middle.
+
+## D-053 · 2026-12-27 · What stands still on the chart is painted once *(drafted, awaiting Evan's confirmation)*
+**Chose:** the sea with its lines, and the land, are each kept as a picture a little larger than the window, which slides along with the ship and is painted again only when the window reaches its side.
+**Rejected:** drawing with WebGL, which is a second way to draw everything; drawing less.
+**Why:** 60 frames a second leaves 16.7 ms for each. Measured on a late game with 20 boats and 13 fleets, without a graphics card, on the machine this was built on: the usual view takes 3 ms, sailing 4.9, zoomed out 6 and the whole chart 9.3. Nobody has tried it on a 2019 laptop, which is what PRD asks for.

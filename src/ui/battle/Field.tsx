@@ -145,7 +145,6 @@ export function Field(props: Props) {
               key={boat ?? "you"}
               class="under"
               data-side={side}
-              data-company={company || undefined}
               d={UNDER}
               style={{ transform: glideTo(at) }}
             />
@@ -216,14 +215,23 @@ function Mark({ at, what }: { at: Hex; what: "turn" | "aimed" }) {
 function Name({ scene, who, over }: { scene: Scene; who: number; over: boolean }) {
   const { at, out, side, name } = scene.fighters[who] as Shown;
   const state = out ?? (isHeld(scene, who) ? "hooked" : null);
-  const [first, second] = over ? [-0.95, -0.66] : [0.75, 1.04];
+  /** Where a line starts, and how many lines of its own size further down it is. */
+  const [first, second] = over
+    ? [
+        { y: -0.66, dy: "-0.9em" },
+        { y: -0.66, dy: "0" },
+      ]
+    : [
+        { y: 0.45, dy: "0.94em" },
+        { y: 0.45, dy: "1.85em" },
+      ];
   return (
     <g class="name" data-name={who} data-out={out} style={{ transform: glideTo(at) }}>
-      <text class="label" data-side={side} y={over && !state ? second : first}>
+      <text class="label" data-side={side} {...(over && !state ? second : first)}>
         {name ?? BATTLE.you}
       </text>
       {state && (
-        <text class="label state" data-side={side} y={second}>
+        <text class="label state" data-side={side} {...second}>
           {TOGETHER.states[state]}
         </text>
       )}
@@ -284,7 +292,7 @@ function ArcNames({ from, weapons }: ArcsProps) {
 
 function Label({ at, side, text }: { at: Hex; side: Side; text: string }) {
   return (
-    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.75">
+    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.45" dy="0.94em">
       {text}
     </text>
   );

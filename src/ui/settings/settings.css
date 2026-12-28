@@ -1,5 +1,12 @@
 .settings {
   width: min(40rem, calc(100% - 2rem));
+  text-align: left;
+}
+
+.settings input:not([type="range"]) {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .settings section {
@@ -7,4 +14,85 @@
   gap: 0.4rem;
   padding-top: 0.6rem;
   border-top: 1px solid rgb(43 58 66 / 30%);
+}
+
+/* On the title page as well, where a label usually goes above what it is for. */
+.modal.settings label:not(.volume) {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+}
+
+.settings fieldset {
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.2rem 1.2rem;
+}
+
+.settings legend {
+  font-weight: 700;
+}
+
+.settings .keys section {
+  border: 0;
+  padding: 0;
+}
+
+.settings .keys ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.35rem;
+}
+
+.settings li button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8rem;
+  text-align: left;
+}
+
+.settings li kbd {
+  flex: none;
+  font-size: 1rem;
+  min-width: 1.6rem;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 1;
+}
+
+/* As wide as it ever gets, or a row would change height under a click on the next. */
+.settings li kbd::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.settings li [data-waiting] {
+  outline: 3px solid var(--red);
+  outline-offset: 1px;
+}
+
+/* In sight wherever on the page the key is, as it says what to do next. */
+.settings .keys .said {
+  position: sticky;
+  top: -1.5rem;
+  box-sizing: content-box;
+  min-height: 1.5em;
+  background: #fffaf0;
+  z-index: 1;
+}
+
+/* It keeps its room, so nothing jumps, and stays on the page, so a screen reader hears it change. */
+.settings .keys .said:empty {
+  background: none;
+  border-color: transparent;
 }

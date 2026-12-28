@@ -6,20 +6,23 @@ import { raidOdds } from "../sim/raids";
 import { landOf } from "../sim/regions";
 import { isHungry } from "../sim/stability";
 import { type Game, type Holding, ticksIn } from "../sim/state";
+import { GAP, type Holder, hatchOf, LINES } from "./borders";
 import { toScreen } from "./camera";
 import { inset } from "./cells";
 import type { Scene } from "./chart";
-import { INK, PAPER, POWER_INK, RED, SERIF } from "./ink";
+import { forShow, INK, lettering, look, PAPER, POWER_INK, RED } from "./ink";
 
-/** How far in from its border a region's line is, how wide, and how wide the softer band is. In pixels. */
-const LINE = 1.7;
+/** How wide the softer band inside a region's border is, in pixels. */
 const BAND = 9;
+/** How much wider everything is with stronger patterns, and how far apart the strokes across are. */
+const STRONG = { wider: 1.7, apart: 15 };
 
-/** What is drawn in one colour, for every region it is wanted in. */
+/** What is drawn for one holder, for every region it is wanted in. */
 interface Tint {
   wash: Path2D;
   band: Path2D;
   line: Path2D;
+  hatch: Path2D;
 }
 
 function trace(path: Path2D, corners: readonly Vec[]): void {
@@ -31,8 +34,8 @@ function trace(path: Path2D, corners: readonly Vec[]): void {
 }
 
 /**
- * Regions somebody controls: washed in their colour, inside a solid line where others have dashes. With
- * two in control of one, their lines run side by side. The player's comes first.
+ * Regions somebody controls: washed in their colour, inside a line of a kind of their own where others
+ * have faint dashes. With two in control of one, their lines run side by side. The player's comes first.
  *
  * All of a colour is drawn at once, and set in from the border rather than clipped to it: a clip for
  * each region took longer than the rest of the chart.
@@ -44,23 +47,43 @@ export function drawRealm(
   theirs: readonly (readonly PowerId[])[],
   px: number,
 ): void {
-  const tints = new Map<string, Tint>();
-  const tintOf = (ink: string): Tint => {
-    const tint = tints.get(ink) ?? { wash: new Path2D(), band: new Path2D(), line: new Path2D() };
-    tints.set(ink, tint);
+  const { strong } = look;
+  const wider = strong ? STRONG.wider : 1;
+  const tints = new Map<Holder, Tint>();
+  const tintOf = (holder: Holder): Tint => {
+    const tint = tints.get(holder) ?? {
+      wash: new Path2D(),
+      band: new Path2D(),
+      line: new Path2D(),
+      hatch: new Path2D(),
+    };
+    tints.set(holder, tint);
     return tint;
   };
   cells.forEach((cell, id) => {
-    const inks = [...(ours[id] ? [RED] : []), ...(theirs[id] ?? []).map((by) => POWER_INK[by])];
-    inks.forEach((ink, i) => {
-      const { wash, band, line } = tintOf(ink);
-      trace(line, inset(cell, LINE * (i + 0.5) * px));
+    const holders: Holder[] = [...(ours[id] ? (["you"] as const) : []), ...(theirs[id] ?? [])];
+    let into = 0;
+    holders.forEach((holder, i) => {
+      const { wash, band, line, hatch } = tintOf(holder);
+      const { wide, lanes, hatch: degrees } = LINES[holder];
+      for (let lane = 0; lane < lanes; lane++) {
+        trace(line, inset(cell, (into + (wide * wider) / 2) * px));
+        into += wide * wider + GAP;
+      }
       if (i > 0) return;
       trace(wash, cell);
       trace(band, inset(cell, (BAND / 2) * px));
+      if (!strong) return;
+      for (const [a, b] of hatchOf(cell, degrees, STRONG.apart * px)) {
+        hatch.moveTo(a.x, a.y);
+        hatch.lineTo(b.x, b.y);
+      }
     });
   });
-  for (const [ink, { wash, band, line }] of tints) {
+  for (const [holder, { wash, band, line, hatch }] of tints) {
+    const { wide, dash, round } = LINES[holder];
+    const ink = holder === "you" ? RED : POWER_INK[holder];
+    ctx.lineCap = "butt";
     ctx.fillStyle = ink;
     ctx.strokeStyle = ink;
     ctx.globalAlpha = 0.09;
@@ -68,10 +91,25 @@ export function drawRealm(
     ctx.globalAlpha = 0.16;
     ctx.lineWidth = BAND * px;
     ctx.stroke(band);
-    ctx.globalAlpha = 0.75;
-    ctx.lineWidth = LINE * px;
+    if (strong) {
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 1.2 * px;
+      ctx.stroke(hatch);
+    }
+    ctx.lineCap = round ? "round" : "butt";
+    ctx.setLineDash(dash.map((n) => n * (round && n < 1 ? 1 : wider) * px));
+    // The sea by the rim is nearly as dark as the inks are, so there is paper under each line.
+    ctx.strokeStyle = PAPER;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = (wide * wider + 1.6) * px;
     ctx.stroke(line);
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = wide * wider * px;
+    ctx.stroke(line);
+    ctx.setLineDash([]);
   }
+  ctx.lineCap = "butt";
   ctx.globalAlpha = 1;
 }
 
@@ -113,7 +151,7 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
       side === "right" ? x - 16 * size : x + (wanted.has(holding.island) ? 39 : 26) * size;
     const level = clearOf(taken, lines, from, y - 13 * size + 4, side);
     lines.forEach((text, i) => {
-      label(ctx, text, from, level + i * LINE_HEIGHT, side);
+      label(ctx, text, from, level + i * lineHeight(), side);
     });
   }
   if (!point) return;
@@ -125,8 +163,8 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
 }
 
 /** How far apart lines of words are, and about how wide a letter is. In pixels. */
-const LINE_HEIGHT = 14;
-const LETTER = 6.5;
+const lineHeight = () => 14 * look.text;
+const letter = () => 6.5 * look.text;
 
 /** Where some words are, by the baselines of the first and the last line. */
 interface Box {
@@ -145,19 +183,19 @@ function clearOf(
   side: "left" | "right",
 ): number {
   // Near enough. Measuring them is slow, and they are drawn every frame.
-  const wide = Math.max(...lines.map((text) => text.length)) * LETTER;
+  const wide = Math.max(...lines.map((text) => text.length)) * letter();
   const left = side === "right" ? x - wide : x;
-  const tall = (lines.length - 1) * LINE_HEIGHT;
+  const tall = (lines.length - 1) * lineHeight();
   let top = y;
   const inWay = () =>
     taken.find(
       (b) =>
         left < b.right &&
         b.left < left + wide &&
-        top < b.bottom + LINE_HEIGHT &&
-        b.top < top + tall + LINE_HEIGHT,
+        top < b.bottom + lineHeight() &&
+        b.top < top + tall + lineHeight(),
     );
-  for (let box = inWay(); box; box = inWay()) top = box.bottom + LINE_HEIGHT;
+  for (let box = inWay(); box; box = inWay()) top = box.bottom + lineHeight();
   taken.push({ left, right: left + wide, top, bottom: top + tall });
   return top;
 }
@@ -237,7 +275,7 @@ function drawRaid(ctx: CanvasRenderingContext2D): void {
 function drawPointer(ctx: CanvasRenderingContext2D, x: number, y: number, left: number): void {
   ctx.strokeStyle = RED;
   for (const lag of [0, 0.5]) {
-    const beat = 1 - ((left * 0.7 + lag) % 1);
+    const beat = 1 - ((forShow(left) * 0.7 + 0.35 + lag) % 1);
     ctx.globalAlpha = 0.25 + beat * 0.75;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -260,7 +298,7 @@ export function label(
   y: number,
   side: "left" | "right" = "left",
 ): void {
-  ctx.font = `italic 700 13px ${SERIF}`;
+  ctx.font = lettering(13, "italic 700");
   ctx.textAlign = side;
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;

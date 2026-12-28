@@ -1,6 +1,7 @@
 import { hubCard } from "../../app/hub";
 import type { Session } from "../../app/session";
 import { SITE } from "../../content/text";
+import { Key } from "../keys";
 
 interface Props {
   session: Session;
@@ -24,7 +25,7 @@ export function HubCard({ session, onOpen }: Props) {
       </div>
       {anchor && (
         <button type="button" class="primary" onClick={() => session.toggleAnchor()}>
-          {SITE.anchor} (E)
+          {SITE.anchor} <Key of="E" />
         </button>
       )}
       {go?.bar && (
@@ -39,7 +40,7 @@ export function HubCard({ session, onOpen }: Props) {
           disabled={go.bar !== null}
           onClick={() => onOpen(go.opens)}
         >
-          {go.says} (U)
+          {go.says} <Key of="U" />
         </button>
       )}
     </section>

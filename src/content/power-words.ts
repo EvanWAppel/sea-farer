@@ -411,4 +411,6 @@ export const LEGEND = {
   you: "You",
   region: "A line round a region: whoever controls it",
   fleet: "A fleet, and where it is bound",
+  drawn: "Drawn in by hand: somewhere worth stopping at",
+  hearsay: "“In quotes”: what is said of one nobody has found yet",
 } as const;

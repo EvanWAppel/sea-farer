@@ -4,17 +4,22 @@ import { isCompany } from "../app/company";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
+import { standsFor } from "../app/keys";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
+import { settings } from "../app/settings";
 import { downloadSave, isFull, type Keeper, onMoved } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
+import type { SeaKey } from "../content/settings-words";
 import { NOTICE, REFUSED } from "../content/text";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
+import { Keys } from "./keys";
+import { isScrolling } from "./scrolls";
 import { useSettle } from "./settle";
 import { Tale } from "./Tale";
 import "./captains/captains.css";
@@ -28,6 +33,8 @@ import { Below } from "./hub/Below";
 import { Epilogue } from "./hub/Epilogue";
 import { Opening } from "./hub/Opening";
 import { Question } from "./hub/Question";
+import { Help } from "./lessons/Help";
+import { useLessons } from "./lessons/useLessons";
 import "./hub/hub.css";
 import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
@@ -35,11 +42,13 @@ import { Port } from "./port/Port";
 import { Powers } from "./powers/Powers";
 import "./powers/powers.css";
 import { Settings } from "./settings/Settings";
+import { useSound } from "./useSound";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
 type Screen =
   | "menu"
   | "settings"
+  | "help"
   | "port"
   | "claim"
   | "empire"
@@ -53,6 +62,7 @@ type Screen =
 const CLOSES = {
   menu: null,
   settings: null,
+  help: null,
   port: "KeyF",
   claim: "KeyC",
   empire: "KeyT",
@@ -65,8 +75,17 @@ const CLOSES = {
 const HUD_MS = 100;
 const AUTOSAVE_MS = 10_000;
 
+/**
+ * Steering is held rather than pressed, the fourth choice is only ever on a card, and lessons and the
+ * sound see to their own.
+ */
+type NotPressed = "KeyA" | "KeyD" | "Digit4" | "KeyL" | "KeyJ";
+type AtSea = Exclude<SeaKey, NotPressed> | "ArrowUp" | "ArrowDown" | "Space";
+
+/** A key, by where it is to begin with, wherever the player has put it. */
+export type Pressed = Pick<KeyboardEvent, "code" | "repeat">;
 /** Whatever is open, given a key: true if it was for that. */
-export type KeyTaker = (e: KeyboardEvent) => boolean;
+export type KeyTaker = (e: Pressed) => boolean;
 
 /** What to say when another tab has done something with the place this game is kept in. */
 const MOVED = {
@@ -83,6 +102,7 @@ interface Props {
 
 export function Sea({ game, keeper, onLeave }: Props) {
   const session = useMemo(() => new Session(game), [game]);
+  const sound = useSound(session);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
   const [screen, setScreen] = useState<Screen>(null);
   /** Whom the captains' screen was opened for, if anybody. */
@@ -173,6 +193,18 @@ export function Sea({ game, keeper, onLeave }: Props) {
     [session, keeper],
   );
 
+  const { meeting } = game;
+  const { card, page } = session;
+  const open =
+    screen !== null ||
+    meeting !== null ||
+    card !== null ||
+    page !== null ||
+    game.battle?.stage === "spoils";
+  const lessons = useLessons(session, view.current.chart, open);
+  const teaching = useRef(lessons);
+  teaching.current = lessons;
+
   const since = useRef({ hud: 0, save: 0 });
   const onFrame = (ms: number) => {
     const s = since.current;
@@ -191,17 +223,19 @@ export function Sea({ game, keeper, onLeave }: Props) {
 
   // Keys, and saving when the page goes away. Ready before the first paint, so no key is missed.
   useLayoutEffect(() => {
-    const held = new Set<string>();
+    /** Keys being held down to steer, each with the one it stands for. */
+    const held = new Map<string, string>();
     const steer = () => {
-      const left = held.has("KeyA") || held.has("ArrowLeft");
-      const right = held.has("KeyD") || held.has("ArrowRight");
+      const ways = new Set(held.values());
+      const left = ways.has("KeyA") || ways.has("ArrowLeft");
+      const right = ways.has("KeyD") || ways.has("ArrowRight");
       session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
     };
     const answer = (yes: boolean) => {
       if (!settling.isSettling() && session.waiting === seen.current) session.answer(yes);
       refresh(undefined);
     };
-    const press: Record<string, () => void> = {
+    const press: Record<AtSea, () => void> = {
       KeyW: () => session.trimSail(1),
       ArrowUp: () => session.trimSail(1),
       KeyS: () => session.trimSail(-1),
@@ -256,39 +290,48 @@ export function Sea({ game, keeper, onLeave }: Props) {
     };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
+    /** The one place where a key that was pressed becomes the one it stands for. */
+    const meant = ({ code, repeat }: KeyboardEvent): Pressed => {
+      const { keys } = settings();
+      return { code: standsFor(keys[session.scene ? "fight" : "sea"], code), repeat };
+    };
+
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (screen === null && ownKeys.current?.(e)) {
+      const { code } = meant(e);
+      if (teaching.current.take(meant(e)) || (screen === null && ownKeys.current?.(meant(e)))) {
         e.preventDefault();
         return;
       }
-      if (e.code === "Escape") {
+      if (code === "Escape") {
         e.preventDefault(); // or the browser closes the dialog as well
         if (e.repeat) return;
         const { meeting } = session.game;
         if (meeting) {
           // Leaving is refusing when they want paying, and that shouldn't be done by reflex.
           if (meeting.toll === null) order({ type: "part" });
-        } else if (screen === "settings") show("menu");
+        } else if (screen === "settings" || screen === "help") show("menu");
         else if (screen !== null) show(null);
         else show("menu");
         return;
       }
-      if (screen && CLOSES[screen] === e.code && !e.repeat) show(null);
+      if (screen && CLOSES[screen] === code && !e.repeat) show(null);
       // Whoever has just been hired there wants telling what for.
-      if (screen === "port" && e.code === "KeyK" && !e.repeat && knowsCaptains(session.game))
+      if (screen === "port" && code === "KeyK" && !e.repeat && knowsCaptains(session.game))
         showCaptain(null);
       const { card, page, scene } = session;
       if (screen !== null || session.game.meeting || card || page || scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
-      if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
-      if (steering.test(e.code)) {
+      // The arrows belong to whatever is too tall for its place, if the keyboard is on that.
+      if (/^Arrow(Up|Down)$/.test(code) && isScrolling()) return;
+      if (code === "Space" && document.activeElement?.matches("button, summary")) return;
+      if (steering.test(code)) {
         if (!e.repeat) {
-          held.add(e.code);
+          held.set(e.code, code);
           steer();
         }
-      } else if (press[e.code]) {
-        if (!e.repeat) press[e.code]?.();
+      } else if (code in press) {
+        if (!e.repeat) press[code as keyof typeof press]();
       } else return;
       e.preventDefault();
     };
@@ -319,14 +362,6 @@ export function Sea({ game, keeper, onLeave }: Props) {
     // Done again when a card comes up, so that whatever is held down is let go of.
   }, [session, screen, session.card !== null]);
 
-  const { meeting } = game;
-  const { card, page } = session;
-  const open =
-    screen !== null ||
-    meeting !== null ||
-    card !== null ||
-    page !== null ||
-    game.battle?.stage === "spoils";
   return (
     <div
       class="sea"
@@ -339,16 +374,19 @@ export function Sea({ game, keeper, onLeave }: Props) {
       }}
     >
       {session.scene ? (
-        <Battle
-          session={session}
-          scene={session.scene}
-          keys={ownKeys}
-          covered={screen !== null}
-          problem={problem}
-          order={order}
-          refresh={() => refresh(undefined)}
-          onMenu={() => show("menu")}
-        />
+        <Keys.Provider value="fight">
+          <Battle
+            session={session}
+            scene={session.scene}
+            keys={ownKeys}
+            covered={screen !== null}
+            problem={problem}
+            order={order}
+            refresh={() => refresh(undefined)}
+            onMenu={() => show("menu")}
+            lesson={lessons.card}
+          />
+        </Keys.Provider>
       ) : (
         <>
           <Chart session={session} view={view} onFrame={onFrame} />
@@ -366,6 +404,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
             onHub={show}
             onShow={pointOut}
             onOrder={order}
+            lesson={lessons.card}
             onSpeed={(speed) => session.setSpeed(speed)}
             refresh={() => refresh(undefined)}
           />
@@ -432,7 +471,13 @@ export function Sea({ game, keeper, onLeave }: Props) {
           )}
         </>
       )}
-      {screen === "settings" && <Settings onClose={() => show("menu")} />}
+      {sound}
+      {screen === "settings" && (
+        <Keys.Provider value={fighting ? "fight" : "sea"}>
+          <Settings onClose={() => show("menu")} />
+        </Keys.Provider>
+      )}
+      {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu
           name={game.seed}
@@ -443,6 +488,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
           machine={session.scene?.works !== undefined}
           onClose={() => show(null)}
           onSettings={() => show("settings")}
+          onHelp={() => show("help")}
           onExport={() => downloadSave(game)}
           onLeave={() => {
             if (problem || save()) onLeave();

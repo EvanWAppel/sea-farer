@@ -9,7 +9,7 @@ import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
-import { passEvents, rest } from "./events";
+import { heed, passEvents, rest } from "./events";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
 import { anchorOf, handlingOf } from "./handling";
@@ -310,9 +310,10 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
   events.push(...passBoats(game));
+  heed(game, events);
   if (!isHeld(game) && game.tick % SLOW_TICKS === 0) {
     events.push(...passTales(game));
-    if (!isHeld(game)) events.push(...passEvents(game, SLOW_TICKS / ticksIn(1), events));
+    if (!isHeld(game)) events.push(...passEvents(game, SLOW_TICKS / ticksIn(1)));
   }
   return events;
 }

@@ -7,12 +7,13 @@ import { boomEnd, HULL_ART, hexSize, STAFF, sailPath, trimOf } from "../../rende
 import { wrap } from "../../sim/geometry";
 import { type Facing, type Hex, hexPoint } from "../../sim/hex";
 
-const LOOKS = {
+/** Asked for each time, as the colours can change. */
+const looks = () => ({
   player: { hull: RED, sail: CLOTH },
   trader: { hull: INK, sail: CLOTH },
   pirate: { hull: RED, sail: RED_CLOTH },
   warden: { hull: INK, sail: CLOTH },
-} as const;
+});
 
 interface Props {
   ship: Shown;
@@ -33,7 +34,7 @@ export function Vessel({ ship, at, facing, windTo, ghost = false }: Props) {
   const { path, deck, lines, masts } = HULL_ART[ship.kind];
   const trim = trimOf(angleOf(facing), angleOf(windTo), NO_SAIL, 0);
   const sail = ship.out === "struck" ? 0 : 2;
-  const { hull, sail: cloth } = LOOKS[ship.look];
+  const { hull, sail: cloth } = looks()[ship.look];
   return (
     <g
       class={ghost ? "vessel ghost" : "vessel"}

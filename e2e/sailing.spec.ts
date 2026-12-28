@@ -74,6 +74,34 @@ test("pictures of the title, harbour, open sea and whole chart", async ({ page }
   await page.screenshot({ path: "shots/chart.png" });
 });
 
+test("the rudder is let go of when the window is left with a key held down", async ({ page }) => {
+  await setSail(page);
+  const heading = () => read(page, "heading");
+  await page.keyboard.press("KeyW");
+  await page.keyboard.press("KeyW");
+  await expect(page.getByTestId("speed")).not.toHaveText("0.0");
+  const straight = await heading();
+  await page.keyboard.down("KeyD");
+  await expect.poll(heading).not.toBe(straight);
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  // It takes a moment to come back to the middle.
+  await page.waitForTimeout(700);
+  const left = await heading();
+  await page.waitForTimeout(700);
+  expect(await heading()).toBe(left);
+});
+
+test("the game is saved when the page is hidden", async ({ page }) => {
+  await setSail(page);
+  const before = await savedTick(page);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(await savedTick(page)).toBeGreaterThan(before ?? 0);
+});
+
 test("pausing stops the world", async ({ page }) => {
   await setSail(page);
   await page.keyboard.press("KeyW");

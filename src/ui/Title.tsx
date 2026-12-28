@@ -13,12 +13,14 @@ import {
   openPlace,
   type Place,
 } from "../app/storage";
+import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { SEED_WORDS, TITLE } from "../content/text";
 import { PLACES, SEED_LENGTH } from "../content/tuning";
 import { type Game, newGame } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
+import { Help } from "./lessons/Help";
 import { Settings } from "./settings/Settings";
 import { ignoreRepeats, useSettle } from "./settle";
 import { Kept } from "./title/Kept";
@@ -44,9 +46,8 @@ function lookRound() {
   }
 }
 
-/** Whether that is still the same game, however much further it has got. */
-const isSame = (a: Found, b: Found) =>
-  a.is === "game" && b.is === "game" ? a.about.seed === b.about.seed : a.is === b.is;
+/** Whether nothing has been saved there since. One that has got further is more than was asked about. */
+const isSame = (a: Found, b: Found) => JSON.stringify(a) === JSON.stringify(b);
 
 interface Props {
   /** The place of the game that was just left, if one was. */
@@ -64,6 +65,7 @@ export function Title({ left, onPlay }: Props) {
   const [setting, set] = useState(false);
   const settling = useSettle();
   const page = useRef<HTMLElement>(null);
+  const [helping, help] = useState(false);
 
   const look = () => setAll(lookRound());
   const blocked = all === null;
@@ -240,8 +242,12 @@ export function Title({ left, onPlay }: Props) {
           <button type="button" onClick={() => set(true)}>
             {SETTINGS.title}
           </button>
+          <button type="button" onClick={() => help(true)}>
+            {HELP.title}
+          </button>
         </div>
       </div>
+      {helping && <Help taught={null} onClose={() => help(false)} />}
       {setting && <Settings onClose={() => set(false)} />}
     </main>
   );

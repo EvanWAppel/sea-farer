@@ -168,9 +168,3 @@
     opacity: 0.55;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .question .machine .light {
-    animation: none;
-  }
-}

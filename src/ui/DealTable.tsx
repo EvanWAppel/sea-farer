@@ -46,6 +46,7 @@ export function DealTable({ rows, words, onDeal }: Props) {
           <tr key={row.good}>
             <th scope="row">
               {GOODS[row.good].name}
+              {(row.mark || row.news) && " "}
               {row.mark && <em class={row.mark}>{words[row.mark]}</em>}
               {row.news && <em class={row.news === "up" ? "dear" : "cheap"}>{MARKET[row.news]}</em>}
             </th>

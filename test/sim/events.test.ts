@@ -7,10 +7,11 @@ import {
   type Happening,
   type When,
 } from "../../src/content/events";
+import { HULLS } from "../../src/content/hulls";
 import { HULL } from "../../src/content/tuning";
-import { canHappen, isInTrouble, passEvents, placesNow, rest } from "../../src/sim/events";
+import { canHappen, heed, isInTrouble, passEvents, placesNow, rest } from "../../src/sim/events";
 import { type Game, newGame, obey, step } from "../../src/sim/game";
-import { type GameEvent, ticksIn } from "../../src/sim/state";
+import { type Demand, type GameEvent, ticksIn } from "../../src/sim/state";
 import { atSea, bringAbout, goTo } from "../helpers/events";
 import { ofType, runOn } from "../helpers/game";
 import { hold } from "../helpers/holdings";
@@ -24,8 +25,7 @@ function due(): Game {
   game.quiet = game.tick + ticksIn(20);
   return game;
 }
-const happens = (game: Game, news: GameEvent[] = []) =>
-  ofType(passEvents(game, 1, news), "tale").map((e) => e.id);
+const happens = (game: Game) => ofType(passEvents(game, 1), "tale").map((e) => e.id);
 const could = (game: Game, id: EventId) => canHappen(game, id, placesNow(game));
 const ofEvent = (id: EventId): Happening => EVENTS[id];
 
@@ -70,7 +70,7 @@ describe("when things happen", () => {
       let n = 0;
       for (let i = 0; i < 400; i++) {
         Object.assign(game, { tale: null, nextEvent: game.tick, told: {} });
-        n += passEvents(game, 1 / 480, []).length;
+        n += passEvents(game, 1 / 480).length;
       }
       return n / 400;
     };
@@ -91,15 +91,50 @@ describe("when things happen", () => {
     expect(game.nextEvent).toBe(game.tick + ticksIn(3));
   });
 
-  it("isn't while the player is held, nor straight after news that needs seeing to", () => {
+  it("isn't while the player is held", () => {
     const game = due();
     game.meeting = { boat: 1, by: "you", toll: null, talked: false, demanded: false };
     expect(ofType(runOn(game, 600), "tale")).toEqual([]);
     game.meeting = null;
-    expect(happens(game, [{ type: "hungry" }])).toEqual([]);
-    expect(game.nextEvent).toBeGreaterThan(game.tick);
-    game.nextEvent = game.tick;
-    expect(happens(game, [{ type: "entered-region", region: 3 }])).toHaveLength(1);
+    expect(happens(game)).toHaveLength(1);
+  });
+
+  it("isn't straight after news that needs seeing to", () => {
+    const island = 3;
+    const pressing: GameEvent[] = [
+      { type: "aground", island, damage: 2 },
+      { type: "holed" },
+      { type: "hungry" },
+      { type: "raid-coming", island, days: 1, strength: 4 },
+      { type: "holding-lost", island, why: null },
+      { type: "envoy", power: "bureau", wants: { what: "truce" } as Demand },
+      { type: "captain-offer", id: 1, by: "bureau", coin: 9 },
+      { type: "hub-open", alarmed: [] },
+      { type: "terms", power: "bureau", kind: "war", by: "them" },
+    ];
+    for (const news of pressing) {
+      const game = due();
+      heed(game, [{ type: "entered-region", region: 3 }, news]);
+      expect([news.type, game.nextEvent]).toEqual([news.type, game.tick + ticksIn(HAPPENS.rests)]);
+    }
+    const game = due();
+    heed(game, [{ type: "entered-region", region: 3 }]);
+    expect(happens(game)).toHaveLength(1);
+  });
+
+  it("isn't straight after running aground, whichever tick that is on", () => {
+    for (let early = 0; early < 30; early += 7) {
+      const game = due();
+      const island = game.world.islands.find((i) => i.region === game.region);
+      if (!island) throw new Error("no land");
+      const { x, y } = island;
+      Object.assign(game.ship, { x: x - island.reach, y, heading: 0, speed: 100, sail: 2 });
+      game.tick += early;
+      let hit: GameEvent[] = [];
+      for (let t = 0; t < 900 && hit.length === 0; t++) hit = ofType(step(game, []), "aground");
+      expect(hit).toHaveLength(1);
+      expect(game.nextEvent).toBe(game.tick + ticksIn(HAPPENS.rests));
+    }
   });
 
   it("gives way to a landmark", () => {
@@ -160,6 +195,32 @@ describe("a ship in trouble is left alone", () => {
     ],
   ];
 
+  /** In open water but for an island this many units ahead. */
+  const landAhead = (g: Game, far: number) => {
+    const [island, ...more] = g.world.islands;
+    if (!island) throw new Error("no land");
+    for (const i of more) i.x += 1e6;
+    Object.assign(island, { x: g.ship.x + island.reach + far, y: g.ship.y });
+    Object.assign(g.ship, { heading: 0 });
+  };
+  troubles.push(
+    [
+      "getting under way towards land",
+      (g) => {
+        landAhead(g, HULLS.skiff.speed * 3);
+        g.ship.sail = 2;
+      },
+    ],
+    [
+      "still moving towards it with the sails down",
+      (g) => {
+        landAhead(g, 200);
+        g.ship.speed = 80;
+      },
+    ],
+    ["aground, whichever way it points", (g) => (g.ship.aground = 0)],
+  );
+
   it.each(troubles)("%s", (_, trouble) => {
     const game = due();
     expect(isInTrouble(game)).toBe(false);
@@ -186,6 +247,27 @@ describe("where the ship is", () => {
       expect(placesNow(goTo(due(), place))).toEqual([place]);
   });
 
+  it("is only near a ship if that is a trader, going about its business, and close", () => {
+    const beside = (some: object, off = 0) => {
+      const game = goTo(due(), "ship");
+      const [boat] = game.boats;
+      if (!boat) throw new Error("no boat");
+      Object.assign(boat, some).ship.x += off;
+      return placesNow(game).includes("ship");
+    };
+    expect(beside({}, HAPPENS.near - 501)).toBe(true);
+    expect(beside({}, HAPPENS.near - 499)).toBe(false);
+    expect(beside({ kind: "pirate" })).toBe(false);
+    for (const mood of ["fleeing", "chasing"]) expect(beside({ mood })).toBe(false);
+  });
+
+  it("is nowhere much at an island in the hub, that nobody can have", () => {
+    const game = goTo(due(), "empty");
+    const region = game.world.regions[game.region];
+    if (region) region.ring = "hub";
+    expect(placesNow(game)).toEqual([]);
+  });
+
   it("is nowhere much at an island of somebody else's, or a port that is shut", () => {
     const empty = goTo(due(), "empty");
     const near = empty.world.islands.find(
@@ -209,6 +291,7 @@ describe("where the ship is", () => {
 const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
   day: (g) => (g.tick = 0),
   hands: (g) => (g.ship.hands = 1),
+  spare: (g) => (g.ship.hands = 1),
   captains: (g) => (g.captains = []),
   islands: (g) => g.holdings.splice(1),
   coin: (g) => (g.coin = 0),
@@ -309,6 +392,52 @@ describe("which things happen", () => {
       if (told?.other) return;
     }
     throw new Error("it never went the other way");
+  });
+
+  it("never costs a hand unless there is one to lose", () => {
+    for (const id of EVENT_IDS) {
+      const { choices, when } = ofEvent(id);
+      const costs = choices.some((c) => (c.gives?.hands ?? 0) < 0 || (c.or?.gives?.hands ?? 0) < 0);
+      if (costs) expect([id, when?.spare?.least]).toEqual([id, 1]);
+    }
+    const game = bringAbout("below");
+    const usual = { trait: "hums", owed: 0 } as const;
+    game.people = [
+      { name: "Ada Pell", role: "cook", ...usual },
+      { name: "Bo Dunn", role: "gunner", ...usual },
+    ];
+    game.ship.hands = 2;
+    expect(could(game, "below")).toBe(false);
+    game.ship.hands = 3;
+    expect(could(game, "below")).toBe(true);
+  });
+
+  it("needs the hub to have been settled the one way, for some", () => {
+    const ends = EVENT_IDS.filter((id) => (ofEvent(id).when?.hub ?? "settled") !== "settled");
+    expect(ends.length).toBeGreaterThan(2);
+    for (const id of ends) {
+      const game = bringAbout(id);
+      game.hub.answer = ofEvent(id).when?.hub === "keep" ? "slow" : "keep";
+      expect([id, could(game, id)]).toEqual([id, false]);
+    }
+  });
+
+  it("is as much likelier as its weight", () => {
+    // Everything else has been told already.
+    const only = (ids: EventId[]) => {
+      const game = bringAbout("biscuit");
+      const rest = EVENT_IDS.filter((id) => !ids.includes(id));
+      const told = Object.fromEntries(rest.map((id) => [id, { at: game.tick }]));
+      return Array.from({ length: 600 }, () => {
+        Object.assign(game, { tale: null, nextEvent: game.tick, told: structuredClone(told) });
+        return happens(game)[0];
+      });
+    };
+    expect([ofEvent("biscuit").weight, ofEvent("bottle").weight]).toEqual([3, undefined]);
+    const came = only(["biscuit", "bottle"]);
+    const share = came.filter((id) => id === "biscuit").length / came.length;
+    expect(share).toBeGreaterThan(0.68);
+    expect(share).toBeLessThan(0.82);
   });
 
   it("is likelier to be something that follows", () => {

@@ -51,7 +51,7 @@ describe("the current, once it has been told to slow down", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
   afterAll(() => vi.unstubAllGlobals());
 
-  /** How far out the first bit of sea to go over the edge has got. */
+  /** How far out the bit of sea has got that goes over the edge furthest round from the ship. */
   const over = (slack: number, tick: number) => {
     const game = hubGame();
     game.tick = tick;
@@ -59,8 +59,13 @@ describe("the current, once it has been told to slow down", () => {
     game.world.slack = slack;
     const log = drawing(game, 0);
     const from = log.slice(log.indexOf("strokeStyle=#8cc4c0"));
-    const [x, y] = from.find((l) => l.startsWith("moveTo("))?.match(/-?[\d.]+/g) ?? [];
-    return Math.hypot(Number(x), Number(y));
+    const starts = from
+      .filter((l) => l.startsWith("stroke(moveTo"))
+      .flatMap((l) => [...l.matchAll(/moveTo\((-?[\d.]+),(-?[\d.]+)\)/g)])
+      .map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+    const [first] = starts.sort((a, b) => Math.atan2(b.y, b.x) - Math.atan2(a.y, a.x));
+    if (!first) throw new Error("nothing goes over the edge");
+    return Math.hypot(first.x, first.y);
   };
 
   type Stroke = { x: number; y: number; long: number };

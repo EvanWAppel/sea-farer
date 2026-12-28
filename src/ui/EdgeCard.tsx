@@ -2,6 +2,7 @@ import { edgeHere } from "../app/edge";
 import type { Session } from "../app/session";
 import { SITE } from "../content/text";
 import type { Command } from "../sim/game";
+import { Key } from "./keys";
 import "./edge.css";
 
 interface Props {
@@ -21,7 +22,7 @@ export function EdgeCard({ session, order }: Props) {
       <strong data-testid="edge-now">{now}</strong>
       {anchor ? (
         <button type="button" class="primary" onClick={() => session.toggleAnchor()}>
-          {SITE.anchor} (E)
+          {SITE.anchor} <Key of="E" />
         </button>
       ) : (
         give && (
@@ -33,7 +34,7 @@ export function EdgeCard({ session, order }: Props) {
               disabled={give.bar !== null}
               onClick={() => order(give.order)}
             >
-              {give.says} (B)
+              {give.says} <Key of="B" />
             </button>
           </>
         )

@@ -113,7 +113,8 @@
 .field {
   width: 100%;
   height: 100%;
-  font-size: 0.32px;
+  /* There isn't the room for all of what the page's text grows by. */
+  font-size: calc(0.32px * (1 + 0.6 * (var(--text, 1) - 1)));
 }
 
 .field text {
@@ -212,7 +213,7 @@
 
 .field .arc-name {
   fill: var(--red);
-  font-size: 0.3px;
+  font-size: 0.94em;
   paint-order: stroke;
   stroke: rgb(236 226 198 / 85%);
   stroke-width: 0.08;
@@ -257,7 +258,7 @@
 
 .field .spot text {
   fill: #0e5550;
-  font-size: 0.36px;
+  font-size: 1.12em;
 }
 
 .field .under {
@@ -269,9 +270,21 @@
   transition: transform 0.35s ease-in-out;
 }
 
+/* Theirs is a broken line as well as a red one. */
 .field .under[data-side="them"] {
   fill: var(--red);
   stroke: var(--red);
+  stroke-dasharray: 0.14 0.09;
+}
+
+[data-patterns="strong"] .field .under {
+  stroke-width: 0.11;
+}
+
+[data-patterns="strong"] .field .reach,
+[data-patterns="strong"] .field .sides {
+  stroke-width: 0.08;
+  stroke-opacity: 0.9;
 }
 
 .vessel {
@@ -314,6 +327,8 @@
 
 .shots line[data-hit="true"] {
   stroke: var(--red);
+  stroke-width: 0.06;
+  stroke-dasharray: none;
   opacity: 0.9;
 }
 
@@ -326,7 +341,7 @@
 .field .flash {
   animation: rise 0.25s ease-out;
   fill: var(--red);
-  font-size: 0.42px;
+  font-size: 1.3em;
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--paper);
@@ -571,20 +586,5 @@
 
   .weather.current {
     bottom: 3rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vessel,
-  .field .under,
-  .field .label,
-  .field [data-out="sunk"] {
-    transition: none;
-  }
-
-  .flow,
-  .shots .smoke,
-  .field .flash {
-    animation: none;
   }
 }
