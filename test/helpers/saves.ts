@@ -1,4 +1,5 @@
 import { type Game, newGame } from "../../src/sim/game";
+import { regionOf } from "../../src/sim/regions";
 import {
   type Battle,
   type Boat,
@@ -83,9 +84,73 @@ export function richGame(): Game {
     until: 10_000,
   };
   game.boats = [boat(game, 3, "pirate"), { ...boat(game, 5, "trader"), bound: null }];
+  // One at home and one at work, which may not be the same.
+  (game.holdings[1] as Holding).buildings = ["office"];
+  game.offices = { home: 7000, open: [regionOf(game, port.island)] };
   addPowers(game, port.island);
   addCaptains(game, busy.island);
+  addEdge(game);
   return game;
+}
+
+/** A hub that has been tried once, and one of everything there is at the edge. */
+function addEdge(game: Game): void {
+  const { tick, world } = game;
+  const region = world.regions.length - 1;
+  const { x, y } = world.regions[region] ?? { x: 0, y: 0 };
+  const land = emptyIslands(game).at(-2);
+  if (!land) throw new Error("no empty islands");
+  world.landmarks = [{ id: "stairs", island: land.id, told: false }];
+  world.hazards = [
+    {
+      id: 0,
+      kind: "light",
+      region,
+      x,
+      y,
+      reach: 600,
+      phase: 0.25,
+      known: true,
+      met: true,
+      held: 2.5,
+    },
+    {
+      id: 1,
+      kind: "wave",
+      region,
+      x: x + 900,
+      y,
+      reach: 300,
+      phase: 0,
+      known: false,
+      met: false,
+      held: null,
+    },
+  ];
+  world.relics = [
+    {
+      id: 0,
+      kind: "stiller",
+      region,
+      x,
+      y: y + 700,
+      until: tick + ticksIn(2),
+      known: true,
+      toward: 0,
+    },
+    { id: 1, kind: "ear", region, x, y: y - 700, until: null, known: false, toward: 0 },
+  ];
+  const site = world.sites.length;
+  const ore = siteOf(game, "ore");
+  world.sites.push({ ...ore, id: site, region, island: null, x, y, stock: 90, max: 90 });
+  const until = tick + ticksIn(0.4);
+  const wild = { next: tick, had: 0, site: null };
+  game.beasts = [
+    { id: 1, kind: "hush", x: 900, y: 900, heading: 1.5, until, known: true, ...wild },
+    { id: 2, kind: "visitor", x, y, heading: 0, until, known: false, ...wild, site },
+  ];
+  game.nextBeast = 3;
+  game.hub = { ...game.hub, stage: "open", ready: tick + ticksIn(4), cleared: true, tries: 1 };
 }
 
 /** One captain on the way with supplies, unhappy and with an offer, and one with nothing to do. */

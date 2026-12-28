@@ -12,7 +12,7 @@ export interface Shown extends Fighter {
   name: string | null;
   /** Who commands it for the player, if somebody does. */
   captain: string | null;
-  look: "player" | "trader" | "pirate";
+  look: "player" | "trader" | "pirate" | "warden";
   kind: HullId;
   hull: number;
   rig: number;
@@ -42,6 +42,7 @@ const LOOKS: Record<BoatKind, Shown["look"]> = {
   raider: "pirate",
   militia: "trader",
   patrol: "trader",
+  warden: "warden",
 };
 
 /** The fight as it stands. */
@@ -50,14 +51,19 @@ export function sceneOf(game: Game, log?: SceneNote[]): Scene {
   if (!battle) throw new Error("there is no fight to show");
   const ships = battle.fighters.map((f) => entrantOf(game, f));
   const fighters = shown(battle.fighters, ships, captainsIn(game));
-  return { ...battle, fighters, log: log ?? [...battle.log] };
+  return { ...battle, ...ownWorks(battle), fighters, log: log ?? [...battle.log] };
 }
+
+/** The machine as it is shown is behind the real one, like everything else, so it needs its own. */
+const ownWorks = ({ works }: Battle): Pick<Battle, "works"> =>
+  works ? { works: { ...works } } : {};
 
 /** The fight as it was before anyone moved. The captains are asked for as they were then, too. */
 export function openingOf(joined: Joined, commanders: readonly Commander[]): Scene {
   const { start, ships } = joined;
   return {
     ...start,
+    ...ownWorks(start),
     fighters: shown(start.fighters, ships, captainsAt(joined, commanders)),
     log: [],
   };
@@ -111,7 +117,11 @@ export function showNote(scene: Scene, note: SceneNote): void {
       fighterIn(scene, note.who).facing = note.facing;
       return;
     case "drifted":
+    case "pushed":
       fighterIn(scene, note.who).at = note.to;
+      return;
+    case "tended":
+      if (scene.works) scene.works.done = note.done;
       return;
     case "fired": {
       const hit = fighterIn(scene, note.at);

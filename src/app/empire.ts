@@ -4,6 +4,7 @@ import {
   CLAIMING,
   EMPIRE,
   type Means,
+  OFFICES,
   STAGE_WORDS,
   WORRY,
   WORST,
@@ -21,6 +22,7 @@ import {
   type Stage,
   SUPPLY,
 } from "../content/holdings";
+import { ANSWERS } from "../content/hub";
 import { ATTACK, FORCE } from "../content/power-words";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { PORT } from "../content/text";
@@ -35,6 +37,7 @@ import {
   takeIsland,
 } from "../sim/holdings";
 import type { Port } from "../sim/market";
+import { duesIn, duesOf, isTended, officeIn, officePay, payLasts, whyShut } from "../sim/offices";
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
@@ -246,6 +249,9 @@ export function eachEats(game: Game, holding: Holding): number {
 
 function leavingOf(game: Game, holding: Holding): string | null {
   const left = daysLeft(game, holding);
+  const paid = payLasts(game);
+  if (left !== null && left > paid && isTended(game, regionOf(game, holding.island)))
+    return OFFICES.left(paid);
   // Looking ahead counts patrols, but nothing that anybody would bring.
   if (left !== null) return (isSupplied(game, holding.island) ? ON_ISLAND.left : EMPIRE.left)(left);
   return holding.raid ? null : EMPIRE.safe;
@@ -254,7 +260,7 @@ function leavingOf(game: Game, holding: Holding): string | null {
 function reportOn(game: Game, holding: Holding): IslandReport {
   const { island, garrison, job } = holding;
   const forces = forcesOn(game, holding);
-  const { perDay, grows, lasts } = appetiteOf(game, holding);
+  const { perDay, grows, given, lasts } = appetiteOf(game, holding);
   const wants = handsWanted(game, holding);
   const hungry = isHungry(holding);
   return {
@@ -266,7 +272,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
     leaving: leavingOf(game, holding),
     forces: forces.map(({ what, by }) => ({ label: labelOf(what), by })),
     net: forces.reduce((sum, f) => sum + f.by, 0),
-    food: hungry ? EMPIRE.foodless : EMPIRE.foodFor(lasts),
+    food: given > 0 ? OFFICES.food : hungry ? EMPIRE.foodless : EMPIRE.foodFor(lasts),
     eats: EMPIRE.eats(perDay, grows),
     hungry,
     hands: garrison >= wants ? EMPIRE.handsEnough(garrison) : EMPIRE.handsHere(garrison, wants),
@@ -288,6 +294,19 @@ export interface RegionReport {
   home: boolean;
   ours: boolean;
   bonus: { name: string; about: string };
+  /** Whether it looks after itself, and if not, why not. Null if that isn't on offer yet. */
+  office: string | null;
+}
+
+/** How the office of a region is getting on, or what one would do. */
+export function officeWords(game: Game, region: number): string | null {
+  const office = officeIn(game, region);
+  if (!office) return controls(game, region) ? OFFICES.none : null;
+  const { island, ready } = office;
+  if (ready !== null) return OFFICES.coming(nameOf(game, island), daysUntil(game, ready));
+  const why = whyShut(game, region);
+  if (why && why !== "lost") return OFFICES.shut[why];
+  return OFFICES.open(duesIn(game)[region] as number);
 }
 
 /** Every region the player holds something in, home included: nearest to control first. */
@@ -307,6 +326,7 @@ export function regionReports(game: Game): RegionReport[] {
       home,
       ours: controls(game, region),
       bonus: { name, about },
+      office: officeWords(game, region),
     };
   });
   return reports.sort((a, b) => b.counted - a.counted || a.region - b.region);
@@ -315,13 +335,25 @@ export function regionReports(game: Game): RegionReport[] {
 export interface EmpireReport {
   islands: IslandReport[];
   regions: RegionReport[];
+  /** How many of those are the player's, next to what opens the hub, */
+  control: string;
+  /** what the ones that look after themselves send and cost, if any do, */
+  bill: string | null;
+  /** and what the machine pays, if it does. */
+  machine: string | null;
 }
 
 /** The whole empire. Looking ahead for every island is slow, so ask once and keep it. */
 export function empireReport(game: Game): EmpireReport {
+  const regions = regionReports(game);
+  const ours = regions.filter((r) => r.ours).length;
+  const open = regions.filter((r) => isTended(game, r.region)).length;
   return {
     islands: worstFirst(game).map((h) => reportOn(game, h)),
-    regions: regionReports(game),
+    regions,
+    control: (game.hub.stage === "sealed" ? OFFICES.toWin : OFFICES.control)(ours),
+    bill: open > 0 ? OFFICES.bill(open, duesOf(game), officePay(game), payLasts(game)) : null,
+    machine: game.hub.answer === "keep" ? OFFICES.machine(ANSWERS.keep.coin) : null,
   };
 }
 

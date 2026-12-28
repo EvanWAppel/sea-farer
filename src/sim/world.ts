@@ -1,9 +1,11 @@
 import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { type Landmark, nameLandmarks, placeLandmarks } from "./landmarks";
 import { makePorts, type Port } from "./market";
+import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
-import { makeSites, type Site } from "./sites";
+import { enrich, makeSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
@@ -38,6 +40,11 @@ export interface World {
   ports: Port[];
   home: number;
   wind: WindPattern;
+  /** Share of the current that is left. All of it, until somebody has a word with the machine. */
+  slack: number;
+  landmarks: Landmark[];
+  hazards: Hazard[];
+  relics: Relic[];
 }
 
 const CENTRE: Vec = { x: 0, y: 0 };
@@ -79,7 +86,7 @@ export function atCoast(island: Island, at: Vec): boolean {
   return dist(at, island) - coastRadius(island, angle) <= LANDING;
 }
 
-function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
+export function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = int(rng, 0, i);
@@ -179,5 +186,35 @@ export function generateWorld(seed: string): World {
   };
   const land = { regions, islands, home: home.id };
   const sites = makeSites(rng, land);
-  return { ...land, wind, sites, ports: makePorts(rng, land) };
+  const ports = makePorts(rng, land);
+  const world = {
+    ...land,
+    wind,
+    sites,
+    ports,
+    slack: 1,
+    ...makeOddities(seed, { ...land, sites, ports }),
+  };
+  enrich(seedRng(`riches:${seed}`), world);
+  return world;
+}
+
+/**
+ * What makes one part of the sea unlike another. Drawn from seeds of their own, so that adding to
+ * them moves nothing else on any planet, and so that a planet from an old save can be given them.
+ * On one of those somebody lives already: `held` are the islands that are taken, and no land moves.
+ */
+export function makeOddities(
+  seed: string,
+  land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
+  held?: ReadonlySet<number>,
+): Pick<World, "landmarks" | "hazards" | "relics"> {
+  const rng = seedRng(`landmarks:${seed}`);
+  const landmarks = held ? nameLandmarks(rng, land, held) : placeLandmarks(rng, land);
+  const hazards = makeHazards(seedRng(`hazards:${seed}`), land);
+  return {
+    landmarks,
+    hazards,
+    relics: makeRelics(seedRng(`relics:${seed}`), { ...land, hazards }),
+  };
 }

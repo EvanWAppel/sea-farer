@@ -1,0 +1,176 @@
+/* The island in the middle, and the pages about what is under it. */
+.hub [data-testid="hub-now"] {
+  line-height: 1.35;
+}
+
+/* With somebody alongside as well, there is only room for what matters. */
+.hub:not(:only-child) .about {
+  display: none;
+}
+
+.below-but {
+  margin-top: 0.4rem;
+  font-style: italic;
+}
+
+/* Down there it is dark, but for the one thing. */
+.modal.deep {
+  --lit: #1f9e96;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 1.5rem 2rem;
+  align-content: safe center;
+  justify-items: center;
+  gap: 1rem;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #e6efe6;
+  background: radial-gradient(circle at 50% 28%, #17353a 0, #10212a 38%, #0b1318 75%);
+}
+
+.deep .works {
+  width: min(20rem, 42vh, 100%);
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.deep .machine .near {
+  stop-opacity: 0.5;
+}
+
+.deep .said-of {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 62rem;
+  text-align: center;
+}
+
+.deep h2 {
+  font-size: 1.7rem;
+  font-weight: 400;
+  font-style: italic;
+}
+
+.deep h2:focus {
+  outline: 0;
+}
+
+.deep p {
+  max-width: 42rem;
+  margin-inline: auto;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+.deep button {
+  border-color: #8fc9c0;
+}
+
+.deep button:hover {
+  background: rgb(143 201 192 / 16%);
+}
+
+.deep :focus-visible {
+  outline-color: #f0a58f;
+}
+
+.deep .choice {
+  padding: 0.7rem 0.9rem;
+  align-content: start;
+}
+
+.deep .choice small {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.question .choices {
+  align-content: start;
+  min-height: 7.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+/* As tall as three lines and three answers, so that nothing jumps when it asks again. */
+.question [data-testid="sure"],
+.question [data-testid="question"] {
+  min-height: 6.6rem;
+}
+
+.deep .menu-of {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+/* It has stopped, and is only breathing. */
+.question .machine .teeth {
+  animation: none;
+}
+
+.question .machine .light {
+  animation: breathe 7s ease-in-out infinite;
+}
+
+.epilogue .works {
+  width: min(11rem, 24vh, 100%);
+}
+
+.epilogue:has([data-answer="slow"]) .machine .teeth {
+  animation-duration: 120s;
+}
+
+.epilogue section {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgb(143 201 192 / 40%);
+}
+
+.epilogue h3 {
+  font-size: 1rem;
+}
+
+.epilogue dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.25rem 2.5rem;
+  text-align: left;
+}
+
+.epilogue dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.epilogue dt {
+  opacity: 0.75;
+}
+
+.epilogue dd {
+  text-align: right;
+}
+
+.epilogue .choice {
+  justify-self: center;
+  min-width: 14rem;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question .machine .light {
+    animation: none;
+  }
+}

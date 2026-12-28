@@ -231,3 +231,20 @@ The 18 choices from the interview after the M1 playtest are in `PRD.md` §15.
 **Chose:** in a harbour of yours a captain signs on hands, up to the least the ship needs, at the usual price. Putting one in a dearer ship costs what it would have cost more to hire them for it. An island that is robbed loses a quarter of its strength, and nobody sails for less than 10 coin. A captain at zero loyalty takes no more orders, and pay won't win them back.
 **Rejected:** leaving hands lost for good, which slowly made every captain useless; free promotion, which got you a leviathan's captain for a skiff's fee; raiding the same power for ever, for loyalty and no coin.
 **Why:** a rules review found each of these, and players would too.
+
+## D-046 · 2026-12-27 · A region can look after itself, and twelve of them open the hub *(drafted, awaiting Evan's confirmation)*
+**Chose:** in a region you control you can build one office. While it stands and is paid, the islands you hold there feed each other and count as visited. They still need hands and walls, and can still be raided and taken. An office costs 4 coin a day, out of the 6 that each working island there sends it. The hub opens at 12 regions, not 16.
+**Rejected:** more food on every island, which only moves the ceiling; captains who buy food, which makes them compulsory; leaving it, since given 48 islands and eight captains the bot was down to 14 islands and 2.3 regions in 30 days, with 85% of the losses from hunger.
+**Why:** holding has to be harder than taking, but not impossible. Twelve is the fewest that is most of the disc, which is what PRD §1 asks for.
+**Measured** on six planets with the campaign bot: given 12 regions it still holds 11.3 after 60 days, 11 at worst. From a skiff it has 5.8 on average at day 200 and 6.2 at day 375, about 25 hours of play, and never reached 12. The other powers fill the planet first, to about 145 islands by day 300, and this bot never starts a war. So holding enough is shown, and getting there is not. T-906 has to show it, with a bot that fights.
+
+## D-047 · 2026-12-27 · The machine is settled, not sunk *(drafted, awaiting Evan's confirmation)*
+**Chose:** going down is two fights. The first, once won, stays won, so you can go home and mend before the second. First whoever minds most that it is you. Then the machine and what looks after it: work beside it for enough turns while it pushes you away, or put its wardens out of the fight. Then it asks one question, with three answers. Each is an ending and changes the planet you go on playing on.
+The wardens are matched to the ships you bring, counting each as at least three quarters crewed and counting its plate, so leaving people on the beach doesn't make it easier.
+**Rejected:** a bigger ship with more hull; several kinds of victory (turned down in PRD §14); two fights in a row with no way back, which would mean doing the first again after every loss.
+**Why:** a last fight should ask for something the others didn't. The question is the ending, so you should be able to live with it.
+
+## D-048 · 2026-12-27 · Landmarks are cards with a choice *(drafted, awaiting Evan's confirmation)*
+**Chose:** hand-made places, each on an island of its own, with a few lines and two to four choices, told once. The same cards carry M9's events.
+**Rejected:** landmarks that are only scenery; a script for each.
+**Why:** a card is data, so Evan can edit every word and number of it.

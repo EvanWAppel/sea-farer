@@ -7,17 +7,19 @@ import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EMPIRE } from "../content/empire-words";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
-import { windAt } from "../sim/fields";
-import { type Command, dayOf, handlingOf, isNight, secondsOf } from "../sim/game";
+import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
+import { windOver } from "../sim/handling";
 import { inPort } from "../sim/port";
 import { offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
 import { BoatCard } from "./BoatCard";
 import { Offer } from "./captains/Offer";
+import { EdgeCard } from "./EdgeCard";
 import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
+import { HubCard } from "./hub/HubCard";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
@@ -35,6 +37,8 @@ interface Props {
   onEmpire: () => void;
   onPowers: () => void;
   onCaptains: () => void;
+  /** Go down, or read what came of it. */
+  onHub: (what: "below" | "epilogue") => void;
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
@@ -54,7 +58,7 @@ export function Hud(props: Props) {
   const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
-  const wind = windAt(game.world.wind, ship, secondsOf(game));
+  const wind = windOver(game, ship);
   const { noSail } = handlingOf(game);
   const degrees = (Math.abs(offWind(ship, wind)) * 180) / Math.PI;
   const windWords = wordsUpTo(degrees, noSail);
@@ -237,6 +241,8 @@ export function Hud(props: Props) {
         </div>
         <div class="here">
           <BoatCard session={session} order={props.onOrder} />
+          <EdgeCard session={session} order={props.onOrder} />
+          <HubCard session={session} onOpen={props.onHub} />
           <Harbour session={session} onPort={props.onPort} onClaim={props.onClaim} />
         </div>
         <ShipCard session={session} />

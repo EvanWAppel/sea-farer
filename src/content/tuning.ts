@@ -200,6 +200,11 @@ export const SITES = {
   starters: ["timber", "fibre", "ore", "garden"],
   /** How much a full site holds. */
   stock: { inner: [14, 22], middle: [20, 32], rim: [30, 44] },
+  /**
+   * The ones beside a hazard, on planets made since there were hazards: four to six times what an
+   * inner one holds, and that many loads before one minds.
+   */
+  rich: { stock: { middle: [72, 90], rim: [90, 108] }, patience: 40 },
   /** Days to fill up again from nothing. */
   recovers: 8,
 } as const;

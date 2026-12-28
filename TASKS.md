@@ -145,11 +145,12 @@ New:
 
 ## M8 · Rim and Hub
 *Done when* the game can be won. **[parallel]** T-801 to T-803.
-- [ ] T-801 Rim hazards, rim riches, ships that can work the edge
-- [ ] T-802 Hand-designed landmarks and continents placed into generated planets
-- [ ] T-803 Sea creatures and leftover machinery
-- [ ] T-804 Unsealing the hub; the final contest
-- [ ] T-805 Victory, epilogue, playing on; Evan's playtest
+- [x] T-800 Regions that look after themselves, so that an empire can be big enough to win
+- [x] T-801 Rim hazards, rim riches, ships that can work the edge
+- [x] T-802 Hand-designed landmarks and continents placed into generated planets
+- [x] T-803 Sea creatures and leftover machinery
+- [x] T-804 Unsealing the hub; the final contest
+- [ ] T-805 Victory, epilogue, playing on; Evan's playtest. Built. Open until Evan has played it, and until somebody or something has got to 12 regions from a skiff (T-906)
 
 ## M9 · Full Campaign
 *Done when* Evan has finished a campaign and would hand it to a friend. **[parallel]** T-901 to T-904.

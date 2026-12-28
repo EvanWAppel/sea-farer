@@ -1,0 +1,107 @@
+/* The machine is the one thing on the map that isn't drawn in ink. It has a page or two as well. */
+.machine {
+  --lit: #1f9e96;
+  pointer-events: none;
+}
+
+.machine .near {
+  stop-color: #bff5ea;
+  stop-opacity: 0.95;
+}
+
+.machine .far {
+  stop-color: #bff5ea;
+  stop-opacity: 0;
+}
+
+.machine .body {
+  fill: #dff8f0;
+  stroke: var(--lit);
+  stroke-width: 0.07;
+}
+
+.machine .teeth {
+  fill: none;
+  stroke: var(--lit);
+  stroke-width: 0.09;
+  opacity: 0.55;
+  animation: turn 60s linear infinite;
+}
+
+.machine .teeth[data-back="true"] {
+  animation-direction: reverse;
+}
+
+.machine .part {
+  fill: none;
+  stroke: var(--lit);
+  stroke-width: 0.05;
+}
+
+.machine .part[data-done="true"] {
+  stroke: #0b6660;
+  stroke-width: 0.24;
+}
+
+.machine .heart {
+  fill: #fff;
+  stroke: var(--lit);
+  stroke-width: 0.05;
+}
+
+.field .pushes {
+  pointer-events: none;
+  fill: none;
+  stroke: #0b6660;
+  stroke-width: 0.07;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.35;
+  stroke-dasharray: 0.1 0.12;
+}
+
+.field .pushes[data-soon="true"] {
+  opacity: 1;
+  stroke-dasharray: none;
+}
+
+.works-state {
+  pointer-events: none;
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  display: grid;
+  width: 7.8rem;
+  color: #0b6660;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.works-state [data-soon="true"] {
+  font-weight: 700;
+}
+
+/* What is thought of doing takes the whole foot of a narrow map, so this goes up beside the wind. */
+@container battle (max-width: 50rem) {
+  .works-state {
+    top: 3.2rem;
+    right: 0.4rem;
+    bottom: auto;
+    left: auto;
+    width: 11rem;
+    font-size: 0.75rem;
+    text-align: right;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .machine .teeth {
+    animation: none;
+  }
+}

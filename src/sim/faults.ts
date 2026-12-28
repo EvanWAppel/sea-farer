@@ -23,6 +23,7 @@ import {
   STABILITY,
   STAGES,
 } from "../content/holdings";
+import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, type HullId, SLOTS } from "../content/hulls";
 import {
   ERRANDS,
@@ -36,7 +37,9 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
+import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS } from "../content/sites";
+import { LANDMARK_IDS } from "../content/tales";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { weightOf } from "./cargo";
@@ -66,6 +69,8 @@ const LIMITS = {
   locker: 500,
   voyage: 60,
   fleets: 100,
+  oddities: 200,
+  beasts: 20,
 };
 /** More coin than this, or more of a good, is not a fortune but a mistake. */
 const RICH = 1e9;
@@ -125,6 +130,7 @@ export function findFault(game: unknown): Fault {
     faultInShip(game.ship, 1) ??
     faultInPurse(game) ??
     faultInHoldings(game) ??
+    faultInOffices(game) ??
     faultInWary(game) ??
     faultInFleet(game) ??
     faultInPeople(game) ??
@@ -135,7 +141,10 @@ export function findFault(game: unknown): Fault {
     faultInBattle(game) ??
     faultInStake(game) ??
     faultInPowers(game) ??
-    faultInCaptains(game)
+    faultInCaptains(game) ??
+    faultInHub(game) ??
+    faultInBeasts(game) ??
+    faultInTale(game)
   );
 }
 
@@ -176,6 +185,24 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
   return null;
 }
 
+/** At most one to a region, home's among them, and none open in the hub. */
+function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
+  if (!isRecord(offices)) return "offices";
+  const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
+  const outer = regions.filter((r) => r.ring !== "hub").map((r) => r.id);
+  if (!distinct(offices.open, outer)) return "offices";
+  if (offices.home !== null && !soon(offices.home, tick as number, BUILDINGS.office.days))
+    return "offices";
+  const places = (holdings as Rec[])
+    .filter((h) => (h.buildings as unknown[]).includes("office") || isOffice(h.building))
+    .map((h) => h.island);
+  if (offices.home !== null) places.push(home);
+  const where = places.map((id) => islands.find((i) => i.id === id)?.region);
+  return new Set(where).size === where.length ? null : "offices";
+}
+
+const isOffice = (building: unknown): boolean => isRecord(building) && building.id === "office";
+
 function faultInHolding(holding: Rec, now: number): Fault {
   const { stability, buildings, building, job, raid } = holding;
   if (!oneOf(holding.how, ["agreement", "outpost", "force"])) return "origins";
@@ -213,16 +240,19 @@ function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): 
   const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
   if (stake === null) return sent.length === 0 ? null : "stake";
   if (!isRecord(stake) || battle === null) return "stake";
-  const { fighters } = battle as { fighters: Rec[] };
-  const [boat] = sent;
-  if (sent.length !== 1 || !fighters.some((f) => f.boat === boat?.id)) return "stake";
+  const { fighters, stage } = battle as { fighters: Rec[]; stage: unknown };
+  const [boat, ...more] = sent;
+  if (more.length > 0) return "stake";
+  // Once it is beaten the player may have seen to it already, with others still waiting their turn.
+  const isSeenTo = stage === "spoils" && !fighters.some((f) => f.boat === boat?.id);
+  if (!isSeenTo && !fighters.some((f) => boat && f.boat === boat.id)) return "stake";
   const on = (places: unknown) =>
     list(places, LIMITS.islands) && places.some((p) => p.island === stake.island);
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
     (stake.what === "assault" && !held && (on((world as Rec).ports) || on(domains)));
-  const theirs = boat?.kind === SENT[stake.what as keyof typeof SENT];
+  const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }
 
@@ -318,12 +348,49 @@ export function faultInLand(world: unknown, home: unknown): Fault {
   return null;
 }
 
+/** Whether the places on sound land are. The edge is laid out around them, so an old save has to answer first. */
+export const faultInPlaces = (game: Rec, world: Rec): Fault =>
+  faultInSites(game, world) ?? faultInPorts(game, world);
+
 function faultInWorld(game: Rec): Fault {
   const land = faultInLand(game.world, game.home);
   if (land) return land;
   const world = game.world as Rec;
   if (!count(game.region, (world.regions as Rec[]).length - 1)) return "region";
-  return faultInSites(game, world) ?? faultInPorts(game, world) ?? faultInWind(world.wind);
+  return faultInPlaces(game, world) ?? faultInWind(world.wind) ?? faultInOddities(game, world);
+}
+
+/** Landmarks, and what is in the water. */
+function faultInOddities({ tick }: Rec, world: Rec): Fault {
+  const { landmarks, hazards, relics, slack, regions } = world;
+  if (!share(slack)) return "current";
+  const ids = islandIds(world);
+  const each = (of: Rec[], what: string) =>
+    distinct(
+      of.map((o) => o[what]),
+      what === "id" ? LANDMARK_IDS : ids,
+    );
+  if (!list(landmarks, LANDMARK_IDS.length) || !landmarks.every((l) => flag(l.told)))
+    return "landmarks";
+  if (!each(landmarks, "id") || !each(landmarks, "island")) return "landmarks";
+  const okPlace = (p: Rec, i: number) =>
+    p.id === i && point(p) && flag(p.known) && count(p.region, (regions as Rec[]).length - 1);
+  const okHazard = (h: Rec, i: number) =>
+    okPlace(h, i) &&
+    oneOf(h.kind, HAZARD_KINDS) &&
+    upTo(h.reach, 5000) &&
+    share(h.phase) &&
+    flag(h.met) &&
+    (h.known || !h.met) &&
+    (h.held === null || upTo(h.held, 100));
+  if (!list(hazards, LIMITS.oddities) || !hazards.every(okHazard)) return "hazards";
+  // Fed more than once, one can have a while to go.
+  const okRelic = (r: Rec, i: number) =>
+    okPlace(r, i) &&
+    oneOf(r.kind, RELIC_KINDS) &&
+    num(r.toward) &&
+    (r.until === null || soon(r.until, tick as number, 100));
+  return list(relics, LIMITS.oddities) && relics.every(okRelic) ? null : "relics";
 }
 
 function faultInSites(game: Rec, world: Rec): Fault {
@@ -521,13 +588,16 @@ const hex = (v: unknown): v is Rec =>
 function faultInBattle({ battle, boats, ship }: Rec): Fault {
   if (battle === null) return null;
   if (!isRecord(battle)) return "battle";
-  const { land, wind, drift, fighters, turn, round, stage, log } = battle;
+  const { land, wind, drift, fighters, turn, round, stage, log, works } = battle;
   if (!list(land, 3 * FIELD.radius * (FIELD.radius + 1) + 1) || !land.every(hex))
     return "battle land";
   if (!isRecord(wind) || !facing(wind.to) || !share(wind.strength)) return "battle wind";
   const okDrift = (d: unknown) =>
     isRecord(d) && facing(d.to) && count(d.every, 1000) && d.every > 0;
   if (drift !== null && !okDrift(drift)) return "battle drift";
+  const okWorks = (w: unknown) =>
+    isRecord(w) && hex(w.at) && count(w.needs, 100) && upTo(w.done, w.needs) && count(w.done);
+  if ("works" in battle && !okWorks(works)) return "battle works";
 
   if (!list(fighters, LIMITS.fighters) || fighters.length < 2) return "fighters";
   const [first, ...others] = fighters as [Rec, ...Rec[]];
@@ -581,7 +651,10 @@ function okNote(note: Rec, fighters: number): boolean {
     case "turned":
       return facing(note.facing);
     case "drifted":
+    case "pushed":
       return hex(note.from) && hex(note.to);
+    case "tended":
+      return count(note.done, 100) && count(note.needs, 100);
     case "fired":
       return (
         who(note.at) &&
@@ -748,4 +821,69 @@ function faultInCaptains(game: Rec): Fault {
     if (fault) return `a captain's ${fault}`;
   }
   return null;
+}
+
+function faultInHub({ hub, battle, boats, tick }: Rec): Fault {
+  const now = tick as number;
+  if (!isRecord(hub)) return "hub";
+  const { stage, answer, settled, fight } = hub;
+  const over = stage === "settled";
+  const ok =
+    oneOf(stage, ["sealed", "open", "asking", "settled"]) &&
+    soon(hub.ready, now, CONTEST.reseals) &&
+    flag(hub.cleared) &&
+    count(hub.tries, RICH) &&
+    (fight === null ||
+      (battle !== null && stage === "open" && oneOf(fight, ["rivals", "machine"]))) &&
+    (over ? oneOf(answer, ANSWER_IDS) && count(settled, now) : answer === null && settled === null);
+  if (!ok) return "hub";
+  // The machine is in the fight that is about it, and in no other. So are the wardens, and nobody else.
+  if (isRecord(battle) && "works" in battle !== (fight === "machine")) return "hub";
+  const built = (boats as Rec[]).filter((b) => b.kind === "warden").map((b) => b.id);
+  const against =
+    fight === "machine" ? ((battle as Rec).fighters as Rec[]).filter((f) => f.side === "them") : [];
+  const fits = against.length === built.length && against.every((f) => built.includes(f.boat));
+  return fits ? null : "hub";
+}
+
+/** As far out as a beast can be before it is lost sight of, which is looked into now and then. */
+const BEYOND = DISC.radius + RIM_SEA.forgotten + 200;
+
+function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
+  if (!count(nextBeast, RICH) || !list(beasts, LIMITS.beasts)) return "beasts";
+  // There is never more than one of a kind.
+  for (const what of ["id", "kind"])
+    if (new Set(beasts.map((b) => b[what])).size !== beasts.length) return "beasts";
+  // An island for the day is worked at the last site in the list, which goes when it does.
+  const { sites } = world as { sites: Rec[] };
+  const last = sites.at(-1);
+  const isOnSite = (b: Rec) =>
+    last !== undefined && b.site === last.id && b.x === last.x && b.y === last.y;
+  const okBeast = (b: Rec) =>
+    count(b.id) &&
+    b.id < nextBeast &&
+    oneOf(b.kind, BEAST_KINDS) &&
+    // One that is leaving goes wherever the ship isn't, over the edge if need be.
+    num(b.x, BEYOND) &&
+    num(b.y, BEYOND) &&
+    Math.hypot(b.x, b.y) <= BEYOND &&
+    num(b.heading) &&
+    soon(b.until, tick as number, 30) &&
+    flag(b.known) &&
+    soon(b.next, tick as number, 30) &&
+    count(b.had, HEAPS) &&
+    (b.kind === "visitor" ? isOnSite(b) : b.site === null);
+  return beasts.every(okBeast) ? null : "beasts";
+}
+
+/** The card that is up. A landmark's is only up at that landmark, before it has been told. */
+function faultInTale({ tale, meeting, battle, world }: Rec): Fault {
+  if (tale === null) return null;
+  const { landmarks } = world as { landmarks: Rec[] };
+  const ok =
+    isRecord(tale) &&
+    meeting === null &&
+    battle === null &&
+    landmarks.some((l) => l.id === tale.id && !l.told);
+  return ok ? null : "tale";
 }

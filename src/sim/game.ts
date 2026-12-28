@@ -1,6 +1,8 @@
+import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
+import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
@@ -8,8 +10,9 @@ import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
-import { handlingOf } from "./handling";
+import { anchorOf, handlingOf } from "./handling";
 import { abandon, build, claim, station } from "./holdings";
+import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
@@ -18,6 +21,7 @@ import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
 import { passPowers, seatPowers } from "./powers";
 import { assault, passRaids, settleStake } from "./raids";
+import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
@@ -31,6 +35,7 @@ import {
   secondsOf,
   ticksIn,
 } from "./state";
+import { choose, passTales } from "./tales";
 import { effectsOf, passTrades } from "./trades";
 import { generateWorld, islandById, regionAt } from "./world";
 
@@ -67,6 +72,7 @@ export function newGame(name: string): Game {
     battle: null,
     stake: null,
     holdings: [],
+    offices: { home: null, open: [] },
     wary: [],
     called: christen(seed),
     laidUp: [],
@@ -78,6 +84,10 @@ export function newGame(name: string): Game {
     nextFleet: 1,
     captains: [],
     nextCaptain: 1,
+    hub: sealed(),
+    beasts: [],
+    nextBeast: 1,
+    tale: null,
   };
   Object.assign(game, seatPowers(game));
   home.seen = true;
@@ -96,6 +106,8 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "part",
   "battle",
   "spoils",
+  "choose",
+  "answer-machine",
 ]);
 
 /** Carry out one order. It counts at once, even while time is stopped. */
@@ -111,7 +123,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return command.set > 0 ? weighAnchor(game) : [];
     case "anchor":
       if (!command.down) return weighAnchor(game);
-      if (!canAnchor(ship, effectsOf(game).anchor)) return [{ type: "anchor-dragged" }];
+      if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
       // Anchoring at a place to work means getting to work. A finished job is handed over even if
@@ -124,8 +136,7 @@ export function obey(game: Game, command: Command): GameEvent[] {
     case "patch":
       return patch(game);
     case "jettison":
-      ship.hold[command.good] -= Math.min(command.amount, ship.hold[command.good]);
-      return [];
+      return jettison(game, command.good, command.amount);
     case "store":
       return store(game, command.good, command.amount);
     case "load":
@@ -202,11 +213,20 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return promote(game, command.id, command.which);
     case "pay-off":
       return payOff(game, command.id);
+    case "go-down":
+      return goDown(game);
+    case "answer-machine":
+      return answerMachine(game, command.answer);
+    case "choose":
+      return choose(game, command.choice);
+    case "feed":
+      return feed(game, command.relic);
   }
 }
 
-/** Once a fight over an island is done with, somebody has the island. */
+/** Once a fight over an island is done with, somebody has the island. The same goes for the hub. */
 function settled(game: Game, events: GameEvent[]): GameEvent[] {
+  if (game.hub.fight && !game.battle) return [...events, ...settleHub(game, events)];
   return game.stake && !game.battle ? [...events, ...settleStake(game, events)] : events;
 }
 
@@ -215,6 +235,13 @@ function weighAnchor(game: Game): GameEvent[] {
   game.ship.anchored = false;
   game.work = null;
   return events;
+}
+
+/** Over the side with it. Food may be missed by nobody aboard and still be noticed. */
+function jettison(game: Game, good: Good, amount: number): GameEvent[] {
+  const thrown = Math.min(amount, game.ship.hold[good]);
+  game.ship.hold[good] -= thrown;
+  return good === "provisions" ? throwFood(game, thrown) : [];
 }
 
 /** A quick mend at sea: enough to keep the water out. */
@@ -241,6 +268,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   game.tick++;
 
   if (hit) events.push(...collide(game, hit));
+  events.push(...weather(game));
   if (ship.hull < HULL.holed && !inPort(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, "sunk")];
@@ -256,6 +284,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push(...passCaptains(game, days), ...passCompany(game));
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     lookAround(game);
+    events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
 
@@ -268,6 +297,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
   events.push(...passBoats(game));
+  if (!isHeld(game) && game.tick % SLOW_TICKS === 0) events.push(...passTales(game));
   return events;
 }
 

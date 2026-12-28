@@ -100,6 +100,19 @@ export function rumourNotice(lines: readonly string[]): string {
   return [...latest, ...(more > 0 ? [RUMOURS.more(more)] : [])].join(" ");
 }
 
+/** Whose truces with the player have just run out, all at once. One alone is told like any other news. */
+export function trucesOver(game: Game, all: readonly Dealt[], before: readonly Stood[]): PowerId[] {
+  const over = all.flatMap(({ type, power }) =>
+    type === "terms" &&
+    before.some((p) => p.id === power && p.kind === "truce") &&
+    powerOf(game, power).terms.kind === "peace" &&
+    game.domains.some((d) => d.by === power)
+      ? [power]
+      : [],
+  );
+  return over.length > 1 ? over : [];
+}
+
 /** What the player is told when something between them and a power changes by itself. */
 export function dealtLine(game: Game, event: Dealt, before: readonly Stood[]): string | null {
   const them = shortOf(event.power);
@@ -176,6 +189,7 @@ const DEED_OF: Partial<Record<Command["type"], DeedId>> = {
   sell: "trade",
   demand: "boats",
   attack: "boats",
+  choose: "chosen",
 };
 
 /** What the player did, for somebody whose opinion has just moved. Orders in a fight can be about either. */

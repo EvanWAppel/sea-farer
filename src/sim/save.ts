@@ -2,16 +2,17 @@ import { CLAIM } from "../content/holdings";
 import { HULL, RIG, START } from "../content/tuning";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
-import { faultInLand, findFault, isRecord, type Rec } from "./faults";
+import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
+import { sealed } from "./hub";
 import { makePorts } from "./market";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
 import { lookAround, makeSites } from "./sites";
 import type { Game } from "./state";
-import type { World } from "./world";
+import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const APP = "sea-farer";
 
@@ -27,6 +28,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   4: addFleet,
   5: addPowers,
   6: addCaptains,
+  7: addEdge,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -58,7 +60,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = makeSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [] } as unknown as Game);
+  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -107,6 +109,26 @@ function addPowers(old: unknown): unknown {
 /** Version 7 let somebody else sail the player's other ships. */
 function addCaptains(old: unknown): unknown {
   return isRecord(old) ? { ...old, captains: [], nextCaptain: 1 } : old;
+}
+
+/** Islands that are somebody's, in a save that hasn't been checked yet. */
+function heldIn({ holdings, domains }: Rec): Set<number> {
+  const all = [holdings, domains].flatMap((list) => (Array.isArray(list) ? list : []));
+  return new Set(all.flatMap((h) => (isRecord(h) ? [h.island as number] : [])));
+}
+
+/** Version 8 gave the planet a middle and an edge: the hub, landmarks, what is in the water, and offices. */
+function addEdge(old: unknown): unknown {
+  if (!isRecord(old) || !isRecord(old.world)) return old;
+  const { world } = old;
+  // As with sites: an unsound planet gets none, and is reported by the caller.
+  const odd =
+    faultInLand(world, old.home) || faultInPlaces(old, world)
+      ? { landmarks: [], hazards: [], relics: [] }
+      : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
+  const planet = { ...world, slack: 1, ...odd };
+  const offices = { home: null, open: [] };
+  return { ...old, world: planet, offices, hub: sealed(), beasts: [], nextBeast: 1, tale: null };
 }
 
 export class SaveError extends Error {}

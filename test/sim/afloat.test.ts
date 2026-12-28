@@ -496,6 +496,21 @@ describe("fighting a fleet", () => {
     }
   });
 
+  it("is still somebody's, with the last of its crew gone, however the fight went", () => {
+    for (const [out, side] of [
+      ["fled", "them"],
+      ["fled", "you"],
+      ["sunk", "you"],
+    ] as const) {
+      const { game, fleet, ship } = raiders();
+      ship.ship.hands = 0;
+      fight(game, ship, out, side);
+      expect(ship.ship.hands).toBe(1);
+      expect(fleet.strength).toBeGreaterThan(0);
+      sound(game);
+    }
+  });
+
   it("opens with the same boat when it lands beside the player, and not a second one", () => {
     for (const out of ["struck", "sunk", "fled"] as const) {
       const { game, fleet, holding, ship, to } = raiders();

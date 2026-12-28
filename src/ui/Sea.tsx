@@ -1,18 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
+import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
+import { seeAbout } from "../app/hub";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { claimSave, downloadSave, storeSave } from "../app/storage";
 import { boatToHail } from "../app/talking";
 import { CAPTAIN_WORDS } from "../content/captain-words";
+import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { type Command, dayOf, type Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
 import { useSettle } from "./settle";
+import { Tale } from "./Tale";
 import "./captains/captains.css";
 import { Chart, type View, ZOOM, zoomBy } from "./Chart";
 import "./dealing.css";
@@ -20,6 +24,11 @@ import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
 import "./empire/empire.css";
 import { Hud } from "./Hud";
+import { Below } from "./hub/Below";
+import { Epilogue } from "./hub/Epilogue";
+import { Opening } from "./hub/Opening";
+import { Question } from "./hub/Question";
+import "./hub/hub.css";
 import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
 import { Port } from "./port/Port";
@@ -27,7 +36,8 @@ import { Powers } from "./powers/Powers";
 import "./powers/powers.css";
 
 /** What has been opened over the sea, if anything. The world waits meanwhile. */
-type Screen = "menu" | "port" | "claim" | "empire" | "powers" | "captains" | null;
+type Screen =
+  "menu" | "port" | "claim" | "empire" | "powers" | "captains" | "below" | "epilogue" | null;
 
 /** The key that opens each of them closes it again. */
 const CLOSES = {
@@ -37,6 +47,8 @@ const CLOSES = {
   empire: "KeyT",
   powers: "KeyO",
   captains: "KeyK",
+  below: "KeyU",
+  epilogue: "KeyU",
 } as const;
 
 const HUD_MS = 100;
@@ -94,7 +106,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const order = (command: Command) => {
     session.order(command);
     // No time passes in a meeting or a fight, so the autosave below won't come round.
-    if (session.scene || command.type === "part" || command.type === "spoils") save();
+    if (session.scene || ["part", "spoils", "choose", "answer-machine"].includes(command.type))
+      save();
     refresh(undefined);
   };
   const showCaptain = (id: number | null) => {
@@ -104,6 +117,14 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   const toggleChart = () => {
     view.current.chart = !view.current.chart;
     session.point = null;
+    refresh(undefined);
+  };
+
+  /** Put away the page that came up by itself. */
+  const turnPage = () => {
+    // The second half of a double click would land on whatever is behind it.
+    settling.settle();
+    session.turnPage();
     refresh(undefined);
   };
 
@@ -173,6 +194,17 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
         if (boat) order({ type: "hail", boat: boat.id });
         else session.reply(REFUSED["too-far"]);
       },
+      KeyB: () => {
+        const give = edgeHere(session.game)?.give;
+        if (!give) session.reply(EDGE_CARD.nothing);
+        else if (give.bar) session.reply(give.bar);
+        else order(give.order);
+      },
+      KeyU: () => {
+        const { opens, says } = seeAbout(session.game);
+        if (opens) show(opens);
+        else session.reply(says);
+      },
       KeyC: () => {
         if (offersHere(session.game).length > 0) show("claim");
         else session.reply(ISLAND_CARD.nothing);
@@ -217,7 +249,8 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
       // Whoever has just been hired there wants telling what for.
       if (screen === "port" && e.code === "KeyK" && !e.repeat && knowsCaptains(session.game))
         showCaptain(null);
-      if (screen !== null || session.game.meeting || session.scene) return;
+      const { card, page, scene } = session;
+      if (screen !== null || session.game.meeting || card || page || scene) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       if (e.code === "Space" && document.activeElement?.matches("button, summary")) return;
       if (steering.test(e.code)) {
@@ -257,7 +290,13 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
   }, [session, screen]);
 
   const { meeting } = game;
-  const open = screen !== null || meeting !== null || game.battle?.stage === "spoils";
+  const { card, page } = session;
+  const open =
+    screen !== null ||
+    meeting !== null ||
+    card !== null ||
+    page !== null ||
+    game.battle?.stage === "spoils";
   return (
     <div
       class="sea"
@@ -294,6 +333,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
             onEmpire={() => show("empire")}
             onPowers={() => show("powers")}
             onCaptains={() => showCaptain(null)}
+            onHub={show}
             onShow={pointOut}
             onOrder={order}
             onSpeed={(speed) => session.setSpeed(speed)}
@@ -311,6 +351,42 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
               }}
             />
           )}
+          {card && screen === null && (
+            <Tale
+              session={session}
+              id={card}
+              keys={ownKeys}
+              order={order}
+              onClose={() => {
+                // The second half of a double click would land on whatever is behind it.
+                settling.settle();
+                session.closeCard();
+                refresh(undefined);
+              }}
+            />
+          )}
+          {page === "opening" && screen === null && (
+            <Opening
+              game={game}
+              keys={ownKeys}
+              onShow={() => {
+                view.current.chart = true;
+                turnPage();
+              }}
+              onClose={turnPage}
+            />
+          )}
+          {page === "question" && screen === null && (
+            <Question keys={ownKeys} order={order} onMenu={() => show("menu")} />
+          )}
+          {((page === "epilogue" && screen === null) || screen === "epilogue") && (
+            <Epilogue
+              game={game}
+              keys={ownKeys}
+              onClose={screen === "epilogue" ? () => show(null) : turnPage}
+            />
+          )}
+          {screen === "below" && <Below game={game} order={order} onClose={() => show(null)} />}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
           {screen === "claim" && (
             <Claim session={session} order={order} onClose={() => show(null)} />
@@ -332,6 +408,7 @@ export function Sea({ game, onLeave }: { game: Game; onLeave: () => void }) {
           problem={problem}
           fighting={fighting}
           company={session.scene !== null && isCompany(session.scene)}
+          machine={session.scene?.works !== undefined}
           onClose={() => show(null)}
           onExport={() => downloadSave(game, dayOf(game))}
           onLeave={() => {

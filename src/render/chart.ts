@@ -1,10 +1,13 @@
 import type { PowerId } from "../content/powers";
+import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
-import { currentAt, windAt } from "../sim/fields";
+import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
+import { windOver } from "../sim/handling";
 import { controlled } from "../sim/regions";
+import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
@@ -13,8 +16,11 @@ import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
+import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
+import { drawHubMark } from "./hub";
 import { FOAM, GLOW, INK, LAND, PAPER, RED, SERIF, SPACE } from "./ink";
+import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
@@ -100,7 +106,8 @@ export function prepareChart(world: World): ChartArt {
   const islands = world.islands.map((island) => ({
     island,
     coast: outline(island, (r) => r),
-    speck: outline(island, (r) => r, 4),
+    // A continent is never that small.
+    speck: outline(island, (r) => r, island.reach < CONTINENT.size[0] ? 4 : 1),
     depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
     hills: [0.74, 0.5, 0.27].map((k) => outline(island, (r) => r * k)),
   }));
@@ -173,10 +180,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
   drawDepths(ctx, near, px);
   drawSoundings(ctx, scene, px);
   drawLitWater(ctx, scene, time);
-  drawFlow(ctx, art.world, scene, time, px);
+  drawFlow(ctx, scene, time, px);
+  drawEdgeWaters(ctx, scene, time, px);
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   drawLand(ctx, near, px);
+  drawPassing(ctx, scene, time, px);
   drawNight(ctx, time);
 
   useWorld();
@@ -197,7 +206,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, scene: S
     drawOwners(to, game, realms, camera, whole);
     if (whole) drawHolders(to, art, camera, realms.regions, ours);
   });
+  drawEdgeMarks(ctx, scene, time, whole);
+  if (whole) drawHubMark(ctx, game, camera, time);
   drawNames(ctx, art, scene, near, realms);
+  drawLandmarks(ctx, game, camera, whole);
   drawHoldings(ctx, scene, whole);
   drawCaptains(ctx, game, camera, scene.boats, whole);
   drawBoatFlags(ctx, scene.boats, camera);
@@ -296,8 +308,7 @@ function drawDepths(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number
 /** Short moving strokes: ink for wind everywhere, light for current where it is strong. */
 function drawFlow(
   ctx: CanvasRenderingContext2D,
-  world: World,
-  { camera }: Scene,
+  { camera, game }: Scene,
   time: number,
   px: number,
 ): void {
@@ -311,17 +322,17 @@ function drawFlow(
       const spot = { x: (i + scatter(i, j, 1)) * gap, y: (j + scatter(i, j, 2)) * gap };
       if (Math.hypot(spot.x, spot.y) > DISC.radius) continue;
 
-      const wind = windAt(world.wind, spot, time);
+      const wind = windOver(game, spot);
       const w = (time * 0.24 + scatter(i, j, 3)) % 1;
       ctx.strokeStyle = INK;
       ctx.globalAlpha = Math.sin(w * Math.PI) * 0.34;
       ctx.lineWidth = 1.2 * px;
       stroke(ctx, spot, wind.to, (w - 0.5) * 90 * px, 30 * wind.strength * px);
 
-      const current = currentAt(spot);
-      const speed = Math.hypot(current.x, current.y);
+      const current = currentAt(game.world, spot);
+      const speed = Math.hypot(current.x, current.y) * currentShare(game, spot);
       if (speed < 7) continue;
-      const c = (time * 0.4 + scatter(i, j, 4)) % 1;
+      const c = (time * 0.4 * game.world.slack + scatter(i, j, 4)) % 1;
       const from = { x: spot.x + gap / 2, y: spot.y + gap / 2 };
       ctx.strokeStyle = FOAM;
       ctx.globalAlpha = Math.sin(c * Math.PI) * Math.min(0.85, speed / 45);
@@ -388,7 +399,12 @@ const showsRim = (camera: Camera): boolean =>
   Math.hypot(camera.x, camera.y) + reachOf(camera) >= DISC.radius - 100;
 
 /** The edge, and the sea going over it. */
-function drawRim(ctx: CanvasRenderingContext2D, { camera }: Scene, time: number, px: number): void {
+function drawRim(
+  ctx: CanvasRenderingContext2D,
+  { camera, game }: Scene,
+  time: number,
+  px: number,
+): void {
   if (!showsRim(camera)) return;
   const reach = reachOf(camera);
   const middle = Math.hypot(camera.x, camera.y);
@@ -401,7 +417,8 @@ function drawRim(ctx: CanvasRenderingContext2D, { camera }: Scene, time: number,
   for (let s = 0; s < slots; s++) {
     const angle = (s / slots) * TAU;
     if (middle > 1 && reach < DISC.radius && Math.abs(wrap(angle - facing)) > spread) continue;
-    const fall = (time * 0.35 + scatter(s, 0, 5)) % 1;
+    // It goes over no faster than it gets there.
+    const fall = (time * 0.35 * game.world.slack + scatter(s, 0, 5)) % 1;
     const from = DISC.radius + fall * 420;
     ctx.globalAlpha = (1 - fall) * 0.7;
     ctx.beginPath();
@@ -545,7 +562,9 @@ function drawNames(
   ctx.fillStyle = INK;
   if (camera.zoom >= NAMES_ZOOM) {
     ctx.font = `italic 16px ${SERIF}`;
+    const drawn = new Set(game.world.landmarks.map((l) => l.island));
     for (const { island } of near) {
+      if (drawn.has(island.id)) continue;
       const s = toScreen(camera, island);
       const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 24;
       write(island.name, s.x, y);
@@ -565,6 +584,7 @@ function drawNames(
   }
   ctx.fillStyle = INK;
   ctx.font = `italic 13px ${SERIF}`;
+  const hearsay = hearsayOf(game);
   const charted = new Set(art.world.islands.filter((i) => i.seen).map((i) => i.region));
   for (const region of art.world.regions) {
     ctx.fillStyle = charted.has(region.id) ? INK : "rgb(43 58 66 / 55%)";
@@ -574,6 +594,8 @@ function drawNames(
     lines.forEach((line, i) => {
       write(line, s.x, top + i * 14);
     });
+    const said = hearsay.get(region.id);
+    if (said) writeHearsay(ctx, said, s.x, top + lines.length * 14);
   }
 }
 

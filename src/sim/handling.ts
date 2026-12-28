@@ -1,11 +1,16 @@
 import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
+import { HUSH } from "../content/rim";
 import type { Effects } from "../content/trades";
 import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG } from "../content/tuning";
+import { calmAt } from "./beasts";
 import { loadOf } from "./cargo";
+import type { Wind } from "./fields";
+import type { Vec } from "./geometry";
 import { hasBonus } from "./regions";
+import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
-import { type Game, isNight } from "./state";
+import { type Game, isNight, secondsOf } from "./state";
 import { effectsAboard, effectsOf } from "./trades";
 
 /** Fewer hands than this and the ship can't be sailed properly. */
@@ -43,9 +48,33 @@ export function handlingFor(
   };
 }
 
-/** How the player's ship handles now. */
-export function handlingOf(game: Game): Handling {
-  const handling = handlingFor(game.ship, isNight(game), effectsOf(game));
+/** The same with what is odd about the water where it is: a current held still, or a wind gone quiet. */
+function handlingIn(game: Game, at: Vec, handling: Handling): Handling {
+  handling.current *= currentShare(game, at);
+  const calm = calmAt(game, at);
+  if (calm === 1) return handling;
+  // With no wind to speak of, they row.
+  const thrust = Math.max(handling.thrust, HUSH.oars * (1 - calm));
+  return { ...handling, speed: handling.speed * calm, thrust };
+}
+
+/** How somebody else's ship handles where it is. */
+export const handlingAt = (game: Game, ship: Ship, night: boolean): Handling =>
+  handlingIn(game, ship, handlingFor(ship, night));
+
+/** The wind a ship would have at a place, whatever is living there. */
+export function windOver(game: Game, at: Vec): Wind {
+  const { to, strength } = windIn(game.world, at, secondsOf(game));
+  return { to, strength: strength * calmAt(game, at) };
+}
+
+/** How many times the usual current the player's anchor would hold in, at a place. */
+export const anchorOf = (game: Game, at: Vec = game.ship): number =>
+  effectsOf(game).anchor / currentShare(game, at);
+
+/** How the player's ship handles now, or would somewhere else. */
+export function handlingOf(game: Game, at: Vec = game.ship): Handling {
+  const handling = handlingIn(game, at, handlingFor(game.ship, isNight(game), effectsOf(game)));
   if (hasBonus(game, game.region, "pilots")) handling.speed *= BONUSES.pilots.speed;
   return handling;
 }

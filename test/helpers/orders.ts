@@ -115,6 +115,18 @@ function reorder(game: Game, rng: Rng): void {
   if (next(rng) < 0.1) captain.loyalty = 0;
 }
 
+/** Every day somebody sets off to raid whoever has an island nearest to them. */
+function sendRaiding(game: Game): void {
+  const [captain] = game.captains;
+  if (!captain || game.battle || game.meeting) return;
+  const at = game.boats.find((b) => b.captain === captain.id)?.ship ?? game.ship;
+  const far = ({ island }: { island: number }) => dist(landOf(game, island), at);
+  const [near] = [...game.domains].sort((a, b) => far(a) - far(b));
+  if (!near) return;
+  atWar(game, near.by);
+  captain.order = { kind: "raid", on: near.by };
+}
+
 /** Somebody comes within hail, who would have taken their time about it. */
 function bringNear(game: Game, rng: Rng): void {
   const others = game.boats.filter((b) => b.captain === undefined && b.fleet === undefined);
@@ -133,6 +145,7 @@ function nearHome(game: Game): void {
   game.domains = game.domains.filter(isLeft);
   game.holdings = game.holdings.filter(isLeft);
   world.ports = world.ports.filter(isLeft);
+  world.landmarks = world.landmarks.filter(isLeft);
   // A site's id is its place in the list.
   world.sites = world.sites
     .filter((s) => dist(s, home) < 3500 && (s.island === null || isLeft({ island: s.island })))
@@ -178,6 +191,7 @@ export function daysOfOrders(seed: string): void {
   // One game, a day to a test, each going on from the last.
   it.each(Array.from({ length: DAYS }, (_, i) => i + 1))("are all in order on day %i", () => {
     for (const power of POWER_IDS) if (next(rng) < 0.2) atWar(game, power);
+    sendRaiding(game);
     for (const end = game.tick + ticksIn(1); game.tick < end; ) {
       if (next(rng) < 0.1) refit(game);
       if (!game.battle && !game.meeting && next(rng) < 0.3) bringNear(game, rng);

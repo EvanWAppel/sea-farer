@@ -77,6 +77,8 @@ describe("news of the islands", () => {
       ],
       [[1, 2].map((region) => ({ type: "region-won", region })), regions],
       [[1, 2].map((region) => ({ type: "region-lost", region })), regions],
+      [[1, 2].map((region) => ({ type: "office-open", region })), regions],
+      [[1, 2].map((region) => ({ type: "office-shut", region, why: "coin" })), regions],
     ];
     const texts = new Set<string>();
     for (const [events, places] of cases) {

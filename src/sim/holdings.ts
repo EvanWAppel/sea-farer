@@ -6,6 +6,7 @@ import { holdingLost } from "./fleet";
 import { disband } from "./fleets";
 import { dist } from "./geometry";
 import { type Port, warm } from "./market";
+import { barToOffice, buildAtHome } from "./offices";
 import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
 import { powerOf } from "./powers";
@@ -251,6 +252,7 @@ export function station(game: Game, hands: number): GameEvent[] {
 }
 
 export function build(game: Game, building: BuildingId): GameEvent[] {
+  if (building === "office" && depotHere(game)?.island === game.home) return buildAtHome(game);
   const holding = holdingHere(game);
   if (!holding) return refuse("not-yours");
   // A port comes with a harbour.
@@ -260,6 +262,8 @@ export function build(game: Game, building: BuildingId): GameEvent[] {
   if (has) return refuse("built");
   // Nothing could be launched from it, nor kept there.
   if (building === "yard" && !depotOn(game, holding.island)?.harbour) return refuse("no-harbour");
+  const bar = building === "office" ? barToOffice(game, holding.island) : null;
+  if (bar) return refuse(bar);
   if (holding.building) return refuse("busy");
   const { needs, days } = BUILDINGS[building];
   if (!canAfford(game, needs)) return refuse("short");

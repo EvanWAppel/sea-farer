@@ -1,6 +1,7 @@
 import { BRACE, GRAPNELS, GUNS, WEAPONS } from "../content/battle";
 import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
+import { AT_WORKS } from "../content/hub-words";
 import {
   battleOf,
   boardOdds,
@@ -31,6 +32,7 @@ import type { Ship } from "../sim/sailing";
 import type { Aim, BattleAct, Game, Part, Step, Weapon } from "../sim/state";
 import { calledIn, chasesOf, isCompany, lookAroundAll, stillAt, takenOnLeaving } from "./company";
 import type { Scene, Shown } from "./replay";
+import { isBeside, tendOrder, worksAround } from "./works";
 
 /** A hex the ship can get to, and every way it could be pointing there, fewest moves first. */
 export interface Place {
@@ -93,7 +95,7 @@ export function nextFacing(place: Place, from: Facing, by: 1 | -1): Reach {
 }
 
 export type OrderId =
-  Aim | "board" | "brace" | "mend-rig" | "mend-hull" | "run" | "leave" | "always";
+  Aim | "board" | "brace" | "mend-rig" | "mend-hull" | "run" | "leave" | "always" | "tend";
 
 export interface Order {
   id: OrderId;
@@ -242,6 +244,7 @@ export function ordersFor(
   const them = scene.fighters[at] as Shown;
   const { why } = BATTLE;
   const away = hexDistance(you.at, them.at);
+  const isBuilt = them.look === "warden";
 
   const order = (
     id: OrderId,
@@ -258,7 +261,8 @@ export function ordersFor(
     const odds = ship.gear.includes(by) ? shotOdds(game, who, at, aim, undefined, by) : null;
     const act: BattleAct = { do: "fire", at, aim, by };
     const says = odds && saysShot(aim, odds);
-    return order(aim, key, BATTLE[aim], act, says, whyNot(ship, scene, at, by));
+    const not = aim === "crew" && isBuilt ? AT_WORKS.noCrew : whyNot(ship, scene, at, by);
+    return order(aim, key, BATTLE[aim], act, says, not);
   };
   const mend = (part: Part, key: string, name: string) => {
     const by = mendable(game, who, part);
@@ -272,11 +276,13 @@ export function ordersFor(
   };
   const board = boardOdds(game, who, at);
   const boards = away > 1 ? BATTLE.boardOver : BATTLE.boardOdds;
-  const apart = !ship.gear.includes("grapnels")
-    ? why.apart
-    : away > GRAPNELS.reach
-      ? why.hooks
-      : why.land;
+  const apart = isBuilt
+    ? AT_WORKS.noCrew
+    : !ship.gear.includes("grapnels")
+      ? why.apart
+      : away > GRAPNELS.reach
+        ? why.hooks
+        : why.land;
   const flee = canFlee(game, who);
   const hooked = isHooked(game, "you", you.at);
   const run = order(
@@ -288,7 +294,10 @@ export function ordersFor(
     whyStay(you),
   );
   const [first, second] = AIMS[by];
+  const tend = tendOrder(scene);
   return [
+    // It is what everybody is here for, so it comes first.
+    ...(tend ? [order("tend", tend.key, tend.name, { do: "tend" }, tend.says, tend.not)] : []),
     fire(first, "1"),
     fire(second, "2"),
     order(
@@ -402,8 +411,10 @@ export function planLines(game: Game, scene: Scene, { way, pinned }: Plan, at?: 
     way.path.length === 0
       ? BATTLE.stay
       : BATTLE.sailHere(BATTLE.cost(way.cost), BATTLE.facings[way.facing]);
-  const fires = scene.fighters[scene.turn]?.acted ? [] : [oddsFrom(game, scene, way, at)];
-  return [sail, ...(pinned ? [BATTLE.chooseFacing] : []), ...fires];
+  const acted = scene.fighters[scene.turn]?.acted;
+  const fires = acted ? [] : [oddsFrom(game, scene, way, at)];
+  const tends = !acted && isBeside(scene, way.at) ? [AT_WORKS.beside] : [];
+  return [sail, ...(pinned ? [BATTLE.chooseFacing] : []), ...tends, ...fires];
 }
 
 /** The map in words: where the other ship is, how both are pointing, and the wind. */
@@ -413,13 +424,15 @@ export function lookAround(scene: Scene, who = 0, aimed = targetOf(scene, who)):
     const blows = wind(BATTLE.facings[scene.wind.to], asPercent(scene.wind.strength));
     const { name, facing } = scene.fighters[who] as Shown;
     const own = name === null ? [ship(BATTLE.facings[facing])] : [];
-    return [...own, ...lookAroundAll(scene, who, aimed, BATTLE.facings), blows].join(" ");
+    const all = lookAroundAll(scene, who, aimed, BATTLE.facings);
+    return [...own, ...worksAround(scene, who), ...all, blows].join(" ");
   }
   const you = scene.fighters[0] as Shown;
   const foe = scene.fighters[targetOf(scene)] as Shown;
   const facing = (to: Facing) => BATTLE.facings[to];
   return [
     ship(facing(you.facing)),
+    ...worksAround(scene, who),
     them(
       foe.name ?? "",
       hexDistance(you.at, foe.at),

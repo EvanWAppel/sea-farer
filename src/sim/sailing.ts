@@ -1,8 +1,9 @@
 import type { Gear, Goods } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
 import { CURRENT, HELM, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
-import { currentAt, type Wind, windAt } from "./fields";
+import { currentAt, type Wind } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
+import { windIn } from "./relics";
 import { coastRadius, type Island, type World } from "./world";
 
 export type Sail = 0 | 1 | 2;
@@ -80,8 +81,8 @@ function ease(from: number, to: number, seconds: number): number {
   return from + (to - from) * (1 - Math.exp(-DT / seconds));
 }
 
-export function canAnchor(at: Vec, holds = 1): boolean {
-  const c = currentAt(at);
+export function canAnchor(world: Pick<World, "slack">, at: Vec, holds = 1): boolean {
+  const c = currentAt(world, at);
   return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit * holds;
 }
 
@@ -93,7 +94,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
     return null;
   }
 
-  const wind = windAt(world.wind, ship, time);
+  const wind = windIn(world, ship, time);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
   const set = HELM.sails[ship.sail] as number;
   // An engine helps most when the wind helps least, and stops with the sails furled.
@@ -101,7 +102,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
   ship.speed = ease(ship.speed, target, target > ship.speed ? HELM.gather : HELM.coast);
 
   steer(ship, how);
-  const current = currentAt(ship);
+  const current = currentAt(world, ship);
   const move = {
     x: Math.cos(ship.heading) * ship.speed + current.x * how.current,
     y: Math.sin(ship.heading) * ship.speed + current.y * how.current,

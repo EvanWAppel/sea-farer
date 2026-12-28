@@ -236,6 +236,18 @@ describe("what changes between them and the player", () => {
     }
   });
 
+  it("is one notice when several truces run out together, and still a deed for each", () => {
+    const { game, s } = start();
+    for (const id of ["bureau", "unmoored"] as const)
+      agreed(game, id, { kind: "truce", until: null });
+    meanwhile(s, () => {
+      for (const id of ["bureau", "unmoored"] as const) agreed(game, id, { kind: "peace" });
+      return [terms("peace"), { ...terms("peace"), power: "unmoored" }];
+    });
+    expect(said(s)).toEqual([NOTIFIED.trucesOver("the Bureau and the Unmoored")]);
+    expect(s.heard[0]?.of).toEqual(["bureau", "unmoored"]);
+  });
+
   it("knows who had been paying", () => {
     for (const by of ["you", "them"] as const) {
       const { game, s } = start();

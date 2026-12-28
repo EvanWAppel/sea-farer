@@ -29,7 +29,12 @@ export function FighterCard({ ship, effects = effectsAboard(ship) }: Props) {
           </>
         )}
       </p>
-      <ShipState ship={ship} crewBar={ship.hands / ship.began} effects={effects} />
+      <ShipState
+        ship={ship}
+        crewBar={ship.hands / ship.began}
+        nobody={ship.look === "warden"}
+        effects={effects}
+      />
       <Arms ship={ship} />
     </section>
   );

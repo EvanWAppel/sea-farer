@@ -5,11 +5,13 @@ import { CLAIM } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import { harbourLine, PORT_WORDS, PORTS } from "../../src/content/ports";
 import { SITE_KINDS } from "../../src/content/sites";
+import { LANDMARKS, PLACED } from "../../src/content/tales";
 import { roomFor } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
 import { int, next, pick, seedRng } from "../../src/sim/rng";
+import { isRich } from "../../src/sim/sites";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
@@ -110,14 +112,32 @@ describe("where the ports are", () => {
     const file = new URL("../fixtures/save-v2.json", import.meta.url);
     const { seed, world: old } = JSON.parse(readFileSync(file, "utf8")).game;
     const world = generateWorld(seed);
+    // Landmarks have a shape and a name of their own, and make room only in a continent's region.
+    const marks = new Map(world.landmarks.map((l) => [l.island, l.id]));
+    const cleared = world.landmarks
+      .filter(({ id }) => "continent" in LANDMARKS[id])
+      .map(({ island }) => world.islands[island]?.region);
     const land = (w: typeof world) => ({
       regions: w.regions,
-      islands: w.islands.map(({ seen, ...i }) => i),
-      sites: w.sites.map(({ id, kind, x, y, max }) => ({ id, kind, x, y, max })),
+      islands: w.islands
+        .filter((i) => !cleared.includes(i.region))
+        .map(({ seen, name, reach, coast, ...i }) =>
+          marks.has(i.id) ? i : { ...i, name, reach, coast },
+        ),
+      sites: w.sites.map(({ id, x, y, region, island }) =>
+        cleared.includes(region) || marks.has(island ?? -1)
+          ? { id, region, island }
+          : { id, x, y, region, island },
+      ),
       home: w.home,
       wind: w.wind,
     });
+    expect(cleared).toHaveLength(PLACED.continents);
     expect(land(world)).toEqual(land(old));
+    // The rich ones were filled later, and nothing else about any of them is different.
+    const plainer = world.sites.filter((s) => !isRich(s));
+    expect(plainer.length).toBeGreaterThan(world.sites.length * 0.7);
+    for (const { id, kind, max } of plainer) expect(old.sites[id]).toMatchObject({ kind, max });
   });
 });
 

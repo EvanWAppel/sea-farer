@@ -1,9 +1,13 @@
 import { HABIT_IDS, type HabitId, LOYALTY } from "../content/captains";
+import { WIN } from "../content/hub";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { newShip } from "../sim/berth";
+import { passCaptains } from "../sim/captains";
+import { passTerms } from "../sim/dealings";
 import { type Game, newGame, step } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { holdingOn, takeIsland } from "../sim/holdings";
+import { passPowers } from "../sim/powers";
 import { passRaids } from "../sim/raids";
 import { controlled } from "../sim/regions";
 import { forcesOn, passHoldings } from "../sim/stability";
@@ -44,6 +48,8 @@ export interface Reign {
   /** Regions controlled at the end, and minutes from the start of the game to the first. */
   regions: number;
   region: number | null;
+  /** Day, from the start of the game, on which it first controlled enough of them to open the hub. */
+  won: number | null;
   /** Ships lost, and the last errand if it got nowhere for a long time. */
   wrecks: number;
   stuck: string | null;
@@ -114,6 +120,9 @@ function turn(game: Game, me: Landlord, purse: Record<string, number> = {}): Gam
   return events;
 }
 
+/** Ticks between one look at what is wearing the islands down and the next. It is slow to change. */
+const LOOKS = 60;
+
 /** Build an empire and look after it for this many days. Uses up the game. */
 export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days: number): Reign {
   me.want = want;
@@ -137,6 +146,7 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
     purse: {},
     regions: 0,
     region: null,
+    won: null,
     wrecks: -game.losses,
     stuck: null,
     refused: [],
@@ -145,13 +155,17 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
   /** Points each island has lost to each cause since it was last calm. */
   const blame = new Map<number, Record<Cause, number>>();
   let still = { x: 0, y: 0, tick: game.tick };
+  let looked = game.tick;
   let ours = controlled(game).filter(Boolean).length;
   while (game.tick < began + days * DAY) {
     const from = game.tick;
     const events = turn(game, me, report.purse);
     const why = me.errand?.why ?? "none";
     report.time[why] = (report.time[why] ?? 0) + (game.tick - from) / (days * DAY);
-    keepBlame(game, blame, (game.tick - from) / DAY);
+    if (game.tick - looked >= LOOKS) {
+      keepBlame(game, blame, (game.tick - looked) / DAY);
+      looked = game.tick;
+    }
     hear(me, events);
     for (const e of events) {
       if (e.type === "refused") report.refused.push(`${e.why} on ${JSON.stringify(me.errand)}`);
@@ -166,12 +180,14 @@ export function reign({ game, me }: ReturnType<typeof arm>, want: Ambition, days
       if (e.type === "region-won") {
         report.region ??= minutes(0);
         ours++;
+        if (ours >= WIN.regions) report.won ??= game.tick / DAY;
       }
       if (e.type === "region-lost") ours--;
       if (e.type === "raid") {
         if (e.held) report.raids.held++;
         else {
-          (blame.get(e.island) as Record<Cause, number>).raids += 22;
+          const mine = blame.get(e.island);
+          if (mine) mine.raids += 22;
         }
       }
       if (e.type === "holding-lost" && e.why === "revolt") {
@@ -214,8 +230,11 @@ export interface Gone {
   far: number;
 }
 
-/** Sail away for good, and see what happens. Only the islands are played, which is far quicker. */
-export function desert(game: Game, days: number): Gone[] {
+/**
+ * Sail away for good, and see what happens. Only the islands are played, which is far quicker, and
+ * with `others`, the powers and the captains too, who are most of what an empire with offices has to fear.
+ */
+export function desert(game: Game, days: number, others = false): Gone[] {
   // At sea by the hub, where it can't turn up for anything.
   Object.assign(game.ship, { x: 0, y: 0, anchored: false });
   const stride = TICKS_PER_SECOND / 2;
@@ -229,7 +248,14 @@ export function desert(game: Game, days: number): Gone[] {
   const gone: Gone[] = [];
   while (game.tick < began + days * DAY && game.holdings.length > 0) {
     game.tick += stride;
-    const events = [...passHoldings(game, stride / DAY), ...passRaids(game, stride / DAY)];
+    const passed = stride / DAY;
+    const events = [...passHoldings(game, passed), ...passRaids(game, passed)];
+    if (others)
+      events.push(
+        ...passCaptains(game, passed),
+        ...passPowers(game, passed),
+        ...passTerms(game, passed),
+      );
     for (const e of events) {
       if (e.type === "stage" && e.worse && e.stage === "grumbling")
         grumbled.set(e.island, game.tick);

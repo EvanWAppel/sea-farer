@@ -125,7 +125,7 @@ function isNear(game: Game, id: number): boolean {
 }
 
 /** Where whoever comes for an island, or out of it, is met: to seaward of the player. */
-function metAt({ ship, world }: Game, island: number, kind: HullId): Vec {
+export function metAt({ ship, world }: Game, island: number, kind: HullId): Vec {
   const { x, y } = landOf({ world }, island);
   const seaward = Math.atan2(ship.y - y, ship.x - x);
   return clearWaterNear(world, ship, HULLS[kind].radius, FIELD.apart * FIELD.hex, seaward);

@@ -41,7 +41,12 @@ export function strike(game: Game, ring: Exclude<Ring, "hub">): GameEvent[] {
   const fresh = TRADE_IDS.filter((id) => !held.has(id));
   const local = fresh.filter((id) => TRADES[id].ring === ring);
   if (held.size >= UNEASE.most) return [];
-  const id = pick(game.rng, local.length > 0 ? local : fresh);
+  return takeOn(game, pick(game.rng, local.length > 0 ? local : fresh));
+}
+
+/** Saddle the player with this one, unless they have it already or enough on their hands. */
+export function takeOn(game: Game, id: HeldTrade["id"]): GameEvent[] {
+  if (game.trades.length >= UNEASE.most || game.trades.some((t) => t.id === id)) return [];
   game.trades.push(terms(game, id));
   return [{ type: "trade", trade: id }];
 }

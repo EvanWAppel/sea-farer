@@ -1,9 +1,9 @@
 import { HULLS } from "../content/hulls";
 import { RIG } from "../content/tuning";
-import { windAt } from "../sim/fields";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
 import { TAU } from "../sim/geometry";
 import { handlingFor } from "../sim/handling";
+import { windIn } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import type { Boat } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
@@ -34,6 +34,8 @@ const OTHERS: Record<Boat["kind"], Look> = {
   raider: PIRATE,
   militia: HONEST,
   patrol: HONEST,
+  // Never seen on the chart.
+  warden: HONEST,
 };
 
 const scaleOf = (ship: Ship, zoom: number, least: number) =>
@@ -184,7 +186,7 @@ function drawBoat(
   ctx.fill();
   if (lines) ctx.stroke(new Path2D(lines));
 
-  const wind = windAt(game.world.wind, ship, secondsOf(game));
+  const wind = windIn(game.world, ship, secondsOf(game));
   const trim = trimOf(ship.heading, wind.to, noSail, time);
   for (const mast of masts) {
     if (ship.sail > 0) {

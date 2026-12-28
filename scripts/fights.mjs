@@ -1,5 +1,5 @@
 // Balance report for fights: the opponent plays itself thousands of times, on several cores.
-//   pnpm fights [fights for each line, each way=90] [muskets|equal|arms|strength|foolish|twos|threes|odds ...]
+//   pnpm fights [fights for each line, each way=90] [muskets|equal|arms|strength|foolish|twos|threes|odds|rivals|machine ...]
 // Without a part it runs them all, which takes several minutes.
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -64,6 +64,18 @@ const melees = (...sides) =>
     })),
   );
 
+/** The player's ships at the hub, against whoever is waiting there for ships like those. */
+const downTo = (what) =>
+  [1, 2, 3].flatMap((n) =>
+    Object.entries(crews).map(([name, all]) => ({
+      name: `${n}, ${name}`,
+      you: all.slice(0, n),
+      them: all.slice(0, n),
+      several: true,
+      what,
+    })),
+  );
+
 const thinking = ([name, you, them]) => ({ name, you, them, style: "thinking" });
 /** Close calls need more fights to call. */
 const close = (line) => ({ ...thinking(line), times: 4 });
@@ -81,6 +93,8 @@ const linesOf = (strengthFor) => ({
   twos: melees([2, 2]),
   threes: melees([3, 3]),
   odds: melees([2, 1], [3, 1], [3, 2]),
+  rivals: downTo("rivals"),
+  machine: downTo("machine"),
   muskets: [
     ...equals.map(close),
     ...uneven.flatMap(bothWays),
@@ -164,11 +178,11 @@ if (isMainThread) {
   console.log("Edge: points gained by moving first. Lost: share of the winner's crew.");
   console.log("Strength: how many times theirs yours is said to be.");
 } else {
-  const { duels, planet, strengthFor, melee, STYLES } = await load();
+  const { descend, duels, planet, strengthFor, melee, STYLES } = await load();
   const { part, from, to } = workerData;
   const game = planet(`fights-${from}`);
   /** The same, with the time the player's side takes to think about each ship's turn, in ms. */
-  const fightAll = (game, name, { you, them }, first) =>
+  const fightAll = (game, name, { you, them, what }, first) =>
     Array.from({ length: to - from }, (_, i) => {
       const turns = new Map();
       const timed = (game, who) => {
@@ -180,7 +194,10 @@ if (isMainThread) {
         turns.set(key, (turns.get(key) ?? 0) + (user + system) / 1000);
         return act;
       };
-      const result = melee(game, `${name}-${from + i}`, you, them, first, timed);
+      const seed = `${name}-${from + i}`;
+      const result = what
+        ? descend(game, seed, you, what, timed)
+        : melee(game, seed, you, them, first, timed);
       return { ...result, turns: [...turns.values()] };
     });
   parentPort.postMessage(
@@ -245,16 +262,29 @@ function report(lines, results, strengthFor) {
 function reportCompany(lines, results, strengthFor) {
   const row = (name, ...cells) =>
     console.log(name.padEnd(20) + cells.map((c) => String(c).padStart(10)).join(""));
-  row("", "strength", "you win", "edge", "rounds", "over 10", "lost", "stuck", "ms", "ms, 99%");
+  row(
+    "",
+    "strength",
+    "you win",
+    "edge",
+    "rounds",
+    "over 10",
+    "lost",
+    "stuck",
+    "ms",
+    "ms, 99%",
+    "by work",
+  );
   const sum = (fits) => fits.reduce((all, fit) => all + strengthFor(fit), 0);
-  lines.forEach(({ name, you, them }, i) => {
+  lines.forEach(({ name, you, them, what }, i) => {
     const [first, second] = results[i];
     const all = [...first, ...second];
     const wins = (some) => (some.filter((r) => r.winner === "you").length / some.length) * 100;
     const turns = all.flatMap((r) => r.turns).sort((a, b) => a - b);
     row(
       name,
-      (sum(you) / sum(them)).toFixed(2),
+      // At the hub they are matched to yours, and yours always go first: the edge is only luck.
+      what ? "matched" : (sum(you) / sum(them)).toFixed(2),
       `${wins(all).toFixed(1)}%`,
       (wins(first) - wins(second)).toFixed(1),
       (all.reduce((n, r) => n + r.rounds, 0) / all.length).toFixed(1),
@@ -263,6 +293,7 @@ function reportCompany(lines, results, strengthFor) {
       all.filter((r) => r.how === "unfinished").length,
       (turns.reduce((n, t) => n + t, 0) / turns.length).toFixed(1),
       turns[Math.floor(turns.length * 0.99)].toFixed(1),
+      `${Math.round((all.filter((r) => r.how === "tended").length / (all.length || 1)) * 100)}%`,
     );
   });
 }

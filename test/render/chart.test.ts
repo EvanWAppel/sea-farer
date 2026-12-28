@@ -44,6 +44,8 @@ describe("the chart", () => {
     const site = game.world.sites.find((s) => s.region === 9 && s.island !== null);
     if (!site) throw new Error("no site");
     Object.assign(game.ship, { x: site.x + 400, y: site.y });
+    // Those are hinted at, which has tests of its own.
+    game.world.landmarks = [];
     return game;
   };
 
