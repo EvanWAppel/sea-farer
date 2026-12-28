@@ -42,7 +42,10 @@ export const CANON = {
     name: "Captain Issa Draycott-Mull",
     what: "Wrote her memoirs out of spite. Every captain has a copy and denies it.",
     works: ["Forty Years Afloat and Not One of Them Good"],
-    lines: ["A crew will forgive you anything but being right."],
+    lines: [
+      "A crew will forgive you anything but being right.",
+      "A frigate is an argument with sails on.",
+    ],
   },
   quoit: {
     name: "Brother Anselm Quoit",
