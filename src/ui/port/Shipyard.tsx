@@ -18,6 +18,7 @@ import { Choice } from "../Choice";
 import { Listbox } from "../Listbox";
 import { Twice } from "../Twice";
 import { Needs } from "./Needs";
+import { Queue } from "./Queue";
 import type { Section } from "./section";
 
 /** What is picked: a ship laid up, by its place in the list of them all, or a hull to build. */
@@ -41,6 +42,7 @@ export function Shipyard(at: Section) {
   const ship = ships.find((s) => pickOf(s) === picked);
   return (
     <>
+      <Queue game={game} />
       <Listbox
         label={YARD.title}
         picked={picked}
@@ -105,7 +107,7 @@ function HullLine({ game, hull }: Pick<Section, "game"> & { hull: HullId }) {
 
 /** A ship that is laid up here, or will be. */
 function Laid({ game, order, ship, onSold }: Section & { ship: Berthed; onSold: () => void }) {
-  const { which, called, hull, how, standing, condition, aboard, fitted } = ship;
+  const { which, called, hull, standing, condition, aboard, fitted } = ship;
   const laid = game.laidUp[which] as LaidUp;
   const price = offerFor(laid);
   const change = changing(game, which);
@@ -150,7 +152,6 @@ function Laid({ game, order, ship, onSold }: Section & { ship: Berthed; onSold: 
         </Twice>
       </div>
       <SideBySide rows={compare(game, laid.ship)} />
-      {how === "building" && <p>{YARD.asBuilt}</p>}
     </section>
   );
 }

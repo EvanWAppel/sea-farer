@@ -21,7 +21,6 @@ import { loseShip } from "../../src/sim/loss";
 import {
   atHome,
   canAfford,
-  collect,
   hireBill,
   inPort,
   owned,
@@ -30,6 +29,7 @@ import {
   repairBill,
   toHand,
 } from "../../src/sim/port";
+import { collect } from "../../src/sim/queue";
 import { islandById, regionAt } from "../../src/sim/world";
 import { anchorBy, anchorHome, calmWind, gameAt, openSea, run } from "../helpers/game";
 import { bringAlongside, emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
@@ -104,7 +104,8 @@ describe("the workshop", () => {
     game.ship.hold.timber = 3;
     order(game, { type: "craft", recipe: "planks" });
     expect([game.stores.timber, game.ship.hold.timber]).toEqual([0, 1]);
-    expect(game.job?.recipe).toBe("planks");
+    // The order was given a tick ago, and it has been in hand since.
+    expect(game.jobs).toEqual([{ recipe: "planks", ticks: RECIPES.planks.days * DAY - 1 }]);
     run(game, Math.round(RECIPES.planks.days * DAY) - S);
     expect(game.stores.planks).toBe(0);
 
@@ -114,27 +115,29 @@ describe("the workshop", () => {
     anchorHome(game);
     expect(run(game, 1)).toContainEqual({ type: "job-done", recipe: "planks" });
     expect(game.stores.planks).toBe(RECIPES.planks.makes.amount);
-    expect(game.job).toBeNull();
+    expect(game.jobs).toEqual([]);
   });
 
   it("hands over on dropping anchor, even with time stopped", () => {
     const game = newGame("paused");
-    Object.assign(game, { job: { recipe: "planks", ready: 0 } });
+    game.jobs = [{ recipe: "planks", ticks: 0 }];
     game.ship.anchored = false;
     expect(obey(game, { type: "anchor", down: true })).toContainEqual({
       type: "job-done",
       recipe: "planks",
     });
-    expect(game.job).toBeNull();
+    expect(game.jobs).toEqual([]);
   });
 
-  it("does one job at a time, and none without the goods", () => {
+  it("queues the same thing as often as there are goods for it, and nothing without them", () => {
     const game = newGame("busy");
     expect(order(game, { type: "craft", recipe: "metal" })).toContainEqual(refused("short"));
-    game.stores.ore = 20;
-    order(game, { type: "craft", recipe: "metal" });
-    expect(order(game, { type: "craft", recipe: "metal" })).toContainEqual(refused("busy"));
-    expect(game.stores.ore).toBe(15);
+    game.stores.ore = 12;
+    expect(order(game, { type: "craft", recipe: "metal" })).toEqual([]);
+    expect(order(game, { type: "craft", recipe: "metal" })).toEqual([]);
+    expect(order(game, { type: "craft", recipe: "metal" })).toContainEqual(refused("short"));
+    expect(game.stores.ore).toBe(2);
+    expect(game.jobs.map((job) => "recipe" in job && job.recipe)).toEqual(["metal", "metal"]);
   });
 
   const make = (game: Game, recipe: keyof typeof RECIPES) => {
@@ -432,57 +435,60 @@ describe("an island you hold", () => {
     expect("timber" in repairBill(game)).toBe(true);
   });
 
-  it("has its own workshop job, beside the one at home", () => {
+  it("has its own queue, beside the one at home", () => {
     const { game, holding } = gameAtHolding({ buildings: ["workshop"] });
     Object.assign(holding.stores, { timber: 4 });
     game.ship.hold.timber = 8;
-    game.job = { recipe: "metal", ready: 10 ** 6 };
+    game.jobs = [{ recipe: "metal", ticks: 10 ** 6 }];
     expect(obey(game, { type: "craft", recipe: "planks" })).toEqual([]);
     expect([holding.stores.timber, game.ship.hold.timber]).toEqual([0, 6]);
-    const ready = Math.round(RECIPES.planks.days * DAY);
-    expect(holding.job).toEqual({ recipe: "planks", ready });
-    expect(game.job).toEqual({ recipe: "metal", ready: 10 ** 6 });
-    expect(obey(game, { type: "craft", recipe: "planks" })).toEqual([refused("busy")]);
+    const ticks = Math.round(RECIPES.planks.days * DAY);
+    expect(holding.jobs).toEqual([{ recipe: "planks", ticks }]);
+    expect(game.jobs).toEqual([{ recipe: "metal", ticks: 10 ** 6 }]);
 
     // It is handed over there, and nowhere else.
-    game.tick = ready;
+    holding.jobs = [{ recipe: "sails", ticks: 0 }];
     const { x, y } = game.ship;
     anchorHome(game);
     expect(collect(game)).toEqual([]);
     Object.assign(game.ship, { x, y });
-    expect(collect(game)).toEqual([{ type: "job-done", recipe: "planks" }]);
-    expect([holding.stores.planks, game.stores.planks, holding.job]).toEqual([
-      RECIPES.planks.makes.amount,
-      0,
-      null,
-    ]);
+    expect(collect(game)).toEqual([{ type: "job-done", recipe: "sails" }]);
+    expect([game.ship.gear, holding.jobs]).toEqual([["sails"], []]);
   });
 
   it("keeps what it made in the workshop until there is room for it", () => {
     const { game, holding } = gameAtHolding({
       buildings: ["workshop"],
-      job: { recipe: "planks", ready: 0 },
+      jobs: [{ recipe: "planks", ticks: 0 }],
     });
     const { amount } = RECIPES.planks.makes;
     holding.stores.planks = SUPPLY.room - 1;
     expect(collect(game)).toEqual([]);
     expect(holding.stores.planks).toBe(SUPPLY.room);
-    expect(obey(game, { type: "craft", recipe: "planks" })).toEqual([refused("busy")]);
+    // What is made and waiting holds up nothing behind it.
+    holding.stores.fibre = RECIPES.canvas.needs.fibre;
+    expect(obey(game, { type: "craft", recipe: "canvas" })).toEqual([]);
+    run(game, 30);
+    expect(holding.jobs).toEqual([
+      { recipe: "planks", ticks: 0, left: amount - 1 },
+      { recipe: "canvas", ticks: RECIPES.canvas.days * DAY - 30 },
+    ]);
+    holding.jobs.pop();
     holding.stores.planks = SUPPLY.room - 1;
     expect(collect(game)).toEqual([]);
     holding.stores.planks = 0;
     expect(collect(game)).toEqual([{ type: "job-done", recipe: "planks" }]);
     expect(holding.stores.planks).toBe(amount - 2);
-    expect(holding.job).toBeNull();
+    expect(holding.jobs).toEqual([]);
   });
 
   it("fits gear to the ship that comes for it", () => {
     const { game, holding } = gameAtHolding({
       buildings: ["workshop"],
-      job: { recipe: "sails", ready: 0 },
+      jobs: [{ recipe: "sails", ticks: 0 }],
     });
     expect(run(game, 1)).toContainEqual({ type: "job-done", recipe: "sails" });
-    expect([game.ship.gear, holding.job]).toEqual([["sails"], null]);
+    expect([game.ship.gear, holding.jobs]).toEqual([["sails"], []]);
   });
 
   it("counts toward everything you own, but not what is at home and aboard", () => {
@@ -536,10 +542,20 @@ describe("losing the ship", () => {
     game.stores.metal = 4;
     game.trades = [{ id: "debt", until: null, to: null }];
     game.work = { site: 0, progress: 0.5 };
-    const { stores, job, rng, called: first } = structuredClone(game);
+    game.jobs = [{ recipe: "planks", ticks: 40 }];
+    const { stores, jobs, xp, rng, called: first } = structuredClone(game);
     const chart = game.world.islands.map((i) => i.seen);
     loseShip(game);
-    expect(game).toMatchObject({ coin: 77, losses: 1, stores, job, rng, trades: [], work: null });
+    expect(game).toMatchObject({
+      coin: 77,
+      losses: 1,
+      stores,
+      jobs,
+      xp,
+      rng,
+      trades: [],
+      work: null,
+    });
     expect(game.world.islands.map((i) => i.seen)).toEqual(chart);
     const fresh = { kind: "skiff", hull: HULL.max, rig: RIG.max, hands: START.hands, gear: [] };
     expect(game.ship).toMatchObject({ ...fresh, anchored: true });

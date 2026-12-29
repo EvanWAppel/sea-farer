@@ -83,7 +83,7 @@ const pictureOf = (game: Game, island: Island, theme: ThemeId) =>
 /** Planets enough that what holds on all of them is no accident of one coast. */
 const PLANETS = [..."abcdefghijklmnopqrst"];
 /** Everything home has by its last level. */
-const GREAT = homeParts({ level: HARBOUR_LEVELS.length, ready: null });
+const GREAT = homeParts({ level: HARBOUR_LEVELS.length, going: false });
 
 describe("what a region is like, drawn on its islands", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
@@ -529,7 +529,7 @@ describe("what a region is like, drawn on its islands", () => {
     for (const [n] of HARBOUR_LEVELS.entries()) {
       setHome(game, n + 1);
       expect(opsOf(pictureOf(game, home, theme))).toEqual(first);
-      if (n + 1 < HARBOUR_LEVELS.length) game.harbour.ready = game.tick + 100;
+      if (n + 1 < HARBOUR_LEVELS.length) game.jobs = [{ level: n + 2, ticks: 100 }];
       expect(opsOf(pictureOf(game, home, theme))).toEqual(first);
     }
   });

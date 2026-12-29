@@ -211,7 +211,7 @@ function fallTo(game: Game, holding: Holding, by: PowerId, strength: number): Ga
   const had = controls(game, region);
   const left = Math.max(strength * least, strength - defenceOf(game, holding) * costs);
   game.holdings = game.holdings.filter((h) => h !== holding);
-  const events = holdingLost(game, island, by);
+  const events = holdingLost(game, holding, by);
   game.domains.push({ island, by, strength: left, since: game.tick });
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;

@@ -5,6 +5,7 @@ import { PORTS } from "../../src/content/ports";
 import { type Command, type Game, type GameEvent, obey } from "../../src/sim/game";
 import type { Refusal } from "../../src/sim/state";
 import { anchorHome, run } from "./game";
+import { seasoned } from "./queue";
 
 /** What a level is, counting from 1 as the game does. */
 export function levelAt(level: number): HarbourLevel {
@@ -13,15 +14,10 @@ export function levelAt(level: number): HarbourLevel {
   return found;
 }
 
-/** Let the clock run to a tick without playing through it, then let the slow things happen. */
-export function skipTo(game: Game, tick: number): GameEvent[] {
-  game.tick = tick;
-  return run(game, 15);
-}
-
 /**
  * Bring home up to a level as a player would: anchored there, with the goods for each step in the
- * stores, and the days gone by. Returns everything that happened on the way.
+ * stores, experience enough to be allowed it, and the work done. Returns everything that happened
+ * on the way.
  */
 export function raiseHome(game: Game, level: number): GameEvent[] {
   anchorHome(game);
@@ -29,11 +25,16 @@ export function raiseHome(game: Game, level: number): GameEvent[] {
   game.work = null;
   const events: GameEvent[] = [];
   while (game.harbour.level < level) {
-    const { needs } = levelAt(game.harbour.level + 1);
-    for (const [good, n] of Object.entries(needs) as [Good, number][]) game.stores[good] += n;
+    const next = levelAt(game.harbour.level + 1);
+    seasoned(game, next.level);
+    for (const [good, n] of Object.entries(next.needs) as [Good, number][]) game.stores[good] += n;
     const refused = obey(game, { type: "improve" });
     if (refused.length > 0) throw new Error(`not improved: ${JSON.stringify(refused)}`);
-    events.push(...skipTo(game, game.harbour.ready ?? game.tick));
+    // The step up goes first, whatever else is on the queue, and has a tick of work left in it.
+    game.jobs.sort((a, b) => Number("level" in b) - Number("level" in a));
+    const [step] = game.jobs;
+    if (step) step.ticks = 1;
+    events.push(...run(game, 1));
   }
   return events;
 }
@@ -44,7 +45,8 @@ export function raiseHome(game: Game, level: number): GameEvent[] {
  */
 export function setHome(game: Game, level: number): void {
   const market = levelAt(level).market ? usualStock() : null;
-  game.harbour = { level, ready: null, market };
+  game.harbour = { level, market };
+  game.jobs = game.jobs.filter((job) => !("level" in job));
 }
 
 /** What an ordinary port keeps, which is what home's market does, of everything it deals in. */

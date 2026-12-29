@@ -1,12 +1,14 @@
 import { EVENTS, type EventId } from "../content/events";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { STABILITY } from "../content/holdings";
+import { LEVELS } from "../content/levels";
 import { POWER_IDS } from "../content/powers";
 import { type Outcome, TALE_LEAVES, TALES, type Tale, type TaleChoice } from "../content/tales";
 import { HULL, RIG } from "../content/tuning";
 import { sway } from "./captains";
 import { roomFor } from "./cargo";
 import { dismay, please } from "./dealings";
+import { gain } from "./experience";
 import { mostHands } from "./fittings";
 import { holdingHere } from "./holdings";
 import { landmarkHere, tellLandmark } from "./landmarks";
@@ -62,7 +64,11 @@ export function choose(game: Game, choice: number): GameEvent[] {
   const { came, events } = undergo(game, gives);
   game.tale = null;
   if (isEvent(tale.id)) game.told[tale.id] = as ? { at: game.tick, as } : { at: game.tick };
-  else tellLandmark(game.world, tale.id);
+  else {
+    // A landmark is found once its card has been read.
+    tellLandmark(game.world, tale.id);
+    events.push(...gain(game, LEVELS.earns.found));
+  }
   return [{ type: "told", id: tale.id, choice, other, came }, ...events];
 }
 

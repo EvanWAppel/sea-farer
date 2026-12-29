@@ -6,22 +6,26 @@ import { crewFood, FLAGSHIP, type Landlord, type Project } from "../../src/bot/o
 import { ashore } from "../../src/bot/quay";
 import { GOOD_IDS } from "../../src/content/goods";
 import { STABILITY } from "../../src/content/holdings";
-import { HULL_IDS } from "../../src/content/hulls";
+import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { DISC, FLEET } from "../../src/content/tuning";
+import { xpFor } from "../../src/sim/experience";
 import { type Game, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { isTended } from "../../src/sim/offices";
+import { hullsOrdered } from "../../src/sim/queue";
 import { ticksIn } from "../../src/sim/state";
 import { layUp } from "../helpers/fleet";
 import { anchorHome, noPowers } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { realm } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
+import { seasoned } from "../helpers/queue";
 import { addSite, bareGame, hold, islandsOut } from "../helpers/upkeep";
 
 /** Regions with offices, a sloop with nothing wrong with it, and the whole planet on the chart. */
 function settled(regions = 2, coin = 2000): { game: Game; me: Landlord } {
-  const game = realm(regions);
+  // With regions to its name, it has been at this long enough to build what it likes.
+  const game = seasoned(realm(regions));
   Object.assign(game, { coin });
   Object.assign(game.ship, { kind: "sloop", hands: 12, gear: ["muskets", "sails", "hold"] });
   game.ship.hold.provisions = 40;
@@ -43,7 +47,7 @@ function atHome(game: Game, me = newLandlord(WANT)): string[] {
 
 describe("after losing a ship", () => {
   it("has a berth to build another in, however many it has lost", () => {
-    const game = bareGame();
+    const game = seasoned(bareGame());
     for (let i = 0; i < FLEET.home; i++) layUp(game, "skiff");
     for (const good of GOOD_IDS) game.stores[good] = 60;
     for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
@@ -54,7 +58,22 @@ describe("after losing a ship", () => {
     me.project = newProject(game, me);
     expect(me.project).toMatchObject({ what: "ship", hull: FLAGSHIP });
     expect(atHome(game, me)).toContain("build-ship");
-    expect(game.laidUp.map((l) => l.ship.kind)).toContain(FLAGSHIP);
+    expect(hullsOrdered(game).map((job) => job.hull)).toEqual([FLAGSHIP]);
+  });
+
+  it("doesn't ask for a hull it hasn't the experience for, and isn't refused", () => {
+    const game = bareGame();
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    game.ship.gear = ["muskets", "sails", "hold"];
+    const me = newLandlord(WANT);
+    me.project = newProject(game, me);
+    expect(me.project).toMatchObject({ what: "ship", hull: FLAGSHIP });
+    game.xp = xpFor(HULLS[FLAGSHIP].level) - 1;
+    expect(atHome(game, me)).not.toContain("build-ship");
+    expect(hullsOrdered(game)).toEqual([]);
+    game.xp = xpFor(HULLS[FLAGSHIP].level);
+    expect(atHome(game, me)).toContain("build-ship");
   });
 
   it("sells no ship that is better, or has somebody or something in it, or is for a captain", () => {
@@ -62,7 +81,7 @@ describe("after losing a ship", () => {
     game.ship.kind = "cutter";
     layUp(game, "skiff", { hands: 1 });
     layUp(game, "skiff", { hold: { ...game.ship.hold, planks: 2 } });
-    layUp(game, FLAGSHIP, {}, { how: "building", ready: game.tick + ticksIn(9) });
+    layUp(game, FLAGSHIP, {}, { how: "coming", ready: game.tick + ticksIn(9) });
     layUp(game, "skiff");
     expect(atHome(game, me)).not.toContain("sell-ship");
     layUp(game, "skiff");

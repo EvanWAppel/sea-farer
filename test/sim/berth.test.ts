@@ -13,6 +13,7 @@ import { atCoast, generateWorld, type Island, islandById, type World } from "../
 import { gameAtYard } from "../helpers/fleet";
 import { anchorHome, openSea } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
+import { finishWork } from "../helpers/queue";
 
 const SEEDS = ["Trivet Major", "Gasket Proper", "Ladle Minor", "Colander Again", "Awning Minor"];
 const MORE = Array.from({ length: 40 }, (_, i) => `berth-${i}`);
@@ -107,9 +108,12 @@ describe("a boat put beside an island that isn't home", () => {
     game.world.sites = [site];
     holding.stores = noGoods(HULLS.cutter.needs);
     expect(obey(game, { type: "build-ship", hull: "cutter" })).toEqual([]);
+    // It is put in the water when it is launched, not when it is ordered.
+    expect(game.laidUp).toEqual([]);
+    finishWork(game);
     const [laid] = game.laidUp;
-    if (!laid) throw new Error("nothing was laid down");
-    expect(laid).toMatchObject({ island: island.id, how: "building", ship: { kind: "cutter" } });
+    if (!laid) throw new Error("nothing was launched");
+    expect(laid).toMatchObject({ island: island.id, how: "kept", ship: { kind: "cutter" } });
     expect(atCoast(island, laid.ship)).toBe(true);
     expect(dist(spot, laid.ship)).toBeGreaterThan(SITES.reach);
   });

@@ -9,7 +9,7 @@ import {
   WORRY,
   WORST,
 } from "../content/empire-words";
-import { type Good, RECIPES } from "../content/goods";
+import type { Good } from "../content/goods";
 import { COMFORTS, SHAKEN, TROUBLES } from "../content/holding-words";
 import {
   BONUSES,
@@ -25,13 +25,14 @@ import {
 import { ANSWERS } from "../content/hub";
 import { ATTACK, FORCE } from "../content/power-words";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
-import { PORT } from "../content/text";
 import { isArmed } from "../sim/battle";
 import {
   askingPrice,
   type Claim,
   claimsHere,
+  type Depot,
   depotHere,
+  depotOn,
   holdingOn,
   roomAt,
   takeIsland,
@@ -61,6 +62,7 @@ import { joinersAgainst } from "./company";
 import { asPercent } from "./orders";
 import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
+import { queueLine } from "./queue";
 import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
 
 /** Which ring an island is in. Nobody holds the hub. */
@@ -256,7 +258,7 @@ function leavingOf(game: Game, holding: Holding): string | null {
 }
 
 function reportOn(game: Game, holding: Holding): IslandReport {
-  const { island, garrison, job } = holding;
+  const { island, garrison } = holding;
   const forces = forcesOn(game, holding);
   const { perDay, grows, given, lasts } = appetiteOf(game, holding);
   const wants = handsWanted(game, holding);
@@ -276,7 +278,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
     hands: garrison >= wants ? EMPIRE.handsEnough(garrison) : EMPIRE.handsHere(garrison, wants),
     buildings: buildingsOn(game, holding),
     makes: makingOn(game, holding),
-    workshop: job && `${RECIPES[job.recipe].name}. ${PORT.ready(daysUntil(game, job.ready))}`,
+    workshop: queueLine(depotOn(game, island) as Depot),
     captains: callersAt(game, island),
     raid: raidOn(game, holding),
     worst: worstOn(game, holding),

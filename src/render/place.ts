@@ -1,6 +1,6 @@
 import { WASH } from "../content/drawing";
 import { PLACE_ART } from "../content/harbour";
-import type { Game } from "../sim/game";
+import type { builtAt } from "../sim/harbour";
 import type { Holding } from "../sim/state";
 import type { Island } from "../sim/world";
 import { HOME_KIT, homeParts } from "./home";
@@ -25,7 +25,7 @@ import {
 
 /** Where the player is ashore, as far as a picture of it goes. */
 export type Place = { island: Pick<Island, "id" | "coast" | "reach"> } & (
-  | { of: "home"; harbour: Pick<Game["harbour"], "level" | "ready"> }
+  | { of: "home"; harbour: ReturnType<typeof builtAt> }
   | { of: "held"; holding: Pick<Holding, "buildings" | "building"> }
   | { of: "port" }
 );

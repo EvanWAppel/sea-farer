@@ -2,6 +2,7 @@ import { SETTLEMENT, SITE_ART, WASH, type Washes } from "../content/drawing";
 import { HARBOUR_ART, HARBOUR_LEVELS } from "../content/harbour";
 import type { Game } from "../sim/game";
 import { TAU, type Vec, wrap } from "../sim/geometry";
+import { builtAt } from "../sim/harbour";
 import type { Site } from "../sim/sites";
 import { islandById } from "../sim/world";
 import { type Camera, inView } from "./camera";
@@ -403,13 +404,13 @@ export type HomePart = Part<HomeKind>;
 export const HOME_KIT: Kit<HomeKind> = { builds: HOME_BUILDS, slots: HARBOUR_ART.slots, salt: 70 };
 
 /** What stands at home: everything its levels have put up, and what the next is putting up now. */
-export function homeParts({ level, ready }: Pick<Game["harbour"], "level" | "ready">): HomePart[] {
+export function homeParts({ level, going }: ReturnType<typeof builtAt>): HomePart[] {
   const at = (n: number, done: boolean): HomePart[] => {
     const id = HARBOUR_LEVELS[n]?.id;
     return id ? HARBOUR_ART.parts[id].map((kind) => ({ kind, done })) : [];
   };
   const parts = HARBOUR_LEVELS.slice(0, level).flatMap((_, n) => at(n, true));
-  return ready === null ? parts : [...parts, ...at(level, false)];
+  return going ? [...parts, ...at(level, false)] : parts;
 }
 
 type Sites = readonly Pick<Site, "island" | "x" | "y">[];
@@ -529,7 +530,7 @@ const kept = new WeakMap<Land, { key: string; picture: Picture }>();
  */
 export function drawHome(
   ctx: CanvasRenderingContext2D,
-  game: Pick<Game, "harbour" | "home" | "world">,
+  game: Pick<Game, "harbour" | "home" | "world" | "jobs">,
   camera: Camera,
   px: number,
 ): void {
@@ -538,22 +539,15 @@ export function drawHome(
   const island = islandById(game.world, game.home);
   const far = island.reach + SETTLEMENT.size.max * HARBOUR_ART.reach;
   if (!island.seen || !inView(camera, island, far)) return;
-  const { level, ready } = game.harbour;
+  const built = builtAt(game);
   const spot = homeSpot(island, game.world.sites);
-  const key = `${spot} ${level} ${ready !== null}`;
+  const key = `${spot} ${built.level} ${built.going}`;
   let have = kept.get(island);
   if (!have || have.key !== key) {
     const ground = groundAt(island, spot);
     have = {
       key,
-      picture: pictureOf(
-        HOME_KIT,
-        homeParts(game.harbour),
-        ground,
-        sizeOn(island),
-        island.id,
-        WASH,
-      ),
+      picture: pictureOf(HOME_KIT, homeParts(built), ground, sizeOn(island), island.id, WASH),
     };
     kept.set(island, have);
   }

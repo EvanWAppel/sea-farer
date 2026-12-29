@@ -17,11 +17,13 @@ import { BOATS, type BoatClass, TRAFFIC } from "../content/boats";
 import { COMPANY } from "../content/company";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
+import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
-import { HULL } from "../content/tuning";
+import { HULL, RIG } from "../content/tuning";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
 import { regroup, sidesFor, standDown } from "./company";
 import { countLosses, loseFleet } from "./convoy";
+import { gain } from "./experience";
 import { clearWaterNear, fieldAround, fieldBelow, placesBeside } from "./field";
 import { barToFit, mostHands } from "./fittings";
 import { sendHome } from "./fleet";
@@ -69,6 +71,7 @@ import {
   ticksIn,
   type Weapon,
 } from "./state";
+import { strengthOf } from "./strength";
 import { effectsAboard, effectsOf, effectsWith } from "./trades";
 import { canTend, nextPush, pushesNow } from "./works";
 
@@ -814,17 +817,28 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     const all = (how: Fighter["out"]) =>
       battle.fighters.filter((f) => f.side === "them" && f.out === how);
     const sunk = all("sunk");
-    for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
-    if (isTended) return over("tended", partCompany(game, true));
     const struck = all("struck");
+    // More for whoever was stronger, as they were when it began. Nothing for seeing them run.
+    const beaten = [...sunk, ...struck].reduce((sum, f) => sum + strengthBegun(game, f), 0);
+    const won = isTended || beaten > 0;
+    const earned = won ? gain(game, LEVELS.earns.won + LEVELS.earns.wonBy * beaten) : [];
+    for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
+    if (isTended) return over("tended", [...partCompany(game, true), ...earned]);
     if (struck.length > 0) {
       for (const f of struck) loseFleet(game, boatById(game, f.boat as number));
       battle.stage = "spoils";
-      return over("won", []);
+      return over("won", earned);
     }
-    return over(sunk.length > 0 ? "they-sank" : "they-fled", partCompany(game, true));
+    const how = sunk.length > 0 ? "they-sank" : "they-fled";
+    return over(how, [...partCompany(game, true), ...earned]);
   }
   return false;
+}
+
+/** How strong one of the other side was with the hands it began with, hull and rig sound. */
+function strengthBegun(game: Game, { boat, began }: Fighter): number {
+  const { ship } = boatById(game, boat as number);
+  return strengthOf({ ...ship, hands: began, hull: HULL.max, rig: RIG.max });
 }
 
 /** The other side's boats that are still about. */

@@ -9,6 +9,7 @@ import { harbourLine, PORT_WORDS } from "../../content/ports";
 import { OWNED } from "../../content/power-words";
 import { PORT } from "../../content/text";
 import type { Command, Game } from "../../sim/game";
+import { builtAt } from "../../sim/harbour";
 import { type Port as Harbour, homeMarket } from "../../sim/market";
 import { atHome, openPortHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
@@ -70,7 +71,7 @@ function Home({ session: { game, aside }, order, onLeave }: Props) {
       name={PORT.title}
       crew={crewCallsIt(game, game.home)}
       picture={
-        <Picture place={{ of: "home", island, harbour: game.harbour }} label={homeInWords(game)} />
+        <Picture place={{ of: "home", island, harbour: builtAt(game) }} label={homeInWords(game)} />
       }
       says={aside ?? PORT.waits}
       pages={AT_HOME.filter((page) => page !== "market" || market)}

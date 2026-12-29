@@ -68,6 +68,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   trade: "trade",
   "trade-over": null,
   "job-done": "done",
+  level: "done",
   improved: "done",
   bought: null,
   sold: null,
@@ -146,7 +147,14 @@ const EVENTS: { [T in Type]: Says<T> } = {
 };
 
 /** Told of once the fight is over, if there is one on. So that is when they are heard, as a notice. */
-const LATER = new Set<Type>(["launched", "brought-in", "found-gadget", "hub-cleared", "terms"]);
+const LATER = new Set<Type>([
+  "launched",
+  "brought-in",
+  "found-gadget",
+  "hub-cleared",
+  "terms",
+  "level",
+]);
 
 function ofEvent(event: GameEvent, { game, scene }: Session): SoundId | null {
   if (scene && LATER.has(event.type)) return null;
@@ -244,7 +252,8 @@ export interface Look {
   waiting: string | null;
   sail: number;
   anchored: boolean;
-  job: string | null;
+  /** How many things are on home's queue. */
+  jobs: number;
   hull: number;
   coin: number;
   hold: number;
@@ -254,7 +263,7 @@ export interface Look {
 
 export function lookAt(session: Session): Look {
   const { game, scene, held } = session;
-  const { ship, job, meeting } = game;
+  const { ship, jobs, meeting } = game;
   return {
     fighting: scene !== null,
     meeting: meeting?.boat ?? null,
@@ -264,7 +273,7 @@ export function lookAt(session: Session): Look {
     waiting: scene || held || session.point ? null : session.waiting,
     sail: ship.sail,
     anchored: ship.anchored,
-    job: job?.recipe ?? null,
+    jobs: jobs.length,
     hull: ship.hull,
     coin: game.coin,
     hold: Object.values(ship.hold).reduce((sum, n) => sum + n, 0),
@@ -287,7 +296,7 @@ export function changes(was: Look, now: Look): Cue[] {
   // An anchor takes the sail in with it, and that is one thing to hear.
   else if (now.sail !== was.sail) heard.push(now.sail > was.sail ? "sail-up" : "sail-down");
   const isMended = now.hull - was.hull >= MENDED && !now.fighting;
-  if (isMended || (now.job !== null && now.job !== was.job)) heard.push("hammer");
+  if (isMended || now.jobs > was.jobs) heard.push("hammer");
   const isMoved = (from: number, to: number) => to > from || (to < from && now.dealing);
   if (isMoved(Math.floor(was.coin), Math.floor(now.coin))) heard.push("coin");
   if (isMoved(was.hold, now.hold)) heard.push("goods");

@@ -7,10 +7,11 @@ import {
   PICTURE_WORDS,
 } from "../content/harbour";
 import { BUILDINGS } from "../content/holdings";
-import { barToImprove, levelOf, nextLevel } from "../sim/harbour";
+import { barToImprove, improving, levelOf, nextLevel } from "../sim/harbour";
+import { daysLeft } from "../sim/queue";
 import type { Game, Holding } from "../sim/state";
 import { officialName } from "./places";
-import { daysUntil, listed } from "./words";
+import { listed } from "./words";
 
 /** The home harbour's levels in words (T-H17): what a step brings, and what the screens say of it. */
 
@@ -22,14 +23,15 @@ export function improvedLine(level: number): string {
 }
 
 /**
- * What a level adds to the one before it, read from what the two are. Workshop benches are left out
- * until there is more than one to work at (T-H22).
+ * What a level adds to the one before it, read from what the two are: richer sites, a market, a
+ * bench more in the workshop (T-H22), a shipyard.
  */
 export function bringsOf(was: HarbourLevel, next: HarbourLevel): string {
   const richer = Math.round((next.sites / was.sites - 1) * 100);
   const brought = [
     ...(richer > 0 ? [HARBOUR_SCREEN.sites(richer)] : []),
     ...(next.market && !was.market ? [HARBOUR_SCREEN.market] : []),
+    ...(next.benches > was.benches ? [HARBOUR_SCREEN.bench(next.benches)] : []),
     ...(next.yard && !was.yard ? [HARBOUR_SCREEN.yard] : []),
   ];
   return brought.length > 0 ? HARBOUR_SCREEN.brings(listed(brought)) : "";
@@ -38,14 +40,14 @@ export function bringsOf(was: HarbourLevel, next: HarbourLevel): string {
 /** A few words beside the name of the harbour's page: what is going up, or that something could. */
 export function harbourNote(game: Game): string | null {
   const next = nextLevel(game);
-  const { ready } = game.harbour;
-  if (next && ready !== null) return HARBOUR_SCREEN.note.ready(next.name, daysUntil(game, ready));
+  const going = improving(game);
+  if (next && going) return HARBOUR_SCREEN.note.ready(next.name, daysLeft(going));
   return barToImprove(game) === null ? HARBOUR_SCREEN.note.can : null;
 }
 
 /** What the picture of home shows, in words. */
-export function homeInWords(game: Pick<Game, "harbour">): string {
-  const going = game.harbour.ready === null ? null : (nextLevel(game)?.name ?? null);
+export function homeInWords(game: Pick<Game, "harbour" | "jobs">): string {
+  const going = improving(game) ? (nextLevel(game)?.name ?? null) : null;
   return PICTURE_WORDS.home(levelOf(game).name, going);
 }
 

@@ -306,14 +306,14 @@ describe("what an island makes", () => {
   it("is buildings and workshop goods, when they are ready", () => {
     const { game, held } = holding({}, 9);
     held.building = { id: "fort", ready: game.tick + ticksIn(BUILDINGS.fort.days) };
-    held.job = { recipe: "planks", ready: game.tick + ticksIn(0.4) };
+    held.jobs = [{ recipe: "planks", ticks: ticksIn(0.4) }];
     expect(ofType(pass(game, 0.3), "made-at")).toEqual([]);
     const early = pass(game, 1);
     expect(ofType(early, "made-at")).toEqual([
       { type: "made-at", island: held.island, recipe: "planks" },
     ]);
     expect(held.stores.planks).toBe(4);
-    expect(held.job).toBeNull();
+    expect(held.jobs).toEqual([]);
     expect(held.buildings).toEqual([]);
     expect(ofType(pass(game, 0.8), "built")).toEqual([
       { type: "built", island: held.island, building: "fort" },
@@ -324,9 +324,9 @@ describe("what an island makes", () => {
 
   it("isn't gear, which waits for a ship", () => {
     const { game, held } = holding({}, 9);
-    held.job = { recipe: "sails", ready: game.tick };
+    held.jobs = [{ recipe: "sails", ticks: 1 }];
     expect(ofType(pass(game, 0.1), "made-at")).toHaveLength(0);
-    expect(held.job).not.toBeNull();
+    expect(held.jobs).toEqual([{ recipe: "sails", ticks: 0 }]);
   });
 });
 
