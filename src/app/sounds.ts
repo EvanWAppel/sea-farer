@@ -101,6 +101,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   raid: null,
   launched: "launched",
   "brought-in": "launched",
+  refitted: "launched",
   "found-gadget": "find",
   "signed-on": "done",
   "person-lost": null,
@@ -152,6 +153,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
 const LATER = new Set<Type>([
   "launched",
   "brought-in",
+  "refitted",
   "found-gadget",
   "hub-cleared",
   "terms",

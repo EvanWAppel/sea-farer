@@ -13,6 +13,7 @@ import {
   openPlace,
   type Place,
 } from "../app/storage";
+import { DRIVES, STARTERS, type StarterId } from "../content/drives";
 import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
@@ -59,6 +60,7 @@ interface Props {
 
 export function Title({ left, onPlay }: Props) {
   const [seed, setSeed] = useState(useMemo(anySeed, []));
+  const [drive, setDrive] = useState<StarterId>("sail");
   const [all, setAll] = useState(lookRound);
   const [problem, setProblem] = useState<string | null>(all ? null : TITLE.noStorage);
   /** Something that went as it should, for whoever can't see that it did. */
@@ -208,7 +210,7 @@ export function Title({ left, onPlay }: Props) {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  attempt(() => begin(newGame(seed.trim() || anySeed())));
+                  attempt(() => begin(newGame(seed.trim() || anySeed(), drive)));
                 }}
               >
                 <label>
@@ -224,6 +226,23 @@ export function Title({ left, onPlay }: Props) {
                   {TITLE.seedHint}
                   {isAnyKept && spare !== null && ` ${PLACE.goesIn(spare)}`}
                 </small>
+                <fieldset class="drives">
+                  <legend>{TITLE.drive}</legend>
+                  {STARTERS.map((id) => (
+                    <label key={id}>
+                      <input
+                        type="radio"
+                        name="drive"
+                        value={id}
+                        checked={drive === id}
+                        onChange={() => setDrive(id)}
+                      />
+                      <span>
+                        <strong>{DRIVES[id].name}</strong> <small>{TITLE.drives[id]}</small>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
                 <button type="submit" class={last ? "" : "primary"}>
                   {TITLE.start}
                 </button>
@@ -240,12 +259,14 @@ export function Title({ left, onPlay }: Props) {
             </>
           )}
           {all && !isAnyKept && <small>{PLACE.allEmpty(PLACES)}</small>}
-          <button type="button" onClick={() => set(true)}>
-            {SETTINGS.title}
-          </button>
-          <button type="button" onClick={() => help(true)}>
-            {HELP.title}
-          </button>
+          <div class="also">
+            <button type="button" onClick={() => set(true)}>
+              {SETTINGS.title}
+            </button>
+            <button type="button" onClick={() => help(true)}>
+              {HELP.title}
+            </button>
+          </div>
           <p class="version">{TITLE.version(VERSION)}</p>
         </div>
       </div>

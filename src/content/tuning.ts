@@ -100,8 +100,8 @@ export const RIG = {
   max: 100,
   /** Share of speed left with none. */
   bare: 0.35,
-  /** Rig mended in port by one canvas. */
-  perCanvas: 12,
+  /** How much of it one of what it is mended with makes good, in port. */
+  per: { canvas: 12, metal: 15 },
 };
 
 export const FLEET = {
@@ -155,7 +155,15 @@ export const CREW = {
   signOn: 5,
 };
 
-export const START = { provisions: 8, washedUp: 5, hands: 3, coin: 10 };
+export const START = {
+  provisions: 8,
+  washedUp: 5,
+  hands: 3,
+  coin: 10,
+  /** Coal aboard a steamer to begin with, and in the one you wash up in. */
+  coal: 10,
+  coalWashedUp: 5,
+};
 
 /** Where a new boat waits off its island. */
 export const BERTH = {

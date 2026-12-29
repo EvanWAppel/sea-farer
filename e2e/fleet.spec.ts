@@ -23,7 +23,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 const notices = (page: Page) => page.locator(".notices");
 const picked = (page: Page) => page.getByTestId("picked");
 /** Tab until something has the focus, as somebody without a mouse would. */
-async function tabTo(page: Page, target: Locator, most = 40): Promise<void> {
+async function tabTo(page: Page, target: Locator, most = 60): Promise<void> {
   for (let i = 0; i < most; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) return;
     await page.keyboard.press("Tab");

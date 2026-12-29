@@ -107,6 +107,12 @@ export function depotHere(game: Game): Depot | null {
   return here ? depotOn(game, here.island) : null;
 }
 
+/** The harbour of the player's that the ship is at anchor in, if it is. */
+export function harbourHere(game: Game): Depot | null {
+  const depot = depotHere(game);
+  return depot?.harbour ? depot : null;
+}
+
 /** The held island the ship is anchored at, if it is, even with home in reach as well. */
 export const holdingHere = (game: Game): Holding | null => inReach(game, game.holdings)[0] ?? null;
 

@@ -59,6 +59,16 @@ export const WANTED = {
   leviathan: "Carries, takes and holds the most of everything. Turns when it's good and ready.",
 } as const satisfies Record<HullId, string>;
 
+/** Changing what a ship goes by. */
+export const REFIT = {
+  title: "What drives it",
+  /** The one it has. */
+  now: (name: string, about: string) => `${name}, now. ${about}`,
+  takes: (days: number, level: number, spaces: number) =>
+    `${days} ${days === 1 ? "day" : "days"} of work. ${spaces} spaces on the queue. Level ${level}.`,
+  order: "Refit",
+} as const;
+
 export const YARD = {
   title: "Ships",
   laidUp: "Laid up here",
@@ -336,6 +346,11 @@ export const FLEET_NOTICE = {
     `The ${called} is finished, and waits for you at ${place}. It's a ${hull.toLowerCase()}, and it's been warned about you.`,
   broughtIn: (called: string, hull: string, place: string) =>
     `The ${called} has been brought in to ${place}: one ${hull.toLowerCase()}, slightly used. Your hands are still aboard it.`,
+  refitted: (called: string, drive: string) =>
+    `The ${called} goes by ${drive.toLowerCase()} now. The crew has been told which parts are hot, and has touched them all to check.`,
+  /** The same, back under sail. */
+  rigged: (called: string) =>
+    `The ${called} is back under sail. It's quiet again, and the crew has had to start talking to each other.`,
   found: (name: string, does: string, fitted: boolean) =>
     `Under the rest was something somebody made: ${name.toLowerCase()}. ${does} ` +
     (fitted
@@ -370,6 +385,13 @@ export const BARS = {
     short: "There isn't enough here to build one with.",
     "no-yard":
       "Too big to build here. It takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
+  },
+  refit: {
+    fitted: "That is what drives it now.",
+    busy: "One engine at a time. There is one on the queue here already.",
+    short: "There isn't enough here to make one with.",
+    "no-yard":
+      "That takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
   },
   "take-ship": {
     "not-now": "It isn't ready to go anywhere yet.",

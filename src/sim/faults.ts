@@ -3,7 +3,7 @@ import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
-import { DRIVE_IDS, type DriveId, STARTERS } from "../content/drives";
+import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -585,6 +585,8 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
   const within = (days: number) => count(job.ticks, ticksIn(days));
   if ("hull" in job)
     return oneOf(job.hull, HULL_IDS) && text(job.called) && within(HULLS[job.hull].days);
+  if ("drive" in job)
+    return oneOf(job.drive, DRIVE_IDS) && within(REFITS[job.drive as DriveId].days);
   if ("level" in job) {
     const level = HARBOUR_LEVELS[(job.level as number) - 1];
     return job.level === step && level !== undefined && within(level.days);
@@ -599,7 +601,8 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
 /** A queue. `step` is the level of home's that could be on it: there is never more than the one. */
 function okQueue(jobs: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!list(jobs, LIMITS.queue)) return false;
-  if (jobs.filter((job) => "level" in job).length > 1) return false;
+  for (const only of ["level", "drive"])
+    if (jobs.filter((job) => isRecord(job) && only in job).length > 1) return false;
   return jobs.every((job) => okJob(job, hasWorkshop, step));
 }
 

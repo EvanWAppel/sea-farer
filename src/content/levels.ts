@@ -86,6 +86,8 @@ export const QUEUE_WORDS = {
   level: (name: string) => `Home: ${name}`,
   /** A hull on the queue. Given the hull's name and the ship's. */
   hull: (hull: string, called: string) => `${hull} “${called}”`,
+  /** Something to go by, for a ship that has something else. Given what it is called. */
+  refit: (drive: string) => `Refit: ${drive.toLowerCase()}`,
   /** Beside something the player's level doesn't allow yet. */
   locked: (level: number) => `Needs level ${level}`,
 } as const satisfies { categories: Record<Category, string> } & Record<string, unknown>;

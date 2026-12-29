@@ -25,6 +25,7 @@ import {
 import { type Port, priceOf } from "../sim/market";
 import {
   canAfford,
+  hasSomeOf,
   hireBill,
   inPort,
   isFitted,
@@ -125,10 +126,7 @@ function mendHere(game: Game): Command | null {
   const { hull, rig } = game.ship;
   if (hull > 85 && rig > 85) return null;
   const bill = repairBill(game);
-  const can =
-    "coin" in bill
-      ? bill.coin > 0 && game.coin >= 1
-      : (["timber", "canvas"] as const).some((g) => bill[g] > 0 && toHand(game, g) > 0);
+  const can = "coin" in bill ? bill.coin > 0 && game.coin >= 1 : hasSomeOf(game, bill);
   return can ? { type: "repair" } : null;
 }
 

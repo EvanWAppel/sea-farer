@@ -3,17 +3,20 @@ import {
   fittingDoes,
   haveWords,
   ownFigures,
+  refitsHere,
   type SlotReport,
   slotsOf,
 } from "../../app/ships";
 import { barWords } from "../../app/trial";
+import { DRIVES } from "../../content/drives";
 import { FITTINGS } from "../../content/fittings";
-import { FITTING } from "../../content/fleet-words";
+import { FITTING, REFIT } from "../../content/fleet-words";
 import type { Gear } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { Press } from "../Press";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
+import { Needs } from "./Needs";
 import type { Section } from "./section";
 
 /** The ship you have: its state, how it sails, and what is fitted to it. */
@@ -35,8 +38,43 @@ export function ShipPage(at: Section) {
           ))}
         </dl>
       </div>
-      <Fittings {...at} />
+      <div>
+        <Fittings {...at} />
+        <Refits {...at} />
+      </div>
     </>
+  );
+}
+
+/** What drives the ship, and everything that could instead. The workshop's screen will do this better. */
+function Refits({ game, order }: Section) {
+  const refits = refitsHere(game);
+  const { name, about } = DRIVES[game.ship.drive];
+  return (
+    <section aria-label={REFIT.title} class="fittings">
+      <h3>{REFIT.title}</h3>
+      <p>{REFIT.now(name, about)}</p>
+      <ul class="recipes">
+        {refits.map(({ drive, name, about, needs, takes, bar }) => (
+          <li key={drive} data-testid={`refit-${drive}`}>
+            <div>
+              <strong>{name}</strong>
+              <p>{about}</p>
+              <Needs game={game} needs={needs} />
+              <p>{takes}</p>
+              {bar && <p class="bar-to">{bar}</p>}
+            </div>
+            <Press
+              label={`${REFIT.order}: ${name}`}
+              can={bar === null}
+              onPress={() => order({ type: "refit", drive })}
+            >
+              {REFIT.order}
+            </Press>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

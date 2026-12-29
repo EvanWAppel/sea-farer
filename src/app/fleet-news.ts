@@ -1,4 +1,5 @@
 import { PEOPLE, ROLES, type RoleId } from "../content/crew";
+import { DRIVES } from "../content/drives";
 import { FITTINGS } from "../content/fittings";
 import { FLEET_NOTICE } from "../content/fleet-words";
 import { HULLS } from "../content/hulls";
@@ -8,7 +9,16 @@ import { crewPlace, doingWords, fittingDoes } from "./ships";
 /** Things that happen to the player's ships, and to the people on them. */
 export type FleetEvent = Extract<
   GameEvent,
-  { type: "launched" | "brought-in" | "found-gadget" | "signed-on" | "person-lost" | "unpaid" }
+  {
+    type:
+      | "launched"
+      | "brought-in"
+      | "refitted"
+      | "found-gadget"
+      | "signed-on"
+      | "person-lost"
+      | "unpaid";
+  }
 >;
 
 const jobOf = (role: RoleId) => ROLES[role].name;
@@ -21,6 +31,10 @@ export function fleetLine(game: Game, event: FleetEvent): string {
       const words = event.type === "launched" ? FLEET_NOTICE.launched : FLEET_NOTICE.broughtIn;
       return words(event.called, HULLS[event.hull].name, crewPlace(game, event.island));
     }
+    case "refitted":
+      return event.drive === "sail"
+        ? FLEET_NOTICE.rigged(event.called)
+        : FLEET_NOTICE.refitted(event.called, DRIVES[event.drive].name);
     case "found-gadget": {
       const { ship } = game;
       const does = doingWords(fittingDoes(event.gear, ship.kind));

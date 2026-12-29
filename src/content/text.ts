@@ -13,6 +13,14 @@ export const TITLE = {
   resume: "Continue",
   start: "New planet",
   seed: "Planet name",
+  /** What the first boat goes by, and each one like it that you wash up in. */
+  drive: "What drives your boat",
+  /** A line on each. There is more about them on the ship's page. */
+  drives: {
+    sail: "Free. Fast downwind, useless into it.",
+    steam: "Any wind will do. Burns coal or timber.",
+    solar: "Any wind will do, and free. Slow after dark.",
+  },
   seedHint: "The same name always makes the same planet.",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
@@ -326,6 +334,7 @@ export const REFUSED = {
   short: "There isn't enough to do that with.",
   busy: "They are building something here already. One at a time.",
   fitted: "The ship already has that.",
+  "no-sails": "It has no sails. That is only for a ship that goes by the wind.",
   "crew-full": "There is no room for another hand.",
   "no-site": "There is nothing to work here. Anchor closer to a site.",
   "site-shut": "This place is shut. It hasn't said why, and you don't want it to.",

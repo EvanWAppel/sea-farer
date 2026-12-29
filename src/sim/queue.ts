@@ -1,3 +1,4 @@
+import { DRIVE_IDS, REFITS } from "../content/drives";
 import { FITTINGS } from "../content/fittings";
 import { type Good, RECIPE_IDS, RECIPES, type Recipe, type RecipeId } from "../content/goods";
 import { HARBOUR_LEVELS, type HarbourLevel } from "../content/harbour";
@@ -11,6 +12,7 @@ import { barToBuild } from "./fleet";
 import { barToImprove, reachLevel } from "./harbour";
 import { type Depot, depotHere, depotOn, shelve } from "./holdings";
 import { canAfford, pay } from "./port";
+import { barToRefit, fitDrive } from "./refits";
 import {
   type Game,
   type GameEvent,
@@ -35,6 +37,7 @@ type Spec = Pick<Recipe & HullClass & HarbourLevel, "needs" | "days" | "level" |
 export function specOf(item: Item): Spec {
   if ("recipe" in item) return RECIPES[item.recipe];
   if ("hull" in item) return HULLS[item.hull];
+  if ("drive" in item) return REFITS[item.drive];
   const level = HARBOUR_LEVELS[item.level - 1];
   if (!level) throw new Error(`no harbour level ${item.level}`);
   return level;
@@ -42,7 +45,7 @@ export function specOf(item: Item): Spec {
 
 /** The tab of the workshop an item is under. */
 export function categoryOf(item: Item): Category {
-  if ("hull" in item) return "boats";
+  if ("hull" in item || "drive" in item) return "boats";
   if ("level" in item) return "home";
   const { makes }: Recipe = RECIPES[item.recipe];
   if ("good" in makes) return "refined";
@@ -111,6 +114,7 @@ export function enqueue(game: Game, { jobs }: Pick<Depot, "jobs">, item: Item, c
   const ticks = ticksIn(days);
   if ("recipe" in item) jobs.push({ recipe: item.recipe, ticks });
   else if ("hull" in item) jobs.push({ hull: item.hull, called, ticks });
+  else if ("drive" in item) jobs.push({ drive: item.drive, ticks });
   else jobs.push({ level: item.level, ticks });
 }
 
@@ -135,8 +139,12 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   const depot = depotHere(game);
   if (!depot) return refuse("not-in-port");
   const job = depot.jobs[which];
-  if (!job || isMade(job)) return refuse("not-now");
-  if (!waitingOn(depot).includes(job)) return refuse("started");
+  if (!job) return refuse("not-now");
+  // An engine that is made and has found no ship to go in can be taken to bits again, or it might
+  // never get off the queue.
+  const isSpare = "drive" in job && isMade(job);
+  if (isMade(job) && !isSpare) return refuse("not-now");
+  if (!isSpare && !waitingOn(depot).includes(job)) return refuse("started");
   const back = Object.entries(specOf(job).needs) as [Good, number][];
   const { stores, room } = depot;
   const aboard = back.map(([good, n]) => [good, Math.max(0, n - (room - stores[good]))] as const);
@@ -183,7 +191,7 @@ export function passQueues(game: Game): GameEvent[] {
 function finish(game: Game, depot: Depot, job: Job): GameEvent[] {
   const { jobs, island } = depot;
   const earned = gain(game, LEVELS.earns.made * specOf(job).spaces);
-  if ("recipe" in job) return earned;
+  if ("recipe" in job || "drive" in job) return earned;
   jobs.splice(jobs.indexOf(job), 1);
   if ("level" in job) return [...reachLevel(game, job.level), ...earned];
   const { hull, called } = job;
@@ -219,13 +227,21 @@ function unload(depot: Depot, job: Extract<Job, { recipe: RecipeId }>): boolean 
 
 /**
  * Hand over what the queue here has made, once the ship is there to take it. Goods there is no room
- * for stay on the queue, which gets on with the rest.
+ * for stay on the queue, which gets on with the rest. So does an engine, if the ship has one like it.
  */
 export function collect(game: Game): GameEvent[] {
   const depot = depotHere(game);
   if (!depot) return [];
   const events: GameEvent[] = [];
   for (const job of depot.jobs.filter(isMade)) {
+    if ("drive" in job) {
+      const { ship, called } = game;
+      if (ship.drive === job.drive) continue;
+      fitDrive(game, job.drive);
+      depot.jobs.splice(depot.jobs.indexOf(job), 1);
+      events.push({ type: "refitted", called, drive: job.drive });
+      continue;
+    }
     if (!("recipe" in job)) continue;
     const { makes }: Recipe = RECIPES[job.recipe];
     if ("gear" in makes) {
@@ -264,10 +280,12 @@ function madeAt(game: Game, depot: Depot): Offered[] {
   };
   const recipes = depot.workshop ? RECIPE_IDS : [];
   const hulls = depot.harbour ? HULL_IDS : [];
+  const drives = depot.harbour ? DRIVE_IDS.filter((id) => id !== game.ship.drive) : [];
   const step = depot.holding ? null : (HARBOUR_LEVELS[game.harbour.level] ?? null);
   return [
     ...recipes.map((recipe) => offered({ recipe }, barToQueue(game, depot, { recipe }))),
     ...hulls.map((hull) => offered({ hull }, barToBuild(game, hull))),
+    ...drives.map((drive) => offered({ drive }, barToRefit(game, drive))),
     ...(step ? [offered({ level: game.harbour.level + 1 }, barToImprove(game))] : []),
   ];
 }

@@ -1,4 +1,4 @@
-import type { Good } from "./goods";
+import type { Good, Goods } from "./goods";
 
 /**
  * What drives a ship (PRD §6, D-072, D-073). Any hull takes any of them, one at a time. "Power" is
@@ -20,6 +20,8 @@ export interface Fuel {
 
 export interface Drive {
   name: string;
+  /** What it is to have one. Said on the title page and wherever one can be put in, so plain first. */
+  about: string;
   /**
    * The share of a hull's top speed it keeps up, whatever the wind does. Everything that slows a
    * ship under sail slows it as well. Null for what goes by the wind.
@@ -33,9 +35,18 @@ export interface Drive {
 
 /** *Start values*, for the bot and the playtests to correct. */
 export const DRIVES = {
-  sail: { name: "Sail", pace: null, burns: null, mends: "canvas" },
+  sail: {
+    name: "Sail",
+    about:
+      "Costs nothing to run. Fastest with the wind behind, slow across it, and useless straight into it.",
+    pace: null,
+    burns: null,
+    mends: "canvas",
+  },
   steam: {
     name: "Steam",
+    about:
+      "The same speed whichever way the wind blows. Burns coal, or timber, which goes half as far.",
     pace: 0.72,
     burns: {
       lasts: 40,
@@ -46,14 +57,28 @@ export const DRIVES = {
     },
     mends: "metal",
   },
-  solar: { name: "Solar", pace: 0.66, burns: null, mends: "metal" },
+  solar: {
+    name: "Solar",
+    about:
+      "Burns nothing, and runs all day whichever way the wind blows. After dark the battery lasts about five hours.",
+    pace: 0.66,
+    burns: null,
+    mends: "metal",
+  },
   diesel: {
     name: "Diesel",
+    about: "Faster than steam, by day and by night. Burns oil, which only ports far out will sell.",
     pace: 0.88,
     burns: { lasts: 70, fuels: [{ good: "oil", worth: 1 }] },
     mends: "metal",
   },
-  nuclear: { name: "Nuclear", pace: 1, burns: null, mends: "metal" },
+  nuclear: {
+    name: "Nuclear",
+    about: "Full speed, always, and nothing to feed it. Nobody aboard will say what is in the box.",
+    pace: 1,
+    burns: null,
+    mends: "metal",
+  },
 } as const satisfies Record<DriveId, Drive>;
 
 /** Drives in general. `lasts` above is how many seconds a unit goes at full ahead, in a skiff. */
@@ -75,3 +100,22 @@ export const BATTERY = {
   /** The least it gives before it is quite empty, as a share, so that it does get there. */
   dregs: 0.25,
 } as const;
+
+/** Putting one in a ship that has another, in a harbour of the player's. It goes on the queue. */
+export interface Refit {
+  needs: Partial<Goods>;
+  days: number;
+  level: number;
+  spaces: number;
+  /** Whether it takes a shipyard. */
+  yard: boolean;
+}
+
+/** *Start values.* What it was driven by before is worth nothing to anybody. */
+export const REFITS = {
+  sail: { needs: { canvas: 6, planks: 4 }, days: 1, level: 1, spaces: 2, yard: false },
+  steam: { needs: { metal: 6, planks: 4 }, days: 1.5, level: 2, spaces: 3, yard: false },
+  solar: { needs: { metal: 5, salvage: 2, glow: 2 }, days: 1.5, level: 3, spaces: 3, yard: false },
+  diesel: { needs: { metal: 16, salvage: 4 }, days: 2.5, level: 5, spaces: 4, yard: true },
+  nuclear: { needs: { metal: 24, salvage: 8, glow: 6 }, days: 4, level: 8, spaces: 6, yard: true },
+} as const satisfies Record<DriveId, Refit>;

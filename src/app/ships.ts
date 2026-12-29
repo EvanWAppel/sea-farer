@@ -1,5 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
+import { DRIVE_IDS, DRIVES, type DriveId, REFITS } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
 import {
@@ -8,16 +9,18 @@ import {
   FITTING,
   FLEET_WORDS,
   PLACES,
+  REFIT,
   SENDING,
   SLOT_NAMES,
   YARD,
 } from "../content/fleet-words";
-import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
+import { type Gear, GOOD_IDS, GOODS, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { CREW } from "../content/tuning";
 import { weightOf } from "../sim/cargo";
+import { paceOf } from "../sim/drives";
 import {
   barToFit,
   combine,
@@ -26,11 +29,13 @@ import {
   freeSlots,
   mostHands,
   roomIn,
+  slotsIn,
 } from "../sim/fittings";
 import { barToBuild, sendHome } from "../sim/fleet";
 import { obey } from "../sim/game";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
+import { barToRefit } from "../sim/refits";
 import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
@@ -85,7 +90,8 @@ export interface Compared {
   is: "better" | "worse" | null;
 }
 
-type Fitted = Pick<Ship, "kind" | "gear">;
+/** With nothing said about what drives it, it sails, as any hull does when it is built. */
+type Fitted = Pick<Ship, "kind" | "gear"> & { drive?: DriveId };
 type Figure = keyof typeof FIGURES;
 const FIGURE_IDS = Object.keys(FIGURES) as Figure[];
 
@@ -95,7 +101,8 @@ export function figuresOf(game: Game, ship: Fitted): Record<Figure, number> {
   const { speed, turn, tough } = HULLS[ship.kind];
   const least = leastHands(ship.kind, effects);
   return {
-    speed: (speed * effects.speed) / 10,
+    // With the wind where it likes it, or an engine with all that it needs.
+    speed: (speed * effects.speed * (paceOf({ drive: ship.drive ?? "sail" }) || 1)) / 10,
     turn: (turn * effects.turn * 180) / Math.PI,
     room: roomIn(ship) + effects.hold,
     least,
@@ -130,10 +137,10 @@ export function compare(game: Game, ship: Fitted): Compared[] {
     const by = (theirs[id] - yours[id]) * (FEWER.has(id) ? -1 : 1);
     return row(name, says(yours[id]), says(theirs[id]), by);
   });
-  const [ours, its] = [HULLS[game.ship.kind].slots, HULLS[ship.kind].slots];
-  const slots = SLOTS.map((slot) =>
-    row(PLACES(SLOT_NAMES[slot]), `${ours[slot]}`, `${its[slot]}`, its[slot] - ours[slot]),
-  );
+  const slots = SLOTS.map((slot) => {
+    const [ours, its] = [slotsIn(game.ship, slot), slotsIn(ship, slot)];
+    return row(PLACES(SLOT_NAMES[slot]), `${ours}`, `${its}`, its - ours);
+  });
   return [...figures, ...slots];
 }
 
@@ -143,6 +150,28 @@ export function buildBar(game: Game, hull: HullId): string | null {
   if (why === "short") return YARD.short(lackOf(game, HULLS[hull].needs));
   return why && whyNot("build-ship", why);
 }
+
+/** Something the ship could go by instead of what it does. */
+export interface RefitOffer {
+  drive: DriveId;
+  name: string;
+  about: string;
+  needs: Partial<Goods>;
+  /** What else it takes: how long, and how far up the player has to be. */
+  takes: string;
+  /** What stands in the way, in words, or null if nothing does. */
+  bar: string | null;
+}
+
+/** Everything the ship here could be made to go by. */
+export const refitsHere = (game: Game): RefitOffer[] =>
+  DRIVE_IDS.filter((id) => id !== game.ship.drive).map((drive) => {
+    const { name, about } = DRIVES[drive];
+    const { needs, days, level, spaces } = REFITS[drive];
+    const why = barToRefit(game, drive);
+    const bar = why === "short" ? YARD.short(lackOf(game, needs)) : why && whyNot("refit", why);
+    return { drive, name, about, needs, takes: REFIT.takes(days, level, spaces), bar };
+  });
 
 /** The biggest hull that could be built here now, if any could. */
 export const canBuild = (game: Game): HullId | null =>
@@ -238,7 +267,7 @@ export function slotsOf({ ship, locker }: Pick<Game, "ship" | "locker">): SlotRe
   // In the order of the list of fittings, so that nothing moves when it is put on or taken off.
   const known = (Object.keys(FITTINGS) as Gear[]).filter((id) => ids.includes(id));
   return SLOTS.map((slot) => {
-    const all = HULLS[ship.kind].slots[slot];
+    const all = slotsIn(ship, slot);
     const free = freeSlots(ship, slot);
     const items = known
       .filter((id) => fittingOf(id).slot === slot)

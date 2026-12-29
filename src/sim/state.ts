@@ -1,7 +1,7 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
-import type { StarterId } from "../content/drives";
+import type { DriveId, StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
@@ -305,7 +305,12 @@ export interface Person {
 }
 
 /** Something a queue can make: a recipe's worth, a hull, or the step up to a level of home's. */
-export type Item = { recipe: RecipeId } | { hull: HullId } | { level: number };
+export type Item =
+  | { recipe: RecipeId }
+  | { hull: HullId }
+  | { level: number }
+  /** Something to go by, for whichever ship of the player's is there when it is made, or comes. */
+  | { drive: DriveId };
 
 /**
  * An item on a queue. `ticks` is the work it still takes, which is done only while it is in hand:
@@ -322,7 +327,8 @@ export type Job =
     }
   /** With what the ship will be called. */
   | { hull: HullId; called: string; ticks: number }
-  | { level: number; ticks: number };
+  | { level: number; ticks: number }
+  | { drive: DriveId; ticks: number };
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
@@ -560,6 +566,7 @@ export type Command =
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
+  | { type: "refit"; drive: DriveId }
   | { type: "take-ship"; which: number }
   | { type: "sell-ship"; which: number }
   | { type: "fit"; gear: Gear }
@@ -602,6 +609,7 @@ export type Refusal =
   | "short"
   | "busy"
   | "fitted"
+  | "no-sails"
   | "crew-full"
   | "no-site"
   | "site-shut"
@@ -707,6 +715,8 @@ export type GameEvent =
   /** A new ship is ready, or a prize has been brought in. */
   | { type: "launched"; called: string; hull: HullId; island: number }
   | { type: "brought-in"; called: string; hull: HullId; island: number }
+  /** The player's ship goes by something else from now on. */
+  | { type: "refitted"; called: string; drive: DriveId }
   | { type: "found-gadget"; gear: Gear }
   | { type: "signed-on"; role: RoleId }
   | { type: "person-lost"; person: Person; how: "fight" | "unpaid" }

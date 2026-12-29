@@ -524,6 +524,7 @@ export class Session {
         break;
       case "launched":
       case "brought-in":
+      case "refitted":
       case "found-gadget":
         this.#tellLater(fleetLine(this.game, event));
         break;

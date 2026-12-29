@@ -1,3 +1,4 @@
+import { DRIVES } from "../content/drives";
 import { ASHORE, days } from "../content/empire-words";
 import { RECIPES } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
@@ -14,6 +15,7 @@ import type { Game, Job } from "../sim/state";
 export function jobName(job: Job): string {
   if ("recipe" in job) return RECIPES[job.recipe].name;
   if ("hull" in job) return QUEUE_WORDS.hull(HULLS[job.hull].name, job.called);
+  if ("drive" in job) return QUEUE_WORDS.refit(DRIVES[job.drive].name);
   const level = HARBOUR_LEVELS[job.level - 1];
   if (!level) throw new Error(`no harbour level ${job.level}`);
   return QUEUE_WORDS.level(level.name);
