@@ -101,9 +101,9 @@ export const HACHURE = {
   /** how much of the way to the next line they go, */
   long: [0.45, 1],
   /** how wide they start, */
-  wide: 0.55,
+  wide: 0.34,
   /** and how strong they are. */
-  ink: 0.55,
+  ink: 0.5,
 } as const;
 
 /** The number at the summit. */
