@@ -673,6 +673,22 @@ button:disabled {
   }
 }
 
+/* A window with just room for the toolbar beside where the ship is, if its buttons sit closer. */
+@container sea (max-width: 75rem) {
+  .hud header {
+    gap: 0.6rem;
+  }
+
+  .hud header nav.card {
+    padding-inline: 0.6rem;
+    gap: 0.25rem;
+  }
+
+  .hud nav button {
+    padding-inline: 0.4rem;
+  }
+}
+
 /*
  * Large text, or a small window. The toolbar goes across the top; under it what is said and the cards
  * on the right, the rest on the left, and the ship between them. Whatever is too tall scrolls.
