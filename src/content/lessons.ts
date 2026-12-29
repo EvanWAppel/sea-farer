@@ -145,7 +145,7 @@ export const LESSONS = {
   home: {
     title: "Stores and the workshop",
     text:
-      "(Q) puts the whole hold but the food in the stores, where it is safe even if the boat isn't. Go " +
+      "(Q) puts everything but food and fuel in the stores, where it is safe even if the boat isn't. Go " +
       "ashore with (F) and open the workshop to queue things up: planks from timber, metal from ore, " +
       "then muskets. The queue carries on without you, and has more room the more you have done.",
     under: "living",

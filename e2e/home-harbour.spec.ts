@@ -112,8 +112,7 @@ const inked = (picture: Locator) =>
 
 /** Get to a button with the Tab key, as somebody without a mouse would. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
-  // Past the stores, which are at the top of the workshop, with four buttons to a good.
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 40; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) return;
     await page.keyboard.press("Tab");
   }

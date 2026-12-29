@@ -435,6 +435,11 @@ describe("the lessons themselves", () => {
     expect(text).not.toMatch(/undefined|NaN/);
   });
 
+  it("says where the workshop's parts are without a left or a right, which they haven't when stacked", () => {
+    expect(LESSONS.home.text).toMatch(/stores are at the top/);
+    expect(LESSONS.home.text).not.toMatch(/\b(left|right)\b/);
+  });
+
   it("says all three goals before anything is won", () => {
     expect(LESSONS.goal.text).toMatch(/muskets.*islands.*planet/s);
   });

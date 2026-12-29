@@ -296,8 +296,17 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   islands screen
 - [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
   offered by the dev server and by `?test`. Its own PR
-- [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
-  with rules broken on purpose, rules and page; fixes
+- [x] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
+  with rules broken on purpose, rules and page; fixes. *Bots, six seeds over 80 days: first weapon and
+  first cutter on the same days as before, first sloop within a few days either way, no order refused,
+  nothing held up by a level. Levels run well ahead of what a bot can afford (a question for Evan in
+  `BLOCKED.md`). Rules review (89 breaks, 18 unnoticed): one high, a version 10 save opening with a
+  hull or a level that never finishes, fixed with both of the reviewer's saves kept as fixtures; the
+  rest fixed or tested, save T-W11. Page review (54 breaks, 8 unnoticed): no high; a stale "abandon?"
+  question, 38 tab stops of stores and a cramped first screen fixed, with the lows. Left as built: a
+  level card showing at a reload does not come back; reordering is one place at a time, by buttons;
+  a long queue scrolls the recipes away; an island with a harbour and no workshop still calls the
+  page Workshop; the regional office's Build is under the Home tab and not on the queue. 2026-12-29*
 - [ ] T-W11 Experience from selling can be bought: sell and buy back at a market, level 1 to 7 for
   2,600 coin in no time (review of the rules, medium). Waits for Evan's answer in `BLOCKED.md`
 - [ ] T-W10 Evan's playtest
@@ -311,10 +320,11 @@ picked, because it changes what a planet is. T-906's balance and T-H09 are measu
 planet once it is frozen.
 
 - [x] T-1001 Interview; PRD, tasks and decisions, 2026-12-28
-- [ ] T-1002 Depths in the generator: islands in clusters, shallows round each, deeper water between
+- [x] T-1002 Depths in the generator: islands in clusters, shallows round each, deeper water between
   them, open ocean toward the rim; home's cluster has what a first hour needs. Saved with the planet;
   save version up, and a migration that gives an old planet its depths
-- [ ] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
+  Built 2026-12-29 (D-096): worked out from the land, so nothing new is saved and old planets have it too
+- [x] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
   band and hull, numbers in `src/content`. Other boats and captains keep to water they can sail
 - [ ] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
   and a lesson the first time
@@ -336,11 +346,11 @@ other two don't. Version: the next minor when it merges. **[parallel]** T-1102 t
 
 Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 
-- [ ] T-1101 Power as a fitting on any hull, in the rules and in saves (save version up, old ships
+- [x] T-1101 Power as a fitting on any hull, in the rules and in saves (save version up, old ships
   are sail); the choice of skiff at the start of a game; refitting at a shipyard
-- [ ] T-1102 Steam: coal as a new good, at bare-rock sites and in ports; timber burns at half the
+- [x] T-1102 Steam: coal as a new good, at bare-rock sites and in ports; timber burns at half the
   distance; a fuel gauge; out of fuel she drifts and the crew rows
-- [ ] T-1103 Solar: sunlight by place and hour, a battery that charges and runs down, a gauge
+- [x] T-1103 Solar: sunlight by place and hour, a battery that charges and runs down, a gauge
 - [x] T-1104 Weather systems: cloud and storms of three strengths that are born, move with the wind and
   die; the same for the same luck; kept in the save
 - [x] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
@@ -350,10 +360,10 @@ Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 - [x] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
   a boat alongside, a raid or low food
   T-1104, T-1105 and T-1107 built 2026-12-29 (D-094). A storm about every other day; none sank a ship
-  in the trials. What drives a ship other than sail comes with T-1101
-- [ ] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
+  in the trials. T-1101 to T-1103, T-1108 and T-1109 built the same day (D-097)
+- [x] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
   storm is fought with what the storm leaves)
-- [ ] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in
+- [x] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in
 - [ ] T-1110 Bots: each of the three starts reaches a first weapon and a first cutter in about the same
   time; what a storm costs; review with rules broken on purpose; fixes
 - [ ] T-1111 Evan's playtest

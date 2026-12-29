@@ -83,7 +83,7 @@ test("a drive that is made and finds no ship can be taken off the queue", async 
   const made = page.getByTestId("made");
   await expect(made).toContainText(REFIT.spare);
   await page.screenshot({ path: "shots/drives-refit-spare.png", animations: "disabled" });
-  await made.getByRole("button", { name: QUEUE_WORDS.takeOff.label("Refit: steam") }).click();
+  await made.getByRole("button", { name: QUEUE_WORDS.takeOff.made("Refit: steam") }).click();
   await expect(made).toHaveCount(0);
   await expect(page.getByTestId("queue")).toContainText(QUEUE_WORDS.empty);
 });
