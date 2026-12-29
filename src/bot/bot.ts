@@ -95,6 +95,8 @@ const shopping = (game: Game, { plan, build }: Bot): Goods =>
 /** Timber it sets out with, if that is what the ship runs on, and the least time left before it looks for more. */
 const FUEL = 12;
 const LOW = 90;
+/** Provisions it likes to leave home with. */
+const MEALS = 10;
 const isLow = ({ ship }: Game): boolean => burnsFuel(ship) && (secondsLeft(ship) ?? 0) < LOW;
 const isFuel = ({ ship }: Game, good: Good): boolean =>
   DRIVES[ship.drive].burns?.fuels.some((fuel) => fuel.good === good) ?? false;
@@ -254,15 +256,17 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
   const { stores } = game;
   const orders: Command[] = [];
   for (const good of Object.keys(hold) as Good[]) {
-    const keep = good === "provisions" ? hold[good] : toBurn(game, good);
+    // Beside its fuel, food can fill the rest of a small hold and leave room for nothing it is after.
+    const food = burnsFuel(game.ship) ? Math.min(hold.provisions, MEALS) : hold.provisions;
+    const keep = good === "provisions" ? food : toBurn(game, good);
     if (hold[good] > keep) orders.push({ type: "store", good, amount: hold[good] - keep });
     else if (isFuel(game, good) && hold[good] < keep) {
       const amount = Math.floor(Math.min(keep - hold[good], stores[good], roomFor(game, good)));
       if (amount > 0) orders.push({ type: "load", good, amount });
     }
   }
-  if (game.stores.provisions > 0 && hold.provisions < 10)
-    orders.push({ type: "load", good: "provisions", amount: 10 - hold.provisions });
+  if (game.stores.provisions > 0 && hold.provisions < MEALS)
+    orders.push({ type: "load", good: "provisions", amount: MEALS - hold.provisions });
   if (game.ship.hull < 70 && owned(game, "timber") >= repairCost(game))
     orders.push({ type: "repair" });
   if (orders.length > 0) return orders;

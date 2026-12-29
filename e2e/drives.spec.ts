@@ -98,7 +98,7 @@ test("the gauge and the helm are in the words of what drives the ship", async ({
   await open(page, sail);
   await expect(page.getByTestId("gauge")).toHaveCount(0);
 
-  steam.ship.hold.timber = 6;
+  Object.assign(steam.ship.hold, { coal: 10, timber: 6 });
   await reopen(page, steam);
   await expect(page.getByTestId("status")).toHaveText(HUD.engine[0]);
   await expect(page.getByTestId("gauge")).toContainText("Coal, then timber, for about 8 minutes");

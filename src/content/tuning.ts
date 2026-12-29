@@ -160,9 +160,12 @@ export const START = {
   washedUp: 5,
   hands: 3,
   coin: 10,
-  /** Coal aboard a steamer to begin with, and in the one you wash up in. */
-  coal: 10,
-  coalWashedUp: 5,
+  /**
+   * Coal aboard a steamer to begin with, and in the one you wash up in. With more, it is armed long
+   * before anybody who sails: a unit is most of a minute at full ahead.
+   */
+  coal: 4,
+  coalWashedUp: 3,
 };
 
 /** Where a new boat waits off its island. */
