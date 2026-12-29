@@ -8,13 +8,27 @@ interface Size {
 }
 
 /**
- * Part of the chart that is often the same from one frame to the next. Once it has been the same twice
- * running it is kept as a picture, which takes no time to draw. The whole chart stands still, so there
+ * Something is kept as a picture once it has been the same for this many frames after the first. A slow
+ * wheel zooms by a step every few frames, and with fewer each step would have pictures made for it that
+ * the next has no use for. They are larger than the screen, and take longer than painting it does.
+ */
+const SETTLED = 4;
+
+/**
+ * Part of the chart that is often the same from one frame to the next. Once it has been the same for
+ * a few running it is kept as a picture, which takes no time to draw. The whole chart stands still, so there
  * it nearly always is.
  */
 export class Layer {
   #key = "";
+  /** For how many frames it has been the same. */
+  #same = 0;
   #picture: OffscreenCanvas | null = null;
+
+  /** Its picture has been lost, so paint it again. */
+  forget(): void {
+    this.#key = "";
+  }
 
   /** Draw it, by painting it or not. `key` has to say everything that `paint` depends on. */
   draw(
@@ -23,8 +37,9 @@ export class Layer {
     { width, height, dpr }: Size,
     paint: (to: CanvasRenderingContext2D) => void,
   ): void {
-    if (key !== this.#key) {
-      this.#key = key;
+    this.#same = key === this.#key ? this.#same + 1 : 0;
+    this.#key = key;
+    if (this.#same < SETTLED) {
       this.#picture = null;
       paint(ctx);
       return;
@@ -90,9 +105,14 @@ export class Steady {
  */
 export class Sliding {
   #key = "";
+  #same = 0;
   #picture: OffscreenCanvas | null = null;
   /** Where the camera was when it was painted. */
   #from = { x: 0, y: 0 };
+
+  forget(): void {
+    this.#key = "";
+  }
 
   /** `key` has to say everything that `paint` depends on, other than where the camera is. */
   draw(
@@ -104,9 +124,10 @@ export class Sliding {
   ): void {
     const { width, height, zoom } = camera;
     const all = `${[key, width, height, zoom, dpr]}`;
-    // While the zoom changes, each would be painted for one frame only.
-    if (all !== this.#key) {
-      this.#key = all;
+    // While the zoom changes, each would be painted for a frame or two only.
+    this.#same = all === this.#key ? this.#same + 1 : 0;
+    this.#key = all;
+    if (this.#same < SETTLED) {
       this.#picture = null;
       paint(ctx, camera);
       return;

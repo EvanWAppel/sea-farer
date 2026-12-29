@@ -187,7 +187,7 @@ describe("the powers on the chart", () => {
       return log;
     };
     give(game, "bureau", islands[0]);
-    for (let i = 0; i < 3; i++) frame();
+    for (let i = 0; i < 6; i++) frame();
     give(game, "salvage", islands[0]);
     expect(signs(frame(), "salvage")).toBe(1);
   });

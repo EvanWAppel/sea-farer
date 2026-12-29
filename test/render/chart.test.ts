@@ -382,8 +382,7 @@ describe("the pictures the chart keeps of what stands still", () => {
       drawChart(ctx, art, { camera, ship: game.ship, wake: [], boats: [], game, dpr: 1 });
       return log.filter((l) => l.startsWith("drawImage(")).length;
     };
-    pictures();
-    pictures();
+    for (let i = 0; i < 5; i++) pictures();
     const before = pictures();
     change(game);
     return [before, pictures()];
