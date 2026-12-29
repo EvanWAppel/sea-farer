@@ -335,3 +335,39 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** five choices made while merging `main`, with M8 and M9 in it, into Home Waters. Home Waters is save version 10, after M8's 8 and M9's 9. "Back to the ship" is `R`, because M8 gave `B` to feeding whatever is alongside. A new planet's land is exactly where M8 puts it: landmarks and continents make room among the older scatter of sites, which is then thrown away, and the sites of Home Waters are placed on the land as it ends up. News of a regional office names its region as any other news does: as the chart does in a warning, which an office shutting is, and as the crew does in the log. The islands screen, where offices are opened, uses the chart's names. An office is drawn in a settlement like any other building.
 **Rejected:** moving M8's feed key instead, which Evan has already played; placing landmarks before any site exists, which is simpler and gave continents more room, and so put the land of every seed somewhere M8's tests and Evan's M8 planets had not seen; placing the new sites first and letting a continent push them about, which left sites closer together than the rules allow on 44 of 60 planets; a rule of their own for the names in an office's news.
 **Why:** the two branches each changed how a planet is made, what a save holds and what the keys do, and neither knew of the other. Where they met, the one Evan has played keeps what it had, and Home Waters fits round it.
+
+## D-071 · 2026-12-28 · One planet, the same for everybody *(chosen by Evan 2026-12-28)*
+**Chose:** a single planet for now. It is one of the generator's planets, picked by Evan from six and frozen; story places are added by hand. Luck still differs from one new game to the next.
+**Rejected:** a planet for every name, which is what PRD §14 chose on 2026-12-26 and this reverses; a planet drawn by hand from the start; identical luck as well.
+**Why:** Evan: "Everybody plays the same planet for now because we're going to work on building a story as we go." A story needs places that are where it says they are. Cost: a second game holds no new geography, and the balance is now the balance of one map.
+**Follows from it** *(drafted)*: the generator stays, as the tool that made the planet and for tests and bots. Saves of other planets keep opening. The "Planet name" box goes from the title screen once the planet is picked.
+
+## D-072 · 2026-12-28 · What drives a ship is fitted to its hull *(chosen by Evan 2026-12-28)*
+**Chose:** five kinds of power (sail, steam, solar, diesel, nuclear) that fit any of the six hulls. A new game starts with a skiff of the player's choice: sail, steam or solar. Diesel and nuclear are earned.
+**Rejected:** separate lines of boats for each kind; power tied to size, with diesel only on a brig and nuclear only on a leviathan; diesel and nuclear for sale from the start, or taken from the other powers first.
+**Why:** the six sizes are built, balanced and drawn. A second axis makes thirty ships out of five new things, and three ways to start.
+
+## D-073 · 2026-12-28 · Coal, oil and a battery *(chosen by Evan 2026-12-28)*
+**Chose:** steam burns coal, a new good, and timber at about half the distance. Diesel burns oil, a new good found toward the rim. Nuclear needs a part from a relic or the hub and then no fuel. Solar charges a battery in sunlight and runs on it for some hours of night or cloud.
+**Rejected:** timber as the only fuel; coal as the only fuel; a solar boat that stops when the light goes; night not counting against solar.
+**Why:** each kind should be limited by something the player can see and plan round, and none should strand a new player beside home.
+
+## D-074 · 2026-12-28 · Weather that can be seen coming *(chosen by Evan 2026-12-28)*
+**Chose:** cloud and storms of several strengths cross the planet as moving systems, visible ahead of time. Storms rip the sails of a sailing boat that isn't anchored and stop a solar one; engines go slower and burn more; the strongest storms hurt the hull of anything under way. Anchoring weathers all of it, and the player can wait it out: the clock skips ahead and stops if something happens.
+**Rejected:** engines untouched below the strongest storms; engines at the same risk as sail; waiting by the 4× speed alone; a jump straight to the end of the weather.
+**Why:** sunlight has to vary for solar to mean anything, and Evan asked that the player "be able to see them coming to avoid them".
+
+## D-075 · 2026-12-28 · Deep water, in bands by hull *(chosen by Evan 2026-12-28)*
+**Chose:** shallows round each cluster of islands for any boat, deeper water between clusters for a sloop or bigger, open ocean for a frigate or bigger. A boat too small is slowed and its hull wears while it stays.
+**Rejected:** a wall the helm won't cross; a crew that refuses; one line between shallow and deep; the region borders as the deep water.
+**Why:** Evan wants players held to "their home cluster of islands until they level up and get a bigger boat". Wear is a rule the game already has at the rim, and it leaves a narrow strait as a gamble. Cost: the generator has to make clusters and depths before the planet is picked (D-071), and the rim is no longer in a skiff's reach.
+
+## D-076 · 2026-12-28 · Two kinds of experience *(chosen by Evan 2026-12-28)*
+**Chose:** a level for the player, earned by everything they do, and a level for each ship's crew, earned by that ship and lost with it. The player's level allows bigger hulls and better power, raises the number of captains and islands, and gives a pick of one of two small perks.
+**Rejected:** the player's level alone; ships' levels alone.
+**Why:** Evan chose all four things a level could open. Cost: the most to balance and to show of the three, and hulls now have three gates (coin, a yard, a level).
+
+## D-077 · 2026-12-28 · Versions by semver *(chosen by Evan 2026-12-28)*
+**Chose:** each milestone so far is a minor version, so `main` is 0.10.0 (M1 to M9, then Home Waters). Fixes are patches, 1.0.0 is the launch. The number shows on the title screen and in the menu and is written into each save.
+**Rejected:** 0.11.0, counting M0; 0.9.0, with side tracks as patches.
+**Why:** on 2026-12-28 Evan played a build without Home Waters in it and had no way to tell.
