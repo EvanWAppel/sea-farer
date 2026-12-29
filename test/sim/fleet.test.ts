@@ -22,11 +22,11 @@ import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { passHoldings } from "../../src/sim/stability";
 import { type Person, type Refusal, ticksIn } from "../../src/sim/state";
-import { coastRadius, islandById } from "../../src/sim/world";
+import { coastRadius, type Island, islandById } from "../../src/sim/world";
 import { addBoat } from "../helpers/fight";
 import { gameAtHome, gameAtYard, layDown, layUp } from "../helpers/fleet";
 import { anchorBy, ofType, run } from "../helpers/game";
-import { hold } from "../helpers/holdings";
+import { emptyIslands, hold } from "../helpers/holdings";
 import { finishWork } from "../helpers/queue";
 
 const refusal = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
@@ -622,8 +622,12 @@ describe("losing the island a ship is kept on", () => {
 
 describe("losing the ship you are in", () => {
   it("leaves the others where they are, one of them at the port you wash up at", () => {
-    const { game, holding } = gameAtYard();
-    const { island } = holding;
+    // At one a skiff could get home from.
+    const { game } = gameAtYard();
+    const { region } = islandById(game.world, game.home);
+    const { id: island } = emptyIslands(game).find((i) => i.region === region) as Island;
+    hold(game, island, { buildings: ["harbour", "yard"] });
+    anchorBy(game, islandById(game.world, island));
     game.people = crew("cook", "pilot");
     layUp(game, "brig", { gear: ["guns"] }, { called: "Spare", island });
     loseShip(game);

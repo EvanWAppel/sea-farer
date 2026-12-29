@@ -8,7 +8,7 @@ import {
   RIM_SEA,
   WAVE,
 } from "../content/rim";
-import { DISC, HULL, ISLANDS, TICKS_PER_SECOND } from "../content/tuning";
+import { DISC, HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { swim } from "./beasts";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { passRelics, swing } from "./relics";
@@ -47,7 +47,7 @@ const TRIES = 240;
 const BESIDE = 180;
 
 /** Each beside the best site at sea there is left in its region, or somewhere in it if there is no room there. */
-export function makeHazards(rng: Rng, land: Land): Hazard[] {
+export function makeHazards(rng: Rng, land: Land, spread: number): Hazard[] {
   const hazards: Hazard[] = [];
   for (const region of land.regions) {
     if (region.ring === "hub") continue;
@@ -55,12 +55,12 @@ export function makeHazards(rng: Rng, land: Land): Hazard[] {
     const waters = land.sites
       .filter((s) => s.region === region.id && s.island === null)
       .sort((a, b) => b.max - a.max || a.id - b.id);
-    const coasts = coastsNear(land, region);
+    const coasts = coastsNear(land, region, spread);
     const kinds: HazardKind[] = [...HAZARD_KINDS];
     for (let n = int(rng, least, most); n > 0; n--) {
       const kind = pick(rng, kinds);
       kinds.splice(kinds.indexOf(kind), 1);
-      const place = roomFor(rng, { land, region, coasts, hazards }, kind, waters.shift());
+      const place = roomFor(rng, { land, region, coasts, hazards, spread }, kind, waters.shift());
       const phase = next(rng);
       if (!place) continue;
       const fresh = { phase, known: false, met: false, held: null };
@@ -79,14 +79,16 @@ interface Waters {
   region: Region;
   coasts: Coast[];
   hazards: readonly Hazard[];
+  /** How far from the middle of the region to look. */
+  spread: number;
 }
 
 /** Every coast that a hazard in this region could come near. Going through them all takes ten times as long. */
-function coastsNear({ islands, ports, home }: Land, region: Region): Coast[] {
+function coastsNear({ islands, ports, home }: Land, region: Region, spread: number): Coast[] {
   const { clear } = RIM_SEA;
   const harbours = new Set([home, ...ports.map((p) => p.island)]);
   return islands
-    .filter((i) => dist(i, region) < ISLANDS.spread * 2)
+    .filter((i) => dist(i, region) < spread * 2)
     .map(({ id, x, y, reach }) => {
       return { x, y, room: reach + (harbours.has(id) ? clear.port : clear.coast) };
     });
@@ -105,7 +107,7 @@ function roomFor(
     const beside = site && tries < BESIDE;
     const off = polar(
       next(rng) * TAU,
-      beside ? reach * range(rng, 0.3, 0.85) : Math.sqrt(next(rng)) * ISLANDS.spread,
+      beside ? reach * range(rng, 0.3, 0.85) : Math.sqrt(next(rng)) * waters.spread,
     );
     const from = beside ? site : waters.region;
     const at = { x: from.x + off.x, y: from.y + off.y };

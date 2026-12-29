@@ -2,10 +2,12 @@
  * Everything the game says. Drafted by Claude for Evan's edit (T-208); the log's lines are in the
  * crew's voice (D-066), and the working parts are left plain.
  */
+
 import { inside } from "./empire-words";
 import { HARBOUR_BARS } from "./harbour";
 import { REGION } from "./holdings";
 import { QUEUE_BARS } from "./levels";
+import type { Depth } from "./tuning";
 
 export const TITLE = {
   name: "Sea Farer",
@@ -34,6 +36,13 @@ export const AROUND = {
 };
 /** Whatever is said beside a list, about the one that is picked. */
 export const DETAILS = "About the one picked";
+
+/** The sea by how deep it is. */
+export const DEPTH_NAMES: Record<Depth, string> = {
+  shallow: "Shallow water",
+  deep: "Deep water",
+  ocean: "Ocean",
+};
 
 export const HUD = {
   /** What the compass shows, for anybody who can't see it. */
@@ -273,6 +282,19 @@ export const NOTICE = {
       "There is nothing down there for the anchor to hold, and the wind has other plans. The edge " +
       "is that way. Venn-Hask called it a rumour, then went to check.",
   },
+  /** About water too deep for the ship. The first two stay up for as long as they are so. */
+  deep: {
+    ahead: (depth: Depth, hull: string) =>
+      `${DEPTH_NAMES[depth]} ahead, too deep for a ${hull.toLowerCase()}. Out there it loses speed ` +
+      "and hull until it sinks. Turn back. The crew has started a list of who can swim. It's blank.",
+    in: (depth: Depth, hull: string) =>
+      `${DEPTH_NAMES[depth]}, too deep for a ${hull.toLowerCase()}. The hull is wearing away. Make for the ` +
+      "nearest shallows. “She's built for puddles,” somebody says, bailing like a bastard.",
+    left: "The ship can stand this water. The hull has stopped wearing. Nobody will admit to praying.",
+    foundered: (place: string) =>
+      "The water was too deep for the ship, and it came apart. It took the cargo with it, and the good " +
+      `bucket. You wash up at ${place}, in a different boat. The stores at home are as you left them.`,
+  },
   holdFull: "The hold is full. The crew has stopped, and is looking at you.",
   siteEmpty: "Nothing left here for now. It'll grow back. It always fucking does.",
   find: (good: string) =>
@@ -352,6 +374,8 @@ export const REFUSED = {
   "not-home": HARBOUR_BARS.improve["not-home"],
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
+  "too-deep":
+    "Not in water too deep for the ship. It comes apart faster than anybody can nail it. Get to the shallows.",
   ...QUEUE_BARS,
 } as const;
 

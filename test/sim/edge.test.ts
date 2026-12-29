@@ -16,7 +16,7 @@ import { capacity, weightOf } from "../../src/sim/cargo";
 import { findFault } from "../../src/sim/faults";
 import { clearWaterNear, fieldAround } from "../../src/sim/field";
 import { type Game, newGame, step } from "../../src/sim/game";
-import { dist } from "../../src/sim/geometry";
+import { dist, polar } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { canReturn, edgeRisk } from "../../src/sim/pilot";
 import { windIn } from "../../src/sim/relics";
@@ -195,7 +195,10 @@ describe("the hush", () => {
 
   it("goes away from the ship once it has been there long enough", () => {
     const game = outThere("middle");
-    const hush = addBeast(game, "hush", 900, { until: game.tick });
+    // Farther out than the ship, so that going away takes it nowhere it would turn back from.
+    const { x, y } = polar(Math.atan2(game.ship.y, game.ship.x), 900);
+    const at = { x: game.ship.x + x, y: game.ship.y + y };
+    const hush = addBeast(game, "hush", 0, { ...at, until: game.tick });
     const was = dist(hush, game.ship);
     for (let i = 0; i < 20 * S; i++) swim(game);
     expect(dist(hush, game.ship)).toBeCloseTo(was + HUSH.pace * 20, 0);

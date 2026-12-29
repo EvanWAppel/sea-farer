@@ -251,7 +251,11 @@ describe("saves from older versions", () => {
     expect(world.regions.map((r) => [r.theme, r.nick])).toEqual(
       fresh.regions.map((r) => [r.theme, r.nick]),
     );
-    expect(world.islands.map((i) => i.nick)).toEqual(fresh.islands.map((i) => i.nick));
+    // They come off one list in order. A new planet's islands are not the same ones, or as many.
+    const nicks = [world, fresh].map((w) => w.islands.map((i) => i.nick));
+    const both = Math.min(...nicks.map((n) => n.length));
+    expect(both).toBeGreaterThan(200);
+    expect(nicks[0]?.slice(0, both)).toEqual(nicks[1]?.slice(0, both));
 
     const had = before.world.sites.length;
     const added = world.sites.slice(had);
@@ -1029,7 +1033,7 @@ const AT_SEA: Damage[] = [
   ["home's sites", (g) => (ownOf(g)[3].region = awayFrom(g))],
   // On home's island, or as far off it as a shoal lies, and no farther.
   ["home's sites", (g) => (ownOf(g)[0].x += 1000)],
-  ["home's sites", (g) => (ownOf(g)[4].x += 1000)],
+  ["home's sites", (g) => (ownOf(g)[4].x += 3000)],
   ["home's sites", (g) => Object.assign(ownOf(g)[1], { x: g.ship.x, y: g.ship.y })],
   [
     "home's sites",

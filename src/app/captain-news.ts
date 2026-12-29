@@ -19,6 +19,7 @@ type Kind =
   | "lost"
   | "island"
   | "peace"
+  | "deep"
   | "unpaid";
 
 /** One thing that has happened to one captain. */
@@ -49,6 +50,7 @@ const MANY: Record<Kind, (names: string) => string> = {
   lost: CAPTAIN_NEWS.lostMany,
   island: CAPTAIN_NEWS.islandMany,
   peace: CAPTAIN_NEWS.peaceMany,
+  deep: CAPTAIN_NEWS.deepMany,
   // It is about all of them already.
   unpaid: () => CAPTAIN_NEWS.unpaid,
 };
@@ -60,6 +62,7 @@ const BAD: ReadonlySet<Kind> = new Set<Kind>([
   "sunk",
   "island",
   "peace",
+  "deep",
   "unpaid",
 ]);
 

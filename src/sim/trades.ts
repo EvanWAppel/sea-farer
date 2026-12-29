@@ -2,6 +2,7 @@ import { ROLES, TRAITS } from "../content/crew";
 import type { Gear } from "../content/goods";
 import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
 import { UNEASE } from "../content/tuning";
+import { canReach, draftOf } from "./depths";
 import { combine, fittedEffects } from "./fittings";
 import { dist } from "./geometry";
 import { pick } from "./rng";
@@ -59,9 +60,13 @@ function terms(game: Game, id: HeldTrade["id"]): HeldTrade {
   const { regions, islands } = game.world;
   const places = islands.filter((i) => regions[i.region]?.ring !== "hub" && i.id !== game.home);
   const away = (i: (typeof places)[number]) => dist(i, game.ship);
-  const fair = places.filter((i) => away(i) >= ending.near && away(i) <= ending.far);
+  // Somewhere the ship can get to, as long as there is anywhere.
+  const { world, ship } = game;
+  const near = places.filter((i) => canReach(world, ship, i, draftOf(ship)));
+  const open = near.length > 0 ? near : places;
+  const fair = open.filter((i) => away(i) >= ending.near && away(i) <= ending.far);
   // On a planet with few islands, settle for the farthest.
-  const to = fair.length > 0 ? pick(game.rng, fair) : places.sort((a, b) => away(b) - away(a))[0];
+  const to = fair.length > 0 ? pick(game.rng, fair) : open.sort((a, b) => away(b) - away(a))[0];
   if (!to) throw new Error("nowhere to deliver to");
   to.seen = true;
   return { id, until: null, to: to.id };

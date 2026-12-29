@@ -3,6 +3,7 @@ import { GOOD_IDS } from "../../src/content/goods";
 import { CLAIM, STABILITY, SUPPLY } from "../../src/content/holdings";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
 import { askingPrice, holdingOn, takeIsland } from "../../src/sim/holdings";
+import { regionOf } from "../../src/sim/regions";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { appetiteOf, daysLeft, madeOn } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
@@ -26,12 +27,19 @@ const makesGoods = (game: Game, island: number) =>
 function claimed() {
   const game = newGame("keeping");
   const { world, ship } = game;
+  const homes = regionOf(game, game.home);
   const grows = (island: number) => madeOn(game, island).includes("provisions");
-  // Ports with something to work and no food of their own, so that both run out of it.
-  const [agreed, stormed] = world.ports.filter(
-    (p) => madeOn(game, p.island).length > 0 && !grows(p.island),
+  // Ports with something to work and no food of their own, so that both run out of it,
+  // nor plenty of it in store, or the one taken by force would last long enough to get to work.
+  const plain = world.ports.filter(
+    (p) => madeOn(game, p.island).length > 0 && !grows(p.island) && !p.makes.includes("provisions"),
   );
-  const settled = emptyIslands(game).find((i) => makesGoods(game, i.id) && !grows(i.id));
+  const [agreed] = plain;
+  // Not both in home's region, which with home would make three: the player would control it.
+  const stormed = plain.find((p) => p !== agreed && regionOf(game, p.island) !== homes);
+  const settled = emptyIslands(game).find(
+    (i) => makesGoods(game, i.id) && !grows(i.id) && i.region !== homes,
+  );
   if (!agreed || !stormed || !settled) throw new Error("not enough islands");
   const at = (island: number): Island => islandById(world, island);
 

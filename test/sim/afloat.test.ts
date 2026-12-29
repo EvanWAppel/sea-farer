@@ -28,7 +28,9 @@ const RINGS = ["inner", "middle", "rim"] as const;
 function moor(game: Game, island: Island, off = 900): void {
   const inward = Math.atan2(-island.y, -island.x);
   const at = clearWaterNear(game.world, island, 60, island.reach + off, inward);
-  Object.assign(game.ship, at, { anchored: true, sail: 0, speed: 0, gear: ["muskets"], hands: 4 });
+  Object.assign(game.ship, at, { anchored: true, sail: 0, speed: 0, gear: ["muskets"] });
+  // Fit for the water there, so that others can get to it.
+  Object.assign(game.ship, { kind: "sloop", hands: 6 });
   game.ship.hold.provisions = 40;
   game.region = regionAt(game.world, game.ship).id;
   game.boats = [];
@@ -72,8 +74,10 @@ describe("whose boats they are", () => {
   });
 
   it("is that of the power with the nearest island, for patrols and some traders", () => {
-    const { game } = nearby("bureau", 3);
-    const [other] = islandsWith(game, "middle", false).slice(-1) as [Island];
+    const { game, first } = nearby("bureau", 3);
+    const [other] = islandsWith(game, "middle", false).sort(
+      (a, b) => dist(b, first) - dist(a, first),
+    ) as [Island];
     give(game, "salvage", other.id);
     const near = (at: Vec) =>
       Math.min(

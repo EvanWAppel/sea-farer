@@ -130,7 +130,9 @@ describe("what a captain sees to before going where they are told", () => {
           const [island, load] = [place, from].map((p) => (p === "home" ? game.home : all[p]));
           const leg = { from: all.other, left: game.tick, lands: game.tick + ticksIn(0.4) };
           const busy = { ready: game.tick + ticksIn(0.2) };
-          const captain = commission(game, island as number, sails ? { leg } : busy);
+          const captain = commission(game, island as number, sails ? { leg } : busy, {
+            hold: noGoods({ provisions: 20 }),
+          });
           const to = game.holdings[1]?.island as number;
           const order: Order = { kind: "supply", from: load as number, to };
           const { says } = runWords(game, captain, order);

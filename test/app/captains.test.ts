@@ -48,7 +48,7 @@ import { gameAtHome, layUp } from "../helpers/fleet";
 import { anchorHome } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
 import { archipelago, commission, HOUR, passFor } from "../helpers/routes";
-import { hold, islandsOut } from "../helpers/upkeep";
+import { hold, islandsIn, islandsOut } from "../helpers/upkeep";
 
 const ada: Applicant = { name: "Ada Quill", habit: "grand" };
 
@@ -144,7 +144,7 @@ describe("what is said about a captain", () => {
     const captain = commission(game, game.home, { order: supply, called: "Late Ledger" });
     const name = officialName(game, a);
     expect(captainReport(game, captain)).toMatchObject({
-      ship: "Late Ledger, a cutter",
+      ship: "Late Ledger, a sloop",
       where: "At home",
       order: `Supply run, home to ${name}`,
     });
@@ -159,7 +159,8 @@ describe("what is said about a captain", () => {
   it("says each order in words", () => {
     const game = neighbours();
     const region = regionOf(game, game.home);
-    const name = game.world.regions[region]?.name;
+    // In a sentence it doesn't begin.
+    const name = game.world.regions[region]?.name.replace(/^The /, "the ");
     expect(orderWords(game, { kind: "patrol", region })).toBe(`Patrol, ${name}`);
     expect(orderWords(game, { kind: "raid", on: "salvage" })).toBe("Raiding the Company");
     expect(orderWords(game, { kind: "escort" })).toBe("Escort, with you");
@@ -228,9 +229,9 @@ describe("what is said about a captain", () => {
   });
 
   it("says where an escort is by whether the player can see them", () => {
-    const { game, islands } = archipelago(1);
+    const { game } = archipelago(1);
     anchorHome(game);
-    const [island = 0] = islands;
+    const [island = 0] = islandsIn(game, regionOf(game, game.home));
     const leg = { from: game.home, left: game.tick, lands: game.tick + ticksIn(1) };
     const captain = commission(game, island, { order: { kind: "escort" }, leg });
     expect(captainReport(game, captain).where).toBe(
@@ -266,7 +267,7 @@ describe("what is said about a captain", () => {
 
   it("says what they are owed, and what an offer would take to match", () => {
     const { game } = archipelago();
-    const captain = commission(game, game.home, { owed: 6.8, loyalty: 10 });
+    const captain = commission(game, game.home, { owed: 6.8, loyalty: 10 }, { kind: "cutter" });
     expect(captainReport(game, captain).owed).toBe("Owed 6 coin, which is 2 days of it");
     expect(offerFrom(game, captain)).toBeNull();
     captain.offer = { by: "bureau", coin: 60, until: game.tick + ticksIn(1.5) };

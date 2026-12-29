@@ -5,6 +5,7 @@ import { HULLS } from "../content/hulls";
 import { REALM } from "../content/powers";
 import { DAY_SECONDS, DISC } from "../content/tuning";
 import { classFor, fitOut, isSafe, match, roadstead, sightOf } from "./boats";
+import { canReach, draftOf } from "./depths";
 import { clearWaterNear } from "./field";
 import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
@@ -13,7 +14,7 @@ import { depotHere, depotOn, holdingOn } from "./holdings";
 import { landOf } from "./regions";
 import { seedRng } from "./rng";
 import type { Ship } from "./sailing";
-import { type Boat, type Captain, type Fleet, type Game, ticksIn } from "./state";
+import { type Boat, type Captain, type Fleet, type Game, type Order, ticksIn } from "./state";
 import { strengthOf } from "./strength";
 import { regionAt } from "./world";
 
@@ -130,11 +131,43 @@ export function nearestIsland({ world }: Game, at: Vec): number {
   return best;
 }
 
-/** The harbour of the player's nearest an island. There is always home. */
-export function harbourNear(game: Game, island: number): number {
-  const harbours = [game.home, ...game.holdings.map((h) => h.island)].filter(
-    (id) => depotOn(game, id)?.harbour,
-  );
+/** Every island of the player's, home first. */
+const islandsOf = (game: Game): number[] => [game.home, ...game.holdings.map((h) => h.island)];
+
+/**
+ * Whether an order would take a captain through water too deep for their ship: whichever places it is
+ * about can't be got to from where they are.
+ */
+export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
+  const draft = draftOf(captain.ship);
+  const boat = boatOfCaptain(game, captain);
+  // On the way somewhere they go there first, but in company they are where their boat is.
+  const from = landOf(game, boat ? nearestIsland(game, boat.ship) : captain.island);
+  const canGet = (id: number) => canReach(game.world, from, landOf(game, id), draft);
+  switch (order.kind) {
+    case "supply":
+      return !canGet(order.from) || !canGet(order.to);
+    case "patrol": {
+      const round = islandsOf(game).filter((id) => landOf(game, id).region === order.region);
+      return round.length > 0 && !round.some(canGet);
+    }
+    case "escort":
+      return !canReach(game.world, from, game.ship, draft);
+    case "raid": {
+      const theirs = game.domains.filter((d) => d.by === order.on);
+      return theirs.length > 0 && !theirs.some((d) => canGet(d.island));
+    }
+  }
+}
+
+/** The harbour of the player's nearest an island, that a ship can get to if there is one. There is always home. */
+export function harbourNear(game: Game, island: number, ship?: Ship): number {
+  const all = islandsOf(game).filter((id) => depotOn(game, id)?.harbour);
+  const from = landOf(game, island);
+  const open = ship
+    ? all.filter((id) => canReach(game.world, from, landOf(game, id), draftOf(ship)))
+    : all;
+  const harbours = open.length > 0 ? open : all;
   const far = (id: number) => wayTo(game, island, id);
   return harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
 }
@@ -142,7 +175,7 @@ export function harbourNear(game: Game, island: number): number {
 /** Make for the nearest harbour of the player's, from wherever they are. */
 export function goHome(game: Game, captain: Captain): void {
   const island = nearestIsland(game, whereabouts(game, captain));
-  setOut(game, captain, harbourNear(game, island), island);
+  setOut(game, captain, harbourNear(game, island, captain.ship), island);
 }
 
 /** Whether a captain is somewhere to be met: on a way, or with orders that keep them out of harbour. */

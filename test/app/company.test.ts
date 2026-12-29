@@ -12,7 +12,7 @@ import { landOf } from "../../src/sim/regions";
 import { type BattleNote, type Boat, boatById } from "../../src/sim/state";
 import { atWar, neighbours } from "../helpers/dealings";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
-import { anchorBy } from "../helpers/game";
+import { anchorBy, openSea } from "../helpers/game";
 import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { afloat } from "../helpers/powers";
@@ -102,7 +102,7 @@ describe("company at sea", () => {
   });
 
   it("draws other boats between their last two positions", () => {
-    const s = new Session(newGame("between"));
+    const s = new Session(openSea(newGame("between")));
     const boat = addBoat(s.game, "trader");
     s.frame(1);
     s.frame(1000 / 30);
@@ -440,7 +440,8 @@ describe("a fight, as shown", () => {
     game.battle = null;
     s.leaveFight();
     play(s, 0.1);
-    expect(said(s)).toHaveLength(1);
+    // And where the ship is, which is news as well.
+    expect(said(s).filter((n) => n.includes("grumbling"))).toHaveLength(1);
   });
 
   it("doesn't leave time owed at a stop to be made up afterwards", () => {

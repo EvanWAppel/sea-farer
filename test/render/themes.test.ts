@@ -420,7 +420,8 @@ describe("what a region is like, drawn on its islands", () => {
   it.each(THEME_IDS)(
     "makes the drawing of %s again when the island is taken, and again when it is lost",
     (theme) => {
-      const { game, island } = themed(theme, first);
+      // With so much on it that a town has to have something cleared for it.
+      const { game, island } = themed(theme, biggest);
       const bare = drawn(game, lookAt(island, CLOSE));
       const holding = hold(game, island.id);
       const held = drawn(game, lookAt(island, CLOSE));

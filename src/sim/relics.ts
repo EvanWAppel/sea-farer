@@ -1,5 +1,5 @@
 import { MACHINERY, RELIC_KINDS, RELICS, type RelicKind, RIM_SEA } from "../content/rim";
-import { DISC, ISLANDS, TICKS_PER_SECOND } from "../content/tuning";
+import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { type Wind, windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import type { Hazard } from "./rim";
@@ -27,6 +27,7 @@ const TRIES = 200;
 export function makeRelics(
   rng: Rng,
   land: Pick<World, "regions" | "islands" | "sites"> & { hazards: readonly Hazard[] },
+  spread: number,
 ): Relic[] {
   const { apart, between } = RIM_SEA;
   const relics: Relic[] = [];
@@ -50,7 +51,7 @@ export function makeRelics(
       const kind = pick(rng, kinds);
       kinds.splice(kinds.indexOf(kind), 1);
       for (let tries = 0; tries < TRIES; tries++) {
-        const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * ISLANDS.spread);
+        const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * spread);
         const at = { x: region.x + off.x, y: region.y + off.y };
         if (!isClear(at, region.id)) continue;
         const fresh = { until: null, known: false, toward: 0 };

@@ -17,14 +17,24 @@ export const DISC = {
 
 export const REGIONS = {
   rings: [
-    { ring: "inner", count: 5, at: 0.27 },
-    { ring: "middle", count: 8, at: 0.52 },
-    { ring: "rim", count: 10, at: 0.77 },
+    { ring: "inner", count: 5, at: 0.28 },
+    { ring: "middle", count: 8, at: 0.54 },
+    { ring: "rim", count: 10, at: 0.78 },
   ],
+  /** How far in or out of its ring a region can be pushed to make room, as a share of the disc's radius. */
+  give: 0.05,
+  /** How far apart the middles of two regions would like to be: half of it each, and more for a continent's. */
+  room: { usual: 2750, continent: 3300, hub: 1900 },
+  /** Rounds of pushing them apart. */
+  rounds: 80,
   minIslands: 8,
   maxIslands: 11,
-  /** Open water guaranteed between any two coasts. */
+  /** Open water guaranteed between any two coasts, */
   minChannel: 320,
+  /** and between two in different regions, which is what makes each region's islands a cluster. */
+  strait: 2300,
+  /** How far from the middle of a region its hazards and relics may be. */
+  waters: 2700,
 } as const;
 
 export const ISLANDS = {
@@ -32,8 +42,8 @@ export const ISLANDS = {
   mainSize: [300, 420],
   size: [95, 240],
   /** How far from a region's centre its main island and the others may be. */
-  mainSpread: 1100,
-  spread: 3400,
+  mainSpread: 700,
+  spread: 1800,
   coastPoints: 40,
 } as const;
 
@@ -47,6 +57,51 @@ export const CURRENT = {
   /** An anchor drags in anything faster. */
   anchorLimit: 63,
 };
+
+/** The sea by how deep it is, shallowest first. What each hull can sail is its `draft` in `hulls.ts`. */
+export const DEPTHS = ["shallow", "deep", "ocean"] as const;
+export type Depth = (typeof DEPTHS)[number];
+
+/** Where it is how deep. All of it follows from where the land is, and none of it is saved. */
+export const SHELF = {
+  /** Shallow for this far off any coast, and round any place to work out at sea. */
+  coast: 300,
+  site: 260,
+  /** A shelf comes in between its islands no closer than this share of the farthest it gets anywhere. */
+  least: 0.6,
+  /** A region with next to nothing in it, which only an edited save has, is shallow this far out. */
+  bare: 6000,
+  /** How many points its outline has, and how many to either side each is smoothed over. */
+  points: 72,
+  smooth: 4,
+  /** How far its edge wanders, on top of that. */
+  wobble: 60,
+  /**
+   * The ocean begins this far short of the shelves at the rim, but never nearer the hub or farther
+   * from it than these shares of the disc's radius.
+   */
+  ocean: { short: 1500, between: [0.55, 0.68] },
+} as const;
+
+/**
+ * What water too deep for a ship does to it, by how many bands too deep it is. *Start values*: 1200
+ * units across is a fright on a good wind, and 2600 is the end of anything.
+ */
+export const TOO_DEEP = {
+  /** Share of its speed left, */
+  speed: [1, 0.5, 0.35],
+  /**
+   * and points of hull lost a second by a skiff. A faster ship loses more, as it is out there for
+   * less time: what counts is how far it is across, and no hull is tough enough to help.
+   */
+  wears: [0, 2.5, 4.5],
+  /** Share of that at anchor. */
+  anchored: 0.4,
+  /** Seconds of warning, at top speed, before a heading leads into it, */
+  warning: 6,
+  /** once the ship is going at least this fast. */
+  going: 8,
+} as const;
 
 export const RIM = {
   /** Seconds of warning before a course leads somewhere there is no way back from, */
@@ -167,6 +222,12 @@ export const BERTH = {
   look: 3000,
   /** if it is worth this much for each of four steps away from downwind. */
   step: 100,
+  /**
+   * There has to be this much of it, or it looks farther round than that, though no farther than a
+   * side the wind will still take it away from.
+   */
+  room: 750,
+  far: 1.9,
   /** Never beside a place to work, if the coast allows: this much past a site's reach. */
   clear: 30,
   /**
@@ -212,6 +273,12 @@ export const SITES = {
   again: 0.2,
   /** How many each region has out at sea. */
   atSea: [2, 4],
+  /**
+   * how far from its middle they may be, and how far off any coast they are. In the outer rings that
+   * leaves room for a hazard beside them.
+   */
+  spread: { inner: 1800, middle: 2600, rim: 2600 },
+  clear: { inner: 260, middle: 520, rim: 520 },
   /** Clear water between a site at sea and any coast. */
   offshore: 260,
   /** How likely each kind is, by ring. */
@@ -230,6 +297,8 @@ export const SITES = {
   /** and what lies this far off it. */
   homeSea: "fish",
   homeOff: 260,
+  /** What is always somewhere out at sea in its region: muskets take salvage, and a skiff can't leave. */
+  homeWaters: "wreck",
   /** How much a full site holds, */
   stock: { inner: [14, 22], middle: [20, 32], rim: [30, 44] },
   /** and one of home's, which are safe and so hold less. */
@@ -254,12 +323,11 @@ export const NICKNAMES = {
 
 /**
  * How sites were scattered before version 10: one on this share of islands, the basics on the four
- * nearest home. Not for tuning. A planet's ports are drawn after these from the same generator, and
- * its landmarks make room among them, so a new planet still draws them and then throws them away,
- * and a version 1 save still gets its sites this way. Change a number here and every seed's ports
- * and continents move.
+ * nearest home. Not for tuning: a version 1 save still gets its sites this way. Regions were wider
+ * then, and `spread` is how far their islands lay from the middle, for whatever an old planet is given.
  */
 export const OLD_SITES = {
+  spread: 3400,
   share: 0.8,
   starters: ["timber", "fibre", "ore", "garden"],
   atSea: [2, 4],

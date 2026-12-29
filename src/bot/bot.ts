@@ -13,7 +13,7 @@ import { moodOf, type Site, siteInReach } from "../sim/sites";
 import { isHeld, type TaleId } from "../sim/state";
 import { wayOut } from "../sim/tales";
 import { atCoast, coastRadius, islandById } from "../sim/world";
-import { deal, flee, type Hunter, hunt, newHunter } from "./hunt";
+import { canGo, deal, flee, type Hunter, hunt, newHunter } from "./hunt";
 import { shelter } from "./shelter";
 
 /**
@@ -56,9 +56,11 @@ const THINK_TICKS = 5;
 const TOO_FAR = 0.78;
 /** The same for anything with more sail on it than a cutter. */
 const FARTHER = 0.82;
-export const safe = (at: Vec, { ship }: Pick<Game, "ship"> | { ship: null } = { ship: null }) => {
-  const swift = ship !== null && HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
-  return Math.hypot(at.x, at.y) < DISC.radius * (swift ? FARTHER : TOO_FAR);
+/** Whether this ship can get to a place, without going into water too deep for it, and back. */
+export const safe = (at: Vec, { ship, world }: Pick<Game, "ship" | "world">) => {
+  const swift = HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
+  if (Math.hypot(at.x, at.y) >= DISC.radius * (swift ? FARTHER : TOO_FAR)) return false;
+  return canGo({ ship, world }, at);
 };
 export const RAW: Partial<Record<Good, RecipeId>> = {
   planks: "planks",
@@ -179,7 +181,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   const open = world.sites.filter(
     (s) =>
       s.known &&
-      safe(s) &&
+      safe(s, game) &&
       !isHazardous(game, s) &&
       s.shutUntil === null &&
       s.stock >= 5 &&
@@ -192,7 +194,9 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   // Take what there is home before going exploring.
   if (nextJob(game, plan) && !isBusy(game) && weightOf(ship.hold) > 15) return goHome(game);
   const island = nearest(
-    world.islands.filter((i) => i.seen && safe(i) && i.region !== 0 && !bot.visited.includes(i.id)),
+    world.islands.filter(
+      (i) => i.seen && safe(i, game) && i.region !== 0 && !bot.visited.includes(i.id),
+    ),
     ship,
   );
   if (island) {
@@ -201,7 +205,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   }
   // Nothing left in sight. The regions are on the chart from the start, so try the nearest new one.
   const region = nearest(
-    world.regions.filter((r) => r.ring !== "hub" && safe(r) && !bot.searched.includes(r.id)),
+    world.regions.filter((r) => r.ring !== "hub" && safe(r, game) && !bot.searched.includes(r.id)),
     ship,
   );
   return region ? { for: "look", at: region, near: 690, region: region.id } : goHome(game);
@@ -308,7 +312,7 @@ export function wayRound({ ship, world }: Pick<Game, "ship" | "world">, to: Vec)
     const side = by > 1 ? { x: off.x / by, y: off.y / by } : { x: -uy, y: ux };
     const wide = h.reach + WIDE * 1.5;
     const sides = [wide, -wide].map((w) => ({ x: h.x + side.x * w, y: h.y + side.y * w }));
-    const at = sides.find((side) => safe(side, { ship }));
+    const at = sides.find((side) => safe(side, { ship, world }));
     if (at) first = { along, at };
   }
   return first.at;

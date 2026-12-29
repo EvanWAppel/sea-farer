@@ -2,9 +2,10 @@ import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
 import type { Effects } from "../content/trades";
-import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG } from "../content/tuning";
+import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, TOO_DEEP } from "../content/tuning";
 import { calmAt } from "./beasts";
 import { loadOf } from "./cargo";
+import { bandsPast, depthAt, draftOf } from "./depths";
 import type { Wind } from "./fields";
 import type { Vec } from "./geometry";
 import { hasBonus } from "./regions";
@@ -78,8 +79,10 @@ export const anchorOf = (game: Game, at: Vec = game.ship): number =>
 export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const handling = handlingIn(game, at, handlingFor(game.ship, isNight(game), effectsOf(game)));
   if (hasBonus(game, game.region, "pilots")) handling.speed *= BONUSES.pilots.speed;
+  // Out of its depth it wallows, whether it is sails or an engine that drives it.
+  const share = TOO_DEEP.speed[bandsPast(depthAt(game.world, at), draftOf(game.ship))] as number;
   const { speed } = tollOf(driveOf(game.ship), weatherAt(game, at), game.ship);
-  handling.speed *= speed;
-  handling.thrust *= speed;
+  handling.speed *= share * speed;
+  handling.thrust *= share * speed;
   return handling;
 }

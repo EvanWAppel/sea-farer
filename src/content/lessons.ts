@@ -341,6 +341,15 @@ export const LESSONS = {
     about: "captains",
   },
 
+  depths: {
+    title: "Deep water",
+    text:
+      "Islands stand in shallows, with deep water between one group and the next and ocean toward the edge. " +
+      "A skiff or a cutter is only fit for shallows, a sloop can cross deep water, and a frigate ocean. " +
+      "In water too deep for it a ship slows down and comes apart, so turn back at the warning.",
+    under: "sailing",
+    about: "helm",
+  },
   edge: {
     title: "The edge",
     text:
@@ -406,7 +415,10 @@ export const LESSON_IDS = Object.keys(LESSONS) as LessonId[];
 
 /** Whoever had a game before there were lessons has learnt what is under these. */
 const EARLY: readonly HeadingId[] = ["sailing", "living"];
-export const EARLY_LESSONS = LESSON_IDS.filter((id) => EARLY.includes(LESSONS[id].under));
+export const EARLY_LESSONS = LESSON_IDS.filter(
+  // The sea was all one depth then.
+  (id) => EARLY.includes(LESSONS[id].under) && id !== "depths",
+);
 
 export const TEACHING = {
   /** Real seconds after the game appears before the first is given, and from one being put away to the next. */
@@ -423,6 +435,8 @@ export const TEACHING = {
     wind: 75,
     far: 2600,
     view: 25,
+    /** and so far short of water too deep for the ship. */
+    deep: 1100,
   },
 } as const;
 

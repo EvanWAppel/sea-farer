@@ -14,6 +14,7 @@ import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
 import { islandById } from "../../src/sim/world";
 import { hex, meetAtSea, setBattle } from "../helpers/battle";
+import { pastEdge } from "../helpers/deeps";
 import { addBeast, addHazard, addRelic, outThere } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { anchorAt, anchorBy, anchorHome, calmWind, gameAt, openSea, siteOf } from "../helpers/game";
@@ -74,6 +75,7 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["powers", withBoat("patrol", true), (g) => (g.boats = [])],
   ["captains", islands(3), (g) => g.holdings.pop()],
   ["ship", armed(islands(2)), (g) => (g.ship.kind = "sloop")],
+  ["depths", pastEdge(-700), (g) => (g.ship.kind = "sloop")],
   ["edge", outThere(), (g) => (g.region = 1)],
   ["creatures", withBeast(), (g) => (g.beasts = [])],
   ["machinery", withRelic(), (g) => (g.world.relics = [])],

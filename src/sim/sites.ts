@@ -5,8 +5,8 @@ import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
 import {
   DISC,
-  ISLANDS,
   OLD_SITES,
+  REGIONS,
   SIGHT,
   SITES,
   TICKS_PER_SECOND,
@@ -97,8 +97,7 @@ export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean
 
 /**
  * How sites were scattered before version 10 (see `OLD_SITES`). A version 1 save still gets its
- * sites this way, and a new planet draws them only to throw them away, because its ports come
- * next out of the same generator and its landmarks make room among them.
+ * sites this way.
  */
 export function oldSites(rng: Rng, world: Land): Site[] {
   const sites: Site[] = [];
@@ -134,7 +133,7 @@ export function oldSites(rng: Rng, world: Land): Site[] {
     }
     const wanted = int(rng, OLD_SITES.atSea[0], OLD_SITES.atSea[1]);
     for (let placed = 0, tries = 0; placed < wanted && tries < 200; tries++) {
-      const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * ISLANDS.spread);
+      const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * OLD_SITES.spread);
       const at = { x: region.x + off.x, y: region.y + off.y };
       if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) continue;
       if (regionAt(world, at).id !== region.id) continue;
@@ -243,7 +242,7 @@ interface Survey {
   world: Land;
   sites: Site[];
   /** Where the sites are, */
-  placed: ReturnType<typeof nearby<Vec>>;
+  placed: ReturnType<typeof nearby<Site>>;
   /** and the islands, with the farthest any of them reaches. */
   land: ReturnType<typeof nearby<Island>>;
   widest: number;
@@ -268,7 +267,7 @@ function addSites(
   leave: ReadonlySet<unknown> = new Set(),
 ): void {
   const widest = Math.max(...world.islands.map((i) => i.reach));
-  const survey = { world, sites, placed: nearby<Vec>(sites), land: nearby(world.islands), widest };
+  const survey = { world, sites, placed: nearby<Site>(sites), land: nearby(world.islands), widest };
   const own = new Map<number, Site[]>();
   for (const site of sites)
     if (site.island !== null) own.set(site.island, [...(own.get(site.island) ?? []), site]);
@@ -317,13 +316,23 @@ function settle(
 function scatter(rng: Rng, survey: Survey, region: Region, ring: OuterRing): void {
   const { world, sites, placed, land, widest } = survey;
   const wanted = int(rng, SITES.atSea[0], SITES.atSea[1]);
+  const isHome = world.islands.some((i) => i.id === world.home && i.region === region.id);
   for (let got = 0, tries = 0; got < wanted && tries < 200; tries++) {
-    const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * ISLANDS.spread);
+    const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * SITES.spread[ring]);
     const at = { x: region.x + off.x, y: region.y + off.y };
     if (regionAt(world, at).id !== region.id) continue;
-    if (!openWater(land.around(at, widest + SITES.offshore), at, null)) continue;
+    if (!openWater(land.around(at, widest + SITES.clear[ring]), at, null, SITES.clear[ring]))
+      continue;
     if (gapTo(at, placed.around(at, SITES.apart)) < SITES.apart) continue;
-    const kind = weighted<SiteKind>(rng, chancesIn(region, SITES.inWater[ring]));
+    // It has shallows of its own, and they are as far from the next region's as its islands' are.
+    const isAbroad = (other: { region: number }) => other.region !== region.id;
+    const coasts = land.around(at, widest + REGIONS.strait).filter(isAbroad);
+    if (coasts.some((i) => dist(i, at) - i.reach < REGIONS.strait)) continue;
+    if (gapTo(at, placed.around(at, REGIONS.strait).filter(isAbroad)) < REGIONS.strait) continue;
+    const kind =
+      isHome && got === 0
+        ? SITES.homeWaters
+        : weighted<SiteKind>(rng, chancesIn(region, SITES.inWater[ring]));
     const [min, max] = SITES.stock[ring];
     put(survey, fresh(sites, kind, at, int(rng, min, max), { region: region.id, island: null }));
     got++;
@@ -331,9 +340,14 @@ function scatter(rng: Rng, survey: Survey, region: Region, ring: OuterRing): voi
 }
 
 /** Whether a site could lie here at sea: where there can be land, and clear of each of these coasts but one island's. */
-function openWater(islands: readonly Island[], at: Vec, but: number | null): boolean {
+function openWater(
+  islands: readonly Island[],
+  at: Vec,
+  but: number | null,
+  clear: number = SITES.offshore,
+): boolean {
   if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) return false;
-  return islands.every((i) => i.id === but || dist(i, at) - i.reach >= SITES.offshore);
+  return islands.every((i) => i.id === but || dist(i, at) - i.reach >= clear);
 }
 
 /**

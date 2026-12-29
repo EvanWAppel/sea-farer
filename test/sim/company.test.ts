@@ -185,7 +185,7 @@ describe("an escort", () => {
     if (!far) throw new Error("nowhere far");
     anchorBy(game, far);
     game.coin = 1000;
-    const captain = command(game);
+    const captain = command(game, { kind: "sloop" });
     pass(game, 0.1);
     callCaptains(game);
     expect(captain).toMatchObject({ island: far.id, leg: { from: game.home } });
