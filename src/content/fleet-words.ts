@@ -65,7 +65,6 @@ export const YARD = {
   toBuild: "To be built",
   /** A ship on its way to being useful. */
   ready: "Ready to sail",
-  building: (n: number) => `Being built, ready in ${days(n)}`,
   coming: (n: number) => `On its way, here in ${days(n)}`,
   enough: "You have what it takes",
   build: (hull: string) => `Build a ${hull.toLowerCase()}`,
@@ -367,7 +366,6 @@ export const BARS = {
     short: "There isn't enough here to build that with.",
   },
   "build-ship": {
-    busy: "There is a hull on the slip already. They won't build one on top of the other.",
     "no-room": "Every berth here is taken. Sell a ship to free one.",
     short: "There isn't enough here to build one with.",
     "no-yard":

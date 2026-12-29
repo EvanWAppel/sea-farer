@@ -253,7 +253,7 @@ describe("saves of a busy game", () => {
     const a = busy();
     const b = parseSave(writeSave(a));
     expect(b).toEqual(a);
-    expect(a.work && a.job && a.trades.length === 3).toBeTruthy();
+    expect(a.work && a.jobs.length > 0 && a.trades.length === 3).toBeTruthy();
     expect(run(a, 6000)).toEqual(run(b, 6000));
     expect(b).toEqual(a);
   });
@@ -272,8 +272,18 @@ describe("saves of a busy game", () => {
       (g) => (g.stores.cheese = 3),
       (g) => (g.ship.gear = ["muskets", "muskets"]),
       (g) => (g.ship.gear = ["constructor"]),
-      (g) => (g.job.recipe = "toString"),
-      (g) => (g.job.ready = "soon"),
+      (g) => (g.jobs[0].recipe = "toString"),
+      (g) => (g.jobs[0].ticks = "soon"),
+      (g) => (g.jobs[0].ticks = -1),
+      (g) => (g.jobs = g.jobs[0]),
+      (g) => (g.jobs[0].left = 2),
+      (g) => g.jobs.push({ level: 3, ticks: 5 }),
+      (g) => g.jobs.push({ level: 2, ticks: 5 }, { level: 2, ticks: 5 }),
+      (g) => g.jobs.push({ hull: "raft", called: "Nope", ticks: 5 }),
+      (g) => g.jobs.push({ hull: "skiff", ticks: 5 }),
+      (g) => (g.xp = -1),
+      (g) => (g.xp = "plenty"),
+      (g) => delete g.xp,
       (g) => (g.work.site = 99_999),
       (g) => (g.trades[0].id = "__proto__"),
       (g) => (g.trades[1] = g.trades[0]),
@@ -287,7 +297,7 @@ describe("saves of a busy game", () => {
       (g) => (g.world.sites[3].unease = 1.5),
       (g) => (g.world.sites[3].shutUntil = -5),
       (g) => (g.world.sites[3].shutUntil = 1e12),
-      (g) => (g.job.ready = 1e12),
+      (g) => (g.jobs[0].ticks = 1e12),
       (g) => (g.work.progress = 7),
       (g) => (g.ship.anchored = false),
       (g) => (g.work.site = (g.work.site + 40) % g.world.sites.length),

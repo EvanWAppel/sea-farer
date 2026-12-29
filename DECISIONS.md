@@ -387,3 +387,23 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** a mark on the game itself. Coin and the stores at home are topped up after every order, nothing takes goods, and the crew doesn't eat. Everything else goes by the rules. They have their own save. The dev server offers them, and so does any copy of the game with `?test` on its address.
 **Rejected:** a switch for the real game, which one slip would spoil; filling every island's stores, after which nothing could go wrong there to be tested; a separate build.
 **Why:** Evan asked for a quick way to try things. This is the text drafted with the earlier queue work, which never reached `main`.
+
+## D-090 · 2026-12-28 · Hills are worked out, not saved *(drafted, awaiting Evan's confirmation)*
+**Chose:** each island's height comes from its number, its coast and its region's theme, by the same sum every time, in feet, with 20 to a contour. It is worked out the first time an island is near enough to show. The whole disc draws no contours. Hachures and the summit's number give way to known sites and settlements; contours give way only to sites. Small landmark islands and the named continents get no number.
+**Rejected:** saving a height map with the planet, which would grow every save and need a new version for a drawing; working out every island as the game opens, which took a third of a second or more.
+**Why:** nothing in the rules asks how high a hill is, so it can be a drawing. If something ever does, the same function answers. Cost: the first sight of a continent draws one slow frame.
+
+## D-091 · 2026-12-28 · The paper is drawn once, and goes away for contrast *(drafted, awaiting Evan's confirmation)*
+**Chose:** burnt edges and stains made in code as SVG when the game opens, then used by the stylesheet like any picture. A card's stains come from its name, so it always looks the same. The darkest stain behind words is lighter than the old card colour, and the burn stays where words never go. "Stronger patterns", or a computer set to more contrast, brings back the old plain cards. Cards at sea are now solid, where they were 93%.
+**Rejected:** painting it pixel by pixel, which took about 230 ms at the start; image files, which are more to load and can't follow the palette; a filter over each card, which costs time on every frame.
+**Why:** it is the look Evan asked for, and no word is harder to read for it. Cost: cards are 6 px bigger each way, and a new card has to ask for its paper by name.
+
+## D-092 · 2026-12-28 · Boats are drawn from their state, by one drawing *(drafted, awaiting Evan's confirmation)*
+**Chose:** one drawing for the chart and the battle map, made from the ship as she is: hull, sails to the wind, holes, cargo, guns and what drives her. Far out it falls back to an outline. Whose she is still shows by hull and sail colour. The leviathan is an animal with a deck on its back. Smoke goes by the game's clock, and stops when motion is off.
+**Rejected:** pictures drawn once for each hull, which can't show a hole or a full hold; more detail on the battle map, where it was noise at that size.
+**Why:** what Evan asked for is a ship that looks like what has happened to her. Cost: more drawing close in, still to be measured on a quiet machine (T-L04).
+
+## D-093 · 2026-12-28 · The sea is moved by part of a pixel *(drafted, awaiting Evan's confirmation; amends D-053)*
+**Chose:** draw everything by whole pixels as before, then move the finished picture by the part of a pixel that is left. When the ship stops, one sharp frame is painted right where it is.
+**Rejected:** drawing the kept pictures at parts of a pixel, which cost about 4 ms a layer and still had the names stepping; leaving it, which is the judder Evan saw.
+**Why:** at low speed the sea stood still for four frames and then jumped. Now every step is the same to within a twentieth of a pixel. Cost: thin lines are a little soft while she moves.

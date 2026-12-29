@@ -7,18 +7,19 @@ type OuterRing = "inner" | "middle" | "rim";
 export const HAZARDS = {
   wave: {
     name: "A standing wave",
-    about: "It has been about to break for some time. Cross it slowly.",
+    about:
+      "Cross it slowly, or it breaks on you. It's been waiting years for somebody to break on.",
     reach: [260, 420],
   },
   light: {
     name: "Old light",
     about:
-      "A beam goes round. It was for finding ships, and is hard on sails. Furled, they interest it less.",
+      "A beam that goes around and burns sails. Furl them and it burns them less. It was built to find ships, and it still does, the bastard.",
     reach: [520, 760],
   },
   engine: {
     name: "A tide engine",
-    about: "Pulls the water in, and some time later puts it back.",
+    about: "It drags the water in, and you with it, and a while later it shoves it all back out.",
     reach: [600, 900],
   },
 } as const;
@@ -59,15 +60,18 @@ export const ENGINE = {
 export const BEASTS = {
   follower: {
     name: "The follower",
-    about: "Something large that has noticed you have food. It is very polite about the distance.",
+    about:
+      "Something big has noticed you've got food, and it's following you. It's very polite about the distance.",
   },
   hush: {
     name: "The hush",
-    about: "The wind stops where it is. It isn't clear which of them started it.",
+    about:
+      "A patch of sea with no wind in it. It wanders around. Sail in, and you'll be rowing out.",
   },
   visitor: {
     name: "The island that isn't",
-    about: "Some days it is an island. It is rich, and it leaves at dusk.",
+    about:
+      "Some days it's an island. There's good stuff on it, but it leaves at dusk, and it won't wait for you to get off.",
   },
 } as const;
 export type BeastKind = keyof typeof BEASTS;
@@ -127,7 +131,7 @@ export const VISITOR = {
 export const RELICS = {
   stiller: {
     name: "The stiller",
-    about: "Holds the current in its region nearly still, for as long as it is fed.",
+    about: "An old machine. While it's fed, the current in this region barely moves.",
     eats: "metal",
     amount: 4,
     days: 4,
@@ -135,14 +139,15 @@ export const RELICS = {
   bellows: {
     name: "The bellows",
     about:
-      "Turns the wind in its region to blow the way you are going. When you turn, it comes round after you.",
+      "An old machine. While it's fed, the wind in this region blows the way you're going. Turn, and it comes around after you.",
     eats: "glow",
     amount: 2,
     days: 3,
   },
   ear: {
     name: "The ear",
-    about: "Listens to its region, and puts on your chart whatever it hears.",
+    about:
+      "An old machine. While it's fed, it listens to this region, and puts whatever it hears on your chart.",
     eats: "salvage",
     amount: 2,
     days: 3,

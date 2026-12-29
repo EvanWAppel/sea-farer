@@ -1,4 +1,4 @@
-import { type Good, RECIPES, type Recipe } from "../content/goods";
+import type { Good } from "../content/goods";
 import {
   BONUSES,
   CLAIM,
@@ -10,11 +10,13 @@ import {
   SUPPLY,
 } from "../content/holdings";
 import { ANSWERS } from "../content/hub";
+import { LEVELS } from "../content/levels";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
+import { gain } from "./experience";
 import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
-import { bewary, roomAt, unload } from "./holdings";
+import { bewary, roomAt } from "./holdings";
 import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
 import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
@@ -250,6 +252,7 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
   for (const { id } of world.regions) {
     if (now[id] === ours[id]) continue;
     events.push({ type: now[id] ? "region-won" : "region-lost", region: id });
+    if (now[id]) events.push(...gain(game, LEVELS.earns.region));
   }
   return [...official, ...events];
 }
@@ -339,19 +342,13 @@ function make(game: Game, holding: Holding, work: number, spare: number): void {
   if (least && stores[least] < roomAt(holding)) stores[least] += 1;
 }
 
-/** Buildings, and workshop goods as far as there is room for them, that are ready. Gear waits for a ship to fit it to. */
+/** Buildings that are ready. What is on the island's queue is seen to with every other queue, in `passQueues`. */
 function finish(game: Game, holding: Holding, events: GameEvent[]): void {
-  const { building, job, island } = holding;
-  if (building && game.tick >= building.ready) {
-    holding.buildings.push(building.id);
-    holding.building = null;
-    events.push({ type: "built", island, building: building.id });
-  }
-  if (!job || game.tick < job.ready) return;
-  const { makes }: Recipe = RECIPES[job.recipe];
-  if ("gear" in makes) return;
-  if (unload(holding, roomAt(holding)))
-    events.push({ type: "made-at", island, recipe: job.recipe });
+  const { building, island } = holding;
+  if (!building || game.tick < building.ready) return;
+  holding.buildings.push(building.id);
+  holding.building = null;
+  events.push({ type: "built", island, building: building.id });
 }
 
 /** Whether the last warning has had time to be acted on. */
@@ -376,11 +373,12 @@ function hasRevolted(game: Game, holding: Holding): boolean {
   return holding.stability <= 0 && holding.stage === "unrest" && isWarned(game, holding);
 }
 
-function revolt(game: Game, { island }: Holding): GameEvent[] {
-  game.holdings = game.holdings.filter((h) => h.island !== island);
+function revolt(game: Game, holding: Holding): GameEvent[] {
+  const { island } = holding;
+  game.holdings = game.holdings.filter((h) => h !== holding);
   const port = game.world.ports.find((p) => p.island === island);
   // What they already hold against the player isn't halved along with the rest.
   if (port && port.goodwill > 0) port.goodwill *= STABILITY.remembers;
   bewary(game, island, CLAIM.wary);
-  return holdingLost(game, island, "revolt");
+  return holdingLost(game, holding, "revolt");
 }

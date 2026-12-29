@@ -16,6 +16,7 @@ import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
 import type { Rudder, Sail, Ship } from "./sailing";
+import type { Sky } from "./sky";
 import type { World } from "./world";
 
 /** The whole game. Plain data, so it can be saved as it stands. */
@@ -32,8 +33,13 @@ export interface Game {
   losses: number;
   /** What is kept at the home port. */
   stores: Goods;
-  /** What the workshop is making, and the tick it will be ready. */
-  job: Job | null;
+  /**
+   * Home's queue: what the workshop, the slip and the builders have been asked for, in the order
+   * it will be made (D-078). Each island held has one of its own.
+   */
+  jobs: Job[];
+  /** Experience. The player's level is read off it (D-079). */
+  xp: number;
   /** The site being worked, and how far along the next load is (0 to 1). */
   work: { site: number; progress: number } | null;
   /** Strange trades not yet dealt with. */
@@ -91,14 +97,14 @@ export interface Game {
   nextEvent: number;
   /** What the player has been taught, in that order. */
   taught: LessonId[];
+  /** The weather. */
+  sky: Sky;
 }
 
 /** How far home has been built up. What each level is and brings is in `HARBOUR_LEVELS`. */
 export interface Harbour {
-  /** From 1, which is where it starts, to as many levels as there are. */
+  /** From 1, which is where it starts, to as many levels as there are. The next is built on home's queue. */
   level: number;
-  /** The tick the step up to the next level is finished, or null if nothing is under way. */
-  ready: number | null;
   /**
    * What its market has of each good it deals in, from the level that brings one. Null before
    * that. It has no count of the goods in `HARBOUR_MARKET.without`.
@@ -282,9 +288,9 @@ export interface LaidUp {
   ship: Ship;
   /** The island it is kept at. */
   island: number;
-  /** The tick it is there and ready to sail. Until then it is being built, or brought home. */
+  /** The tick it is there and ready to sail. Until then it is being brought home. */
   ready: number;
-  how: "kept" | "building" | "coming";
+  how: "kept" | "coming";
 }
 
 export interface Person {
@@ -295,12 +301,25 @@ export interface Person {
   owed: number;
 }
 
-export interface Job {
-  recipe: RecipeId;
-  ready: number;
-  /** How much of what it made is still waiting for room in the stores, once some has gone in. */
-  left?: number;
-}
+/** Something a queue can make: a recipe's worth, a hull, or the step up to a level of home's. */
+export type Item = { recipe: RecipeId } | { hull: HullId } | { level: number };
+
+/**
+ * An item on a queue. `ticks` is the work it still takes, which is done only while it is in hand:
+ * among the first few not yet made, as many as there are benches. At 0 it is made. A hull is
+ * launched and a level reached there and then; what a recipe makes waits on the queue, in nobody's
+ * way, for the ship to come for it or for room in the stores.
+ */
+export type Job =
+  | {
+      recipe: RecipeId;
+      ticks: number;
+      /** How much of what it made is still waiting for room in the stores, once some has gone in. */
+      left?: number;
+    }
+  /** With what the ship will be called. */
+  | { hull: HullId; called: string; ticks: number }
+  | { level: number; ticks: number };
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
@@ -309,7 +328,8 @@ export interface Holding {
   /** The tick it was taken. */
   since: number;
   stores: Goods;
-  job: Job | null;
+  /** Its queue, as home has one. */
+  jobs: Job[];
   /** From 100 down to 0, when it stops being yours. */
   stability: number;
   stage: Stage;
@@ -502,7 +522,17 @@ export type Command =
   | { type: "jettison"; good: Good; amount: number }
   | { type: "store"; good: Good; amount: number }
   | { type: "load"; good: Good; amount: number }
+  /** The whole hold into the stores in reach, from the deck. */
+  | { type: "stow" }
+  /** These three put an item on the queue of the place the ship is at: craft, build-ship and improve. */
   | { type: "craft"; recipe: RecipeId }
+  /**
+   * Of the queue here, by place in it. An item not yet in hand can be moved among the others not
+   * in hand, or taken off for all it cost. One in hand can only be abandoned, for nothing.
+   */
+  | { type: "move-job"; from: number; to: number }
+  | { type: "take-off"; which: number }
+  | { type: "abandon-job"; which: number }
   | { type: "repair" }
   | { type: "hire" }
   | { type: "settle"; trade: TradeId }
@@ -525,7 +555,7 @@ export type Command =
   | { type: "assault" }
   | { type: "station"; hands: number }
   | { type: "build"; building: BuildingId }
-  /** At anchor at home: begin the step up to its next level. */
+  /** At anchor at home: put the step up to its next level on the queue. */
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
@@ -602,7 +632,11 @@ export type Refusal =
   | "top-level"
   | "not-ruled"
   | "served"
-  | "sealed";
+  | "sealed"
+  /** The queue has no room for it, the player's level is too low for it, or it is already in hand. */
+  | "queue-full"
+  | "level"
+  | "started";
 
 /** How a captain feels about it all. */
 export type CaptainMood = "content" | "sour" | "for-sale";
@@ -626,6 +660,10 @@ export type GameEvent =
   | { type: "trade"; trade: TradeId }
   | { type: "trade-over"; trade: TradeId }
   | { type: "job-done"; recipe: RecipeId }
+  /** The player has reached this level. */
+  | { type: "level"; level: number }
+  /** The hold was put in the stores. `left` is what there was no room for. */
+  | { type: "stowed"; stored: Partial<Goods>; left: Partial<Goods> }
   | { type: "bought"; good: Good; amount: number; coin: number }
   | { type: "sold"; good: Good; amount: number; coin: number }
   /** Another boat wants a word. Time stops. */

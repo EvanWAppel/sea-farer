@@ -1,14 +1,23 @@
-import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import {
+  GOOD_IDS,
+  type Good,
+  type Goods,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+  STAYS_ABOARD,
+} from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
-import { barToFit, mostHands } from "./fittings";
-import { depotHere, domainOn, inReach, shelve, unload } from "./holdings";
+import { mostHands } from "./fittings";
+import { type Depot, depotHere, depotOn, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
-import { type Game, type GameEvent, type Refusal, refuse, ticksIn } from "./state";
+import { barToQueue, enqueue } from "./queue";
+import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 import { endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
 
@@ -90,39 +99,61 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
   return [];
 }
 
+/**
+ * The stores that the whole hold can be put in from the deck: home's, or those of an island of yours
+ * with a storehouse. The ship has to be at anchor beside it, as for going ashore.
+ */
+export function storesInReach(game: Game): Depot | null {
+  const kept = game.holdings.filter((h) => h.buildings.includes("storehouse"));
+  const [here] = [...inReach(game, [{ island: game.home }]), ...inReach(game, kept)];
+  return here ? depotOn(game, here.island) : null;
+}
+
+/** What there is aboard to put in them: everything but what the ship runs on. */
+export function toStow({ ship }: Pick<Game, "ship">): [Good, number][] {
+  return GOOD_IDS.filter((good) => !STAYS_ABOARD.includes(good) && ship.hold[good] > 0).map(
+    (good) => [good, ship.hold[good]],
+  );
+}
+
+/** Put the whole hold in the stores in reach, or as much of each good as there is room for. */
+export function stow(game: Game): GameEvent[] {
+  const depot = storesInReach(game);
+  if (!depot) return refuse("not-in-port");
+  const cargo = toStow(game);
+  if (cargo.length === 0) return refuse("short");
+  const [stored, left]: [Partial<Goods>, Partial<Goods>] = [{}, {}];
+  for (const [good, n] of cargo) {
+    const moved = shelve(depot, good, n);
+    game.ship.hold[good] -= moved;
+    if (moved > 0) stored[good] = moved;
+    if (moved < n) left[good] = n - moved;
+  }
+  if (Object.keys(stored).length === 0) return refuse("no-room");
+  return [{ type: "stowed", stored, left }];
+}
+
 /** Whether this makes a fitting the ship has already. */
 export function isFitted(game: Game, id: RecipeId): boolean {
   const { makes }: Recipe = RECIPES[id];
   return "gear" in makes && game.ship.gear.includes(makes.gear);
 }
 
-export function craft(game: Game, id: RecipeId): GameEvent[] {
+/** What stands in the way of putting a recipe on the queue here, or null if nothing does. */
+export function barToCraft(game: Game, recipe: RecipeId): Refusal | null {
   const depot = depotHere(game);
-  if (!depot?.workshop) return refuse("not-in-port");
-  if (depot.job) return refuse("busy");
-  const recipe: Recipe = RECIPES[id];
-  if (!canAfford(game, recipe.needs)) return refuse("short");
-  pay(game, recipe.needs);
-  (depot.holding ?? game).job = { recipe: id, ready: game.tick + ticksIn(recipe.days) };
-  return [];
+  if (!depot?.workshop) return "not-in-port";
+  return barToQueue(game, depot, { recipe });
 }
 
-/**
- * Hand over a finished job, once the ship is there to take it. Goods there is no room for stay in
- * the workshop, which is busy until they are gone.
- */
-export function collect(game: Game): GameEvent[] {
+/** Put a recipe on the queue of the workshop here, as often as there is room. The goods go at once. */
+export function craft(game: Game, recipe: RecipeId): GameEvent[] {
+  const bar = barToCraft(game, recipe);
+  if (bar) return refuse(bar);
   const depot = depotHere(game);
-  if (!depot?.job || game.tick < depot.job.ready) return [];
-  const { job } = depot;
-  const place = depot.holding ?? game;
-  const { makes }: Recipe = RECIPES[job.recipe];
-  if ("gear" in makes) {
-    // What the ship has no use for waits in the locker, perhaps for another ship.
-    (barToFit(game.ship, makes.gear) === null ? game.ship.gear : game.locker).push(makes.gear);
-    place.job = null;
-  } else if (!unload(place, depot.room)) return [];
-  return [{ type: "job-done", recipe: job.recipe }];
+  if (!depot) throw new Error("no workshop here");
+  enqueue(game, depot, { recipe });
+  return [];
 }
 
 /** Points of hull or rig that this many go into: on a big ship, there is more of it to mend. */

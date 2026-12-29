@@ -3,6 +3,7 @@ import { TOGETHER } from "../content/company-words";
 import { ISLAND_NEWS, inside, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
+import { LEVEL_WORDS } from "../content/levels";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
@@ -97,7 +98,7 @@ import {
   stoodUpLine,
 } from "./talking";
 import { whyRefused } from "./trial";
-import { endingOf, listed } from "./words";
+import { endingOf, listed, listGoods } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -154,9 +155,9 @@ const isOwnDoing = (e: IslandEvent): boolean =>
   e.type === "claimed" || (e.type === "holding-lost" && e.why === null);
 
 /** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
-function isFresh({ stores, ship, job }: Game): boolean {
+function isFresh({ stores, ship, jobs }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
-  return idle && job === null && ship.gear.length === 0;
+  return idle && jobs.length === 0 && ship.gear.length === 0;
 }
 
 const sunkIn = (events: readonly GameEvent[]): string[] =>
@@ -448,6 +449,9 @@ export class Session {
       case "sunk":
         this.#washUp(event.type === "sunk" ? NOTICE.sunk : NOTICE.lost);
         break;
+      case "stowed":
+        this.reply(NOTICE.stowed(listGoods(event.stored), listGoods(event.left)));
+        break;
       case "bought":
       case "sold": {
         const { good, amount, coin } = event;
@@ -569,6 +573,9 @@ export class Session {
       // Good news, and nothing to be done about it: it is said, and the game goes on.
       case "improved":
         this.#tellLater(improvedLine(event.level));
+        break;
+      case "level":
+        this.#tellLater(LEVEL_WORDS.reached(event.level));
         break;
       case "hub-cleared":
       case "hub-shut":

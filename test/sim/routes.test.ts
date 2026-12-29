@@ -194,7 +194,7 @@ describe("a supply run", () => {
 
   it("brings what the workshop there is using, after the food, and only that", () => {
     const { game, captain, holding } = run({ buildings: ["workshop"] }, { kind: "brig", hands: 9 });
-    holding.job = { recipe: "planks", ready: game.tick + ticksIn(9) };
+    holding.jobs = [{ recipe: "planks", ticks: ticksIn(9) }];
     toPort(game, captain);
     const { timber } = RECIPES.planks.needs;
     expect(holding.stores).toMatchObject({ timber: timber * SUPPLY.batches, ore: 0, fibre: 0 });

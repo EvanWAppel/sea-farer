@@ -181,7 +181,7 @@ describe("hiring a captain", () => {
     const { game, port, berthed } = hiring();
     expectRefusal(game, hire(1), "not-now");
     expectRefusal(game, hire(-1), "not-now");
-    berthed.how = "building";
+    berthed.how = "coming";
     expectRefusal(game, hire(), "not-now");
     berthed.how = "kept";
     const { bridge } = port;
@@ -285,7 +285,7 @@ describe("a change of ship", () => {
     const berthed = layUp(game, "brig", {}, { island: b });
     expectRefusal(game, change(captain), "not-now");
     berthed.island = a;
-    berthed.how = "building";
+    berthed.how = "coming";
     expectRefusal(game, change(captain), "not-now");
     berthed.how = "kept";
     expectRefusal(game, change(captain, 7), "not-now");

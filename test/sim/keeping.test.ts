@@ -140,10 +140,13 @@ function busy(): Game {
   Object.assign(making, { garrison: 6, buildings: ["workshop"] });
   Object.assign(making.stores, { provisions: 25, planks: SUPPLY.room - 1 });
   game.nextEvent = ticksIn(25);
-  making.job = { recipe: "planks", ready: ticksIn(0.4) };
+  making.jobs = [{ recipe: "planks", ticks: ticksIn(0.4) }];
   making.building = { id: "fort", ready: ticksIn(2) };
   const friend = heldOn(game, agreed);
-  Object.assign(friend, { buildings: ["workshop"], job: { recipe: "sails", ready: ticksIn(1) } });
+  Object.assign(friend, {
+    buildings: ["workshop"],
+    jobs: [{ recipe: "sails", ticks: ticksIn(1) }],
+  });
   return game;
 }
 
@@ -168,7 +171,7 @@ describe("a save made at any moment", () => {
       for (const h of game.holdings) {
         kinds.add(h.how);
         if (h.stability === 0) seen.add("at nothing");
-        if (h.job?.left) seen.add("no room");
+        if (h.jobs.some((job) => "left" in job && job.left)) seen.add("no room");
         if (h.building) seen.add("building");
         if (h.saidHungry) seen.add("said hungry");
         if (appetiteOf(game, h).lasts === Number.POSITIVE_INFINITY) seen.add("needs nothing");
@@ -215,12 +218,12 @@ describe("a workshop on an island you aren't at", () => {
     const making = game.holdings.at(-1) as Holding;
     expect(ofType(pass(game, 0.5), "made-at")).toEqual([]);
     expect(making.stores.planks).toBe(SUPPLY.room);
-    expect(making.job).toEqual({ recipe: "planks", ready: ticksIn(0.4), left: 3 });
+    expect(making.jobs).toEqual([{ recipe: "planks", ticks: 0, left: 3 }]);
     making.stores.planks = 0;
     expect(ofType(pass(game, 0.1), "made-at")).toEqual([
       { type: "made-at", island: making.island, recipe: "planks" },
     ]);
-    expect([making.stores.planks, making.job]).toEqual([3, null]);
+    expect([making.stores.planks, making.jobs]).toEqual([3, []]);
   });
 
   it("isn't touched by looking ahead", () => {

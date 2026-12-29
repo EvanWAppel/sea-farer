@@ -24,6 +24,7 @@ import { dist, polar, TAU, type Vec } from "./geometry";
 import { LARGE, sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
 import { powerOf } from "./powers";
+import { hullsOrdered } from "./queue";
 import { landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
@@ -338,8 +339,10 @@ const allNames = () => {
 };
 
 /** A name that none of the player's ships has, nor anybody else afloat. */
-export function newName({ called, boats, laidUp, captains }: Game, rng: Rng): string {
-  const ours = [...laidUp, ...captains].map((s) => s.called);
+export function newName(game: Game, rng: Rng): string {
+  const { called, boats, laidUp, captains } = game;
+  // One on a queue has its name already.
+  const ours = [...laidUp, ...captains, ...hullsOrdered(game)].map((s) => s.called);
   const taken = new Set([called, ...boats.map((b) => b.name), ...ours]);
   // Somebody with a fleet can use up every name there is, and after that they are numbered.
   for (let n = 1; ; n++) {

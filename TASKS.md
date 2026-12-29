@@ -228,10 +228,9 @@ Harbour:
   saved with the game (D-064)
 - [x] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
   the big hulls built at home (D-065)
-- [!] T-H22 A second and third workshop bench. Waits for the workshop's queue (T-W04; it was T-508) to reach
-  `main`: benches are jobs running side by side, and that branch changes how jobs are kept. Until
-  then the Port's and Great Port's descriptions promise no bench (the Port's says it is on order);
-  put the benches back in those two lines and in "what it brings" when this lands
+- [x] T-H22 A second and third workshop bench: home's queue works on as many items at once as its
+  level has benches (two at the Port, three at the Great Port), and those two descriptions and "what
+  it brings" promise them again. Done with the workshop's queue (T-W04), 2026-12-28
 - [x] T-H16 Home drawn at its level on the chart
 - [x] T-H17 The harbour screen's picture: a larger drawing at the top, for home and for islands you
   hold, that changes with level and buildings; the button to improve, with what it costs and adds
@@ -267,23 +266,29 @@ drafted on 2026-12-27 in `.worktrees/queue` (T-508 and T-509 there), which was n
 six milestones behind `main`; that folder is left as it is. Built before M10, at Evan's word.
 
 - [x] T-W01 Interview; PRD, tasks and decisions, 2026-12-28
-- [ ] T-W02 The player's experience and level: what earns it (miles, finds, goods gathered and sold,
+- [x] T-W02 The player's experience and level: what earns it (miles, finds, goods gathered and sold,
   work finished, fights won, islands and regions taken), the levels, all in `src/content`; saved (save
   version up, old games start from what they have done); a level and its bar on the HUD, a card and a
   sound at each new level
-- [ ] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
+  *The rules, the save, a line in the log and a sound at each level are done (2026-12-28). Still to
+  come, with the screen (T-W06): the level and its bar on the HUD, and a card in place of the log's
+  line.*
+- [x] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
   recipe; goods taken when queued; made in order, one at a time; moved, or taken off for all it cost,
   until started; room by the player's level and space by what the item is. Old saves' jobs in hand
   carry over
-- [ ] T-W04 Boats and home's improvements on the same queue, at their own costs and days; a hull or a
+- [x] T-W04 Boats and home's improvements on the same queue, at their own costs and days; a hull or a
   level in hand in an old save carries over. Benches from home's later levels work two or three at
   once (this is T-H22), and the two level descriptions promise them again
-- [ ] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
+- [x] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
   the next, the next shown locked. Checked by bot: nothing affordable waits long on a level
+  *The rules are done (2026-12-28): the levels, the refusal, and `offerHere`, which lists what can be
+  made and what comes next, by kind. The pages as they stand still list everything; showing the next
+  level locked is the screen's (T-W06).*
 - [ ] T-W06 The screen: stores on top, recipes on the left under tabs (by kind, then Boats, then Home),
   the queue on the right with move and take off; by keyboard as well; at 1024 by 700 and at 200%
   text. The Stores, Shipyard and Home pages go; Ship, Crew and Market stay
-- [ ] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
+- [x] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
   islands screen
 - [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
   offered by the dev server and by `?test`. Its own PR
@@ -369,14 +374,23 @@ Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 *Done when* an island looks like land, a boat looks like its kind, and a menu looks like it has been
 to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L01 to T-L03.
 
-- [ ] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
+- [x] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
   planet; lines closer where it is steep; every fifth line heavier; a spot height; hachures on the
   steep side; a hand-drawn wobble. Site and theme drawings sit on the ground they are given
-- [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
+  Built 2026-12-28 (D-090). Contours run under a theme's trees; the frame time waits for T-L04
+- [x] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
   guns shown; funnel and smoke, panels and a reactor when M11 brings them
-- [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
+  Built 2026-12-28 (D-092), with the five kinds of power drawn ahead of M11. At the closest zoom boats
+  cost about two and a half times what they did: T-L04
+- [x] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
   contrast and 200% text checked as they are now; nothing that moves when motion is off
+  Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
+  T-L04
 - [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
+  **Found 2026-12-28, not fixed:** a harbour page takes about 480 ms to capture, against about 160 ms
+  before the new look (three pairs, back to back). `fleet.spec.ts` "every page of a harbour fits" runs
+  over its 30 seconds for it. Suspects, untested: the paper on a full page, or the boats and hills
+  behind it. Boats at the closest zoom: 7.7 ms for twelve, against 3.1 ms
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
 
@@ -390,11 +404,12 @@ Asked for by Evan on 2026-12-28. Each is its own small PR.
   with captions. First cut made 2026-12-28 (65 seconds, nine scenes); `pnpm trailer` makes it again
   (PR 16). Made again when the look changes (T-L05). Watch all of a new cut before sharing it: only
   hidden notices and the choice of planet keep the crew's swearing off the screen
-- [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
+- [x] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
   whole pixels so that its kept pictures line up (D-053), which steps the sea at low speed while the
-  ship moves smoothly
-- [ ] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
-  of home or of an island of yours with a storehouse; in the key list and the lessons
+  ship moves smoothly. That was it. Fixed 2026-12-28 (D-093); `scripts/judder.mjs` measures it
+- [x] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
+  of home or of an island of yours with a storehouse; in the key list and the lessons. Built
+  2026-12-28, on Q
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds
@@ -416,10 +431,14 @@ places are saved with the planet (T-H08).
   fact first. Browser tests that match on words follow
 - [x] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
   Rewrite it once home has them (T-H07)
-- [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
-- [ ] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
+- [x] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
+- [x] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
   text is incomprehensible." Every card, tale and offer has to be followable on one reading: what
   has happened, who did it, and what each choice does. Start with the 50 event cards, then tales and
   the hub's pages. The voice stays; the riddles go
+  Done 2026-12-28, all 50 cards, the landmarks, the hub, trades and captains' offers. Lines came out
+  about 15% longer. Still Evan's to edit (T-V07)
+- [x] T-V10 A double click on a captain's offer no longer pays for the next one too, found while
+  rewording it
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
 

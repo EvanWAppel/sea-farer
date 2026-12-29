@@ -2,6 +2,7 @@ import type { SiteKind } from "../../src/content/sites";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, type GameEvent, newGame } from "../../src/sim/game";
+import { passQueues } from "../../src/sim/queue";
 import { bonusOf, regionOf } from "../../src/sim/regions";
 import { passHoldings } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
@@ -16,7 +17,7 @@ export function hold(game: Game, island: number, some: Partial<Holding> = {}): H
     how: "agreement",
     since: game.tick,
     stores: noGoods(),
-    job: null,
+    jobs: [],
     stability: 75,
     stage: "calm",
     warned: game.tick,
@@ -73,11 +74,12 @@ export function addSite(game: Game, island: number, kind: SiteKind): void {
   sites.push({ id: sites.length, kind, region, island, x, y, ...rest });
 }
 
-/** Let time pass on the islands and nowhere else, at the game's own pace. */
+/** Let time pass on the islands and their queues and nowhere else, at the game's own pace. */
 export function pass(game: Game, days: number, each?: () => void): GameEvent[] {
   const events: GameEvent[] = [];
   for (const end = game.tick + ticksIn(days); game.tick < end; ) {
     game.tick += STEP;
+    for (let tick = 0; tick < STEP; tick++) events.push(...passQueues(game));
     events.push(...passHoldings(game, STEP / ticksIn(1)));
     each?.();
   }

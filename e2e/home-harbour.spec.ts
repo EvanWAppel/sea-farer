@@ -44,11 +44,9 @@ function homeAt(level: number, improving = false): Game {
   const game = richHome();
   const market = HARBOUR_LEVELS[level - 1]?.market ? freshStock() : null;
   const next = HARBOUR_LEVELS[level];
-  game.harbour = {
-    level,
-    ready: improving && next ? game.tick + ticksIn(next.days) : null,
-    market,
-  };
+  game.harbour = { level, market };
+  // The step up is on home's queue, with all of its days still to go.
+  game.jobs = improving && next ? [{ level: level + 1, ticks: ticksIn(next.days) }] : [];
   return game;
 }
 
@@ -118,7 +116,7 @@ async function waitForLevel(page: Page): Promise<void> {
   await page.evaluate(() => {
     const key = "sea-farer:save";
     const save = JSON.parse(localStorage.getItem(key) ?? "");
-    save.game.harbour.ready = save.game.tick + 20;
+    for (const job of save.game.jobs) job.ticks = 20;
     localStorage.setItem(key, JSON.stringify(save));
   });
   await page.getByRole("button", { name: "Continue" }).click();

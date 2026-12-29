@@ -20,6 +20,7 @@ import { hubIsland } from "../sim/hub";
 import { barToOffice, isTended, officeBill } from "../sim/offices";
 import { sailToward } from "../sim/pilot";
 import { isFitted, owned } from "../sim/port";
+import { hullsOrdered } from "../sim/queue";
 import { defenceOf, holdOdds, militiaOf } from "../sim/raids";
 import { heldIn, regionOf } from "../sim/regions";
 import { moodOf, type Site, siteById, siteInReach } from "../sim/sites";
@@ -27,7 +28,18 @@ import { appetiteOf } from "../sim/stability";
 import { boatById, type Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
 import { coastRadius, type Region, regionAt } from "../sim/world";
-import { anchorage, nearest, newBot, offCoast, safe, think, toGather, walkOn } from "./bot";
+import {
+  anchorage,
+  isBusy,
+  isReady,
+  nearest,
+  newBot,
+  offCoast,
+  safe,
+  think,
+  toGather,
+  walkOn,
+} from "./bot";
 import { command, isBigger, pantry, payroll } from "./captains";
 import { DARES, fromHome, nextClaim, openRegions, prizesOf } from "./claims";
 import { isFairTarget, isThreatened, parley } from "./envoys";
@@ -514,7 +526,7 @@ function pursue(game: Game, me: Landlord): Errand | null {
   const { project } = me;
   if (!project) return null;
   const { hold, hands } = game.ship;
-  if (weightOf(hold) > capacity(game) * 0.6 && game.job && game.tick >= game.job.ready)
+  if (weightOf(hold) > capacity(game) * 0.6 && isReady(game))
     return toIsland(game, "kit", game.home);
   const { island, what } = project;
   const at = (id: number) => toIsland(game, "kit", id);
@@ -551,7 +563,7 @@ function pursue(game: Game, me: Landlord): Errand | null {
     .sort((a, b) => away(game, a) - away(game, b));
   for (const id of shops) if (isFresh(game, me, at(id))) return at(id);
   // The workshop has something ready, or has what it takes to make a start.
-  if (game.job ? game.tick >= game.job.ready : makesAny(nextRecipe(game, me), project.needs))
+  if (isBusy(game) ? isReady(game) : makesAny(nextRecipe(game, me), project.needs))
     return at(game.home);
   const raw = rawWanted(game, me);
   const wanted = GOOD_IDS.filter((g) => raw[g] > 0);
@@ -663,8 +675,8 @@ export function isPointless(game: Game, me: Landlord, project: Project): boolean
 
 export function newProject(game: Game, me: Landlord): Project | null {
   const { home, holdings } = game;
-  const making = game.job?.recipe;
-  const fit = GEAR.find((gear) => !isFitted(game, gear) && gear !== making);
+  const making = game.jobs.flatMap((job) => ("recipe" in job ? [job.recipe] : []));
+  const fit = GEAR.find((gear) => !isFitted(game, gear) && !making.includes(gear));
   if (fit && (fit === "muskets" || holdings.length > 0))
     return { what: "fit", gear: fit, island: home, needs: RECIPES[fit].needs };
   const next = nextStep(game, me);
@@ -700,10 +712,13 @@ const FLAGSHIPS = [
 const PAID = 1.5;
 
 /** The ship it has outgrown its own for, if it has, and there isn't one on the way. */
-function wantsShip({ ship, laidUp, holdings }: Game): HullId | null {
+function wantsShip(game: Game): HullId | null {
+  const { ship, laidUp, holdings } = game;
   const next = FLAGSHIPS.find(({ islands }) => holdings.length >= islands);
   const kind = next?.hull ?? "skiff";
-  return [ship, ...laidUp.map((l) => l.ship)].every((s) => isBigger({ kind }, s)) ? kind : null;
+  const ordered = hullsOrdered(game).map(({ hull }) => ({ kind: hull }));
+  const has = [ship, ...laidUp.map((l) => l.ship), ...ordered];
+  return has.every((s) => isBigger({ kind }, s)) ? kind : null;
 }
 
 /** What it needs before another island: an office for each region, and in a campaign a ship to hold it with. */
@@ -726,9 +741,10 @@ function nextStep(game: Game, { want }: Landlord): Project | null {
 /** What a spare ship comes to, and how many islands there have to be to lose for want of one. */
 const SPARE = { coin: 350, islands: 6 };
 
-/** Whether another of what it sails is laid up at home, or being built. */
-const hasSpare = ({ laidUp, home }: Game): boolean =>
-  laidUp.some((l) => l.island === home && l.how === "kept" && l.ship.kind === FLAGSHIP);
+/** Whether another of what it sails is laid up at home, or on home's queue. */
+const hasSpare = ({ laidUp, home, jobs }: Game): boolean =>
+  laidUp.some((l) => l.island === home && l.how === "kept" && l.ship.kind === FLAGSHIP) ||
+  jobs.some((job) => "hull" in job && job.hull === FLAGSHIP);
 
 /** Whether to take on another island. Not while one it has is in trouble. */
 function wantsMore(game: Game, me: Landlord): boolean {

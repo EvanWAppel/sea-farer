@@ -1,16 +1,15 @@
 import { doingWords, fittingDoes, haveWords, waits } from "../../app/ships";
-import { daysUntil } from "../../app/words";
-import { ASHORE } from "../../content/empire-words";
+import { whyNot } from "../../app/trial";
 import { FITTING, SLOT_NAMES } from "../../content/fleet-words";
 import { GOODS, RECIPE_IDS, RECIPES, type Recipe, type RecipeId } from "../../content/goods";
 import { SLOTS, type Slot } from "../../content/hulls";
 import { PORT } from "../../content/text";
 import { fittingOf } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
-import { depotHere } from "../../sim/holdings";
-import { canAfford } from "../../sim/port";
+import { barToCraft } from "../../sim/port";
 import { Press } from "../Press";
 import { Needs } from "./Needs";
+import { Queue } from "./Queue";
 import type { Section } from "./section";
 
 /** What a recipe is for: goods, or somewhere aboard. */
@@ -28,15 +27,9 @@ const GROUPS = [
   .filter(({ ids }) => ids.length > 0);
 
 export function Workshop({ game, order }: Section) {
-  const job = depotHere(game)?.job;
   return (
     <section aria-label={PORT.workshop} class="wide">
-      {job && (
-        <p class="job" data-testid="job">
-          {PORT.making}: {RECIPES[job.recipe].name}.{" "}
-          {job.left ? ASHORE.noRoom : PORT.ready(daysUntil(game, job.ready))}
-        </p>
-      )}
+      <Queue game={game} />
       <div class="kinds">
         {GROUPS.map(({ kind, name, ids }) => (
           <section key={kind} aria-label={name}>
@@ -57,6 +50,7 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
   const recipe: Recipe = RECIPES[id];
   const { makes } = recipe;
   const wait = "gear" in makes ? waits(game, makes.gear) : null;
+  const bar = barToCraft(game, id);
   return (
     <li data-testid={`recipe-${id}`}>
       <div>
@@ -69,11 +63,13 @@ function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Sect
             : doingWords(fittingDoes(makes.gear, game.ship.kind))}
         </p>
         {wait && <p class="bar-to">{wait}</p>}
+        {/* What it takes shows what is short. Any other reason is said. */}
+        {bar && bar !== "short" && <p class="bar-to">{whyNot("craft", bar)}</p>}
         <Needs game={game} needs={recipe.needs} />
       </div>
       <Press
         label={`${PORT.start}: ${recipe.name}`}
-        can={depotHere(game)?.job == null && canAfford(game, recipe.needs)}
+        can={bar === null}
         onPress={() => order({ type: "craft", recipe: id })}
       >
         {PORT.start}

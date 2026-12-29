@@ -1,6 +1,7 @@
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
+import { LEVELS } from "../content/levels";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
@@ -10,10 +11,12 @@ import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } 
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { heed, passEvents, rest } from "./events";
+import { gain } from "./experience";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
+import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
-import { improve, passHarbour } from "./harbour";
+import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
 import { loseShip } from "./loss";
@@ -21,13 +24,15 @@ import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
-import { collect, craft, hire, inPort, load, repair, settle, store } from "./port";
+import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
 import { passPowers, seatPowers } from "./powers";
+import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
 import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { clearSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
   type Command,
@@ -64,7 +69,8 @@ export function newGame(name: string): Game {
     region: regionAt(world, ship).id,
     losses: 0,
     stores: noGoods(),
-    job: null,
+    jobs: [],
+    xp: 0,
     work: null,
     trades: [],
     coin: START.coin,
@@ -87,7 +93,7 @@ export function newGame(name: string): Game {
     nextFleet: 1,
     captains: [],
     nextCaptain: 1,
-    harbour: { level: 1, ready: null, market: null },
+    harbour: { level: 1, market: null },
     hub: sealed(),
     beasts: [],
     nextBeast: 1,
@@ -95,6 +101,7 @@ export function newGame(name: string): Game {
     told: {},
     nextEvent: ticksIn(HAPPENS.first),
     taught: [],
+    sky: clearSky(seed),
   };
   Object.assign(game, seatPowers(game));
   home.seen = true;
@@ -138,8 +145,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
-      // Anchoring at a place to work means getting to work. A finished job is handed over even if
-      // time is stopped, or the workshop would look busy with something it has already made.
+      // Anchoring at a place to work means getting to work. What the queue has made is handed over
+      // even if time is stopped, or it would look as if it were still waiting to be made.
       return [...collect(game), ...(siteInReach(game)?.shutUntil === null ? startWork(game) : [])];
     case "work":
       if (command.on) return startWork(game);
@@ -153,8 +160,16 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return store(game, command.good, command.amount);
     case "load":
       return load(game, command.good, command.amount);
+    case "stow":
+      return stow(game);
     case "craft":
       return craft(game, command.recipe);
+    case "move-job":
+      return moveJob(game, command.from, command.to);
+    case "take-off":
+      return unqueue(game, command.which);
+    case "abandon-job":
+      return abandonJob(game, command.which);
     case "repair":
       return repair(game);
     case "hire":
@@ -281,8 +296,10 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   const events = commands.flatMap((c) => obey(game, c));
   if (isHeld(game)) return events;
   const { ship, world } = game;
+  const from = { x: ship.x, y: ship.y };
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
+  events.push(...gain(game, (dist(from, ship) / 1000) * LEVELS.earns.sailed));
 
   if (hit) events.push(...collide(game, hit));
   events.push(...weather(game));
@@ -296,15 +313,17 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     mendSelf(game, days);
     passSites(game, days);
     passPorts(game, days);
-    events.push(...passHarbour(game));
     events.push(...passHoldings(game, days), ...passRaids(game, days));
     events.push(...passPeople(game, days), ...passFleet(game));
     events.push(...passCaptains(game, days), ...passCompany(game));
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
-    lookAround(game);
+    const seen = lookAround(game);
+    const { sighted, found } = LEVELS.earns;
+    events.push(...gain(game, seen.islands * sighted + seen.sites * found));
     events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
   }
-  events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...collect(game), ...passTrades(game));
+  events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...passQueues(game));
+  events.push(...passTrades(game));
 
   // A raid can have cost the player that ship.
   const region = regionAt(world, game.ship).id;

@@ -5,7 +5,7 @@ import { toScreen, viewFor } from "../../src/render/camera";
 import { onDisc } from "../../src/render/cells";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
-import { snapped } from "../../src/render/layer";
+import { Steady } from "../../src/render/layer";
 import { type Game, newGame } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
@@ -132,7 +132,7 @@ describe("the chart", () => {
     const { game, holding } = holder();
     const circles = (point?: number[]) =>
       drawing(game, 0.62, 0, point).filter((l) => l.startsWith("arc("));
-    const camera = snapped(viewFor(game.ship, 0.62, 0, 1280, 800), 1);
+    const { camera } = new Steady().aim(viewFor(game.ship, 0.62, 0, 1280, 800), 1);
     const at = toScreen(camera, islandById(game.world, holding.island));
     const rings = (point?: number[]) =>
       circles(point).filter((l) => l.startsWith(`arc(${at.x},${at.y},`)).length;
@@ -290,6 +290,55 @@ describe("the part of a line on the disc", () => {
         { x: 1.5 * R, y: 0 },
       ]),
     ).toBeNull();
+  });
+});
+
+describe("the chart under sail", () => {
+  beforeAll(() => {
+    vi.stubGlobal("Path2D", FakePath);
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        #ctx = fakeCanvas().ctx;
+        getContext = () => this.#ctx;
+      },
+    );
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
+  const SAILING = 20;
+  /** What is drawn in each frame while this ship sails slowly and then stops, and how far the canvas is to be moved. */
+  function underSail(at: { x: number; y: number }) {
+    const { game } = gameInPort("steady");
+    const art = prepareChart(game.world);
+    return Array.from({ length: SAILING + 8 }, (_, frame) => {
+      const i = Math.min(frame, SAILING);
+      const ship = { ...game.ship, x: at.x + i * 0.13, y: at.y + i * 0.09 };
+      const camera = viewFor(ship, 0.62, 0, 1280, 801);
+      const { ctx, log } = fakeCanvas();
+      const off = drawChart(ctx, art, { camera, ship, wake: [], boats: [], game, dpr: 2 });
+      return { camera, log, off };
+    });
+  }
+
+  it("has the world where the camera wants it, under way or stopped, to a small part of a pixel", () => {
+    for (const { camera, log, off } of underSail({ x: 3000, y: 2000 })) {
+      const worlds = log.filter((l) => l.startsWith("setTransform(1.24,"));
+      expect(worlds.length).toBeGreaterThan(3);
+      for (const line of worlds) {
+        const [, , , , x = 0, y = 0] = line.match(/-?[\d.]+(e-?\d+)?/g)?.map(Number) ?? [];
+        expect(x + off.x * 2).toBeCloseTo(1280 - camera.x * 1.24, 6);
+        expect(y + off.y * 2).toBeCloseTo(801 - camera.y * 1.24, 6);
+      }
+    }
+  });
+
+  it("leaves the stars where they are while everything else is moved", () => {
+    for (const { log, off } of underSail({ x: DISC.radius - 99.7, y: 0.3 }).slice(0, SAILING)) {
+      const sky = log.slice(0, log.indexOf(`translate(${off.x},${off.y})`));
+      expect(sky).toContain(`translate(${-off.x},${-off.y})`);
+      expect(sky.filter((l) => l.startsWith("fillRect("))).toHaveLength(161);
+    }
   });
 });
 

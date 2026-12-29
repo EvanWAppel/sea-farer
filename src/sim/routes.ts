@@ -202,10 +202,13 @@ export function shortOf(game: Game, depot: Depot, good: Good): number {
   return Math.min(room, Math.ceil((perDay - grows - given) * SUPPLY.fills)) - stores.provisions;
 }
 
-/** How much of a good the workshop there could use: for more of the same, or for anything if it is idle. */
-function usedAt({ workshop, job }: Depot, good: Good): number {
+/** How much of a good the workshop there could use: for more of what is on its queue, or for anything if it is idle. */
+function usedAt({ workshop, jobs }: Depot, good: Good): number {
   if (!workshop) return 0;
-  const work: Recipe[] = job ? [RECIPES[job.recipe]] : REFINING;
+  const queued = new Set(
+    jobs.flatMap((job) => ("recipe" in job && job.ticks > 0 ? [job.recipe] : [])),
+  );
+  const work: Recipe[] = queued.size > 0 ? [...queued].map((id) => RECIPES[id]) : REFINING;
   return work.reduce((sum, { needs }) => sum + (needs[good] ?? 0), 0) * SUPPLY.batches;
 }
 

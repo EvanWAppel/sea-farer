@@ -8,6 +8,7 @@ import {
   WASH,
 } from "../../src/content/drawing";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
+import { CONTOUR } from "../../src/content/hills";
 import { BUILDING_IDS } from "../../src/content/holdings";
 import { THEME_IDS, type ThemeId } from "../../src/content/themes";
 import { DAY_SECONDS, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -83,7 +84,7 @@ const pictureOf = (game: Game, island: Island, theme: ThemeId) =>
 /** Planets enough that what holds on all of them is no accident of one coast. */
 const PLANETS = [..."abcdefghijklmnopqrst"];
 /** Everything home has by its last level. */
-const GREAT = homeParts({ level: HARBOUR_LEVELS.length, ready: null });
+const GREAT = homeParts({ level: HARBOUR_LEVELS.length, going: false });
 
 describe("what a region is like, drawn on its islands", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
@@ -169,7 +170,7 @@ describe("what a region is like, drawn on its islands", () => {
     // The contours come after, close in.
     const log = charted(game, lookAt(island, CLOSE));
     const wash = log.indexOf(`fillStyle=${THEME_LAND[theme]}`);
-    expect(log.indexOf("globalAlpha=0.32", wash)).toBeGreaterThan(wash);
+    expect(log.indexOf(`globalAlpha=${CONTOUR.fine.ink}`, wash)).toBeGreaterThan(wash);
   });
 
   it.each(THEME_IDS)("gives the places to work in %s that theme's colours", (theme) => {
@@ -529,7 +530,7 @@ describe("what a region is like, drawn on its islands", () => {
     for (const [n] of HARBOUR_LEVELS.entries()) {
       setHome(game, n + 1);
       expect(opsOf(pictureOf(game, home, theme))).toEqual(first);
-      if (n + 1 < HARBOUR_LEVELS.length) game.harbour.ready = game.tick + 100;
+      if (n + 1 < HARBOUR_LEVELS.length) game.jobs = [{ level: n + 2, ticks: 100 }];
       expect(opsOf(pictureOf(game, home, theme))).toEqual(first);
     }
   });

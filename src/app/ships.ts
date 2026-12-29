@@ -151,7 +151,6 @@ export const canBuild = (game: Game): HullId | null =>
 /** Where a laid-up ship is in its life, in words. `there` is for looking at it from elsewhere. */
 export function readiness(game: Game, { how, ready }: LaidUp, there = false): string {
   const left = daysUntil(game, ready);
-  if (how === "building") return YARD.building(left);
   if (how === "coming") return (there ? FLEET_WORDS.coming : YARD.coming)(left);
   return YARD.ready;
 }

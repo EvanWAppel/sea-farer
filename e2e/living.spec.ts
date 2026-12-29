@@ -97,7 +97,7 @@ test("go ashore, store the cargo, start a job, and collect one", async ({ page }
 test("the workshop hands over what it made", async ({ page }) => {
   const game = newGame("Gasket Proper");
   anchorHome(game);
-  game.job = { recipe: "muskets", ready: game.tick + 20 };
+  game.jobs = [{ recipe: "muskets", ticks: 20 }];
   await open(page, game);
   await expect(page.getByTestId("crew")).toHaveText("3 hands, 3 muskets");
   await expect(page.getByText("The workshop has finished: muskets.")).toBeVisible();

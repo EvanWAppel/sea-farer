@@ -21,6 +21,8 @@ export const GOODS = {
 export type Good = keyof typeof GOODS;
 export type Goods = Record<Good, number>;
 export const GOOD_IDS = Object.keys(GOODS) as Good[];
+/** What the ship runs on, which stays aboard when the whole hold is stored at once. Fuel goes here too. */
+export const STAYS_ABOARD: readonly Good[] = ["provisions"];
 
 /** Things fitted to a ship. */
 export type Gear = FittingId;
@@ -30,6 +32,9 @@ export interface Recipe {
   about: string;
   needs: Partial<Goods>;
   days: number;
+  /** The level the player must have reached to queue it, and the spaces it takes on a queue. */
+  level: number;
+  spaces: number;
   makes: { good: Good; amount: number } | { gear: Gear };
 }
 
@@ -39,6 +44,8 @@ export const RECIPES = {
     about: "Timber with the argument sawed out of it.",
     needs: { timber: 6 },
     days: 0.4,
+    level: 1,
+    spaces: 1,
     makes: { good: "planks", amount: 4 },
   },
   canvas: {
@@ -46,6 +53,8 @@ export const RECIPES = {
     about: "Holds the wind, briefly, and lets it go changed.",
     needs: { fibre: 6 },
     days: 0.4,
+    level: 1,
+    spaces: 1,
     makes: { good: "canvas", amount: 4 },
   },
   metal: {
@@ -53,6 +62,8 @@ export const RECIPES = {
     about: "The ore objects at first. The fire doesn't give a shit.",
     needs: { ore: 5 },
     days: 0.5,
+    level: 1,
+    spaces: 1,
     makes: { good: "metal", amount: 3 },
   },
   hold: {
@@ -60,6 +71,8 @@ export const RECIPES = {
     about: FITTINGS.hold.about,
     needs: { planks: 8, metal: 2 },
     days: 1,
+    level: 1,
+    spaces: 2,
     makes: { gear: "hold" },
   },
   bunks: {
@@ -67,6 +80,8 @@ export const RECIPES = {
     about: FITTINGS.bunks.about,
     needs: { planks: 8, canvas: 4 },
     days: 1,
+    level: 1,
+    spaces: 2,
     makes: { gear: "bunks" },
   },
   sails: {
@@ -74,6 +89,8 @@ export const RECIPES = {
     about: FITTINGS.sails.about,
     needs: { canvas: 6, planks: 2 },
     days: 1,
+    level: 1,
+    spaces: 2,
     makes: { gear: "sails" },
   },
   storm: {
@@ -81,6 +98,8 @@ export const RECIPES = {
     about: FITTINGS.storm.about,
     needs: { canvas: 10, metal: 1 },
     days: 1,
+    level: 3,
+    spaces: 2,
     makes: { gear: "storm" },
   },
   lateen: {
@@ -88,6 +107,8 @@ export const RECIPES = {
     about: FITTINGS.lateen.about,
     needs: { canvas: 8, planks: 4 },
     days: 1,
+    level: 2,
+    spaces: 2,
     makes: { gear: "lateen" },
   },
   muskets: {
@@ -95,6 +116,8 @@ export const RECIPES = {
     about: FITTINGS.muskets.about,
     needs: { metal: 5, planks: 3, salvage: 2 },
     days: 1,
+    level: 1,
+    spaces: 2,
     makes: { gear: "muskets" },
   },
   guns: {
@@ -102,6 +125,8 @@ export const RECIPES = {
     about: FITTINGS.guns.about,
     needs: { metal: 12, planks: 4, salvage: 1 },
     days: 1.5,
+    level: 2,
+    spaces: 3,
     makes: { gear: "guns" },
   },
   chaser: {
@@ -109,6 +134,8 @@ export const RECIPES = {
     about: FITTINGS.chaser.about,
     needs: { metal: 9, salvage: 2 },
     days: 1.5,
+    level: 3,
+    spaces: 3,
     makes: { gear: "chaser" },
   },
   grapnels: {
@@ -116,6 +143,8 @@ export const RECIPES = {
     about: FITTINGS.grapnels.about,
     needs: { metal: 4, fibre: 6 },
     days: 0.5,
+    level: 2,
+    spaces: 2,
     makes: { gear: "grapnels" },
   },
   strakes: {
@@ -123,6 +152,8 @@ export const RECIPES = {
     about: FITTINGS.strakes.about,
     needs: { metal: 12, planks: 4 },
     days: 2,
+    level: 3,
+    spaces: 2,
     makes: { gear: "strakes" },
   },
   netting: {
@@ -130,6 +161,8 @@ export const RECIPES = {
     about: FITTINGS.netting.about,
     needs: { fibre: 10, canvas: 4 },
     days: 0.5,
+    level: 2,
+    spaces: 2,
     makes: { gear: "netting" },
   },
   copper: {
@@ -137,6 +170,8 @@ export const RECIPES = {
     about: FITTINGS.copper.about,
     needs: { metal: 10, salvage: 2 },
     days: 2,
+    level: 4,
+    spaces: 2,
     makes: { gear: "copper" },
   },
   keel: {
@@ -144,6 +179,8 @@ export const RECIPES = {
     about: FITTINGS.keel.about,
     needs: { metal: 8, planks: 6, salvage: 4 },
     days: 2,
+    level: 4,
+    spaces: 2,
     makes: { gear: "keel" },
   },
 } as const satisfies Record<string, Recipe>;

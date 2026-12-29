@@ -9,6 +9,11 @@ import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../
 
 /** How tall the page's words are when nobody has changed anything, in pixels. */
 const USUAL_TEXT = 16;
+/**
+ * How far the canvas goes past each side of the window, in pixels, as the styles have it. It is moved
+ * by part of one in every frame, and would leave a gap. The view is of the window and not of this.
+ */
+const PAST = 1;
 
 interface Props {
   session: Session;
@@ -39,11 +44,12 @@ export function Chart({ session, view, onFrame }: Props) {
 
       const v = view.current as View;
       const dpr = window.devicePixelRatio || 1;
-      const { clientWidth: width, clientHeight: height } = el;
-      if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
-        el.width = Math.round(width * dpr);
-        el.height = Math.round(height * dpr);
+      const { clientWidth: wide, clientHeight: tall } = el;
+      if (el.width !== Math.round(wide * dpr) || el.height !== Math.round(tall * dpr)) {
+        el.width = Math.round(wide * dpr);
+        el.height = Math.round(tall * dpr);
       }
+      const [width, height] = [wide - 2 * PAST, tall - 2 * PAST];
       Object.assign(v, { width, height });
       // With motion turned off, the view is where it is going at once.
       pass(v, look.still ? VIEW.glide : ms / 1000);
@@ -56,8 +62,8 @@ export function Chart({ session, view, onFrame }: Props) {
         // As large as the page's own words are, by the player's wish here or in the browser.
         const { fontSize } = getComputedStyle(document.documentElement);
         setLook({ text: Number.parseFloat(fontSize) / USUAL_TEXT });
-        drawChart(ctx, art, {
-          camera: cameraOf(v, ship),
+        const off = drawChart(ctx, art, {
+          camera: { ...cameraOf(v, ship), width: wide, height: tall },
           ship,
           wake: session.wake,
           boats: session.boatsNow(),
@@ -65,6 +71,7 @@ export function Chart({ session, view, onFrame }: Props) {
           point: session.point,
           dpr,
         });
+        el.style.transform = `translate(${off.x}px, ${off.y}px)`;
       }
       each.current(ms);
     });
@@ -73,7 +80,10 @@ export function Chart({ session, view, onFrame }: Props) {
     const turn = (e: WheelEvent) => {
       e.preventDefault();
       const turned = Math.exp(-e.deltaY * VIEW.wheel);
-      zoomBy(view.current as View, session.shipNow(), turned, { x: e.offsetX, y: e.offsetY });
+      zoomBy(view.current as View, session.shipNow(), turned, {
+        x: e.offsetX - PAST,
+        y: e.offsetY - PAST,
+      });
     };
     el.addEventListener("wheel", turn, { passive: false });
     return () => {

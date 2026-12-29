@@ -34,6 +34,12 @@ export interface HullClass {
   /** What building one takes, in goods and days. A bigger one than `home` needs a shipyard. */
   needs: Partial<Goods>;
   days: number;
+  /**
+   * The level the player must have reached to build one, and the spaces it takes on a queue. One
+   * that is captured or bought asks for no level.
+   */
+  level: number;
+  spaces: number;
   /** Whether it can be built at home. */
   home: boolean;
   /** Coin a sound one fetches. */
@@ -57,6 +63,8 @@ export const HULLS = {
     slots: { arms: 1, sails: 1, plate: 0, hold: 1, gadget: 1 },
     needs: { planks: 6, canvas: 3 },
     days: 1,
+    level: 1,
+    spaces: 2,
     home: true,
     worth: 25,
   },
@@ -75,6 +83,8 @@ export const HULLS = {
     slots: { arms: 2, sails: 1, plate: 1, hold: 1, gadget: 1 },
     needs: { planks: 16, canvas: 8, metal: 3 },
     days: 2,
+    level: 2,
+    spaces: 3,
     home: true,
     worth: 90,
   },
@@ -93,6 +103,8 @@ export const HULLS = {
     slots: { arms: 2, sails: 2, plate: 1, hold: 1, gadget: 2 },
     needs: { planks: 28, canvas: 18, metal: 8 },
     days: 3,
+    level: 3,
+    spaces: 5,
     home: true,
     worth: 220,
   },
@@ -111,6 +123,8 @@ export const HULLS = {
     slots: { arms: 3, sails: 1, plate: 1, hold: 3, gadget: 1 },
     needs: { planks: 55, canvas: 24, metal: 18 },
     days: 4,
+    level: 5,
+    spaces: 7,
     home: false,
     worth: 450,
   },
@@ -129,6 +143,8 @@ export const HULLS = {
     slots: { arms: 4, sails: 2, plate: 2, hold: 1, gadget: 2 },
     needs: { planks: 80, canvas: 40, metal: 45, salvage: 6 },
     days: 6,
+    level: 7,
+    spaces: 9,
     home: false,
     worth: 950,
   },
@@ -148,6 +164,8 @@ export const HULLS = {
     slots: { arms: 6, sails: 2, plate: 3, hold: 4, gadget: 3 },
     needs: { planks: 140, canvas: 70, metal: 80, salvage: 20, glow: 12 },
     days: 9,
+    level: 9,
+    spaces: 12,
     home: false,
     worth: 2200,
   },

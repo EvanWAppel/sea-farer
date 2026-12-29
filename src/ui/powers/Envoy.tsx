@@ -1,6 +1,7 @@
 import type { Envoy as Waiting } from "../../app/powers";
 import { ENVOY } from "../../content/power-words";
 import { Choice } from "../Choice";
+import { paper } from "../paper";
 import { useLost } from "../settle";
 import { Sign } from "./Sign";
 
@@ -20,7 +21,7 @@ export function Envoy({ envoy, onAnswer, onLater, onLost }: Props) {
   // At sea, the keys do the same.
   const hotkey = (key: string) => (onLater ? { hotkey: key } : {});
   return (
-    <section class="card envoy" aria-label={title} data-testid="envoy" ref={card}>
+    <section class="card envoy" style={paper(id)} aria-label={title} data-testid="envoy" ref={card}>
       <h2>
         <Sign of={id} /> {title}
       </h2>
