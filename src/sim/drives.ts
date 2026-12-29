@@ -3,8 +3,9 @@ import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { HELM, TICKS_PER_SECOND } from "../content/tuning";
 import type { Ship } from "./sailing";
-import { lightAt } from "./sky";
+import { lightAt, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
+import { tollOf } from "./storm";
 
 /**
  * What drives a ship when it isn't the wind (T-1101, T-1102, D-072, D-073): the fuel it burns, the
@@ -77,8 +78,10 @@ export function passDrive(game: Game): GameEvent[] {
   // The helm says how hard it works. At anchor, not at all.
   const seconds = (HELM.sails[ship.sail] as number) / TICKS_PER_SECOND;
   const events: GameEvent[] = [];
-  if (burns) events.push(...burn(ship, (seconds * thirst(ship)) / burns.lasts, burns.fuels));
-  else charge(game, seconds);
+  if (burns) {
+    const { burns: harder } = tollOf(ship, weatherAt(game, ship));
+    events.push(...burn(ship, (seconds * thirst(ship) * harder) / burns.lasts, burns.fuels));
+  } else charge(game, seconds);
   const left = supplyOf(ship);
   if (left !== "plenty" && WORSE.indexOf(left) > WORSE.indexOf(was))
     events.push({ type: "supply", left });

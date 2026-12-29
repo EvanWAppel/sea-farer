@@ -30,7 +30,7 @@ import { offWind } from "../sim/sailing";
 import { siteInReach } from "../sim/sites";
 import { weatherAt } from "../sim/sky";
 import type { Battle, Game } from "../sim/state";
-import { driveOf, stormOn } from "../sim/storm";
+import { stormOn } from "../sim/storm";
 import { isArmed } from "../sim/strength";
 import { atCoast, islandById } from "../sim/world";
 import { knowsCaptains } from "./captains";
@@ -97,7 +97,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   raids: ({ holdings }) => holdings.some((h) => h.raid),
   edge: (game) => game.world.regions[game.region]?.ring === "rim",
   storms: (game) => stormOn(game) !== null,
-  cloud: ({ ship, ...game }) => driveOf(ship) === "solar" && weatherAt(game, ship).cloud > 0,
+  cloud: ({ ship, ...game }) => ship.drive === "solar" && weatherAt(game, ship).cloud > 0,
   goal: isAfloat,
   creatures: (game) => edgeHere(game)?.kind === "beast",
   machinery: (game) => edgeHere(game)?.kind === "relic",

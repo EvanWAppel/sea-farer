@@ -1,3 +1,5 @@
+import type { DriveId } from "./drives";
+
 /**
  * The weather that crosses the planet (PRD §4, D-074). Every number is a *start value*. Together they
  * are meant to put a storm over somebody who sails about in the middle ring once in about two days,
@@ -63,12 +65,9 @@ export const BREWS = {
   gentle: { days: 2, clear: 300 },
 } as const;
 
-/** What drives a ship, as far as the weather cares. */
-export type Driven = "sail" | "steam" | "solar" | "diesel" | "nuclear";
-
 /** What a storm does to a ship that drives itself in one of these ways, weakest storm first. */
 export interface Exposed {
-  /** Share of its speed that is left. With none, the crew rows. */
+  /** Share of its speed that is left. With none it can't move, and nobody rows in that either. */
   speed: readonly [number, number, number];
   /** Points a second off its sails, all set. */
   rips: readonly [number, number, number];
@@ -85,7 +84,7 @@ export const STORM = {
     steam: engine,
     diesel: engine,
     nuclear: engine,
-  } satisfies Record<Driven, Exposed>,
+  } satisfies Record<DriveId, Exposed>,
   /** Sails that are taken in lose this share of it. */
   furled: 1 / 3,
   /** Points a second off the hull of anything that isn't anchored, */

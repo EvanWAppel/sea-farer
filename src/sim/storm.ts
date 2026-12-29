@@ -1,7 +1,7 @@
 import { HULLS } from "../content/hulls";
 import type { Effects } from "../content/trades";
 import { TICKS_PER_SECOND } from "../content/tuning";
-import { type Driven, STORM } from "../content/weather";
+import { STORM } from "../content/weather";
 import { currentAt } from "./fields";
 import { dist } from "./geometry";
 import type { Ship } from "./sailing";
@@ -13,7 +13,7 @@ import { effectsOf } from "./trades";
 
 /** What a ship is up against, before how tough it is and what is aboard. */
 export interface Toll {
-  /** Share of its speed that is left. At 0 nothing drives it, and the crew rows. */
+  /** Share of its speed that is left. At 0 it can't move at all: nobody rows in that. */
   speed: number;
   /** How many times the usual fuel it burns. */
   burns: number;
@@ -24,14 +24,10 @@ export interface Toll {
 
 const NOTHING: Toll = { speed: 1, burns: 1, rig: 0, hull: 0 };
 
-/** What drives a ship. Until ships have something else to choose, all of them sail (T-1101). */
-export const driveOf = (_ship: Pick<Ship, "kind">): Driven => "sail";
-
-/** What weather does to a ship driven in this way. At anchor, nothing. */
+/** What weather does to a ship, by what drives it. At anchor, nothing. */
 export function tollOf(
-  drive: Driven,
+  { drive, anchored, sail }: Pick<Ship, "drive" | "anchored" | "sail">,
   { strength, force }: Overhead,
-  { anchored, sail }: Pick<Ship, "anchored" | "sail">,
 ): Toll {
   if (anchored || strength === 0) return NOTHING;
   const { speed, rips, burns } = STORM.drives[drive];
@@ -116,7 +112,7 @@ export function passStorms(game: Game): GameEvent[] {
     sky.took = { rig: 0, hull: 0 };
     events.push({ type: "storm-here", strength: over.strength });
   }
-  const toll = tollOf(driveOf(ship), over, ship);
+  const toll = tollOf(ship, over);
   if (toll.rig + toll.hull === 0) return events;
   const { took } = sky;
   const { rig, hull } = wear(ship, toll, effectsOf(game), 1 / TICKS_PER_SECOND);
