@@ -125,9 +125,10 @@ export const LESSONS = {
   home: {
     title: "Stores and the workshop",
     text:
-      "Go ashore with (F) and put what you have in the stores, where it is safe even if the boat isn't. " +
-      "Then set the workshop going: planks from timber, metal from ore, and then muskets. It carries on " +
-      "without you.",
+      "Go ashore with (F) and open the workshop: the stores are at the top, and what is in them is " +
+      "safe even if the boat isn't. Under them, what can be made is on the left and the queue on the " +
+      "right: planks from timber, metal from ore, then muskets. The queue carries on without you, " +
+      "and has more room the more you have done.",
     under: "living",
     about: "shore",
   },
@@ -227,8 +228,9 @@ export const LESSONS = {
   ship: {
     title: "A bigger boat",
     text:
-      "A bigger boat has room for more cargo, more hands and more to fire. Build one in the " +
-      `shipyard at home, or keep one that you have beaten. A ${HULLS.cutter.name.toLowerCase()} wants ` +
+      "A bigger boat has room for more cargo, more hands and more to fire. Queue one under Boats in " +
+      "the workshop at home and change to it on the Ship page when it is done, or keep one that you " +
+      `have beaten. A ${HULLS.cutter.name.toLowerCase()} wants ` +
       `${HULLS.cutter.minHands} hands before it sails properly.`,
     under: "ships",
     about: "class",

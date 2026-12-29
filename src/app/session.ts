@@ -963,6 +963,11 @@ export class Session {
     else this.notify(text, ms);
   }
 
+  /** What came of something done in whatever is open, said there in its own line. */
+  tell(text: string): void {
+    this.#say(text);
+  }
+
   /** Answer something the player just tried, however much else there is to say. */
   reply(text: string): void {
     if (this.#busy) this.aside = text;

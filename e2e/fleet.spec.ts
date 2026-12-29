@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ROLE_IDS } from "../src/content/crew";
+import { BARS, YARD } from "../src/content/fleet-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
+import { QUEUE_WORDS } from "../src/content/levels";
 import { type Game, newGame } from "../src/sim/game";
 import type { Ship } from "../src/sim/sailing";
 import { ticksIn } from "../src/sim/state";
@@ -23,7 +25,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 const notices = (page: Page) => page.locator(".notices");
 const picked = (page: Page) => page.getByTestId("picked");
 /** Tab until something has the focus, as somebody without a mouse would. */
-async function tabTo(page: Page, target: Locator, most = 40): Promise<void> {
+async function tabTo(page: Page, target: Locator, most = 90): Promise<void> {
   for (let i = 0; i < most; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) return;
     await page.keyboard.press("Tab");
@@ -34,12 +36,25 @@ const press = async (page: Page, target: Locator) => {
   await tabTo(page, target);
   await page.keyboard.press("Enter");
 };
+/** The pages of a harbour. The workshop has tabs of its own, for the kinds of thing it makes. */
+const pages = (page: Page) => page.locator("dialog[open] > [role=tablist]");
+const kinds = (page: Page) => page.getByRole("tablist", { name: QUEUE_WORDS.recipes });
+const add = (page: Page, name: string) =>
+  page.getByRole("button", { name: QUEUE_WORDS.addOne(name), exact: true });
 /** Go along the tabs of a harbour to a page. */
 async function turnTo(page: Page, name: RegExp): Promise<void> {
-  const tab = page.getByRole("tab", { name });
-  await tabTo(page, page.getByRole("tab", { selected: true }));
+  const tab = pages(page).getByRole("tab", { name });
+  await tabTo(page, pages(page).getByRole("tab", { selected: true }));
   // They don't go round: back to the first, and along from there.
   for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < 6 && (await tab.getAttribute("aria-selected")) !== "true"; i++)
+    await page.keyboard.press("ArrowRight");
+  await expect(tab).toBeFocused();
+}
+/** Go along the workshop's own tabs to a kind of thing. */
+async function turnToKind(page: Page, name: string): Promise<void> {
+  const tab = kinds(page).getByRole("tab", { name, exact: true });
+  await tabTo(page, kinds(page).getByRole("tab", { selected: true }));
   for (let i = 0; i < 6 && (await tab.getAttribute("aria-selected")) !== "true"; i++)
     await page.keyboard.press("ArrowRight");
   await expect(tab).toBeFocused();
@@ -72,26 +87,28 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
   await page.keyboard.press("KeyF");
   const dialog = page.getByRole("dialog", { name });
   await expect(page.getByRole("tab", { name: /^Ship 1 to fit/ })).toBeVisible();
-  const yard = page.getByRole("tab", { name: /^Shipyard/ });
-  await expect(yard).toContainText("could build a frigate");
+  const shop = page.getByRole("tab", { name: /^Workshop/ });
+  await expect(shop).toContainText("idle");
 
-  await turnTo(page, /^Shipyard/);
-  await press(page, page.getByTestId("hull-frigate"));
-  await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("ArrowUp");
-  await expect(page.getByTestId("hull-sloop")).toBeFocused();
-  await expect(picked(page)).toContainText("The fastest there is");
-  await expect(picked(page).getByRole("row", { name: /^Speed/ })).toContainText("better");
-  const build = picked(page).getByRole("button", { name: /^Build a sloop/ });
+  // The yard is a tab of the workshop's, and a hull is one more thing on its queue.
+  await turnTo(page, /^Workshop/);
+  await turnToKind(page, "Boats");
+  const line = page.getByTestId("hull-sloop");
+  await expect(line).toContainText("The fastest there is");
+  await press(page, line.locator("summary"));
+  await expect(line.getByRole("row", { name: /^Speed/ })).toContainText("better");
+  const build = add(page, "Sloop");
   await press(page, build);
   // It is on this island's queue, and in hand. It isn't a ship yet.
   const job = page.getByTestId("job");
-  await expect(job).toContainText(/Making: Sloop “.+”\. Ready in 3\.0 days\./);
-  await expect(page.getByTestId("berthed")).toHaveCount(0);
+  await expect(job).toContainText(/Sloop “.+”/);
+  await expect(job).toContainText("Ready in 3.0 days.");
   // The button is still there, and the keyboard is still on it.
   await expect(build).toBeFocused();
   const sloop = /“(.+)”/.exec((await job.textContent()) ?? "")?.[1] ?? "";
   expect(sloop).not.toBe("");
+  await turnTo(page, /^Ship/);
+  await expect(page.getByTestId("laid-up")).toHaveCount(0);
   await page.keyboard.press("KeyF");
   await expect(dialog).toBeHidden();
 
@@ -100,14 +117,13 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
     `The ${sloop} is finished, and waits for you at ${nick}`,
   );
   await page.keyboard.press("KeyF");
-  await expect(yard).toContainText("a ship waits");
-  await turnTo(page, /^Shipyard/);
+  // Ships laid up are on the ship's page, which opens first.
+  await expect(page.getByRole("tab", { name: /^Ship/ })).toContainText("a ship waits");
   await expect(picked(page)).toContainText("Ready to sail");
   await press(page, picked(page).getByRole("button", { name: /^Change to it/ }));
   // The old one is laid up in its place.
   await expect(page.getByTestId("berthed").locator("strong")).toHaveText(game.called);
 
-  await turnTo(page, /^Ship /);
   await expect(dialog).toContainText(`${sloop}, sloop.`);
   await expect(page.getByTestId("slot-sails")).toContainText("0 of 2 filled");
   const fit = dialog.getByRole("button", { name: "Fit: Storm canvas" });
@@ -131,7 +147,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
 const goTo = async (page: Page, game: Game, tab: RegExp) => {
   await open(page, game);
   await page.keyboard.press("KeyF");
-  await page.getByRole("tab", { name: tab }).click();
+  await pages(page).getByRole("tab", { name: tab }).click();
 };
 
 test("a ship laid up is weighed as it is fitted, and changing to it says what stays behind", async ({
@@ -141,7 +157,7 @@ test("a ship laid up is weighed as it is fitted, and changing to it says what st
   Object.assign(game.ship.hold, { provisions: 0, timber: 35 });
   layUp(game, "skiff", { gear: ["hold"] }, { called: "Late Ledger" });
   Object.assign(layDown(game, "sloop", 2), { called: "Prudent Offer" });
-  await goTo(page, game, /^Shipyard/);
+  await goTo(page, game, /^Ship/);
   // 40, and a second hold.
   await expect(picked(page).getByRole("row", { name: /^Carries/ })).toContainText("60 by weight");
   await expect(picked(page)).not.toContainText("with nothing fitted");
@@ -149,18 +165,24 @@ test("a ship laid up is weighed as it is fitted, and changing to it says what st
   await expect(change).toContainText(
     `3 hands and 10 of the cargo by weight would stay here, in the ${game.called}.`,
   );
-  // One on the queue is said to be, and isn't among the ships yet.
-  await expect(page.getByTestId("job")).toContainText("Sloop “Prudent Offer”. Ready in 2.0 days.");
+  // One on the queue is said to be, in the workshop, and isn't among the ships yet.
   await expect(page.getByTestId("berthed")).toHaveCount(1);
-  await page.getByTestId("hull-sloop").click();
-  await expect(picked(page)).toContainText("As it comes from the yard, with nothing fitted.");
+  await pages(page)
+    .getByRole("tab", { name: /^Workshop/ })
+    .click();
+  await expect(page.getByTestId("job")).toContainText("Sloop “Prudent Offer”");
+  await expect(page.getByTestId("job")).toContainText("Ready in 2.0 days.");
+  await kinds(page).getByRole("tab", { name: "Boats" }).click();
+  const sloop = page.getByTestId("hull-sloop");
+  await sloop.getByText(YARD.figures).click();
+  await expect(sloop).toContainText("As it comes from the yard, with nothing fitted.");
 });
 
 test("selling the last ship on the list moves on to another", async ({ page }) => {
   const game = richHome();
   layUp(game, "sloop", {}, { called: "Late Ledger" });
   layUp(game, "cutter", {}, { called: "Prudent Offer" });
-  await goTo(page, game, /^Shipyard/);
+  await goTo(page, game, /^Ship/);
   await page.getByTestId("berthed").filter({ hasText: "Prudent Offer" }).click();
   await picked(page)
     .getByRole("button", { name: /^Sell it/ })
@@ -173,17 +195,21 @@ test("selling the last ship on the list moves on to another", async ({ page }) =
 });
 
 test("a list of ships is one stop for the keyboard", async ({ page }) => {
-  await goTo(page, richHome(), /^Shipyard/);
-  const sloop = page.getByTestId("hull-sloop");
-  await sloop.click();
-  await sloop.focus();
+  const game = richHome();
+  layUp(game, "sloop", {}, { called: "Late Ledger" });
+  layUp(game, "cutter", {}, { called: "Prudent Offer" });
+  await goTo(page, game, /^Ship/);
+  const cutter = page.getByTestId("berthed").filter({ hasText: "Prudent Offer" });
+  await cutter.click();
+  await cutter.focus();
   await page.keyboard.press("Tab");
-  await expect(picked(page).getByRole("button", { name: /^Build a sloop/ })).toBeFocused();
+  await expect(picked(page).getByRole("button", { name: /^Change to it/ })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(sloop).toBeFocused();
+  await expect(cutter).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  // Before the list there is only the page it is on.
-  await expect(page.getByRole("tabpanel")).toBeFocused();
+  // Before the list is whatever comes before it on the page, and not the other ship.
+  await expect(page.getByTestId("berthed").locator(":focus")).toHaveCount(0);
+  await expect(page.getByTestId("laid-up").locator(":focus")).toHaveCount(0);
 });
 
 test("the workshop says what would only wait in the locker, and queues one thing behind another", async ({
@@ -192,14 +218,16 @@ test("the workshop says what would only wait in the locker, and queues one thing
   const game = richHome({ gear: ["sails"] });
   await goTo(page, game, /^Workshop/);
   const line = (id: string) => page.getByTestId(`recipe-${id}`);
+  const start = (id: string) => line(id).getByRole("button");
+  await kinds(page).getByRole("tab", { name: "Fittings" }).click();
   await expect(line("sails")).toContainText("Will wait in the locker.");
   await expect(line("hold")).not.toContainText("Will wait in the locker.");
-  const start = (id: string) => line(id).getByRole("button");
-  await expect(start("hold")).toHaveAttribute("aria-disabled", "false");
+  await kinds(page).getByRole("tab", { name: "Refined goods" }).click();
   await start("planks").click();
   await expect(page.getByTestId("job")).toContainText("Saw planks");
   await expect(page.getByTestId("waiting")).toHaveCount(0);
   // One thing is in hand at a time, and the next waits its turn.
+  await kinds(page).getByRole("tab", { name: "Fittings" }).click();
   await expect(start("hold")).toHaveAttribute("aria-disabled", "false");
   await start("hold").click();
   await expect(page.getByTestId("job")).toHaveCount(1);
@@ -290,32 +318,45 @@ test.describe("why not, in words", () => {
     await button.click({ force: true });
     await expect(button).toBeFocused();
   };
+  /** A line of the workshop's says why beside its button, and the button is tied to that. */
+  const barredLine = async (page: Page, line: Locator, name: string, why: string | RegExp) => {
+    await expect(line.getByTestId("bar")).toContainText(why);
+    const says = (await line.getByTestId("bar").innerText()).trim();
+    await expect(add(page, name)).toHaveAccessibleDescription(says);
+    await expect(add(page, name)).toHaveAttribute("aria-disabled", "true");
+    await add(page, name).click({ force: true });
+    await expect(add(page, name)).toBeFocused();
+    await expect(page.getByTestId("job")).toHaveCount(0);
+  };
+  const toBoats = async (page: Page, game: Game) => {
+    await goTo(page, game, /^Workshop/);
+    await kinds(page).getByRole("tab", { name: "Boats" }).click();
+  };
 
   test("a hull there aren't the goods for, or the yard", async ({ page }) => {
     const game = richHome();
     game.stores.planks = 10;
     game.ship.hold.planks = 2;
-    await goTo(page, game, /^Shipyard/);
-    await page.getByTestId("hull-cutter").click();
-    await barred(picked(page).getByRole("button", { name: /^Build/ }), "Short of 4 planks.");
-    await page.getByTestId("hull-brig").click();
-    await barred(picked(page).getByRole("button", { name: /^Build/ }), "a harbour and a yard");
-    await expect(page.getByTestId("berthed")).toHaveCount(0);
+    await toBoats(page, game);
+    const cutter = page.getByTestId("hull-cutter");
+    await barredLine(page, cutter, "Cutter", BARS["build-ship"].short);
+    // What is short is marked, with how much there is of how much it takes.
+    await expect(cutter.locator(".alarm")).toHaveText("Planks 12/16");
+    await barredLine(page, page.getByTestId("hull-brig"), "Brig", "a harbour and a yard");
   });
 
   test("a harbour that is full", async ({ page }) => {
     const game = richHome();
     for (let i = 0; i < 4; i++) layUp(game, "skiff");
-    await goTo(page, game, /^Shipyard/);
-    await page.getByTestId("hull-skiff").click();
-    await barred(picked(page).getByRole("button", { name: /^Build/ }), "Every berth here is taken");
+    await toBoats(page, game);
+    await barredLine(page, page.getByTestId("hull-skiff"), "Skiff", "Every berth here is taken");
   });
 
   test("a ship that isn't here yet, or has somebody aboard", async ({ page }) => {
     const game = richHome();
     layUp(game, "brig", {}, { called: "Late Ledger", how: "coming", ready: ticksIn(1.5) });
     layUp(game, "cutter", { hands: 2 }, { called: "Prudent Offer" });
-    await goTo(page, game, /^Shipyard/);
+    await goTo(page, game, /^Ship/);
     const late = page.getByTestId("berthed").filter({ hasText: "Late Ledger" });
     await expect(late).toContainText("On its way, here in 1.5 days");
     await late.click();
@@ -329,7 +370,7 @@ test.describe("why not, in words", () => {
     const game = richHome();
     layUp(game, "sloop", {}, { called: "Late Ledger" });
     layUp(game, "cutter", {}, { called: "Prudent Offer" });
-    await goTo(page, game, /^Shipyard/);
+    await goTo(page, game, /^Ship/);
     const sell = picked(page).getByRole("button", { name: /^Sell it/ });
     await expect(sell).toContainText("They will give you 110 coin");
     await press(page, sell);

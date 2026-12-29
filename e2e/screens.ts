@@ -1,6 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { settled } from "../src/bot/powers";
+import { RECIPES } from "../src/content/goods";
+import { HULLS } from "../src/content/hulls";
 import { HELP, type LessonId } from "../src/content/lessons";
+import { QUEUE_WORDS } from "../src/content/levels";
 import { LANDMARKS } from "../src/content/tales";
 import { newGame, obey } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
@@ -11,6 +14,7 @@ import { crowd, type Entry } from "../test/helpers/company";
 import { neighbours } from "../test/helpers/dealings";
 import { empireOf } from "../test/helpers/empire";
 import { addBoat, joinBattle, meet } from "../test/helpers/fight";
+import { layUp } from "../test/helpers/fleet";
 import { anchorBy, anchorHome } from "../test/helpers/game";
 import { emptyIslands, hold } from "../test/helpers/holdings";
 import { hubGame } from "../test/helpers/hub";
@@ -27,6 +31,8 @@ export interface Screen {
   keys?: readonly string[];
   /** Which tab, for a page of several. */
   tab?: number;
+  /** Which of the workshop's own tabs, by name, after that. */
+  kind?: string;
   /** A button to press after that. */
   press?: string;
   /** What its player has been told, if that isn't everything there is. */
@@ -134,12 +140,13 @@ export const SCREENS = {
   lesson: { game: () => newGame("Trivet Major"), taught: [], settle: 2200 },
   "home-ship": { game: richHome, keys: ["KeyF"], tab: 0 },
   "home-crew": { game: richHome, keys: ["KeyF"], tab: 1 },
-  "home-yard": { game: richHome, keys: ["KeyF"], tab: 2 },
-  "home-stores": { game: richHome, keys: ["KeyF"], tab: 3 },
-  "home-workshop": { game: richHome, keys: ["KeyF"], tab: 4 },
+  "home-laid-up": { game: queued, keys: ["KeyF"], tab: 0 },
+  "home-workshop": { game: queued, keys: ["KeyF"], tab: 2 },
+  "home-boats": { game: queued, keys: ["KeyF"], tab: 2, kind: "Boats" },
+  "home-levels": { game: richHome, keys: ["KeyF"], tab: 2, kind: "Home" },
   market: { game: () => gameInPort().game, keys: ["KeyF"], tab: 0 },
   "held-harbour": { game: () => withYard().game, keys: ["KeyF"], tab: 0 },
-  "held-yard": { game: () => withYard().game, keys: ["KeyF"], tab: 3 },
+  "held-workshop": { game: () => withYard().game, keys: ["KeyF"], tab: 3, kind: "Boats" },
   claim: { game: () => gameInPort().game, keys: ["KeyC"] },
   empire: { game: () => empireOf(8), keys: ["KeyT"] },
   "empire-none": { game: () => newGame("Trivet Major"), keys: ["KeyT"] },
@@ -177,15 +184,33 @@ function machineFight(): Game {
   return game;
 }
 
+/** Home with a queue that has something of everything on it, and ships laid up. */
+function queued(): Game {
+  const game = richHome();
+  game.jobs = [
+    { recipe: "planks", ticks: ticksIn(0.3) },
+    { recipe: "muskets", ticks: ticksIn(RECIPES.muskets.days) },
+    { hull: "cutter", called: "Plain Kettle", ticks: ticksIn(HULLS.cutter.days) },
+    { recipe: "canvas", ticks: ticksIn(RECIPES.canvas.days) },
+  ];
+  layUp(game, "sloop", {}, { called: "Late Ledger" });
+  layUp(game, "cutter", {}, { called: "Prudent Offer" });
+  return game;
+}
+
 export async function goTo(
   page: Page,
-  { game, waitFor, keys = [], tab, press, taught, settle = 0 }: Screen,
+  { game, waitFor, keys = [], tab, kind, press, taught, settle = 0 }: Screen,
 ): Promise<void> {
   await open(page, game(), waitFor, taught);
   // What comes up by itself takes no answer at first.
   await page.waitForTimeout(450);
   for (const key of keys) await page.keyboard.press(key);
   if (tab !== undefined) await page.getByRole("tab").nth(tab).click();
+  if (kind !== undefined) {
+    const kinds = page.getByRole("tablist", { name: QUEUE_WORDS.recipes });
+    await kinds.getByRole("tab", { name: kind, exact: true }).click();
+  }
   if (press) await page.getByRole("button", { name: press, exact: true }).click();
   await page.waitForTimeout(settle);
   await expect(page.getByTestId("status").or(page.getByTestId("turn")).first()).toBeAttached();

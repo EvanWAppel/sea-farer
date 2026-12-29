@@ -7,8 +7,7 @@ import {
   PICTURE_WORDS,
 } from "../content/harbour";
 import { BUILDINGS } from "../content/holdings";
-import { barToImprove, improving, levelOf, nextLevel } from "../sim/harbour";
-import { daysLeft } from "../sim/queue";
+import { improving, levelOf, nextLevel } from "../sim/harbour";
 import type { Game, Holding } from "../sim/state";
 import { officialName } from "./places";
 import { listed } from "./words";
@@ -35,14 +34,6 @@ export function bringsOf(was: HarbourLevel, next: HarbourLevel): string {
     ...(next.yard && !was.yard ? [HARBOUR_SCREEN.yard] : []),
   ];
   return brought.length > 0 ? HARBOUR_SCREEN.brings(listed(brought)) : "";
-}
-
-/** A few words beside the name of the harbour's page: what is going up, or that something could. */
-export function harbourNote(game: Game): string | null {
-  const next = nextLevel(game);
-  const going = improving(game);
-  if (next && going) return HARBOUR_SCREEN.note.ready(next.name, daysLeft(going));
-  return barToImprove(game) === null ? HARBOUR_SCREEN.note.can : null;
 }
 
 /** What the picture of home shows, in words. */
