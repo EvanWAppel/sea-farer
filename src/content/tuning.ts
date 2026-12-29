@@ -69,6 +69,8 @@ export const SHELF = {
   site: 260,
   /** A shelf comes in between its islands no closer than this share of the farthest it gets anywhere. */
   least: 0.6,
+  /** A region with next to nothing in it, which only an edited save has, is shallow this far out. */
+  bare: 6000,
   /** How many points its outline has, and how many to either side each is smoothed over. */
   points: 72,
   smooth: 4,
@@ -79,6 +81,26 @@ export const SHELF = {
    * from it than these shares of the disc's radius.
    */
   ocean: { short: 1500, between: [0.55, 0.68] },
+} as const;
+
+/**
+ * What water too deep for a ship does to it, by how many bands too deep it is. *Start values*: 1200
+ * units across is a fright on a good wind, and 2600 is the end of anything.
+ */
+export const TOO_DEEP = {
+  /** Share of its speed left, */
+  speed: [1, 0.5, 0.35],
+  /**
+   * and points of hull lost a second by a skiff. A faster ship loses more, as it is out there for
+   * less time: what counts is how far it is across, and no hull is tough enough to help.
+   */
+  wears: [0, 2.5, 4.5],
+  /** Share of that at anchor. */
+  anchored: 0.4,
+  /** Seconds of warning, at top speed, before a heading leads into it, */
+  warning: 6,
+  /** once the ship is going at least this fast. */
+  going: 8,
 } as const;
 
 export const RIM = {

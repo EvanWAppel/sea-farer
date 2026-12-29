@@ -57,6 +57,11 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "entered-region": "region",
   "lost-over-rim": "sinking",
   sunk: "sinking",
+  foundered: "sinking",
+  // The notice says it, as it does of the rim.
+  "deep-ahead": null,
+  "too-deep": null,
+  "deep-left": null,
   holed: null,
   hungry: null,
   refused: "refused",

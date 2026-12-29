@@ -1,6 +1,7 @@
 import { HULLS, type HullId } from "../content/hulls";
 import { BERTH, HULL, RIG, SITES, START } from "../content/tuning";
 import { noGoods } from "./cargo";
+import { sailableAhead } from "./depths";
 import { windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import type { Ship } from "./sailing";
@@ -37,6 +38,9 @@ function atSite(world: World, island: Island, angle: number): boolean {
 function berth(world: World, island: Island, time: number): number {
   const downwind = windAt(world.wind, island, time).to;
   const lean = BERTH.lean / 4;
+  /** As far as there is water, and it is no deeper than a skiff likes. */
+  const openAhead = (from: Vec, heading: number) =>
+    sailableAhead(world, from, heading, clearWater(world, from, heading, BERTH.look), "shallow");
   /** The best side with this much room, no farther round than `far` either way, trying them `step` apart. */
   const best = (step: number, far: number, room: number): number | null => {
     let angle: number | null = null;
@@ -47,7 +51,7 @@ function berth(world: World, island: Island, time: number): number {
       if (atSite(world, island, at)) continue;
       // Open water, less what it is worth to be this many of the four steps away from downwind.
       const away = Math.abs(i) * (step / lean) * BERTH.step;
-      const clear = clearWater(world, moor(island, at), at, BERTH.look);
+      const clear = openAhead(moor(island, at), at);
       if (clear < room) continue;
       const score = clear - away;
       if (score > bestScore) {

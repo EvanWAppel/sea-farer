@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HULLS } from "../../src/content/hulls";
 import { DISC, SITES, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import { type Command, dayOf, newGame, obey, step } from "../../src/sim/game";
@@ -61,6 +62,8 @@ describe("the rim", () => {
   it("can be reached from home, and takes the ship", () => {
     const g = newGame("over-the-edge");
     g.nextEvent = 1e6;
+    // Anything smaller would founder in the ocean on the way.
+    Object.assign(g.ship, { kind: "frigate", hands: HULLS.frigate.minHands });
     step(g, [{ type: "sail", set: 2 }]);
     let lost = false;
     let steps = 0;

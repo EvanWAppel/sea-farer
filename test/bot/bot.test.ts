@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { newBot, play, think } from "../../src/bot/bot";
-import { newGame } from "../../src/sim/game";
+import { newBot, play, safe, think } from "../../src/bot/bot";
+import { HULLS } from "../../src/content/hulls";
+import { TICKS_PER_SECOND } from "../../src/content/tuning";
+import { tooDeepAt } from "../../src/sim/deeps";
+import { draftBetween } from "../../src/sim/depths";
+import { newGame, step } from "../../src/sim/game";
+import { islandById } from "../../src/sim/world";
 import { anchorAt, siteOf } from "../helpers/game";
 
 // `pnpm bot` measures balance over many planets. These only prove that the milestone can be played
@@ -28,9 +33,41 @@ describe("at anchor beside what it came for", () => {
   });
 });
 
+describe("where it will go", () => {
+  it("is anywhere its hull can sail to, and nowhere else", () => {
+    const game = newGame("campaign-1");
+    const home = islandById(game.world, game.home);
+    const open = () => game.world.islands.filter((i) => i.region !== 0 && safe(i, game));
+    // A skiff has its own cluster, and nothing across deep water.
+    const near = open();
+    expect(near.length).toBeGreaterThan(7);
+    for (const { region } of near) expect(region).toBe(home.region);
+    Object.assign(game.ship, { kind: "sloop", hands: HULLS.sloop.minHands });
+    const far = open();
+    expect(new Set(far.map((i) => i.region)).size).toBeGreaterThan(8);
+    for (const i of far) expect(draftBetween(game.world, home, i)).not.toBe("ocean");
+  });
+
+  it("never takes it out of its depth, from an empty hold to an armed skiff", () => {
+    const game = newGame("campaign-2");
+    const bot = newBot(["muskets"]);
+    let [ticks, wet] = [0, 0];
+    while (!game.ship.gear.includes("muskets") && game.tick < 3 * 3600 * TICKS_PER_SECOND) {
+      step(game, think(game, bot));
+      for (let i = 1; i < 5; i++) step(game, []);
+      ticks++;
+      if (tooDeepAt(game) > 0) wet++;
+    }
+    expect(game.ship.gear).toContain("muskets");
+    expect(wet / ticks).toBeLessThan(0.02);
+  });
+});
+
 describe("after losing a ship", () => {
   it("doesn't go back to look at what it was lost on the way to", () => {
     const game = newGame("campaign-1");
+    // In something that can cross to another region, or there would be nowhere else to look.
+    Object.assign(game.ship, { kind: "sloop", hands: HULLS.sloop.minHands });
     for (const land of game.world.islands) land.seen = false;
     // Nor home's own sites, which would be somewhere to go before looking for any.
     for (const site of game.world.sites) site.known = false;

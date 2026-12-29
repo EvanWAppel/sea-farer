@@ -30,7 +30,7 @@ import {
   toHand,
 } from "../../src/sim/port";
 import { collect } from "../../src/sim/queue";
-import { islandById, regionAt } from "../../src/sim/world";
+import { type Island, islandById, regionAt } from "../../src/sim/world";
 import { anchorBy, anchorHome, calmWind, gameAt, openSea, run } from "../helpers/game";
 import { bringAlongside, emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
@@ -503,10 +503,17 @@ describe("an island you hold", () => {
 });
 
 describe("losing the ship", () => {
+  /** Whether a skiff could get home from there, as from anywhere in home's own cluster. */
+  const isNear = (game: Game, { region }: Island) =>
+    region === islandById(game.world, game.home).region;
+
   /** A game about to go wrong right beside a port. */
   const doomed = (seen: boolean) => {
-    const { game, port } = gameInPort("wreck");
+    const { game } = gameInPort("wreck");
+    const port = game.world.ports.find((p) => isNear(game, islandById(game.world, p.island)));
+    if (!port) throw new Error("no port near home");
     const island = islandById(game.world, port.island);
+    anchorBy(game, island);
     for (const i of game.world.islands) i.seen = i.id === game.home;
     island.seen = seen;
     game.ship.anchored = false;
@@ -567,7 +574,10 @@ describe("losing the ship", () => {
   });
 
   it("or at an island of yours with a harbour, if that is nearest", () => {
-    const { game, island, holding } = gameAtHolding();
+    const game = newGame("outpost");
+    const island = emptyIslands(game).find((i) => isNear(game, i)) as Island;
+    const holding = hold(game, island.id);
+    anchorBy(game, island);
     for (const i of game.world.islands) i.seen = i.id === game.home;
     loseShip(game);
     expect(atHome(game)).toBe(true);
@@ -582,9 +592,11 @@ describe("losing the ship", () => {
 
   it("over the rim too", () => {
     const { game, port, island } = doomed(true);
-    // Home on the far side of the planet, and the ship just past the edge on the port's side.
-    Object.assign(islandById(game.world, game.home), { x: -island.x, y: -island.y });
-    Object.assign(game.ship, polar(Math.atan2(island.y, island.x), DISC.radius + 1));
+    // Just past the edge on the port's side of home.
+    const home = islandById(game.world, game.home);
+    const way = Math.atan2(island.y - home.y, island.x - home.x);
+    Object.assign(game.ship, polar(way, DISC.radius + 1));
+    expect(dist(island, game.ship)).toBeLessThan(dist(home, game.ship));
     expect(run(game, 1)).toContainEqual({ type: "lost-over-rim" });
     expect(portHere(game)).toBe(port);
   });

@@ -11,7 +11,7 @@ import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { BeastKind } from "../content/rim";
 import type { LandmarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
-import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
+import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
@@ -636,7 +636,8 @@ export type Refusal =
   /** The queue has no room for it, the player's level is too low for it, or it is already in hand. */
   | "queue-full"
   | "level"
-  | "started";
+  | "started"
+  | "too-deep";
 
 /** How a captain feels about it all. */
 export type CaptainMood = "content" | "sour" | "for-sale";
@@ -649,6 +650,11 @@ export type GameEvent =
   | { type: "entered-region"; region: number }
   | { type: "lost-over-rim" }
   | { type: "sunk" }
+  /** Lost to water too deep for the ship. */
+  | { type: "foundered" }
+  | { type: "deep-ahead" }
+  | { type: "too-deep"; depth: Depth }
+  | { type: "deep-left" }
   | { type: "holed" }
   | { type: "hungry" }
   | { type: "refused"; why: Refusal }
@@ -734,7 +740,7 @@ export type GameEvent =
   | { type: "captain-raid"; id: number; on: PowerId; won: boolean; coin: number }
   | { type: "captain-sunk"; name: string; called: string }
   /** What they had been told to do is over, by itself: an island it was about is lost, or the war is. */
-  | { type: "captain-idle"; id: number; why: "island" | "peace" }
+  | { type: "captain-idle"; id: number; why: "island" | "peace" | "deep" }
   /** Of the hub. `alarmed` are the powers that minded. "hub-shut" is having to come back another day. */
   | { type: "hub-open"; alarmed: PowerId[] }
   | { type: "hub-cleared" }

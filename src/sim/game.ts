@@ -10,6 +10,7 @@ import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
+import { depthRisk, passDepth, tooDeepAt } from "./deeps";
 import { heed, passEvents, rest } from "./events";
 import { gain } from "./experience";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
@@ -281,6 +282,7 @@ function patch(game: Game): GameEvent[] {
   const { ship } = game;
   const { timber, mends, upTo, still } = HULL.patch;
   if (ship.hull >= upTo) return refuse("sound-enough");
+  if (tooDeepAt(game) > 0) return refuse("too-deep");
   if (ship.speed > still) return refuse("not-stopped");
   if (ship.hold.timber < timber) return refuse("short");
   ship.hold.timber -= timber;
@@ -297,15 +299,16 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   if (isHeld(game)) return events;
   const { ship, world } = game;
   const from = { x: ship.x, y: ship.y };
+  const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
   events.push(...gain(game, (dist(from, ship) / 1000) * LEVELS.earns.sailed));
 
   if (hit) events.push(...collide(game, hit));
-  events.push(...weather(game));
+  events.push(...weather(game), ...passDepth(game, risk));
   if (ship.hull < HULL.holed && !inPort(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
-  if (ship.hull <= 0) return [...events, ...lose(game, "sunk")];
+  if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
@@ -377,7 +380,7 @@ function mendSelf(game: Game, days: number): void {
   ship.hull = Math.min(HULL.patch.upTo, ship.hull + effectsOf(game).mends * days);
 }
 
-function lose(game: Game, how: "lost-over-rim" | "sunk"): GameEvent[] {
+function lose(game: Game, how: "lost-over-rim" | "sunk" | "foundered"): GameEvent[] {
   loseShip(game);
   return [{ type: how }];
 }

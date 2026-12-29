@@ -245,7 +245,7 @@ describe("a change of ship", () => {
 
   it("moves hands and cargo, as far as there is room, and leaves the old one behind", () => {
     const { game } = archipelago(1);
-    const captain = commission(game, game.home, { called: "Old" }, { hands: 6 });
+    const captain = commission(game, game.home, { called: "Old" }, { kind: "cutter", hands: 6 });
     Object.assign(captain.ship.hold, { provisions: 9, ore: 12 });
     const berthed = layUp(game, "brig", { hands: 2 }, { called: "New" });
     const old = captain.ship;
@@ -331,7 +331,7 @@ describe("a change of ship", () => {
 describe("a captain's pay", () => {
   it("comes due by the day, in whole coins, for whoever has waited longest first", () => {
     const { game } = archipelago(1);
-    commission(game, game.home, { habit: "thrifty" });
+    commission(game, game.home, { habit: "thrifty" }, { kind: "cutter" });
     passFor(game, 10);
     const wage = CAPTAINS.wage.cutter * HABITS.thrifty.wage;
     expect(Math.abs(1000 - game.coin - wage * 10)).toBeLessThan(1.05);

@@ -8,8 +8,9 @@ import { bearing } from "../app/words";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EMPIRE } from "../content/empire-words";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
-import { HUD } from "../content/text";
+import { DEPTH_NAMES, HUD } from "../content/text";
 import { VIEW, VIEW_WORDS } from "../content/view";
+import { depthHere } from "../sim/deeps";
 import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -122,6 +123,7 @@ export function Hud(props: Props) {
               {HUD.day} {dayOf(game)}
               {isNight(game) && `, ${HUD.night}`}
             </span>
+            <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
             <EmpireLine game={game} onOpen={props.onEmpire} />
           </div>
           <nav class="card" style={paper("toolbar")} aria-label="Time and menus">

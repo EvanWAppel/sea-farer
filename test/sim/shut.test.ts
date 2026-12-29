@@ -15,7 +15,9 @@ import { bringAlongside, hold } from "../helpers/holdings";
 /** At anchor in a port of the bureau's, with something to do there of every kind. */
 function inTheirPort(): { game: Game; port: Port } {
   const game = neighbours();
-  const port = game.world.ports[0] as Port;
+  // One a skiff could get home from, since that is where one washes up.
+  const { region } = landOf(game, game.home);
+  const port = game.world.ports.find((p) => landOf(game, p.island).region === region) as Port;
   game.holdings = game.holdings.filter((h) => h.island !== port.island);
   game.domains = game.domains.filter((d) => d.island !== port.island);
   game.domains.push({ island: port.island, by: "bureau", strength: 5, since: 0 });

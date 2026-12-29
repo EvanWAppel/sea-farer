@@ -4,6 +4,7 @@ import { BEAST_KINDS, type BeastKind, FOLLOWER, HUSH, RIM_SEA, VISITOR } from ".
 import type { SiteKind } from "../content/sites";
 import { DAY_SECONDS, DAYLIGHT, DISC, SITES, TICKS_PER_SECOND } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { draftOf, isSailable } from "./depths";
 import { clearWaterNear } from "./field";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { inPort } from "./port";
@@ -170,7 +171,11 @@ function leave(game: Game, beast: Beast): GameEvent[] {
     return beast.known ? [{ type: "beast-gone", beast: "visitor" }] : [];
   const way = next(rng) * TAU;
   const far = range(rng, ...VISITOR.carries);
-  const { x, y } = clearWaterNear(world, ship, HULLS[ship.kind].radius, far, way);
+  // Not to anywhere too deep for the ship, if there is anywhere else as far off.
+  const spots = Array.from({ length: 8 }, (_, i) =>
+    clearWaterNear(world, ship, HULLS[ship.kind].radius, far, way + (i / 8) * TAU),
+  );
+  const { x, y } = spots.find((at) => isSailable(world, at, draftOf(ship))) ?? (spots[0] as Vec);
   Object.assign(ship, { x, y, anchored: false, speed: 0, sail: 0 });
   return [{ type: "carried-off", beast: "visitor" }];
 }

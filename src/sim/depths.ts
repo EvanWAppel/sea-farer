@@ -3,7 +3,7 @@ import { DEPTHS, type Depth, DISC, SHELF } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { next, seedRng } from "./rng";
 import { isRich, type Site } from "./sites";
-import { coastRadius, type World } from "./world";
+import { coastRadius, type Island, type World } from "./world";
 
 /**
  * How deep the sea is. It follows from where the land is, so it is never saved, and a planet from an
@@ -102,7 +102,9 @@ function shelfOf(world: Land, region: World["regions"][number]): Shelf {
   for (const site of world.sites)
     if (site.region === id && site.island === null && isFixed(site, world))
       include(site, SHELF.site);
-  const least = Math.max(...far) * SHELF.least;
+  const isBare =
+    world.islands.filter((i) => i.region === id).length < (region.ring === "hub" ? 1 : 2);
+  const least = isBare ? SHELF.bare : Math.max(...far) * SHELF.least;
   const filled = far.map((n) => Math.max(n, least));
   // Never closer in than it has to be, whatever smoothing it does.
   const smooth = over(over(filled, SHELF.smooth, mean), SHELF.smooth, mean);
@@ -136,21 +138,22 @@ function oceanOf(world: Land, shelves: readonly Shelf[]): Outline {
   return { x: 0, y: 0, coast, reach: Math.max(...coast) };
 }
 
-const known = new WeakMap<object, Waters>();
+/** What was worked out for each planet, by its list of islands, which never changes in play. */
+const known = new WeakMap<readonly Island[], Waters>();
 
 /** The lines on the sea of this planet: every shelf, and where the ocean begins. For drawing, too. */
 export function watersOf(world: Land): Waters {
-  const before = known.get(world);
+  const before = known.get(world.islands);
   if (before) return before;
   const shelves = world.regions.map((region) => shelfOf(world, region));
   const waters = { shelves, ocean: oceanOf(world, shelves), charts: {} };
-  known.set(world, waters);
+  known.set(world.islands, waters);
   return waters;
 }
 
 /** Say that a copy of a planet with some of its islands left out has the same sea as all of it. */
 export function sameWaters(world: Land, copy: Land): void {
-  known.set(copy, watersOf(world));
+  known.set(copy.islands, watersOf(world));
 }
 
 // ---- Asking how deep it is

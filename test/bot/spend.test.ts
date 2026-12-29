@@ -8,7 +8,7 @@ import { ashore, nextRecipe } from "../../src/bot/quay";
 import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { STABILITY } from "../../src/content/holdings";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
-import { DISC, FLEET } from "../../src/content/tuning";
+import { FLEET } from "../../src/content/tuning";
 import { xpFor } from "../../src/sim/experience";
 import { type Game, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
@@ -112,10 +112,8 @@ describe("after losing a ship", () => {
 
   it("doesn't set out for an island that a skiff can't get back from", () => {
     const { game, me } = settled(1);
-    const far = game.world.islands.find((i) => {
-      const out = Math.hypot(i.x, i.y) / DISC.radius;
-      return out > 0.785 && out < 0.815;
-    });
+    // Across deep water.
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "middle");
     hold(game, far?.id as number, { garrison: 6, visited: game.tick - ticksIn(30) });
     const goes = (kind: "skiff" | "sloop") => {
       Object.assign(game.ship, { kind, hands: kind === "skiff" ? 4 : 12 });

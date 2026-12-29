@@ -18,6 +18,7 @@ import { HULL, SIGHT } from "../content/tuning";
 import { boardOdds, shotOdds } from "../sim/battle";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { capacity, weightOf } from "../sim/cargo";
+import { draftOf, sailableAhead } from "../sim/depths";
 import { mostHands } from "../sim/fittings";
 import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -91,6 +92,10 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   sail: () => true,
   envoys: (_, { envoy }) => envoy,
   raids: ({ holdings }) => holdings.some((h) => h.raid),
+  depths: (game) =>
+    isAfloat(game) &&
+    sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, draftOf(game.ship)) <
+      DUE.deep,
   edge: (game) => game.world.regions[game.region]?.ring === "rim",
   goal: isAfloat,
   creatures: (game) => edgeHere(game)?.kind === "beast",

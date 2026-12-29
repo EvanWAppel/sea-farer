@@ -141,6 +141,9 @@ describe("experience is earned by", () => {
   it("goods gathered, by the load", () => {
     const game = newGame("gathering");
     anchorAt(game, siteOf(game, "timber"));
+    // By day it sees farther, and there is always something to find near home.
+    for (const thing of game.world.islands) thing.seen = true;
+    for (const site of game.world.sites) site.known = true;
     settled(game);
     const had = game.ship.hold.timber;
     run(game, 1500, [{ type: "work", on: true }]);

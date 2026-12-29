@@ -5,12 +5,14 @@ import { OPINION, type PowerId } from "../content/powers";
 import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
 import { weightOf } from "./cargo";
-import { boatOfCaptain, goHome, letGo, nearestIsland, setOut } from "./convoy";
+import { boatOfCaptain, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
 import { offend } from "./dealings";
+import { canReach, draftOf } from "./depths";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
 import { powerOf } from "./powers";
 import { holdOdds } from "./raids";
+import { landOf } from "./regions";
 import { next } from "./rng";
 import { mealsFor, putAshore } from "./routes";
 import { appetiteOf } from "./stability";
@@ -27,6 +29,11 @@ export function passCompany(game: Game): GameEvent[] {
   // One of them can be lost on the way through. Everybody else is seen to by passCaptains.
   for (const captain of [...game.captains]) {
     const { order } = captain;
+    // Nobody leaves in the middle of a fight.
+    if (order?.kind === "escort" && !game.battle && isTooDeep(game, captain, order)) {
+      events.push(...turnBack(game, captain));
+      continue;
+    }
     if (order?.kind === "escort") follow(game, captain);
     if (order?.kind === "raid") events.push(...prowl(game, captain, order.on));
     if (!keepsCompany(captain)) continue;
@@ -42,6 +49,13 @@ export function passCompany(game: Game): GameEvent[] {
 function harbourOf(game: Game, { leg, island }: Captain): Depot | null {
   const depot = leg ? null : depotOn(game, island);
   return depot?.harbour ? depot : null;
+}
+
+/** They can't go where the player has gone, or where they were told to, and make for home instead. */
+export function turnBack(game: Game, captain: Captain): GameEvent[] {
+  captain.order = null;
+  if (!harbourOf(game, captain)) goHome(game, captain);
+  return [{ type: "captain-idle", id: captain.id, why: "deep" }];
 }
 
 // ---- Escorts out of sight
@@ -90,8 +104,11 @@ function quarryAt(game: Game, captain: Captain, on: PowerId, island: number): Qu
  */
 export function quarryFor(game: Game, captain: Captain, on: PowerId): Quarry | null {
   const here = captain.leg ? null : captain.island;
+  const from = landOf(game, captain.island);
+  const canGet = (id: number) =>
+    canReach(game.world, from, landOf(game, id), draftOf(captain.ship));
   const all = game.domains
-    .filter((d) => d.island !== here)
+    .filter((d) => d.island !== here && canGet(d.island))
     .flatMap((d) => quarryAt(game, captain, on, d.island) ?? []);
   const far = (q: Quarry) => wayTo(game, captain.island, q.island);
   return all.sort((a, b) => a.strength - b.strength || far(a) - far(b))[0] ?? null;

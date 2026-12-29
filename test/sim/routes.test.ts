@@ -116,7 +116,7 @@ describe("a crossing", () => {
   it("goes by the hull, and by who has it", () => {
     const { game, captain, to } = run();
     const way = wayTo(game, game.home, to);
-    const usual = way / (HULLS.cutter.speed * CAPTAINS.pace * DAY_SECONDS);
+    const usual = way / (HULLS.sloop.speed * CAPTAINS.pace * DAY_SECONDS);
     expect(sailDays(game, captain, to)).toBeCloseTo(usual / HABITS.early.pace, 9);
     captain.habit = "duels";
     expect(sailDays(game, captain, to)).toBeCloseTo(usual, 9);
@@ -211,7 +211,7 @@ describe("a supply run", () => {
   it("puts food first when there isn't room for all of it", () => {
     const { game, captain, holding } = run(
       { buildings: ["workshop"], garrison: 4 },
-      { kind: "skiff", hands: 1 },
+      { kind: "sloop" },
     );
     passFor(game, HOUR);
     const { hold: aboard } = captain.ship;

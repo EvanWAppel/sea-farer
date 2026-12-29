@@ -3,6 +3,7 @@ import { TOGETHER } from "../content/company-words";
 import { ISLAND_NEWS, inside, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
+import { HULLS } from "../content/hulls";
 import { LEVEL_WORDS } from "../content/levels";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
@@ -12,6 +13,7 @@ import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
+import { depthAhead, depthHere, depthRisk } from "../sim/deeps";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
@@ -361,13 +363,23 @@ export class Session {
     }
   }
 
+  /** What to say of water too deep for the ship, where it is or where this course leads. */
+  get #tooDeep(): string | null {
+    const { ship } = this.game;
+    const risk = depthRisk(this.game);
+    if (risk === "none") return null;
+    const depth = risk === "in" ? depthHere(this.game) : depthAhead(this.game);
+    return NOTICE.deep[risk](depth, HULLS[ship.kind].name);
+  }
+
   #watchEdge(): void {
     const risk = edgeRisk(this.game);
     const warning = NOTICE.rim[risk];
     // Say so when it gets worse. When it gets better, the player knows why.
     if (warning && EDGE_RISKS.indexOf(risk) > EDGE_RISKS.indexOf(this.#risk)) this.#alert(warning);
     this.#risk = risk;
-    this.adrift = warning;
+    // There is a way back from too deep, if not a long one, so the rim comes first.
+    this.adrift = warning ?? this.#tooDeep;
   }
 
   /** Being chased isn't an event, only something that is so. Say it once for each chase. */
@@ -446,8 +458,24 @@ export class Session {
         break;
       }
       case "lost-over-rim":
+        this.#washUp(NOTICE.lost);
+        break;
       case "sunk":
-        this.#washUp(event.type === "sunk" ? NOTICE.sunk : NOTICE.lost);
+        this.#washUp(NOTICE.sunk);
+        break;
+      case "foundered":
+        this.#washUp(NOTICE.deep.foundered);
+        break;
+      case "deep-ahead":
+      case "too-deep": {
+        const text = this.#tooDeep;
+        if (text) this.#alert(text);
+        this.#watchEdge();
+        break;
+      }
+      case "deep-left":
+        this.notify(NOTICE.deep.left);
+        this.#watchEdge();
         break;
       case "stowed":
         this.reply(NOTICE.stowed(listGoods(event.stored), listGoods(event.left)));
