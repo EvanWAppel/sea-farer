@@ -113,12 +113,21 @@ export const WAIT = {
 const HOW = ["weak", "middling", "fierce"] as const;
 const how = (strength: number): string => HOW[strength - 1] ?? HOW[0];
 
+/** What else can be taking the hull apart at anchor, while the storm isn't. */
+const UNSAFE = {
+  leaking: "The hull is letting in water, anchor or no anchor. Patch it (P).",
+  "too-deep": "The water is too deep for the ship, and that wears the hull at anchor too. Leave.",
+} as const;
+export type Unsafe = keyof typeof UNSAFE;
+const atAnchor = (unsafe: Unsafe | null): string =>
+  unsafe ? UNSAFE[unsafe] : "It can't hurt you at anchor.";
+
 /** A line that stays up for as long as it is so. */
 export const SKY_LINE = {
   coming: (strength: number, from: string) =>
     `A ${how(strength)} storm is coming from the ${from}. Anchor (E), or get out of its way.`,
-  comingAnchored: (strength: number, from: string) =>
-    `A ${how(strength)} storm is coming from the ${from}. It can't hurt you at anchor.`,
+  comingAnchored: (strength: number, from: string, unsafe: Unsafe | null) =>
+    `A ${how(strength)} storm is coming from the ${from}. ${atAnchor(unsafe)}`,
   /** Under way in one, with what it is doing to a ship that goes by that. */
   over: (strength: number, does: string) =>
     `You're in a ${how(strength)} storm, and it's ${does}. Anchor (E).`,
@@ -132,8 +141,8 @@ export const SKY_LINE = {
     diesel: "slowing the ship and eating fuel",
     nuclear: "slowing the ship",
   } satisfies Record<DriveId, string>,
-  overAnchored: (strength: number) =>
-    `There's a ${how(strength)} storm overhead. It can't hurt you at anchor.`,
+  overAnchored: (strength: number, unsafe: Unsafe | null) =>
+    `There's a ${how(strength)} storm overhead. ${atAnchor(unsafe)}`,
   waiting: "Waiting for the storm to pass. Press anything to stop.",
 } as const;
 
@@ -158,6 +167,14 @@ export const SKY_WORDS = {
   stop: "Stop waiting",
   /** Why the wait is over early, or can't begin. */
   notAnchored: "Anchor first (E). Waiting out a storm any other way is called sinking.",
+  unsafe: {
+    leaking:
+      "The hull is letting in water, and wouldn't last the wait. Patch it first (P). Nobody wants to " +
+      "drown in their fucking sleep.",
+    "too-deep":
+      "The water here is too deep for the ship, and wears the hull even at anchor. Wait it out " +
+      "somewhere shallower.",
+  } satisfies Record<Unsafe, string>,
   noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
   lowFood: "There's less than a day of food left, so somebody stopped the waiting to say so.",
   alongside: (boat: string) => `The ${boat} has come alongside, so the waiting can wait.`,

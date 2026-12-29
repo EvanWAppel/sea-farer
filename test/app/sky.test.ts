@@ -4,8 +4,10 @@ import { stormOver } from "../../src/app/sky-news";
 import { cuesFor } from "../../src/app/sounds";
 import { DRIVE_IDS, DRIVES } from "../../src/content/drives";
 import { NOTICE } from "../../src/content/text";
+import { HULL } from "../../src/content/tuning";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../../src/content/weather";
-import type { Game } from "../../src/sim/game";
+import { tooDeepAt } from "../../src/sim/deeps";
+import { type Game, newGame } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import type { Weather } from "../../src/sim/sky";
 import { regionAt } from "../../src/sim/world";
@@ -16,6 +18,12 @@ const FRAME = 1000 / 60;
 const play = (s: Session, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) s.frame(FRAME);
 };
+/** Move the ship to the nearest water that is too deep for it, to the east, and the storm with it. */
+function deepen(game: Game): void {
+  const { ship, sky } = game;
+  while (tooDeepAt(game) === 0) ship.x += 50;
+  for (const storm of sky.systems) Object.assign(storm, { x: ship.x, y: ship.y });
+}
 const texts = (s: Session) => s.notices.map((n) => n.text);
 
 let game: Game;
@@ -43,7 +51,7 @@ describe("the line about the weather", () => {
   });
 
   it("offers to wait at anchor, and says to anchor otherwise", () => {
-    expect(s.sky).toEqual({ text: SKY_LINE.overAnchored(2), urgent: false, canWait: true });
+    expect(s.sky).toEqual({ text: SKY_LINE.overAnchored(2, null), urgent: false, canWait: true });
     game.ship.anchored = false;
     expect(s.sky).toEqual({
       text: SKY_LINE.over(2, SKY_LINE.does.sail),
@@ -65,10 +73,23 @@ describe("the line about the weather", () => {
     }
   });
 
+  it.each([
+    ["with a hole in the hull", "leaking", () => (game.ship.hull = HULL.holed - 1)],
+    ["in water too deep for the ship", "too-deep", () => deepen(game)],
+  ] as const)("never says an anchor is enough %s, nor offers to wait", (_, why, make) => {
+    make();
+    const line = SKY_LINE.overAnchored(2, why);
+    expect(s.sky).toEqual({ text: line, urgent: true, canWait: false });
+    const at = polar(Math.PI / 4, 3000);
+    Object.assign(storm, { x: game.ship.x + at.x, y: game.ship.y + at.y, told: true });
+    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, "south-east", why));
+    for (const text of [line, s.sky?.text]) expect(text).not.toContain("can't hurt you");
+  });
+
   it("says where one on its way is coming from", () => {
     const at = polar(Math.PI / 4, 3000);
     Object.assign(storm, { x: game.ship.x + at.x, y: game.ship.y + at.y, told: true });
-    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, "south-east"));
+    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, "south-east", null));
     game.ship.anchored = false;
     expect(s.sky).toEqual({
       text: SKY_LINE.coming(2, "south-east"),
@@ -147,6 +168,44 @@ describe("waiting it out", () => {
     expect(s.isWaiting).toBe(false);
   });
 
+  it.each([
+    ["leaking", () => (game.ship.hull = HULL.holed - 1)],
+    ["too-deep", () => deepen(game)],
+  ] as const)("can't begin while the hull would go meanwhile: %s", (why, make) => {
+    make();
+    s.waitOut();
+    expect([s.isWaiting, texts(s)]).toEqual([false, [SKY_WORDS.unsafe[why]]]);
+  });
+
+  it("can begin with a hole in the hull in port, where nothing comes in", () => {
+    const home = newGame("in port");
+    Object.assign(home.ship, { anchored: true, hull: HULL.holed - 1 });
+    addWeather(home);
+    const there = new Session(home);
+    expect(there.sky?.text).toBe(SKY_LINE.overAnchored(2, null));
+    there.waitOut();
+    expect(there.isWaiting).toBe(true);
+  });
+
+  it("never sinks a ship that a storm has worn down to the leak", () => {
+    Object.assign(game.ship, { anchored: false, sail: 2, hull: HULL.holed + 3 });
+    storm.strength = 3;
+    const follow = (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        Object.assign(storm, { x: game.ship.x, y: game.ship.y, until: game.tick + 90_000 });
+        game.boats = [];
+        s.frame(FRAME);
+      }
+    };
+    follow(8);
+    expect(texts(s)).toContain(NOTICE.holed);
+    s.toggleAnchor();
+    s.waitOut();
+    follow(12);
+    expect([s.speed, game.losses]).toEqual([1, 0]);
+    expect(game.ship.hull).toBeGreaterThan(20);
+  });
+
   it("starts the clock if it was paused, and is over at the second asking", () => {
     s.paused = true;
     s.waitOut();
@@ -179,6 +238,18 @@ describe("waiting it out", () => {
 
   /** Things that end it: how it was before, what happens then, and what is to be seen of it. */
   const ENDS: [string, () => void, () => void, () => boolean][] = [
+    [
+      "a hole in the hull",
+      () => {},
+      () => (game.ship.hull = HULL.holed - 1),
+      () => texts(s).includes(NOTICE.holed),
+    ],
+    [
+      "water too deep for the ship",
+      () => {},
+      () => deepen(game),
+      () => texts(s).includes(NOTICE.deep.in("deep", "Skiff")),
+    ],
     [
       "food running low",
       () => {},

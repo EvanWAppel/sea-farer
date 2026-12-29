@@ -8,7 +8,7 @@ import { ASSAULT, CLAIM, SUPPLY } from "../../src/content/holdings";
 import { SITE_KINDS } from "../../src/content/sites";
 import { NOTICE, REFUSED, STOW_BARS } from "../../src/content/text";
 import { TRADES } from "../../src/content/trades";
-import { DISC, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
+import { DISC, HULL, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import { type Game, newGame } from "../../src/sim/game";
 import { sailToward } from "../../src/sim/pilot";
@@ -16,7 +16,7 @@ import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
 import { pastEdge } from "../helpers/deeps";
-import { anchorAt, anchorBy, noPowers, openSea, siteOf } from "../helpers/game";
+import { anchorAt, anchorBy, gameAt, noPowers, openSea, siteOf } from "../helpers/game";
 import { gameAtHolding, gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
@@ -231,6 +231,50 @@ describe("Session", () => {
     expect(s.adrift).toBeNull();
     expect(NOTICE.deep.foundered("home")).toContain("home");
     expect(left).toBeTruthy();
+  });
+
+  describe("a hull that is letting in water", () => {
+    /** Out at sea with a hull like this, going as fast as time does, with nothing else to happen. */
+    const leaky = (hull: number) => {
+      const game = openSea(gameAt({ x: 0, y: 2000 }));
+      Object.assign(game.ship, { hull, sail: 0 });
+      Object.assign(game, { nextEvent: 1e9, quiet: 1e9 });
+      const s = new Session(game);
+      s.setSpeed(4);
+      return s;
+    };
+    const told = (s: Session, text: string) => s.notices.filter((n) => n.text === text).length;
+
+    it("slows the clock once, whatever holed it", () => {
+      const s = leaky(HULL.holed + 1);
+      play(s, 0.5);
+      expect([s.speed, told(s, NOTICE.holed)]).toEqual([4, 0]);
+      s.game.ship.hull = HULL.holed - 1;
+      play(s, 0.1);
+      expect([s.speed, told(s, NOTICE.holed)]).toEqual([1, 1]);
+      s.setSpeed(4);
+      play(s, 1);
+      expect(s.speed).toBe(4);
+    });
+
+    it("does so on leaving port, where nothing came in", () => {
+      const s = new Session(newGame("told"));
+      Object.assign(s.game.ship, { hull: HULL.holed - 1 });
+      s.setSpeed(4);
+      play(s, 0.5);
+      expect(s.speed).toBe(4);
+      s.game.ship.anchored = false;
+      play(s, 0.1);
+      expect([s.speed, told(s, NOTICE.holed)]).toEqual([1, 1]);
+    });
+
+    it("slows it again before the ship goes down", () => {
+      const s = leaky(HULL.sinking + 0.5);
+      play(s, 0.2);
+      expect([s.speed, told(s, NOTICE.sinking)]).toEqual([4, 0]);
+      play(s, 2);
+      expect([s.speed, told(s, NOTICE.sinking), s.game.losses]).toEqual([1, 1, 0]);
+    });
   });
 
   it("tells you what happened, in the words for it", () => {

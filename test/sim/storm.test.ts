@@ -144,6 +144,17 @@ describe("a storm over the player's ship", () => {
     expect(took?.hull).toBe(had);
   });
 
+  it("says so once when it has holed the hull, however long it goes on", () => {
+    const game = atSea({ hull: HULL.holed + 1 });
+    addWeather(game, { strength: 3 });
+    expect(ofType(weathered(game, 1), "holed")).toEqual([]);
+    expect(ofType(weathered(game, 1), "holed")).toHaveLength(1);
+    expect(ofType(weathered(game, 20), "holed")).toEqual([]);
+    const already = atSea({ hull: HULL.holed - 1 });
+    addWeather(already, { strength: 3 });
+    expect(ofType(weathered(already, 5), "holed")).toEqual([]);
+  });
+
   it("can't take more of the sails than there is", () => {
     const game = atSea({ rig: 3 });
     addWeather(game, { strength: 3 });

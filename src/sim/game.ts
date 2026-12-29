@@ -29,7 +29,7 @@ import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
-import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
+import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } from "./port";
 import { passPowers, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
@@ -326,7 +326,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   passSky(game);
   events.push(...passStorms(game));
   events.push(...passDepth(game, risk));
-  if (ship.hull < HULL.holed && !inPort(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
+  if (isLeaking(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 

@@ -1,6 +1,6 @@
 import { SKY_LINE, SKY_WORDS, STORM } from "../content/weather";
 import type { Game, GameEvent } from "../sim/state";
-import { isUnder, stormOn } from "../sim/storm";
+import { isUnder, stormOn, unsafeAtAnchor } from "../sim/storm";
 import { wayWords } from "./edge";
 import { wordsFor } from "./words";
 
@@ -12,17 +12,21 @@ export function skyLine(game: Game): { text: string; urgent: boolean } | null {
   if (!storm) return null;
   const { ship } = game;
   const { strength } = storm;
-  const urgent = !ship.anchored;
+  const unsafe = unsafeAtAnchor(game);
+  const urgent = !ship.anchored || unsafe !== null;
   if (isUnder(game, storm)) {
     const isWorst = (STORM.batters[strength - 1] ?? 0) > 0;
     const over = isWorst ? SKY_LINE.overWorst : SKY_LINE.over;
-    const text = urgent
-      ? over(strength, SKY_LINE.does[ship.drive])
-      : SKY_LINE.overAnchored(strength);
+    const text = ship.anchored
+      ? SKY_LINE.overAnchored(strength, unsafe)
+      : over(strength, SKY_LINE.does[ship.drive]);
     return { text, urgent };
   }
   const from = wayWords(Math.atan2(storm.y - ship.y, storm.x - ship.x));
-  return { text: (urgent ? SKY_LINE.coming : SKY_LINE.comingAnchored)(strength, from), urgent };
+  const text = ship.anchored
+    ? SKY_LINE.comingAnchored(strength, from, unsafe)
+    : SKY_LINE.coming(strength, from);
+  return { text, urgent };
 }
 
 /** What to say once a storm has gone, or null if there is nothing to tell. */

@@ -2,12 +2,14 @@ import { TRAFFIC } from "../content/boats";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
-import { TICKS_PER_SECOND } from "../content/tuning";
-import { STORM } from "../content/weather";
+import { HULL, TICKS_PER_SECOND } from "../content/tuning";
+import { STORM, type Unsafe } from "../content/weather";
 import { hasWeathered } from "./crews";
+import { tooDeepAt } from "./deeps";
 import { gain } from "./experience";
 import { currentAt } from "./fields";
 import { dist } from "./geometry";
+import { isLeaking } from "./port";
 import type { Ship } from "./sailing";
 import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
@@ -107,6 +109,10 @@ export function stormOn(game: Game): Weather | null {
   return coming.reduce((a, b) => (gap(b) < gap(a) ? b : a));
 }
 
+/** Why the hull would go on losing at anchor, whatever the weather does, or null if it wouldn't. */
+export const unsafeAtAnchor = (game: Game): Unsafe | null =>
+  tooDeepAt(game) > 0 ? "too-deep" : isLeaking(game) ? "leaking" : null;
+
 /** What the storms do to the player's ship this tick. */
 export function passStorms(game: Game): GameEvent[] {
   const { ship, sky } = game;
@@ -120,9 +126,11 @@ export function passStorms(game: Game): GameEvent[] {
   const toll = tollOf(ship, over);
   if (toll.rig + toll.hull === 0) return events;
   const { took } = sky;
+  const was = ship.hull;
   const { rig, hull } = wear(ship, toll, effectsOf(game), 1 / TICKS_PER_SECOND);
   if (rig > 0 && took.rig === 0) events.push({ type: "storm-rips" });
   if (hull > 0 && took.hull === 0) events.push({ type: "storm-hurts" });
+  if (was >= HULL.holed && ship.hull < HULL.holed) events.push({ type: "holed" });
   took.rig += rig;
   took.hull += hull;
   return events;
