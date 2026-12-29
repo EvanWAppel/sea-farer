@@ -854,6 +854,9 @@ for (const text of [100, 200] as const)
     const { held, through } = await storesBox(page).evaluate((box) => {
       const shown: string[] = [];
       let held = 0;
+      // The page scrolls too, and how far down the stores begin goes by the fonts of the machine:
+      // bring them into view first, or what is found at a heading's place is the page's own edge.
+      box.scrollIntoView({ block: "start" });
       for (let top = 0; top <= box.scrollHeight - box.clientHeight; top += 5) {
         box.scrollTop = top;
         const within = box.getBoundingClientRect();
