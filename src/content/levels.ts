@@ -119,14 +119,21 @@ export const QUEUE_WORDS = {
   empty: "Nothing on the queue.",
   /** Made, and still on the queue. */
   madeTitle: "Made",
-  /** The buttons beside something that waits: what is on each, and its name in full. */
-  up: { on: "↑", label: (name: string) => `Move ${name} up` },
-  down: { on: "↓", label: (name: string) => `Move ${name} down` },
-  takeOff: { on: "Take off", label: (name: string) => `Take ${name} off` },
+  /**
+   * The buttons beside something that waits: what is on each, and its name in full. That begins
+   * with its place in the queue, counted from the first thing on it, since two of one thing are
+   * called the same.
+   */
+  up: { on: "↑", label: (place: number, name: string) => `Move item ${place}, ${name}, up` },
+  down: { on: "↓", label: (place: number, name: string) => `Move item ${place}, ${name}, down` },
+  takeOff: {
+    on: "Take off",
+    label: (place: number, name: string) => `Take item ${place}, ${name}, off`,
+  },
   /** Giving up something in hand, which is asked twice. */
   abandon: {
     on: "Abandon",
-    label: (name: string) => `Abandon ${name}`,
+    label: (place: number, name: string) => `Abandon item ${place}, ${name}`,
     ask: "Nothing comes back of what it cost.",
     keep: "Keep at it",
   },
