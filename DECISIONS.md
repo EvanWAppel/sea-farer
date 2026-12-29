@@ -387,3 +387,28 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** a mark on the game itself. Coin and the stores at home are topped up after every order, nothing takes goods, and the crew doesn't eat. Everything else goes by the rules. They have their own save. The dev server offers them, and so does any copy of the game with `?test` on its address.
 **Rejected:** a switch for the real game, which one slip would spoil; filling every island's stores, after which nothing could go wrong there to be tested; a separate build.
 **Why:** Evan asked for a quick way to try things. This is the text drafted with the earlier queue work, which never reached `main`.
+
+## D-081 · 2026-12-29 · What is made keeps its place until it is collected *(drafted; Evan to confirm)*
+**Chose:** at home, goods and gear that are made wait for the ship and keep their spaces on the queue until they are handed over. At an island of yours they go straight into its stores. A hull keeps its spaces until it is launched, and only then is it a ship laid up.
+**Rejected:** freeing the space the moment a thing is made, which lets a full queue be refilled behind a pile nobody has collected; putting home's goods into home's stores unasked, which would fill the stores without the player's say.
+**Why:** the queue's room is the limit Evan asked for ("the total number of queued items is limited by the character's experience"), and a limit that empties itself while the player is away is no limit. Cost: a player who stays at sea finds home's queue full of finished work, and has to come back for it.
+
+## D-082 · 2026-12-29 · Taking off gives everything back, or is refused *(drafted; Evan to confirm)*
+**Chose:** an item not yet in hand can be taken off for all it cost. The goods go back to the stores of the place it was queued at, what won't fit there goes into the hold, and if neither has room the take-off is refused. An item in hand can only be abandoned, for nothing.
+**Rejected:** giving back what fits and losing the rest; a part refund for work in hand, which needs a rule for every recipe; no abandoning, which leaves a mistake blocking the bench for days.
+**Why:** Evan chose "pay when queued, refund if removed". A refund that can quietly lose goods would make taking off a gamble. Cost: with full stores and a full hold the player has to make room first, and is told so.
+
+## D-083 · 2026-12-29 · Building goes by level; buying and capturing don't *(drafted; Evan to confirm)*
+**Chose:** a level is needed to build a hull, to make a recipe and to raise home. A ship bought at a port or taken in a fight needs no level, and a game from before levels keeps every ship and fitting it has.
+**Rejected:** a level to command a hull, however it was come by, which would take ships away from old saves and make a prize unusable.
+**Why:** D-079 gates what the workshop makes. Cost: coin and a good fight are a way round the gate until deep water (M10) and power (M12) give hulls their other limits.
+
+## D-084 · 2026-12-29 · A new level stops the clock with a card *(drafted; Evan to confirm)*
+**Chose:** a level reached is told by a card that holds the clock until it is put away, saying the level, the queue's new room and what it opens. It waits behind a fight, a meeting, a tale or an open screen, and several levels at once are one card. The line in the log stays.
+**Rejected:** the log line alone, which is missed; a notice that fades, which can't be read at 200% text in the time it shows.
+**Why:** a level changes what the workshop offers, so the player should learn it when it happens. Cost: one more thing that stops the sea, about a dozen times a game.
+
+## D-085 · 2026-12-29 · Where the old pages' other things went *(drafted; Evan to confirm)*
+**Chose:** with Stores, Shipyard and Home folded into the Workshop page, the ships laid up at a place, with changing to one and selling one, are a section of the Ship page; home's regional office is under the Workshop's Home tab; the table comparing hulls is folded under each hull on the Boats tab. Recipes are queued and reordered by buttons, not by dragging.
+**Rejected:** keeping a Shipyard page for laid-up ships alone; dragging items to reorder, which needs a second way for the keyboard anyway.
+**Why:** Evan asked for the shipyard and the improvements to be tabs of the workshop and named Crew as the page to keep. Cost: the office is one tab deeper than it was.
