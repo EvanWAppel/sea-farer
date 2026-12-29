@@ -1,14 +1,16 @@
 import { CAPTAIN_LEGEND } from "../../content/captain-words";
+import { EDGE_ART } from "../../content/depth-art";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
+import type { Depth } from "../../content/tuning";
 import { GAP, type Holder, LINES } from "../../render/borders";
-import { INK, POWER_INK, RED } from "../../render/ink";
+import { INK, POWER_INK, RED, SEA_INK } from "../../render/ink";
 import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
 /** What the flags and lines on the whole chart mean. */
-export function Legend({ captains }: { captains: boolean }) {
+export function Legend({ captains, draft }: { captains: boolean; draft: Depth }) {
   return (
     <section
       class="card legend"
@@ -47,6 +49,30 @@ export function Legend({ captains }: { captains: boolean }) {
               <path d="M0 5 H24 M4 1 V9 M12 1 V9 M20 1 V9" stroke={RED} />
             </svg>
             {CAPTAIN_LEGEND.route}
+          </li>
+        </ul>
+      )}
+      {draft !== "ocean" && (
+        <ul>
+          <li>
+            <svg class="border" viewBox="0 0 34 8" aria-hidden="true">
+              <path d="M2 6.5 H32" stroke={SEA_INK} stroke-width={2.4} />
+              <path
+                d="M4 6 V1 M9 6 V2.6 M14 6 V0.6 M19 6 V2.4 M24 6 V1 M29 6 V2.6"
+                stroke={SEA_INK}
+              />
+            </svg>
+            {LEGEND.reach}
+          </li>
+          <li>
+            <svg class="border" viewBox="0 0 34 8" aria-hidden="true">
+              <path
+                d="M2 4 H32"
+                stroke={SEA_INK}
+                stroke-dasharray={EDGE_ART.faint.dash.join(" ")}
+              />
+            </svg>
+            {LEGEND.beyond}
           </li>
         </ul>
       )}

@@ -6,6 +6,7 @@ import { onDisc } from "../../src/render/cells";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { Steady } from "../../src/render/layer";
+import { sameWaters } from "../../src/sim/depths";
 import { type Game, newGame } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
@@ -58,6 +59,8 @@ describe("the chart", () => {
     const game = unseen();
     const known = structuredClone(game);
     known.world.islands = known.world.islands.filter((i) => i.seen);
+    // Where it is shallow is on the chart from the start, as the regions' names are.
+    sameWaters(game.world, known.world);
     known.world.sites = known.world.sites.filter((s) => s.known);
     expect(game.world.islands.length - known.world.islands.length).toBeGreaterThan(150);
     expect(drawing(game, ...view)).toEqual(drawing(known, ...view));
@@ -209,9 +212,17 @@ describe("the chart", () => {
     const log = drawing(game, 0.62, 1);
     const clip = log.findIndex((l) => l.startsWith("clip("));
     const strokes = (some: string[]) => some.filter((l) => l.startsWith("stroke("));
-    const lines = prepareChart(game.world).borders.length;
-    expect(lines).toBeGreaterThan(20);
-    expect(strokes(log.slice(0, clip))).toHaveLength(1 + lines);
+    const { borders, bands } = prepareChart(game.world);
+    expect(borders.length).toBeGreaterThan(20);
+    const first = strokes(log.slice(0, clip));
+    expect(log.slice(0, clip)).toContain("stroke()");
+    expect(first.filter((l) => /^stroke\(moveTo[^;]*;lineTo[^;]*\)$/.test(l))).toHaveLength(
+      borders.length,
+    );
+    // And every line where it gets deeper.
+    expect(bands.edges.length).toBeGreaterThan(20);
+    for (const { path } of bands.edges)
+      expect(first).toContain(`stroke(${(path as unknown as FakePath).ops.join(";")})`);
     // So they have to stop at the rim by themselves.
     const drawn = log.findIndex((l) => l.startsWith("stroke("));
     const spokes = log.slice(0, drawn).filter((l) => l.startsWith("lineTo("));

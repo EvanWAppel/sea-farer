@@ -1,8 +1,11 @@
+import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../content/depth-art";
+import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
-import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
+import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
 import { VIEW } from "../content/view";
+import { depthAt, draftOf, reachedFrom } from "../sim/depths";
 import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
@@ -13,6 +16,7 @@ import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
 import { coastRadius, type Island, islandById, type World } from "../sim/world";
+import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
@@ -33,20 +37,7 @@ import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
 import { drawSitePictures } from "./illustrations";
-import {
-  FOAM,
-  forShow,
-  GLOW,
-  INK,
-  lettering,
-  look,
-  NIGHT,
-  PAPER,
-  RED,
-  SEA,
-  SERIF,
-  SPACE,
-} from "./ink";
+import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
@@ -84,6 +75,8 @@ interface BorderArt {
 export interface ChartArt {
   world: World;
   borders: BorderArt[];
+  /** Where it is how deep. */
+  bands: Bands;
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
   regions: Vec[][];
   islands: IslandArt[];
@@ -158,6 +151,7 @@ export function prepareChart(world: World): ChartArt {
   return {
     world,
     borders: lines,
+    bands: bandsOf(world),
     regions: cells.map(cutToDisc),
     islands,
     steady: new Steady(),
@@ -200,9 +194,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ours,
     ...realms.regions.map((by) => by.join("+")),
   ].join();
-  art.sea.draw(ctx, key, camera, dpr, (to, cam) => {
+  const whole = camera.zoom < NAMES_ZOOM;
+  const hull = hullOf(game, whole);
+  const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
+  art.sea.draw(ctx, [key, hull.name, ...reach].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
-    drawWater(to, art, cam, inside(cam), game, () =>
+    drawWater(to, art, cam, inside(cam), game, hull, () =>
       drawRealm(to, art.regions, ours, realms.regions, px),
     );
   });
@@ -245,7 +242,6 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawRim(ctx, scene, show, px);
   drawReach(ctx, scene, px);
   useScreen();
-  const whole = camera.zoom < NAMES_ZOOM;
   drawSites(ctx, scene, time, whole ? nameBoxes(ctx, art.world.regions, camera, game.region) : []);
   useWorld();
   drawBoats(ctx, scene.boats, game, camera);
@@ -284,6 +280,13 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   return off;
 }
 
+/** What the sea is to the ship: on the whole chart, how far it can get as well. */
+function hullOf({ world, ship }: Game, whole: boolean): Hull {
+  const draft = draftOf(ship);
+  const reached = whole ? reachedFrom(world, ship, draft) : null;
+  return { draft, name: HULLS[ship.kind].name, reached };
+}
+
 /** The water, and everything on it that never moves. */
 function drawWater(
   ctx: CanvasRenderingContext2D,
@@ -291,25 +294,24 @@ function drawWater(
   camera: Camera,
   near: IslandArt[],
   game: Game,
+  hull: Hull,
   realm: () => void,
 ): void {
   const px = 1 / camera.zoom;
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, DISC.radius, 0, TAU);
-  ctx.fillStyle = seaColour(ctx);
-  ctx.fill();
+  drawBands(ctx, art.bands, camera, hull);
   // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
   drawGrid(ctx, px);
   realm();
   drawBorders(ctx, art, camera, px);
+  drawEdges(ctx, art.bands, camera, hull);
   if (showsRim(camera)) {
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
   }
   drawDepths(ctx, near, px);
-  drawSoundings(ctx, { camera, game }, px);
+  drawSoundings(ctx, { camera, game }, art.bands, px);
   ctx.restore();
 }
 
@@ -326,12 +328,6 @@ function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera, off: Vec): voi
   }
   ctx.translate(off.x, off.y);
   ctx.globalAlpha = 1;
-}
-
-function seaColour(ctx: CanvasRenderingContext2D): CanvasGradient {
-  const sea = ctx.createRadialGradient(0, 0, 0, 0, 0, DISC.radius);
-  for (const [at, colour] of SEA) sea.addColorStop(at, colour);
-  return sea;
 }
 
 function drawGrid(ctx: CanvasRenderingContext2D, px: number): void {
@@ -569,10 +565,18 @@ function drawRim(
   ctx.globalAlpha = 1;
 }
 
+/** What is written for a depth: a number that goes with it, or that the line ran out. `luck` is from 0 to 1. */
+export function soundingAt(depth: Depth, luck: number): string {
+  if (depth === "ocean" && luck > 1 - NO_BOTTOM.share) return NO_BOTTOM.text;
+  const { from, to } = SOUNDINGS[depth];
+  return String(Math.round(from + (to - from) * luck ** 2));
+}
+
 /** Depths in fathoms scattered over the sea, as on any chart, and what the surveyors made of it. */
 function drawSoundings(
   ctx: CanvasRenderingContext2D,
   { camera, game }: Pick<Scene, "camera" | "game">,
+  bands: Bands,
   px: number,
 ): void {
   if (camera.zoom < 0.34) return;
@@ -594,13 +598,14 @@ function drawSoundings(
       // Not on land. An island nobody has seen yet mustn't show up as a gap in the numbers either.
       const land = (o: Island) => o.seen && dist(o, at) < o.reach + 60;
       if (islands.some(land)) continue;
+      if (isByEdge(bands, at, EDGE_ART.clear * px)) continue;
       const noted = scatter(i, j, 14) < 0.09;
       const notes = SURVEY[out < 0.4 ? "inner" : out < 0.65 ? "middle" : "rim"];
-      const depth = Math.round(6 + scatter(i, j, 15) ** 2 * 60 + out * 40);
+      const depth = depthAt(game.world, at);
       const text = noted
         ? (notes[Math.floor(scatter(i, j, 16) * notes.length)] as string)
-        : String(depth);
-      ctx.globalAlpha = noted ? 0.62 : 0.4;
+        : soundingAt(depth, scatter(i, j, 15));
+      ctx.globalAlpha = noted ? 0.62 : SOUNDINGS[depth].ink;
       ctx.font = lettering((noted ? 14 : 12) * px);
       ctx.fillText(text, at.x, at.y);
     }

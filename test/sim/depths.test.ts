@@ -9,6 +9,7 @@ import {
   isStraight,
   type Outline,
   passageTo,
+  reachedFrom,
   sailableAhead,
   sameWaters,
   watersOf,
@@ -194,5 +195,41 @@ describe("a course", () => {
     expect(depthAt(world, back)).toBe("shallow");
     expect(dist(lost, back)).toBeLessThan(700);
     expect(canReach(world, HUB, HUB, "shallow")).toBe(true);
+  });
+});
+
+describe("the water a hull can get to", () => {
+  const world = generateWorld("reach");
+  const home = homeOf(world);
+  const { shelves, ocean } = watersOf(world);
+  const ringOf = (region: number) => world.regions[region]?.ring;
+  const regions = (from: Vec, draft: "shallow" | "deep" | "ocean") => {
+    const reached = reachedFrom(world, from, draft);
+    return shelves.filter((s) => reached.has(s)).map((s) => s.region);
+  };
+
+  it("is home's cluster for a skiff, all but the rim's for a sloop, and all of it for a frigate", () => {
+    expect(regions(home, "shallow")).toEqual([home.region]);
+    expect(reachedFrom(world, home, "shallow").has(ocean)).toBe(false);
+    const inside = shelves.map((s) => s.region).filter((r) => ringOf(r) !== "rim");
+    expect(regions(home, "deep")).toEqual(inside);
+    expect(reachedFrom(world, home, "deep").has(ocean)).toBe(true);
+    expect(regions(home, "ocean")).toHaveLength(shelves.length);
+  });
+
+  it("is that of the nearest it can sail for one that is out of its depth", () => {
+    const shelf = shelves[home.region] as Outline;
+    const out = polar(0, (shelf.coast[0] as number) + 300);
+    const lost = { x: shelf.x + out.x, y: shelf.y + out.y };
+    expect(depthAt(world, lost)).toBe("deep");
+    expect(regions(lost, "shallow")).toEqual([home.region]);
+  });
+
+  it("agrees with where there is a way to, wherever the ship is", () => {
+    for (const draft of ["shallow", "deep"] as const)
+      for (const from of shelves)
+        expect(regions(from, draft)).toEqual(
+          shelves.filter((s) => canReach(world, from, s, draft)).map((s) => s.region),
+        );
   });
 });
