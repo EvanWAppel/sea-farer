@@ -14,10 +14,11 @@ export const TEST_WORDS = {
   mark: "Test game",
   /** The title page, where the dev server or `?test` on the address offers them. */
   title: "Test games",
-  about:
+  /** With every place taken the page has nowhere to name a planet, and one is picked instead. */
+  about: (named: boolean) =>
     "For trying things out. Coin and home's stores never run short, nothing costs goods and the " +
     "crew doesn't eat. Everything else goes by the rules. There is one test game, kept apart " +
-    "from your games, on the planet named above.",
+    `from your games, ${named ? "on the planet named above" : "on a planet picked for you"}.`,
   begin: "Begin a test game",
   resume: "Carry on the test game",
   /** Asked before a new one takes the place of the one there is. Given that one, as a place has it. */
@@ -26,7 +27,13 @@ export const TEST_WORDS = {
   replaceYes: "Replace it",
   /** The one there is, when it won't open. */
   whatever: "the test game that won't open",
-  bad: (why: string) => `${why} It stays here until a new test game replaces it.`,
+  bad: (why: string) => `${why} It stays here until it is deleted, or a new test game replaces it.`,
+  /** Asked twice. A file saved from one opens nowhere, so there is no getting it back at all. */
+  delete: "Delete the test game",
+  deleteAsk: (what: string) => `Delete ${what}? There is no getting it back.`,
+  deleted: "The test game is deleted.",
+  /** Another tab got there first. */
+  changed: "The test game has changed in another tab. This is what is there now.",
   /** On the ship's card, where any other game says how long the food will last. */
   noFood: "not needed",
   /** In the menu at sea, where a game says which place it is kept in. */
@@ -36,9 +43,11 @@ export const TEST_WORDS = {
   topLevel: "That is the highest level there is.",
   /** In its place in a fight, a meeting, a tale or the machine's question: the rules refuse it. */
   levelWaits: "Going up a level waits until this is over.",
-  /** Refusals. A save says which kind it is, and opens only as that. */
+  /** In the name of a file saved from one, which says what it is before anybody opens it. */
+  fileMark: "test-",
+  /** Refusals. A save says which kind it is, and a test game's file is not opened anywhere. */
   notATest: "That is only done in a test game.",
-  isTest: "That save is a test game. It opens only where test games are offered.",
+  isTest: "That save is a test game. A test game's file is a record, and can't be opened.",
   isReal: "That save isn't a test game, and can't be played as one.",
 } as const;
 

@@ -3,7 +3,8 @@ import { HULLS } from "../src/content/hulls";
 import { LEVEL_CARD, QUEUE, QUEUE_BARS, QUEUE_WORDS } from "../src/content/levels";
 import { PLACE } from "../src/content/place-words";
 import { TEST_GAME, TEST_WORDS } from "../src/content/test-games";
-import { HUD, REFUSED, TITLE } from "../src/content/text";
+import { HUD, REFUSED, SEED_WORDS, TITLE } from "../src/content/text";
+import { PLACES } from "../src/content/tuning";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
 import { SCREENS } from "./screens";
@@ -53,6 +54,21 @@ async function keepReal(page: Page): Promise<string> {
   return real;
 }
 
+/** Every place taken by a real game, so that the title page has nowhere to name a new planet. */
+async function fillPlaces(page: Page): Promise<void> {
+  const game = newGame("Brim Major");
+  const saves = Array.from({ length: PLACES }, (_, i) => {
+    const key = i === 0 ? REAL : `${REAL}:${i + 1}`;
+    return [key, writeSave(game, Date.UTC(2026, 11, 27, 17, i))] as const;
+  });
+  await page.goto("/?test");
+  await page.evaluate((all) => {
+    localStorage.clear();
+    for (const [key, text] of all) localStorage.setItem(key, text);
+  }, saves);
+  await page.reload();
+}
+
 /** Begin a test game from the title page, on a planet with this name. */
 async function begin(page: Page, planet = "Gasket Proper"): Promise<void> {
   await page.goto("/?test");
@@ -78,7 +94,7 @@ test("the title offers test games with ?test on the address, and not without", a
   }
   await page.goto("/?test");
   await expect(tests(page)).toBeVisible();
-  await expect(tests(page)).toContainText(TEST_WORDS.about);
+  await expect(tests(page)).toContainText(TEST_WORDS.about(true));
   await expect(button(page, TEST_WORDS.begin)).toBeVisible();
   // There is none to carry on with yet.
   await expect(button(page, new RegExp(`^${TEST_WORDS.resume}`))).toHaveCount(0);
@@ -234,15 +250,104 @@ test("a new test game takes the old one's place once that is asked twice, and no
   expect(await kept(page, `${REAL}:2`)).toBeNull();
 });
 
-test("a save file opens only as what it is", async ({ page }) => {
+test("the panel says whose planet it will be: the one named above, or one picked when there is nowhere to name it", async ({
+  page,
+}) => {
   await choose(page);
   await page.goto("/?test");
   await page.evaluate(() => localStorage.clear());
-  // A test game's file is no real game, wherever a real one is asked for.
+  await page.reload();
+  await expect(page.getByLabel(TITLE.seed)).toBeVisible();
+  await expect(tests(page)).toContainText("on the planet named above");
+
+  // With every place taken there is no name to give, and the panel doesn't point at one.
+  await fillPlaces(page);
+  await expect(page.getByText(PLACE.full(PLACES))).toBeVisible();
+  await expect(page.getByLabel(TITLE.seed)).toHaveCount(0);
+  await expect(tests(page)).not.toContainText("named above");
+  await expect(tests(page)).toContainText("on a planet picked for you");
+  await expect(tests(page)).toContainText(TEST_WORDS.about(false));
+  expect(TEST_WORDS.about(true)).toContain("on the planet named above");
+  await page.screenshot({ path: "shots/test-games-title-full.png", animations: "disabled" });
+  // And it is picked: one of the names the page makes up.
+  await tests(page).getByRole("button", { name: TEST_WORDS.begin }).click();
+  await expect(page.getByTestId("status")).toHaveText(HUD.anchored);
+  const { seed } = JSON.parse((await kept(page, TEST)) ?? "").game;
+  const made = SEED_WORDS.first.flatMap((a) => SEED_WORDS.last.map((b) => `${a} ${b}`));
+  expect(made).toContain(seed);
+});
+
+test("the test game is deleted once that is asked twice, and no real game with it", async ({
+  page,
+}) => {
+  await choose(page);
+  const real = await keepReal(page);
+  await begin(page, "Tilt Minor");
+  await page.keyboard.press("Escape");
+  await button(page, HUD.quit).click();
+  const first = await kept(page, TEST);
+  expect(JSON.parse(first ?? "").game.seed).toBe("Tilt Minor");
+  const others = () =>
+    page.evaluate(() =>
+      Object.entries(localStorage).filter(([key]) => !key.startsWith("sea-farer:test:")),
+    );
+  const before = await others();
+
+  const remove = tests(page).getByRole("button", { name: TEST_WORDS.delete, exact: true });
+  const twice = tests(page).getByRole("region", { name: TEST_WORDS.delete });
+  await settled(page);
+  await remove.click();
+  await expect(twice).toContainText(TEST_WORDS.deleteAsk(PLACE.game("Tilt Minor", 1)));
+  await expect(twice.getByRole("button", { name: PLACE.keep })).toBeFocused();
+  await page.screenshot({ path: "shots/test-games-delete.png", animations: "disabled" });
+  // The safe answer keeps it, and the keyboard goes back to what asked.
+  await settled(page);
+  await page.keyboard.press("Enter");
+  await expect(remove).toBeFocused();
+  expect(await kept(page, TEST)).toBe(first);
+
+  await settled(page);
+  await remove.click();
+  await settled(page);
+  await twice.getByRole("button", { name: PLACE.deleteYes }).click();
+  await expect(page.getByRole("status")).toHaveText(TEST_WORDS.deleted);
+  expect(await kept(page, TEST)).toBeNull();
+  expect(await kept(page, "sea-farer:test:owner")).toBeNull();
+  // The panel has nothing to carry on with or delete, and the keyboard is on what is left.
+  await expect(button(page, new RegExp(`^${TEST_WORDS.resume}`))).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
+  await expect(tests(page).getByRole("button", { name: TEST_WORDS.begin })).toBeFocused();
+  // The second half of a double click on the answer begins nothing.
+  await tests(page).getByRole("button", { name: TEST_WORDS.begin }).click();
+  await expect(page.getByTestId("status")).toHaveCount(0);
+  expect(await kept(page, TEST)).toBeNull();
+
+  // Every real game, its claim and which was played last are as they were, to the letter.
+  expect(await others()).toEqual(before);
+  expect(await kept(page, REAL)).toBe(real);
+  expect(await kept(page, "sea-farer:last")).toBe("1");
+  await expect(button(page, new RegExp(`^${TITLE.resume}`))).toContainText("Brim Major");
+  // It stays deleted.
+  await page.reload();
+  await expect(tests(page)).toBeVisible();
+  await expect(button(page, new RegExp(`^${TEST_WORDS.resume}`))).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
+});
+
+test("a save file opens only as what it is, and a test game's file nowhere", async ({ page }) => {
+  await choose(page);
+  await page.goto("/?test");
+  await page.evaluate(() => localStorage.clear());
+  // A test game's file is no real game, wherever a real one is asked for. The refusal doesn't send
+  // anybody looking for somewhere that takes it: there is nowhere, the test panel included.
   await page.getByLabel(TITLE.open).setInputFiles(file(writeSave(newGame("Tilt Minor", true))));
   await expect(page.getByRole("alert")).toHaveText(TEST_WORDS.isTest);
+  await expect(page.getByRole("alert")).toContainText("can't be opened");
+  await expect(page.getByRole("alert")).not.toContainText("where test games are offered");
+  await expect(tests(page).locator("input")).toHaveCount(0);
   await expect(page.getByTestId("status")).toHaveCount(0);
   expect(await kept(page, REAL)).toBeNull();
+  expect(await kept(page, TEST)).toBeNull();
   // And a real game put where the test game is kept is not carried on with as one.
   await page.evaluate(([key, text]) => localStorage.setItem(key, text), [
     TEST,
@@ -251,6 +356,15 @@ test("a save file opens only as what it is", async ({ page }) => {
   await page.reload();
   await expect(tests(page)).toContainText(TEST_WORDS.bad(TEST_WORDS.isReal));
   await expect(button(page, new RegExp(`^${TEST_WORDS.resume}`))).toHaveCount(0);
+  // What won't open can be deleted like any other.
+  await tests(page).getByRole("button", { name: TEST_WORDS.delete, exact: true }).click();
+  const twice = tests(page).getByRole("region", { name: TEST_WORDS.delete });
+  await expect(twice).toContainText(TEST_WORDS.deleteAsk(TEST_WORDS.whatever));
+  await settled(page);
+  await twice.getByRole("button", { name: PLACE.deleteYes }).click();
+  await expect(page.getByRole("status")).toHaveText(TEST_WORDS.deleted);
+  expect(await kept(page, TEST)).toBeNull();
+  await expect(tests(page)).not.toContainText(TEST_WORDS.isReal);
 });
 
 for (const name of ["duel", "question"] as const)
@@ -265,10 +379,14 @@ for (const name of ["duel", "question"] as const)
     const up = menu.getByRole("button", { name: TEST_WORDS.levelWaits });
     await expect(up).toHaveAttribute("aria-disabled", "true");
     await expect(menu.getByRole("button", { name: /^Go up to level/ })).toHaveCount(0);
-    // Pressed all the same, it does nothing, and nothing is said about a refusal.
-    await up.click({ force: true });
+    // Pressed all the same, it does nothing, and nothing is said about a refusal. The menu puts
+    // the keyboard on its first button a moment after it opens, so wait for that.
+    await expect(menu.locator("[data-first]")).toBeFocused();
+    await up.focus();
     await expect(up).toBeFocused();
     await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await expect(up).toBeFocused();
     await expect(page.getByText(REFUSED.engaged)).toHaveCount(0);
     await menu.getByRole("button", { name: HUD.quit }).click();
     await expect(tests(page)).toBeVisible();

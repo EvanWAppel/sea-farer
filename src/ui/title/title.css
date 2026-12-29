@@ -158,7 +158,8 @@
 }
 
 .tests .main,
-.tests .ask {
+.tests .ask,
+.tests .twice {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -174,4 +175,10 @@
 .tests .ask legend {
   padding: 0 0 0.4rem;
   font-weight: 700;
+}
+
+.tests .twice p {
+  width: 100%;
+  font-weight: 700;
+  text-align: center;
 }

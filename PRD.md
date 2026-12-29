@@ -365,8 +365,10 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   game has one more button, which raises the player a level at a time, so the queue and recipes of
   any level are a few presses away. The test game is kept under a browser key of its own, apart from
   the five places, so it can't overwrite a real game or be overwritten by one, and a save opens
-  only as the kind of game it is. The title page offers test games when the page runs from the dev
-  server or has `?test` on its address, and shows nothing of them otherwise. While one is played, a
+  only as the kind of game it is. A file saved from a test game is a record: its name and its
+  contents say what it is, and nothing opens it. The title page offers test games when the page
+  runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
+  to begin, to carry on with, or to delete, asked twice. While one is played, a
   label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
   and the menu.
 - No accounts, server, database, tracking or API keys.

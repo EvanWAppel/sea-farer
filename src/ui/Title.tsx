@@ -19,6 +19,7 @@ import { offersTests } from "../app/testing";
 import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
+import { TEST_WORDS } from "../content/test-games";
 import { SEED_WORDS, TITLE } from "../content/text";
 import { PLACES, SEED_LENGTH } from "../content/tuning";
 import { type Game, newGame } from "../sim/game";
@@ -93,11 +94,12 @@ export function Title({ left, onPlay }: Props) {
     else if (left === TEST_PLACE) focus(".carry-on-test", ".begin-test", ".continue");
     else focus(`[data-place="${left}"] .play`, ".continue", "form input");
   }, []);
-  // The buttons of a game that was deleted have gone, once the page is drawn again.
-  const gone = useRef(false);
+  // The buttons of a game that was deleted have gone, once the page is drawn again. This is where
+  // the keyboard goes then.
+  const gone = useRef<string[] | null>(null);
   useLayoutEffect(() => {
-    if (gone.current) focus(".continue", "form input");
-    gone.current = false;
+    if (gone.current) focus(...gone.current);
+    gone.current = null;
   }, [all]);
 
   /** Show a save's own explanation; let anything unexpected surface as the bug it is. */
@@ -128,7 +130,7 @@ export function Title({ left, onPlay }: Props) {
   const settleOn = (slot: Slot, was: Found, act: () => void) => {
     if (isSame(lookAt(slot), was)) return act();
     look();
-    setProblem(PLACE.changed);
+    setProblem(slot === TEST_PLACE ? TEST_WORDS.changed : PLACE.changed);
   };
 
   const copy = (from: Place, to: Place) =>
@@ -152,21 +154,39 @@ export function Title({ left, onPlay }: Props) {
         emptyPlace(place);
         look();
         setDone(PLACE.deleted(place));
-        gone.current = true;
+        gone.current = [".continue", "form input"];
       }),
     );
-
-  /** A test game is kept where the test game is, in place of the one that was there, and nowhere else. */
-  const beginTest = (was: Found | null) =>
-    attempt(() => {
-      const game = newGame(seed.trim() || anySeed(), true);
-      if (was === null) return onPlay(game, null);
-      settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
-    });
 
   const last = all?.found.find(({ place }) => place === all.last);
   const isAnyKept = all?.found.some(({ found }) => found.is !== "empty");
   const spare = all?.spare ?? null;
+  /** Whether there is somewhere to name a planet. With every place taken there isn't. */
+  const named = blocked || spare !== null;
+
+  /**
+   * A test game is kept where the test game is, in place of the one that was there, and nowhere
+   * else. Its planet is the one named on the page, or with nowhere to name one, any.
+   */
+  const beginTest = (was: Found | null) =>
+    attempt(() => {
+      const game = newGame((named && seed.trim()) || anySeed(), true);
+      if (was === null) return onPlay(game, null);
+      settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
+    });
+
+  /** The test game goes, if it is still the one that was asked about. No place is touched. */
+  const removeTest = (was: Found) =>
+    attempt(() => {
+      // The second half of a double click would begin another.
+      settling.settle();
+      settleOn(TEST_PLACE, was, () => {
+        emptyPlace(TEST_PLACE);
+        look();
+        setDone(TEST_WORDS.deleted);
+        gone.current = [".begin-test"];
+      });
+    });
 
   return (
     <main
@@ -221,7 +241,7 @@ export function Title({ left, onPlay }: Props) {
           </section>
         )}
         <div class="begin">
-          {blocked || spare !== null ? (
+          {named ? (
             <>
               <form
                 onSubmit={(e) => {
@@ -269,9 +289,11 @@ export function Title({ left, onPlay }: Props) {
       {tests && (
         <Tests
           found={all?.test ?? null}
+          named={named}
           settle={settling.settle}
           onBegin={beginTest}
           onResume={() => play(TEST_PLACE)}
+          onDelete={removeTest}
         />
       )}
       {helping && <Help taught={null} onClose={() => help(false)} />}

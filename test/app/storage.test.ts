@@ -12,6 +12,7 @@ import {
   openPlace,
   TEST_PLACE,
 } from "../../src/app/storage";
+import { TEST_WORDS } from "../../src/content/test-games";
 import { type Game, newGame } from "../../src/sim/game";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
@@ -356,6 +357,30 @@ describe("the test game", () => {
     // Neither is the game to go on with, and both stay as they are.
     expect(lastPlayed()).toBeNull();
     expect([storage.getItem("sea-farer:save:2"), storage.getItem(TEST)]).toEqual([trial, real]);
+  });
+
+  it("is deleted from where it is kept and nowhere else, and isn't put back by a tab playing it", () => {
+    for (const place of ALL_PLACES) playIn(place, game(`real ${place}`, place));
+    storage.setItem("sea-farer:settings", "{}");
+    const playing = new Keeper(TEST_PLACE);
+    playing.keep(testGame("trial", 2));
+    const before = [...storage.kept].filter(([key]) => !key.startsWith("sea-farer:test:"));
+    expect(before).toHaveLength(ALL_PLACES.length * 2 + 2);
+    emptyPlace(TEST_PLACE);
+    // Everything else is there to the letter: five games, their claims, the last played, the settings.
+    expect([...storage.kept]).toEqual(before);
+    expect(lookAt(TEST_PLACE)).toEqual({ is: "empty" });
+    expect(lastPlayed()).toBe(ALL_PLACES.at(-1));
+    expect(playing.keep(testGame("trial", 3))).toBe("deleted");
+    expect(lookAt(TEST_PLACE)).toEqual({ is: "empty" });
+  });
+
+  it("can't be opened from a file anywhere, and the refusal says that and no more", () => {
+    const file = writeSave(testGame("trial"));
+    expect(() => parseSave(file)).toThrow(TEST_WORDS.isTest);
+    expect(TEST_WORDS.isTest).toMatch(/can't be opened/);
+    // There is nowhere that opens one, so the words don't send anybody looking.
+    expect(TEST_WORDS.isTest).not.toMatch(/opens only|offered|where/i);
   });
 
   it("is played in one tab at a time, like any other", () => {

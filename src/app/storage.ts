@@ -1,3 +1,4 @@
+import { TEST_WORDS } from "../content/test-games";
 import { PLACES } from "../content/tuning";
 import { dayOf, type Game } from "../sim/game";
 import { regionsHeld } from "../sim/hub";
@@ -222,7 +223,7 @@ export function downloadPlace(place: Place): void {
 
 /** A test game's file says that it is one, as the game itself does. */
 const fileName = (seed: string, day: number, testing = false) =>
-  `sea-farer-${testing ? "test-" : ""}${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
+  `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
 
 function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
