@@ -352,7 +352,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
 - **Versions** follow semver, from 2026-12-28 (D-077). Each milestone is a minor version: M1 to M9 were
-  0.1.0 to 0.9.0 and Home Waters is 0.10.0. A fix between milestones is a patch (0.10.1), and 1.0.0 is
+  0.1.0 to 0.9.0 and Home Waters is 0.10.0. The workshop is 0.11.0. The one planet, weather and engines, experience and
+  the look (M10 to M12 and L) came together, as 0.12.0. A fix between milestones is a patch (0.10.1), and 1.0.0 is
   the launch. The number is in `package.json`, on the title screen and in the menu, and each save
   records the version that wrote it. This is not the save version, which counts changes to a save's
   shape.
