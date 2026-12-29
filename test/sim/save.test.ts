@@ -508,6 +508,8 @@ describe("saves from older versions", () => {
       [(g) => Object.assign(g.world.sites[3], { x: "east", island: {} }), /damaged \(sites\)/],
       [(g) => Object.assign(g.world.sites[3], { kind: 9, home: true }), /damaged \(sites\)/],
       [(g) => Object.assign(g, { seed: null }), /damaged \(header\)/],
+      [(g) => Object.assign(g, { seed: "planet#2:xyz" }), /damaged \(a planet there isn't\)/],
+      [(g) => Object.assign(g, { seed: "planet#1" }), /damaged \(a planet there isn't\)/],
       [(g) => Object.assign(g.world, { regions: [] }), /damaged \(world size\)/],
     ];
     for (const [change, why] of cases) {

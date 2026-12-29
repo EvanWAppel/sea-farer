@@ -31,6 +31,7 @@ import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
 import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
+import { isLost } from "../content/planet";
 import {
   ERRANDS,
   NEWS,
@@ -139,6 +140,7 @@ const mostAboard = (kind: HullId) => mostRoom(kind) * PACKED + ODD_ROOM;
 export function findFault(game: unknown): Fault {
   if (!isRecord(game)) return "no game";
   if (!text(game.seed) || !count(game.tick, AGES) || !count(game.losses)) return "header";
+  if (isLost(game.seed)) return "a planet there isn't";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
