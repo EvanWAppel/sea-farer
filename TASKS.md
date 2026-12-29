@@ -374,9 +374,10 @@ Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 *Done when* an island looks like land, a boat looks like its kind, and a menu looks like it has been
 to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L01 to T-L03.
 
-- [ ] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
+- [x] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
   planet; lines closer where it is steep; every fifth line heavier; a spot height; hachures on the
   steep side; a hand-drawn wobble. Site and theme drawings sit on the ground they are given
+  Built 2026-12-28 (D-090). Contours run under a theme's trees; the frame time waits for T-L04
 - [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
   guns shown; funnel and smoke, panels and a reactor when M11 brings them
 - [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;

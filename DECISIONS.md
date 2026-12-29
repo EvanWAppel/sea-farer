@@ -387,3 +387,8 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** a mark on the game itself. Coin and the stores at home are topped up after every order, nothing takes goods, and the crew doesn't eat. Everything else goes by the rules. They have their own save. The dev server offers them, and so does any copy of the game with `?test` on its address.
 **Rejected:** a switch for the real game, which one slip would spoil; filling every island's stores, after which nothing could go wrong there to be tested; a separate build.
 **Why:** Evan asked for a quick way to try things. This is the text drafted with the earlier queue work, which never reached `main`.
+
+## D-090 · 2026-12-28 · Hills are worked out, not saved *(drafted, awaiting Evan's confirmation)*
+**Chose:** each island's height comes from its number, its coast and its region's theme, by the same sum every time, in feet, with 20 to a contour. It is worked out the first time an island is near enough to show. The whole disc draws no contours. Hachures and the summit's number give way to known sites and settlements; contours give way only to sites. Small landmark islands and the named continents get no number.
+**Rejected:** saving a height map with the planet, which would grow every save and need a new version for a drawing; working out every island as the game opens, which took a third of a second or more.
+**Why:** nothing in the rules asks how high a hill is, so it can be a drawing. If something ever does, the same function answers. Cost: the first sight of a continent draws one slow frame.
