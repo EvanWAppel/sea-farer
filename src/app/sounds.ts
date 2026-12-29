@@ -59,6 +59,8 @@ const EVENTS: { [T in Type]: Says<T> } = {
   sunk: "sinking",
   holed: null,
   hungry: null,
+  supply: null,
+  burning: null,
   refused: "refused",
   "hold-full": null,
   "site-empty": null,

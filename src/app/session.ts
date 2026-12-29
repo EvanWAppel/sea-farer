@@ -12,6 +12,7 @@ import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
+import { burnsFuel } from "../sim/drives";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
@@ -403,6 +404,12 @@ export class Session {
         break;
       case "hungry":
         this.#alert(NOTICE.hungry);
+        break;
+      case "supply":
+        this.#alert(NOTICE.supply[event.left][burnsFuel(this.game.ship) ? "fuel" : "charge"]);
+        break;
+      case "burning":
+        this.notify(NOTICE.burning(GOODS[event.good].name));
         break;
       case "refused":
         this.reply(why ?? REFUSED[event.why]);

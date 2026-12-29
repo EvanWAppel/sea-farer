@@ -255,6 +255,20 @@ export const NOTICE = {
   sunk: (place: string) =>
     "The ship goes down, the crew singing Home Is a Hole in the Water, badly. You wash up at " +
     `${place}, in a different boat. The stores at home are as you left them.`,
+  /** What drives the ship is running out, by what that is. */
+  supply: {
+    low: {
+      fuel: "Low on fuel: about a minute of it left at full ahead. Get more, or get somewhere.",
+      charge: "The battery is low. The boat will slow down until there is more light.",
+    },
+    out: {
+      fuel: "Out of fuel. The crew is rowing, and taking it personally.",
+      charge:
+        "The battery is flat. The crew is rowing until the sun comes back, and has some shit to say to it.",
+    },
+  },
+  burning: (good: string) =>
+    `The last of the good fuel is on the fire. Next is the ${good.toLowerCase()}, which goes half as far, whatever the hell you were saving it for.`,
   hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
   /** By how bad it is. */
   rim: {

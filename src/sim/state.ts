@@ -652,6 +652,10 @@ export type GameEvent =
   | { type: "sunk" }
   | { type: "holed" }
   | { type: "hungry" }
+  /** The fuel aboard has come to a warning, or the battery: there is little left, or none. */
+  | { type: "supply"; left: "low" | "out" }
+  /** What it burns best has run out, and it will burn this instead. */
+  | { type: "burning"; good: Good }
   | { type: "refused"; why: Refusal }
   | { type: "hold-full" }
   | { type: "site-empty"; site: number }

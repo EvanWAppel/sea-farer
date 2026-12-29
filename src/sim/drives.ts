@@ -1,0 +1,86 @@
+import { DRIVES, DRIVING, type Drive, type DriveId, type Fuel } from "../content/drives";
+import { HULLS } from "../content/hulls";
+import { HELM, TICKS_PER_SECOND } from "../content/tuning";
+import type { Ship } from "./sailing";
+import type { Game, GameEvent } from "./state";
+
+/**
+ * What drives a ship when it isn't the wind (T-1101, D-072, D-073): the fuel it burns, and what
+ * that comes to in speed.
+ */
+
+type Driven = Pick<Ship, "drive" | "kind" | "fire" | "charge" | "hold">;
+
+const driveOf = ({ drive }: { drive: DriveId }): Drive => DRIVES[drive];
+
+/** Whether it goes through anything out of the hold. */
+export const burnsFuel = (ship: { drive: DriveId }): boolean => driveOf(ship).burns !== null;
+
+export const isSailing = ({ drive }: { drive: DriveId }): boolean => drive === "sail";
+
+/** How much faster than a skiff a hull gets through what drives it. It goes by its size in the water. */
+const thirst = ({ kind }: Pick<Ship, "kind">): number => HULLS[kind].radius / HULLS.skiff.radius;
+
+/** How many units of its best fuel a ship has left, with what is in the fire. */
+const unitsLeft = ({ drive, fire, hold }: Driven): number =>
+  (driveOf({ drive }).burns?.fuels ?? []).reduce(
+    (sum, { good, worth }) => sum + hold[good] * worth,
+    fire,
+  );
+
+/** Seconds a ship can keep full ahead up for. Null if that isn't up to any fuel. */
+export function secondsLeft(ship: Driven): number | null {
+  const { burns } = driveOf(ship);
+  return burns && (unitsLeft(ship) * burns.lasts) / thirst(ship);
+}
+
+/** How a ship is off for whatever it goes by. */
+export type Supply = "plenty" | "low" | "out";
+
+export function supplyOf(ship: Driven): Supply {
+  const left = secondsLeft(ship);
+  if (left === null) return "plenty";
+  if (left <= 0) return "out";
+  return left < DRIVING.low ? "low" : "plenty";
+}
+
+/** Share of top speed an engine gives with all it needs. A ship under sail has none. */
+export const paceOf = (ship: { drive: DriveId }): number => driveOf(ship).pace ?? 0;
+
+/** The same with what the ship really has: none at all once it is out. */
+export const paceNow = (ship: Driven): number => (supplyOf(ship) === "out" ? 0 : paceOf(ship));
+
+const WORSE: readonly Supply[] = ["plenty", "low", "out"];
+
+/** One tick of the player's fire burning down. Says so when it has come to a warning. */
+export function passDrive(game: Game): GameEvent[] {
+  const { ship } = game;
+  const { burns } = driveOf(ship);
+  if (!burns) return [];
+  const was = supplyOf(ship);
+  // The helm says how hard it works. At anchor, not at all.
+  const seconds = (HELM.sails[ship.sail] as number) / TICKS_PER_SECOND;
+  const events = burn(ship, (seconds * thirst(ship)) / burns.lasts, burns.fuels);
+  const left = supplyOf(ship);
+  if (left !== "plenty" && WORSE.indexOf(left) > WORSE.indexOf(was))
+    events.push({ type: "supply", left });
+  return events;
+}
+
+/** Burn this much of a unit. What burns out is made up from the hold the next time any is wanted. */
+function burn(ship: Ship, amount: number, fuels: readonly Fuel[]): GameEvent[] {
+  if (amount === 0) return [];
+  const events: GameEvent[] = [];
+  if (ship.fire <= 0) {
+    const at = fuels.findIndex(({ good }) => ship.hold[good] > 0);
+    const next = fuels[at];
+    if (!next) return [];
+    ship.hold[next.good] -= 1;
+    ship.fire = next.worth;
+    // Whatever is used once this has gone may have been meant for something else.
+    const instead = fuels.slice(at + 1).find(({ good }) => ship.hold[good] > 0);
+    if (ship.hold[next.good] === 0 && instead) events.push({ type: "burning", good: instead.good });
+  }
+  ship.fire = Math.max(0, ship.fire - amount);
+  return events;
+}

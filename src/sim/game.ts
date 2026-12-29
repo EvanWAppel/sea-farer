@@ -10,6 +10,7 @@ import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
+import { passDrive } from "./drives";
 import { heed, passEvents, rest } from "./events";
 import { gain } from "./experience";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
@@ -300,6 +301,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   game.tick++;
   events.push(...gain(game, (dist(from, ship) / 1000) * LEVELS.earns.sailed));
 
+  events.push(...passDrive(game));
   if (hit) events.push(...collide(game, hit));
   events.push(...weather(game));
   if (ship.hull < HULL.holed && !inPort(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;

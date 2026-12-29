@@ -101,7 +101,8 @@ export const boatOfCaptain = (game: Game, { id }: Captain): Boat | null =>
 export function sailDays(game: Game, captain: Captain, to: number, from = captain.island): number {
   const { ship, habit } = captain;
   const { pace = 1 }: Habit = HABITS[habit];
-  const speed = HULLS[ship.kind].speed * handlingFor(ship, false).speed * CAPTAINS.pace * pace;
+  const how = handlingFor(ship, false);
+  const speed = HULLS[ship.kind].speed * Math.max(how.speed, how.thrust) * CAPTAINS.pace * pace;
   return Math.min(REALM.voyage, wayTo(game, from, to) / (speed * DAY_SECONDS));
 }
 

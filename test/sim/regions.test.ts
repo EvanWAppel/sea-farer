@@ -143,6 +143,13 @@ describe("what a region gives", () => {
     expect(speed(after)).toBeCloseTo(plain * BONUSES.pilots.speed, 9);
     after.game.region = after.region + 1;
     expect(handlingOf(after.game).speed).toBeCloseTo(plain, 9);
+    // An engine has pilots to thank as well, and has no speed from the wind for them to add to.
+    for (const { game } of [before, after]) game.ship.drive = "nuclear";
+    const push = ({ game, region }: typeof before) => {
+      game.region = region;
+      return handlingOf(game).thrust;
+    };
+    expect(push(after) / push(before)).toBeCloseTo(BONUSES.pilots.speed, 9);
   });
 
   it("can be sites that recover faster", () => {
