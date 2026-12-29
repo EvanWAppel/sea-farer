@@ -52,7 +52,7 @@ export const PLACE = {
     "There is no room left in this browser for another copy. Deleting a game makes room. Save it to a file first if you might want it.",
 
   /** Where a new one goes. */
-  goesIn: (place: number) => `It goes in place ${place}.`,
+  goesIn: (place: number) => `A new game goes in place ${place}.`,
   full: (all: number) =>
     `All ${all} places are taken. To begin another game, delete one of these first, under “More”. Save it to a file if you might want it again.`,
   fullOpen: "To open a save file, choose a game for it to replace, under “More”.",

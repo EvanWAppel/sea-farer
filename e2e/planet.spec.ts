@@ -54,7 +54,7 @@ function offBench(anchored: boolean): Game {
   anchorBy(game, island);
   mark.told = false;
   if (!anchored) {
-    const off = polar(0.6, island.reach + 170);
+    const off = polar(-1.2, island.reach + 170);
     Object.assign(game.ship, { x: island.x + off.x, y: island.y + off.y, anchored });
   }
   return game;
