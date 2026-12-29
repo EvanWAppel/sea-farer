@@ -289,6 +289,8 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   offered by the dev server and by `?test`. Its own PR
 - [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
   with rules broken on purpose, rules and page; fixes
+- [ ] T-W11 Experience from selling can be bought: sell and buy back at a market, level 1 to 7 for
+  2,600 coin in no time (review of the rules, medium). Waits for Evan's answer in `BLOCKED.md`
 - [ ] T-W10 Evan's playtest
 
 ## M10 · One Planet
