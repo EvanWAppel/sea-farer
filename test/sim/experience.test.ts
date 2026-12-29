@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EVENT_IDS, EVENTS, type EventId } from "../../src/content/events";
 import { LEVELS } from "../../src/content/levels";
 import { LANDMARK_IDS, type LandmarkId } from "../../src/content/tales";
 import { gain, levelAt, levelOf, progressOf, TOP_LEVEL, xpFor } from "../../src/sim/experience";
@@ -8,7 +9,9 @@ import { dist } from "../../src/sim/geometry";
 import { takeIsland } from "../../src/sim/holdings";
 import { controlled } from "../../src/sim/regions";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { wayOut } from "../../src/sim/tales";
 import { islandById } from "../../src/sim/world";
+import { bringAbout } from "../helpers/events";
 import {
   anchorAt,
   anchorBy,
@@ -97,7 +100,8 @@ describe("experience is earned by", () => {
     const sailed = dist(begun, game.ship);
     expect(sailed).toBeGreaterThan(500);
     // It held its course, so the way it went is as far as it got.
-    expect(game.xp).toBeCloseTo((sailed / 1000) * earns.sailed, 3);
+    expect(LEVELS.mile).toBe(1000);
+    expect(game.xp).toBeCloseTo((sailed / LEVELS.mile) * earns.sailed, 3);
     const had = game.xp;
     run(game, 1, [{ type: "anchor", down: true }]);
     run(game, 300);
@@ -136,6 +140,28 @@ describe("experience is earned by", () => {
     const events = obey(game, { type: "choose", choice: 0 });
     expect(ofType(events, "told")).toHaveLength(1);
     expect(game.xp).toBe(earns.found);
+  });
+
+  it("no card but a landmark's: what only happens is found by nobody", () => {
+    const tried: EventId[] = [];
+    for (const id of EVENT_IDS) {
+      const choice = wayOut(EVENTS[id]);
+      if (choice === null) continue;
+      const game = bringAbout(id);
+      game.xp = 0;
+      game.tale = { id };
+      const events = obey(game, { type: "choose", choice });
+      expect(ofType(events, "told"), id).toHaveLength(1);
+      expect(game.xp, id).toBe(0);
+      tried.push(id);
+    }
+    expect(tried.length).toBeGreaterThan(10);
+    // Whatever a card gives, it isn't experience.
+    const bottle = bringAbout("bottle");
+    bottle.xp = 0;
+    bottle.tale = { id: "bottle" };
+    expect(ofType(obey(bottle, { type: "choose", choice: 0 }), "told")).toHaveLength(1);
+    expect(bottle.xp).toBe(0);
   });
 
   it("goods gathered, by the load", () => {

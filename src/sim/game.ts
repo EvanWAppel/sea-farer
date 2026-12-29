@@ -295,7 +295,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   const from = { x: ship.x, y: ship.y };
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
-  events.push(...gain(game, (dist(from, ship) / 1000) * LEVELS.earns.sailed));
+  events.push(...gain(game, (dist(from, ship) / LEVELS.mile) * LEVELS.earns.sailed));
 
   if (hit) events.push(...collide(game, hit));
   events.push(...weather(game));

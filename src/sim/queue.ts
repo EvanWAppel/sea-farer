@@ -139,7 +139,9 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   if (!waitingOn(depot).includes(job)) return refuse("started");
   const back = Object.entries(specOf(job).needs) as [Good, number][];
   const { stores, room } = depot;
-  const aboard = back.map(([good, n]) => [good, Math.max(0, n - (room - stores[good]))] as const);
+  // Stores can hold more than their room already, and then they take none of it.
+  const fits = (good: Good) => Math.max(0, room - stores[good]);
+  const aboard = back.map(([good, n]) => [good, Math.max(0, n - fits(good))] as const);
   const { hold } = game.ship;
   const more = weightOf(noGoods(Object.fromEntries(aboard)));
   if (more > 0 && weightOf(hold) + more > capacity(game)) return refuse("no-room");

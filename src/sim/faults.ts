@@ -566,18 +566,34 @@ function faultInWind(wind: unknown): Fault {
   return wind.phases.length === 4 && wind.phases.every((p) => num(p)) ? null : "wind";
 }
 
+/** What says which kind of thing an item on a queue is, and what else only that kind has. */
+const JOB_KEYS = { recipe: ["left"], hull: ["called"], level: [] } as const;
+const JOB_KINDS = Object.keys(JOB_KEYS) as (keyof typeof JOB_KEYS)[];
+
 /**
- * Something on a queue: to be made, or made and not put down yet. None has more work left in it
- * than it takes in all. Only what a recipe made can be waiting for room, and only once it is made.
+ * Something on a queue: to be made, or made and not put down yet. It is one kind of thing, a
+ * recipe, a hull or a level of home's, with nothing of another kind's: the queue goes by whichever
+ * it finds first. None has more work left in it than it takes in all. A hull or a level has some
+ * left, because finishing the work is what launches the one and reaches the other. Only what a
+ * recipe made can rest on a queue, and be waiting for room.
  */
 function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!isRecord(job)) return false;
+  const [kind, ...more] = JOB_KINDS.filter((k) => k in job);
+  if (!kind || more.length > 0) return false;
+  const others = JOB_KINDS.filter((k) => k !== kind).flatMap((k) => JOB_KEYS[k]);
+  if (others.some((key) => key in job)) return false;
   const within = (days: number) => count(job.ticks, ticksIn(days));
-  if ("hull" in job)
-    return oneOf(job.hull, HULL_IDS) && text(job.called) && within(HULLS[job.hull].days);
-  if ("level" in job) {
+  if (kind === "hull")
+    return (
+      oneOf(job.hull, HULL_IDS) &&
+      text(job.called) &&
+      within(HULLS[job.hull].days) &&
+      job.ticks !== 0
+    );
+  if (kind === "level") {
     const level = HARBOUR_LEVELS[(job.level as number) - 1];
-    return job.level === step && level !== undefined && within(level.days);
+    return job.level === step && level !== undefined && within(level.days) && job.ticks !== 0;
   }
   if (!hasWorkshop || !oneOf(job.recipe, RECIPE_IDS)) return false;
   const { days, makes }: Recipe = RECIPES[job.recipe as RecipeId];

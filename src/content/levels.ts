@@ -10,9 +10,11 @@ export const LEVELS = {
    * about half as much again as the one before.
    */
   from: [0, 60, 150, 290, 500, 810, 1280, 1980, 3030, 4600, 6950, 10500],
+  /** A mile, in units: the distance that `earns.sailed` is for. */
+  mile: 1000,
   /** What earns experience, and how much. */
   earns: {
-    /** For every thousand units sailed. A skiff with a fair wind does that in eight seconds. */
+    /** For every mile sailed. A skiff with a fair wind does that in eight seconds. */
     sailed: 1,
     /** An island seen for the first time, */
     sighted: 3,
