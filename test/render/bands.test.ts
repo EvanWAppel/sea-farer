@@ -202,6 +202,49 @@ describe("close in", () => {
     expect(lettersIn(drawn(camera, hullOf("frigate", "local")))).toBe("");
   });
 
+  it("has its words the right way up, with no strokes through them", () => {
+    const written = bands.edges.filter((e) => e.to === "deep" && e.points.length > 60).slice(0, 12);
+    let [count, upright] = [0, 0];
+    for (const edge of written) {
+      const { x, y } = edge.points[30] as Vec;
+      const camera = { x, y, zoom: 0.3, width: 1280, height: 800 };
+      const { ctx, log } = fakeCanvas();
+      // Letters here are half as wide as they are tall.
+      const wide = (EDGE_ART.words.size / camera.zoom) * 0.5;
+      const measured = new Proxy(ctx, {
+        get: (to, name) =>
+          name === "measureText" ? () => ({ width: wide }) : Reflect.get(to, name),
+      });
+      drawEdges(measured, bands, camera, hullOf("skiff", "local"));
+      const letters = log.flatMap((l, i) => {
+        if (!/^fillText\(.,0,0\)$/.test(l)) return [];
+        const [at, turn] = [log[i - 2], log[i - 1]].map((l) =>
+          l?.match(/-?[\d.]+(e-\d+)?/g)?.map(Number),
+        );
+        return [{ x: at?.[0] ?? 0, y: at?.[1] ?? 0, turn: turn?.[0] ?? 0 }];
+      });
+      upright += letters.filter(({ turn }) => Math.cos(turn) > 0).length;
+      count += letters.length;
+      const strokes = log
+        .filter((l) => /^stroke\(moveTo/.test(l))
+        .flatMap((l) => [...l.matchAll(/moveTo\((.+?),(.+?)\);lineTo\((.+?),(.+?)\)/g)])
+        .map((m) => m.slice(1).map(Number) as [number, number, number, number])
+        // The rest are grains of sand.
+        .filter(([x, y, u, v]) => x !== u || y !== v);
+      expect(strokes.length).toBeGreaterThan(20);
+      const isOn = (letter: Vec) =>
+        strokes.some(([x, y, u, v]) =>
+          [0, 0.25, 0.5, 0.75, 1].some(
+            (t) => dist(letter, { x: x + (u - x) * t, y: y + (v - y) * t }) < wide,
+          ),
+        );
+      expect(letters.filter(isOn)).toEqual([]);
+    }
+    expect(count).toBeGreaterThan(200);
+    // Up is up for each of them as a whole, and an edge can turn a long way in the length of one.
+    expect(upright / count).toBeGreaterThan(0.9);
+  });
+
   it("has strokes down the deep side of every edge, and sand on the shallow side", () => {
     const camera = at("deep", "shallow", 2);
     const log = drawn(camera, hullOf("sloop", "local"));

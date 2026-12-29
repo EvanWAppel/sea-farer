@@ -237,8 +237,10 @@ describe("drawing a boat", () => {
     }
     vi.stubGlobal("OffscreenCanvas", FakeOffscreen);
     const { ctx, log } = fakeCanvas();
+    let scale = 2;
     const canvas = new Proxy(ctx, {
-      get: (to, name) => (name === "getTransform" ? () => ({ a: 2, b: 0 }) : Reflect.get(to, name)),
+      get: (to, name) =>
+        name === "getTransform" ? () => ({ a: scale, b: 0 }) : Reflect.get(to, name),
     });
     /** Whether the hull was drawn, or a picture of it. */
     const draw = (some: Partial<Vessel> = {}) => {
@@ -256,6 +258,20 @@ describe("drawing a boat", () => {
     setLook({ palette: "clear" });
     expect(draw()).toBe(false);
     expect(made).toHaveBeenCalledTimes(2);
+    setLook(USUAL_LOOK);
+    // Honest boats are in ink, and pirates in red as the player is.
+    expect([draw(), draw({ livery: "honest" }), draw({ livery: "honest" })]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect(made).toHaveBeenCalledTimes(3);
+    // On a sharper screen the same boat is as large and has more pixels, so its picture is made again.
+    scale = 4;
+    expect([draw(), draw()]).toEqual([true, true]);
+    expect(made).toHaveBeenCalledTimes(4);
+    const [first, , , last] = made.mock.calls as [number, number][];
+    expect(last?.[0]).toBeGreaterThan(first?.[0] ?? 0);
   });
 });
 
