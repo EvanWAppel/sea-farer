@@ -4,7 +4,7 @@ import { GOOD_IDS } from "../src/content/goods";
 import { windAt } from "../src/sim/fields";
 import { type Game, newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
-import { anchorAt, anchorBy, anchorHome, siteOf } from "../test/helpers/game";
+import { anchorAt, anchorBy, anchorHome, clearTheSky, siteOf } from "../test/helpers/game";
 
 let errors: string[] = [];
 
@@ -17,7 +17,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 async function open(page: Page, game: Game) {
   await page.goto("/");
-  const buffer = Buffer.from(writeSave(game));
+  const buffer = Buffer.from(writeSave(clearTheSky(game)));
   const file = { name: "game.json", mimeType: "application/json", buffer };
   await page.getByLabel("Open a save file").setInputFiles(file);
   await expect(page.getByTestId("status")).toBeVisible();
