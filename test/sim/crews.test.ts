@@ -401,3 +401,11 @@ it("a crew keeps what it knows when something else is put in to drive the ship",
     expect(game.ship).toMatchObject({ drive, xp: 333 });
   }
 });
+
+it("a captain's boat has the battery and the fire that their ship has", () => {
+  const game = newGame("charged");
+  const captain = command(game, { drive: "solar", charge: 0.6, fire: 0.25 });
+  expect(alongside(game, captain).ship).toMatchObject({ charge: 0.6, fire: 0.25 });
+  callCaptains(game);
+  expect(captain.ship).toMatchObject({ charge: 0.6, fire: 0.25 });
+});

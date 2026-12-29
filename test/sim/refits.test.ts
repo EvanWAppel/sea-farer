@@ -13,9 +13,10 @@ import { type Command, type Game, newGame, obey } from "../../src/sim/game";
 import { loseShip } from "../../src/sim/loss";
 import { repairBill } from "../../src/sim/port";
 import { offerHere } from "../../src/sim/queue";
-import { findPart } from "../../src/sim/refits";
+import { findPart, hasPart } from "../../src/sim/refits";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Holding, Refusal } from "../../src/sim/state";
+import { command } from "../helpers/captains";
 import { addRelic, outThere } from "../helpers/edge";
 import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
 import { ofType, run } from "../helpers/game";
@@ -216,6 +217,26 @@ describe("a refit", () => {
       "drive" in item ? [item.drive] : [],
     );
     expect(drives).toEqual(DRIVE_IDS.filter((id) => id !== "sail"));
+  });
+});
+
+describe("whether there is one of a part already", () => {
+  const { part } = REFITS.nuclear;
+  const nuclear = { drive: "nuclear" } as const;
+
+  it.each<[string, (game: Game) => void]>([
+    ["in the locker", (g) => g.locker.push(part)],
+    ["in the ship", (g) => Object.assign(g.ship, nuclear)],
+    ["in a ship laid up", (g) => layUp(g, "skiff", nuclear)],
+    ["in a captain's ship", (g) => command(g, nuclear)],
+    ["on the queue", (g) => g.jobs.push({ ...nuclear, for: g.called, ticks: 5 })],
+  ])("counts one %s, and no other is found", (_, put) => {
+    const game = gameAtHome();
+    expect(hasPart(game, part)).toBe(false);
+    put(game);
+    expect(hasPart(game, part)).toBe(true);
+    const { locker } = structuredClone(game);
+    expect([findPart(game), game.locker]).toEqual([[], locker]);
   });
 });
 

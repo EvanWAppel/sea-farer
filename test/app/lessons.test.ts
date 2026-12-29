@@ -23,6 +23,7 @@ import { emptyIslands, gameAtHolding, gameByEmptyIsland, hold } from "../helpers
 import { below, hubGame } from "../helpers/hub";
 import { region } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
+import { addWeather } from "../helpers/weather";
 
 const SEA: Screen = {
   ...{ fight: false, turn: false, chart: false },
@@ -57,6 +58,8 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["engine", steaming(9), (g) => (g.ship.drive = "sail")],
   ["fuel", steaming(3), (g) => (g.ship.hold.coal = 9)],
   ["battery", solar(0.5), (g) => (g.ship.charge = 0.9)],
+  ["cloud", clouded(), (g) => (g.sky.systems = [])],
+  ["cloud", clouded(), (g) => (g.ship.drive = "steam")],
   ["chart", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -2600 })],
   ["time", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -4000 })],
   ["anchor", atSite(false), (g) => (g.ship.anchored = true)],
@@ -101,6 +104,11 @@ function steaming(coal: number): Game {
 function solar(charge: number): Game {
   const game = under();
   Object.assign(game.ship, { drive: "solar", charge });
+  return game;
+}
+function clouded(): Game {
+  const game = solar(1);
+  addWeather(game, { kind: "cloud", strength: 1 });
   return game;
 }
 function atSite(anchored: boolean): Game {
