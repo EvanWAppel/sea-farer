@@ -3,6 +3,7 @@ import { SITE_ART } from "../src/content/drawing";
 import { BUILDING_IDS, BUILDINGS } from "../src/content/holdings";
 import type { SiteKind } from "../src/content/sites";
 import { settlementSpot } from "../src/render/settlements";
+import { landOf } from "../src/render/themes";
 import { type Game, newGame } from "../src/sim/game";
 import { polar, type Vec } from "../src/sim/geometry";
 import type { Site } from "../src/sim/sites";
@@ -30,9 +31,17 @@ test.afterEach(() => expect(errors).toEqual([]));
 const START_ZOOM = 0.62;
 const STEP = 1.2;
 
+/** Whether an island's ground is no greener than it is red, so that green on it is something drawn there. */
+function isPlain(game: Game, island: Island): boolean {
+  const [red = 0, green = 0] = (landOf(game.world, island).match(/[0-9a-f]{2}/g) ?? []).map((c) =>
+    Number.parseInt(c, 16),
+  );
+  return green <= red;
+}
+
 /**
  * At anchor off a small island that has one of every place to work on its coast, a shoal and a wreck
- * off it, and whatever is built on it. Everything is known.
+ * off it, and whatever is built on it. Everything is known, and nothing about the ground is green.
  */
 function illustrated(
   built: (typeof BUILDING_IDS)[number][],
@@ -41,9 +50,9 @@ function illustrated(
   const game = newGame("Gasket Proper");
   noPowers(game);
   const island = emptyIslands(game)
-    .filter((i) => i.reach > 125 && i.reach < 145)
+    .filter((i) => i.reach > 125 && i.reach < 145 && isPlain(game, i))
     .at(0);
-  if (!island) throw new Error("no island of that size");
+  if (!island) throw new Error("no island of that size on plain ground");
   island.seen = true;
   game.world.sites = game.world.sites.filter((s) => s.island !== island.id);
   const spot = settlementSpot(island);
