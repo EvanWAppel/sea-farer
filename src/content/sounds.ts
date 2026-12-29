@@ -319,8 +319,9 @@ export const SOUNDS = {
     gain: 0.0902,
     layers: [
       {
-        wave: "sine",
-        hz: [110, 230],
+        // Low, but not so low that a laptop leaves it out.
+        wave: "triangle",
+        hz: [190, 390],
         rise: 0.02,
         fall: 0.1,
         level: 1,
