@@ -98,7 +98,7 @@ export function homeAt(level: number, zoom: number, at: Vec): Game {
   for (const good of GOOD_IDS) game.stores[good] = 60;
   game.coin = 60;
   const market = HARBOUR_LEVELS[level - 1]?.market ? freshStock() : null;
-  game.harbour = { level, ready: null, market };
+  game.harbour = { level, market };
   const island = islandById(game.world, game.home);
   const spot = homeSpot(island, game.world.sites);
   const shore = polar(spot, coastRadius(island, spot));
