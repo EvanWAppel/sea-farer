@@ -404,10 +404,14 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   contrast and 200% text checked as they are now; nothing that moves when motion is off
   Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
   T-L04
-- [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
+- [x] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
   Paper, measured 2026-12-29: no cost to the player. A change of tab takes as long with it as without.
   Only PNG screenshots got slower, so `fleet.spec.ts` saves its pictures as JPEG
   Boats at the closest zoom, still to settle: 7.7 ms for twelve, against 3.1 ms
+  Measured 2026-12-29 at 1280x720 in headless Chromium, which draws without a graphics card, so a real
+  screen should do better. Middle frame before and after, in ms: usual zoom 4.1 to 4.6, twelve boats
+  close in 4.8 to 5.2, farthest local 4.3 to 4.7, world view 10.4 to 9.2, a strong storm 5.9. The world
+  view was over 8 before and still is
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
 
