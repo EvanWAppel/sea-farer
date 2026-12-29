@@ -116,7 +116,7 @@ describe("a crossing", () => {
   it("goes by the hull, and by who has it", () => {
     const { game, captain, to } = run();
     const way = wayTo(game, game.home, to);
-    const usual = way / (HULLS.cutter.speed * CAPTAINS.pace * DAY_SECONDS);
+    const usual = way / (HULLS.sloop.speed * CAPTAINS.pace * DAY_SECONDS);
     expect(sailDays(game, captain, to)).toBeCloseTo(usual / HABITS.early.pace, 9);
     captain.habit = "duels";
     expect(sailDays(game, captain, to)).toBeCloseTo(usual, 9);
@@ -211,7 +211,7 @@ describe("a supply run", () => {
   it("puts food first when there isn't room for all of it", () => {
     const { game, captain, holding } = run(
       { buildings: ["workshop"], garrison: 4 },
-      { kind: "skiff", hands: 1 },
+      { kind: "sloop" },
     );
     passFor(game, HOUR);
     const { hold: aboard } = captain.ship;
@@ -422,10 +422,12 @@ describe("losing an island", () => {
   });
 
   it("sends whoever was bound for it, or in it, to the nearest harbour that is left", () => {
-    const { game, islands, holdings } = archipelago(3);
-    const [lost, near, plain] = islands as [number, number, number];
+    const { game, islands, holdings } = archipelago(2);
+    const [lost, near] = islands as [number, number];
     Object.assign(holdings[1] ?? {}, { buildings: ["harbour"] });
-    const bound = commission(game, plain, { order: { kind: "supply", from: plain, to: lost } });
+    // From home, which is far enough off that they are still on the way when it goes.
+    const order: Order = { kind: "supply", from: game.home, to: lost };
+    const bound = commission(game, game.home, { order }, { kind: "sloop" });
     const there = commission(game, lost);
     passFor(game, HOUR);
     expect(bound.island).toBe(lost);

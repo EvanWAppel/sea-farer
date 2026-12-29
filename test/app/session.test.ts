@@ -15,7 +15,8 @@ import { sailToward } from "../../src/sim/pilot";
 import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
-import { anchorAt, anchorBy, noPowers, siteOf } from "../helpers/game";
+import { pastEdge } from "../helpers/deeps";
+import { anchorAt, anchorBy, noPowers, openSea, siteOf } from "../helpers/game";
 import { gameAtHolding, gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
@@ -188,7 +189,8 @@ describe("Session", () => {
   });
 
   it("warns once when the rim has you, and stops saying so when it doesn't", () => {
-    const s = new Session(newGame("warn"));
+    // With no land there are no depths, only the rim.
+    const s = new Session(openSea(newGame("warn")));
     const told = (text: string) => s.notices.filter((n) => n.text === text).length;
     // Wind blowing straight out: far enough that it can't be fought, near enough to anchor.
     Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
@@ -207,6 +209,28 @@ describe("Session", () => {
     Object.assign(s.game.ship, { x: 2500, y: 0 });
     play(s, 1);
     expect(s.adrift).toBeNull();
+  });
+
+  it("warns of water too deep for the ship, for as long as it is, and slows down for it", () => {
+    const s = new Session(pastEdge(-900));
+    s.setSpeed(4);
+    const { ahead, in: inIt, left } = NOTICE.deep;
+    const told = (text: string) => s.notices.filter((n) => n.text === text).length;
+    for (let i = 0; i < 60 && s.adrift === null; i++) play(s, 0.25);
+    expect([s.adrift, told(ahead("deep", "Skiff")), s.speed]).toEqual([
+      ahead("deep", "Skiff"),
+      1,
+      1,
+    ]);
+    // The warning changes in the same moment as the news, or the two would contradict each other.
+    for (let i = 0; i < 600 && told(inIt("deep", "Skiff")) === 0; i++) play(s, 0.034);
+    expect([s.adrift, told(inIt("deep", "Skiff"))]).toEqual([inIt("deep", "Skiff"), 1]);
+    const home = s.game.world.islands[s.game.home] as Island;
+    Object.assign(s.game.ship, { x: home.x + home.reach + 80, y: home.y, speed: 0 });
+    play(s, 1);
+    expect(s.adrift).toBeNull();
+    expect(NOTICE.deep.foundered("home")).toContain("home");
+    expect(left).toBeTruthy();
   });
 
   it("tells you what happened, in the words for it", () => {

@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { areUnpaid, crewReport } from "../../src/app/crew";
 import { noteFor } from "../../src/app/pages";
 import {
-  buildBar,
-  canBuild,
   changing,
   compare,
   crewStanding,
@@ -19,7 +17,7 @@ import {
 } from "../../src/app/ships";
 import { barTo, barWords } from "../../src/app/trial";
 import { ROLE_IDS } from "../../src/content/crew";
-import { BARS, CREW_WORDS, YARD } from "../../src/content/fleet-words";
+import { BARS, CREW_WORDS } from "../../src/content/fleet-words";
 import { type Gear, GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { QUEUE_BARS } from "../../src/content/levels";
@@ -106,15 +104,6 @@ describe("trying an order out", () => {
 });
 
 describe("the shipyard", () => {
-  it("says what is short, down to the last plank", () => {
-    const game = gameAtHome();
-    Object.assign(game.stores, { planks: 14, canvas: 8, metal: 1 });
-    expect(buildBar(game, "cutter")).toBe(YARD.short("2 planks and 2 metal"));
-    Object.assign(game.stores, { planks: 16, metal: 3 });
-    expect(buildBar(game, "cutter")).toBeNull();
-    expect(canBuild(game)).toBe("cutter");
-  });
-
   it("compares any hull with the ship you have, and says which way is better", () => {
     const game = gameAtHome();
     const rows = Object.fromEntries(
@@ -172,8 +161,9 @@ describe("the shipyard", () => {
   it("says a full harbour is emptied by selling, not by sailing one away", () => {
     const game = rich(gameAtHome());
     for (const _ of [1, 2, 3, 4]) layUp(game, "skiff");
-    expect(buildBar(game, "skiff")).toMatch(/^Every berth here is taken\. Sell/);
-    expect(buildBar(game, "skiff")).not.toMatch(/sail/i);
+    const bar = barWords(game, { type: "build-ship", hull: "skiff" });
+    expect(bar).toMatch(/^Every berth here is taken\. Sell/);
+    expect(bar).not.toMatch(/sail/i);
     // Whichever is sailed away, the one it was changed for is in its place.
     obey(game, { type: "take-ship", which: 0 });
     expect(barTo(game, { type: "build-ship", hull: "skiff" })).toBe("no-room");

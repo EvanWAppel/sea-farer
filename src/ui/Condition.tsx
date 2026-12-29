@@ -1,3 +1,4 @@
+import { goesBy, rigWords } from "../app/drives";
 import { wordsFor } from "../app/words";
 import { AT_WORKS } from "../content/hub-words";
 import { SHIP } from "../content/text";
@@ -20,7 +21,7 @@ export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }
 /** Below this the sails are as bad as a holed hull, and marked the same way. */
 const RAGGED = 35;
 
-export type Afloat = Pick<Ship, "kind" | "hull" | "rig" | "hands" | "gear">;
+export type Afloat = Pick<Ship, "kind" | "hull" | "rig" | "drive" | "hands" | "gear">;
 
 /** The state of a hull in words, with a bar. */
 export function HullState({ ship }: { ship: Afloat }) {
@@ -35,7 +36,7 @@ export function HullState({ ship }: { ship: Afloat }) {
 export function RigState({ ship }: { ship: Afloat }) {
   return (
     <>
-      <span data-testid="sails">{wordsFor(ship.rig, SHIP.rigWords)}</span>
+      <span data-testid="sails">{rigWords(ship)}</span>
       <Bar share={ship.rig / RIG.max} alarm={ship.rig < RAGGED} />
     </>
   );
@@ -87,7 +88,7 @@ export function ShipState({
       <dd>
         <HullState ship={ship} />
       </dd>
-      <dt>{SHIP.sails}</dt>
+      <dt>{goesBy(ship)}</dt>
       <dd>
         <RigState ship={ship} />
       </dd>

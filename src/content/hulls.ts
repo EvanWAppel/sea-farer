@@ -3,6 +3,7 @@
  * in the crew's voice (D-066).
  */
 import type { Goods } from "./goods";
+import type { Depth } from "./tuning";
 
 /** Where things are fitted. */
 export const SLOTS = ["arms", "sails", "plate", "hold", "gadget"] as const;
@@ -17,6 +18,8 @@ export interface HullClass {
   turn: number;
   /** Size in the water. */
   radius: number;
+  /** The deepest water it can sail without coming to harm. */
+  draft: Depth;
   /** Weight it can carry. */
   hold: number;
   /** Fewer hands than this and it can't be sailed properly. */
@@ -51,6 +54,7 @@ export const HULLS = {
     speed: 126,
     turn: 1.35,
     radius: 12,
+    draft: "shallow",
     hold: 40,
     minHands: 1,
     maxHands: 5,
@@ -70,6 +74,7 @@ export const HULLS = {
     speed: 132,
     turn: 1.1,
     radius: 16,
+    draft: "shallow",
     hold: 75,
     minHands: 4,
     maxHands: 10,
@@ -89,6 +94,7 @@ export const HULLS = {
     speed: 146,
     turn: 1.05,
     radius: 20,
+    draft: "deep",
     hold: 95,
     minHands: 6,
     maxHands: 16,
@@ -108,6 +114,7 @@ export const HULLS = {
     speed: 126,
     turn: 0.8,
     radius: 25,
+    draft: "deep",
     hold: 220,
     minHands: 9,
     maxHands: 26,
@@ -127,6 +134,7 @@ export const HULLS = {
     speed: 134,
     turn: 0.75,
     radius: 31,
+    draft: "ocean",
     hold: 170,
     minHands: 16,
     maxHands: 45,
@@ -147,6 +155,7 @@ export const HULLS = {
     speed: 110,
     turn: 0.48,
     radius: 42,
+    draft: "ocean",
     hold: 420,
     minHands: 28,
     maxHands: 80,

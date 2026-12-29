@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GUNS } from "../../src/content/battle";
-import { BOAT_ART, DRIVES, type Drive } from "../../src/content/boat-art";
+import { BOAT_ART } from "../../src/content/boat-art";
+import { DRIVE_IDS, type DriveId } from "../../src/content/drives";
 import type { Gear } from "../../src/content/goods";
 import { HULL_IDS, type HullId } from "../../src/content/hulls";
 import { drawShip } from "../../src/render/boats";
@@ -51,7 +52,7 @@ describe("a hull from above", () => {
 
   it("piles up more on deck the fuller the hold is, and nothing for an empty one", () => {
     expect([0, 0.01, 0.5, 1, 1.3].map(loadOf)).toEqual([0, 1, 2, 4, 4]);
-    for (const drive of DRIVES)
+    for (const drive of DRIVE_IDS)
       for (const kind of HULL_IDS) {
         const marks = [0, 0.2, 1].map((laden) => stillOf(sound(kind, { laden, drive })).length);
         const [none, some, most] = marks as [number, number, number];
@@ -124,18 +125,21 @@ describe("what drives a boat", () => {
   it("looks different for each, near and far, and only one of them has cloth", () => {
     for (const kind of HULL_IDS)
       for (const perUnit of [NEAR, FAR]) {
-        const looks = DRIVES.map((drive) =>
+        const looks = DRIVE_IDS.map((drive) =>
           JSON.stringify(marksOf(sound(kind, { drive }), TRIM, 0, perUnit)),
         );
-        expect(new Set(looks).size).toBe(DRIVES.length);
-        expect(looks.map((l) => l.includes('"cloth"'))).toEqual(DRIVES.map((d) => d === "sail"));
+        expect(new Set(looks).size).toBe(DRIVE_IDS.length);
+        expect(looks.map((l) => l.includes('"cloth"'))).toEqual(DRIVE_IDS.map((d) => d === "sail"));
       }
   });
 
   it("smokes downwind if it burns anything, and moves with the time", () => {
-    const smoke = (drive: Drive, time = 0, windTo = 1) =>
+    const smoke = (drive: DriveId, time = 0, windTo = 1) =>
       movingOf(sound("cutter", { drive }), time, windTo);
-    expect(DRIVES.filter((d) => d !== "sail" && smoke(d).length > 0)).toEqual(["steam", "diesel"]);
+    expect(DRIVE_IDS.filter((d) => d !== "sail" && smoke(d).length > 0)).toEqual([
+      "steam",
+      "diesel",
+    ]);
     for (const drive of ["steam", "diesel"] as const) {
       expect(smoke(drive, 1)).not.toEqual(smoke(drive, 0));
       const [, up] = boundsOf(smoke(drive, 1, -Math.PI / 2));

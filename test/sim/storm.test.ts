@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { sceneOf } from "../../src/app/replay";
+import { TRAFFIC } from "../../src/content/boats";
+import { DRIVE_IDS, DRIVES, type DriveId } from "../../src/content/drives";
 import { HULLS } from "../../src/content/hulls";
 import { LEVELS } from "../../src/content/levels";
 import { CREWED } from "../../src/content/standing";
 import { HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
-import { type Driven, STORM, SYSTEM } from "../../src/content/weather";
+import { STORM, SYSTEM } from "../../src/content/weather";
+import { noGoods } from "../../src/sim/cargo";
+import { handlingIn } from "../../src/sim/company";
+import { secondsLeft } from "../../src/sim/drives";
 import { isInTrouble } from "../../src/sim/events";
 import { xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
@@ -13,13 +19,16 @@ import { loseShip } from "../../src/sim/loss";
 import { type Overhead, weatherAt } from "../../src/sim/sky";
 import { ticksIn } from "../../src/sim/state";
 import { comesIn, stormOn, tollOf } from "../../src/sim/storm";
+import { alongside, command } from "../helpers/captains";
+import { addBoat, joinBattle } from "../helpers/fight";
 import { calmWind, gameAt, ofType, openSea, runOn } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
-const AFLOAT = { anchored: false, sail: 2 } as const;
 const inside = (strength: number, force = 1): Overhead => ({ cloud: force, strength, force });
-const ENGINES: Driven[] = ["steam", "diesel", "nuclear"];
-const ALL: Driven[] = ["sail", "solar", ...ENGINES];
+const ENGINES: DriveId[] = ["steam", "diesel", "nuclear"];
+/** What an overhead does to a ship under way with this to drive it. */
+const toll = (drive: DriveId, over: Overhead, some = {}) =>
+  tollOf({ drive, anchored: false, sail: 2, ...some }, over);
 
 /** Out at sea in the middle of the planet, sailing east with the wind behind. */
 function atSea(some: Partial<Game["ship"]> = {}): Game {
@@ -43,34 +52,33 @@ const costOf = (game: Game, seconds: number) => {
 };
 
 describe("what weather does, by what drives a ship", () => {
-  it.each(ALL)("is nothing at anchor, or under cloud: %s", (drive) => {
+  it.each(DRIVE_IDS)("is nothing at anchor, or under cloud: %s", (drive) => {
     const nothing = { speed: 1, burns: 1, rig: 0, hull: 0 };
     for (const strength of [1, 2, 3])
-      expect(tollOf(drive, inside(strength), { anchored: true, sail: 0 })).toEqual(nothing);
-    expect(tollOf(drive, { cloud: 1, strength: 0, force: 0 }, AFLOAT)).toEqual(nothing);
+      expect(toll(drive, inside(strength), { anchored: true, sail: 0 })).toEqual(nothing);
+    expect(toll(drive, { cloud: 1, strength: 0, force: 0 })).toEqual(nothing);
   });
 
   it("rips sails, worse in a stronger one, and slows nobody down", () => {
-    const [weak, middling, worst] = [1, 2, 3].map((n) => tollOf("sail", inside(n), AFLOAT));
+    const [weak, middling, worst] = [1, 2, 3].map((n) => toll("sail", inside(n)));
     expect(weak).toEqual({ speed: 1, burns: 1, rig: 0.5, hull: 0 });
     expect(middling).toMatchObject({ speed: 1, rig: 1.2, hull: 0 });
     expect(worst).toMatchObject({ speed: 1, rig: 2.5, hull: STORM.batters[2] });
   });
 
   it("takes a third as much of sails that are taken in", () => {
-    const furled = tollOf("sail", inside(2), { anchored: false, sail: 0 });
+    const furled = toll("sail", inside(2), { sail: 0 });
     expect(furled.rig).toBeCloseTo(0.4);
   });
 
   it("stops a solar boat, and hurts it only at its strongest", () => {
-    for (const n of [1, 2, 3])
-      expect(tollOf("solar", inside(n), AFLOAT)).toMatchObject({ speed: 0, rig: 0 });
-    expect(tollOf("solar", inside(1, 0.01), AFLOAT).speed).toBe(0);
-    expect([1, 2, 3].map((n) => tollOf("solar", inside(n), AFLOAT).hull)).toEqual([0, 0, 0.7]);
+    for (const n of [1, 2, 3]) expect(toll("solar", inside(n))).toMatchObject({ speed: 0, rig: 0 });
+    expect(toll("solar", inside(1, 0.01)).speed).toBe(0);
+    expect([1, 2, 3].map((n) => toll("solar", inside(n)).hull)).toEqual([0, 0, 0.7]);
   });
 
   it.each(ENGINES)("slows an engine down and makes it thirsty: %s", (drive) => {
-    const tolls = [1, 2, 3].map((n) => tollOf(drive, inside(n), AFLOAT));
+    const tolls = [1, 2, 3].map((n) => toll(drive, inside(n)));
     expect(tolls.map((t) => t.speed)).toEqual([0.75, 0.55, 0.45]);
     expect(tolls.map((t) => t.burns)).toEqual([1.5, 1.5, 1.5]);
     expect(tolls.map((t) => t.hull)).toEqual([0, 0, 0.7]);
@@ -78,8 +86,8 @@ describe("what weather does, by what drives a ship", () => {
   });
 
   it("is less at the edge", () => {
-    expect(tollOf("sail", inside(3, 0.5), AFLOAT).rig).toBeCloseTo(1.25);
-    expect(tollOf("steam", inside(2, 0.5), AFLOAT)).toMatchObject({ speed: 0.775, burns: 1.25 });
+    expect(toll("sail", inside(3, 0.5)).rig).toBeCloseTo(1.25);
+    expect(toll("steam", inside(2, 0.5))).toMatchObject({ speed: 0.775, burns: 1.25 });
   });
 });
 
@@ -151,6 +159,38 @@ describe("a storm over the player's ship", () => {
     expect(handlingOf(game)).toEqual(before);
   });
 
+  it.each(ENGINES)(
+    "leaves an engine that much of its speed, and burns its fuel faster: %s",
+    (drive) => {
+      const hold = noGoods({ coal: 4, oil: 4, provisions: 5 });
+      const [calm, stormy] = [atSea({ drive, hold }), atSea({ drive, hold: { ...hold } })];
+      addWeather(stormy);
+      expect(handlingOf(stormy).thrust).toBeCloseTo(handlingOf(calm).thrust * 0.55);
+      for (const game of [calm, stormy]) weathered(game, 15);
+      expect(stormy.ship.speed / calm.ship.speed).toBeCloseTo(0.55, 1);
+      expect(stormy.ship.rig).toBe(100);
+      if (!DRIVES[drive].burns) return;
+      const burned = (game: Game) =>
+        4 - (secondsLeft(game.ship) as number) / DRIVES.steam.burns.lasts;
+      const usual = burned(calm);
+      if (drive === "steam") expect(burned(stormy)).toBeCloseTo(usual * 1.5);
+      expect(secondsLeft(stormy.ship)).toBeLessThan(secondsLeft(calm.ship) as number);
+    },
+  );
+
+  it("stops a solar boat where it is, and nobody rows it either", () => {
+    const game = atSea({ drive: "solar", charge: 1, speed: 0 });
+    addWeather(game, { strength: 1 });
+    expect(handlingOf(game).thrust).toBe(0);
+    weathered(game, 5);
+    expect(game.ship.speed).toBe(0);
+    // Nor with a flat battery, when there would be rowing in any other weather.
+    game.ship.charge = 0;
+    expect(handlingOf(game).thrust).toBe(0);
+    game.sky.systems = [];
+    expect(handlingOf(game).thrust).toBeGreaterThan(0);
+  });
+
   it("never sinks a sound skiff that anchors when it is warned", () => {
     for (const strength of [1, 2, 3]) {
       const game = atSea();
@@ -188,6 +228,16 @@ describe("what is learnt from a storm", () => {
     const { xp, crew } = learnt(game, () => weathered(game, teaches + 1));
     expect(xp).toBeCloseTo(LEVELS.earns.weathered * strength, 2);
     expect(crew).toBeCloseTo(CREWED.earns.weathered * strength, 2);
+  });
+
+  it.each(DRIVE_IDS)("is learnt whatever drives the ship, even stopped dead by it: %s", (drive) => {
+    const game = atSea({ drive, charge: 1 });
+    game.ship.hold.coal = 9;
+    game.ship.hold.oil = 9;
+    addWeather(game, { strength: 2 });
+    const { xp, crew } = learnt(game, () => weathered(game, teaches + 1));
+    expect(xp).toBeCloseTo(2 * LEVELS.earns.weathered, 2);
+    expect(crew).toBeCloseTo(2 * CREWED.earns.weathered, 2);
   });
 
   it("is only learnt on coming out of it", () => {
@@ -264,6 +314,79 @@ describe("what is learnt from a storm", () => {
     const { xp } = game;
     step(game, []);
     expect(game.xp).toBe(xp);
+  });
+});
+
+describe("a storm over somebody else", () => {
+  /** Somebody under way beside the player, who is at anchor, both under it for so many seconds. */
+  const under = (strength: number, seconds: number, some = {}) => {
+    const game = atSea({ anchored: true, sail: 0, speed: 0 });
+    const boat = addBoat(game, "trader", { y: game.ship.y + 500, ...some });
+    addWeather(game, { strength, reach: 6000 });
+    const { hull, rig } = boat.ship;
+    for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) {
+      for (const s of game.sky.systems) Object.assign(s, { x: boat.ship.x, y: boat.ship.y });
+      step(game, []);
+    }
+    return { game, boat, lost: { hull: hull - boat.ship.hull, rig: rig - boat.ship.rig } };
+  };
+
+  it("takes as much off them as it would off the player", () => {
+    expect(under(2, 10).lost.rig).toBeCloseTo(12, 0);
+    expect(under(2, 10, { anchored: true, sail: 0, speed: 0 }).lost).toEqual({ hull: 0, rig: 0 });
+    expect(under(3, 10).lost.hull).toBeCloseTo(7, 0);
+  });
+
+  it("never sinks anybody, nor leaves them in rags", () => {
+    const { game, boat } = under(3, 150);
+    expect(game.boats).toContain(boat);
+    expect(boat.ship.hull).toBeGreaterThanOrEqual(STORM.spares);
+    expect(boat.ship.rig).toBeGreaterThanOrEqual(TRAFFIC.worn);
+    expect(boat.ship.rig).toBeLessThan(TRAFFIC.worn + 1);
+    // Somebody who came with worse keeps what they have.
+    expect(under(3, 5, { rig: 20 }).boat.ship.rig).toBe(20);
+  });
+
+  it("slows their engines, and stops their solar boats, even in company", () => {
+    const push = (drive: DriveId, strength: number | null, some = {}) => {
+      const game = atSea();
+      const boat = Object.assign(addBoat(game, "patrol", { drive }), some);
+      if (strength) addWeather(game, { strength });
+      return handlingIn(game, boat, false);
+    };
+    expect(push("steam", 2).thrust).toBeCloseTo(push("steam", null).thrust * 0.55);
+    expect(push("solar", 1).thrust).toBe(0);
+    expect(push("sail", 3)).toEqual(push("sail", null));
+  });
+
+  it("stops a captain's solar boat that is with the player, who sails on", () => {
+    const game = atSea();
+    const boat = alongside(game, command(game, { drive: "solar" }));
+    expect(handlingIn(game, boat, false).speed).toBeGreaterThan(0);
+    addWeather(game);
+    expect(handlingIn(game, boat, false)).toMatchObject({ speed: 0, thrust: 0 });
+  });
+
+  it("wears a captain's own ship, and not only the boat it is seen as", () => {
+    const game = atSea();
+    const captain = command(game);
+    const boat = alongside(game, captain);
+    addWeather(game, { reach: 6000 });
+    weathered(game, 10);
+    expect(captain.ship.rig).toBeLessThan(95);
+    expect(captain.ship.rig).toBeGreaterThan(85);
+    expect(boat.ship.rig).toBeCloseTo(captain.ship.rig, 5);
+  });
+
+  it("does nothing while a fight is on, which is fought with what it left", () => {
+    const { game, boat } = under(3, 10);
+    const { rig, hull } = boat.ship;
+    game.ship.anchored = false;
+    joinBattle(game, boat);
+    const { tick } = game;
+    for (let i = 0; i < 60; i++) step(game, []);
+    expect([game.tick, boat.ship.rig, boat.ship.hull]).toEqual([tick, rig, hull]);
+    expect(sceneOf(game).fighters[1]).toMatchObject({ rig, hull });
   });
 });
 

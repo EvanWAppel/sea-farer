@@ -57,7 +57,7 @@ export const LEVEL_CARD = {
   room: (spaces: number, more: number) =>
     `Every queue has room for ${spaces} spaces now, ${more} more than before.`,
   opens: "It opens",
-  kinds: { recipes: "In the workshop", hulls: "Boats", home: "At home" },
+  kinds: { recipes: "In the workshop", hulls: "Boats", drives: "Engines", home: "At home" },
   /** A level that brings nothing new to make. */
   nothing: "Nothing new to make this time. The room is the prize.",
   close: "Carry on",
@@ -95,10 +95,6 @@ export const QUEUE_WORDS = {
   title: "The queue",
   inHand: "In hand",
   waiting: "Waiting",
-  /** One that is waiting: its name, and how much work it is. */
-  waits: (name: string, days: string) => `${name} (${days})`,
-  /** Something made that there is no room to put down. */
-  made: (name: string) => `${name}: made`,
   /** After the first thing on a queue, when that is all there is room to say. */
   behind: (n: number) => `${n} more behind it.`,
   /** How much of the queue is taken. */
@@ -107,6 +103,8 @@ export const QUEUE_WORDS = {
   level: (name: string) => `Home: ${name}`,
   /** A hull on the queue. Given the hull's name and the ship's. */
   hull: (hull: string, called: string) => `${hull} “${called}”`,
+  /** Something to go by, for a ship that has something else. Given what it is called. */
+  refit: (drive: string) => `Refit: ${drive.toLowerCase()}`,
   /** Beside something the player's level doesn't allow yet. */
   locked: (level: number) => `Needs level ${level}`,
   /** The workshop's page (T-W06): what can be made here, under the tabs above. */
@@ -121,14 +119,23 @@ export const QUEUE_WORDS = {
   empty: "Nothing on the queue.",
   /** Made, and still on the queue. */
   madeTitle: "Made",
-  /** The buttons beside something that waits: what is on each, and its name in full. */
-  up: { on: "↑", label: (name: string) => `Move ${name} up` },
-  down: { on: "↓", label: (name: string) => `Move ${name} down` },
-  takeOff: { on: "Take off", label: (name: string) => `Take ${name} off` },
+  /**
+   * The buttons beside something that waits: what is on each, and its name in full. That begins
+   * with its place in the queue, counted from the first thing on it, since two of one thing are
+   * called the same.
+   */
+  up: { on: "↑", label: (place: number, name: string) => `Move item ${place}, ${name}, up` },
+  down: { on: "↓", label: (place: number, name: string) => `Move item ${place}, ${name}, down` },
+  takeOff: {
+    on: "Take off",
+    label: (place: number, name: string) => `Take item ${place}, ${name}, off`,
+    /** What is made has no place in it any more. */
+    made: (name: string) => `Take ${name} off`,
+  },
   /** Giving up something in hand, which is asked twice. */
   abandon: {
     on: "Abandon",
-    label: (name: string) => `Abandon ${name}`,
+    label: (place: number, name: string) => `Abandon item ${place}, ${name}`,
     ask: "Nothing comes back of what it cost.",
     keep: "Keep at it",
   },

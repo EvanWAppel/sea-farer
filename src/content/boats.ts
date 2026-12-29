@@ -199,8 +199,13 @@ export const TRAFFIC = {
   patrols: 0.25,
   theirs: 0.6,
   /** They appear this far off, out of sight, and are forgotten past `gone`. */
-  appear: [2600, 5200],
+  appear: [2100, 5200],
   gone: 7500,
+  /**
+   * One that has had dealings with the player, and wants no more, is forgotten past this. In a cluster
+   * it has nowhere else to go, and would keep the place of somebody new.
+   */
+  shunned: 2600,
   /** This much open water around the place they appear, or are bound for. */
   clear: 150,
   /** They only go to places within this share of the disc's radius, and are dropped past `lost`. */

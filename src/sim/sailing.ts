@@ -1,3 +1,4 @@
+import type { DriveId } from "../content/drives";
 import type { Gear, Goods } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
 import { CURRENT, HELM, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
@@ -23,8 +24,13 @@ export interface Ship extends Vec {
   aground: number | null;
   /** Condition of the hull, from 100 down to 0, which is under water. */
   hull: number;
-  /** Condition of the sails and rigging, from 100 down to 0. */
+  /** Condition of whatever drives it, sails and rigging or the works, from 100 down to 0. */
   rig: number;
+  drive: DriveId;
+  /** How much of the fuel in the fire is left, from 1 down to 0. The rest of it is in the hold. */
+  fire: number;
+  /** How full the battery is, from 0 to 1, if it has one. */
+  charge: number;
   hands: number;
   /** Whether the provisions have run out. */
   hungry: boolean;

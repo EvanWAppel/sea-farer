@@ -11,6 +11,7 @@ const SPOTS: Record<Spot, readonly string[]> = {
   hull: [".ship [data-testid=hull]"],
   crew: [".ship [data-testid=crew]"],
   food: [".ship [data-testid=food]"],
+  gauge: [".ship [data-testid=gauge]"],
   hold: [".ship [data-testid=hold]"],
   class: [".ship [data-testid=class]"],
   clock: [".hud nav.card"],

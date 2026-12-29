@@ -194,6 +194,8 @@ describe("dealing with them", () => {
   it("a delivery names an island at a fair distance, and ends on anchoring there", () => {
     for (let i = 0; i < 30; i++) {
       const game = newGame(`deliver-${i}`);
+      // A skiff's are all in its own cluster, however near that is.
+      game.ship.kind = "sloop";
       while (!game.trades.some((t) => t.id === "passenger")) {
         game.trades = [];
         strike(game, "inner");

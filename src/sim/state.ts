@@ -1,6 +1,7 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { DriveId, StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
@@ -12,7 +13,7 @@ import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { BeastKind } from "../content/rim";
 import type { LandmarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
-import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
+import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
@@ -30,6 +31,8 @@ export interface Game {
   ship: Ship;
   /** The region the ship is in. */
   region: number;
+  /** What drove the first ship, and drives whatever the player washes up in. */
+  started: StarterId;
   /** Ships lost so far. */
   losses: number;
   /** What is kept at the home port. */
@@ -305,7 +308,12 @@ export interface Person {
 }
 
 /** Something a queue can make: a recipe's worth, a hull, or the step up to a level of home's. */
-export type Item = { recipe: RecipeId } | { hull: HullId } | { level: number };
+export type Item =
+  | { recipe: RecipeId }
+  | { hull: HullId }
+  | { level: number }
+  /** Something to go by, for whichever ship of the player's is there when it is made, or comes. */
+  | { drive: DriveId };
 
 /**
  * An item on a queue. `ticks` is the work it still takes, which is done only while it is in hand:
@@ -322,7 +330,8 @@ export type Job =
     }
   /** With what the ship will be called. */
   | { hull: HullId; called: string; ticks: number }
-  | { level: number; ticks: number };
+  | { level: number; ticks: number }
+  | { drive: DriveId; ticks: number };
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
@@ -562,6 +571,7 @@ export type Command =
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
+  | { type: "refit"; drive: DriveId }
   | { type: "take-ship"; which: number }
   | { type: "sell-ship"; which: number }
   | { type: "fit"; gear: Gear }
@@ -606,6 +616,9 @@ export type Refusal =
   | "short"
   | "busy"
   | "fitted"
+  | "no-sails"
+  | "part"
+  | "no-part"
   | "crew-full"
   | "no-site"
   | "site-shut"
@@ -642,6 +655,7 @@ export type Refusal =
   | "queue-full"
   | "level"
   | "started"
+  | "too-deep"
   /** That choice has been made. */
   | "chosen";
 
@@ -656,8 +670,17 @@ export type GameEvent =
   | { type: "entered-region"; region: number }
   | { type: "lost-over-rim" }
   | { type: "sunk" }
+  /** Lost to water too deep for the ship. */
+  | { type: "foundered" }
+  | { type: "deep-ahead" }
+  | { type: "too-deep"; depth: Depth }
+  | { type: "deep-left" }
   | { type: "holed" }
   | { type: "hungry" }
+  /** The fuel aboard has come to a warning, or the battery: there is little left, or none. */
+  | { type: "supply"; left: "low" | "out" }
+  /** What it burns best has run out, and it will burn this instead. */
+  | { type: "burning"; good: Good }
   | { type: "refused"; why: Refusal }
   | { type: "hold-full" }
   | { type: "site-empty"; site: number }
@@ -711,6 +734,8 @@ export type GameEvent =
   /** A new ship is ready, or a prize has been brought in. */
   | { type: "launched"; called: string; hull: HullId; island: number }
   | { type: "brought-in"; called: string; hull: HullId; island: number }
+  /** The player's ship goes by something else from now on. */
+  | { type: "refitted"; called: string; drive: DriveId }
   | { type: "found-gadget"; gear: Gear }
   | { type: "signed-on"; role: RoleId }
   | { type: "person-lost"; person: Person; how: "fight" | "unpaid" }
@@ -741,7 +766,7 @@ export type GameEvent =
   | { type: "captain-raid"; id: number; on: PowerId; won: boolean; coin: number }
   | { type: "captain-sunk"; name: string; called: string }
   /** What they had been told to do is over, by itself: an island it was about is lost, or the war is. */
-  | { type: "captain-idle"; id: number; why: "island" | "peace" }
+  | { type: "captain-idle"; id: number; why: "island" | "peace" | "deep" }
   /** Of the hub. `alarmed` are the powers that minded. "hub-shut" is having to come back another day. */
   | { type: "hub-open"; alarmed: PowerId[] }
   | { type: "hub-cleared" }

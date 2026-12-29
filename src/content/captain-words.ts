@@ -315,6 +315,10 @@ export const CAPTAIN_NEWS = {
     `${name} has nothing to do: the war is over, and so is the raiding. Captains (K) has other work.`,
   peaceMany: (names: string) =>
     `${names} have nothing to do: the war is over, and so is the raiding. Captains (K) has other work.`,
+  deep: (name: string) =>
+    `${name} has turned for home: the water is too deep for that ship. The hat is dry, and means to stay so.`,
+  deepMany: (names: string) =>
+    `${names} have turned for home: the water is too deep for their ships. Captains (K) has other work.`,
   /** Once, when the coin for wages is gone. */
   unpaid:
     "There is no coin to pay your captains. They think less of you for each day they are owed, and more so every day.",
@@ -398,6 +402,8 @@ export const CAPTAIN_BARS = {
     "not-now": "That has stopped being possible since you thought of it.",
     "not-yours": "It has to be somewhere of yours.",
     goodwill: "They have had enough of you, and are only bringing the ship back.",
+    "too-deep":
+      "The water on the way is too deep for their ship. A sloop can cross deep water, and a frigate ocean.",
   },
   "match-offer": {
     "not-now": "There is no offer to match any more.",

@@ -11,7 +11,7 @@ import { TOP_LEVEL, xpFor } from "./experience";
 import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
 import { sealed } from "./hub";
 import { learntBefore } from "./lessons";
-import { makePorts } from "./market";
+import { bringOil, makePorts, type Port, USUAL_COAL } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
@@ -46,7 +46,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   10: addQueues,
   // Kept for test games (T-W08), which are being built on another branch.
   11: (old) => old,
-  12: addSky,
+  12: addSkyAndDrives,
   13: addPerks,
 };
 
@@ -144,9 +144,11 @@ function addEdge(old: unknown): unknown {
   const sites = Array.isArray(world.sites)
     ? world.sites.map((s) => (isRecord(s) ? { home: false, ...s } : s))
     : world.sites;
-  // As with sites: an unsound planet gets none, and is reported by the caller.
+  // As with sites: an unsound planet gets none, and is reported by the caller. Its ports are looked
+  // at as they will be, or they would all be at fault for having no coal yet.
   const odd =
-    faultInLand(world, old.home) || faultInPlaces(old, { ...world, sites })
+    faultInLand(world, old.home) ||
+    faultInPlaces(old, { ...world, sites, ports: withCoal(world.ports) })
       ? { landmarks: [], hazards: [], relics: [] }
       : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
   const planet = { ...world, slack: 1, ...odd };
@@ -342,15 +344,59 @@ function addQueues(before: unknown): unknown {
   };
 }
 
-/** Version 13 gave the planet weather (D-074). An older game opens under a clear sky. */
-function addSky(old: unknown): unknown {
-  if (!isRecord(old)) return old;
-  return { ...old, sky: clearSky(`${old.seed}`) };
-}
-
 /** Change each of a list of things in a save that hasn't been checked yet. Nonsense stays nonsense. */
-const eachOf = (list: unknown, change: (thing: Rec) => Rec): unknown =>
+const each = (list: unknown, change: (thing: Rec) => Rec): unknown =>
   Array.isArray(list) ? list.map((thing) => (isRecord(thing) ? change(thing) : thing)) : list;
+
+/** A count of goods from before there was any fuel among them. */
+const withFuel = (goods: unknown, coal = 0): unknown =>
+  isRecord(goods) ? { ...goods, coal, oil: 0 } : goods;
+
+/** Ports from before there was any, dealing in coal as every port does. */
+const withCoal = (ports: unknown): unknown =>
+  each(ports, (p) => ({
+    ...p,
+    stock: withFuel(p.stock, USUAL_COAL),
+    usual: withFuel(p.usual, USUAL_COAL),
+  }));
+
+/** A ship from when they all went by the wind. */
+const underSail = (ship: unknown): unknown =>
+  isRecord(ship) ? { ...ship, hold: withFuel(ship.hold), drive: "sail", fire: 0, charge: 0 } : ship;
+
+/**
+ * Version 13 gave the planet weather (D-074), and ships something other than the wind to go by
+ * (D-072). An older game opens under a clear sky, and everything afloat is under sail. There is no
+ * coal or oil in any hold or store, but every market deals in coal, and some ports in oil: the same
+ * ones as on a new planet. The planet keeps the places to work that it had.
+ */
+function addSkyAndDrives(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  const aShip = (thing: Rec) => ({ ...thing, ship: underSail(thing.ship) });
+  const { harbour, world } = old;
+  const game: Rec = {
+    ...old,
+    sky: clearSky(`${old.seed}`),
+    started: "sail",
+    ship: underSail(old.ship),
+    laidUp: each(old.laidUp, aShip),
+    captains: each(old.captains, aShip),
+    boats: each(old.boats, aShip),
+    stores: withFuel(old.stores),
+    holdings: each(old.holdings, (h) => ({ ...h, stores: withFuel(h.stores) })),
+    harbour:
+      isRecord(harbour) && isRecord(harbour.market)
+        ? { ...harbour, market: { ...harbour.market, coal: USUAL_COAL } }
+        : harbour,
+  };
+  // As with sites: an unsound planet is left alone, and is reported by the caller.
+  if (faultInLand(world, old.home) || !isRecord(world)) return game;
+  const ports = withCoal(world.ports);
+  game.world = { ...world, ports };
+  if (!faultInPlaces(game, game.world as Rec))
+    bringOil(String(old.seed), world as unknown as World, ports as Port[]);
+  return game;
+}
 
 /**
  * Version 14 let the player pick something at each level, and crews and players learn from storms and
@@ -365,12 +411,13 @@ function addPerks(old: unknown): unknown {
   const { sky } = old;
   return {
     ...old,
+    // MERGE test-games HERE: saves written at 13 have no `testing`. Set it on this line, and nowhere else.
     perks: [],
     ship: green(old.ship),
-    laidUp: eachOf(old.laidUp, aShip),
-    captains: eachOf(old.captains, aShip),
-    boats: eachOf(old.boats, aShip),
-    sky: isRecord(sky) ? { ...sky, systems: eachOf(sky.systems, unridden) } : sky,
+    laidUp: each(old.laidUp, aShip),
+    captains: each(old.captains, aShip),
+    boats: each(old.boats, aShip),
+    sky: isRecord(sky) ? { ...sky, systems: each(sky.systems, unridden) } : sky,
   };
 }
 

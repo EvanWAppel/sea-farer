@@ -23,6 +23,7 @@ import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { learntBefore } from "../../src/sim/lessons";
+import { bringOil } from "../../src/sim/market";
 import { choicesFor } from "../../src/sim/perks";
 import { portHere } from "../../src/sim/port";
 import { roomOn, specOf, takenOn } from "../../src/sim/queue";
@@ -114,10 +115,40 @@ function before14(game: Loose): Loose {
   return old;
 }
 
-/** A game opened from before version 13, without what that version added: a sky, and a clear one. */
+/**
+ * A game opened from before version 13, without what that version added: a sky, and a clear one, and
+ * something to drive every ship, which is the wind, with no fuel anywhere but in the markets.
+ */
 function before13(game: Loose): Loose {
-  const { sky, ...old } = before14(game);
+  const { sky, started, ...old } = before14(game);
   expect(sky).toEqual(clearSky(old.seed));
+  expect(started).toBe("sail");
+  const unfuel = (goods: Loose, coal: number, oil: number) => {
+    expect([goods.coal, goods.oil]).toEqual([coal, oil]);
+    delete goods.coal;
+    delete goods.oil;
+  };
+  const others = [old.laidUp, old.captains, old.boats].flatMap((l) => l.map((o: Loose) => o.ship));
+  for (const ship of [old.ship, ...others]) {
+    expect([ship.drive, ship.fire, ship.charge]).toEqual(["sail", 0, 0]);
+    for (const key of ["drive", "fire", "charge"]) delete ship[key];
+    unfuel(ship.hold, 0, 0);
+  }
+  for (const stores of [old.stores, ...old.holdings.map((h: Loose) => h.stores)])
+    unfuel(stores, 0, 0);
+  // Some ports deal in oil, by the ring they are in on that planet, and every one of them in coal.
+  const dry = old.world.ports.map(({ island }: Loose) => ({ island, usual: {}, stock: {} }));
+  bringOil(old.seed, old.world, dry);
+  for (const [i, port] of old.world.ports.entries()) {
+    const oil = dry[i].usual.oil ?? 0;
+    unfuel(port.stock, PORTS.keeps.coal, oil);
+    unfuel(port.usual, PORTS.keeps.coal, oil);
+  }
+  const { market } = old.harbour;
+  if (market) {
+    expect([market.coal, market.oil]).toEqual([PORTS.keeps.coal, undefined]);
+    delete market.coal;
+  }
   return old;
 }
 
@@ -278,7 +309,11 @@ describe("saves from older versions", () => {
     expect(world.regions.map((r) => [r.theme, r.nick])).toEqual(
       fresh.regions.map((r) => [r.theme, r.nick]),
     );
-    expect(world.islands.map((i) => i.nick)).toEqual(fresh.islands.map((i) => i.nick));
+    // They come off one list in order. A new planet's islands are not the same ones, or as many.
+    const nicks = [world, fresh].map((w) => w.islands.map((i) => i.nick));
+    const both = Math.min(...nicks.map((n) => n.length));
+    expect(both).toBeGreaterThan(200);
+    expect(nicks[0]?.slice(0, both)).toEqual(nicks[1]?.slice(0, both));
 
     const had = before.world.sites.length;
     const added = world.sites.slice(had);
@@ -496,7 +531,7 @@ describe("saves from older versions", () => {
       [],
     ]);
     expect(after.laidUp).toMatchObject([before.laidUp[0]]);
-    expect(after.harbour).toEqual({ level: 3, market: before.harbour.market });
+    expect(after.harbour).toMatchObject({ level: 3, market: before.harbour.market });
     // Nothing else is touched.
     const had = before11(after, before);
     had.harbour.ready = before.harbour.ready;
@@ -805,13 +840,46 @@ describe("saves from older versions", () => {
     expect(() => parseSave(JSON.stringify({ version: 10, game: null }))).toThrow(SaveError);
   });
 
-  it("version 11 keeps everything it had, under a clear sky", () => {
+  it("version 11 keeps everything it had, under a clear sky and under sail", () => {
     const { version, game: before } = JSON.parse(fixture("save-v11"));
     expect(version).toBe(11);
     const after = parseSave(fixture("save-v11"));
     expect(findFault(after)).toBeNull();
     expect(before13(after)).toEqual(before);
     expect(parseSave(writeSave(after))).toEqual(after);
+    // The save this was made from has somebody else's boat and a captain's ship in it.
+    expect(before.boats.length * before.captains.length * before.laidUp.length).toBeGreaterThan(0);
+    // Some ports deal in oil and some don't, and never an inner one.
+    const { ports, islands, regions } = after.world;
+    const dealers = ports.filter((p) => p.usual.oil > 0);
+    expect(dealers.length).toBeGreaterThan(0);
+    expect(dealers.length).toBeLessThan(ports.length);
+    for (const { island } of dealers)
+      expect(regions[islands[island]?.region ?? 0]?.ring).toMatch(/middle|rim/);
+  });
+
+  it("version 11 with nonsense where there would be fuel is refused, and is nobody's crash", () => {
+    const cases: ((g: Loose) => void)[] = [
+      (g) => (g.ship.hold = null),
+      (g) => (g.stores = 4),
+      (g) => (g.laidUp = [null]),
+      (g) => (g.laidUp = "none"),
+      (g) => (g.captains = [7]),
+      (g) => (g.boats = {}),
+      (g) => (g.boats = [{ ship: 3 }]),
+      (g) => (g.holdings = [null]),
+      (g) => (g.harbour.market = []),
+      (g) => (g.world.ports = [null]),
+      (g) => (g.world.ports = 9),
+      (g) => (g.world.ports[0].usual = null),
+      (g) => (g.world = null),
+      (g) => (g.seed = null),
+    ];
+    for (const change of cases) {
+      const file = JSON.parse(fixture("save-v11"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
+    }
   });
 
   it("version 13 keeps everything it had, with its choices to make and every crew green", () => {
@@ -1003,12 +1071,12 @@ describe("a rich game", () => {
     }
   });
 
-  it("may have a market at home with anything in it but salvage and glow, which it never has", () => {
+  it("may have a market at home with anything in it but salvage, glow and oil, which it never has", () => {
     const game = richGame();
     expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual(
       GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good as never)).sort(),
     );
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil"]);
     Object.assign(game.harbour.market ?? {}, { timber: 0, metal: 900 });
     expect(parseSave(writeSave(game))).toEqual(game);
   });
@@ -1133,7 +1201,7 @@ const AT_SEA: Damage[] = [
   ["home's sites", (g) => (ownOf(g)[3].region = awayFrom(g))],
   // On home's island, or as far off it as a shoal lies, and no farther.
   ["home's sites", (g) => (ownOf(g)[0].x += 1000)],
-  ["home's sites", (g) => (ownOf(g)[4].x += 1000)],
+  ["home's sites", (g) => (ownOf(g)[4].x += 3000)],
   ["home's sites", (g) => Object.assign(ownOf(g)[1], { x: g.ship.x, y: g.ship.y })],
   [
     "home's sites",
@@ -1212,6 +1280,11 @@ const AT_SEA: Damage[] = [
   ["workshop", (g) => (stepOf(g).recipe = "cheese")],
   ["workshop", (g) => Object.assign(stepOf(g), { recipe: "planks", ticks: 5 })],
   ["workshop", (g) => Object.assign(stepOf(g), { hull: "skiff", called: "Both" })],
+  ["workshop", (g) => Object.assign(stepOf(g), { drive: "steam" })],
+  ["workshop", (g) => g.jobs.push({ drive: "oars", ticks: 5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 9e5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 0, left: 1 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 0 }, { drive: "solar", ticks: 5 })],
   ["workshop", (g) => (stepOf(g).called = "Home")],
   ["workshop", (g) => (g.jobs[0].called = "Metal")],
   ["workshop", (g) => Object.assign(g.jobs[0], { hull: "skiff", called: "Both" })],
@@ -1233,6 +1306,31 @@ const AT_SEA: Damage[] = [
   ["rig", (g) => (g.ship.rig = -1)],
   ["rig", (g) => (g.ship.rig = 101)],
   ["rig", (g) => delete g.ship.rig],
+  ["start", (g) => delete g.started],
+  ["start", (g) => (g.started = "diesel")],
+  ["drive", (g) => delete g.ship.drive],
+  ["drive", (g) => (g.ship.drive = "oars")],
+  ["drive", (g) => (g.ship.drive = "constructor")],
+  ["fuel", (g) => (g.ship.fire = -0.1)],
+  ["fuel", (g) => (g.ship.fire = 1.1)],
+  ["fuel", (g) => delete g.ship.fire],
+  ["fuel", (g) => (g.ship.charge = 2)],
+  ["fuel", (g) => (g.ship.charge = null)],
+  // It has sails fitted, which are no use to an engine.
+  ["gear", (g) => (g.ship.drive = "steam")],
+  ["cargo", (g) => delete g.ship.hold.coal],
+  ["stores", (g) => delete g.stores.oil],
+  ["a laid up ship's drive", (g) => delete g.laidUp[0].ship.drive],
+  ["a captain's fuel", (g) => (g.captains[0].ship.fire = 9)],
+  ["another boat's drive", (g) => (g.boats[0].ship.drive = 4)],
+  ["ports", (g) => (g.world.ports[0].usual.coal = 0)],
+  [
+    "ports",
+    (g) =>
+      (Object.assign(g.world.ports[0], {
+        usual: { ...g.world.ports[0].usual, oil: 0 },
+      }).stock.oil = 1),
+  ],
   ["crew", (g) => (g.ship.hands = 11)],
   ["crew", (g) => (g.ship.hands = 0)],
   // Nine hands fit in a cutter and not in a skiff.

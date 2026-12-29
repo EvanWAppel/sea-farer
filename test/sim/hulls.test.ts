@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HULL_IDS, HULLS, type HullId } from "../../src/content/hulls";
 import { CREW, REGIONS } from "../../src/content/tuning";
 import { moor } from "../../src/sim/berth";
+import { canReach } from "../../src/sim/depths";
 import { type Command, type Game, newGame, obey, step } from "../../src/sim/game";
 import { dist, TAU, type Vec } from "../../src/sim/geometry";
 import { sailToward } from "../../src/sim/pilot";
@@ -49,14 +50,16 @@ function sailUntil(game: Game, to: () => Vec, there: () => boolean, seconds: num
 const PLANETS = ["hull-0", "hull-3", "hull-5"];
 
 describe.each(HULL_IDS)("a %s", (kind) => {
-  it.each(PLANETS)("leaves home, calls at three ports, and comes back: %s", (seed) => {
+  it.each(PLANETS)("leaves home, calls at the ports it can get to, and comes back: %s", (seed) => {
     const game = setOff(kind, seed);
     const { ship, world } = game;
     const home = islandById(world, game.home);
     const ports = world.ports
       .map((p) => islandById(world, p.island))
+      .filter((i) => canReach(world, home, i, HULLS[kind].draft))
       .sort((a, b) => dist(a, home) - dist(b, home))
       .slice(0, 3);
+    expect(ports.length).toBeGreaterThan(1);
     let damage = 0;
     for (const to of [...ports, home]) {
       const road = () => moor(to, angleFrom(to, ship), kind);

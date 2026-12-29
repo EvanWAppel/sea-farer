@@ -21,7 +21,7 @@ export const RECORD = {
   button: (does: string, name: string) => `${does}: ${name}`,
   /** Said when a button has been pressed once. */
   again: (name: string, other: string) =>
-    `Press it again to choose ${name} for good. You will never get ${other}.`,
+    `${name}: press it again to choose it for good. That gives up the other one: ${other}.`,
   /** And when it has been pressed twice. */
   done: (name: string) => `${name} is yours, for good.`,
   next: (level: number) => `What level ${level} opens`,

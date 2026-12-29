@@ -1,10 +1,13 @@
+import { DRIVING } from "../content/drives";
 import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
 import type { Effects } from "../content/trades";
-import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG } from "../content/tuning";
+import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, TOO_DEEP } from "../content/tuning";
 import { calmAt } from "./beasts";
 import { loadOf } from "./cargo";
+import { bandsPast, depthAt, draftOf } from "./depths";
+import { isSailing, paceNow, paceOf } from "./drives";
 import type { Wind } from "./fields";
 import type { Vec } from "./geometry";
 import { hasBonus } from "./regions";
@@ -12,7 +15,7 @@ import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
 import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
-import { driveOf, tollOf } from "./storm";
+import { tollOf } from "./storm";
 import { effectsAboard, effectsOf } from "./trades";
 
 /** Fewer hands than this and the ship can't be sailed properly. */
@@ -32,22 +35,26 @@ export function rigShare(ship: Pick<Ship, "rig">): number {
   return RIG.bare + (1 - RIG.bare) * (ship.rig / RIG.max);
 }
 
-/** How any ship handles, from the state it is in and whatever strange things are aboard. */
+/**
+ * How any ship handles, from the state it is in and whatever strange things are aboard. An engine
+ * pushes by its own `pace`: all it has, unless something is known of its fuel.
+ */
 export function handlingFor(
   ship: Ship,
   night: boolean,
   effects: Effects = effectsAboard(ship),
+  pace: number = paceOf(ship),
 ): Handling {
   const laden = 1 - FULL_HOLD * loadOf(ship, effects, night);
   const crew = (ship.hungry ? CREW.hungry : 1) * handsShare(ship, effects);
   const hull = ship.hull < HULL.holed ? HULL.drag : 1;
-  return {
-    speed: effects.speed * laden * crew * rigShare(ship) * hull,
-    turn: effects.turn * laden * crew,
-    current: effects.current,
-    noSail: NO_SAIL + effects.noSail,
-    thrust: effects.thrust,
-  };
+  const speed = effects.speed * laden * crew * rigShare(ship) * hull;
+  const how = { turn: effects.turn * laden * crew, current: effects.current };
+  if (isSailing(ship))
+    return { ...how, speed, noSail: NO_SAIL + effects.noSail, thrust: effects.thrust };
+  // The wind is nothing to it, from any side. With nothing left to burn, they row.
+  const thrust = Math.max(DRIVING.rowed, effects.thrust, pace * speed);
+  return { ...how, speed: 0, noSail: 0, thrust };
 }
 
 /** The same with what is odd about the water where it is: a current held still, or a wind gone quiet. */
@@ -60,9 +67,17 @@ function handlingIn(game: Game, at: Vec, handling: Handling): Handling {
   return { ...handling, speed: handling.speed * calm, thrust };
 }
 
+/** What a storm there leaves of it, for a ship driven by what this one is. */
+function stormed(game: Game, at: Vec, ship: Ship, handling: Handling): Handling {
+  const { speed } = tollOf(ship, weatherAt(game, at));
+  handling.speed *= speed;
+  handling.thrust *= speed;
+  return handling;
+}
+
 /** How somebody else's ship handles where it is. */
 export const handlingAt = (game: Game, ship: Ship, night: boolean): Handling =>
-  handlingIn(game, ship, handlingFor(ship, night));
+  stormed(game, ship, ship, handlingIn(game, ship, handlingFor(ship, night)));
 
 /** The wind a ship would have at a place, whatever is living there. */
 export function windOver(game: Game, at: Vec): Wind {
@@ -76,10 +91,14 @@ export const anchorOf = (game: Game, at: Vec = game.ship): number =>
 
 /** How the player's ship handles now, or would somewhere else. */
 export function handlingOf(game: Game, at: Vec = game.ship): Handling {
-  const handling = handlingIn(game, at, handlingFor(game.ship, isNight(game), effectsOf(game)));
-  if (hasBonus(game, game.region, "pilots")) handling.speed *= BONUSES.pilots.speed;
-  const { speed } = tollOf(driveOf(game.ship), weatherAt(game, at), game.ship);
-  handling.speed *= speed;
-  handling.thrust *= speed;
-  return handling;
+  const { ship } = game;
+  const own = handlingFor(ship, isNight(game), effectsOf(game), paceNow(ship));
+  const handling = handlingIn(game, at, own);
+  if (hasBonus(game, game.region, "pilots"))
+    handling[isSailing(ship) ? "speed" : "thrust"] *= BONUSES.pilots.speed;
+  // Out of its depth it wallows, whether it is sails or an engine that drives it.
+  const share = TOO_DEEP.speed[bandsPast(depthAt(game.world, at), draftOf(ship))] as number;
+  handling.speed *= share;
+  handling.thrust *= share;
+  return stormed(game, at, ship, handling);
 }

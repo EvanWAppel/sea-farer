@@ -299,6 +299,36 @@ export const SOUNDS = {
       { wave: "sine", hz: [929, 1414], rise: 0.12, fall: 0.4, level: 0.3 },
     ],
   },
+  "work-coal": {
+    rank: 0,
+    gain: 0.315,
+    layers: [
+      { wave: "brown", through: { kind: "lowpass", hz: 700 }, rise: 0.003, fall: 0.14, level: 1 },
+      {
+        wave: "pink",
+        through: { kind: "bandpass", hz: [2400, 1100], q: 0.9 },
+        at: 0.12,
+        rise: 0.02,
+        fall: 0.3,
+        level: 0.5,
+      },
+    ],
+  },
+  "work-oil": {
+    rank: 0,
+    gain: 0.0902,
+    layers: [
+      {
+        wave: "sine",
+        hz: [110, 230],
+        rise: 0.02,
+        fall: 0.1,
+        level: 1,
+        again: { times: 3, every: 0.16, fades: 0.8 },
+      },
+      { wave: "brown", through: { kind: "lowpass", hz: 420 }, rise: 0.06, fall: 0.4, level: 0.5 },
+    ],
+  },
 
   // ---- Having things
   goods: {

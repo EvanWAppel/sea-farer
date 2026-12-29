@@ -3,9 +3,10 @@ import { GOOD_IDS, GOODS, type Good, RECIPES, type Recipe } from "../content/goo
 import { CREW, HULL, RIG } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "./captains";
 import { weightOf } from "./cargo";
-import { boatOfCaptain, endLeg, goHome, sailDays, setOut } from "./convoy";
+import { boatOfCaptain, endLeg, goHome, isTooDeep, sailDays, setOut } from "./convoy";
 import { hasFought } from "./crews";
 import { wayTo } from "./fleets";
+import { turnBack } from "./forays";
 import { type Depot, depotOn, holdingOn, shelve } from "./holdings";
 import { inPort } from "./port";
 import { heldIn, regionOf } from "./regions";
@@ -48,6 +49,7 @@ export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] 
   const hasHadEnough = captain.loyalty <= 0;
   if (hasHadEnough && isHarbour(game, captain.island)) return quit(game, captain);
   if (hasHadEnough || !isOurs(game, captain.island)) goHome(game, captain);
+  else if (order && isTooDeep(game, captain, order)) return turnBack(game, captain);
   else if (order?.kind === "supply") carry(game, captain, order);
   else if (order?.kind === "patrol") watch(game, captain, order.region);
   return [];

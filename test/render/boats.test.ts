@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DRIVE_IDS, type DriveId } from "../../src/content/drives";
 import { HULL_IDS, type HullId } from "../../src/content/hulls";
 import { POWER_IDS } from "../../src/content/powers";
 import { drawBoatNames, drawBoats, drawShip } from "../../src/render/boats";
@@ -9,6 +10,7 @@ import { POWER_INK } from "../../src/render/ink";
 import { sailMarks, sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
 import type { Sail } from "../../src/sim/sailing";
 import { FakePath, fakeCanvas, marksIn } from "../helpers/canvas";
 import { addBoat } from "../helpers/fight";
@@ -30,6 +32,23 @@ describe("other boats on the chart", () => {
     addBoat(game, "trader");
     drawBoats(ctx, game.boats, game, near(game));
     expect(log).not.toEqual([]);
+  });
+
+  it("draws each ship with whatever drives it, the player's and everybody else's", () => {
+    const game = newGame("drives");
+    addBoat(game, "trader", { x: game.ship.x + 100 });
+    const chart = (yours: DriveId, theirs: DriveId) => {
+      game.ship.drive = yours;
+      for (const { ship } of game.boats) ship.drive = theirs;
+      const { ctx, log } = fakeCanvas();
+      const { boats, ship } = game;
+      const camera = near(game);
+      drawChart(ctx, prepareChart(game.world), { camera, ship, wake: [], boats, game, dpr: 1 });
+      return log.join();
+    };
+    const looks = DRIVE_IDS.flatMap((id) => [chart(id, "sail"), chart("sail", id)]);
+    // Both under sail comes up twice.
+    expect(new Set(looks).size).toBe(looks.length - 1);
   });
 
   it("names them close in, and not from high up", () => {
@@ -120,10 +139,11 @@ describe("other boats on the chart", () => {
     const { islands } = game.world;
     for (const i of islands) i.seen = false;
     expect(anchors()).toBe(0);
+    const near = islands.toSorted((a, b) => dist(a, game.ship) - dist(b, game.ship));
     // Every one of the ten nearest islands is known; four of them have a harbour.
-    const known = islands.slice(0, 10);
+    const known = near.slice(0, 10);
     for (const i of known) i.seen = true;
-    game.world.ports = game.world.ports.filter((p) => p.island >= 10);
+    game.world.ports = game.world.ports.filter((p) => !known.some((i) => i.id === p.island));
     expect(anchors()).toBe(0);
     const port = { stock: noGoods(), usual: noGoods(), makes: [], lacks: [], goodwill: 0 };
     for (const { id } of known.slice(0, 4)) game.world.ports.push({ ...port, island: id });

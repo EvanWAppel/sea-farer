@@ -31,6 +31,7 @@ export type Spot =
   | "hull"
   | "crew"
   | "food"
+  | "gauge"
   | "hold"
   | "class"
   | "clock"
@@ -69,9 +70,9 @@ export const LESSONS = {
   storms: {
     title: "Storms",
     text:
-      "Storms go where the wind goes. They rip the sails of anybody who sails through one, and the worst " +
-      "of them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the " +
-      "time go by until it has passed.",
+      "Storms go where the wind goes. They rip sails, slow engines and stop solar boats, and the worst of " +
+      "them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the time " +
+      "go by until it has passed.",
     under: "weather",
     about: "helm",
   },
@@ -145,9 +146,10 @@ export const LESSONS = {
   home: {
     title: "Stores and the workshop",
     text:
-      "(Q) puts the whole hold but the food in the stores, where it is safe even if the boat isn't. Go " +
-      "ashore with (F) and open the workshop to queue things up: planks from timber, metal from ore, " +
-      "then muskets. The queue carries on without you, and has more room the more you have done.",
+      "(Q) puts everything but food and fuel ashore, where it is safe even if the boat isn't. Go ashore " +
+      "with (F) and open the workshop: the stores are at the top, and under them is what can be made, " +
+      "planks from timber, metal from ore, then muskets. The queue carries on without you, and has more " +
+      "room the more you have done.",
     under: "living",
     about: "shore",
   },
@@ -212,8 +214,8 @@ export const LESSONS = {
     title: "Firing",
     text:
       "Muskets hit more from close by, and all of them can fire if they are abeam of you, where only half " +
-      "can past the bow. (1) goes for the sails, so they can't get away. (2) goes for the crew, who give " +
-      "up when there are few enough left.",
+      "can past the bow. (1) goes for the sails or the engine, so they can't get away. (2) goes for the " +
+      "crew, who give up when there are few enough left.",
     under: "fighting",
     about: "acts",
   },
@@ -263,6 +265,33 @@ export const LESSONS = {
     under: "ships",
     about: "level",
   },
+  engine: {
+    title: "An engine",
+    text:
+      "(W) puts the engine ahead, half and then full, (S) slows it and stops it, and (A) and (D) steer. " +
+      "The wind makes no difference, so go straight there. With nothing left to run on, the crew rows.",
+    under: "ships",
+    about: "helm",
+  },
+  fuel: {
+    title: "Fuel",
+    text:
+      "The gauge says how long the fuel aboard will last at full ahead. It is gathered on the coast and " +
+      "sold in ports: coal in all of them, oil in a few far out. Steam burns timber too, once the coal " +
+      "is gone, and gets half as far on it.",
+    under: "ships",
+    about: "gauge",
+  },
+  battery: {
+    title: "The battery",
+    text:
+      "Light fills the battery and the engine empties it, though around noon it fills even at full " +
+      "ahead. After dark it lasts about five hours, or longer at half ahead, so have somewhere to " +
+      "anchor by then. It fills at anchor too.",
+    under: "ships",
+    about: "gauge",
+  },
+
   claim: {
     title: "Your first island",
     text:
@@ -359,6 +388,15 @@ export const LESSONS = {
     about: "captains",
   },
 
+  depths: {
+    title: "Deep water",
+    text:
+      "Islands stand in shallows, with deep water between one group and the next and ocean toward the edge. " +
+      "A skiff or a cutter is only fit for shallows, a sloop can cross deep water, and a frigate ocean. " +
+      "In water too deep for it a ship slows down and comes apart, so turn back at the warning.",
+    under: "sailing",
+    about: "helm",
+  },
   edge: {
     title: "The edge",
     text:
@@ -424,7 +462,10 @@ export const LESSON_IDS = Object.keys(LESSONS) as LessonId[];
 
 /** Whoever had a game before there were lessons has learnt what is under these. */
 const EARLY: readonly HeadingId[] = ["sailing", "living"];
-export const EARLY_LESSONS = LESSON_IDS.filter((id) => EARLY.includes(LESSONS[id].under));
+export const EARLY_LESSONS = LESSON_IDS.filter(
+  // The sea was all one depth then.
+  (id) => EARLY.includes(LESSONS[id].under) && id !== "depths",
+);
 
 export const TEACHING = {
   /** Real seconds after the game appears before the first is given, and from one being put away to the next. */
@@ -435,12 +476,17 @@ export const TEACHING = {
   /** When some of them are due: at so many days of food, points of hull, or share of the hold, */
   due: {
     food: 2,
+    /** So many seconds of fuel, or so much of the battery. */
+    fuel: 150,
+    charge: 0.6,
     hull: 70,
     full: 0.6,
     /** so many degrees off straight into the wind, this far from home, or this well thought of. */
     wind: 75,
     far: 2600,
     view: 25,
+    /** and so far short of water too deep for the ship. */
+    deep: 1100,
   },
 } as const;
 

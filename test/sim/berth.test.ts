@@ -11,8 +11,7 @@ import { type Site, siteInReach } from "../../src/sim/sites";
 import { secondsOf } from "../../src/sim/state";
 import { atCoast, generateWorld, type Island, islandById, type World } from "../../src/sim/world";
 import { gameAtYard } from "../helpers/fleet";
-import { anchorHome, openSea } from "../helpers/game";
-import { gameInPort } from "../helpers/ports";
+import { anchorBy, anchorHome, openSea } from "../helpers/game";
 import { finishWork } from "../helpers/queue";
 
 const SEEDS = ["Trivet Major", "Gasket Proper", "Ladle Minor", "Colander Again", "Awning Minor"];
@@ -82,8 +81,12 @@ describe("a boat put beside an island that isn't home", () => {
     ["charted", true],
     ["uncharted", false],
   ])("washes up at a port clear of a site there, %s", (_, known) => {
-    const { game, port } = gameInPort();
-    const island = islandById(game.world, port.island);
+    // One a skiff could get home from.
+    const game = newGame("harbour");
+    const { ports, home } = game.world;
+    const isNear = ({ region }: Island) => region === islandById(game.world, home).region;
+    const island = ports.map((p) => islandById(game.world, p.island)).find(isNear) as Island;
+    anchorBy(game, island);
     island.seen = true;
     game.tick = 5000;
     // A site exactly where the boat would have been left.

@@ -1,4 +1,6 @@
+import { DRIVES } from "../content/drives";
 import { ASHORE, days } from "../content/empire-words";
+import { REFIT } from "../content/fleet-words";
 import { RECIPES } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { HULLS } from "../content/hulls";
@@ -14,6 +16,7 @@ import type { Game, Job } from "../sim/state";
 export function jobName(job: Job): string {
   if ("recipe" in job) return RECIPES[job.recipe].name;
   if ("hull" in job) return QUEUE_WORDS.hull(HULLS[job.hull].name, job.called);
+  if ("drive" in job) return QUEUE_WORDS.refit(DRIVES[job.drive].name);
   const level = HARBOUR_LEVELS[job.level - 1];
   if (!level) throw new Error(`no harbour level ${job.level}`);
   return QUEUE_WORDS.level(level.name);
@@ -35,7 +38,8 @@ export function queueOf(depot: Pick<Depot, "jobs" | "benches">): Queued[] {
   return depot.jobs.map((job, which) => {
     const name = jobName(job);
     if (isMade(job)) {
-      const standing = "left" in job && job.left ? ASHORE.noRoom : PORT.ready(0);
+      const waits = "drive" in job ? REFIT.spare : PORT.ready(0);
+      const standing = "left" in job && job.left ? ASHORE.noRoom : waits;
       return { which, name, state: "made", standing };
     }
     if (working.includes(job))

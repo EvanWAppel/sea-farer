@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { ashoreOn, eachEats, handsWanted, worstOn } from "../../app/empire";
 import { holdingInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
@@ -5,6 +6,7 @@ import { crewCallsIt, officialName } from "../../app/places";
 import { hasWorkshop } from "../../app/workshop";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { CREW_WORDS } from "../../content/fleet-words";
+import type { Category } from "../../content/levels";
 import { PORT } from "../../content/text";
 import { mostHands } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
@@ -42,6 +44,8 @@ function pagesOf(game: Game): PageId[] {
 /** Ashore on an island you hold: whatever its harbour does, its stores, its hands and its buildings. */
 export function Ashore({ session, order, onLeave }: Props) {
   const { game, aside } = session;
+  // The workshop's own tab, kept here so that it is still open after a look at another page.
+  const [kind, setKind] = useState<Category | null>(null);
   const holding = ashoreOn(game);
   if (!holding) throw new Error("this island isn't yours");
   const { island } = holding;
@@ -95,7 +99,9 @@ export function Ashore({ session, order, onLeave }: Props) {
               </div>
             </>
           )}
-          {page === "workshop" && <Workshop {...at} say={(text) => session.tell(text)} />}
+          {page === "workshop" && (
+            <Workshop {...at} say={(text) => session.tell(text)} kind={kind} onKind={setKind} />
+          )}
           {page === "market" && port && <Market {...at} port={port} />}
         </>
       )}

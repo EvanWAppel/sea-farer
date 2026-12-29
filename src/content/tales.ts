@@ -610,12 +610,14 @@ export const PLACED = { landmarks: 7, continents: 2 } as const;
 
 /** Numbers for raising a continent. *Start values.* */
 export const CONTINENT = {
-  /** How far its coast gets from its middle: as far as there is room for, between these. */
-  size: [1300, 2100],
+  /** How far its coast gets from its middle: as far as there is room for, between these, */
+  size: [1250, 1600],
+  /** and always this many times as far as that of any other island. */
+  over: 1.21,
   /** How far from the middle of its region its own middle may be, */
-  off: 1000,
+  off: 500,
   /** and how far off the islands and shoals it needs out of its way may be put. */
-  spread: 4300,
+  spread: 2700,
 } as const;
 
 /** What the page says around a card. */

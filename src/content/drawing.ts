@@ -55,6 +55,7 @@ export const SITE_ART = {
   fibre: { clumps: 7, tall: [9, 13], apart: 0.7 },
   ore: { stones: 10 },
   garden: { rows: 5 },
+  coal: { lumps: 9 },
   fish: { count: 8, long: [11, 15] },
   wreck: { ribs: 7 },
 } as const;

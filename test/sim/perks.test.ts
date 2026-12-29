@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DRIVE_IDS, type DriveId } from "../../src/content/drives";
 import { PERK_IDS, PERK_PAIRS, PERKS, type PerkId } from "../../src/content/perks";
 import { type Effects, NO_EFFECTS } from "../../src/content/trades";
 import { HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -128,6 +129,23 @@ describe("what a perk does", () => {
     expect(at("stream").current).toBeCloseTo(plain.current * 0.85);
     expect(at("anchor").holds).toBeCloseTo(plain.holds * 1.25);
     expect(at("packing").room).toBe(plain.room + 8);
+  });
+
+  it("is the same under an engine as under sail, but for what says that it is for sails", () => {
+    const push = (drive: DriveId, ...perks: PerkId[]) => {
+      const game = having(gameAt({ x: 0, y: 2000 }), ...perks);
+      Object.assign(game.ship, { drive, fire: 1, charge: 1 });
+      return handlingOf(game);
+    };
+    for (const drive of DRIVE_IDS.filter((id) => id !== "sail" && id !== "steam")) {
+      const plain = push(drive);
+      expect(push(drive, "clean").thrust, drive).toBeCloseTo(plain.thrust * 1.04);
+      expect(push(drive, "sailor").thrust, drive).toBeCloseTo(plain.thrust * 1.05);
+      expect(push(drive, "helm").turn, drive).toBeCloseTo(plain.turn * 1.12);
+      expect(push(drive, "close"), drive).toEqual(plain);
+    }
+    for (const id of PERK_IDS)
+      expect(/under sail.*engine/i.test(PERKS[id].does), id).toBe("noSail" in PERKS[id].effects);
   });
 
   it("is felt in fighting", () => {

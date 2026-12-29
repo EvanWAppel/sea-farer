@@ -1,8 +1,9 @@
+import { TRAFFIC } from "../content/boats";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { TICKS_PER_SECOND } from "../content/tuning";
-import { type Driven, STORM } from "../content/weather";
+import { STORM } from "../content/weather";
 import { hasWeathered } from "./crews";
 import { gain } from "./experience";
 import { currentAt } from "./fields";
@@ -10,13 +11,13 @@ import { dist } from "./geometry";
 import type { Ship } from "./sailing";
 import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
-import { effectsOf } from "./trades";
+import { effectsAboard, effectsOf } from "./trades";
 
 /** What the weather does to ships (T-1105), and what the player is told of it. */
 
 /** What a ship is up against, before how tough it is and what is aboard. */
 export interface Toll {
-  /** Share of its speed that is left. At 0 nothing drives it, and the crew rows. */
+  /** Share of its speed that is left. At 0 it can't move at all: nobody rows in that. */
   speed: number;
   /** How many times the usual fuel it burns. */
   burns: number;
@@ -27,14 +28,10 @@ export interface Toll {
 
 const NOTHING: Toll = { speed: 1, burns: 1, rig: 0, hull: 0 };
 
-/** What drives a ship. Until ships have something else to choose, all of them sail (T-1101). */
-export const driveOf = (_ship: Pick<Ship, "kind">): Driven => "sail";
-
-/** What weather does to a ship driven in this way. At anchor, nothing. */
+/** What weather does to a ship, by what drives it. At anchor, nothing. */
 export function tollOf(
-  drive: Driven,
+  { drive, anchored, sail }: Pick<Ship, "drive" | "anchored" | "sail">,
   { strength, force }: Overhead,
-  { anchored, sail }: Pick<Ship, "anchored" | "sail">,
 ): Toll {
   if (anchored || strength === 0) return NOTHING;
   const { speed, rips, burns } = STORM.drives[drive];
@@ -50,15 +47,16 @@ export function tollOf(
   };
 }
 
-/** Take that off a ship for so many seconds. Returns the points it cost. */
+/** Take that off a ship for so many seconds, down to so much of its sails. Returns the points it cost. */
 export function wear(
   ship: Ship,
   toll: Toll,
   { rigHurt, hurt }: Pick<Effects, "rigHurt" | "hurt">,
   seconds: number,
+  least = 0,
 ): { rig: number; hull: number } {
   const share = seconds / HULLS[ship.kind].tough;
-  const rig = Math.min(ship.rig, toll.rig * rigHurt * share);
+  const rig = Math.min(Math.max(0, ship.rig - least), toll.rig * rigHurt * share);
   const hull = Math.min(Math.max(0, ship.hull - STORM.spares), toll.hull * hurt * share);
   ship.rig -= rig;
   ship.hull -= hull;
@@ -119,7 +117,7 @@ export function passStorms(game: Game): GameEvent[] {
     sky.took = { rig: 0, hull: 0 };
     events.push({ type: "storm-here", strength: over.strength });
   }
-  const toll = tollOf(driveOf(ship), over, ship);
+  const toll = tollOf(ship, over);
   if (toll.rig + toll.hull === 0) return events;
   const { took } = sky;
   const { rig, hull } = wear(ship, toll, effectsOf(game), 1 / TICKS_PER_SECOND);
@@ -148,6 +146,21 @@ function rideOut(game: Game): GameEvent[] {
     }
   }
   return events;
+}
+
+/**
+ * What the storms do to everybody else who is under way near the player, in so many seconds. They take
+ * their sails in before it gets as bad as it can for the player, and nobody is lost to it. A captain's
+ * own ship is the one that is worn: the boat is only how it is seen. Out of sight, there is no weather.
+ */
+export function wearBoats(game: Game, seconds: number): void {
+  for (const { ship: boat, captain } of game.boats) {
+    const toll = tollOf(boat, weatherAt(game, boat));
+    if (toll.rig + toll.hull === 0) continue;
+    const ship = game.captains.find((c) => c.id === captain)?.ship ?? boat;
+    wear(ship, toll, effectsAboard(boat), seconds, TRAFFIC.worn);
+    Object.assign(boat, { hull: ship.hull, rig: ship.rig });
+  }
 }
 
 /** There is none overhead. If there was, and it isn't about to be back, say what it cost. */

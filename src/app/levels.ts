@@ -1,3 +1,4 @@
+import { DRIVE_IDS, DRIVES, REFITS } from "../content/drives";
 import { RECIPE_IDS, RECIPES } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { HULL_IDS, HULLS } from "../content/hulls";
@@ -56,6 +57,12 @@ export function opensAt(from: number, to: number): Opened[] {
   return [
     { kind: kinds.recipes, names: RECIPE_IDS.map((id) => RECIPES[id]).filter(within) },
     { kind: kinds.hulls, names: HULL_IDS.map((id) => HULLS[id]).filter(within) },
+    {
+      kind: kinds.drives,
+      names: DRIVE_IDS.map((id) => ({ name: DRIVES[id].name, level: REFITS[id].level })).filter(
+        within,
+      ),
+    },
     { kind: kinds.home, names: HARBOUR_LEVELS.filter(within) },
   ]
     .map(({ kind, names }) => ({ kind, names: names.map(({ name }) => name) }))

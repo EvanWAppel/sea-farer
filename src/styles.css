@@ -113,6 +113,8 @@ button.primary {
 }
 
 .title .file {
+  /* Holds the input below, which would otherwise stretch the page itself once this is out of sight. */
+  position: relative;
   text-decoration: underline;
   cursor: pointer;
 }

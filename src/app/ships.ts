@@ -1,5 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
+import type { DriveId } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
 import {
@@ -13,13 +14,14 @@ import {
   YARD,
 } from "../content/fleet-words";
 import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
-import { HULL_IDS, HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
+import { HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
 import { STANDING_WORDS } from "../content/standing";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { CREW } from "../content/tuning";
 import { weightOf } from "../sim/cargo";
 import { nextStanding, standingOf } from "../sim/crews";
+import { paceOf } from "../sim/drives";
 import {
   barToFit,
   combine,
@@ -28,8 +30,9 @@ import {
   freeSlots,
   mostHands,
   roomIn,
+  slotsIn,
 } from "../sim/fittings";
-import { barToBuild, sendHome } from "../sim/fleet";
+import { sendHome } from "../sim/fleet";
 import { obey } from "../sim/game";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
@@ -37,9 +40,10 @@ import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
 import { lenderOf } from "./company";
+import { goesBy, rigWords } from "./drives";
 import { crewName, officialName } from "./places";
 import { copyOf, whyNot } from "./trial";
-import { daysUntil, lackOf, listed, wordsFor } from "./words";
+import { daysUntil, listed, wordsFor } from "./words";
 
 /** Whatever does something for a ship, in words: what you gain by it, and what it costs you. */
 export interface Doing {
@@ -101,7 +105,8 @@ export interface Compared {
   is: "better" | "worse" | null;
 }
 
-type Fitted = Pick<Ship, "kind" | "gear">;
+/** With nothing said about what drives it, it sails, as any hull does when it is built. */
+type Fitted = Pick<Ship, "kind" | "gear"> & { drive?: DriveId };
 type Figure = keyof typeof FIGURES;
 const FIGURE_IDS = Object.keys(FIGURES) as Figure[];
 
@@ -111,7 +116,8 @@ export function figuresOf(game: Game, ship: Fitted): Record<Figure, number> {
   const { speed, turn, tough } = HULLS[ship.kind];
   const least = leastHands(ship.kind, effects);
   return {
-    speed: (speed * effects.speed) / 10,
+    // With the wind where it likes it, or an engine with all that it needs.
+    speed: (speed * effects.speed * (paceOf({ drive: ship.drive ?? "sail" }) || 1)) / 10,
     turn: (turn * effects.turn * 180) / Math.PI,
     room: roomIn(ship) + effects.hold,
     least,
@@ -146,23 +152,12 @@ export function compare(game: Game, ship: Fitted): Compared[] {
     const by = (theirs[id] - yours[id]) * (FEWER.has(id) ? -1 : 1);
     return row(name, says(yours[id]), says(theirs[id]), by);
   });
-  const [ours, its] = [HULLS[game.ship.kind].slots, HULLS[ship.kind].slots];
-  const slots = SLOTS.map((slot) =>
-    row(PLACES(SLOT_NAMES[slot]), `${ours[slot]}`, `${its[slot]}`, its[slot] - ours[slot]),
-  );
+  const slots = SLOTS.map((slot) => {
+    const [ours, its] = [slotsIn(game.ship, slot), slotsIn(ship, slot)];
+    return row(PLACES(SLOT_NAMES[slot]), `${ours}`, `${its}`, its - ours);
+  });
   return [...figures, ...slots];
 }
-
-/** What stands in the way of building a hull here, in words, or null if nothing does. */
-export function buildBar(game: Game, hull: HullId): string | null {
-  const why = barToBuild(game, hull);
-  if (why === "short") return YARD.short(lackOf(game, HULLS[hull].needs));
-  return why && whyNot("build-ship", why);
-}
-
-/** The biggest hull that could be built here now, if any could. */
-export const canBuild = (game: Game): HullId | null =>
-  HULL_IDS.findLast((id) => barToBuild(game, id) === null) ?? null;
 
 /** Where a laid-up ship is in its life, in words. `there` is for looking at it from elsewhere. */
 export function readiness(game: Game, { how, ready }: LaidUp, there = false): string {
@@ -186,8 +181,8 @@ export interface Berthed {
   place: string;
 }
 
-export const conditionOf = ({ hull, rig }: Ship) =>
-  YARD.state(wordsFor(hull, SHIP.hullWords), wordsFor(rig, SHIP.rigWords));
+export const conditionOf = ({ hull, rig, drive }: Ship) =>
+  YARD.state(wordsFor(hull, SHIP.hullWords), goesBy({ drive }), rigWords({ drive, rig }));
 
 export function aboardOf({ hands, hold }: Ship): string {
   const crew = hands > 0 ? [SHIP.hands(hands)] : [];
@@ -254,7 +249,7 @@ export function slotsOf({ ship, locker }: Pick<Game, "ship" | "locker">): SlotRe
   // In the order of the list of fittings, so that nothing moves when it is put on or taken off.
   const known = (Object.keys(FITTINGS) as Gear[]).filter((id) => ids.includes(id));
   return SLOTS.map((slot) => {
-    const all = HULLS[ship.kind].slots[slot];
+    const all = slotsIn(ship, slot);
     const free = freeSlots(ship, slot);
     const items = known
       .filter((id) => fittingOf(id).slot === slot)

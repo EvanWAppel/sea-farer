@@ -1,5 +1,6 @@
 import { GUNS } from "../content/battle";
-import { BOAT_ART, BOAT_WASH, type Drive } from "../content/boat-art";
+import { BOAT_ART, BOAT_WASH } from "../content/boat-art";
+import type { DriveId } from "../content/drives";
 import type { Gear } from "../content/goods";
 import type { HullId } from "../content/hulls";
 import { RIG } from "../content/tuning";
@@ -43,7 +44,7 @@ export interface Vessel {
   laden: number;
   /** Whether it has given up, and has no flag to fly. */
   struck?: boolean;
-  drive?: Drive;
+  drive?: DriveId;
 }
 
 /** Asked for each time, as the colours can change. */
@@ -114,7 +115,7 @@ export const loadOf = (laden: number): number =>
   Math.min(BOAT_ART.loads, Math.ceil(laden * BOAT_ART.loads));
 
 /** Crates, barrels and sacks, wherever there is room for them. */
-function stowed({ cargo, small, engine, masts }: HullArt, load: number, drive: Drive): Mark[] {
+function stowed({ cargo, small, engine, masts }: HullArt, load: number, drive: DriveId): Mark[] {
   const r = 1.05 + small * 0.85;
   const free = cargo.filter(([x, y]) =>
     drive === "sail"
@@ -332,5 +333,5 @@ export const vesselOf = (
   { kind, hull, rig, sail, gear }: Pick<Ship, "kind" | "hull" | "rig" | "sail" | "gear">,
   livery: Livery,
   laden: number,
-  drive: Drive = "sail",
+  drive: DriveId = "sail",
 ): Vessel => ({ kind, livery, hull, rig, sail, gear, laden, drive });

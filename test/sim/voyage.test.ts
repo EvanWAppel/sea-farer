@@ -258,7 +258,8 @@ describe("discovery", () => {
     const { islands, sites } = game.world;
     expect(islandById(game.world, game.home).seen).toBe(true);
     expect(islands.filter((i) => i.seen).length).toBeLessThan(15);
-    expect(sites.filter((s) => s.known).length).toBeLessThan(6);
+    // Home's own five, and a few on the nearest of its neighbours.
+    expect(sites.filter((s) => s.known).length).toBeLessThan(10);
     for (const i of islands)
       expect(i.seen).toBe(dist(i, game.ship) - i.reach < SIGHT.island || i.id === game.home);
   });

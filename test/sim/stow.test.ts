@@ -36,6 +36,21 @@ describe("storing the whole hold from the deck", () => {
     expect(STAYS_ABOARD).toEqual(["provisions"]);
   });
 
+  it.each([
+    ["steam", { coal: 5, timber: 6, oil: 7 }, ["coal"]],
+    ["steam", { timber: 6, oil: 7 }, ["timber"]],
+    ["diesel", { coal: 5, timber: 6, oil: 7 }, ["oil"]],
+    ["solar", { coal: 5, timber: 6, oil: 7 }, []],
+  ] as const)("keeps the best a %s ship has to burn aboard: %o", (drive, hold, stays) => {
+    const game = laden();
+    Object.assign(game.ship, { drive, hold: noGoods({ provisions: 3, ...hold }) });
+    stow(game);
+    const left = GOOD_IDS.filter((good) => game.ship.hold[good] > 0);
+    expect(new Set(left)).toEqual(new Set(["provisions", ...stays]));
+    // With nothing else aboard, there is nothing to store.
+    if (stays.length > 0) expect(stow(game)).toEqual(refused("short"));
+  });
+
   it("does nothing under way, or beside somebody else's port", () => {
     const passing = laden();
     passing.ship.anchored = false;

@@ -84,7 +84,7 @@ export const PERKS = {
   // Level 7: where you can point, or how soon you get there.
   close: {
     name: "Close to the wind",
-    does: "The ship sails 4° closer to the wind.",
+    does: "Under sail, the ship goes 4° closer to the wind. Does nothing with an engine.",
     remark: "Four degrees. We measured it with a plate. It was a hell of a plate.",
     effects: { noSail: -4 },
   },
@@ -142,7 +142,7 @@ export const PERKS = {
   },
   stream: {
     name: "Against the stream",
-    does: "Currents push you 15% less, and waves, lights and engines do 15% less to the ship.",
+    does: "Currents push you 15% less, and waves, lights and tide engines do 15% less to the ship.",
     remark: "The sea wants us over there. The sea can want.",
     effects: { current: 0.85, hazards: 0.85 },
   },

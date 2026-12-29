@@ -1,9 +1,5 @@
 /** Boats as they are drawn (T-L02): colours, and when each thing shows. All *start values*, for Evan's eye. */
 
-/** What pushes a boat along. Only sail is in the game yet; the others are drawn ahead of M11. */
-export const DRIVES = ["sail", "steam", "solar", "diesel", "nuclear"] as const;
-export type Drive = (typeof DRIVES)[number];
-
 /** Colours that mean nothing. Those that say whose a boat is are in `ink.ts`. */
 export const BOAT_WASH = {
   /** Boards laid across the deck, benches and boxes. */

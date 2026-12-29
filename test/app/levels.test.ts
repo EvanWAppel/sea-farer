@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { levelCard, levelOnHud, opensAt } from "../../src/app/levels";
+import { DRIVE_IDS, DRIVES, REFITS } from "../../src/content/drives";
 import { RECIPE_IDS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
@@ -48,6 +49,7 @@ describe("the player's level in words", () => {
     const above = [
       ...RECIPE_IDS.filter((id) => RECIPES[id].level > 1).map((id) => RECIPES[id].name),
       ...HULL_IDS.filter((id) => HULLS[id].level > 1).map((id) => HULLS[id].name),
+      ...DRIVE_IDS.filter((id) => REFITS[id].level > 1).map((id) => DRIVES[id].name),
       ...HARBOUR_LEVELS.filter((l) => l.level > 1).map((l) => l.name),
     ];
     expect([...names].sort()).toEqual([...new Set(above)].sort());
@@ -57,7 +59,21 @@ describe("the player's level in words", () => {
         names: RECIPE_IDS.filter((id) => RECIPES[id].level === 2).map((id) => RECIPES[id].name),
       },
       { kind: LEVEL_CARD.kinds.hulls, names: ["Cutter"] },
+      { kind: LEVEL_CARD.kinds.drives, names: ["Steam"] },
       { kind: LEVEL_CARD.kinds.home, names: ["Jetty"] },
+    ]);
+  });
+
+  it("has each engine at the level that putting it in takes", () => {
+    const engines = Array.from({ length: TOP_LEVEL }, (_, i) =>
+      opensAt(i + 1, i + 1).flatMap((o) => (o.kind === LEVEL_CARD.kinds.drives ? o.names : [])),
+    );
+    expect(engines.flatMap((names, i) => names.map((name) => [name, i + 1]))).toEqual([
+      ["Sail", 1],
+      ["Steam", 2],
+      ["Solar", 3],
+      ["Diesel", 5],
+      ["Nuclear", 8],
     ]);
   });
 

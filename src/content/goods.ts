@@ -16,12 +16,15 @@ export const GOODS = {
   planks: { name: "Planks", weight: 1, value: 6 },
   canvas: { name: "Canvas", weight: 1, value: 5 },
   metal: { name: "Metal", weight: 2, value: 9 },
+  // Fuel, burned straight out of the hold (D-073).
+  coal: { name: "Coal", weight: 1, value: 3 },
+  oil: { name: "Oil", weight: 1, value: 8 },
 } as const;
 
 export type Good = keyof typeof GOODS;
 export type Goods = Record<Good, number>;
 export const GOOD_IDS = Object.keys(GOODS) as Good[];
-/** What the ship runs on, which stays aboard when the whole hold is stored at once. Fuel goes here too. */
+/** What the crew runs on, which stays aboard when the whole hold is stored at once. So does whatever drives it. */
 export const STAYS_ABOARD: readonly Good[] = ["provisions"];
 
 /** Things fitted to a ship. */

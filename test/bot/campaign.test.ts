@@ -41,9 +41,16 @@ function nextProject(game: Game) {
 
 const content = { garrison: 6, stability: 90 };
 
+/** Home's cluster takes so little to finish that it comes first. Not if nobody has seen it. */
+function hideHomes(game: Game): void {
+  for (const id of islandsIn(game, regionOf(game, game.home)))
+    islandById(game.world, id).seen = false;
+}
+
 describe("what a campaign does next", () => {
   it("finishes the region it has most of, before any nearer island", () => {
     const game = ready(bareGame());
+    hideHomes(game);
     const [first, second] = islandsOut(game, "inner") as [number, number];
     for (const id of [first, second]) hold(game, id, content).stores.provisions = 25;
     const project = nextProject(game);
@@ -188,10 +195,11 @@ describe("a campaign whose captains want feeding", () => {
     game.stores.provisions = 0;
     // Until there is an office, everything they bring comes from home.
     game.offices.open = [];
-    Object.assign(game.ship, { kind: "skiff", hands: 4, gear: ["muskets"] });
+    // Fit to cross to where the food is.
+    Object.assign(game.ship, { kind: "sloop", hands: 8, gear: ["muskets"] });
     Object.assign(game.ship.hold, { provisions: 6, planks });
     const me = newLandlord(WANT);
-    me.project = { what: "ship", hull: "sloop", island: game.home, needs: { planks: 99 } };
+    me.project = { what: "ship", hull: "brig", island: game.home, needs: { planks: 99 } };
     // Its letters go first.
     for (let i = 0; i < 20 && !me.errand; i++)
       for (const order of rule(game, me)) obey(game, order);
@@ -200,7 +208,7 @@ describe("a campaign whose captains want feeding", () => {
 
   it("goes for food, but not with a hold full of planks", () => {
     expect(goesFor(0)).toBe("food");
-    expect(goesFor(30)).not.toBe("food");
+    expect(goesFor(80)).not.toBe("food");
   });
 });
 
@@ -218,13 +226,15 @@ describe("a campaign running out of land it knows of", () => {
     // Its letters go first.
     for (let i = 0; i < 20 && !me.errand; i++)
       for (const order of rule(game, me)) obey(game, order);
-    return me.errand?.why;
+    return { why: me.errand?.why, at: me.errand?.at, home: regionOf(game, game.home) };
   };
 
   it("goes to look for more before it has run out, in a ship fit for it", () => {
-    expect(looks(3)).toBe("look");
-    expect(looks(12)).not.toBe("look");
-    expect(looks(3, "skiff")).not.toBe("look");
+    expect(looks(3).why).toBe("look");
+    expect(looks(12).why).not.toBe("look");
+    // A skiff can only look round its own.
+    const { at, home } = looks(3, "skiff");
+    expect(at).toMatchObject({ id: home });
   });
 });
 
@@ -344,6 +354,8 @@ describe("a landlord with goods to trade", () => {
 
   it("gives up on somewhere it can't get to, and doesn't go back for another look", () => {
     const game = ready(bareGame());
+    // Fit to cross the ocean, or it wouldn't try.
+    Object.assign(game.ship, { kind: "frigate", hands: 30 });
     const me = newLandlord({ ...WANT, ways: [] });
     const region = game.world.regions.find((r) => r.ring === "rim") as Region;
     const errand = { why: "look", island: null, site: null, at: region } as const;
@@ -372,6 +384,7 @@ describe("regions to be given at the start", () => {
 describe("what a campaign keeps by it", () => {
   it("fetches what every outpost in a region takes in one load", () => {
     const game = ready(bareGame());
+    hideHomes(game);
     const [first] = islandsOut(game, "inner") as [number];
     hold(game, first, content).stores.provisions = 25;
     const planks = () => nextProject(game)?.needs.planks;

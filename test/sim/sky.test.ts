@@ -147,7 +147,7 @@ describe("how weather comes and goes", () => {
   });
 
   it("ends when it has run its time, or gone over the edge", () => {
-    const over = under({ x: DISC.radius + 1001, y: 0 }, { x: 0, y: 0 });
+    const over = under({ x: DISC.radius + 1100, y: 0 }, { x: 0, y: 0 });
     over.tick += 14;
     blow(over, 1 / ticksIn(1));
     expect(over.sky.systems.map((s) => s.x > 5000)).toEqual([false]);

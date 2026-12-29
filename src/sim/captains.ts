@@ -9,7 +9,7 @@ import {
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { CREW } from "../content/tuning";
-import { letGo } from "./convoy";
+import { isTooDeep, letGo } from "./convoy";
 import { levelOf } from "./experience";
 import { roomIn } from "./fittings";
 import { AT_REST, hasBerth, moveOver } from "./fleet";
@@ -216,6 +216,10 @@ export function promote(game: Game, id: number, which: number): GameEvent[] {
 
 /** What stands in the way of an order, or null if nothing does. */
 export function barToOrder(game: Game, captain: Captain, order: Order): Refusal | null {
+  return barByRights(game, captain, order) ?? (isTooDeep(game, captain, order) ? "too-deep" : null);
+}
+
+function barByRights(game: Game, captain: Captain, order: Order): Refusal | null {
   // They have had enough, and are only bringing the ship back.
   if (captain.loyalty <= 0) return "goodwill";
   switch (order.kind) {

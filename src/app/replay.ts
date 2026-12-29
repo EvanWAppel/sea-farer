@@ -19,6 +19,7 @@ export interface Shown extends Fighter {
   rig: number;
   hands: number;
   gear: Ship["gear"];
+  drive: Ship["drive"];
   /** How full its hold is, from 0 to 1. */
   laden: number;
 }
@@ -79,7 +80,7 @@ function shown(
 ): Shown[] {
   return fighters.map((f, i) => {
     const { ship, boat } = ships[i] as Entrant;
-    const { kind, hull, rig, hands, gear, hold } = ship;
+    const { kind, hull, rig, hands, gear, drive, hold } = ship;
     return {
       ...f,
       name: boat?.name ?? null,
@@ -91,6 +92,7 @@ function shown(
       rig,
       hands,
       gear: [...gear],
+      drive,
       laden: weightOf(hold) / roomIn(ship),
     };
   });

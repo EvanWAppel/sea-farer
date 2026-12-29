@@ -13,6 +13,7 @@ import type { Site } from "./sites";
 import type { Game } from "./state";
 import {
   atCoast,
+  channelTo,
   coastRadius,
   type Island,
   islandById,
@@ -54,17 +55,37 @@ export function tellLandmark(world: Pick<World, "landmarks">, id: LandmarkId): v
 
 // ---- Where they are
 
-/**
- * Choose islands on a new planet for its landmarks, name them and shape them. Continents come first:
- * whatever is in the way of one is moved.
- */
-export function placeLandmarks(rng: Rng, land: Land): Landmark[] {
-  const used = new Set<number>();
-  const continents = shuffled(
+/** The continents a new planet has, before there is any land for them. */
+export const dealContinents = (rng: Rng): LandmarkId[] =>
+  shuffled(
     rng,
     LANDMARK_IDS.filter((id) => drawn(id).continent),
   ).slice(0, PLACED.continents);
-  const raised = continents.map((id) => ({ id, island: raise(rng, land, id, used), told: false }));
+
+export const ringOf = (id: LandmarkId): Drawn["ring"] => drawn(id).ring;
+
+/**
+ * Choose islands on a new planet for its landmarks, name them and shape them. Continents come first,
+ * each in the region in `wide` that has been given room for it: whatever is in the way is moved. Null
+ * if there is no room for one anywhere.
+ */
+export function placeLandmarks(
+  rng: Rng,
+  land: Land,
+  continents: readonly LandmarkId[],
+  wide: readonly number[],
+): Landmark[] | null {
+  const used = new Set<number>(wide);
+  const least = Math.max(
+    CONTINENT.size[0],
+    CONTINENT.over * Math.max(...land.islands.map((i) => i.reach)),
+  );
+  const raised: Landmark[] = [];
+  for (const [i, id] of continents.entries()) {
+    const island = raise(rng, land, id, wide[i] as number, least, used);
+    if (island === null) return null;
+    raised.push({ id, island, told: false });
+  }
   const settled = settle(rng, land, used, (free) => free);
   for (const { id, island } of settled) {
     const { coast } = drawn(id);
@@ -169,15 +190,25 @@ const HUB: Vec = { x: 0, y: 0 };
 /** How far out there can be land. */
 const EDGE = DISC.radius * DISC.landLimit;
 /** Places tried for the middle of a continent, and for each thing it moves. */
-const TRIES = { middle: 40, moved: 300 };
+const TRIES = { middle: 80, moved: 500 };
 
-/** Make a continent of the largest island in some region that has no harbour. Returns its id. */
-function raise(rng: Rng, land: Land, id: LandmarkId, used: Set<number>): number {
+/**
+ * Make a continent of the largest island in a region that has no harbour: `where`, or if its islands
+ * happen to lie so that there is no room even there, another of that ring. Returns its id, or null.
+ */
+function raise(
+  rng: Rng,
+  land: Land,
+  id: LandmarkId,
+  where: number,
+  least: number,
+  used: Set<number>,
+): number | null {
   const { ring, coast, name } = drawn(id);
   if (!coast) throw new Error(`${name} has no coast`);
-  const places = land.regions.filter((r) => r.ring === ring && !used.has(r.id));
-  for (const region of shuffled(rng, places)) {
-    const plan = roomIn(rng, land, region);
+  const others = land.regions.filter((r) => r.ring === ring && r.id !== where && !used.has(r.id));
+  for (const region of [land.regions[where] as Region, ...shuffled(rng, others)]) {
+    const plan = roomIn(rng, land, region, least);
     if (!plan) continue;
     used.add(region.id);
     const { island, at, moved } = plan;
@@ -187,7 +218,7 @@ function raise(rng: Rng, land: Land, id: LandmarkId, used: Set<number>): number 
     shape(land, island, turned(coast, Math.atan2(-at.y, -at.x)), at.reach);
     return island.id;
   }
-  throw new Error(`there is no room on this planet for ${name}`);
+  return null;
 }
 
 interface Plan {
@@ -196,8 +227,8 @@ interface Plan {
   moved: { what: Island | Site; to: Vec }[];
 }
 
-/** The largest continent there is room for in a region, and what has to move for it. */
-function roomIn(rng: Rng, land: Land, region: Region): Plan | null {
+/** The largest continent there is room for in a region, and what has to move for it. Null under `least`. */
+function roomIn(rng: Rng, land: Land, region: Region, least: number): Plan | null {
   const harbours = new Set([land.home, ...land.ports.map((p) => p.island)]);
   const own = land.islands.filter((i) => i.region === region.id);
   const [island] = own.filter((i) => !harbours.has(i.id)).sort((a, b) => b.reach - a.reach);
@@ -208,7 +239,7 @@ function roomIn(rng: Rng, land: Land, region: Region): Plan | null {
     Math.min(
       CONTINENT.size[1],
       EDGE - dist(at, HUB),
-      ...abroad.map((o) => dist(o, at) - o.reach - REGIONS.minChannel),
+      ...abroad.map((o) => dist(o, at) - o.reach - REGIONS.strait),
       ...shoals.map((s) => dist(s, at) - SITES.offshore),
     );
   let best: Round = { x: region.x, y: region.y, reach: 0 };
@@ -218,7 +249,7 @@ function roomIn(rng: Rng, land: Land, region: Region): Plan | null {
     if (reach > best.reach && regionAt(land, at).id === region.id) best = { ...at, reach };
   }
   // Where the rest of the region won't fit around it, it has to be smaller.
-  for (let { reach } = best; reach >= CONTINENT.size[0]; reach *= 0.94) {
+  for (let { reach } = best; reach >= least; reach *= 0.94) {
     const at = { ...best, reach };
     const moved = clear(rng, land, region, island, at);
     if (moved) return { island, at, moved };
@@ -249,7 +280,12 @@ function clear(
   const isLeaving = (s: Site) => s.region === region.id && isBlocked(s, 0, SITES.offshore);
   const atSea = land.sites.filter((s) => s.island === null);
   const shoals = atSea.filter((s) => !isLeaving(s));
-  const round: Round[] = [continent, ...islands.filter((i) => !isMoving(i))];
+  const round: (Round & { channel: number })[] = [
+    { ...continent, channel: REGIONS.minChannel },
+    ...islands
+      .filter((i) => !isMoving(i))
+      .map((i) => ({ x: i.x, y: i.y, reach: i.reach, channel: channelTo(i, region.id) })),
+  ];
   const find = (reach: number, fits: (at: Vec) => boolean): Vec | null => {
     for (let i = 0; i < TRIES.moved; i++) {
       const at = near(rng, region, CONTINENT.spread);
@@ -264,12 +300,12 @@ function clear(
     const to = find(
       reach,
       (at) =>
-        round.every((o) => dist(o, at) - o.reach - reach >= REGIONS.minChannel) &&
+        round.every((o) => dist(o, at) - o.reach - reach >= o.channel) &&
         shoals.every((s) => dist(s, at) - reach >= SITES.offshore),
     );
     if (!to) return null;
     moved.push({ what, to });
-    round.push({ ...to, reach });
+    round.push({ ...to, reach, channel: REGIONS.minChannel });
   }
   for (const what of atSea.filter(isLeaving)) {
     const to = find(0, (at) => round.every((o) => dist(o, at) - o.reach >= SITES.offshore));

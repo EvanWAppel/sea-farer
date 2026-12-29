@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { CAPTAIN_WORDS } from "../src/content/captain-words";
+import { DRIVES } from "../src/content/drives";
 import { EMPIRE } from "../src/content/empire-words";
 import { YARD } from "../src/content/fleet-words";
 import { LEVEL_CARD } from "../src/content/levels";
@@ -222,4 +223,44 @@ test("the islands' page says how many can be held with ease, and what more of th
   await expect(comfort).toHaveText(EMPIRE.over(31, 28, 9));
   await expect(comfort).toBeInViewport({ ratio: 1 });
   await shot(page, "empire-over");
+});
+
+for (const [size, width, height, text] of [
+  ["1280x720", 1280, 720, 100],
+  ["1024x700", 1024, 700, 100],
+  ["text-200", 1280, 720, 200],
+] as const)
+  test(`the ship's card has room for its fuel and its crew's standing: ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await settings(page, { text });
+    const game = atLevel(3);
+    Object.assign(game.ship, { drive: "steam", fire: 0.5, xp: 300 });
+    Object.assign(game.ship.hold, { coal: 8, timber: 6 });
+    await open(page, game);
+    const card = page.locator(".card.ship");
+    for (const id of ["gauge", "crew", "standing"]) {
+      const line = card.getByTestId(id);
+      await line.scrollIntoViewIfNeeded();
+      await expect(line).toBeInViewport({ ratio: 1 });
+      const cut = await line.evaluate(
+        (el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0,
+      );
+      expect(cut, id).toBe(false);
+    }
+    await expect(card.getByTestId("standing")).toHaveText("seasoned");
+    await shot(page, `card-engine-${size}`);
+    await page.keyboard.press("KeyI");
+    await expect(record(page)).toBeVisible();
+    await expect(record(page)).toContainText(RECORD.next(4));
+    await shot(page, `engine-page-${size}`);
+  });
+
+test("what the next level opens says which engines", async ({ page }) => {
+  await open(page, atLevel(4, ["hands", "lookout", "packing"]));
+  await page.keyboard.press("KeyI");
+  await expect(record(page)).toContainText(LEVEL_CARD.kinds.drives);
+  await expect(record(page)).toContainText(DRIVES.diesel.name);
+  await shot(page, "next-engine");
 });

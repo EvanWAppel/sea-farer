@@ -21,6 +21,7 @@ import { type Game, type GameEvent, handlingOf, newGame, obey, step } from "../.
 import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { powerOf } from "../../src/sim/powers";
+import { fitDrive } from "../../src/sim/refits";
 import { regionOf } from "../../src/sim/regions";
 import { next } from "../../src/sim/rng";
 import { patrolOver, wearPatrols } from "../../src/sim/routes";
@@ -374,4 +375,29 @@ it("a captain's crew keeps what it knows through every pass of the clock", () =>
   const boat = alongside(game, captain);
   passCaptains(game, 1 / ticksIn(1));
   expect([captain.ship.xp, boat.ship.xp]).toEqual([333, 333]);
+});
+
+it("a captain's boat has the engine, the fire and the battery of the ship, and the crew's experience", () => {
+  const game = openSea(gameAt({ x: 3000, y: 0 }));
+  const own = { drive: "solar", fire: 0.4, charge: 0.35, xp: 333 } as const;
+  const captain = command(game, own);
+  expect(alongside(game, captain).ship).toMatchObject(own);
+  callCaptains(game);
+  Object.assign(captain.ship, { drive: "steam", fire: 0.9, charge: 0.1, xp: 420 });
+  callCaptains(game);
+  expect(boatOf(game, captain)?.ship).toMatchObject({
+    drive: "steam",
+    fire: 0.9,
+    charge: 0.1,
+    xp: 420,
+  });
+});
+
+it("a crew keeps what it knows when something else is put in to drive the ship", () => {
+  const game = openSea(gameAt({ x: 3000, y: 0 }));
+  game.ship.xp = 333;
+  for (const drive of ["steam", "solar", "sail"] as const) {
+    fitDrive(game, drive);
+    expect(game.ship).toMatchObject({ drive, xp: 333 });
+  }
 });

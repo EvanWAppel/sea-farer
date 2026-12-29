@@ -22,7 +22,9 @@ import { opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
 import { bareGame } from "../helpers/upkeep";
 
 const AT_SEA: readonly SiteKind[] = ["fish", "wreck"];
-const DRAWN = SITE_KIND_IDS.filter((kind) => kind !== "glow");
+/** Lit water has its light. */
+const PLAIN: readonly SiteKind[] = ["glow"];
+const DRAWN = SITE_KIND_IDS.filter((kind) => !PLAIN.includes(kind));
 const CLOSE = DRAWING.zoom.full * 2;
 
 /** A planet with one place to work, known, on an island that has been seen or off its coast. */
@@ -92,11 +94,38 @@ describe("drawings of places to work", () => {
     for (const ops of pictures) expect(ops.length).toBeGreaterThan(200);
   });
 
-  it("draws nothing for lit water, which has its light", () => {
-    const { game, site, island } = scene("glow");
+  it.each(PLAIN)("draws no picture for %s, near or far", (kind) => {
+    const { game, site, island } = scene(kind);
     expect(sitePicture(site, island)).toBeNull();
-    expect(drawn(game, view(site))).toEqual([]);
+    for (const zoom of [CLOSE, DRAWING.zoom.full, DRAWING.zoom.from])
+      expect(drawn(game, view(site, zoom))).toEqual([]);
   });
+
+  it.each(["coal", "oil"] as const)(
+    "still marks known %s on the chart, whole and close",
+    (kind) => {
+      const { game, site } = scene(kind);
+      const chart = (camera: Camera) => {
+        const { ctx, log } = fakeCanvas();
+        const { ship } = game;
+        drawChart(ctx, prepareChart(game.world), {
+          camera,
+          ship,
+          wake: [],
+          boats: [],
+          game,
+          dpr: 1,
+        });
+        return log;
+      };
+      for (const camera of [view({ x: 0, y: 0 }, 0.04), view(site, 0.62), view(site)]) {
+        site.known = true;
+        const marked = chart(camera);
+        site.known = false;
+        expect(marked.length).toBeGreaterThan(chart(camera).length);
+      }
+    },
+  );
 
   it("draws nothing on an island nobody has seen", () => {
     const { game, site, island } = scene("timber");

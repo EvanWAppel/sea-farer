@@ -15,6 +15,7 @@ import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
 import { islandById } from "../../src/sim/world";
 import { hex, meetAtSea, setBattle } from "../helpers/battle";
+import { pastEdge } from "../helpers/deeps";
 import { addBeast, addHazard, addRelic, outThere } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { anchorAt, anchorBy, anchorHome, calmWind, gameAt, openSea, siteOf } from "../helpers/game";
@@ -51,6 +52,11 @@ const armed = (game: Game): Game => {
 const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["goal", under(), (g) => (g.ship.sail = 0)],
   ["wind", under(Math.PI), (g) => (g.ship.heading = 0)],
+  ["wind", under(Math.PI), (g) => (g.ship.drive = "steam")],
+  ["sail", under(), (g) => (g.ship.drive = "steam")],
+  ["engine", steaming(9), (g) => (g.ship.drive = "sail")],
+  ["fuel", steaming(3), (g) => (g.ship.hold.coal = 9)],
+  ["battery", solar(0.5), (g) => (g.ship.charge = 0.9)],
   ["chart", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -2600 })],
   ["time", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -4000 })],
   ["anchor", atSite(false), (g) => (g.ship.anchored = true)],
@@ -78,6 +84,7 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["powers", withBoat("patrol", true), (g) => (g.boats = [])],
   ["captains", islands(3), (g) => g.holdings.pop()],
   ["ship", armed(islands(2)), (g) => (g.ship.kind = "sloop")],
+  ["depths", pastEdge(-700), (g) => (g.ship.kind = "sloop")],
   ["edge", outThere(), (g) => (g.region = 1)],
   ["creatures", withBeast(), (g) => (g.beasts = [])],
   ["machinery", withRelic(), (g) => (g.world.relics = [])],
@@ -85,6 +92,17 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["hub", hubGame(), (g) => (g.hub.stage = "sealed")],
 ];
 
+function steaming(coal: number): Game {
+  const game = under();
+  Object.assign(game.ship, { drive: "steam", fire: 0 });
+  Object.assign(game.ship.hold, { coal, timber: 0 });
+  return game;
+}
+function solar(charge: number): Game {
+  const game = under();
+  Object.assign(game.ship, { drive: "solar", charge });
+  return game;
+}
 function atSite(anchored: boolean): Game {
   const game = newGame("green");
   anchorAt(game, siteOf(game, "timber"));
@@ -424,6 +442,11 @@ describe("the lessons themselves", () => {
     expect(text.match(/[.?!](?= |$)/g)?.length).toBeLessThanOrEqual(3);
     expect(text.length).toBeLessThan(330);
     expect(text).not.toMatch(/undefined|NaN/);
+  });
+
+  it("says where the workshop's parts are without a left or a right, which they haven't when stacked", () => {
+    expect(LESSONS.home.text).toMatch(/stores are at the top/);
+    expect(LESSONS.home.text).not.toMatch(/\b(left|right)\b/);
   });
 
   it("says all three goals before anything is won", () => {

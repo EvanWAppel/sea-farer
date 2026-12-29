@@ -19,7 +19,7 @@ import { levelOf } from "./experience";
 import { barToFit, mostHands, roomIn } from "./fittings";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
-import { type Depot, depotHere, depotOn } from "./holdings";
+import { type Depot, depotOn, harbourHere } from "./holdings";
 import { spareHands } from "./people";
 import { barToQueue, enqueue } from "./queue";
 import { forgetIsland } from "./routes";
@@ -49,12 +49,6 @@ export const AT_REST = {
   hungry: false,
   meal: 0,
 } as const satisfies Partial<Ship>;
-
-/** The harbour of the player's that the ship is at anchor in, if it is. */
-function harbourHere(game: Game): Depot | null {
-  const depot = depotHere(game);
-  return depot?.harbour ? depot : null;
-}
 
 /** Whether one more ship can be kept on an island, counting those on its queue or on their way. */
 export function hasBerth(game: Game, island: number): boolean {
@@ -179,7 +173,7 @@ export function putOn(game: Game, id: Gear): GameEvent[] {
   if (!harbourHere(game)) return refuse("not-in-port");
   if (!game.locker.includes(id)) return refuse("short");
   const gear = [...game.ship.gear, id];
-  const bar = barToFit(game.ship, id) ?? barToRefit(game, gear);
+  const bar = barToFit(game.ship, id) ?? barToChange(game, gear);
   if (bar) return refuse(bar);
   game.ship.gear = gear;
   game.locker = without(game.locker, id);
@@ -190,7 +184,7 @@ export function takeOff(game: Game, id: Gear): GameEvent[] {
   if (!harbourHere(game)) return refuse("not-in-port");
   if (!game.ship.gear.includes(id)) return refuse("short");
   const gear = without(game.ship.gear, id);
-  const bar = barToRefit(game, gear);
+  const bar = barToChange(game, gear);
   if (bar) return refuse(bar);
   game.ship.gear = gear;
   game.locker.push(id);
@@ -200,7 +194,7 @@ export function takeOff(game: Game, id: Gear): GameEvent[] {
 const without = (gear: readonly Gear[], id: Gear): Gear[] => gear.toSpliced(gear.indexOf(id), 1);
 
 /** Whether what is aboard would no longer fit with these fittings. */
-function barToRefit(game: Game, gear: Gear[]): "too-heavy" | "crew-full" | null {
+function barToChange(game: Game, gear: Gear[]): "too-heavy" | "crew-full" | null {
   const after = { ...game.ship, gear };
   if (after.hands > mostHands(after)) return "crew-full";
   const room = roomWith(game, after);

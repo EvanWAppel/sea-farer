@@ -1,5 +1,5 @@
 import type { Goods } from "../../src/content/goods";
-import type { HullId } from "../../src/content/hulls";
+import { HULLS, type HullId } from "../../src/content/hulls";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
@@ -14,15 +14,26 @@ const STEP = TICKS_PER_SECOND / 2;
 /** Captains do things by the hour, so this is how long to wait for one to do something. */
 export const HOUR = 1 / 24;
 
-/** Put somebody ordinary in command of a sound, empty ship with a full crew, wherever this is. */
+/**
+ * Put somebody ordinary in command of a sound, empty ship with a full crew, wherever this is. It can
+ * cross deep water, or it could go nowhere but its own cluster.
+ */
 export function commission(
   game: Game,
   island: number,
   more: Partial<Omit<Captain, "ship">> = {},
   ship: Partial<Ship> = {},
 ): Captain {
-  const kind: HullId = ship.kind ?? "cutter";
-  const sound = { hands: 4, gear: [], hull: 100, rig: 100, hold: noGoods(), meal: 0, xp: 0 };
+  const kind: HullId = ship.kind ?? "sloop";
+  const sound = {
+    hands: HULLS[kind].minHands,
+    gear: [],
+    hull: 100,
+    rig: 100,
+    hold: noGoods(),
+    meal: 0,
+    xp: 0,
+  };
   const captain: Captain = {
     id: game.nextCaptain++,
     name: `Captain ${game.nextCaptain}`,
