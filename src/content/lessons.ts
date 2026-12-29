@@ -126,8 +126,8 @@ export const LESSONS = {
     title: "Stores and the workshop",
     text:
       "Go ashore with (F) and open the workshop: the stores are at the top, and what is in them is " +
-      "safe even if the boat isn't. Under them, what can be made is on the left and the queue on the " +
-      "right: planks from timber, metal from ore, then muskets. The queue carries on without you, " +
+      "safe even if the boat isn't. Under them are what can be made, and the queue it goes on: " +
+      "planks from timber, metal from ore, then muskets. The queue carries on without you, " +
       "and has more room the more you have done.",
     under: "living",
     about: "shore",

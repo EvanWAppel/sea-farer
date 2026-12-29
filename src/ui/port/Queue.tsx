@@ -7,6 +7,9 @@ import { Press } from "../Press";
 import { Twice } from "../Twice";
 import type { Props } from "./Workshop";
 
+/** A row's place in the queue as its buttons say it: the first thing on the queue is item 1. */
+const placeOf = (row: Row): number => row.which + 1;
+
 /** A button on a row of the queue, by the place of its item and what it does, or the heading. */
 type Place = { which: number; act: "up" | "down" | "off" | "abandon" } | "top";
 
@@ -52,18 +55,25 @@ export function Queue({ game, order, say }: Props) {
     const row = waiting.find((r) => r.which >= which) ?? waiting.at(-1);
     next.current = row ? { which: row.which, act: "off" } : "top";
   };
-  /** Give up one in hand. The next takes its place, and the keyboard with it. */
+  /**
+   * Give up one in hand. The next takes its place, and the keyboard with it, or goes to the one
+   * before where it was the last.
+   */
   const abandon = ({ which, name }: Row) => {
     const before = jobs.length;
     order({ type: "abandon-job", which });
     if (jobs.length === before) return;
     say(QUEUE_WORDS.abandoned(name, roomNow()));
-    const row = benchHere(game)?.hand.find((r) => r.which >= which);
+    const inHand = benchHere(game)?.hand ?? [];
+    const row = inHand.find((r) => r.which >= which) ?? inHand.at(-1);
     next.current = row ? { which: row.which, act: "abandon" } : "top";
   };
 
   const { hand, waiting, made } = bench;
   const isEmpty = hand.length + waiting.length + made.length === 0;
+  // Nothing on a queue has a name of its own, and a row is known by its place alone. So a question
+  // asked of one row would be left open on whatever took its place: any change puts them all away.
+  const asOf = [...hand, ...waiting, ...made].map((row) => row.name).join("\n");
   return (
     <section aria-label={QUEUE_WORDS.title} class="queue" data-testid="queue" ref={box}>
       <h3 tabIndex={-1}>
@@ -79,17 +89,19 @@ export function Queue({ game, order, say }: Props) {
               <li key={row.which} data-which={row.which} data-testid="job">
                 <About row={row} says={row.standing} />
                 <Twice
-                  name={QUEUE_WORDS.abandon.label(row.name)}
+                  key={asOf}
+                  listed
+                  name={QUEUE_WORDS.abandon.label(placeOf(row), row.name)}
                   about={QUEUE_WORDS.abandon.ask}
                   keep={QUEUE_WORDS.abandon.keep}
-                  sure={QUEUE_WORDS.abandon.label(row.name)}
+                  sure={QUEUE_WORDS.abandon.label(placeOf(row), row.name)}
                   onSure={() => abandon(row)}
                 >
                   {(ask) => (
                     <button
                       type="button"
                       key="ask"
-                      aria-label={QUEUE_WORDS.abandon.label(row.name)}
+                      aria-label={QUEUE_WORDS.abandon.label(placeOf(row), row.name)}
                       data-act="abandon"
                       onClick={ask}
                     >
@@ -115,7 +127,7 @@ export function Queue({ game, order, say }: Props) {
                   <Press
                     can
                     act="off"
-                    label={QUEUE_WORDS.takeOff.label(row.name)}
+                    label={QUEUE_WORDS.takeOff.label(placeOf(row), row.name)}
                     onPress={() => takeOff(row)}
                   >
                     {QUEUE_WORDS.takeOff.on}
@@ -156,7 +168,7 @@ function Way({ row, act, to, onMove }: WayProps) {
     <Press
       can={to !== null}
       act={act}
-      label={QUEUE_WORDS[act].label(row.name)}
+      label={QUEUE_WORDS[act].label(placeOf(row), row.name)}
       onPress={() => to !== null && onMove(row, to, act)}
     >
       {QUEUE_WORDS[act].on}

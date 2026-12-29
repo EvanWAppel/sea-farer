@@ -10,24 +10,37 @@ interface Props<Id extends string> {
   at: Id;
   /** What they are tabs of, where there are others on the page. */
   label?: string;
+  /** The id of the page they turn, where it has one. */
+  controls?: string;
   onPick: (id: Id) => void;
 }
 
-/** Pages of one dialog. The arrow keys go from one to the next, as they do in most places. */
-export function Tabs<Id extends string>({ tabs, at, label, onPick }: Props<Id>) {
+/**
+ * Pages of one dialog. The arrow keys go from one to the next, and Home and End to the first and
+ * the last, as they do in most places.
+ */
+export function Tabs<Id extends string>({ tabs, at, label, controls, onPick }: Props<Id>) {
   return (
     <div
       class="tabs"
       role="tablist"
       aria-label={label}
       onKeyDown={(e) => {
-        const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-        const next = tabs[tabs.findIndex((t) => t.id === at) + by];
-        if (by === 0 || !next) return;
+        const now = tabs.findIndex((t) => t.id === at);
+        const keys: Record<string, number> = {
+          ArrowRight: now + 1,
+          ArrowLeft: now - 1,
+          Home: 0,
+          End: tabs.length - 1,
+        };
+        const to = keys[e.key];
+        if (to === undefined) return;
+        const next = tabs[to];
+        // They don't go round.
+        if (!next) return;
         e.preventDefault();
         onPick(next.id);
-        const buttons = e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]");
-        buttons[tabs.indexOf(next)]?.focus();
+        e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[to]?.focus();
       }}
     >
       {tabs.map(({ id, name, note }) => (
@@ -36,6 +49,7 @@ export function Tabs<Id extends string>({ tabs, at, label, onPick }: Props<Id>) 
           role="tab"
           key={id}
           aria-selected={id === at}
+          aria-controls={controls}
           tabIndex={id === at ? 0 : -1}
           onClick={() => onPick(id)}
         >

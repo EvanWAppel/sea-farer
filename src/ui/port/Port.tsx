@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { ashoreOn } from "../../app/empire";
 import { homeInWords, portInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
@@ -5,6 +6,7 @@ import { crewCallsIt, officialName } from "../../app/places";
 import { ownerOf, shortOf } from "../../app/powers";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
+import type { Category } from "../../content/levels";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
 import { OWNED } from "../../content/power-words";
 import { PORT } from "../../content/text";
@@ -62,6 +64,8 @@ function Home({ session, order, onLeave }: Props) {
   const at = { game, order };
   const market = homeMarket(game);
   const island = islandById(game.world, game.home);
+  // The workshop's own tab, kept here so that it is still open after a look at another page.
+  const [kind, setKind] = useState<Category | null>(null);
   return (
     <Shore
       game={game}
@@ -78,7 +82,9 @@ function Home({ session, order, onLeave }: Props) {
         <>
           {page === "ship" && <ShipPage {...at} />}
           {page === "crew" && <Crew {...at} />}
-          {page === "workshop" && <Workshop {...at} say={(text) => session.tell(text)} />}
+          {page === "workshop" && (
+            <Workshop {...at} say={(text) => session.tell(text)} kind={kind} onKind={setKind} />
+          )}
           {page === "market" && market && <Market {...at} port={market} />}
         </>
       )}

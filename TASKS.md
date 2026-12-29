@@ -299,10 +299,20 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   *Built 2026-12-29 on branch `test-games`, with save version 12. To try one: `pnpm dev`, or any copy
   of the game with `?test` on its address, then "Begin a test game" on the title page. The menu of a
   test game has "Go up to level N". A label at the top edge says "Test game" over every screen of
-  one: the sea, a fight, a page and the menu. Choices made in building it are listed in the PR for
-  Evan to confirm. Not yet looked at by Evan, and not yet reviewed.*
-- [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
-  with rules broken on purpose, rules and page; fixes
+  one: the sea, a fight, a page and the menu. Reviewed with 51 rules broken on
+  purpose: no way found for a real game to gain the mark or lose its save; the lows fixed. Choices
+  made in building it are listed in the PR for Evan to confirm. Not yet looked at by Evan.*
+- [x] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
+  with rules broken on purpose, rules and page; fixes. *Bots, six seeds over 80 days: first weapon and
+  first cutter on the same days as before, first sloop within a few days either way, no order refused,
+  nothing held up by a level. Levels run well ahead of what a bot can afford (a question for Evan in
+  `BLOCKED.md`). Rules review (89 breaks, 18 unnoticed): one high, a version 10 save opening with a
+  hull or a level that never finishes, fixed with both of the reviewer's saves kept as fixtures; the
+  rest fixed or tested, save T-W11. Page review (54 breaks, 8 unnoticed): no high; a stale "abandon?"
+  question, 38 tab stops of stores and a cramped first screen fixed, with the lows. Left as built: a
+  level card showing at a reload does not come back; reordering is one place at a time, by buttons;
+  a long queue scrolls the recipes away; an island with a harbour and no workshop still calls the
+  page Workshop; the regional office's Build is under the Home tab and not on the queue. 2026-12-29*
 - [ ] T-W11 Experience from selling can be bought: sell and buy back at a market, level 1 to 7 for
   2,600 coin in no time (review of the rules, medium). Waits for Evan's answer in `BLOCKED.md`
 - [ ] T-W10 Evan's playtest

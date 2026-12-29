@@ -13,7 +13,7 @@ import {
   YARD,
 } from "../content/fleet-words";
 import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
-import { HULL_IDS, HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
+import { HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { CREW } from "../content/tuning";
@@ -27,7 +27,7 @@ import {
   mostHands,
   roomIn,
 } from "../sim/fittings";
-import { barToBuild, sendHome } from "../sim/fleet";
+import { sendHome } from "../sim/fleet";
 import { obey } from "../sim/game";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
@@ -37,7 +37,7 @@ import { effectsOf, effectsWith } from "../sim/trades";
 import { lenderOf } from "./company";
 import { crewName, officialName } from "./places";
 import { copyOf, whyNot } from "./trial";
-import { daysUntil, lackOf, listed, wordsFor } from "./words";
+import { daysUntil, listed, wordsFor } from "./words";
 
 /** Whatever does something for a ship, in words: what you gain by it, and what it costs you. */
 export interface Doing {
@@ -136,17 +136,6 @@ export function compare(game: Game, ship: Fitted): Compared[] {
   );
   return [...figures, ...slots];
 }
-
-/** What stands in the way of building a hull here, in words, or null if nothing does. */
-export function buildBar(game: Game, hull: HullId): string | null {
-  const why = barToBuild(game, hull);
-  if (why === "short") return YARD.short(lackOf(game, HULLS[hull].needs));
-  return why && whyNot("build-ship", why);
-}
-
-/** The biggest hull that could be built here now, if any could. */
-export const canBuild = (game: Game): HullId | null =>
-  HULL_IDS.findLast((id) => barToBuild(game, id) === null) ?? null;
 
 /** Where a laid-up ship is in its life, in words. `there` is for looking at it from elsewhere. */
 export function readiness(game: Game, { how, ready }: LaidUp, there = false): string {

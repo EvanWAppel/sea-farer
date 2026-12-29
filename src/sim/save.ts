@@ -5,6 +5,7 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { TEST_WORDS } from "../content/test-games";
 import { HULL, RIG, START } from "../content/tuning";
+import { VERSION } from "../content/version";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
 import { TOP_LEVEL, xpFor } from "./experience";
@@ -348,9 +349,14 @@ function markReal(old: unknown): unknown {
 
 export class SaveError extends Error {}
 
-/** The whole of a save. `played` is when, for whoever keeps it: it is no part of the game. */
+/**
+ * The whole of a save. `played` is when, for whoever keeps it, and `release` is the build that wrote
+ * it (D-077), for whoever has to work out what went wrong: neither is any part of the game, so
+ * neither has a migration, and `parseSave` reads neither. A save from before `release` has none.
+ * `played` stays straight after the version, where whoever keeps saves reads it off the front.
+ */
 export function writeSave(game: Game, played?: number): string {
-  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, game });
+  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, release: VERSION, game });
 }
 
 /**

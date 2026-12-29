@@ -17,6 +17,8 @@ export const TITLE = {
   seedHint: "The same name always makes the same planet.",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
+  /** Which build this is. The menu says the same. */
+  version: (version: string) => `Version ${version}`,
 } as const;
 
 export const SEED_WORDS = {
@@ -154,6 +156,8 @@ export const PORT = {
   title: "Home port",
   waits: "The world waits while you're ashore. Nice of it.",
   goods: "Goods",
+  /** The headings over the list of them: which good, how much is aboard, and how much ashore. */
+  good: "Good",
   aboard: "Aboard",
   stores: "Stores",
   allAshore: "Everything ashore",
@@ -163,8 +167,6 @@ export const PORT = {
   all: "All",
   noGoods: "Nothing in the hold or the stores. Bare-ass shelves.",
   workshop: "Workshop",
-  start: "Start",
-  making: "Making",
   ready: (days: number) =>
     days <= 0 ? "Ready." : days < 0.1 ? "Nearly ready." : `Ready in ${days.toFixed(1)} days.`,
   days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,

@@ -1,4 +1,3 @@
-import { useState } from "preact/hooks";
 import { queueHere } from "../../app/queue";
 import { compare } from "../../app/ships";
 import { type Line, shelvesHere } from "../../app/workshop";
@@ -20,7 +19,16 @@ import type { Section } from "./section";
 export interface Props extends Section {
   /** Say what came of a press in the page's own line, where it is read out. */
   say: (text: string) => void;
+  /**
+   * Which of its tabs is open, or null for the first, and how to open another. Whoever holds the
+   * harbour's screen keeps it, so that it is the same after a look at another page.
+   */
+  kind: Category | null;
+  onKind: (kind: Category) => void;
 }
+
+/** The page the workshop's tabs turn, for the tabs to say so. */
+const SHELF = "workshop-shelf";
 
 /**
  * The workshop's one screen (T-W06, D-078): the stores across the top, what can be made here on the
@@ -28,11 +36,13 @@ export interface Props extends Section {
  * right.
  */
 export function Workshop(at: Props) {
-  const { game, order, say } = at;
+  const { game, order, say, kind, onKind } = at;
   const shelves = shelvesHere(game);
-  const [tab, setTab] = useState<Category | null>(null);
-  const shelf = shelves.find((s) => s.id === tab) ?? shelves[0];
-  /** Put one more on the queue, and say so. A refusal is said by whoever refused. */
+  const shelf = shelves.find((s) => s.id === kind) ?? shelves[0];
+  /**
+   * Put one more on the queue, and say so. A refusal is said by whoever refused, in the words that
+   * are beside the button already: so the order is given even when it is known to be refused.
+   */
   const queue = (line: Line) => {
     const jobs = depotHere(game)?.jobs;
     const before = jobs?.length;
@@ -49,8 +59,20 @@ export function Workshop(at: Props) {
       <div class="bench">
         {shelf && (
           <section aria-label={QUEUE_WORDS.recipes} class="offer">
-            <Tabs label={QUEUE_WORDS.recipes} tabs={shelves} at={shelf.id} onPick={setTab} />
-            <div role="tabpanel" aria-label={shelf.name} data-testid="shelf" key={shelf.id}>
+            <Tabs
+              label={QUEUE_WORDS.recipes}
+              tabs={shelves}
+              at={shelf.id}
+              controls={SHELF}
+              onPick={onKind}
+            />
+            <div
+              role="tabpanel"
+              id={SHELF}
+              aria-label={shelf.name}
+              data-testid="shelf"
+              key={shelf.id}
+            >
               {shelf.id === "home" && <Stands game={game} />}
               {shelf.lines.length === 0 && <p data-testid="nothing">{emptyWords(at, shelf.id)}</p>}
               <ul class="recipes">
@@ -74,13 +96,19 @@ const emptyWords = ({ game }: Section, tab: Category): string =>
     ? HARBOUR_SCREEN.top
     : QUEUE_WORDS.nothing;
 
-/** What home is now, above the step up from it. */
+/** What home is now, and what the crew makes of it, above the step up from it. */
 function Stands({ game }: Pick<Section, "game">) {
+  const { name, about } = levelOf(game);
   return (
-    <p class="stands">
-      <strong data-testid="level">{levelOf(game).name}</strong>
-      <span>{HARBOUR_SCREEN.levelOf(game.harbour.level, HARBOUR_LEVELS.length)}</span>
-    </p>
+    <>
+      <p class="stands">
+        <strong data-testid="level">{name}</strong>
+        <span>{HARBOUR_SCREEN.levelOf(game.harbour.level, HARBOUR_LEVELS.length)}</span>
+      </p>
+      <p class="stands-about" data-testid="level-about">
+        {about}
+      </p>
+    </>
   );
 }
 
@@ -131,6 +159,7 @@ function RecipeLine({
           {...(bar ? { about: why } : {})}
           can={bar === null}
           onPress={onQueue}
+          onBarred={onQueue}
         >
           {QUEUE_WORDS.add}
         </Press>

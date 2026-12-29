@@ -6,8 +6,9 @@ import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { TEST_WORDS } from "../content/test-games";
-import { HUD, KEYS } from "../content/text";
+import { HUD, KEYS, TITLE } from "../content/text";
 import { PLACES } from "../content/tuning";
+import { VERSION } from "../content/version";
 import { useKeys } from "./keys";
 import { Modal } from "./Modal";
 import { Press } from "./Press";
@@ -94,6 +95,7 @@ export function Menu(props: Props) {
           </div>
         ))}
       </dl>
+      <p class="version">{TITLE.version(VERSION)}</p>
     </Modal>
   );
 }
