@@ -32,6 +32,8 @@ export interface Ship extends Vec {
   meal: number;
   hold: Goods;
   gear: Gear[];
+  /** What the crew has learnt together (M12). Always 0 on a boat that isn't the player's. */
+  xp: number;
 }
 
 /** How the ship handles now, given what it carries and what is aboard. 1 is a sound, empty ship of its class. */

@@ -30,6 +30,7 @@ export function addBoat(
       rig: 100,
       hands: 3,
       hold: noGoods(),
+      xp: 0,
       gear: kind === "pirate" ? ["muskets"] : [],
       ...ship,
       kind: hull,

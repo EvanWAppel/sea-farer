@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
+import { LEVELS } from "../../src/content/levels";
+import { CREWED } from "../../src/content/standing";
 import { HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
-import { type Driven, STORM } from "../../src/content/weather";
+import { type Driven, STORM, SYSTEM } from "../../src/content/weather";
 import { isInTrouble } from "../../src/sim/events";
+import { xpFor } from "../../src/sim/experience";
+import { findFault } from "../../src/sim/faults";
 import { type Game, handlingOf, step } from "../../src/sim/game";
+import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { type Overhead, weatherAt } from "../../src/sim/sky";
+import { ticksIn } from "../../src/sim/state";
 import { comesIn, stormOn, tollOf } from "../../src/sim/storm";
 import { calmWind, gameAt, ofType, openSea, runOn } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
@@ -157,6 +163,107 @@ describe("a storm over the player's ship", () => {
       expect(warned).toBe(true);
       expect([game.ship.hull, game.ship.rig, game.losses]).toEqual([100, 100, 0]);
     }
+  });
+});
+
+describe("what is learnt from a storm", () => {
+  /** What the player and the crew have learnt from the sky alone, once it has gone from overhead. */
+  const learnt = (game: Game, ride: () => void) => {
+    const [xp, crew] = [game.xp, game.ship.xp];
+    const from = { x: game.ship.x, y: game.ship.y };
+    const sailed = { xp: 0, crew: 0 };
+    ride();
+    for (const s of game.sky.systems) Object.assign(s, { x: game.ship.x + 9000 });
+    step(game, []);
+    const miles = dist(from, game.ship) / LEVELS.mile;
+    sailed.xp = miles * LEVELS.earns.sailed;
+    sailed.crew = miles * CREWED.earns.sailed;
+    return { xp: game.xp - xp - sailed.xp, crew: game.ship.xp - crew - sailed.crew };
+  };
+  const { teaches } = STORM;
+
+  it.each([1, 2, 3])("goes by how strong it was: %i", (strength) => {
+    const game = atSea();
+    addWeather(game, { strength });
+    const { xp, crew } = learnt(game, () => weathered(game, teaches + 1));
+    expect(xp).toBeCloseTo(LEVELS.earns.weathered * strength, 2);
+    expect(crew).toBeCloseTo(CREWED.earns.weathered * strength, 2);
+  });
+
+  it("is only learnt on coming out of it", () => {
+    const game = atSea();
+    addWeather(game);
+    const before = game.xp;
+    weathered(game, teaches + 5);
+    expect(game.xp - before).toBeLessThan(LEVELS.earns.weathered);
+    game.nextEvent = game.tick;
+    expect(findFault(game)).toBeNull();
+  });
+
+  it("is nothing for crossing its edge, or for sitting it out at anchor", () => {
+    const brief = atSea();
+    addWeather(brief);
+    expect(learnt(brief, () => weathered(brief, teaches - 1)).xp).toBeCloseTo(0, 2);
+    const still = atSea({ anchored: true, sail: 0, speed: 0 });
+    addWeather(still);
+    expect(learnt(still, () => weathered(still, 3 * teaches))).toEqual({ xp: 0, crew: 0 });
+  });
+
+  it("is learnt once from each, however often the ship goes in and out of them", () => {
+    const game = atSea();
+    const one = addWeather(game, { strength: 1 });
+    const { xp } = learnt(game, () => weathered(game, teaches + 1));
+    expect(xp).toBeCloseTo(LEVELS.earns.weathered, 2);
+    expect(one.ridden).toBeNull();
+    expect(learnt(game, () => weathered(game, 2 * teaches)).xp).toBeCloseTo(0, 2);
+    // Another one in between doesn't make the first one new again.
+    addWeather(game, { strength: 1 });
+    expect(learnt(game, () => weathered(game, teaches + 1)).xp).toBeCloseTo(xp, 2);
+    expect(learnt(game, () => weathered(game, 2 * teaches)).xp).toBeCloseTo(0, 2);
+    game.nextEvent = game.tick;
+    expect(findFault(game)).toBeNull();
+  });
+
+  it("is learnt as well from one that blows itself out overhead", () => {
+    const game = atSea();
+    const { x, y } = game.ship;
+    const storm = addWeather(game, { until: game.tick + ticksIn(SYSTEM.gathers) });
+    const { xp } = game;
+    // Not on its very middle, where no ship stays for long.
+    while (game.sky.systems.includes(storm)) {
+      Object.assign(storm, { x: game.ship.x + 100, y: game.ship.y });
+      step(game, []);
+    }
+    const sailed = (dist({ x, y }, game.ship) / LEVELS.mile) * LEVELS.earns.sailed;
+    expect(game.xp - xp - sailed).toBeCloseTo(2 * LEVELS.earns.weathered, 2);
+  });
+
+  it("adds up over several goes at the same one, until there is enough", () => {
+    const game = atSea();
+    addWeather(game, { strength: 1 });
+    const half = () => learnt(game, () => weathered(game, 0.6 * teaches)).xp;
+    expect(half()).toBeCloseTo(0, 2);
+    expect(half()).toBeCloseTo(LEVELS.earns.weathered, 2);
+  });
+
+  it("can be what reaches a level, and says so", () => {
+    const game = atSea();
+    addWeather(game);
+    weathered(game, teaches + 1);
+    game.xp = xpFor(2) - 1;
+    for (const s of game.sky.systems) Object.assign(s, { x: game.ship.x + 9000 });
+    expect(ofType(step(game, []), "level")).toEqual([{ type: "level", level: 2 }]);
+  });
+
+  it("goes down with the ship", () => {
+    const game = atSea();
+    const storm = addWeather(game);
+    weathered(game, teaches + 1);
+    loseShip(game);
+    expect([storm.ridden, game.ship.xp]).toEqual([0, 0]);
+    const { xp } = game;
+    step(game, []);
+    expect(game.xp).toBe(xp);
   });
 });
 

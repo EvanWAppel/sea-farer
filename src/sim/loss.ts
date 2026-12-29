@@ -35,5 +35,7 @@ export function loseShip(game: Game): void {
   // Whatever had hold of the old ship has let go.
   for (const hazard of game.world.hazards) hazard.held = null;
   game.sky.took = null;
+  // Whoever rode out part of a storm in it isn't here to have learnt anything.
+  for (const storm of game.sky.systems) if (storm.ridden !== null) storm.ridden = 0;
   game.region = regionAt(game.world, game.ship).id;
 }

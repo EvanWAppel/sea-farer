@@ -7,6 +7,7 @@ import { type Outcome, TALE_LEAVES, TALES, type Tale, type TaleChoice } from "..
 import { HULL, RIG } from "../content/tuning";
 import { sway } from "./captains";
 import { roomFor } from "./cargo";
+import { thinOut } from "./crews";
 import { dismay, please } from "./dealings";
 import { gain } from "./experience";
 import { mostHands } from "./fittings";
@@ -88,6 +89,7 @@ function undergo(game: Game, outcome: Outcome): { came: Came; events: GameEvent[
   ship.hands = shift(ship.hands, hands, ship.hands - spareHands(game), mostHands(ship));
   game.coin = Math.max(0, game.coin + coin);
   const joined = ship.hands - was.hands;
+  thinOut(ship, was.hands, ship.hands);
   const came: Came = {
     ...stow(game, outcome.goods ?? {}),
     unberthed: Math.max(0, hands - joined),

@@ -8,7 +8,7 @@ export function addWeather(game: Game, some: Partial<Weather> = {}): Weather {
   const system: Weather = {
     ...{ id: sky.next++, kind: "storm", strength: 2, x: ship.x, y: ship.y, reach: 1000 },
     // One that was there from the start needs no time to gather.
-    ...{ since: 0, until: tick + ticksIn(2), told: false },
+    ...{ since: 0, until: tick + ticksIn(2), told: false, ridden: 0 },
     ...some,
   };
   sky.systems.push(system);

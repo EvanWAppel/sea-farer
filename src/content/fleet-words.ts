@@ -265,6 +265,11 @@ const EFFECT_WORDS: Record<keyof Effects, EffectWords> = {
     more: (n) => `loses ${n} more hands in a fight`,
     less: (n) => `loses ${n} fewer hands in a fight`,
   },
+  mending: {
+    good: "less",
+    more: (n) => `mending in port takes ${n} more`,
+    less: (n) => `mending in port takes ${n} less`,
+  },
 };
 
 /** One effect in words, straight from its number, or null if it changes nothing. */

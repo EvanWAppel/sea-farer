@@ -112,6 +112,8 @@ describe("somebody looking for a ship", () => {
     expect(bars()?.[0]).toBe(CAPTAIN_BARS["hire-captain"]["no-coin"]);
     for (let i = 0; i < CAPTAINS.most; i++) commission(game, game.home);
     expect(bars()?.[0]).toBe(CAPTAIN_BARS["hire-captain"]["crew-full"]);
+    game.captains.pop();
+    expect(bars()?.[0]).toBe(CAPTAIN_BARS["hire-captain"].level);
   });
 
   it("is on the tab, but not before pay that is owed", () => {

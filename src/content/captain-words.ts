@@ -375,6 +375,8 @@ export const CAPTAIN_LEGEND = {
 /** Refusals in words that fit the order. */
 export const CAPTAIN_BARS = {
   "hire-captain": {
+    level:
+      "That's as many captains as you can write to at your level. Reach a higher one, or pay one off.",
     "no-hands": "Nobody here is looking for a ship.",
     "crew-full": `${CAPTAINS.most} captains is as many as anybody can write to. Pay one off first.`,
     "not-now": "It isn't ready to go anywhere yet.",

@@ -10,6 +10,7 @@ import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { CREW } from "../content/tuning";
 import { letGo } from "./convoy";
+import { levelOf } from "./experience";
 import { roomIn } from "./fittings";
 import { AT_REST, hasBerth, moveOver } from "./fleet";
 import { mostOn } from "./fleets";
@@ -85,12 +86,17 @@ export const hireFee = (applicant: Applicant, berthed: LaidUp): number =>
   Math.ceil(captainWage(applicant, berthed.ship) * CAPTAINS.signOn) +
   missingHands(berthed.ship) * CREW.signOn;
 
+/** The most captains the player can have at their level. An older game can have more, and keeps them. */
+export const mostCaptains = (game: Pick<Game, "xp">): number =>
+  CAPTAINS.byLevel[levelOf(game) - 1] ?? CAPTAINS.most;
+
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
 export function barToHire(game: Game, which: number): Refusal | null {
   if (!openPortHere(game)) return noPort(game);
   const applicant = applicantHere(game);
   if (!applicant) return "no-hands";
   if (game.captains.length >= CAPTAINS.most) return "crew-full";
+  if (game.captains.length >= mostCaptains(game)) return "level";
   const berthed = game.laidUp[which];
   if (berthed?.how !== "kept") return "not-now";
   return game.coin < hireFee(applicant, berthed) ? "no-coin" : null;

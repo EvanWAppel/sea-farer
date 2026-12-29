@@ -22,7 +22,7 @@ export function commission(
   ship: Partial<Ship> = {},
 ): Captain {
   const kind: HullId = ship.kind ?? "cutter";
-  const sound = { hands: 4, gear: [], hull: 100, rig: 100, hold: noGoods(), meal: 0 };
+  const sound = { hands: 4, gear: [], hull: 100, rig: 100, hold: noGoods(), meal: 0, xp: 0 };
   const captain: Captain = {
     id: game.nextCaptain++,
     name: `Captain ${game.nextCaptain}`,

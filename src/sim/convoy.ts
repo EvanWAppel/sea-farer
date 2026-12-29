@@ -5,6 +5,7 @@ import { HULLS } from "../content/hulls";
 import { REALM } from "../content/powers";
 import { DAY_SECONDS, DISC } from "../content/tuning";
 import { classFor, fitOut, isSafe, match, roadstead, sightOf } from "./boats";
+import { hasSailed } from "./crews";
 import { clearWaterNear } from "./field";
 import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
@@ -113,6 +114,13 @@ export function setOut(game: Game, captain: Captain, to: number, from = captain.
   Object.assign(captain, { island: to, leg: { from, left: game.tick, lands } });
 }
 
+/** The end of a captain's way, if they are on one. The crew has learnt what there was to learn on it. */
+export function endLeg(game: Game, captain: Captain): void {
+  const { ship, leg, island } = captain;
+  if (leg) hasSailed(ship, wayTo(game, leg.from, island));
+  captain.leg = null;
+}
+
 /** Where a captain is, by the numbers. */
 export const whereabouts = (game: Game, { leg, island }: Captain): Vec =>
   leg ? placeOf(game, { ...leg, to: island }) : landOf(game, island);
@@ -162,13 +170,15 @@ export function callCaptains(game: Game): void {
     const at = whereabouts(game, captain);
     // They go wherever there is land, which is farther out than other people think wise.
     if (dist(at, game.ship) > near || Math.hypot(at.x, at.y) > DISC.radius * TRAFFIC.lost) continue;
-    game.boats.push(boatFor(game, captain, at));
+    const met = boatFor(game, captain, at);
+    Object.assign(captain.ship, { x: met.ship.x, y: met.ship.y });
+    game.boats.push(met);
   }
 }
 
 /** What the boat and the captain's own ship have in common, copied so that neither changes the other. */
-const conditionOf = ({ kind, hands, hull, rig, hungry, meal, hold, gear }: Ship) => ({
-  ...{ kind, hands, hull, rig, hungry, meal },
+const conditionOf = ({ kind, hands, hull, rig, hungry, meal, hold, gear, xp }: Ship) => ({
+  ...{ kind, hands, hull, rig, hungry, meal, xp },
   hold: { ...hold },
   gear: [...gear],
 });
@@ -199,9 +209,11 @@ function boatFor(game: Game, captain: Captain, at: Vec): Boat {
  */
 function keepUp(game: Game, captain: Captain, boat: Boat): void {
   const { x, y, heading } = boat.ship;
+  const { leg, order } = captain;
+  // Anybody else's way is counted at the end of it, seen or not.
+  if (order?.kind === "escort") hasSailed(captain.ship, dist(captain.ship, boat.ship));
   Object.assign(boat.ship, conditionOf(captain.ship));
   Object.assign(captain.ship, { x, y, heading });
-  const { leg, order } = captain;
   if (order?.kind === "escort") {
     keepPlace(game, captain, boat);
     return;

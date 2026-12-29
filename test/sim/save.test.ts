@@ -15,12 +15,15 @@ import { PLACED } from "../../src/content/tales";
 import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
 import { SKY } from "../../src/content/weather";
+import { mostCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
+import { standingOf } from "../../src/sim/crews";
 import { levelOf, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { learntBefore } from "../../src/sim/lessons";
+import { choicesFor } from "../../src/sim/perks";
 import { portHere } from "../../src/sim/port";
 import { roomOn, specOf, takenOn } from "../../src/sim/queue";
 import { controlled } from "../../src/sim/regions";
@@ -87,9 +90,33 @@ function queueFrom(before: Loose, island: number, job: Loose, more: Loose[] = []
   );
 }
 
+/** Every ship there is in a game, whoever has it. */
+const shipsIn = (g: Loose): Loose[] => [
+  g.ship,
+  ...[g.laidUp, g.captains, g.boats].flatMap((some) => (some ?? []).map((s: Loose) => s.ship)),
+];
+
+/**
+ * A game opened from before version 14, without what that version added: choices, all of them still
+ * to make, and crews that have learnt nothing.
+ */
+function before14(game: Loose): Loose {
+  const { perks, ...old } = structuredClone(game) as Loose;
+  expect(perks).toEqual([]);
+  for (const ship of shipsIn(old)) {
+    expect(ship.xp).toBe(0);
+    delete ship.xp;
+  }
+  for (const system of old.sky.systems) {
+    expect(system.ridden).toBe(0);
+    delete system.ridden;
+  }
+  return old;
+}
+
 /** A game opened from before version 13, without what that version added: a sky, and a clear one. */
 function before13(game: Loose): Loose {
-  const { sky, ...old } = structuredClone(game) as Loose;
+  const { sky, ...old } = before14(game);
   expect(sky).toEqual(clearSky(old.seed));
   return old;
 }
@@ -468,7 +495,7 @@ describe("saves from older versions", () => {
       [{ recipe: "planks", ticks: 0, left: 2 }],
       [],
     ]);
-    expect(after.laidUp).toEqual([before.laidUp[0]]);
+    expect(after.laidUp).toMatchObject([before.laidUp[0]]);
     expect(after.harbour).toEqual({ level: 3, market: before.harbour.market });
     // Nothing else is touched.
     const had = before11(after, before);
@@ -787,6 +814,61 @@ describe("saves from older versions", () => {
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
+  it("version 13 keeps everything it had, with its choices to make and every crew green", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v13"));
+    expect(version).toBe(13);
+    // The save this was made from has a ship of every kind of owner in it, and weather.
+    for (const some of [before.boats, before.captains, before.laidUp, before.sky.systems])
+      expect(some.length).toBeGreaterThan(1);
+    const after = parseSave(fixture("save-v13"));
+    expect(findFault(after)).toBeNull();
+    expect(before14(after)).toEqual(before);
+    // It opens at level 6, and has the five choices that brings.
+    expect(levelOf(after)).toBe(6);
+    expect(choicesFor(after).map((pair) => pair.level)).toEqual([2, 3, 4, 5, 6]);
+    expect(standingOf(after.ship).name).toBe("Green");
+    expect(parseSave(fixture("save-v13"))).toEqual(after);
+    expect(parseSave(writeSave(after))).toEqual(after);
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 13 keeps more captains than its level would let it hire", () => {
+    const file = JSON.parse(fixture("save-v13"));
+    const [captain] = file.game.captains.slice(1);
+    file.game.captains = Array.from({ length: CAPTAINS.most }, (_, i) => ({
+      ...captain,
+      id: i + 1,
+    }));
+    Object.assign(file.game, { nextCaptain: 99, xp: 0, boats: [] });
+    const game = parseSave(JSON.stringify(file));
+    expect(mostCaptains(game)).toBe(2);
+    expect(game.captains).toHaveLength(CAPTAINS.most);
+  });
+
+  it("version 13 with nonsense where a ship or the weather would be is refused, and is nobody's crash", () => {
+    const cases: ((g: Loose) => void)[] = [
+      (g) => (g.ship = null),
+      (g) => (g.laidUp = "none"),
+      (g) => (g.laidUp = [null]),
+      (g) => (g.captains = [7]),
+      (g) => (g.boats = {}),
+      (g) => (g.boats = [{ ship: 3 }]),
+      (g) => (g.sky = 4),
+      (g) => (g.sky.systems = "rain"),
+      (g) => (g.sky.systems = [null]),
+      (g) => (g.xp = "lots"),
+    ];
+    for (const change of cases) {
+      const file = JSON.parse(fixture("save-v13"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
+    }
+    expect(() => parseSave(JSON.stringify({ app: "sea-farer", version: 13, game: null }))).toThrow(
+      SaveError,
+    );
+  });
+
   it("version 7 gets landmarks only where nobody lives, whatever the planet", () => {
     const file = JSON.parse(fixture("save-v7"));
     for (let i = 0; i < 12; i++) {
@@ -992,6 +1074,28 @@ const mostAt = (level: number) => Math.round(SITES.homeStock[1] * levelAt(level)
 const sized = (site: Loose, max: number) => Object.assign(site, { max, stock: max });
 
 const AT_SEA: Damage[] = [
+  // It is at level 6, and has "packing" and "hands".
+  ["perks", (g) => delete g.perks],
+  ["perks", (g) => (g.perks = {})],
+  ["perks", (g) => g.perks.push("wings")],
+  ["perks", (g) => g.perks.push("toString")],
+  ["perks", (g) => g.perks.push("hands")],
+  ["perks", (g) => g.perks.push("rations")],
+  ["perks", (g) => g.perks.push("helm")],
+  ["perks", (g) => (g.xp = xpFor(4) - 1)],
+  ["crew's standing", (g) => delete g.ship.xp],
+  ["crew's standing", (g) => (g.ship.xp = -1)],
+  ["crew's standing", (g) => (g.ship.xp = "many")],
+  ["crew's standing", (g) => (g.ship.xp = 1e300)],
+  ["a laid up ship's crew's standing", (g) => delete g.laidUp[0].ship.xp],
+  ["a captain's crew's standing", (g) => (g.captains[0].ship.xp = null)],
+  ["another boat's crew's standing", (g) => delete g.boats[0].ship.xp],
+  ["another boat's crew's standing", (g) => (g.boats[0].ship.xp = 5)],
+  ["weather", (g) => delete g.sky.systems[1].ridden],
+  ["weather", (g) => (g.sky.systems[1].ridden = -1)],
+  ["weather", (g) => (g.sky.systems[1].ridden = 1001)],
+  ["weather", (g) => (g.sky.systems[0].ridden = 1)],
+  ["weather", (g) => (g.sky.systems[0].ridden = null)],
   ["themes", (g) => (g.world.regions[1].theme = null)],
   ["themes", (g) => (g.world.regions[0].theme = "ruins")],
   ["themes", (g) => (g.world.regions[2].theme = "swamp")],

@@ -21,7 +21,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -47,6 +47,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   // Kept for test games (T-W08), which are being built on another branch.
   11: (old) => old,
   12: addSky,
+  13: addPerks,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -78,7 +79,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
+  lookAround({ ...game, people: [], perks: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -345,6 +346,32 @@ function addQueues(before: unknown): unknown {
 function addSky(old: unknown): unknown {
   if (!isRecord(old)) return old;
   return { ...old, sky: clearSky(`${old.seed}`) };
+}
+
+/** Change each of a list of things in a save that hasn't been checked yet. Nonsense stays nonsense. */
+const eachOf = (list: unknown, change: (thing: Rec) => Rec): unknown =>
+  Array.isArray(list) ? list.map((thing) => (isRecord(thing) ? change(thing) : thing)) : list;
+
+/**
+ * Version 14 let the player pick something at each level, and crews and players learn from storms and
+ * the sea (M12). An older game has every choice its level brings still to make, its crews are all
+ * green, and nobody has learnt anything yet from the storms that are about.
+ */
+function addPerks(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  const green = (ship: unknown) => (isRecord(ship) ? { ...ship, xp: 0 } : ship);
+  const aShip = (thing: Rec) => ({ ...thing, ship: green(thing.ship) });
+  const unridden = (system: Rec) => ({ ...system, ridden: 0 });
+  const { sky } = old;
+  return {
+    ...old,
+    perks: [],
+    ship: green(old.ship),
+    laidUp: eachOf(old.laidUp, aShip),
+    captains: eachOf(old.captains, aShip),
+    boats: eachOf(old.boats, aShip),
+    sky: isRecord(sky) ? { ...sky, systems: eachOf(sky.systems, unridden) } : sky,
+  };
 }
 
 export class SaveError extends Error {}

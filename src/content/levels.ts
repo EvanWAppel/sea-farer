@@ -29,6 +29,8 @@ export const LEVELS = {
     /** A fight won: this much, and more by the strength of whoever was beaten. */
     won: 10,
     wonBy: 1.5,
+    /** A storm come out of, having been under way in it for long enough: this, times its strength. */
+    weathered: 6,
     /** An island taken, however it was, and a region held for the first time or again. */
     claimed: 25,
     region: 80,

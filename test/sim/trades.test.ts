@@ -9,6 +9,7 @@ import { type Game, isNight, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { effectsOf, strike } from "../../src/sim/trades";
 import { islandById } from "../../src/sim/world";
+import { MORE_IS_BETTER } from "../helpers/effects";
 import {
   anchorAt,
   anchorBy,
@@ -31,34 +32,6 @@ vi.mock("../../src/content/boats", async (original) => {
 
 const S = TICKS_PER_SECOND;
 const DAY = DAY_SECONDS * S;
-
-/** Whether more of it is good for you. */
-const MORE_IS_BETTER: Record<keyof Effects, boolean> = {
-  speed: true,
-  turn: true,
-  gather: true,
-  sight: true,
-  hold: true,
-  appetite: false,
-  dayWeight: false,
-  nightWeight: false,
-  hurt: false,
-  current: false,
-  noSail: false,
-  hazards: false,
-  thrust: true,
-  mends: true,
-  anchor: true,
-  unease: false,
-  pirates: false,
-  needs: false,
-  rigHurt: false,
-  aim: true,
-  dodge: false,
-  rail: true,
-  repair: true,
-  fells: false,
-};
 
 const settle = (game: Game, id: (typeof TRADE_IDS)[number]) =>
   run(game, 1, [{ type: "settle", trade: id }]);

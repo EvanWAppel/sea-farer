@@ -120,6 +120,7 @@ export function richGame(): Game {
         since: 0,
         until: 20_000,
         told: false,
+        ridden: 0,
       },
       {
         id: 4,
@@ -131,13 +132,23 @@ export function richGame(): Game {
         since: 8000,
         until: 9001,
         told: true,
+        ridden: 140,
       },
     ],
     next: 5,
     brews: 9100,
     took: { rig: 12.5, hull: 0 },
   });
+  addStanding(game);
   return game;
+}
+
+/** Two choices made of the five there are at its level, the later one first, and crews that have been somewhere. */
+function addStanding(game: Game): void {
+  game.perks = ["packing", "hands"];
+  game.ship.xp = 312.5;
+  for (const { ship } of game.laidUp.slice(1)) ship.xp = 40;
+  for (const { ship } of game.captains.slice(0, 1)) ship.xp = 805.25;
 }
 
 /** A hub that has been tried once, and one of everything there is at the edge. */

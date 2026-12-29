@@ -1,7 +1,10 @@
 import { HULLS } from "../content/hulls";
+import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { type Driven, STORM } from "../content/weather";
+import { hasWeathered } from "./crews";
+import { gain } from "./experience";
 import { currentAt } from "./fields";
 import { dist } from "./geometry";
 import type { Ship } from "./sailing";
@@ -110,8 +113,8 @@ export function stormOn(game: Game): Weather | null {
 export function passStorms(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const over = weatherAt(game, ship);
-  if (over.strength === 0) return clearUp(game);
-  const events: GameEvent[] = [];
+  const events = rideOut(game);
+  if (over.strength === 0) return [...events, ...clearUp(game)];
   if (!sky.took) {
     sky.took = { rig: 0, hull: 0 };
     events.push({ type: "storm-here", strength: over.strength });
@@ -124,6 +127,26 @@ export function passStorms(game: Game): GameEvent[] {
   if (hull > 0 && took.hull === 0) events.push({ type: "storm-hurts" });
   took.rig += rig;
   took.hull += hull;
+  return events;
+}
+
+/**
+ * Count the time under way in each storm, and learn from it on coming out. It is the storm that
+ * remembers, so going in and out of one teaches nothing more, and nor does sitting at anchor.
+ */
+function rideOut(game: Game): GameEvent[] {
+  const { ship, sky } = game;
+  const events: GameEvent[] = [];
+  for (const storm of sky.systems) {
+    if (storm.kind !== "storm" || storm.ridden === null) continue;
+    if (isUnder(game, storm)) {
+      if (!ship.anchored) storm.ridden++;
+    } else if (storm.ridden >= STORM.teaches * TICKS_PER_SECOND) {
+      storm.ridden = null;
+      hasWeathered(ship, storm.strength);
+      events.push(...gain(game, LEVELS.earns.weathered * storm.strength));
+    }
+  }
   return events;
 }
 
