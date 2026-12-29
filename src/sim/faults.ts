@@ -620,7 +620,10 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
     );
   if (kind === "drive")
     return (
-      oneOf(job.drive, DRIVE_IDS) && text(job.for) && within(REFITS[job.drive as DriveId].days)
+      oneOf(job.drive, DRIVE_IDS) &&
+      text(job.for) &&
+      job.for !== "" &&
+      within(REFITS[job.drive as DriveId].days)
     );
   if (kind === "level") {
     const level = HARBOUR_LEVELS[(job.level as number) - 1];

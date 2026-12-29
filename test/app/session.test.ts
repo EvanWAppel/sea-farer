@@ -269,8 +269,11 @@ describe("Session", () => {
     });
 
     it("slows it again before the ship goes down", () => {
-      const s = leaky(HULL.sinking + 0.5);
-      play(s, 0.2);
+      const s = leaky(HULL.sinking + 1);
+      play(s, 0.1);
+      // It has said that there's a hole, and been told to hurry on.
+      s.setSpeed(4);
+      play(s, 0.1);
       expect([s.speed, told(s, NOTICE.sinking)]).toEqual([4, 0]);
       play(s, 2);
       expect([s.speed, told(s, NOTICE.sinking), s.game.losses]).toEqual([1, 1, 0]);
