@@ -256,8 +256,10 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
   for (const good of Object.keys(hold) as Good[]) {
     const keep = good === "provisions" ? hold[good] : toBurn(game, good);
     if (hold[good] > keep) orders.push({ type: "store", good, amount: hold[good] - keep });
-    else if (isFuel(game, good) && hold[good] < keep && stores[good] >= 1)
-      orders.push({ type: "load", good, amount: Math.min(keep - hold[good], stores[good]) });
+    else if (isFuel(game, good) && hold[good] < keep) {
+      const amount = Math.floor(Math.min(keep - hold[good], stores[good], roomFor(game, good)));
+      if (amount > 0) orders.push({ type: "load", good, amount });
+    }
   }
   if (game.stores.provisions > 0 && hold.provisions < 10)
     orders.push({ type: "load", good: "provisions", amount: 10 - hold.provisions });

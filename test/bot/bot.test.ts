@@ -93,6 +93,21 @@ describe("at home with the goods for something", () => {
   });
 });
 
+describe("at home with a hold that is full", () => {
+  it("doesn't go on asking for fuel there is no room for", () => {
+    const game = newGame("full", "steam");
+    anchorHome(game);
+    Object.assign(game.ship, { hold: noGoods({ timber: 11, provisions: 18 }) });
+    game.stores.timber = 11;
+    const bot = newBot(["muskets"]);
+    for (let i = 0; i < 5; i++) {
+      const orders = think(game, bot);
+      expect(orders.filter((o) => o.type === "load")).toEqual([]);
+      for (const order of orders) obey(game, order);
+    }
+  });
+});
+
 describe("after losing a ship", () => {
   it("doesn't go back to look at what it was lost on the way to", () => {
     const game = newGame("campaign-1");
