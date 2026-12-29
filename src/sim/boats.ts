@@ -13,7 +13,7 @@ import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { POWERS, type PowerId } from "../content/powers";
-import { DISC, HULL, RIG } from "../content/tuning";
+import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { startBattle } from "./battle";
 import { captainById } from "./captains";
 import { noGoods, roomIn, weightOf } from "./cargo";
@@ -39,6 +39,7 @@ import {
   secondsOf,
   ticksIn,
 } from "./state";
+import { wearBoats } from "./storm";
 import { isArmed, soundnessFor, strengthNow, strengthOf } from "./strength";
 import { effectsAboard, effectsOf } from "./trades";
 import {
@@ -61,7 +62,10 @@ const AWAY = 2000;
 /** One tick for everybody else afloat: sailing, thinking, arriving, and hailing the player. */
 export function passBoats(game: Game): GameEvent[] {
   const { tick, world } = game;
-  if (tick % TRAFFIC.think === 0) keepCompany(game);
+  if (tick % TRAFFIC.think === 0) {
+    keepCompany(game);
+    wearBoats(game, TRAFFIC.think / TICKS_PER_SECOND);
+  }
   const night = isNight(game);
   const time = secondsOf(game);
   const events: GameEvent[] = [];

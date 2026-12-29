@@ -66,9 +66,17 @@ function handlingIn(game: Game, at: Vec, handling: Handling): Handling {
   return { ...handling, speed: handling.speed * calm, thrust };
 }
 
+/** What a storm there leaves of it, for a ship driven by what this one is. */
+function stormed(game: Game, at: Vec, ship: Ship, handling: Handling): Handling {
+  const { speed } = tollOf(ship, weatherAt(game, at));
+  handling.speed *= speed;
+  handling.thrust *= speed;
+  return handling;
+}
+
 /** How somebody else's ship handles where it is. */
 export const handlingAt = (game: Game, ship: Ship, night: boolean): Handling =>
-  handlingIn(game, ship, handlingFor(ship, night));
+  stormed(game, ship, ship, handlingIn(game, ship, handlingFor(ship, night)));
 
 /** The wind a ship would have at a place, whatever is living there. */
 export function windOver(game: Game, at: Vec): Wind {
@@ -87,8 +95,5 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const handling = handlingIn(game, at, own);
   if (hasBonus(game, game.region, "pilots"))
     handling[isSailing(ship) ? "speed" : "thrust"] *= BONUSES.pilots.speed;
-  const { speed } = tollOf(ship, weatherAt(game, at));
-  handling.speed *= speed;
-  handling.thrust *= speed;
-  return handling;
+  return stormed(game, at, ship, handling);
 }
