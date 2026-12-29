@@ -92,6 +92,8 @@ describe("a trader's next ship", () => {
     expect(isPointless(game, me, project)).toBe(false);
     game.jobs = [{ hull: "cutter", called: "On The Slip", ticks: 100 }];
     expect(isPointless(game, me, project)).toBe(true);
+    // Nor does it want another while that one is building.
+    expect(newProject(game, newLandlord(want))).toBeNull();
     game.jobs = [];
     game.ship.kind = "cutter";
     expect(isPointless(game, me, project)).toBe(true);
