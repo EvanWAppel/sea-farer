@@ -71,6 +71,7 @@ export function thaw(frozen: Frozen): World {
       known: false,
       toward: 0,
     })),
+    depths: true,
   };
 }
 

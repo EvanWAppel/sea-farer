@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { CAPTAINS, LOYALTY } from "../../src/content/captains";
@@ -12,19 +12,31 @@ import { LEVELS } from "../../src/content/levels";
 import { PORTS } from "../../src/content/ports";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
-import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
+import {
+  DISC,
+  HULL,
+  OLD_SITES,
+  RIG,
+  SITES,
+  START,
+  TICKS_PER_SECOND,
+} from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
 import { SKY } from "../../src/content/weather";
 import { mostCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { standingOf } from "../../src/sim/crews";
+import { tooDeepAt } from "../../src/sim/deeps";
+import { canReach, depthAt, draftOf } from "../../src/sim/depths";
 import { levelOf, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
-import { type Game, newGame, obey } from "../../src/sim/game";
+import { type Game, newGame, obey, step } from "../../src/sim/game";
+import { dist, polar } from "../../src/sim/geometry";
 import { learntBefore } from "../../src/sim/lessons";
 import { bringOil } from "../../src/sim/market";
 import { choicesFor } from "../../src/sim/perks";
+import { sailToward } from "../../src/sim/pilot";
 import { portHere } from "../../src/sim/port";
 import { roomOn, specOf, takenOn } from "../../src/sim/queue";
 import { controlled } from "../../src/sim/regions";
@@ -35,7 +47,7 @@ import { clearSky } from "../../src/sim/sky";
 import { appetiteOf, madeOn } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
-import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
+import { anchorBy, anchorHome, clearTheSky, noPowers, ofType, run } from "../helpers/game";
 import { levelAt, raiseHome, usualStock } from "../helpers/harbour";
 import { below } from "../helpers/hub";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
@@ -104,6 +116,9 @@ const shipsIn = (g: Loose): Loose[] => [
 function before14(game: Loose): Loose {
   const { perks, testing, ...old } = structuredClone(game) as Loose;
   expect(perks).toEqual([]);
+  // The sea was all one depth, and still is.
+  expect(old.world.depths).toBe(false);
+  delete old.world.depths;
   // Nor is any of the fixtures a test game, which version 12 began to mark.
   expect(testing).toBe(false);
   for (const ship of shipsIn(old)) {
@@ -185,6 +200,59 @@ function before11(game: Loose, before: Loose): Loose {
 /** A game from before version 8 as it was then, with none of what has been added since. */
 const asItWas = (game: Game, before: Loose): Loose =>
   before10(before11(withoutEdge(game, before), before), before.world.sites.length);
+
+/** Every save there is from an older version. All of them are from before there was deep water. */
+const FIXTURES = readdirSync(new URL("../fixtures/", import.meta.url)).flatMap((file) =>
+  file.endsWith(".json") ? [file.slice(0, -5)] : [],
+);
+
+describe("the sea an older game was begun on", () => {
+  it.each(FIXTURES)("is still all one depth, and any ship gets about on it: %s", (name) => {
+    const game = parseSave(fixture(name));
+    const { world, ship, home, holdings } = game;
+    expect(world.depths).toBe(false);
+    expect(parseSave(writeSave(game)).world.depths).toBe(false);
+    ship.kind = "skiff";
+    for (const island of [home, ...holdings.map((h) => h.island)])
+      expect(canReach(world, ship, islandById(world, island), "shallow")).toBe(true);
+    for (let i = 0; i < 400; i++) {
+      const at = polar(i * 2.4, DISC.radius * Math.sqrt(i / 400));
+      expect(depthAt(world, at)).toBe("shallow");
+      expect(tooDeepAt(game, at)).toBe(0);
+    }
+  });
+
+  it.each(FIXTURES)(
+    "lets its ship sail home from wherever it was, and come to no harm: %s",
+    (name) => {
+      const game = parseSave(fixture(name));
+      const { world, losses } = game;
+      noPowers(clearTheSky(game));
+      Object.assign(world, { hazards: [], relics: [] });
+      Object.assign(game, { tale: null, meeting: null, battle: null, stake: null, beasts: [] });
+      Object.assign(game.ship, { hull: HULL.max, rig: RIG.max });
+      const home = islandById(world, game.home);
+      const isThere = () => dist(game.ship, home) < home.reach + 200;
+      const said: string[] = [];
+      for (let i = 0; i < 1200 * TICKS_PER_SECOND && !isThere(); i++) {
+        game.boats = [];
+        game.nextEvent = game.tick + 1000;
+        said.push(...step(game, i % 10 === 0 ? sailToward(game, home) : []).map((e) => e.type));
+      }
+      expect(isThere()).toBe(true);
+      expect(said.filter((type) => /deep|sunk|founder/.test(type))).toEqual([]);
+      expect(game.losses).toBe(losses);
+      expect(game.ship.hull).toBe(HULL.max);
+    },
+  );
+
+  it("has nothing to do with a new one, which has depths, and says so", () => {
+    const { world, home, ship } = parseSave(writeSave(newGame("rich")));
+    expect(world.depths).toBe(true);
+    const away = world.regions.find((r) => r.ring === "rim") as (typeof world.regions)[number];
+    expect(canReach(world, islandById(world, home), away, draftOf(ship))).toBe(false);
+  });
+});
 
 describe("saves from older versions", () => {
   it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
@@ -1622,6 +1690,8 @@ const AT_SEA: Damage[] = [
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
   ["current", (g) => (g.world.slack = 1.5)],
+  ["depths", (g) => delete g.world.depths],
+  ["depths", (g) => (g.world.depths = "some")],
   ["landmarks", (g) => (g.world.landmarks[0].id = "constructor")],
   ["landmarks", (g) => (g.world.landmarks[0].island = 99_999)],
   ["landmarks", (g) => (g.world.landmarks[0].told = 1)],

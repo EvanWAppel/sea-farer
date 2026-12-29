@@ -456,6 +456,7 @@ function faultInNames(world: Rec): Fault {
 function faultInOddities({ tick }: Rec, world: Rec): Fault {
   const { landmarks, hazards, relics, slack, regions } = world;
   if (!share(slack)) return "current";
+  if (!flag(world.depths)) return "depths";
   const ids = islandIds(world);
   const each = (of: Rec[], what: string) =>
     distinct(

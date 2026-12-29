@@ -33,12 +33,12 @@ afterEach(() => setLook(USUAL_LOOK));
 
 const saved = (name: string) =>
   parseSave(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8")).world;
-// The last two are from before islands stood in clusters, and have shelves that run together.
+// The land of the last two is from before islands stood in clusters, and would have shelves that run together.
 const WORLDS: [string, World][] = [
   ["bands", generateWorld("bands")],
   ["more", generateWorld("more")],
-  ["save-v1", saved("save-v1")],
-  ["save-v9", saved("save-v9")],
+  ["save-v1", { ...saved("save-v1"), depths: true }],
+  ["save-v9", { ...saved("save-v9"), depths: true }],
 ];
 
 describe("where the depths meet", () => {
@@ -328,6 +328,37 @@ describe("the colour of the sea", () => {
     expect(asked).toBeGreaterThan(1000);
     // Going over the same place again is what takes the time. Where shelves run together it can't be helped.
     if (!planet.startsWith("save")) expect(painted / asked).toBeLessThan(1.25);
+  });
+
+  describe("a sea with no depths, in a game from before there were any", () => {
+    const world = saved("save-v9");
+    const bands = bandsOf(world);
+    const start = islandById(world, world.home);
+    const reached = reachedFrom(world, start, "shallow");
+
+    it("has no edges, and is all the one colour, painted once", () => {
+      expect(world.depths).toBe(false);
+      expect(bands.edges).toEqual([]);
+      for (const [zoom, hull] of [
+        [null, { draft: "shallow", name: "Skiff", reached }],
+        [0.17, { draft: "shallow", name: "Skiff", reached: null }],
+        [0.62, { draft: "deep", name: "Sloop", reached: null }],
+      ] as const) {
+        const screen = { width: 1280, height: 800 };
+        const camera = zoom ? { ...start, ...screen, zoom } : viewFor(start, 1, 1, 1280, 800);
+        const fills = fillsOf(bands, camera, hull);
+        expect(fills.map((f) => FIRST[f.colour])).toEqual(["shallow"]);
+        for (let turn = 0; turn < 24; turn++)
+          expect(fills.every((f) => covers(f, polar((turn / 24) * TAU, DISC.radius - 5)))).toBe(
+            true,
+          );
+      }
+    });
+
+    it("has nowhere that the numbers have to keep clear of", () => {
+      for (let i = 0; i < 400; i++)
+        expect(isByEdge(bands, polar(i * 2.4, DISC.radius * Math.sqrt(i / 400)), 300)).toBe(false);
+    });
   });
 });
 

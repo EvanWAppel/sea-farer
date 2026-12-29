@@ -402,7 +402,8 @@ function addSkyAndDrives(old: unknown): unknown {
  * Version 14 let the player pick something at each level, and crews and players learn from storms and
  * the sea (M12), and tied a refit to one ship. An older game has every choice its level brings still
  * to make, its crews are all green, and nobody has learnt anything yet from the storms that are about.
- * A refit is for the ship the player has.
+ * A refit is for the ship the player has. It also made some water too deep for some ships (M10), and an
+ * older game keeps the sea it was begun on, where any ship can go anywhere.
  */
 function addPerks(old: unknown): unknown {
   if (!isRecord(old)) return old;
@@ -410,9 +411,10 @@ function addPerks(old: unknown): unknown {
   const aShip = (thing: Rec) => ({ ...thing, ship: green(thing.ship) });
   const unridden = (system: Rec) => ({ ...system, ridden: 0 });
   const tied = (job: Rec) => ("drive" in job ? { for: old.called, ...job } : job);
-  const { sky } = old;
+  const { sky, world } = old;
   return {
     ...old,
+    world: isRecord(world) ? { ...world, depths: false } : world,
     // Weather was built before test games were merged, so a save from then can be at 13 without this.
     testing: old.testing ?? false,
     perks: [],

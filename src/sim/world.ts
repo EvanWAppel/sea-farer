@@ -55,6 +55,11 @@ export interface World {
   landmarks: Landmark[];
   hazards: Hazard[];
   relics: Relic[];
+  /**
+   * Whether its sea has depths, which are in `depths.ts`. A game from before there were any keeps the
+   * sea it was begun on, or a ship that got somewhere could never get home again.
+   */
+  depths: boolean;
 }
 
 const CENTRE: Vec = { x: 0, y: 0 };
@@ -291,7 +296,7 @@ function drawWorld(seed: string, from: string): World | null {
   islands.forEach((island, i) => {
     island.nick = nicks.islands[i] as string;
   });
-  const world = { ...land, wind, sites, ports, slack: 1, ...odd };
+  const world = { ...land, wind, sites, ports, slack: 1, ...odd, depths: true };
   enrich(seedRng(`riches:${seed}`), world);
   layFuel(seed, world);
   return world;

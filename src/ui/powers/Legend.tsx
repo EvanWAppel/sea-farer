@@ -9,7 +9,7 @@ import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
-/** What the flags and lines on the whole chart mean. */
+/** What the flags and lines on the whole chart mean. For one that can go anywhere there is no line on the sea. */
 export function Legend({ captains, draft }: { captains: boolean; draft: Depth }) {
   return (
     <section

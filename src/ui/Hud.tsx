@@ -131,7 +131,7 @@ export function Hud(props: Props) {
               {HUD.day} {dayOf(game)}
               {isNight(game) && `, ${HUD.night}`}
             </span>
-            <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
+            {game.world.depths && <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>}
             <Level game={game} onOpen={props.onRecord} />
             <EmpireLine game={game} onOpen={props.onEmpire} />
           </div>
@@ -250,7 +250,12 @@ export function Hud(props: Props) {
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
-          {legend && <Legend captains={game.captains.length > 0} draft={draftOf(game.ship)} />}
+          {legend && (
+            <Legend
+              captains={game.captains.length > 0}
+              draft={game.world.depths ? draftOf(game.ship) : "ocean"}
+            />
+          )}
           <div class="card helm" style={paper("helm")}>
             <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
               <circle r="46" class="dial" />
