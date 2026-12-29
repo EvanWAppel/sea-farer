@@ -377,7 +377,8 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
 - [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
   contrast and 200% text checked as they are now; nothing that moves when motion is off
 - [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
-- [ ] T-L05 Evan's look, and changes
+- [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
+  both ways and a late-game ship that looks the part
 
 ## S · Small things *(side track)*
 Asked for by Evan on 2026-12-28. Each is its own small PR.
@@ -385,8 +386,10 @@ Asked for by Evan on 2026-12-28. Each is its own small PR.
 - [x] T-S01 Semver (D-077): 0.10.0 in `package.json`, on the title screen and in the menu, written
   into each save; the rule in PRD §13. PR 15; reviewed with 23 breaks, nothing above low. The save
   version didn't move: the build's number sits beside the game, not in it
-- [~] T-S02 A trailer: about a minute of the game played in headless Chromium, 1280 by 720, silent,
-  with captions. Made again when the look changes (T-L05)
+- [x] T-S02 A trailer: about a minute of the game played in headless Chromium, 1280 by 720, silent,
+  with captions. First cut made 2026-12-28 (65 seconds, nine scenes); `pnpm trailer` makes it again
+  (PR 16). Made again when the look changes (T-L05). Watch all of a new cut before sharing it: only
+  hidden notices and the choice of planet keep the crew's swearing off the screen
 - [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
   whole pixels so that its kept pictures line up (D-053), which steps the sea at low speed while the
   ship moves smoothly
