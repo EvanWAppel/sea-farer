@@ -166,7 +166,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 ### Power
 
 What drives a ship is fitted to its hull, and any hull can take any of them (D-072). A new game starts
-with a choice of skiff: **sail, steam or solar**. A shipyard can refit one for another.
+with a choice of skiff: **sail, steam or solar**. Any harbour of yours that builds ships can
+refit one of these three for another; the two below need a shipyard.
 
 | Power | Limited by | Comes |
 |---|---|---|
@@ -192,7 +193,7 @@ There are two kinds (D-076).
   sails and fights better. It belongs to the ship: lose her and it is gone. Captains' ships have it too.
 
 The player's level is built first, with the workshop (§5), because the queue's room and the recipes on
-offer go by it (D-079). Perks, crews' experience and the gate on power follow in M12.
+offer go by it (D-079). Perks, crews' experience and the gate on power came with M12 (D-098).
 
 Levels, hulls and deep water (§3) are one ladder: the level allows the hull, and the hull crosses the
 water. Home's harbour levels (§8) still decide what can be built there.

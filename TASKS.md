@@ -337,7 +337,8 @@ planet once it is frozen.
   Built 2026-12-29 (D-099)
 - [x] T-1005 Six candidate planets for Evan on the world view, with what the bot makes of each (hours
   to a first cutter, to leaving home's cluster, to the hub)
-- [x] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done)
+- [x] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done). He left it to Claude for now: "Just
+  choose a planet when you get to that part". Brim Adjacent Again (D-100)
 - [ ] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
   its own, the "Planet name" box goes from the title screen; saves of other planets still open.
   Tests and bots keep the generator
