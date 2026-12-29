@@ -255,6 +255,15 @@ button.primary {
   display: contents;
 }
 
+/* A mouse goes through a notice to the chart, unless there are more of them than fit: then it scrolls them. */
+.notices[data-scrolls] {
+  pointer-events: auto;
+  overflow: auto;
+  /* Room for the lines round the cards. */
+  margin: -5px;
+  padding: 5px;
+}
+
 .notices p {
   padding: 0.5rem 0.9rem;
   text-align: center;
