@@ -245,7 +245,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSites(ctx, scene, time, whole ? nameBoxes(ctx, art.world.regions, camera, game.region) : []);
   useWorld();
   drawBoats(ctx, scene.boats, game, camera);
-  drawShip(ctx, scene.ship, game, camera.zoom);
+  drawShip(ctx, scene.ship, game, camera.zoom, scene.ship.drive);
 
   useScreen();
   if (whole) drawRoutes(ctx, game, camera);

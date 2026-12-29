@@ -13,6 +13,7 @@ import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { fuelAboard } from "./drives";
 import { mostHands } from "./fittings";
 import { type Depot, depotHere, depotOn, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
@@ -110,11 +111,14 @@ export function storesInReach(game: Game): Depot | null {
   return here ? depotOn(game, here.island) : null;
 }
 
-/** What there is aboard to put in them: everything but what the ship runs on. */
+/** What there is aboard to put in them: everything but the food and what is on the fire. */
 export function toStow({ ship }: Pick<Game, "ship">): [Good, number][] {
-  return GOOD_IDS.filter((good) => !STAYS_ABOARD.includes(good) && ship.hold[good] > 0).map(
-    (good) => [good, ship.hold[good]],
-  );
+  // And whatever the ship is burning. Something worse to burn is cargo while there is any of that.
+  const stays = [...STAYS_ABOARD, fuelAboard(ship)];
+  return GOOD_IDS.filter((good) => !stays.includes(good) && ship.hold[good] > 0).map((good) => [
+    good,
+    ship.hold[good],
+  ]);
 }
 
 /** Put the whole hold in the stores in reach, or as much of each good as there is room for. */

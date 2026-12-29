@@ -1,4 +1,5 @@
-import { BOAT_ART, type Drive } from "../content/boat-art";
+import { BOAT_ART } from "../content/boat-art";
+import type { DriveId } from "../content/drives";
 import type { HullId } from "../content/hulls";
 import { TAU, type Vec } from "../sim/geometry";
 import { HULL_ART, type HullArt } from "./hulls";
@@ -7,7 +8,7 @@ import { both, box, disc, halfAt, line, type Mark, spot } from "./strokes";
 /** What drives a boat, from above: wheels and funnels, panels, or a lid with a light under it. */
 
 /** Where the smoke comes out, for the ones that have any. */
-const funnelsOf = (kind: HullId, drive: Drive): Vec[] => {
+const funnelsOf = (kind: HullId, drive: DriveId): Vec[] => {
   const { engine, small } = HULL_ART[kind];
   const { x, y, r } = engine;
   if (drive === "steam") {
@@ -24,7 +25,7 @@ const STEEL = { fill: "metal", stroke: "ink", pen: 0.8 } as const;
 /** What pushes it, if that isn't sails. What goes under the hull comes first. */
 export function engineMarks(
   kind: HullId,
-  drive: Drive,
+  drive: DriveId,
   rig: number,
 ): { under: Mark[]; over: Mark[] } {
   const { engine: at, sides, small, panels } = HULL_ART[kind];
@@ -193,7 +194,7 @@ const panelMarks = (panels: HullArt["panels"]): Mark[] =>
 /** Smoke that has left a funnel, on its way with the wind. */
 export function smokeMarks(
   kind: HullId,
-  drive: Drive,
+  drive: DriveId,
   toWind: number,
   time: number,
   going: boolean,

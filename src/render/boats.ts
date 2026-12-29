@@ -1,4 +1,4 @@
-import type { Drive } from "../content/boat-art";
+import type { DriveId } from "../content/drives";
 import { HULLS } from "../content/hulls";
 import { roomIn, weightOf } from "../sim/cargo";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -41,7 +41,7 @@ export function drawShip(
   ship: Ship,
   game: Game,
   zoom: number,
-  drive: Drive = "sail",
+  drive: DriveId = "sail",
 ): void {
   const time = forShow(secondsOf(game));
   drawBoat(ctx, ship, game, "player", {
@@ -70,7 +70,7 @@ export function drawBoats(
     drawBoat(ctx, ship, game, LIVERIES[kind], {
       size,
       zoom: camera.zoom,
-      drive: "sail",
+      drive: ship.drive,
       noSail: handlingFor(ship, night).noSail,
       time,
     });
@@ -162,7 +162,7 @@ interface Pose {
   zoom: number;
   noSail: number;
   time: number;
-  drive: Drive;
+  drive: DriveId;
 }
 
 function drawBoat(

@@ -1,4 +1,5 @@
 import { BATTERY, DRIVES, DRIVING, type Drive, type DriveId, type Fuel } from "../content/drives";
+import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { HELM, TICKS_PER_SECOND } from "../content/tuning";
 import type { Ship } from "./sailing";
@@ -16,6 +17,10 @@ const driveOf = ({ drive }: { drive: DriveId }): Drive => DRIVES[drive];
 
 /** Whether it goes through anything out of the hold. */
 export const burnsFuel = (ship: { drive: DriveId }): boolean => driveOf(ship).burns !== null;
+
+/** What it is burning, or would be next: the best of its fuels there is any of aboard. */
+export const fuelAboard = ({ drive, hold }: Pick<Ship, "drive" | "hold">): Good | null =>
+  driveOf({ drive }).burns?.fuels.find(({ good }) => hold[good] > 0)?.good ?? null;
 
 export const isSailing = ({ drive }: { drive: DriveId }): boolean => drive === "sail";
 

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DRIVE_IDS, type DriveId } from "../../src/content/drives";
 import { HULL_IDS, type HullId } from "../../src/content/hulls";
 import { POWER_IDS } from "../../src/content/powers";
 import { drawBoatNames, drawBoats, drawShip } from "../../src/render/boats";
@@ -30,6 +31,23 @@ describe("other boats on the chart", () => {
     addBoat(game, "trader");
     drawBoats(ctx, game.boats, game, near(game));
     expect(log).not.toEqual([]);
+  });
+
+  it("draws each ship with whatever drives it, the player's and everybody else's", () => {
+    const game = newGame("drives");
+    addBoat(game, "trader", { x: game.ship.x + 100 });
+    const chart = (yours: DriveId, theirs: DriveId) => {
+      game.ship.drive = yours;
+      for (const { ship } of game.boats) ship.drive = theirs;
+      const { ctx, log } = fakeCanvas();
+      const { boats, ship } = game;
+      const camera = near(game);
+      drawChart(ctx, prepareChart(game.world), { camera, ship, wake: [], boats, game, dpr: 1 });
+      return log.join();
+    };
+    const looks = DRIVE_IDS.flatMap((id) => [chart(id, "sail"), chart("sail", id)]);
+    // Both under sail comes up twice.
+    expect(new Set(looks).size).toBe(looks.length - 1);
   });
 
   it("names them close in, and not from high up", () => {

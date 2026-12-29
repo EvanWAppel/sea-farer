@@ -21,10 +21,11 @@ describe("playing a fight back", () => {
   it("shows the real ships behind the fighters, and doesn't touch them", () => {
     const game = newGame("copies");
     const boat = addBoat(game, "pirate", { rig: 80 });
+    game.ship.drive = "steam";
     const scene = sceneOf(joinBattle(game, boat));
     expect(scene.fighters).toMatchObject([
-      { name: null, look: "player", hands: 3 },
-      { name: "Civil Apology", look: "pirate", rig: 80 },
+      { name: null, look: "player", hands: 3, drive: "steam" },
+      { name: "Civil Apology", look: "pirate", rig: 80, drive: "sail" },
     ]);
     showNote(scene, { what: "fired", who: 0, at: 1, aim: "rig", shots: 3, hits: 2, lost: 14 });
     showNote(scene, { what: "moved", who: 1, from: { q: 2, r: -2 }, to: at, facing: 3 });
