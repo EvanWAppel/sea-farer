@@ -77,7 +77,7 @@ export const PERKS = {
   },
   patches: {
     name: "Running repairs",
-    does: "The crew mends 5 of the hull a day at sea, up to 50.",
+    does: "The crew mends 5 of the hull a day at sea, up to 50. It can't keep up with a hole.",
     remark: "It's tar, rope and a dead man's pants, and it's holding better than the ship.",
     effects: { mends: 5 },
   },
@@ -97,7 +97,7 @@ export const PERKS = {
   // Level 8: sail with fewer, or be chased less.
   few: {
     name: "Short-handed",
-    does: "The ship needs 15% fewer hands to sail properly.",
+    does: "The ship needs about 15% fewer hands to sail properly, but always at least one.",
     remark: "Everybody does two jobs. One of them is complaining.",
     effects: { needs: 0.85 },
   },

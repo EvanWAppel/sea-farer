@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { HULL_IDS } from "../../src/content/hulls";
 import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../../src/content/perks";
 import { STANDINGS } from "../../src/content/standing";
 import { type Effects, NO_EFFECTS } from "../../src/content/trades";
-import { HULL } from "../../src/content/tuning";
+import { DAY_SECONDS, HULL } from "../../src/content/tuning";
 import { TOP_LEVEL } from "../../src/sim/experience";
 import { ADDED } from "../../src/sim/fittings";
+import { leastHands } from "../../src/sim/handling";
 import { MORE_IS_BETTER } from "../helpers/effects";
 
 const effectsIn = ({ effects }: Pick<Perk, "effects">) =>
@@ -38,6 +40,23 @@ describe("perks", () => {
 
   it("has nobody mending farther at sea than a patch goes", () => {
     expect(PERKS.patches.does).toContain(`up to ${HULL.patch.upTo}`);
+  });
+
+  it("says that repairs under way don't keep up with a hole, for as long as they don't", () => {
+    const aDay = HULL.leak * (DAY_SECONDS / 60);
+    expect(PERKS.patches.effects.mends).toBeLessThan(aDay);
+    expect(PERKS.patches.does).toContain("can't keep up with a hole");
+  });
+
+  it("says that a short-handed ship still needs somebody, and takes no hand off the smallest", () => {
+    const { effects, does } = PERKS.few;
+    for (const kind of HULL_IDS) {
+      const [all, few] = [NO_EFFECTS, effects].map((e) => leastHands(kind, e)) as [number, number];
+      expect(few).toBeGreaterThanOrEqual(1);
+      // Whole people, so it is as near to that share as they come.
+      expect(Math.abs(all * effects.needs - few), kind).toBeLessThanOrEqual(0.5);
+    }
+    expect(does).toMatch(/about 15% fewer hands.*always at least one/);
   });
 
   it("gives nobody a way to move without wind, or out of the workshop's hands", () => {
