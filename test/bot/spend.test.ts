@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { mayMake } from "../../src/bot/bot";
 import { WANT } from "../../src/bot/campaign";
 import { layDown, payroll, takeOn } from "../../src/bot/captains";
 import { isPointless, newLandlord, newProject, refit, rule } from "../../src/bot/empire";
 import { crewFood, FLAGSHIP, type Landlord, type Project } from "../../src/bot/outlook";
-import { ashore } from "../../src/bot/quay";
-import { GOOD_IDS } from "../../src/content/goods";
+import { ashore, nextRecipe } from "../../src/bot/quay";
+import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { STABILITY } from "../../src/content/holdings";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { DISC, FLEET } from "../../src/content/tuning";
@@ -126,6 +127,23 @@ describe("after losing a ship", () => {
     };
     expect(goes("sloop")).toBe(far?.id);
     expect(goes("skiff")).not.toBe(far?.id);
+  });
+});
+
+describe("something it hasn't the experience to make", () => {
+  it("is left alone until it has, and whatever comes before it is got on with", () => {
+    const game = bareGame();
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    const me = newLandlord(WANT);
+    const { home } = game;
+    me.project = { what: "fit", gear: "guns", island: home, needs: RECIPES.guns.needs };
+    expect(RECIPES.guns.level).toBeGreaterThan(1);
+    expect(mayMake(game, "guns")).toBe(false);
+    expect(nextRecipe(game, me)).not.toBe("guns");
+    expect(atHome(game, me)).not.toContain("craft");
+    game.xp = xpFor(RECIPES.guns.level);
+    expect(mayMake(game, "guns")).toBe(true);
+    expect(nextRecipe(game, me)).toBe("guns");
   });
 });
 

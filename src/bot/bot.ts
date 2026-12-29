@@ -4,6 +4,7 @@ import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
+import { levelOf } from "../sim/experience";
 import { type Command, type Game, newGame, step } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
@@ -114,8 +115,13 @@ export const isBusy = ({ jobs }: Pick<Game, "jobs">): boolean =>
 export const isReady = ({ jobs }: Pick<Game, "jobs">): boolean =>
   jobs.some((job) => "recipe" in job && job.ticks <= 0);
 
-/** Whether there is enough for this, once everything aboard is home. */
+/** Whether the workshop would take this on: it wants a level, and somebody who hasn't it gets on with something else. */
+export const mayMake = (game: Pick<Game, "xp">, id: RecipeId): boolean =>
+  RECIPES[id].level <= levelOf(game);
+
+/** Whether there is enough for this, once everything aboard is home, and it is allowed. */
 const canMake = (game: Game, id: RecipeId) =>
+  mayMake(game, id) &&
   (Object.entries(RECIPES[id].needs) as [Good, number][]).every(([g, n]) => owned(game, g) >= n);
 
 /** The next job worth starting: the first planned gear, or whatever it is short of. */
