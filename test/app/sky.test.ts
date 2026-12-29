@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { wayWords } from "../../src/app/edge";
 import { Session } from "../../src/app/session";
 import { stormOver } from "../../src/app/sky-news";
 import { cuesFor } from "../../src/app/sounds";
 import { DRIVE_IDS, DRIVES } from "../../src/content/drives";
 import { NOTICE } from "../../src/content/text";
+import { HULL } from "../../src/content/tuning";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../../src/content/weather";
-import type { Game } from "../../src/sim/game";
-import { polar } from "../../src/sim/geometry";
-import type { Weather } from "../../src/sim/sky";
+import { type Game, newGame } from "../../src/sim/game";
+import { aheadOf, type Weather } from "../../src/sim/sky";
 import { regionAt } from "../../src/sim/world";
+import { pastEdge } from "../helpers/deeps";
 import { calmWind, gameAt, openSea } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
@@ -16,6 +18,13 @@ const FRAME = 1000 / 60;
 const play = (s: Session, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) s.frame(FRAME);
 };
+/** Put the ship at anchor on another planet, in water that is too deep for it, and the storm with it. */
+function deepen(game: Game): void {
+  const { world, home, ship } = pastEdge(400);
+  Object.assign(game, { world, home, region: regionAt(world, ship).id });
+  Object.assign(game.ship, { x: ship.x, y: ship.y });
+  for (const storm of game.sky.systems) Object.assign(storm, { x: ship.x, y: ship.y });
+}
 const texts = (s: Session) => s.notices.map((n) => n.text);
 
 let game: Game;
@@ -34,6 +43,17 @@ beforeEach(() => {
   s.notices = [];
 });
 
+/** Put the storm there was a warning of so far upwind of the ship, or down. Returns which way that is. */
+function upwind(far: number): string {
+  const { to } = aheadOf(game, game.ship);
+  Object.assign(storm, {
+    x: game.ship.x - Math.cos(to) * far,
+    y: game.ship.y - Math.sin(to) * far,
+  });
+  storm.told = true;
+  return wayWords(Math.atan2(storm.y - game.ship.y, storm.x - game.ship.x));
+}
+
 describe("the line about the weather", () => {
   it("isn't there without a storm", () => {
     game.sky.systems = [];
@@ -43,7 +63,7 @@ describe("the line about the weather", () => {
   });
 
   it("offers to wait at anchor, and says to anchor otherwise", () => {
-    expect(s.sky).toEqual({ text: SKY_LINE.overAnchored(2), urgent: false, canWait: true });
+    expect(s.sky).toEqual({ text: SKY_LINE.overAnchored(2, null), urgent: false, canWait: true });
     game.ship.anchored = false;
     expect(s.sky).toEqual({
       text: SKY_LINE.over(2, SKY_LINE.does.sail),
@@ -65,13 +85,38 @@ describe("the line about the weather", () => {
     }
   });
 
+  it.each([
+    ["with a hole in the hull", "leaking", () => (game.ship.hull = HULL.holed - 1)],
+    ["in water too deep for the ship", "too-deep", () => deepen(game)],
+  ] as const)("never says an anchor is enough %s, nor offers to wait", (_, why, make) => {
+    make();
+    const line = SKY_LINE.overAnchored(2, why);
+    expect(s.sky).toEqual({ text: line, urgent: true, canWait: false });
+    const from = upwind(1800);
+    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, from, why));
+    for (const text of [line, s.sky?.text]) expect(text).not.toContain("can't hurt you");
+  });
+
+  it("keeps its line at anchor when it will miss, and doesn't say there isn't one", () => {
+    const from = upwind(-1800);
+    const line = { text: SKY_LINE.by(2, from), urgent: false, canWait: false };
+    expect(s.sky).toEqual(line);
+    s.waitOut();
+    expect([s.isWaiting, texts(s)]).toEqual([false, [SKY_WORDS.goingBy]]);
+    play(s, 2);
+    expect(s.sky).toEqual(line);
+    // Under way, and after it.
+    Object.assign(game.ship, { anchored: false, sail: 2, speed: 100 });
+    game.ship.heading = Math.atan2(storm.y - game.ship.y, storm.x - game.ship.x);
+    expect(s.sky?.text).toBe(SKY_LINE.coming(2, from));
+  });
+
   it("says where one on its way is coming from", () => {
-    const at = polar(Math.PI / 4, 3000);
-    Object.assign(storm, { x: game.ship.x + at.x, y: game.ship.y + at.y, told: true });
-    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, "south-east"));
+    const from = upwind(1800);
+    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, from, null));
     game.ship.anchored = false;
     expect(s.sky).toEqual({
-      text: SKY_LINE.coming(2, "south-east"),
+      text: SKY_LINE.coming(2, from),
       urgent: true,
       canWait: false,
     });
@@ -147,6 +192,44 @@ describe("waiting it out", () => {
     expect(s.isWaiting).toBe(false);
   });
 
+  it.each([
+    ["leaking", () => (game.ship.hull = HULL.holed - 1)],
+    ["too-deep", () => deepen(game)],
+  ] as const)("can't begin while the hull would go meanwhile: %s", (why, make) => {
+    make();
+    s.waitOut();
+    expect([s.isWaiting, texts(s)]).toEqual([false, [SKY_WORDS.unsafe[why]]]);
+  });
+
+  it("can begin with a hole in the hull in port, where nothing comes in", () => {
+    const home = newGame("in port");
+    Object.assign(home.ship, { anchored: true, hull: HULL.holed - 1 });
+    addWeather(home);
+    const there = new Session(home);
+    expect(there.sky?.text).toBe(SKY_LINE.overAnchored(2, null));
+    there.waitOut();
+    expect(there.isWaiting).toBe(true);
+  });
+
+  it("never sinks a ship that a storm has worn down to the leak", () => {
+    Object.assign(game.ship, { anchored: false, sail: 2, hull: HULL.holed + 3 });
+    storm.strength = 3;
+    const follow = (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        Object.assign(storm, { x: game.ship.x, y: game.ship.y, until: game.tick + 90_000 });
+        game.boats = [];
+        s.frame(FRAME);
+      }
+    };
+    follow(8);
+    expect(texts(s)).toContain(NOTICE.holed);
+    s.toggleAnchor();
+    s.waitOut();
+    follow(12);
+    expect([s.speed, game.losses]).toEqual([1, 0]);
+    expect(game.ship.hull).toBeGreaterThan(20);
+  });
+
   it("starts the clock if it was paused, and is over at the second asking", () => {
     s.paused = true;
     s.waitOut();
@@ -179,6 +262,18 @@ describe("waiting it out", () => {
 
   /** Things that end it: how it was before, what happens then, and what is to be seen of it. */
   const ENDS: [string, () => void, () => void, () => boolean][] = [
+    [
+      "a hole in the hull",
+      () => {},
+      () => (game.ship.hull = HULL.holed - 1),
+      () => texts(s).includes(NOTICE.holed),
+    ],
+    [
+      "water too deep for the ship",
+      () => {},
+      () => deepen(game),
+      () => texts(s).includes(SKY_WORDS.unsafe["too-deep"]),
+    ],
     [
       "food running low",
       () => {},
@@ -232,6 +327,20 @@ describe("waiting it out", () => {
     for (let i = 0; i < 6; i++) s.frame(FRAME);
     expect(s.isWaiting).toBe(false);
     expect(texts(s)).toEqual([SKY_WORDS.alongside("Late Heron")]);
+  });
+
+  it("ends for one that was there, went, and is back", () => {
+    heron("trader", "sailing", 150);
+    s.waitOut();
+    for (let i = 0; i < 6; i++) s.frame(FRAME);
+    const { boats } = game;
+    game.boats = [];
+    for (let i = 0; i < 6; i++) s.frame(FRAME);
+    expect(s.isWaiting).toBe(true);
+    game.boats = boats;
+    Object.assign(boats[0]?.ship ?? {}, { x: game.ship.x + 150, y: game.ship.y });
+    for (let i = 0; i < 6; i++) s.frame(FRAME);
+    expect([s.isWaiting, texts(s)]).toEqual([false, [SKY_WORDS.alongside("Late Heron")]]);
   });
 
   it("lets nothing be sailed past in the frame that ends it", () => {

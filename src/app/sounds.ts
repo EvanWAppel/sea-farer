@@ -109,6 +109,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "brought-in": "launched",
   refitted: "launched",
   "found-gadget": "find",
+  "part-saved": null,
   "signed-on": "done",
   "person-lost": null,
   unpaid: null,

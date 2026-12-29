@@ -2,6 +2,7 @@
  * Independent harbours: numbers are *start values*, words drafted by Claude for Evan's edit (T-310),
  * in the crew's voice (D-066).
  */
+import type { Works } from "./fight-words";
 import type { Good, Goods } from "./goods";
 
 type OuterRing = "inner" | "middle" | "rim";
@@ -99,10 +100,8 @@ export const PORT_WORDS = {
   hireCost: (coin: number) => `${coin} coin. They have already packed.`,
   crewFull: "There is no room for another hand. They have looked.",
   repair: "Have it mended",
-  repairCost: (coin: number) =>
-    `${coin} coin to make the hull and sails good. They winced first, for free.`,
-  /** For home, given what it takes: "4 timber and 2 canvas". */
-  repairHome: (goods: string) => `${goods} to make the hull and sails good`,
+  repairCost: (coin: number, works: Works) =>
+    `${coin} coin to make the hull and ${works} good. They winced first, for free.`,
   sound: "Nothing to mend. They look a little let down, the vultures.",
 } as const;
 

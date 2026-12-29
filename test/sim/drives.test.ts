@@ -21,10 +21,12 @@ import { courseTo, sailorOf } from "../../src/sim/pilot";
 import type { Sail } from "../../src/sim/sailing";
 import { lightAt } from "../../src/sim/sky";
 import { ticksIn } from "../../src/sim/state";
+import { effectsAboard } from "../../src/sim/trades";
 import type { Island, Region } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { addBoat } from "../helpers/fight";
 import { calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
+import { addWeather } from "../helpers/weather";
 
 const ENGINES = ["steam", "solar", "diesel", "nuclear"] as const satisfies readonly DriveId[];
 const TOP = HULLS.skiff.speed;
@@ -168,7 +170,11 @@ describe("fuel", () => {
     );
   });
 
-  it("isn't burned at anchor, nor with the engine stopped", () => {
+  it("isn't burned at anchor, nor with the engine stopped, and none is lit", () => {
+    const cold = driven("steam", { coal: 2 });
+    cold.ship.sail = 0;
+    run(cold, 200);
+    expect([cold.ship.hold.coal, cold.ship.fire]).toEqual([2, 0]);
     const game = driven("steam", { coal: 2 });
     game.ship.fire = 0.5;
     game.ship.sail = 0;
@@ -187,7 +193,7 @@ describe("fuel", () => {
     expect(all).toBeCloseTo(lasts * 2, 0);
     // Coal goes first, wherever it came from.
     const both = driven("steam", { coal: 2, timber: 2 });
-    run(both, 2 * TICKS_PER_SECOND);
+    expect(ofType(run(both, 2 * TICKS_PER_SECOND), "burning")).toEqual([]);
     expect(both.ship.hold).toMatchObject({ coal: 1, timber: 2 });
   });
 
@@ -212,6 +218,11 @@ describe("fuel", () => {
       return secondsUntil(game, () => supplyOf(game.ship) === "out");
     };
     expect(spent("skiff") / spent("sloop")).toBeCloseTo(HULLS.sloop.radius / HULLS.skiff.radius, 1);
+    // And the gauge knows.
+    const left = (kind: "skiff" | "sloop") =>
+      secondsLeft({ ...driven("steam", { coal: 1 }).ship, kind }) ?? 0;
+    expect(left("sloop")).toBeCloseTo(spent("sloop"), 0);
+    expect(left("skiff")).toBeCloseTo(spent("skiff"), 0);
   });
 
   it("warns when it is low and when it is out, once each, and then they row", () => {
@@ -243,7 +254,37 @@ describe("fuel", () => {
   });
 });
 
+describe("a push from something strange aboard", () => {
+  it("is as good to a ship with an engine, if the engine has less to give", () => {
+    const { ship } = driven("steam");
+    const push = (thrust: number, pace: number) =>
+      handlingFor(ship, false, { ...effectsAboard(ship), thrust }, pace).thrust;
+    expect(push(0.5, 0)).toBe(0.5);
+    expect(push(0.5, 0.9)).toBeGreaterThan(0.8);
+  });
+});
+
+it("a storm somewhere else is only felt there", () => {
+  const game = driven("steam", { coal: 5 });
+  const there = { x: 5000, y: 1500 };
+  const clear = handlingOf(game, there).thrust;
+  addWeather(game, { ...there, strength: 3 });
+  expect(handlingOf(game, there).thrust).toBeLessThan(clear * 0.6);
+  expect(handlingOf(game).thrust).toBeGreaterThan(clear * 0.9);
+});
+
 describe("a battery", () => {
+  it("runs down more slowly when it is weak, as it gives less", () => {
+    const spent = (charge: number) => {
+      const game = driven("solar");
+      Object.assign(game, { tick: dusk });
+      game.ship.charge = charge;
+      run(game, 30);
+      return charge - game.ship.charge;
+    };
+    expect(spent(BATTERY.weak / 2) / spent(0.9)).toBeCloseTo(0.5, 1);
+  });
+
   it("lasts about five hours of the dark at full ahead, slowing as it gives out", () => {
     const game = driven("solar");
     game.tick = dusk;

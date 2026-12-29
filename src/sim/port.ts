@@ -58,6 +58,9 @@ export function inPort(game: Game): boolean {
   return depotHere(game)?.harbour === true || openPortHere(game) !== null;
 }
 
+/** Whether the sea is coming in through the hull. In port, somebody else's pump sees to it. */
+export const isLeaking = (game: Game): boolean => game.ship.hull < HULL.holed && !inPort(game);
+
 /** What the player has of a good at home and aboard, leaving out the other islands. */
 export function owned(game: Game, good: Good): number {
   return game.stores[good] + game.ship.hold[good];

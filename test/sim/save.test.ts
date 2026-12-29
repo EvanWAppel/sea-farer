@@ -917,6 +917,19 @@ describe("saves from older versions", () => {
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
+  it("version 13 ties a refit on any queue to the ship the player has", () => {
+    const file = JSON.parse(fixture("save-v13"));
+    const { game: before } = file;
+    before.jobs.push({ drive: "steam", ticks: 0 });
+    before.holdings[1].jobs.push({ drive: "solar", ticks: 7 });
+    const after = parseSave(JSON.stringify(file));
+    const { called } = before;
+    expect(after.jobs.at(-1)).toEqual({ drive: "steam", for: called, ticks: 0 });
+    expect(after.holdings[1]?.jobs).toEqual([{ drive: "solar", for: called, ticks: 7 }]);
+    // Nothing else on a queue is any ship's.
+    expect(after.jobs.slice(0, -1)).toEqual(before.jobs.slice(0, -1));
+  });
+
   it("version 13 keeps more captains than its level would let it hire", () => {
     const file = JSON.parse(fixture("save-v13"));
     const [captain] = file.game.captains.slice(1);
@@ -1301,10 +1314,14 @@ const AT_SEA: Damage[] = [
   ["workshop", (g) => Object.assign(stepOf(g), { recipe: "planks", ticks: 5 })],
   ["workshop", (g) => Object.assign(stepOf(g), { hull: "skiff", called: "Both" })],
   ["workshop", (g) => Object.assign(stepOf(g), { drive: "steam" })],
-  ["workshop", (g) => g.jobs.push({ drive: "oars", ticks: 5 })],
-  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 9e5 })],
-  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 0, left: 1 })],
-  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 0 }, { drive: "solar", ticks: 5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "oars", for: "Her", ticks: 5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", for: "Her", ticks: 9e5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", for: "Her", ticks: 0, left: 1 })],
+  ["workshop", (g) => g.jobs.push(refit("steam"), refit("solar"))],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 5 })],
+  ["workshop", (g) => g.jobs.push({ ...refit("steam"), for: "" })],
+  ["workshop", (g) => g.jobs.push({ ...refit("steam"), called: "Her" })],
+  ["workshop", (g) => (g.jobs[0].for = "Her")],
   ["workshop", (g) => (stepOf(g).called = "Home")],
   ["workshop", (g) => (g.jobs[0].called = "Metal")],
   ["workshop", (g) => Object.assign(g.jobs[0], { hull: "skiff", called: "Both" })],
@@ -1783,6 +1800,7 @@ function setLevel(g: Loose, level: number): void {
 }
 
 /** The step up at home that is on the rich game's queue. */
+const refit = (drive: string): Loose => ({ drive, for: "Her", ticks: 0 });
 const stepOf = (g: Loose): Loose => g.jobs.find((job: Loose) => "level" in job);
 
 /** Home at this level, with one of its sites a size bigger than that level makes them. */

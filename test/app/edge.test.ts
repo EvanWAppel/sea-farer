@@ -93,6 +93,15 @@ describe("news from the edge", () => {
     expect(says(2, 0)).toBe(EDGE_WORDS.hazard.engine[0]?.[1]);
   });
 
+  it("has the old light burn an engine where there are no sails", () => {
+    const game = busy();
+    const light = game.world.hazards.findIndex((h) => h.kind === "light");
+    const burned = () => edgeLine(game, { type: "hazard", hazard: light, hull: 0, rig: 12 }).text;
+    expect(burned()).toContain("your sails");
+    game.ship.drive = "steam";
+    expect(burned()).toContain("your engine");
+  });
+
   it("is worth slowing down for when the ship is in the middle of it", () => {
     const game = busy();
     const stopped = (relic: number) => edgeLine(game, { type: "relic-stopped", relic }).urgent;

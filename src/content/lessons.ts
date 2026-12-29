@@ -1,4 +1,5 @@
 /** What a new player is told, one thing at a time and once each (T-901). Drafts, for Evan's edit. */
+import { MOVE } from "./battle";
 import { CLAIM, COMFORT, GUARD, OFFICE, REGION } from "./holdings";
 import { WIN } from "./hub";
 import { HULLS } from "./hulls";
@@ -71,8 +72,8 @@ export const LESSONS = {
     title: "Storms",
     text:
       "Storms go where the wind goes. They rip sails, slow engines and stop solar boats, and the worst of " +
-      "them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the time " +
-      "go by until it has passed.",
+      "them break the hull as well. Anchor (E) with a sound hull, in water she can stand, and none of it " +
+      "can hurt you: (X) then makes the time go by until it has passed.",
     under: "weather",
     about: "helm",
   },
@@ -103,7 +104,7 @@ export const LESSONS = {
     title: "The anchor",
     text:
       "Stop beside a place and drop the anchor with (E). Nobody gathers, trades or goes ashore until it " +
-      "is down. Putting up sail brings it in again.",
+      "is down. Setting off with (W) brings it in again.",
     under: "sailing",
     about: "place",
   },
@@ -205,8 +206,9 @@ export const LESSONS = {
   moving: {
     title: "Moving in a fight",
     text:
-      "(W) goes ahead and (Q) and (E) turn, or click a marked hex to sail there. Going close to the wind " +
-      "costs double, and nothing sails straight into it. So get upwind of them, and it is their problem.",
+      "(W) goes ahead and (Q) and (E) turn, or click a marked hex to go there. Under sail, going close to " +
+      "the wind costs double, and straight into it takes the whole turn at the oars. An engine ignores the " +
+      `wind: every hex ahead costs ${MOVE.engine}.`,
     under: "fighting",
     about: "steps",
   },
@@ -410,7 +412,8 @@ export const LESSONS = {
     title: "Wrong water",
     text:
       "There is something the matter with the sea near here, and the chart has it marked. Cross a standing " +
-      "wave slowly, take the sails in where the old light goes round, and don't stop in a tide engine. " +
+      "wave slowly, take the sails in, or stop the engine, where the old light goes round, and don't " +
+      "stop in a tide engine. " +
       "What is beside one is often worth it.",
     under: "edge",
   },

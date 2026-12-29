@@ -21,7 +21,7 @@ import { type Command, type Game, type GameEvent, obey, step } from "../sim/game
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
-import { atHome, portHere } from "../sim/port";
+import { atHome, isLeaking, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
 import { siteById } from "../sim/sites";
 import {
@@ -33,7 +33,7 @@ import {
   type Refusal,
   type TaleId,
 } from "../sim/state";
-import { stormOn } from "../sim/storm";
+import { stormBy, stormOn, unsafeAtAnchor } from "../sim/storm";
 import {
   answerTo,
   type Crewed,
@@ -97,7 +97,7 @@ import {
   standUp,
 } from "./replay";
 import { lenderOn } from "./ships";
-import { skyLine, stormOver } from "./sky-news";
+import { type SkyNews, skyLine, stormOver } from "./sky-news";
 import type { Happening } from "./sounds";
 import type { Told } from "./tales";
 import {
@@ -259,6 +259,9 @@ export class Session {
   #introduced = new Set<number>();
   /** The boat that was alongside when the player began to wait for a storm to pass, and whether food was low. */
   #waited: { boat: number | null; low: boolean } = { boat: null, low: false };
+  /** Whether the player has been told that the hull lets in water, and that the ship is going down. */
+  #leaks = false;
+  #sinks = false;
   /** Whoever is listening to all this, told of each thing as it is shown. */
   hear: ((happening: Happening) => void) | null = null;
 
@@ -393,6 +396,7 @@ export class Session {
     this.#tellDealt();
     this.#openFight(events);
     if (this.game.tick % EDGE_TICKS === 0) this.#watchEdge();
+    this.#watchHull();
     this.#watchChasers();
     if (this.isWaiting) this.#watchWait();
     const { ship } = this.game;
@@ -422,6 +426,19 @@ export class Session {
     this.adrift = warning ?? this.#tooDeep;
   }
 
+  /**
+   * Letting in water isn't always an event either: a ship can leave port with a hole in it, or lose
+   * its planks to a card. Nor is being about to go down. Each is said once, for as long as it is so.
+   */
+  #watchHull(): void {
+    const { hull } = this.game.ship;
+    const leaks = isLeaking(this.game);
+    const sinks = leaks && hull < HULL.sinking;
+    if (sinks && !this.#sinks) this.#alert(NOTICE.sinking);
+    else if (leaks && !this.#leaks) this.#alert(NOTICE.holed);
+    [this.#leaks, this.#sinks] = [leaks, sinks];
+  }
+
   /** Being chased isn't an event, only something that is so. Say it once for each chase. */
   #watchChasers(): void {
     const chasing = this.game.boats.filter((b) => b.mood === "chasing");
@@ -439,18 +456,20 @@ export class Session {
   }
 
   /** What there is to say of the weather, and whether waiting for it to pass would do. */
-  get sky(): { text: string; urgent: boolean; canWait: boolean } | null {
+  get sky(): SkyNews | null {
     if (this.isWaiting) return { text: SKY_LINE.waiting, urgent: false, canWait: true };
-    const line = skyLine(this.game);
-    return line && { ...line, canWait: !line.urgent };
+    return skyLine(this.game);
   }
 
   /** Let the clock run until the storm has passed, or stop doing that. */
   waitOut(): void {
     if (this.#busy) return;
+    const unsafe = unsafeAtAnchor(this.game);
     if (this.isWaiting) this.stopWaiting();
-    else if (!stormOn(this.game)) this.reply(SKY_WORDS.noStorm);
+    else if (!stormOn(this.game))
+      this.reply(stormBy(this.game) ? SKY_WORDS.goingBy : SKY_WORDS.noStorm);
     else if (!this.game.ship.anchored) this.reply(SKY_WORDS.notAnchored);
+    else if (unsafe) this.reply(SKY_WORDS.unsafe[unsafe]);
     else {
       this.#waited = { boat: this.#alongside(), low: this.#isFoodLow() };
       this.speed = WAIT.speed;
@@ -475,6 +494,9 @@ export class Session {
   #watchWait(): void {
     if (!stormOn(this.game) && !this.game.sky.took) this.stopWaiting();
     if (!this.isWaiting || this.game.tick % EDGE_TICKS !== 0) return;
+    const unsafe = unsafeAtAnchor(this.game);
+    if (unsafe) this.#alert(SKY_WORDS.unsafe[unsafe]);
+    if (!this.isWaiting) return;
     const { boat, low } = this.#waited;
     const [near, isLow] = [this.#alongside(), this.#isFoodLow()];
     this.#waited = { boat: near, low: isLow };
@@ -505,6 +527,7 @@ export class Session {
       }
       case "holed":
         this.#alert(NOTICE.holed);
+        this.#leaks = true;
         break;
       case "hungry":
         this.#alert(NOTICE.hungry);
@@ -649,6 +672,7 @@ export class Session {
       case "brought-in":
       case "refitted":
       case "found-gadget":
+      case "part-saved":
         this.#tellLater(fleetLine(this.game, event));
         break;
       case "person-lost":

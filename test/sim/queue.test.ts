@@ -533,7 +533,7 @@ describe("taking something off a queue", () => {
       if (part) game.locker.push(part);
       expect(obey(game, orderFor(item))).toEqual([]);
       expect(game.stores).not.toEqual(paid);
-      expect(obey(game, off(3))).toEqual([]);
+      expect(obey(game, off(3))).toEqual(part ? [{ type: "part-saved", gear: part }] : []);
       expect(game.stores).toEqual(paid);
       expect(game.locker).toEqual(part ? [part] : []);
       expect(named(game.jobs)).toEqual(["planks", "planks", "planks"]);

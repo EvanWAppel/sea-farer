@@ -595,7 +595,7 @@ function faultInWind(wind: unknown): Fault {
 }
 
 /** What says which kind of thing an item on a queue is, and what else only that kind has. */
-const JOB_KEYS = { recipe: ["left"], hull: ["called"], drive: [], level: [] } as const;
+const JOB_KEYS = { recipe: ["left"], hull: ["called"], drive: ["for"], level: [] } as const;
 const JOB_KINDS = Object.keys(JOB_KEYS) as (keyof typeof JOB_KEYS)[];
 
 /**
@@ -603,7 +603,7 @@ const JOB_KINDS = Object.keys(JOB_KEYS) as (keyof typeof JOB_KEYS)[];
  * recipe, a hull, a drive or a level of home's, with nothing of another kind's: the queue goes by
  * whichever it finds first. None has more work left in it than it takes in all. A hull or a level has
  * some left, because finishing the work is what launches the one and reaches the other. What a recipe
- * made can rest on a queue, waiting for room, and so can a drive, waiting for a ship to go in.
+ * made can rest on a queue, waiting for room, and so can a drive, waiting for its ship.
  */
 function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!isRecord(job)) return false;
@@ -620,7 +620,12 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
       job.ticks !== 0
     );
   if (kind === "drive")
-    return oneOf(job.drive, DRIVE_IDS) && within(REFITS[job.drive as DriveId].days);
+    return (
+      oneOf(job.drive, DRIVE_IDS) &&
+      text(job.for) &&
+      job.for !== "" &&
+      within(REFITS[job.drive as DriveId].days)
+    );
   if (kind === "level") {
     const level = HARBOUR_LEVELS[(job.level as number) - 1];
     return job.level === step && level !== undefined && within(level.days) && job.ticks !== 0;

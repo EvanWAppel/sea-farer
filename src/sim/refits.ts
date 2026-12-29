@@ -35,9 +35,11 @@ export function orderRefit(game: Game, drive: DriveId): GameEvent[] {
 }
 
 /** Put back in the locker what one of these was made round, if it was made round anything. */
-export function savePart(game: Game, drive: DriveId): void {
+export function savePart(game: Game, drive: DriveId): GameEvent[] {
   const { part } = REFITS[drive];
-  if (part) game.locker.push(part);
+  if (!part) return [];
+  game.locker.push(part);
+  return [{ type: "part-saved", gear: part }];
 }
 
 /** Whether the player has this, or anything that was made round it, anywhere. */
@@ -61,14 +63,15 @@ export function findPart(game: Game): GameEvent[] {
 }
 
 /** Take out what drives the player's ship, and put this in. What is of no more use goes ashore. */
-export function fitDrive(game: Game, drive: DriveId): void {
+export function fitDrive(game: Game, drive: DriveId): GameEvent[] {
   const { ship } = game;
-  savePart(game, ship.drive);
+  const saved = savePart(game, ship.drive);
   Object.assign(ship, asNew(drive));
-  if (DRIVES[drive].pace === null) return;
+  if (DRIVES[drive].pace === null) return saved;
   const isSail = (id: Ship["gear"][number]) => fittingOf(id).slot === "sails";
   game.locker.push(...ship.gear.filter(isSail));
   ship.gear = ship.gear.filter((id) => !isSail(id));
+  return saved;
 }
 
 /** The state a drive is in when it has just been put in. */

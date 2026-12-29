@@ -47,6 +47,8 @@ export interface When extends Partial<Record<Fact, Span>> {
   talks?: PowerId;
   /** What a power thinks of the player. */
   view?: Partial<Record<PowerId, Span>>;
+  /** The ship goes by sails, and not by an engine. */
+  sails?: true;
   /** The player is at war with somebody. */
   war?: true;
   /** The hub is settled, with this answer or with any. */
@@ -60,7 +62,8 @@ export interface When extends Partial<Record<Fact, Span>> {
 
 /**
  * Something that can happen. In its words, {ship} is what the player's ship is called, {captain} is one
- * of their captains and {hand} is whoever has the job in `role`.
+ * of their captains and {hand} is whoever has the job in `role`. In any card's, {works} is what wears
+ * out on the ship: its sails, or its engine.
  */
 export interface Happening extends Tale {
   at: readonly Place[];
@@ -145,7 +148,7 @@ export const EVENTS = {
         or: {
           chance: 0.3,
           after:
-            "Turns out the cloud was the scout for a much bigger storm. The much bigger storm shows up, and goes for your sails. Shit.",
+            "Turns out the cloud was the scout for a much bigger storm. The much bigger storm shows up, and goes for your {works}. Shit.",
           gives: { rig: -22 },
         },
       },
@@ -257,7 +260,7 @@ export const EVENTS = {
       {
         says: "Fill it out",
         after:
-          "It takes you all evening. By morning the form has been collected, and there is a stamp on the mast to certify that it is a mast.",
+          "It takes you all evening. By morning the form has been collected, and there is a stamp on the bucket to certify that it is a bucket.",
         gives: { view: { bureau: 2 } },
       },
       {
@@ -405,7 +408,7 @@ export const EVENTS = {
   },
   patches: {
     at: ["sea"],
-    when: { rig: { most: 60 } },
+    when: { sails: true, rig: { most: 60 } },
     weight: 2,
     again: 40,
     title: "Patches",
@@ -532,7 +535,7 @@ export const EVENTS = {
       {
         says: "Sail through it",
         after:
-          "It's calmer than you remember. You come out the far side wearing last week's sails, from back when they were good sails.",
+          "It's calmer than you remember. You come out the far side with last week's {works}, from back when everything still worked.",
         gives: { rig: 40 },
         or: {
           chance: 0.3,
@@ -677,7 +680,7 @@ export const EVENTS = {
         or: {
           chance: 0.35,
           after:
-            "There's a note in the bottom that says “Please don't”. The rope goes tight, right through your sails.",
+            "There's a note in the bottom that says “Please don't”. The rope goes tight, right through your {works}.",
           gives: { rig: -22 },
         },
       },
@@ -762,7 +765,7 @@ export const EVENTS = {
         or: {
           chance: 0.35,
           after:
-            "There was a lot more string than you figured, and there was other stuff on it. It all comes down on your sails.",
+            "There was a lot more string than you figured, and there was other stuff on it. It all comes down on your {works}.",
           gives: { rig: -25 },
         },
       },
@@ -804,7 +807,7 @@ export const EVENTS = {
         says: "Fix up each other's boats",
         costs: { goods: { canvas: 1 } },
         after:
-          "You work on half of theirs, and they work on half of yours, planks, sails and paint. Everybody paints right over the name.",
+          "You work on half of theirs, and they work on half of yours, planks, {works} and paint. Everybody paints right over the name.",
         gives: { hull: 16, rig: 12 },
       },
       {
@@ -1484,7 +1487,7 @@ export const EVENTS = {
         or: {
           chance: 0.3,
           after:
-            "They fill one out right there. It declares war on your sails, effective immediately.",
+            "They fill one out right there. It declares war on your {works}, effective immediately.",
           gives: { rig: -18 },
         },
       },
@@ -1559,7 +1562,7 @@ export const EVENTS = {
         or: {
           chance: 0.3,
           after:
-            "Something had been living in there. It leaves through your sails. Fuck, fuck, fuck.",
+            "Something had been living in there. It leaves through your {works}. Fuck, fuck, fuck.",
           gives: { rig: -25 },
         },
       },

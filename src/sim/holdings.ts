@@ -13,6 +13,7 @@ import { barToOffice, buildAtHome } from "./offices";
 import { spareHands } from "./people";
 import { canAfford, pay } from "./port";
 import { powerOf } from "./powers";
+import { savePart } from "./refits";
 import { controls } from "./regions";
 import {
   type Domain,
@@ -299,7 +300,7 @@ export function bewary(game: Game, island: number, days: number): void {
   game.wary = [...others, { island, until: game.tick + ticksIn(days) }];
 }
 
-/** Let an island go. Whatever and whoever is there stays there. */
+/** Let an island go. Whatever and whoever is there stays there, but for what nobody can make another of. */
 export function abandon(game: Game, island: number): GameEvent[] {
   const holding = holdingOn(game, island);
   if (!holding) return refuse("not-yours");
@@ -310,7 +311,14 @@ export function abandon(game: Game, island: number): GameEvent[] {
   bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events = holdingLost(game, holding, null);
+  const engines = [
+    ...game.laidUp.flatMap((l) => (l.island === island && l.how === "kept" ? [l.ship] : [])),
+    ...holding.jobs.flatMap((job) => ("drive" in job ? [job] : [])),
+  ];
+  const events = [
+    ...holdingLost(game, holding, null),
+    ...engines.flatMap(({ drive }) => savePart(game, drive)),
+  ];
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }

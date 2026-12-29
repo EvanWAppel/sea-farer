@@ -253,7 +253,11 @@ function chooseGoal(game: Game, bot: Bot): Goal {
     world.regions.filter((r) => r.ring !== "hub" && safe(r, game) && !bot.searched.includes(r.id)),
     ship,
   );
-  return region ? { for: "look", at: region, near: 690, region: region.id } : goHome(game);
+  if (region) return { for: "look", at: region, near: 690, region: region.id };
+  // It has been everywhere it can get to, so what it wants has run out or has yet to turn up. Once
+  // home it goes round again: things grow back, and there is always something new adrift.
+  Object.assign(bot, { visited: [], searched: [] });
+  return goHome(game);
 }
 
 function inHarbour(game: Game, bot: Bot): Command[] | null {

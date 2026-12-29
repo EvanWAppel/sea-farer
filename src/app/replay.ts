@@ -3,6 +3,7 @@ import type { HullId } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { entrantOf } from "../sim/battle";
 import { roomIn, weightOf } from "../sim/cargo";
+import { supplyOf } from "../sim/drives";
 import type { Ship } from "../sim/sailing";
 import type { Battle, BattleNote, Entrant, Fighter, Game, GameEvent, Side } from "../sim/state";
 import { type Commander, captainsAt, captainsIn } from "./company";
@@ -22,6 +23,8 @@ export interface Shown extends Fighter {
   drive: Ship["drive"];
   /** How full its hold is, from 0 to 1. */
   laden: number;
+  /** Whether it is the player's, with nothing left to go on. */
+  spent: boolean;
 }
 
 /** What the page tells of a fight: the notes the rules make, who was lost to one, by name, and who joined in. */
@@ -94,6 +97,7 @@ function shown(
       gear: [...gear],
       drive,
       laden: weightOf(hold) / roomIn(ship),
+      spent: !boat && supplyOf(ship) === "out",
     };
   });
 }

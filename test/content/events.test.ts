@@ -88,7 +88,7 @@ describe("what happens", () => {
       wordsOf(event)
         .join(" ")
         .match(/\{[^}]*\}/g) ?? [];
-    for (const name of names) expect(["{ship}", "{captain}", "{hand}"]).toContain(name);
+    for (const name of names) expect(["{ship}", "{captain}", "{hand}", "{works}"]).toContain(name);
     if (names.includes("{captain}")) expect(when.captains?.least).toBeGreaterThanOrEqual(1);
     if (names.includes("{hand}")) expect(ROLE_IDS).toContain(when.role);
   });

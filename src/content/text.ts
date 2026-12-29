@@ -315,6 +315,9 @@ export const NOTICE = {
     `You found ${island} at speed. Some of the hull has decided to stay there. Nice fucking sailing.`,
   holed:
     "The hull is holed and the sea is coming in. Patch it, or find a port while there is a boat.",
+  sinking:
+    "The ship is about to go down. Patch it, or get into a port, right now. Somebody is already " +
+    "arguing over who gets the barrel.",
   sunk: (place: string) =>
     "The ship goes down, the crew singing Home Is a Hole in the Water, badly. You wash up at " +
     `${place}, in a different boat. The stores at home are as you left them.`,

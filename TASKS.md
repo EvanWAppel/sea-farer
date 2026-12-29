@@ -374,8 +374,10 @@ Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 - [x] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
   storm is fought with what the storm leaves)
 - [x] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in
-- [ ] T-1110 Bots: each of the three starts reaches a first weapon and a first cutter in about the same
+- [x] T-1110 Bots: each of the three starts reaches a first weapon and a first cutter in about the same
   time; what a storm costs; review with rules broken on purpose; fixes
+  Done 2026-12-29. The review broke 106 rules and found 13 faults: one high, a storm waited out on a
+  holed hull sank the ship in ten seconds unannounced. All fixed
 - [ ] T-1111 Evan's playtest
 
 ## M12 · Experience

@@ -2,8 +2,8 @@ import type { DriveId } from "./drives";
 
 /**
  * The weather that crosses the planet (PRD §4, D-074). Every number is a *start value*. Together they
- * are meant to put a storm over somebody who sails about in the middle ring once in about two days,
- * rather less often and more gently closer in, and harder farther out.
+ * put a storm over somewhere in the middle ring about once in two days, over somewhere closer in
+ * about once in three and more gently, and at the rim as often as in the middle and harder.
  */
 
 /** Cloud dims the light under it. A storm is cloud that means it. */
@@ -42,18 +42,18 @@ export const SUN = {
 /** How it is made. */
 export const BREWS = {
   /** How many of each the planet keeps going, */
-  most: { cloud: 9, storm: 16 },
+  most: { cloud: 9, storm: 30 },
   /** and days from one to the next, for as long as there are fewer. */
-  every: [0.02, 0.08],
+  every: [0.01, 0.02],
   /**
    * How far out they are made: at 0.5 one is as likely in one place as in another, and below that
    * there are more toward the rim. They drift in from there, so the middle has its share.
    */
-  out: 0.25,
+  out: 0.32,
   /** How far each gets from its middle at its height, */
-  reach: { cloud: [700, 1800], storm: [600, 1500] },
-  /** and how many days it lasts. */
-  lasts: { cloud: [1.5, 4], storm: [1, 3] },
+  reach: { cloud: [700, 1800], storm: [700, 1600] },
+  /** and how many days it lasts. Storms are soon over, so those made far out don't get in to home. */
+  lasts: { cloud: [1.5, 4], storm: [0.6, 1.4] },
   /** How likely a storm is to be of each strength, by where it is made. */
   strengths: {
     hub: { 1: 80, 2: 20 },
@@ -93,8 +93,12 @@ export const STORM = {
   spares: 25,
   /** Seconds of warning before one reaches the ship, if both go on as they are, */
   warning: 25,
-  /** and how many it has to be off again before there can be another. */
+  /** and within how many it goes on being on its way. */
   forgets: 50,
+  /** The same for a ship that stops where it is: storms are slow. */
+  drifts: 110,
+  /** How far off its edge has to be, and not on its way, before there can be another warning of it. */
+  leaves: 3000,
   /** How far its edge has to be from the ship before it is over. */
   clears: 100,
   /** Seconds under way in one before there is anything to be learnt from it. */
@@ -113,12 +117,21 @@ export const WAIT = {
 const HOW = ["weak", "middling", "fierce"] as const;
 const how = (strength: number): string => HOW[strength - 1] ?? HOW[0];
 
+/** What else can be taking the hull apart at anchor, while the storm isn't. */
+const UNSAFE = {
+  leaking: "The hull is letting in water, anchor or no anchor. Patch it (P).",
+  "too-deep": "The water is too deep for the ship, and that wears the hull at anchor too. Leave.",
+} as const;
+export type Unsafe = keyof typeof UNSAFE;
+const atAnchor = (unsafe: Unsafe | null): string =>
+  unsafe ? UNSAFE[unsafe] : "It can't hurt you at anchor.";
+
 /** A line that stays up for as long as it is so. */
 export const SKY_LINE = {
   coming: (strength: number, from: string) =>
     `A ${how(strength)} storm is coming from the ${from}. Anchor (E), or get out of its way.`,
-  comingAnchored: (strength: number, from: string) =>
-    `A ${how(strength)} storm is coming from the ${from}. It can't hurt you at anchor.`,
+  comingAnchored: (strength: number, from: string, unsafe: Unsafe | null) =>
+    `A ${how(strength)} storm is coming from the ${from}. ${atAnchor(unsafe)}`,
   /** Under way in one, with what it is doing to a ship that goes by that. */
   over: (strength: number, does: string) =>
     `You're in a ${how(strength)} storm, and it's ${does}. Anchor (E).`,
@@ -132,8 +145,11 @@ export const SKY_LINE = {
     diesel: "slowing the ship and eating fuel",
     nuclear: "slowing the ship",
   } satisfies Record<DriveId, string>,
-  overAnchored: (strength: number) =>
-    `There's a ${how(strength)} storm overhead. It can't hurt you at anchor.`,
+  overAnchored: (strength: number, unsafe: Unsafe | null) =>
+    `There's a ${how(strength)} storm overhead. ${atAnchor(unsafe)}`,
+  /** One that there was a warning of, and that will miss. */
+  by: (strength: number, from: string) =>
+    `There's a ${how(strength)} storm to the ${from}, going by.`,
   waiting: "Waiting for the storm to pass. Press anything to stop.",
 } as const;
 
@@ -158,7 +174,17 @@ export const SKY_WORDS = {
   stop: "Stop waiting",
   /** Why the wait is over early, or can't begin. */
   notAnchored: "Anchor first (E). Waiting out a storm any other way is called sinking.",
+  unsafe: {
+    leaking:
+      "The hull is letting in water, and wouldn't last the wait. Patch it first (P). Nobody wants to " +
+      "drown in their fucking sleep.",
+    "too-deep":
+      "The water here is too deep for the ship, and wears the hull even at anchor. Wait it out " +
+      "somewhere shallower.",
+  } satisfies Record<Unsafe, string>,
   noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
+  goingBy:
+    "That storm's going by without you, so there's nothing to wait out. Try not to take it personally.",
   lowFood: "There's less than a day of food left, so somebody stopped the waiting to say so.",
   alongside: (boat: string) => `The ${boat} has come alongside, so the waiting can wait.`,
 } as const;

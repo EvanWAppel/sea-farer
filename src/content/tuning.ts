@@ -189,6 +189,8 @@ export const HULL = {
   leak: 9,
   /** and sails at this share of its speed. */
   drag: 0.8,
+  /** Below this it is about to go down, which is worth one more warning. */
+  sinking: 10,
   /** A patch needs the boat going no faster than `still`. */
   patch: { timber: 2, mends: 15, upTo: 50, still: 10 },
   /** Hull mended in port by one timber. */

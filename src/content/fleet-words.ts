@@ -63,8 +63,17 @@ export const REFIT = {
   /** What one takes beside goods and days. */
   yard: "It takes a shipyard.",
   part: (name: string) => `It is built round one of these: ${name}.`,
-  /** One that is made, with no ship here that it is any use to. */
-  spare: "Made. It's waiting for a ship that hasn't got one.",
+  /** Beside a hull that could be built. */
+  asBuilt: "It comes under sail. To go by anything else, it takes a refit once it's launched.",
+  /** One that is made, and why it isn't in the ship it is for. Given what that is called. */
+  waits: (called: string) =>
+    `Made, for the ${called} and nothing else. It goes in when you anchor here in that ship.`,
+  same: (called: string) =>
+    `Made, but the ${called} has one like it already. Take it off for what it cost.`,
+  led: (called: string) =>
+    `Made, but a captain has the ${called}. It waits, or you can take it off for what it cost.`,
+  gone: (called: string) =>
+    `Made, but the ${called} isn't yours any more. Take it off for what it cost.`,
 } as const;
 
 export const YARD = {
@@ -359,6 +368,9 @@ export const FLEET_NOTICE = {
   /** A part of something bigger, which is no use yet. Given what it is called. */
   foundPart: (name: string) =>
     `Something in there has let go of ${name.toLowerCase()}, and seems glad to be rid of it. It's in the locker. A shipyard could build an engine round it, if anybody there is that fucking stupid.`,
+  /** It has come out of an engine that is no more. */
+  savedPart: (name: string) =>
+    `${name} is back in the locker. Whoever took the rest was glad not to be asked about it. It's still fucking warm.`,
   signedOn: (name: string, role: string) =>
     `${name} is aboard as ${role.toLowerCase()}, and has already moved somebody's hammock.`,
   fell: (name: string, role: string) =>
@@ -393,7 +405,7 @@ export const BARS = {
     fitted: "That is what drives it now.",
     "no-part":
       "That is built round a part nobody can make. Old machinery at the rim may give one up when it is fed. So might whatever is in the middle.",
-    busy: "One engine at a time. There is one on the queue here already.",
+    busy: "One engine at a time. There is one on the queue here already, or made and not taken off it.",
     short: "There isn't enough here to make one with.",
     "no-yard":
       "That takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",

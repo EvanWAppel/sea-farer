@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { gaugeOf, goesBy, helmWords, rigWords } from "../../src/app/drives";
 import { Session } from "../../src/app/session";
 import { DRIVE_IDS } from "../../src/content/drives";
+import { GOODS } from "../../src/content/goods";
 import { GAUGE, HUD, NOTICE, SHIP } from "../../src/content/text";
 import type { Game } from "../../src/sim/game";
 import type { Ship } from "../../src/sim/sailing";
+import { regionAt } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
 
 function under(more: Partial<Ship>, hold: Partial<Ship["hold"]> = {}): Game {
@@ -64,6 +66,9 @@ describe("the helm and the works", () => {
     expect(steam).toEqual([...HUD.engine]);
     expect(says({ drive: "steam" })).toBe(HUD.rowing);
     expect(says({ drive: "steam", sail: 0 })).toBe(HUD.engine[0]);
+    // The last of it goes as well as the first.
+    expect(gauge({ drive: "steam", fire: 0.1 })?.alarm).toBe(true);
+    expect(says({ drive: "steam", fire: 0.1 })).toBe(HUD.engine[2]);
   });
 
   it("are called sails only where there are some", () => {
@@ -77,6 +82,24 @@ describe("the helm and the works", () => {
 });
 
 describe("a warning", () => {
+  it("slows the clock, unless it is only that the next thing is on the fire", () => {
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    const played = (game: Game) => {
+      game.region = regionAt(game.world, game.ship).id;
+      const s = new Session(game);
+      s.setSpeed(4);
+      for (let i = 0; i < 30; i++) s.frame(1000 / 30);
+      return { speed: s.speed, said: s.notices.map((n) => n.text) };
+    };
+    const low = played(under({ drive: "steam", fire: 0.51 }, { coal: 1 }));
+    expect(low).toEqual({ speed: 1, said: expect.arrayContaining([NOTICE.supply.low.fuel]) });
+    const out = played(under({ drive: "steam", fire: 0.01 }));
+    expect(out).toEqual({ speed: 1, said: expect.arrayContaining([NOTICE.supply.out.fuel]) });
+    const timber = played(under({ drive: "steam" }, { coal: 1, timber: 9 }));
+    const burning = NOTICE.burning(GOODS.timber.name);
+    expect(timber).toEqual({ speed: 4, said: expect.arrayContaining([burning]) });
+  });
+
   it("comes once when it runs low and once when it is out, about fuel or the battery", () => {
     vi.spyOn(console, "debug").mockImplementation(() => {});
     const told = (game: Game, ticks: number) => {

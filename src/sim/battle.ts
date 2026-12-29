@@ -15,6 +15,7 @@ import {
 } from "../content/battle";
 import { BOATS, type BoatClass, TRAFFIC } from "../content/boats";
 import { COMPANY } from "../content/company";
+import { DRIVING } from "../content/drives";
 import { GOOD_IDS, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
@@ -25,6 +26,7 @@ import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
 import { regroup, sidesFor, standDown } from "./company";
 import { countLosses, loseFleet } from "./convoy";
 import { hasFought, thinOut } from "./crews";
+import { isSailing, paceOf, supplyOf } from "./drives";
 import { gain } from "./experience";
 import { clearWaterNear, fieldAround, fieldBelow, placesBeside } from "./field";
 import { barToFit, mostHands } from "./fittings";
@@ -51,6 +53,7 @@ import {
 } from "./hex";
 import { loseShip } from "./loss";
 import { mourn } from "./people";
+import { savePart } from "./refits";
 import { next, type Rng } from "./rng";
 import type { Ship } from "./sailing";
 import {
@@ -209,19 +212,36 @@ export function startBattle(game: Game, boat: number, first: Side, below = false
 
 // Movement
 
+/**
+ * What there is to go by, next to a good wind for a ship under sail. An engine is as good as that
+ * whatever the wind does. The player's can be out of anything to run on, and is rowed, as at sea:
+ * nobody asks it of anybody else.
+ */
+function drivenBy(game: Game, { boat }: Fighter, ship: Ship): number {
+  if (isSailing(ship)) return battleOf(game).wind.strength;
+  return boat === null && supplyOf(ship) === "out" ? DRIVING.rowed / paceOf(ship) : MOVE.steady;
+}
+
 /** The movement this ship gets in a turn, in the state it is in. */
 export function movesFor(game: Game, fighter: Fighter): number {
   const { ship, effects } = partyOf(game, fighter);
-  const { strength } = battleOf(game).wind;
+  const driven = drivenBy(game, fighter, ship);
   const hull = ship.hull < HULL.holed ? HULL.drag : 1;
   const own = fighter.boat === null ? 1 : (classOf(game, fighter.boat).built?.moves ?? 1);
-  const share = rigShare(ship) * handsShare(ship, effects) * strength * hull * own;
+  const share = rigShare(ship) * handsShare(ship, effects) * driven * hull * own;
   return Math.max(1, Math.floor(HULLS[ship.kind].moves * share));
 }
 
-/** What it costs to go one hex ahead under sail on this facing. Null is straight into the wind. */
-export function aheadCost(battle: Battle, facing: Facing): number | null {
-  return MOVE.ahead[between(facing, turned(battle.wind.to, 3))];
+/**
+ * What it costs a ship to go one hex ahead on this facing. Null is straight into the wind, which only
+ * matters to one under sail.
+ */
+export function aheadCost(
+  { wind }: Pick<Battle, "wind">,
+  facing: Facing,
+  ship: Pick<Ship, "drive">,
+): number | null {
+  return isSailing(ship) ? MOVE.ahead[between(facing, turned(wind.to, 3))] : MOVE.engine;
 }
 
 /** Land and other ships. A beaten ship is still in the way; one that has fled or sunk isn't. */
@@ -240,9 +260,10 @@ export interface Place extends Pose {
 
 const STEP_ORDER: readonly Step[] = ["ahead", "port", "starboard"];
 
-/** One step from a place, or null if it can't be taken with this much movement in hand. */
+/** One step of a ship from a place, or null if it can't be taken with this much movement in hand. */
 function stepFrom(
   battle: Battle,
+  ship: Pick<Ship, "drive">,
   taken: (at: Hex) => boolean,
   from: Place,
   by: Step,
@@ -255,7 +276,7 @@ function stepFrom(
   }
   const at = ahead(from.at, from.facing);
   if (!onMap(at) || taken(at)) return null;
-  const sailed = aheadCost(battle, from.facing);
+  const sailed = aheadCost(battle, from.facing, ship);
   if (sailed !== null && from.cost + sailed <= moves)
     return { at, facing: from.facing, cost: from.cost + sailed, by, from };
   // A ship that hasn't moved can always be rowed one hex, so nobody is ever stuck.
@@ -265,11 +286,14 @@ function stepFrom(
 
 /** Everywhere a fighter could get to with this much movement, cheapest first. */
 export function placesFor(
-  battle: Battle,
+  game: Game,
   who: number,
   budget: Pick<Fighter, "moves" | "most">,
 ): Place[] {
-  const { at, facing } = fighterAt(battle, who);
+  const battle = battleOf(game);
+  const fighter = fighterAt(battle, who);
+  const { at, facing } = fighter;
+  const ship = shipOf(game, fighter);
   const taken = takenBy(battle, who);
   const start: Place = { at, facing, cost: 0, by: null, from: null };
   const wide = 2 * FIELD.radius + 1;
@@ -285,7 +309,7 @@ export function placesFor(
       done.add(key);
       out.push(place);
       for (const by of STEP_ORDER) {
-        const to = stepFrom(battle, taken, place, by, budget);
+        const to = stepFrom(battle, ship, taken, place, by, budget);
         if (to) byCost[to.cost]?.push(to);
       }
     }
@@ -310,7 +334,7 @@ export interface Reach {
 /** Everywhere this fighter can still get to, including where it is, once for each facing. */
 export function reachOf(game: Game, who: number): Reach[] {
   const battle = battleOf(game);
-  return placesFor(battle, who, fighterAt(battle, who)).map((place) => ({
+  return placesFor(game, who, fighterAt(battle, who)).map((place) => ({
     at: place.at,
     facing: place.facing,
     cost: place.cost,
@@ -337,7 +361,8 @@ export function canFlee(game: Game, who: number): boolean {
   if (fighter.out !== null || fighter.acted || !facesOut(fighter)) return false;
   if (isHooked(game, fighter.side, fighter.at)) return false;
   const { moves, most } = fighter;
-  return moves > 0 && (moves === most || moves >= (aheadCost(battle, fighter.facing) ?? most));
+  const hex = aheadCost(battle, fighter.facing, shipOf(game, fighter));
+  return moves > 0 && (moves === most || moves >= (hex ?? most));
 }
 
 // Odds
@@ -514,7 +539,7 @@ function carryOut(
 ): Refusal | null {
   const battle = battleOf(game);
   const fighter = fighterAt(battle, who);
-  if (act.do === "sail") return sailAlong(battle, who, act.path, events);
+  if (act.do === "sail") return sailAlong(game, who, act.path, events);
   if (fighter.acted) return "not-now";
   const why = takeAction(game, who, act, events);
   if (why === null) fighter.acted = true;
@@ -522,17 +547,19 @@ function carryOut(
 }
 
 function sailAlong(
-  battle: Battle,
+  game: Game,
   who: number,
   path: readonly Step[],
   events: GameEvent[],
 ): Refusal | null {
+  const battle = battleOf(game);
   const fighter = fighterAt(battle, who);
+  const ship = shipOf(game, fighter);
   const taken = takenBy(battle, who);
   const start: Place = { at: fighter.at, facing: fighter.facing, cost: 0, by: null, from: null };
   const places = [start];
   for (const by of path) {
-    const to = stepFrom(battle, taken, places.at(-1) as Place, by, fighter);
+    const to = stepFrom(battle, ship, taken, places.at(-1) as Place, by, fighter);
     if (!to) return "too-far";
     places.push(to);
   }
@@ -961,7 +988,9 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   battle.fighters.splice(place, 1);
   battle.turn = 0;
   if (choose === "sink") gatherWreckage(game, boat);
+  const saved: GameEvent[] = [];
   if (choose === "commandeer") {
+    saved.push(...savePart(game, ship.drive));
     moveAboard(game, boat);
     // There may be others to see to, and this is the crew it goes on with.
     fighterAt(battle, 0).began = game.ship.hands;
@@ -976,9 +1005,9 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
 
   const done: GameEvent = { type: "spoils", choose, boat: boat.id };
   if (!battle.fighters.some((f) => f.side === "them" && f.out === "struck"))
-    return [done, ...partCompany(game, true)];
+    return [done, ...saved, ...partCompany(game, true)];
   battle.log = [];
-  return [done];
+  return [done, ...saved];
 }
 
 /** Take aboard what there is room for of what floats, or of a share of it. */

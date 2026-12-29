@@ -1,3 +1,4 @@
+import type { Works } from "./fight-words";
 import { ASSAULT, CLAIM, OFFICE, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
 import { WIN } from "./hub";
 
@@ -296,7 +297,7 @@ export const ASHORE = {
     `you back for ${CLAIM.wary} days.`,
   letGoSure: "Let it go for good",
   keep: "Keep it",
-  mendGoods: (goods: string) => `${start(goods)} to make the hull and sails good`,
+  mendGoods: (goods: string, works: Works) => `${start(goods)} to make the hull and ${works} good`,
   mendPartly: (goods: string) => `All of it takes ${goods}. They will do what they can with less.`,
   hireGoods: (goods: string) => `${start(goods)}, and they will want feeding`,
   short: (goods: string) => `Takes ${goods}. There isn't enough here.`,

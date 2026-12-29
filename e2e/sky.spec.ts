@@ -18,7 +18,7 @@ function stormy(): Game {
 test("a storm overhead is said, and can be waited out at anchor", async ({ page }) => {
   await open(page, stormy(), "status", undefined, true);
   const line = page.getByTestId("sky");
-  await expect(line).toContainText(SKY_LINE.overAnchored(2));
+  await expect(line).toContainText(SKY_LINE.overAnchored(2, null));
   const wait = line.getByRole("button", { name: `${SKY_WORDS.wait} (X)` });
   await expect(wait).toBeVisible();
   await page.screenshot({ path: "shots/sky-anchored.png", animations: "disabled" });
@@ -26,16 +26,16 @@ test("a storm overhead is said, and can be waited out at anchor", async ({ page 
   await expect(line).toContainText(SKY_LINE.waiting);
   // Pressing anything else stops it,
   await page.keyboard.press("KeyM");
-  await expect(line).toContainText(SKY_LINE.overAnchored(2));
+  await expect(line).toContainText(SKY_LINE.overAnchored(2, null));
   await page.keyboard.press("KeyM");
   // and so does clicking on anything. Its own button does what it says.
   await wait.click();
   await expect(line).toContainText(SKY_LINE.waiting);
   await line.getByRole("button", { name: `${SKY_WORDS.stop} (X)` }).click();
-  await expect(line).toContainText(SKY_LINE.overAnchored(2));
+  await expect(line).toContainText(SKY_LINE.overAnchored(2, null));
   await wait.click();
   await page.mouse.click(500, 300);
-  await expect(line).toContainText(SKY_LINE.overAnchored(2));
+  await expect(line).toContainText(SKY_LINE.overAnchored(2, null));
   await page.keyboard.press("KeyX");
   await expect(line).toHaveCount(0, { timeout: 20_000 });
   await expect(page.getByText(SKY_WORDS.over[3][1])).toBeVisible();

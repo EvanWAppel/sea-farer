@@ -149,6 +149,11 @@ describe("what drives a boat", () => {
     }
   });
 
+  it("doesn't smoke with nothing left to burn, at sea or in a fight", () => {
+    const moving = (spent: boolean) => movingOf(sound("cutter", { drive: "steam", spent }), 0, 1);
+    expect([moving(false).length > 0, moving(true)]).toEqual([true, []]);
+  });
+
   it("cracks its panels as the rig falls, as it has no cloth to tear", () => {
     const panels = (rig: number) =>
       JSON.stringify(stillOf(sound("sloop", { drive: "solar", rig })));
@@ -180,6 +185,18 @@ describe("drawing a boat", () => {
     const still = at(0);
     expect(at(100)).toEqual(still);
     expect(at(1000)).toEqual(still);
+  });
+
+  it("lets the player's fire go out, and nobody else's", () => {
+    const game = newGame("smoke", "steam");
+    const drawn = () => {
+      const { ctx, log } = fakeCanvas();
+      drawShip(ctx, { ...game.ship, sail: 2 }, game, 1, "steam");
+      return log.length;
+    };
+    const lit = drawn();
+    Object.assign(game.ship, { fire: 0, hold: { ...game.ship.hold, coal: 0, timber: 0 } });
+    expect(drawn()).toBeLessThan(lit);
   });
 
   it("keeps a picture of a hull that is the same twice, until something happens to it", () => {
