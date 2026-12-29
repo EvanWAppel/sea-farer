@@ -7,6 +7,7 @@ import { HUD, SITE } from "../content/text";
 import { isRich, moodOf, siteInReach } from "../sim/sites";
 import { Bar } from "./Condition";
 import { Key } from "./keys";
+import { paper } from "./paper";
 
 /** A place to work, how much is left, and how it is taking it. */
 export function SiteCard({ session }: { session: Session }) {
@@ -20,7 +21,12 @@ export function SiteCard({ session }: { session: Session }) {
   const working = game.work?.site === site.id;
 
   return (
-    <section class="card site" aria-label={words.name} data-mood={shut ? 0 : mood}>
+    <section
+      class="card site"
+      style={paper(site.kind)}
+      aria-label={words.name}
+      data-mood={shut ? 0 : mood}
+    >
       <h2 data-testid="site">{words.name}</h2>
       <p>{says}</p>
       {!shut && mood === 0 && isRich(site) && <p data-testid="rich">{RICH_WORDS}</p>}

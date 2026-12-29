@@ -1,6 +1,6 @@
 /* Islands held: the line on the HUD, the notices, the claim, ashore, and the empire screen. */
 .hud header > .card:first-child {
-  max-width: 17.5rem;
+  max-width: calc(17.5rem + 6px);
 }
 
 .port .stands {

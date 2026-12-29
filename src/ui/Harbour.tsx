@@ -15,6 +15,7 @@ import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
 import { CrewName } from "./CrewName";
 import { Key } from "./keys";
+import { paper } from "./paper";
 import { Sign } from "./powers/Sign";
 import { SiteCard } from "./SiteCard";
 
@@ -98,7 +99,7 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
   if (siteInReach(session.game))
     return (
       <>
-        <section class="card site brief" aria-label={name}>
+        <section class="card site brief" style={paper(name)} aria-label={name}>
           <strong>
             {name}
             {level && (
@@ -118,7 +119,7 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
       </>
     );
   return (
-    <section class="card site" aria-label={name}>
+    <section class="card site" style={paper(name)} aria-label={name}>
       <h2>
         {owner && <Sign of={owner.by} />} {name}
       </h2>
@@ -198,7 +199,7 @@ interface AnchorProps {
 
 function Anchor({ session, name, level, crew, label = name, about, owner }: AnchorProps) {
   return (
-    <section class="card site" aria-label={label}>
+    <section class="card site" style={paper(name)} aria-label={label}>
       <h2>
         {owner && <Sign of={owner} />} {name}
       </h2>

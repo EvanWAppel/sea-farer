@@ -680,9 +680,12 @@ button:disabled {
     position: static;
     justify-self: end;
     translate: 0;
-    max-width: 100%;
-    max-height: 9rem;
+    max-width: calc(100% + 10px);
+    max-height: calc(9rem + 10px);
     overflow: auto;
+    /* Room for the lines round the cards, here too. */
+    margin: -5px;
+    padding: 5px;
   }
 
   .hud .low,
