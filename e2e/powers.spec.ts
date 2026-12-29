@@ -295,7 +295,7 @@ test("an envoy never covers the toolbar, whatever the size of the text", async (
       const box = (at: string) => document.querySelector(at)?.getBoundingClientRect();
       const envoy = box(".notices .envoy");
       return {
-        above: (envoy?.top ?? 0) - (box(".hud header")?.bottom ?? 0),
+        above: (envoy?.top ?? 0) - (box(".hud header nav")?.bottom ?? 0),
         below: innerHeight - (envoy?.bottom ?? 0),
       };
     });

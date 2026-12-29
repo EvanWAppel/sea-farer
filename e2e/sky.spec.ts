@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { HULLS } from "../src/content/hulls";
+import { VIEW } from "../src/content/view";
 import { SKY_LINE, SKY_WORDS } from "../src/content/weather";
+import { HULL_LENGTH } from "../src/render/rigging";
 import { type Game, newGame } from "../src/sim/game";
 import { clearTheSky } from "../test/helpers/game";
 import { addWeather } from "../test/helpers/weather";
@@ -53,3 +56,45 @@ test("under way in a storm it says to anchor, and then what it has done", async 
   await page.keyboard.press("KeyX");
   await expect(page.getByText(SKY_WORDS.notAnchored)).toBeVisible();
 });
+
+for (const [width, height] of [
+  [1280, 720],
+  [1024, 700],
+] as const)
+  test(`whatever a storm has to say, the ship can be seen, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const game = stormy();
+    Object.assign(game.sky.systems[0] ?? {}, { strength: 3 });
+    // Under way with nothing to eat, a leak on its way, and as large as a boat gets.
+    Object.assign(game.ship, {
+      kind: "leviathan",
+      hull: 31,
+      hands: 30,
+      meal: 0.99,
+      anchored: false,
+    });
+    game.ship.hold.provisions = 0;
+    await open(page, game, "status", undefined, true);
+    const notices = page.locator(".notices");
+    await expect(notices.locator("p")).toHaveCount(4, { timeout: 8000 });
+    // It is drawn half as large again as it is, and points any way.
+    const long =
+      HULL_LENGTH * 1.5 * (HULLS.leviathan.radius / HULLS.skiff.radius) * VIEW.zoom.start;
+    const { bottom, top, tall, room } = await notices.evaluate((el) => {
+      const { bottom, top } = el.getBoundingClientRect();
+      return { bottom, top, tall: el.scrollHeight, room: el.clientHeight };
+    });
+    await page.screenshot({ path: `shots/sky-ship-${width}.png` });
+    expect(bottom).toBeLessThan(height / 2 - long / 2);
+    // The line about the storm is all there, and the keyboard can get to the rest.
+    const line = await page.getByTestId("sky").boundingBox();
+    expect(line?.y).toBeGreaterThanOrEqual(top);
+    expect((line?.y ?? 0) + (line?.height ?? height)).toBeLessThan(bottom);
+    expect(tall).toBeGreaterThan(room);
+    await expect(notices).toHaveAttribute("tabindex", "0");
+    await notices.focus();
+    await page.keyboard.press("End");
+    await expect(notices.locator("p").last()).toBeInViewport({ ratio: 0.95 });
+  });
