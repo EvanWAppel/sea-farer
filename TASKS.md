@@ -380,8 +380,10 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   Built 2026-12-28 (D-090). Contours run under a theme's trees; the frame time waits for T-L04
 - [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
   guns shown; funnel and smoke, panels and a reactor when M11 brings them
-- [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
+- [x] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
   contrast and 200% text checked as they are now; nothing that moves when motion is off
+  Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
+  T-L04
 - [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
