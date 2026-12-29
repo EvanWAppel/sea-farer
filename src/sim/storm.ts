@@ -68,8 +68,16 @@ export function wear(
 /** Units a second that no ship and storm come together at. */
 const HASTE = 500;
 
-/** Seconds until a storm is over the player's ship if both go on as they are, or null if not within so many. */
-export function comesIn(game: Game, storm: Weather, within: number): number | null {
+/**
+ * Seconds until a storm is over the player's ship if both go on as they are, or null if not within so
+ * many. `stays` is for a ship that stops where it is, as one at anchor does.
+ */
+export function comesIn(
+  game: Game,
+  storm: Weather,
+  within: number,
+  stays: boolean = game.ship.anchored,
+): number | null {
   const { ship, world, tick } = game;
   const reach = Math.max(reachAt(storm, tick), reachAt(storm, tick + within * TICKS_PER_SECOND));
   const [x, y] = [storm.x - ship.x, storm.y - ship.y];
@@ -77,11 +85,11 @@ export function comesIn(game: Game, storm: Weather, within: number): number | nu
   // Nothing closes that fast, and most of them are on the other side of the planet.
   if (far > (reach + HASTE * within) ** 2) return null;
   const gap = far - reach * reach;
-  if (gap <= 0) return reach > 0 ? 0 : null;
+  if (gap <= 0) return 0;
   // How it moves, as seen from the ship.
   const { to, pace } = aheadOf(game, storm);
   let [vx, vy] = [Math.cos(to) * pace, Math.sin(to) * pace];
-  if (!ship.anchored) {
+  if (!stays) {
     const current = currentAt(world, ship);
     vx -= Math.cos(ship.heading) * ship.speed + current.x;
     vy -= Math.sin(ship.heading) * ship.speed + current.y;
@@ -98,16 +106,34 @@ export function comesIn(game: Game, storm: Weather, within: number): number | nu
 export const isUnder = ({ ship, tick }: Game, storm: Weather): boolean =>
   storm.kind === "storm" && feltAt(storm, ship, tick) > 0;
 
+/** How far its edge is from the ship. */
+const gapTo = ({ ship, tick }: Game, storm: Weather): number =>
+  dist(storm, ship) - reachAt(storm, tick);
+
+const nearest = (game: Game, storms: Weather[]): Weather | null =>
+  storms.reduce<Weather | null>((a, b) => (a && gapTo(game, a) <= gapTo(game, b) ? a : b), null);
+
+/** Whether it is on its way to the ship, as it goes or if it stops here. */
+const isDue = (game: Game, storm: Weather): boolean =>
+  comesIn(game, storm, STORM.forgets) !== null || comesIn(game, storm, STORM.drifts, true) !== null;
+
 /** The storm that matters most to the player: one overhead, or the nearest that is about to be. */
 export function stormOn(game: Game): Weather | null {
-  const { sky, ship } = game;
-  const over = sky.systems.filter((s) => isUnder(game, s));
+  const { systems } = game.sky;
+  const over = systems.filter((s) => isUnder(game, s));
   if (over.length > 0) return over.reduce((a, b) => (b.strength > a.strength ? b : a));
-  const coming = sky.systems.filter((s) => s.told);
-  if (coming.length === 0) return null;
-  const gap = (s: Weather) => dist(s, ship) - s.reach;
-  return coming.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+  return nearest(
+    game,
+    systems.filter((s) => s.told && isDue(game, s)),
+  );
 }
+
+/** The nearest storm that the player was warned of, and that is going by. */
+export const stormBy = (game: Game): Weather | null =>
+  nearest(
+    game,
+    game.sky.systems.filter((s) => s.told && !isUnder(game, s) && !isDue(game, s)),
+  );
 
 /** Why the hull would go on losing at anchor, whatever the weather does, or null if it wouldn't. */
 export const unsafeAtAnchor = (game: Game): Unsafe | null =>
@@ -172,7 +198,8 @@ export function wearBoats(game: Game, seconds: number): void {
 }
 
 /** There is none overhead. If there was, and it isn't about to be back, say what it cost. */
-function clearUp({ sky, ship, tick }: Game): GameEvent[] {
+function clearUp(game: Game): GameEvent[] {
+  const { sky, ship, tick } = game;
   const { took } = sky;
   if (!took) return [];
   const isBy = (s: Weather) => {
@@ -181,17 +208,23 @@ function clearUp({ sky, ship, tick }: Game): GameEvent[] {
   };
   if (sky.systems.some(isBy)) return [];
   sky.took = null;
+  // What has gone over the ship isn't still going by. If they run after it, it is news again.
+  for (const s of sky.systems) if (s.told && !isDue(game, s)) s.told = false;
   return [{ type: "storm-over", ...took }];
 }
 
-/** Warn of storms on their way, once each, for as long as they are. */
+/**
+ * Warn of storms on their way. One that has been warned of stays so until it is well off, whatever the
+ * ship does meanwhile: a change of course isn't another storm.
+ */
 export function watchSky(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const events: GameEvent[] = [];
   for (const storm of sky.systems) {
     if (storm.kind !== "storm") continue;
     if (storm.told) {
-      storm.told = comesIn(game, storm, STORM.forgets) !== null;
+      storm.told =
+        gapTo(game, storm) < STORM.leaves || comesIn(game, storm, STORM.forgets) !== null;
       continue;
     }
     if (comesIn(game, storm, STORM.warning) === null) continue;

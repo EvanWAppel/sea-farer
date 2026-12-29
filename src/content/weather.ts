@@ -93,8 +93,12 @@ export const STORM = {
   spares: 25,
   /** Seconds of warning before one reaches the ship, if both go on as they are, */
   warning: 25,
-  /** and how many it has to be off again before there can be another. */
+  /** and within how many it goes on being on its way. */
   forgets: 50,
+  /** The same for a ship that stops where it is: storms are slow. */
+  drifts: 110,
+  /** How far off its edge has to be, and not on its way, before there can be another warning of it. */
+  leaves: 3000,
   /** How far its edge has to be from the ship before it is over. */
   clears: 100,
   /** Seconds under way in one before there is anything to be learnt from it. */
@@ -143,6 +147,9 @@ export const SKY_LINE = {
   } satisfies Record<DriveId, string>,
   overAnchored: (strength: number, unsafe: Unsafe | null) =>
     `There's a ${how(strength)} storm overhead. ${atAnchor(unsafe)}`,
+  /** One that there was a warning of, and that will miss. */
+  by: (strength: number, from: string) =>
+    `There's a ${how(strength)} storm to the ${from}, going by.`,
   waiting: "Waiting for the storm to pass. Press anything to stop.",
 } as const;
 
@@ -176,6 +183,8 @@ export const SKY_WORDS = {
       "somewhere shallower.",
   } satisfies Record<Unsafe, string>,
   noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
+  goingBy:
+    "That storm's going by without you, so there's nothing to wait out. Try not to take it personally.",
   lowFood: "There's less than a day of food left, so somebody stopped the waiting to say so.",
   alongside: (boat: string) => `The ${boat} has come alongside, so the waiting can wait.`,
 } as const;

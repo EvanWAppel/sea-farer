@@ -13,12 +13,13 @@ import { secondsLeft } from "../../src/sim/drives";
 import { isInTrouble } from "../../src/sim/events";
 import { xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
+import { currentAt } from "../../src/sim/fields";
 import { type Game, handlingOf, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
-import { type Overhead, weatherAt } from "../../src/sim/sky";
-import { ticksIn } from "../../src/sim/state";
-import { comesIn, stormOn, tollOf } from "../../src/sim/storm";
+import { aheadOf, feltAt, type Overhead, weatherAt } from "../../src/sim/sky";
+import { type GameEvent, ticksIn } from "../../src/sim/state";
+import { comesIn, stormBy, stormOn, tollOf, watchSky } from "../../src/sim/storm";
 import { alongside, command } from "../helpers/captains";
 import { addBoat, joinBattle } from "../helpers/fight";
 import { calmWind, gameAt, ofType, openSea, runOn } from "../helpers/game";
@@ -453,6 +454,81 @@ describe("what the player is told of it", () => {
     expect(comesIn(game, storm, 60)).toBeNull();
   });
 
+  it("is said once, however the ship turns, anchors and sets off again before it", () => {
+    const game = atSea();
+    const storm = addWeather(game, { x: game.ship.x + 3000, reach: 1500 });
+    const chase = () => Math.atan2(storm.y - game.ship.y, storm.x - game.ship.x);
+    const warned = (events: GameEvent[]) => ofType(events, "storm-coming").length;
+    expect(warned(runOn(game, 60))).toBe(1);
+    for (let i = 0; i < 4; i++) {
+      Object.assign(game.ship, { anchored: true, speed: 0 });
+      expect(warned(runOn(game, 60))).toBe(0);
+      // Sailing after it was the only way to meet it.
+      expect([storm.told, stormOn(game), stormBy(game)]).toEqual([true, null, storm]);
+      Object.assign(game.ship, { anchored: false, sail: 2, speed: 100, heading: chase() });
+      expect(warned(runOn(game, 60))).toBe(0);
+      expect(stormOn(game)).toBe(storm);
+    }
+    // It really has left, and is back.
+    storm.x = game.ship.x + storm.reach + STORM.leaves * 3;
+    expect(warned(runOn(game, 30))).toBe(0);
+    expect([storm.told, stormBy(game)]).toEqual([false, null]);
+    storm.x = game.ship.x + 2000;
+    expect(warned(runOn(game, 30))).toBe(1);
+  });
+
+  it("goes by the current too, for a ship under way, and not for one at anchor", () => {
+    const at = (some: object) => {
+      const game = calmWind(openSea(gameAt({ x: 0, y: 14_000 })));
+      Object.assign(game.ship, { sail: 0, speed: 0, ...some });
+      return { game, storm: addWeather(game, { x: -1600, y: 14_000 }) };
+    };
+    const [adrift, still] = [at({ anchored: false }), at({ anchored: true })];
+    const pull = currentAt(adrift.game.world, adrift.game.ship).x;
+    expect(Math.abs(pull)).toBeGreaterThan(4);
+    // Whatever the current does, only the storm moves for somebody at anchor.
+    const there = comesIn(still.game, still.storm, 90);
+    still.game.world.slack = 0;
+    expect(comesIn(still.game, still.storm, 90)).toBe(there);
+    still.game.world.slack = 1;
+    const [a, b] = [adrift, still].map((g) => comesIn(g.game, g.storm, 900) ?? 900);
+    expect(Math.abs((a as number) - (b as number))).toBeGreaterThan(1);
+  });
+
+  it("counts on one that is only gathering to grow", () => {
+    const game = atSea({ anchored: true, sail: 0, speed: 0 });
+    game.tick = ticksIn(1);
+    const storm = addWeather(game, { x: -300, since: game.tick, until: game.tick + ticksIn(2) });
+    // There is nothing of it yet, and by the time it is here there will be.
+    expect(feltAt(storm, storm, game.tick)).toBe(0);
+    expect(comesIn(game, storm, STORM.warning)).not.toBeNull();
+  });
+
+  it("goes on being on its way for a while after there would be no warning of it", () => {
+    const game = atSea();
+    // Straight after it, so fast that it is well off and still soon reached.
+    const storm = addWeather(game, { x: game.ship.x + 9000, told: true });
+    const { to, pace } = aheadOf(game, storm);
+    const seconds = (STORM.forgets + STORM.warning) / 2;
+    const gap = STORM.leaves + 500;
+    const far = storm.reach + gap;
+    Object.assign(game.ship, { heading: to, speed: gap / seconds + pace });
+    storm.x = game.ship.x + Math.cos(to) * far;
+    storm.y = game.ship.y + Math.sin(to) * far;
+    expect(comesIn(game, storm, STORM.warning)).toBeNull();
+    watchSky(game);
+    expect([storm.told, stormOn(game)]).toEqual([true, storm]);
+  });
+
+  it("isn't put off saying that it has gone by a cloud", () => {
+    const game = atSea({ anchored: true, sail: 0, speed: 0 });
+    const storm = addWeather(game);
+    addWeather(game, { kind: "cloud", strength: 1 });
+    step(game, []);
+    storm.x = game.ship.x + storm.reach + STORM.clears * 2;
+    expect(step(game, []).map((e) => e.type)).toEqual(["storm-over"]);
+  });
+
   it("is what it does to the boat, the first time it does it", () => {
     const game = atSea();
     addWeather(game, { strength: 3 });
@@ -482,8 +558,8 @@ describe("what the player is told of it", () => {
 
   it("is about the worst of those overhead, or else the nearest of those on their way", () => {
     const game = atSea();
-    const far = addWeather(game, { x: 9000, told: true });
-    const near = addWeather(game, { x: 4000, told: true });
+    const far = addWeather(game, { x: 2600, told: true });
+    const near = addWeather(game, { x: 2500, told: true });
     addWeather(game, { x: 2000 });
     expect(stormOn(game)).toBe(near);
     addWeather(game, { strength: 1 });
@@ -504,7 +580,7 @@ describe("what the player is told of it", () => {
 it("nothing else happens by itself to somebody sailing into a storm", () => {
   const game = atSea();
   expect(isInTrouble(game)).toBe(false);
-  addWeather(game, { x: game.ship.x + 3000, told: true });
+  addWeather(game, { x: game.ship.x + 2500, told: true });
   expect(isInTrouble(game)).toBe(true);
   Object.assign(game.ship, { anchored: true, sail: 0, speed: 0 });
   expect(isInTrouble(game)).toBe(false);

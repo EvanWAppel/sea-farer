@@ -1,15 +1,23 @@
 import { SKY_LINE, SKY_WORDS, STORM } from "../content/weather";
+import type { Weather } from "../sim/sky";
 import type { Game, GameEvent } from "../sim/state";
-import { isUnder, stormOn, unsafeAtAnchor } from "../sim/storm";
+import { isUnder, stormBy, stormOn, unsafeAtAnchor } from "../sim/storm";
 import { wayWords } from "./edge";
 import { wordsFor } from "./words";
 
 type StormEvent<T extends string> = Extract<GameEvent, { type: T }>;
 
-/** What there is to say of the weather for as long as it is so, and whether to do something about it. */
-export function skyLine(game: Game): { text: string; urgent: boolean } | null {
+/** A line about the weather, whether to do something about it, and whether waiting at anchor would do. */
+export interface SkyNews {
+  text: string;
+  urgent: boolean;
+  canWait: boolean;
+}
+
+/** What there is to say of the weather for as long as it is so. */
+export function skyLine(game: Game): SkyNews | null {
   const storm = stormOn(game);
-  if (!storm) return null;
+  if (!storm) return goingBy(game);
   const { ship } = game;
   const { strength } = storm;
   const unsafe = unsafeAtAnchor(game);
@@ -20,13 +28,22 @@ export function skyLine(game: Game): { text: string; urgent: boolean } | null {
     const text = ship.anchored
       ? SKY_LINE.overAnchored(strength, unsafe)
       : over(strength, SKY_LINE.does[ship.drive]);
-    return { text, urgent };
+    return { text, urgent, canWait: !urgent };
   }
-  const from = wayWords(Math.atan2(storm.y - ship.y, storm.x - ship.x));
+  const from = wayTo(game, storm);
   const text = ship.anchored
     ? SKY_LINE.comingAnchored(strength, from, unsafe)
     : SKY_LINE.coming(strength, from);
-  return { text, urgent };
+  return { text, urgent, canWait: !urgent };
+}
+
+const wayTo = ({ ship }: Game, storm: Weather): string =>
+  wayWords(Math.atan2(storm.y - ship.y, storm.x - ship.x));
+
+function goingBy(game: Game): SkyNews | null {
+  const storm = stormBy(game);
+  if (!storm) return null;
+  return { text: SKY_LINE.by(storm.strength, wayTo(game, storm)), urgent: false, canWait: false };
 }
 
 /** What to say once a storm has gone, or null if there is nothing to tell. */

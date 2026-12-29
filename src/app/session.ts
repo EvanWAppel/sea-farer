@@ -33,7 +33,7 @@ import {
   type Refusal,
   type TaleId,
 } from "../sim/state";
-import { stormOn, unsafeAtAnchor } from "../sim/storm";
+import { stormBy, stormOn, unsafeAtAnchor } from "../sim/storm";
 import {
   answerTo,
   type Crewed,
@@ -97,7 +97,7 @@ import {
   standUp,
 } from "./replay";
 import { lenderOn } from "./ships";
-import { skyLine, stormOver } from "./sky-news";
+import { type SkyNews, skyLine, stormOver } from "./sky-news";
 import type { Happening } from "./sounds";
 import type { Told } from "./tales";
 import {
@@ -456,10 +456,9 @@ export class Session {
   }
 
   /** What there is to say of the weather, and whether waiting for it to pass would do. */
-  get sky(): { text: string; urgent: boolean; canWait: boolean } | null {
+  get sky(): SkyNews | null {
     if (this.isWaiting) return { text: SKY_LINE.waiting, urgent: false, canWait: true };
-    const line = skyLine(this.game);
-    return line && { ...line, canWait: !line.urgent };
+    return skyLine(this.game);
   }
 
   /** Let the clock run until the storm has passed, or stop doing that. */
@@ -467,7 +466,8 @@ export class Session {
     if (this.#busy) return;
     const unsafe = unsafeAtAnchor(this.game);
     if (this.isWaiting) this.stopWaiting();
-    else if (!stormOn(this.game)) this.reply(SKY_WORDS.noStorm);
+    else if (!stormOn(this.game))
+      this.reply(stormBy(this.game) ? SKY_WORDS.goingBy : SKY_WORDS.noStorm);
     else if (!this.game.ship.anchored) this.reply(SKY_WORDS.notAnchored);
     else if (unsafe) this.reply(SKY_WORDS.unsafe[unsafe]);
     else {
@@ -494,6 +494,9 @@ export class Session {
   #watchWait(): void {
     if (!stormOn(this.game) && !this.game.sky.took) this.stopWaiting();
     if (!this.isWaiting || this.game.tick % EDGE_TICKS !== 0) return;
+    const unsafe = unsafeAtAnchor(this.game);
+    if (unsafe) this.#alert(SKY_WORDS.unsafe[unsafe]);
+    if (!this.isWaiting) return;
     const { boat, low } = this.#waited;
     const [near, isLow] = [this.#alongside(), this.#isFoodLow()];
     this.#waited = { boat: near, low: isLow };
