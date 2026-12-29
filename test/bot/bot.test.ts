@@ -13,6 +13,13 @@ describe("a whole M2 game", () => {
     expect(report.minutes[0]).toBeLessThan(60);
     expect(report.trips).toBeGreaterThanOrEqual(2);
   });
+
+  it.each(["steam", "solar"] as const)("can be started, and got as far, with %s", (drive) => {
+    const report = play("alpha", ["muskets"], 2, 60, false, drive);
+    expect(report.stuck).toBeNull();
+    expect(report.minutes[0]).toBeGreaterThan(8);
+    expect(report.minutes[0]).toBeLessThan(60);
+  });
 });
 
 describe("at anchor beside what it came for", () => {
