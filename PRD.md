@@ -72,7 +72,10 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **One zoom.** The wheel, the + and − keys and two buttons on screen all run the same zoom, without a
   break, from the deck out to the whole disc. Close in, the view follows the ship. Zoomed out, drag to
   look around, and one key (R) brings the view back to the ship at the helm's usual zoom. M still jumps
-  straight to the whole disc and back.
+  straight to the whole disc and back. The two ends have names for talking about them: the **world**
+  view is the whole disc, which the game calls the chart, and the **local** view is the sea around the
+  ship. Zooming in from the world view goes toward the pointer, so any part of it can be looked at
+  closely without sailing there.
 - **Pause** at any time; menus pause the world. Fast-forward at 2× and 4× for long passages.
 - A game day lasts 4 real minutes at normal speed (*start value*).
 

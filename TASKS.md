@@ -31,6 +31,10 @@ design. The calendar is set by the right-hand column. On 2026-12-26 Evan asked f
 ahead of the playtests (D-015): each milestone is a branch on top of the last, with its own PR, and still
 closes only when Evan has played it. M4 is still the point to stop and rethink if it isn't fun yet.
 
+By 2026-12-28 Evan had merged every one of them into `main`, and Home Waters after them (PR 12). `main`
+is the build to play: the worktrees under `.worktrees/` stop at their own milestones. A box below that
+is still open is open because of what it says, not because its code is missing.
+
 ---
 
 ## M0 · Keel
@@ -168,9 +172,11 @@ New:
 *Done when* a new player can arm the skiff without leaving home, tell one region from another at a
 glance, zoom from the deck to the whole disc, and watch home grow from a landing into a great port.
 
-Asked for by Evan on 2026-12-27 (PRD §16; D-060 to D-065). It is not part of the milestone stack: its
-own branch off `main`, `home-waters`, with its own PR, and it closes when Evan has played it. It should
-merge before T-906, because it changes what the balance bot measures. The three strands below (zoom,
+Asked for by Evan on 2026-12-27 (PRD §16; D-060 to D-070). It was not part of the milestone stack: its
+own branch off `main`, `home-waters`, merged as PR 12 on 2026-12-28 after M8 and M9. It closes when Evan
+has played it. T-906 was measured before it merged, and it changes what the balance bot measures
+(T-H09). Evan's words for the two ends of the zoom, 2026-12-28: the **world** view is the whole disc
+(the chart, M) and the **local** view is the sea around the ship. The three strands below (zoom,
 resources, harbour) don't depend on each other. Inside them, **[parallel]** T-H11 to T-H13.
 
 - [x] T-H01 Interview; PRD §16, tasks and decisions drafted 2026-12-27
@@ -193,7 +199,7 @@ Resources:
 - [x] T-H06 One to four sites an island, by its size, spaced along the coast (D-061)
 - [x] T-H07 Home's sites: timber, fibre, ore, a garden and a shoal offshore; no unease and no strange
   trades; smaller stock. The rule that put the basics on the four nearest islands goes
-- [x] T-H08 Save version up by one (the next free number when this merges); a migration that gives an
+- [x] T-H08 Save version up by one: 10, since M8 took 8 and M9 took 9 (D-070); a migration that gives an
   old planet its themes, its extra sites and home's sites, the same every time for the same save;
   fixture and tests
 - [ ] T-H09 Bots: time to first weapon with home's sites (T-207's measure); whether anything still
@@ -226,13 +232,25 @@ Harbour:
 - [ ] T-H18 Words for Evan's edit: level names and descriptions, theme names
 
 Closing:
-- [ ] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
-  home at each level; narrow screens and big text, as the other screens are checked
+- [~] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
+  home at each level; narrow screens and big text, as the other screens are checked. Done: all of the
+  first four (`e2e/zoom`, `themes`, `illustrations`, `home-harbour`), home at 1024 by 700, and the
+  toolbar with its zoom buttons at 200% text. Owed: the harbour screen and its picture at 200% text
+  and on a screen shorter than 700
 - [x] T-H20 Review in which the reviewer breaks each new rule on purpose in a copy; fixes. Two reviewers,
   rules and page: no high finding, six medium, 228 breaks of which 35 went unnoticed; fixed and tested
   (D-069). Left: a home site's first size is worked back from its level, not saved, so retuning a
   level's `sites` number needs a migration; the theme scatter's cost against 8 ms (with T-H04)
-- [ ] T-H21 Evan's playtest
+- [x] T-H23 Joined to M8 and M9 once they had merged first (D-070); two reviews of the join, 63 breaks,
+  no high finding; a moved zoom key that still zoomed from its old place, fixed
+- [ ] T-H24 Left by the reviews, all low. A coast site added to a version 8 or 9 save can lie inside a
+  relic's clear water (351 apart at the closest, against 450). On Nordic keyboards the key marked +
+  zooms out, because zoom goes by where a key is before what it types: Evan's call. A save written by
+  the `home-waters` branch before the join is refused. `berth.ts`'s second pass doesn't prefer the
+  downwind lean. `VIEW.zoom.free` (0.5) is under `THEME_ART.fine` (0.6). `SLACK` is inline in
+  `faults.ts`. Home Waters' drawings are redrawn every frame and not kept in M9's layers (with T-H04)
+- [ ] T-H21 Evan's playtest. On 2026-12-28 he played the M9 worktree, which has none of this in it, and
+  saw one site near home and bare islands; `BLOCKED.md` sent him there, and now points at `main`
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds
