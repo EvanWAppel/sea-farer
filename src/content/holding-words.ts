@@ -35,6 +35,11 @@ export const TROUBLES = {
     wrong: "they remember how you got it",
     fix: "Keep it fed, guarded and visited until they stop bringing it up",
   },
+  stretched: {
+    label: "Too many islands",
+    wrong: "you hold more islands than you can keep an eye on",
+    fix: "Open an office in a region, or reach a higher level",
+  },
 } as const satisfies Record<string, Trouble>;
 
 /** For an island set back by something that is already over, such as a raid. */

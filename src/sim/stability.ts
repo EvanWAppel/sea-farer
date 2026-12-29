@@ -2,6 +2,7 @@ import type { Good } from "../content/goods";
 import {
   BONUSES,
   CLAIM,
+  COMFORT,
   GUARD,
   RAIDS,
   STABILITY,
@@ -13,7 +14,7 @@ import { ANSWERS } from "../content/hub";
 import { LEVELS } from "../content/levels";
 import { SITE_KINDS } from "../content/sites";
 import { LANDING } from "../content/tuning";
-import { gain } from "./experience";
+import { gain, levelOf } from "./experience";
 import { holdingLost } from "./fleet";
 import type { Vec } from "./geometry";
 import { bewary, roomAt } from "./holdings";
@@ -35,7 +36,8 @@ export interface Force {
     | "bare"
     | "region"
     | "calm"
-    | "resentful";
+    | "resentful"
+    | "stretched";
   by: number;
 }
 
@@ -54,6 +56,8 @@ interface Place {
   tended: boolean;
   /** Share of the island's sites that give food. */
   garden: number;
+  /** How much faster than it would it loses standing, for being one of too many. */
+  strain: number;
 }
 
 /** A meal is due and there is nothing to make it from. */
@@ -108,6 +112,32 @@ const resenting = (game: Game, { how, since }: Holding) =>
 const calming = (region: number, ours: boolean) =>
   ours && bonusOf(region) === "calm" ? BONUSES.calm.stability : 0;
 
+/**
+ * How many islands the player has to keep an eye on, and how many they can with ease. Any number can
+ * be held: the rest are looked after a little worse, all of them alike.
+ */
+export function islandsMinded(game: Pick<Game, "holdings" | "offices" | "world" | "xp">): {
+  held: number;
+  most: number;
+} {
+  const held = game.holdings.filter(
+    ({ island }) => !game.offices.open.includes(regionOf(game, island)),
+  ).length;
+  return { held, most: COMFORT.islands + COMFORT.perLevel * levelOf(game) };
+}
+
+/** How much faster those islands go downhill, from 0 to `COMFORT.most`. */
+export function strainOn(game: Parameters<typeof islandsMinded>[0]): number {
+  const { held, most } = islandsMinded(game);
+  return Math.min(COMFORT.most, COMFORT.strains * Math.max(0, held - most));
+}
+
+/**
+ * What that adds. It only makes a loss worse: one that is well kept stays so, however many there are.
+ * So does one that an office looks after, which never has a loss to make worse.
+ */
+const straining = (net: number, { strain }: Place): number => Math.min(0, net) * strain;
+
 /** All the forces together. The game wants this for every island twice a second, so it makes no list. */
 function driftOf(game: Game, holding: Holding, place: Place): number {
   const { region, ours } = place;
@@ -115,7 +145,8 @@ function driftOf(game: Game, holding: Holding, place: Place): number {
   const feeding = STABILITY.fed * (1 - hunger) + STABILITY.hungry * hunger;
   const near = ours ? STABILITY.region + calming(region, ours) : 0;
   const own = feeding + visiting(game, holding) + guarding(game, holding, region);
-  return own + near + resenting(game, holding);
+  const net = own + near + resenting(game, holding);
+  return net + straining(net, place);
 }
 
 /** Everything moving this island's stability now. Their sum is the change in a day. */
@@ -134,12 +165,14 @@ export function forcesOn(game: Game, holding: Holding): Force[] {
     { what: "calm", by: calming(region, ours) },
     { what: "resentful", by: resenting(game, holding) },
   ];
+  const net = forces.reduce((sum, f) => sum + f.by, 0);
+  forces.push({ what: "stretched", by: straining(net, place) });
   return forces.filter((f) => f.by !== 0);
 }
 
-/** The worst of what is wrong there, or null if nothing is. */
+/** The worst of what is wrong there, or null if nothing is. Being one of too many only makes something else worse. */
 export function troubleOn(game: Game, holding: Holding): Force | null {
-  const wrong = forcesOn(game, holding).filter((f) => f.by < 0);
+  const wrong = forcesOn(game, holding).filter((f) => f.by < 0 && f.what !== "stretched");
   return wrong.toSorted((a, b) => a.by - b.by)[0] ?? null;
 }
 
@@ -189,7 +222,8 @@ function gardensIn({ world: { sites } }: Pick<Game, "world">): readonly number[]
 function placeOf(game: Game, island: number): Place {
   const region = regionOf(game, island);
   const garden = gardensIn(game)[island] ?? 0;
-  return { region, ours: controls(game, region), tended: isTended(game, region), garden };
+  const [ours, tended] = [controls(game, region), isTended(game, region)];
+  return { region, ours, tended, garden, strain: strainOn(game) };
 }
 
 /**
@@ -208,7 +242,7 @@ export function daysLeft(game: Game, holding: Holding): number | null {
     later.tick += STRIDE;
     if (place.tended && daysSince(later, game.tick) > paid) {
       later.offices = { ...later.offices, open: [] };
-      place.tended = false;
+      Object.assign(place, { tended: false, strain: strainOn(later) });
     }
     const { stage } = copy;
     tend(later, copy, place, STRIDE / DAY, []);
@@ -221,6 +255,7 @@ export function daysLeft(game: Game, holding: Holding): number | null {
     if (copy.stage === stage) continue;
     place.ours = controls(later, place.region);
     place.tended = isTended(later, place.region);
+    place.strain = strainOn(later);
   }
   return null;
 }
@@ -236,6 +271,8 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
   const gardens = gardensIn(game);
   payTithes(game, days, ours);
   const official = passOffices(game, days, ours);
+  // As they are now: one that is lost on the way through eases the rest from the next time on.
+  const strain = strainOn(game);
   const events: GameEvent[] = [];
   for (const holding of [...game.holdings]) {
     const land = landOf(game, holding.island);
@@ -243,7 +280,8 @@ export function passHoldings(game: Game, days: number): GameEvent[] {
     if (ship.anchored && isBeside(land, ship)) holding.visited = game.tick;
     const garden = gardens[holding.island] ?? 0;
     const tended = game.offices.open.includes(region);
-    tend(game, holding, { region, ours: ours[region] === true, tended, garden }, days, events);
+    const place = { region, ours: ours[region] === true, tended, garden, strain };
+    tend(game, holding, place, days, events);
     if (hasRevolted(game, holding)) events.push(...revolt(game, holding));
   }
   // Nothing that moves a border happens quietly.
