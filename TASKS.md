@@ -339,11 +339,13 @@ planet once it is frozen.
   to a first cutter, to leaving home's cluster, to the hub)
 - [x] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done). Left to Claude for now: "Just
   choose a planet when you get to that part". Brim Adjacent Again (D-100)
-- [ ] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
+- [x] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
   its own, the "Planet name" box goes from the title screen; saves of other planets still open.
   Tests and bots keep the generator
-- [ ] T-1008 A way to add a story place by hand, and one placed to prove it. The story itself is a
+  Built 2026-12-29 (D-101). `pnpm freeze "<name>"` writes the planet again from another name
+- [x] T-1008 A way to add a story place by hand, and one placed to prove it. The story itself is a
   later interview
+  Built 2026-12-29: `src/content/story-places.ts` says how. The one placed is a bench beside home
 - [ ] T-1009 Bots on the frozen planet (with T-906 and T-H09); review with rules broken on purpose;
   fixes
 - [ ] T-1010 Evan's playtest
