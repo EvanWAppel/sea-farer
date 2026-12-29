@@ -153,11 +153,15 @@ test("04 deep", async ({ browser, baseURL }) => {
   await stage.caption("Or build a bigger boat", "left");
   await stage.wait(0.45);
   stage.roll();
-  await stage.wait(1.1);
+  await stage.wait(1.5);
+  // The harbour's page is up for a moment before its paper is drawn, so that isn't kept.
+  await stage.cut();
   await stage.noCaption();
   await page.keyboard.press("KeyF");
   await page.getByRole("tab", { name: PAGES.workshop }).click();
   await page.getByRole("tab", { name: QUEUE_WORDS.categories.boats }).click();
+  await stage.wait(0.6);
+  stage.roll();
   await stage.wait(1.2);
   await page.getByRole("button", { name: QUEUE_WORDS.addOne(HULLS.sloop.name) }).click();
   await stage.wait(1.9);
@@ -197,13 +201,13 @@ test("06 storm", async ({ browser, baseURL }) => {
   stage.roll();
   await stage.wait(0.6);
   await stage.caption("When a storm comes, anchor", "left");
-  await stage.wait(2.4);
+  await stage.wait(1.8);
   await page.keyboard.press("KeyE");
-  await stage.wait(1.2);
+  await stage.wait(1);
   await page.keyboard.press("KeyX");
   await stage.caption("It will get bored first", "left");
   await page.getByTestId("sky").waitFor({ state: "detached" });
-  await stage.wait(0.8);
+  await stage.wait(0.6);
   await stage.wrap();
 });
 
@@ -280,9 +284,8 @@ test("10 edge", async ({ browser, baseURL }) => {
   await stage.sync();
   stage.roll();
   await stage.caption("Mind the edge", "left");
-  await page.getByText(/You go over the edge/).waitFor({ state: "attached", timeout: 30_000 });
   // Home, and another boat, come up with those words. The scene stops short of them.
-  await stage.cut(0.45);
+  await stage.cutBefore("You go over the edge", 0.25);
   await stage.wrap();
 });
 

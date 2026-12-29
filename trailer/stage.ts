@@ -152,26 +152,36 @@ export class Stage {
     await this.page.waitForTimeout(150);
   }
 
-  /** Seconds since the black. */
-  get #now(): number {
+  /** Seconds since the black, now or by the clock of the page. */
+  #since(at = Date.now()): number {
     if (this.#began === 0) throw new Error("the scene has no clock yet: call sync() first");
-    return (Date.now() - this.#began) / 1000;
+    return (at - this.#began) / 1000;
   }
 
   /** Keep what happens from here on. */
   roll(): void {
-    this.#rolling = this.#now;
+    this.#rolling = this.#since();
   }
 
-  /** And stop keeping it, from now or from a little before. If anything crude was to be seen meanwhile, the scene has failed. */
-  async cut(before = 0): Promise<void> {
+  /** Keep it until this long before the page says these words, however late that is found out. */
+  async cutBefore(words: string, seconds: number): Promise<void> {
+    const said = await this.page.waitForFunction(
+      (text) => document.body.textContent.includes(text) && Date.now(),
+      words,
+      { timeout: 30_000 },
+    );
+    await this.cut(this.#since(Number(await said.jsonValue())) - seconds);
+  }
+
+  /** And stop keeping it. If anything crude was to be seen meanwhile, the scene has failed. */
+  async cut(to = this.#since()): Promise<void> {
     if (this.#rolling === null) throw new Error("nothing is rolling");
-    const take = { from: this.#rolling, to: this.#now - before };
+    const take = { from: this.#rolling, to };
     this.#takes.push(take);
     this.#rolling = null;
     const seen = await this.page.evaluate(() => window.trailerSaw ?? []);
     const said = seen.filter(({ at }) => {
-      const when = (at - this.#began) / 1000;
+      const when = this.#since(at);
       return when >= take.from && when <= take.to;
     });
     if (said.length > 0)
