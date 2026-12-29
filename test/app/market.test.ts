@@ -107,6 +107,15 @@ describe("what the market page promises", () => {
     expect(hire.says).toContain(`${paid(game, { type: "hire" })} coin`);
   });
 
+  it("says it is the engine that they mend, on a ship that has one", () => {
+    const { game } = gameInPort();
+    Object.assign(game, { coin: 500 });
+    Object.assign(game.ship, { hull: 61, rig: 44 });
+    expect(mending(game).says).toContain("the hull and sails good");
+    game.ship.drive = "steam";
+    expect(mending(game).says).toContain("the hull and engine good");
+  });
+
   it("won't sign on a hand for too little coin, or with no room for one", () => {
     const { game } = gameInPort();
     game.coin = 11;

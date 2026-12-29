@@ -11,6 +11,7 @@ import {
 } from "../content/events";
 import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
+import { isSailing } from "./drives";
 import { dist } from "./geometry";
 import { domainOn, holdingOn, inReach, portOn } from "./holdings";
 import { spareHands } from "./people";
@@ -129,7 +130,7 @@ const within = (n: number, { least = n, most = n }: Span): boolean => n >= least
 
 /** Whether everything that it needs is so. */
 function isSo(game: Game, when: When): boolean {
-  const { rings, night, role, talks, view = {}, war, hub, follows } = when;
+  const { rings, night, role, talks, view = {}, sails, war, hub, follows } = when;
   const { ring } = game.world.regions[game.region] ?? {};
   const standing = game.powers.filter((p) => p.seat !== null);
   const atWar = standing.filter((p) => p.terms.kind === "war").map((p) => p.id);
@@ -141,6 +142,7 @@ function isSo(game: Game, when: When): boolean {
     (!role || game.people.some((p) => p.role === role)) &&
     (!talks || (standing.some((p) => p.id === talks) && !atWar.includes(talks))) &&
     game.powers.every((p) => within(p.view, view[p.id] ?? {})) &&
+    (!sails || isSailing(game.ship)) &&
     (!war || atWar.length > 0) &&
     (!hub || (hub === "settled" ? game.hub.stage === "settled" : game.hub.answer === hub)) &&
     (!follows || hasFollowed(game, follows))

@@ -14,7 +14,7 @@ export const HAZARDS = {
   light: {
     name: "Old light",
     about:
-      "A beam that goes around and burns sails. Furl them and it burns them less. It was built to find ships, and it still does, the bastard.",
+      "A beam that goes around and burns sails, or an engine. Take them in, or shut it down, and it burns less. It was built to find ships, and it still does, the bastard.",
     reach: [520, 760],
   },
   engine: {

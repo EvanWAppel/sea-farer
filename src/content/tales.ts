@@ -281,7 +281,7 @@ export const LANDMARKS = {
         says: "Feed it some fibre",
         costs: { goods: { fibre: 12 } },
         after:
-          "The loom speeds up. It runs you off a big pile of canvas, and fixes your sails while it's at it.",
+          "The loom speeds up. It runs you off a big pile of canvas, and fixes your {works} while it's at it.",
         gives: { goods: { canvas: 18 }, rig: 40 },
       },
       { says: "Leave it alone", after: "You go. The loom puts in a little boat, leaving." },
@@ -449,7 +449,7 @@ export const LANDMARKS = {
         or: {
           chance: 0.35,
           after:
-            "An alarm goes off. You tear up your sails getting the hell out, and drop a bunch of coin on the way.",
+            "An alarm goes off. You tear up your {works} getting the hell out, and drop a bunch of coin on the way.",
           gives: { rig: -30, coin: -40 },
         },
       },
@@ -636,7 +636,7 @@ export const TALE_WORDS = {
   /** In a list of what a choice would give. */
   offers: {
     hull: "some mending of the hull",
-    rig: "some mending of the sails",
+    rig: { sails: "some mending of the sails", engine: "some mending of the engine" },
     hands: (n: number) => (n === 1 ? "a hand for the crew" : `${n} hands for the crew`),
     charts: "a chart of these waters",
   },
@@ -650,7 +650,11 @@ export const TALE_WORDS = {
       ? "There is no berth for one hand, who stays."
       : `There are no berths for ${n} hands, who stay.`,
   hull: { up: "The hull is better for it.", down: "The hull is worse for it." },
-  rig: { up: "The sails are better for it.", down: "The sails are worse for it." },
+  /** By what the ship goes by. */
+  rig: {
+    sails: { up: "The sails are better for it.", down: "The sails are worse for it." },
+    engine: { up: "The engine is better for it.", down: "The engine is worse for it." },
+  },
   view: {
     up: (who: string) => `It has gone down well with ${who}.`,
     down: (who: string) => `It has not gone down well with ${who}.`,

@@ -1,5 +1,8 @@
 /** What is said about the edge of the planet, and what is in it. Drafted by Claude for Evan's edit. */
+import type { Works } from "./fight-words";
 import { BEASTS, type BeastKind, HAZARDS, type HazardKind, RELICS, type RelicKind } from "./rim";
+
+type Scale = readonly (readonly [number, string])[];
 
 export const EDGE_WORDS = {
   hazardSeen: (kind: HazardKind) => `${HAZARDS[kind].name}. ${HAZARDS[kind].about}`,
@@ -12,20 +15,30 @@ export const EDGE_WORDS = {
       ],
       [0, "The standing wave broke a little, and you were under it. The hull took some of it."],
     ],
-    light: [
-      [10, "The old light went over your sails, and burned the shit out of them."],
-      [
-        0,
-        "The old light went over your sails. Now they've got holes in them, with neat little edges.",
+    /** By what the ship goes by. */
+    light: {
+      sails: [
+        [10, "The old light went over your sails, and burned the shit out of them."],
+        [
+          0,
+          "The old light went over your sails. Now they've got holes in them, with neat little edges.",
+        ],
       ],
-    ],
+      engine: [
+        [10, "The old light went over your engine, and cooked the shit out of it."],
+        [
+          0,
+          "The old light went over your engine. Now it's got a hole in it, with neat little edges.",
+        ],
+      ],
+    },
     engine: [
       [
         0,
         "The tide engine's got the boat. It drags you in, then it shoves you out, and it doesn't give a shit which way you were headed.",
       ],
     ],
-  } satisfies Record<HazardKind, readonly (readonly [number, string])[]>,
+  } satisfies Record<Exclude<HazardKind, "light">, Scale> & Record<"light", Record<Works, Scale>>,
   relicSeen: (kind: RelicKind) => `${RELICS[kind].name}. ${RELICS[kind].about}`,
   relicFed: {
     stiller: "The stiller's been fed. The current around here has damn near stopped.",

@@ -33,7 +33,7 @@ export const PERKS = {
   lookout: {
     name: "Long sight",
     does: "You see islands from 15% farther off.",
-    remark: "There's always somebody up the mast now. We think it started as a punishment.",
+    remark: "There's always somebody up on the roof now. We think it started as a punishment.",
     effects: { sight: 1.15 },
   },
   tread: {

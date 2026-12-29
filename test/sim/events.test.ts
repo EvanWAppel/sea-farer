@@ -311,6 +311,7 @@ const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
   view: (g) => {
     for (const p of g.powers) p.view = -100;
   },
+  sails: (g) => (g.ship.drive = "steam"),
   war: (g) => {
     for (const p of g.powers) p.terms.kind = "truce";
   },

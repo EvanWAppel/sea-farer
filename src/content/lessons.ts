@@ -104,7 +104,7 @@ export const LESSONS = {
     title: "The anchor",
     text:
       "Stop beside a place and drop the anchor with (E). Nobody gathers, trades or goes ashore until it " +
-      "is down. Putting up sail brings it in again.",
+      "is down. Setting off with (W) brings it in again.",
     under: "sailing",
     about: "place",
   },
@@ -411,7 +411,8 @@ export const LESSONS = {
     title: "Wrong water",
     text:
       "There is something the matter with the sea near here, and the chart has it marked. Cross a standing " +
-      "wave slowly, take the sails in where the old light goes round, and don't stop in a tide engine. " +
+      "wave slowly, take the sails in, or stop the engine, where the old light goes round, and don't " +
+      "stop in a tide engine. " +
       "What is beside one is often worth it.",
     under: "edge",
   },
