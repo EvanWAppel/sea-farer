@@ -271,7 +271,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
   ["F", "Go ashore, in port or on your island"],
-  ["Q", "Store the hold, but not the food"],
+  ["Q", "Store the hold, but not food or fuel"],
   ["C", "Claim the island alongside"],
   ["T", "Your islands"],
   ["O", "The other powers"],

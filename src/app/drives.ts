@@ -1,4 +1,5 @@
 import { BATTERY, DRIVES } from "../content/drives";
+import type { Works } from "../content/fight-words";
 import { GOODS, type Good } from "../content/goods";
 import { GAUGE, HUD, SHIP } from "../content/text";
 import { isSailing, secondsLeft, supplyOf } from "../sim/drives";
@@ -10,6 +11,9 @@ import { wordsFor } from "./words";
 /** What is worn out by use, and called so: sails, or an engine. */
 export const goesBy = (ship: Pick<Ship, "drive">): string =>
   isSailing(ship) ? SHIP.sails : SHIP.works;
+
+/** The same, as the words of a fight have it. */
+export const worksOf = (ship: Pick<Ship, "drive">): Works => (isSailing(ship) ? "sails" : "engine");
 
 export const rigWords = (ship: Pick<Ship, "drive" | "rig">): string =>
   wordsFor(ship.rig, isSailing(ship) ? SHIP.rigWords : SHIP.worksWords);

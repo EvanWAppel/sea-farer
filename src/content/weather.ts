@@ -107,7 +107,7 @@ export const WAIT = {
   food: 1,
 } as const;
 
-/** What is said of it. Drafted by Claude for Evan's edit. */
+/** What is said of it, whatever drives the ship: only sails are ever ripped. Drafted by Claude for Evan's edit. */
 const HOW = ["weak", "middling", "fierce"] as const;
 const how = (strength: number): string => HOW[strength - 1] ?? HOW[0];
 
@@ -117,10 +117,19 @@ export const SKY_LINE = {
     `A ${how(strength)} storm is coming from the ${from}. Anchor (E), or get out of its way.`,
   comingAnchored: (strength: number, from: string) =>
     `A ${how(strength)} storm is coming from the ${from}. It can't hurt you at anchor.`,
-  over: (strength: number) =>
-    `You're in a ${how(strength)} storm, and it's ripping the sails. Anchor (E).`,
-  overWorst: (strength: number) =>
-    `You're in a ${how(strength)} storm. It's ripping the sails and beating on the hull. Anchor (E).`,
+  /** Under way in one, with what it is doing to a ship that goes by that. */
+  over: (strength: number, does: string) =>
+    `You're in a ${how(strength)} storm, and it's ${does}. Anchor (E).`,
+  /** The same in the strongest, which is hard on any hull. */
+  overWorst: (strength: number, does: string) =>
+    `You're in a ${how(strength)} storm. It's ${does} and beating on the hull. Anchor (E).`,
+  does: {
+    sail: "ripping the sails",
+    solar: "keeping the boat where it is",
+    steam: "slowing the ship and eating fuel",
+    diesel: "slowing the ship and eating fuel",
+    nuclear: "slowing the ship",
+  } satisfies Record<DriveId, string>,
   overAnchored: (strength: number) =>
     `There's a ${how(strength)} storm overhead. It can't hurt you at anchor.`,
   waiting: "Waiting for the storm to pass. Press anything to stop.",
@@ -146,7 +155,7 @@ export const SKY_WORDS = {
   wait: "Wait it out",
   stop: "Stop waiting",
   /** Why the wait is over early, or can't begin. */
-  notAnchored: "Anchor first (E). Waiting out a storm under sail is called sinking.",
+  notAnchored: "Anchor first (E). Waiting out a storm any other way is called sinking.",
   noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
   lowFood: "There's less than a day of food left, so somebody stopped the waiting to say so.",
   alongside: (boat: string) => `The ${boat} has come alongside, so the waiting can wait.`,

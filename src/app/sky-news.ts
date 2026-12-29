@@ -16,7 +16,10 @@ export function skyLine(game: Game): { text: string; urgent: boolean } | null {
   if (isUnder(game, storm)) {
     const isWorst = (STORM.batters[strength - 1] ?? 0) > 0;
     const over = isWorst ? SKY_LINE.overWorst : SKY_LINE.over;
-    return { text: (urgent ? over : SKY_LINE.overAnchored)(strength), urgent };
+    const text = urgent
+      ? over(strength, SKY_LINE.does[ship.drive])
+      : SKY_LINE.overAnchored(strength);
+    return { text, urgent };
   }
   const from = wayWords(Math.atan2(storm.y - ship.y, storm.x - ship.x));
   return { text: (urgent ? SKY_LINE.coming : SKY_LINE.comingAnchored)(strength, from), urgent };

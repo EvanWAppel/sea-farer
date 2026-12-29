@@ -69,9 +69,9 @@ export const LESSONS = {
   storms: {
     title: "Storms",
     text:
-      "Storms go where the wind goes. They rip the sails of anybody who sails through one, and the worst " +
-      "of them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the " +
-      "time go by until it has passed.",
+      "Storms go where the wind goes. They rip sails, slow engines and stop solar boats, and the worst of " +
+      "them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the time " +
+      "go by until it has passed.",
     under: "weather",
     about: "helm",
   },

@@ -46,7 +46,7 @@ test("under way in a storm it says to anchor, and then what it has done", async 
   await open(page, stormy(), "status", undefined, true);
   await page.keyboard.press("KeyW");
   const line = page.getByTestId("sky");
-  await expect(line).toContainText(SKY_LINE.over(2));
+  await expect(line).toContainText(SKY_LINE.over(2, SKY_LINE.does.sail));
   await expect(line.getByRole("button")).toHaveCount(0);
   await expect(page.getByText(SKY_WORDS.rips)).toBeVisible();
   await page.screenshot({ path: "shots/sky-ripping.png", animations: "disabled" });
