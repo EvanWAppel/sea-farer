@@ -1,12 +1,14 @@
+import { HULLS } from "../content/hulls";
 import { STORY_PLACES, STORY_ROCK, type StoryId, type StoryPlace } from "../content/story-places";
 import { DISC, ISLANDS, SITES } from "../content/tuning";
+import { canReach } from "./depths";
 import { dist, TAU, type Vec } from "./geometry";
 import { calledIn, faultInStory } from "./story-check";
-import { channelTo, type Island, regionAt, type World } from "./world";
+import { channelTo, type Island, type Region, regionAt, type World } from "./world";
 
 type Land = Pick<
   World,
-  "regions" | "islands" | "home" | "sites" | "ports" | "hazards" | "landmarks"
+  "regions" | "islands" | "home" | "sites" | "ports" | "hazards" | "landmarks" | "depths"
 >;
 
 /**
@@ -48,7 +50,7 @@ export function barToIsland(world: Land, name: string): string | null {
 }
 
 /** The same for a rock at a point at sea. It keeps as clear of everything as land does. */
-function barToRock(world: Land, at: Vec): string | null {
+export function barToRock(world: Land, at: Vec): string | null {
   const where = `${at.x}, ${at.y}`;
   if (dist(at, { x: 0, y: 0 }) + STORY_ROCK > DISC.radius * DISC.landLimit)
     return `${where} is too near the edge for land`;
@@ -62,7 +64,29 @@ function barToRock(world: Land, at: Vec): string | null {
     return `${where} is too close to somewhere to work at sea`;
   if (world.hazards.some((h) => dist(h, at) < h.reach + STORY_ROCK))
     return `${where} is in reach of a hazard`;
+  const joined = joinedBy(world, at, region);
+  if (joined)
+    return `${where} would join the shallows of ${region.name} to those of ${joined.name}`;
   return null;
+}
+
+/** A copy of the planet with a rock at this point. */
+export function withRock<T extends Land>(world: T, at: Vec): T {
+  const copy = { ...world };
+  raiseRock(copy, at);
+  return copy;
+}
+
+/**
+ * The waters that a rock here would let a small ship sail to from those it is in, which it couldn't
+ * before: every rock has shallows round it, and those of two clusters must not meet.
+ */
+function joinedBy(world: Land, at: Vec, from: Region): Region | undefined {
+  const { draft } = HULLS.skiff;
+  const after = withRock(world, at);
+  return world.regions.find(
+    (to) => canReach(after, from, to, draft) && !canReach(world, from, to, draft),
+  );
 }
 
 /** A small round island with a few bumps in it. */
@@ -76,6 +100,7 @@ function raiseRock(world: Land, { x, y }: Vec): Island {
   const reach = Math.max(...coast);
   const rock = { id: world.islands.length, region, name: "", nick: "", x, y, coast, reach };
   const island = { ...rock, seen: false };
-  world.islands.push(island);
+  // A new list, as what is worked out about the sea is kept by the one it is of.
+  world.islands = [...world.islands, island];
   return island;
 }

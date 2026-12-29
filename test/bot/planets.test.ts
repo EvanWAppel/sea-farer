@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   againstLimits,
   emptiest,
+  freePoints,
   gapBetween,
   LIMIT_IDS,
   lopsided,
@@ -14,11 +15,14 @@ import {
   scoreOf,
   surveyOf,
 } from "../../src/bot/planets";
+import { STORY_PLACES } from "../../src/content/story-places";
 import { DISC, SEED_LENGTH, SIGHT } from "../../src/content/tuning";
 import { canReach, type Outline } from "../../src/sim/depths";
-import { newGame, step } from "../../src/sim/game";
+import { thePlanet } from "../../src/sim/frozen";
+import { embark, newGame, step } from "../../src/sim/game";
 import { polar, type Vec } from "../../src/sim/geometry";
-import { islandById } from "../../src/sim/world";
+import { addStories } from "../../src/sim/story";
+import { islandById, regionAt } from "../../src/sim/world";
 
 const round = (x: number, y: number, reach: number): Outline => ({
   x,
@@ -229,5 +233,30 @@ describe("other luck on the same planet", () => {
 
   it("is a new game's own with none asked for", () => {
     expect(newLuck("Trivet Major", "sail", 0)).toEqual(newGame("Trivet Major"));
+  });
+});
+
+describe("the points at sea it lists", () => {
+  const { world } = embark("0");
+  const home = islandById(world, world.home).region;
+  const list = freePoints();
+
+  it("are thirty, some in every region but the hub's", () => {
+    const outer = world.regions.filter((r) => r.ring !== "hub");
+    expect(list.map((l) => l.region)).toEqual(outer.map((r) => r.name));
+    expect(list.flatMap((l) => l.points)).toHaveLength(30);
+    for (const { region, points } of list) expect(points.length, region).toBeGreaterThan(0);
+  });
+
+  it("each have room for a story place, and say which a skiff can get to", () => {
+    for (const { region, points } of list)
+      for (const { x, y, skiff } of points) {
+        const { world } = thePlanet();
+        expect(regionAt(world, { x, y }).name).toBe(region);
+        const place = { ...STORY_PLACES[0], id: "point", at: { x, y }, name: "A Rock", nick: "It" };
+        expect(() => addStories(world, [place])).not.toThrow();
+        expect(skiff).toBe(world.regions[home]?.name === region);
+        expect(canReach(world, islandById(world, world.home), { x, y }, "shallow")).toBe(skiff);
+      }
   });
 });

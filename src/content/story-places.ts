@@ -11,8 +11,8 @@ import type { Mark } from "./talk";
  *   played with it, never change it or take the place out of the list. The words can change whenever.
  * - `at`: where it is. Either an island, by what the chart calls it, or a point at sea, as
  *   `{ x: 1200, y: -3400 }`, where a rock is put for it to stand on. The hub is at 0, 0, and y gets
- *   larger going down the chart. `pnpm planets frozen` lists every island by region, and which are free. It
- *   can't be home, a port, the hub, or an island that already has a landmark.
+ *   larger going down the chart. `pnpm planets frozen` lists the free islands by region, and some free
+ *   points at sea, with which of those the first boat can get to. An island can't be home, a port, the hub, or an island that already has a landmark.
  * - `name`: what the chart calls the island from now on. `nick`: what the crew calls it. No other
  *   place can have either.
  * - `note`: a few words written beside it, which is also all that is said of it before it is found.

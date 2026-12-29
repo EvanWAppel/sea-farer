@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_IDS } from "../../src/content/events";
-import { STORY_PLACES, type StoryPlace } from "../../src/content/story-places";
+import { STORY_PLACES, STORY_ROCK, type StoryPlace } from "../../src/content/story-places";
 import { LANDMARK_IDS } from "../../src/content/tales";
 import { TRADE_IDS } from "../../src/content/trades";
 import { SITES } from "../../src/content/tuning";
 import { findFault } from "../../src/sim/faults";
 import { thePlanet } from "../../src/sim/frozen";
 import { embark, step } from "../../src/sim/game";
-import { dist } from "../../src/sim/geometry";
+import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { landmarkHere } from "../../src/sim/landmarks";
 import { addStories } from "../../src/sim/story";
 import { wayOut } from "../../src/sim/tales";
-import { islandById, regionAt } from "../../src/sim/world";
+import { channelTo, islandById, regionAt } from "../../src/sim/world";
 import { anchorBy } from "../helpers/game";
 
 /** One to put down here, whatever there is in the game's own list. */
@@ -157,6 +157,24 @@ describe("a place put somewhere", () => {
   const landmark = nameOf(world.landmarks[0]?.island);
   const port = nameOf(world.ports[0]?.island);
   const home = nameOf(world.home);
+  const shoals = world.sites.filter((s) => s.island === null);
+  /** A point this far from one of these that is clear of land, by enough for a rock. */
+  const besideOne = (some: readonly Vec[], off: number, isClear = (_: Vec) => true): Vec => {
+    for (const o of some)
+      for (let i = 0; i < 36; i++) {
+        const step = polar((i / 36) * TAU, off);
+        const at = { x: o.x + step.x, y: o.y + step.y };
+        const { id, ring } = regionAt(world, at);
+        const isFree = world.islands.every(
+          (l) => dist(l, at) - l.reach - STORY_ROCK >= channelTo(l, id),
+        );
+        if (ring !== "hub" && isFree && isClear(at)) return at;
+      }
+    throw new Error("nowhere there is clear of land");
+  };
+  const danger = besideOne(world.hazards, STORY_ROCK, (at) =>
+    shoals.every((s) => dist(s, at) - STORY_ROCK >= SITES.offshore),
+  );
 
   it("gives the island its name, the crew's name, and a card", () => {
     const { world } = planet();
@@ -200,9 +218,56 @@ describe("a place put somewhere", () => {
       `too close to ${one}`,
       [place({ at: { x: free[0]?.x ?? 0, y: free[0]?.y ?? 0 } })],
     ],
+    [
+      "one name for both",
+      "the crew has to have a name of its own for it",
+      [place({ at: one, name: "The Same", nick: "The Same" })],
+    ],
+    [
+      "a rock right against an island",
+      `too close to ${one}`,
+      [
+        place({
+          at: {
+            x: (free[0]?.x ?? 0) + (free[0]?.reach ?? 0) + STORY_ROCK + 100,
+            y: free[0]?.y ?? 0,
+          },
+        }),
+      ],
+    ],
+    [
+      "a rock beside a place to work",
+      "too close to somewhere to work",
+      [place({ at: besideOne(shoals, STORY_ROCK + SITES.offshore - 10) })],
+    ],
+    ["a rock in a hazard", "in reach of a hazard", [place({ at: danger })]],
   ])("is refused, with why: %s", (_, why, places) => {
     expect(adding(...places)).toThrow(why);
     expect(adding(...places)).toThrow(`story place "${places.at(-1)?.id}"`);
+  });
+
+  it("is refused if its rock would let a small ship across to other waters", () => {
+    const like = structuredClone(planet().world);
+    const [region, island, site] = [like.regions[1], like.islands[1], like.sites[0]];
+    if (!region || !island || !site) throw new Error("nothing to copy");
+    // Two clusters with deep water between them, and somewhere to work a long way out from the second.
+    const middles = [-2000, 4000];
+    const round = { coast: new Array<number>(40).fill(300), reach: 300 };
+    const sea = () => ({
+      ...like,
+      regions: middles.map((x, id) => ({ ...region, id, x, y: 0, name: `Water ${id}` })),
+      islands: middles.flatMap((x, i) =>
+        [0, 1].map((k) => ({ ...island, ...round, x, y: 0, id: 2 * i + k, region: i })),
+      ),
+      sites: [{ ...site, x: 1380, y: 0, island: null, region: 1, home: true }],
+      home: 0,
+      ports: [],
+      hazards: [],
+      landmarks: [],
+    });
+    const put = (x: number) => () => addStories(sea(), [place({ at: { x, y: 0 } })]);
+    expect(put(980)).toThrow("980, 0 would join the shallows of Water 0 to those of Water 1");
+    expect(put(-1000)).not.toThrow();
   });
 
   it("stands on a rock of its own at a point at sea", () => {

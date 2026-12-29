@@ -11,6 +11,7 @@ export {
   againstLimits,
   FROZEN,
   freeIslands,
+  freePoints,
   LIKE_IDS,
   LIMIT_IDS,
   likesOf,
