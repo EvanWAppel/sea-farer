@@ -63,3 +63,15 @@ export const DRIVING = {
   /** So many seconds of fuel left, at full ahead, is worth a warning. */
   low: 60,
 } as const;
+
+/** The battery of a solar ship. */
+export const BATTERY = {
+  /** Seconds it lasts from full, at full ahead with no light at all: about five hours. */
+  lasts: 50,
+  /** How much faster than that the brightest light fills it. */
+  fills: 1.7,
+  /** Below this share it can't give all it should, and she slows. Worth a warning, too. */
+  weak: 0.2,
+  /** The least it gives before it is quite empty, as a share, so that it does get there. */
+  dregs: 0.25,
+} as const;

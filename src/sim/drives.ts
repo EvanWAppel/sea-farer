@@ -1,12 +1,13 @@
-import { DRIVES, DRIVING, type Drive, type DriveId, type Fuel } from "../content/drives";
+import { BATTERY, DRIVES, DRIVING, type Drive, type DriveId, type Fuel } from "../content/drives";
 import { HULLS } from "../content/hulls";
 import { HELM, TICKS_PER_SECOND } from "../content/tuning";
 import type { Ship } from "./sailing";
+import { lightAt } from "./sky";
 import type { Game, GameEvent } from "./state";
 
 /**
- * What drives a ship when it isn't the wind (T-1101, D-072, D-073): the fuel it burns, and what
- * that comes to in speed.
+ * What drives a ship when it isn't the wind (T-1101, T-1102, D-072, D-073): the fuel it burns, the
+ * battery it runs down, and what either comes to in speed.
  */
 
 type Driven = Pick<Ship, "drive" | "kind" | "fire" | "charge" | "hold">;
@@ -28,10 +29,12 @@ const unitsLeft = ({ drive, fire, hold }: Driven): number =>
     fire,
   );
 
-/** Seconds a ship can keep full ahead up for. Null if that isn't up to any fuel. */
+/** Seconds a ship can keep full ahead up for. Null if that isn't up to any fuel or battery. */
 export function secondsLeft(ship: Driven): number | null {
   const { burns } = driveOf(ship);
-  return burns && (unitsLeft(ship) * burns.lasts) / thirst(ship);
+  if (burns) return (unitsLeft(ship) * burns.lasts) / thirst(ship);
+  // As if there were no light at all. A bigger hull has a bigger battery.
+  return ship.drive === "solar" ? ship.charge * BATTERY.lasts : null;
 }
 
 /** How a ship is off for whatever it goes by. */
@@ -41,26 +44,36 @@ export function supplyOf(ship: Driven): Supply {
   const left = secondsLeft(ship);
   if (left === null) return "plenty";
   if (left <= 0) return "out";
-  return left < DRIVING.low ? "low" : "plenty";
+  const isLow = ship.drive === "solar" ? ship.charge < BATTERY.weak : left < DRIVING.low;
+  return isLow ? "low" : "plenty";
 }
+
+/** The share a battery this full can still give, for as long as there is anything in it. */
+const vigour = (charge: number): number =>
+  Math.max(BATTERY.dregs, Math.min(1, charge / BATTERY.weak));
 
 /** Share of top speed an engine gives with all it needs. A ship under sail has none. */
 export const paceOf = (ship: { drive: DriveId }): number => driveOf(ship).pace ?? 0;
 
 /** The same with what the ship really has: none at all once it is out. */
-export const paceNow = (ship: Driven): number => (supplyOf(ship) === "out" ? 0 : paceOf(ship));
+export function paceNow(ship: Driven): number {
+  if (supplyOf(ship) === "out") return 0;
+  return paceOf(ship) * (ship.drive === "solar" ? vigour(ship.charge) : 1);
+}
 
 const WORSE: readonly Supply[] = ["plenty", "low", "out"];
 
-/** One tick of the player's fire burning down. Says so when it has come to a warning. */
+/** One tick of the player's fire burning down, or battery. Says so when it has come to a warning. */
 export function passDrive(game: Game): GameEvent[] {
   const { ship } = game;
   const { burns } = driveOf(ship);
-  if (!burns) return [];
+  if (!burns && ship.drive !== "solar") return [];
   const was = supplyOf(ship);
   // The helm says how hard it works. At anchor, not at all.
   const seconds = (HELM.sails[ship.sail] as number) / TICKS_PER_SECOND;
-  const events = burn(ship, (seconds * thirst(ship)) / burns.lasts, burns.fuels);
+  const events: GameEvent[] = [];
+  if (burns) events.push(...burn(ship, (seconds * thirst(ship)) / burns.lasts, burns.fuels));
+  else charge(game, seconds);
   const left = supplyOf(ship);
   if (left !== "plenty" && WORSE.indexOf(left) > WORSE.indexOf(was))
     events.push({ type: "supply", left });
@@ -83,4 +96,13 @@ function burn(ship: Ship, amount: number, fuels: readonly Fuel[]): GameEvent[] {
   }
   ship.fire = Math.max(0, ship.fire - amount);
   return events;
+}
+
+/** What light there is goes in, and what she goes by comes out. */
+function charge(game: Game, seconds: number): void {
+  const { ship } = game;
+  // Asked of an empty battery too, so that it doesn't flicker between empty and not.
+  const drain = seconds * vigour(ship.charge);
+  const gain = (BATTERY.fills * lightAt(game, ship)) / TICKS_PER_SECOND;
+  ship.charge = Math.max(0, Math.min(1, ship.charge + (gain - drain) / BATTERY.lasts));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRIVE_IDS, DRIVES, DRIVING, type DriveId } from "../../src/content/drives";
+import { BATTERY, DRIVE_IDS, DRIVES, DRIVING, type DriveId } from "../../src/content/drives";
 import type { Goods } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import {
@@ -13,12 +13,14 @@ import {
 } from "../../src/content/tuning";
 import { capacity } from "../../src/sim/cargo";
 import { sailDays } from "../../src/sim/convoy";
-import { secondsLeft, supplyOf } from "../../src/sim/drives";
+import { paceNow, secondsLeft, supplyOf } from "../../src/sim/drives";
 import type { Game } from "../../src/sim/game";
 import { TAU, wrap } from "../../src/sim/geometry";
 import { handlingFor, handlingOf, windOver } from "../../src/sim/handling";
 import { courseTo, sailorOf } from "../../src/sim/pilot";
 import type { Sail } from "../../src/sim/sailing";
+import { lightAt } from "../../src/sim/sky";
+import { ticksIn } from "../../src/sim/state";
 import type { Island, Region } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { addBoat } from "../helpers/fight";
@@ -39,6 +41,7 @@ function driven(drive: DriveId, hold: Partial<Goods> = {}, heading = 0): Game {
 
 const dayTicks = DAY_SECONDS * TICKS_PER_SECOND;
 const noon = Math.round((DAYLIGHT / 2) * dayTicks);
+const dusk = Math.ceil(DAYLIGHT * dayTicks);
 const FUEL = { steam: { coal: 5 }, solar: {}, diesel: { oil: 5 }, nuclear: {} } as const;
 
 /** Straight into the wind there is there. */
@@ -237,6 +240,76 @@ describe("fuel", () => {
     run(game, 60);
     expect(boat.ship.fire).toBe(fire);
     expect(boat.ship.hold.coal).toBe(hold.coal);
+  });
+});
+
+describe("a battery", () => {
+  it("lasts about five hours of the dark at full ahead, slowing as it gives out", () => {
+    const game = driven("solar");
+    game.tick = dusk;
+    const hours = (seconds: number) => (seconds / DAY_SECONDS) * 24;
+    const weak = secondsUntil(game, () => supplyOf(game.ship) === "low");
+    expect(hours(weak)).toBeGreaterThan(3.5);
+    expect(paceNow(game.ship)).toBeCloseTo(DRIVES.solar.pace, 2);
+    expect(hours(secondsLeft({ ...game.ship, charge: 1 }) ?? 0)).toBeCloseTo(5, 5);
+    game.ship.charge = BATTERY.weak / 2;
+    expect(paceNow(game.ship)).toBeCloseTo(DRIVES.solar.pace / 2, 6);
+    const rest = secondsUntil(game, () => supplyOf(game.ship) === "out");
+    expect(hours(weak + rest)).toBeLessThan(7);
+    expect(paceNow(game.ship)).toBe(0);
+    expect(handlingOf(game).thrust).toBe(DRIVING.rowed);
+  });
+
+  it("goes on filling at noon with the engine flat out, and at anchor whenever it is light", () => {
+    const game = driven("solar");
+    game.ship.charge = 0.5;
+    run(game, 10 * TICKS_PER_SECOND);
+    expect(game.ship.charge).toBeGreaterThan(0.5);
+    // Early in the day it doesn't keep up, unless she is lying still.
+    const early = (sail: Sail) => {
+      const morning = driven("solar");
+      Object.assign(morning.ship, { charge: 0.5, sail });
+      morning.tick = Math.round(0.04 * dayTicks);
+      run(morning, 5 * TICKS_PER_SECOND);
+      return morning.ship.charge;
+    };
+    expect(early(2)).toBeLessThan(0.5);
+    expect(early(0)).toBeGreaterThan(0.5);
+    // Never more than full, and nothing at all at night.
+    game.ship.charge = 1;
+    run(game, 60);
+    expect(game.ship.charge).toBe(1);
+    Object.assign(game, { tick: dusk });
+    Object.assign(game.ship, { charge: 0.5, sail: 0, anchored: true });
+    run(game, 60);
+    expect(game.ship.charge).toBe(0.5);
+  });
+
+  it("warns once when it is weak and once when it is flat, however the light comes and goes", () => {
+    const game = driven("solar");
+    Object.assign(game.ship, { charge: 0.3 });
+    game.tick = dusk;
+    const left: string[] = [];
+    // Through the night, and into the first of the light.
+    for (let t = 0; t < 0.42 * dayTicks; t++) {
+      Object.assign(game.ship, { x: 0, y: 1500, meal: 0, hungry: false });
+      left.push(...ofType(run(game, 1), "supply").map((e) => e.left));
+    }
+    expect(left).toEqual(["low", "out"]);
+    // The sun gets her going again by itself.
+    secondsUntil(game, () => paceNow(game.ship) > DRIVES.solar.pace / 2);
+  });
+
+  it("has more light at noon than in the morning, and none after dark", () => {
+    const at = (share: number) => {
+      const game = driven("solar");
+      game.tick = ticksIn(3 + share);
+      return lightAt(game, game.ship);
+    };
+    expect(at(DAYLIGHT / 2)).toBeCloseTo(1, 6);
+    expect(at(DAYLIGHT / 10)).toBeLessThan(at(DAYLIGHT / 4));
+    expect(at(DAYLIGHT / 10)).toBeGreaterThan(0);
+    expect([at(DAYLIGHT), at(0.8), at(0.99)]).toEqual([0, 0, 0]);
   });
 });
 

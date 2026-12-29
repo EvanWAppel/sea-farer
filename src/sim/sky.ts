@@ -1,6 +1,8 @@
+import { DAYLIGHT } from "../content/tuning";
 import type { WeatherKind } from "../content/weather";
 import type { Vec } from "./geometry";
 import { type Rng, seedRng } from "./rng";
+import { type Game, ticksIn } from "./state";
 
 /** A patch of cloud, or a storm. It goes where the wind takes it. */
 export interface Weather extends Vec {
@@ -30,3 +32,9 @@ export const clearSky = (seed: string): Sky => ({
   systems: [],
   next: 1,
 });
+
+/** Sunlight at a place now, from 0 to 1. By the hour only, until there are clouds to ask about. */
+export function lightAt({ tick }: Pick<Game, "sky" | "tick">, _at: Vec): number {
+  const hour = (tick / ticksIn(1)) % 1;
+  return hour >= DAYLIGHT ? 0 : Math.sin((Math.PI * hour) / DAYLIGHT);
+}
