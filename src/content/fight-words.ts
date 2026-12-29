@@ -200,7 +200,7 @@ export const BATTLE = {
 
   /** What is left to do this turn, while the player hasn't picked anything. */
   hints: {
-    both: "Pick a marked hex to sail there, or give an order. One order a turn.",
+    both: "Pick a marked hex to go there, or give an order. One order a turn.",
     moves: "Your action is used. You can still sail.",
     action: "No moves left. You can still give an order.",
     neither: "Nothing left to do. End the turn.",
