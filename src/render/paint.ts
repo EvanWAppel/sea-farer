@@ -50,15 +50,15 @@ function put(
 
 function drawStill(
   ctx: CanvasRenderingContext2D,
-  { still }: Drawn,
+  drawn: Drawn,
   livery: Livery,
   perUnit: number,
 ): void {
   const pen = penAt(perUnit);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  for (const part of still)
-    for (const mark of part) if (shows(mark, perUnit)) put(ctx, mark, pathOf(mark), livery, pen);
+  for (const part of drawn.still)
+    for (const mark of part) if (shows(mark, drawn)) put(ctx, mark, pathOf(mark), livery, pen);
   ctx.globalAlpha = 1;
 }
 
@@ -95,7 +95,7 @@ export function drawVessel(
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   for (const mark of drawn.moving)
-    if (shows(mark, perUnit)) put(ctx, mark, new Path2D(mark.d), livery, pen);
+    if (shows(mark, drawn)) put(ctx, mark, new Path2D(mark.d), livery, pen);
   ctx.globalAlpha = 1;
 }
 

@@ -10,12 +10,12 @@ interface Props {
 
 /** A boat as the chart draws it, standing still, for a picture that is part of the page. */
 export function BoatArt({ vessel, trim, perUnit }: Props) {
-  const { still, moving } = marksOf(vessel, trim, 0, perUnit);
+  const drawn = marksOf(vessel, trim, 0, perUnit);
   const pen = penAt(perUnit);
   return (
     <g stroke-linejoin="round" stroke-linecap="round">
-      {[...still.flat(), ...moving].map((mark, i) =>
-        shows(mark, perUnit) ? (
+      {[...drawn.still.flat(), ...drawn.moving].map((mark, i) =>
+        shows(mark, drawn) ? (
           <path
             key={i}
             d={mark.d}

@@ -263,6 +263,8 @@ export interface Drawn {
   key: string;
   /** What is over that, and changes with the wind and the time. */
   moving: readonly Mark[];
+  /** Whether there is room for the smallest things. */
+  fine: boolean;
 }
 
 /** The boat as lists of marks. */
@@ -273,7 +275,8 @@ export function marksOf(
   perUnit: number,
 ): Drawn {
   const art = HULL_ART[kind];
-  const plain = perUnit < BOAT_ART.from.deck;
+  const { from } = BOAT_ART;
+  const plain = perUnit * art.small < from.deck;
   const share = rig / RIG.max;
   const outline: Mark = { d: art.path, fill: "hull", stroke: "ink" };
   const cracked = Math.round(share * 8) / 8;
@@ -291,12 +294,17 @@ export function marksOf(
   drives("under");
   add(`hull ${kind} ${plain}`, () =>
     plain
-      ? [outline, ...art.deck.filter((m) => m.fill === "deck")]
+      ? [
+          ...art.under.filter((m) => m.wide),
+          outline,
+          ...art.deck.filter((m) => m.fill === "deck" || m.fill === "bone"),
+        ]
       : [...art.under, outline, ...art.deck],
   );
-  if (!plain) {
-    const [hurt, load] = [hurtOf(hull), loadOf(laden)];
-    if (load > 0) add(`load ${kind} ${load} ${drive === "sail"}`, () => stowed(art, load, drive));
+  const [hurt, load] = [hurtOf(hull), loadOf(laden)];
+  if (!plain && load > 0)
+    add(`load ${kind} ${load} ${drive === "sail"}`, () => stowed(art, load, drive));
+  if (perUnit >= from.hurt) {
     if (hurt > 0) add(`hurt ${kind} ${hurt}`, () => damage(art, hurt));
     const armed = ARMS.map((id) => countOf(gear, id));
     if (armed.some((n) => n > 0)) add(`arms ${kind} ${armed}`, () => arms(art, gear));
@@ -313,12 +321,11 @@ export function marksOf(
       fill: "ink",
     });
   moving.push(...smokeMarks(kind, drive, trim.toWind, time, sail > 0));
-  return { still, key: all, moving };
+  return { still, key: all, moving, fine: perUnit * art.small >= from.fine };
 }
 
 /** Which marks to leave out this far off. */
-export const shows = ({ fine }: Mark, perUnit: number): boolean =>
-  !fine || perUnit >= BOAT_ART.from.fine;
+export const shows = (mark: Mark, { fine }: Drawn): boolean => fine || !mark.fine;
 
 /** What shows of a real ship. `laden` is asked for apart, as a fight doesn't say. */
 export const vesselOf = (

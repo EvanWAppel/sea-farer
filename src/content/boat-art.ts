@@ -27,11 +27,12 @@ export const BOAT_WASH = {
 export const BOAT_ART = {
   /**
    * How close in each thing shows, in pixels for one unit of the drawing, of which a skiff is 33 long.
-   * Below `deck` there is an outline, a deck and a sail. The smallest things come in at `fine`.
+   * First there is an outline, a deck and a sail; then holes and guns; then whatever is on deck, and
+   * the smallest things last. Those two go by the size of things on that hull, which on a big one are small.
    */
-  from: { deck: 0.68, fine: 1.35 },
-  /** The same for the battle map, where every hull is about as long as its hex. */
-  battle: 1.6,
+  from: { hurt: 0.68, deck: 0.72, fine: 1.05 },
+  /** What a unit is on the battle map, near enough, where every hull is about as long as its hex. */
+  battle: 0.95,
   /** The pen in pixels: this and so much for each pixel a unit, up to a most. */
   pen: { least: 0.66, perUnit: 0.32, most: 1.6 },
   /** Hulls kept as pictures: how many, and how much larger than life, unless there are `plenty` of pixels a unit. */

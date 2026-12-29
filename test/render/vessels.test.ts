@@ -15,8 +15,8 @@ import { newGame, secondsOf } from "../../src/sim/game";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 
 /** Close enough in for everything. */
-const NEAR = 3;
-const FAR = BOAT_ART.from.deck / 2;
+const NEAR = 5;
+const FAR = BOAT_ART.from.hurt / 2;
 const TRIM = trimOf(0, 1, 40, 0);
 
 const sound = (kind: HullId, some: Partial<Vessel> = {}): Vessel => ({
@@ -82,7 +82,7 @@ describe("a hull from above", () => {
     for (const kind of HULL_IDS) {
       const spent = sound(kind, { hull: 10, laden: 1, gear: ["guns", "muskets"] });
       expect(stillOf(spent, FAR)).toEqual(stillOf(sound(kind), FAR));
-      expect(stillOf(spent, FAR).length).toBeLessThanOrEqual(4);
+      expect(stillOf(spent, FAR).length).toBeLessThanOrEqual(5);
       expect(marksOf(spent, TRIM, 0, FAR).moving.length).toBeGreaterThan(0);
     }
   });
@@ -98,6 +98,19 @@ describe("a hull from above", () => {
       movingOf(sound("skiff", some)).length - movingOf(sound("skiff")).length;
     expect(flags({ livery: "pirate" })).toBe(1);
     expect(flags({ livery: "pirate", struck: true })).toBe(0);
+  });
+});
+
+describe("a boat on the battle map", () => {
+  it("still shows its holes and its guns, however little room there is for its deck", () => {
+    for (const kind of HULL_IDS) {
+      const marks = (some: Partial<Vessel> = {}) =>
+        stillOf(sound(kind, some), BOAT_ART.battle).length;
+      expect(marks({ hull: 30 })).toBeGreaterThan(marks());
+      expect(marks({ gear: ["guns"] })).toBeGreaterThan(marks());
+    }
+    const deck = stillOf(sound("leviathan"), BOAT_ART.battle).length;
+    expect(deck).toBeLessThan(stillOf(sound("leviathan")).length);
   });
 });
 
