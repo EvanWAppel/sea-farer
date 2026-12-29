@@ -261,51 +261,19 @@ test("a save file opens only as what it is", async ({ page }) => {
   await expect(button(page, new RegExp(`^${TEST_WORDS.resume}`))).toHaveCount(0);
 });
 
+// The label that says a test game is one has tests of its own, in test-label.spec.ts.
 for (const [name, width, height, text] of [
   ["1024x700", 1024, 700, 100],
   ["text-200", 1280, 720, 200],
 ] as const)
-  test(`the mark is on the HUD, on one line, covering nothing and covered by nothing: ${name}`, async ({
+  test(`the menu's button for a level can be brought into sight whole, and makes it no wider: ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await choose(page, { text });
     await begin(page);
-    const label = mark(page);
-    await expect(label).toHaveText(TEST_WORDS.mark);
-    await expect(label).toBeInViewport({ ratio: 1 });
-    const seen = await label.evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      const others = [
-        ...document.querySelectorAll(
-          ".hud header > .card:first-child > *, .hud header nav, .notices > *",
-        ),
-      ].filter((other) => !other.contains(el) && other.getBoundingClientRect().width > 0);
-      const overlaps = others.filter((other) => {
-        const o = other.getBoundingClientRect();
-        return o.x < box.right && box.x < o.right && o.y < box.bottom && box.y < o.bottom;
-      });
-      return {
-        lines: el.getClientRects().length,
-        tall: box.height / Number.parseFloat(getComputedStyle(el).fontSize),
-        uncovered: top === el,
-        overlaps: overlaps.map((other) => other.outerHTML.slice(0, 60)),
-        cut: el.scrollWidth > el.clientWidth + 1,
-      };
-    });
-    expect(seen.lines).toBe(1);
-    // One line of text is about one and a fifth times as tall as its letters; two would be twice that.
-    expect(seen.tall).toBeLessThan(1.8);
-    expect(seen).toMatchObject({ uncovered: true, overlaps: [], cut: false });
-    // The card it is on is not cut off, and the toolbar is still on one row, all of it in sight.
-    const card = page.locator(".hud header > .card").first();
-    expect(
-      await card.evaluate(
-        (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
-      ),
-    ).toBe(false);
-    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect(mark(page)).toHaveText(TEST_WORDS.mark);
+    // The toolbar is on one row, all of it in sight, as it is in any other game.
     const rows = await page.evaluate(() => {
       const tops = [...document.querySelectorAll(".hud header nav button")].map((b) =>
         Math.round(b.getBoundingClientRect().top),
@@ -313,16 +281,6 @@ for (const [name, width, height, text] of [
       return new Set(tops).size;
     });
     expect(rows).toBe(1);
-    const nav = await page.locator(".hud header nav").boundingBox();
-    expect((nav?.x ?? -1) >= 0 && (nav?.x ?? 0) + (nav?.width ?? 0) <= width).toBe(true);
-    // The mark makes the card no wider, so the toolbar is beside it where a real game has it there.
-    const first = await card.boundingBox();
-    if (text === 100) expect(Math.abs((nav?.y ?? 0) - (first?.y ?? 99))).toBeLessThanOrEqual(1);
-    await expect(page.getByTestId("player-level")).toBeInViewport({ ratio: 1 });
-    await expect(page.getByTestId("region")).toBeInViewport({ ratio: 1 });
-    await page.screenshot({ path: `shots/test-games-hud-${name}.png`, animations: "disabled" });
-
-    // The menu's button for a level can be brought into sight whole, and makes the menu no wider.
     await page.keyboard.press("Escape");
     const menu = page.getByRole("dialog", { name: HUD.menu });
     const up = menu.getByRole("button", { name: TEST_WORDS.levelUp(2) });

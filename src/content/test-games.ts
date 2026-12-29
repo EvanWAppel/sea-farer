@@ -10,7 +10,7 @@ export const TEST_GAME = {
 } as const;
 
 export const TEST_WORDS = {
-  /** On the HUD for as long as a test game is played, so that no picture of one passes for the real game. */
+  /** Over every screen while a test game is played, so that no picture of one passes for the real game. */
   mark: "Test game",
   /** The title page, where the dev server or `?test` on the address offers them. */
   title: "Test games",

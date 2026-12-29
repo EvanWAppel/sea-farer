@@ -3,6 +3,7 @@ import { Keeper, type Slot } from "../app/storage";
 import type { Game } from "../sim/game";
 import { useLooks } from "./looks";
 import { Sea } from "./Sea";
+import { TestMark } from "./TestMark";
 import { Title } from "./Title";
 
 export function App() {
@@ -15,12 +16,15 @@ export function App() {
       <Title left={left} onPlay={(game, place) => play({ game, keeper: new Keeper(place) })} />
     );
   return (
-    <Sea
-      {...playing}
-      onLeave={() => {
-        leave(playing.keeper.place);
-        play(null);
-      }}
-    />
+    <>
+      <Sea
+        {...playing}
+        onLeave={() => {
+          leave(playing.keeper.place);
+          play(null);
+        }}
+      />
+      {playing.game.testing && <TestMark />}
+    </>
   );
 }

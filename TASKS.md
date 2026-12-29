@@ -298,9 +298,9 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   offered by the dev server and by `?test`. Its own PR
   *Built 2026-12-29 on branch `test-games`, with save version 12. To try one: `pnpm dev`, or any copy
   of the game with `?test` on its address, then "Begin a test game" on the title page. The menu of a
-  test game has "Go up to level N". The HUD says "Test game" at sea; a fight, and a page open over
-  the sea, don't say it yet. Choices made in building it are listed in the PR for Evan to confirm.
-  Not yet looked at by Evan, and not yet reviewed.*
+  test game has "Go up to level N". A label at the top edge says "Test game" over every screen of
+  one: the sea, a fight, a page and the menu. Choices made in building it are listed in the PR for
+  Evan to confirm. Not yet looked at by Evan, and not yet reviewed.*
 - [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
   with rules broken on purpose, rules and page; fixes
 - [ ] T-W11 Experience from selling can be bought: sell and buy back at a market, level 1 to 7 for
