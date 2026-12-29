@@ -411,8 +411,8 @@ export class Session {
   get #tooDeep(): string | null {
     const { ship } = this.game;
     const risk = depthRisk(this.game);
-    if (risk === "none") return null;
     const depth = risk === "in" ? depthHere(this.game) : depthAhead(this.game);
+    if (risk === "none" || !depth) return null;
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);
   }
 

@@ -38,12 +38,18 @@ export function wearOf({ kind, anchored }: Pick<Ship, "kind" | "anchored">, band
 }
 
 /**
- * Where to look for it: ahead, as far as the ship could get in the time there is to be warned. Not as
- * far as it would at the speed it has, or every lull in the wind would take the warning back.
+ * How deep it is where this heading first leads into water too deep, or null if it doesn't soon. It
+ * looks as far ahead as the ship could get in the time there is to be warned. Not as far as it would
+ * at the speed it has, or every lull in the wind would take the warning back.
  */
-function lookout({ ship }: Game): Vec {
-  const off = polar(ship.heading, HULLS[ship.kind].speed * TOO_DEEP.warning);
-  return { x: ship.x + off.x, y: ship.y + off.y };
+export function depthAhead(game: Game): Depth | null {
+  const { ship, world } = game;
+  const step = polar(ship.heading, (HULLS[ship.kind].speed * TOO_DEEP.warning) / TOO_DEEP.looks);
+  for (let i = 1; i <= TOO_DEEP.looks; i++) {
+    const depth = depthAt(world, { x: ship.x + step.x * i, y: ship.y + step.y * i });
+    if (bandsPast(depth, draftOf(ship)) > 0) return depth;
+  }
+  return null;
 }
 
 /** Mildest first. "ahead": this course soon leads into water too deep. "in": it is there already. */
@@ -53,11 +59,8 @@ export type DepthRisk = (typeof DEPTH_RISKS)[number];
 export function depthRisk(game: Game): DepthRisk {
   if (tooDeepAt(game) > 0) return "in";
   if (game.ship.anchored || game.ship.speed < TOO_DEEP.going) return "none";
-  return tooDeepAt(game, lookout(game)) > 0 ? "ahead" : "none";
+  return depthAhead(game) ? "ahead" : "none";
 }
-
-/** How deep it is where this heading leads. */
-export const depthAhead = (game: Game): Depth => depthAt(game.world, lookout(game));
 
 /** A tick of it, after the ship has sailed. `was` is how it stood before that. */
 export function passDepth(game: Game, was: DepthRisk): GameEvent[] {

@@ -4,8 +4,24 @@ import { DISC, HULL, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning
 import { keepCompany } from "../../src/sim/boats";
 import { barToOrder } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
-import { canGetTo, depthHere, depthRisk, hullFor, tooDeepAt, wearOf } from "../../src/sim/deeps";
-import { bandsPast, canReach, depthAt, draftBetween, draftOf } from "../../src/sim/depths";
+import {
+  canGetTo,
+  depthAhead,
+  depthHere,
+  depthRisk,
+  hullFor,
+  tooDeepAt,
+  wearOf,
+} from "../../src/sim/deeps";
+import {
+  bandsPast,
+  canReach,
+  depthAt,
+  draftBetween,
+  draftOf,
+  type Outline,
+  watersOf,
+} from "../../src/sim/depths";
 import { windAt } from "../../src/sim/fields";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
@@ -69,6 +85,7 @@ describe("water too deep for the ship", () => {
     const [under, held] = [false, true].map((anchored) => wearOf({ kind: "skiff", anchored }, 1));
     expect(held).toBeCloseTo((under as number) * TOO_DEEP.anchored);
     expect(held).toBeGreaterThan(0);
+    expect(held).toBeLessThan((under as number) / 2);
     for (const kind of ["skiff", "cutter"] as const)
       expect(wearOf({ kind, anchored: false }, 1) / HULLS[kind].speed).toBeCloseTo(
         TOO_DEEP.wears[1] / HULLS.skiff.speed,
@@ -134,6 +151,43 @@ describe("what is said of it", () => {
     expect(depthHere(game)).toBe("deep");
     expect(depthRisk(game)).toBe("none");
     expect(game.ship.hull).toBe(HULL.max);
+  });
+});
+
+describe("the warning", () => {
+  const isWarned = (kind: HullId, by: number) => depthRisk(pastEdge(by, kind)) === "ahead";
+
+  it("comes as many seconds ahead whatever the hull, so farther off for a faster one", () => {
+    const reach = (kind: HullId) => HULLS[kind].speed * TOO_DEEP.warning;
+    expect(reach("cutter")).toBeGreaterThan(reach("skiff"));
+    for (const kind of ["skiff", "cutter"] as const) {
+      expect(isWarned(kind, 10 - reach(kind))).toBe(true);
+      expect(isWarned(kind, -10 - reach(kind))).toBe(false);
+    }
+  });
+
+  it("is of deep water on the way as well, with shallows past it", () => {
+    const game = newGame("depths-0");
+    const { world, ship } = game;
+    const home = islandById(world, game.home);
+    const shelf = watersOf(world).shelves.find((s) => s.region === home.region) as Outline;
+    // Just inside its edge, across a bay in it.
+    const off = polar(0, (shelf.coast[0] as number) * 0.97);
+    const heading = (18 / 72) * TAU;
+    Object.assign(ship, { x: shelf.x + off.x, y: shelf.y + off.y, heading, anchored: false });
+    ship.speed = 60;
+    const past = polar(heading, HULLS.skiff.speed * TOO_DEEP.warning);
+    expect(depthAt(world, { x: ship.x + past.x, y: ship.y + past.y })).toBe("shallow");
+    expect(depthHere(game)).toBe("shallow");
+    expect([depthRisk(game), depthAhead(game)]).toEqual(["ahead", "deep"]);
+  });
+
+  it("is followed by word of the hull when that is nearly gone, once", () => {
+    const game = pastEdge(300);
+    game.ship.hull = HULL.holed + 1;
+    const events = run(game, 3 * S);
+    expect(ofType(events, "holed")).toHaveLength(1);
+    expect(game.ship.hull).toBeLessThan(HULL.holed);
   });
 });
 
@@ -266,6 +320,23 @@ describe("washing up", () => {
         expect(canReach(world, game.ship, home, "shallow"), at.name).toBe(true);
       }
     }
+  });
+});
+
+describe("washing up from a bigger ship", () => {
+  it("still goes by what a skiff can sail, as that is what they get", () => {
+    const game = newGame("wash-0");
+    const { world, ship } = game;
+    const home = islandById(world, game.home);
+    const abroad = world.ports
+      .map((p) => islandById(world, p.island))
+      .find((i) => draftBetween(world, home, i) === "deep" && !isShut(game, i.id));
+    if (!abroad) throw new Error("no port for a sloop");
+    abroad.seen = true;
+    Object.assign(ship, { kind: "sloop", x: abroad.x + abroad.reach + 60, y: abroad.y });
+    loseShip(game);
+    expect(game.ship.kind).toBe("skiff");
+    expect(canReach(world, game.ship, home, "shallow")).toBe(true);
   });
 });
 

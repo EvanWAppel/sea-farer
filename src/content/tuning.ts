@@ -99,6 +99,8 @@ export const TOO_DEEP = {
   anchored: 0.4,
   /** Seconds of warning, at top speed, before a heading leads into it, */
   warning: 6,
+  /** looking at this many places on the way there, evenly spaced, */
+  looks: 3,
   /** once the ship is going at least this fast. */
   going: 8,
 } as const;
