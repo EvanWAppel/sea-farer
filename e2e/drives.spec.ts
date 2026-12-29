@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { DRIVES, STARTERS } from "../src/content/drives";
+import { DRIVES, STARTERS, type StarterId } from "../src/content/drives";
 import { REFIT } from "../src/content/fleet-words";
-import { TITLE } from "../src/content/text";
+import { HUD, NOTICE, SHIP, TITLE } from "../src/content/text";
+import { noGoods } from "../src/sim/cargo";
+import { type Game, newGame } from "../src/sim/game";
 import { parseSave } from "../src/sim/save";
+import { addBoat, joinBattle } from "../test/helpers/fight";
 import { seasoned } from "../test/helpers/queue";
-import { richHome } from "./harbour";
+import { reopen, richHome } from "./harbour";
 import { open } from "./open";
 
 let errors: string[] = [];
@@ -57,4 +60,49 @@ test("another drive is ordered on the ship's page, and goes on the queue", async
   await steam.getByRole("button", { name: REFIT.order }).click();
   await expect(steam).toContainText("One engine at a time");
   await page.screenshot({ path: "shots/drives-refit-ordered.png", animations: "disabled" });
+});
+
+test("the gauge and the helm are in the words of what drives the ship", async ({ page }) => {
+  const out = (drive: StarterId): Game => {
+    const game = newGame("Trivet Major", drive);
+    Object.assign(game.ship, { x: 0, y: 3200, anchored: false });
+    return game;
+  };
+  const [sail, steam, solar] = [out("sail"), out("steam"), out("solar")];
+  await open(page, sail);
+  await expect(page.getByTestId("gauge")).toHaveCount(0);
+
+  steam.ship.hold.timber = 6;
+  await reopen(page, steam);
+  await expect(page.getByTestId("status")).toHaveText(HUD.engine[0]);
+  await expect(page.getByTestId("gauge")).toContainText("Coal, then timber, for about 8 minutes");
+  await page.keyboard.press("KeyW");
+  await expect(page.getByTestId("status")).toHaveText(HUD.engine[1]);
+  await page.keyboard.press("KeyW");
+  await expect(page.getByTestId("status")).toHaveText(HUD.engine[2]);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "shots/drives-steam.png", animations: "disabled" });
+
+  Object.assign(solar.ship, { charge: 0.5, sail: 2 });
+  await reopen(page, solar);
+  await expect(page.getByTestId("gauge")).toContainText("About half");
+  await page.screenshot({ path: "shots/drives-solar.png", animations: "disabled" });
+
+  // Out of coal: it says so, and the crew rows.
+  Object.assign(steam.ship, { sail: 2, fire: 0.01 });
+  steam.ship.hold = noGoods({ provisions: 6 });
+  await reopen(page, steam);
+  await expect(page.locator(".hud")).toContainText(NOTICE.supply.out.fuel);
+  await expect(page.getByTestId("status")).toHaveText(HUD.rowing);
+  await expect(page.getByTestId("gauge")).toHaveClass("alarm");
+  await page.screenshot({ path: "shots/drives-out.png", animations: "disabled" });
+});
+
+test("a fight draws a steamer as one, and calls its engine one", async ({ page }) => {
+  const game = newGame("Trivet Major", "steam");
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear: ["muskets"], hands: 4 });
+  joinBattle(game, addBoat(game, "pirate"), { at: { q: -3, r: 1 }, facing: 3 });
+  await open(page, game, "turn");
+  await expect(page.locator(".battle")).toContainText(SHIP.works);
+  await page.screenshot({ path: "shots/drives-battle.png", animations: "disabled" });
 });

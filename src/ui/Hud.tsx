@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
+import { helmWords } from "../app/drives";
 import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
@@ -10,6 +11,7 @@ import { EMPIRE } from "../content/empire-words";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
 import { VIEW, VIEW_WORDS } from "../content/view";
+import { isSailing } from "../sim/drives";
 import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -64,9 +66,9 @@ interface Props {
   lesson: ComponentChildren;
 }
 
-/** Where the wind is coming from, in words. */
+/** Where the wind is coming from, in words. It is of no use to an engine from anywhere. */
 function wordsUpTo(degrees: number, noSail: number): string {
-  if (degrees <= noSail) return HUD.windFrom[0][1];
+  if (noSail > 0 && degrees <= noSail) return HUD.windFrom[0][1];
   return (HUD.windFrom.find(([upTo]) => degrees <= upTo) ?? HUD.windFrom[4])[1];
 }
 
@@ -85,9 +87,9 @@ export function Hud(props: Props) {
       : HUD.anchored
     : ship.aground !== null && ship.speed < 25
       ? HUD.aground
-      : ship.sail > 0 && degrees <= noSail
+      : isSailing(ship) && ship.sail > 0 && degrees <= noSail
         ? HUD.slack
-        : HUD.sails[ship.sail];
+        : helmWords(ship);
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
   const [low, side, here] = [
@@ -241,11 +243,13 @@ export function Hud(props: Props) {
           <div class="card helm" style={paper("helm")}>
             <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
               <circle r="46" class="dial" />
-              <path
-                class="no-sail"
-                d={wedge(noSail)}
-                transform={`rotate(${bearing(wind.to + Math.PI)})`}
-              />
+              {isSailing(ship) && (
+                <path
+                  class="no-sail"
+                  d={wedge(noSail)}
+                  transform={`rotate(${bearing(wind.to + Math.PI)})`}
+                />
+              )}
               {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
                 <line key={a} y1="-46" y2={a % 90 ? -40 : -35} transform={`rotate(${a})`} />
               ))}

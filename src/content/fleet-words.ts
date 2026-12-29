@@ -80,7 +80,8 @@ export const YARD = {
   build: (hull: string) => `Build a ${hull.toLowerCase()}`,
   takes: (n: number) => `Ready ${days(n)} after you order it, whether or not you wait`,
   short: (goods: string) => `Short of ${goods}.`,
-  state: (hull: string, sails: string) => `Hull: ${lower(hull)}. Sails: ${lower(sails)}.`,
+  /** Given what the ship goes by as well, sails or an engine. */
+  state: (hull: string, by: string, rig: string) => `Hull: ${lower(hull)}. ${by}: ${lower(rig)}.`,
   aboard: "Aboard",
   nothing: "Nothing and nobody",
   fitted: "Fitted",

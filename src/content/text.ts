@@ -79,6 +79,9 @@ export const HUD = {
     [180, "right behind"],
   ],
   slack: "Sails slack",
+  /** The same helm, for a ship with an engine. */
+  engine: ["Engine stopped", "Half ahead", "Full ahead"],
+  rowing: "Rowing",
   working: "At work",
 } as const;
 
@@ -86,6 +89,8 @@ export const SHIP = {
   title: "Your ship",
   hull: "Hull",
   sails: "Sails",
+  /** What takes the place of the sails, in a ship that has none. */
+  works: "Engine",
   hold: "Hold",
   crew: "Crew",
   coin: (n: number) => `${n} coin`,
@@ -118,7 +123,42 @@ export const SHIP = {
     [25, "In ribbons"],
     [0, "Mostly rope"],
   ],
+  /** An engine, the same way. */
+  worksWords: [
+    [95, "Sound"],
+    [75, "Rattling"],
+    [50, "Leaking, and loud about it"],
+    [25, "Held on with wire"],
+    [0, "Mostly scrap"],
+  ],
   empty: "Nothing aboard.",
+} as const;
+
+/** The gauge of whatever an engine runs on. */
+export const GAUGE = {
+  fuel: "Fuel",
+  battery: "Battery",
+  /** Minutes at full ahead on all of it, with whatever is burned after the first if there is any. */
+  lasts: (good: string, minutes: number, next: string | null) =>
+    `${good}${next ? `, then ${next.toLowerCase()},` : ""} for ${
+      minutes < 1
+        ? "under a minute"
+        : minutes < 2
+          ? "about a minute"
+          : `about ${Math.floor(minutes)} minutes`
+    }`,
+  none: "None. The crew is rowing.",
+  /** The battery, by the least share of it that earns these words. */
+  charge: [
+    [0.95, "Full"],
+    [0.65, "Mostly full"],
+    [0.4, "About half"],
+    [0.2, "Under half"],
+    [0.001, "Nearly flat"],
+    [0, "Flat. The crew is rowing."],
+  ],
+  /** So many minutes of fuel fill the bar. */
+  full: 8,
 } as const;
 
 export const SITE = {
@@ -226,7 +266,7 @@ export const MARKET = {
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
-  ["W / S", "More or less sail. So do the up and down arrows"],
+  ["W / S", "More or less sail, or engine. So do the up and down arrows"],
   ["A / D", "Steer. So do the left and right arrows"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],

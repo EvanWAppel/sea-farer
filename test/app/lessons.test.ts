@@ -50,6 +50,11 @@ const armed = (game: Game): Game => {
 const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["goal", under(), (g) => (g.ship.sail = 0)],
   ["wind", under(Math.PI), (g) => (g.ship.heading = 0)],
+  ["wind", under(Math.PI), (g) => (g.ship.drive = "steam")],
+  ["sail", under(), (g) => (g.ship.drive = "steam")],
+  ["engine", steaming(9), (g) => (g.ship.drive = "sail")],
+  ["fuel", steaming(3), (g) => (g.ship.hold.coal = 9)],
+  ["battery", solar(0.5), (g) => (g.ship.charge = 0.9)],
   ["chart", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -2600 })],
   ["time", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -4000 })],
   ["anchor", atSite(false), (g) => (g.ship.anchored = true)],
@@ -81,6 +86,17 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["hub", hubGame(), (g) => (g.hub.stage = "sealed")],
 ];
 
+function steaming(coal: number): Game {
+  const game = under();
+  Object.assign(game.ship, { drive: "steam", fire: 0 });
+  Object.assign(game.ship.hold, { coal, timber: 0 });
+  return game;
+}
+function solar(charge: number): Game {
+  const game = under();
+  Object.assign(game.ship, { drive: "solar", charge });
+  return game;
+}
 function atSite(anchored: boolean): Game {
   const game = newGame("green");
   anchorAt(game, siteOf(game, "timber"));

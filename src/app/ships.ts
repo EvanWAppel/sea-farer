@@ -40,6 +40,7 @@ import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
 import { lenderOf } from "./company";
+import { goesBy, rigWords } from "./drives";
 import { crewName, officialName } from "./places";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, lackOf, listed, wordsFor } from "./words";
@@ -199,8 +200,8 @@ export interface Berthed {
   place: string;
 }
 
-export const conditionOf = ({ hull, rig }: Ship) =>
-  YARD.state(wordsFor(hull, SHIP.hullWords), wordsFor(rig, SHIP.rigWords));
+export const conditionOf = ({ hull, rig, drive }: Ship) =>
+  YARD.state(wordsFor(hull, SHIP.hullWords), goesBy({ drive }), rigWords({ drive, rig }));
 
 export function aboardOf({ hands, hold }: Ship): string {
   const crew = hands > 0 ? [SHIP.hands(hands)] : [];

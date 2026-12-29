@@ -1,4 +1,5 @@
 import { areUnpaid } from "../app/crew";
+import { gaugeOf, goesBy } from "../app/drives";
 import type { Session } from "../app/session";
 import { endingOf, foodDays } from "../app/words";
 import { ROLES } from "../content/crew";
@@ -21,6 +22,7 @@ export function ShipCard({ session }: { session: Session }) {
   const { ship, trades } = game;
   const weight = weightOf(ship.hold);
   const room = capacity(game);
+  const gauge = gaugeOf(ship);
   const goods = GOOD_IDS.filter((g) => ship.hold[g] > 0);
 
   return (
@@ -46,10 +48,19 @@ export function ShipCard({ session }: { session: Session }) {
             </button>
           )}
         </dd>
-        <dt>{SHIP.sails}</dt>
+        <dt>{goesBy(ship)}</dt>
         <dd>
           <RigState ship={ship} />
         </dd>
+        {gauge && (
+          <>
+            <dt>{gauge.name}</dt>
+            <dd data-testid="gauge" class={gauge.alarm ? "alarm" : ""}>
+              {gauge.says}
+              <Bar share={gauge.share} alarm={gauge.alarm} />
+            </dd>
+          </>
+        )}
         <dt>{SHIP.crew}</dt>
         <dd>
           <CrewState ship={ship} effects={effectsOf(game)} />
