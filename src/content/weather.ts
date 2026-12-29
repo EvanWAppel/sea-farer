@@ -1,4 +1,8 @@
-/** The weather that crosses the planet (PRD §4, D-074). Every number is a *start value*. */
+/**
+ * The weather that crosses the planet (PRD §4, D-074). Every number is a *start value*. Together they
+ * are meant to put a storm over somebody who sails about in the middle ring once in about two days,
+ * rather less often and more gently closer in, and harder farther out.
+ */
 
 /** Cloud dims the light under it. A storm is cloud that means it. */
 export const WEATHER_KINDS = ["cloud", "storm"] as const;
@@ -31,4 +35,120 @@ export const SUN = {
   curve: 0.6,
   /** Share of it that cloud takes at its thickest, and a storm. */
   dims: { cloud: 0.6, storm: 0.85 },
+} as const;
+
+/** How it is made. */
+export const BREWS = {
+  /** How many of each the planet keeps going, */
+  most: { cloud: 9, storm: 16 },
+  /** and days from one to the next, for as long as there are fewer. */
+  every: [0.02, 0.08],
+  /**
+   * How far out they are made: at 0.5 one is as likely in one place as in another, and below that
+   * there are more toward the rim. They drift in from there, so the middle has its share.
+   */
+  out: 0.25,
+  /** How far each gets from its middle at its height, */
+  reach: { cloud: [700, 1800], storm: [600, 1500] },
+  /** and how many days it lasts. */
+  lasts: { cloud: [1.5, 4], storm: [1, 3] },
+  /** How likely a storm is to be of each strength, by where it is made. */
+  strengths: {
+    hub: { 1: 80, 2: 20 },
+    inner: { 1: 80, 2: 20 },
+    middle: { 1: 60, 2: 32, 3: 8 },
+    rim: { 1: 32, 2: 40, 3: 28 },
+  },
+  /** For the first days of a game, only the weakest come within this far of home's coast. */
+  gentle: { days: 2, clear: 300 },
+} as const;
+
+/** What drives a ship, as far as the weather cares. */
+export type Driven = "sail" | "steam" | "solar" | "diesel" | "nuclear";
+
+/** What a storm does to a ship that drives itself in one of these ways, weakest storm first. */
+export interface Exposed {
+  /** Share of its speed that is left. With none, the crew rows. */
+  speed: readonly [number, number, number];
+  /** Points a second off its sails, all set. */
+  rips: readonly [number, number, number];
+  /** How many times the usual fuel it burns. */
+  burns: number;
+}
+const engine: Exposed = { speed: [0.75, 0.55, 0.45], rips: [0, 0, 0], burns: 1.5 };
+
+/** A ship at anchor feels none of it. */
+export const STORM = {
+  drives: {
+    sail: { speed: [1, 1, 1], rips: [0.5, 1.2, 2.5], burns: 1 },
+    solar: { speed: [0, 0, 0], rips: [0, 0, 0], burns: 1 },
+    steam: engine,
+    diesel: engine,
+    nuclear: engine,
+  } satisfies Record<Driven, Exposed>,
+  /** Sails that are taken in lose this share of it. */
+  furled: 1 / 3,
+  /** Points a second off the hull of anything that isn't anchored, */
+  batters: [0, 0, 0.7],
+  /** until this much is left. That is low enough to leak, and the sea can have the rest. */
+  spares: 25,
+  /** Seconds of warning before one reaches the ship, if both go on as they are, */
+  warning: 25,
+  /** and how many it has to be off again before there can be another. */
+  forgets: 50,
+  /** How far its edge has to be from the ship before it is over. */
+  clears: 100,
+} as const;
+
+/** Waiting for one to pass (T-1107). */
+export const WAIT = {
+  /** How many times as fast the clock goes. */
+  speed: 16,
+  /** Days of food at which somebody mentions it. */
+  food: 1,
+} as const;
+
+/** What is said of it. Drafted by Claude for Evan's edit. */
+const HOW = ["weak", "middling", "fierce"] as const;
+const how = (strength: number): string => HOW[strength - 1] ?? HOW[0];
+
+/** A line that stays up for as long as it is so. */
+export const SKY_LINE = {
+  coming: (strength: number, from: string) =>
+    `A ${how(strength)} storm is coming from the ${from}. Anchor (E), or get out of its way.`,
+  comingAnchored: (strength: number, from: string) =>
+    `A ${how(strength)} storm is coming from the ${from}. It can't hurt you at anchor.`,
+  over: (strength: number) =>
+    `You're in a ${how(strength)} storm, and it's ripping the sails. Anchor (E).`,
+  overWorst: (strength: number) =>
+    `You're in a ${how(strength)} storm. It's ripping the sails and beating on the hull. Anchor (E).`,
+  overAnchored: (strength: number) =>
+    `There's a ${how(strength)} storm overhead. It can't hurt you at anchor.`,
+  waiting: "Waiting for the storm to pass. Press anything to stop.",
+} as const;
+
+export const SKY_WORDS = {
+  rips:
+    "The storm has started on the sails. Anchor (E), or take them in and lose less. It's laughing. " +
+    "That's just what wind sounds like, but still.",
+  hurts:
+    "The storm is breaking up the hull. Anchor (E). There's a plank going past that somebody " +
+    "swears is one of yours.",
+  /** Once it has gone, by the least it can have taken off the boat to earn these words. */
+  over: [
+    [
+      40,
+      "The storm's gone, and it took half the fucking boat with it. The sky looks very innocent.",
+    ],
+    [8, "The storm's gone. It kept some of the boat, to remember you by."],
+    [1, "The storm's gone. It had a nibble and lost interest."],
+    [0, "The storm's gone. It never laid a finger on you. Don't say that out loud."],
+  ],
+  wait: "Wait it out",
+  stop: "Stop waiting",
+  /** Why the wait is over early, or can't begin. */
+  notAnchored: "Anchor first (E). Waiting out a storm under sail is called sinking.",
+  noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
+  lowFood: "There's less than a day of food left, so somebody stopped the waiting to say so.",
+  alongside: (boat: string) => `The ${boat} has come alongside, so the waiting can wait.`,
 } as const;

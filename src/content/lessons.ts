@@ -8,6 +8,7 @@ import { REGIONS } from "./tuning";
 export const HEADINGS = {
   sailing: "Sailing",
   living: "Making a living",
+  weather: "The weather",
   fighting: "Other boats, and fights",
   ships: "Ships and crew",
   islands: "Islands",
@@ -62,6 +63,23 @@ export const LESSONS = {
       "(W) puts up more sail, (S) takes some in, and (A) and (D) steer. It needs some speed on to " +
       "turn properly. Standing still, somebody has to row.",
     under: "sailing",
+    about: "helm",
+  },
+  storms: {
+    title: "Storms",
+    text:
+      "Storms go where the wind goes. They rip the sails of anybody who sails through one, and the worst " +
+      "of them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the " +
+      "time go by until it has passed.",
+    under: "weather",
+    about: "helm",
+  },
+  cloud: {
+    title: "Cloud",
+    text:
+      "There's less sun under cloud, so the battery fills more slowly, or runs down. It does the same at " +
+      "night. A storm lets in hardly any, and stops you where you are.",
+    under: "weather",
     about: "helm",
   },
   goal: {

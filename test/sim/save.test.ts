@@ -1346,6 +1346,11 @@ const OVERHEAD: Damage[] = [
   ["sky", (g) => delete g.sky],
   ["sky", (g) => (g.sky.rng = {})],
   ["sky", (g) => (g.sky.next = 1.5)],
+  ["sky", (g) => delete g.sky.brews],
+  ["sky", (g) => (g.sky.brews = -1)],
+  ["sky", (g) => delete g.sky.took],
+  ["sky", (g) => (g.sky.took = { rig: 1 })],
+  ["sky", (g) => (g.sky.took.hull = -1)],
   ["sky", (g) => (g.sky.systems = Array(SKY.most + 1).fill(g.sky.systems[0]))],
   ["weather", (g) => (g.sky.systems[0].id = 4)],
   ["weather", (g) => (g.sky.systems[1].id = 5)],
@@ -1359,6 +1364,8 @@ const OVERHEAD: Damage[] = [
   ["weather", (g) => (g.sky.systems[0].since = g.tick + 1)],
   ["weather", (g) => (g.sky.systems[0].until = 0)],
   ["weather", (g) => (g.sky.systems[0].until = 1e9)],
+  ["weather", (g) => (g.sky.systems[1].told = 1)],
+  ["weather", (g) => (g.sky.systems[0].told = true)],
 ];
 
 /** The machine is only in the fight about it, with every warden there is on one side, and nobody else. */

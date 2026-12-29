@@ -20,6 +20,7 @@ import { regionOf } from "./regions";
 import { next, range } from "./rng";
 import { weighted } from "./sites";
 import { dayOf, type Game, type GameEvent, isNight, ticksIn } from "./state";
+import { stormOn } from "./storm";
 import { show } from "./tales";
 
 /** Things that happen by themselves: when, and which. What is on the card is in the content, and what it does in tales.ts. */
@@ -40,6 +41,7 @@ const PRESSING: ReadonlySet<GameEvent["type"]> = new Set([
   "holding-lost",
   "envoy",
   "captain-offer",
+  "storm-coming",
   "hub-open",
   "terms",
 ]);
@@ -163,7 +165,7 @@ export function isInTrouble(game: Game): boolean {
     boats.some((b) => b.mood === "chasing") ||
     world.hazards.some((h) => dist(h, ship) < h.reach + HAPPENS.hazard) ||
     holdings.some((h) => h.raid !== null && h.raid.lands - tick < ticksIn(HAPPENS.raid)) ||
-    (!ship.anchored && !isClear(game)) ||
+    (!ship.anchored && (!isClear(game) || stormOn(game) !== null)) ||
     edgeRisk(game) !== "none"
   );
 }

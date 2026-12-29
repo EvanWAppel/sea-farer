@@ -1,9 +1,11 @@
-import { DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
-import { SUN, SYSTEM, type WeatherKind } from "../content/weather";
+import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
+import { BREWS, SUN, SYSTEM, type WeatherKind } from "../content/weather";
 import { windAt } from "./fields";
-import type { Vec } from "./geometry";
-import { type Rng, seedRng } from "./rng";
+import { dist, polar, TAU, type Vec } from "./geometry";
+import { next, type Rng, range, seedRng } from "./rng";
+import { weighted } from "./sites";
 import { type Game, ticksIn } from "./state";
+import { islandById, regionAt } from "./world";
 
 /** A patch of cloud, or a storm. It goes where the wind takes it. */
 export interface Weather extends Vec {
@@ -16,6 +18,8 @@ export interface Weather extends Vec {
   /** The ticks it began, and will be gone by. */
   since: number;
   until: number;
+  /** Whether the player has been told that it is coming. Never so of cloud. */
+  told: boolean;
 }
 
 /** What is overhead, everywhere. */
@@ -25,6 +29,10 @@ export interface Sky {
   systems: Weather[];
   /** The id the next one gets. */
   next: number;
+  /** The tick before which no more of it is made. */
+  brews: number;
+  /** What storms have taken off the player's ship since one came over it, or null under none. */
+  took: { rig: number; hull: number } | null;
 }
 
 /** A clear sky, with this game's weather still to come. */
@@ -32,6 +40,8 @@ export const clearSky = (seed: string): Sky => ({
   rng: seedRng(`sky:${seed}`),
   systems: [],
   next: 1,
+  brews: 0,
+  took: null,
 });
 
 /** What there is over one place. */
@@ -54,7 +64,7 @@ export function reachAt({ reach, since, until }: Weather, tick: number): number 
 }
 
 /** How much of one is felt at a place, from 0 to 1. */
-function feltAt(system: Weather, at: Vec, tick: number): number {
+export function feltAt(system: Weather, at: Vec, tick: number): number {
   const [x, y] = [at.x - system.x, at.y - system.y];
   const far = x * x + y * y;
   // Asked of all of them, by every ship, so most are ruled out without a root.
@@ -100,4 +110,107 @@ export function aheadOf(
   // The planet's own wind, not what somebody has made of it, or nobody could say what is coming.
   const { to, strength } = windAt(world.wind, at, tick / TICKS_PER_SECOND);
   return { to, pace: SYSTEM.pace * strength };
+}
+
+// ---- How it comes and goes
+
+type Above = Pick<Game, "sky" | "world" | "tick" | "home">;
+
+const TARGETS = Object.entries(BREWS.most) as [WeatherKind, number][];
+
+/** The kind there is least of, for what there should be, or null if there is enough of each. */
+function wanted({ systems }: Sky): WeatherKind | null {
+  let [kind, least]: [WeatherKind | null, number] = [null, 1];
+  for (const [each, most] of TARGETS) {
+    const share = systems.filter((s) => s.kind === each).length / most;
+    if (share < least) [kind, least] = [each, share];
+  }
+  return kind;
+}
+
+/** Make one more, somewhere on the disc. What is there from the start is some way through already. */
+function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
+  const { sky, tick, world } = game;
+  const { rng } = sky;
+  const at = polar(next(rng) * TAU, next(rng) ** BREWS.out * DISC.radius);
+  const chances = BREWS.strengths[regionAt(world, at).ring];
+  const strength = kind === "cloud" ? 1 : Number(weighted<string>(rng, chances));
+  const [lasts, reach] = [BREWS.lasts[kind], BREWS.reach[kind]];
+  const whole = ticksIn(range(rng, lasts[0], lasts[1]));
+  const system: Weather = {
+    id: sky.next++,
+    kind,
+    strength,
+    ...at,
+    reach: Math.round(range(rng, reach[0], reach[1])),
+    since: tick,
+    until: tick + (fromTheStart ? Math.ceil(whole * range(rng, 0.2, 1)) : whole),
+    told: false,
+  };
+  if (strength > 1 && spoilsTheStart(game, system)) system.strength = 1;
+  sky.systems.push(system);
+}
+
+/** How far apart, in ticks, the looks are at where one will have got to. */
+const STRIDE = TICKS_PER_SECOND;
+
+/** Whether it will come too close to home while the game is new. */
+function spoilsTheStart({ world, home, tick }: Above, system: Weather): boolean {
+  const { days, clear } = BREWS.gentle;
+  const island = islandById(world, home);
+  const room = island.reach + system.reach + clear;
+  const at = { x: system.x, y: system.y };
+  for (let t = tick; t < Math.min(ticksIn(days), system.until); t += STRIDE) {
+    if (dist(at, island) < room) return true;
+    blow(world, at, t, STRIDE);
+  }
+  return false;
+}
+
+/** Move it along by so many ticks of wind. */
+function blow(world: Above["world"], at: Vec, tick: number, ticks: number): void {
+  const { to, pace } = aheadOf({ world, tick }, at);
+  const far = (pace * ticks) / TICKS_PER_SECOND;
+  at.x += Math.cos(to) * far;
+  at.y += Math.sin(to) * far;
+}
+
+/** A sky with everything in it that there usually is, for a new game. */
+export function fillSky(game: Above): void {
+  for (;;) {
+    const kind = wanted(game.sky);
+    if (!kind) break;
+    brew(game, kind, true);
+  }
+}
+
+/** It is moved this often, in ticks: a step of its is nothing beside its size. */
+const MOVES = TICKS_PER_SECOND / 2;
+
+/** Where one is this very tick, between two moves, for drawing it. */
+export function nowAt({ world, tick }: Pick<Game, "world" | "tick">, { x, y }: Weather): Vec {
+  const at = { x, y };
+  blow(world, at, tick - (tick % MOVES), tick % MOVES);
+  return at;
+}
+
+/** All of it moves along. What is spent, or has gone over the edge, is gone, and there may be more. */
+export function passSky(game: Above): void {
+  const { sky, world, tick } = game;
+  if (tick % MOVES !== 0) return;
+  let isOver = false;
+  for (const system of sky.systems) {
+    blow(world, system, tick - MOVES, MOVES);
+    isOver ||= isGone(system, tick);
+  }
+  if (isOver) sky.systems = sky.systems.filter((s) => !isGone(s, tick));
+  if (tick < sky.brews) return;
+  sky.brews = tick + ticksIn(range(sky.rng, ...BREWS.every));
+  const kind = wanted(sky);
+  if (kind) brew(game, kind);
+}
+
+function isGone({ x, y, reach, until }: Weather, tick: number): boolean {
+  const room = DISC.radius + reach;
+  return tick >= until || x * x + y * y > room * room;
 }

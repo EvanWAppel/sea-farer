@@ -13,6 +13,7 @@ export const ACTIONS = {
     KeyB: "Feed whatever is alongside",
     KeyU: "See about the island in the middle",
     KeyP: "Patch the hull",
+    KeyX: "Wait out a storm, at anchor",
     KeyT: "Your islands",
     KeyO: "The other powers",
     KeyK: "Your captains",
