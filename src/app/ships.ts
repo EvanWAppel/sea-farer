@@ -4,6 +4,7 @@ import type { DriveId } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
 import {
+  CUT_OFF,
   effectWords,
   FIGURES,
   FITTING,
@@ -11,16 +12,18 @@ import {
   PLACES,
   SENDING,
   SLOT_NAMES,
+  WATER,
   YARD,
 } from "../content/fleet-words";
 import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
-import { STANDING_WORDS } from "../content/standing";
+import { STANDING_WORDS, type Standing } from "../content/standing";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
-import { CREW } from "../content/tuning";
+import { CREW, DEPTHS, type Depth } from "../content/tuning";
 import { weightOf } from "../sim/cargo";
 import { nextStanding, standingOf } from "../sim/crews";
+import { canReach, draftOf } from "../sim/depths";
 import { paceOf } from "../sim/drives";
 import {
   barToFit,
@@ -39,6 +42,7 @@ import { depotHere } from "../sim/holdings";
 import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
+import { islandById } from "../sim/world";
 import { lenderOf } from "./company";
 import { goesBy, rigWords } from "./drives";
 import { crewName, officialName } from "./places";
@@ -75,8 +79,10 @@ export function fittingDoes(id: Gear, kind: HullId): Doing {
 export const personDoes = ({ role, trait }: { role: RoleId; trait: TraitId }): Doing =>
   doing(combine([ROLES[role].effects, TRAITS[trait].effects]));
 
+type Crewed = Pick<Ship, "xp">;
+
 /** How good a ship's crew is at it (T-1203), what that does for the ship, and how far it is to being better. */
-export function crewStanding(ship: Pick<Ship, "xp">): { name: string; does: string; next: string } {
+export function crewStanding(ship: Crewed): { name: string; does: string; next: string } {
   const { name, effects } = standingOf(ship);
   const ahead = nextStanding(ship);
   return {
@@ -87,6 +93,33 @@ export function crewStanding(ship: Pick<Ship, "xp">): { name: string; does: stri
       ? STANDING_WORDS.toNext(Math.floor(ahead.share * 100), ahead.next.name)
       : STANDING_WORDS.top,
   };
+}
+
+/** What the crew counts as in the first ship and in the second, or null if that is the same. */
+export function crewBetween(one: Crewed, other: Crewed): { was: Standing; is: Standing } | null {
+  const [was, is] = [standingOf(one), standingOf(other)];
+  return was === is ? null : { was, is };
+}
+
+/**
+ * What to say of another ship that couldn't get home from here, when the one the player has could.
+ * Null if it could as well, or if neither can.
+ */
+export function cutOff(game: Game, other: Pick<Ship, "kind">): string | null {
+  const { world, home, ship } = game;
+  const island = islandById(world, home);
+  const gets = (draft: Depth) => canReach(world, ship, island, draft);
+  const draft = draftOf(other);
+  if (!gets(draftOf(ship)) || gets(draft)) return null;
+  // A hull fit for the ocean gets anywhere, so there is always a deeper one than this.
+  return CUT_OFF(DEPTHS[DEPTHS.indexOf(draft) + 1] as Depth, inside(officialName(game, home)));
+}
+
+/** The same, for a ship that an order would move the player into in the middle of a fight. */
+export function cutOffBy(game: Game, command: Command): string | null {
+  if (command.type !== "spoils" || command.choose !== "commandeer") return null;
+  const beaten = beatenIn(game);
+  return beaten ? cutOff(game, boatById(game, beaten.boat as number).ship) : null;
 }
 
 /** All of it as a sentence or two. */
@@ -106,7 +139,7 @@ export interface Compared {
 }
 
 /** With nothing said about what drives it, it sails, as any hull does when it is built. */
-type Fitted = Pick<Ship, "kind" | "gear"> & { drive?: DriveId };
+type Fitted = Pick<Ship, "kind" | "gear"> & { drive?: DriveId; xp?: number };
 type Figure = keyof typeof FIGURES;
 const FIGURE_IDS = Object.keys(FIGURES) as Figure[];
 
@@ -137,7 +170,10 @@ export const ownFigures = (game: Game): { name: string; says: string }[] =>
     says: FIGURES[id].says(figuresOf(game, game.ship)[id]),
   }));
 
-/** Another ship next to the player's: how each sails, and what each has places for. */
+/**
+ * Another ship next to the player's: how each sails, and in how deep water, what each has places
+ * for, and what the crew counts as in it. One that isn't built yet has had no crew to say anything of.
+ */
 export function compare(game: Game, ship: Fitted): Compared[] {
   const [yours, theirs] = [figuresOf(game, game.ship), figuresOf(game, ship)];
   const row = (name: string, a: string, b: string, by: number): Compared => ({
@@ -152,11 +188,17 @@ export function compare(game: Game, ship: Fitted): Compared[] {
     const by = (theirs[id] - yours[id]) * (FEWER.has(id) ? -1 : 1);
     return row(name, says(yours[id]), says(theirs[id]), by);
   });
+  const [ours, its] = [draftOf(game.ship), draftOf(ship)];
+  const deeper = DEPTHS.indexOf(its) - DEPTHS.indexOf(ours);
+  const water = row(WATER.name, WATER.says[ours], WATER.says[its], deeper);
   const slots = SLOTS.map((slot) => {
     const [ours, its] = [slotsIn(game.ship, slot), slotsIn(ship, slot)];
     return row(PLACES(SLOT_NAMES[slot]), `${ours}`, `${its}`, its - ours);
   });
-  return [...figures, ...slots];
+  const all = [...figures, water, ...slots];
+  if (ship.xp === undefined) return all;
+  const [was, is] = [standingOf(game.ship), standingOf({ xp: ship.xp })];
+  return [...all, row(YARD.crew, was.name, is.name, is.from - was.from)];
 }
 
 /** Where a laid-up ship is in its life, in words. `there` is for looking at it from elsewhere. */
@@ -290,9 +332,12 @@ export function changing(game: Game, which: number): { can: boolean; says: strin
   const { hands, hold } = (copy.laidUp[which] as LaidUp).ship;
   const { ship } = copy;
   const least = leastHands(ship.kind, effectsOf(copy));
+  const cut = cutOff(game, ship);
   const leaves = YARD.changeAbout(game.called, hands, weightOf(hold));
+  const crew = crewBetween(game.ship, ship);
+  const counts = crew ? ` ${YARD.changeCrew(crew.was.name, crew.is.name)}` : "";
   const short = ship.hands < least ? ` ${YARD.changeShort(ship.hands, least)}` : "";
-  return { can: true, says: leaves + short };
+  return { can: true, says: (cut ? `${cut} ` : "") + leaves + counts + short };
 }
 
 /** What sending a beaten boat home would come to, or why it can't be done. */
@@ -322,9 +367,13 @@ export function lenderFor(game: Game, boat: number): { ship: string; left: numbe
   return lenderOf(game, sending.hands);
 }
 
+/** The beaten ship that is next to be decided about. */
+const beatenIn = ({ battle }: Game) =>
+  battle?.fighters.find((f) => f.side === "them" && f.out === "struck");
+
 /** The same, for whichever beaten ship an order is about, and only by name. */
 export function lenderOn(game: Game, command: Command): string | null {
   if (command.type !== "spoils" || command.choose !== "send") return null;
-  const beaten = game.battle?.fighters.find((f) => f.side === "them" && f.out === "struck");
+  const beaten = beatenIn(game);
   return beaten ? (lenderFor(game, beaten.boat as number)?.ship ?? null) : null;
 }

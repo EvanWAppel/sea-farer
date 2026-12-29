@@ -306,6 +306,11 @@ export const CAPTAIN_NEWS = {
   crewOne: (name: string, standing: string) => `${name}'s (${standing.toLowerCase()})`,
   crewMany: (crews: string) =>
     `Crews that have got better at it: ${crews}. Every one of them wants a hat.`,
+  /** One that has lost those who were good at it. Given what is left of it. */
+  crewFell: (name: string, standing: string) =>
+    `${name}'s crew counts as ${standing.toLowerCase()} again. The ones who knew shit from rope aren't aboard any more.`,
+  crewFellMany: (crews: string) =>
+    `Crews that have got worse at it: ${crews}. Nobody's asking for the hat.`,
   /** An order that is over by itself. */
   island: (name: string) =>
     `${name} has nothing to do: the island it was about isn't yours any more. Captains (K) has other work.`,

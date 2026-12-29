@@ -6,6 +6,8 @@
 export const RECORD = {
   title: "Your record",
   close: "Back to sea",
+  /** The page itself, for whoever can't see it. */
+  about: "Your level, and what it brings",
   /** On the HUD, on the card about a new level, and over the choices themselves. */
   waiting: (n: number) => `${n} ${n === 1 ? "choice" : "choices"} waiting`,
   /** On the card about a new level. */

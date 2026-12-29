@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOODS, type Good } from "../../src/content/goods";
 import { BUILDINGS, OFFICE, REGION, STABILITY, SUPPLY } from "../../src/content/holdings";
 import { ANSWERS, type AnswerId } from "../../src/content/hub";
+import { DAY_SECONDS } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { depotOn } from "../../src/sim/holdings";
@@ -11,7 +12,14 @@ import { passRaids } from "../../src/sim/raids";
 import { controls, regionOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
 import { shortOf } from "../../src/sim/routes";
-import { appetiteOf, daysLeft, forcesOn, isHungry, tithesOf } from "../../src/sim/stability";
+import {
+  appetiteOf,
+  daysLeft,
+  forcesOn,
+  isHungry,
+  strainOn,
+  tithesOf,
+} from "../../src/sim/stability";
 import { type Command, type Holding, ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, anchorHome, noPowers, ofType } from "../helpers/game";
@@ -391,6 +399,37 @@ describe("an office that stops", () => {
   });
 });
 
+describe("the moment an office opens or shuts", () => {
+  /** What one step does to an island elsewhere, with as many held as can be minded with ease, and more. */
+  const stepWith = (at: ReturnType<typeof region>) => {
+    const { game, id } = at;
+    const free = game.world.islands.filter(
+      (i) => i.id !== game.home && i.region !== id && i.region !== 0,
+    );
+    const [held] = free.slice(0, 6).map((i) => hold(game, i.id, { meal: 1 })) as [Holding];
+    const { stretched: _, ...rest } = forces(game, held);
+    const net = Object.values(rest).reduce((sum, by) => sum + by, 0);
+    expect(net).toBeLessThan(0);
+    const was = held.stability;
+    const events = pass(game, 0.5 / DAY_SECONDS);
+    return { events, share: (held.stability - was) / ((net * 0.5) / DAY_SECONDS) };
+  };
+
+  it("eases the others at once, or strains them at once", () => {
+    const opens = region();
+    const { events, share } = stepWith(opens);
+    expect(ofType(events, "office-open")).toHaveLength(1);
+    expect(share).toBeCloseTo(1, 4);
+
+    const shuts = tended();
+    Object.assign(shuts.seat, { stage: "unrest", stability: 10 });
+    const shut = stepWith(shuts);
+    expect(ofType(shut.events, "office-shut")).toHaveLength(1);
+    expect(strainOn(shuts.game)).toBeGreaterThan(0);
+    expect(shut.share).toBeCloseTo(1 + strainOn(shuts.game), 4);
+  });
+});
+
 describe("looking ahead with an office", () => {
   it("sees nothing coming while there is always pay", () => {
     const { game, others } = tended(1e6);
@@ -407,6 +446,26 @@ describe("looking ahead with an office", () => {
     while (game.holdings.includes(others[0]) && game.tick - before < ticksIn(60)) pass(game, 0.1);
     const days = (game.tick - before) / ticksIn(1);
     expect(Math.abs((seen ?? 0) - days)).toBeLessThan(0.6);
+  });
+
+  it("counts the islands that it looked after as the player's to mind once it closes", () => {
+    const seen = (elsewhere: number) => {
+      const at = tended(2 * OFFICE.coin, { ...idle, garrison: 2 }, 5);
+      const { game, id } = at;
+      const free = game.world.islands.filter(
+        (i) => i.id !== game.home && i.region !== id && i.region !== 0,
+      );
+      for (const { id } of free.slice(0, elsewhere)) hold(game, id, { garrison: 9 });
+      return { ...at, days: daysLeft(game, at.others[0]) as number };
+    };
+    // As many as can be minded with ease, while the office has the rest.
+    const [alone, six] = [seen(0), seen(6)];
+    expect(strainOn(six.game)).toBe(0);
+    expect(six.days).toBeLessThan(alone.days - 0.2);
+    const { game, others, days } = six;
+    const from = game.tick;
+    while (game.holdings.includes(others[0]) && game.tick - from < ticksIn(60)) pass(game, 0.1);
+    expect(Math.abs((game.tick - from) / ticksIn(1) - days)).toBeLessThan(0.3);
   });
 
   it("sees the office go with the island it is on", () => {

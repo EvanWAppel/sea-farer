@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { areUnpaid, crewReport } from "../../src/app/crew";
 import { noteFor } from "../../src/app/pages";
+import { officialName } from "../../src/app/places";
 import {
   changing,
   compare,
@@ -17,9 +18,9 @@ import {
 } from "../../src/app/ships";
 import { barTo, barWords } from "../../src/app/trial";
 import { ROLE_IDS } from "../../src/content/crew";
-import { BARS, CREW_WORDS } from "../../src/content/fleet-words";
+import { BARS, CREW_WORDS, WATER, YARD } from "../../src/content/fleet-words";
 import { type Gear, GOOD_IDS } from "../../src/content/goods";
-import { HULLS } from "../../src/content/hulls";
+import { HULLS, type HullId } from "../../src/content/hulls";
 import { QUEUE_BARS } from "../../src/content/levels";
 import { STANDINGS } from "../../src/content/standing";
 import { noGoods, weightOf } from "../../src/sim/cargo";
@@ -27,8 +28,10 @@ import { type Command, type Game, obey } from "../../src/sim/game";
 import { barToQueue } from "../../src/sim/queue";
 import { writeSave } from "../../src/sim/save";
 import { type Person, ticksIn } from "../../src/sim/state";
+import { goAbroad } from "../helpers/deeps";
 import { addBoat, joinBattle } from "../helpers/fight";
 import { gameAtHome, gameAtYard, layDown, layUp } from "../helpers/fleet";
+import { hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
 const rich = (game: Game): Game => {
@@ -118,6 +121,18 @@ describe("the shipyard", () => {
     for (const row of compare(game, game.ship)) expect(row.is, row.name).toBeNull();
   });
 
+  it("says in how deep water each can sail, and that deeper is better", () => {
+    const water = (has: HullId, other: HullId) => {
+      const game = gameAtHome();
+      game.ship.kind = has;
+      return rowsOf(game, { kind: other, gear: [] })[WATER.name];
+    };
+    const [shallow, deep, anywhere] = [WATER.says.shallow, WATER.says.deep, WATER.says.ocean];
+    expect(water("skiff", "sloop")).toMatchObject({ yours: shallow, theirs: deep, is: "better" });
+    expect(water("frigate", "brig")).toMatchObject({ yours: anywhere, theirs: deep, is: "worse" });
+    expect(water("skiff", "cutter")).toMatchObject({ theirs: shallow, is: null });
+  });
+
   it("counts whoever is aboard in what a ship would need", () => {
     const game = gameAtHome();
     const least = () => compare(game, { kind: "frigate", gear: [] })[3]?.theirs;
@@ -197,6 +212,34 @@ describe("changing ship", () => {
     });
   });
 
+  it("says what the crew would count as there, if that isn't what it is", () => {
+    const game = gameAtHome();
+    layUp(game, "cutter", { xp: 300 });
+    layUp(game, "cutter", { xp: 40 });
+    game.ship.xp = 850;
+    const stays = `The ${game.called} stays here.`;
+    expect(changing(game, 0).says).toContain(
+      `${stays} Your crew counts as old hands in this one, and as seasoned in that one.`,
+    );
+    game.ship.xp = 20;
+    expect(changing(game, 0).says).toContain("as green in this one, and as seasoned in that one.");
+    // Ninety-nine and none are both green.
+    expect(changing(game, 1).says).toMatch(/stays here\.( It wants .*)?$/);
+  });
+
+  it("has a line on it in the table, for a ship that has been sailed and not for a new hull", () => {
+    const game = gameAtHome();
+    game.ship.xp = 300;
+    const line = (xp?: number) =>
+      compare(game, { kind: "cutter", gear: [], ...(xp === undefined ? {} : { xp }) }).find(
+        ({ name }) => name === YARD.crew,
+      );
+    expect(line(0)).toMatchObject({ yours: "Seasoned", theirs: "Green", is: "worse" });
+    expect(line(800)).toMatchObject({ yours: "Seasoned", theirs: "Old hands", is: "better" });
+    expect(line(799)).toMatchObject({ theirs: "Seasoned", is: null });
+    expect(line()).toBeUndefined();
+  });
+
   it("says how many hands and how much cargo stay behind, as many as do", () => {
     const game = gameAtHome();
     Object.assign(game.ship, { kind: "cutter", hands: 8 });
@@ -222,6 +265,47 @@ describe("changing ship", () => {
     );
     game.people = [ada()];
     expect(changing(game, 0).says).toMatch(/stays here\.$/);
+  });
+
+  /** At anchor in a harbour of theirs this far from home, with this ship and another laid up there. */
+  const abroad = (over: "deep" | "ocean", has: HullId, other: HullId) => {
+    const game = gameAtHome();
+    const { id } = goAbroad(game, over);
+    hold(game, id, { buildings: ["harbour"] });
+    Object.assign(game.ship, { kind: has, hands: HULLS[has].minHands });
+    layUp(game, other, {}, { island: id });
+    return game;
+  };
+
+  it("says first that home would be out of reach, if it isn't now", () => {
+    const says = (...at: Parameters<typeof abroad>) => {
+      const game = abroad(...at);
+      const { can, says } = changing(game, 0);
+      expect(can).toBe(true);
+      // What stays behind comes after it.
+      expect(says).toMatch(/^It can't cross [^.]*\. .*\bhere\b/);
+      return [says.split(".")[0], officialName(game, game.home)];
+    };
+    const [cutter, home] = says("deep", "sloop", "cutter");
+    expect(cutter).toBe(`It can't cross the deep water to ${home}`);
+    const [sloop, port] = says("ocean", "frigate", "sloop");
+    expect(sloop).toBe(`It can't cross the ocean to ${port}`);
+    expect(says("ocean", "frigate", "skiff")[0]).toBe(`It can't cross the deep water to ${port}`);
+  });
+
+  it("says nothing of home when it stays in reach, or is out of it already", () => {
+    for (const [over, has, other] of [
+      ["deep", "sloop", "brig"],
+      ["deep", "frigate", "sloop"],
+      ["deep", "cutter", "skiff"],
+      ["ocean", "sloop", "skiff"],
+      ["ocean", "sloop", "frigate"],
+    ] as const)
+      expect(changing(abroad(over, has, other), 0).says, has + other).not.toContain("can't cross");
+    const game = gameAtHome();
+    Object.assign(game.ship, { kind: "sloop", hands: 6 });
+    layUp(game, "skiff");
+    expect(changing(game, 0).says).not.toContain("can't cross");
   });
 
   it("says why not", () => {

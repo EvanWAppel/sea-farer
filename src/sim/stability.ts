@@ -255,7 +255,6 @@ export function daysLeft(game: Game, holding: Holding): number | null {
     if (copy.stage === stage) continue;
     place.ours = controls(later, place.region);
     place.tended = isTended(later, place.region);
-    place.strain = strainOn(later);
   }
   return null;
 }

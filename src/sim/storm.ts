@@ -164,13 +164,14 @@ export function passStorms(game: Game): GameEvent[] {
 
 /**
  * Count the time under way in each storm, and learn from it on coming out. It is the storm that
- * remembers, so going in and out of one teaches nothing more, and nor does sitting at anchor.
+ * remembers, so going in and out of one teaches nothing more, and nor does sitting at anchor. No ship
+ * is ever under a cloud, as `isUnder` has it, so those teach nothing.
  */
 function rideOut(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const events: GameEvent[] = [];
   for (const storm of sky.systems) {
-    if (storm.kind !== "storm" || storm.ridden === null) continue;
+    if (storm.ridden === null) continue;
     if (isUnder(game, storm)) {
       if (!ship.anchored) storm.ridden++;
     } else if (storm.ridden >= STORM.teaches * TICKS_PER_SECOND) {

@@ -1,8 +1,8 @@
 import { days, hands, start } from "./empire-words";
 import type { HullId, Slot } from "./hulls";
-import type { REFUSED } from "./text";
+import { DEPTH_NAMES, type REFUSED } from "./text";
 import { type Effects, NO_EFFECTS } from "./trades";
-import { HULL } from "./tuning";
+import { type Depth, HULL } from "./tuning";
 
 /**
  * Ships, what is fitted to them, and people with names. Drafted by Claude for Evan's edit (T-507).
@@ -99,6 +99,11 @@ export const YARD = {
       ? `Everyone and everything comes along. The ${called} stays here.`
       : `${start(stays.join(" and "))} would stay here, in the ${called}.`;
   },
+  /** Given what the crew counts as in the ship it has, and in the other, if that isn't the same. */
+  changeCrew: (was: string, is: string) =>
+    `Your crew counts as ${was.toLowerCase()} in this one, and as ${is.toLowerCase()} in that one.`,
+  /** The line about it, in the table of the two. */
+  crew: "What the crew counts as",
   changeShort: (has: number, needs: number) =>
     `It wants ${needs} hands to sail worth a damn, and would have ${has}.`,
   sell: "Sell it",
@@ -138,6 +143,18 @@ export const FIGURES = {
     says: (n: number) => (n === 1 ? "a skiff's" : `${n} times a skiff's`),
   },
 } as const;
+/** The water a hull is fit for, by the deepest of it. */
+export const WATER: { name: string; says: Record<Depth, string> } = {
+  name: "Can sail",
+  says: {
+    shallow: "Shallow water only",
+    deep: "Shallow and deep",
+    ocean: "Anywhere, ocean too",
+  },
+};
+/** Of a ship that would put home out of reach: the water in the way that is too deep for it. */
+export const CUT_OFF = (depth: Depth, home: string) =>
+  `It can't cross the ${DEPTH_NAMES[depth].toLowerCase()} to ${home}.`;
 export const PLACES = (slot: string) => `Places for ${slot.toLowerCase()}`;
 
 /** Ships kept anywhere, on the empire screen. */

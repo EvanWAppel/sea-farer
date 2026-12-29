@@ -15,6 +15,7 @@ import {
   thinOut,
 } from "../../src/sim/crews";
 import { findFault } from "../../src/sim/faults";
+import { sendHome } from "../../src/sim/fleet";
 import { wayTo } from "../../src/sim/fleets";
 import { passCompany } from "../../src/sim/forays";
 import { type Game, type GameEvent, handlingOf, newGame, obey, step } from "../../src/sim/game";
@@ -28,14 +29,14 @@ import { patrolOver, wearPatrols } from "../../src/sim/routes";
 import { type Battle, type Boat, type Captain, type Fighter, ticksIn } from "../../src/sim/state";
 import { strengthNow, strengthOf } from "../../src/sim/strength";
 import { effectsAboard, effectsOf, effectsWith } from "../../src/sim/trades";
-import { islandById } from "../../src/sim/world";
+import { type Island, islandById } from "../../src/sim/world";
 import { addBoat, meetAtSea } from "../helpers/battle";
 import { alongside, boatOf, command } from "../helpers/captains";
 import { crowd } from "../helpers/company";
 import { atWar, neighbours } from "../helpers/dealings";
 import { joinBattle } from "../helpers/fight";
 import { gameAtHome, layUp } from "../helpers/fleet";
-import { calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
+import { anchorBy, calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
 import { luckyRng } from "../helpers/rng";
 import { another, archipelago, commission, passFor } from "../helpers/routes";
 
@@ -205,6 +206,24 @@ describe("a crew learns from", () => {
     expect(captain.ship.xp).toBe(0);
   });
 
+  it("an escort's way, when they are too far off to be seen", () => {
+    const game = newGame("follow");
+    const home = islandById(game.world, game.home);
+    const [far] = game.world.islands
+      .filter((i) => game.world.regions[i.region]?.ring === "middle")
+      .sort((a, b) => dist(b, home) - dist(a, home));
+    anchorBy(game, far as Island);
+    const captain = command(game, { kind: "sloop" });
+    passCompany(game);
+    expect(captain).toMatchObject({ island: far?.id, leg: { from: game.home } });
+    expect(captain.ship.xp).toBe(0);
+    game.tick = captain.leg?.lands ?? 0;
+    passCompany(game);
+    expect(captain.leg).toBeNull();
+    const way = wayTo(game, game.home, (far as Island).id);
+    expect(captain.ship.xp).toBeCloseTo(milesOf(way) * sailed, 9);
+  });
+
   it("a raid met on patrol, and more from one held off", () => {
     const { game, islands } = archipelago(2);
     const region = regionOf(game, islands[0] as number);
@@ -218,22 +237,31 @@ describe("a crew learns from", () => {
   });
 
   it("a raid of a captain's own, won or lost", () => {
-    const raids = (luck: boolean) => {
+    const raids = (luck: boolean, from?: number) => {
       const game = neighbours();
       atWar(game, "bureau");
       Object.assign(powerOf(game, "bureau"), { coin: 500 });
       for (const d of game.domains) d.strength = 2;
       const { island } = game.domains.find((d) => d.by === "bureau") ?? { island: -1 };
       const order = { kind: "raid", on: "bureau" } as const;
-      const captain = command(game, { hands: 10 }, { order, island });
-      game.rng = luckyRng((rng) => next(rng) < 0.01 === luck && next(rng) < 1);
+      const leg = from === undefined ? null : { from: game.home, left: from, lands: game.tick };
+      const captain = command(game, { hands: 10 }, { order, island, leg });
+      game.rng = luckyRng((rng) => (luck ? next(rng) < 0.01 : next(rng) > 0.99));
       const [raid] = ofType(passCompany(game), "captain-raid");
-      return { raid, captain };
+      return { raid, captain, way: wayTo(game, game.home, island) };
     };
     const lucky = raids(true);
     expect(lucky.raid?.won).toBe(true);
     expect(lucky.captain.ship.xp).toBe(fought + won);
+    const unlucky = raids(false);
+    expect(unlucky.raid?.won).toBe(false);
+    expect(unlucky.captain.ship.xp).toBe(fought);
     expect(FORAY.beaten).toBeLessThan(1);
+    // The way there taught them something as well.
+    const { captain, way } = raids(true, 0);
+    expect(way).toBeGreaterThan(0);
+    expect(captain.leg?.from).not.toBe(captain.island);
+    expect(captain.ship.xp).toBeCloseTo(milesOf(way) * sailed + fought + won, 9);
   });
 });
 
@@ -293,12 +321,55 @@ describe("what a fight does to a crew", () => {
     thinOut(none, 4, 8);
     expect(none.xp).toBe(400);
 
-    const { game, captain, boat } = brawl({ them: "struck" }, 400);
+    // One that nobody won: the others got away.
+    const { game, captain, boat } = brawl({ them: "fled" }, 400);
     game.ship.hands = 4;
     boat.ship.hands = 6;
     end(game);
-    expect(game.ship.xp).toBe(300 + fought + won);
-    expect(captain.ship.xp).toBe(350 + fought + won);
+    expect(game.ship.xp).toBe(300 + fought);
+    expect(captain.ship.xp).toBe(350 + fought);
+    // The boat a captain is seen as knows what the ship does.
+    expect(boat.ship.xp).toBe(captain.ship.xp);
+  });
+
+  it("never leaves it knowing less for a fight it won, whoever that cost", () => {
+    const { game, captain, boat } = brawl({ them: "struck" }, 400);
+    game.ship.hands = 1;
+    boat.ship.hands = 4;
+    end(game);
+    expect([game.ship.xp, captain.ship.xp, boat.ship.xp]).toEqual([400, 400, 400]);
+    // With few enough lost, it is still the better for it.
+    const near = brawl({ them: "sunk" }, 100);
+    near.game.ship.hands = 6;
+    end(near.game);
+    expect(near.game.ship.xp).toBeCloseTo(87.5 + fought + won, 9);
+    // One that ran while the others won it has won nothing.
+    const ran = brawl({ them: "struck", captain: "fled" }, 400);
+    ran.boat.ship.hands = 4;
+    end(ran.game);
+    expect(ran.captain.ship.xp).toBe(300);
+  });
+
+  it("thins it, and teaches a captain's something, when it was lost", () => {
+    const { game, me, captain, boat } = brawl({ captain: "fled" }, 400);
+    boat.ship.hands = 4;
+    me.out = "sunk";
+    const stayed = brawl({}, 400);
+    stayed.boat.ship.hands = 4;
+    stayed.me.out = "sunk";
+    for (const g of [game, stayed.game]) expect(ofType(end(g), "battle-over")[0]?.how).toBe("lost");
+    expect(captain.ship.xp).toBe(300);
+    expect(stayed.captain.ship.xp).toBe(300 + fought);
+    expect(game.ship.xp).toBe(0);
+  });
+
+  it("thins it when the player runs", () => {
+    const { game, me, foe, captain, boat } = brawl({}, 400);
+    Object.assign(me, { at: { q: 8, r: 0 }, facing: 0, moves: 9, most: 9 });
+    Object.assign(foe, { at: { q: -6, r: 0 } });
+    game.ship.hands = boat.ship.hands = 4;
+    expect(ofType(fight(game, { do: "flee" }), "battle-over")[0]?.how).toBe("fled");
+    expect([game.ship.xp, captain.ship.xp]).toEqual([300, 300]);
   });
 
   it("changes nothing before the end, because the odds go by it", () => {
@@ -352,6 +423,14 @@ describe("a crew's standing belongs to the ship", () => {
     const { hands } = game.ship;
     obey(game, { type: "hire" });
     expect(game.ship.hands).toBeGreaterThan(hands);
+    expect(game.ship.xp).toBe(500);
+  });
+
+  it("so a prize that is sent home doesn't get what the player's crew knows", () => {
+    const game = meetAtSea({ xp: 500, hands: 5 });
+    const boat = addBoat(game, { hands: 1 });
+    expect(sendHome(game, boat)).toBeNull();
+    expect(game.laidUp[0]?.ship).toMatchObject({ hands: 1, xp: 0 });
     expect(game.ship.xp).toBe(500);
   });
 

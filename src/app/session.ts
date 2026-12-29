@@ -8,7 +8,7 @@ import { LEVEL_WORDS } from "../content/levels";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
-import { STANDING_WORDS } from "../content/standing";
+import { STANDING_WORDS, STANDINGS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
@@ -46,9 +46,9 @@ import {
   isUnpaid,
   type Known,
   muster,
-  seasoned,
   type Telling,
   tellingsOf,
+  turned,
   unpaidTelling,
 } from "./captain-news";
 import { type OfferReport, offerFrom } from "./captains";
@@ -96,7 +96,7 @@ import {
   showNote,
   standUp,
 } from "./replay";
-import { lenderOn } from "./ships";
+import { cutOffBy, lenderOn } from "./ships";
 import { type SkyNews, skyLine, stormOver } from "./sky-news";
 import type { Happening } from "./sounds";
 import type { Told } from "./tales";
@@ -212,6 +212,8 @@ export class Session {
   #sunk: string[] = [];
   /** The captain's ship whose crew are to sail a beaten one home, if that is what was just ordered. */
   #lender: string | null = null;
+  /** That the ship just moved into can't get home, if the old one could. */
+  #cutOff: string | null = null;
   /** Boats of captains who are to get on with it from their next turn on, for the rest of the fight. */
   leftAlone = new Set<number>();
   /** Names of those lost in the fight who aren't in the scene's log any more. */
@@ -639,7 +641,9 @@ export class Session {
         break;
       case "spoils": {
         const lender = this.#lender;
-        const said = lender ? TOGETHER.send.after(lender) : SPOILS_WORDS.after[event.choose];
+        const moved = event.choose === "commandeer" ? this.#movedIn() : null;
+        const said =
+          moved ?? (lender ? TOGETHER.send.after(lender) : SPOILS_WORDS.after[event.choose]);
         if (this.game.battle) this.#nextSpoils(said);
         else {
           this.#leaveFight();
@@ -872,10 +876,30 @@ export class Session {
     this.notify(rumourNotice(rumours), LONG_NOTICE_MS, { rumours });
   }
 
-  /** The player's own crew may have got better at it. */
+  /** The player's own crew may have got better at it, or worse. */
   #noteCrew(): void {
-    const now = seasoned(this.#crew, crewed(this.game));
-    if (now) this.#tellLater(STANDING_WORDS.reached(now.name, now.about));
+    const turn = turned(this.#crew, crewed(this.game));
+    if (!turn) return;
+    const { now, better } = turn;
+    this.#tellLater(
+      better ? STANDING_WORDS.reached(now.name, now.about) : STANDING_WORDS.fell(now.name),
+    );
+  }
+
+  /**
+   * What to say of having moved into a beaten ship: first whether it can't get home, and that the crew
+   * was better in the old one.
+   */
+  #movedIn(): string {
+    const [was, is] = [this.#crew, crewed(this.game)].map(({ rank }) => STANDINGS[rank]);
+    const said = [this.#cutOff];
+    if (was && is && is.from < was.from) {
+      said.push(SPOILS_WORDS.startedAgain(is.name));
+      // What this fight made of it is still to be told, and isn't so in this ship.
+      const reached = STANDING_WORDS.reached(was.name, was.about);
+      this.#untold = this.#untold.filter((text) => text !== reached);
+    }
+    return [...said, SPOILS_WORDS.after.commandeer].filter(Boolean).join(" ");
   }
 
   #noteCaptains(events: readonly GameEvent[], fighting: boolean): void {
@@ -1194,6 +1218,7 @@ export class Session {
     const fighting = this.scene !== null;
     // Asked before they go: afterwards there is no telling whose they were.
     this.#lender = lenderOn(this.game, command);
+    this.#cutOff = cutOffBy(this.game, command);
     const events = obey(this.game, command);
     if (act) events.push(...this.#letThemBe());
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);

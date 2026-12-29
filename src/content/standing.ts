@@ -67,6 +67,9 @@ export const STANDING_WORDS = {
   /** The log, when it has got better at it: the fact, and then what `about` has to say. */
   reached: (name: string, about: string) =>
     `The crew counts as ${name.toLowerCase()} now. ${about}`,
+  /** The same, when it has lost too many of those who knew how: the fact first. */
+  fell: (name: string) =>
+    `The crew counts as ${name.toLowerCase()} again. Everybody who knew what the hell they were doing is gone, and the rest are pointing at each other.`,
   toNext: (percent: number, next: string) => `${percent}% of the way to ${next.toLowerCase()}`,
   top: "There is nothing left to teach them",
 } as const;

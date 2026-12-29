@@ -1,9 +1,11 @@
 import { HULLS, type HullId } from "../../src/content/hulls";
-import { depthAt } from "../../src/sim/depths";
+import type { Depth } from "../../src/content/tuning";
+import { depthAt, draftBetween } from "../../src/sim/depths";
 import { type Game, newGame } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
-import { islandById } from "../../src/sim/world";
-import { calmWind, noPowers } from "./game";
+import { type Island, islandById } from "../../src/sim/world";
+import { anchorBy, calmWind, noPowers } from "./game";
+import { emptyIslands } from "./holdings";
 
 /** How far the shallows go on this heading from home. */
 function edgeOf({ world, home }: Game, heading: number): number {
@@ -31,4 +33,15 @@ export function pastEdge(by: number, kind: HullId = "skiff", seed = "deeps"): Ga
   game.ship.hands = HULLS[kind].minHands;
   game.boats = [];
   return game;
+}
+
+/** Put the player at anchor off an island of nobody's that takes a ship for water this deep to get home from. */
+export function goAbroad(game: Game, over: Exclude<Depth, "shallow">): Island {
+  const { world } = game;
+  const home = islandById(world, game.home);
+  const there = emptyIslands(game).find((i) => draftBetween(world, i, home) === over);
+  if (!there) throw new Error(`nowhere is over the ${over}`);
+  anchorBy(game, there);
+  there.seen = true;
+  return there;
 }
