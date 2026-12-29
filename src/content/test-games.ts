@@ -10,7 +10,7 @@ export const TEST_GAME = {
 } as const;
 
 export const TEST_WORDS = {
-  /** Over every screen while a test game is played, so that no picture of one passes for the real game. */
+  /** Over every screen of a test game, so that no picture of one passes for the real game. */
   mark: "Test game",
   /** The title page, where the dev server or `?test` on the address offers them. */
   title: "Test games",
@@ -34,6 +34,8 @@ export const TEST_WORDS = {
   /** The button in the menu that raises the player a level, by the level it leads to. */
   levelUp: (level: number) => `Go up to level ${level}`,
   topLevel: "That is the highest level there is.",
+  /** In its place in a fight, a meeting, a tale or the machine's question: the rules refuse it. */
+  levelWaits: "Going up a level waits until this is over.",
   /** Refusals. A save says which kind it is, and opens only as that. */
   notATest: "That is only done in a test game.",
   isTest: "That save is a test game. It opens only where test games are offered.",

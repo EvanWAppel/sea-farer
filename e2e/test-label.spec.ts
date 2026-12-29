@@ -1,10 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { LESSON_IDS } from "../src/content/lessons";
 import { TEST_WORDS } from "../src/content/test-games";
 import { HUD } from "../src/content/text";
-import { writeSave } from "../src/sim/save";
-import { ticksIn } from "../src/sim/state";
 import { goTo, SCREENS, type Screen } from "./screens";
+import { choose, goToTest } from "./test-game";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -14,34 +12,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const TEST = "sea-farer:test:save";
 const label = (page: Page) => page.getByTestId("test-game");
-
-/** Settings from an earlier visit: no lessons, which a test of something else can do without. */
-const choose = (page: Page, some: object = {}) =>
-  page.addInitScript(
-    (text) => localStorage.setItem("sea-farer:settings", text),
-    JSON.stringify({ lessons: false, ...some }),
-  );
-
-/**
- * The same screen in a test game. A test game's file opens nowhere, so it is put where the test
- * game is kept and carried on with from the title page.
- */
-async function goToTest(page: Page, { game, waitFor = "status", keys = [], settle = 0 }: Screen) {
-  const made = game();
-  const nextEvent = Math.max(made.nextEvent, made.tick + ticksIn(5));
-  const text = writeSave({ ...made, testing: true, taught: LESSON_IDS, nextEvent });
-  await page.goto("/?test");
-  await page.evaluate(([key, save]) => localStorage.setItem(key, save), [TEST, text] as const);
-  await page.reload();
-  await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).click();
-  await expect(page.getByTestId(waitFor)).toBeVisible();
-  // What comes up by itself takes no answer at first.
-  await page.waitForTimeout(450);
-  for (const key of keys) await page.keyboard.press(key);
-  await page.waitForTimeout(settle);
-}
 
 /** How the label sits on the page, and what with words on it, or to be pressed, is under it. */
 const sits = (page: Page) =>

@@ -3,9 +3,11 @@ import { HULLS } from "../src/content/hulls";
 import { LEVEL_CARD, QUEUE, QUEUE_BARS, QUEUE_WORDS } from "../src/content/levels";
 import { PLACE } from "../src/content/place-words";
 import { TEST_GAME, TEST_WORDS } from "../src/content/test-games";
-import { HUD, TITLE } from "../src/content/text";
+import { HUD, REFUSED, TITLE } from "../src/content/text";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
+import { SCREENS } from "./screens";
+import { choose, goToTest, REAL, TEST } from "./test-game";
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -15,9 +17,6 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
 });
 test.afterEach(() => expect(errors).toEqual([]));
-
-const REAL = "sea-farer:save";
-const TEST = "sea-farer:test:save";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 const tests = (page: Page) => page.getByRole("region", { name: TEST_WORDS.title });
@@ -38,13 +37,6 @@ const file = (text: string) => ({
   mimeType: "application/json",
   buffer: Buffer.from(text),
 });
-
-/** Settings from an earlier visit: no lessons, which a test of something else can do without. */
-const choose = (page: Page, some: object = {}) =>
-  page.addInitScript(
-    (text) => localStorage.setItem("sea-farer:settings", text),
-    JSON.stringify({ lessons: false, ...some }),
-  );
 
 /** A real game, saved in the first place as the page would have saved it, before anything else. */
 async function keepReal(page: Page): Promise<string> {
@@ -260,6 +252,28 @@ test("a save file opens only as what it is", async ({ page }) => {
   await expect(tests(page)).toContainText(TEST_WORDS.bad(TEST_WORDS.isReal));
   await expect(button(page, new RegExp(`^${TEST_WORDS.resume}`))).toHaveCount(0);
 });
+
+for (const name of ["duel", "question"] as const)
+  test(`the menu's button for a level is out of use where the rules refuse it, and says why: ${name}`, async ({
+    page,
+  }) => {
+    await choose(page);
+    await goToTest(page, SCREENS[name]);
+    const before = JSON.parse((await kept(page, TEST)) ?? "").game.xp;
+    await page.keyboard.press("Escape");
+    const menu = page.getByRole("dialog", { name: HUD.menu });
+    const up = menu.getByRole("button", { name: TEST_WORDS.levelWaits });
+    await expect(up).toHaveAttribute("aria-disabled", "true");
+    await expect(menu.getByRole("button", { name: /^Go up to level/ })).toHaveCount(0);
+    // Pressed all the same, it does nothing, and nothing is said about a refusal.
+    await up.click({ force: true });
+    await expect(up).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(REFUSED.engaged)).toHaveCount(0);
+    await menu.getByRole("button", { name: HUD.quit }).click();
+    await expect(tests(page)).toBeVisible();
+    expect(JSON.parse((await kept(page, TEST)) ?? "").game.xp).toBe(before);
+  });
 
 // The label that says a test game is one has tests of its own, in test-label.spec.ts.
 for (const [name, width, height, text] of [
