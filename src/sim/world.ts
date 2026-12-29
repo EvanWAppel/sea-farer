@@ -232,7 +232,7 @@ function makeIslands(rng: Rng, regions: Region[], wide: readonly number[]): Isla
         dist(at, CENTRE) + reach <= DISC.radius * DISC.landLimit &&
         near.every((o) => dist(o, at) - o.reach - reach >= channelTo(o, region.id));
       // Most places are no good, and a coast, which gets about this far at least, is slow to make.
-      if (!fits(size * 0.98) || regionAt({ regions }, at).id !== region.id) continue;
+      if (!fits(size * 0.98)) continue;
       const coast = makeCoast(rng, size);
       if (!fits(Math.max(...coast))) continue;
       add(region, at, coast, names[region.ring].pop());
@@ -243,7 +243,7 @@ function makeIslands(rng: Rng, regions: Region[], wide: readonly number[]): Isla
   return islands;
 }
 
-/** How often to begin a planet again. One in some hundreds has no room for its continents. */
+/** How often to begin a planet again, if there is no room for its continents, which hardly ever happens. */
 const GOES = 20;
 
 export function generateWorld(seed: string): World {
@@ -279,7 +279,7 @@ function drawWorld(seed: string, from: string): World | null {
   });
   // Landmarks reshape the islands they are on, and a continent moves its neighbours. The sites come
   // after, spaced along the coasts as they end up, and hazards after those.
-  const landmarks = placeLandmarks(marks, { ...land, sites: [], ports }, continents, wide);
+  const landmarks = placeLandmarks(marks, { ...land, ports }, continents, wide);
   if (!landmarks) return null;
   const sites = makeSites(seed, land);
   const odd = { landmarks, ...makeWaters(seed, { ...land, sites, ports }) };

@@ -7,15 +7,13 @@ import {
   type MarkId,
   PLACED,
 } from "../content/tales";
-import { DISC, ISLANDS, REGIONS, SITES } from "../content/tuning";
+import { DISC, ISLANDS, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { next, type Rng } from "./rng";
-import type { Site } from "./sites";
 import type { Game } from "./state";
 import {
   atCoast,
   channelTo,
-  coastRadius,
   type Island,
   islandById,
   type Region,
@@ -35,7 +33,8 @@ export interface Landmark {
 /** One that a planet was given when it was made, and not by hand. */
 type Dealt = Landmark & { id: LandmarkId };
 
-type Land = Pick<World, "regions" | "islands" | "home" | "sites" | "ports">;
+/** There is nothing to work at yet when landmarks are placed: sites are laid out round them. */
+type Land = Pick<World, "regions" | "islands" | "home" | "ports">;
 type Round = Vec & { reach: number };
 
 const RINGS = ["inner", "middle", "rim"] as const;
@@ -94,7 +93,7 @@ export function placeLandmarks(
   for (const { id, island } of settled) {
     const { coast } = drawn(id);
     // No farther out than it was anywhere, so every channel is as wide as before.
-    if (coast) shape(land, islandById(land, island), coast);
+    if (coast) shape(islandById(land, island), coast);
   }
   return [...raised, ...settled];
 }
@@ -178,16 +177,10 @@ function turned(shares: readonly number[], to: number): number[] {
   return shares.map((_, i) => shares[(((i - by) % n) + n) % n] as number);
 }
 
-/** Give an island another coast, and move whatever there is to work on it to where the coast is now. */
-function shape(land: Land, island: Island, shares: readonly number[], reach = island.reach): void {
+/** Give an island another coast. */
+function shape(island: Island, shares: readonly number[], reach = island.reach): void {
   island.coast = coastOf(shares, reach);
   island.reach = Math.max(...island.coast);
-  for (const site of land.sites) {
-    if (site.island !== island.id) continue;
-    const angle = Math.atan2(site.y - island.y, site.x - island.x);
-    const shore = polar(angle, coastRadius(island, angle));
-    Object.assign(site, { x: island.x + shore.x, y: island.y + shore.y });
-  }
 }
 
 const HUB: Vec = { x: 0, y: 0 };
@@ -216,10 +209,9 @@ function raise(
     if (!plan) continue;
     used.add(region.id);
     const { island, at, moved } = plan;
-    for (const { what, to } of moved) move(land, what, to);
-    move(land, island, at);
-    island.name = name;
-    shape(land, island, turned(coast, Math.atan2(-at.y, -at.x)), at.reach);
+    for (const { what, to } of moved) Object.assign(what, to);
+    Object.assign(island, { x: at.x, y: at.y, name });
+    shape(island, turned(coast, Math.atan2(-at.y, -at.x)), at.reach);
     return island.id;
   }
   return null;
@@ -228,7 +220,7 @@ function raise(
 interface Plan {
   island: Island;
   at: Round;
-  moved: { what: Island | Site; to: Vec }[];
+  moved: { what: Island; to: Vec }[];
 }
 
 /** The largest continent there is room for in a region, and what has to move for it. Null under `least`. */
@@ -238,13 +230,11 @@ function roomIn(rng: Rng, land: Land, region: Region, least: number): Plan | nul
   const [island] = own.filter((i) => !harbours.has(i.id)).sort((a, b) => b.reach - a.reach);
   if (!island) return null;
   const abroad = land.islands.filter((i) => i.region !== region.id);
-  const shoals = land.sites.filter((s) => s.island === null && s.region !== region.id);
   const roomAt = (at: Vec) =>
     Math.min(
       CONTINENT.size[1],
       EDGE - dist(at, HUB),
       ...abroad.map((o) => dist(o, at) - o.reach - REGIONS.strait),
-      ...shoals.map((s) => dist(s, at) - SITES.offshore),
     );
   let best: Round = { x: region.x, y: region.y, reach: 0 };
   for (let i = 0; i < TRIES.middle; i++) {
@@ -267,7 +257,7 @@ function near(rng: Rng, region: Region, off: number): Vec {
   return { x: region.x + step.x, y: region.y + step.y };
 }
 
-/** Find new places for the islands and shoals in a region that are in the way. Null if there are none. */
+/** Find new places for the islands in a region that are in the way. Null if there are none. */
 function clear(
   rng: Rng,
   land: Land,
@@ -276,54 +266,30 @@ function clear(
   continent: Round,
 ): Plan["moved"] | null {
   const moved: Plan["moved"] = [];
-  const isBlocked = (at: Vec, reach: number, by: number) =>
-    dist(at, continent) - continent.reach - reach < by;
   const islands = land.islands.filter((i) => i !== island);
   const isMoving = (i: Island) =>
-    i.region === region.id && isBlocked(i, i.reach, REGIONS.minChannel);
-  const isLeaving = (s: Site) => s.region === region.id && isBlocked(s, 0, SITES.offshore);
-  const atSea = land.sites.filter((s) => s.island === null);
-  const shoals = atSea.filter((s) => !isLeaving(s));
+    i.region === region.id && dist(i, continent) - continent.reach - i.reach < REGIONS.minChannel;
   const round: (Round & { channel: number })[] = [
     { ...continent, channel: REGIONS.minChannel },
     ...islands
       .filter((i) => !isMoving(i))
       .map((i) => ({ x: i.x, y: i.y, reach: i.reach, channel: channelTo(i, region.id) })),
   ];
-  const find = (reach: number, fits: (at: Vec) => boolean): Vec | null => {
+  const find = (reach: number): Vec | null => {
     for (let i = 0; i < TRIES.moved; i++) {
       const at = near(rng, region, CONTINENT.spread);
       if (dist(at, HUB) + reach > EDGE || regionAt(land, at).id !== region.id) continue;
-      if (fits(at)) return at;
+      if (round.every((o) => dist(o, at) - o.reach - reach >= o.channel)) return at;
     }
     return null;
   };
   // The largest first, as they are the hardest to find room for.
   for (const what of islands.filter(isMoving).sort((a, b) => b.reach - a.reach)) {
     const { reach } = what;
-    const to = find(
-      reach,
-      (at) =>
-        round.every((o) => dist(o, at) - o.reach - reach >= o.channel) &&
-        shoals.every((s) => dist(s, at) - reach >= SITES.offshore),
-    );
+    const to = find(reach);
     if (!to) return null;
     moved.push({ what, to });
     round.push({ ...to, reach, channel: REGIONS.minChannel });
   }
-  for (const what of atSea.filter(isLeaving)) {
-    const to = find(0, (at) => round.every((o) => dist(o, at) - o.reach >= SITES.offshore));
-    if (!to) return null;
-    moved.push({ what, to });
-  }
   return moved;
-}
-
-/** Put an island, and what is on it, or a shoal, somewhere else. */
-function move(land: Land, what: Island | Site, { x, y }: Vec): void {
-  const by = { x: x - what.x, y: y - what.y };
-  if ("coast" in what)
-    for (const site of land.sites)
-      if (site.island === what.id) Object.assign(site, { x: site.x + by.x, y: site.y + by.y });
-  Object.assign(what, { x, y });
 }

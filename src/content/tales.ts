@@ -620,7 +620,7 @@ export const CONTINENT = {
   over: 1.21,
   /** How far from the middle of its region its own middle may be, */
   off: 500,
-  /** and how far off the islands and shoals it needs out of its way may be put. */
+  /** and how far off the islands it needs out of its way may be put. */
   spread: 2700,
 } as const;
 

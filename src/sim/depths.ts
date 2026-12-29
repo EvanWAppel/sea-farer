@@ -361,7 +361,7 @@ export function passageTo(world: Land, from: Vec, to: Vec, draft: Depth): Vec {
   if (here.length === 0) return wayBack(chart, from, there);
   const shared = here.find((i) => there.includes(i));
   if (shared !== undefined) return bent(world, from, to, chart.pools[shared] as Pool, draft);
-  const join = nextJoin(chart, from, to, here, there);
+  const join = nextJoin(chart, here, there);
   if (!join) return to;
   return isStraight(world, from, join.at, draft)
     ? join.at
@@ -377,33 +377,23 @@ function bent(world: Land, from: Vec, to: Vec, pool: Pool, draft: Depth): Vec {
   return pool;
 }
 
-/** The first join on the shortest way from pool to pool, and the pool it is reached through. */
+/**
+ * The first join on the way from pool to pool, and the pool it is reached through. No two shelves meet,
+ * so there is never more than one way: by the ocean's line, which some of them run into.
+ */
 function nextJoin(
   { joins }: Chart,
-  from: Vec,
-  to: Vec,
   here: readonly number[],
   there: readonly number[],
 ): { at: Vec; by: number } | null {
-  const seen = new Set<number>();
-  const open = here.map((pool) => ({
-    pool,
-    at: from,
-    gone: 0,
-    first: null as Vec | null,
-    by: pool,
-  }));
-  while (open.length > 0) {
-    let near = open[0] as (typeof open)[number];
-    for (const o of open) if (o.gone < near.gone) near = o;
-    open.splice(open.indexOf(near), 1);
-    if (there.includes(near.pool)) return near.first && { at: near.first, by: near.by };
-    if (seen.has(near.pool)) continue;
-    seen.add(near.pool);
-    for (const [pool, place] of joins[near.pool] as ReadonlyMap<number, Vec>) {
-      const end = there.includes(pool) ? dist(place, to) : 0;
-      const gone = near.gone + dist(near.at, place) + end;
-      open.push({ pool, at: place, gone, first: near.first ?? place, by: near.by });
+  const open = here.map((pool) => ({ pool, first: null as Vec | null, by: pool }));
+  const seen = new Set(here);
+  for (const { pool, first, by } of open) {
+    if (there.includes(pool)) return first && { at: first, by };
+    for (const [next, place] of joins[pool] as ReadonlyMap<number, Vec>) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      open.push({ pool: next, first: first ?? place, by });
     }
   }
   return null;
