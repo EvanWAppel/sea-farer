@@ -24,6 +24,7 @@ import { isHeld, type TaleId } from "../sim/state";
 import { wayOut } from "../sim/tales";
 import { atCoast, coastRadius, islandById } from "../sim/world";
 import { deal, flee, type Hunter, hunt, newHunter } from "./hunt";
+import { shelter } from "./shelter";
 
 /**
  * A plain player for measuring balance. It knows only what a player would: charted islands and
@@ -287,7 +288,10 @@ function thinkAgain(game: Game, bot: Bot): void {
   if (goal.region !== undefined) bot.searched.push(goal.region);
 }
 
-export function think(game: Game, bot: Bot): Command[] {
+/** The orders for now, by what it wants and what the weather lets it have. */
+export const think = (game: Game, bot: Bot): Command[] => shelter(game, decide(game, bot));
+
+function decide(game: Game, bot: Bot): Command[] {
   if (game.losses > bot.losses) thinkAgain(game, bot);
   if (game.tale) return [walkOn(game.tale.id)];
   const armed = isFitted(game, "muskets");

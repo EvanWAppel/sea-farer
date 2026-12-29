@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { DRIVE_IDS, type DriveId, REFITS } from "../../src/content/drives";
 import { FITTINGS } from "../../src/content/fittings";
-import { GOOD_IDS, type Goods, RECIPE_IDS, RECIPES, type Recipe } from "../../src/content/goods";
+import {
+  GOOD_IDS,
+  GOODS,
+  type Goods,
+  RECIPE_IDS,
+  RECIPES,
+  type Recipe,
+} from "../../src/content/goods";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { SUPPLY } from "../../src/content/holdings";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { CATEGORIES, LEVELS, QUEUE } from "../../src/content/levels";
+import { newName } from "../../src/sim/boats";
 import { capacity, noGoods, weightOf } from "../../src/sim/cargo";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
@@ -14,6 +22,7 @@ import { depotHere, depotOn } from "../../src/sim/holdings";
 import {
   categoryOf,
   daysLeft,
+  hullsOrdered,
   inHand,
   offerHere,
   roomOn,
@@ -425,6 +434,42 @@ describe("boats and home on the same queue", () => {
   });
 });
 
+describe("a hull on any queue", () => {
+  it("keeps its name from being given to another", () => {
+    const { game, holding } = gameAtYard();
+    // The same draw every time, so the same name unless it is taken.
+    const draw = () => newName(game, seedRng("names"));
+    const first = draw();
+    expect(draw()).toBe(first);
+    holding.jobs = [{ hull: "skiff", called: first, ticks: DAY }];
+    expect(hullsOrdered(game)).toEqual(holding.jobs);
+    expect(draw()).not.toBe(first);
+    holding.jobs = [];
+    expect(draw()).toBe(first);
+    // At home's too, among whatever else is on it.
+    const hull: Job = { hull: "cutter", called: first, ticks: DAY };
+    game.jobs = [{ recipe: "planks", ticks: 5 }, hull, { level: 2, ticks: DAY }];
+    expect(hullsOrdered(game)).toEqual([hull]);
+    expect(draw()).not.toBe(first);
+    // Both at once, home's first.
+    const other: Job = { hull: "skiff", called: draw(), ticks: DAY };
+    holding.jobs = [other];
+    expect(hullsOrdered(game)).toEqual([hull, other]);
+    expect([first, other.called]).not.toContain(draw());
+  });
+
+  it("ordered on an island and at home never share a name, however many are built", () => {
+    const { game, holding } = gameAtYard();
+    holding.stores = noGoods({ planks: 99, canvas: 99 });
+    expect(obey(game, build("skiff"))).toEqual([]);
+    const [ordered] = hullsOrdered(game);
+    if (!ordered) throw new Error("nothing ordered");
+    // Every draw there could be gives some name, and never that one.
+    for (let seed = 0; seed < 400; seed++)
+      expect(newName(game, seedRng(`again ${seed}`))).not.toBe(ordered.called);
+  });
+});
+
 describe("moving what waits", () => {
   const queued = () => {
     const game = richHome();
@@ -537,6 +582,43 @@ describe("taking something off a queue", () => {
     game.ship.hold = noGoods();
     while (weightOf({ ...game.ship.hold, timber: game.ship.hold.timber + 1 }) <= capacity(game))
       game.ship.hold.timber += 1;
+    expectRefusal(game, off(1), "no-room");
+  });
+});
+
+describe("taking something off a queue whose stores hold more than their room", () => {
+  const off = (which: number): Command => ({ type: "take-off", which });
+  const { timber } = RECIPES.planks.needs;
+  const weight = timber * GOODS.timber.weight;
+
+  /** Two lots of planks queued on an island whose stores have since been left with too much timber, and this much room aboard. */
+  function overfull(room: number) {
+    const { game, holding } = gameAtYard(["workshop"]);
+    holding.stores = noGoods({ timber: 2 * timber });
+    expect(obey(game, craft("planks"))).toEqual([]);
+    expect(obey(game, craft("planks"))).toEqual([]);
+    // As a save may be: left holding more than its room (a raid's spoils, a storehouse lost).
+    holding.stores.timber = SUPPLY.room + 10;
+    game.ship.hold = noGoods();
+    game.ship.hold.fibre = (capacity(game) - room) / GOODS.fibre.weight;
+    expect(capacity(game) - weightOf(game.ship.hold)).toBe(room);
+    expect(findFault(game)).toBeNull();
+    return { game, holding };
+  }
+
+  it("asks room aboard for what comes back, and for no more than that", () => {
+    const { game, holding } = overfull(weight);
+    expect(obey(game, off(1))).toEqual([]);
+    // None of it fits in the stores, which are left as they were. All of it is aboard.
+    expect(holding.stores.timber).toBe(SUPPLY.room + 10);
+    expect(game.ship.hold.timber).toBe(timber);
+    expect(weightOf(game.ship.hold)).toBe(capacity(game));
+    expect(named(holding.jobs)).toEqual(["planks"]);
+    expect(findFault(game)).toBeNull();
+  });
+
+  it("is refused with any less room than that, and nothing moves", () => {
+    const { game } = overfull(weight - 1);
     expectRefusal(game, off(1), "no-room");
   });
 });
@@ -707,6 +789,23 @@ describe("experience for what is made", () => {
     obey(game, build("skiff"));
     finishWork(game);
     expect(game.xp).toBe(LEVELS.earns.made * (RECIPES.planks.spaces + HULLS.skiff.spaces));
+  });
+
+  it("is earned by a level of home's like anything else, when it is reached", () => {
+    const step = levelAt(2);
+    const game = richHome(step.level);
+    run(game, 30);
+    expect(obey(game, improve)).toEqual([]);
+    // One short of the next level, so that what this earns is said as well.
+    game.xp = xpFor(step.level + 1) - 1;
+    const had = game.xp;
+    run(game, 30);
+    expect(game.xp).toBe(had);
+    const events = finishWork(game);
+    expect(ofType(events, "improved")).toEqual([{ type: "improved", level: 2 }]);
+    expect(step.spaces).toBeGreaterThan(0);
+    expect(game.xp - had).toBe(LEVELS.earns.made * step.spaces);
+    expect(ofType(events, "level")).toEqual([{ type: "level", level: step.level + 1 }]);
   });
 
   it("isn't earned by what is taken off or abandoned", () => {

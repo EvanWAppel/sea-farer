@@ -5,9 +5,15 @@ import { polar, TAU, type Vec } from "../../src/sim/geometry";
 import { type Site, siteInReach } from "../../src/sim/sites";
 import { coastRadius, type Island, islandById } from "../../src/sim/world";
 
-/** A game with the ship lifted out of harbour into open water, sails furled. */
+/** No weather, and none to come. For tests about something else, and for making their own. */
+export function clearTheSky(game: Game): Game {
+  Object.assign(game.sky, { systems: [], took: null, brews: 1e9 });
+  return game;
+}
+
+/** A game with the ship lifted out of harbour into open water, sails furled, under a clear sky. */
 export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
-  const game = newGame(seed);
+  const game = clearTheSky(newGame(seed));
   Object.assign(game.ship, { ...pos, heading, speed: 0, turn: 0, sail: 0, anchored: false });
   return game;
 }
@@ -20,6 +26,7 @@ export function openSea(game: Game): Game {
   game.world.landmarks = [];
   // Nor is anything in the water that would push a ship about.
   Object.assign(game.world, { hazards: [], relics: [] });
+  clearTheSky(game);
   noPowers(game);
   const home = game.world.islands[0];
   if (home) Object.assign(home, { x: -4200, y: -4200 });
@@ -38,8 +45,12 @@ export function calmWind(game: Game): Game {
   return game;
 }
 
-/** Pass some time, in which nothing happens by itself: a card would stop the clock. */
+/**
+ * Pass some time, in which nothing happens by itself: a card would stop the clock, and a storm would
+ * have something off the ship.
+ */
 export function run(game: Game, steps: number, commands: Command[] = []): GameEvent[] {
+  clearTheSky(game);
   game.nextEvent = Math.max(game.nextEvent, game.tick + steps + 1);
   return runOn(game, steps, commands);
 }

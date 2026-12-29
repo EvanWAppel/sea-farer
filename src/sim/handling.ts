@@ -12,7 +12,9 @@ import type { Vec } from "./geometry";
 import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
+import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
+import { driveOf, tollOf } from "./storm";
 import { effectsAboard, effectsOf } from "./trades";
 
 /** Fewer hands than this and the ship can't be sailed properly. */
@@ -85,5 +87,8 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const handling = handlingIn(game, at, own);
   if (hasBonus(game, game.region, "pilots"))
     handling[isSailing(ship) ? "speed" : "thrust"] *= BONUSES.pilots.speed;
+  const { speed } = tollOf(driveOf(ship), weatherAt(game, at), ship);
+  handling.speed *= speed;
+  handling.thrust *= speed;
   return handling;
 }

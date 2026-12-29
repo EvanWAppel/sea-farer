@@ -402,7 +402,8 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await back.click({ force: true });
   await expect(ashore.getByTestId("garrison")).toContainText("One hand here");
 
-  // There is timber aboard, and no room for it ashore.
+  // There is timber aboard, and no room for it ashore. A port's stores are in its workshop.
+  await ashore.getByRole("tab", { name: /^Workshop/ }).click();
   await expect(ashore.getByRole("button", { name: "Ashore: All Timber" })).toBeDisabled();
   await expect(ashore.getByRole("button", { name: "Ashore: All Canvas" })).toBeEnabled();
   await page.screenshot({ path: "shots/before-ashore.png" });
@@ -419,7 +420,7 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await expect(ashore.getByTestId("said")).toBeVisible();
   const left = (name: string) =>
     ashore.getByRole("region", { name, exact: true }).evaluate((e) => e.getBoundingClientRect().x);
-  expect(await left("Goods")).toBeLessThan(await left("Buildings"));
+  expect(await left(ASHORE.hands)).toBeLessThan(await left("Buildings"));
 
   await ashore.getByRole("button", { name: "Let this island go" }).click();
   await expect(ashore.getByRole("region", { name: "Let this island go" })).toContainText(
@@ -467,17 +468,20 @@ test("a port of your own has its stores, its market and its workshop", async ({ 
 
   // The ship comes first, and the arrow keys go along the rest.
   await ashore.getByRole("tab", { selected: true }).focus();
-  for (const next of [/^Crew/, /^Shipyard/, /^The island/]) {
+  for (const next of [/^Crew/, /^The island/]) {
     await page.keyboard.press("ArrowRight");
     await expect(ashore.getByRole("tab", { name: next })).toBeFocused();
   }
   await expect(ashore.getByTestId("building-harbour")).toContainText("Came with the place");
+  // The stores are in the workshop, where there is one, and not here as well.
+  await expect(ashore.getByTestId("stores-timber")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(ashore.getByRole("tab", { name: /^Workshop/ })).toBeFocused();
+  await expect(ashore.getByTestId("stores-timber")).toBeVisible();
+  await expect(ashore.getByRole("button", { name: "Queue Saw planks" })).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await ashore.getByRole("button", { name: /^Buy 1 Timber/ }).click();
   await expect(ashore.getByTestId("said")).toContainText("Bought 1 timber");
-  await page.keyboard.press("Tab");
-  await ashore.getByRole("tab", { name: /^Workshop/ }).click();
-  await expect(ashore.getByRole("button", { name: "Start: Saw planks" })).toBeVisible();
 });
 
 for (const [width, height] of SIZES)

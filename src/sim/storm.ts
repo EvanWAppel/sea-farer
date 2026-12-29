@@ -1,0 +1,161 @@
+import { HULLS } from "../content/hulls";
+import type { Effects } from "../content/trades";
+import { TICKS_PER_SECOND } from "../content/tuning";
+import { type Driven, STORM } from "../content/weather";
+import { currentAt } from "./fields";
+import { dist } from "./geometry";
+import type { Ship } from "./sailing";
+import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
+import type { Game, GameEvent } from "./state";
+import { effectsOf } from "./trades";
+
+/** What the weather does to ships (T-1105), and what the player is told of it. */
+
+/** What a ship is up against, before how tough it is and what is aboard. */
+export interface Toll {
+  /** Share of its speed that is left. At 0 nothing drives it, and the crew rows. */
+  speed: number;
+  /** How many times the usual fuel it burns. */
+  burns: number;
+  /** Points a second off the sails, and off the hull. */
+  rig: number;
+  hull: number;
+}
+
+const NOTHING: Toll = { speed: 1, burns: 1, rig: 0, hull: 0 };
+
+/** What drives a ship. Until ships have something else to choose, all of them sail (T-1101). */
+export const driveOf = (_ship: Pick<Ship, "kind">): Driven => "sail";
+
+/** What weather does to a ship driven in this way. At anchor, nothing. */
+export function tollOf(
+  drive: Driven,
+  { strength, force }: Overhead,
+  { anchored, sail }: Pick<Ship, "anchored" | "sail">,
+): Toll {
+  if (anchored || strength === 0) return NOTHING;
+  const { speed, rips, burns } = STORM.drives[drive];
+  const at = strength - 1;
+  const left = speed[at] ?? 1;
+  const set = sail === 0 ? STORM.furled : 1;
+  return {
+    // What can't stand a storm at all can't stand the edge of one.
+    speed: left === 0 ? 0 : left + (1 - left) * (1 - force),
+    burns: 1 + (burns - 1) * force,
+    rig: (rips[at] ?? 0) * force * set,
+    hull: (STORM.batters[at] ?? 0) * force,
+  };
+}
+
+/** Take that off a ship for so many seconds. Returns the points it cost. */
+export function wear(
+  ship: Ship,
+  toll: Toll,
+  { rigHurt, hurt }: Pick<Effects, "rigHurt" | "hurt">,
+  seconds: number,
+): { rig: number; hull: number } {
+  const share = seconds / HULLS[ship.kind].tough;
+  const rig = Math.min(ship.rig, toll.rig * rigHurt * share);
+  const hull = Math.min(Math.max(0, ship.hull - STORM.spares), toll.hull * hurt * share);
+  ship.rig -= rig;
+  ship.hull -= hull;
+  return { rig, hull };
+}
+
+/** Units a second that no ship and storm come together at. */
+const HASTE = 500;
+
+/** Seconds until a storm is over the player's ship if both go on as they are, or null if not within so many. */
+export function comesIn(game: Game, storm: Weather, within: number): number | null {
+  const { ship, world, tick } = game;
+  const reach = Math.max(reachAt(storm, tick), reachAt(storm, tick + within * TICKS_PER_SECOND));
+  const [x, y] = [storm.x - ship.x, storm.y - ship.y];
+  const far = x * x + y * y;
+  // Nothing closes that fast, and most of them are on the other side of the planet.
+  if (far > (reach + HASTE * within) ** 2) return null;
+  const gap = far - reach * reach;
+  if (gap <= 0) return reach > 0 ? 0 : null;
+  // How it moves, as seen from the ship.
+  const { to, pace } = aheadOf(game, storm);
+  let [vx, vy] = [Math.cos(to) * pace, Math.sin(to) * pace];
+  if (!ship.anchored) {
+    const current = currentAt(world, ship);
+    vx -= Math.cos(ship.heading) * ship.speed + current.x;
+    vy -= Math.sin(ship.heading) * ship.speed + current.y;
+  }
+  const closing = -(x * vx + y * vy);
+  const square = vx * vx + vy * vy;
+  const meets = closing * closing - square * gap;
+  if (closing <= 0 || meets < 0) return null;
+  const seconds = (closing - Math.sqrt(meets)) / square;
+  return seconds <= within ? seconds : null;
+}
+
+/** Whether it is over the ship. */
+export const isUnder = ({ ship, tick }: Game, storm: Weather): boolean =>
+  storm.kind === "storm" && feltAt(storm, ship, tick) > 0;
+
+/** The storm that matters most to the player: one overhead, or the nearest that is about to be. */
+export function stormOn(game: Game): Weather | null {
+  const { sky, ship } = game;
+  const over = sky.systems.filter((s) => isUnder(game, s));
+  if (over.length > 0) return over.reduce((a, b) => (b.strength > a.strength ? b : a));
+  const coming = sky.systems.filter((s) => s.told);
+  if (coming.length === 0) return null;
+  const gap = (s: Weather) => dist(s, ship) - s.reach;
+  return coming.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+}
+
+/** What the storms do to the player's ship this tick. */
+export function passStorms(game: Game): GameEvent[] {
+  const { ship, sky } = game;
+  const over = weatherAt(game, ship);
+  if (over.strength === 0) return clearUp(game);
+  const events: GameEvent[] = [];
+  if (!sky.took) {
+    sky.took = { rig: 0, hull: 0 };
+    events.push({ type: "storm-here", strength: over.strength });
+  }
+  const toll = tollOf(driveOf(ship), over, ship);
+  if (toll.rig + toll.hull === 0) return events;
+  const { took } = sky;
+  const { rig, hull } = wear(ship, toll, effectsOf(game), 1 / TICKS_PER_SECOND);
+  if (rig > 0 && took.rig === 0) events.push({ type: "storm-rips" });
+  if (hull > 0 && took.hull === 0) events.push({ type: "storm-hurts" });
+  took.rig += rig;
+  took.hull += hull;
+  return events;
+}
+
+/** There is none overhead. If there was, and it isn't about to be back, say what it cost. */
+function clearUp({ sky, ship, tick }: Game): GameEvent[] {
+  const { took } = sky;
+  if (!took) return [];
+  const isBy = (s: Weather) => {
+    const reach = reachAt(s, tick);
+    return s.kind === "storm" && reach > 0 && dist(s, ship) < reach + STORM.clears;
+  };
+  if (sky.systems.some(isBy)) return [];
+  sky.took = null;
+  return [{ type: "storm-over", ...took }];
+}
+
+/** Warn of storms on their way, once each, for as long as they are. */
+export function watchSky(game: Game): GameEvent[] {
+  const { ship, sky } = game;
+  const events: GameEvent[] = [];
+  for (const storm of sky.systems) {
+    if (storm.kind !== "storm") continue;
+    if (storm.told) {
+      storm.told = comesIn(game, storm, STORM.forgets) !== null;
+      continue;
+    }
+    if (comesIn(game, storm, STORM.warning) === null) continue;
+    storm.told = true;
+    // One that is overhead already says so by itself.
+    if (isUnder(game, storm)) continue;
+    const from = Math.atan2(storm.y - ship.y, storm.x - ship.x);
+    events.push({ type: "storm-coming", strength: storm.strength, from });
+  }
+  return events;
+}

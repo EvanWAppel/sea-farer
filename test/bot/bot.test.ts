@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { newBot, play, think } from "../../src/bot/bot";
-import { newGame } from "../../src/sim/game";
-import { anchorAt, siteOf } from "../helpers/game";
+import { type Goods, RECIPE_IDS, RECIPES } from "../../src/content/goods";
+import { noGoods } from "../../src/sim/cargo";
+import { levelOf, TOP_LEVEL, xpFor } from "../../src/sim/experience";
+import { type Command, type Game, newGame, obey } from "../../src/sim/game";
+import { anchorAt, anchorHome, siteOf } from "../helpers/game";
 
 // `pnpm bot` measures balance over many planets. These only prove that the milestone can be played
 // from an empty hold to an armed skiff, by the same orders a player gives.
@@ -32,6 +35,61 @@ describe("at anchor beside what it came for", () => {
     bot.goal = { for: "site", site: site.id, at: { x: game.ship.x, y: game.ship.y } };
     game.work = null;
     expect(think(game, bot)).toEqual([{ type: "work", on: true }]);
+  });
+});
+
+describe("at home with the goods for something", () => {
+  /** At anchor at home with nothing to put away or mend, and these in the stores. */
+  function stocked(stores: Partial<Goods>): Game {
+    const game = newGame("campaign-1");
+    anchorHome(game);
+    game.ship.hold = noGoods({ provisions: 20 });
+    game.stores = noGoods(stores);
+    return game;
+  }
+  const crafts = (orders: Command[]) =>
+    orders.flatMap((order) => (order.type === "craft" ? [order.recipe] : []));
+
+  it("never asks for what its level doesn't allow, and isn't refused", () => {
+    const { needs, level } = RECIPES.guns;
+    expect(level).toBeGreaterThan(1);
+    const game = stocked(needs);
+    const bot = newBot(["guns"]);
+    expect(levelOf(game)).toBe(1);
+    expect(crafts(think(game, bot))).toEqual([]);
+    expect(game.jobs).toEqual([]);
+    game.xp = xpFor(level) - 1;
+    expect(crafts(think(game, bot))).toEqual([]);
+    game.xp = xpFor(level);
+    const orders = think(game, bot);
+    expect(orders).toEqual([{ type: "craft", recipe: "guns" }]);
+    expect(orders.flatMap((order) => obey(game, order))).toEqual([]);
+  });
+
+  it("gets on with what its level does allow on the way to it", () => {
+    const { metal = 0, ...rest } = RECIPES.guns.needs;
+    expect(metal).toBeGreaterThan(0);
+    expect(RECIPES.metal.level).toBe(1);
+    const game = stocked({ ...rest, ...RECIPES.metal.needs });
+    expect(think(game, newBot(["guns"]))).toEqual([{ type: "craft", recipe: "metal" }]);
+    // Whatever it picks, at any level, is something that level can make.
+    for (const recipe of RECIPE_IDS) {
+      for (let level = 1; level <= TOP_LEVEL; level++) {
+        const at = stocked({ ...RECIPES[recipe].needs });
+        at.xp = xpFor(level);
+        for (const made of crafts(think(at, newBot([recipe]))))
+          expect(RECIPES[made].level, `${made} at level ${level}`).toBeLessThanOrEqual(level);
+      }
+    }
+  });
+
+  it("asks for one thing at a time, and waits while something made hasn't been handed over", () => {
+    const game = stocked(RECIPES.muskets.needs);
+    const bot = newBot(["muskets"]);
+    game.jobs = [{ recipe: "planks", ticks: 0 }];
+    expect(crafts(think(game, bot))).toEqual([]);
+    game.jobs = [];
+    expect(crafts(think(game, bot))).toEqual(["muskets"]);
   });
 });
 

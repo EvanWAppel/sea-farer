@@ -16,7 +16,8 @@ const screenOf = (session: Session, chart: boolean): Screen => ({
   turn: session.pending.length === 0 && session.ended === null && session.scene?.stage === "fight",
   chart,
   envoy: session.envoy !== null && session.point === null,
-  speed: session.speed,
+  // Waiting for a storm to pass isn't knowing about the clock.
+  speed: session.isWaiting ? 1 : session.speed,
   alarm: session.alarm !== null || session.shown.some((n) => n.urgent),
 });
 

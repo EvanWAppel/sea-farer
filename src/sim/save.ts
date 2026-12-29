@@ -1,4 +1,4 @@
-import { RECIPES } from "../content/goods";
+import { RECIPES, type Recipe } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { CLAIM, REGION } from "../content/holdings";
 import { HULLS } from "../content/hulls";
@@ -218,8 +218,16 @@ function addHomeWaters(before: unknown): unknown {
 const records = (list: unknown): Rec[] => (Array.isArray(list) ? list.filter(isRecord) : []);
 
 /** Ticks of work left in something that was to be ready at a tick. Nonsense stays nonsense. */
-const ticksLeft = (ready: unknown, now: unknown): unknown =>
-  typeof ready === "number" && typeof now === "number" ? Math.max(0, ready - now) : ready;
+const ticksLeft = (ready: unknown, now: unknown, least = 0): unknown =>
+  typeof ready === "number" && typeof now === "number" ? Math.max(least, ready - now) : ready;
+
+/**
+ * The same for a hull or a level of home's, which always has a tick left. Version 10 finished
+ * those on its slow ticks only, so its saves can hold one whose day has passed, and a queue
+ * launches a hull or reaches a level by doing the last of the work on it: with none left it would
+ * sit there for good. The first tick played finishes it.
+ */
+const ticksToFinish = (ready: unknown, now: unknown): unknown => ticksLeft(ready, now, 1);
 
 /** The one job a workshop had, as an item on a queue. Nonsense stays nonsense. */
 function asJob(job: unknown, now: unknown): unknown {
@@ -239,13 +247,26 @@ const inOrder = (jobs: unknown[]): unknown[] => {
 const levelIn = (all: Record<string, { level: number }>, id: unknown): number =>
   typeof id === "string" && Object.hasOwn(all, id) ? (all[id]?.level ?? 1) : 1;
 
+/** The level it took to make each fitting there is a recipe for. Nobody makes the rest. */
+const FITTING_LEVELS: Record<string, { level: number }> = Object.fromEntries(
+  Object.values<Recipe>(RECIPES).flatMap(({ makes, level }) =>
+    "gear" in makes ? [[makes.gear, { level }]] : [],
+  ),
+);
+
 /**
  * The experience of a game that never counted any: enough for the highest level that anything it
- * has would need, and no less than its islands and regions would have earned.
+ * has would need, and no less than its islands and regions would have earned. What it has is its
+ * ships, the player's and the captains' and those laid up, everything fitted to them or kept in
+ * the locker, home as it stands, and whatever is on a queue.
  */
 function experienceOf(old: Rec, queued: readonly unknown[]): number {
   const ships = [old.ship, ...[old.laidUp, old.captains].flatMap(records).map((s) => s.ship)];
   const hulls = ships.filter(isRecord).map((ship) => levelIn(HULLS, ship.kind));
+  const fitted = [...ships.filter(isRecord).map((ship) => ship.gear), old.locker];
+  const gear = fitted
+    .flatMap((list) => (Array.isArray(list) ? list : []))
+    .map((id) => levelIn(FITTING_LEVELS, id));
   const made = queued.filter(isRecord).map((job) => {
     if ("hull" in job) return levelIn(HULLS, job.hull);
     if ("level" in job) return HARBOUR_LEVELS[(job.level as number) - 1]?.level ?? 1;
@@ -253,7 +274,7 @@ function experienceOf(old: Rec, queued: readonly unknown[]): number {
   });
   const built = isRecord(old.harbour) ? (old.harbour.level as number) : 1;
   const home = HARBOUR_LEVELS[built - 1]?.level ?? 1;
-  const level = Math.min(TOP_LEVEL, Math.max(1, home, ...hulls, ...made));
+  const level = Math.min(TOP_LEVEL, Math.max(1, home, ...hulls, ...gear, ...made));
   const held = records(old.holdings);
   const { claimed, region } = LEVELS.earns;
   return Math.max(xpFor(level), held.length * claimed + regionsOf(old, held) * region);
@@ -293,7 +314,7 @@ function addQueues(before: unknown): unknown {
       .map((l) => ({
         hull: (l.ship as Rec).kind,
         called: l.called,
-        ticks: ticksLeft(l.ready, now),
+        ticks: ticksToFinish(l.ready, now),
       }));
   const queueOf = (had: unknown, island: unknown, more: unknown[] = []) =>
     inOrder([...(had === null ? [] : [asJob(had, now)]), ...hullsAt(island), ...more]);
@@ -301,7 +322,7 @@ function addQueues(before: unknown): unknown {
   const harbour = old.harbour;
   const step =
     isRecord(harbour) && harbour.ready !== null
-      ? [{ level: (harbour.level as number) + 1, ticks: ticksLeft(harbour.ready, now) }]
+      ? [{ level: (harbour.level as number) + 1, ticks: ticksToFinish(harbour.ready, now) }]
       : [];
   const jobs = queueOf(job, old.home, step);
   const holdings = Array.isArray(old.holdings)

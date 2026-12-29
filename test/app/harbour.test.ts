@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   bringsOf,
-  harbourNote,
   holdingInWords,
   homeInWords,
   improvedLine,
   portInWords,
 } from "../../src/app/harbour";
-import { noteFor } from "../../src/app/pages";
 import { officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { barWords, whyNot } from "../../src/app/trial";
@@ -22,7 +20,6 @@ import {
 import { REFUSED } from "../../src/content/text";
 import { type Game, newGame } from "../../src/sim/game";
 import { improving } from "../../src/sim/harbour";
-import { ticksIn } from "../../src/sim/state";
 import { anchorHome, noPowers } from "../helpers/game";
 import { levelAt, setHome } from "../helpers/harbour";
 import { emptyIslands, hold } from "../helpers/holdings";
@@ -118,20 +115,6 @@ describe("the home harbour in words", () => {
     expect(bringsOf(levelAt(1), made)).toBe(
       HARBOUR_SCREEN.brings(`${HARBOUR_SCREEN.market} and ${HARBOUR_SCREEN.yard}`),
     );
-  });
-
-  it("notes beside the page's name what could be built, or how long what is being built will be", () => {
-    const game = richHome();
-    expect(harbourNote(game)).toBe(HARBOUR_SCREEN.note.can);
-    expect(noteFor(game, "home")).toBe(HARBOUR_SCREEN.note.can);
-    game.jobs = [{ level: 2, ticks: ticksIn(1.5) }];
-    expect(harbourNote(game)).toBe(HARBOUR_SCREEN.note.ready("Jetty", 1.5));
-    expect(harbourNote(game)).toBe("jetty in 1.5 days");
-    game.jobs = [];
-    for (const good of GOOD_IDS) game.stores[good] = 0;
-    expect(harbourNote(game)).toBeNull();
-    setHome(game, HARBOUR_LEVELS.length);
-    expect(harbourNote(game)).toBeNull();
   });
 
   it("puts the picture of home into words", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BONUS_IDS, BONUSES, type BonusId, REGION, STABILITY } from "../../src/content/holdings";
+import { LEVELS } from "../../src/content/levels";
 import { SITES } from "../../src/content/tuning";
 import type { Game } from "../../src/sim/game";
 import { handlingFor, handlingOf } from "../../src/sim/handling";
@@ -79,12 +80,18 @@ describe("controlling a region", () => {
     const [held] = take(game, region, REGION.hold) as [Holding];
     pass(game, 1);
     Object.assign(held, { stage: "raids", stability: STABILITY.falls.unrest - 1 });
+    const had = game.xp;
     const down = pass(game, 0.1);
     expect(ofType(down, "region-lost")).toEqual([{ type: "region-lost", region }]);
+    // Losing it teaches nothing. Holding it again earns what holding it first did, once.
+    expect(game.xp).toBe(had);
     held.stability = STABILITY.falls.unrest + STABILITY.relief;
     const up = pass(game, 0.1);
     expect(ofType(up, "region-won")).toEqual([{ type: "region-won", region }]);
+    expect(game.xp - had).toBe(LEVELS.earns.region);
     expect(ofType([...down, ...up], "stage")).toHaveLength(2);
+    pass(game, 1);
+    expect(game.xp - had).toBe(LEVELS.earns.region);
   });
 
   it("counts home when it is lost, too", () => {

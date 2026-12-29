@@ -8,6 +8,7 @@ import { REGIONS } from "./tuning";
 export const HEADINGS = {
   sailing: "Sailing",
   living: "Making a living",
+  weather: "The weather",
   fighting: "Other boats, and fights",
   ships: "Ships and crew",
   islands: "Islands",
@@ -63,6 +64,23 @@ export const LESSONS = {
       "(W) puts up more sail, (S) takes some in, and (A) and (D) steer. It needs some speed on to " +
       "turn properly. Standing still, somebody has to row.",
     under: "sailing",
+    about: "helm",
+  },
+  storms: {
+    title: "Storms",
+    text:
+      "Storms go where the wind goes. They rip the sails of anybody who sails through one, and the worst " +
+      "of them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the " +
+      "time go by until it has passed.",
+    under: "weather",
+    about: "helm",
+  },
+  cloud: {
+    title: "Cloud",
+    text:
+      "There's less sun under cloud, so the battery fills more slowly, or runs down. It does the same at " +
+      "night. A storm lets in hardly any, and stops you where you are.",
+    under: "weather",
     about: "helm",
   },
   goal: {
@@ -127,9 +145,9 @@ export const LESSONS = {
   home: {
     title: "Stores and the workshop",
     text:
-      "(Q) puts the whole hold but the food in the stores, where it is safe even if the boat isn't. Then " +
-      "go ashore with (F) and set the workshop going: planks from timber, metal from ore, and then " +
-      "muskets. It carries on without you.",
+      "(Q) puts the whole hold but the food in the stores, where it is safe even if the boat isn't. Go " +
+      "ashore with (F) and open the workshop to queue things up: planks from timber, metal from ore, " +
+      "then muskets. The queue carries on without you, and has more room the more you have done.",
     under: "living",
     about: "shore",
   },
@@ -229,8 +247,9 @@ export const LESSONS = {
   ship: {
     title: "A bigger boat",
     text:
-      "A bigger boat has room for more cargo, more hands and more to fire. Build one in the " +
-      `shipyard at home, or keep one that you have beaten. A ${HULLS.cutter.name.toLowerCase()} wants ` +
+      "A bigger boat has room for more cargo, more hands and more to fire. Queue one under Boats in " +
+      "the workshop at home and change to it on the Ship page when it is done, or keep one that you " +
+      `have beaten. A ${HULLS.cutter.name.toLowerCase()} wants ` +
       `${HULLS.cutter.minHands} hands before it sails properly.`,
     under: "ships",
     about: "class",

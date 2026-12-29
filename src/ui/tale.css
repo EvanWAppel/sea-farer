@@ -49,3 +49,23 @@
 .tale .aside:empty {
   display: none;
 }
+
+/* What a new level opens, a line for each kind of thing. */
+.level-card h3 {
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.1rem;
+  margin-bottom: 0.3rem;
+}
+
+.level-card dl {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--glow);
+  background: rgb(255 250 240 / 65%);
+}
+
+.level-card dt {
+  font-style: italic;
+}

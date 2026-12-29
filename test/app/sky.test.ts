@@ -1,0 +1,231 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { Session } from "../../src/app/session";
+import { stormOver } from "../../src/app/sky-news";
+import { cuesFor } from "../../src/app/sounds";
+import { NOTICE } from "../../src/content/text";
+import { SKY_LINE, SKY_WORDS, WAIT } from "../../src/content/weather";
+import type { Game } from "../../src/sim/game";
+import { polar } from "../../src/sim/geometry";
+import type { Weather } from "../../src/sim/sky";
+import { regionAt } from "../../src/sim/world";
+import { calmWind, gameAt, openSea } from "../helpers/game";
+import { addWeather } from "../helpers/weather";
+
+const FRAME = 1000 / 60;
+const play = (s: Session, seconds: number) => {
+  for (let i = 0; i < seconds * 60; i++) s.frame(FRAME);
+};
+const texts = (s: Session) => s.notices.map((n) => n.text);
+
+let game: Game;
+let s: Session;
+let storm: Weather;
+
+/** At anchor out at sea with food aboard, and a middling storm over the ship. */
+beforeEach(() => {
+  game = calmWind(openSea(gameAt({ x: 0, y: 2000 })));
+  Object.assign(game.ship, { anchored: true });
+  game.ship.hold.provisions = 20;
+  const region = regionAt(game.world, game.ship).id;
+  Object.assign(game, { nextEvent: 1e9, quiet: 1e9, region });
+  storm = addWeather(game);
+  s = new Session(game);
+  s.notices = [];
+});
+
+describe("the line about the weather", () => {
+  it("isn't there without a storm", () => {
+    game.sky.systems = [];
+    expect(s.sky).toBeNull();
+    addWeather(game, { kind: "cloud", strength: 1 });
+    expect(s.sky).toBeNull();
+  });
+
+  it("offers to wait at anchor, and says to anchor otherwise", () => {
+    expect(s.sky).toEqual({ text: SKY_LINE.overAnchored(2), urgent: false, canWait: true });
+    game.ship.anchored = false;
+    expect(s.sky).toEqual({ text: SKY_LINE.over(2), urgent: true, canWait: false });
+    storm.strength = 3;
+    expect(s.sky?.text).toBe(SKY_LINE.overWorst(3));
+  });
+
+  it("says where one on its way is coming from", () => {
+    const at = polar(Math.PI / 4, 3000);
+    Object.assign(storm, { x: game.ship.x + at.x, y: game.ship.y + at.y, told: true });
+    expect(s.sky?.text).toBe(SKY_LINE.comingAnchored(2, "south-east"));
+    game.ship.anchored = false;
+    expect(s.sky).toEqual({
+      text: SKY_LINE.coming(2, "south-east"),
+      urgent: true,
+      canWait: false,
+    });
+  });
+});
+
+describe("a storm under way", () => {
+  it("slows the clock when it is seen coming, but not for somebody at anchor", () => {
+    for (const anchored of [true, false]) {
+      Object.assign(storm, { x: game.ship.x - 1500, y: game.ship.y, told: false });
+      game.ship.anchored = anchored;
+      s.speed = 4;
+      play(s, 2);
+      expect([storm.told, s.speed]).toEqual([true, anchored ? 4 : 1]);
+    }
+  });
+
+  it("is told of when it starts on the sails, and on the hull", () => {
+    Object.assign(game.ship, { anchored: false });
+    storm.strength = 3;
+    s.speed = 4;
+    play(s, 1);
+    expect(s.speed).toBe(1);
+    expect(texts(s)).toEqual([SKY_WORDS.rips, SKY_WORDS.hurts]);
+  });
+
+  it("is told of when it has gone, if it took something or was waited for", () => {
+    const over = (rig: number, hull = 0) => ({ type: "storm-over", rig, hull }) as const;
+    expect(stormOver(over(0), false)).toBeNull();
+    expect(stormOver(over(0), true)).toBe(SKY_WORDS.over[3][1]);
+    expect(stormOver(over(5), false)).toBe(SKY_WORDS.over[2][1]);
+    expect(stormOver(over(20, 21), false)).toBe(SKY_WORDS.over[0][1]);
+  });
+
+  it("is heard coming, though not by somebody at anchor", () => {
+    const event = { type: "storm-coming", strength: 2, from: 0 } as const;
+    expect(cuesFor({ what: "event", event }, s)).toEqual([]);
+    game.ship.anchored = false;
+    expect(cuesFor({ what: "event", event }, s)).toEqual([{ sound: "alarm" }]);
+  });
+});
+
+describe("waiting it out", () => {
+  it("runs the clock until the storm has passed, and then says so", () => {
+    s.waitOut();
+    expect(s.isWaiting).toBe(true);
+    expect(s.sky?.text).toBe(SKY_LINE.waiting);
+    play(s, 0.5);
+    expect(game.tick).toBeGreaterThan(0.5 * 30 * (WAIT.speed - 2));
+    play(s, 3);
+    expect([s.isWaiting, s.speed, s.sky]).toEqual([false, 1, null]);
+    expect(texts(s)).toContain(SKY_WORDS.over[3][1]);
+    expect(game.ship.rig).toBe(100);
+  });
+
+  it("begins before the storm is there, and goes on through it", () => {
+    Object.assign(storm, { x: game.ship.x - 1500, told: true });
+    s.waitOut();
+    play(s, 1.5);
+    expect([s.isWaiting, game.sky.took]).toEqual([true, { rig: 0, hull: 0 }]);
+    play(s, 12);
+    expect([s.isWaiting, game.sky.took]).toEqual([false, null]);
+  });
+
+  it("is only for somebody at anchor, with a storm to wait for", () => {
+    game.ship.anchored = false;
+    s.waitOut();
+    expect(texts(s)).toEqual([SKY_WORDS.notAnchored]);
+    game.ship.anchored = true;
+    game.sky.systems = [];
+    s.waitOut();
+    expect(texts(s)).toEqual([SKY_WORDS.noStorm]);
+    expect(s.isWaiting).toBe(false);
+  });
+
+  it("starts the clock if it was paused, and is over at the second asking", () => {
+    s.paused = true;
+    s.waitOut();
+    expect([s.isWaiting, s.paused]).toEqual([true, false]);
+    s.waitOut();
+    expect(s.speed).toBe(1);
+  });
+
+  it("is over as soon as the player does anything", () => {
+    for (const act of [
+      () => s.order({ type: "sail", set: 0 }),
+      () => s.toggleAnchor(),
+      () => s.setSpeed(2),
+      () => s.stopWaiting(),
+    ]) {
+      game.ship.anchored = true;
+      s.waitOut();
+      expect(s.isWaiting).toBe(true);
+      act();
+      expect(s.isWaiting).toBe(false);
+    }
+  });
+
+  const heron = (kind: "pirate" | "trader", mood: "chasing" | "sailing", off: number) => {
+    const ship = { ...structuredClone(game.ship), x: game.ship.x + off, sail: 0 as const };
+    game.boats = [
+      { id: game.nextBoat++, kind, ship, mood, name: "Late Heron", coin: 9, bound: null, shy: 0 },
+    ];
+  };
+
+  /** Things that end it: how it was before, what happens then, and what is to be seen of it. */
+  const ENDS: [string, () => void, () => void, () => boolean][] = [
+    [
+      "food running low",
+      () => {},
+      () => (game.ship.hold.provisions = 2),
+      () => texts(s).includes(SKY_WORDS.lowFood),
+    ],
+    [
+      "food running out",
+      () => Object.assign(game.ship, { meal: 0.99, hold: { ...game.ship.hold, provisions: 0 } }),
+      () => {},
+      () => texts(s).includes(NOTICE.hungry),
+    ],
+    [
+      "somebody giving chase",
+      () => {},
+      () => heron("pirate", "chasing", 900),
+      () => texts(s).includes(NOTICE.chased("Late Heron")),
+    ],
+    [
+      "a card",
+      () => (game.ship.hold.provisions = 36),
+      () => (game.nextEvent = 0),
+      () => s.card !== null,
+    ],
+  ];
+  it.each(ENDS)("ends for %s, with the storm still there", (_, before, happens, isSeen) => {
+    before();
+    s.waitOut();
+    s.frame(FRAME);
+    expect(s.isWaiting).toBe(true);
+    happens();
+    for (let i = 0; s.isWaiting && i < 4000; i++) {
+      Object.assign(storm, { x: game.ship.x, y: game.ship.y, until: game.tick + 9000 });
+      // Nobody else happens along.
+      game.boats = game.boats.filter((b) => b.name === "Late Heron");
+      s.frame(100);
+    }
+    expect([s.isWaiting, isSeen()]).toEqual([false, true]);
+  });
+
+  it("ends for a boat that comes alongside, and not for one that was", () => {
+    heron("trader", "sailing", 150);
+    s.waitOut();
+    for (let i = 0; i < 6; i++) s.frame(FRAME);
+    expect(s.isWaiting).toBe(true);
+    s.stopWaiting();
+    game.boats = [];
+    s.waitOut();
+    s.frame(FRAME);
+    heron("trader", "sailing", 150);
+    for (let i = 0; i < 6; i++) s.frame(FRAME);
+    expect(s.isWaiting).toBe(false);
+    expect(texts(s)).toEqual([SKY_WORDS.alongside("Late Heron")]);
+  });
+
+  it("lets nothing be sailed past in the frame that ends it", () => {
+    s.waitOut();
+    s.frame(FRAME);
+    const { tick } = game;
+    game.sky.systems = [];
+    // A slow frame, that has a good many ticks in it.
+    s.frame(100);
+    expect(s.isWaiting).toBe(false);
+    expect(game.tick - tick).toBeLessThanOrEqual(2);
+  });
+});

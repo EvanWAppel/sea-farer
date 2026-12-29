@@ -77,6 +77,7 @@ import {
 } from "./outlook";
 import { ashore, isForHome, nextRecipe } from "./quay";
 import { heed } from "./rim";
+import { shelter } from "./shelter";
 import { report, wage } from "./war";
 
 export const newLandlord = (want: Ambition): Landlord => ({
@@ -136,8 +137,10 @@ export function hear(game: Game, me: Landlord, events: readonly GameEvent[]): vo
   }
 }
 
-/** The orders for now. */
-export function rule(game: Game, me: Landlord): Command[] {
+/** The orders for now, as far as the weather lets it. */
+export const rule = (game: Game, me: Landlord): Command[] => shelter(game, reason(game, me));
+
+function reason(game: Game, me: Landlord): Command[] {
   if (game.tale) return [walkOn(game.tale.id)];
   if (me.armer.plan.length > 0) {
     if (!isFitted(game, "muskets")) return think(game, me.armer);

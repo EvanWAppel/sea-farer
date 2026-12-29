@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HAGGLE, MEETING_WORDS, TRAFFIC } from "../../src/content/boats";
 import { GOOD_IDS, type Good } from "../../src/content/goods";
+import { LEVELS } from "../../src/content/levels";
 import { startBattle } from "../../src/sim/battle";
 import { noGoods, roomIn } from "../../src/sim/cargo";
 import { type Command, type Game, step } from "../../src/sim/game";
@@ -317,14 +318,19 @@ describe("trading at sea", () => {
 
   it("moves goods one way and coin the other", () => {
     const { game, boat } = hailed();
+    const had = game.xp;
     expect(barter(game, "buy", "timber", 4)).toEqual([
       { type: "bought", good: "timber", amount: 4, coin: 20 },
     ]);
+    // Buying teaches nobody anything.
+    expect(game.xp).toBe(had);
     expect([game.coin, boat.coin]).toEqual([80, 50]);
     expect([game.ship.hold.timber, boat.ship.hold.timber]).toEqual([4, 6]);
     expect(barter(game, "sell", "timber", 3)).toEqual([
       { type: "sold", good: "timber", amount: 3, coin: 6 },
     ]);
+    // Selling does, at sea as in a port: by the coin it fetched (`LEVELS.earns.sold`).
+    expect(game.xp - had).toBeCloseTo(6 * LEVELS.earns.sold, 9);
     expect([game.coin, boat.coin]).toEqual([86, 44]);
     expect([game.ship.hold.timber, boat.ship.hold.timber]).toEqual([1, 9]);
     expect(game.meeting).not.toBeNull();
