@@ -6,7 +6,8 @@ import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { battleOf, spoilsRoom } from "../sim/battle";
 import { boatsInSight, isEnemy, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
-import { canReach, draftOf, isSailable, sailableAhead } from "../sim/depths";
+import { canGetTo } from "../sim/deeps";
+import { draftOf, sailableAhead } from "../sim/depths";
 import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
@@ -199,21 +200,11 @@ function ashore(game: Game): Command[] {
   return [];
 }
 
-/**
- * Whether the ship can get to a place without going into water too deep for it: from where it is or,
- * if it has strayed into some, from home.
- */
-export function canGo({ world, ship }: Pick<Game, "ship" | "world">, to: Vec): boolean {
-  const draft = draftOf(ship);
-  const from = isSailable(world, ship, draft) ? ship : islandById(world, world.home);
-  return canReach(world, from, to, draft);
-}
-
 function nearestPort(game: Game, but: number | null = null): number | null {
   const near = game.world.ports
     .filter((p) => p.island !== but && !isShut(game, p.island))
     .map((p) => islandById(game.world, p.island))
-    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe && canGo(game, i))
+    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe && canGetTo(game, i))
     .sort((a, b) => dist(a, game.ship) - dist(b, game.ship));
   return near[0]?.id ?? null;
 }
@@ -243,7 +234,7 @@ function chase(game: Game, me: Hunter, likes = LIKES): Command[] | null {
     (b) =>
       isFairGame(game, b) &&
       !isShy(game, b) &&
-      canGo(game, b.ship) &&
+      canGetTo(game, b.ship) &&
       !me.bored.includes(b.id) &&
       edgeOver(game, b) >= likes,
   );
@@ -267,9 +258,9 @@ function wander(game: Game, me: Hunter): Command[] {
   if (!me.searched.includes(here) && isInMiddle(game, world.regions[here] as Vec))
     me.searched.push(here);
   const all = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
-  const open = all.filter((r) => canGo(game, r));
+  const open = all.filter((r) => canGetTo(game, r));
   if (open.length < 2) {
-    const round = world.islands.filter((i) => canGo(game, i));
+    const round = world.islands.filter((i) => canGetTo(game, i));
     const nth = Math.floor(game.tick / ROUND);
     const roads = [nth, nth + 1].map((n) => roadOf(game, (round[n % round.length] as Island).id));
     // Off the one whose turn it is or, once there, on toward the next.

@@ -84,7 +84,7 @@ import { type News, unread } from "./hub";
 import { hubLine } from "./hub-news";
 import type { Levelled } from "./levels";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
-import { chartedName, crewName, crewRegion, officialName, officialRegion } from "./places";
+import { crewName, crewRegion, officialName, officialRegion } from "./places";
 import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
 import {
   fallenIn,
@@ -612,7 +612,7 @@ export class Session {
         this.#meet();
         break;
       case "rumour":
-        this.#say(rumourLine(this.game, chartedName(this.game, event.island)));
+        this.#say(rumourLine(this.game, event.island));
         break;
       case "gossip":
         this.#say(event.news ? newsLine(this.game, event.news) : gossipLine(this.game));

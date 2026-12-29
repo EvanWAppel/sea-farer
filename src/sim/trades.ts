@@ -4,7 +4,7 @@ import { PERKS } from "../content/perks";
 import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
 import { UNEASE } from "../content/tuning";
 import { crewEffects } from "./crews";
-import { canReach, draftOf } from "./depths";
+import { canGetTo } from "./deeps";
 import { combine, fittedEffects } from "./fittings";
 import { dist } from "./geometry";
 import { pick } from "./rng";
@@ -71,8 +71,7 @@ function terms(game: Game, id: HeldTrade["id"]): HeldTrade {
   const places = islands.filter((i) => regions[i.region]?.ring !== "hub" && i.id !== game.home);
   const away = (i: (typeof places)[number]) => dist(i, game.ship);
   // Somewhere the ship can get to, as long as there is anywhere.
-  const { world, ship } = game;
-  const near = places.filter((i) => canReach(world, ship, i, draftOf(ship)));
+  const near = places.filter((i) => canGetTo(game, i));
   const open = near.length > 0 ? near : places;
   const fair = open.filter((i) => away(i) >= ending.near && away(i) <= ending.far);
   // On a planet with few islands, settle for the farthest.

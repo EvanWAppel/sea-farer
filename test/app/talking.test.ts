@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { portLine } from "../../src/app/hearsay";
 import {
   boatToHail,
   gossipLine,
@@ -13,6 +14,7 @@ import { AT_SEA } from "../../src/content/captain-words";
 import { GOODS, type Good } from "../../src/content/goods";
 import { NEWS, type NewsId } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { landOf } from "../../src/sim/regions";
 import type { Boat } from "../../src/sim/state";
 import { command } from "../helpers/captains";
 import { addBoat, meet } from "../helpers/fight";
@@ -87,20 +89,36 @@ describe("what is said alongside", () => {
 
   it("stays the same for as long as the meeting does, whatever changes hands", () => {
     const game = alongside("trader");
-    const [opening, rumour, no] = [
-      openingLine(game),
-      rumourLine(game, "Odd"),
-      stoodUpLine(game, 1),
-    ];
+    const near = game.home;
+    const [opening, rumour, no] = [openingLine(game), rumourLine(game, near), stoodUpLine(game, 1)];
     game.coin += 50;
     game.ship.hold.timber++;
     if (game.meeting) game.meeting.talked = true;
-    expect([openingLine(game), rumourLine(game, "Odd"), stoodUpLine(game, 1)]).toEqual([
+    expect([openingLine(game), rumourLine(game, near), stoodUpLine(game, 1)]).toEqual([
       opening,
       rumour,
       no,
     ]);
-    expect(rumour).toContain("Odd");
+    expect(rumour).toContain(landOf(game, near).name);
+  });
+
+  it("says so of a place across water too deep for the ship, and which hull it takes", () => {
+    const game = alongside("trader");
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "rim");
+    if (!far) throw new Error("no land at the rim");
+    const news = { what: "blight", good: "fibre", times: 1.8 } as const;
+    const lines = (island: number) => [
+      rumourLine(game, island),
+      newsLine(game, { island, ...news }),
+      portLine({ ...game, home: island }, { island, ...news }) ?? "",
+    ];
+    for (const line of lines(far.id)) {
+      expect(line).toContain(far.name);
+      expect(line).toMatch(/too deep.*frigate/);
+    }
+    for (const line of lines(game.home)) expect(line).not.toMatch(/too deep/);
+    game.ship.kind = "frigate";
+    for (const line of lines(far.id)) expect(line).not.toMatch(/too deep/);
   });
 });
 
