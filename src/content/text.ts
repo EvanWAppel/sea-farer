@@ -15,6 +15,8 @@ export const TITLE = {
   seedHint: "The same name always makes the same planet.",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
+  /** Which build this is. The menu says the same. */
+  version: (version: string) => `Version ${version}`,
 } as const;
 
 export const SEED_WORDS = {
