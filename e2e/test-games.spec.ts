@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { HULLS } from "../src/content/hulls";
 import { LEVEL_CARD, QUEUE, QUEUE_BARS, QUEUE_WORDS } from "../src/content/levels";
@@ -365,6 +366,119 @@ test("a save file opens only as what it is, and a test game's file nowhere", asy
   await expect(page.getByRole("status")).toHaveText(TEST_WORDS.deleted);
   expect(await kept(page, TEST)).toBeNull();
   await expect(tests(page)).not.toContainText(TEST_WORDS.isReal);
+});
+
+/** Save the game being played to a file, from the menu, and say what the browser was handed. */
+async function saveToFile(page: Page): Promise<{ name: string; text: string }> {
+  await page.keyboard.press("Escape");
+  const menu = page.getByRole("dialog", { name: HUD.menu });
+  await expect(menu.locator("[data-first]")).toBeFocused();
+  const coming = page.waitForEvent("download");
+  await menu.getByRole("button", { name: HUD.save }).click();
+  const download = await coming;
+  const text = readFileSync(await download.path(), "utf8");
+  await menu.getByRole("button", { name: HUD.quit }).click();
+  return { name: download.suggestedFilename(), text };
+}
+
+test("a test game saved to a file is named as one and carries the mark, and a real game's is neither", async ({
+  page,
+}) => {
+  await choose(page);
+  await page.goto("/?test");
+  await page.evaluate(() => localStorage.clear());
+  await begin(page, "Gasket Proper");
+  const trial = await saveToFile(page);
+  expect(trial.name).toBe(`sea-farer-${TEST_WORDS.fileMark}Gasket-Proper-day-1.json`);
+  expect(trial.name).toContain("test");
+  expect(JSON.parse(trial.text).game).toMatchObject({ seed: "Gasket Proper", testing: true });
+  // So it is refused as a real game, whatever it is called by the time it comes back.
+  await page.getByLabel(TITLE.open).setInputFiles({ ...file(trial.text), name: "sea-farer.json" });
+  await expect(page.getByRole("alert")).toHaveText(TEST_WORDS.isTest);
+  await expect(page.getByTestId("status")).toHaveCount(0);
+
+  await page.getByLabel(TITLE.seed).fill("Gasket Proper");
+  await settled(page);
+  await button(page, TITLE.start).click();
+  await expect(page.getByTestId("status")).toHaveText(HUD.anchored);
+  const real = await saveToFile(page);
+  expect(real.name).toBe("sea-farer-Gasket-Proper-day-1.json");
+  expect(JSON.parse(real.text).game).toMatchObject({ seed: "Gasket Proper", testing: false });
+});
+
+test("the title's test panel is told when another tab changes or removes the test game", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/?test");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const resume = button(page, new RegExp(`^${TEST_WORDS.resume}`));
+  const remove = tests(page).getByRole("button", { name: TEST_WORDS.delete, exact: true });
+  await expect(tests(page)).toBeVisible();
+  await expect(resume).toHaveCount(0);
+
+  // Another tab begins one, begins another in its place, and deletes that.
+  const other = await context.newPage();
+  await other.goto("/?test");
+  const put = (text: string) =>
+    other.evaluate(([key, save]) => localStorage.setItem(key, save), [TEST, text] as const);
+  await put(writeSave(newGame("Tilt Minor", true)));
+  await expect(resume).toContainText(PLACE.game("Tilt Minor", 1));
+  await expect(remove).toBeVisible();
+  await put(writeSave(newGame("Ladle Pending", true)));
+  await expect(resume).toContainText(PLACE.game("Ladle Pending", 1));
+  await other.evaluate((key) => localStorage.removeItem(key), TEST);
+  await expect(resume).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
+  // And one that won't open is said to be that.
+  await put(writeSave(newGame("Brim Major")));
+  await expect(tests(page)).toContainText(TEST_WORDS.bad(TEST_WORDS.isReal));
+});
+
+test("beginning a test game goes by what is there now, not by what the panel was drawn with", async ({
+  page,
+}) => {
+  await choose(page);
+  await page.goto("/?test");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const resume = button(page, new RegExp(`^${TEST_WORDS.resume}`));
+  const start = tests(page).getByRole("button", { name: TEST_WORDS.begin });
+  await expect(start).toBeVisible();
+  await expect(resume).toHaveCount(0);
+
+  // Written since by another tab, with this one not told yet. A page isn't told of its own writes,
+  // so the panel goes on showing nothing to replace.
+  const theirs = writeSave(newGame("Tilt Minor", true));
+  const put = (text: string) =>
+    page.evaluate(([key, save]) => localStorage.setItem(key, save), [TEST, text] as const);
+  await put(theirs);
+  await page.getByLabel(TITLE.seed).fill("Ladle Pending");
+  await expect(resume).toHaveCount(0);
+  await start.click();
+  // Nothing is begun and nothing replaced. The panel says what happened and shows what is there.
+  await expect(page.getByRole("alert")).toHaveText(TEST_WORDS.changed);
+  await expect(page.getByTestId("status")).toHaveCount(0);
+  expect(await kept(page, TEST)).toBe(theirs);
+  await expect(resume).toContainText(PLACE.game("Tilt Minor", 1));
+
+  // From here it asks, as for any test game there is. One that takes that one's place while the
+  // question is up is not replaced on the strength of an answer about the other.
+  await settled(page);
+  await start.click();
+  const ask = tests(page).getByRole("group", {
+    name: TEST_WORDS.replaceAsk(PLACE.game("Tilt Minor", 1)),
+  });
+  await expect(ask).toBeVisible();
+  const third = writeSave(newGame("Brim Major", true));
+  await put(third);
+  await settled(page);
+  await ask.getByRole("button", { name: TEST_WORDS.replaceYes }).click();
+  await expect(page.getByRole("alert")).toHaveText(TEST_WORDS.changed);
+  await expect(page.getByTestId("status")).toHaveCount(0);
+  expect(await kept(page, TEST)).toBe(third);
+  await expect(resume).toContainText(PLACE.game("Brim Major", 1));
 });
 
 for (const name of ["duel", "question"] as const)

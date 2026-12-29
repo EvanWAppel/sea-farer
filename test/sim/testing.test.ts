@@ -1,19 +1,25 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GOOD_IDS, type Goods, RECIPE_IDS, RECIPES } from "../../src/content/goods";
+import { HAGGLE } from "../../src/content/boats";
+import { CAPTAINS, HABITS, type Habit, LOYALTY } from "../../src/content/captains";
+import { PEOPLE, ROLES, TRAITS, type Trait } from "../../src/content/crew";
+import { GOOD_IDS, GOODS, type Goods, RECIPE_IDS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
-import { BUILDINGS, CLAIM } from "../../src/content/holdings";
+import { BUILDINGS, CLAIM, OFFICE } from "../../src/content/holdings";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { QUEUE } from "../../src/content/levels";
+import { PORTS } from "../../src/content/ports";
+import { NEWS, type NewsClass, TREATY } from "../../src/content/powers";
 import { RELICS } from "../../src/content/rim";
 import { TALES } from "../../src/content/tales";
 import { TEST_GAME } from "../../src/content/test-games";
 import { TRADES, type Trade } from "../../src/content/trades";
-import { HULL } from "../../src/content/tuning";
+import { CREW, HULL, REGIONS, RIG } from "../../src/content/tuning";
 import { roomFor } from "../../src/sim/cargo";
 import { levelOf, TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { type Command, type Game, newGame, obey, step } from "../../src/sim/game";
+import { askingPrice } from "../../src/sim/holdings";
 import { toHand } from "../../src/sim/port";
 import { inHand, roomOn, waitingOn } from "../../src/sim/queue";
 import { parseSave, SaveError, writeSave } from "../../src/sim/save";
@@ -76,10 +82,61 @@ describe("a test game", () => {
     expect(bills.length).toBeGreaterThan(40);
     for (const n of bills.flatMap((bill) => Object.values(bill)))
       expect(n).toBeLessThanOrEqual(TEST_GAME.goods);
-    const prices = Object.values(TALES).flatMap(({ choices }) =>
-      choices.map((choice) => choice.costs?.coin ?? 0),
-    );
-    for (const coin of prices) expect(coin).toBeLessThanOrEqual(TEST_GAME.coin);
+  });
+
+  it("has more coin than anything asks in coin at once", () => {
+    const most = (all: readonly number[]) => Math.max(...all);
+    // The dearest there can be of each: a captain's pay a day, somebody's with a trade, a hull.
+    const captain =
+      most(Object.values(CAPTAINS.wage)) *
+      most(Object.values<Habit>(HABITS).map((h) => h.wage ?? 1));
+    const hand =
+      most(Object.values(ROLES).map((role) => role.wage)) *
+      most(Object.values<Trait>(TRAITS).map((trait) => trait.wage ?? 1));
+    const tough = most(HULL_IDS.map((id) => HULLS[id].tough));
+    const offices = REGIONS.rings.reduce((n, ring) => n + ring.count, 0);
+    const news = most(Object.values<NewsClass>(NEWS).map(({ times }) => times[1]));
+    // The last one a port has of what it lacks, with the worst of news about it.
+    const unit = (value: number) =>
+      Math.ceil(value * PORTS.scarce.price * news * 2 ** PORTS.curve * (1 + PORTS.cut));
+
+    const prices: Record<string, number> = {
+      ...Object.fromEntries(
+        Object.entries(TALES).flatMap(([id, { choices }]) =>
+          choices.flatMap(({ costs }, i) =>
+            costs?.coin ? [[`tale ${id}, choice ${i}`, costs.coin]] : [],
+          ),
+        ),
+      ),
+      "an island by agreement, with no goodwill to speak of": CLAIM.coin,
+      "a hand at a harbour that isn't yours": PORTS.signOn,
+      "somebody with a trade, signed on": Math.ceil(hand * PEOPLE.signOn),
+      "a captain, and hands for the emptiest ship":
+        Math.ceil(captain * CAPTAINS.signOn) +
+        most(HULL_IDS.map((id) => HULLS[id].minHands)) * CREW.signOn,
+      "a captain's back pay, at the most they can be owed": Math.ceil(captain * CAPTAINS.owed),
+      "matching an offer to a captain": Math.ceil(captain * LOYALTY.price),
+      "a wreck of the toughest hull, mended for coin":
+        Math.ceil((HULL.max * tough) / PORTS.perCoin) +
+        Math.ceil((RIG.max * tough) / PORTS.perCoin),
+      "an office in every region, for a day": OFFICE.coin * offices,
+      "a day of the dearest treaty": TREATY.most,
+      "the least a pirate asks": HAGGLE.least,
+      ...Object.fromEntries(
+        GOOD_IDS.map((good) => [`one ${good}, at its dearest`, unit(GOODS[good].value)]),
+      ),
+      // No ship is bought for coin. What one fetches is the nearest there is to a price for it.
+      ...Object.fromEntries(HULL_IDS.map((id) => [`what a ${id} fetches`, HULLS[id].worth])),
+    };
+    // What is asked for an island is never more than it is with no goodwill at all.
+    for (let goodwill = 0; goodwill <= CLAIM.most; goodwill += 5)
+      expect(askingPrice(goodwill)).toBeLessThanOrEqual(CLAIM.coin);
+    expect(Object.keys(prices).length).toBeGreaterThan(30);
+    expect(Object.keys(prices).filter((what) => what.startsWith("tale")).length).toBeGreaterThan(5);
+    for (const [what, coin] of Object.entries(prices)) {
+      expect(coin, what).toBeGreaterThan(0);
+      expect(coin, what).toBeLessThan(TEST_GAME.coin);
+    }
   });
 
   it("has its coin and home's stores made good after every order", () => {

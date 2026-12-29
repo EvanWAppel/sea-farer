@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALL_PLACES,
   copyPlace,
+  downloadSave,
   emptyPlace,
   firstEmpty,
   isFull,
   Keeper,
   lastPlayed,
   lookAt,
+  onMoved,
   openPlace,
   TEST_PLACE,
 } from "../../src/app/storage";
@@ -393,5 +395,90 @@ describe("the test game", () => {
     new Keeper(TEST_PLACE).keep(testGame("other"));
     expect(newer.keep(testGame("trial", 5))).toBe("replaced");
     expect(lookAt(TEST_PLACE)).toMatchObject({ about: { seed: "other" } });
+  });
+});
+
+describe("a game saved to a file", () => {
+  /** What the page hands the browser to keep: the name of the file, and what is in it. */
+  async function saved(act: () => void): Promise<{ name: string; text: string }> {
+    const link = { href: "", download: "", click: vi.fn() };
+    vi.stubGlobal("document", { createElement: () => link });
+    const made: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      made.push(blob as Blob);
+      return "blob:made";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    act();
+    expect(link.click).toHaveBeenCalledOnce();
+    expect(made).toHaveLength(1);
+    return { name: link.download, text: await (made[0] as Blob).text() };
+  }
+
+  it("says that it is a test game, in its name and in itself, if it is one", async () => {
+    const trial = { ...game("Gasket Proper", 2), testing: true };
+    const { name, text } = await saved(() => downloadSave(trial));
+    expect(TEST_WORDS.fileMark).toBe("test-");
+    expect(name).toBe(`sea-farer-${TEST_WORDS.fileMark}Gasket-Proper-day-3.json`);
+    expect(JSON.parse(text).game).toMatchObject({ seed: "Gasket Proper", testing: true });
+    // So nothing opens it as a real game, whatever the file is called by then.
+    expect(() => parseSave(text)).toThrow(TEST_WORDS.isTest);
+    expect(parseSave(text, true)).toMatchObject({ seed: "Gasket Proper", testing: true });
+  });
+
+  it("says neither if it isn't", async () => {
+    const { name, text } = await saved(() => downloadSave(game("Gasket Proper", 2)));
+    expect(name).toBe("sea-farer-Gasket-Proper-day-3.json");
+    expect(name).not.toContain(TEST_WORDS.fileMark);
+    expect(JSON.parse(text).game.testing).toBe(false);
+    expect(parseSave(text).seed).toBe("Gasket Proper");
+  });
+});
+
+describe("being told what another tab has done", () => {
+  const TEST = "sea-farer:test:save";
+  /** A window that keeps whoever listens for storage, and tells them of a change as a browser does. */
+  function listened(): (key: string | null) => void {
+    const all = new Set<(e: { key: string | null }) => void>();
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, hear: (e: { key: string | null }) => void) =>
+        type === "storage" && all.add(hear),
+      removeEventListener: (_: string, hear: (e: { key: string | null }) => void) =>
+        all.delete(hear),
+    });
+    return (key) => {
+      for (const hear of all) hear({ key });
+    };
+  }
+
+  it("covers the test game along with every place, for whoever asks about all of them", () => {
+    const change = listened();
+    const tell = vi.fn();
+    const stop = onMoved(tell);
+    change(TEST);
+    expect(tell).toHaveBeenCalledTimes(1);
+    for (const key of [OLD, "sea-farer:save:2", "sea-farer:save:5"]) change(key);
+    expect(tell).toHaveBeenCalledTimes(4);
+    // Everything cleared at once has no key.
+    change(null);
+    expect(tell).toHaveBeenCalledTimes(5);
+    // What isn't a game is nobody's business here: claims, settings, which was played last.
+    for (const key of ["sea-farer:test:owner", OLD_OWNER, "sea-farer:settings", "sea-farer:last"])
+      change(key);
+    expect(tell).toHaveBeenCalledTimes(5);
+    stop();
+    change(TEST);
+    expect(tell).toHaveBeenCalledTimes(5);
+  });
+
+  it("is about the one game, for whoever is playing it", () => {
+    const change = listened();
+    const [test, first] = [vi.fn(), vi.fn()];
+    onMoved(test, TEST_PLACE);
+    onMoved(first, 1);
+    change(TEST);
+    change(TEST);
+    change(OLD);
+    expect([test.mock.calls.length, first.mock.calls.length]).toEqual([2, 1]);
   });
 });
