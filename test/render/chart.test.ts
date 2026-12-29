@@ -11,6 +11,7 @@ import { regionOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
+import { clearTheSky } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { bareGame, hold, islandsIn } from "../helpers/upkeep";
@@ -310,6 +311,8 @@ describe("the chart under sail", () => {
   /** What is drawn in each frame while this ship sails slowly and then stops, and how far the canvas is to be moved. */
   function underSail(at: { x: number; y: number }) {
     const { game } = gameInPort("steady");
+    // What is drawn of the weather is all over the place.
+    clearTheSky(game);
     const art = prepareChart(game.world);
     return Array.from({ length: SAILING + 8 }, (_, frame) => {
       const i = Math.min(frame, SAILING);
