@@ -522,6 +522,8 @@ export type Command =
   | { type: "jettison"; good: Good; amount: number }
   | { type: "store"; good: Good; amount: number }
   | { type: "load"; good: Good; amount: number }
+  /** The whole hold into the stores in reach, from the deck. */
+  | { type: "stow" }
   /** These three put an item on the queue of the place the ship is at: craft, build-ship and improve. */
   | { type: "craft"; recipe: RecipeId }
   /**
@@ -660,6 +662,8 @@ export type GameEvent =
   | { type: "job-done"; recipe: RecipeId }
   /** The player has reached this level. */
   | { type: "level"; level: number }
+  /** The hold was put in the stores. `left` is what there was no room for. */
+  | { type: "stowed"; stored: Partial<Goods>; left: Partial<Goods> }
   | { type: "bought"; good: Good; amount: number; coin: number }
   | { type: "sold"; good: Good; amount: number; coin: number }
   /** Another boat wants a word. Time stops. */

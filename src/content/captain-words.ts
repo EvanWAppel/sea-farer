@@ -24,7 +24,8 @@ export const CAPTAIN_WORDS = {
   openIdle: (n: number) => `Captains: ${n === 1 ? "one is" : `${n} are`} idle`,
   title: "Your captains",
   close: "Back to sea",
-  about: "They work for you, by letter. The letters are answered, which is more than most get.",
+  about:
+    "You give them orders by letter, and they write back, which is more than most captains bother to.",
   payroll: (n: number, coin: number) => `Wages come to ${coins(n)} a day. You have ${coins(coin)}.`,
   /** With nobody hired, or nobody to hire. */
   none: "Nobody sails for you yet.",
@@ -233,13 +234,14 @@ export const COMMAND = {
 export const OFFER = {
   title: (them: string, name: string) => `${start(them)} would like ${name}`,
   says: (coin: number, called: string) =>
-    `They have offered ${coins(coin)}, to be paid on arrival, with the ${called}.`,
+    `They've offered your captain ${coins(coin)} to come over with the ${called}.`,
   match: "Match it",
   matchSays: (coin: number) =>
-    `${coins(coin)}. They stay, and think ${LOYALTY.matched} better of you.`,
+    `Pay ${coins(coin)}. Your captain stays, and thinks ${LOYALTY.matched} better of you.`,
   poor: (n: number) => `You have ${coins(n)}.`,
   later: "Put it aside",
-  laterSays: (called: string) => `Unless they cheer up, they leave, and take the ${called}.`,
+  laterSays: (called: string) =>
+    `Unless your captain cheers up, they leave, and take the ${called}.`,
   /** Asked for an answer while the offer is out of sight. */
   hidden: "The offer for your captain still stands. You can match it under Captains (K).",
   waits: (n: number) => `They answer in ${days(n)}`,
@@ -254,7 +256,7 @@ export const CAPTAIN_NEWS = {
   idle: (name: string) =>
     `${name} has your letter, and will sit on their ass until told something else.`,
   matched: (name: string) =>
-    `${name} is staying, and has stopped leaving the other letter where you could see it.`,
+    `${name} is staying, and has quit leaving the other offer where you'd see it.`,
   moved: (name: string, called: string) => `${name} has the ${called} now. The hat came along.`,
   paidOff: (name: string, called: string, place: string) =>
     `${name} has been paid off, and shook hands with the ship. The ${called} is laid up at ${place}.`,
@@ -277,7 +279,7 @@ export const CAPTAIN_NEWS = {
   quit: (name: string, called: string, place: string) =>
     `${name} has had enough of your shit, and has gone. The ${called} was left at ${place}, very tidy.`,
   boughtOff: (name: string, them: string, called: string) =>
-    `${name} has gone over to ${them}, and taken the ${called}. There was a note. It was the wage slip.`,
+    `${name} has gone over to ${them}, and taken the ${called}. They left you a note. It was a pay slip.`,
   taken: (name: string, called: string) =>
     `The ${called} was taken in the fight, and ${name} with it.`,
   goneMany: (names: string) => `${names} have left you, one way and another.`,
@@ -344,7 +346,7 @@ export const AT_SEA = {
       "They have no complaints. They have looked.",
     ],
     sour: [
-      "\"I've had worse, and I married it.\" That's Faye. They leave it there, and so do you.",
+      "\"I've had worse, and I married it.\" That's a line out of a play by Faye. They leave it there, and so do you.",
       "They say they're fine, twice, with a fuck-you folded into the pause.",
       "They ask whether you've been getting their letters. You both know that you have.",
     ],

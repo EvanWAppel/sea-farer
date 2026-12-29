@@ -3,13 +3,19 @@ import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
 import { GAP, type Holder, LINES } from "../../render/borders";
 import { INK, POWER_INK, RED } from "../../render/ink";
+import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
 /** What the flags and lines on the whole chart mean. */
 export function Legend({ captains }: { captains: boolean }) {
   return (
-    <section class="card legend" aria-label={LEGEND.title} ref={useScrolls()}>
+    <section
+      class="card legend"
+      style={paper("legend")}
+      aria-label={LEGEND.title}
+      ref={useScrolls()}
+    >
       <h2>{LEGEND.title}</h2>
       <ul>
         <li>

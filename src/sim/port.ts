@@ -1,11 +1,19 @@
-import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import {
+  GOOD_IDS,
+  type Good,
+  type Goods,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+  STAYS_ABOARD,
+} from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
 import { mostHands } from "./fittings";
-import { depotHere, domainOn, inReach, shelve } from "./holdings";
+import { type Depot, depotHere, depotOn, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
@@ -89,6 +97,40 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
   if (!depot) return refuse("not-in-port");
   game.ship.hold[good] -= shelve(depot, good, -Math.min(amount, roomFor(game, good)));
   return [];
+}
+
+/**
+ * The stores that the whole hold can be put in from the deck: home's, or those of an island of yours
+ * with a storehouse. The ship has to be at anchor beside it, as for going ashore.
+ */
+export function storesInReach(game: Game): Depot | null {
+  const kept = game.holdings.filter((h) => h.buildings.includes("storehouse"));
+  const [here] = [...inReach(game, [{ island: game.home }]), ...inReach(game, kept)];
+  return here ? depotOn(game, here.island) : null;
+}
+
+/** What there is aboard to put in them: everything but what the ship runs on. */
+export function toStow({ ship }: Pick<Game, "ship">): [Good, number][] {
+  return GOOD_IDS.filter((good) => !STAYS_ABOARD.includes(good) && ship.hold[good] > 0).map(
+    (good) => [good, ship.hold[good]],
+  );
+}
+
+/** Put the whole hold in the stores in reach, or as much of each good as there is room for. */
+export function stow(game: Game): GameEvent[] {
+  const depot = storesInReach(game);
+  if (!depot) return refuse("not-in-port");
+  const cargo = toStow(game);
+  if (cargo.length === 0) return refuse("short");
+  const [stored, left]: [Partial<Goods>, Partial<Goods>] = [{}, {}];
+  for (const [good, n] of cargo) {
+    const moved = shelve(depot, good, n);
+    game.ship.hold[good] -= moved;
+    if (moved > 0) stored[good] = moved;
+    if (moved < n) left[good] = n - moved;
+  }
+  if (Object.keys(stored).length === 0) return refuse("no-room");
+  return [{ type: "stowed", stored, left }];
 }
 
 /** Whether this makes a fitting the ship has already. */

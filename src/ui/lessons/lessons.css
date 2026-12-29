@@ -56,7 +56,8 @@
 
   /* unless it is what this is about. Then it is the toolbar that is covered. */
   .low .lesson[data-about="helm"] {
-    bottom: 11rem;
+    /* Lower by what its edges and the toolbar's take, or it would cover the buttons altogether. */
+    bottom: calc(11rem - 10px);
     width: 30rem;
     max-height: calc(100cqh - 9.5rem);
   }

@@ -25,6 +25,7 @@ import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
 import { Says } from "./keys";
 import { Press } from "./Press";
+import { paper } from "./paper";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
@@ -108,7 +109,7 @@ export function Hud(props: Props) {
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
-    const isToolbar = (e.target as Element).closest(".top") !== null;
+    const isToolbar = (e.target as Element).closest(".top > header") !== null;
     if (!isToolbar || e.detail === 0) ignoreSoon(e);
   };
 
@@ -116,7 +117,7 @@ export function Hud(props: Props) {
     <div class="hud" data-chart={chartOpen || undefined} onClickCapture={ignore}>
       <div class="top">
         <header>
-          <div class="card">
+          <div class="card" style={paper("where")}>
             <strong data-testid="region">{officialRegion(game, game.region)}</strong>
             <span data-testid="day">
               {HUD.day} {dayOf(game)}
@@ -124,7 +125,7 @@ export function Hud(props: Props) {
             </span>
             <EmpireLine game={game} onOpen={props.onEmpire} />
           </div>
-          <nav class="card" aria-label="Time and menus">
+          <nav class="card" style={paper("toolbar")} aria-label="Time and menus">
             <button
               type="button"
               aria-pressed={session.paused}
@@ -222,7 +223,7 @@ export function Hud(props: Props) {
             {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
             {offer && <span class="unseen">{offer.title}.</span>}
             {session.alarm && (
-              <p class="alarm">
+              <p class="alarm paper" style={paper("alarm")}>
                 <Says text={session.alarm} />
               </p>
             )}
@@ -239,7 +240,7 @@ export function Hud(props: Props) {
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
           {legend && <Legend captains={game.captains.length > 0} />}
-          <div class="card helm">
+          <div class="card helm" style={paper("helm")}>
             <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
               <circle r="46" class="dial" />
               <path

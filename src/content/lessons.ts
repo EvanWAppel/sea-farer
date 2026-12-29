@@ -135,17 +135,18 @@ export const LESSONS = {
   hold: {
     title: "The hold",
     text:
-      "The hold is filling up, and a full boat is a quarter slower. Take it all home before you go for " +
-      "more. The × beside a thing throws one overboard.",
+      "The hold is filling up, and a full boat is a quarter slower. Take it all home, anchor and store " +
+      "it with (Q), or do that at an island of yours with a storehouse. The × beside a thing throws one " +
+      "overboard.",
     under: "living",
     about: "hold",
   },
   home: {
     title: "Stores and the workshop",
     text:
-      "Go ashore with (F) and put what you have in the stores, where it is safe even if the boat isn't. " +
-      "Then set the workshop going: planks from timber, metal from ore, and then muskets. It carries on " +
-      "without you.",
+      "(Q) puts the whole hold but the food in the stores, where it is safe even if the boat isn't. Then " +
+      "go ashore with (F) and set the workshop going: planks from timber, metal from ore, and then " +
+      "muskets. It carries on without you.",
     under: "living",
     about: "shore",
   },

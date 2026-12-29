@@ -4,6 +4,7 @@ import type { Session } from "../app/session";
 import { change, settings } from "../app/settings";
 import { SETTINGS } from "../content/settings-words";
 import { isSilent, listen } from "../sound/room";
+import { paper } from "./paper";
 
 const WORDS = SETTINGS.sound;
 /** By where it is to begin with. */
@@ -52,7 +53,13 @@ export function useSound(session: Session) {
   return (
     <div aria-live="polite">
       {said && (
-        <p key={said.times} class="sound-said" popover="manual" ref={box}>
+        <p
+          key={said.times}
+          class="sound-said paper"
+          style={paper("sound")}
+          popover="manual"
+          ref={box}
+        >
           {said.text}
         </p>
       )}

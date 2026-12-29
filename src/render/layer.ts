@@ -1,3 +1,4 @@
+import type { Vec } from "../sim/geometry";
 import type { Camera } from "./camera";
 
 interface Size {
@@ -44,18 +45,48 @@ export class Layer {
 const MARGIN = 160;
 
 /**
- * The camera, moved by less than a pixel so that the world only ever slides by whole ones. Then what
- * was painted earlier lines up with what is drawn now.
+ * A camera that hasn't moved for this many frames has stopped. Fewer would do, but each stop has the
+ * pictures below painted again, and one frame that comes twice isn't a stop.
  */
-export function snapped(camera: Camera, dpr: number): Camera {
-  const k = camera.zoom * dpr;
-  return { ...camera, x: Math.round(camera.x * k) / k, y: Math.round(camera.y * k) / k };
+const STOPPED = 4;
+
+/** What to draw a frame by, and how far to move all of it afterwards, in CSS pixels. */
+interface Aimed {
+  camera: Camera;
+  off: Vec;
+}
+
+/**
+ * Has the world slide by whole pixels while it is being drawn, so that what was painted earlier lines
+ * up with what is drawn now. By that alone a slow ship would have the sea stand still for some frames
+ * and then jump, and herself with it. So the part of a pixel that is left is `off`, and whoever shows
+ * the canvas moves it by that much, with everything on it.
+ *
+ * Moved by part of a pixel, thin lines and letters are a little soft. Once the camera has stopped, the
+ * frame is drawn right where it is and not moved.
+ */
+export class Steady {
+  #last: Vec | null = null;
+  /** For how many frames it has been where it is. */
+  #still = 0;
+
+  aim(camera: Camera, dpr: number): Aimed {
+    const { x, y } = camera;
+    this.#still = this.#last?.x === x && this.#last.y === y ? this.#still + 1 : 0;
+    this.#last = { x, y };
+    if (this.#still >= STOPPED) return { camera, off: { x: 0, y: 0 } };
+    const k = camera.zoom * dpr;
+    const whole = { x: Math.round(x * k) / k, y: Math.round(y * k) / k };
+    const off = { x: (whole.x - x) * camera.zoom, y: (whole.y - y) * camera.zoom };
+    return { camera: { ...camera, ...whole }, off };
+  }
 }
 
 /**
  * The same for what stands still in the world while the camera goes by. The picture is larger than the
- * screen and slides along under it, and is painted again when the screen comes to its side. The camera
- * has to be a snapped one.
+ * screen and slides along under it, and is painted again when the screen comes to its side. It only
+ * ever slides by whole pixels, which is quick and leaves it sharp. A camera that is part of a pixel from
+ * where it was painted, as one is that has just stopped, has it painted again as well.
  */
 export class Sliding {
   #key = "";
@@ -80,22 +111,24 @@ export class Sliding {
       paint(ctx, camera);
       return;
     }
-    const shift = (from: number, now: number) => (from - now) * zoom - MARGIN;
-    const isPast = (at: number) => at > 0 || at < -2 * MARGIN;
-    let [x, y] = [shift(this.#from.x, camera.x), shift(this.#from.y, camera.y)];
-    if (!this.#picture || isPast(x) || isPast(y)) {
-      const [wide, tall] = [width + 2 * MARGIN, height + 2 * MARGIN];
+    // In device pixels, and a whole number of them.
+    const margin = Math.round(MARGIN * dpr);
+    const slide = (from: number, now: number) => (from - now) * zoom * dpr;
+    let [x, y] = [slide(this.#from.x, camera.x), slide(this.#from.y, camera.y)];
+    const fits = (by: number) => Math.abs(by) <= margin && Math.abs(by - Math.round(by)) < 0.01;
+    if (!this.#picture || !fits(x) || !fits(y)) {
+      const [wide, tall] = [width + (2 * margin) / dpr, height + (2 * margin) / dpr];
       this.#picture ??= new OffscreenCanvas(Math.round(wide * dpr), Math.round(tall * dpr));
       const to = this.#picture.getContext("2d") as unknown as CanvasRenderingContext2D;
       to.resetTransform();
       to.clearRect(0, 0, this.#picture.width, this.#picture.height);
       paint(to, { ...camera, width: wide, height: tall });
       this.#from = { x: camera.x, y: camera.y };
-      [x, y] = [-MARGIN, -MARGIN];
+      [x, y] = [0, 0];
     }
     ctx.save();
     ctx.resetTransform();
-    ctx.drawImage(this.#picture, Math.round(x * dpr), Math.round(y * dpr));
+    ctx.drawImage(this.#picture, Math.round(x) - margin, Math.round(y) - margin);
     ctx.restore();
   }
 }

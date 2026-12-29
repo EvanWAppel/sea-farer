@@ -4,9 +4,9 @@ import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { FIELD } from "../../src/content/battle";
 import { POINTS_FOR } from "../../src/content/empire-words";
-import { ASSAULT, CLAIM } from "../../src/content/holdings";
+import { ASSAULT, CLAIM, SUPPLY } from "../../src/content/holdings";
 import { SITE_KINDS } from "../../src/content/sites";
-import { NOTICE, REFUSED } from "../../src/content/text";
+import { NOTICE, REFUSED, STOW_BARS } from "../../src/content/text";
 import { TRADES } from "../../src/content/trades";
 import { DISC, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
@@ -16,7 +16,7 @@ import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
 import { anchorAt, anchorBy, noPowers, siteOf } from "../helpers/game";
-import { gameByEmptyIsland } from "../helpers/holdings";
+import { gameAtHolding, gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
 const FRAME = 1000 / 60;
@@ -262,6 +262,38 @@ describe("Session", () => {
     const begun = newGame("begun");
     begun.stores.timber = 1;
     expect(first(begun)).toBeUndefined();
+  });
+});
+
+describe("storing the hold from the deck", () => {
+  const said = (s: Session) => s.notices.filter((n) => n.reply).map((n) => n.text);
+
+  it("says what went in, and what there was no room for", () => {
+    const { game, holding } = gameAtHolding({ buildings: ["storehouse"] });
+    const s = new Session(game);
+    Object.assign(game.ship.hold, { ore: 3, fibre: 12, provisions: 9 });
+    holding.stores.fibre = SUPPLY.storehouse - 10;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([NOTICE.stowed("10 fibre and 3 ore", "2 fibre")]);
+    holding.stores.fibre = 0;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([NOTICE.stowed("2 fibre", "")]);
+    expect(said(s)[0]).toContain("2 fibre");
+  });
+
+  it("says plainly why it can't, each time in its own words", () => {
+    const { game, holding } = gameAtHolding();
+    const s = new Session(game);
+    game.ship.hold.ore = 3;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([STOW_BARS.stow["not-in-port"]]);
+    holding.buildings = ["storehouse"];
+    holding.stores.ore = SUPPLY.storehouse;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([STOW_BARS.stow["no-room"]]);
+    game.ship.hold.ore = 0;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([STOW_BARS.stow.short]);
   });
 });
 

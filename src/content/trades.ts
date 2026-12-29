@@ -105,7 +105,8 @@ export const TRADES = {
   },
   debt: {
     name: "A debt to a hill",
-    story: "The hill has lent you some room. You didn't ask. It didn't ask if you'd asked.",
+    story:
+      "A hill has lent you some room in the hold. You didn't ask it to. Now you owe a goddamn hill.",
     gift: "Room for ten more in the hold",
     cost: "The crew works a quarter slower, out of guilt",
     effects: { hold: 10, gather: 0.75 },
@@ -115,7 +116,8 @@ export const TRADES = {
   },
   ballast: {
     name: "Night ballast",
-    story: "The cargo has started keeping hours. Better hours than you.",
+    story:
+      "The cargo works days now. When the sun goes down it lies there like a drunk, and weighs like one.",
     gift: "Cargo weighs half as much by day",
     cost: "Cargo weighs double by night",
     effects: { dayWeight: 0.5, nightWeight: 2 },
@@ -126,7 +128,7 @@ export const TRADES = {
   extra: {
     name: "One more than you left with",
     story:
-      "Everyone aboard remembers everyone aboard. There's one too many of you. Nobody says shit.",
+      "You count the crew, and there's one too many. Everybody remembers everybody. Nobody says shit.",
     gift: "The crew works a third faster",
     cost: "Eats half as much again",
     effects: { gather: 1.35, appetite: 1.5 },
@@ -136,7 +138,8 @@ export const TRADES = {
   },
   engine: {
     name: "Something under the deck",
-    story: "There's a hum below that wasn't there before. It's in tune with the wind.",
+    story:
+      "Something under the deck has started to hum. It's in tune with the wind, and nobody's going down to look.",
     gift: "Sails ten degrees closer to the wind",
     cost: "Turns a quarter slower",
     effects: { noSail: -10, turn: 0.75 },
@@ -146,7 +149,8 @@ export const TRADES = {
   },
   log: {
     name: "Tomorrow's log",
-    story: "The ship's log is filled in ahead of time, in your handwriting. It's not flattering.",
+    story:
+      "Somebody's filled in tomorrow in the ship's log, in your handwriting. It's not flattering.",
     gift: "Sees islands twice as far off",
     cost: "The hull takes half as much damage again. It was already written down",
     effects: { sight: 2, hurt: 1.5 },
@@ -156,7 +160,7 @@ export const TRADES = {
   },
   opinion: {
     name: "The sea's good opinion",
-    story: "The sea has decided to keep you. It is being very careful about it.",
+    story: "The sea likes you, and has decided to keep you. It is being very gentle about it.",
     gift: "The current pulls half as hard",
     cost: "A tenth slower: it would like you to stay",
     effects: { current: 0.5, speed: 0.9 },

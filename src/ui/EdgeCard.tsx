@@ -4,6 +4,7 @@ import { SITE } from "../content/text";
 import type { Command } from "../sim/game";
 import { Key } from "./keys";
 import "./edge.css";
+import { paper } from "./paper";
 
 interface Props {
   session: Session;
@@ -16,7 +17,7 @@ export function EdgeCard({ session, order }: Props) {
   if (!here) return null;
   const { kind, name, about, now, give, anchor } = here;
   return (
-    <section class="card site edge" aria-label={name} data-kind={kind}>
+    <section class="card site edge" style={paper(kind)} aria-label={name} data-kind={kind}>
       <h2>{name}</h2>
       <p>{about}</p>
       <strong data-testid="edge-now">{now}</strong>

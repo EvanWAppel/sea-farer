@@ -10,6 +10,7 @@ import { HULLS } from "../content/hulls";
 import { boatInReach } from "../sim/boats";
 import type { Command } from "../sim/game";
 import { Key } from "./keys";
+import { paper } from "./paper";
 import { Sign } from "./powers/Sign";
 
 interface Props {
@@ -28,7 +29,12 @@ export function BoatCard({ session: { game }, order }: Props) {
   const flag = flagOf(game, boat);
   const would = ours ? null : joinersAgainst(game, boat);
   return (
-    <section class="card site boat" aria-label={name} data-kind={ours ? "captain" : kind}>
+    <section
+      class="card site boat"
+      style={paper(name)}
+      aria-label={name}
+      data-kind={ours ? "captain" : kind}
+    >
       <h2>{name}</h2>
       <p>{ours?.about ?? stranger}</p>
       {flag && (
