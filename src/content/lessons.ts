@@ -374,7 +374,8 @@ export const LESSONS = {
     text:
       "Islands stand in shallows, with deep water between one group and the next and ocean toward the edge. " +
       "A skiff or a cutter is only fit for shallows, a sloop can cross deep water, and a frigate ocean. " +
-      "In water too deep for it a ship slows down and comes apart, so turn back at the warning.",
+      "Past the heavy line on the chart the water is too deep for your ship: it slows down and comes " +
+      "apart, so turn back at the warning.",
     under: "sailing",
     about: "helm",
   },

@@ -13,6 +13,7 @@ import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { DEPTH_NAMES, HUD } from "../content/text";
 import { VIEW, VIEW_WORDS } from "../content/view";
 import { depthHere } from "../sim/deeps";
+import { draftOf } from "../sim/depths";
 import { isSailing } from "../sim/drives";
 import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
@@ -246,7 +247,7 @@ export function Hud(props: Props) {
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
-          {legend && <Legend captains={game.captains.length > 0} />}
+          {legend && <Legend captains={game.captains.length > 0} draft={draftOf(game.ship)} />}
           <div class="card helm" style={paper("helm")}>
             <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
               <circle r="46" class="dial" />

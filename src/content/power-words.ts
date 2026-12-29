@@ -414,6 +414,9 @@ export const VOICES = {
 export const LEGEND = {
   title: "Whose is whose",
   you: "You",
+  /** About the lines on the sea, for a ship that there is water too deep for. */
+  reach: "As far as your ship can go",
+  beyond: "Shallows it can't get to",
   region: "A line round a region: whoever controls it",
   fleet: "A fleet, and where it is bound",
   drawn: "Drawn in by hand: somewhere worth stopping at",
