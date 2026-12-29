@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { crewName, officialName } from "../src/app/places";
 import type { RoleId } from "../src/content/crew";
 import { GOOD_IDS } from "../src/content/goods";
+import { QUEUE_WORDS } from "../src/content/levels";
 import type { Game } from "../src/sim/game";
 import type { Port } from "../src/sim/market";
 import { type Person, ticksIn } from "../src/sim/state";
@@ -97,10 +98,18 @@ export async function lookRound(page: Page, size: string, text: number): Promise
     await page.addStyleTag({ content: `:root { font-size: ${16 * text}px; }` });
     await shot(`${name}-sea`);
     await page.keyboard.press("KeyF");
-    for (const [i, tab] of (await page.getByRole("tab").all()).entries()) {
+    const pages = page.locator("dialog > [role=tablist]").getByRole("tab");
+    for (const [i, tab] of (await pages.all()).entries()) {
       await tab.click();
       await shot(`${name}-${i}`);
       expect(await page.evaluate(sticksOut)).toEqual([]);
+      // The workshop has tabs of its own, for the kinds of thing it makes.
+      const kinds = page.getByRole("tablist", { name: QUEUE_WORDS.recipes }).getByRole("tab");
+      for (const [j, kind] of (await kinds.all()).entries()) {
+        await kind.click();
+        await shot(`${name}-${i}-${j}`);
+        expect(await page.evaluate(sticksOut)).toEqual([]);
+      }
     }
     await page.keyboard.press("KeyF");
   }

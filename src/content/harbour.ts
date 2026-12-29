@@ -3,7 +3,6 @@
  * Names are plain labels; the rest is drafted by Claude for Evan's edit (T-H18), in the crew's voice
  * (D-066).
  */
-import { days } from "./empire-words";
 import type { Good, Goods } from "./goods";
 import { QUEUE_BARS } from "./levels";
 
@@ -130,13 +129,9 @@ export const HARBOUR_WORDS = {
 /** "A jetty", "an anchorage": a level or a building by name, in the middle of a sentence. */
 export const a = (name: string) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name.toLowerCase()}`;
 
-/** The harbour's page ashore, and its line on the card at sea. Labels, so plain (D-066). */
+/** Home's tab in the workshop, and its line on the card at sea. Labels, so plain (D-066). */
 export const HARBOUR_SCREEN = {
-  title: "Home",
   levelOf: (level: number, of: number) => `Level ${level} of ${of}`,
-  next: "The next level",
-  improve: "Improve",
-  underWay: (n: number) => `Ready in ${days(n)}`,
   top: "This is the last level. There is nothing more to build at home.",
   /** What a level adds, given a list made of the pieces below. */
   brings: (what: string) => `It brings ${what}.`,
@@ -147,11 +142,6 @@ export const HARBOUR_SCREEN = {
   bench: (benches: number) =>
     `a ${benches === 2 ? "second" : "third"} workshop bench, so ${benches === 2 ? "two" : "three"} things are made at once`,
   yard: "a shipyard for the bigger hulls",
-  /** Beside the page's name. */
-  note: {
-    can: "could be improved",
-    ready: (name: string, n: number) => `${name.toLowerCase()} in ${days(n)}`,
-  },
 } as const;
 
 /** What the picture at the top of a harbour's screen is of, for whoever can't see it. */

@@ -46,6 +46,7 @@ import { Below } from "./hub/Below";
 import { Epilogue } from "./hub/Epilogue";
 import { Opening } from "./hub/Opening";
 import { Question } from "./hub/Question";
+import { LevelCard } from "./LevelCard";
 import { Help } from "./lessons/Help";
 import { useLessons } from "./lessons/useLessons";
 import "./hub/hub.css";
@@ -215,12 +216,13 @@ export function Sea({ game, keeper, onLeave }: Props) {
   );
 
   const { meeting } = game;
-  const { card, page } = session;
+  const { card, page, levelled } = session;
   const open =
     screen !== null ||
     meeting !== null ||
     card !== null ||
     page !== null ||
+    levelled !== null ||
     game.battle?.stage === "spoils";
   const lessons = useLessons(session, isWhole(view.current), open);
   const teaching = useRef(lessons);
@@ -340,8 +342,8 @@ export function Sea({ game, keeper, onLeave }: Props) {
       // Whoever has just been hired there wants telling what for.
       if (screen === "port" && code === "KeyK" && !e.repeat && knowsCaptains(session.game))
         showCaptain(null);
-      const { card, page, scene } = session;
-      if (screen !== null || session.game.meeting || card || page || scene) return;
+      const { card, page, scene, levelled } = session;
+      if (screen !== null || session.game.meeting || card || page || scene || levelled) return;
       // Space belongs to whatever button has the keyboard's attention, and pauses otherwise.
       // The arrows belong to whatever is too tall for its place, if the keyboard is on that.
       if (/^Arrow(Up|Down)$/.test(code) && isScrolling()) return;
@@ -386,7 +388,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       document.removeEventListener("visibilitychange", hidden);
     };
     // Done again when a card comes up, so that whatever is held down is let go of.
-  }, [session, screen, session.card !== null]);
+  }, [session, screen, session.card !== null, session.levelled !== null]);
 
   return (
     <div
@@ -464,6 +466,18 @@ export function Sea({ game, keeper, onLeave }: Props) {
                 // The second half of a double click would land on whatever is behind it.
                 settling.settle();
                 session.closeCard();
+                refresh(undefined);
+              }}
+            />
+          )}
+          {levelled && screen === null && (
+            <LevelCard
+              levelled={levelled}
+              keys={ownKeys}
+              onClose={() => {
+                // The second half of a double click would land on whatever is behind it.
+                settling.settle();
+                session.closeLevel();
                 refresh(undefined);
               }}
             />

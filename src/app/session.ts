@@ -71,6 +71,7 @@ import {
 } from "./hearsay";
 import { type News, unread } from "./hub";
 import { hubLine } from "./hub-news";
+import type { Levelled } from "./levels";
 import { byKind, type IslandEvent, isNews, newsOf } from "./news";
 import { chartedName, crewName, crewRegion, officialName, officialRegion } from "./places";
 import { type Deed, type Envoy, envoyFrom, shortOf } from "./powers";
@@ -185,6 +186,8 @@ export class Session {
   told: Told | null = null;
   /** News that has a page of its own, until the player has read it. */
   #unread: News | null = null;
+  /** Levels the player has reached and not yet been told of on a card (T-W06). */
+  #levelled: Levelled | null = null;
   /** The fight as it is shown: behind the real one while the other side's turn plays back. */
   scene: Scene | null = null;
   /** What has happened in the fight but hasn't been shown yet. */
@@ -254,7 +257,8 @@ export class Session {
   /** Whether something is open over the sea that has its own place for words. */
   get #busy(): boolean {
     const { held, scene, told, game } = this;
-    return held || scene !== null || told !== null || this.#unread !== null || isHeld(game);
+    if (this.#unread !== null || this.#levelled !== null) return true;
+    return held || scene !== null || told !== null || isHeld(game);
   }
 
   /**
@@ -269,6 +273,21 @@ export class Session {
   /** Put the news away, once it has been read. A question is there until it is answered. */
   turnPage(): void {
     this.#unread = null;
+    this.aside = null;
+  }
+
+  /**
+   * The level, or levels, to tell the player of on a card. It waits its turn behind a fight, a
+   * meeting, a card with a choice on it and any page, and time waits for it.
+   */
+  get levelled(): Levelled | null {
+    if (this.scene || this.card || this.game.meeting || this.page) return null;
+    return this.#levelled;
+  }
+
+  /** Put the card about a level away, once it has been read. */
+  closeLevel(): void {
+    this.#levelled = null;
     this.aside = null;
   }
 
@@ -574,8 +593,10 @@ export class Session {
       case "improved":
         this.#tellLater(improvedLine(event.level));
         break;
+      // The log says so, and a card says what it is good for. Several at once are one card.
       case "level":
         this.#tellLater(LEVEL_WORDS.reached(event.level));
+        this.#levelled = { from: this.#levelled?.from ?? event.level - 1, to: event.level };
         break;
       case "hub-cleared":
       case "hub-shut":
@@ -964,6 +985,11 @@ export class Session {
   #say(text: string, ms = NOTICE_MS): void {
     if (this.#busy) this.aside = text;
     else this.notify(text, ms);
+  }
+
+  /** What came of something done in whatever is open, said there in its own line. */
+  tell(text: string): void {
+    this.#say(text);
   }
 
   /** Answer something the player just tried, however much else there is to say. */

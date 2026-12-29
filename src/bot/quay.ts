@@ -34,6 +34,7 @@ import {
   repairBill,
   toHand,
 } from "../sim/port";
+import { barToQueue } from "../sim/queue";
 import { militiaOf } from "../sim/raids";
 import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
@@ -202,7 +203,8 @@ const spaceUnder = (game: Game, share: number, good: Good) =>
   Math.floor((capacity(game) * share - weightOf(game.ship.hold)) / GOODS[good].weight);
 
 /** At home: keep what the workshop can use, make things, and take what is wanted elsewhere. */
-function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null {
+function atHomeQuay(game: Game, me: Landlord, depot: Depot): Command | null {
+  const { stores } = depot;
   const { hold } = game.ship;
   const needs = owing(game, me.project);
   const change = changeShip(game) ?? sellOld(game, me) ?? startAtHome(game, me);
@@ -212,7 +214,8 @@ function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null
   if (hull) return hull;
   if (!isBusy(game)) {
     const recipe = nextRecipe(game, me);
-    if (recipe) {
+    // A full queue would refuse it. Whatever it was for is still wanted when there is room.
+    if (recipe && barToQueue(game, depot, { recipe }) === null) {
       if (me.project?.what === "fit" && recipe === me.project.gear) me.project = null;
       return { type: "craft", recipe };
     }

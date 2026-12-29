@@ -11,7 +11,6 @@ import { xpFor } from "../../src/sim/experience";
 import { ticksIn } from "../../src/sim/state";
 import { gameAtHome, gameAtYard } from "../helpers/fleet";
 import { setHome } from "../helpers/harbour";
-import { emptyIslands } from "../helpers/holdings";
 
 const FRAME = 1000 / 60;
 
@@ -115,23 +114,50 @@ describe("a level reached", () => {
     return { game, holding, session };
   }
 
-  it("is said in the log, in the crew's words, and stops nothing", () => {
-    const { game, session } = nearly();
-    const [island] = emptyIslands(game).filter(
-      (i) => !game.holdings.some((h) => h.island === i.id),
-    );
-    if (!island) throw new Error("no empty islands");
+  /** Sail on at double speed until something is said, and cross into the next level on the way. */
+  function reach() {
+    const made = nearly();
+    const { game, session } = made;
     game.xp = xpFor(3) - 0.0001;
     game.ship.anchored = false;
     Object.assign(game.ship, { sail: 2, speed: 60 });
     session.setSpeed(2);
-    for (let i = 0; i < 120 && session.notices.length === 0; i++) session.frame(FRAME);
+    for (let i = 0; i < 120 && session.levelled === null; i++) session.frame(FRAME);
+    return made;
+  }
+
+  it("is said in the log, in the crew's words, and changes no speed", () => {
+    const { session } = reach();
     const said = session.notices.filter((n) => n.text === LEVEL_WORDS.reached(3));
     expect(said).toHaveLength(1);
     expect(said[0]?.urgent).toBeUndefined();
     expect([session.speed, session.paused]).toEqual([2, false]);
     expect(LEVEL_WORDS.reached(3)).toContain("Level 3");
     expect(LEVEL_WORDS.level(3)).toBe("Level 3");
+  });
+
+  it("is told on a card, which time waits for until it is put away", () => {
+    const { game, session } = reach();
+    expect(session.levelled).toEqual({ from: 2, to: 3 });
+    const tick = game.tick;
+    for (let i = 0; i < 30; i++) session.frame(FRAME);
+    expect(game.tick).toBe(tick);
+    session.closeLevel();
+    expect(session.levelled).toBeNull();
+    for (let i = 0; i < 30; i++) session.frame(FRAME);
+    expect(game.tick).toBeGreaterThan(tick);
+    // It was said once, and isn't said again.
+    expect(session.notices.filter((n) => n.text === LEVEL_WORDS.reached(3))).toHaveLength(1);
+    expect(session.levelled).toBeNull();
+  });
+
+  it("waits behind a page that is open, and what is said there goes to that page", () => {
+    const { session } = nearly();
+    expect(session.aside).toBeNull();
+    session.held = true;
+    session.tell("Planks is on the queue.");
+    expect(session.aside).toBe("Planks is on the queue.");
+    expect(session.notices).toEqual([]);
   });
 
   it("is heard, with a sound there already was", () => {

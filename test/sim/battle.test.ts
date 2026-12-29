@@ -586,9 +586,13 @@ describe("leaving over the edge", () => {
 
   it("ends the fight with real sea between the ships", () => {
     const game = atTheEdge();
+    const had = game.xp;
     const events = fight(game, { do: "flee" });
     expect(notes(events)).toEqual([{ what: "fled", who: 0 }]);
     expect(how(events)).toBe("fled");
+    // Running away earns nothing, and nobody is told of a level for it.
+    expect(game.xp).toBe(had);
+    expect(ofType(events, "level")).toEqual([]);
     expect(game.battle).toBeNull();
     expect(dist(game.ship, foe(game).ship)).toBeGreaterThanOrEqual(FIELD.part - 1);
     expect(foe(game).shy).toBe(game.tick + ticksIn(TRAFFIC.shy));

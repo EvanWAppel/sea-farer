@@ -316,43 +316,35 @@ describe("the crew", () => {
 describe("a look along the tabs", () => {
   it("says what is worth doing", () => {
     const game = gameAtHome();
-    const look = () => [noteFor(game, "ship"), noteFor(game, "crew"), noteFor(game, "yard")];
-    expect(look()).toEqual(["sound", "3 hands", "nothing yet"]);
+    const look = () => [noteFor(game, "ship"), noteFor(game, "crew"), noteFor(game, "workshop")];
+    expect(look()).toEqual(["sound", "3 hands", "idle"]);
     game.locker = ["storm"];
     rich(game);
-    expect(look()).toEqual(["1 to fit", "3 hands", "could build a sloop"]);
+    expect(look()).toEqual(["1 to fit", "3 hands", "idle"]);
     layDown(game, "sloop", 3);
     game.ship.hull = 50;
     game.people = [ada({ owed: 30 })];
-    expect(look()).toEqual(["wants mending", "owed pay", "sloop in 3 days"]);
+    expect(look()).toEqual(["wants mending", "owed pay", "ready in 3 days"]);
+    // A ship that is ready is on the ship's page, once the one you have is sound.
     layUp(game, "cutter");
     game.ship.kind = "brig";
+    game.ship.hull = 100;
     game.people = [];
-    expect(look().slice(1)).toEqual(["short of hands", "a ship waits"]);
+    expect(look().slice(0, 2)).toEqual(["a ship waits", "short of hands"]);
   });
-});
 
-describe("a look at the shipyard's tab", () => {
-  it("says which ship is due first, whichever was ordered first", () => {
+  it("counts the ships that wait in this harbour only, and not those on their way", () => {
     const game = gameAtHome();
     layUp(game, "brig", {}, { how: "coming", ready: game.tick + ticksIn(4) });
-    layUp(game, "sloop", {}, { how: "coming", ready: game.tick + ticksIn(2) });
-    expect(noteFor(game, "yard")).toBe("sloop in 2 days");
+    expect(noteFor(game, "ship")).toBe("sound");
+    layUp(game, "sloop");
+    layUp(game, "cutter");
+    expect(noteFor(game, "ship")).toBe("2 ships wait");
     // And looking doesn't put the list in another order: ships go by their places in it.
-    expect(game.laidUp.map((l) => l.ship.kind)).toEqual(["brig", "sloop"]);
-  });
-
-  it("says first what is on the queue here, and how much work is left in it", () => {
-    const game = gameAtHome();
-    layUp(game, "brig", {}, { how: "coming", ready: game.tick + ticksIn(1) });
-    layDown(game, "cutter", 2.5);
-    expect(noteFor(game, "yard")).toBe("cutter in 2.5 days");
-  });
-
-  it("is about this harbour only", () => {
-    const { game } = gameAtYard();
-    layUp(game, "brig");
-    expect(noteFor(game, "yard")).toBe("nothing yet");
+    expect(game.laidUp.map((l) => l.ship.kind)).toEqual(["brig", "sloop", "cutter"]);
+    const { game: away } = gameAtYard();
+    layUp(away, "brig");
+    expect(noteFor(away, "ship")).toBe("sound");
   });
 });
 

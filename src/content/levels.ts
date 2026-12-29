@@ -10,9 +10,11 @@ export const LEVELS = {
    * about half as much again as the one before.
    */
   from: [0, 60, 150, 290, 500, 810, 1280, 1980, 3030, 4600, 6950, 10500],
+  /** A mile, in units: the distance that `earns.sailed` is for. */
+  mile: 1000,
   /** What earns experience, and how much. */
   earns: {
-    /** For every thousand units sailed. A skiff with a fair wind does that in eight seconds. */
+    /** For every mile sailed. A skiff with a fair wind does that in eight seconds. */
     sailed: 1,
     /** An island seen for the first time, */
     sighted: 3,
@@ -40,6 +42,23 @@ export const LEVEL_WORDS = {
     "which is big talk from people who still can't coil a fucking rope.",
   /** A label, so plain: beside the player's level wherever it is shown. */
   level: (level: number) => `Level ${level}`,
+  /** What the bar beside it on the HUD shows, for whoever can't see it. */
+  toNext: (percent: number, next: number) => `${percent}% of the way to level ${next}`,
+  top: "The highest level there is",
+} as const;
+
+/** The card that tells of a new level (T-W06). Labels and facts, so plain (D-066). */
+export const LEVEL_CARD = {
+  title: (level: number) => `Level ${level}`,
+  text: "You have been at this long enough to be trusted with more.",
+  /** The room on every queue from now on, and how much of it is new. */
+  room: (spaces: number, more: number) =>
+    `Every queue has room for ${spaces} spaces now, ${more} more than before.`,
+  opens: "It opens",
+  kinds: { recipes: "In the workshop", hulls: "Boats", home: "At home" },
+  /** A level that brings nothing new to make. */
+  nothing: "Nothing new to make this time. The room is the prize.",
+  close: "Carry on",
 } as const;
 
 export const QUEUE = {
@@ -88,4 +107,39 @@ export const QUEUE_WORDS = {
   hull: (hull: string, called: string) => `${hull} “${called}”`,
   /** Beside something the player's level doesn't allow yet. */
   locked: (level: number) => `Needs level ${level}`,
+  /** The workshop's page (T-W06): what can be made here, under the tabs above. */
+  recipes: "What can be made here",
+  /** How much of the queue one of something takes. */
+  spaces: (n: number) => `${n} ${n === 1 ? "space" : "spaces"}`,
+  /** The button that puts one more on the queue, and its name for whoever can't see the line. */
+  add: "Queue",
+  addOne: (name: string) => `Queue ${name}`,
+  /** Under a tab with nothing in it at the player's level or the next. */
+  nothing: "Nothing here at your level yet, or at the next.",
+  empty: "Nothing on the queue.",
+  /** Made, and still on the queue. */
+  madeTitle: "Made",
+  /** The buttons beside something that waits: what is on each, and its name in full. */
+  up: { on: "↑", label: (name: string) => `Move ${name} up` },
+  down: { on: "↓", label: (name: string) => `Move ${name} down` },
+  takeOff: { on: "Take off", label: (name: string) => `Take ${name} off` },
+  /** Giving up something in hand, which is asked twice. */
+  abandon: {
+    on: "Abandon",
+    label: (name: string) => `Abandon ${name}`,
+    ask: "Nothing comes back of what it cost.",
+    keep: "Keep at it",
+  },
+  /** Under the queue, once there is anything on it. */
+  rules:
+    "Taking something off gives back everything it cost. " +
+    "Something in hand can only be abandoned, for nothing.",
+  /** Said in the page's own line when the queue changes. */
+  queued: (name: string, room: string) => `${name} is on the queue. ${room}.`,
+  moved: (name: string, place: number, of: number) =>
+    `${name} is number ${place} of ${of} waiting.`,
+  takenOff: (name: string, room: string) =>
+    `${name} is off the queue, and what it cost is back. ${room}.`,
+  abandoned: (name: string, room: string) =>
+    `${name} is abandoned, and nothing came back. ${room}.`,
 } as const satisfies { categories: Record<Category, string> } & Record<string, unknown>;
