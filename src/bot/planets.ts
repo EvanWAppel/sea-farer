@@ -5,7 +5,7 @@ import type { SiteKind } from "../content/sites";
 import { CONTINENT, LANDMARKS, PLACED } from "../content/tales";
 import { SEED_WORDS } from "../content/text";
 import { THEME_IDS } from "../content/themes";
-import { DISC } from "../content/tuning";
+import { DISC, SIGHT } from "../content/tuning";
 import { canReach, type Outline, watersOf } from "../sim/depths";
 import { type Game, newGame } from "../sim/game";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
@@ -24,8 +24,16 @@ export interface Survey {
   name: string;
   /** Deep water a ship has to cross: from home's cluster to the nearest, at the narrowest anywhere, and to the hub. */
   gaps: { home: number; least: number; hub: number };
-  /** Home's cluster: its islands, its ports that nobody holds, and its places to work, but for the home island's own. */
-  home: { islands: number; ports: number; sites: Partial<Record<SiteKind, number>> };
+  /**
+   * Home's cluster: its islands, its ports that nobody holds, its places to work, but for the home
+   * island's own, and how far off a coast the wreck is that is nearest to one.
+   */
+  home: {
+    islands: number;
+    ports: number;
+    sites: Partial<Record<SiteKind, number>>;
+    wreck: number | null;
+  };
   /** Landmarks that aren't continents, and kinds of hazard. */
   landmarks: number;
   hazards: number;
@@ -71,6 +79,8 @@ const LIMITS = {
     sum(sites, "fish", "garden") > 0 &&
     sum(sites, "timber", "coal") > 1,
   timber: ({ home }) => sum(home.sites, "timber") > 0,
+  // The first weapon takes salvage, so somebody going round the islands ought to see where there is some.
+  wreck: ({ home }) => home.wreck !== null && home.wreck < SIGHT.site,
   oddities: ({ landmarks, hazards }) =>
     landmarks === PLACED.landmarks && hazards === HAZARD_KINDS.length,
   whole: ({ continents }) =>
@@ -227,6 +237,10 @@ export function surveyOf(
   for (const { kind, region, home: own } of sites)
     if (region === start.region && !own) kinds[kind] = (kinds[kind] ?? 0) + 1;
 
+  const offCoast = (at: Vec) =>
+    Math.min(...near.map((i) => dist(at, i) - coastRadius(i, Math.atan2(at.y - i.y, at.x - i.x))));
+  const wrecks = sites.filter((s) => s.kind === "wreck" && s.region === start.region);
+
   const isContinent = (island: number) =>
     world.landmarks.some((l) => l.island === island && "continent" in LANDMARKS[l.id]);
   const isWhole = (island: Island) =>
@@ -248,6 +262,7 @@ export function surveyOf(
       ports: world.ports.filter((p) => near.some((i) => i.id === p.island) && !isHeld(p.island))
         .length,
       sites: kinds,
+      wreck: wrecks.length === 0 ? null : Math.min(...wrecks.map(offCoast)),
     },
     landmarks: world.landmarks.filter((l) => !isContinent(l.island)).length,
     hazards: new Set(world.hazards.map((h) => h.kind)).size,

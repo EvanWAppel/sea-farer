@@ -1,5 +1,5 @@
 // Pictures of planets, for choosing one (T-1005): everything on the chart, by day, under a clear sky.
-//   node scripts/planet-shots.mjs "Brim Major,Tilt Proper"
+//   node scripts/planet-shots.mjs "Brim Major,Tilt Proper" [first=1]
 // Writes shots/planet-<n>-world.png, shots/planet-<n>-home.png with home's cluster as the local view has it
 // from farthest out, and shots/planet-<n>-depths.png with the edge of each shelf and of the ocean ruled on.
 import { mkdirSync } from "node:fs";
@@ -8,6 +8,7 @@ import { createServer } from "vite";
 
 const names = (process.argv[2] ?? "").split(",").filter((n) => n !== "");
 if (names.length === 0) throw new Error("say which planets, by name, with commas between");
+const first = Number(process.argv[3] ?? 1);
 mkdirSync("shots", { recursive: true });
 const server = await createServer({
   logLevel: "error",
@@ -82,7 +83,7 @@ const draw = (name, what) =>
 for (const [i, name] of names.entries())
   for (const what of ["world", "home", "depths"]) {
     await draw(name, what);
-    const path = `shots/planet-${i + 1}-${what}.png`;
+    const path = `shots/planet-${first + i}-${what}.png`;
     await page.screenshot({ path });
     console.log(`${path}  ${name}`);
   }

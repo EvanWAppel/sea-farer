@@ -14,7 +14,7 @@ import {
   surveyOf,
 } from "../../src/bot/planets";
 import { SEED_WORDS } from "../../src/content/text";
-import { DISC, SEED_LENGTH } from "../../src/content/tuning";
+import { DISC, SEED_LENGTH, SIGHT } from "../../src/content/tuning";
 import { canReach, type Outline } from "../../src/sim/depths";
 import { newGame, step } from "../../src/sim/game";
 import { polar, type Vec } from "../../src/sim/geometry";
@@ -31,7 +31,12 @@ const round = (x: number, y: number, reach: number): Outline => ({
 const fine: Survey = {
   name: "Fine",
   gaps: { home: 1300, least: 1150, hub: 1300 },
-  home: { islands: 9, ports: 2, sites: { timber: 2, fibre: 2, ore: 2, fish: 1, wreck: 1 } },
+  home: {
+    islands: 9,
+    ports: 2,
+    sites: { timber: 2, fibre: 2, ore: 2, fish: 1, wreck: 1 },
+    wreck: 380,
+  },
   landmarks: 7,
   hazards: 3,
   continents: [
@@ -69,6 +74,8 @@ describe("what rules a planet out", () => {
     // A steamer wants something to burn besides what everybody builds with.
     ["mix", sites({ timber: 1 })],
     ["timber", { ...sites({ timber: 0, coal: 2 }) }],
+    ["wreck", { home: { ...home, wreck: null } }],
+    ["wreck", { home: { ...home, wreck: SIGHT.site } }],
     ["oddities", { landmarks: 6 }],
     ["oddities", { hazards: 2 }],
     ["whole", { continents: fine.continents.slice(0, 1) }],
@@ -159,6 +166,13 @@ describe("a survey", () => {
     expect(survey.gaps.hub).toBeGreaterThanOrEqual(survey.gaps.home);
     expect(survey.words.regions).toHaveLength(world.regions.length);
     expect(survey.powers.nearest).toBeGreaterThanOrEqual(6500);
+  });
+
+  it("says how far off a coast the wreck by home is", () => {
+    const off = (planet: string) => surveyOf(planet, newGame(planet)).home.wreck;
+    expect(off("Brim Adjacent Again")).toBeCloseTo(362, -1);
+    // Out of sight from every shore, and a bot after its salvage never came across it.
+    expect(off("Colander Proper Again")).toBeGreaterThan(SIGHT.site);
   });
 
   it("counts the regions a sloop can get to", () => {
