@@ -424,10 +424,11 @@ test("a card at sea too tall for its place scrolls by wheel and by keyboard", as
   const side = page.getByRole("group", { name: HUD.side });
   const go = button(page, /^Go down/);
   const at = () => side.evaluate((el) => el.scrollTop);
+  // The first notice takes room from the card, which moves down for it.
+  await expect(page.locator(".notices p")).not.toHaveCount(0);
   await expect(go).not.toBeInViewport({ ratio: 1 });
-  const box = await side.boundingBox();
-  if (!box) throw new Error("the side isn't there");
-  await page.mouse.move(box.x + box.width / 2, box.y + 40);
+  const { width = 0 } = (await side.boundingBox()) ?? {};
+  await side.hover({ position: { x: width / 2, y: 40 } });
   await page.mouse.wheel(0, 200);
   await expect.poll(at).toBeGreaterThan(100);
   await page.mouse.wheel(0, -500);
