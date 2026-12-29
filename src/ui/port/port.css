@@ -446,8 +446,14 @@
   line-height: 1.25;
 }
 
-.port .offer .stands {
-  margin-bottom: 0.5rem;
+.port .offer .stands-about {
+  font-size: 0.9rem;
+  margin-bottom: 0.7rem;
+}
+
+/* What is built at home, under what home is: as far from it as any heading is from what is over it. */
+.port .offer section {
+  margin-top: 1.2rem;
 }
 
 /* Not to be had yet. What it would take is still worth reading. */
