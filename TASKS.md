@@ -258,9 +258,10 @@ Closing:
 - [ ] T-H24 Left by the reviews, all low. A coast site added to a version 8 or 9 save can lie inside a
   relic's clear water (351 apart at the closest, against 450). On Nordic keyboards the key marked +
   zooms out, because zoom goes by where a key is before what it types: Evan's call. A save written by
-  the `home-waters` branch before the join is refused. `berth.ts`'s second pass doesn't prefer the
-  downwind lean. `VIEW.zoom.free` (0.5) is under `THEME_ART.fine` (0.6). `SLACK` is inline in
-  `faults.ts`. Home Waters' drawings are redrawn every frame and not kept in M9's layers (with T-H04)
+  the `home-waters` branch before the join is refused. `VIEW.zoom.free` (0.5) is under `THEME_ART.fine` (0.6). `SLACK` is inline in
+  `faults.ts`. Home Waters' drawings are redrawn every frame and not kept in M9's layers (with T-H04): measured
+  2026-12-29 at 2.2 of a frame's 7.9 ms without a graphics card, and left, since one change missed
+  would leave a stale picture. `berth.ts` was fixed 2026-12-29
 - [ ] T-H21 Evan's playtest. On 2026-12-28 he played the M9 worktree, which has none of this in it, and
   saw one site near home and bare islands; `BLOCKED.md` sent him there, and now points at `main`
 
