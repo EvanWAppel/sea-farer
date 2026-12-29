@@ -65,6 +65,7 @@ export const HUD = {
   low: "Course, and what the chart means",
   side: "Your ship, and what is here",
   here: "What is here",
+  notices: "Notices",
   day: "Day",
   night: "night",
   knots: "knots",
