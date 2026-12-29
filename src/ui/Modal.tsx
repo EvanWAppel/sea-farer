@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { paper } from "./paper";
 
 interface Props {
@@ -12,7 +12,8 @@ interface Props {
 /** A modal dialog, so the browser moves focus in and keeps clicks and keys off the HUD behind it. */
 export function Modal({ label, class: name, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Before it is painted: a frame later, a key pressed at once would go to whatever is behind it.
+  useLayoutEffect(() => {
     const opener = document.activeElement;
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLElement>("[data-first]")?.focus();
