@@ -311,9 +311,9 @@ describe("the market at home", () => {
     for (const good of DEALT) expect(priceOf(market, good)).toEqual(priceOf(port, good));
   });
 
-  it("has no salvage and no glow, and wants none: those are found away from home", () => {
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
-    expect(DEALT).toHaveLength(GOOD_IDS.length - 2);
+  it("has no salvage, no glow and no oil, and wants none: those are found away from home", () => {
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil"]);
+    expect(DEALT).toHaveLength(GOOD_IDS.length - 3);
     for (const level of [3, 4, 5]) {
       const game = gameAtHome();
       raiseHome(game, level);
@@ -366,9 +366,9 @@ describe("the market at home", () => {
     }
     expect(game.harbour.market).toEqual(usualStock());
     expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual([...DEALT].sort());
-    // A free port goes on dealing in both.
+    // A free port goes on dealing in both of what the last levels need.
     for (const port of game.world.ports)
-      for (const good of HARBOUR_MARKET.without) {
+      for (const good of ["salvage", "glow"] as const) {
         expect(dealsIn(port, good)).toBe(true);
         expect(port.stock[good]).toBe(port.usual[good]);
         expect(port.usual[good]).toBeGreaterThan(0);

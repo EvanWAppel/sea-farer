@@ -36,6 +36,7 @@ export function richGame(): Game {
     { hull: "sloop", called: "Next One", ticks: ticksIn(3) },
   ];
   game.xp = 1234.5;
+  game.started = "steam";
   // A harbour, halfway to a port, with a market somebody has been at.
   setHome(game, 3);
   game.jobs.push({ level: 4, ticks: ticksIn(3.5) });
@@ -82,7 +83,7 @@ export function richGame(): Game {
     { called: "Plain Kettle", ship: kept, island: game.home, ready: 3000, how: "kept" },
     {
       called: "Late Again",
-      ship: { ...kept, hands: 3 },
+      ship: { ...kept, hands: 3, drive: "solar", charge: 0.35 },
       island: game.home,
       ready: 9900,
       how: "coming",
@@ -204,6 +205,8 @@ function addEdge(game: Game): void {
 function addCaptains(game: Game, island: number): void {
   const { tick, home } = game;
   const ship = { ...structuredClone(game.ship), kind: "cutter" as const, hands: 5, gear: [] };
+  Object.assign(ship, { drive: "steam", fire: 0.6 });
+  ship.hold.coal = 7;
   const usual = { ship, owed: 0, leg: null, ready: tick, order: null, offer: null };
   game.captains = [
     {

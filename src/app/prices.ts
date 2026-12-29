@@ -4,7 +4,7 @@ import { PORT_WORDS } from "../content/ports";
 import { MARKET } from "../content/text";
 import { mostHands } from "../sim/fittings";
 import { type Market, quote } from "../sim/market";
-import { canAfford, hireBill, repairBill, toHand } from "../sim/port";
+import { canAfford, hasSomeOf, hireBill, repairBill } from "../sim/port";
 import type { Game } from "../sim/state";
 import { listGoods } from "./words";
 
@@ -50,8 +50,7 @@ export function mending(game: Game): Service {
   }
   const goods = listGoods(bill);
   if (goods === "") return { says: PORT_WORDS.sound, can: false };
-  const some = (["timber", "canvas"] as const).some((g) => bill[g] > 0 && toHand(game, g) > 0);
-  if (!some) return { says: ASHORE.short(goods), can: false };
+  if (!hasSomeOf(game, bill)) return { says: ASHORE.short(goods), can: false };
   return { says: (canAfford(game, bill) ? ASHORE.mendGoods : ASHORE.mendPartly)(goods), can: true };
 }
 

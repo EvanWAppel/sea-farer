@@ -3,6 +3,7 @@ import { HULLS, type HullId } from "../../src/content/hulls";
 import { DISC, HULL, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning";
 import { keepCompany } from "../../src/sim/boats";
 import { barToOrder } from "../../src/sim/captains";
+import { noGoods } from "../../src/sim/cargo";
 import { depthHere, depthRisk, tooDeepAt, wearOf } from "../../src/sim/deeps";
 import { bandsPast, canReach, depthAt, draftBetween, draftOf } from "../../src/sim/depths";
 import { windAt } from "../../src/sim/fields";
@@ -18,6 +19,7 @@ import { command } from "../helpers/captains";
 import { pastEdge } from "../helpers/deeps";
 import { calmWind, noPowers, ofType, openSea, run } from "../helpers/game";
 import { hold } from "../helpers/holdings";
+import { addWeather } from "../helpers/weather";
 
 const S = TICKS_PER_SECOND;
 
@@ -45,6 +47,17 @@ describe("water too deep for the ship", () => {
     expect(handlingOf(game).speed).toBeCloseTo(
       handlingOf(game, islandById(game.world, game.home)).speed,
     );
+  });
+
+  it("slows an engine as well, and a storm slows it again", () => {
+    const game = pastEdge(200);
+    Object.assign(game.ship, { drive: "steam", hold: noGoods({ coal: 4 }) });
+    const inShallows = handlingOf(game, islandById(game.world, game.home)).thrust;
+    expect(inShallows).toBeGreaterThan(0);
+    const deep = inShallows * TOO_DEEP.speed[1];
+    expect(handlingOf(game).thrust).toBeCloseTo(deep);
+    addWeather(game, { strength: 2 });
+    expect(handlingOf(game).thrust).toBeCloseTo(deep * 0.55);
   });
 
   it("wears the hull steadily, less at anchor, and the same for any distance whatever sails it", () => {

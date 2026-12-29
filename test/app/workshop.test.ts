@@ -2,17 +2,19 @@ import { describe, expect, it } from "vitest";
 import { noteFor } from "../../src/app/pages";
 import { whyNot } from "../../src/app/trial";
 import { benchHere, type Line, shelvesHere } from "../../src/app/workshop";
+import { DRIVES, REFITS } from "../../src/content/drives";
 import { ASHORE } from "../../src/content/empire-words";
-import { BARS, FITTING, PAGE_NOTES, WANTED } from "../../src/content/fleet-words";
+import { FITTINGS } from "../../src/content/fittings";
+import { BARS, FITTING, PAGE_NOTES, REFIT, WANTED } from "../../src/content/fleet-words";
 import { GOOD_IDS, RECIPE_IDS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_BARS, HARBOUR_LEVELS } from "../../src/content/harbour";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { CATEGORIES, QUEUE, QUEUE_BARS, QUEUE_WORDS } from "../../src/content/levels";
 import { FLEET } from "../../src/content/tuning";
-import { xpFor } from "../../src/sim/experience";
+import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { categoryOf } from "../../src/sim/queue";
-import { ticksIn } from "../../src/sim/state";
+import { type Holding, ticksIn } from "../../src/sim/state";
 import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
 import { anchorHome } from "../helpers/game";
 import { setHome } from "../helpers/harbour";
@@ -138,6 +140,47 @@ describe("what the workshop here has on offer, under its tabs", () => {
     expect(line(full, "boats", "skiff").bar).toBe(whyNot("build-ship", "no-room"));
   });
 
+  it("lists every other drive under boats, with what it takes beside goods", () => {
+    const { game } = gameAtYard();
+    game.xp = xpFor(REFITS.steam.level);
+    for (const good of GOOD_IDS) (game.holdings[0] as Holding).stores[good] = 90;
+    const steam = line(game, "boats", "steam");
+    expect(steam).toMatchObject({
+      name: "Refit: steam",
+      about: DRIVES.steam.about,
+      days: REFITS.steam.days,
+      spaces: REFITS.steam.spaces,
+      needs: REFITS.steam.needs,
+      notes: [],
+      locked: null,
+      bar: null,
+      order: { type: "refit", drive: "steam" },
+    });
+    expect(line(game, "boats", "solar").locked).toBe(REFITS.solar.level);
+    expect(shelf(game, "boats").lines.map((l) => l.id)).not.toContain("sail");
+    game.xp = xpFor(TOP_LEVEL);
+    expect(line(game, "boats", "diesel").notes).toEqual([REFIT.yard]);
+    const nuclear = line(game, "boats", "nuclear");
+    expect(nuclear.notes).toEqual([REFIT.yard, REFIT.part(FITTINGS.core.name)]);
+    expect(nuclear.bar).toBe(BARS.refit["no-part"]);
+    obey(game, steam.order);
+    expect(line(game, "boats", "solar").bar).toBe(BARS.refit.busy);
+  });
+
+  it("has a drive that is made and of no use to the ship here, to be taken to bits", () => {
+    const { game } = gameAtYard();
+    const there = game.holdings[0] as Holding;
+    game.xp = xpFor(TOP_LEVEL);
+    for (const good of GOOD_IDS) there.stores[good] = 50;
+    obey(game, { type: "refit", drive: "steam" });
+    expect(benchHere(game)?.hand).toMatchObject([{ name: "Refit: steam", spare: false }]);
+    Object.assign(there.jobs[0] as object, { ticks: 0 });
+    game.ship.drive = "steam";
+    expect(benchHere(game)?.made).toMatchObject([
+      { name: "Refit: steam", spare: true, standing: REFIT.spare },
+    ]);
+  });
+
   it("lists home's next level under home, with what it brings, and nothing at the top", () => {
     const game = homeAt(2);
     const jetty = line(game, "home", "level-2");
@@ -219,6 +262,7 @@ describe("the queue here, as the workshop shows it", () => {
         state: "hand",
         standing: "Ready in 0.2 days.",
         spaces: 1,
+        spare: false,
         up: null,
         down: null,
       },

@@ -17,12 +17,21 @@ import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { atHome } from "../../src/sim/port";
-import { isRich, moodOf, type Site, siteInReach, sitesFor, work } from "../../src/sim/sites";
+import {
+  isRich,
+  makeSites,
+  moodOf,
+  type Site,
+  siteInReach,
+  sitesFor,
+  work,
+} from "../../src/sim/sites";
 import {
   coastRadius,
   generateWorld,
   type Island,
   islandById,
+  type Region,
   type Ring,
   regionAt,
   type World,
@@ -250,6 +259,57 @@ describe("where sites are", () => {
       expect(themed, `${theme} ${ring} ${kind}`).toBeGreaterThan(others * 1.3);
     }
     expect(shares("pinewood", "inner", "timber", true).themed).toBeGreaterThan(0.45);
+  });
+});
+
+describe("fuel", () => {
+  const land = (seed: string) => planet(seed).sites.filter((s) => s.island !== null && !s.home);
+
+  it("is in some of the places on land, coal mostly in bare rock and oil toward the rim", () => {
+    const share = (kind: Site["kind"], is: (region: Region) => boolean) => {
+      const all = SEEDS.flatMap((seed) =>
+        land(seed).filter((s) => is(planet(seed).regions[s.region] as Region)),
+      );
+      return all.filter((s) => s.kind === kind).length / all.length;
+    };
+    const rock = share("coal", (r) => r.theme === "rock");
+    const elsewhere = share("coal", (r) => r.theme !== "rock");
+    expect(rock).toBeGreaterThan(elsewhere * 3);
+    expect(elsewhere).toBeGreaterThan(0.01);
+    // There is still more ore than coal in it, even there.
+    expect(rock).toBeLessThan(share("ore", (r) => r.theme === "rock"));
+    const [inner, middle, rim] = (["inner", "middle", "rim"] as const).map((ring) =>
+      share("oil", (r) => r.ring === ring),
+    ) as [number, number, number];
+    expect(inner).toBe(0);
+    expect(middle).toBeGreaterThan(0);
+    expect(rim).toBeGreaterThan(middle * 2);
+  });
+
+  it("is on every planet, and never at home or in the water", () => {
+    for (const seed of SEEDS) {
+      const { sites } = planet(seed);
+      for (const kind of ["coal", "oil"] as const) {
+        const those = sites.filter((s) => s.kind === kind);
+        expect(those.length, `${seed} ${kind}`).toBeGreaterThan(0);
+        expect(those.some((s) => s.home || s.island === null)).toBe(false);
+      }
+    }
+  });
+
+  it("changes what is in a place, and nothing about where it is or how much there is", () => {
+    for (const seed of SEEDS.slice(0, 5)) {
+      const { regions, islands, home, sites } = planet(seed);
+      const were = makeSites(seed, { regions, islands, home });
+      expect(sites).toHaveLength(were.length);
+      for (const [i, site] of sites.entries()) {
+        const was = were[i] as Site;
+        if (site.island === null) continue;
+        expect(site).toEqual({ ...was, kind: site.kind });
+        if (site.kind === "coal") expect(was.kind).toBe("ore");
+        else if (site.kind !== "oil") expect(site.kind).toBe(was.kind);
+      }
+    }
   });
 });
 

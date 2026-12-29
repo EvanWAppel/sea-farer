@@ -155,8 +155,8 @@ export const RIG = {
   max: 100,
   /** Share of speed left with none. */
   bare: 0.35,
-  /** Rig mended in port by one canvas. */
-  perCanvas: 12,
+  /** How much of it one of what it is mended with makes good, in port. */
+  per: { canvas: 12, metal: 15 },
 };
 
 export const FLEET = {
@@ -210,7 +210,18 @@ export const CREW = {
   signOn: 5,
 };
 
-export const START = { provisions: 8, washedUp: 5, hands: 3, coin: 10 };
+export const START = {
+  provisions: 8,
+  washedUp: 5,
+  hands: 3,
+  coin: 10,
+  /**
+   * Coal aboard a steamer to begin with, and in the one you wash up in. With more, it is armed long
+   * before anybody who sails: a unit is most of a minute at full ahead.
+   */
+  coal: 4,
+  coalWashedUp: 3,
+};
 
 /** Where a new boat waits off its island. */
 export const BERTH = {
@@ -291,6 +302,14 @@ export const SITES = {
     inner: { fish: 3, wreck: 2 },
     middle: { fish: 2, wreck: 2, glow: 1 },
     rim: { fish: 1, wreck: 2, glow: 2 },
+  },
+  /**
+   * Which of those on land give fuel instead, settled once all the rest is: this share of the ore,
+   * by whether it is bare rock there, and this share of everything, by ring. Home's own never do.
+   */
+  fuel: {
+    coal: { rock: 0.36, elsewhere: 0.15 },
+    oil: { inner: 0, middle: 0.04, rim: 0.16 },
   },
   /** What the home island always has on its coast, whatever its region is like, */
   homeLand: ["timber", "fibre", "ore", "garden"],

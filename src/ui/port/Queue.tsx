@@ -48,8 +48,9 @@ export function Queue({ game, order, say }: Props) {
     order({ type: "take-off", which });
     if (jobs.length === before) return;
     say(QUEUE_WORDS.takenOff(name, roomNow()));
-    const waiting = benchHere(game)?.waiting ?? [];
-    const row = waiting.find((r) => r.which >= which) ?? waiting.at(-1);
+    const { waiting = [], made = [] } = benchHere(game) ?? {};
+    const others = [...waiting, ...made.filter((r) => r.spare)];
+    const row = others.find((r) => r.which >= which) ?? others.at(-1);
     next.current = row ? { which: row.which, act: "off" } : "top";
   };
   /** Give up one in hand. The next takes its place, and the keyboard with it. */
@@ -126,7 +127,7 @@ export function Queue({ game, order, say }: Props) {
           </ol>
         </>
       )}
-      <Made rows={made} />
+      <Made rows={made} onTakeOff={takeOff} />
       {!isEmpty && <p class="rules">{QUEUE_WORDS.rules}</p>}
     </section>
   );
@@ -164,16 +165,26 @@ function Way({ row, act, to, onMove }: WayProps) {
   );
 }
 
-/** What is made and still here, for want of room in the stores. */
-function Made({ rows }: { rows: Bench["made"] }) {
+/** What is made and still here, for want of room in the stores, or of a ship to put it in. */
+function Made({ rows, onTakeOff }: { rows: Bench["made"]; onTakeOff: (row: Row) => void }) {
   if (rows.length === 0) return null;
   return (
     <>
       <h4>{QUEUE_WORDS.madeTitle}</h4>
       <ul aria-label={QUEUE_WORDS.madeTitle} data-testid="made">
         {rows.map((row) => (
-          <li key={row.which}>
+          <li key={row.which} data-which={row.which}>
             <About row={row} says={row.standing} />
+            {row.spare && (
+              <Press
+                can
+                act="off"
+                label={QUEUE_WORDS.takeOff.label(row.name)}
+                onPress={() => onTakeOff(row)}
+              >
+                {QUEUE_WORDS.takeOff.on}
+              </Press>
+            )}
           </li>
         ))}
       </ul>

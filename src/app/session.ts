@@ -15,6 +15,7 @@ import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
 import { depthAhead, depthHere, depthRisk } from "../sim/deeps";
+import { burnsFuel } from "../sim/drives";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
@@ -498,6 +499,12 @@ export class Session {
       case "hungry":
         this.#alert(NOTICE.hungry);
         break;
+      case "supply":
+        this.#alert(NOTICE.supply[event.left][burnsFuel(this.game.ship) ? "fuel" : "charge"]);
+        break;
+      case "burning":
+        this.notify(NOTICE.burning(GOODS[event.good].name));
+        break;
       case "refused":
         this.reply(why ?? REFUSED[event.why]);
         break;
@@ -630,6 +637,7 @@ export class Session {
         break;
       case "launched":
       case "brought-in":
+      case "refitted":
       case "found-gadget":
         this.#tellLater(fleetLine(this.game, event));
         break;

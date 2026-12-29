@@ -57,7 +57,8 @@ export function handlingIn(game: Game, boat: Boat, night: boolean): Handling {
   const { ship } = boat;
   const own = handlingAt(game, ship, night);
   const lead = leadOf(game, boat);
-  if (!lead) return own;
+  // Nobody can do anything for one that a storm has stopped.
+  if (!lead || own.speed + own.thrust === 0) return own;
   const how = lead === game.ship ? handlingOf(game) : handlingFor(lead, night);
   const top = HULLS[lead.kind].speed / HULLS[ship.kind].speed;
   const hurry = isBehind(gapOf(game, boat, lead)) ? COMPANY.hurry : 1;

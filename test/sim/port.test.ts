@@ -189,7 +189,7 @@ describe("repairs and crew", () => {
     expect(repairBill(game)).toEqual({ timber: 3, canvas: 5 });
     game.stores.canvas = 2;
     expect(order(game, { type: "repair" })).toEqual([]);
-    expect(game.ship).toMatchObject({ hull: 80, rig: 40 + 2 * RIG.perCanvas });
+    expect(game.ship).toMatchObject({ hull: 80, rig: 40 + 2 * RIG.per.canvas });
     Object.assign(game.stores, { canvas: 1, timber: 9 });
     game.ship.hold.canvas = 9;
     order(game, { type: "repair" });
@@ -364,10 +364,10 @@ describe("an island you hold", () => {
     const { stores } = hold(game, port.island);
     Object.assign(game.ship, {
       hull: HULL.max - 3 * HULL.perTimber,
-      rig: RIG.max - 3 * RIG.perCanvas,
+      rig: RIG.max - 3 * RIG.per.canvas,
     });
     game.coin = 500;
-    return { game, port, stores, coin: (3 * HULL.perTimber + 3 * RIG.perCanvas) / PORTS.perCoin };
+    return { game, port, stores, coin: (3 * HULL.perTimber + 3 * RIG.per.canvas) / PORTS.perCoin };
   };
 
   it("that was a port mends for goods if they are all to hand", () => {

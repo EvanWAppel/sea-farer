@@ -1,7 +1,9 @@
+import { REFITS } from "../content/drives";
 import { MACHINERY, RELIC_KINDS, RELICS, type RelicKind, RIM_SEA } from "../content/rim";
 import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { type Wind, windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { findPart, hasPart } from "./refits";
 import type { Hazard } from "./rim";
 import { int, next, pick, type Rng } from "./rng";
 import { isPassing } from "./sites";
@@ -132,7 +134,11 @@ export function feed(game: Game, id: number): GameEvent[] {
   relic.until = (relic.until ?? tick) + ticksIn(days);
   relic.known = true;
   listen(game);
-  return [{ type: "relic-fed", relic: id }];
+  const events: GameEvent[] = [{ type: "relic-fed", relic: id }];
+  // The dice aren't asked for one that there is no use for.
+  if (!hasPart(game, REFITS.nuclear.part) && next(game.rng) < MACHINERY.part)
+    events.push(...findPart(game));
+  return events;
 }
 
 /** What the ears that are going have heard. It stays on the chart. */

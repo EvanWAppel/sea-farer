@@ -619,6 +619,209 @@ const wreck: Scene = (a, r, roll, washes) => {
   return [bar, hull];
 };
 
+/** Points round a true circle, for whatever was turned and not grown. `bend` joins them. */
+const circle = ([x, y]: readonly [number, number], r: number): Points =>
+  Array.from({ length: 16 }, (_, i) => {
+    const turn = ((i >> 1) * TAU) / 8;
+    return i % 2 ? y + Math.sin(turn) * r : x + Math.cos(turn) * r;
+  });
+
+/** A frame with a wheel over the way down, a black seam in the bank behind it, and a tub on rails. */
+const pitHead: Scene = (a, r, roll, washes) => {
+  const wide = r * 1.25;
+  const at = (points: Points): Points =>
+    points.map((v, i) => (i % 2 ? a.y + (v + 0.3) * wide : a.x + v * wide));
+  const drawn = (points: Points, by = 0.008): Points => shaky(roll, wide * by, at(points));
+  const lump = (to: Coat, x: number, y: number, size: number) =>
+    trace(
+      to.solid,
+      drawn([x - size, y, x - size * 0.3, y - size, x + size * 0.8, y - size * 0.7, x + size, y]),
+      true,
+    );
+
+  const bank = newCoat(washes.rock, washes.paper);
+  const hill = drawn(
+    [
+      -0.64, -0.02, -0.58, -0.17, -0.45, -0.24, -0.33, -0.37, -0.17, -0.41, -0.02, -0.38, 0.1,
+      -0.29, 0.26, -0.26, 0.38, -0.17, 0.52, -0.13, 0.62, -0.02,
+    ],
+    0.014,
+  );
+  trace(bank.ground, hill, true);
+  trace(bank.wash, shaky(roll, wide * 0.02, hill), true);
+  trace(bank.ink, hill);
+  // The seam, thick, with a thin one over it, both dipping the same way.
+  trace(
+    bank.solid,
+    drawn([
+      -0.56, -0.15, -0.36, -0.2, -0.1, -0.19, 0.08, -0.14, 0.08, -0.08, -0.1, -0.12, -0.36, -0.13,
+      -0.58, -0.09,
+    ]),
+    true,
+  );
+  trace(bank.ink, drawn([-0.44, -0.24, -0.26, -0.27, -0.06, -0.25, 0.08, -0.2]));
+  for (let i = 0; i < 5; i++) {
+    const x = -0.46 + i * 0.1 + roll() * 0.03;
+    trace(bank.ink, drawn([x, -0.08, x - 0.02, -0.02 - roll() * 0.02]));
+  }
+
+  const frame = newCoat(washes.wood, washes.paper);
+  // The way down, with a kerb round it.
+  trace(frame.solid, drawn([0.07, 0.01, 0.12, -0.045, 0.27, -0.045, 0.31, 0.01]), true);
+  // Two legs, a longer one to take the strain, and what holds them together.
+  const [left, right, back] = [
+    [0.03, 0.02, 0.17, -0.58],
+    [0.35, 0.02, 0.22, -0.58],
+    [0.6, 0.02, 0.24, -0.54],
+  ] as const;
+  for (const [x0, y0, x1, y1] of [left, right, back]) {
+    const beam = drawn([x0 - 0.014, y0, x1 - 0.01, y1, x1 + 0.014, y1, x0 + 0.018, y0], 0.004);
+    trace(frame.wash, beam, true);
+    trace(frame.ink, beam, true);
+  }
+  trace(frame.ink, drawn([0.07, -0.16, 0.31, -0.16]));
+  trace(frame.ink, drawn([0.11, -0.34, 0.27, -0.34]));
+  trace(frame.ink, drawn([0.07, -0.16, 0.27, -0.34]));
+  trace(frame.ink, drawn([0.31, -0.16, 0.11, -0.34]));
+  trace(frame.ink, drawn([0.31, -0.16, 0.45, -0.2]));
+  // The wheel, and the rope over it.
+  const [hub, rim] = [[0.195, -0.62] as const, 0.095];
+  bend(frame.ground, at(circle(hub, rim)), true);
+  bend(frame.ink, at(circle(hub, rim)), true);
+  bend(frame.ink, at(circle(hub, rim * 0.28)), true);
+  for (let i = 0; i < 3; i++) {
+    const [c, s] = [
+      Math.cos((i * Math.PI) / 3 + 0.2) * rim,
+      Math.sin((i * Math.PI) / 3 + 0.2) * rim,
+    ];
+    trace(frame.ink, at([hub[0] - c, hub[1] - s, hub[0] + c, hub[1] + s]));
+  }
+  trace(frame.ink, at([hub[0] - rim * 0.96, hub[1], 0.17, -0.03]));
+
+  const front = newCoat(washes.hulk, washes.paper);
+  // Rails and what lies across them, and a tub with more in it than it holds.
+  trace(front.ink, drawn([-0.62, 0.075, 0.06, 0.055]));
+  trace(front.ink, drawn([-0.6, 0.11, 0.06, 0.09]));
+  for (let i = 0; i < 7; i++)
+    trace(front.ink, drawn([-0.56 + i * 0.09, 0.06, -0.575 + i * 0.09, 0.125], 0.004));
+  const tub = drawn([-0.42, -0.1, -0.12, -0.1, -0.17, 0.035, -0.37, 0.035]);
+  trace(front.ground, tub, true);
+  trace(front.wash, tub, true);
+  trace(front.ink, tub, true);
+  trace(front.ink, drawn([-0.41, -0.065, -0.13, -0.065], 0.004));
+  for (const x of [-0.33, -0.21]) {
+    bend(front.ground, at(circle([x, 0.055], 0.036)), true);
+    bend(front.ink, at(circle([x, 0.055], 0.036)), true);
+  }
+  for (const [x, y, size] of [
+    [-0.36, -0.1, 0.045],
+    [-0.27, -0.105, 0.06],
+    [-0.18, -0.1, 0.045],
+  ] as const)
+    lump(front, x, y, size);
+  for (let i = 0; i < SITE_ART.coal.lumps; i++)
+    lump(front, 0.3 + roll() * 0.28, 0.06 + roll() * 0.07, 0.016 + roll() * 0.024);
+  return [bank, frame, front];
+};
+
+/** A derrick over a black pool, with a beam that dips a bucket in it, and barrels for what comes up. */
+const oilSeep: Scene = (a, r, roll, washes) => {
+  const wide = r * 1.25;
+  const at = (points: Points): Points =>
+    points.map((v, i) => (i % 2 ? a.y + (v + 0.3) * wide : a.x + v * wide));
+  const drawn = (points: Points, by = 0.007): Points => shaky(roll, wide * by, at(points));
+
+  // Fouled ground, and the pool in it.
+  const ground = newCoat(washes.soil, washes.paper);
+  const [sx, sy] = at([-0.05, 0.03]) as [number, number];
+  const stain = round(sx, sy, wide * 0.6, wide * 0.14, roll, 11);
+  bend(ground.ground, stain, true);
+  bend(ground.wash, stain, true);
+  const [px, py] = at([-0.26, 0.045]) as [number, number];
+  bend(ground.solid, round(px, py, wide * 0.27, wide * 0.075, roll, 9), true);
+  bend(
+    ground.solid,
+    round(px + wide * 0.36, py + wide * 0.05, wide * 0.09, wide * 0.025, roll, 7),
+    true,
+  );
+
+  const tower = newCoat(washes.wood, washes.paper);
+  // What light there is on it.
+  for (const [x, y, long] of [
+    [-0.38, 0.03, 0.11],
+    [-0.27, 0.065, 0.14],
+  ] as const)
+    trace(
+      tower.ground,
+      at([x, y, x + long, y - 0.006, x + long * 0.9, y + 0.008, x, y + 0.01]),
+      true,
+    );
+  const [foot, top] = [0.02, -0.66];
+  const leg = (side: number, up: number): number => 0.22 + side * (0.2 - 0.155 * up);
+  const high = (up: number): number => foot + (top - foot) * up;
+  trace(tower.wash, at([leg(-1, 0), foot, leg(-1, 1), top, leg(1, 1), top, leg(1, 0), foot]), true);
+  for (const side of [-1, 1])
+    for (const off of [0, 0.022])
+      trace(
+        tower.ink,
+        drawn([leg(side, 0) - side * off, foot, leg(side, 1) - side * off * 0.6, top], 0.003),
+      );
+  const LEVELS = [0, 0.27, 0.5, 0.69, 0.85, 1];
+  LEVELS.forEach((up, i) => {
+    trace(tower.ink, drawn([leg(-1, up), high(up), leg(1, up), high(up)], 0.004));
+    const over = LEVELS[i + 1];
+    if (over === undefined) return;
+    trace(tower.ink, drawn([leg(-1, up), high(up), leg(1, over), high(over)], 0.004));
+    trace(tower.ink, drawn([leg(1, up), high(up), leg(-1, over), high(over)], 0.004));
+  });
+  trace(tower.solid, at([0.15, top, 0.29, top, 0.27, top - 0.045, 0.17, top - 0.045]), true);
+
+  const pump = newCoat(washes.hulk, washes.paper);
+  // The beam on its post, a bucket at one end and somebody's idea of a weight at the other.
+  const post = drawn([-0.1, 0.02, -0.045, -0.27, -0.015, -0.27, 0.03, 0.02], 0.004);
+  trace(pump.ground, post, true);
+  trace(pump.wash, post, true);
+  trace(pump.ink, post, true);
+  const beam = drawn([-0.33, -0.21, 0.14, -0.36, 0.15, -0.32, -0.32, -0.17], 0.004);
+  trace(pump.ground, beam, true);
+  trace(pump.wash, beam, true);
+  trace(pump.ink, beam, true);
+  trace(pump.solid, drawn([0.1, -0.33, 0.17, -0.35, 0.18, -0.26, 0.11, -0.24]), true);
+  trace(pump.ink, at([-0.31, -0.18, -0.31, -0.08]));
+  const bucket = drawn([-0.355, -0.08, -0.265, -0.08, -0.28, 0.005, -0.34, 0.005], 0.004);
+  trace(pump.ground, bucket, true);
+  trace(pump.wash, bucket, true);
+  trace(pump.ink, bucket, true);
+  // Barrels, standing where there is room.
+  for (const [x, y] of [
+    [0.5, -0.02],
+    [0.6, 0.035],
+    [0.45, 0.06],
+  ] as const) {
+    const [w, h] = [0.05, 0.13];
+    const side = at([
+      x - w,
+      y - h,
+      x - w * 1.25,
+      y - h / 2,
+      x - w,
+      y,
+      x + w,
+      y,
+      x + w * 1.25,
+      y - h / 2,
+      x + w,
+      y - h,
+    ]);
+    trace(pump.ground, side, true);
+    trace(pump.wash, side, true);
+    trace(pump.ink, side, true);
+    trace(pump.ink, at([x - w * 1.12, y - h * 0.72, x + w * 1.12, y - h * 0.72]));
+    trace(pump.ink, at([x - w * 1.12, y - h * 0.28, x + w * 1.12, y - h * 0.28]));
+  }
+  return [ground, tower, pump];
+};
+
 const SCENES: Record<SiteKind, Scene | null> = {
   timber: stand,
   fibre: reedBed,
@@ -628,6 +831,9 @@ const SCENES: Record<SiteKind, Scene | null> = {
   wreck,
   // Lit water has its light already.
   glow: null,
+  // Nobody has drawn these yet.
+  coal: pitHead,
+  oil: oilSeep,
 };
 const SALTS: Record<SiteKind, number> = {
   timber: 31,
@@ -637,6 +843,8 @@ const SALTS: Record<SiteKind, number> = {
   fish: 35,
   wreck: 36,
   glow: 37,
+  coal: 38,
+  oil: 39,
 };
 
 /** How far a drawing on this island reaches from its own middle. */

@@ -39,7 +39,11 @@ export const PORTS = {
     planks: 16,
     canvas: 20,
     metal: 10,
+    coal: 24,
+    oil: 12,
   } satisfies Record<Good, number>,
+  /** How likely a port is to deal in oil. The others neither have it nor want it. */
+  oil: { inner: 0, middle: 0.4, rim: 0.8 },
   /** What it keeps, and what it charges, next to that: of goods it makes, and goods it lacks. */
   plenty: { stock: 2, price: 0.5 },
   scarce: { stock: 0.5, price: 2 },

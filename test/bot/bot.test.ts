@@ -21,6 +21,13 @@ describe("a whole M2 game", () => {
     expect(report.minutes[0]).toBeLessThan(60);
     expect(report.trips).toBeGreaterThanOrEqual(2);
   });
+
+  it.each(["steam", "solar"] as const)("can be started, and got as far, with %s", (drive) => {
+    const report = play("alpha", ["muskets"], 2, 60, false, drive);
+    expect(report.stuck).toBeNull();
+    expect(report.minutes[0]).toBeGreaterThan(8);
+    expect(report.minutes[0]).toBeLessThan(60);
+  });
 });
 
 describe("at anchor beside what it came for", () => {
@@ -118,6 +125,36 @@ describe("where it will go", () => {
     }
     expect(game.ship.gear).toContain("muskets");
     expect(wet / ticks).toBeLessThan(0.02);
+  });
+});
+
+describe("at home with a hold that is full", () => {
+  it("doesn't go on asking for fuel there is no room for", () => {
+    const game = newGame("full", "steam");
+    anchorHome(game);
+    Object.assign(game.ship, { hold: noGoods({ timber: 11, provisions: 18 }) });
+    game.stores.timber = 11;
+    const bot = newBot(["muskets"]);
+    for (let i = 0; i < 5; i++) for (const order of think(game, bot)) obey(game, order);
+    expect(think(game, bot).filter((o) => o.type === "load")).toEqual([]);
+  });
+});
+
+describe("at home with more food than there is room for beside the fuel", () => {
+  it("puts some of it ashore and goes out again", () => {
+    const game = newGame("fed", "steam");
+    anchorHome(game);
+    Object.assign(game.ship, { hold: noGoods({ timber: 12, provisions: 16 }) });
+    const bot = newBot(["muskets"]);
+    const asked: string[] = [];
+    for (let i = 0; i < 8 && game.ship.anchored; i++)
+      for (const order of think(game, bot)) {
+        asked.push(order.type);
+        obey(game, order);
+      }
+    expect(asked).toContain("store");
+    expect(game.ship.hold.provisions).toBe(10);
+    expect(bot.goal?.for).not.toBe("home");
   });
 });
 

@@ -7,8 +7,9 @@ import {
   slotsOf,
 } from "../../app/ships";
 import { barWords } from "../../app/trial";
+import { DRIVES } from "../../content/drives";
 import { FITTINGS } from "../../content/fittings";
-import { FITTING } from "../../content/fleet-words";
+import { FITTING, REFIT } from "../../content/fleet-words";
 import type { Gear } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
 import { Press } from "../Press";
@@ -35,10 +36,23 @@ export function ShipPage(at: Section) {
             </div>
           ))}
         </dl>
+        <Drive game={game} />
       </div>
       <Fittings {...at} />
       <LaidUp {...at} />
     </>
+  );
+}
+
+/** What drives the ship, and where it could have something else put in. */
+function Drive({ game }: Pick<Section, "game">) {
+  const { name, about } = DRIVES[game.ship.drive];
+  return (
+    <section aria-label={REFIT.title} data-testid="drive">
+      <h3>{REFIT.title}</h3>
+      <p>{REFIT.now(name, about)}</p>
+      <p>{REFIT.elsewhere}</p>
+    </section>
   );
 }
 

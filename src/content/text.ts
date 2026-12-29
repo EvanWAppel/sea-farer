@@ -15,6 +15,14 @@ export const TITLE = {
   resume: "Continue",
   start: "New planet",
   seed: "Planet name",
+  /** What the first boat goes by, and each one like it that you wash up in. */
+  drive: "What drives your boat",
+  /** A line on each. There is more about them on the ship's page. */
+  drives: {
+    sail: "Free. Fast downwind, useless into it.",
+    steam: "Any wind will do. Burns coal or timber.",
+    solar: "Any wind will do, and free. Slow after dark.",
+  },
   seedHint: "The same name always makes the same planet.",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
@@ -80,6 +88,9 @@ export const HUD = {
     [180, "right behind"],
   ],
   slack: "Sails slack",
+  /** The same helm, for a ship with an engine. */
+  engine: ["Engine stopped", "Half ahead", "Full ahead"],
+  rowing: "Rowing",
   working: "At work",
 } as const;
 
@@ -87,6 +98,8 @@ export const SHIP = {
   title: "Your ship",
   hull: "Hull",
   sails: "Sails",
+  /** What takes the place of the sails, in a ship that has none. */
+  works: "Engine",
   hold: "Hold",
   crew: "Crew",
   coin: (n: number) => `${n} coin`,
@@ -119,7 +132,42 @@ export const SHIP = {
     [25, "In ribbons"],
     [0, "Mostly rope"],
   ],
+  /** An engine, the same way. */
+  worksWords: [
+    [95, "Sound"],
+    [75, "Rattling"],
+    [50, "Leaking, and loud about it"],
+    [25, "Held on with wire"],
+    [0, "Mostly scrap"],
+  ],
   empty: "Nothing aboard.",
+} as const;
+
+/** The gauge of whatever an engine runs on. */
+export const GAUGE = {
+  fuel: "Fuel",
+  battery: "Battery",
+  /** Minutes at full ahead on all of it, with whatever is burned after the first if there is any. */
+  lasts: (good: string, minutes: number, next: string | null) =>
+    `${good}${next ? `, then ${next.toLowerCase()},` : ""} for ${
+      minutes < 1
+        ? "under a minute"
+        : minutes < 2
+          ? "about a minute"
+          : `about ${Math.floor(minutes)} minutes`
+    }`,
+  none: "None. The crew is rowing.",
+  /** The battery, by the least share of it that earns these words. */
+  charge: [
+    [0.95, "Full"],
+    [0.65, "Mostly full"],
+    [0.4, "About half"],
+    [0.2, "Under half"],
+    [0.001, "Nearly flat"],
+    [0, "Flat. The crew is rowing."],
+  ],
+  /** So many minutes of fuel fill the bar. */
+  full: 8,
 } as const;
 
 export const SITE = {
@@ -227,12 +275,12 @@ export const MARKET = {
 } as const;
 
 export const KEYS: readonly (readonly [string, string])[] = [
-  ["W / S", "More or less sail. So do the up and down arrows"],
+  ["W / S", "More or less sail, or engine. So do the up and down arrows"],
   ["A / D", "Steer. So do the left and right arrows"],
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
   ["F", "Go ashore, in port or on your island"],
-  ["Q", "Store the hold, but not the food"],
+  ["Q", "Store the hold, but not food or fuel"],
   ["C", "Claim the island alongside"],
   ["T", "Your islands"],
   ["O", "The other powers"],
@@ -267,6 +315,20 @@ export const NOTICE = {
   sunk: (place: string) =>
     "The ship goes down, the crew singing Home Is a Hole in the Water, badly. You wash up at " +
     `${place}, in a different boat. The stores at home are as you left them.`,
+  /** What drives the ship is running out, by what that is. */
+  supply: {
+    low: {
+      fuel: "Low on fuel: about a minute of it left at full ahead. Get more, or get somewhere.",
+      charge: "The battery is low. The boat will slow down until there is more light.",
+    },
+    out: {
+      fuel: "Out of fuel. The crew is rowing, and taking it personally.",
+      charge:
+        "The battery is flat. The crew is rowing until the sun comes back, and has some shit to say to it.",
+    },
+  },
+  burning: (good: string) =>
+    `The last of the good fuel is on the fire. Next is the ${good.toLowerCase()}, which goes half as far, whatever the hell you were saving it for.`,
   hungry: "The provisions have run out. Nobody will die of it. They will just be like this.",
   /** By how bad it is. */
   rim: {
@@ -342,6 +404,9 @@ export const REFUSED = {
   short: "There isn't enough to do that with.",
   busy: "They are building something here already. One at a time.",
   fitted: "The ship already has that.",
+  part: "That is part of something, and no use by itself.",
+  "no-part": "That takes a part you haven't got.",
+  "no-sails": "It has no sails. That is only for a ship that goes by the wind.",
   "crew-full": "There is no room for another hand.",
   "no-site": "There is nothing to work here. Anchor closer to a site.",
   "site-shut": "This place is shut. It hasn't said why, and you don't want it to.",

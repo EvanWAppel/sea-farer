@@ -3,6 +3,7 @@ import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
+import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -50,7 +51,7 @@ import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { weightOf } from "./cargo";
-import { freeSlots, mostHands, mostRoom } from "./fittings";
+import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
 import { HOME_DEALS } from "./market";
@@ -140,6 +141,7 @@ export function findFault(game: unknown): Fault {
   return (
     faultInWorld(game) ??
     faultInShip(game.ship, 1) ??
+    faultInStart(game) ??
     faultInPurse(game) ??
     faultInHarbour(game) ??
     faultInHomeStock(game) ??
@@ -163,6 +165,9 @@ export function findFault(game: unknown): Fault {
     faultInSky(game)
   );
 }
+
+/** What a lost ship is made up for with. */
+const faultInStart = ({ started }: Rec): Fault => (oneOf(started, STARTERS) ? null : "start");
 
 function faultInPurse({ stores, coin, xp }: Rec): Fault {
   if (!goods(stores)) return "stores";
@@ -311,7 +316,10 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
   if (!upTo(ship.hull, HULL.max) || (ship.hull === 0) !== sunk) return "hull";
   if (!upTo(ship.rig, RIG.max)) return "rig";
-  if (!fittings(ship.gear, kind)) return "gear";
+  const { drive, fire, charge } = ship;
+  if (!oneOf(drive, DRIVE_IDS)) return "drive";
+  if (!share(fire) || !share(charge)) return "fuel";
+  if (!fittings(ship.gear, kind, drive)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
   if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
@@ -319,10 +327,12 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
 }
 
 /** No more of each than a hull has room for, whatever was allowed when they were fitted. */
-function fittings(gear: unknown, kind: HullId): gear is Gear[] {
+function fittings(gear: unknown, kind: HullId, drive: DriveId): gear is Gear[] {
   if (!Array.isArray(gear) || !gear.every((g) => oneOf(g, FITTING_IDS))) return false;
-  const empty = { kind, gear };
-  return SLOTS.every((slot) => freeSlots(empty, slot) >= 0);
+  // A part of something isn't any use to a ship by itself.
+  if (gear.some((id) => fittingOf(id).part)) return false;
+  const fitted = { kind, drive, gear };
+  return SLOTS.every((slot) => freeSlots(fitted, slot) >= 0);
 }
 
 function faultInFleet({ called, laidUp, locker, holdings, home, tick }: Rec): Fault {
@@ -545,8 +555,8 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by this.
-    GOOD_IDS.every((id) => usual[id] > 0);
+    // Prices divide by this. Only oil can be something a port has nothing to do with, and none of.
+    GOOD_IDS.every((id) => usual[id] > 0 || (id === "oil" && stock[id] === 0));
   return ports.every(okPort) ? null : "ports";
 }
 
@@ -569,15 +579,15 @@ function faultInWind(wind: unknown): Fault {
 }
 
 /** What says which kind of thing an item on a queue is, and what else only that kind has. */
-const JOB_KEYS = { recipe: ["left"], hull: ["called"], level: [] } as const;
+const JOB_KEYS = { recipe: ["left"], hull: ["called"], drive: [], level: [] } as const;
 const JOB_KINDS = Object.keys(JOB_KEYS) as (keyof typeof JOB_KEYS)[];
 
 /**
  * Something on a queue: to be made, or made and not put down yet. It is one kind of thing, a
- * recipe, a hull or a level of home's, with nothing of another kind's: the queue goes by whichever
- * it finds first. None has more work left in it than it takes in all. A hull or a level has some
- * left, because finishing the work is what launches the one and reaches the other. Only what a
- * recipe made can rest on a queue, and be waiting for room.
+ * recipe, a hull, a drive or a level of home's, with nothing of another kind's: the queue goes by
+ * whichever it finds first. None has more work left in it than it takes in all. A hull or a level has
+ * some left, because finishing the work is what launches the one and reaches the other. What a recipe
+ * made can rest on a queue, waiting for room, and so can a drive, waiting for a ship to go in.
  */
 function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!isRecord(job)) return false;
@@ -593,6 +603,8 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
       within(HULLS[job.hull].days) &&
       job.ticks !== 0
     );
+  if (kind === "drive")
+    return oneOf(job.drive, DRIVE_IDS) && within(REFITS[job.drive as DriveId].days);
   if (kind === "level") {
     const level = HARBOUR_LEVELS[(job.level as number) - 1];
     return job.level === step && level !== undefined && within(level.days) && job.ticks !== 0;
@@ -607,7 +619,8 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
 /** A queue. `step` is the level of home's that could be on it: there is never more than the one. */
 function okQueue(jobs: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!list(jobs, LIMITS.queue)) return false;
-  if (jobs.filter((job) => "level" in job).length > 1) return false;
+  for (const only of ["level", "drive"])
+    if (jobs.filter((job) => isRecord(job) && only in job).length > 1) return false;
   return jobs.every((job) => okJob(job, hasWorkshop, step));
 }
 

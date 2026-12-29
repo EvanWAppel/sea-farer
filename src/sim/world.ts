@@ -3,11 +3,11 @@ import type { ThemeId } from "../content/themes";
 import { DISC, ISLANDS, LANDING, OLD_SITES, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { dealContinents, type Landmark, nameLandmarks, placeLandmarks, ringOf } from "./landmarks";
-import { makePorts, type Port } from "./market";
+import { bringOil, makePorts, type Port } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
-import { enrich, makeSites, type Site } from "./sites";
+import { enrich, layFuel, makeSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 type Outer = Exclude<Ring, "hub">;
@@ -266,6 +266,7 @@ function drawWorld(seed: string, from: string): World | null {
   };
   const land = { regions, islands, home: home.id };
   const ports = makePorts(rng, land);
+  bringOil(seed, land, ports);
   const rings = regions.map((r) => r.ring);
   const themes = themesFor(seed, rings);
   regions.forEach((region, i) => {
@@ -292,6 +293,7 @@ function drawWorld(seed: string, from: string): World | null {
   });
   const world = { ...land, wind, sites, ports, slack: 1, ...odd };
   enrich(seedRng(`riches:${seed}`), world);
+  layFuel(seed, world);
   return world;
 }
 

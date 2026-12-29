@@ -1,10 +1,20 @@
-import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
-import { HULLS } from "../content/hulls";
+import { DRIVES, type StarterId } from "../content/drives";
+import {
+  GOOD_IDS,
+  type Good,
+  type Goods,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+} from "../content/goods";
+import { HULLS, type HullId } from "../content/hulls";
 import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
+import { burnsFuel, secondsLeft } from "../sim/drives";
 import { levelOf } from "../sim/experience";
+import { barToBuild } from "../sim/fleet";
 import { type Command, type Game, newGame, step } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
@@ -31,6 +41,8 @@ export interface Bot {
   searched: number[];
   /** Ships lost, as far as it has noticed. */
   losses: number;
+  /** A ship to build at home once the plan is made, until it is ordered. */
+  build: HullId | null;
   /** What it does with itself once the plan is made, if it is to go on. */
   hunter: Hunter | null;
 }
@@ -41,9 +53,14 @@ type Goal = { at: Vec } & (
   | { for: "look"; near: number; island?: number; region?: number }
 );
 
-export const newBot = (plan: RecipeId[], nerve: Bot["nerve"] = 2): Bot => ({
+export const newBot = (
+  plan: RecipeId[],
+  nerve: Bot["nerve"] = 2,
+  build: HullId | null = null,
+): Bot => ({
   plan,
   nerve,
+  build,
   goal: null,
   visited: [],
   searched: [],
@@ -69,11 +86,32 @@ export const RAW: Partial<Record<Good, RecipeId>> = {
 };
 
 /** Everything still to be gathered for the plan, counting what is stored, aboard and being made. */
-const shopping = (game: Game, plan: RecipeId[]): Goods =>
-  toGather(
-    game,
-    plan.map((id) => RECIPES[id].needs),
-  );
+const shopping = (game: Game, { plan, build }: Bot): Goods =>
+  toGather(game, [
+    ...plan.filter((id) => !isFitted(game, id)).map((id) => RECIPES[id].needs),
+    ...(build ? [HULLS[build].needs] : []),
+    // Whatever the ship burns that there is always more of at home, counted like the rest.
+    ...(burnsFuel(game.ship) ? [{ timber: FUEL }] : []),
+  ]);
+
+/** Timber it sets out with, if that is what the ship runs on, and the least time left before it looks for more. */
+const FUEL = 12;
+const LOW = 90;
+/** Provisions it likes to leave home with. */
+const MEALS = 10;
+const isLow = ({ ship }: Game): boolean => burnsFuel(ship) && (secondsLeft(ship) ?? 0) < LOW;
+const isFuel = ({ ship }: Game, good: Good): boolean =>
+  DRIVES[ship.drive].burns?.fuels.some((fuel) => fuel.good === good) ?? false;
+/** How much of this it keeps aboard to burn: what coal there is, and timber for the rest. */
+const toBurn = (game: Game, good: Good): number =>
+  !isFuel(game, good) ? 0 : good === "timber" ? Math.max(0, FUEL - 2 * game.ship.hold.coal) : FUEL;
+/** What there is room for, and how much of that is taken, without what is there to burn. */
+const loaded = (game: Game): number => {
+  const fuel = noGoods();
+  const { hold } = game.ship;
+  for (const good of GOOD_IDS) fuel[good] = Math.min(hold[good], toBurn(game, good));
+  return (weightOf(hold) - weightOf(fuel)) / (capacity(game) - weightOf(fuel));
+};
 
 /** What has to be gathered to end up with all of these goods, once the workshop has done its part. */
 export function toGather(game: Game, lots: readonly Partial<Goods>[]): Goods {
@@ -127,16 +165,22 @@ const canMake = (game: Game, id: RecipeId) =>
   mayMake(game, id) &&
   (Object.entries(RECIPES[id].needs) as [Good, number][]).every(([g, n]) => owned(game, g) >= n);
 
-/** The next job worth starting: the first planned gear, or whatever it is short of. */
-function nextJob(game: Game, plan: RecipeId[]): RecipeId | null {
-  for (const id of plan) {
-    if (canMake(game, id)) return id;
-    for (const [good, n] of Object.entries(RECIPES[id].needs) as [Good, number][]) {
+/** The next job worth starting: the first planned gear, or whatever it or the ship is short of. */
+function nextJob(game: Game, { plan, build }: Bot): RecipeId | null {
+  const forWant = (needs: Partial<Goods>): RecipeId | null => {
+    for (const [good, n] of Object.entries(needs) as [Good, number][]) {
       const from = RAW[good];
       if (from && owned(game, good) < n && canMake(game, from)) return from;
     }
+    return null;
+  };
+  for (const id of plan) {
+    if (isFitted(game, id)) continue;
+    if (canMake(game, id)) return id;
+    const raw = forWant(RECIPES[id].needs);
+    if (raw) return raw;
   }
-  return null;
+  return build && forWant(HULLS[build].needs);
 }
 
 /** Leave a card alone: what they give isn't what is being measured, and a person can say no as well. */
@@ -170,12 +214,12 @@ function goHome(game: Game): Goal {
 
 function chooseGoal(game: Game, bot: Bot): Goal {
   const { ship, world } = game;
-  const plan = bot.plan.filter((id) => !isFitted(game, id));
-  const missing = shopping(game, plan);
+  const missing = shopping(game, bot);
   const hungry = ship.hold.provisions < ship.hands * CREW.eats;
   if (hungry) missing.provisions = 6;
+  if (isLow(game)) for (const good of ["coal", "timber"] as const) missing[good] = FUEL;
   const wanted = (Object.keys(missing) as Good[]).filter((g) => missing[g] > 0);
-  const full = weightOf(ship.hold) > capacity(game) * 0.75;
+  const full = loaded(game) > 0.75;
   if (wanted.length === 0 || full) return goHome(game);
 
   const open = world.sites.filter(
@@ -192,7 +236,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   const site = nearest(open, ship);
   if (site) return { for: "site", site: site.id, at: anchorage(game, site) };
   // Take what there is home before going exploring.
-  if (nextJob(game, plan) && !isBusy(game) && weightOf(ship.hold) > 15) return goHome(game);
+  if (nextJob(game, bot) && !isBusy(game) && weightOf(ship.hold) > 15) return goHome(game);
   const island = nearest(
     world.islands.filter(
       (i) => i.seen && safe(i, game) && i.region !== 0 && !bot.visited.includes(i.id),
@@ -212,20 +256,33 @@ function chooseGoal(game: Game, bot: Bot): Goal {
 }
 
 function inHarbour(game: Game, bot: Bot): Command[] | null {
-  const plan = bot.plan.filter((id) => !isFitted(game, id));
   const { hold } = game.ship;
+  const { stores } = game;
   const orders: Command[] = [];
-  for (const good of Object.keys(hold) as Good[])
-    if (good !== "provisions" && hold[good] > 0) orders.push({ type: "store", good, amount: 999 });
-  if (game.stores.provisions > 0 && hold.provisions < 10)
-    orders.push({ type: "load", good: "provisions", amount: 10 - hold.provisions });
+  for (const good of Object.keys(hold) as Good[]) {
+    // Beside its fuel, food can fill the rest of a small hold and leave room for nothing it is after.
+    const food = burnsFuel(game.ship) ? Math.min(hold.provisions, MEALS) : hold.provisions;
+    const keep = good === "provisions" ? food : toBurn(game, good);
+    if (hold[good] > keep) orders.push({ type: "store", good, amount: hold[good] - keep });
+    else if (isFuel(game, good) && hold[good] < keep) {
+      const amount = Math.floor(Math.min(keep - hold[good], stores[good], roomFor(game, good)));
+      if (amount > 0) orders.push({ type: "load", good, amount });
+    }
+  }
+  if (game.stores.provisions > 0 && hold.provisions < MEALS)
+    orders.push({ type: "load", good: "provisions", amount: MEALS - hold.provisions });
   if (game.ship.hull < 70 && owned(game, "timber") >= repairCost(game))
     orders.push({ type: "repair" });
   if (orders.length > 0) return orders;
 
-  const job = nextJob(game, plan);
+  const job = nextJob(game, bot);
   if (!isBusy(game) && job) return [{ type: "craft", recipe: job }];
-  const missing = shopping(game, plan);
+  if (bot.build && !isBusy(game) && barToBuild(game, bot.build) === null) {
+    const hull = bot.build;
+    bot.build = null;
+    return [{ type: "build-ship", hull }];
+  }
+  const missing = shopping(game, bot);
   // Nothing left to fetch: wait for the workshop.
   if (isBusy(game) && Object.values(missing).every((n) => n === 0)) return [];
   return null;
@@ -267,8 +324,8 @@ function decide(game: Game, bot: Bot): Command[] {
   if (game.work) {
     const site = world.sites[game.work.site] as Site;
     const good = SITE_KINDS[site.kind].good;
-    const plan = bot.plan.filter((id) => !isFitted(game, id));
-    const enough = shopping(game, plan)[good] === 0 && good !== "provisions";
+    const short = isLow(game) && isFuel(game, good);
+    const enough = shopping(game, bot)[good] === 0 && good !== "provisions" && !short;
     const fed = good === "provisions" && ship.hold.provisions >= 12;
     if (moodOf(site) < bot.nerve && !enough && !fed) return [];
     bot.goal = null;
@@ -340,6 +397,8 @@ export interface Report {
   fights: Record<"won" | "lost" | "fled" | "they-fled" | "they-sank" | "tended", number>;
   /** Minutes until it took a bigger ship, or null if it never did. */
   bigger: number | null;
+  /** Minutes until the ship it was to build was ordered, or null if it never was. */
+  ordered: number | null;
   coin: number;
 }
 
@@ -350,9 +409,11 @@ export function play(
   nerve: Bot["nerve"] = 2,
   limit = 120,
   hunting = false,
+  drive: StarterId = "sail",
+  build: HullId | null = null,
 ): Report {
-  const game = newGame(seed);
-  const bot = newBot(plan, nerve);
+  const game = newGame(seed, drive);
+  const bot = newBot(plan, nerve, build);
   if (hunting) bot.hunter = newHunter();
   const report: Report = {
     seed,
@@ -366,6 +427,7 @@ export function play(
     tolls: 0,
     fights: { won: 0, lost: 0, fled: 0, "they-fled": 0, "they-sank": 0, tended: 0 },
     bigger: null,
+    ordered: null,
     coin: 0,
   };
   let docked = true;
@@ -373,6 +435,8 @@ export function play(
   while (game.tick < limit * 60 * TICKS_PER_SECOND) {
     const orders = think(game, bot);
     if (orders.some((o) => o.type === "pay-toll")) report.tolls++;
+    if (orders.some((o) => o.type === "build-ship"))
+      report.ordered = game.tick / TICKS_PER_SECOND / 60;
     const events = step(game, orders);
     // The clock stands still for talking and fighting, and so do these.
     for (let i = 1; i < THINK_TICKS && !isHeld(game); i++) events.push(...step(game, []));
@@ -400,7 +464,9 @@ export function play(
     }
     if (atHome(game) && !docked) report.trips++;
     docked = atHome(game);
-    if (report.minutes.every((m) => m !== null) && (!hunting || report.bigger !== null)) break;
+    const isBuilt = build === null || report.ordered !== null;
+    if (report.minutes.every((m) => m !== null) && (!hunting || report.bigger !== null) && isBuilt)
+      break;
   }
   report.losses = game.losses;
   report.coin = game.coin;

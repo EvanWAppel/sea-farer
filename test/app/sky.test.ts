@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
 import { stormOver } from "../../src/app/sky-news";
 import { cuesFor } from "../../src/app/sounds";
+import { DRIVE_IDS, DRIVES } from "../../src/content/drives";
 import { NOTICE } from "../../src/content/text";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../../src/content/weather";
 import type { Game } from "../../src/sim/game";
@@ -44,9 +45,24 @@ describe("the line about the weather", () => {
   it("offers to wait at anchor, and says to anchor otherwise", () => {
     expect(s.sky).toEqual({ text: SKY_LINE.overAnchored(2), urgent: false, canWait: true });
     game.ship.anchored = false;
-    expect(s.sky).toEqual({ text: SKY_LINE.over(2), urgent: true, canWait: false });
+    expect(s.sky).toEqual({
+      text: SKY_LINE.over(2, SKY_LINE.does.sail),
+      urgent: true,
+      canWait: false,
+    });
     storm.strength = 3;
-    expect(s.sky?.text).toBe(SKY_LINE.overWorst(3));
+    expect(s.sky?.text).toBe(SKY_LINE.overWorst(3, SKY_LINE.does.sail));
+  });
+
+  it.each(DRIVE_IDS)("says what it is doing to a ship that goes by that: %s", (drive) => {
+    Object.assign(game.ship, { anchored: false, drive });
+    for (const strength of [2, 3]) {
+      storm.strength = strength;
+      expect(s.sky?.text).toContain(SKY_LINE.does[drive]);
+      expect(s.sky?.text.includes("sails")).toBe(drive === "sail");
+      expect(s.sky?.text.includes("hull")).toBe(strength === 3);
+      expect(s.sky?.text.includes("fuel")).toBe(DRIVES[drive].burns !== null);
+    }
   });
 
   it("says where one on its way is coming from", () => {

@@ -31,6 +31,7 @@ export type Spot =
   | "hull"
   | "crew"
   | "food"
+  | "gauge"
   | "hold"
   | "class"
   | "clock"
@@ -68,9 +69,9 @@ export const LESSONS = {
   storms: {
     title: "Storms",
     text:
-      "Storms go where the wind goes. They rip the sails of anybody who sails through one, and the worst " +
-      "of them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the " +
-      "time go by until it has passed.",
+      "Storms go where the wind goes. They rip sails, slow engines and stop solar boats, and the worst of " +
+      "them break the hull as well. Anchor (E) and none of it can hurt you, and then (X) makes the time " +
+      "go by until it has passed.",
     under: "weather",
     about: "helm",
   },
@@ -211,8 +212,8 @@ export const LESSONS = {
     title: "Firing",
     text:
       "Muskets hit more from close by, and all of them can fire if they are abeam of you, where only half " +
-      "can past the bow. (1) goes for the sails, so they can't get away. (2) goes for the crew, who give " +
-      "up when there are few enough left.",
+      "can past the bow. (1) goes for the sails or the engine, so they can't get away. (2) goes for the " +
+      "crew, who give up when there are few enough left.",
     under: "fighting",
     about: "acts",
   },
@@ -252,6 +253,33 @@ export const LESSONS = {
       `${HULLS.cutter.minHands} hands before it sails properly.`,
     under: "ships",
     about: "class",
+  },
+
+  engine: {
+    title: "An engine",
+    text:
+      "(W) puts the engine ahead, half and then full, (S) slows it and stops it, and (A) and (D) steer. " +
+      "The wind makes no difference, so go straight there. With nothing left to run on, the crew rows.",
+    under: "ships",
+    about: "helm",
+  },
+  fuel: {
+    title: "Fuel",
+    text:
+      "The gauge says how long the fuel aboard will last at full ahead. It is gathered on the coast and " +
+      "sold in ports: coal in all of them, oil in a few far out. Steam burns timber too, once the coal " +
+      "is gone, and gets half as far on it.",
+    under: "ships",
+    about: "gauge",
+  },
+  battery: {
+    title: "The battery",
+    text:
+      "Light fills the battery and the engine empties it, though around noon it fills even at full " +
+      "ahead. After dark it lasts about five hours, or longer at half ahead, so have somewhere to " +
+      "anchor by then. It fills at anchor too.",
+    under: "ships",
+    about: "gauge",
   },
 
   claim: {
@@ -429,6 +457,9 @@ export const TEACHING = {
   /** When some of them are due: at so many days of food, points of hull, or share of the hold, */
   due: {
     food: 2,
+    /** So many seconds of fuel, or so much of the battery. */
+    fuel: 150,
+    charge: 0.6,
     hull: 70,
     full: 0.6,
     /** so many degrees off straight into the wind, this far from home, or this well thought of. */

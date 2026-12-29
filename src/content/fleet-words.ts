@@ -53,6 +53,20 @@ export const WANTED = {
   leviathan: "Carries, takes and holds the most of everything. Turns when it's good and ready.",
 } as const satisfies Record<HullId, string>;
 
+/** Changing what a ship goes by. */
+export const REFIT = {
+  title: "What drives it",
+  /** The one it has. */
+  now: (name: string, about: string) => `${name}, now. ${about}`,
+  /** Where another would come from. */
+  elsewhere: "A workshop at a harbour of yours can fit another. It's under Boats.",
+  /** What one takes beside goods and days. */
+  yard: "It takes a shipyard.",
+  part: (name: string) => `It is built round one of these: ${name}.`,
+  /** One that is made, with no ship here that it is any use to. */
+  spare: "Made. It's waiting for a ship that hasn't got one.",
+} as const;
+
 export const YARD = {
   title: "Ships",
   laidUp: "Laid up here",
@@ -60,7 +74,8 @@ export const YARD = {
   ready: "Ready to sail",
   coming: (n: number) => `On its way, here in ${days(n)}`,
   short: (goods: string) => `Short of ${goods}.`,
-  state: (hull: string, sails: string) => `Hull: ${lower(hull)}. Sails: ${lower(sails)}.`,
+  /** Given what the ship goes by as well, sails or an engine. */
+  state: (hull: string, by: string, rig: string) => `Hull: ${lower(hull)}. ${by}: ${lower(rig)}.`,
   aboard: "Aboard",
   nothing: "Nothing and nobody",
   fitted: "Fitted",
@@ -328,11 +343,19 @@ export const FLEET_NOTICE = {
     `The ${called} is finished, and waits for you at ${place}. It's a ${hull.toLowerCase()}, and it's been warned about you.`,
   broughtIn: (called: string, hull: string, place: string) =>
     `The ${called} has been brought in to ${place}: one ${hull.toLowerCase()}, slightly used. Your hands are still aboard it.`,
+  refitted: (called: string, drive: string) =>
+    `The ${called} goes by ${drive.toLowerCase()} now. The crew has been told which parts are hot, and has touched them all to check.`,
+  /** The same, back under sail. */
+  rigged: (called: string) =>
+    `The ${called} is back under sail. It's quiet again, and the crew has had to start talking to each other.`,
   found: (name: string, does: string, fitted: boolean) =>
     `Under the rest was something somebody made: ${name.toLowerCase()}. ${does} ` +
     (fitted
       ? "It has fitted itself. Nobody's arguing."
       : "It's in the locker, until there's somewhere to put it."),
+  /** A part of something bigger, which is no use yet. Given what it is called. */
+  foundPart: (name: string) =>
+    `Something in there has let go of ${name.toLowerCase()}, and seems glad to be rid of it. It's in the locker. A shipyard could build an engine round it, if anybody there is that fucking stupid.`,
   signedOn: (name: string, role: string) =>
     `${name} is aboard as ${role.toLowerCase()}, and has already moved somebody's hammock.`,
   fell: (name: string, role: string) =>
@@ -363,6 +386,15 @@ export const BARS = {
     "no-yard":
       "Too big to build here. It takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
   },
+  refit: {
+    fitted: "That is what drives it now.",
+    "no-part":
+      "That is built round a part nobody can make. Old machinery at the rim may give one up when it is fed. So might whatever is in the middle.",
+    busy: "One engine at a time. There is one on the queue here already.",
+    short: "There isn't enough here to make one with.",
+    "no-yard":
+      "That takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
+  },
   "take-ship": {
     "not-now": "It isn't ready to go anywhere yet.",
     "no-hands": NO_BERTHS,
@@ -372,6 +404,7 @@ export const BARS = {
       "Not while it is being built or brought in, or has anybody or anything aboard. Change to it and clear it out.",
   },
   fit: {
+    part: "That is no use to a ship by itself. A shipyard builds an engine round it.",
     short: "There isn't one in the locker.",
     fitted: "The ship has as many of those as it can use.",
     "too-small": "This hull is too small for one. It has offered to try.",

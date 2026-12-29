@@ -85,8 +85,9 @@ function Stands({ game }: Pick<Section, "game">) {
 }
 
 /** How the tests find a line: as they did when each kind had a page of its own. */
+const KINDS = { craft: "recipe", "build-ship": "hull", refit: "refit" } as const;
 const testIdOf = ({ id, order }: Line): string =>
-  order.type === "craft" ? `recipe-${id}` : order.type === "build-ship" ? `hull-${id}` : "improve";
+  order.type === "improve" ? "improve" : `${KINDS[order.type]}-${id}`;
 
 function RecipeLine({
   game,

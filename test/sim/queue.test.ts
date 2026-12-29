@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DRIVE_IDS, type DriveId, REFITS } from "../../src/content/drives";
 import { FITTINGS } from "../../src/content/fittings";
 import {
   GOOD_IDS,
@@ -42,6 +43,14 @@ const refusal = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
 const craft = (recipe: keyof typeof RECIPES): Command => ({ type: "craft", recipe });
 const build = (hull: keyof typeof HULLS): Command => ({ type: "build-ship", hull });
 const improve: Command = { type: "improve" };
+const refit = (drive: DriveId): Command => ({ type: "refit", drive });
+
+/** The order that puts an item on the queue. */
+function orderFor(item: Item): Command {
+  if ("recipe" in item) return craft(item.recipe);
+  if ("hull" in item) return build(item.hull);
+  return "drive" in item ? refit(item.drive) : improve;
+}
 
 /** An order that must be refused, and change nothing. */
 function expectRefusal(game: Game, order: Command, why: Refusal): void {
@@ -68,13 +77,20 @@ function here(game: Game) {
 /** What is on a queue, by name. */
 const named = (jobs: readonly Job[]) =>
   jobs.map((job) =>
-    "recipe" in job ? job.recipe : "hull" in job ? job.hull : `level ${job.level}`,
+    "recipe" in job
+      ? job.recipe
+      : "hull" in job
+        ? job.hull
+        : "drive" in job
+          ? job.drive
+          : `level ${job.level}`,
   );
 
 /** Every item there is to make. */
 const ITEMS: Item[] = [
   ...RECIPE_IDS.map((recipe) => ({ recipe })),
   ...HULL_IDS.map((hull) => ({ hull })),
+  ...DRIVE_IDS.map((drive) => ({ drive })),
   ...HARBOUR_LEVELS.slice(1).map((_, i) => ({ level: i + 2 })),
 ];
 
@@ -512,12 +528,14 @@ describe("taking something off a queue", () => {
       // One for every bench there could be, so that the next is nobody's yet.
       for (let i = 0; i < 3; i++) obey(game, craft("planks"));
       const paid = structuredClone(game.stores);
-      const order =
-        "recipe" in item ? craft(item.recipe) : "hull" in item ? build(item.hull) : improve;
-      expect(obey(game, order)).toEqual([]);
+      if ("drive" in item && item.drive === "sail") game.ship.drive = "steam";
+      const part = "drive" in item ? REFITS[item.drive].part : null;
+      if (part) game.locker.push(part);
+      expect(obey(game, orderFor(item))).toEqual([]);
       expect(game.stores).not.toEqual(paid);
       expect(obey(game, off(3))).toEqual([]);
       expect(game.stores).toEqual(paid);
+      expect(game.locker).toEqual(part ? [part] : []);
       expect(named(game.jobs)).toEqual(["planks", "planks", "planks"]);
       expect(before.timber - paid.timber).toBe(3 * RECIPES.planks.needs.timber);
       expect(findFault(game)).toBeNull();
@@ -641,7 +659,13 @@ describe("abandoning what is in hand", () => {
 describe("what a place has on offer", () => {
   const names = (list: { item: Item }[] | undefined) =>
     (list ?? []).map(({ item }) =>
-      "recipe" in item ? item.recipe : "hull" in item ? item.hull : `level ${item.level}`,
+      "recipe" in item
+        ? item.recipe
+        : "hull" in item
+          ? item.hull
+          : "drive" in item
+            ? item.drive
+            : `level ${item.level}`,
     );
 
   it("is nothing where there is no queue", () => {
@@ -657,7 +681,7 @@ describe("what a place has on offer", () => {
     expect(Object.keys(offer?.next ?? {})).toEqual([...CATEGORIES]);
     expect(names(offer?.can.refined)).toEqual(["planks", "canvas", "metal"]);
     expect(names(offer?.can.boats)).toEqual(["skiff"]);
-    expect(names(offer?.next.boats)).toEqual(["cutter"]);
+    expect(names(offer?.next.boats)).toEqual(["cutter", "steam"]);
     expect(names(offer?.can.home)).toEqual([]);
     expect(names(offer?.next.home)).toEqual(["level 2"]);
     expect(names(offer?.can.weapons)).toEqual(["muskets"]);
@@ -684,7 +708,12 @@ describe("what a place has on offer", () => {
         // Nothing of the next level can be queued. A hull may be barred by something else first.
         expect(bar, JSON.stringify(item)).not.toBeNull();
       }
-      const made = [...RECIPE_IDS.map((id) => RECIPES[id]), ...HULL_IDS.map((id) => HULLS[id])];
+      const made = [
+        ...RECIPE_IDS.map((id) => RECIPES[id]),
+        ...HULL_IDS.map((id) => HULLS[id]),
+        // Whatever the ship hasn't got already.
+        ...DRIVE_IDS.filter((id) => id !== game.ship.drive).map((id) => REFITS[id]),
+      ];
       // Home is at a landing, so its one step up is to a jetty.
       const step = Number(levelAt(2).level <= level);
       expect(can).toHaveLength(made.filter((it) => it.level <= level).length + step);
@@ -710,19 +739,15 @@ describe("what a place has on offer", () => {
       planks: null,
       canvas: "short",
       skiff: "short",
+      steam: "short",
       "level 2": "short",
     });
     // Two levels off, and not listed at all.
     expect(Object.keys(bars)).not.toContain("brig");
     expect(Object.keys(bars)).toContain("copper");
-    for (const [name, bar] of Object.entries(bars)) {
+    for (const { item, bar } of all) {
       const copy = structuredClone(game);
-      const order = name.startsWith("level")
-        ? improve
-        : name in HULLS
-          ? build(name as keyof typeof HULLS)
-          : craft(name as keyof typeof RECIPES);
-      expect(obey(copy, order), name).toEqual(bar ? refusal(bar) : []);
+      expect(obey(copy, orderFor(item)), JSON.stringify(item)).toEqual(bar ? refusal(bar) : []);
     }
   });
 
@@ -734,10 +759,14 @@ describe("what a place has on offer", () => {
     expect(names(offerHere(works.game)?.can.refined)).toEqual(["planks", "canvas", "metal"]);
     const slip = gameAtYard(["harbour"]);
     expect(names(offerHere(slip.game)?.can.refined)).toEqual([]);
-    expect(names(offerHere(slip.game)?.can.boats)).toEqual([...HULL_IDS]);
+    const drives = DRIVE_IDS.filter((id) => id !== "sail");
+    expect(names(offerHere(slip.game)?.can.boats)).toEqual([...HULL_IDS, ...drives]);
     // The big ones are listed, and barred for want of a yard.
     const big = offerHere(slip.game)?.can.boats.filter((o) => o.bar === "no-yard");
-    expect(names(big)).toEqual(HULL_IDS.filter((id) => !HULLS[id].home));
+    expect(names(big)).toEqual([
+      ...HULL_IDS.filter((id) => !HULLS[id].home),
+      ...drives.filter((id) => REFITS[id].yard),
+    ]);
   });
 });
 

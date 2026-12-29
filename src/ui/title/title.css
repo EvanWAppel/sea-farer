@@ -28,7 +28,41 @@
   display: grid;
   gap: 0.9rem;
   justify-items: center;
+  max-width: 24rem;
+}
+
+.title .games + .begin {
   max-width: 18rem;
+}
+
+/* What the first boat goes by. */
+.title .drives {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
+.title .drives legend {
+  width: 100%;
+  padding: 0 0 0.15rem;
+  text-align: center;
+}
+
+.title .drives label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.title .also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
 }
 
 .title .games {

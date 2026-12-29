@@ -1,3 +1,4 @@
+import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
@@ -11,6 +12,7 @@ import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } 
 import { noGoods } from "./cargo";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { depthRisk, passDepth, tooDeepAt } from "./deeps";
+import { passDrive } from "./drives";
 import { heed, passEvents, rest } from "./events";
 import { gain } from "./experience";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
@@ -29,6 +31,7 @@ import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
 import { passPowers, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
+import { orderRefit } from "./refits";
 import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
@@ -56,11 +59,12 @@ export { dayOf, isNight, secondsOf } from "./state";
 /** Slow things, like eating and regrowing, are worked out this often. */
 const SLOW_TICKS = TICKS_PER_SECOND / 2;
 
-export function newGame(name: string): Game {
+export function newGame(name: string, drive: StarterId = "sail"): Game {
   const seed = name.slice(0, SEED_LENGTH);
   const world = generateWorld(seed);
   const home = islandById(world, world.home);
-  const ship = newShip(world, home, 0, START.provisions);
+  const ship = newShip(world, home, 0, START.provisions, "skiff", drive);
+  if (drive === "steam") ship.hold.coal = START.coal;
   const game: Game = {
     seed,
     rng: seedRng(`play:${seed}`),
@@ -69,6 +73,7 @@ export function newGame(name: string): Game {
     home: home.id,
     ship,
     region: regionAt(world, ship).id,
+    started: drive,
     losses: 0,
     stores: noGoods(),
     jobs: [],
@@ -213,6 +218,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return improve(game);
     case "build-ship":
       return buildShip(game, command.hull);
+    case "refit":
+      return orderRefit(game, command.drive);
     case "take-ship":
       return takeShip(game, command.which);
     case "sell-ship":
@@ -306,6 +313,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   game.tick++;
   events.push(...gain(game, (dist(from, ship) / LEVELS.mile) * LEVELS.earns.sailed));
 
+  events.push(...passDrive(game));
   if (hit) events.push(...collide(game, hit));
   events.push(...weather(game));
   passSky(game);

@@ -19,6 +19,7 @@ import { boardOdds, shotOdds } from "../sim/battle";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { capacity, weightOf } from "../sim/cargo";
 import { draftOf, sailableAhead } from "../sim/depths";
+import { burnsFuel, isSailing, secondsLeft } from "../sim/drives";
 import { mostHands } from "../sim/fittings";
 import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -30,7 +31,7 @@ import { offWind } from "../sim/sailing";
 import { siteInReach } from "../sim/sites";
 import { weatherAt } from "../sim/sky";
 import type { Battle, Game } from "../sim/state";
-import { driveOf, stormOn } from "../sim/storm";
+import { stormOn } from "../sim/storm";
 import { isArmed } from "../sim/strength";
 import { atCoast, islandById } from "../sim/world";
 import { knowsCaptains } from "./captains";
@@ -91,7 +92,8 @@ const couldClaim = (game: Game): boolean => claimsHere(game).some((c) => c.bar =
  * minute, and then what will still be so.
  */
 const AT_SEA: Record<SeaLesson, Rule> = {
-  sail: () => true,
+  sail: ({ ship }) => isSailing(ship),
+  engine: ({ ship }) => !isSailing(ship),
   envoys: (_, { envoy }) => envoy,
   raids: ({ holdings }) => holdings.some((h) => h.raid),
   depths: (game) =>
@@ -100,7 +102,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
       DUE.deep,
   edge: (game) => game.world.regions[game.region]?.ring === "rim",
   storms: (game) => stormOn(game) !== null,
-  cloud: ({ ship, ...game }) => driveOf(ship) === "solar" && weatherAt(game, ship).cloud > 0,
+  cloud: ({ ship, ...game }) => ship.drive === "solar" && weatherAt(game, ship).cloud > 0,
   goal: isAfloat,
   creatures: (game) => edgeHere(game)?.kind === "beast",
   machinery: (game) => edgeHere(game)?.kind === "relic",
@@ -117,6 +119,8 @@ const AT_SEA: Record<SeaLesson, Rule> = {
     return boat !== null && boat.captain === undefined && boat.kind !== "pirate";
   },
   food: (game) => game.ship.hungry || foodDays(game) < DUE.food,
+  fuel: ({ ship }) => burnsFuel(ship) && (secondsLeft(ship) ?? 0) < DUE.fuel,
+  battery: ({ ship }) => ship.drive === "solar" && ship.charge < DUE.charge,
   damage: ({ ship }) => ship.hull < DUE.hull,
   sites: (game) => game.ship.anchored && siteInReach(game) !== null,
   home: (game) => atHome(game) && hasCargo(game),
@@ -125,7 +129,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   anchor: (game) =>
     !game.ship.anchored &&
     (siteInReach(game) !== null || game.world.ports.some((p) => isNear(game, p.island))),
-  wind: (game) => isAfloat(game) && degreesOff(game) < DUE.wind,
+  wind: (game) => isSailing(game.ship) && isAfloat(game) && degreesOff(game) < DUE.wind,
   offices: (game) => controls(game, game.region),
   unrest: ({ holdings }) => holdings.some((h) => h.stage !== "calm"),
   holding: ({ holdings }) => holdings.length > 0,

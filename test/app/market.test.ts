@@ -28,6 +28,8 @@ const paid = (game: Game, command: Parameters<typeof obey>[1]) => {
 describe("what the market page promises", () => {
   it.each(GOOD_IDS)("is what buying and selling as much %s as possible comes to", (good) => {
     const at = gameInPort();
+    // Not every port has any oil. Those that do have this much.
+    if (good === "oil") at.port.usual.oil = at.port.stock.oil = PORTS.keeps.oil;
     at.game.coin = 90;
     const buy = rowOf(at, good);
     expect(buy.mostToBuy).toBeGreaterThan(0);
@@ -60,7 +62,7 @@ describe("what the market page promises", () => {
     expect(rowOf(at, "ore")).toMatchObject({ buys: 0, mostToBuy: 0 });
   });
 
-  it("lists what home's market deals in, which is neither salvage nor glow", () => {
+  it("lists what home's market deals in, which is none of salvage, glow and oil", () => {
     const game = newGame("home");
     anchorHome(game);
     setHome(game, 3);
@@ -69,10 +71,10 @@ describe("what the market page promises", () => {
     const market = homeMarket(game);
     if (!market) throw new Error("no market at home");
     const rows = marketRows(game, market);
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil"]);
     // Even with some aboard to sell: there is no row to sell it on.
     expect(rows.map((r) => r.good)).toEqual(
-      GOOD_IDS.filter((good) => good !== "salvage" && good !== "glow"),
+      GOOD_IDS.filter((good) => good !== "salvage" && good !== "glow" && good !== "oil"),
     );
     for (const row of rows) {
       expect(row.theirs, row.good).toBe(PORTS.keeps[row.good]);
@@ -83,9 +85,13 @@ describe("what the market page promises", () => {
       expect(paid(game, { type: "buy", good: row.good, amount: 1 })).toBe(row.buys);
       game.coin = 90;
     }
-    // A free port lists everything, as it did.
+    // A free port lists everything, and oil only if it deals in it.
     const at = gameInPort();
-    expect(marketRows(at.game, at.port).map((r) => r.good)).toEqual(GOOD_IDS);
+    for (const usual of [0, 12]) {
+      at.port.usual.oil = usual;
+      const listed = marketRows(at.game, at.port).map((r) => r.good);
+      expect(listed).toEqual(GOOD_IDS.filter((good) => good !== "oil" || usual > 0));
+    }
   });
 
   it("charges what it says for mending and for hands", () => {

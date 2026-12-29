@@ -1,3 +1,4 @@
+import { DRIVES } from "../content/drives";
 import {
   GOOD_IDS,
   type Good,
@@ -12,6 +13,7 @@ import { PORTS } from "../content/ports";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { fuelAboard } from "./drives";
 import { mostHands } from "./fittings";
 import { type Depot, depotHere, depotOn, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
@@ -109,11 +111,14 @@ export function storesInReach(game: Game): Depot | null {
   return here ? depotOn(game, here.island) : null;
 }
 
-/** What there is aboard to put in them: everything but what the ship runs on. */
+/** What there is aboard to put in them: everything but the food and what is on the fire. */
 export function toStow({ ship }: Pick<Game, "ship">): [Good, number][] {
-  return GOOD_IDS.filter((good) => !STAYS_ABOARD.includes(good) && ship.hold[good] > 0).map(
-    (good) => [good, ship.hold[good]],
-  );
+  // And whatever the ship is burning. Something worse to burn is cargo while there is any of that.
+  const stays = [...STAYS_ABOARD, fuelAboard(ship)];
+  return GOOD_IDS.filter((good) => !stays.includes(good) && ship.hold[good] > 0).map((good) => [
+    good,
+    ship.hold[good],
+  ]);
 }
 
 /** Put the whole hold in the stores in reach, or as much of each good as there is room for. */
@@ -164,12 +169,18 @@ export function repairCost(game: Game): number {
   return Math.ceil((HULL.max - game.ship.hull) / spread(game, HULL.perTimber));
 }
 
-/** Canvas needed to make the sails good. */
+/** What sails are mended with, or whatever else drives the ship. */
+export const rigGood = ({ ship }: Pick<Game, "ship">): "canvas" | "metal" =>
+  DRIVES[ship.drive].mends;
+
+/** How much of that it takes to make them good. */
 function rigCost(game: Game): number {
-  return Math.ceil((RIG.max - game.ship.rig) / spread(game, RIG.perCanvas));
+  return Math.ceil((RIG.max - game.ship.rig) / spread(game, RIG.per[rigGood(game)]));
 }
 
-export type RepairBill = { timber: number; canvas: number } | { coin: number };
+/** Timber for the hull, and canvas for sails or metal for an engine. Or coin for all of it. */
+type MendGoods = { timber: number } & { [good in "canvas" | "metal"]?: number };
+export type RepairBill = MendGoods | { coin: number };
 export type HireBill = { provisions: number } | { coin: number };
 
 /**
@@ -191,12 +202,15 @@ const coinFor = (game: Game, damage: number) => Math.ceil(damage / spread(game, 
  */
 export function repairBill(game: Game): RepairBill {
   const { hull, rig } = game.ship;
-  const goods = { timber: repairCost(game), canvas: rigCost(game) };
-  const some = (["timber", "canvas"] as const).some((g) => goods[g] > 0 && toHand(game, g) > 0);
-  const penniless = depotHere(game)?.harbour === true && game.coin < 1 && some;
+  const goods: MendGoods = { timber: repairCost(game), [rigGood(game)]: rigCost(game) };
+  const penniless = depotHere(game)?.harbour === true && game.coin < 1 && hasSomeOf(game, goods);
   if (penniless || !chargesCoin(game, goods)) return goods;
   return { coin: coinFor(game, HULL.max - hull) + coinFor(game, RIG.max - rig) };
 }
+
+/** Whether there is any at all to hand of something these goods still ask for. */
+export const hasSomeOf = (game: Game, goods: Partial<Goods>): boolean =>
+  (Object.entries(goods) as [Good, number][]).some(([g, n]) => n > 0 && toHand(game, g) > 0);
 
 /** What one more hand costs here. */
 export function hireBill(game: Game): HireBill {
@@ -204,7 +218,7 @@ export function hireBill(game: Game): HireBill {
   return chargesCoin(game, goods) ? { coin: PORTS.signOn } : goods;
 }
 
-/** Mend the hull, then the sails, as far as the goods or the coin go. */
+/** Mend the hull, then the sails or the works, as far as the goods or the coin go. */
 export function repair(game: Game): GameEvent[] {
   if (!inPort(game)) return refuse(noPort(game));
   const { ship } = game;
@@ -214,10 +228,11 @@ export function repair(game: Game): GameEvent[] {
 
 function mendForGoods(game: Game): GameEvent[] {
   const timber = Math.min(repairCost(game), toHand(game, "timber"));
-  const canvas = Math.min(rigCost(game), toHand(game, "canvas"));
-  if (timber + canvas === 0) return refuse("short");
-  pay(game, { timber, canvas });
-  mend(game, timber * spread(game, HULL.perTimber), canvas * spread(game, RIG.perCanvas));
+  const good = rigGood(game);
+  const rig = Math.min(rigCost(game), toHand(game, good));
+  if (timber + rig === 0) return refuse("short");
+  pay(game, { timber, [good]: rig });
+  mend(game, timber * spread(game, HULL.perTimber), rig * spread(game, RIG.per[good]));
   return [];
 }
 

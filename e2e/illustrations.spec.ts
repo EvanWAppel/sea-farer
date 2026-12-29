@@ -173,6 +173,18 @@ test("places to work are drawn on the chart, and come in as you zoom toward them
   await picture(page, "illustrations-far", game, island, around, out);
 });
 
+test("a pit and a seep are drawn where there is coal and oil", async ({ page }) => {
+  const { game, island, sites } = illustrated([], null);
+  sites.ore.kind = "coal";
+  sites.garden.kind = "oil";
+  anchorOff(game, island);
+  await open(page, game);
+  await picture(page, "illustrations-fuel", game, island, island.reach + 150, START_ZOOM);
+  const close = await zoom(page, START_ZOOM, 5);
+  await picture(page, "illustrations-coal", game, sites.ore, 95, close);
+  await picture(page, "illustrations-oil", game, sites.garden, 95, close);
+});
+
 test("what is built on an island of yours is drawn on it", async ({ page }) => {
   const { game, island } = illustrated([...BUILDING_IDS], null);
   anchorOff(game, island);

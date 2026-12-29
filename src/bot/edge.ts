@@ -74,9 +74,13 @@ export function trip(seed: string, { kind, hands, gear }: Outfit, site: number):
     0,
   );
   const bill = repairBill(game);
-  const { timber, canvas } = GOODS;
   const mending =
-    "coin" in bill ? bill.coin : bill.timber * timber.value + bill.canvas * canvas.value;
+    "coin" in bill
+      ? bill.coin
+      : (Object.entries(bill) as [Good, number][]).reduce(
+          (sum, [good, n]) => sum + n * GOODS[good].value,
+          0,
+        );
   const isLost = game.losses > 0 || game.tick >= LIMIT;
   return {
     coin: isLost ? 0 : worth - packed * GOODS.provisions.value - mending,
