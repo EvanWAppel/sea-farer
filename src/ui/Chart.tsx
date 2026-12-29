@@ -3,7 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { aroundShip } from "../app/around";
 import type { Session } from "../app/session";
 import { VIEW } from "../content/view";
-import { type ChartArt, drawChart, prepareChart } from "../render/chart";
+import { type ChartArt, drawChart, forgetPictures, prepareChart } from "../render/chart";
 import { look, setLook } from "../render/ink";
 import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
 
@@ -35,6 +35,11 @@ export function Chart({ session, view, onFrame }: Props) {
     const ctx = el?.getContext("2d");
     if (!el || !ctx) throw new Error("this browser has no 2D canvas");
     const art = artFor(session);
+    // After a graphics reset the canvas comes back empty, and so do the pictures kept for it. One during
+    // a fight has nobody here to hear of it, so what was kept from before that isn't trusted either.
+    const forget = () => forgetPictures(ctx, art);
+    forget();
+    el.addEventListener("contextrestored", forget);
     let last = performance.now();
     let id = requestAnimationFrame(function frame(now) {
       id = requestAnimationFrame(frame);
@@ -90,6 +95,7 @@ export function Chart({ session, view, onFrame }: Props) {
     return () => {
       cancelAnimationFrame(id);
       el.removeEventListener("wheel", turn);
+      el.removeEventListener("contextrestored", forget);
     };
   }, [session]);
 

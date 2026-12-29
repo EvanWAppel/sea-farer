@@ -19,6 +19,11 @@ interface Sprite {
  */
 const kept = new WeakMap<CanvasRenderingContext2D, Map<string, Sprite | null>>();
 
+/** Their pictures have been lost, so make them again. */
+export function forgetVessels(ctx: CanvasRenderingContext2D): void {
+  kept.delete(ctx);
+}
+
 const paths = new WeakMap<Mark, Path2D>();
 function pathOf(mark: Mark): Path2D {
   let path = paths.get(mark);

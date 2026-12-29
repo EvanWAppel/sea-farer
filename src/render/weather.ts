@@ -100,6 +100,11 @@ interface Pictures {
 }
 const kept = new WeakMap<Ctx, Pictures>();
 
+/** Its pictures have been lost, so make them again. */
+export function forgetWeather(ctx: Ctx): void {
+  kept.delete(ctx);
+}
+
 /** An island's shore, and about how far it is from the middle of it. */
 export interface Coast {
   island: Vec & { reach: number };
