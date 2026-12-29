@@ -140,7 +140,25 @@ describe("a storm under way", () => {
     s.speed = 4;
     play(s, 1);
     expect(s.speed).toBe(1);
-    expect(texts(s)).toEqual([SKY_WORDS.rips, SKY_WORDS.hurts]);
+    // Both at once, so it is said once.
+    expect(texts(s)).toEqual([SKY_WORDS.both]);
+    for (const word of ["sails", "hull", "(E)", "take", "lose less"])
+      expect(SKY_WORDS.both).toContain(word);
+  });
+
+  it("is told of by itself if it is only on one of them, or on the other later", () => {
+    Object.assign(game.ship, { anchored: false });
+    play(s, 1);
+    expect(texts(s)).toEqual([SKY_WORDS.rips]);
+    storm.strength = 3;
+    play(s, 1);
+    expect(texts(s)).toEqual([SKY_WORDS.both]);
+    s.notices = [];
+    Object.assign(game.ship, { drive: "diesel", anchored: false });
+    game.ship.hold.oil = 20;
+    game.sky.took = null;
+    play(s, 1);
+    expect(texts(s)).toEqual([SKY_WORDS.hurts]);
   });
 
   it("is told of when it has gone, if it took something or was waited for", () => {

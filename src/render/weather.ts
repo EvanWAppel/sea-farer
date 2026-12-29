@@ -55,13 +55,20 @@ export function drawWeather(
   time: number,
   px: number,
 ): void {
-  // Rain falls as it always does, however fast the storm is going by.
-  const shown = time / speed;
   const fronts = frontsIn(game, camera);
   if (fronts.length === 0) return;
-  const pictures = kept.get(ctx) ?? { stamps: new Stamps(), fronts: new Map() };
+  const pictures = kept.get(ctx) ?? {
+    stamps: new Stamps(),
+    fronts: new Map(),
+    ...{ time, shown: time / speed },
+  };
   kept.set(ctx, pictures);
   const { stamps } = pictures;
+  // Rain falls as it always does, however fast the storm is going by. It goes on from where it was, or
+  // it would all jump whenever that changes.
+  pictures.shown += (time - pictures.time) / speed;
+  pictures.time = time;
+  const { shown } = pictures;
   stamps.next(camera.zoom, dpr);
   const isMapped = camera.zoom < VIEW.zoom.regions;
   // Those that have gone by are done with. They are large.
@@ -97,8 +104,16 @@ interface Pictures {
   stamps: Stamps;
   /** What stands still in those that are larger than the screen, by their ids. */
   fronts: Map<number, Sliding>;
+  /** The game's time when it was last drawn, and the rain's own, both in seconds. */
+  time: number;
+  shown: number;
 }
 const kept = new WeakMap<Ctx, Pictures>();
+
+/** Its pictures have been lost, so make them again. */
+export function forgetWeather(ctx: Ctx): void {
+  kept.delete(ctx);
+}
 
 /** An island's shore, and about how far it is from the middle of it. */
 export interface Coast {
@@ -151,7 +166,7 @@ function drawStill(
   const side = half * 2 * camera.zoom;
   if (side * side < camera.width * camera.height) {
     sliding.delete(id);
-    stamps.put(ctx, camera, `front ${id} ${reach} ${turn}`, front, {
+    stamps.put(ctx, camera, `front ${id} ${strength} ${reach} ${turn}`, front, {
       box: [-half, -half, half, half],
       perUnit: camera.zoom,
       paint,
@@ -165,7 +180,7 @@ function drawStill(
   }
   const k = camera.zoom * dpr;
   const from = { x: Math.round((camera.x - x) * k) / k, y: Math.round((camera.y - y) * k) / k };
-  const key = `${[reach, turn, look.strong]}`;
+  const key = `${[strength, reach, turn, look.strong]}`;
   picture.draw(ctx, key, { ...camera, ...from }, dpr, (to, cam) => {
     to.save();
     const [left, top] = [cam.width / 2 - cam.x * cam.zoom, cam.height / 2 - cam.y * cam.zoom];

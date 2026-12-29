@@ -380,6 +380,19 @@ describe("pointing out islands on the chart", () => {
   };
   const shown = (s: Session) => s.shown.map((n) => n.text);
 
+  it("are the ones to act on first, and then the newest, as the last of them may have to scroll", () => {
+    const s = new Session(newGame("order"));
+    s.notices = [];
+    s.notify("old");
+    s.notify("trouble", 9000, { urgent: true });
+    s.notify("new");
+    expect(shown(s)).toEqual(["trouble", "new", "old"]);
+    s.reply("you can't");
+    expect(shown(s)).toEqual(["you can't", "trouble", "new", "old"]);
+    s.notify("more trouble", 9000, { urgent: true });
+    expect(shown(s)).toEqual(["more trouble", "you can't", "trouble", "new"]);
+  });
+
   it("takes down the notices that are only about those islands", () => {
     const s = pointing();
     s.pointOut([1]);

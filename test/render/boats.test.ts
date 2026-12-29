@@ -10,7 +10,7 @@ import { POWER_INK } from "../../src/render/ink";
 import { sailMarks, sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
-import { dist } from "../../src/sim/geometry";
+import { dist, type Vec } from "../../src/sim/geometry";
 import type { Sail } from "../../src/sim/sailing";
 import { FakePath, fakeCanvas, marksIn } from "../helpers/canvas";
 import { addBoat } from "../helpers/fight";
@@ -49,6 +49,31 @@ describe("other boats on the chart", () => {
     const looks = DRIVE_IDS.flatMap((id) => [chart(id, "sail"), chart("sail", id)]);
     // Both under sail comes up twice.
     expect(new Set(looks).size).toBe(looks.length - 1);
+  });
+
+  it("has as much on the deck of each as there is in its hold", () => {
+    const game = newGame("holds");
+    const { ship } = addBoat(game, "trader", { x: game.ship.x + 100 });
+    /** How much is drawn on it with this many tons aboard. */
+    const drawn = (whose: "ours" | "theirs", timber: number) => {
+      const { ctx, log } = fakeCanvas();
+      const hold = noGoods({ timber });
+      if (whose === "ours") drawShip(ctx, { ...game.ship, hold }, game, 3);
+      else {
+        ship.hold = hold;
+        drawBoats(ctx, game.boats, game, viewFor(game.ship, 3, 0, 1280, 800));
+      }
+      return log.length;
+    };
+    for (const whose of ["ours", "theirs"] as const) {
+      const [none, some, full] = [0, 15, 40].map((n) => drawn(whose, n)) as [
+        number,
+        number,
+        number,
+      ];
+      expect(some, whose).toBeGreaterThan(none);
+      expect(full, whose).toBeGreaterThan(some);
+    }
   });
 
   it("names them close in, and not from high up", () => {
@@ -160,6 +185,24 @@ describe("the rigging", () => {
     const trim = trimOf(0, 1, 40, 0);
     const pieces = (rig: number) => sailPath(trim, 2, rig, 0).split("M").length - 1;
     expect([pieces(1), pieces(0.4), sailPath(trim, 0, 1, 0)]).toEqual([1, left[3], ""]);
+  });
+
+  it("has no belly in a sail that is slack, and one in a sail that is full", () => {
+    // One that hangs across the ship, as the other kind streams the way the wind would fill it.
+    const yard = HULL_ART.brig.masts[0] as Mast;
+    /** How far the middle of its curve is from the straight line between its ends. */
+    const belly = (windTo: number) => {
+      const path = sailPath(trimOf(0, windTo, 40, 0), 2, 1, 0, yard);
+      const [a, bend, b] = [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => ({
+        x: Number(x),
+        y: Number(y),
+      })) as [Vec, Vec, Vec];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      return Math.abs((bend.x - a.x) * dy - (bend.y - a.y) * dx) / Math.hypot(dx, dy);
+    };
+    expect(trimOf(0, Math.PI - 0.3, 40, 0).slack).toBe(true);
+    expect(belly(Math.PI - 0.3)).toBeLessThan(0.1);
+    expect(belly(Math.PI / 2)).toBeGreaterThan(2);
   });
 
   it("swings the boom away from the wind, and lets the sail stream when head to wind", () => {

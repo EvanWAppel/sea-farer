@@ -14,6 +14,7 @@ import { empireOf } from "../test/helpers/empire";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { noPowers } from "../test/helpers/game";
 import { open } from "./open";
+import { goTo, SCREENS } from "./screens";
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -670,3 +671,41 @@ test("the legend is up whenever the chart is of regions, not only at the whole d
   await wheel(page, MIDDLE, -60, (v) => v.zoom > regions * 1.1);
   await expect(legend).toBeHidden();
 });
+
+for (const [width, height] of [
+  [1280, 720],
+  [1366, 768],
+  [1024, 700],
+] as const)
+  test(`with an island in danger, everything on the whole chart is on the screen at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await goTo(page, SCREENS.chart);
+    await expect(page.locator(".empire-line")).toContainText("1.5 days");
+    await expect(page.locator(".legend")).toBeVisible();
+    await page.screenshot({ path: `shots/chart-danger-${width}.png` });
+    const boxes = await page.locator(".hud .card:visible").evaluateAll((cards) =>
+      cards.map((card) => {
+        const { left, right, top, bottom } = card.getBoundingClientRect();
+        return { what: card.className, left, right, top, bottom };
+      }),
+    );
+    expect(boxes.length).toBeGreaterThanOrEqual(6);
+    for (const [i, a] of boxes.entries()) {
+      expect(a.top, a.what).toBeGreaterThanOrEqual(0);
+      expect(a.bottom, a.what).toBeLessThanOrEqual(height);
+      for (const b of boxes.slice(i + 1)) {
+        const isOver = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        expect(isOver, `${a.what} over ${b.what}`).toBe(false);
+      }
+    }
+    // There isn't room for all of the legend. It can be scrolled by the keyboard as well, and shows it.
+    const legend = page.locator(".legend");
+    await expect(legend).toHaveAttribute("tabindex", "0");
+    const bar = await legend.evaluate((el) => getComputedStyle(el, "::-webkit-scrollbar").width);
+    expect(bar).toBe("9px");
+    await legend.focus();
+    await page.keyboard.press("End");
+    await expect(legend.locator("li").last()).toBeInViewport({ ratio: 0.95 });
+  });

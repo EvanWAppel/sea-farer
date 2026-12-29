@@ -4,6 +4,7 @@ import type { HullId } from "../content/hulls";
 import { TAU, type Vec } from "../sim/geometry";
 import { HULL_ART, type HullArt } from "./hulls";
 import { both, box, disc, halfAt, line, type Mark, spot } from "./strokes";
+import { holed, patched } from "./wounds";
 
 /** What drives a boat, from above: wheels and funnels, panels, or a lid with a light under it. */
 
@@ -22,11 +23,28 @@ const funnelsOf = (kind: HullId, drive: DriveId): Vec[] => {
 
 const STEEL = { fill: "metal", stroke: "ink", pen: 0.8 } as const;
 
-/** What pushes it, if that isn't sails. What goes under the hull comes first. */
+/** How many things are wrong with an engine, for a rig from 0 to 1. */
+export const wearOf = (rig: number): number => BOAT_ART.worn.filter((below) => rig < below).length;
+
+/** A patch, a hole and another hole, each by how far it is from the middle of the engine and how large. */
+type Worn = readonly [first: Hit, second: Hit, third: Hit];
+type Hit = readonly [x: number, y: number, size: number];
+
+function wearMarks({ x, y }: Vec, hits: Worn, wear: number): Mark[] {
+  return hits.slice(0, wear).flatMap(([dx, dy, size], i) => {
+    const at = [x + dx, y + dy] as const;
+    return i === 0 ? patched(at, size) : holed(at, size, i);
+  });
+}
+
+/**
+ * What pushes it, if that isn't sails. What goes under the hull comes first. `worn` is the state it is
+ * in: the rig's share of a sound one for panels, and for an engine how many things are wrong with it.
+ */
 export function engineMarks(
   kind: HullId,
   drive: DriveId,
-  rig: number,
+  worn: number,
 ): { under: Mark[]; over: Mark[] } {
   const { engine: at, sides, small, panels } = HULL_ART[kind];
   const { x, y, r } = at;
@@ -80,6 +98,16 @@ export function engineMarks(
               { d: disc(top.x, top.y, width * 0.62), fill: "ink" },
             ];
           }),
+          // On one wheel's box, on the boiler ahead of its funnels, and on the other box.
+          ...wearMarks(
+            at,
+            [
+              [-r * 0.2, -out, wide * 0.5],
+              [r * 0.7, r * 0.15, r * 0.34],
+              [r * 0.25, out, wide * 0.5],
+            ],
+            worn,
+          ),
         ],
       };
     }
@@ -105,6 +133,16 @@ export function engineMarks(
             stroke: "metal",
             pen: 0.8,
           },
+          // All on the roof, clear of the funnel.
+          ...wearMarks(
+            at,
+            [
+              [r * 0.8, -r * 0.34, r * 0.26],
+              [r * 0.28, r * 0.26, r * 0.32],
+              [r * 0.95, r * 0.3, r * 0.26],
+            ],
+            worn,
+          ),
         ],
       };
     }
@@ -122,7 +160,7 @@ export function engineMarks(
         );
       });
       // Cloth tears; these crack, a panel at a time from the outside in.
-      const dead = panels.slice(panels.length - Math.round((1 - rig) * (panels.length - 1)));
+      const dead = panels.slice(panels.length - Math.round((1 - worn) * (panels.length - 1)));
       return {
         under: [
           {
@@ -180,6 +218,16 @@ export function engineMarks(
           { d: ring(12, r * 0.85, r * 0.07), fill: "ink", fine: true },
           { d: disc(x, y, r * 0.68), fill: "ink" },
           { d: disc(x, y, rod) + ring(6, r * 0.4, rod), fill: "glow", stroke: "steam", pen: 0.7 },
+          // On the rim of the lid, and then through the glass.
+          ...wearMarks(
+            at,
+            [
+              [-r * 0.5, -r * 0.62, r * 0.27],
+              [r * 0.6, r * 0.5, r * 0.32],
+              [-r * 0.55, r * 0.45, r * 0.32],
+            ],
+            worn,
+          ),
         ],
       };
     }

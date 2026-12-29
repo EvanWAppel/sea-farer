@@ -139,6 +139,14 @@ describe("the weather on the chart", () => {
     for (const turn of turns) expect(Math.abs(turn - to)).toBeLessThan((2 * Math.PI) / 180);
   });
 
+  it("has the arrow of one on the whole chart in front of it, past its edge", () => {
+    const log = drawing(under({ reach: 1000 }), 1);
+    const turned = log.findIndex((l) => l.startsWith("rotate("));
+    const [ahead, aside] = (log[turned + 1]?.slice("translate(".length, -1) ?? "").split(",");
+    expect(Number(ahead)).toBeGreaterThan(1000);
+    expect(Number(aside)).toBe(0);
+  });
+
   it("moves by the game's own time, and not at all for show with motion off", () => {
     const game = under({ strength: 3 });
     expect(drawing(game, 0, 10)).toEqual(drawing(game, 0, 10));
@@ -226,14 +234,19 @@ describe("the weather on the chart", () => {
 
   describe("kept as pictures", () => {
     let made = 0;
+    /** What each of them has had done to it, in turn. */
+    let done: string[][] = [];
     beforeEach(() => {
       made = 0;
+      done = [];
       class Picture {
         constructor() {
           made++;
         }
         getContext() {
-          return fakeCanvas().ctx;
+          const { ctx, log } = fakeCanvas();
+          done.push(log);
+          return ctx;
         }
       }
       vi.stubGlobal("OffscreenCanvas", Picture);
@@ -265,6 +278,86 @@ describe("the weather on the chart", () => {
       expect(each.slice(5, 20)).toEqual(Array(15).fill(0));
       expect(each[20]).toBeGreaterThan(0);
       expect(each[21]).toBe(0);
+    });
+
+    /** Everything painted in so many frames of one moment, on the canvas or in a picture. */
+    function still(game: Game, open: number) {
+      const { ctx, log } = fakeCanvas();
+      const camera = cameraFor(game, open);
+      const at = (time: number, speed = 1) =>
+        drawWeather(ctx, { camera, game, dpr: 1, speed }, [], time, 1 / camera.zoom);
+      const painted = (frames: number): string[] => {
+        log.length = done.length = 0;
+        for (let i = 0; i < frames; i++) at(500);
+        return strokes([log, ...done].flat());
+      };
+      return { log, at, painted };
+    }
+
+    it.each([
+      ["on the whole chart", 1, 1000],
+      ["smaller than the screen", 0, 500],
+      ["larger than the screen", 0, 900],
+    ])("makes them again when it is any other storm to look at: %s", (_, open, reach) => {
+      const game = under({ strength: 2, reach });
+      const [storm] = game.sky.systems as [Weather];
+      const { painted } = still(game, open);
+      const whole = painted(10);
+      expect(whole.length).toBeGreaterThan(0);
+      expect(painted(10)).toEqual([]);
+      for (const change of [
+        // As one that is gathering does.
+        () => Object.assign(storm, { reach: reach * 1.1 }),
+        () => Object.assign(storm, { strength: 1 }),
+        () => Object.assign(storm, { kind: "cloud" }),
+        () => setLook({ strong: true }),
+      ]) {
+        change();
+        const again = painted(10);
+        // Its own edge or its bank, and not only a drop of rain.
+        expect(again.filter((l) => !isRain(l)).length, String(change)).toBeGreaterThan(0);
+        expect(painted(10)).toEqual([]);
+      }
+    });
+
+    it("lets go of them once a storm has been out of sight for a while", () => {
+      const game = under({ strength: 1 });
+      const { systems } = game.sky;
+      // There is always this one, or nothing at all is done about the weather.
+      addWeather(game, { strength: 2 });
+      const { painted } = still(game, 1);
+      painted(10);
+      const [gone] = systems.splice(0, 1) as [Weather];
+      painted(20);
+      systems.push(gone);
+      expect(painted(10)).toEqual([]);
+      systems.splice(systems.indexOf(gone), 1);
+      painted(100);
+      systems.push(gone);
+      expect(painted(10).length).toBeGreaterThan(0);
+    });
+
+    it("goes on from where the rain was when the game changes speed", () => {
+      const { log, at, painted } = still(under({ strength: 3 }), 0);
+      const drops = (time: number, speed: number) => {
+        log.length = 0;
+        at(time, speed);
+        return log.filter((l) => l.startsWith("drawImage("));
+      };
+      painted(10);
+      const now = drops(500, 1);
+      expect(now.length).toBeGreaterThan(50);
+      // No time has gone by, however fast it is about to.
+      expect(drops(500, 4)).toEqual(now);
+      // And then it falls as it always does.
+      const later = drops(502, 4);
+      expect(later).not.toEqual(now);
+      expect(drops(502.5, 1)).not.toEqual(later);
+      const other = still(under({ strength: 3 }), 0);
+      other.painted(10);
+      other.log.length = 0;
+      other.at(500.5, 1);
+      expect(other.log.filter((l) => l.startsWith("drawImage("))).toEqual(later);
     });
   });
 });

@@ -24,29 +24,51 @@ describe("a layer of the chart", () => {
         painted.push(to === ctx);
       });
     for (const key of ["a", "b", "b", "b", "b"]) draw(key);
-    // Straight on the chart twice, then once on the picture, which does for the rest.
-    expect(painted).toEqual([true, true, false]);
+    // Straight on the chart, as a few the same are no sign yet that it will stay so.
+    expect(painted).toEqual(Array(5).fill(true));
+    for (let i = 0; i < 3; i++) draw("b");
+    // Then once on the picture, which does for the rest.
+    expect(painted.splice(0)).toEqual([...Array(5).fill(true), false]);
     expect(log.filter((l) => l.startsWith("drawImage("))).toHaveLength(3);
     draw("c");
-    expect(painted).toEqual([true, true, false, true]);
     // Going back to what it was before isn't the same as not having changed.
     draw("b");
-    expect(painted).toEqual([true, true, false, true, true]);
+    expect(painted.splice(0)).toEqual([true, true]);
+    for (let i = 0; i < 9; i++) draw("b");
+    expect(painted.splice(0)).toEqual([true, true, true, false]);
+    // Whatever it kept is no good any more.
+    layer.forget();
+    draw("b");
+    expect(painted).toEqual([true]);
   });
 });
 
 describe("what stands still while the camera goes by", () => {
   const camera: Camera = { x: 100, y: 200, zoom: 0.5, width: 1000, height: 600 };
 
-  /** Draws from each place in turn. Says which were painted, by which camera, and where each picture went. */
-  function sail(places: readonly [number, number][], dpr = 1, change?: (i: number) => object) {
+  /**
+   * Draws from each place in turn, once it has been still long enough to be kept. Says which were painted,
+   * by which camera, and where each picture went. `lost` is before which of them it has to forget.
+   */
+  function sail(
+    places: readonly [number, number][],
+    dpr = 1,
+    change?: (i: number) => object,
+    lost = -1,
+  ) {
     const layer = new Sliding();
     const steady = new Steady();
+    const [first] = places;
+    for (let i = 0; first && i < 3; i++) {
+      const at = { ...camera, x: first[0], y: first[1], ...change?.(-1) };
+      layer.draw(fakeCanvas().ctx, "", new Steady().aim(at, dpr).camera, dpr, () => {});
+    }
     const painted: (Camera | null)[] = [];
     const put: number[][] = [];
     for (const [i, [x, y]] of places.entries()) {
       const { ctx, log } = fakeCanvas();
       painted.push(null);
+      if (i === lost) layer.forget();
       const { camera: here } = steady.aim({ ...camera, x, y, ...change?.(i) }, dpr);
       layer.draw(ctx, "", here, dpr, (_, by) => {
         painted[i] = by;
@@ -122,6 +144,23 @@ describe("what stands still while the camera goes by", () => {
     expect(painted.slice(2).filter(Boolean)).toHaveLength(1);
     expect(by.findLast((c) => c !== null)).toMatchObject({ x: 100.7, y: 200 });
     expect(put.at(-1)).toEqual([-160, -160]);
+  });
+
+  it("is painted again after its picture was lost, with the camera where it was", () => {
+    const still = Array.from({ length: 9 }, (): [number, number] => [100, 200]);
+    const { painted, put } = sail(still, 1, undefined, 3);
+    expect(painted).toEqual([true, true, false, true, true, true, true, true, false]);
+    expect(put.map((p) => p.length > 0)).toEqual([
+      ...[false, true, true],
+      ...[false, false, false, false],
+      ...[true, true],
+    ]);
+  });
+
+  it("is painted straight on the chart by a wheel that turns a step every few frames", () => {
+    const still = Array.from({ length: 12 }, (): [number, number] => [100, 200]);
+    const { put } = sail(still, 1, (i) => ({ zoom: 0.5 + Math.floor(i / 4) * 0.01 }));
+    expect(put.every((p) => p.length === 0)).toBe(true);
   });
 
   it("is painted straight on the chart while the zoom or the window changes", () => {

@@ -339,11 +339,14 @@ export class Session {
   }
 
   /**
-   * The notices to show now. The chart's pointing hides whatever isn't about the ship or an answer to
-   * the player.
+   * The notices to show now, from the top. The first are what the player should know of at once, and
+   * then the newest, as the last may be out of sight. The chart's pointing hides whatever isn't about
+   * the ship or an answer to the player.
    */
   get shown(): Notice[] {
-    return this.point ? this.notices.filter((n) => n.ship || n.reply) : this.notices;
+    const all = this.point ? this.notices.filter((n) => n.ship || n.reply) : this.notices;
+    const isFirst = (n: Notice) => Number(n.urgent || n.reply || false);
+    return all.toSorted((a, b) => isFirst(b) - isFirst(a) || b.id - a.id);
   }
 
   /** The warning about the rim, unless a notice is still saying the same. Pointing never hides it. */
@@ -505,6 +508,15 @@ export class Session {
     if (isLow && !low) this.#alert(SKY_WORDS.lowFood);
     if (near === null || near === boat) return;
     this.#alert(SKY_WORDS.alongside(boatById(this.game, near).name));
+  }
+
+  /** What a storm has started on. On sails and hull at once it is one notice, not two. */
+  #tellStorm(text: string): void {
+    const { rips, hurts, both } = SKY_WORDS;
+    const isOther = (n: Notice) => n.text !== text && [rips, hurts].includes(n.text);
+    const isBoth = this.notices.some(isOther);
+    this.notices = this.notices.filter((n) => !isOther(n));
+    this.#alert(isBoth ? both : text);
   }
 
   /** Something that needs the player now: say so, and stop hurrying. */
@@ -785,7 +797,7 @@ export class Session {
         break;
       case "storm-rips":
       case "storm-hurts":
-        this.#alert(event.type === "storm-rips" ? SKY_WORDS.rips : SKY_WORDS.hurts);
+        this.#tellStorm(event.type === "storm-rips" ? SKY_WORDS.rips : SKY_WORDS.hurts);
         break;
       case "storm-over": {
         const text = stormOver(event, this.isWaiting);

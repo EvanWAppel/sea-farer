@@ -3,7 +3,7 @@ import { settled } from "../../src/bot/powers";
 import { DISC } from "../../src/content/tuning";
 import { toScreen, viewFor } from "../../src/render/camera";
 import { onDisc } from "../../src/render/cells";
-import { drawChart, prepareChart } from "../../src/render/chart";
+import { drawChart, forgetPictures, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { Steady } from "../../src/render/layer";
 import { sameWaters } from "../../src/sim/depths";
@@ -16,6 +16,7 @@ import { clearTheSky } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { bareGame, hold, islandsIn } from "../helpers/upkeep";
+import { addWeather } from "../helpers/weather";
 
 /** Everything drawn for one view of a game, in order. */
 function drawing(game: Game, zoom: number, open: number, point?: number[]): string[] {
@@ -382,8 +383,7 @@ describe("the pictures the chart keeps of what stands still", () => {
       drawChart(ctx, art, { camera, ship: game.ship, wake: [], boats: [], game, dpr: 1 });
       return log.filter((l) => l.startsWith("drawImage(")).length;
     };
-    pictures();
-    pictures();
+    for (let i = 0; i < 5; i++) pictures();
     const before = pictures();
     change(game);
     return [before, pictures()];
@@ -412,4 +412,27 @@ describe("the pictures the chart keeps of what stands still", () => {
   ])("have the names painted again when %s", (_, change) => {
     expect(kept(change)).toEqual([4, 3]);
   });
+
+  it.each([0, 1])(
+    "are all forgotten with the boats' and the weather's when the canvas loses them (open %d)",
+    (open) => {
+      const game = settled("pictures", 40);
+      clearTheSky(game);
+      addWeather(game, { strength: 1, reach: 400 });
+      const art = prepareChart(game.world);
+      const { ctx, log } = fakeCanvas();
+      const pictures = () => {
+        log.length = 0;
+        const camera = viewFor(game.ship, 0.62, open, 1280, 800);
+        drawChart(ctx, art, { camera, ship: game.ship, wake: [], boats: [], game, dpr: 1 });
+        return log.filter((l) => l.startsWith("drawImage(")).length;
+      };
+      expect(pictures()).toBe(0);
+      for (let i = 0; i < 6; i++) pictures();
+      // One of the ship, at least one of the storm, and the chart's own.
+      expect(pictures()).toBeGreaterThanOrEqual(open ? 6 : 4);
+      forgetPictures(ctx, art);
+      expect(pictures()).toBe(0);
+    },
+  );
 });

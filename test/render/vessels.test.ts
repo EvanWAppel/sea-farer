@@ -5,6 +5,7 @@ import { DRIVE_IDS, type DriveId } from "../../src/content/drives";
 import type { Gear } from "../../src/content/goods";
 import { HULL_IDS, type HullId } from "../../src/content/hulls";
 import { drawShip } from "../../src/render/boats";
+import { wearOf } from "../../src/render/engines";
 import { HULL_ART } from "../../src/render/hulls";
 import { INK, RED, setLook, USUAL_LOOK } from "../../src/render/ink";
 import { drawVessel } from "../../src/render/paint";
@@ -159,6 +160,29 @@ describe("what drives a boat", () => {
       JSON.stringify(stillOf(sound("sloop", { drive: "solar", rig })));
     expect(panels(30)).not.toBe(panels(100));
   });
+
+  it.each(["steam", "diesel", "nuclear"] as const)(
+    "breaks up a hit at a time as the rig falls: %s",
+    (drive) => {
+      expect([1, 0.74, 0.49, 0.24, 0].map(wearOf)).toEqual([0, 1, 2, 3, 3]);
+      for (const kind of HULL_IDS)
+        for (const perUnit of [NEAR, BOAT_ART.battle]) {
+          const at = [100, 70, 45, 10].map((rig) => stillOf(sound(kind, { drive, rig }), perUnit));
+          const marks = at.map((m) => m.length);
+          expect(marks, kind).toEqual([...new Set(marks)].sort((a, b) => a - b));
+          // The picture that is kept of it goes by its key.
+          const keys = [100, 70, 45, 10, 5].map(
+            (rig) => marksOf(sound(kind, { drive, rig }), TRIM, 0, perUnit).key,
+          );
+          expect(new Set(keys).size).toBe(4);
+        }
+    },
+  );
+
+  it("has nothing drawn on it that a sound one hasn't, until it is hurt", () => {
+    for (const drive of ["steam", "diesel", "nuclear"] as const)
+      expect(stillOf(sound("brig", { drive, rig: 80 }))).toEqual(stillOf(sound("brig", { drive })));
+  });
 });
 
 describe("drawing a boat", () => {
@@ -213,8 +237,10 @@ describe("drawing a boat", () => {
     }
     vi.stubGlobal("OffscreenCanvas", FakeOffscreen);
     const { ctx, log } = fakeCanvas();
+    let scale = 2;
     const canvas = new Proxy(ctx, {
-      get: (to, name) => (name === "getTransform" ? () => ({ a: 2, b: 0 }) : Reflect.get(to, name)),
+      get: (to, name) =>
+        name === "getTransform" ? () => ({ a: scale, b: 0 }) : Reflect.get(to, name),
     });
     /** Whether the hull was drawn, or a picture of it. */
     const draw = (some: Partial<Vessel> = {}) => {
@@ -232,6 +258,20 @@ describe("drawing a boat", () => {
     setLook({ palette: "clear" });
     expect(draw()).toBe(false);
     expect(made).toHaveBeenCalledTimes(2);
+    setLook(USUAL_LOOK);
+    // Honest boats are in ink, and pirates in red as the player is.
+    expect([draw(), draw({ livery: "honest" }), draw({ livery: "honest" })]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect(made).toHaveBeenCalledTimes(3);
+    // On a sharper screen the same boat is as large and has more pixels, so its picture is made again.
+    scale = 4;
+    expect([draw(), draw()]).toEqual([true, true]);
+    expect(made).toHaveBeenCalledTimes(4);
+    const [first, , , last] = made.mock.calls as [number, number][];
+    expect(last?.[0]).toBeGreaterThan(first?.[0] ?? 0);
   });
 });
 

@@ -256,7 +256,7 @@ describe("hills on the chart", () => {
     Object.assign(island, { x: game.ship.x + 350, y: game.ship.y, seen: true });
     for (const s of game.world.sites) s.known = false;
     const cleared = () => {
-      for (let i = 0; i < 3; i++) draw();
+      for (let i = 0; i < 6; i++) draw();
       return art.islands.find((i) => i.island === island)?.hills?.key;
     };
     const wild = cleared();

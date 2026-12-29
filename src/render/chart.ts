@@ -42,12 +42,13 @@ import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
+import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { scatter } from "./scatter";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
-import { drawWeather } from "./weather";
+import { drawWeather, forgetWeather } from "./weather";
 
 /** Below this zoom the chart names regions; above it, islands. */
 const NAMES_ZOOM = VIEW.zoom.regions;
@@ -160,6 +161,16 @@ export function prepareChart(world: World): ChartArt {
     names: new Layer(),
     flags: new Layer(),
   };
+}
+
+/**
+ * Forget every picture that was kept, and have the next frame paint all of it. When a computer resets
+ * its graphics, whatever was on a canvas is gone, and nothing about the game has changed to say so.
+ */
+export function forgetPictures(ctx: CanvasRenderingContext2D, art: ChartArt): void {
+  for (const layer of [art.sea, art.land, art.names, art.flags]) layer.forget();
+  forgetWeather(ctx);
+  forgetVessels(ctx);
 }
 
 /** Returns how far the canvas has to be moved, in CSS pixels, for everything on it to be in its place. */

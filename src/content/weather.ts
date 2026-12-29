@@ -160,6 +160,10 @@ export const SKY_WORDS = {
   hurts:
     "The storm is breaking up the hull. Anchor (E). There's a plank going past that somebody " +
     "swears is one of yours.",
+  /** Instead of those two, for one that is on both. */
+  both:
+    "The storm has started on the sails and the hull. Anchor (E), or take the sails in and lose " +
+    "less of them. There's a plank going past that somebody swears is one of yours.",
   /** Once it has gone, by the least it can have taken off the boat to earn these words. */
   over: [
     [
