@@ -8,7 +8,7 @@ import { LEVEL_WORDS } from "../content/levels";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
-import { STANDING_WORDS } from "../content/standing";
+import { STANDING_WORDS, STANDINGS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
@@ -46,9 +46,9 @@ import {
   isUnpaid,
   type Known,
   muster,
-  seasoned,
   type Telling,
   tellingsOf,
+  turned,
   unpaidTelling,
 } from "./captain-news";
 import { type OfferReport, offerFrom } from "./captains";
@@ -639,7 +639,9 @@ export class Session {
         break;
       case "spoils": {
         const lender = this.#lender;
-        const said = lender ? TOGETHER.send.after(lender) : SPOILS_WORDS.after[event.choose];
+        const moved = event.choose === "commandeer" ? this.#movedIn() : null;
+        const said =
+          moved ?? (lender ? TOGETHER.send.after(lender) : SPOILS_WORDS.after[event.choose]);
         if (this.game.battle) this.#nextSpoils(said);
         else {
           this.#leaveFight();
@@ -872,10 +874,25 @@ export class Session {
     this.notify(rumourNotice(rumours), LONG_NOTICE_MS, { rumours });
   }
 
-  /** The player's own crew may have got better at it. */
+  /** The player's own crew may have got better at it, or worse. */
   #noteCrew(): void {
-    const now = seasoned(this.#crew, crewed(this.game));
-    if (now) this.#tellLater(STANDING_WORDS.reached(now.name, now.about));
+    const turn = turned(this.#crew, crewed(this.game));
+    if (!turn) return;
+    const { now, better } = turn;
+    this.#tellLater(
+      better ? STANDING_WORDS.reached(now.name, now.about) : STANDING_WORDS.fell(now.name),
+    );
+  }
+
+  /** What to say of having moved into a beaten ship: first of the crew, if it was better in the old one. */
+  #movedIn(): string {
+    const [was, is] = [this.#crew, crewed(this.game)].map(({ rank }) => STANDINGS[rank]);
+    const said = SPOILS_WORDS.after.commandeer;
+    if (!was || !is || is.from >= was.from) return said;
+    // What this fight made of it is still to be told, and isn't so in this ship.
+    const reached = STANDING_WORDS.reached(was.name, was.about);
+    this.#untold = this.#untold.filter((text) => text !== reached);
+    return `${SPOILS_WORDS.startedAgain(is.name)} ${said}`;
   }
 
   #noteCaptains(events: readonly GameEvent[], fighting: boolean): void {

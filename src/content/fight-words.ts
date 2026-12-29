@@ -451,6 +451,9 @@ export const SPOILS_WORDS = {
       costs: "You get nothing, and a feeling.",
     },
   },
+  /** Added to what taking the ship costs, for a crew that is better than the one it would be there. */
+  startsAgain: (was: string, is: string) =>
+    ` Your crew counts as ${was.toLowerCase()} here, and starts again as ${is.toLowerCase()} there.`,
   yours: "Yours",
   theirs: "Theirs",
   coin: (n: number) => `You get their ${coins(n)}.`,
@@ -475,8 +478,13 @@ export const SPOILS_WORDS = {
   short: (has: number, needs: number, kind: string) =>
     `A ${kind.toLowerCase()} wants ${needs} hands and you have ${has}. It will move, but not so ` +
     "that anyone would notice.",
+  /** Over how good the crew counts as aboard each of them. */
+  crew: "Crew counts as",
   needs: "Hands",
   needsRange: (min: number, max: number) => `${min} to ${max}`,
+  /** Said first, if the crew was better than that in the old ship. */
+  startedAgain: (is: string) =>
+    `Your crew counts as ${is.toLowerCase()} in this one, whatever it was in the old one.`,
   /** Said once you are back at sea. */
   after: {
     loot: "You have their shit. They have their ship. Both of you are pretending this was trade.",

@@ -176,7 +176,7 @@ describe("news of captains", () => {
   });
 });
 
-describe("news of crews that have got better at it", () => {
+describe("news of crews that have got better at it, or worse", () => {
   const [, able, seasoned] = STANDINGS as readonly [Standing, Standing, Standing];
   const learns =
     (...all: { xp: number }[]) =>
@@ -199,11 +199,49 @@ describe("news of crews that have got better at it", () => {
     expect(said(s)).toEqual([]);
   });
 
-  it("isn't said of a crew that knows less than it did, or of a ship that was given to somebody", () => {
+  it("is said of one that has lost those who knew how, and stops nobody", () => {
     const { game, s, all } = start();
-    all[0].ship.xp = seasoned.from;
+    s.speed = 4;
+    for (const { ship } of [game, all[0], all[1]]) ship.xp = seasoned.from;
     meanwhile(s, learns(all[0].ship));
+    expect(said(s)).toEqual([CAPTAIN_NEWS.crewFell("Ada Quill", able.name)]);
+    meanwhile(s, learns(all[1].ship));
+    const crews = "Ada Quill's (able) and Bo Marl's (able)";
+    expect(said(s)).toEqual([CAPTAIN_NEWS.crewFellMany(crews)]);
+    expect(s.speed).toBe(4);
+    s.notices = [];
+    meanwhile(s, learns(game.ship));
+    expect(said(s)).toEqual([STANDING_WORDS.fell(able.name)]);
+    // Once.
+    s.notices = [];
+    later(s);
     expect(said(s)).toEqual([]);
+    for (const text of [STANDING_WORDS.fell(able.name), CAPTAIN_NEWS.crewFell("Ada", able.name)])
+      expect(text).toMatch(/crew counts as able again\. [A-Z]/);
+  });
+
+  it("isn't said of one that knows less, and is still as good", () => {
+    const { game, s } = start();
+    game.ship.xp = seasoned.from + 200;
+    meanwhile(s, () => {
+      game.ship.xp = seasoned.from;
+      return [];
+    });
+    expect(said(s)).toEqual([]);
+  });
+
+  it("is taken back when it isn't so any more", () => {
+    const { s, all } = start();
+    meanwhile(s, learns(all[0].ship));
+    meanwhile(s, () => {
+      all[0].ship.xp = 0;
+      return [];
+    });
+    expect(said(s)).toEqual([CAPTAIN_NEWS.crewFell("Ada Quill", "Green")]);
+  });
+
+  it("isn't said of a ship that was given to somebody, or that the player changed to", () => {
+    const { game, s, all } = start();
     meanwhile(s, () => {
       Object.assign(all[1], { called: "Late Ledger", ship: { ...all[1].ship, xp: seasoned.from } });
       return [];
@@ -214,6 +252,10 @@ describe("news of crews that have got better at it", () => {
       game.ship.xp = seasoned.from;
       return [];
     });
+    expect(said(s)).toEqual([]);
+    layUp(game, "cutter");
+    s.order({ type: "take-ship", which: 0 });
+    expect(game.ship).toMatchObject({ kind: "cutter", xp: 0 });
     expect(said(s)).toEqual([]);
   });
 

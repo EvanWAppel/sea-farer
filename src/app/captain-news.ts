@@ -1,5 +1,5 @@
 import { CAPTAIN_NEWS } from "../content/captain-words";
-import { STANDINGS } from "../content/standing";
+import { STANDINGS, type Standing } from "../content/standing";
 import { captainById, daysBehind, moodOf } from "../sim/captains";
 import { standingOf } from "../sim/crews";
 import type { Ship } from "../sim/sailing";
@@ -17,6 +17,7 @@ type Kind =
   | "for-sale"
   | "content"
   | "crew"
+  | "crew-fell"
   | "gone"
   | "sunk"
   | "won"
@@ -58,9 +59,12 @@ export const crewed = ({ called, ship }: { called: string; ship: Pick<Ship, "xp"
   called,
   rank: STANDINGS.indexOf(standingOf(ship)),
 });
-/** What a crew has just become, or null if it is no better, or is another ship's. Getting worse goes unsaid. */
-export const seasoned = (was: Crewed, is: Crewed) =>
-  was.called === is.called && is.rank > was.rank ? (STANDINGS[is.rank] ?? null) : null;
+/** What a crew has just become, and whether that is better. Null if it is the same, or another ship's. */
+export function turned(was: Crewed, is: Crewed): { now: Standing; better: boolean } | null {
+  const now = STANDINGS[is.rank];
+  if (!now || was.called !== is.called || is.rank === was.rank) return null;
+  return { now, better: is.rank > was.rank };
+}
 
 const MANY: Record<Kind, (names: string) => string> = {
   sour: CAPTAIN_NEWS.sourMany,
@@ -68,6 +72,7 @@ const MANY: Record<Kind, (names: string) => string> = {
   "for-sale": CAPTAIN_NEWS.forSaleMany,
   content: (names) => CAPTAIN_NEWS.content(names, true),
   crew: CAPTAIN_NEWS.crewMany,
+  "crew-fell": CAPTAIN_NEWS.crewFellMany,
   gone: CAPTAIN_NEWS.goneMany,
   sunk: CAPTAIN_NEWS.sunkMany,
   won: CAPTAIN_NEWS.wonMany,
@@ -129,14 +134,23 @@ function moodTelling(captain: Captain, is: CaptainMood, was: CaptainMood | undef
     : { ...about, kind: "sour", alone: sour(name, whySour(captain)) };
 }
 
-/** Crews of theirs that have got better at it. There is no event for that: it shows by how they were before. */
+/** Crews of theirs that have got better at it, or worse. There is no event for that: it shows by how they were before. */
 export const crewTellings = (game: Game, before: readonly Known[]): Telling[] =>
-  before.flatMap(({ id, name, crew }) => {
+  before.flatMap(({ id, name, crew }): Telling | [] => {
     const captain = game.captains.find((c) => c.id === id);
-    const now = captain && seasoned(crew, crewed(captain));
-    if (!now) return [];
-    const alone = CAPTAIN_NEWS.crew(name, now.name, now.about);
-    return [{ kind: "crew" as const, name, alone, among: CAPTAIN_NEWS.crewOne(name, now.name) }];
+    const is = captain && crewed(captain);
+    const turn = is && turned(crew, is);
+    if (!turn) return [];
+    const { now, better } = turn;
+    const about = {
+      name,
+      among: CAPTAIN_NEWS.crewOne(name, now.name),
+      still: (g: Game) =>
+        g.captains.some((c) => c.id === id && c.called === is.called && crewed(c).rank === is.rank),
+    };
+    return better
+      ? { ...about, kind: "crew", alone: CAPTAIN_NEWS.crew(name, now.name, now.about) }
+      : { ...about, kind: "crew-fell", alone: CAPTAIN_NEWS.crewFell(name, now.name) };
   });
 
 /** Everything there is to tell of what has just happened. An offer is told by whoever made it. */

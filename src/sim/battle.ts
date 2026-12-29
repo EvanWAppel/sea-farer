@@ -871,8 +871,9 @@ function isOver(game: Game, events: GameEvent[]): boolean {
 
 /**
  * What the fight has done to the crews of the player's side: they know more for having seen it out,
- * and less for the hands they lost. Null if the player ran from it. Only once it is over, because
- * the odds go by what a crew is. A captain's ship and the boat it is seen as learn the same.
+ * and less for the hands they lost, though never less than before for one they won. Null if the
+ * player ran from it. Only once it is over, because the odds go by what a crew is. A captain's ship
+ * and the boat it is seen as learn the same.
  */
 function lesson(game: Game, won: boolean | null): void {
   for (const { side, boat: id, began, out } of battleOf(game).fighters) {
@@ -880,8 +881,12 @@ function lesson(game: Game, won: boolean | null): void {
     const boat = id === null ? null : boatById(game, id);
     const { hands } = boat?.ship ?? game.ship;
     const ship = boat ? captainById(game, boat.captain as number).ship : game.ship;
+    const { xp } = ship;
     thinOut(ship, began, hands);
-    if (won !== null && out !== "fled") hasFought(ship, won);
+    if (won !== null && out !== "fled") {
+      hasFought(ship, won);
+      if (won) ship.xp = Math.max(xp, ship.xp);
+    }
     if (boat) boat.ship.xp = ship.xp;
   }
 }
