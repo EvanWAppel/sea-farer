@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { marketNews, marketRows } from "../../src/app/dealing";
 import { hiring, mending } from "../../src/app/prices";
 import { GOOD_IDS } from "../../src/content/goods";
+import { HARBOUR_MARKET } from "../../src/content/harbour";
 import { HULLS } from "../../src/content/hulls";
-import { PORT_WORDS } from "../../src/content/ports";
+import { PORT_WORDS, PORTS } from "../../src/content/ports";
 import { NEWS } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
+import { homeMarket } from "../../src/sim/market";
 import { ticksIn } from "../../src/sim/state";
 import { anchorHome } from "../helpers/game";
+import { setHome } from "../helpers/harbour";
 import { gameInPort } from "../helpers/ports";
 import { hold } from "../helpers/upkeep";
 
@@ -55,6 +58,34 @@ describe("what the market page promises", () => {
     at.game.coin = 100;
     at.port.stock.ore = 0;
     expect(rowOf(at, "ore")).toMatchObject({ buys: 0, mostToBuy: 0 });
+  });
+
+  it("lists what home's market deals in, which is neither salvage nor glow", () => {
+    const game = newGame("home");
+    anchorHome(game);
+    setHome(game, 3);
+    Object.assign(game, { coin: 90 });
+    Object.assign(game.ship.hold, { salvage: 3, glow: 2, ore: 1 });
+    const market = homeMarket(game);
+    if (!market) throw new Error("no market at home");
+    const rows = marketRows(game, market);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
+    // Even with some aboard to sell: there is no row to sell it on.
+    expect(rows.map((r) => r.good)).toEqual(
+      GOOD_IDS.filter((good) => good !== "salvage" && good !== "glow"),
+    );
+    for (const row of rows) {
+      expect(row.theirs, row.good).toBe(PORTS.keeps[row.good]);
+      expect(row.buys, row.good).toBeGreaterThan(0);
+      expect(Number.isFinite(row.buys + row.sells + row.buyAll + row.sellAll), row.good).toBe(true);
+      expect(row.mostToBuy, row.good).toBeGreaterThan(0);
+      // What the row promises is what the order comes to.
+      expect(paid(game, { type: "buy", good: row.good, amount: 1 })).toBe(row.buys);
+      game.coin = 90;
+    }
+    // A free port lists everything, as it did.
+    const at = gameInPort();
+    expect(marketRows(at.game, at.port).map((r) => r.good)).toEqual(GOOD_IDS);
   });
 
   it("charges what it says for mending and for hands", () => {

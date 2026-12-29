@@ -167,6 +167,13 @@ export const BERTH = {
   look: 3000,
   /** if it is worth this much for each of four steps away from downwind. */
   step: 100,
+  /** Never beside a place to work, if the coast allows: this much past a site's reach. */
+  clear: 30,
+  /**
+   * When every side that leans downwind is beside one, it looks all the way round, this far apart
+   * in radians: under two degrees, so that a gap a few degrees wide between two sites is found.
+   */
+  fine: 0.03,
 };
 
 /** How near an island's coast counts as being at it, when anchored. */
@@ -182,8 +189,27 @@ export const SIGHT = {
 export const SITES = {
   /** Anchor within this distance to work a site. */
   reach: 190,
-  /** Share of islands with one. */
-  share: 0.8,
+  /**
+   * No two are put closer than this. More than twice the reach, so a ship is never beside two.
+   * Home's own five are the exception: home always has them all, so on a small home island they
+   * are as far apart as they will go, which is still more than twice the reach.
+   */
+  apart: 400,
+  /**
+   * An island's sites are spread evenly round its coast, each up to this share of the gap between
+   * two of them to either side of its place.
+   */
+  jitter: 0.2,
+  /**
+   * How many arrangements are tried before settling for the roomiest: of an island's sites, of
+   * home's four on its coast, and of the shoal off it. Each try draws from the planet's generator,
+   * so change one and the sites of every planet move.
+   */
+  tries: { island: 12, home: 40, shoal: 120 },
+  /** An island reaching this far from its middle has two, three and four. A smaller one has one. */
+  sizes: [240, 290, 335],
+  /** How much less likely a kind is for each of it the island already has. */
+  again: 0.2,
   /** How many each region has out at sea. */
   atSea: [2, 4],
   /** Clear water between a site at sea and any coast. */
@@ -199,10 +225,15 @@ export const SITES = {
     middle: { fish: 2, wreck: 2, glow: 1 },
     rim: { fish: 1, wreck: 2, glow: 2 },
   },
-  /** Always found near home. */
-  starters: ["timber", "fibre", "ore", "garden"],
-  /** How much a full site holds. */
+  /** What the home island always has on its coast, whatever its region is like, */
+  homeLand: ["timber", "fibre", "ore", "garden"],
+  /** and what lies this far off it. */
+  homeSea: "fish",
+  homeOff: 260,
+  /** How much a full site holds, */
   stock: { inner: [14, 22], middle: [20, 32], rim: [30, 44] },
+  /** and one of home's, which are safe and so hold less. */
+  homeStock: [10, 12],
   /**
    * The ones beside a hazard, on planets made since there were hazards: four to six times what an
    * inner one holds, and that many loads before one minds.
@@ -210,6 +241,29 @@ export const SITES = {
   rich: { stock: { middle: [72, 90], rim: [90, 108] }, patience: 40 },
   /** Days to fill up again from nothing. */
   recovers: 8,
+} as const;
+
+/** What the crew calls places (`nicknames.ts`). */
+export const NICKNAMES = {
+  /**
+   * How often a name is made again because it was taken, or said one word twice, before giving up.
+   * There are several names for every place a save can hold, so it never gets near this.
+   */
+  tries: 1000,
+};
+
+/**
+ * How sites were scattered before version 10: one on this share of islands, the basics on the four
+ * nearest home. Not for tuning. A planet's ports are drawn after these from the same generator, and
+ * its landmarks make room among them, so a new planet still draws them and then throws them away,
+ * and a version 1 save still gets its sites this way. Change a number here and every seed's ports
+ * and continents move.
+ */
+export const OLD_SITES = {
+  share: 0.8,
+  starters: ["timber", "fibre", "ore", "garden"],
+  atSea: [2, 4],
+  offshore: 260,
 } as const;
 
 export const WORK = {

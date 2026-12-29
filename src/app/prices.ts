@@ -3,7 +3,7 @@ import type { Good } from "../content/goods";
 import { PORT_WORDS } from "../content/ports";
 import { MARKET } from "../content/text";
 import { mostHands } from "../sim/fittings";
-import { type Port, quote } from "../sim/market";
+import { type Market, quote } from "../sim/market";
 import { canAfford, hireBill, repairBill, toHand } from "../sim/port";
 import type { Game } from "../sim/state";
 import { listGoods } from "./words";
@@ -25,7 +25,7 @@ export function most(limit: number, coin: number, price: (amount: number) => num
   return n;
 }
 
-export function pricesAt(port: Port, good: Good): Prices {
+export function pricesAt(port: Market, good: Good): Prices {
   return {
     buy: (n) => quote(port, good, "buy", n),
     sell: (n) => quote(port, good, "sell", n),

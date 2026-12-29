@@ -1,5 +1,7 @@
 import { ashoreOn } from "../../app/empire";
+import { homeInWords, portInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
+import { crewCallsIt, officialName } from "../../app/places";
 import { ownerOf, shortOf } from "../../app/powers";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
@@ -7,7 +9,7 @@ import { harbourLine, PORT_WORDS } from "../../content/ports";
 import { OWNED } from "../../content/power-words";
 import { PORT } from "../../content/text";
 import type { Command, Game } from "../../sim/game";
-import type { Port as Harbour } from "../../sim/market";
+import { type Port as Harbour, homeMarket } from "../../sim/market";
 import { atHome, openPortHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
 import { Ashore } from "../empire/Ashore";
@@ -15,7 +17,9 @@ import { HomeOffice } from "../empire/Buildings";
 import { Chandler } from "./Chandler";
 import { Crew } from "./Crew";
 import { Dues } from "./Dues";
+import { Levels } from "./Levels";
 import { Market } from "./Market";
+import { Picture } from "./Picture";
 import { ShipPage } from "./ShipPage";
 import { Shipyard } from "./Shipyard";
 import { Shore } from "./Shore";
@@ -43,7 +47,8 @@ function greeting(game: Game, port: Harbour): string {
 const newsOf = ({ makes, lacks }: Harbour) =>
   `${PORT_WORDS.makes(namesOf(makes))} ${PORT_WORDS.lacks(namesOf(lacks))}`;
 
-const AT_HOME: readonly PageId[] = ["ship", "crew", "yard", "stores", "workshop"];
+/** Home's pages. The market is there once home has one. */
+const AT_HOME: readonly PageId[] = ["ship", "crew", "yard", "home", "stores", "market", "workshop"];
 const ABROAD: readonly PageId[] = ["harbour", "crew"];
 
 /** Ashore: at home, on an island of yours, or in somebody else's harbour, with a market. */
@@ -57,12 +62,18 @@ export function Port(props: Props) {
 
 function Home({ session: { game, aside }, order, onLeave }: Props) {
   const at = { game, order };
+  const market = homeMarket(game);
+  const island = islandById(game.world, game.home);
   return (
     <Shore
       game={game}
       name={PORT.title}
+      crew={crewCallsIt(game, game.home)}
+      picture={
+        <Picture place={{ of: "home", island, harbour: game.harbour }} label={homeInWords(game)} />
+      }
       says={aside ?? PORT.waits}
-      pages={AT_HOME}
+      pages={AT_HOME.filter((page) => page !== "market" || market)}
       onLeave={onLeave}
     >
       {(page) => (
@@ -70,12 +81,14 @@ function Home({ session: { game, aside }, order, onLeave }: Props) {
           {page === "ship" && <ShipPage {...at} />}
           {page === "crew" && <Crew {...at} />}
           {page === "yard" && <Shipyard {...at} />}
+          {page === "home" && <Levels {...at} />}
           {page === "stores" && (
             <>
               <Stores {...at} />
               <HomeOffice {...at} />
             </>
           )}
+          {page === "market" && market && <Market {...at} port={market} />}
           {page === "workshop" && <Workshop {...at} />}
         </>
       )}
@@ -88,7 +101,14 @@ function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { po
   return (
     <Shore
       game={game}
-      name={islandById(game.world, port.island).name}
+      name={officialName(game, port.island)}
+      crew={crewCallsIt(game, port.island)}
+      picture={
+        <Picture
+          place={{ of: "port", island: islandById(game.world, port.island) }}
+          label={portInWords(game, port.island)}
+        />
+      }
       about={greeting(game, port)}
       says={aside ?? newsOf(port)}
       pages={ABROAD}

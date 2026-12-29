@@ -252,5 +252,6 @@ function land(game: Game, beast: Beast): void {
     unease: 0,
     shutUntil: null,
     known: false,
+    home: false,
   });
 }

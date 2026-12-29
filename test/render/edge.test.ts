@@ -73,7 +73,9 @@ describe("the edge on the chart", () => {
     const { x, y } = game.ship;
     const rings = (max: number) => {
       const site = { id: 0, kind: "glow" as const, region: game.region, island: null, x, y, max };
-      game.world.sites = [{ ...site, stock: max, unease: 0, shutUntil: null, known: true }];
+      game.world.sites = [
+        { ...site, stock: max, unease: 0, shutUntil: null, known: true, home: false },
+      ];
       return drawing(game).filter((l) => l.startsWith("arc(")).length;
     };
     expect(rings(SITES.rich.stock.rim[0])).toBe(rings(20) + 1);

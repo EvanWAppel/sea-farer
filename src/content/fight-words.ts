@@ -1,4 +1,8 @@
-/** The words around a meeting (what is said in one is in boats.ts), and in a fight. Drafted by Claude for Evan's edit (T-311). */
+/**
+ * The words around a meeting (what is said in one is in boats.ts), and in a fight. Drafted by Claude for
+ * Evan's edit (T-311). The log of a fight and what is said when it is over are in the crew's voice (D-066).
+ * Orders, odds, what an order does and why it can't be given stay plain.
+ */
 
 const coins = (n: number) => (n === 1 ? "one coin" : `${n} coin`);
 export const hands = (n: number) => (n === 1 ? "one hand" : `${n} hands`);
@@ -213,14 +217,15 @@ export const BATTLE = {
   /** Said across the top as it begins. */
   first: { you: "You have the first move.", them: "They have the first move." },
   over: {
-    lost: "That was the ship. The sea has it now, or they do. It comes to the same.",
+    lost: "That was the ship. The sea has it now, or they do. Same fucking difference.",
     /** Lost, by sinking. */
     sunk:
-      "More of the hull was hole than not. The ship has gone down, and taken everything in it along " +
-      "for company.",
-    fled: "You are away. They are still shouting. At this distance it sounds like advice.",
-    "they-fled": "They have gone over the edge of the map. Nobody has gone after to see.",
-    "they-sank": "They have gone down. What they didn't need is floating.",
+      "More hull was hole than not. The ship has gone down, and taken everything along for company. " +
+      "Home is a hole in the water, goes the song.",
+    fled: "You're away. They're still shouting. At this distance it sounds like advice.",
+    "they-fled":
+      "They've gone over the edge of the map. Nobody's gone after to see. Venn-Hask did, once.",
+    "they-sank": "They've gone down. What they didn't need is floating.",
     /** Won by work on the machine: see hub-words.ts for the rest of what is said there. */
     tended: "It is done. The machine has stopped, and so has everything that worked for it.",
   },
@@ -283,8 +288,8 @@ export const FOUGHT = {
     them: (who: string) => `The ${who} comes around.`,
   },
   drifted: {
-    you: () => "The current moves you along. Nobody asked it.",
-    them: (who: string) => `The current moves the ${who} along too.`,
+    you: () => "The current shoves you along. Nobody asked it to.",
+    them: (who: string) => `The current shoves the ${who} along too.`,
   },
   missed: {
     you: (n: number, by: Fired) =>
@@ -327,7 +332,7 @@ export const FOUGHT = {
       `The ${who} turns its muskets on the crew. You have lost ${hands(n)}.`,
   },
   braced: {
-    you: () => "Everyone holds on to something.",
+    you: () => "Everybody hangs the hell on.",
     them: (who: string) => `The crew of the ${who} gets down behind the rail.`,
     /** With nobody aboard. */
     built: (who: string) => `The ${who} folds itself up.`,
@@ -350,7 +355,7 @@ export const FOUGHT = {
     them: (who: string, won: boolean, lost: number, felled: number) =>
       won
         ? `The crew of the ${who} comes over the rail, and stays.${toll(felled, lost)}`
-        : `The crew of the ${who} comes over the rail. You put them back.${toll(felled, lost)}`,
+        : `The crew of the ${who} comes over the rail. You throw the bastards back.${toll(felled, lost)}`,
   },
   /** Added when any of the hands just lost had names. */
   lost: (names: string, n: number) => ` ${names} ${n === 1 ? "is" : "are"} gone.`,
@@ -364,7 +369,7 @@ export const FOUGHT = {
   },
   fled: {
     you: () => "You run for the edge of the map, and keep running.",
-    them: (who: string) => `The ${who} leaves over the edge of the map.`,
+    them: (who: string) => `The ${who} hauls ass over the edge of the map.`,
   },
 } as const;
 
@@ -450,10 +455,10 @@ export const SPOILS_WORDS = {
   needsRange: (min: number, max: number) => `${min} to ${max}`,
   /** Said once you are back at sea. */
   after: {
-    loot: "You have their things. They have their ship. Both of you are pretending this was trade.",
+    loot: "You have their shit. They have their ship. Both of you are pretending this was trade.",
     commandeer: "You move your things across. The old boat drifts off without looking back.",
     sink: "It goes down quite calmly, as if it had somewhere to be.",
-    send: "Some of your crew take it home, slowly. They have promised not to rename it.",
+    send: "Some of your crew take it home, slowly. They've sworn not to rename it. Like hell.",
     release: "You let them go. They wave, uncertainly, for longer than they need to.",
   },
 } as const;

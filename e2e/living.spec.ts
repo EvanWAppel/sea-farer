@@ -27,7 +27,12 @@ const status = (page: Page) => page.getByTestId("status");
 
 test("anchor beside a site, gather, and hear about it when it notices", async ({ page }) => {
   const game = newGame("Trivet Major");
-  const site = siteOf(game, "timber");
+  // Not at a harbour, where the card is the harbour's.
+  const { sites, ports } = game.world;
+  const site = sites.find(
+    (s) => s.kind === "timber" && !s.home && !ports.some((p) => p.island === s.island),
+  );
+  if (!site) throw new Error("no timber away from a harbour");
   anchorAt(game, site);
   Object.assign(game.ship, { anchored: false, hands: 5 });
   site.known = true;
@@ -38,9 +43,9 @@ test("anchor beside a site, gather, and hear about it when it notices", async ({
   await expect(status(page)).toHaveText("At work");
   await expect(page.getByTestId("hold-timber")).toBeVisible();
   // In the notices and on the card.
-  await expect(page.getByRole("status")).toContainText("The trees have stopped moving.");
+  await expect(page.getByRole("status")).toContainText("The trees have quit moving.");
   const card = page.getByRole("region", { name: "Stand of timber" });
-  await expect(card).toContainText("The trees have stopped moving.");
+  await expect(card).toContainText("The trees have quit moving.");
   await page.screenshot({ path: "shots/gathering.png" });
 
   await page.keyboard.press("KeyG");
@@ -154,7 +159,7 @@ test("a passenger's island offers the anchor, and the passenger leaves", async (
   await open(page, game);
   await expect(page.getByRole("region", { name: "A passenger" })).toContainText(island.name);
   await page.getByRole("button", { name: "Anchor here (E)" }).click();
-  await expect(page.getByRole("status")).toContainText("does not thank you");
+  await expect(page.getByRole("status")).toContainText("doesn't thank you");
   await expect(page.getByTestId("trades")).toBeHidden();
 });
 

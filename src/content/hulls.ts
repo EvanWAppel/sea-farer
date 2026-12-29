@@ -1,4 +1,7 @@
-/** Hull classes, smallest first. Names chosen by Evan's interview (PRD §6); notes drafted by Claude. */
+/**
+ * Hull classes, smallest first. Names chosen by Evan's interview (PRD §6); notes drafted by Claude,
+ * in the crew's voice (D-066).
+ */
 import type { Goods } from "./goods";
 
 /** Where things are fitted. */
@@ -38,7 +41,7 @@ export interface HullClass {
 export const HULLS = {
   skiff: {
     name: "Skiff",
-    about: "The smallest thing that is still a ship. It has been told it has potential.",
+    about: "The smallest thing that still counts as a ship. Some liar told it it has potential.",
     speed: 126,
     turn: 1.35,
     radius: 12,
@@ -55,7 +58,7 @@ export const HULLS = {
   },
   cutter: {
     name: "Cutter",
-    about: "Two rooms and a door between them. The door is considered a great luxury.",
+    about: "Two rooms and a door between them. Sailors have killed for less than a door.",
     speed: 132,
     turn: 1.1,
     radius: 16,
@@ -89,7 +92,7 @@ export const HULLS = {
   },
   brig: {
     name: "Brig",
-    about: "Mostly hold. The rest was added so that it could get to the next hold.",
+    about: "Mostly hold. The rest is there to drag its fat ass to the next port.",
     speed: 126,
     turn: 0.8,
     radius: 25,
@@ -106,7 +109,7 @@ export const HULLS = {
   },
   frigate: {
     name: "Frigate",
-    about: "An argument with sails on. It has never been asked to repeat itself.",
+    about: "Draycott-Mull called it an argument with sails on. Nobody asks it to repeat itself.",
     speed: 134,
     turn: 0.75,
     radius: 31,
@@ -123,7 +126,8 @@ export const HULLS = {
   },
   leviathan: {
     name: "Leviathan",
-    about: "Grown rather than built, from about the third deck down. It is on your side.",
+    about:
+      "Grown rather than built, from about the third deck down. It's on your side. Be fucking grateful.",
     speed: 110,
     turn: 0.48,
     radius: 42,

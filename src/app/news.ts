@@ -16,8 +16,9 @@ import { holdingOn } from "../sim/holdings";
 import { bonusOf } from "../sim/regions";
 import { troubleOn } from "../sim/stability";
 import type { Game, GameEvent } from "../sim/state";
-import { meansAt, nameOf, type Raid, raidOn, ringOf, worstOn } from "./empire";
+import { meansAt, type Raid, raidOn, ringOf, worstOn } from "./empire";
 import { asPercent } from "./orders";
+import { crewName, crewRegion, officialName, officialRegion } from "./places";
 import { shortOf } from "./powers";
 import { listed, listGoods } from "./words";
 
@@ -125,7 +126,18 @@ function shipsLost(events: readonly IslandEvent[]): string {
   return ships.length > 0 ? FLEET_NOTICE.lostShips(start(names), ships.length > 1) : "";
 }
 
-const regionName = ({ world }: Game, id: number) => world.regions[id]?.name ?? "";
+/**
+ * What a place is called in a notice. One that stops the game has to be acted on, so its name is the
+ * chart's, to find the place by. The rest is the log talking, and uses the crew's.
+ */
+function nameIn(
+  game: Game,
+  event: Extract<IslandEvent, { region: number } | { island: number }>,
+): string {
+  const official = isUrgent(event);
+  if ("region" in event) return (official ? officialRegion : crewRegion)(game, event.region);
+  return (official ? officialName : crewName)(game, event.island);
+}
 
 /** A raid as it stands now: a notice can be put together some time after the first warning. */
 function raidNow(game: Game, { island }: { island: number }): Raid {
@@ -138,16 +150,15 @@ function raidNow(game: Game, { island }: { island: number }): Raid {
 /** What happened in one place, what is wrong and what fixes it. */
 function sentence(game: Game, event: IslandEvent): string {
   if (event.type === "region-won")
-    return HOLDING_NOTICE.regionWon(regionName(game, event.region), bonusOf(event.region));
+    return HOLDING_NOTICE.regionWon(nameIn(game, event), bonusOf(event.region));
   if (event.type === "region-lost")
-    return HOLDING_NOTICE.regionLost(regionName(game, event.region), bonusOf(event.region));
-  if (event.type === "office-open")
-    return HOLDING_NOTICE.officeOpen(regionName(game, event.region));
+    return HOLDING_NOTICE.regionLost(nameIn(game, event), bonusOf(event.region));
+  if (event.type === "office-open") return HOLDING_NOTICE.officeOpen(nameIn(game, event));
   if (event.type === "office-shut")
-    return HOLDING_NOTICE.officeShut(regionName(game, event.region), event.why);
+    return HOLDING_NOTICE.officeShut(nameIn(game, event), event.why);
   if (event.type === "office-pay") return HOLDING_NOTICE.officePay(days(event.days));
   const { island } = event;
-  const name = nameOf(game, island);
+  const name = nameIn(game, event);
   const ring = ringOf(game, island);
   const holding = holdingOn(game, island);
   switch (event.type) {
@@ -187,8 +198,8 @@ function sentence(game: Game, event: IslandEvent): string {
 function summary(game: Game, events: readonly IslandEvent[], { type }: IslandEvent): string {
   const names = listed(
     events.map((e) => {
-      if ("region" in e) return regionName(game, e.region);
-      return "island" in e ? named(game, e, nameOf(game, e.island)) : "";
+      if ("region" in e) return nameIn(game, e);
+      return "island" in e ? named(game, e, nameIn(game, e)) : "";
     }),
   );
   const [first] = events as [IslandEvent];

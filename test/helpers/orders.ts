@@ -176,6 +176,8 @@ export function daysOfOrders(seed: string): void {
   let game = neighbours(3, `fuzz ${seed}`);
   // Only the islands nearby, to keep copies of the game small.
   nearHome(game);
+  // Cards have tests of their own, and a landmark's would stop the clock until it was answered.
+  for (const landmark of game.world.landmarks) landmark.told = true;
   anchorHome(game);
   const rng = seedRng(`orders ${seed}`);
   const met = { fights: 0, company: 0, raids: 0, lost: 0 };

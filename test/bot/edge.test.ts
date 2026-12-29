@@ -52,6 +52,7 @@ describe("the bot and the hazards", () => {
       max: 20,
       unease: 0,
       shutUntil: null,
+      home: false,
     };
     const site = (id: number, off: number): Site => ({
       ...{ id, kind: "wreck", ...at, x: x + off, y, known: true },

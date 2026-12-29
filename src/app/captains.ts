@@ -42,9 +42,9 @@ import { isWatching, keptAt, patrolOver, shortOf as wantedAt } from "../sim/rout
 import { appetiteOf } from "../sim/stability";
 import type { Boat, Captain, CaptainMood, Game, LaidUp, Order } from "../sim/state";
 import { isArmed, strengthNow, strengthOf } from "../sim/strength";
-import { nameOf } from "./empire";
 import { asPercent } from "./orders";
 import { firstStop, toPatrol, toRaid } from "./passage";
+import { officialName, officialRegion } from "./places";
 import { shortOf } from "./powers";
 import { aboardOf, conditionOf, fleetOf, gearWords, placeName } from "./ships";
 import { whyNot } from "./trial";
@@ -120,8 +120,8 @@ export function hiringHere(game: Game): Hiring | null {
 
 // ---- Who they are, and how they are
 
-const regionName = (game: Game, region: number): string =>
-  inside(game.world.regions[region]?.name ?? "");
+/** For labels and orders, so it is the chart's name. */
+const regionName = (game: Game, region: number): string => inside(officialRegion(game, region));
 
 export function orderWords(game: Game, order: Order | null): string {
   const { fullOrder, idle } = CAPTAIN_WORDS;
@@ -453,7 +453,7 @@ export function patrolsFor(game: Game, captain: Captain): PatrolReport[] {
     const raids = heldAt(region).flatMap((holding) => {
       const { raid, island } = holding;
       if (!raid || isThere) return [];
-      const name = nameOf(game, island);
+      const name = officialName(game, island);
       if (days >= daysUntil(game, raid.lands)) return [patrol.late(inside(name))];
       const was = holdOdds(defenceOf(game, holding), raid.strength);
       const would = holdOdds(ashoreOn(holding) + others(region) + strength, raid.strength);
@@ -514,7 +514,7 @@ export function raidsFor(game: Game, captain: Captain): RaidReport[] {
         sinks ? raid.sinks : raid.limps,
         ...(mends ? [raid.mend] : []),
       ].join(" ");
-      const target = (fleet ? raid.cargo : raid.quay)(inside(nameOf(game, island)));
+      const target = (fleet ? raid.cargo : raid.quay)(inside(officialName(game, island)));
       return { on: id, name, target, says, can: true };
     });
 }

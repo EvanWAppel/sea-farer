@@ -1,8 +1,8 @@
 import { HULLS } from "../../src/content/hulls";
 import type { SiteKind } from "../../src/content/sites";
 import { type Command, type Game, type GameEvent, newGame, step } from "../../src/sim/game";
-import { polar, type Vec } from "../../src/sim/geometry";
-import type { Site } from "../../src/sim/sites";
+import { polar, TAU, type Vec } from "../../src/sim/geometry";
+import { type Site, siteInReach } from "../../src/sim/sites";
 import { coastRadius, type Island, islandById } from "../../src/sim/world";
 
 /** A game with the ship lifted out of harbour into open water, sails furled. */
@@ -18,6 +18,8 @@ export function openSea(game: Game): Game {
   game.world.sites = [];
   game.world.ports = [];
   game.world.landmarks = [];
+  // Nor is anything in the water that would push a ship about.
+  Object.assign(game.world, { hazards: [], relics: [] });
   noPowers(game);
   const home = game.world.islands[0];
   if (home) Object.assign(home, { x: -4200, y: -4200 });
@@ -57,11 +59,32 @@ export function anchorBy(game: Game, island: Island, angle = 0): void {
   Object.assign(game.ship, { ...at, speed: 0, turn: 0, sail: 0, anchored: true, aground: null });
 }
 
-export const anchorHome = (game: Game) => anchorBy(game, islandById(game.world, game.home));
+/** At anchor off an island, on a side with no place to work in reach. False if it has no such side. */
+export function anchorClear(game: Game, island: Island): boolean {
+  for (let turn = 0; turn < 64; turn++) {
+    anchorBy(game, island, (turn / 64) * TAU);
+    if (!siteInReach(game)) return true;
+  }
+  return false;
+}
 
+/** At home, and beside none of its places to work, so that home is what the ship is at. */
+export function anchorHome(game: Game): void {
+  if (!anchorClear(game, islandById(game.world, game.home)))
+    throw new Error("home has a site on every side");
+}
+
+/** The first site of a kind out in the world: not one of home's own, which never mind being worked. */
 export function siteOf(game: Game, kind: SiteKind): Site {
-  const site = game.world.sites.find((s) => s.kind === kind);
+  const site = game.world.sites.find((s) => s.kind === kind && !s.home);
   if (!site) throw new Error(`no ${kind} on this planet`);
+  return site;
+}
+
+/** One of the home island's own sites. */
+export function homeSite(game: Game, kind: SiteKind): Site {
+  const site = game.world.sites.find((s) => s.kind === kind && s.home);
+  if (!site) throw new Error(`no ${kind} at home`);
   return site;
 }
 

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { nameOf } from "../src/app/empire";
+import { officialName } from "../src/app/places";
 import { ASHORE, CLAIMING, SENT_WORDS } from "../src/content/empire-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { CLAIM } from "../src/content/holdings";
@@ -12,7 +12,7 @@ import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
 import { empireOf } from "../test/helpers/empire";
-import { anchorBy, noPowers } from "../test/helpers/game";
+import { anchorBy, anchorClear, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
@@ -39,14 +39,11 @@ async function reopen(page: Page, game: Game) {
   await open(page, game);
 }
 
-/** At anchor beside an empty island, carrying what an outpost and a storehouse take. */
+/** At anchor beside an empty island, clear of its sites, carrying what an outpost and a storehouse take. */
 function readyToClaim() {
   const game = newGame("Gasket Proper");
-  const island = emptyIslands(game).find(
-    (i) => !game.world.sites.some((s) => s.island === i.id && s.shutUntil === null),
-  );
-  if (!island) throw new Error("no island without a site");
-  anchorBy(game, island);
+  const island = emptyIslands(game).find((i) => anchorClear(game, i));
+  if (!island) throw new Error("no island with a side clear of its sites");
   island.seen = true;
   const { planks, canvas, provisions } = CLAIM.outpost;
   Object.assign(game.ship.hold, { canvas, metal: 6 });
@@ -69,7 +66,8 @@ test("claim an outpost, build there, land a hand and see it in the empire, by ke
   await expect(claim.getByRole("button", { name: /^Found an outpost/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(claim).toBeHidden();
-  await expect(notices(page)).toContainText(`${island.name} is yours.`);
+  // The log's, so it is the crew's name for the place.
+  await expect(notices(page)).toContainText(`${island.nick} is yours.`);
   await expect(page.getByTestId("empire")).toContainText("1 island");
 
   // No harbour here, and still somewhere to go ashore.
@@ -123,7 +121,7 @@ test("the same by mouse, and back again: take the hand back and let the island g
   await ashore.getByRole("button", { name: "Let this island go" }).click();
   await ashore.getByRole("button", { name: "Let it go for good" }).click();
   await expect(ashore).toBeHidden();
-  await expect(notices(page)).toContainText(`You have let ${island.name} go.`);
+  await expect(notices(page)).toContainText(`You have let ${island.nick} go.`);
   await expect(page.getByTestId("empire")).toBeHidden();
   await expect(page.getByRole("button", { name: "Claim it (C)" })).toBeVisible();
 });
@@ -327,7 +325,7 @@ function atPort(): { game: Game; name: string; take: () => void } {
     holding.buildings.push("workshop");
     for (const good of GOOD_IDS) holding.stores[good] = 5;
   };
-  return { game, name: nameOf(game, port.island), take };
+  return { game, name: officialName(game, port.island), take };
 }
 
 test("a port says what each way of claiming it takes", async ({ page }) => {

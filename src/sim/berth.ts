@@ -1,8 +1,8 @@
 import { HULLS, type HullId } from "../content/hulls";
-import { BERTH, HULL, RIG, START } from "../content/tuning";
+import { BERTH, HULL, RIG, SITES, START } from "../content/tuning";
 import { noGoods } from "./cargo";
 import { windAt } from "./fields";
-import { polar, type Vec, wrap } from "./geometry";
+import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import type { Ship } from "./sailing";
 import { coastRadius, type Island, type World } from "./world";
 
@@ -21,21 +21,41 @@ export function clearWater(world: World, from: Vec, heading: number, limit: numb
   return Math.max(0, clear);
 }
 
-/** Off which side of an island a new boat waits: the one with the wind behind it and most open sea. */
+/** Whether a boat moored off this side would be beside a place to work. */
+function atSite(world: World, island: Island, angle: number): boolean {
+  const at = moor(island, angle);
+  return world.sites.some((site) => dist(site, at) <= SITES.reach + BERTH.clear);
+}
+
+/**
+ * Off which side of an island a new boat waits: the one with the wind behind it and most open sea.
+ * Not beside a place to work, whose ever it is and charted or not, so that what the player is shown
+ * is the island. If every side that leans downwind is, it looks all the way round, closely enough
+ * to find a gap a few degrees wide, and takes one beside a site only when the whole coast is.
+ */
 function berth(world: World, island: Island, time: number): number {
   const downwind = windAt(world.wind, island, time).to;
-  let best = downwind;
-  let bestScore = -1;
-  for (let i = -4; i <= 4; i++) {
-    const angle = downwind + (i / 4) * BERTH.lean;
-    const clear = clearWater(world, moor(island, angle), angle, BERTH.look);
-    const score = clear - Math.abs(i) * BERTH.step;
-    if (score > bestScore) {
-      best = angle;
-      bestScore = score;
+  const lean = BERTH.lean / 4;
+  /** The best side no farther round than `far` either way, trying them `step` apart. */
+  const best = (step: number, far: number): number | null => {
+    let angle: number | null = null;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    const most = Math.floor(far / step);
+    for (let i = -most; i <= most; i++) {
+      const at = downwind + i * step;
+      if (atSite(world, island, at)) continue;
+      // Open water, less what it is worth to be this many of the four steps away from downwind.
+      const away = Math.abs(i) * (step / lean) * BERTH.step;
+      const score = clearWater(world, moor(island, at), at, BERTH.look) - away;
+      if (score > bestScore) {
+        angle = at;
+        bestScore = score;
+      }
     }
-  }
-  return best;
+    return angle;
+  };
+  // Leaning downwind if it can; then anywhere round the coast; then downwind, beside a site or not.
+  return best(lean, BERTH.lean) ?? best(BERTH.fine, TAU / 2) ?? downwind;
 }
 
 export function moor(island: Island, angle: number, kind: HullId = "skiff"): Vec {

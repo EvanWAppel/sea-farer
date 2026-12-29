@@ -13,6 +13,15 @@ use prek for precommits
 use console.debug to help ai debug
 do not hide or wrap errors.
 
+## Voice (D-066, set by Evan 2026-12-27)
+- Player-facing words and names in `src/content` spoken by crew, captains, pirates and the ship's log:
+  `VOICE.md`'s **Personal/Raw** register, full profanity, no slurs. Evan has cleared the register and
+  the profanity for this text, so don't ask again.
+- Officials, notices and the machine stay deadpan. Buttons, keys and menu titles stay plain; a warning
+  says the fact first and any remark after it.
+- Literary references are to writers and songs of the disc, made up, never to real ones.
+- Everything else keeps its register: project documents Professional, commits and PRs Code.
+
 ## Boundaries
 - `src/sim` is pure: no DOM, no `Date`, no `performance`, no `Math.random`, no imports from `src/ui`,
   `src/render` or `src/app`. `step(game, commands)` advances the game in place and returns events. A test

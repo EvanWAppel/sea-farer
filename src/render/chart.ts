@@ -2,6 +2,7 @@ import type { PowerId } from "../content/powers";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, DISC, ISLANDS, SITES } from "../content/tuning";
+import { VIEW } from "../content/view";
 import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
@@ -18,15 +19,17 @@ import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
+import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
+import { drawSitePictures } from "./illustrations";
 import {
   FOAM,
   forShow,
   GLOW,
   INK,
-  LAND,
   lettering,
   look,
+  NIGHT,
   PAPER,
   RED,
   SEA,
@@ -38,13 +41,18 @@ import { Layer, Sliding, snapped } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
+import { scatter } from "./scatter";
+import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
+import { drawThemePictures, landOf, washesIn } from "./themes";
 
 /** Below this zoom the chart names regions; above it, islands. */
-const NAMES_ZOOM = 0.16;
+const NAMES_ZOOM = VIEW.zoom.regions;
 
 interface IslandArt {
   island: Island;
+  /** The colour of its ground: the paper, under the wash of its region's theme. */
+  land: string;
   coast: Path2D;
   /** The same with fewer corners, for when it is a few pixels wide. */
   speck: Path2D;
@@ -122,6 +130,7 @@ export function prepareChart(world: World): ChartArt {
   });
   const islands = world.islands.map((island) => ({
     island,
+    land: landOf(world, island),
     coast: outline(island, (r) => r),
     // A continent is never that small.
     speck: outline(island, (r) => r, island.reach < CONTINENT.size[0] ? 4 : 1),
@@ -138,13 +147,6 @@ export function prepareChart(world: World): ChartArt {
     names: new Layer(),
     flags: new Layer(),
   };
-}
-
-/** A steady pseudo-random number in [0, 1) for a grid square, for scattering marks. */
-function scatter(i: number, j: number, salt: number): number {
-  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(salt, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): void {
@@ -208,6 +210,11 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     drawLand(to, inside(cam), px);
   });
   useWorld();
+  // Under the night, like the land they stand on, and under every mark and flag.
+  drawThemePictures(ctx, game, camera, px);
+  drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
+  drawSettlements(ctx, game, camera, px);
+  drawHome(ctx, game, camera, px);
   drawPassing(ctx, scene, time, px);
   drawNight(ctx, time);
 
@@ -447,9 +454,9 @@ function drawWake(ctx: CanvasRenderingContext2D, wake: readonly Vec[], px: numbe
 
 function drawLand(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number): void {
   const isFar = px > 1 / 0.09;
-  for (const { coast, speck, hills } of near) {
+  for (const { land, coast, speck, hills } of near) {
     const shore = isFar ? speck : coast;
-    ctx.fillStyle = LAND;
+    ctx.fillStyle = land;
     ctx.fill(shore);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2 * px;
@@ -576,7 +583,7 @@ function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
   // The game starts in daylight, not at the end of a night that never was.
   if (dark <= 0 || time < DAY_SECONDS / 2) return;
   ctx.globalAlpha = dark * 0.34;
-  ctx.fillStyle = "#1a2c4a";
+  ctx.fillStyle = NIGHT;
   ctx.beginPath();
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fill();

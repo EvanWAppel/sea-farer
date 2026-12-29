@@ -111,7 +111,7 @@ test("a gun fight from the start to the bottom, by keyboard alone", async ({ pag
   await expect(page.getByRole("log")).toContainText(/your 4 gun shots go(es)? into the hull/);
   await expect(page.getByRole("log")).toContainText(`The ${THEM} goes down`);
   await expect(page.locator(".flash")).toHaveText("goes down");
-  await expect(over(page)).toContainText("They have gone down.");
+  await expect(over(page)).toContainText("They've gone down.");
   await expect(over(page).getByTestId("salvaged")).toHaveText(/^You fish out .*4 salvage/);
   await page.screenshot({ path: "shots/guns-sunk.png" });
   await page.waitForTimeout(450);

@@ -8,7 +8,7 @@ holding territory. Its tone is wry science fiction: deadpan, bureaucratic, and f
 machinery nobody understands.
 
 > Status: requirements settled by interview on 2026-12-26, with a second round after the M1 playtest
-> the same day (decision logs in §14 and §15, trade-offs in `DECISIONS.md`). Progress is tracked in `TASKS.md`. Numbers marked *start value* are guesses to
+> the same day and a third on 2026-12-27 (decision logs in §14 to §16, trade-offs in `DECISIONS.md`). Progress is tracked in `TASKS.md`. Numbers marked *start value* are guesses to
 > be tuned by playtest and by the balance bot.
 
 ---
@@ -32,8 +32,10 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Holding is harder than taking.** The empire always needs something. Neglect is a choice with
   warnings attached, never a surprise.
 - **The map is the game.** Wind, current, islands and borders should be readable at a glance.
-- **Straight face.** The world is absurd and nobody in it has noticed. It is only mildly odd near the
-  hub and gets stranger toward the rim, so the writing itself tells you how far out you are.
+- **Straight face, foul mouth.** The world is absurd, and the people who run it haven't noticed:
+  officials, notices and the machine stay stiff and deadpan. The people who work it have noticed, and
+  say so crudely (§12). It is only mildly odd near the hub and gets stranger toward the rim, so the
+  writing itself tells you how far out you are.
 
 ## 3. The planet
 
@@ -50,6 +52,10 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Generation.** Each new game builds a planet from a seed: regions, islands, resources and
   faction starting positions. Hand-designed landmarks and continents are placed into it. The same
   seed always gives the same planet.
+- **Themes.** Every outer region has a theme, chosen by the seed and weighted by ring. There are about
+  six (*start value*; working names in §12). A theme decides which sites are common there, the colours
+  of the chart and what is drawn on the islands. You can tell where you are by looking, and what a
+  region is good for before you anchor.
 - **Discovery.** You start with a rough chart: regions and the rim are drawn, the rest is blank. Islands
   appear once sighted, and their sites once you have been close.
 
@@ -63,6 +69,10 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Heavier boats turn wider, and a full hold costs up to a quarter of your speed and turning.
 - **Hitting land damages the hull**, by speed: a nudge scratches, full sail cracks it. A holed boat takes
   on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
+- **One zoom.** The wheel, the + and − keys and two buttons on screen all run the same zoom, without a
+  break, from the deck out to the whole disc. Close in, the view follows the ship. Zoomed out, drag to
+  look around, and one key (R) brings the view back to the ship at the helm's usual zoom. M still jumps
+  straight to the whole disc and back.
 - **Pause** at any time; menus pause the world. Fast-forward at 2× and 4× for long passages.
 - A game day lasts 4 real minutes at normal speed (*start value*).
 
@@ -70,6 +80,13 @@ is what opens up fighting, and winning fights is what opens up territory.
 
 - **Sites** sit on islands (timber, fibre, ore, provisions) and at sea (fish, salvage, glow).
   Anchor beside one and the crew gathers over game time. Other boats can find you there.
+- **An island has one to four sites**, by its size (*start value*), leaning toward whatever its region's
+  theme is known for (§3).
+- **Home has the basics.** The home island has timber, fibre, ore and a garden, with a shoal just off
+  it, so a new player can gather, craft and arm the skiff without sailing anywhere. Home's sites are
+  safe: they never notice you and never offer a strange trade. They are also modest: enough for muskets
+  and the first upgrades, not for a fleet. Volume, salvage and glow are elsewhere, and so is everything
+  worth claiming. You leave home to expand, not to get started.
 - Sites **run down and recover**, so there is a reason to keep exploring.
 - **Pushing your luck.** The longer you work a site, the more it notices. Staying turns up better things,
   and eventually a **strange trade**: something that both helps and hinders, and stays until you deal
@@ -79,7 +96,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Holds are limited.** What to carry is a decision.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
   take game days, one at a time, so you start one and sail off.
-  You start with one port, your home island; claimed and friendly islands can add more.
+  You start with one port, your home island; claimed and friendly islands can add more. Home itself
+  can be built up, level by level (§8).
 - **Money** is coin, earned by trading, looting and jobs, and spent on goods, repairs, crew and wages
   (drafted, D-009).
 - The first recipes are a bigger hold, better sails and **muskets**, the first weapon, about 30 minutes in.
@@ -136,6 +154,26 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Rival attacks can take a holding outright if its defences fail.
 - **Only game time counts.** Close the tab and the planet waits.
 
+### The home harbour
+Home is a settlement, and it grows. It climbs five levels, each paid for in goods and game days like
+any building. Names are for Evan's edit; the order and the costs are *start values* (D-065).
+
+| Level | Working name | What it adds |
+|---|---|---|
+| 1 | Landing | What you start with: unlimited stores, one workshop bench, repairs, hiring, hulls up to a sloop |
+| 2 | Jetty | Richer sites: home's timber, fibre, ore, garden and shoal hold more, and so grow back more in a day |
+| 3 | Harbour | A market. Traders call, and you buy and sell at home by a free port's rules. It deals in no salvage and no glow: those are still elsewhere (§5, D-069) |
+| 4 | Port | A second workshop bench, so two jobs run at once |
+| 5 | Great Port | A shipyard for the big hulls, and a third bench |
+
+- Every level after the first also makes home's sites a little richer, so the modest start of §5 grows
+  with the settlement.
+- Home doesn't take the six buildings that an island you hold can. Its stores are already unlimited,
+  and it is never raided or neglected, so only the shipyard would do anything there. The levels stand
+  in for them (D-065).
+- **You can see it** (§12). Home is drawn at its level, and every building on an island you hold is
+  drawn on that island.
+
 ## 9. Captains
 
 - From the middle of the game you hire captains and give them ships.
@@ -174,8 +212,41 @@ any other existing work.
 - A **living nautical chart**: inked coastlines, contour lines, compass roses and annotations that
   move, with ancient technology showing through as light.
 - All art is drawn in code. No sprite sheets.
+- **Islands are illustrated.** Small inked drawings with a light wash of colour: trees where there is
+  timber, reed beds, quarry cuts, garden rows, and whatever the region's theme calls for. A site's
+  drawing appears once you know the site is there. Drawings come in as you zoom toward an island and
+  thin out as you zoom away, so the whole disc stays readable.
+- **Regions have themes.** The wash, the drawings and the common sites change from one region to the
+  next. Working names, all for Evan's edit:
+
+  | Working name | What you see | Common there |
+  |---|---|---|
+  | Pinewood | Dark conifers down to the waterline | Timber |
+  | Reed marsh | Low, wet ground and standing water | Fibre, fish |
+  | Bare rock | Grey stone, cuttings and scree | Ore |
+  | Kept gardens | Terraces and hedges that somebody trims | Provisions |
+  | Wreck shoals | Sandbars with the ribs of old hulls | Salvage, fish |
+  | Lit ruins | Old machinery, half buried and still on | Glow |
+
+  Ring still counts: lit ruins are mostly a rim theme, and pinewood and gardens mostly inner ones.
+- **Settlements are drawn.** A landing is a hut and a plank. A great port is quays, sheds, a slip and
+  a light. Each building on an island you hold has its own drawing, and so does one half built. The
+  harbour screen opens with a larger picture of the same place, which changes with every level and
+  building, so the player can see what they have made.
 - Sound arrives in M9: synthesised or openly licensed, with sources recorded.
 - Text lives in plain content files. Claude drafts it, Evan edits it.
+- **Two voices** (D-066). Crew, captains, pirates and the ship's log speak in the Personal/Raw register
+  of `VOICE.md`: profane, colloquial, and now and then suddenly literary. The swearing is in full, where
+  it earns its place, and never a slur. Officials, the Bureau's notices and the machine stay deadpan.
+  The joke is the two meeting.
+- **The working parts stay plain.** Buttons, keys and menu titles are neutral. A warning the player has
+  to act on says the fact first, and any remark comes after it.
+- **The literature is the disc's own.** When the crude voice reaches for a poet, a song or a saying, it
+  is one from this world, made up and kept in one list so the same names come round again. Nothing is
+  quoted from ours (§10).
+- **Places have two names.** The chart prints the official one, stiff as ever. The log, the crew and the
+  captains call the same island or region something cruder, and the player learns both. Ships, captains
+  and pirates are simply called what they are called.
 
 ## 13. How it is built
 
@@ -248,3 +319,29 @@ separate simulation keeps the first of these possible, and nothing else is being
 | Running aground | Damage by speed, can sink | Never sinks; one hit sinks |
 | Commandeering | Anything you can beat | Same size or one up; same size only |
 | Crew | A headcount until M5 | Named from the start; one named mate |
+
+## 16. Interview log, 2026-12-27 (all chosen by Evan)
+
+Evan asked for these while M8 was being built: a map that zooms, more to gather, a home island you
+need not leave to get started, illustrated islands, themed regions and a harbour that visibly grows.
+Later the same day he asked for the game's words to be in the crude, colloquial side of his own voice.
+
+| Topic | Decision | Alternatives turned down |
+|---|---|---|
+| Zoom | One continuous zoom from the deck to the whole disc, with dragging to look around | Zoom on the whole-disc chart only; buttons and a wider range only |
+| Resources | More sites, same goods: one to four an island | New raw goods; one deeper site an island |
+| Home island | Has the basics: "They only need to leave their island when they need to expand" (Evan's words) | The basics on the nearest islands, as before |
+| Home's sites | Safe but modest | Safe and generous; same as everywhere |
+| Region themes | About six, deciding look and common sites | Look only; one theme a ring |
+| Illustrations | Drawn in code, ink and colour wash | Ink only; image files |
+| Harbour | Levels at home, buildings drawn everywhere | Levels on every holding; pictures only |
+| Where it shows | On the chart and in the harbour screen | Chart only; harbour screen only |
+| What levels bring | Richer home sites, a market at home, more workshop benches, a shipyard at home | None of the four offered was turned down |
+| Voice of the game's words | Personal/Raw, as `VOICE.md` has it | A plainer raw voice with no literary turns; something else |
+| Who talks that way | Crude people, stiff officials | A crude narrator only; crude throughout, with the straight face dropped |
+| Language | Full profanity, no slurs | Mild; crude without swearing |
+| Literary references | "Made up literary references from natives of the world" (Evan's words) | Literary turns with no names; real references; none |
+| Buttons, keys, warnings | Plain and clean | Crude too; stiff, like an official form |
+| Words already written | One sample first, then the rest | Everything at once; new text only |
+| Where the voice applies | Game text and names | Project documents; commits and pull requests |
+| Names | An official name on the chart, plus what the crew calls the place; crude names outright for ships, captains and pirates | Crude names printed on the chart; crude names for people and ships only |

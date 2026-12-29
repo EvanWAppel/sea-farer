@@ -1,12 +1,12 @@
 import { marketNews, marketRows } from "../../app/dealing";
 import { MARKET } from "../../content/text";
 import { capacity, weightOf } from "../../sim/cargo";
-import type { Port } from "../../sim/market";
+import type { Market as Trading } from "../../sim/market";
 import { DealTable } from "../DealTable";
 import type { Section } from "./section";
 
-/** What a port that isn't home will sell, and what it will take off your hands. */
-export function Market({ game, port, order }: Section & { port: Port }) {
+/** What a port, or home once it has a market, will sell, and what it will take off your hands. */
+export function Market({ game, port, order }: Section & { port: Trading }) {
   const news = marketNews(game, port);
   return (
     <section aria-label={MARKET.title}>

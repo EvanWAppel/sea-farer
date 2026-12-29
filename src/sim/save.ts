@@ -6,14 +6,15 @@ import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./fau
 import { sealed } from "./hub";
 import { learntBefore } from "./lessons";
 import { makePorts } from "./market";
+import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
-import { lookAround, makeSites } from "./sites";
+import { lookAround, moreSites, oldSites, type Site } from "./sites";
 import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -34,6 +35,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   6: addCaptains,
   7: addEdge,
   8: addEvents,
+  9: addHomeWaters,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -62,7 +64,7 @@ function growPlanet(old: unknown): unknown {
   // Only a sound planet can have sites put on it. An unsound one is reported by the caller.
   if (faultInLand(game.world, old.home)) return game;
   const planet = game.world as unknown as World;
-  planet.sites = makeSites(seedRng(`sites:${old.seed}`), planet);
+  planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
   lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
@@ -126,9 +128,13 @@ function heldIn({ holdings, domains }: Rec): Set<number> {
 function addEdge(old: unknown): unknown {
   if (!isRecord(old) || !isRecord(old.world)) return old;
   const { world } = old;
+  // Sites of that age don't say whether they are home's, and none were.
+  const sites = Array.isArray(world.sites)
+    ? world.sites.map((s) => (isRecord(s) ? { home: false, ...s } : s))
+    : world.sites;
   // As with sites: an unsound planet gets none, and is reported by the caller.
   const odd =
-    faultInLand(world, old.home) || faultInPlaces(old, world)
+    faultInLand(world, old.home) || faultInPlaces(old, { ...world, sites })
       ? { landmarks: [], hazards: [], relics: [] }
       : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
   const planet = { ...world, slack: 1, ...odd };
@@ -140,6 +146,59 @@ function addEdge(old: unknown): unknown {
 function addEvents(old: unknown): unknown {
   if (!isRecord(old)) return old;
   return { ...old, told: {}, nextEvent: old.tick, taught: [] };
+}
+
+/**
+ * Version 10 gave regions themes, every place a second name, islands more sites and home its own
+ * (D-061, D-062, D-066). All of it comes from the seed and the planet, so the same save always
+ * opens as the same game. The sites there were keep their numbers, places and state, and the new
+ * ones come after them. Islands the player holds are given none. It also made home a settlement
+ * that grows (D-064): an older one is a landing, as every home was.
+ */
+function addHomeWaters(before: unknown): unknown {
+  if (!isRecord(before)) return before;
+  const old: Rec = { ...before, harbour: { level: 1, ready: null, market: null } };
+  if (faultInLand(old.world, old.home)) return old;
+  const world = old.world as Rec;
+  const land = world as unknown as World;
+  const seed = String(old.seed);
+  const rings = land.regions.map((r) => r.ring);
+  const themes = themesFor(seed, rings);
+  const nicks = nicksFor(
+    seed,
+    rings,
+    land.islands.map((i) => i.region),
+    [...land.regions, ...land.islands].map((place) => place.name),
+  );
+  const regions = land.regions.map((r, i) => ({ ...r, theme: themes[i], nick: nicks.regions[i] }));
+  const islands = land.islands.map((island, i) => ({ ...island, nick: nicks.islands[i] }));
+  const planet = { ...world, regions, islands };
+  // Sites that aren't even a list of things are reported by the caller, like an unsound planet.
+  if (!Array.isArray(world.sites) || !world.sites.every(isRecord)) return { ...old, world: planet };
+  const sites = world.sites.map((s) => ({ ...s, home: false })) as unknown as Site[];
+  // An island that is only there for the day is worked at the last site in the list, so it is taken
+  // off while the new ones are added, and put back after them.
+  const visitor = Array.isArray(old.beasts)
+    ? old.beasts.find((b) => isRecord(b) && b.site !== null && b.site === sites.at(-1)?.id)
+    : undefined;
+  const passing = visitor ? sites.pop() : undefined;
+  // An island of the player's keeps exactly the sites it had: its harvest and what it makes are
+  // shared among them. Holdings that make no sense hold nothing here, and are reported by the caller.
+  const held = Array.isArray(old.holdings)
+    ? old.holdings.filter(isRecord).map((h) => h.island)
+    : [];
+  moreSites(seed, { regions, islands, home: old.home } as World, sites, new Set(held));
+  const game = { ...old, world: { ...planet, sites } };
+  if (!passing) return game;
+  // Whoever was there, and whoever was working it, are still at the same place under its new number.
+  const id = sites.length;
+  sites.push({ ...passing, id });
+  const beasts = (old.beasts as unknown[]).map((b) =>
+    b === visitor ? { ...(b as Rec), site: id } : b,
+  );
+  const work =
+    isRecord(old.work) && old.work.site === passing.id ? { ...old.work, site: id } : old.work;
+  return { ...game, beasts, work };
 }
 
 export class SaveError extends Error {}

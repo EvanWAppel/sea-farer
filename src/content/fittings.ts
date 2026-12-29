@@ -1,4 +1,7 @@
-/** Things fitted to ships. Numbers are *start values*, words drafted by Claude for Evan's edit (T-507). */
+/**
+ * Things fitted to ships. Numbers are *start values*, words drafted by Claude for Evan's edit (T-507),
+ * in the crew's voice (D-066).
+ */
 import type { HullId, Slot } from "./hulls";
 import type { Effects } from "./trades";
 
@@ -31,33 +34,33 @@ export const FITTINGS = {
   },
   guns: {
     name: "Deck guns",
-    about: "They fire to the sides, and hurt the hull. The deck has been spoken to about it.",
+    about: "They fire to the sides, and hurt the hull. Loud as hell. The deck takes it personally.",
     slot: "arms",
     most: 5,
     least: "cutter",
   },
   chaser: {
     name: "A bow chaser",
-    about: "One long gun that points where you are going. It is good to have something in common.",
+    about: "One long gun that points where you're going. Nice to have something in common.",
     slot: "arms",
     least: "cutter",
   },
   grapnels: {
     name: "Grapnels",
-    about: "Hooks on ropes. You can board from a hex farther off, and they can stop leaving.",
+    about: "Hooks on ropes. You can board from a hex farther off, and they're not going anywhere.",
     slot: "arms",
   },
 
   // Sails.
   sails: {
     name: "Better sails",
-    about: "Cut by someone who has met the wind and did not care for it.",
+    about: "Cut by somebody who's met the wind and thinks it's an asshole.",
     slot: "sails",
     effects: { speed: 1.15 },
   },
   storm: {
     name: "Storm canvas",
-    about: "Thick, grey and unimpressed. Shot is sorry to have troubled it.",
+    about: "Thick, grey and doesn't give a shit. Shot is sorry to have bothered it.",
     slot: "sails",
     effects: { rigHurt: 0.5 },
   },
@@ -99,7 +102,7 @@ export const FITTINGS = {
   // Holds.
   hold: {
     name: "A second hold",
-    about: "It is slightly larger than the space it was put in.",
+    about: "It's slightly bigger than the space it went into. Nobody measure it.",
     slot: "hold",
     most: 4,
     room: 0.25,
@@ -114,7 +117,8 @@ export const FITTINGS = {
   // Gadgets. Each helps, and each does something else as well.
   engine: {
     name: "The quiet engine",
-    about: "Pushes a little, whatever the wind says. Nobody feeds it, and the food goes down.",
+    about:
+      "Pushes a little, whatever the wind says. Nobody feeds it. The food goes down anyway, the greedy shit.",
     slot: "gadget",
     found: true,
     effects: { thrust: 0.3, appetite: 1.3 },
@@ -135,14 +139,14 @@ export const FITTINGS = {
   },
   scales: {
     name: "The kind scales",
-    about: "Cargo weighs less by day. At night it asks for some of it back.",
+    about: "Cargo weighs less by day. At night it wants some of that back, with interest.",
     slot: "gadget",
     found: true,
     effects: { dayWeight: 0.65, nightWeight: 1.15 },
   },
   lamp: {
     name: "The loud lamp",
-    about: "Pirates keep their distance from it. So does whatever you came here to gather.",
+    about: "Pirates stay the hell away from it. So does whatever you came here to gather.",
     slot: "gadget",
     found: true,
     effects: { pirates: 0.55, unease: 1.3 },
@@ -163,7 +167,7 @@ export const FITTINGS = {
   },
   hands: {
     name: "The spare hands",
-    about: "A box of them. They know ropes. Best not to count them after dark.",
+    about: "A box of them. They know ropes. Best not to count the fuckers after dark.",
     slot: "gadget",
     found: true,
     effects: { needs: 0.7, sight: 0.9 },

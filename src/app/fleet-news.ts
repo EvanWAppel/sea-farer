@@ -3,7 +3,7 @@ import { FITTINGS } from "../content/fittings";
 import { FLEET_NOTICE } from "../content/fleet-words";
 import { HULLS } from "../content/hulls";
 import type { Game, GameEvent } from "../sim/state";
-import { doingWords, fittingDoes, placeName } from "./ships";
+import { crewPlace, doingWords, fittingDoes } from "./ships";
 
 /** Things that happen to the player's ships, and to the people on them. */
 export type FleetEvent = Extract<
@@ -19,7 +19,7 @@ export function fleetLine(game: Game, event: FleetEvent): string {
     case "launched":
     case "brought-in": {
       const words = event.type === "launched" ? FLEET_NOTICE.launched : FLEET_NOTICE.broughtIn;
-      return words(event.called, HULLS[event.hull].name, placeName(game, event.island));
+      return words(event.called, HULLS[event.hull].name, crewPlace(game, event.island));
     }
     case "found-gadget": {
       const { ship } = game;

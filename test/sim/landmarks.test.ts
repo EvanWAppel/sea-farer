@@ -63,8 +63,11 @@ function faults(world: World): string[] {
   for (const site of sites) {
     if (site.island === null) {
       check(regionAt(world, site).id === site.region, `site ${site.id} strayed`);
-      for (const i of islands)
+      for (const i of islands) {
+        // Home's own shoal lies just off home, and is meant to.
+        if (site.home && i.id === home) continue;
         if (dist(i, site) - i.reach < SITES.offshore - 1e-6) found.push(`${i.name} on a shoal`);
+      }
       continue;
     }
     const land = islandById(world, site.island);

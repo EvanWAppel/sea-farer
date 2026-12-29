@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nameOf } from "../../src/app/empire";
 import { newsOf } from "../../src/app/news";
+import { officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { FITTINGS } from "../../src/content/fittings";
 import { BARS } from "../../src/content/fleet-words";
@@ -72,7 +72,7 @@ describe("what is said about ships and people", () => {
     const lost = (island: number, ships?: string[]) =>
       ({ type: "holding-lost", island, why: "revolt", ...(ships && { ships }) }) as const;
     const one = newsOf(game, [lost(a, ["Late Ledger"])]).text;
-    expect(one).toContain(nameOf(game, a));
+    expect(one).toContain(officialName(game, a));
     expect(one).toContain("The Late Ledger was laid up there, and is gone too.");
     expect(newsOf(game, [lost(a, ["Late Ledger"]), lost(b, ["Civil Apology"])]).text).toContain(
       "The Late Ledger and the Civil Apology were laid up there",

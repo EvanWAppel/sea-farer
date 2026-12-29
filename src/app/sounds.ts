@@ -68,6 +68,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   trade: "trade",
   "trade-over": null,
   "job-done": "done",
+  improved: "done",
   bought: null,
   sold: null,
   hailed: null,

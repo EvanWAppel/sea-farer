@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
+import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
@@ -8,6 +9,7 @@ import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EMPIRE } from "../content/empire-words";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { HUD } from "../content/text";
+import { VIEW, VIEW_WORDS } from "../content/view";
 import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -22,6 +24,7 @@ import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
 import { Says } from "./keys";
+import { Press } from "./Press";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
@@ -33,7 +36,15 @@ interface Props {
   /** For the cards at the top, which take each other's place. */
   settling: Settling;
   chartOpen: boolean;
+  /** Whether the chart is of regions and who holds them, which the legend explains. */
+  legend: boolean;
+  /** Where the zoom has got to: all the way in, all the way out, or close enough to be the ship's. */
+  zoomed: { in: boolean; out: boolean; close: boolean };
   onChart: () => void;
+  /** Zoom by this factor. */
+  onZoom: (factor: number) => void;
+  /** Bring the view back to the ship. */
+  onShip: () => void;
   onMenu: () => void;
   onPort: () => void;
   onClaim: () => void;
@@ -59,7 +70,7 @@ function wordsUpTo(degrees: number, noSail: number): string {
 }
 
 export function Hud(props: Props) {
-  const { session, chartOpen } = props;
+  const { session, chartOpen, legend, zoomed } = props;
   const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
@@ -105,7 +116,7 @@ export function Hud(props: Props) {
       <div class="top">
         <header>
           <div class="card">
-            <strong data-testid="region">{game.world.regions[game.region]?.name}</strong>
+            <strong data-testid="region">{officialRegion(game, game.region)}</strong>
             <span data-testid="day">
               {HUD.day} {dayOf(game)}
               {isNight(game) && `, ${HUD.night}`}
@@ -134,6 +145,23 @@ export function Hud(props: Props) {
             <button type="button" onClick={props.onChart} data-spot="chart">
               {chartOpen ? HUD.closeMap : HUD.map}
             </button>
+            <Press
+              label={VIEW_WORDS.zoomOut.label}
+              can={!zoomed.out}
+              onPress={() => props.onZoom(1 / VIEW.step)}
+            >
+              {VIEW_WORDS.zoomOut.on}
+            </Press>
+            <Press
+              label={VIEW_WORDS.zoomIn.label}
+              can={!zoomed.in}
+              onPress={() => props.onZoom(VIEW.step)}
+            >
+              {VIEW_WORDS.zoomIn.on}
+            </Press>
+            <Press label={VIEW_WORDS.toShip.label} can={!zoomed.close} onPress={props.onShip}>
+              {VIEW_WORDS.toShip.on}
+            </Press>
             <button type="button" onClick={props.onEmpire}>
               {EMPIRE.open}
             </button>
@@ -208,7 +236,7 @@ export function Hud(props: Props) {
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
-          {chartOpen && <Legend captains={game.captains.length > 0} />}
+          {legend && <Legend captains={game.captains.length > 0} />}
           <div class="card helm">
             <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
               <circle r="46" class="dial" />

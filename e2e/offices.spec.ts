@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { nameOf } from "../src/app/empire";
+import { officialName as nameOf } from "../src/app/places";
 import { BUILDINGS, OFFICE, REGION } from "../src/content/holdings";
 import { ANSWERS } from "../src/content/hub";
 import { regionOf } from "../src/sim/regions";

@@ -1,6 +1,9 @@
 import { FITTINGS, type FittingId } from "./fittings";
 
-/** Goods and recipes. Names and descriptions drafted by Claude for Evan's edit (T-208). */
+/**
+ * Goods and recipes. Names and descriptions drafted by Claude for Evan's edit (T-208), the
+ * descriptions in the crew's voice (D-066).
+ */
 
 /** `value` is what one is worth in coin where it is neither short nor plentiful. */
 export const GOODS = {
@@ -33,7 +36,7 @@ export interface Recipe {
 export const RECIPES = {
   planks: {
     name: "Saw planks",
-    about: "Timber that has accepted its situation.",
+    about: "Timber with the argument sawed out of it.",
     needs: { timber: 6 },
     days: 0.4,
     makes: { good: "planks", amount: 4 },
@@ -47,7 +50,7 @@ export const RECIPES = {
   },
   metal: {
     name: "Smelt metal",
-    about: "The ore objects at first. It passes.",
+    about: "The ore objects at first. The fire doesn't give a shit.",
     needs: { ore: 5 },
     days: 0.5,
     makes: { good: "metal", amount: 3 },

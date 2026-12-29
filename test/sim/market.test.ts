@@ -11,32 +11,16 @@ import { type Game, newGame, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
 import { int, next, pick, seedRng } from "../../src/sim/rng";
-import { isRich } from "../../src/sim/sites";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
 import { gameAt } from "../helpers/game";
-import { gameInPort } from "../helpers/ports";
+import { gameInPort, plainPort as plain } from "../helpers/ports";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => `ports-${i}`);
 const refused = (why: string) => ({ type: "refused", why });
 const buy = (game: Game, good: Good, amount: number) => obey(game, { type: "buy", good, amount });
 const sell = (game: Game, good: Good, amount: number) => obey(game, { type: "sell", good, amount });
 const load = (good: Good) => Math.floor(HULLS.skiff.hold / GOODS[good].weight);
-
-/** A port that makes or lacks only what a test says, at rest. */
-function plain(makes: Good[] = [], lacks: Good[] = []): Port {
-  const stock = Object.fromEntries(
-    GOOD_IDS.map((g) => {
-      const share = makes.includes(g)
-        ? PORTS.plenty.stock
-        : lacks.includes(g)
-          ? PORTS.scarce.stock
-          : 1;
-      return [g, Math.ceil(PORTS.keeps[g] * share)];
-    }),
-  ) as Port["stock"];
-  return { island: 1, makes, lacks, stock, usual: { ...stock }, goodwill: 0 };
-}
 
 /** A new game at anchor in an ordinary port, with an empty hold. */
 function atMarket(seed?: string): { game: Game; port: Port } {
@@ -108,7 +92,7 @@ describe("where the ports are", () => {
     expect(share(made.rim, ["salvage", "glow"])).toBeGreaterThan(0.6);
   });
 
-  it("leaves the islands and sites of existing seeds where they were", () => {
+  it("leaves the islands of existing seeds where they were", () => {
     const file = new URL("../fixtures/save-v2.json", import.meta.url);
     const { seed, world: old } = JSON.parse(readFileSync(file, "utf8")).game;
     const world = generateWorld(seed);
@@ -117,27 +101,19 @@ describe("where the ports are", () => {
     const cleared = world.landmarks
       .filter(({ id }) => "continent" in LANDMARKS[id])
       .map(({ island }) => world.islands[island]?.region);
+    // Version 10 gave places themes and a second name, and scattered the sites afresh.
     const land = (w: typeof world) => ({
-      regions: w.regions,
+      regions: w.regions.map(({ theme, nick, ...r }) => r),
       islands: w.islands
         .filter((i) => !cleared.includes(i.region))
-        .map(({ seen, name, reach, coast, ...i }) =>
+        .map(({ seen, name, reach, coast, nick, ...i }) =>
           marks.has(i.id) ? i : { ...i, name, reach, coast },
         ),
-      sites: w.sites.map(({ id, x, y, region, island }) =>
-        cleared.includes(region) || marks.has(island ?? -1)
-          ? { id, region, island }
-          : { id, x, y, region, island },
-      ),
       home: w.home,
       wind: w.wind,
     });
     expect(cleared).toHaveLength(PLACED.continents);
     expect(land(world)).toEqual(land(old));
-    // The rich ones were filled later, and nothing else about any of them is different.
-    const plainer = world.sites.filter((s) => !isRich(s));
-    expect(plainer.length).toBeGreaterThan(world.sites.length * 0.7);
-    for (const { id, kind, max } of plainer) expect(old.sites[id]).toMatchObject({ kind, max });
   });
 });
 

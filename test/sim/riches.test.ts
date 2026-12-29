@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SITES, UNEASE } from "../../src/content/tuning";
 import { dist } from "../../src/sim/geometry";
+import { seedRng } from "../../src/sim/rng";
 import { parseSave } from "../../src/sim/save";
-import { isRich, type Site } from "../../src/sim/sites";
+import { enrich, isRich, type Site } from "../../src/sim/sites";
 import { generateWorld } from "../../src/sim/world";
 import { outThere } from "../helpers/edge";
 import { ofType, run } from "../helpers/game";
@@ -35,13 +36,25 @@ describe("rich sites", () => {
     }
   });
 
+  it("are never home's own shoal, whatever is beside it", () => {
+    const world = generateWorld("riches-a");
+    const shoal = world.sites.find((s) => s.home && s.island === null);
+    if (!shoal) throw new Error("home has no shoal");
+    const [hazard] = world.hazards;
+    if (!hazard) throw new Error("no hazards");
+    const before = { ...shoal };
+    world.hazards = [{ ...hazard, region: shoal.region, x: shoal.x + 10, y: shoal.y }];
+    enrich(seedRng("riches"), world);
+    expect(shoal).toEqual(before);
+  });
+
   it("take longer to mind", () => {
     const loads = (max: number) => {
       const game = outThere();
       const { x, y } = game.ship;
       const site: Site = {
         ...{ id: 0, kind: "glow", region: game.region, island: null, x, y, known: true },
-        ...{ stock: max, max, unease: 0, shutUntil: null },
+        ...{ stock: max, max, unease: 0, shutUntil: null, home: false },
       };
       game.world.sites = [site];
       Object.assign(game.ship, { anchored: true, hands: 5 });

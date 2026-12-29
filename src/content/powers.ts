@@ -1,4 +1,7 @@
-/** The four other powers. Numbers are *start values*, names and words drafted for Evan's edit (T-608). */
+/**
+ * The four other powers. Numbers are *start values*, names and words drafted for Evan's edit (T-608).
+ * What is said about them, and heard in port, is in the crew's voice (D-066).
+ */
 import type { BoatClass } from "./boats";
 import type { Good } from "./goods";
 
@@ -29,7 +32,7 @@ export const POWERS = {
   bureau: {
     name: "The Bureau of Levels",
     short: "the Bureau",
-    about: "Officials who measure the sea, and insist that it is not going down.",
+    about: "Pencil-necked officials who measure the sea and insist it isn't going down.",
     ring: "inner",
     islands: 7,
     coin: 280,
@@ -52,7 +55,7 @@ export const POWERS = {
   salvage: {
     name: "The Perpetual Salvage Company",
     short: "the Company",
-    about: "Merchants who believe that anything unattended is abandoned.",
+    about: "Merchants who figure anything unattended is abandoned. Watch your shit.",
     ring: "middle",
     islands: 7,
     coin: 240,
@@ -76,7 +79,7 @@ export const POWERS = {
     name: "The Unmoored",
     short: "the Unmoored",
     about:
-      "Captains from the rim, who do not recognise land. They have been introduced several times.",
+      "Captains from the rim who don't recognise land. They've been introduced. Several fucking times.",
     ring: "rim",
     islands: 6,
     coin: 150,
@@ -358,9 +361,9 @@ export interface Dealing {
 export const REASONS = {
   gone: () => "There is nobody left to ask.",
   settled: () => "That is how things stand already.",
-  peace: () => "There is no war to stop. They would like to know what you have heard.",
+  peace: () => "There is no war to stop. Now they want to know what the hell you've heard.",
   war: () => "Not while you are at war. Agree a truce first.",
-  sore: () => "You have just attacked them. They would like a few days to be angry in.",
+  sore: () => "You have just attacked them. They'd like a few days to be pissed off in.",
   waiting: () => "They have only just answered your last letter. Give it a day.",
   cool: () => "They think too little of you.",
   winning: () => "They are winning, and have started choosing the frames for it.",
@@ -368,9 +371,9 @@ export const REASONS = {
   unafraid: () => "They aren't nearly afraid enough of you.",
   far: () => "You are too far away to be frightening.",
   friends: () => "They have a friend who would mind.",
-  others: () => "Somebody pays you already, and they have been comparing notes.",
-  bitter: () => "They would rather fight you than pay you.",
-  poor: () => "They haven't the coin. You may look in the box.",
+  others: () => "Somebody pays you already, and the cheap bastards have been comparing notes.",
+  bitter: () => "They'd rather fight you than pay you a damn thing.",
+  poor: () => "They don't have the coin. Go look in the box yourself.",
 } as const satisfies Record<string, (dealing: Dealing) => string>;
 export type ReasonId = keyof typeof REASONS;
 
@@ -387,7 +390,7 @@ export interface NewsClass {
 export const NEWS = {
   wreck: {
     about:
-      "A freighter came apart in the harbour mouth. Everybody is very sorry, and has a shed full.",
+      "A freighter came apart in the harbour mouth. Everybody's real fucking sorry, and has a shed full.",
     goods: ["timber", "planks", "metal", "salvage"],
     times: [0.45, 0.65],
     days: [2, 4],
@@ -399,31 +402,32 @@ export const NEWS = {
     days: [3, 5],
   },
   festival: {
-    about: "It is the festival. Nobody will say of what, but everything must be lit.",
+    about: "It's the festival. Nobody will say of what, but everything has to be lit.",
     goods: ["glow", "canvas", "provisions"],
     times: [1.5, 2],
     days: [1.5, 3],
   },
   building: {
-    about: "They are building something. It is already over budget.",
+    about: "They're building something. It's over budget already, whatever it is.",
     goods: ["planks", "metal", "timber", "ore"],
     times: [1.5, 2],
     days: [3, 6],
   },
   fashion: {
-    about: "Salvage is in fashion. People are wearing it.",
+    about: "Salvage is in fashion. People are wearing it. They look like shit.",
     goods: ["salvage"],
     times: [1.6, 2.1],
     days: [2, 4],
   },
   thrift: {
-    about: "A preacher has spoken against comfort, and sales are down.",
+    about: "Some preacher spoke out against comfort, and sales are down. Joyless prick.",
     goods: ["glow", "canvas", "salvage"],
     times: [0.5, 0.7],
     days: [2, 4],
   },
   war: {
-    about: "There is a war on. It is happening elsewhere, and it is being paid for here.",
+    about:
+      "There's a war on. It's happening somewhere else and getting paid for here, same as always.",
     goods: ["metal", "provisions", "planks", "canvas"],
     times: [1.5, 2.1],
     days: [3, 6],

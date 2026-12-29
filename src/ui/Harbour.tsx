@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { ashoreOn, canLand, nameOf, offersHere, standingOf } from "../app/empire";
+import { ashoreOn, canLand, offersHere, standingOf } from "../app/empire";
+import { crewCallsIt, officialName } from "../app/places";
 import { ownerWords } from "../app/powers";
 import type { Session } from "../app/session";
 import { ISLAND_CARD } from "../content/empire-words";
@@ -7,10 +8,12 @@ import { OWNED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
+import { levelOf } from "../sim/harbour";
 import { atHome, openPortHere } from "../sim/port";
 import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
+import { CrewName } from "./CrewName";
 import { Key } from "./keys";
 import { Sign } from "./powers/Sign";
 import { SiteCard } from "./SiteCard";
@@ -40,7 +43,8 @@ export function Harbour({ session, onPort, onClaim }: Props) {
     const theirs = owner && [owner.says, ...(able ? [owner.claim] : [])].join(" ");
     return (
       <Place
-        name={nameOf(game, island)}
+        name={officialName(game, island)}
+        crew={crewCallsIt(game, island)}
         about={theirs ?? (able ? ISLAND_CARD.ready : ISLAND_CARD.free)}
         owner={owner}
         session={session}
@@ -52,14 +56,22 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   const holding = ashoreOn(game);
   const port = atHome(game) ? null : openPortHere(game);
   const owner = !holding && port ? ownerWords(game, port.island) : null;
-  const name = (holding ?? port) ? nameOf(game, (holding ?? port)?.island ?? 0) : SITE.home;
+  const at = (holding ?? port)?.island;
+  const name = at === undefined ? SITE.home : officialName(game, at);
   const about = holding
     ? standingOf(game, holding)
     : port
       ? (owner?.says ?? SITE.portAbout)
       : SITE.homeAbout;
   return (
-    <Place name={name} about={about} owner={owner} session={session}>
+    <Place
+      name={name}
+      level={at === undefined ? levelOf(game).name : undefined}
+      crew={crewCallsIt(game, at ?? game.home)}
+      about={about}
+      owner={owner}
+      session={session}
+    >
       <button type="button" class="primary" onClick={onPort}>
         {SITE.ashore} <Key of="F" />
       </button>
@@ -70,6 +82,10 @@ export function Harbour({ session, onPort, onClaim }: Props) {
 
 interface PlaceProps {
   name: string;
+  /** What home has been built up to, if this is home. */
+  level?: string | undefined;
+  /** What the crew calls it, said once under the chart's name. */
+  crew: string;
   about: string;
   /** The power that holds it, if one does. */
   owner: { by: PowerId; brief: string } | null;
@@ -78,13 +94,18 @@ interface PlaceProps {
 }
 
 /** Where the ship is anchored. Working a site there, its mood is what needs watching, so this is brief. */
-function Place({ name, about, owner, session, children }: PlaceProps) {
+function Place({ name, level, crew, about, owner, session, children }: PlaceProps) {
   if (siteInReach(session.game))
     return (
       <>
         <section class="card site brief" aria-label={name}>
           <strong>
             {name}
+            {level && (
+              <small class="level" data-testid="home-level">
+                {level}
+              </small>
+            )}
             {owner && (
               <small class="owner">
                 <Sign of={owner.by} /> {owner.brief}
@@ -101,7 +122,15 @@ function Place({ name, about, owner, session, children }: PlaceProps) {
       <h2>
         {owner && <Sign of={owner.by} />} {name}
       </h2>
-      <p>{about}</p>
+      {level && (
+        <strong class="level" data-testid="home-level">
+          {level}
+        </strong>
+      )}
+      <p>
+        <CrewName says={crew} />
+        {about}
+      </p>
       <div class="ways">{children}</div>
     </section>
   );
@@ -127,10 +156,18 @@ function Nearby({ session }: { session: Session }) {
     if (!free) return <SiteCard session={session} />;
     const owner = ownerWords(game, free.id);
     const about = owner ? `${owner.says} ${OWNED.anchor}` : ISLAND_CARD.anchor;
-    return <Anchor session={session} name={free.name} about={about} owner={owner?.by} />;
+    return (
+      <Anchor
+        session={session}
+        name={officialName(game, free.id)}
+        crew={crewCallsIt(game, free.id)}
+        about={about}
+        owner={owner?.by}
+      />
+    );
   }
   const at = due?.to ?? (home ? undefined : (held?.island ?? port?.island));
-  const name = at === undefined ? SITE.home : nameOf(game, at);
+  const name = at === undefined ? SITE.home : officialName(game, at);
   const owner = !held && port ? ownerWords(game, port.island) : null;
   const abroad = held ? standingOf(game, held) : (owner?.says ?? SITE.portAbout);
   const about = home ? SITE.homeAbout : abroad;
@@ -139,6 +176,8 @@ function Nearby({ session }: { session: Session }) {
       session={session}
       label={due ? TRADES[due.id].name : name}
       name={name}
+      level={at === undefined ? levelOf(game).name : undefined}
+      crew={crewCallsIt(game, at ?? game.home)}
       about={due ? SITE.arrive(TRADES[due.id].name) : about}
       owner={due ? undefined : owner?.by}
     />
@@ -149,17 +188,29 @@ interface AnchorProps {
   session: Session;
   label?: string;
   name: string;
+  /** What home has been built up to, if this is home. */
+  level?: string | undefined;
+  /** What the crew calls it. */
+  crew: string;
   about: string;
   owner?: PowerId | undefined;
 }
 
-function Anchor({ session, name, label = name, about, owner }: AnchorProps) {
+function Anchor({ session, name, level, crew, label = name, about, owner }: AnchorProps) {
   return (
     <section class="card site" aria-label={label}>
       <h2>
         {owner && <Sign of={owner} />} {name}
       </h2>
-      <p>{about}</p>
+      {level && (
+        <strong class="level" data-testid="home-level">
+          {level}
+        </strong>
+      )}
+      <p>
+        <CrewName says={crew} />
+        {about}
+      </p>
       <button type="button" class="primary" onClick={() => session.toggleAnchor()}>
         {SITE.anchor} <Key of="E" />
       </button>

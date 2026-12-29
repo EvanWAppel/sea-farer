@@ -32,6 +32,8 @@ describe("after losing a ship", () => {
   it("doesn't go back to look at what it was lost on the way to", () => {
     const game = newGame("campaign-1");
     for (const land of game.world.islands) land.seen = false;
+    // Nor home's own sites, which would be somewhere to go before looking for any.
+    for (const site of game.world.sites) site.known = false;
     const bot = newBot(["muskets"]);
     think(game, bot);
     const first = bot.goal;

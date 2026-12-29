@@ -4,7 +4,6 @@ import {
   empireLine,
   empireReport,
   handsWanted,
-  nameOf,
   offersHere,
   raided,
   regionReports,
@@ -12,6 +11,7 @@ import {
   worstFirst,
   worstOn,
 } from "../../src/app/empire";
+import { officialName } from "../../src/app/places";
 import { TOGETHER } from "../../src/content/company-words";
 import { CLAIMING, EMPIRE, STAGE_WORDS, WORST } from "../../src/content/empire-words";
 import type { Good } from "../../src/content/goods";
@@ -171,7 +171,7 @@ describe("the line on the HUD", () => {
     hold(game, b, { stage: "unrest", stability: 10, meal: 1 });
     expect(empireLine(game)).toEqual({
       count: "2 islands",
-      worst: `${nameOf(game, b)}: ${TROUBLES.hungry.label}`,
+      worst: `${officialName(game, b)}: ${TROUBLES.hungry.label}`,
       bad: true,
     });
   });

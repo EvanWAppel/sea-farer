@@ -22,6 +22,7 @@ export const ACTIONS = {
     KeyM: "Whole chart",
     Equal: "Zoom in",
     Minus: "Zoom out",
+    KeyR: "Back to the ship, when looking elsewhere",
     Digit1: "Usual speed. The first choice on a card",
     Digit2: "Twice the speed. The second choice",
     Digit3: "Four times the speed. The third choice",

@@ -64,7 +64,17 @@ export function addRelic(game: Game, kind: RelicKind, some: Partial<Relic> = {})
 export function siteBy({ region, ship }: Game): Site {
   const [max] = SITES.rich.stock.middle;
   const at = { x: ship.x + 30, y: ship.y, island: null, region };
-  return { id: 0, kind: "ore", ...at, stock: max, max, unease: 0, shutUntil: null, known: true };
+  return {
+    id: 0,
+    kind: "ore",
+    ...at,
+    stock: max,
+    max,
+    unease: 0,
+    shutUntil: null,
+    known: true,
+    home: false,
+  };
 }
 
 /** A beast this far to the east of the ship, there for a day. The visitor needs a site as well. */

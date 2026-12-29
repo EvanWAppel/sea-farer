@@ -147,6 +147,20 @@ button.primary {
   height: 100%;
 }
 
+/* A finger or a pen on the chart moves the chart, and the browser leaves it be. */
+.sea canvas {
+  touch-action: none;
+}
+
+/* Zoomed out, the chart is the player's to move. */
+.sea canvas.loose {
+  cursor: grab;
+}
+
+.sea canvas.loose:active {
+  cursor: grabbing;
+}
+
 .hud {
   position: absolute;
   inset: 0;
@@ -189,6 +203,16 @@ button.primary {
 
 .hud header nav.card {
   gap: 0.35rem;
+}
+
+/* Out of use for now, and still where the keyboard left it. */
+.hud header nav button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hud header nav button[aria-disabled="true"]:hover {
+  background: transparent;
 }
 
 .hud .top {
@@ -352,6 +376,14 @@ button:disabled {
 .modal header button {
   grid-row: 1 / 3;
   grid-column: 2;
+}
+
+/* What the crew calls a place, on a line of its own under what the chart calls it. Quieter than either. */
+.aka {
+  display: block;
+  font-size: 0.85em;
+  font-style: normal;
+  opacity: 0.8;
 }
 
 .alarm {
@@ -544,6 +576,12 @@ button:disabled {
   text-align: left;
 }
 
+/* What home has been built up to, under its name where the card is brief. */
+.site small.level {
+  display: block;
+  font-weight: 400;
+}
+
 .boat:not(:last-child) > p:not(.flag) {
   display: none;
 }
@@ -614,14 +652,16 @@ button:disabled {
     display: contents;
   }
 
+  /* On one row at twice the size, zoom and all, so that a lesson over the compass covers none of it. */
   .hud header nav.card {
     grid-area: 1 / 1 / auto / -1;
     justify-content: space-between;
     padding: 0.4rem 0.5rem;
+    gap: 0.25rem;
   }
 
   .hud nav button {
-    padding-inline: 0.45rem;
+    padding-inline: 0.3rem;
   }
 
   .hud header .card:not(nav) {

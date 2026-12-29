@@ -82,7 +82,9 @@ const act = (what: "brace" | "end") =>
 describe("company at sea", () => {
   it("says once that a pirate is after you, and stops hurrying", () => {
     const s = new Session(newGame("chase"));
-    const pirate = addBoat(s.game, "pirate", {}, { mood: "chasing" });
+    // To seaward: on this planet the usual place for another boat is aground on home's coast.
+    const { x, y } = s.game.ship;
+    const pirate = addBoat(s.game, "pirate", { x: x + 150, y: y + 90 }, { mood: "chasing" });
     const told = () => said(s).filter((t) => t === NOTICE.chased(pirate.name)).length;
     s.setSpeed(4);
     play(s, 0.2);

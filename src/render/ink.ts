@@ -1,11 +1,14 @@
+import { WASH } from "../content/drawing";
 import type { PowerId } from "../content/powers";
 
 /** The chart's colours, shared by everything drawn on it. */
 export const INK = "#2b3a42";
 export const PAPER = "#efe4c9";
-export const LAND = "#f6ebcf";
+export const LAND = WASH.paper;
 export const FOAM = "#f4fbf6";
 export const SPACE = "#10181d";
+/** What dusk, night and dawn are washed over the disc with. */
+export const NIGHT = "#1a2c4a";
 export const CLOTH = "#fffaf0";
 export const RED_CLOTH = "#e9b9a6";
 export const DECK = "#d9b98a";

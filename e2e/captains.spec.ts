@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { nameOf } from "../src/app/empire";
+import { officialName } from "../src/app/places";
 import {
   AT_SEA,
   CAPTAIN_WORDS,
@@ -132,7 +132,7 @@ test("three captains and a route, on the screen, on the chart and on the islands
   expect(await isWhole(page)).toEqual(WHOLE);
   await page.keyboard.press("KeyT");
   const empire = page.getByRole("dialog", { name: "Your islands" });
-  const name = nameOf(game, game.holdings[0]?.island ?? 0);
+  const name = officialName(game, game.holdings[0]?.island ?? 0);
   await empire.getByRole("option", { name }).click();
   await expect(empire.getByTestId("callers")).toContainText("Ada Quill brings supplies from home");
   await shot(page, "empire");
@@ -263,7 +263,7 @@ test("the other end of a run picked by mouse, and turned round", async ({ page }
   await captains.getByRole("button", { name: /^Supply run/ }).click();
   await settled(page);
   await captains.getByTestId(`to-${far}`).click();
-  const name = nameOf(game, far);
+  const name = officialName(game, far);
   await expect(captains.getByRole("button", { name: `Carry from home to ${name}` })).toBeVisible();
   await captains.getByTestId(`from-${far}`).click();
   await captains.getByRole("button", { name: `Carry from ${name} to home` }).click();
@@ -289,7 +289,7 @@ test("a patrol over a region with a raid on its way, and a raid of the player's 
   await captains.getByRole("button", { name: /^Patrol/ }).press("Enter");
   const region = game.world.regions[regionOf(game, first.island)]?.name;
   const go = captains.getByRole("button", { name: `Patrol ${region}` });
-  await expect(go).toContainText(`${nameOf(game, first.island)} would hold off its raid`);
+  await expect(go).toContainText(`${officialName(game, first.island)} would hold off its raid`);
   await shot(page, "patrol");
   await settled(page);
   await go.press("Enter");

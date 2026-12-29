@@ -3,7 +3,7 @@ import { captainById, daysBehind, moodOf } from "../sim/captains";
 import type { Captain, CaptainMood, Command, Game, GameEvent } from "../sim/state";
 import { idlers, isLate, orderWords, payroll } from "./captains";
 import { shortOf } from "./powers";
-import { placeName } from "./ships";
+import { crewPlace } from "./ships";
 import { listed } from "./words";
 
 /** What is said about captains as things happen to them: a notice for each kind of thing, whoever it is about. */
@@ -146,7 +146,7 @@ export function tellingsOf(
         const { name, called, by, ship } = event;
         const { island = game.home } = before.find((k) => k.name === name) ?? {};
         const alone = !ship
-          ? CAPTAIN_NEWS.quit(name, called, placeName(game, island))
+          ? CAPTAIN_NEWS.quit(name, called, crewPlace(game, island))
           : by && !fighting
             ? CAPTAIN_NEWS.boughtOff(name, shortOf(by), called)
             : CAPTAIN_NEWS.taken(name, called);
@@ -179,7 +179,7 @@ export function answerTo(game: Game, letter: Letter, before: readonly Known[]): 
   if (letter.type === "pay-off") {
     const { name, island } = before.find((k) => k.id === letter.id) as Known;
     const { called } = game.laidUp.at(-1) as Game["laidUp"][number];
-    return CAPTAIN_NEWS.paidOff(name, called, placeName(game, island));
+    return CAPTAIN_NEWS.paidOff(name, called, crewPlace(game, island));
   }
   const { name, called, order } = captainById(game, letter.id);
   if (letter.type === "match-offer") return CAPTAIN_NEWS.matched(name);

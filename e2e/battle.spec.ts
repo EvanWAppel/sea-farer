@@ -76,7 +76,7 @@ test("the same by mouse alone", async ({ page }) => {
   await orders(page)
     .getByRole("button", { name: /^Brace/ })
     .click();
-  await expect(page.getByRole("log")).toContainText("Everyone holds on to something.");
+  await expect(page.getByRole("log")).toContainText("Everybody hangs the hell on.");
   await orders(page)
     .getByRole("button", { name: /^End turn/ })
     .click();
@@ -460,7 +460,7 @@ test("each way out of a fight says what it was, and not being saved is said thro
   await expect(run).toContainText("Point the bow off the map");
   await page.keyboard.press("KeyQ");
   await page.keyboard.press("Digit7");
-  await expect(page.locator(".over")).toContainText("You are away");
+  await expect(page.locator(".over")).toContainText("You're away");
   await expect(page.getByTestId("you")).toHaveCount(0);
   await expect(page.getByTestId("them")).toHaveCount(1);
   await page.keyboard.press("Escape");
@@ -472,7 +472,7 @@ test("each way out of a fight says what it was, and not being saved is said thro
   await start({}, { at: { q: 8, r: -3 }, facing: 0, began: 3 }, { hands: 1 }, "they-fled");
   await end.click();
   await expect(turn(page)).not.toContainText("It is over");
-  await expect(page.locator(".over")).toContainText("They have gone", { timeout: 10_000 });
+  await expect(page.locator(".over")).toContainText("They've gone", { timeout: 10_000 });
   await expect(page.getByTestId("them")).toHaveCount(0);
   await page.waitForTimeout(450);
   await page.getByRole("button", { name: "Back to sea" }).click();

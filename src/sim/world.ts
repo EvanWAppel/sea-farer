@@ -1,24 +1,33 @@
 import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
+import type { ThemeId } from "../content/themes";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { type Landmark, nameLandmarks, placeLandmarks } from "./landmarks";
 import { makePorts, type Port } from "./market";
+import { nicksFor, themesFor } from "./places";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
-import { enrich, makeSites, type Site } from "./sites";
+import { enrich, makeSites, oldSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
 export interface Region extends Vec {
   id: number;
   ring: Ring;
+  /** What the chart calls it, */
   name: string;
+  /** and what the crew does. */
+  nick: string;
+  /** What it is like, which decides what is common there. The hub has none. */
+  theme: ThemeId | null;
 }
 
 export interface Island extends Vec {
   id: number;
   region: number;
   name: string;
+  /** What the crew calls it. */
+  nick: string;
   /** Whether the player has ever been close enough to see it. */
   seen: boolean;
   /** Distance to the coast at evenly spaced angles, clockwise from east. */
@@ -96,7 +105,9 @@ export function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
 }
 
 function makeRegions(rng: Rng): Region[] {
-  const regions: Region[] = [{ id: 0, ring: "hub", name: HUB.region, ...CENTRE }];
+  // What they are like and what the crew calls them come afterwards, from generators of their own.
+  const bare = { nick: "", theme: null };
+  const regions: Region[] = [{ id: 0, ring: "hub", name: HUB.region, ...bare, ...CENTRE }];
   for (const { ring, count, at } of REGIONS.rings) {
     const names = shuffled(rng, REGION_NAMES[ring]);
     const turn = next(rng) * TAU;
@@ -105,7 +116,7 @@ function makeRegions(rng: Rng): Region[] {
       const r = DISC.radius * (at + range(rng, -0.025, 0.025));
       const name = names[i];
       if (!name) throw new Error("not enough region names");
-      regions.push({ id: regions.length, ring, name, ...polar(angle, r) });
+      regions.push({ id: regions.length, ring, name, ...bare, ...polar(angle, r) });
     }
   }
   return regions;
@@ -140,7 +151,7 @@ function makeIslands(rng: Rng, regions: Region[]): Island[] {
     if (!name) throw new Error("not enough island names");
     const reach = Math.max(...coast);
     const id = islands.length;
-    islands.push({ id, region: region.id, name, coast, reach, seen: false, ...at });
+    islands.push({ id, region: region.id, name, nick: "", coast, reach, seen: false, ...at });
   };
 
   for (const region of regions) {
@@ -185,16 +196,35 @@ export function generateWorld(seed: string): World {
     phases: [next(rng) * TAU, next(rng) * TAU, next(rng) * TAU, next(rng) * TAU],
   };
   const land = { regions, islands, home: home.id };
-  const sites = makeSites(rng, land);
+  // Ports were always drawn after the sites, from the same generator. The sites of older planets
+  // are still drawn here, so that every seed's ports stay where they were.
+  const before = oldSites(rng, land);
   const ports = makePorts(rng, land);
-  const world = {
-    ...land,
-    wind,
-    sites,
-    ports,
-    slack: 1,
-    ...makeOddities(seed, { ...land, sites, ports }),
-  };
+  const rings = regions.map((r) => r.ring);
+  const themes = themesFor(seed, rings);
+  regions.forEach((region, i) => {
+    region.theme = themes[i] as ThemeId | null;
+  });
+  // Landmarks reshape the islands they are on, and a continent moves its neighbours. They make room
+  // among those older sites, which are then thrown away, so that every seed's land is where it was.
+  // The sites there are now come after, spaced along the coasts as they end up, and hazards after those.
+  const landmarks = placeLandmarks(seedRng(`landmarks:${seed}`), { ...land, sites: before, ports });
+  const sites = makeSites(seed, land);
+  const odd = { landmarks, ...makeWaters(seed, { ...land, sites, ports }) };
+  // Landmarks rename their islands too, so the crew's names come last, and keep clear of those names.
+  const nicks = nicksFor(
+    seed,
+    rings,
+    islands.map((i) => i.region),
+    [...regions, ...islands].map((place) => place.name),
+  );
+  regions.forEach((region, i) => {
+    region.nick = nicks.regions[i] as string;
+  });
+  islands.forEach((island, i) => {
+    island.nick = nicks.islands[i] as string;
+  });
+  const world = { ...land, wind, sites, ports, slack: 1, ...odd };
   enrich(seedRng(`riches:${seed}`), world);
   return world;
 }
@@ -211,10 +241,14 @@ export function makeOddities(
 ): Pick<World, "landmarks" | "hazards" | "relics"> {
   const rng = seedRng(`landmarks:${seed}`);
   const landmarks = held ? nameLandmarks(rng, land, held) : placeLandmarks(rng, land);
+  return { landmarks, ...makeWaters(seed, land) };
+}
+
+/** What is in the water: hazards, each beside a site at sea if it can be, and relics clear of both. */
+function makeWaters(
+  seed: string,
+  land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
+): Pick<World, "hazards" | "relics"> {
   const hazards = makeHazards(seedRng(`hazards:${seed}`), land);
-  return {
-    landmarks,
-    hazards,
-    relics: makeRelics(seedRng(`relics:${seed}`), { ...land, hazards }),
-  };
+  return { hazards, relics: makeRelics(seedRng(`relics:${seed}`), { ...land, hazards }) };
 }

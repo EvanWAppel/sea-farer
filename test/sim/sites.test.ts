@@ -2,20 +2,32 @@ import { describe, expect, it, vi } from "vitest";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { SITE_KINDS } from "../../src/content/sites";
+import { THEMES, type ThemeId } from "../../src/content/themes";
 import {
   DAY_SECONDS,
   DISC,
+  ISLANDS,
   LANDING,
   SITES,
+  START,
   TICKS_PER_SECOND,
   UNEASE,
 } from "../../src/content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
-import { dist } from "../../src/sim/geometry";
-import { moodOf, type Site, siteInReach } from "../../src/sim/sites";
-import { coastRadius, generateWorld, islandById, regionAt } from "../../src/sim/world";
-import { anchorAt, gameAt, noPowers, ofType, run, siteOf } from "../helpers/game";
+import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
+import { atHome } from "../../src/sim/port";
+import { isRich, moodOf, type Site, siteInReach, sitesFor, work } from "../../src/sim/sites";
+import {
+  coastRadius,
+  generateWorld,
+  type Island,
+  islandById,
+  type Ring,
+  regionAt,
+  type World,
+} from "../../src/sim/world";
+import { anchorAt, gameAt, homeSite, noPowers, ofType, run, siteOf } from "../helpers/game";
 
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
@@ -27,6 +39,13 @@ vi.mock("../../src/content/boats", async (original) => {
 const S = TICKS_PER_SECOND;
 const DAY = DAY_SECONDS * S;
 const SEEDS = Array.from({ length: 30 }, (_, i) => `site-${i}`);
+/** Each planet once, however many tests look at it. None of them changes one. */
+const planets = new Map<string, World>();
+function planet(seed: string): World {
+  const world = planets.get(seed) ?? generateWorld(seed);
+  planets.set(seed, world);
+  return world;
+}
 
 /** At anchor by a site of this kind and already at work. */
 function working(kind: Site["kind"], seed = "test"): { game: Game; site: Site } {
@@ -39,37 +58,363 @@ function working(kind: Site["kind"], seed = "test"): { game: Game; site: Site } 
 
 describe("where sites are", () => {
   it.each(SEEDS)("is sensible: %s", (seed) => {
-    const world = generateWorld(seed);
-    const { sites } = world;
-    expect(sites.length).toBeGreaterThan(170);
+    const world = planet(seed);
+    const { sites, islands, regions } = world;
+    // There were about 245 before islands had more than one.
+    expect(sites.length).toBeGreaterThan(360);
     sites.forEach((site, i) => {
       expect(site.id).toBe(i);
       expect(site.stock).toBe(site.max);
-      expect(site.known).toBe(false);
+      expect(regions[site.region]?.ring).not.toBe("hub");
       if (site.island !== null) {
         const island = islandById(world, site.island);
         const angle = Math.atan2(site.y - island.y, site.x - island.x);
         expect(dist(site, island)).toBeCloseTo(coastRadius(island, angle));
-        expect(island.id).not.toBe(world.home);
-        expect(island.region).not.toBe(0);
-      } else {
+        expect(island.region).toBe(site.region);
+        expect(site.home).toBe(island.id === world.home);
+      } else if (!site.home) {
         expect(regionAt(world, site).id).toBe(site.region);
         expect(Math.hypot(site.x, site.y)).toBeLessThan(DISC.radius * DISC.landLimit);
-        const gap = Math.min(...world.islands.map((o) => dist(o, site) - o.reach));
+        const gap = Math.min(...islands.map((o) => dist(o, site) - o.reach));
         expect(gap).toBeGreaterThanOrEqual(SITES.offshore);
       }
     });
-    const homeRegion = islandById(world, world.home).region;
-    const near = sites.filter((s) => s.island !== null && s.region === homeRegion);
-    const kinds = new Set(near.map((s) => s.kind));
-    for (const kind of SITES.starters) expect(kinds).toContain(kind);
+    for (const region of regions) {
+      const atSea = sites.filter((s) => s.region === region.id && s.island === null && !s.home);
+      if (region.ring === "hub") expect(atSea).toHaveLength(0);
+      else expect(atSea.length).toBeLessThanOrEqual(SITES.atSea[1]);
+    }
+  });
+
+  it.each(SEEDS)("gives every island one to four, by its size: %s", (seed) => {
+    const world = planet(seed);
+    const { sites, islands, regions } = world;
+    const on = (island: Island) => sites.filter((s) => s.island === island.id);
+    let short = 0;
+    for (const island of islands) {
+      const most = sitesFor(island);
+      expect(most).toBeGreaterThanOrEqual(1);
+      expect(most).toBeLessThanOrEqual(4);
+      if (regions[island.region]?.ring === "hub") expect(on(island)).toHaveLength(0);
+      else if (island.id !== world.home) {
+        expect(on(island).length).toBeGreaterThanOrEqual(1);
+        expect(on(island).length).toBeLessThanOrEqual(most);
+        if (on(island).length < most) short++;
+      }
+    }
+    // A crowded island gets fewer, and that is rare.
+    expect(short).toBeLessThan(islands.length / 12);
+    // The first island of a region is its big one, and nearly all of those have four.
+    const mains = regions
+      .filter((r) => r.ring !== "hub")
+      .map((r) => islands.find((i) => i.region === r.id) as Island)
+      .filter((i) => i.id !== world.home);
+    expect(mains.filter((i) => on(i).length === 4).length).toBeGreaterThanOrEqual(mains.length - 3);
+    const count = (n: number) => islands.filter((i) => on(i).length === n).length;
+    expect(count(1)).toBeGreaterThan(count(2));
+    expect(count(2)).toBeGreaterThan(20);
+  });
+
+  it("counts an island's sites by how far it reaches", () => {
+    const [two, three, four] = SITES.sizes;
+    expect(sitesFor({ reach: two - 1 })).toBe(1);
+    expect(sitesFor({ reach: two })).toBe(2);
+    expect(sitesFor({ reach: three })).toBe(3);
+    expect(sitesFor({ reach: four })).toBe(4);
+    expect(sitesFor({ reach: 5000 })).toBe(4);
+    // Every region's big island is big enough for four.
+    expect(four).toBeLessThanOrEqual(ISLANDS.mainSize[0] * 1.12);
+  });
+
+  /** The nearest two sites on a planet: any two of home's own, and any other two. */
+  function tightest({ sites }: World): { atHome: number; away: number } {
+    // One number for each, not an expect for every pair: there are eighty thousand pairs.
+    const gaps = { atHome: Number.POSITIVE_INFINITY, away: Number.POSITIVE_INFINITY };
+    for (const a of sites)
+      for (const b of sites) {
+        if (a.id >= b.id) continue;
+        const which = a.home && b.home ? "atHome" : "away";
+        gaps[which] = Math.min(gaps[which], dist(a, b));
+      }
+    return gaps;
+  }
+
+  // The last two have a home too small to keep its own five as far apart as the rest are kept.
+  it.each([...SEEDS, "scan-61", "scan-68"])("never puts a ship beside two at once: %s", (seed) => {
+    const { atHome, away } = tightest(planet(seed));
+    expect(SITES.apart).toBeGreaterThan(SITES.reach * 2);
+    // Away from home no two are nearer than this, and neither is one of home's to anything else.
+    expect(away).toBeGreaterThanOrEqual(SITES.apart);
+    // Home always has all five, so on a small home they are only as far apart as they will go.
+    // That is still too far for a ship to be beside two.
+    expect(atHome).toBeGreaterThan(SITES.reach * 2);
+  });
+
+  it("has planets where home's own are nearer each other than sites are put elsewhere", () => {
+    for (const seed of ["scan-61", "scan-68"])
+      expect(tightest(planet(seed)).atHome).toBeLessThan(SITES.apart);
+  });
+
+  it.each(SEEDS)("hold more the further out they are: %s", (seed) => {
+    const { sites, regions } = planet(seed);
+    for (const site of sites) {
+      // Home's own hold less, and the ones beside a hazard several times as much (`riches.test.ts`).
+      if (site.home || isRich(site)) continue;
+      const ring = regions[site.region]?.ring;
+      if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
+      const [least, most] = SITES.stock[ring];
+      expect(Number.isInteger(site.max)).toBe(true);
+      expect(site.max, `${ring} ${site.kind}`).toBeGreaterThanOrEqual(least);
+      expect(site.max, `${ring} ${site.kind}`).toBeLessThanOrEqual(most);
+    }
+  });
+
+  it("hold anything in their ring's range, on land and at sea, and each ring's is higher", () => {
+    const [inner, middle, rim] = [SITES.stock.inner, SITES.stock.middle, SITES.stock.rim];
+    expect(middle[0]).toBeGreaterThan(inner[0]);
+    expect(middle[1]).toBeGreaterThan(inner[1]);
+    expect(rim[0]).toBeGreaterThan(middle[0]);
+    expect(rim[1]).toBeGreaterThan(middle[1]);
+    for (const ring of ["inner", "middle", "rim"] as const)
+      for (const land of [true, false]) {
+        const sizes = SEEDS.flatMap((seed) => {
+          const { sites, regions } = planet(seed);
+          return sites
+            .filter((s) => !s.home && !isRich(s) && regions[s.region]?.ring === ring)
+            .filter((s) => (s.island !== null) === land)
+            .map((s) => s.max);
+        });
+        // Both ends turn up, so it is the whole of that range and no other.
+        const where = `${ring} ${land ? "land" : "sea"}`;
+        expect([Math.min(...sizes), Math.max(...sizes)], where).toEqual(SITES.stock[ring]);
+      }
+  });
+
+  it("prefers different kinds on one island", () => {
+    let [islands, mixed] = [0, 0];
+    for (const seed of SEEDS.slice(0, 10)) {
+      const { sites } = planet(seed);
+      const kinds = new Map<number, string[]>();
+      for (const s of sites)
+        if (s.island !== null && !s.home)
+          kinds.set(s.island, [...(kinds.get(s.island) ?? []), s.kind]);
+      for (const own of kinds.values()) {
+        if (own.length < 2) continue;
+        islands++;
+        if (new Set(own).size === own.length) mixed++;
+      }
+    }
+    expect(islands).toBeGreaterThan(500);
+    expect(mixed / islands).toBeGreaterThan(0.7);
   });
 
   it("puts lit water mostly toward the rim", () => {
-    const { sites, regions } = generateWorld("glow");
+    const { sites, regions } = planet("glow");
     const rings = sites.filter((s) => s.kind === "glow").map((s) => regions[s.region]?.ring);
     expect(rings).not.toContain("inner");
     expect(rings.filter((r) => r === "rim").length).toBeGreaterThan(rings.length / 2);
+  });
+
+  it("has more of whatever a region's theme makes common", () => {
+    /** The share of sites that are of this kind, in regions with this theme and in the rest of that ring. */
+    const shares = (theme: ThemeId, ring: Ring, kind: Site["kind"], land: boolean) => {
+      const themed = { some: 0, all: 0 };
+      const others = { some: 0, all: 0 };
+      for (const seed of SEEDS) {
+        const { sites, regions } = planet(seed);
+        for (const site of sites) {
+          const region = regions[site.region];
+          if (site.home || region?.ring !== ring || (site.island !== null) !== land) continue;
+          const tally = region.theme === theme ? themed : others;
+          tally.some += site.kind === kind ? 1 : 0;
+          tally.all += 1;
+        }
+      }
+      expect(themed.all, `${theme} ${ring}`).toBeGreaterThan(30);
+      return { themed: themed.some / themed.all, others: others.some / others.all };
+    };
+    const cases: [ThemeId, Ring, Site["kind"], boolean][] = [
+      ["pinewood", "inner", "timber", true],
+      ["gardens", "inner", "garden", true],
+      ["marsh", "middle", "fibre", true],
+      ["marsh", "middle", "fish", false],
+      ["rock", "middle", "ore", true],
+      ["shoals", "middle", "wreck", false],
+      ["shoals", "rim", "wreck", false],
+      ["ruins", "rim", "glow", true],
+      ["ruins", "rim", "glow", false],
+    ];
+    for (const [theme, ring, kind, land] of cases) {
+      expect(THEMES[theme].common).toHaveProperty(kind);
+      const { themed, others } = shares(theme, ring, kind, land);
+      expect(themed, `${theme} ${ring} ${kind}`).toBeGreaterThan(others * 1.3);
+    }
+    expect(shares("pinewood", "inner", "timber", true).themed).toBeGreaterThan(0.45);
+  });
+});
+
+describe("home's own sites", () => {
+  it.each(SEEDS)("are the basics on its coast and a shoal just off it: %s", (seed) => {
+    const world = planet(seed);
+    const home = islandById(world, world.home);
+    const own = world.sites.filter((s) => s.home);
+    expect(own.map((s) => s.kind)).toEqual([...SITES.homeLand, SITES.homeSea]);
+    // After everything else, so that the others keep the numbers an older planet gave them.
+    expect(own.map((s) => s.id)).toEqual([4, 3, 2, 1, 0].map((n) => world.sites.length - 1 - n));
+    for (const site of own) {
+      expect(site).toMatchObject({ region: home.region, known: true, unease: 0, shutUntil: null });
+      expect(site.max).toBeGreaterThanOrEqual(SITES.homeStock[0]);
+      expect(site.max).toBeLessThanOrEqual(SITES.homeStock[1]);
+      expect(site.island).toBe(site.kind === SITES.homeSea ? null : home.id);
+    }
+    expect(world.sites.filter((s) => s.island === home.id)).toHaveLength(SITES.homeLand.length);
+    expect(world.sites.filter((s) => s.known)).toEqual(own);
+    const shoal = own.at(-1) as Site;
+    const angle = Math.atan2(shoal.y - home.y, shoal.x - home.x);
+    expect(dist(shoal, home) - coastRadius(home, angle)).toBeCloseTo(SITES.homeOff);
+    for (const other of world.islands)
+      if (other.id !== home.id)
+        expect(dist(other, shoal) - other.reach).toBeGreaterThanOrEqual(SITES.offshore);
+  });
+
+  // Two planets where another island is near enough that the shoal can't lie off every side of home.
+  it.each(["scan-102", "scan-155"])(
+    "keep the shoal clear of the next island, which is in the way: %s",
+    (seed) => {
+      const world = planet(seed);
+      const home = islandById(world, world.home);
+      const others = world.islands.filter((i) => i.id !== home.id);
+      const clear = (at: Vec) => Math.min(...others.map((o) => dist(o, at) - o.reach));
+      const sides = Array.from({ length: 360 }, (_, i) => {
+        const off = polar((i / 360) * TAU, coastRadius(home, (i / 360) * TAU) + SITES.homeOff);
+        return clear({ x: home.x + off.x, y: home.y + off.y });
+      });
+      expect(Math.min(...sides)).toBeLessThan(SITES.offshore);
+      const shoal = world.sites.find((s) => s.home && s.island === null);
+      if (!shoal) throw new Error("no shoal");
+      expect(clear(shoal)).toBeGreaterThanOrEqual(SITES.offshore);
+    },
+  );
+
+  it("hold less than any site out in the world", () => {
+    const least = Math.min(...Object.values(SITES.stock).map(([min]) => min));
+    expect(SITES.homeStock[1]).toBeLessThan(least);
+  });
+
+  it("are there whatever home's region is like, and those come in every sort", () => {
+    const themes = new Set<string | null>();
+    for (const seed of SEEDS) {
+      const world = planet(seed);
+      themes.add(world.regions[islandById(world, world.home).region]?.theme ?? null);
+    }
+    expect(themes.size).toBeGreaterThan(3);
+  });
+
+  it("give what any site of the kind gives, and are worked the same way", () => {
+    for (const kind of SITES.homeLand) {
+      const game = newGame("test");
+      const site = homeSite(game, kind);
+      anchorAt(game, site);
+      expect(atHome(game)).toBe(true);
+      expect(siteInReach(game)).toBe(site);
+      game.ship.anchored = false;
+      run(game, 1, [{ type: "anchor", down: true }]);
+      expect(game.work?.site).toBe(site.id);
+      const { good } = SITE_KINDS[kind];
+      const had = game.ship.hold[good];
+      run(game, S * 16);
+      expect(game.ship.hold[good] - had).toBeGreaterThanOrEqual(4);
+    }
+    const game = newGame("test");
+    const shoal = homeSite(game, SITES.homeSea);
+    anchorAt(game, shoal);
+    run(game, S * 16, [{ type: "work", on: true }]);
+    expect(game.ship.hold.provisions).toBeGreaterThan(START.provisions);
+  });
+
+  it("are no less safe out on the shoal than ashore, however long you stay", () => {
+    for (let i = 0; i < 4; i++) {
+      const game = newGame(`shoal-${i}`);
+      const site = homeSite(game, SITES.homeSea);
+      expect(site).toMatchObject({ island: null, home: true });
+      anchorAt(game, site);
+      expect(siteInReach(game)).toBe(site);
+      site.stock = site.max = 1000;
+      const { good } = SITE_KINDS[site.kind];
+      const events = run(game, 1, [{ type: "work", on: true }]);
+      let loads = 0;
+      for (let t = 0; t < S * 150; t++) {
+        game.ship.hold[good] = 0;
+        events.push(...run(game, 1));
+        loads += game.ship.hold[good];
+      }
+      // Far more than a shoal anywhere else would stand for, and that one would have shut by now.
+      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
+      expect(game.work?.site).toBe(site.id);
+      expect(site).toMatchObject({ unease: 0, shutUntil: null });
+      expect(moodOf(site)).toBe(0);
+      expect(game.trades).toEqual([]);
+      const odd = ["site-mood", "find", "found-gadget", "trade", "site-shut"];
+      expect(events.filter((e) => odd.includes(e.type))).toEqual([]);
+    }
+  });
+
+  it("never notice, turn anything up or offer a strange trade, however long you stay", () => {
+    for (let i = 0; i < 12; i++) {
+      const game = newGame(`safe-${i}`);
+      const site = homeSite(game, SITES.homeLand[i % SITES.homeLand.length] as Site["kind"]);
+      anchorAt(game, site);
+      site.stock = site.max = 1000;
+      const { good } = SITE_KINDS[site.kind];
+      const events = run(game, 1, [{ type: "work", on: true }]);
+      let loads = 0;
+      for (let t = 0; t < S * 150; t++) {
+        game.ship.hold[good] = 0;
+        events.push(...run(game, 1));
+        loads += game.ship.hold[good];
+      }
+      // Far more than any other site would stand for.
+      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
+      expect(game.work?.site).toBe(site.id);
+      expect(site).toMatchObject({ unease: 0, shutUntil: null });
+      expect(moodOf(site)).toBe(0);
+      expect(game.trades).toEqual([]);
+      const odd = ["site-mood", "find", "found-gadget", "trade", "site-shut"];
+      expect(events.filter((e) => odd.includes(e.type))).toEqual([]);
+    }
+  });
+
+  it("leave the game's dice alone, so a morning at home changes nothing later", () => {
+    const game = newGame("dice");
+    const site = homeSite(game, "timber");
+    game.boats = [];
+    anchorAt(game, site);
+    game.work = { site: site.id, progress: 0.9999 };
+    const before = game.rng.s;
+    const had = site.stock;
+    // One load. Anywhere else, that rolls for a find.
+    expect(work(game, 1)).toEqual([]);
+    expect(site.stock).toBe(had - 1);
+    expect(game.rng.s).toBe(before);
+    const away = siteOf(game, "timber");
+    Object.assign(away, { unease: 0.5 });
+    game.work = { site: away.id, progress: 0.9999 };
+    work(game, 1);
+    expect(game.rng.s).not.toBe(before);
+  });
+
+  it("run down and recover like any other", () => {
+    const game = newGame("test");
+    const site = homeSite(game, "ore");
+    anchorAt(game, site);
+    site.stock = 2;
+    const events = run(game, S * 12, [{ type: "work", on: true }]);
+    expect(ofType(events, "site-empty")).toHaveLength(1);
+    expect(game.ship.hold.ore).toBe(2);
+    run(game, DAY * (SITES.recovers + 1), [{ type: "work", on: false }]);
+    expect(site.stock).toBe(site.max);
   });
 });
 

@@ -1,5 +1,7 @@
-import { ashoreOn, eachEats, handsWanted, nameOf, worstOn } from "../../app/empire";
+import { ashoreOn, eachEats, handsWanted, worstOn } from "../../app/empire";
+import { holdingInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
+import { crewCallsIt, officialName } from "../../app/places";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { CREW_WORDS } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
@@ -9,9 +11,11 @@ import { depotHere } from "../../sim/holdings";
 import { spareHands } from "../../sim/people";
 import { inPort, openPortHere } from "../../sim/port";
 import type { Holding } from "../../sim/state";
+import { islandById } from "../../sim/world";
 import { Choice } from "../Choice";
 import { Crew } from "../port/Crew";
 import { Market } from "../port/Market";
+import { Picture } from "../port/Picture";
 import type { Props } from "../port/Port";
 import { ShipPage } from "../port/ShipPage";
 import { Shipyard } from "../port/Shipyard";
@@ -42,7 +46,8 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
   const { island } = holding;
   const port = openPortHere(game);
   // A narrow channel can put somebody else's market in reach as well.
-  const elsewhere = port && port.island !== island ? { market: nameOf(game, port.island) } : {};
+  const elsewhere =
+    port && port.island !== island ? { market: officialName(game, port.island) } : {};
   /** Gone from here first, or there would be nowhere for the page to be about. */
   const letGo = () => {
     onLeave();
@@ -52,7 +57,14 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
-      name={nameOf(game, island)}
+      name={officialName(game, island)}
+      crew={crewCallsIt(game, island)}
+      picture={
+        <Picture
+          place={{ of: "held", island: islandById(game.world, island), holding }}
+          label={holdingInWords(game, holding)}
+        />
+      }
       says={aside ?? PORT.waits}
       pages={pagesOf(game)}
       elsewhere={elsewhere}

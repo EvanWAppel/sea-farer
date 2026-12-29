@@ -57,36 +57,36 @@ test("a key is moved by keyboard alone, and is the new one everywhere from then 
   await expect(status(page)).toHaveText(HUD.anchored);
   await toSettings(page);
 
-  // The anchor goes on R, which did nothing.
+  // The anchor goes on I, which did nothing.
   await tabTo(page, action(page, "sea", "KeyE"));
   await page.keyboard.press("Enter");
   await expect(said(page)).toHaveText(WORDS.asks(ACTIONS.sea.KeyE));
-  await page.keyboard.press("KeyR");
-  await expect(said(page)).toHaveText(WORDS.moved(ACTIONS.sea.KeyE, "R"));
+  await page.keyboard.press("KeyI");
+  await expect(said(page)).toHaveText(WORDS.moved(ACTIONS.sea.KeyE, "I"));
   await expect(action(page, "sea", "KeyE")).toBeFocused();
-  // And then on W, which had something to do. That goes to R.
+  // And then on W, which had something to do. That goes to I.
   await page.keyboard.press("Enter");
   await page.keyboard.press("KeyW");
-  await expect(said(page)).toHaveText(WORDS.swapped(ACTIONS.sea.KeyE, "W", ACTIONS.sea.KeyW, "R"));
-  await expect(action(page, "sea", "KeyW")).toHaveAccessibleName(WORDS.move(ACTIONS.sea.KeyW, "R"));
+  await expect(said(page)).toHaveText(WORDS.swapped(ACTIONS.sea.KeyE, "W", ACTIONS.sea.KeyW, "I"));
+  await expect(action(page, "sea", "KeyW")).toHaveAccessibleName(WORDS.move(ACTIONS.sea.KeyW, "I"));
   await page.screenshot({ path: "shots/access-keys.png", animations: "disabled" });
 
   // The menu says so, and everything there is to press in it is in sight.
   await page.keyboard.press("Escape");
   const menu = dialog(page, HUD.menu);
-  await expect(menu.locator("dt", { hasText: "R / S" })).toBeVisible();
+  await expect(menu.locator("dt", { hasText: "I / S" })).toBeVisible();
   for (const b of await menu.getByRole("button").all())
     await expect(b).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "shots/access-menu.png", animations: "disabled" });
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  // E does nothing now, W weighs anchor and R sets sail.
+  // E does nothing now, W weighs anchor and I sets sail.
   await page.keyboard.press("KeyE");
   await page.waitForTimeout(250);
   await expect(status(page)).toHaveText(HUD.anchored);
   await page.keyboard.press("KeyW");
   await expect(status(page)).not.toHaveText(HUD.anchored);
-  await page.keyboard.press("KeyR");
+  await page.keyboard.press("KeyI");
   await expect(status(page)).toHaveText(new RegExp(`${HUD.sails[1]}|${HUD.slack}`));
 
   // A new visit remembers.

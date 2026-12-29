@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nameOf } from "../../src/app/empire";
+import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { CAPTAIN_NEWS, OFFER } from "../../src/content/captain-words";
 import { ENVOY } from "../../src/content/power-words";
@@ -91,7 +91,7 @@ describe("news of captains", () => {
     meanwhile(s, turns(all[0], 15, "for-sale"));
     expect(said(s)).toEqual([expect.stringMatching(/^Ada Quill would listen to an offer/)]);
     meanwhile(s, turns(all[0], 25, "sour"));
-    expect(said(s)).toEqual(["Ada Quill is only unhappy now. It is a start."]);
+    expect(said(s)).toEqual(["Ada Quill is only unhappy now. It's a start."]);
     meanwhile(s, turns(all[0], 50, "content"));
     expect(said(s)).toEqual([expect.stringMatching(/^Ada Quill is content again/)]);
   });
@@ -110,7 +110,9 @@ describe("news of captains", () => {
     s.notices = [];
     all[1].island = game.holdings[0]?.island ?? 0;
     meanwhile(s, goes(all[1], gone(all[1], null, false)));
-    expect(said(s)[0]).toContain(`Ship 1 was left at ${nameOf(game, all[1].island)}`);
+    // The log's, so it is the crew's name for the place.
+    expect(said(s)[0]).toContain(`Ship 1 was left at ${crewName(game, all[1].island)}`);
+    expect(said(s)[0]).not.toContain(officialName(game, all[1].island));
     s.notices = [];
     meanwhile(s, goes(all[2], { type: "captain-sunk", name: "Cass Wren", called: "Ship 2" }));
     expect(said(s)[0]).toMatch(/^The Ship 2 has gone down, and Cass Wren/);
@@ -126,7 +128,7 @@ describe("news of captains", () => {
       coin,
     });
     happens(s, raid(all[0].id, true, 24));
-    expect(said(s)[0]).toBe("Ada Quill has robbed the Company, and sent home 24 coin.");
+    expect(said(s)[0]).toBe("Ada Quill has robbed the Company blind, and sent home 24 coin.");
     happens(s, raid(all[1].id, true, 10));
     expect(said(s)).toEqual(["Raids that came off: Ada Quill (24 coin) and Bo Marl (10 coin)."]);
     s.notices = [];
@@ -340,7 +342,9 @@ describe("telling captains things", () => {
     s.order({ type: "order-captain", id, order: { kind: "escort" } });
     expect(answers(s)).toEqual(["Ada Quill has your letter. Escort, with you."]);
     s.order({ type: "order-captain", id, order: null });
-    expect(answers(s)).toEqual([expect.stringMatching(/wait to be told something else/)]);
+    expect(answers(s)).toEqual([
+      expect.stringMatching(/sit on their ass until told something else/),
+    ]);
     layUp(game, "brig", { hands: 9 }, { called: "Late Ledger" });
     s.order({ type: "promote", id, which: 0 });
     expect(answers(s)).toEqual([expect.stringMatching(/^Ada Quill has the Late Ledger now/)]);

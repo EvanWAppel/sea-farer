@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DISC } from "../../src/content/tuning";
-import { discZoom, inView, toScreen, viewFor } from "../../src/render/camera";
+import { between, discZoom, inView, toScreen, viewFor } from "../../src/render/camera";
 import { borders, cutToDisc, inset, regionCells } from "../../src/render/cells";
 import type { Vec } from "../../src/sim/geometry";
 import { generateWorld, regionAt } from "../../src/sim/world";
@@ -34,6 +34,29 @@ describe("opening the chart", () => {
     expect(open.zoom).toBeCloseTo(discZoom(1280, 800));
     for (let t = 0; t <= 1; t += 0.05)
       expect(inView(viewFor(ship, 0.62, t, 1280, 800), ship, 0)).toBe(true);
+  });
+});
+
+describe("gliding from one view to another", () => {
+  const from = { x: 9000, y: 1200, zoom: 0.09 };
+  const to = { x: -400, y: 6000, zoom: 0.7, width: 1280, height: 800 };
+  const anchor = { x: 2000, y: 3000 };
+
+  it("begins at the one and ends at the other, exactly", () => {
+    expect(between(from, to, anchor, 0)).toEqual({ ...to, ...from });
+    expect(between(from, to, anchor, 1)).toEqual(to);
+  });
+
+  it("zooms evenly, and moves the anchor across the screen in a straight line", () => {
+    const first = toScreen({ ...to, ...from }, anchor);
+    const last = toScreen(to, anchor);
+    for (let t = 0.1; t < 1; t += 0.1) {
+      const cam = between(from, to, anchor, t);
+      expect(cam.zoom).toBeCloseTo(from.zoom * (to.zoom / from.zoom) ** t);
+      const at = toScreen(cam, anchor);
+      expect(at.x).toBeCloseTo(first.x + (last.x - first.x) * t);
+      expect(at.y).toBeCloseTo(first.y + (last.y - first.y) * t);
+    }
   });
 });
 

@@ -4,7 +4,7 @@ import { isCompany } from "../app/company";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
-import { standsFor } from "../app/keys";
+import { standsFor, zoomKey } from "../app/keys";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { settings } from "../app/settings";
@@ -15,6 +15,19 @@ import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
 import type { SeaKey } from "../content/settings-words";
 import { NOTICE, REFUSED } from "../content/text";
+import { VIEW } from "../content/view";
+import {
+  isClose,
+  isWhole,
+  namesRegions,
+  newView,
+  openWhole,
+  toggleWhole,
+  toShip,
+  type View,
+  zoomBy,
+  zoomOf,
+} from "../render/view";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
@@ -23,7 +36,7 @@ import { isScrolling } from "./scrolls";
 import { useSettle } from "./settle";
 import { Tale } from "./Tale";
 import "./captains/captains.css";
-import { Chart, type View, ZOOM, zoomBy } from "./Chart";
+import { Chart } from "./Chart";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
@@ -76,10 +89,10 @@ const HUD_MS = 100;
 const AUTOSAVE_MS = 10_000;
 
 /**
- * Steering is held rather than pressed, the fourth choice is only ever on a card, and lessons and the
- * sound see to their own.
+ * Steering is held rather than pressed, and so is zooming. The fourth choice is only ever on a card,
+ * and lessons and the sound see to their own.
  */
-type NotPressed = "KeyA" | "KeyD" | "Digit4" | "KeyL" | "KeyJ";
+type NotPressed = "KeyA" | "KeyD" | "Equal" | "Minus" | "Digit4" | "KeyL" | "KeyJ";
 type AtSea = Exclude<SeaKey, NotPressed> | "ArrowUp" | "ArrowDown" | "Space";
 
 /** A key, by where it is to begin with, wherever the player has put it. */
@@ -107,7 +120,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
   const [screen, setScreen] = useState<Screen>(null);
   /** Whom the captains' screen was opened for, if anybody. */
   const [asked, ask] = useState<number | null>(null);
-  const view = useRef<View>({ zoom: ZOOM.start, chart: false, open: 0 });
+  const view = useRef<View>(newView());
   /** The keys of the fight or meeting going on, if there is one. */
   const ownKeys = useRef<KeyTaker | null>(null);
 
@@ -158,8 +171,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
     show("captains");
   };
   const toggleChart = () => {
-    view.current.chart = !view.current.chart;
+    toggleWhole(view.current, session.shipNow());
     session.point = null;
+    refresh(undefined);
+  };
+  const zoom = (factor: number) => {
+    zoomBy(view.current, session.shipNow(), factor);
+    refresh(undefined);
+  };
+  const backToShip = () => {
+    toShip(view.current, session.shipNow());
     refresh(undefined);
   };
 
@@ -175,7 +196,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
   const pointOut = (islands: number[]) => {
     if (screen !== null) show(null);
     session.pointOut(islands);
-    view.current.chart = true;
+    openWhole(view.current, session.shipNow());
     refresh(undefined);
   };
 
@@ -201,7 +222,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
     card !== null ||
     page !== null ||
     game.battle?.stage === "spoils";
-  const lessons = useLessons(session, view.current.chart, open);
+  const lessons = useLessons(session, isWhole(view.current), open);
   const teaching = useRef(lessons);
   teaching.current = lessons;
 
@@ -285,8 +306,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         else session.reply(ISLAND_NEWS.noRaids);
       },
       KeyM: toggleChart,
-      Equal: () => zoomBy(view.current, 1.2),
-      Minus: () => zoomBy(view.current, 1 / 1.2),
+      KeyR: backToShip,
     };
     const steering = /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/;
 
@@ -332,7 +352,12 @@ export function Sea({ game, keeper, onLeave }: Props) {
         }
       } else if (code in press) {
         if (!e.repeat) press[code as keyof typeof press]();
-      } else return;
+      } else {
+        // Held, these go on for as long as they are. A key with a job of its own has done it by now.
+        const way = zoomKey(settings().keys.sea, e.code, e.key);
+        if (way === 0) return;
+        zoom(VIEW.step ** way);
+      }
       e.preventDefault();
     };
     const up = (e: KeyboardEvent) => {
@@ -393,8 +418,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
           <Hud
             session={session}
             settling={settling}
-            chartOpen={view.current.chart}
+            chartOpen={isWhole(view.current)}
+            legend={namesRegions(view.current)}
+            zoomed={{
+              in: zoomOf(view.current) >= VIEW.zoom.max,
+              out: isWhole(view.current),
+              close: isClose(view.current),
+            }}
             onChart={toggleChart}
+            onZoom={zoom}
+            onShip={backToShip}
             onMenu={() => show("menu")}
             onPort={() => show("port")}
             onClaim={() => show("claim")}
@@ -439,7 +472,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
               game={game}
               keys={ownKeys}
               onShow={() => {
-                view.current.chart = true;
+                openWhole(view.current, session.shipNow());
                 turnPage();
               }}
               onClose={turnPage}

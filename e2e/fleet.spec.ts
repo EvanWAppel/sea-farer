@@ -62,7 +62,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
   page,
 }) => {
   test.setTimeout(30_000);
-  const { game, name } = withYard();
+  const { game, name, nick } = withYard();
   Object.assign(game.ship, { hands: 5 });
   game.locker = ["storm"];
   await open(page, game);
@@ -94,7 +94,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
 
   await waitForShip(page);
   await expect(notices(page)).toContainText(
-    `The ${sloop} is finished, and waits for you at ${name}`,
+    `The ${sloop} is finished, and waits for you at ${nick}`,
   );
   await page.keyboard.press("KeyF");
   await expect(yard).toContainText("a ship waits");
@@ -199,7 +199,7 @@ test("the crew page marks a ship short of hands, and says where people with name
   page,
 }) => {
   await goTo(page, richHome({ kind: "cutter", hands: 3 }), /^Crew/);
-  const wants = page.getByText("It wants 4 to sail as it should.");
+  const wants = page.getByText("It wants 4 to sail worth a damn.");
   await expect(wants).toHaveClass("alarm");
   await expect(page.getByTestId("seeking")).toContainText("They wait in ports with a market");
   await page.getByRole("button", { name: /^Sign on (a|one more) hand/ }).click();
@@ -287,7 +287,7 @@ test.describe("why not, in words", () => {
     await page.getByTestId("hull-cutter").click();
     await barred(picked(page).getByRole("button", { name: /^Build/ }), "Short of 4 planks.");
     await page.getByTestId("hull-brig").click();
-    await barred(picked(page).getByRole("button", { name: /^Build/ }), "a harbour and a shipyard");
+    await barred(picked(page).getByRole("button", { name: /^Build/ }), "a harbour and a yard");
     await expect(page.getByTestId("berthed")).toHaveCount(0);
   });
 

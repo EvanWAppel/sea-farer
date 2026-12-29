@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { nameOf } from "../src/app/empire";
+import { officialName } from "../src/app/places";
 import { settled } from "../src/bot/powers";
 import {
   ATTACK,
@@ -11,6 +11,7 @@ import {
   VOICES,
 } from "../src/content/power-words";
 import { NEWS, OPINION, POWER_IDS, POWERS } from "../src/content/powers";
+import { PLACE } from "../src/content/text";
 import { type Game, obey, step } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf } from "../src/sim/regions";
@@ -362,7 +363,9 @@ test("the empire's screen says whose attack it is", async ({ page }) => {
   await page.keyboard.press("KeyT");
   const empire = page.getByRole("dialog");
   await empire
-    .getByRole("option", { name: new RegExp(nameOf(game, game.holdings[0]?.island as number)) })
+    .getByRole("option", {
+      name: new RegExp(officialName(game, game.holdings[0]?.island as number)),
+    })
     .click();
   await expect(empire).toContainText(ATTACK.title("the Company"));
   await expect(empire).not.toContainText("Raiders");
@@ -389,7 +392,7 @@ function theirPort() {
   give(game, "bureau", port.island, 0.2);
   landOf(game, port.island).seen = true;
   Object.assign(game.ship, { kind: "frigate", hands: 34, gear: ["muskets", "guns", "guns"] });
-  return { game, name: nameOf(game, port.island) };
+  return { game, name: officialName(game, port.island) };
 }
 
 test("taking an island from a power is asked twice, and is a war", async ({ page }) => {
@@ -551,7 +554,7 @@ test("news of a port, heard at sea, names it and is on the page", async ({ page 
   const here = (e: GameEvent) => e.type === "port-news" && e.island === port.island;
   const soon = (g: Game) => Array.from({ length: 40 }, () => step(g, [])).flat();
   await open(page, lucky(game, soon, here));
-  await expect(page.getByText(`Word from ${land.name}:`)).toBeVisible();
+  await expect(page.getByText(`Word from ${PLACE.charted(land.nick, land.name)}:`)).toBeVisible();
   await shot(page, "port-news");
   await page.keyboard.press("KeyO");
   await screen(page).getByRole("tab", { name: POWER_WORDS.pages.news }).click();
@@ -575,6 +578,8 @@ test("a trader with news of a port names it", async ({ page }) => {
     lucky(game, talk, (e) => e.type === "gossip" && e.news !== undefined),
   );
   await page.getByRole("button", { name: /^Talk/ }).click();
-  await expect(page.getByTestId("said")).toContainText(`They were at ${land.name} lately.`);
+  await expect(page.getByTestId("said")).toContainText(
+    `They were at ${PLACE.charted(land.nick, land.name)} lately.`,
+  );
   await expect(page.getByTestId("said")).toContainText("metal there: it is cheap");
 });
