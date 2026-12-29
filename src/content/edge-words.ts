@@ -6,61 +6,73 @@ export const EDGE_WORDS = {
   /** What it did, by the least damage that earns these words. */
   hazard: {
     wave: [
-      [15, "The wave breaks, after all this time. It had been saving some of the hull for you."],
-      [0, "The wave breaks, slightly. You were under it."],
+      [
+        15,
+        "The standing wave finally broke, right on top of you. It took a big fucking bite out of the hull.",
+      ],
+      [0, "The standing wave broke a little, and you were under it. The hull took some of it."],
     ],
     light: [
-      [10, "The light has been over your sails, and has kept a good deal of them."],
-      [0, "The light has been over your sails. There are holes with neat edges."],
+      [10, "The old light went over your sails, and burned the shit out of them."],
+      [
+        0,
+        "The old light went over your sails. Now they've got holes in them, with neat little edges.",
+      ],
     ],
-    engine: [[0, "The tide engine has hold of you. It lets go when it changes its mind."]],
+    engine: [
+      [
+        0,
+        "The tide engine's got the boat. It drags you in, then it shoves you out, and it doesn't give a shit which way you were headed.",
+      ],
+    ],
   } satisfies Record<HazardKind, readonly (readonly [number, string])[]>,
   relicSeen: (kind: RelicKind) => `${RELICS[kind].name}. ${RELICS[kind].about}`,
   relicFed: {
-    stiller: "The stiller has been fed. The sea here has nearly stopped going anywhere.",
-    bellows: "The bellows have been fed. The wind is waiting to see which way you turn.",
-    ear: "The ear has been fed. It is telling the chart what it hears, in small writing.",
+    stiller: "The stiller's been fed. The current around here has damn near stopped.",
+    bellows:
+      "The bellows have been fed. Now the wind blows whichever way you're going, the suck-up.",
+    ear: "The ear's been fed. Whatever it hears around here goes on your chart.",
   } satisfies Record<RelicKind, string>,
   relicStopped: {
-    stiller: "The stiller has stopped. The sea has remembered where it was going.",
-    bellows: "The bellows have stopped. The wind has gone back to its own affairs.",
-    ear: "The ear has stopped listening. What it told you is still on the chart.",
+    stiller: "The stiller's run out of food and quit. The current's back.",
+    bellows:
+      "The bellows have run out of food and quit. The wind's back to blowing wherever the hell it likes.",
+    ear: "The ear's run out of food and quit listening. What it told you is still on the chart.",
   } satisfies Record<RelicKind, string>,
   beastSeen: (kind: BeastKind) => `${BEASTS[kind].name}. ${BEASTS[kind].about}`,
   beastGone: {
-    follower: "The follower has gone. It left the distance where it was.",
-    hush: "The hush has gone somewhere else to be quiet.",
-    visitor: "The island that isn't, isn't.",
+    follower: "The follower's gone. Your food's your own again.",
+    hush: "The hush has gone off to be quiet someplace else, and the wind's back where it was.",
+    visitor: "The island that isn't has left. Now it really isn't.",
   } satisfies Record<BeastKind, string>,
   beastAte: (amount: number) =>
-    `The follower has had ${amount === 1 ? "one of the provisions" : `${amount} of the provisions`}. It was very discreet.`,
-  beastFed:
-    "The follower has had enough, and would like to do something for you. It is thinking what.",
+    `The follower ate ${amount === 1 ? "one of your provisions" : `${amount} of your provisions`}. It was very polite about it, the big fat thief.`,
+  beastFed: "The follower's full, and now it likes you. It's going to go find you something nice.",
   beastBrought: (good: string) =>
-    `The follower has left some ${good.toLowerCase()} on the deck, and is looking the other way.`,
+    `The follower left some ${good.toLowerCase()} on the deck, like a cat with a dead bird.`,
   beastLeaving:
-    "The island that isn't is getting its things together. It leaves at dusk, with whoever is on it.",
+    "The island that isn't is about to leave. It goes at dusk, and it takes anybody who's still anchored to it.",
   carriedOff:
-    "It is dusk. The island has gone, and taken you some of the way. Nobody is hurt. Nobody is where they were.",
+    "The island left at dusk, and dragged you off with it. Nobody's hurt. Nobody's anywhere near where they were, either.",
 } as const;
 
 /** The cards for a relic alongside, and for a beast close by. */
 export const EDGE_CARD = {
   /** What it eats, and for how long it then works. */
   eats: (what: string, days: string) => `Eats ${what}, and works for ${days}.`,
-  idle: "It isn't going.",
+  idle: "It isn't running.",
   going: (left: string) => `Going, for ${left} more.`,
   feed: (what: string) => `Feed it ${what}`,
   nothing: "There is nothing here that eats.",
   /** Of the beasts: how things stand, and what it wants. */
   hungry: (n: number) => `It would like ${n === 1 ? "one more provision" : `${n} provisions`}.`,
   manners: "If nobody offers, it helps itself. A fast boat can lose it.",
-  fond: "It has been fed, and is grateful. It has begun bringing things up.",
-  bored: "It has lost interest, and is leaving at its own pace.",
+  fond: "It's full, and it likes you. It's bringing you things up from the bottom.",
+  bored: "It's lost interest in you, and it's leaving, in no kind of hurry.",
   throw: (n: number) => `Throw it ${n === 1 ? "one provision" : `${n} provisions`}`,
-  noFood: "There is nothing left aboard that it would like.",
-  inside: "There is no wind in here. The crew is rowing, and would like that noted.",
-  outside: (way: string) => `No wind in there. It is drifting ${way}, without any.`,
+  noFood: "It wants provisions, and you have none aboard.",
+  inside: "There's no wind in here. The crew's rowing, and they won't shut up about it.",
+  outside: (way: string) => `There's no wind in there. The whole thing is drifting ${way}.`,
   dusk: (left: string) => `It leaves at dusk, in ${left}.`,
 } as const;
 
@@ -69,11 +81,11 @@ export const EDGE_BARS = {
   feed: {
     "too-far": "Get closer. It can't reach that far, and has tried.",
     "not-stopped": "Anchor first. It takes its time over a meal.",
-    "not-now": "It has as much in it as it can hold.",
-    short: "You haven't got what it eats aboard.",
+    "not-now": "It's full, and can't hold any more.",
+    short: "You don't have what it eats aboard.",
   },
 } as const;
 
 /** Beside a site that holds several times what others do. */
 export const RICH_WORDS =
-  "There is several times more here than there should be. Nobody has come for it. You have seen why.";
+  "There's several times more here than there should be. Nobody else is dumb enough to come out here for it.";

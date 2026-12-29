@@ -175,7 +175,8 @@ export const TOGETHER = {
     },
   },
   /** Some of them went down, and some went home. */
-  someSank: "What's left of them has gone. What the rest didn't need is floating.",
+  someSank:
+    "The ones that could still sail are gone. The rest sank, and some of their shit is floating.",
 
   /** Several beaten ships, one after the other. */
   more: (n: number) =>
