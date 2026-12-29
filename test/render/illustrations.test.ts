@@ -22,8 +22,8 @@ import { opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
 import { bareGame } from "../helpers/upkeep";
 
 const AT_SEA: readonly SiteKind[] = ["fish", "wreck"];
-/** Lit water has its light. Nobody has drawn coal or oil yet, and a mark on the chart has to do. */
-const PLAIN: readonly SiteKind[] = ["glow", "coal", "oil"];
+/** Lit water has its light. */
+const PLAIN: readonly SiteKind[] = ["glow"];
 const DRAWN = SITE_KIND_IDS.filter((kind) => !PLAIN.includes(kind));
 const CLOSE = DRAWING.zoom.full * 2;
 
