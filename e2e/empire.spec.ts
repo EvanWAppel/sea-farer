@@ -429,7 +429,7 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await expect(ashore.getByTestId("stores-canvas")).toHaveText("9");
   // Whatever is said goes across the top, and leaves both columns where they were.
   await ashore.getByRole("tab", { name: "Market" }).click();
-  await ashore.getByRole("button", { name: "Sell 1 Timber, 1" }).click();
+  await ashore.getByRole("button", { name: /^Sell 1 Timber/ }).click();
   await ashore.getByRole("tab", { name: /^The island/ }).click();
   await expect(ashore.getByTestId("said")).toBeVisible();
   const left = (name: string) =>
