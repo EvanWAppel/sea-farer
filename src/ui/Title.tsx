@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { freshGame } from "../app/luck";
 import {
   ALL_PLACES,
   copyPlace,
@@ -21,10 +22,10 @@ import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { TEST_WORDS } from "../content/test-games";
-import { SEED_WORDS, TITLE } from "../content/text";
-import { PLACES, SEED_LENGTH } from "../content/tuning";
+import { TITLE } from "../content/text";
+import { PLACES } from "../content/tuning";
 import { VERSION } from "../content/version";
-import { type Game, newGame } from "../sim/game";
+import type { Game } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
 import { Help } from "./lessons/Help";
 import { Settings } from "./settings/Settings";
@@ -34,11 +35,6 @@ import { OpenFile } from "./title/OpenFile";
 import { Tests } from "./title/Tests";
 import "./title/title.css";
 import { paper } from "./paper";
-
-function anySeed(): string {
-  const pick = (words: readonly string[]) => words[Math.floor(Math.random() * words.length)];
-  return `${pick(SEED_WORDS.first)} ${pick(SEED_WORDS.last)}`;
-}
 
 /**
  * What is in every place, which to go on with, and where a new one goes. Where test games are
@@ -69,7 +65,6 @@ interface Props {
 }
 
 export function Title({ left, onPlay }: Props) {
-  const [seed, setSeed] = useState(useMemo(anySeed, []));
   const [drive, setDrive] = useState<StarterId>("sail");
   /** Whether this copy of the page offers test games: the dev server, or `?test` on the address. */
   const [tests] = useState(() => offersTests(import.meta.env.DEV, window.location.search));
@@ -165,16 +160,19 @@ export function Title({ left, onPlay }: Props) {
   const last = all?.found.find(({ place }) => place === all.last);
   const isAnyKept = all?.found.some(({ found }) => found.is !== "empty");
   const spare = all?.spare ?? null;
-  /** Whether there is somewhere to name a planet. With every place taken there isn't. */
-  const named = blocked || spare !== null;
+  const ships = (all?.found ?? []).flatMap(({ found }) =>
+    found.is === "game" ? found.about.called : [],
+  );
+  /** Whether there is room for a new game, and so a choice of what drives it. */
+  const hasRoom = blocked || spare !== null;
 
   /**
    * A test game is kept where the test game is, in place of the one that was there, and nowhere
-   * else. Its planet is the one named on the page, or with nowhere to name one, any.
+   * else. It goes by what is picked on the page, or by sail where nothing can be.
    */
   const beginTest = (was: Found | null) =>
     attempt(() => {
-      const game = newGame((named && seed.trim()) || anySeed(), named ? drive : "sail", true);
+      const game = freshGame(hasRoom ? drive : "sail", ships, true);
       if (was === null) return onPlay(game, null);
       settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
     });
@@ -207,7 +205,7 @@ export function Title({ left, onPlay }: Props) {
       <p class="tagline">{TITLE.tagline}</p>
       {last?.found.is === "game" && (
         <button type="button" class="primary continue" onClick={() => play(last.place)}>
-          {TITLE.resume} <small>{PLACE.game(last.found.about.seed, last.found.about.day)}</small>
+          {TITLE.resume} <small>{PLACE.game(last.found.about)}</small>
         </button>
       )}
       {problem && (
@@ -256,27 +254,15 @@ export function Title({ left, onPlay }: Props) {
           </section>
         )}
         <div class={isAnyKept ? "begin paper" : "begin"} style={paper("begin")}>
-          {named ? (
+          {hasRoom ? (
             <>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  attempt(() => begin(newGame(seed.trim() || anySeed(), drive)));
+                  attempt(() => begin(freshGame(drive, ships)));
                 }}
               >
-                <label>
-                  {TITLE.seed}
-                  <input
-                    type="text"
-                    value={seed}
-                    maxLength={SEED_LENGTH}
-                    onInput={(e) => setSeed(e.currentTarget.value)}
-                  />
-                </label>
-                <small>
-                  {TITLE.seedHint}
-                  {isAnyKept && spare !== null && ` ${PLACE.goesIn(spare)}`}
-                </small>
+                {isAnyKept && spare !== null && <small>{PLACE.goesIn(spare)}</small>}
                 <fieldset class="drives">
                   <legend>{TITLE.drive}</legend>
                   {STARTERS.map((id) => (
@@ -324,7 +310,6 @@ export function Title({ left, onPlay }: Props) {
       {tests && (
         <Tests
           found={all?.test ?? null}
-          named={named}
           settle={settling.settle}
           onBegin={beginTest}
           onResume={() => play(TEST_PLACE)}

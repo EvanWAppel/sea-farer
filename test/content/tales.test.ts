@@ -6,6 +6,8 @@ import {
   LANDMARK_WORTH,
   LANDMARKS,
   type Landmark,
+  MARK_IDS,
+  MARKS,
   PLACED,
   TALES,
   type Tale,
@@ -17,7 +19,7 @@ const landmark = (id: (typeof LANDMARK_IDS)[number]): Landmark => LANDMARKS[id];
 const small = LANDMARK_IDS.filter((id) => !landmark(id).continent);
 
 describe("the cards", () => {
-  it.each([...LANDMARK_IDS, ...EVENT_IDS])("%s has its words, and a way out for nothing", (id) => {
+  it.each([...MARK_IDS, ...EVENT_IDS])("%s has its words, and a way out for nothing", (id) => {
     const { title, text, choices }: Tale = TALES[id];
     for (const words of [title, text]) expect(words.trim()).not.toBe("");
     expect(choices.length).toBeGreaterThanOrEqual(2);
@@ -39,8 +41,8 @@ describe("the cards", () => {
     expect([out?.costs, out?.gives, out?.or, out?.as]).toEqual(Array(4).fill(undefined));
   });
 
-  it.each(LANDMARK_IDS)("%s has a name, and a note for the chart", (id) => {
-    const { name, note } = landmark(id);
+  it.each(MARK_IDS)("%s has a name, and a note for the chart", (id) => {
+    const { name, note } = MARKS[id];
     for (const words of [name, note]) expect(words.trim()).not.toBe("");
   });
 

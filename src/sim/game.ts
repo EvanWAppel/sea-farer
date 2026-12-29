@@ -3,6 +3,7 @@ import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { PLANET } from "../content/planet";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
@@ -18,6 +19,7 @@ import { heed, passEvents, rest } from "./events";
 import { gain } from "./experience";
 import { buildShip, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
+import { thePlanet } from "./frozen";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
@@ -30,7 +32,7 @@ import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
 import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
-import { passPowers, seatPowers } from "./powers";
+import { passPowers, type Realms, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
 import { orderRefit } from "./refits";
@@ -50,10 +52,11 @@ import {
   ticksIn,
 } from "./state";
 import { passStorms, watchSky } from "./storm";
+import { addStories } from "./story";
 import { choose, passTales } from "./tales";
 import { levelUp, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
-import { generateWorld, islandById, regionAt } from "./world";
+import { generateWorld, islandById, regionAt, type World } from "./world";
 
 export { handlingOf } from "./handling";
 export type { Command, Game, GameEvent } from "./state";
@@ -62,10 +65,33 @@ export { dayOf, isNight, secondsOf } from "./state";
 /** Slow things, like eating and regrowing, are worked out this often. */
 const SLOW_TICKS = TICKS_PER_SECOND / 2;
 
-/** A new planet. A test game has the same one, and never runs short on it: see testing.ts. */
+/**
+ * What a player begins: a game on the planet everybody plays on (D-071), with luck of its own. The
+ * same for everybody are the land, what it is called, what there is on it and in the water, home, the
+ * wind, and where the powers have their seats. Everything that is drawn by chance goes by `luck`: the
+ * sky, who else is afloat, what the powers think and do, the news and what it does to prices, fights,
+ * events, and what ships are called.
+ * A test game begins the same, and never runs short: see testing.ts.
+ */
+export function embark(luck: string, drive: StarterId = "sail", testing = false): Game {
+  const { world, realms } = thePlanet();
+  addStories(world);
+  return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);
+}
+
+/** A game on a planet made from its name, as all of them were once. For tests and bots. */
 export function newGame(name: string, drive: StarterId = "sail", testing = false): Game {
   const seed = name.slice(0, SEED_LENGTH);
-  const world = generateWorld(seed);
+  return begin(seed, generateWorld(seed), drive, testing);
+}
+
+function begin(
+  seed: string,
+  world: World,
+  drive: StarterId,
+  testing: boolean,
+  realms?: Realms,
+): Game {
   const home = islandById(world, world.home);
   const ship = newShip(world, home, 0, START.provisions, "skiff", drive);
   if (drive === "steam") ship.hold.coal = START.coal;
@@ -117,7 +143,7 @@ export function newGame(name: string, drive: StarterId = "sail", testing = false
     testing,
   };
   topUp(game);
-  Object.assign(game, seatPowers(game));
+  Object.assign(game, seatPowers(game, realms));
   fillSky(game);
   home.seen = true;
   lookAround(game);

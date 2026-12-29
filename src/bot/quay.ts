@@ -39,7 +39,7 @@ import { barToQueue } from "../sim/queue";
 import { militiaOf } from "../sim/raids";
 import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
-import { isBusy, mayMake, RAW } from "./bot";
+import { isBusy, mayMake, RAW, toBurn } from "./bot";
 import { isBigger, layDown, pantry, payroll, takeOn } from "./captains";
 import { DARES } from "./claims";
 import { isFairTarget } from "./envoys";
@@ -225,7 +225,8 @@ function atHomeQuay(game: Game, me: Landlord, depot: Depot): Command | null {
       return Math.min(all, wanted, Math.max(crewFood(game), all - pantry(game)));
     }
     const wanted = isForHome(game, me.project) ? 0 : Math.min(all, needs[good] ?? 0);
-    return wanted + Math.max(0, all - wanted - (SHELF[good] ?? 0));
+    const extra = Math.max(0, all - wanted - (SHELF[good] ?? 0));
+    return Math.max(wanted + extra, Math.min(all, toBurn(game, good)));
   };
   for (const good of GOOD_IDS)
     if (hold[good] > aboard(good))

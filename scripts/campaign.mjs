@@ -1,5 +1,6 @@
 // Whether the planet can be won: a bot that goes on taking regions, one after another.
-//   pnpm campaign [planets=4] [days=300] [given=0] [first=0]
+//   pnpm campaign [planets=4] [days=300] [given=0] [first=0] [on=campaign]
+// With `on` as `frozen` it is always the planet everybody plays on, with other luck each time.
 // With `given` it starts with that many regions, each with an office, which asks only whether it can
 // hold them, and at the end everybody goes away to see how long they last.
 // Days are counted from the start of the game. A hundred of them take a minute or more, so a long
@@ -28,14 +29,15 @@ const median = (days) => {
 const sum = (lost) => Object.values(lost).reduce((a, b) => a + b, 0);
 
 if (isMainThread) {
-  const [planets = "4", days = "300", given = "0", first = "0"] = process.argv.slice(2);
+  const [planets = "4", days = "300", given = "0", first = "0", on = "campaign"] =
+    process.argv.slice(2);
   await build({
     logLevel: "error",
     build: { ssr: "src/bot/campaign.ts", outDir, emptyOutDir: true },
   });
   const started = performance.now();
   const marks = [...new Set([...MARKS.filter((d) => d < Number(days)), Number(days)])];
-  const seeds = Array.from({ length: Number(planets) }, (_, i) => `campaign-${Number(first) + i}`);
+  const seeds = Array.from({ length: Number(planets) }, (_, i) => `${on}-${Number(first) + i}`);
   const next = seeds.values();
   const done = [];
   await Promise.all(

@@ -16,7 +16,7 @@ import { windIn } from "../sim/relics";
 import { appetiteOf, daysLeft } from "../sim/stability";
 import { type Holding, secondsOf, ticksIn } from "../sim/state";
 import { islandById } from "../sim/world";
-import { type Bot, safe, toGather } from "./bot";
+import { type Bot, safe, toBurn, toGather } from "./bot";
 import { pantry, payroll, servedBy } from "./captains";
 import { isThreatened } from "./envoys";
 import type { Hunter } from "./hunt";
@@ -78,7 +78,17 @@ export type Errand = { at: Vec; why: Why } & (
   | { island: null; site: null }
 );
 export type Why =
-  "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look" | "middle";
+  | "visit"
+  | "raid"
+  | "food"
+  | "mend"
+  | "claim"
+  | "build"
+  | "kit"
+  | "earn"
+  | "look"
+  | "middle"
+  | "fuel";
 
 /** Something to put together the goods for, and then to go and do. */
 export type Project = { island: number; needs: Partial<Goods> } & (
@@ -270,10 +280,12 @@ export const HUNGRY = 4;
 export const hungriest = (game: Game): number =>
   Math.min(...game.holdings.map((h) => appetiteOf(game, h).lasts), Number.POSITIVE_INFINITY);
 
-/** Cargo that isn't food or wanted for the project in hand. */
+/** Cargo that isn't food, or there to burn, or wanted for the project in hand. */
 export function forSale(game: Game, me: Landlord): Goods {
   const goods = { ...game.ship.hold };
   goods.provisions = Math.max(0, goods.provisions - crewFood(game) - foodOwed(game) - 8);
+  for (const good of ["coal", "timber"] as const)
+    goods[good] = Math.max(0, goods[good] - toBurn(game, good));
   // Nobody is let go hungry for the sake of some timber.
   const raw = hungriest(game) < HUNGRY ? {} : rawFor(game, me);
   for (const wanted of [me.project?.needs ?? {}, raw])

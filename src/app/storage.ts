@@ -1,3 +1,4 @@
+import { planetNamed } from "../content/planet";
 import { TEST_WORDS } from "../content/test-games";
 import { PLACES } from "../content/tuning";
 import { dayOf, type Game } from "../sim/game";
@@ -31,7 +32,9 @@ const LAST = "sea-farer:last";
 
 /** What the title page says about a game. */
 export interface About {
+  /** What no two games on one planet have in common. It isn't for showing: `planet` is. */
   seed: string;
+  planet: string;
   day: number;
   regions: number;
   /** Held, other than home. */
@@ -66,18 +69,20 @@ function read(text: string | null, slot: Slot): Found {
     console.warn("a saved game won't open", error);
     return { is: "bad", why: error instanceof SaveError ? error.message : `It broke: ${error}.` };
   }
-  const about: About = {
-    seed: game.seed,
-    day: dayOf(game),
-    regions: regionsHeld(game),
-    islands: game.holdings.length,
-    hull: game.ship.kind,
-    called: game.called,
-    settled: game.hub.answer !== null,
-    played: playedIn(text),
-  };
-  return { is: "game", about };
+  return { is: "game", about: { ...aboutOf(game), played: playedIn(text) } };
 }
+
+/** The same for a game that is already open. */
+export const aboutOf = (game: Game): Omit<About, "played"> => ({
+  seed: game.seed,
+  planet: planetNamed(game.seed),
+  day: dayOf(game),
+  regions: regionsHeld(game),
+  islands: game.holdings.length,
+  hull: game.ship.kind,
+  called: game.called,
+  settled: game.hub.answer !== null,
+});
 
 /** What was found where, and in what. A save takes a while to read, and most of them never change. */
 const known = new Map<Slot, { text: string | null; found: Found }>();
@@ -210,20 +215,24 @@ export const isFull = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "QuotaExceededError";
 
 export function downloadSave(game: Game): void {
-  download(writeSave(game), fileName(game.seed, dayOf(game), game.testing));
+  download(writeSave(game), fileName(aboutOf(game), game.testing));
 }
 
 /** Give the player what is kept in a place, as it is. */
 export function downloadPlace(place: Place): void {
   const found = lookAt(place);
-  const name =
-    found.is === "game" ? fileName(found.about.seed, found.about.day) : `sea-farer-place-${place}`;
+  const name = found.is === "game" ? fileName(found.about) : `sea-farer-place-${place}`;
   download(textIn(place), name);
 }
 
-/** A test game's file says that it is one, as the game itself does. */
-const fileName = (seed: string, day: number, testing = false) =>
-  `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
+/** By planet and ship, as nearly every game is on the same planet. A test game's says that it is one. */
+const fileName = (
+  { planet, called, day }: Pick<About, "planet" | "called" | "day">,
+  testing = false,
+): string => {
+  const names = [planet, called].map((name) => name.replace(/[^\w-]+/g, "-")).join("-");
+  return `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${names}-day-${day}`;
+};
 
 function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));

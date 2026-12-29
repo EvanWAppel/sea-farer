@@ -1,0 +1,64 @@
+import type { Mark } from "./talk";
+
+/**
+ * Places put on the planet by hand (D-071, T-1008). Each is joined onto it when a new game begins, and
+ * from then on it is a landmark like any other: drawn and named on the chart, hinted at under its
+ * region's name until it is found, and told on a card when a ship anchors beside it. Once.
+ *
+ * To add one, copy the one below and change:
+ *
+ * - `id`: a short word nothing else has, here or in `tales.ts`. Saves hold it, so once anybody has
+ *   played with it, never change it or take the place out of the list. The words can change whenever.
+ * - `at`: where it is. Either an island, by what the chart calls it, or a point at sea, as
+ *   `{ x: 1200, y: -3400 }`, where a rock is put for it to stand on. The hub is at 0, 0, and y gets
+ *   larger going down the chart. `pnpm planets frozen` lists every island by region, and which are free. It
+ *   can't be home, a port, the hub, or an island that already has a landmark.
+ * - `name`: what the chart calls the island from now on. `nick`: what the crew calls it. No other
+ *   place can have either.
+ * - `note`: a few words written beside it, which is also all that is said of it before it is found.
+ * - `title` and `text`: the card.
+ * - `choices`: from two to four, and one of them has to do nothing at all: that is what Escape does.
+ *   `says` is on the button and `after` is what happens. What a choice `costs`, what it `gives`, and
+ *   what `or` does by chance are all optional. `Outcome` in `talk.ts` has everything there is to give.
+ *
+ * For a drawing of its own, give it one under the same `id` in `src/render/landmarks.ts`. Without one
+ * it gets a post with a board on it.
+ *
+ * `pnpm test story` says what is wrong with the list, if anything is. Games already begun don't get a
+ * new place: only new ones do.
+ */
+export interface StoryPlace extends Mark {
+  id: string;
+  at: string | { x: number; y: number };
+  nick: string;
+}
+
+/** Every word here is a draft, for Evan to change or throw out. It is only here to prove that it works. */
+export const STORY_PLACES = [
+  {
+    id: "bench",
+    at: "Provisional Comfort",
+    name: "The Public Bench",
+    nick: "The Ass Rest",
+    note: "seats four",
+    title: "The Public Bench",
+    text: "There's a bench on the beach, facing the water. A plate on it says it was paid for by the people who wore out the last one.",
+    choices: [
+      {
+        says: "Sit down",
+        after:
+          "You sit for a while. It's a damn good bench. There's some coin down the back of it, the way there always is.",
+        gives: { coin: 2 },
+      },
+      {
+        says: "Leave it",
+        after: "You've got shit to do. The bench has seen people like you before.",
+      },
+    ],
+  },
+] as const satisfies readonly StoryPlace[];
+
+export type StoryId = (typeof STORY_PLACES)[number]["id"];
+
+/** How far the coast of a rock put at a point at sea gets from its middle. */
+export const STORY_ROCK = 110;

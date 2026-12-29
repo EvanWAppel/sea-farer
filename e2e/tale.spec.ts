@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { LANDMARKS, type LandmarkId, TALE_WORDS } from "../src/content/tales";
+import { LANDMARKS, type LandmarkId, MARKS, TALE_WORDS } from "../src/content/tales";
 import { type Game, newGame } from "../src/sim/game";
 import { next } from "../src/sim/rng";
 import { islandById } from "../src/sim/world";
@@ -176,7 +176,7 @@ for (const big of [false, true])
     const game = newGame("Trivet Major");
     for (const i of game.world.islands) i.seen = i.region % 3 !== 0;
     for (const l of game.world.landmarks) l.told = true;
-    const mark = game.world.landmarks.find(({ id }) => "continent" in LANDMARKS[id] === big);
+    const mark = game.world.landmarks.find(({ id }) => (MARKS[id].continent === true) === big);
     if (!mark) throw new Error("no such landmark");
     const land = islandById(game.world, mark.island);
     land.seen = true;

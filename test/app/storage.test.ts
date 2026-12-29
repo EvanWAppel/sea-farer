@@ -14,8 +14,9 @@ import {
   openPlace,
   TEST_PLACE,
 } from "../../src/app/storage";
+import { PLANET } from "../../src/content/planet";
 import { TEST_WORDS } from "../../src/content/test-games";
-import { type Game, newGame } from "../../src/sim/game";
+import { embark, type Game, newGame } from "../../src/sim/game";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { control } from "../helpers/hub";
@@ -53,6 +54,30 @@ const seedIn = (place: number) => {
   const found = lookAt(place);
   return found.is === "game" ? found.about.seed : found.is;
 };
+
+describe("several games on the planet everybody plays on", () => {
+  const about = (place: number) => {
+    const found = lookAt(place);
+    if (found.is !== "game") throw new Error(`nothing in place ${place}`);
+    return found.about;
+  };
+
+  it("are called by what the planet is called now, and told apart by their seeds", () => {
+    for (const place of [1, 2, 3]) playIn(place, embark(`luck ${place}`));
+    playIn(4, game("Brim Major"));
+    expect([1, 2, 3, 4].map((place) => about(place).planet)).toEqual([
+      ...Array(3).fill(PLANET.name),
+      "Brim Major",
+    ]);
+    expect(new Set([1, 2, 3].map((place) => about(place).seed)).size).toBe(3);
+  });
+
+  it("are not taken for each other when one takes the place of another", () => {
+    const keeper = playIn(1, embark("one"));
+    playIn(1, embark("two"));
+    expect(keeper.keep(embark("one"))).toBe("replaced");
+  });
+});
 
 describe("the game from when there was only one", () => {
   it("is in the first place, without a byte of storage having been touched", () => {
@@ -115,6 +140,7 @@ describe("what is said about a game", () => {
     playIn(3, g);
     const about = {
       seed: "rich",
+      planet: "rich",
       day: 41,
       regions: 2,
       islands: g.holdings.length,
@@ -416,10 +442,10 @@ describe("a game saved to a file", () => {
   }
 
   it("says that it is a test game, in its name and in itself, if it is one", async () => {
-    const trial = { ...game("Gasket Proper", 2), testing: true };
+    const trial = { ...game("Gasket Proper", 2), called: "Second Opinion", testing: true };
     const { name, text } = await saved(() => downloadSave(trial));
     expect(TEST_WORDS.fileMark).toBe("test-");
-    expect(name).toBe(`sea-farer-${TEST_WORDS.fileMark}Gasket-Proper-day-3.json`);
+    expect(name).toBe(`sea-farer-${TEST_WORDS.fileMark}Gasket-Proper-Second-Opinion-day-3.json`);
     expect(JSON.parse(text).game).toMatchObject({ seed: "Gasket Proper", testing: true });
     // So nothing opens it as a real game, whatever the file is called by then.
     expect(() => parseSave(text)).toThrow(TEST_WORDS.isTest);
@@ -427,8 +453,10 @@ describe("a game saved to a file", () => {
   });
 
   it("says neither if it isn't", async () => {
-    const { name, text } = await saved(() => downloadSave(game("Gasket Proper", 2)));
-    expect(name).toBe("sea-farer-Gasket-Proper-day-3.json");
+    const { name, text } = await saved(() =>
+      downloadSave({ ...game("Gasket Proper", 2), called: "Second Opinion" }),
+    );
+    expect(name).toBe("sea-farer-Gasket-Proper-Second-Opinion-day-3.json");
     expect(name).not.toContain(TEST_WORDS.fileMark);
     expect(JSON.parse(text).game.testing).toBe(false);
     expect(parseSave(text).seed).toBe("Gasket Proper");

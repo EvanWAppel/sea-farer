@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { LANDMARK_IDS, LANDMARKS, type LandmarkId } from "../../src/content/tales";
+import { LANDMARKS, MARK_IDS, MARKS, type MarkId } from "../../src/content/tales";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { drawLandmarks } from "../../src/render/landmarks";
@@ -24,12 +24,12 @@ function drawing(game: Game, zoom: number, open: number): string[] {
 }
 
 /** A game with one landmark, on an island right beside the ship. */
-function by(id: LandmarkId, seen: boolean): Game {
+function by(id: MarkId, seen: boolean): Game {
   const game = newGame("drawn");
   for (const l of game.world.landmarks) islandById(game.world, l.island).name = "Somewhere Else";
   const [island] = emptyIslands(game);
   if (!island) throw new Error("no empty islands");
-  Object.assign(island, { seen, name: LANDMARKS[id].name });
+  Object.assign(island, { seen, name: MARKS[id].name });
   Object.assign(game.ship, { x: island.x + island.reach + 200, y: island.y });
   game.world.landmarks = [{ id, island: island.id, told: false }];
   return game;
@@ -68,19 +68,19 @@ describe("landmarks on the chart", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
   afterAll(() => vi.unstubAllGlobals());
 
-  it.each(LANDMARK_IDS)("%s has its name on it once seen, and once only", (id) => {
+  it.each(MARK_IDS)("%s has its name on it once seen, and once only", (id) => {
     const game = by(id, true);
-    const { name, note } = LANDMARKS[id];
+    const { name, note } = MARKS[id];
     for (const open of [0, 1])
       expect(says(drawing(game, 0.62, open), name), `${open}`).toBe(
-        open === 0 || "continent" in LANDMARKS[id] ? 1 : 0,
+        open === 0 || MARKS[id].continent ? 1 : 0,
       );
     expect(says(drawing(by(id, false), 0.62, 0), name)).toBe(0);
-    if (!("continent" in LANDMARKS[id])) expect(says(drawing(game, 0.62, 0), note)).toBe(1);
+    if (!MARKS[id].continent) expect(says(drawing(game, 0.62, 0), note)).toBe(1);
   });
 
   it("have a drawing each, all of them different", () => {
-    const small = LANDMARK_IDS.filter((id) => !("continent" in LANDMARKS[id]));
+    const small = MARK_IDS.filter((id) => !MARKS[id].continent);
     const drawn = small.map((id) =>
       onItsOwn(by(id, true))
         .filter((l) => !l.startsWith("fillText(") && !l.startsWith("strokeText("))
@@ -98,11 +98,11 @@ describe("landmarks on the chart", () => {
       const land = islandById(game.world, game.world.landmarks[0]?.island ?? -1);
       const share = reach / land.reach;
       Object.assign(land, { reach, coast: land.coast.map((c) => c * share) });
-      for (const id of LANDMARK_IDS.filter((id) => !("continent" in LANDMARKS[id])))
+      for (const id of MARK_IDS.filter((id) => !MARKS[id].continent))
         for (let k = 0; k < 16; k++) {
           game.world.landmarks = [{ id, island: land.id, told: false }];
           anchorBy(game, land, (k / 16) * Math.PI * 2);
-          const { name, note } = LANDMARKS[id];
+          const { name, note } = MARKS[id];
           const log = onItsOwn(game);
           const [x, y] = [(land.x - game.ship.x) * ZOOM, (land.y - game.ship.y) * ZOOM];
           const drawn = log.find((l) => l.startsWith("translate(")) ?? "";
@@ -142,7 +142,7 @@ describe("landmarks on the chart", () => {
   });
 
   it("keep out of the way of the region's name on the whole chart", () => {
-    for (const id of LANDMARK_IDS.filter((id) => "continent" in LANDMARKS[id]))
+    for (const id of MARK_IDS.filter((id) => MARKS[id].continent))
       for (const [off, hinted] of [
         [-900, false],
         [-200, true],
@@ -162,7 +162,7 @@ describe("landmarks on the chart", () => {
           game.world.landmarks.push({ id: "stairs", island: other.id, told: false });
         }
         const log = drawing(game, ZOOM, 1);
-        const mine = boxOf(log, LANDMARKS[id].name);
+        const mine = boxOf(log, MARKS[id].name);
         const theirs = ["Strait of", "Borrowed Weather"].map((l) => boxOf(log, l));
         if (hinted) theirs.push(boxOf(log, `“${LANDMARKS.stairs.note}”`));
         for (const box of theirs)

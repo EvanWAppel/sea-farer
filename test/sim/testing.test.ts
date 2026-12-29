@@ -19,7 +19,7 @@ import { CREW, HULL, REGIONS, RIG } from "../../src/content/tuning";
 import { roomFor } from "../../src/sim/cargo";
 import { levelOf, TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
-import { type Command, type Game, newGame, obey, step } from "../../src/sim/game";
+import { type Command, embark, type Game, newGame, obey, step } from "../../src/sim/game";
 import { askingPrice } from "../../src/sim/holdings";
 import { toHand } from "../../src/sim/port";
 import { inHand, roomOn, waitingOn } from "../../src/sim/queue";
@@ -62,6 +62,12 @@ describe("a test game", () => {
     expect(game.stores).toEqual(full());
     expect({ ...game, testing: false, coin: real.coin, stores: real.stores }).toEqual(real);
     expect(findFault(game)).toBeNull();
+  });
+
+  it("begins on the planet everybody plays on, like any other", () => {
+    const [real, game] = [embark("a"), embark("a", "sail", true)];
+    expect(game.testing).toBe(true);
+    expect({ ...game, testing: false, coin: real.coin, stores: real.stores }).toEqual(real);
   });
 
   it("has more of everything than anything asks for at once", () => {
@@ -482,7 +488,11 @@ describe("the mark", () => {
           )
           .map((line) => `${file}: ${line.trim()}`),
       );
+    // The two ways to begin a game are told, and hand it on to the one that makes it.
     expect(writes).toEqual([
+      'game.ts: export function embark(luck: string, drive: StarterId = "sail", testing = false): Game {',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: it is a line of the source.
+      "game.ts: return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);",
       'game.ts: export function newGame(name: string, drive: StarterId = "sail", testing = false): Game {',
       "game.ts: testing,",
       "save.ts: testing: old.testing ?? false,",

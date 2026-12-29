@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ENGINE, HAZARD_KINDS, LIGHT, RIM_SEA, WAVE } from "../../src/content/rim";
-import { LANDMARKS } from "../../src/content/tales";
+import { MARKS } from "../../src/content/tales";
 import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { type Game, step } from "../../src/sim/game";
 import { dist, polar, TAU } from "../../src/sim/geometry";
@@ -30,7 +30,7 @@ describe("where the hazards are", () => {
   it("has as many in each region as its ring allows, and none near home", () => {
     for (const { regions, islands, landmarks, hazards } of worlds) {
       const filled = landmarks
-        .filter((l) => "continent" in LANDMARKS[l.id])
+        .filter((l) => MARKS[l.id].continent)
         .map((l) => islands[l.island]?.region);
       for (const { id, ring } of regions) {
         const count = hazards.filter((h) => h.region === id).length;

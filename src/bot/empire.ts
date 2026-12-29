@@ -32,12 +32,14 @@ import { coastRadius, type Region, regionAt } from "../sim/world";
 import {
   anchorage,
   isBusy,
+  isLow,
   isReady,
   nearest,
   newBot,
   offCoast,
   safe,
   think,
+  toBurn,
   toGather,
   walkOn,
 } from "./bot";
@@ -175,6 +177,8 @@ function reason(game: Game, me: Landlord): Command[] {
   if (prey) return prey;
   // What was near enough for the last ship may not be for this one.
   if (me.errand && me.errand.why !== "raid" && !safe(me.errand.at, game)) me.errand = null;
+  if (!ship.anchored && me.errand?.why !== "raid" && me.errand?.why !== "fuel")
+    me.errand = stoke(game, me) ?? me.errand;
   me.errand ??= choose(game, me);
   const { errand } = me;
   if (me.out?.errand !== errand) me.out = { errand, since: game.tick };
@@ -239,6 +243,7 @@ function workAt(game: Game, me: Landlord, site: Site, why: Why): Command[] | nul
   if (!game.work || moodOf(site) === 2) return null;
   const { good } = SITE_KINDS[site.kind];
   if (why === "food" && hold.provisions >= crewFood(game) + foodOwed(game)) return null;
+  if (why === "fuel" && hold[good] >= toBurn(game, good)) return null;
   if (why === "kit" && (rawWanted(game, me)[good] ?? 0) < 1) return null;
   if (weightOf(hold) > capacity(game) * 0.95) return null;
   return [];
@@ -298,6 +303,22 @@ function choose(game: Game, me: Landlord): Errand {
     if (isFresh(game, me, errand)) return errand;
   }
   return { ...toIsland(game, "look", game.home) };
+}
+
+/** Something to burn, before there is none: from home if there is any there, or else from where it is dug or cut. */
+function stoke(game: Game, me: Landlord): Errand | null {
+  if (!isLow(game)) return null;
+  const { coal, timber } = game.stores;
+  const ways = [
+    ...(coal + timber >= WORTH_LANDING ? [toIsland(game, "fuel", game.home)] : []),
+    ...sitesOf(game, ["coal", "timber"]).map((site) => toSite(game, "fuel", site)),
+  ].filter((errand) => isFresh(game, me, errand));
+  return (
+    nearest(
+      ways.map((errand) => ({ ...errand.at, errand })),
+      game.ship,
+    )?.errand ?? null
+  );
 }
 
 /** Home, for a better ship than this one, if there is one waiting. */

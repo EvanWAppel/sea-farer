@@ -15,6 +15,7 @@ import { levelUp } from "../app/testing";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
+import { planetNamed } from "../content/planet";
 import type { SeaKey } from "../content/settings-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { VIEW } from "../content/view";
@@ -550,7 +551,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu
-          name={game.seed}
+          name={planetNamed(game.seed)}
           place={keeper.place}
           levelUp={levelUp(game)}
           onLevelUp={() => order({ type: "test-level" })}

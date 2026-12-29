@@ -69,16 +69,20 @@ export function makePorts(rng: Rng, world: Land): Port[] {
     const first = place === nearest ? [pick(rng, without(HOME_GOODS, makes))] : [];
     const more = int(rng, ...PORTS.lacks) - first.length;
     const lacks = [...first, ...draw(rng, PORTS.wanted[ring], more, [...makes, ...first])];
-    const usual = usualFor(makes, lacks);
-    return {
-      island: island.id,
-      makes,
-      lacks,
-      stock: { ...usual },
-      usual,
-      goodwill: CLAIM.starts,
-    };
+    return openPort(island.id, makes, lacks);
   });
+}
+
+/** A port on its first day, before anybody has bought anything or met the player. */
+export function openPort(island: number, makes: Good[], lacks: Good[]): Port {
+  const usual = usualFor(makes, lacks);
+  return { island, makes, lacks, stock: { ...usual }, usual, goodwill: CLAIM.starts };
+}
+
+/** Have a port deal in oil as well. */
+export function sellOil(port: Port): void {
+  port.usual.oil = PORTS.keeps.oil;
+  port.stock.oil = PORTS.keeps.oil;
 }
 
 /** What a port that makes and lacks these settles back to. None has any oil until it is given some. */
@@ -102,8 +106,7 @@ export function bringOil(seed: string, { regions, islands }: Land, ports: Port[]
     const ring = regions[islands.find((i) => i.id === port.island)?.region ?? 0]?.ring;
     if (!ring || ring === "hub") throw new Error(`port ${port.island} is in no outer region`);
     if (next(seedRng(`oil:${seed}:${port.island}`)) >= PORTS.oil[ring]) continue;
-    port.usual.oil = PORTS.keeps.oil;
-    port.stock.oil = PORTS.keeps.oil;
+    sellOil(port);
   }
 }
 
