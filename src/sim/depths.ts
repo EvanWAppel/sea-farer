@@ -158,7 +158,8 @@ export function sameWaters(world: Land, copy: Land): void {
 
 // ---- Asking how deep it is
 
-function isWithin(line: Outline, x: number, y: number): boolean {
+/** Whether a place is on the inside of a line. */
+export function isWithin(line: Outline, x: number, y: number): boolean {
   const dx = x - line.x;
   const dy = y - line.y;
   // Every boat asks this of every shelf, so rule most of them out cheaply.
@@ -292,22 +293,46 @@ export const draftBetween = (world: Land, from: Vec, to: Vec): Depth =>
 /** How far in from the edge a ship makes for when it is out of its depth. */
 const ASHORE = 250;
 
+/** The pool with its edge nearest to a ship that is out of all of them. Null only if there are none. */
+function nearestOf(pools: readonly Pool[], from: Vec): Pool | null {
+  let best: Pool | null = null;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const pool of pools) {
+    const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
+    const off = dist(from, pool) - coastRadius(pool, angle);
+    if (off >= nearest) continue;
+    nearest = off;
+    best = pool;
+  }
+  return best;
+}
+
 /** The nearest water it can sail to a ship that is out of it, in a pool with a way to `to` if any has. */
 function wayBack({ pools, parts }: Chart, from: Vec, there: readonly number[]): Vec {
   const good = there.map((i) => parts[i]);
   const some = pools.filter((_, i) => good.includes(parts[i]));
-  let best: Vec = from;
-  let nearest = Number.POSITIVE_INFINITY;
-  for (const pool of some.length > 0 ? some : pools) {
-    const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
-    const edge = coastRadius(pool, angle);
-    const off = dist(from, pool) - edge;
-    if (off >= nearest) continue;
-    nearest = off;
-    const step = polar(angle, Math.max(0, edge - ASHORE));
-    best = { x: pool.x + step.x, y: pool.y + step.y };
+  const pool = nearestOf(some.length > 0 ? some : pools, from);
+  if (!pool) return from;
+  const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
+  const step = polar(angle, Math.max(0, coastRadius(pool, angle) - ASHORE));
+  return { x: pool.x + step.x, y: pool.y + step.y };
+}
+
+/**
+ * The lines, of those in `watersOf`, round all the water that a ship of this draft can get to from here
+ * without leaving what it can sail. One that is out of its depth is taken to be in the nearest it can.
+ */
+export function reachedFrom(world: Land, from: Vec, draft: Depth): ReadonlySet<Outline> {
+  const { shelves, ocean } = watersOf(world);
+  if (draft === "ocean") return new Set([...shelves, ocean]);
+  const chart = chartOf(world, draft);
+  const here = poolsAt(chart, from);
+  if (here.length === 0) {
+    const near = nearestOf(chart.pools, from);
+    if (near) here.push(chart.pools.indexOf(near));
   }
-  return best;
+  const parts = here.map((i) => chart.parts[i]);
+  return new Set(chart.pools.filter((_, i) => parts.includes(chart.parts[i])));
 }
 
 /** Shares of the way from a place to the middle of its pool, tried in turn as somewhere to go first. */

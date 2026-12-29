@@ -1,8 +1,11 @@
 import { WASH } from "../content/drawing";
 import type { PowerId } from "../content/powers";
+import type { Depth } from "../content/tuning";
 
 /** The chart's colours, shared by everything drawn on it. */
 export const INK = "#2b3a42";
+/** For lines about the water itself, so that none is taken for a coast. */
+export const SEA_INK = "#1d525e";
 export const PAPER = "#efe4c9";
 export const LAND = WASH.paper;
 export const FOAM = "#f4fbf6";
@@ -13,13 +16,37 @@ export const CLOTH = "#fffaf0";
 export const RED_CLOTH = "#e9b9a6";
 export const DECK = "#d9b98a";
 export const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
-/** The sea, from the middle to the rim. */
+/** The sea where it is shallow, from the middle to the rim. */
 export const SEA = [
   [0, "#ece2c6"],
   [0.55, "#dcdfc8"],
   [0.86, "#b5cec4"],
   [1, "#74aeac"],
 ] as const;
+/**
+ * The same for each depth, and for shallows that the ship can't get to, which are nearer to what is
+ * round them. The rim's own blue is as dark as any of them gets.
+ */
+export const WATER = {
+  shallow: SEA,
+  beyond: [
+    [0, "#e2dec6"],
+    [0.3, "#d7dcc7"],
+    [0.55, "#cdd9c6"],
+    [0.8, "#a9c9bf"],
+    [1, "#74aeac"],
+  ],
+  deep: [
+    [0, "#d6dac6"],
+    [0.3, "#c9d7c7"],
+    [0.68, "#b6cfc3"],
+  ],
+  ocean: [
+    [0.5, "#a3cac0"],
+    [0.8, "#91c0b8"],
+    [1, "#74aeac"],
+  ],
+} as const satisfies Record<Depth | "beyond", readonly (readonly [at: number, colour: string])[]>;
 
 interface Palette {
   /** The player's, and whatever is wrong. In words on the page as well. */

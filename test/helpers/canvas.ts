@@ -5,7 +5,7 @@ export class FakePath {
     this.ops = path ? [path] : [];
   }
 }
-for (const name of ["moveTo", "lineTo", "quadraticCurveTo", "closePath"])
+for (const name of ["moveTo", "lineTo", "quadraticCurveTo", "arc", "closePath"])
   Object.assign(FakePath.prototype, {
     [name](this: FakePath, ...args: number[]) {
       this.ops.push(`${name}(${args})`);

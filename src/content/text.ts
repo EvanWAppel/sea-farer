@@ -52,6 +52,12 @@ export const DEPTH_NAMES: Record<Depth, string> = {
   ocean: "Ocean",
 };
 
+/** Written along the edge of the water a ship can sail, on the deep side of it, in turn. */
+export const EDGE_WORDS = (depth: Depth, hull: string): readonly string[] => [
+  DEPTH_NAMES[depth].toLowerCase(),
+  `too deep for a ${hull.toLowerCase()}`,
+];
+
 export const HUD = {
   /** What the compass shows, for anybody who can't see it. */
   compass: (heading: number, home: number | null, wanted: readonly number[]) =>
@@ -467,7 +473,6 @@ export const SURVEY = {
     "please initial",
   ],
   middle: [
-    "no bottom",
     "warm here",
     "deeper than yesterday",
     "it hums",
