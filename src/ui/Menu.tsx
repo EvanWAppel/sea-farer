@@ -1,18 +1,24 @@
+import { type Slot, TEST_PLACE } from "../app/storage";
 import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
 import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
+import { TEST_WORDS } from "../content/test-games";
 import { HUD, KEYS } from "../content/text";
 import { PLACES } from "../content/tuning";
 import { useKeys } from "./keys";
 import { Modal } from "./Modal";
+import { Press } from "./Press";
 
 interface Props {
   name: string;
-  /** Which place the game is kept in, if it is. */
-  place: number | null;
+  /** Where the game is kept, if it is. */
+  place: Slot | null;
+  /** The button that raises the player a level, which only a test game has. */
+  levelUp: { says: string; can: boolean } | null;
+  onLevelUp: () => void;
   /** Why the game isn't being saved, if it isn't. */
   problem: string | null;
   /** Whether it is over a fight, which has keys of its own. */
@@ -32,6 +38,8 @@ export function Menu(props: Props) {
   const {
     name,
     place,
+    levelUp,
+    onLevelUp,
     problem,
     fighting,
     company,
@@ -53,7 +61,9 @@ export function Menu(props: Props) {
   return (
     <Modal label={HUD.menu} class="menu" onClose={onClose}>
       <h2>{name}</h2>
-      {place !== null && <p class="kept">{PLACE.of(place, PLACES)}</p>}
+      {place !== null && (
+        <p class="kept">{place === TEST_PLACE ? TEST_WORDS.kept : PLACE.of(place, PLACES)}</p>
+      )}
       {problem && <p role="alert">{problem}</p>}
       <button type="button" class="primary" data-first onClick={onClose}>
         {fighting ? BATTLE.resume : HUD.resume}
@@ -67,6 +77,11 @@ export function Menu(props: Props) {
       <button type="button" onClick={onExport}>
         {HUD.save}
       </button>
+      {levelUp && (
+        <Press can={levelUp.can} onPress={onLevelUp}>
+          {levelUp.says}
+        </Press>
+      )}
       <button type="button" onClick={onLeave}>
         {problem ? HUD.abandon : HUD.quit}
       </button>

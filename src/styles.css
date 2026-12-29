@@ -205,6 +205,12 @@ button.primary {
   gap: 0.35rem;
 }
 
+/* The menu's button that has nothing left to do, in a test game at the highest level. */
+.menu button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Out of use for now, and still where the keyboard left it. */
 .hud header nav button[aria-disabled="true"] {
   opacity: 0.4;
@@ -540,6 +546,25 @@ button:disabled {
 .hud .level .bar {
   width: 3rem;
   margin-top: 0;
+}
+
+/*
+ * A test game says that it is one, in words, for as long as it is played (D-080). Like the level,
+ * it has a row of the card to itself and adds nothing to the card's width.
+ */
+.hud .test-row {
+  white-space: nowrap;
+  width: 0;
+  min-width: 100%;
+}
+
+.hud .test-mark {
+  padding: 0 0.45rem;
+  background: var(--red);
+  color: var(--paper);
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 3px;
 }
 
 .site {

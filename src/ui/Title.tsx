@@ -12,7 +12,10 @@ import {
   onMoved,
   openPlace,
   type Place,
+  type Slot,
+  TEST_PLACE,
 } from "../app/storage";
+import { offersTests } from "../app/testing";
 import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
@@ -25,6 +28,7 @@ import { Settings } from "./settings/Settings";
 import { ignoreRepeats, useSettle } from "./settle";
 import { Kept } from "./title/Kept";
 import { OpenFile } from "./title/OpenFile";
+import { Tests } from "./title/Tests";
 import "./title/title.css";
 
 function anySeed(): string {
@@ -32,13 +36,17 @@ function anySeed(): string {
   return `${pick(SEED_WORDS.first)} ${pick(SEED_WORDS.last)}`;
 }
 
-/** What is in every place, which to go on with, and where a new one goes. Null if storage is blocked. */
-function lookRound() {
+/**
+ * What is in every place, which to go on with, and where a new one goes. Where test games are
+ * offered, what is kept of the one there is as well. Null if storage is blocked.
+ */
+function lookRound(tests: boolean) {
   try {
     return {
       found: ALL_PLACES.map((place) => ({ place, found: lookAt(place) })),
       last: lastPlayed(),
       spare: firstEmpty(),
+      test: tests ? lookAt(TEST_PLACE) : null,
     };
   } catch (error) {
     console.warn("storage is blocked", error);
@@ -50,15 +58,17 @@ function lookRound() {
 const isSame = (a: Found, b: Found) => JSON.stringify(a) === JSON.stringify(b);
 
 interface Props {
-  /** The place of the game that was just left, if one was. */
-  left: Place | null;
-  /** Without a place, it can't be saved. */
-  onPlay: (game: Game, place: Place | null) => void;
+  /** Where the game that was just left is kept, if one was. */
+  left: Slot | null;
+  /** Without anywhere to keep it, it can't be saved. */
+  onPlay: (game: Game, slot: Slot | null) => void;
 }
 
 export function Title({ left, onPlay }: Props) {
   const [seed, setSeed] = useState(useMemo(anySeed, []));
-  const [all, setAll] = useState(lookRound);
+  /** Whether this copy of the page offers test games: the dev server, or `?test` on the address. */
+  const [tests] = useState(() => offersTests(import.meta.env.DEV, window.location.search));
+  const [all, setAll] = useState(() => lookRound(tests));
   const [problem, setProblem] = useState<string | null>(all ? null : TITLE.noStorage);
   /** Something that went as it should, for whoever can't see that it did. */
   const [done, setDone] = useState("");
@@ -67,7 +77,7 @@ export function Title({ left, onPlay }: Props) {
   const page = useRef<HTMLElement>(null);
   const [helping, help] = useState(false);
 
-  const look = () => setAll(lookRound());
+  const look = () => setAll(lookRound(tests));
   const blocked = all === null;
   useEffect(() => (blocked ? undefined : onMoved(look)), [blocked]);
 
@@ -80,6 +90,7 @@ export function Title({ left, onPlay }: Props) {
   // Where the player just was, or else what they most likely came for.
   useLayoutEffect(() => {
     if (left === null) focus(".continue");
+    else if (left === TEST_PLACE) focus(".carry-on-test", ".begin-test", ".continue");
     else focus(`[data-place="${left}"] .play`, ".continue", "form input");
   }, []);
   // The buttons of a game that was deleted have gone, once the page is drawn again.
@@ -102,7 +113,7 @@ export function Title({ left, onPlay }: Props) {
     }
   };
 
-  const play = (place: Place) => attempt(() => onPlay(openPlace(place), place));
+  const play = (slot: Slot) => attempt(() => onPlay(openPlace(slot), slot));
 
   /** Another tab can have filled the place since this page was drawn, so look again before going there. */
   const begin = (game: Game) => {
@@ -114,8 +125,8 @@ export function Title({ left, onPlay }: Props) {
   };
 
   /** Do something there is no undoing to a place, if it still has in it what the player saw there. */
-  const settleOn = (place: Place, was: Found, act: () => void) => {
-    if (isSame(lookAt(place), was)) return act();
+  const settleOn = (slot: Slot, was: Found, act: () => void) => {
+    if (isSame(lookAt(slot), was)) return act();
     look();
     setProblem(PLACE.changed);
   };
@@ -144,6 +155,14 @@ export function Title({ left, onPlay }: Props) {
         gone.current = true;
       }),
     );
+
+  /** A test game is kept where the test game is, in place of the one that was there, and nowhere else. */
+  const beginTest = (was: Found | null) =>
+    attempt(() => {
+      const game = newGame(seed.trim() || anySeed(), true);
+      if (was === null) return onPlay(game, null);
+      settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
+    });
 
   const last = all?.found.find(({ place }) => place === all.last);
   const isAnyKept = all?.found.some(({ found }) => found.is !== "empty");
@@ -247,6 +266,14 @@ export function Title({ left, onPlay }: Props) {
           </button>
         </div>
       </div>
+      {tests && (
+        <Tests
+          found={all?.test ?? null}
+          settle={settling.settle}
+          onBegin={beginTest}
+          onResume={() => play(TEST_PLACE)}
+        />
+      )}
       {helping && <Help taught={null} onClose={() => help(false)} />}
       {setting && <Settings onClose={() => set(false)} />}
     </main>

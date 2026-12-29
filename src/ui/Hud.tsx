@@ -9,6 +9,7 @@ import { bearing } from "../app/words";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EMPIRE } from "../content/empire-words";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
+import { TEST_WORDS } from "../content/test-games";
 import { HUD } from "../content/text";
 import { VIEW, VIEW_WORDS } from "../content/view";
 import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
@@ -118,6 +119,13 @@ export function Hud(props: Props) {
       <div class="top">
         <header>
           <div class="card">
+            {game.testing && (
+              <div class="test-row">
+                <span class="test-mark" data-testid="test-game">
+                  {TEST_WORDS.mark}
+                </span>
+              </div>
+            )}
             <strong data-testid="region">{officialRegion(game, game.region)}</strong>
             <span data-testid="day">
               {HUD.day} {dayOf(game)}

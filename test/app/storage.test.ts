@@ -10,6 +10,7 @@ import {
   lastPlayed,
   lookAt,
   openPlace,
+  TEST_PLACE,
 } from "../../src/app/storage";
 import { type Game, newGame } from "../../src/sim/game";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
@@ -295,4 +296,77 @@ describe("storage that is full", () => {
 it("a game with nowhere to go refuses to be saved", () => {
   expect(() => new Keeper(null).keep(game("one"))).toThrow();
   expect(storage.kept.size).toBe(0);
+});
+
+describe("the test game", () => {
+  const TEST = "sea-farer:test:save";
+  const testGame = (seed: string, days = 0): Game => ({ ...game(seed, days), testing: true });
+  const keys = () => [...storage.kept.keys()].sort();
+
+  it("is kept under a name of its own, apart from every place", () => {
+    const keeper = new Keeper(TEST_PLACE);
+    expect(keeper.keep(testGame("trial", 2))).toBe("saved");
+    expect(keys()).toEqual(["sea-farer:test:owner", TEST]);
+    expect(lookAt(TEST_PLACE)).toMatchObject({ is: "game", about: { seed: "trial", day: 3 } });
+    expect(openPlace(TEST_PLACE)).toMatchObject({ seed: "trial", testing: true });
+    // No place has it, it isn't the game to go on with, and it takes no room from the others.
+    for (const place of ALL_PLACES) expect(lookAt(place).is).toBe("empty");
+    expect(lastPlayed()).toBeNull();
+    expect(firstEmpty()).toBe(1);
+  });
+
+  it("is never written over a real game, nor a real game over it, whatever is played", () => {
+    playIn(1, game("one", 1));
+    const test = new Keeper(TEST_PLACE);
+    test.keep(testGame("trial", 1));
+    const [real, trial] = [storage.getItem(OLD), storage.getItem(TEST)];
+    // Each goes on being saved where it is, and the other isn't touched.
+    test.keep(testGame("trial", 5));
+    expect(storage.getItem(OLD)).toBe(real);
+    expect(lastPlayed()).toBe(1);
+    playIn(2, game("two"));
+    playIn(1, game("one", 3));
+    expect(storage.getItem(TEST)).not.toBe(trial);
+    expect(lookAt(TEST_PLACE)).toMatchObject({ about: { seed: "trial", day: 6 } });
+    emptyPlace(1);
+    expect(lookAt(TEST_PLACE).is).toBe("game");
+    emptyPlace(TEST_PLACE);
+    expect(lookAt(TEST_PLACE).is).toBe("empty");
+    expect(seedIn(2)).toBe("two");
+  });
+
+  it("can't be saved in a place, and no other game can be saved in its", () => {
+    playIn(1, game("one"));
+    const before = [...storage.kept];
+    expect(() => new Keeper(1).keep(testGame("trial"))).toThrow(/test game/);
+    expect(() => new Keeper(3).keep(testGame("trial"))).toThrow(/test game/);
+    expect(() => new Keeper(TEST_PLACE).keep(game("one"))).toThrow(/test game/);
+    expect([...storage.kept]).toEqual(before);
+  });
+
+  it("won't open from a place, nor a real game from where the test game is kept", () => {
+    const trial = writeSave(testGame("trial"));
+    const real = writeSave(game("one"));
+    storage.kept.set("sea-farer:save:2", trial);
+    storage.kept.set(TEST, real);
+    expect(lookAt(2)).toEqual({ is: "bad", why: expect.stringMatching(/test game/) });
+    expect(() => openPlace(2)).toThrow(SaveError);
+    expect(lookAt(TEST_PLACE)).toEqual({ is: "bad", why: expect.stringMatching(/test game/) });
+    expect(() => openPlace(TEST_PLACE)).toThrow(SaveError);
+    // Neither is the game to go on with, and both stay as they are.
+    expect(lastPlayed()).toBeNull();
+    expect([storage.getItem("sea-farer:save:2"), storage.getItem(TEST)]).toEqual([trial, real]);
+  });
+
+  it("is played in one tab at a time, like any other", () => {
+    const older = new Keeper(TEST_PLACE);
+    older.keep(testGame("trial", 1));
+    const newer = new Keeper(TEST_PLACE);
+    newer.keep(testGame("trial", 4));
+    expect(older.keep(testGame("trial", 2))).toBe("elsewhere");
+    // A new one takes the old one's place, and whoever was playing that is told.
+    new Keeper(TEST_PLACE).keep(testGame("other"));
+    expect(newer.keep(testGame("trial", 5))).toBe("replaced");
+    expect(lookAt(TEST_PLACE)).toMatchObject({ about: { seed: "other" } });
+  });
 });
