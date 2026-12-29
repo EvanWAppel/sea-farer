@@ -382,8 +382,9 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
 ## S · Small things *(side track)*
 Asked for by Evan on 2026-12-28. Each is its own small PR.
 
-- [~] T-S01 Semver (D-077): 0.10.0 in `package.json`, on the title screen and in the menu, written
-  into each save; the rule in PRD §13
+- [x] T-S01 Semver (D-077): 0.10.0 in `package.json`, on the title screen and in the menu, written
+  into each save; the rule in PRD §13. PR 15; reviewed with 23 breaks, nothing above low. The save
+  version didn't move: the build's number sits beside the game, not in it
 - [~] T-S02 A trailer: about a minute of the game played in headless Chromium, 1280 by 720, silent,
   with captions. Made again when the look changes (T-L05)
 - [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
