@@ -28,6 +28,13 @@ export const MOVE = {
   turn: 1,
   /** Cost to go one hex ahead, by how many sixths of a circle the bow is off the wind's source. */
   ahead: [null, 2, 1, 1],
+  /**
+   * The same for an engine, on any heading. That is worth a good deal: at 1, a steamer would win three
+   * fights in four against the same ship under sail.
+   */
+  engine: 2,
+  /** How strong a wind an engine is as good as, all the time. */
+  steady: 1,
 } as const;
 
 /** What every weapon has. Damage is to a skiff; a bigger hull divides it by how tough it is. */

@@ -40,6 +40,7 @@ import {
   onMap,
   turned,
 } from "./hex";
+import type { Ship } from "./sailing";
 import type { Aim, Battle, BattleAct, Game, Weapon } from "./state";
 import { strengthOf } from "./strength";
 import { awayFrom, canTend } from "./works";
@@ -64,7 +65,7 @@ export function chooseAct(game: Game, who: number): BattleAct {
   const fighter = fighterAt(battle, who);
   const enemies = stillIn(battle, enemyOf(fighter.side));
   if (enemies.length === 0) return { do: "end" };
-  const places = placesFor(battle, who, fighter);
+  const places = placesFor(game, who, fighter);
 
   const running = isRunning(game, who);
   if (running && canFlee(game, who)) return { do: "flee" };
@@ -77,14 +78,14 @@ export function chooseAct(game: Game, who: number): BattleAct {
   const outlook = outlookFor(game, us, friends, foes);
   const wayOut = (pose: Pose) => facesOut(pose) && !isHooked(game, fighter.side, pose.at);
   const inPlace = placeFor(battle, us, foes);
-  const toGo = coursesTo(battle, running ? wayOut : inPlace);
+  const toGo = coursesTo(battle, us.ship, running ? wayOut : inPlace);
   const eager = FOE.far * (1 + battle.round * FOE.restless);
   let best: { place: Place; act: BattleAct } | null = null;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const place of places) {
     const worth = running
       ? -FOE.hurry * toGo(place)
-      : standing(battle, place, enemies) - eager * toGo(place);
+      : standing(battle, us.ship, place, enemies) - eager * toGo(place);
     for (const act of actsAt(battle, us, foes, place)) {
       const idle = IDLE.has(act.do) && !running ? FOE.idle * battle.round : 0;
       const score = worth + outlook(place, act) - idle;
@@ -160,7 +161,7 @@ function actsAt(battle: Battle, us: Left, foes: readonly Left[], place: Pose): B
 }
 
 /** How good a place is to be, apart from what can be done there this turn. */
-function standing(battle: Battle, place: Pose, enemies: number[]): number {
+function standing(battle: Battle, ship: Ship, place: Pose, enemies: number[]): number {
   const near = enemies
     .map((i) => fighterAt(battle, i).at)
     .reduce((a, b) => (hexDistance(place.at, b) < hexDistance(place.at, a) ? b : a));
@@ -170,7 +171,7 @@ function standing(battle: Battle, place: Pose, enemies: number[]): number {
   return (
     FOE.upwind * upwind +
     (isAbeam(place.at, place.facing, near) ? FOE.abeam : 0) -
-    (aheadCost(battle, place.facing) === null ? FOE.irons : 0)
+    (aheadCost(battle, place.facing, ship) === null ? FOE.irons : 0)
   );
 }
 
@@ -464,7 +465,7 @@ function threatOf(game: Game, { i, ship, built }: Left): (at: Hex) => Threat {
   const armed = (["muskets", "guns", "chaser"] as const).filter((by) => ship.gear.includes(by));
   const range = Math.max(MUSKETS.range, ...armed.map((by) => WEAPONS[by].range));
   const poses = new Map<number, Pose[]>();
-  for (const { at, facing } of placesFor(battle, i, { moves: most, most })) {
+  for (const { at, facing } of placesFor(game, i, { moves: most, most })) {
     const there = poses.get(hexKey(at));
     if (there) there.push({ at, facing });
     else poses.set(hexKey(at), [{ at, facing }]);
@@ -508,13 +509,17 @@ const ASTERN: readonly number[] = POSES.reduce<number[]>((all, { at, facing }) =
   return all;
 }, []);
 
-/** How much movement it takes to get from any pose to one that will do, worked out backward. */
-function coursesTo(battle: Battle, willDo: (pose: Pose) => boolean): (pose: Pose) => number {
+/** How much movement it takes a ship to get from any pose to one that will do, worked out backward. */
+function coursesTo(
+  battle: Battle,
+  ship: Ship,
+  willDo: (pose: Pose) => boolean,
+): (pose: Pose) => number {
   const costs: number[] = new Array(WIDE * WIDE * 6).fill(Number.POSITIVE_INFINITY);
   // Ships that have struck stay where they are. Everybody else will have moved by the time it matters.
   const hulks = battle.fighters.filter((f) => f.out === "struck").map((f) => f.at);
   const inTheWay = new Set([...battle.land, ...hulks].map(placeOf));
-  const sailing = FACINGS.map((facing) => aheadCost(battle, facing) ?? FOE.oars);
+  const sailing = FACINGS.map((facing) => aheadCost(battle, facing, ship) ?? FOE.oars);
   const byCost: number[][] = [];
   const reach = (pose: number, cost: number) => {
     if (cost >= (costs[pose] as number) || inTheWay.has(Math.floor(pose / 6))) return;

@@ -1,4 +1,5 @@
 /** What a new player is told, one thing at a time and once each (T-901). Drafts, for Evan's edit. */
+import { MOVE } from "./battle";
 import { CLAIM, COMFORT, GUARD, OFFICE, REGION } from "./holdings";
 import { WIN } from "./hub";
 import { HULLS } from "./hulls";
@@ -72,7 +73,7 @@ export const LESSONS = {
     text:
       "Storms go where the wind goes. They rip sails, slow engines and stop solar boats, and the worst of " +
       "them break the hull as well. Anchor (E) with a sound hull, in water she can stand, and none of it " +
-      "can hurt you. Then (X) makes the time go by until it has passed.",
+      "can hurt you: (X) then makes the time go by until it has passed.",
     under: "weather",
     about: "helm",
   },
@@ -205,8 +206,9 @@ export const LESSONS = {
   moving: {
     title: "Moving in a fight",
     text:
-      "(W) goes ahead and (Q) and (E) turn, or click a marked hex to sail there. Going close to the wind " +
-      "costs double, and nothing sails straight into it. So get upwind of them, and it is their problem.",
+      "(W) goes ahead and (Q) and (E) turn, or click a marked hex to go there. Under sail, going close to " +
+      "the wind costs double, and straight into it takes the whole turn at the oars. An engine ignores the " +
+      `wind: every hex ahead costs ${MOVE.engine}.`,
     under: "fighting",
     about: "steps",
   },
