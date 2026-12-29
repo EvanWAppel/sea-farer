@@ -43,6 +43,19 @@ describe("at anchor beside what it came for", () => {
   });
 });
 
+it("goes round again when it has been everywhere and what it wants has run out", () => {
+  const game = newGame("campaign-1");
+  anchorHome(game);
+  game.ship.hold = noGoods({ provisions: 20 });
+  for (const site of game.world.sites) site.stock = 0;
+  const bot = newBot(["muskets"]);
+  bot.visited = game.world.islands.map((i) => i.id);
+  bot.searched = game.world.regions.map((r) => r.id);
+  for (let i = 0; i < 3; i++) step(game, think(game, bot));
+  expect(bot.goal?.for).toBe("look");
+  expect(game.ship.anchored).toBe(false);
+});
+
 describe("at home with the goods for something", () => {
   /** At anchor at home with nothing to put away or mend, and these in the stores. */
   function stocked(stores: Partial<Goods>): Game {
