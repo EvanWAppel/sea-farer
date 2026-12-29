@@ -12,6 +12,7 @@ import { capacity, weightOf } from "../sim/cargo";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { Bar, CrewState, HullState, RigState } from "./Condition";
+import { paper } from "./paper";
 import { useScrolls } from "./scrolls";
 
 /** The state of the ship: hull, crew, food, cargo, and anything strange that is aboard. */
@@ -23,7 +24,7 @@ export function ShipCard({ session }: { session: Session }) {
   const goods = GOOD_IDS.filter((g) => ship.hold[g] > 0);
 
   return (
-    <section class="card ship" aria-label={SHIP.title} ref={useScrolls()}>
+    <section class="card ship" style={paper("ship")} aria-label={SHIP.title} ref={useScrolls()}>
       <header>
         <h2 data-testid="called">{game.called}</h2>
         <span data-testid="coin">{SHIP.coin(game.coin)}</span>

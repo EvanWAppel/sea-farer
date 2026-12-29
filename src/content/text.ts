@@ -138,6 +138,7 @@ export const SITE = {
   portAbout: "It has a harbour, a price for most things, and a shitty opinion of your boat.",
   arrive: (trade: string) => `${trade}: this is the place.`,
   ashore: "Go ashore",
+  stow: "Store cargo",
 } as const;
 
 /**
@@ -230,6 +231,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
   ["F", "Go ashore, in port or on your island"],
+  ["Q", "Store the hold, but not the food"],
   ["C", "Claim the island alongside"],
   ["T", "Your islands"],
   ["O", "The other powers"],
@@ -298,6 +300,11 @@ export const NOTICE = {
     `Among the rest: ${good.toLowerCase()}. Nobody saw where it came from. Nobody's asking.`,
   trade: (story: string, gift: string, cost: string, ending: string) =>
     `${story} ${gift}. ${cost}. ${ending}`,
+  /** What went in the stores, and what there was no room for. */
+  stowed: (stored: string, left: string) =>
+    left === ""
+      ? `Into the stores: ${stored}. Nobody dropped a damn thing.`
+      : `Into the stores: ${stored}. No room for ${left}, so that shit is still aboard.`,
   jobDone: (what: string) => `The workshop has finished: ${what.toLowerCase()}.`,
   anchorDragged:
     "The current is too strong here. The anchor can't find anything willing to be held on to.",
@@ -368,6 +375,16 @@ export const REFUSED = {
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
   ...QUEUE_BARS,
+} as const;
+
+/** Why the hold can't be stored from the deck, as `BARS` has the others. */
+export const STOW_BARS = {
+  stow: {
+    "not-in-port":
+      "Too far from any stores. Anchor at home, or at an island of yours with a storehouse.",
+    short: "There is nothing in the hold to store. The food stays aboard, or the crew gets ideas.",
+    "no-room": "Those stores are full of everything you brought. It's all still aboard, sulking.",
+  },
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { BATTLE } from "../src/content/fight-words";
 import type { Gear } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
-import { HULL_ART } from "../src/render/rigging";
+import { HULL_ART } from "../src/render/hulls";
 import { type Game, newGame } from "../src/sim/game";
 import type { Ship } from "../src/sim/sailing";
 import type { Fighter, GameEvent, Person } from "../src/sim/state";
@@ -420,14 +420,14 @@ test("a ship with guns and no muskets is armed, and says with what", async ({ pa
 });
 
 test("each hull is drawn as itself", async ({ page }) => {
-  const seen = new Set<string | null>();
+  const seen = new Set<string>();
   for (const kind of HULL_IDS) {
     await page.goto("/");
     await page.evaluate(() => localStorage.clear());
     await open(page, fight(kind, BESIDE), "turn");
-    const hull = page.getByTestId("you").locator(".vessel > path").first();
-    expect(await hull.getAttribute("d")).toBe(HULL_ART[kind].path);
-    seen.add(await hull.getAttribute("d"));
+    const { path } = HULL_ART[kind];
+    await expect(page.getByTestId("you").locator(`.vessel path[d="${path}"]`)).toHaveCount(1);
+    seen.add(path);
     await page.screenshot({
       path: `shots/fight-hull-${kind}.png`,
       clip: { x: 280, y: 240, width: 400, height: 320 },

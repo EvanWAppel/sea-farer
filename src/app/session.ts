@@ -99,7 +99,7 @@ import {
   stoodUpLine,
 } from "./talking";
 import { whyRefused } from "./trial";
-import { endingOf, listed } from "./words";
+import { endingOf, listed, listGoods } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -455,6 +455,9 @@ export class Session {
       case "lost-over-rim":
       case "sunk":
         this.#washUp(event.type === "sunk" ? NOTICE.sunk : NOTICE.lost);
+        break;
+      case "stowed":
+        this.reply(NOTICE.stowed(listGoods(event.stored), listGoods(event.left)));
         break;
       case "bought":
       case "sold": {

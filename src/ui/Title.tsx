@@ -28,6 +28,7 @@ import { ignoreRepeats, useSettle } from "./settle";
 import { Kept } from "./title/Kept";
 import { OpenFile } from "./title/OpenFile";
 import "./title/title.css";
+import { paper } from "./paper";
 
 function anySeed(): string {
   const pick = (words: readonly string[]) => words[Math.floor(Math.random() * words.length)];
@@ -170,11 +171,22 @@ export function Title({ left, onPlay }: Props) {
           {TITLE.resume} <small>{PLACE.game(last.found.about.seed, last.found.about.day)}</small>
         </button>
       )}
-      {problem && <p role="alert">{problem}</p>}
-      <p role="status">{done}</p>
+      {problem && (
+        <p class="paper" style={paper("problem")} role="alert">
+          {problem}
+        </p>
+      )}
+      <p class="paper" style={paper("done")} role="status">
+        {done}
+      </p>
       <div class="choices">
         {all && isAnyKept && (
-          <section class="games" aria-label={PLACE.title} onKeyDownCapture={ignoreRepeats}>
+          <section
+            class="games paper"
+            style={paper("games")}
+            aria-label={PLACE.title}
+            onKeyDownCapture={ignoreRepeats}
+          >
             <h2>{PLACE.title}</h2>
             <ul>
               {all.found.map(({ place, found }) =>
@@ -204,7 +216,7 @@ export function Title({ left, onPlay }: Props) {
             </ul>
           </section>
         )}
-        <div class="begin">
+        <div class={isAnyKept ? "begin paper" : "begin"} style={paper("begin")}>
           {blocked || spare !== null ? (
             <>
               <form

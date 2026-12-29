@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { paper } from "./paper";
 
 interface Props {
   label: string;
@@ -21,7 +22,13 @@ export function Modal({ label, class: name, onClose, children }: Props) {
     };
   }, []);
   return (
-    <dialog class={`modal ${name}`} ref={dialog} aria-label={label} onClose={onClose}>
+    <dialog
+      class={`modal ${name}`}
+      style={paper(label)}
+      ref={dialog}
+      aria-label={label}
+      onClose={onClose}
+    >
       {children}
     </dialog>
   );

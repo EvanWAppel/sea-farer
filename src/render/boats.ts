@@ -1,27 +1,19 @@
+import type { Drive } from "../content/boat-art";
 import { HULLS } from "../content/hulls";
-import { RIG } from "../content/tuning";
+import { roomIn, weightOf } from "../sim/cargo";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
-import { TAU } from "../sim/geometry";
 import { handlingFor } from "../sim/handling";
 import { windIn } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import type { Boat } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawPennant as drawOurs } from "./holdings";
-import {
-  CLOTH,
-  DECK,
-  FOAM,
-  forShow,
-  INK,
-  lettering,
-  PAPER,
-  RED,
-  RED_CLOTH,
-  look as wanted,
-} from "./ink";
-import { boomEnd, HULL_ART, HULL_LENGTH, STAFF, sailPath, trimOf } from "./rigging";
+import { HULL_ART } from "./hulls";
+import { FOAM, forShow, INK, lettering, PAPER, RED, look as wanted } from "./ink";
+import { drawVessel } from "./paint";
+import { HULL_LENGTH, trimOf } from "./rigging";
 import { drawStandards, type Marked } from "./signs";
+import { type Livery, vesselOf } from "./vessels";
 
 /** Above this zoom, other boats have their names beside them. */
 const NAMES_ZOOM = 0.42;
@@ -30,23 +22,14 @@ const BOLD = 1.5;
 /** and never smaller on screen than this share of the drawing. */
 const SMALLEST = { player: 0.62, other: 0.45 };
 
-interface Look {
-  hull: string;
-  sail: string;
-  pennant: boolean;
-}
-
-const player = (): Look => ({ hull: RED, sail: CLOTH, pennant: false });
-const honest = (): Look => ({ hull: INK, sail: CLOTH, pennant: false });
-const pirate = (): Look => ({ hull: RED, sail: RED_CLOTH, pennant: true });
-const OTHERS: Record<Boat["kind"], () => Look> = {
-  trader: honest,
-  pirate: pirate,
-  raider: pirate,
-  militia: honest,
-  patrol: honest,
+const LIVERIES: Record<Boat["kind"], Livery> = {
+  trader: "honest",
+  pirate: "pirate",
+  raider: "pirate",
+  militia: "honest",
+  patrol: "honest",
   // Never seen on the chart.
-  warden: honest,
+  warden: "honest",
 };
 
 const scaleOf = (ship: Ship, zoom: number, least: number) =>
@@ -58,10 +41,13 @@ export function drawShip(
   ship: Ship,
   game: Game,
   zoom: number,
+  drive: Drive = "sail",
 ): void {
   const time = forShow(secondsOf(game));
-  drawBoat(ctx, ship, game, player(), {
+  drawBoat(ctx, ship, game, "player", {
     size: scaleOf(ship, zoom, SMALLEST.player),
+    zoom,
+    drive,
     noSail: handlingOf(game).noSail,
     time,
   });
@@ -81,8 +67,10 @@ export function drawBoats(
     drawTrail(ctx, ship, size);
     // Each keeps its own time, or every slack sail on the sea would flap in step.
     const time = forShow(secondsOf(game) + id);
-    drawBoat(ctx, ship, game, OTHERS[kind](), {
+    drawBoat(ctx, ship, game, LIVERIES[kind], {
       size,
+      zoom: camera.zoom,
+      drive: "sail",
       noSail: handlingFor(ship, night).noSail,
       time,
     });
@@ -152,6 +140,7 @@ function drawTrail(ctx: CanvasRenderingContext2D, ship: Ship, size: number): voi
   ctx.strokeStyle = FOAM;
   ctx.lineCap = "round";
   const length = 14 + share * 34;
+  const [[stern, half]] = HULL_ART[ship.kind].sides as [[number, number]];
   for (const [reach, alpha] of [
     [1, 0.35],
     [0.55, 0.75],
@@ -160,8 +149,8 @@ function drawTrail(ctx: CanvasRenderingContext2D, ship: Ship, size: number): voi
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     for (const side of [-1, 1]) {
-      ctx.moveTo(-12, side * 5);
-      ctx.lineTo(-12 - length * reach, side * (5 + length * reach * 0.24));
+      ctx.moveTo(stern + 2, side * half);
+      ctx.lineTo(stern + 2 - length * reach, side * (half + length * reach * 0.24));
     }
     ctx.stroke();
   }
@@ -170,72 +159,26 @@ function drawTrail(ctx: CanvasRenderingContext2D, ship: Ship, size: number): voi
 
 interface Pose {
   size: number;
+  zoom: number;
   noSail: number;
   time: number;
+  drive: Drive;
 }
 
 function drawBoat(
   ctx: CanvasRenderingContext2D,
   ship: Ship,
   game: Game,
-  look: Look,
-  { size, noSail, time }: Pose,
+  livery: Livery,
+  { size, zoom, noSail, time, drive }: Pose,
 ): void {
+  const wind = windIn(game.world, ship, secondsOf(game));
+  const trim = trimOf(ship.heading, wind.to, noSail, time);
+  const laden = weightOf(ship.hold) / roomIn(ship);
   ctx.save();
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.heading);
   ctx.scale(size, size);
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.5;
-
-  const { path, deck, lines, masts } = HULL_ART[ship.kind];
-  const hull = new Path2D(path);
-  ctx.fillStyle = look.hull;
-  ctx.fill(hull);
-  ctx.stroke(hull);
-  ctx.fillStyle = DECK;
-  ctx.beginPath();
-  ctx.ellipse(deck.x, deck.y, deck.rx, deck.ry, 0, 0, TAU);
-  ctx.fill();
-  if (lines) ctx.stroke(new Path2D(lines));
-
-  const wind = windIn(game.world, ship, secondsOf(game));
-  const trim = trimOf(ship.heading, wind.to, noSail, time);
-  for (const mast of masts) {
-    if (ship.sail > 0) {
-      const sail = new Path2D(sailPath(trim, ship.sail, ship.rig / RIG.max, time, mast));
-      ctx.fillStyle = look.sail;
-      ctx.fill(sail);
-      ctx.stroke(sail);
-    }
-    const end = boomEnd(trim, ship.sail, mast);
-    ctx.beginPath();
-    ctx.moveTo(mast.x, mast.y);
-    ctx.lineTo(end.x, end.y);
-    ctx.stroke();
-  }
-  if (look.pennant) drawPennant(ctx, trim.toWind, time);
-  ctx.fillStyle = INK;
-  for (const { x, y } of masts) {
-    ctx.beginPath();
-    ctx.arc(x, y, 1.8, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-/** A very long flag at the stern, which is how you know. */
-function drawPennant(ctx: CanvasRenderingContext2D, toWind: number, time: number): void {
-  ctx.save();
-  ctx.translate(STAFF.x, STAFF.y);
-  ctx.rotate(toWind + Math.sin(time * 5) * 0.14);
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.moveTo(0, -2.2);
-  ctx.quadraticCurveTo(8, Math.sin(time * 7) * 3, 20, Math.sin(time * 7 + 1) * 2);
-  ctx.quadraticCurveTo(8, 2 + Math.sin(time * 7) * 3, 0, 2.2);
-  ctx.closePath();
-  ctx.fill();
+  drawVessel(ctx, vesselOf(ship, livery, laden, drive), trim, time, size * zoom);
   ctx.restore();
 }

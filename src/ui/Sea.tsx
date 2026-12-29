@@ -272,6 +272,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         if (canLand(session.game)) show("port");
         else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
       },
+      KeyQ: () => order({ type: "stow" }),
       KeyH: () => {
         const boat = boatToHail(session.game);
         if (boat) order({ type: "hail", boat: boat.id });

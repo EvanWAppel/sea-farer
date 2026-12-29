@@ -72,6 +72,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "job-done": "done",
   level: "done",
   improved: "done",
+  stowed: null,
   bought: null,
   sold: null,
   hailed: null,

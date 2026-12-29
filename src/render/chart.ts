@@ -18,6 +18,17 @@ import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { groundOf } from "./height";
+import {
+  drawContours,
+  drawHachures,
+  drawSpot,
+  type Hills,
+  hillsOf,
+  keepClear,
+  needsRoom,
+  showsHills,
+} from "./hills";
 import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
@@ -37,14 +48,14 @@ import {
   SPACE,
 } from "./ink";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
-import { Layer, Sliding, snapped } from "./layer";
+import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { scatter } from "./scatter";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
-import { drawThemePictures, landOf, washesIn } from "./themes";
+import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
 
 /** Below this zoom the chart names regions; above it, islands. */
 const NAMES_ZOOM = VIEW.zoom.regions;
@@ -57,7 +68,8 @@ interface IslandArt {
   /** The same with fewer corners, for when it is a few pixels wide. */
   speck: Path2D;
   depths: Path2D[];
-  hills: Path2D[];
+  /** Worked out when it is first near enough to show. */
+  hills: Hills | null;
 }
 
 /** A border between two regions, and a circle around it. */
@@ -74,6 +86,7 @@ export interface ChartArt {
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
   regions: Vec[][];
   islands: IslandArt[];
+  steady: Steady;
   /** What stands still: the water with every line on it, the land, and on the whole chart the names. */
   sea: Sliding;
   land: Sliding;
@@ -128,20 +141,23 @@ export function prepareChart(world: World): ChartArt {
     path.lineTo(b.x, b.y);
     return [{ path, middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, reach: dist(a, b) / 2 }];
   });
-  const islands = world.islands.map((island) => ({
-    island,
-    land: landOf(world, island),
-    coast: outline(island, (r) => r),
-    // A continent is never that small.
-    speck: outline(island, (r) => r, island.reach < CONTINENT.size[0] ? 4 : 1),
-    depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
-    hills: [0.74, 0.5, 0.27].map((k) => outline(island, (r) => r * k)),
-  }));
+  const islands = world.islands.map(
+    (island): IslandArt => ({
+      island,
+      land: landOf(world, island),
+      coast: outline(island, (r) => r),
+      // A continent is never that small.
+      speck: outline(island, (r) => r, island.reach < CONTINENT.size[0] ? 4 : 1),
+      depths: [22, 52, 94].map((d) => outline(island, (r) => r * 0.96 + island.reach * 0.04 + d)),
+      hills: null,
+    }),
+  );
   return {
     world,
     borders: lines,
     regions: cells.map(cutToDisc),
     islands,
+    steady: new Steady(),
     sea: new Sliding(),
     land: new Sliding(),
     names: new Layer(),
@@ -149,9 +165,10 @@ export function prepareChart(world: World): ChartArt {
   };
 }
 
-export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): void {
+/** Returns how far the canvas has to be moved, in CSS pixels, for everything on it to be in its place. */
+export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): Vec {
   const { dpr, game } = given;
-  const camera = snapped(given.camera, dpr);
+  const { camera, off } = art.steady.aim(given.camera, dpr);
   const scene = { ...given, camera };
   // Game time, so everything that moves stops when the game is paused.
   const time = secondsOf(game);
@@ -161,21 +178,15 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const useScreen = (to = ctx) => to.setTransform(dpr, 0, 0, dpr, 0, 0);
   const useWorld = (to = ctx, cam = camera) => {
     const k = dpr * cam.zoom;
-    to.setTransform(
-      k,
-      0,
-      0,
-      k,
-      Math.round(dpr * (cam.width / 2) - cam.x * k),
-      Math.round(dpr * (cam.height / 2) - cam.y * k),
-    );
+    const middle = { x: (dpr * cam.width) / 2, y: (dpr * cam.height) / 2 };
+    to.setTransform(k, 0, 0, k, middle.x - cam.x * k, middle.y - cam.y * k);
   };
   const inside = (cam: Camera) =>
     art.islands.filter(({ island }) => island.seen && inView(cam, island, island.reach + 120));
 
   ctx.globalAlpha = 1;
   useScreen();
-  if (showsRim(camera)) drawSpace(ctx, camera);
+  if (showsRim(camera)) drawSpace(ctx, camera, off);
 
   const realms = realmsSeen(game);
   const ours = controlled(game);
@@ -205,9 +216,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawEdgeWaters(ctx, scene, time, px);
   drawWake(ctx, scene.wake, px);
   ctx.restore();
-  art.land.draw(ctx, key, camera, dpr, (to, cam) => {
+  // Near enough, some of a hill gives way to whatever else is drawn there.
+  const drawn = needsRoom(camera.zoom)
+    ? [
+        game.world.sites.reduce((n, s) => n + Number(s.known), 0),
+        ...game.holdings.map((h) => h.island),
+      ]
+    : [];
+  art.land.draw(ctx, [key, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
-    drawLand(to, inside(cam), px);
+    drawLand(to, inside(cam), game, cam.zoom);
   });
   useWorld();
   // Under the night, like the land they stand on, and under every mark and flag.
@@ -215,6 +233,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
+  drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
   drawNight(ctx, time);
 
@@ -258,6 +277,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawBoatFlags(ctx, scene.boats, camera);
   drawBoatNames(ctx, scene.boats, camera, game);
   if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
+  return off;
 }
 
 /** The water, and everything on it that never moves. */
@@ -289,15 +309,18 @@ function drawWater(
   ctx.restore();
 }
 
-function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {
+function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera, off: Vec): void {
   ctx.fillStyle = SPACE;
   ctx.fillRect(0, 0, camera.width, camera.height);
+  // The stars don't go by with the sea, so they are moved back by what everything is moved.
+  ctx.translate(-off.x, -off.y);
   ctx.fillStyle = PAPER;
   for (let i = 0; i < 160; i++) {
     ctx.globalAlpha = 0.15 + scatter(i, 3, 9) * 0.5;
     const size = scatter(i, 4, 9) > 0.85 ? 2 : 1;
     ctx.fillRect(scatter(i, 1, 9) * camera.width, scatter(i, 2, 9) * camera.height, size, size);
   }
+  ctx.translate(off.x, off.y);
   ctx.globalAlpha = 1;
 }
 
@@ -452,20 +475,41 @@ function drawWake(ctx: CanvasRenderingContext2D, wake: readonly Vec[], px: numbe
   ctx.globalAlpha = 1;
 }
 
-function drawLand(ctx: CanvasRenderingContext2D, near: IslandArt[], px: number): void {
+function drawLand(
+  ctx: CanvasRenderingContext2D,
+  near: IslandArt[],
+  game: Game,
+  zoom: number,
+): void {
+  const px = 1 / zoom;
   const isFar = px > 1 / 0.09;
-  for (const { land, coast, speck, hills } of near) {
+  for (const art of near) {
+    const { island, land, coast, speck } = art;
     const shore = isFar ? speck : coast;
     ctx.fillStyle = land;
     ctx.fill(shore);
+    if (!isFar && showsHills(island, zoom)) {
+      art.hills ??= hillsOf(groundOf(island, themeOf(game.world, island)));
+      if (needsRoom(zoom)) keepClear(art.hills, clearingsOn(game, island));
+      ctx.translate(island.x, island.y);
+      drawContours(ctx, art.hills, px);
+      drawHachures(ctx, art.hills, px);
+      ctx.translate(-island.x, -island.y);
+    }
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2 * px;
     ctx.stroke(shore);
-    if (isFar) continue;
-    ctx.lineWidth = px;
-    ctx.globalAlpha = 0.32;
-    for (const hill of hills) ctx.stroke(hill);
-    ctx.globalAlpha = 1;
+  }
+}
+
+/** How high the summits are, over whatever grows on them. */
+function drawSpots(ctx: CanvasRenderingContext2D, near: IslandArt[], game: Game, px: number): void {
+  const named = new Set(game.world.landmarks.map((l) => l.island));
+  for (const { island, land, hills } of near) {
+    if (!hills || named.has(island.id)) continue;
+    ctx.translate(island.x, island.y);
+    drawSpot(ctx, hills, land, px);
+    ctx.translate(-island.x, -island.y);
   }
 }
 

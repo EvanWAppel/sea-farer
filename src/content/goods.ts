@@ -24,6 +24,8 @@ export const GOODS = {
 export type Good = keyof typeof GOODS;
 export type Goods = Record<Good, number>;
 export const GOOD_IDS = Object.keys(GOODS) as Good[];
+/** What the ship runs on, which stays aboard when the whole hold is stored at once. Fuel goes here too. */
+export const STAYS_ABOARD: readonly Good[] = ["provisions"];
 
 /** Things fitted to a ship. */
 export type Gear = FittingId;

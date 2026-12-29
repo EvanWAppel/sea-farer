@@ -374,14 +374,23 @@ Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 *Done when* an island looks like land, a boat looks like its kind, and a menu looks like it has been
 to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L01 to T-L03.
 
-- [ ] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
+- [x] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
   planet; lines closer where it is steep; every fifth line heavier; a spot height; hachures on the
   steep side; a hand-drawn wobble. Site and theme drawings sit on the ground they are given
-- [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
+  Built 2026-12-28 (D-090). Contours run under a theme's trees; the frame time waits for T-L04
+- [x] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
   guns shown; funnel and smoke, panels and a reactor when M11 brings them
-- [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
+  Built 2026-12-28 (D-092), with the five kinds of power drawn ahead of M11. At the closest zoom boats
+  cost about two and a half times what they did: T-L04
+- [x] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
   contrast and 200% text checked as they are now; nothing that moves when motion is off
+  Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
+  T-L04
 - [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
+  **Found 2026-12-28, not fixed:** a harbour page takes about 480 ms to capture, against about 160 ms
+  before the new look (three pairs, back to back). `fleet.spec.ts` "every page of a harbour fits" runs
+  over its 30 seconds for it. Suspects, untested: the paper on a full page, or the boats and hills
+  behind it. Boats at the closest zoom: 7.7 ms for twelve, against 3.1 ms
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
 
@@ -395,11 +404,12 @@ Asked for by Evan on 2026-12-28. Each is its own small PR.
   with captions. First cut made 2026-12-28 (65 seconds, nine scenes); `pnpm trailer` makes it again
   (PR 16). Made again when the look changes (T-L05). Watch all of a new cut before sharing it: only
   hidden notices and the choice of planet keep the crew's swearing off the screen
-- [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
+- [x] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
   whole pixels so that its kept pictures line up (D-053), which steps the sea at low speed while the
-  ship moves smoothly
-- [ ] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
-  of home or of an island of yours with a storehouse; in the key list and the lessons
+  ship moves smoothly. That was it. Fixed 2026-12-28 (D-093); `scripts/judder.mjs` measures it
+- [x] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
+  of home or of an island of yours with a storehouse; in the key list and the lessons. Built
+  2026-12-28, on Q
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds
@@ -421,10 +431,14 @@ places are saved with the planet (T-H08).
   fact first. Browser tests that match on words follow
 - [x] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
   Rewrite it once home has them (T-H07)
-- [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
-- [ ] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
+- [x] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
+- [x] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
   text is incomprehensible." Every card, tale and offer has to be followable on one reading: what
   has happened, who did it, and what each choice does. Start with the 50 event cards, then tales and
   the hub's pages. The voice stays; the riddles go
+  Done 2026-12-28, all 50 cards, the landmarks, the hub, trades and captains' offers. Lines came out
+  about 15% longer. Still Evan's to edit (T-V07)
+- [x] T-V10 A double click on a captain's offer no longer pays for the next one too, found while
+  rewording it
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
 

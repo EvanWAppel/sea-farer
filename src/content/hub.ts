@@ -43,19 +43,19 @@ export const CONTEST = {
 export const ANSWERS = {
   keep: {
     name: "Carry on",
-    about: "It goes on doing whatever it does. You are paid for the supervision.",
+    about: "It goes on running the sea off the edge, as it always has. You are paid to supervise.",
     /** Coin a day, for ever. */
     coin: 25,
   },
   slow: {
     name: "Slow down",
-    about: "The sea runs out at half the speed. The edge will have to make do with half.",
+    about: "The sea runs off the edge at half the speed. The edge will have to make do.",
     /** Share of the current that is left, everywhere. */
     current: 0.5,
   },
   share: {
     name: "Ask the others",
-    about: "Everybody gets a vote. The wars are over until somebody counts them.",
+    about: "Everybody gets a vote on what it does. The wars are over until the votes are counted.",
     /** What it does for every power's opinion of the player, in points. */
     view: 60,
   },

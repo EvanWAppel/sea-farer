@@ -149,6 +149,18 @@ button.primary {
   height: 100%;
 }
 
+/* Moved by part of a pixel in every frame, so it reaches a pixel past each side. */
+.sea {
+  overflow: clip;
+}
+
+.sea > canvas {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  will-change: transform;
+}
+
 /* A finger or a pen on the chart moves the chart, and the browser leaves it be. */
 .sea canvas {
   touch-action: none;
@@ -682,9 +694,12 @@ button:disabled {
     position: static;
     justify-self: end;
     translate: 0;
-    max-width: 100%;
-    max-height: 9rem;
+    max-width: calc(100% + 10px);
+    max-height: calc(9rem + 10px);
     overflow: auto;
+    /* Room for the lines round the cards, here too. */
+    margin: -5px;
+    padding: 5px;
   }
 
   .hud .low,
