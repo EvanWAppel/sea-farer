@@ -378,8 +378,10 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   planet; lines closer where it is steep; every fifth line heavier; a spot height; hachures on the
   steep side; a hand-drawn wobble. Site and theme drawings sit on the ground they are given
   Built 2026-12-28 (D-090). Contours run under a theme's trees; the frame time waits for T-L04
-- [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
+- [x] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
   guns shown; funnel and smoke, panels and a reactor when M11 brings them
+  Built 2026-12-28 (D-092), with the five kinds of power drawn ahead of M11. At the closest zoom boats
+  cost about two and a half times what they did: T-L04
 - [x] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
   contrast and 200% text checked as they are now; nothing that moves when motion is off
   Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
@@ -398,11 +400,12 @@ Asked for by Evan on 2026-12-28. Each is its own small PR.
   with captions. First cut made 2026-12-28 (65 seconds, nine scenes); `pnpm trailer` makes it again
   (PR 16). Made again when the look changes (T-L05). Watch all of a new cut before sharing it: only
   hidden notices and the choice of planet keep the crew's swearing off the screen
-- [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
+- [x] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
   whole pixels so that its kept pictures line up (D-053), which steps the sea at low speed while the
-  ship moves smoothly
-- [ ] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
-  of home or of an island of yours with a storehouse; in the key list and the lessons
+  ship moves smoothly. That was it. Fixed 2026-12-28 (D-093); `scripts/judder.mjs` measures it
+- [x] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
+  of home or of an island of yours with a storehouse; in the key list and the lessons. Built
+  2026-12-28, on Q
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds

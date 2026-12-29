@@ -48,7 +48,7 @@ import {
   SPACE,
 } from "./ink";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
-import { Layer, Sliding, snapped } from "./layer";
+import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
@@ -86,6 +86,7 @@ export interface ChartArt {
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
   regions: Vec[][];
   islands: IslandArt[];
+  steady: Steady;
   /** What stands still: the water with every line on it, the land, and on the whole chart the names. */
   sea: Sliding;
   land: Sliding;
@@ -156,6 +157,7 @@ export function prepareChart(world: World): ChartArt {
     borders: lines,
     regions: cells.map(cutToDisc),
     islands,
+    steady: new Steady(),
     sea: new Sliding(),
     land: new Sliding(),
     names: new Layer(),
@@ -163,9 +165,10 @@ export function prepareChart(world: World): ChartArt {
   };
 }
 
-export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): void {
+/** Returns how far the canvas has to be moved, in CSS pixels, for everything on it to be in its place. */
+export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): Vec {
   const { dpr, game } = given;
-  const camera = snapped(given.camera, dpr);
+  const { camera, off } = art.steady.aim(given.camera, dpr);
   const scene = { ...given, camera };
   // Game time, so everything that moves stops when the game is paused.
   const time = secondsOf(game);
@@ -175,21 +178,15 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const useScreen = (to = ctx) => to.setTransform(dpr, 0, 0, dpr, 0, 0);
   const useWorld = (to = ctx, cam = camera) => {
     const k = dpr * cam.zoom;
-    to.setTransform(
-      k,
-      0,
-      0,
-      k,
-      Math.round(dpr * (cam.width / 2) - cam.x * k),
-      Math.round(dpr * (cam.height / 2) - cam.y * k),
-    );
+    const middle = { x: (dpr * cam.width) / 2, y: (dpr * cam.height) / 2 };
+    to.setTransform(k, 0, 0, k, middle.x - cam.x * k, middle.y - cam.y * k);
   };
   const inside = (cam: Camera) =>
     art.islands.filter(({ island }) => island.seen && inView(cam, island, island.reach + 120));
 
   ctx.globalAlpha = 1;
   useScreen();
-  if (showsRim(camera)) drawSpace(ctx, camera);
+  if (showsRim(camera)) drawSpace(ctx, camera, off);
 
   const realms = realmsSeen(game);
   const ours = controlled(game);
@@ -280,6 +277,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawBoatFlags(ctx, scene.boats, camera);
   drawBoatNames(ctx, scene.boats, camera, game);
   if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
+  return off;
 }
 
 /** The water, and everything on it that never moves. */
@@ -311,15 +309,18 @@ function drawWater(
   ctx.restore();
 }
 
-function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera): void {
+function drawSpace(ctx: CanvasRenderingContext2D, camera: Camera, off: Vec): void {
   ctx.fillStyle = SPACE;
   ctx.fillRect(0, 0, camera.width, camera.height);
+  // The stars don't go by with the sea, so they are moved back by what everything is moved.
+  ctx.translate(-off.x, -off.y);
   ctx.fillStyle = PAPER;
   for (let i = 0; i < 160; i++) {
     ctx.globalAlpha = 0.15 + scatter(i, 3, 9) * 0.5;
     const size = scatter(i, 4, 9) > 0.85 ? 2 : 1;
     ctx.fillRect(scatter(i, 1, 9) * camera.width, scatter(i, 2, 9) * camera.height, size, size);
   }
+  ctx.translate(off.x, off.y);
   ctx.globalAlpha = 1;
 }
 

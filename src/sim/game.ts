@@ -24,7 +24,7 @@ import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
-import { craft, hire, inPort, load, repair, settle, store } from "./port";
+import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
 import { passPowers, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
@@ -160,6 +160,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return store(game, command.good, command.amount);
     case "load":
       return load(game, command.good, command.amount);
+    case "stow":
+      return stow(game);
     case "craft":
       return craft(game, command.recipe);
     case "move-job":

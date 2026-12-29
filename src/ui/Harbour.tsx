@@ -9,12 +9,13 @@ import type { PowerId } from "../content/powers";
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { levelOf } from "../sim/harbour";
-import { atHome, openPortHere } from "../sim/port";
+import { atHome, openPortHere, storesInReach, toStow } from "../sim/port";
 import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
 import { CrewName } from "./CrewName";
 import { Key } from "./keys";
+import { Press } from "./Press";
 import { paper } from "./paper";
 import { Sign } from "./powers/Sign";
 import { SiteCard } from "./SiteCard";
@@ -76,8 +77,21 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       <button type="button" class="primary" onClick={onPort}>
         {SITE.ashore} <Key of="F" />
       </button>
+      <Stow session={session} />
       {claim}
     </Place>
+  );
+}
+
+/** Puts the whole hold in the stores from here, if there are any that would have it. */
+function Stow({ session }: { session: Session }) {
+  const depot = storesInReach(session.game);
+  if (!depot) return null;
+  const fits = toStow(session.game).some(([good]) => depot.stores[good] < depot.room);
+  return (
+    <Press can={fits} onPress={() => session.order({ type: "stow" })}>
+      {SITE.stow} <Key of="Q" />
+    </Press>
   );
 }
 
