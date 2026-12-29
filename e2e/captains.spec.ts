@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { officialName } from "../src/app/places";
+import { officialName, officialRegion } from "../src/app/places";
 import {
   AT_SEA,
   CAPTAIN_WORDS,
@@ -8,6 +8,7 @@ import {
   OFFER,
   ORDERING,
 } from "../src/content/captain-words";
+import { inside } from "../src/content/empire-words";
 import type { Game } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf, regionOf } from "../src/sim/regions";
@@ -288,7 +289,8 @@ test("a patrol over a region with a raid on its way, and a raid of the player's 
   await page.keyboard.press("KeyK");
   const captains = screen(page);
   await captains.getByRole("button", { name: /^Patrol/ }).press("Enter");
-  const region = game.world.regions[regionOf(game, first.island)]?.name;
+  // As it is in the middle of a sentence: "the Damp Quarter".
+  const region = inside(officialRegion(game, regionOf(game, first.island)));
   const go = captains.getByRole("button", { name: `Patrol ${region}` });
   await expect(go).toContainText(`${officialName(game, first.island)} would hold off its raid`);
   await shot(page, "patrol");
