@@ -13,7 +13,7 @@ import { siteInReach } from "../src/sim/sites";
 import { type BattleAct, type BattleNote, ticksIn } from "../src/sim/state";
 import { coastRadius, type Island, islandById, regionAt } from "../src/sim/world";
 import { addBoat, joinBattle } from "../test/helpers/fight";
-import { anchorAt, anchorBy, homeSite } from "../test/helpers/game";
+import { anchorAt, anchorBy, clearTheSky, homeSite } from "../test/helpers/game";
 import { control } from "../test/helpers/hub";
 import { afloat } from "../test/helpers/powers";
 
@@ -25,7 +25,7 @@ export const PLANET = "Tilt Adjacent";
 
 /** A game on the trailer's planet that has nothing to say about how to begin. */
 function begun(): Game {
-  const game = newGame(PLANET);
+  const game = clearTheSky(newGame(PLANET));
   // With something in the stores, the game no longer explains where to find it.
   game.stores.timber = 1;
   return game;

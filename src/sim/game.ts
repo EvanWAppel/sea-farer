@@ -32,7 +32,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
-import { clearSky } from "./sky";
+import { clearSky, fillSky, passSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
   type Command,
@@ -43,6 +43,7 @@ import {
   secondsOf,
   ticksIn,
 } from "./state";
+import { passStorms, watchSky } from "./storm";
 import { choose, passTales } from "./tales";
 import { effectsOf, passTrades } from "./trades";
 import { generateWorld, islandById, regionAt } from "./world";
@@ -104,6 +105,7 @@ export function newGame(name: string): Game {
     sky: clearSky(seed),
   };
   Object.assign(game, seatPowers(game));
+  fillSky(game);
   home.seen = true;
   lookAround(game);
   return game;
@@ -303,6 +305,8 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
 
   if (hit) events.push(...collide(game, hit));
   events.push(...weather(game));
+  passSky(game);
+  events.push(...passStorms(game));
   if (ship.hull < HULL.holed && !inPort(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, "sunk")];
@@ -321,6 +325,7 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     const { sighted, found } = LEVELS.earns;
     events.push(...gain(game, seen.islands * sighted + seen.sites * found));
     events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
+    events.push(...watchSky(game));
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...passQueues(game));
   events.push(...passTrades(game));

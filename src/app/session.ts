@@ -10,7 +10,8 @@ import { SITE_KINDS } from "../content/sites";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
-import { boatsInSight } from "../sim/boats";
+import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
+import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
@@ -22,11 +23,13 @@ import { siteById } from "../sim/sites";
 import {
   type BattleAct,
   type Boat,
+  boatById,
   type Captain,
   isHeld,
   type Refusal,
   type TaleId,
 } from "../sim/state";
+import { stormOn } from "../sim/storm";
 import {
   answerTo,
   canPay,
@@ -86,6 +89,7 @@ import {
   standUp,
 } from "./replay";
 import { lenderOn } from "./ships";
+import { skyLine, stormOver } from "./sky-news";
 import type { Happening } from "./sounds";
 import type { Told } from "./tales";
 import {
@@ -99,7 +103,7 @@ import {
   stoodUpLine,
 } from "./talking";
 import { whyRefused } from "./trial";
-import { endingOf, listed, listGoods } from "./words";
+import { endingOf, foodDays, listed, listGoods } from "./words";
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Longest stretch one frame may cover, so a sleeping tab doesn't sail on without you. */
@@ -170,7 +174,7 @@ const gainedSince = (had: Goods, has: Goods): Goods =>
 
 /** A game being played: turns real time into ticks, queues orders, and collects what to show. */
 export class Session {
-  speed: Speed = 1;
+  speed: Speed | typeof WAIT.speed = 1;
   paused = false;
   /** Stopped by an open menu, whatever the player's own pause says. */
   held = false;
@@ -243,6 +247,8 @@ export class Session {
   #offersAside = new Set<string>();
   /** Regions whose two names the player has been told since the game was opened. */
   #introduced = new Set<number>();
+  /** The boat that was alongside when the player began to wait for a storm to pass, and whether food was low. */
+  #waited: { boat: number | null; low: boolean } = { boat: null, low: false };
   /** Whoever is listening to all this, told of each thing as it is shown. */
   hear: ((happening: Happening) => void) | null = null;
 
@@ -343,9 +349,12 @@ export class Session {
     for (const n of this.shown) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
+    const { isWaiting } = this;
     while (this.#owed >= TICK_MS && !this.#busy) {
       this.#owed -= TICK_MS;
       this.#tick();
+      // Whatever ended the wait is not to be sailed past.
+      if (isWaiting && !this.isWaiting) this.#owed = 0;
     }
     // Whatever stopped the clock, the ticks it was owed don't pile up.
     this.#owed = Math.min(this.#owed, TICK_MS);
@@ -372,6 +381,7 @@ export class Session {
     this.#openFight(events);
     if (this.game.tick % EDGE_TICKS === 0) this.#watchEdge();
     this.#watchChasers();
+    if (this.isWaiting) this.#watchWait();
     const { ship } = this.game;
     const last = this.wake.at(-1);
     if (!last || dist(last, ship) > WAKE_GAP) {
@@ -395,6 +405,59 @@ export class Session {
     const fresh = chasing.find((b) => !this.#chasers.has(b.id));
     if (fresh && !isHeld(this.game)) this.#alert(NOTICE.chased(fresh.name));
     this.#chasers = new Set(chasing.map((b) => b.id));
+  }
+
+  /**
+   * Whether the player is waiting for a storm to pass. It is only a speed, so that whatever slows the
+   * clock ends it.
+   */
+  get isWaiting(): boolean {
+    return this.speed === WAIT.speed;
+  }
+
+  /** What there is to say of the weather, and whether waiting for it to pass would do. */
+  get sky(): { text: string; urgent: boolean; canWait: boolean } | null {
+    if (this.isWaiting) return { text: SKY_LINE.waiting, urgent: false, canWait: true };
+    const line = skyLine(this.game);
+    return line && { ...line, canWait: !line.urgent };
+  }
+
+  /** Let the clock run until the storm has passed, or stop doing that. */
+  waitOut(): void {
+    if (this.#busy) return;
+    if (this.isWaiting) this.stopWaiting();
+    else if (!stormOn(this.game)) this.reply(SKY_WORDS.noStorm);
+    else if (!this.game.ship.anchored) this.reply(SKY_WORDS.notAnchored);
+    else {
+      this.#waited = { boat: this.#alongside(), low: this.#isFoodLow() };
+      this.speed = WAIT.speed;
+      this.paused = false;
+    }
+  }
+
+  /** The player has done something else. */
+  stopWaiting(): void {
+    if (this.isWaiting) this.speed = 1;
+  }
+
+  #alongside(): number | null {
+    return boatInReach(this.game)?.id ?? null;
+  }
+
+  #isFoodLow(): boolean {
+    return foodDays(this.game) < WAIT.food;
+  }
+
+  /** The storm may have passed, or something may have come up. Whatever is said aloud has seen to itself. */
+  #watchWait(): void {
+    if (!stormOn(this.game) && !this.game.sky.took) this.stopWaiting();
+    if (!this.isWaiting || this.game.tick % EDGE_TICKS !== 0) return;
+    const { boat, low } = this.#waited;
+    const [near, isLow] = [this.#alongside(), this.#isFoodLow()];
+    this.#waited = { boat: near, low: isLow };
+    if (isLow && !low) this.#alert(SKY_WORDS.lowFood);
+    if (near === null || near === boat) return;
+    this.#alert(SKY_WORDS.alongside(boatById(this.game, near).name));
   }
 
   /** Something that needs the player now: say so, and stop hurrying. */
@@ -639,6 +702,20 @@ export class Session {
         }
         if (urgent) this.#alert(text);
         else this.notify(text);
+        break;
+      }
+      // The line about the weather says these for as long as they are so. Nobody at anchor need hurry less.
+      case "storm-coming":
+      case "storm-here":
+        if (!this.game.ship.anchored) this.speed = 1;
+        break;
+      case "storm-rips":
+      case "storm-hurts":
+        this.#alert(event.type === "storm-rips" ? SKY_WORDS.rips : SKY_WORDS.hurts);
+        break;
+      case "storm-over": {
+        const text = stormOver(event, this.isWaiting);
+        if (text) this.notify(text);
         break;
       }
       default: {
@@ -1022,6 +1099,7 @@ export class Session {
 
   /** Orders count at once, even when paused; only time waits. */
   order(command: Command): void {
+    this.stopWaiting();
     const act = command.type === "battle" ? command.act : null;
     const who = this.game.battle?.turn ?? 0;
     if (act) {

@@ -270,6 +270,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       Digit3: () => session.setSpeed(4),
       KeyG: () => session.toggleWork(),
       KeyP: () => session.order({ type: "patch" }),
+      KeyX: () => session.waitOut(),
       KeyF: () => {
         if (canLand(session.game)) show("port");
         else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
@@ -322,6 +323,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { code } = meant(e);
+      if (code !== "KeyX") session.stopWaiting();
       if (teaching.current.take(meant(e)) || (screen === null && ownKeys.current?.(meant(e)))) {
         e.preventDefault();
         return;
@@ -393,6 +395,10 @@ export function Sea({ game, keeper, onLeave }: Props) {
   return (
     <div
       class="sea"
+      onPointerDownCapture={(e) => {
+        // Anything at all ends the wait. Its own button does by itself, and this would start it again.
+        if (!(e.target as Element).closest("[data-wait]")) session.stopWaiting();
+      }}
       onClickCapture={(e) => {
         // A mouse click leaves focus on the button, where the next Space would press it again.
         // Let go before the button acts, or a dialog it opens would hand the focus back on closing.

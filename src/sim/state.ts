@@ -758,6 +758,12 @@ export type GameEvent =
   | { type: "beast-brought"; beast: BeastKind; good: Good }
   | { type: "beast-leaving"; beast: BeastKind }
   | { type: "carried-off"; beast: BeastKind }
+  /** Of storms. `from` is which way it is from the ship, and the rest is what it cost, in points. */
+  | { type: "storm-coming"; strength: number; from: number }
+  | { type: "storm-here"; strength: number }
+  | { type: "storm-rips" }
+  | { type: "storm-hurts" }
+  | { type: "storm-over"; rig: number; hull: number }
   /** Only from ports the player has seen. */
   | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */

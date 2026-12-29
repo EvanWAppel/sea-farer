@@ -60,7 +60,8 @@ export const FITTINGS = {
   },
   storm: {
     name: "Storm canvas",
-    about: "Thick, grey and doesn't give a shit. Shot is sorry to have bothered it.",
+    about:
+      "Thick, grey and doesn't give a shit. Shot and storms take half as much of it, and are sorry they asked.",
     slot: "sails",
     effects: { rigHurt: 0.5 },
   },

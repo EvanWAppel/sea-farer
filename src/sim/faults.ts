@@ -1016,8 +1016,11 @@ const ABROAD = DISC.radius + SKY.widest * 2;
 
 function faultInSky({ sky, tick }: Rec): Fault {
   if (!isRecord(sky) || !isRecord(sky.rng) || !count(sky.rng.s)) return "sky";
-  const { next, systems } = sky;
-  if (!count(next, RICH) || !list(systems, SKY.most)) return "sky";
+  const { next, systems, brews, took } = sky;
+  if (!count(next, RICH) || !list(systems, SKY.most) || !count(brews, AGES)) return "sky";
+  // What it has taken off a ship that is mended all the while has no end to it.
+  if (took !== null && !(isRecord(took) && upTo(took.rig, HEAPS) && upTo(took.hull, HEAPS)))
+    return "sky";
   if (new Set(systems.map((s) => s.id)).size !== systems.length) return "weather";
   const okSystem = (s: Rec) =>
     count(s.id) &&
@@ -1030,7 +1033,9 @@ function faultInSky({ sky, tick }: Rec): Fault {
     upTo(s.reach, SKY.widest) &&
     count(s.since, tick as number) &&
     count(s.until, (s.since as number) + ticksIn(SKY.lasts)) &&
-    s.until > s.since;
+    s.until > s.since &&
+    flag(s.told) &&
+    !(s.told && s.kind === "cloud");
   return systems.every(okSystem) ? null : "weather";
 }
 

@@ -143,6 +143,11 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "beast-brought": "find",
   "beast-leaving": "visitor",
   "carried-off": "visitor",
+  "storm-coming": (_, { ship }) => (ship.anchored ? null : "alarm"),
+  "storm-here": null,
+  "storm-rips": "hit-rig",
+  "storm-hurts": "hit-hull",
+  "storm-over": null,
   "port-news": null,
   answered: ({ yes }) => (yes ? "agreed" : "refused"),
 };

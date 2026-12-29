@@ -31,6 +31,7 @@ import { paper } from "./paper";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
+import { SkyLine } from "./SkyLine";
 import { useScrolls } from "./scrolls";
 import type { Settling } from "./settle";
 
@@ -229,6 +230,7 @@ export function Hud(props: Props) {
                 <Says text={session.alarm} />
               </p>
             )}
+            <SkyLine session={session} />
             {session.shown.map((n) => (
               <Said key={n.id} notice={n} onShow={props.onShow} />
             ))}

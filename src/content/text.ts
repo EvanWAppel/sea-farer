@@ -234,6 +234,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["B", "Feed whatever is alongside"],
   ["U", "See about the island in the middle"],
   ["P", "Patch the hull"],
+  ["X", "Wait out a storm, at anchor"],
   ["Space", "Pause"],
   ["1 2 3", "Speed. On a card, which choice"],
   ["M", "Whole chart"],
