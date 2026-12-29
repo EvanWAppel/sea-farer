@@ -24,12 +24,22 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 | M8 | Rim and Hub | Brave the rim, open the hub, win | 50 min | 2 h play |
 | M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full 15 to 25 h campaign |
 | H | Home Waters *(side track)* | Get started without leaving home, zoom from deck to disc, see regions and settlements | 100 min | 45 min play |
+| W | Workshop *(side track)* | Line up work in one queue, sized by your level; build boats and improve home from the same screen | 150 min | 45 min play |
+| M10 | One Planet | Play the one planet everybody plays, held to your home cluster by deep water | 90 min | Pick the planet; 1 h play |
+| M11 | Weather and Engines | Start under sail, steam or solar, and watch the sky | 120 min | 1 to 2 h play |
+| M12 | Experience | Level up, yourself and your crews, into bigger hulls and better power | 75 min | 1 to 2 h play |
+| L | Look *(side track)* | See hills, better boats and old paper | 90 min | 20 min look |
+| S | Small things *(side track)* | Know your version, store the hold with one key, sail without judder, share a trailer | 60 min | 10 min |
 
 Build times are estimates of Claude's own working time, including running the checks and one round of
 review fixes: about 10 hours in total. They will be off for milestones where playtesting changes the
 design. The calendar is set by the right-hand column. On 2026-12-26 Evan asked for M3 onward to be built
 ahead of the playtests (D-015): each milestone is a branch on top of the last, with its own PR, and still
 closes only when Evan has played it. M4 is still the point to stop and rethink if it isn't fun yet.
+
+By 2026-12-28 Evan had merged every one of them into `main`, and Home Waters after them (PR 12). `main`
+is the build to play: the worktrees under `.worktrees/` stop at their own milestones. A box below that
+is still open is open because of what it says, not because its code is missing.
 
 ---
 
@@ -168,9 +178,11 @@ New:
 *Done when* a new player can arm the skiff without leaving home, tell one region from another at a
 glance, zoom from the deck to the whole disc, and watch home grow from a landing into a great port.
 
-Asked for by Evan on 2026-12-27 (PRD §16; D-060 to D-065). It is not part of the milestone stack: its
-own branch off `main`, `home-waters`, with its own PR, and it closes when Evan has played it. It should
-merge before T-906, because it changes what the balance bot measures. The three strands below (zoom,
+Asked for by Evan on 2026-12-27 (PRD §16; D-060 to D-070). It was not part of the milestone stack: its
+own branch off `main`, `home-waters`, merged as PR 12 on 2026-12-28 after M8 and M9. It closes when Evan
+has played it. T-906 was measured before it merged, and it changes what the balance bot measures
+(T-H09). Evan's words for the two ends of the zoom, 2026-12-28: the **world** view is the whole disc
+(the chart, M) and the **local** view is the sea around the ship. The three strands below (zoom,
 resources, harbour) don't depend on each other. Inside them, **[parallel]** T-H11 to T-H13.
 
 - [x] T-H01 Interview; PRD §16, tasks and decisions drafted 2026-12-27
@@ -193,7 +205,7 @@ Resources:
 - [x] T-H06 One to four sites an island, by its size, spaced along the coast (D-061)
 - [x] T-H07 Home's sites: timber, fibre, ore, a garden and a shoal offshore; no unease and no strange
   trades; smaller stock. The rule that put the basics on the four nearest islands goes
-- [x] T-H08 Save version up by one (the next free number when this merges); a migration that gives an
+- [x] T-H08 Save version up by one: 10, since M8 took 8 and M9 took 9 (D-070); a migration that gives an
   old planet its themes, its extra sites and home's sites, the same every time for the same save;
   fixture and tests
 - [ ] T-H09 Bots: time to first weapon with home's sites (T-207's measure); whether anything still
@@ -216,7 +228,7 @@ Harbour:
   saved with the game (D-064)
 - [x] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
   the big hulls built at home (D-065)
-- [!] T-H22 A second and third workshop bench. Waits for the workshop's list of jobs (T-508) to reach
+- [!] T-H22 A second and third workshop bench. Waits for the workshop's queue (T-W04; it was T-508) to reach
   `main`: benches are jobs running side by side, and that branch changes how jobs are kept. Until
   then the Port's and Great Port's descriptions promise no bench (the Port's says it is on order);
   put the benches back in those two lines and in "what it brings" when this lands
@@ -226,13 +238,165 @@ Harbour:
 - [ ] T-H18 Words for Evan's edit: level names and descriptions, theme names
 
 Closing:
-- [ ] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
-  home at each level; narrow screens and big text, as the other screens are checked
+- [~] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
+  home at each level; narrow screens and big text, as the other screens are checked. Done: all of the
+  first four (`e2e/zoom`, `themes`, `illustrations`, `home-harbour`), home at 1024 by 700, and the
+  toolbar with its zoom buttons at 200% text. Owed: the harbour screen and its picture at 200% text
+  and on a screen shorter than 700
 - [x] T-H20 Review in which the reviewer breaks each new rule on purpose in a copy; fixes. Two reviewers,
   rules and page: no high finding, six medium, 228 breaks of which 35 went unnoticed; fixed and tested
   (D-069). Left: a home site's first size is worked back from its level, not saved, so retuning a
   level's `sites` number needs a migration; the theme scatter's cost against 8 ms (with T-H04)
-- [ ] T-H21 Evan's playtest
+- [x] T-H23 Joined to M8 and M9 once they had merged first (D-070); two reviews of the join, 63 breaks,
+  no high finding; a moved zoom key that still zoomed from its old place, fixed
+- [ ] T-H24 Left by the reviews, all low. A coast site added to a version 8 or 9 save can lie inside a
+  relic's clear water (351 apart at the closest, against 450). On Nordic keyboards the key marked +
+  zooms out, because zoom goes by where a key is before what it types: Evan's call. A save written by
+  the `home-waters` branch before the join is refused. `berth.ts`'s second pass doesn't prefer the
+  downwind lean. `VIEW.zoom.free` (0.5) is under `THEME_ART.fine` (0.6). `SLACK` is inline in
+  `faults.ts`. Home Waters' drawings are redrawn every frame and not kept in M9's layers (with T-H04)
+- [ ] T-H21 Evan's playtest. On 2026-12-28 he played the M9 worktree, which has none of this in it, and
+  saw one site near home and bare islands; `BLOCKED.md` sent him there, and now points at `main`
+
+## W · Workshop *(side track)*
+*Done when* Evan can come home, line up a day's work in one go, and find it done when he is back.
+Version 0.11.0.
+
+Asked for by Evan on 2026-12-28 (PRD §5, §6 and §17; D-078 to D-080). It takes the place of the queue
+drafted on 2026-12-27 in `.worktrees/queue` (T-508 and T-509 there), which was never committed and is
+six milestones behind `main`; that folder is left as it is. Built before M10, at Evan's word.
+
+- [x] T-W01 Interview; PRD, tasks and decisions, 2026-12-28
+- [ ] T-W02 The player's experience and level: what earns it (miles, finds, goods gathered and sold,
+  work finished, fights won, islands and regions taken), the levels, all in `src/content`; saved (save
+  version up, old games start from what they have done); a level and its bar on the HUD, a card and a
+  sound at each new level
+- [ ] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
+  recipe; goods taken when queued; made in order, one at a time; moved, or taken off for all it cost,
+  until started; room by the player's level and space by what the item is. Old saves' jobs in hand
+  carry over
+- [ ] T-W04 Boats and home's improvements on the same queue, at their own costs and days; a hull or a
+  level in hand in an old save carries over. Benches from home's later levels work two or three at
+  once (this is T-H22), and the two level descriptions promise them again
+- [ ] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
+  the next, the next shown locked. Checked by bot: nothing affordable waits long on a level
+- [ ] T-W06 The screen: stores on top, recipes on the left under tabs (by kind, then Boats, then Home),
+  the queue on the right with move and take off; by keyboard as well; at 1024 by 700 and at 200%
+  text. The Stores, Shipyard and Home pages go; Ship, Crew and Market stay
+- [ ] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
+  islands screen
+- [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
+  offered by the dev server and by `?test`. Its own PR
+- [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
+  with rules broken on purpose, rules and page; fixes
+- [ ] T-W11 Experience from selling can be bought: sell and buy back at a market, level 1 to 7 for
+  2,600 coin in no time (review of the rules, medium). Waits for Evan's answer in `BLOCKED.md`
+- [ ] T-W10 Evan's playtest
+
+## M10 · One Planet
+*Done when* every new game is on the same planet, picked by Evan, and a skiff can't leave its home
+cluster. Version: the next minor when it merges.
+
+Asked for by Evan on 2026-12-28 (PRD §3 and §17; D-071, D-075). Deep water comes before the planet is
+picked, because it changes what a planet is. T-906's balance and T-H09 are measured again on the one
+planet once it is frozen.
+
+- [x] T-1001 Interview; PRD, tasks and decisions, 2026-12-28
+- [ ] T-1002 Depths in the generator: islands in clusters, shallows round each, deeper water between
+  them, open ocean toward the rim; home's cluster has what a first hour needs. Saved with the planet;
+  save version up, and a migration that gives an old planet its depths
+- [ ] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
+  band and hull, numbers in `src/content`. Other boats and captains keep to water they can sail
+- [ ] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
+  and a lesson the first time
+- [ ] T-1005 Six candidate planets for Evan on the world view, with what the bot makes of each (hours
+  to a first cutter, to leaving home's cluster, to the hub)
+- [ ] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done)
+- [ ] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
+  its own, the "Planet name" box goes from the title screen; saves of other planets still open.
+  Tests and bots keep the generator
+- [ ] T-1008 A way to add a story place by hand, and one placed to prove it. The story itself is a
+  later interview
+- [ ] T-1009 Bots on the frozen planet (with T-906 and T-H09); review with rules broken on purpose;
+  fixes
+- [ ] T-1010 Evan's playtest
+
+## M11 · Weather and Engines
+*Done when* a new player picks sail, steam or solar, and each of the three has a bad day that the
+other two don't. Version: the next minor when it merges. **[parallel]** T-1102 to T-1104 once T-1101 is in.
+
+Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
+
+- [ ] T-1101 Power as a fitting on any hull, in the rules and in saves (save version up, old ships
+  are sail); the choice of skiff at the start of a game; refitting at a shipyard
+- [ ] T-1102 Steam: coal as a new good, at bare-rock sites and in ports; timber burns at half the
+  distance; a fuel gauge; out of fuel she drifts and the crew rows
+- [ ] T-1103 Solar: sunlight by place and hour, a battery that charges and runs down, a gauge
+- [ ] T-1104 Weather systems: cloud and storms of three strengths that are born, move with the wind and
+  die; the same for the same luck; kept in the save
+- [ ] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
+  slower and thirstier engines, hull damage in the strongest; anchoring weathers all of it
+- [ ] T-1106 Seeing it coming: cloud and storms drawn on the local and world views with their heading,
+  a warning with time to act, and lessons
+- [ ] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
+  a boat alongside, a raid or low food
+- [ ] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
+  storm is fought with what the storm leaves)
+- [ ] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in
+- [ ] T-1110 Bots: each of the three starts reaches a first weapon and a first cutter in about the same
+  time; what a storm costs; review with rules broken on purpose; fixes
+- [ ] T-1111 Evan's playtest
+
+## M12 · Experience
+*Done when* a level is something the player wants and a seasoned crew is something they would hate
+to lose. Version: the next minor when it merges.
+
+Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
+
+- [ ] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
+  retuning what earns it once deep water and weather are in
+- [ ] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
+  an engine is offered. With deep water this is the ladder out of home's cluster: check it by bot
+- [ ] T-1203 Levels raise how many captains can be hired and islands held comfortably
+- [ ] T-1204 Perks: one of two at each level. A first list for Evan's edit
+- [ ] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
+  under way and in a fight, lost with the ship; captains' ships too
+- [ ] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
+  ship card, a card and a sound at each level
+- [ ] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
+  afforded; review with rules broken on purpose; fixes
+- [ ] T-1208 Evan's playtest
+
+## L · Look *(side track)*
+*Done when* an island looks like land, a boat looks like its kind, and a menu looks like it has been
+to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L01 to T-L03.
+
+- [ ] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
+  planet; lines closer where it is steep; every fifth line heavier; a spot height; hachures on the
+  steep side; a hand-drawn wobble. Site and theme drawings sit on the ground they are given
+- [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
+  guns shown; funnel and smoke, panels and a reactor when M11 brings them
+- [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
+  contrast and 200% text checked as they are now; nothing that moves when motion is off
+- [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
+- [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
+  both ways and a late-game ship that looks the part
+
+## S · Small things *(side track)*
+Asked for by Evan on 2026-12-28. Each is its own small PR.
+
+- [x] T-S01 Semver (D-077): 0.10.0 in `package.json`, on the title screen and in the menu, written
+  into each save; the rule in PRD §13. PR 15; reviewed with 23 breaks, nothing above low. The save
+  version didn't move: the build's number sits beside the game, not in it
+- [x] T-S02 A trailer: about a minute of the game played in headless Chromium, 1280 by 720, silent,
+  with captions. First cut made 2026-12-28 (65 seconds, nine scenes); `pnpm trailer` makes it again
+  (PR 16). Made again when the look changes (T-L05). Watch all of a new cut before sharing it: only
+  hidden notices and the choice of planet keep the crew's swearing off the screen
+- [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
+  whole pixels so that its kept pictures line up (D-053), which steps the sea at low speed while the
+  ship moves smoothly
+- [ ] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
+  of home or of an island of yours with a storehouse; in the key list and the lessons
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds
@@ -255,5 +419,9 @@ places are saved with the planet (T-H08).
 - [x] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
   Rewrite it once home has them (T-H07)
 - [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
+- [ ] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
+  text is incomprehensible." Every card, tale and offer has to be followable on one reading: what
+  has happened, who did it, and what each choice does. Start with the 50 event cards, then tales and
+  the hub's pages. The voice stays; the riddles go
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
 

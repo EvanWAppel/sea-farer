@@ -49,9 +49,19 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Size** (*start values*): 24 regions (1 hub, 5 inner, 8 middle, 10 rim) and about 215 islands.
   Radius 16,800 units; a starter skiff makes about 126 units a second at best. The rim is about 3.5
   minutes from home.
-- **Generation.** Each new game builds a planet from a seed: regions, islands, resources and
-  faction starting positions. Hand-designed landmarks and continents are placed into it. The same
-  seed always gives the same planet.
+- **One planet, for now** (D-071; Evan, 2026-12-28). Everybody plays the same planet, because a story
+  is going to be built on it as the game goes. It is one of the generator's planets, picked by Evan
+  from a short list and then frozen: its regions, islands, sites and landmarks are the same in every
+  new game, and story places are added to it by hand. Luck is not frozen: weather, event cards, other
+  boats and fights fall differently each time. The generator stays in the code as the tool that made
+  the planet and as what the tests and bots run on. Until the planet is picked, each new game still
+  builds one from a name, as before.
+- **Deep water** (D-075). The sea has depths, in bands. Shallows lie round each cluster of islands and
+  any boat can sail them. The deeper water between clusters wants a sloop or bigger, and the open
+  ocean toward the rim a frigate or bigger (*start values*). Deep water is drawn darker, with a
+  warning as you near it. A boat too small for it is slowed and its hull wears for as long as it
+  stays, as at the rim: a dash across a narrow strait is a gamble, and a real crossing isn't possible.
+  A new player keeps to the home cluster until they have the level and the hull to leave it (§6).
 - **Themes.** Every outer region has a theme, chosen by the seed and weighted by ring. There are about
   six (*start value*; working names in §12). A theme decides which sites are common there, the colours
   of the chart and what is drawn on the islands. You can tell where you are by looking, and what a
@@ -66,13 +76,31 @@ is what opens up fighting, and winning fights is what opens up territory.
   cannot sail within 45° of straight into it, so going upwind means tacking. Point too close and the
   sails go slack, the boat loses way, and the crew rows the bow around: slow, but never a trap.
 - **Current** moves the boat whatever the sails are doing, unless it is anchored.
+- **Weather** (D-074). Cloud and storms cross the planet as systems that move with the wind, and can
+  be seen coming on both the local and the world view, with the way they are heading. Cloud cuts the
+  sunlight under it. Storms come in strengths (*start value*: three). What they do depends on what
+  drives the boat (§6):
+
+  | | Under cloud | Weak or middling storm | The strongest storms |
+  |---|---|---|---|
+  | Sail | Nothing | Sails rip if she isn't anchored | Sails rip and the hull suffers if she isn't anchored |
+  | Solar | Runs on the battery, then stops | Can't move; no damage | Can't move, and damaged if not anchored |
+  | Steam, diesel, nuclear | Nothing | Slower, and burns more fuel | Hull suffers if she isn't anchored |
+
+  **Anchoring** lets any boat weather any of it. At anchor in weather the player is offered **wait it
+  out**: the clock runs quickly until it has passed, the crew eating as usual, and stops early if a
+  boat comes alongside, a raid starts or food runs low. Other boats live under the same weather
+  (*drafted*).
 - Heavier boats turn wider, and a full hold costs up to a quarter of your speed and turning.
 - **Hitting land damages the hull**, by speed: a nudge scratches, full sail cracks it. A holed boat takes
   on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
 - **One zoom.** The wheel, the + and − keys and two buttons on screen all run the same zoom, without a
   break, from the deck out to the whole disc. Close in, the view follows the ship. Zoomed out, drag to
   look around, and one key (R) brings the view back to the ship at the helm's usual zoom. M still jumps
-  straight to the whole disc and back.
+  straight to the whole disc and back. The two ends have names for talking about them: the **world**
+  view is the whole disc, which the game calls the chart, and the **local** view is the sea around the
+  ship. Zooming in from the world view goes toward the pointer, so any part of it can be looked at
+  closely without sailing there.
 - **Pause** at any time; menus pause the world. Fast-forward at 2× and 4× for long passages.
 - A game day lasts 4 real minutes at normal speed (*start value*).
 
@@ -94,8 +122,25 @@ is what opens up fighting, and winning fights is what opens up territory.
   It calms down only once you leave.
 - **Provisions** run down with days at sea. Running out makes the crew slow, never dead.
 - **Holds are limited.** What to carry is a decision.
+- **Store everything with one key.** Within reach of home, or of an island of yours with a storehouse,
+  one key puts the whole hold into the stores without going ashore. Provisions and fuel stay aboard
+  (*drafted*: the key is Q, which can be moved like any other).
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
-  take game days, one at a time, so you start one and sail off.
+  take game days, so you line them up and sail off.
+- **The workshop is one screen and one queue** (D-078; Evan, 2026-12-28). The stores are at the top:
+  what is in them and in the hold, with the buttons that move goods across. Below, recipes are on
+  the left, under tabs by kind, and the queue is on the right. **Boats** are a tab, which takes the
+  place of the shipyard's page, and so are **home's improvements** (§8). Crew keeps a page of its own.
+  - A recipe can be queued as many times as there is room. The queue's room grows with your level
+    (§6), and an item takes room by what it is: refined goods one space, a fitting more, a hull or a
+    harbour level many (*start values*).
+  - Everything waits in the one line and is made in order, one thing at a time, so a hull holds up
+    what is behind it. Home's later levels add benches, which work the first two or three at once.
+  - Goods are taken when an item is queued, so the queue goes on working while you are away. An item
+    not yet started can be moved up or down, or taken off for everything it cost; one in hand can be
+    abandoned for nothing.
+  - Only what your level can make is listed, and what the next level will bring, shown locked.
+  - Each island of yours with a workshop has a queue of its own, by the same rules.
   You start with one port, your home island; claimed and friendly islands can add more. Home itself
   can be built up, level by level (§8).
 - **Money** is coin, earned by trading, looting and jobs, and spent on goods, repairs, crew and wages
@@ -117,6 +162,40 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Gadgets are recovered machinery: useful, and imperfectly understood.
 - Bigger hulls are **built at a shipyard** from refined goods, or captured (§7).
 - You command one ship at a time. Others belong to your captains (§9).
+
+### Power
+
+What drives a ship is fitted to its hull, and any hull can take any of them (D-072). A new game starts
+with a choice of skiff: **sail, steam or solar**. A shipyard can refit one for another.
+
+| Power | Limited by | Comes |
+|---|---|---|
+| Sail | The wind: where it blows, and how hard (§4) | At the start |
+| Steam | Fuel. Coal, a new good dug at bare-rock sites and sold in ports; timber burns too and goes about half as far | At the start |
+| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | At the start |
+| Diesel | Fuel. Oil, a new good found toward the rim or bought in ports. Faster than steam | Earned: a level (below) and a shipyard |
+| Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
+
+Each kind has its own weather (§4). All numbers are start values (D-073).
+
+### Experience and levels
+
+There are two kinds (D-076).
+
+- **Yours.** One level for you as a seafarer, earned by whatever you do: miles sailed, places found,
+  goods gathered and sold, fights won, storms weathered, islands claimed. A level is needed, as well
+  as the price, for each **bigger hull** and for **diesel and nuclear**. It also raises how many
+  **captains** you can hire and how many **islands** you can hold comfortably. At each level you pick
+  one of two **small perks**: a little more speed, a larger crew, cheaper mending, a longer battery
+  and the like.
+- **Each ship's crew.** A ship's crew gains experience from what that ship does, and a seasoned crew
+  sails and fights better. It belongs to the ship: lose her and it is gone. Captains' ships have it too.
+
+The player's level is built first, with the workshop (§5), because the queue's room and the recipes on
+offer go by it (D-079). Perks, crews' experience and the gate on power follow in M12.
+
+Levels, hulls and deep water (§3) are one ladder: the level allows the hull, and the hull crosses the
+water. Home's harbour levels (§8) still decide what can be built there.
 
 ## 7. Meeting other boats
 
@@ -212,6 +291,16 @@ any other existing work.
 - A **living nautical chart**: inked coastlines, contour lines, compass roses and annotations that
   move, with ancient technology showing through as light.
 - All art is drawn in code. No sprite sheets.
+- **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
+  a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
+  is heavier, the summit has a spot height, the steep side is shaded with hachures, and the line
+  itself wobbles and breaks as a hand-drawn one does. Until now they were shrunken copies of the
+  coast (Evan, 2026-12-28: all four).
+- **Boats worth looking at.** Each hull has its own outline and deck, and shows what drives it: sails
+  set to the wind, a funnel and smoke, panels, and whatever a reactor looks like from above. Damage,
+  cargo and guns show on the drawing.
+- **Old paper.** Menus, cards and the HUD look like paper that has been at sea: singed at the edges,
+  water-stained, foxed. It is made in code, and the words stay as easy to read as they are now.
 - **Islands are illustrated.** Small inked drawings with a light wash of colour: trees where there is
   timber, reed beds, quarry cuts, garden rows, and whatever the region's theme calls for. A site's
   drawing appears once you know the site is there. Drawings come in as you zoom toward an island and
@@ -261,6 +350,11 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   for this repo only, to the global no-browser rule. It never touches Evan's own Chrome.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
+- **Versions** follow semver, from 2026-12-28 (D-077). Each milestone is a minor version: M1 to M9 were
+  0.1.0 to 0.9.0 and Home Waters is 0.10.0. A fix between milestones is a patch (0.10.1), and 1.0.0 is
+  the launch. The number is in `package.json`, on the title screen and in the menu, and each save
+  records the version that wrote it. This is not the save version, which counts changes to a save's
+  shape.
 - No accounts, server, database, tracking or API keys.
 - Target: 60 frames a second on a 2019-era laptop with a full disc.
 
@@ -278,7 +372,7 @@ separate simulation keeps the first of these possible, and nothing else is being
 | Platform | Web browser | Godot on desktop; web plus phone |
 | Fights | Hex grid tactics | Simultaneous orders; lineup duel; cards |
 | Planet | Disc, danger rising toward the rim, something ancient at the hub | Start at the rim; megastructure; round planet |
-| Map | Generated from a seed, with set pieces | One handmade planet; fully generated |
+| Map | Generated from a seed, with set pieces. *Reversed by Evan on 2026-12-28: one planet for now (§17)* | One handmade planet; fully generated |
 | Losing a fight | Lose ship and cargo, keep the empire | Tow home; permadeath; difficulty settings |
 | Taking areas | Sea regions made of island holdings | Single islands only; spreading influence |
 | Losing areas | Supply, unrest and raids, with warnings | Raids only; decay timer |
@@ -345,3 +439,42 @@ Later the same day he asked for the game's words to be in the crude, colloquial 
 | Words already written | One sample first, then the rest | Everything at once; new text only |
 | Where the voice applies | Game text and names | Project documents; commits and pull requests |
 | Names | An official name on the chart, plus what the crew calls the place; crude names outright for ships, captains and pirates | Crude names printed on the chart; crude names for people and ships only |
+
+## 17. Interview log, 2026-12-28 (all chosen by Evan)
+
+Evan asked for these after playing on 2026-12-28. The words **world** and **local**
+for the two ends of the zoom (§4) date from the same day.
+
+| Topic | Decision | Alternatives turned down |
+|---|---|---|
+| Planets | One, the same for everybody, "because we're going to work on building a story as we go" (Evan's words). Reverses §14's "generated from a seed" | Many, from a seed |
+| How it is made | One of the generator's planets, picked by Evan from six and frozen | Drawn by hand from the start; a seed Evan names |
+| Luck | Same map, different luck in each new game | Identical every time |
+| Kinds of boat | Sail, steam and solar to start with; diesel and nuclear later | (Evan's list) |
+| Power and hulls | Power is fitted to any of the six hulls | Separate lines of boats; power by size |
+| Diesel and nuclear | Earned: oil for diesel, a relic or hub part for nuclear | For sale from the start; taken from the other powers first |
+| Steam's fuel | Coal, with timber as a poor stand-in | Timber only; coal only |
+| Solar after dark | A battery | Stops when the light goes; night doesn't count |
+| Weather | Cloud and storms of several strengths, seen coming; anchoring weathers them | (Evan's own) |
+| Engines in a storm | Slower and thirstier; only the strongest hurt the hull | Unaffected below the strongest; the same risk as sail |
+| Waiting it out | The clock skips ahead and stops if something happens | The 4× speed alone; a jump to the end |
+| Deep ocean | A boat too small takes on water and must turn back | A wall; a crew that refuses |
+| Depths | Bands by hull: shallows, between clusters, open ocean | One line; the region borders |
+| Experience | Both: a level of your own, and one for each ship's crew | Yours alone; ships' alone |
+| What levels open | Bigger hulls, better power, small perks, more captains and islands | None of the four offered was turned down |
+| Contours | Real hills, index lines and heights, shading, a less mechanical line | None of the four offered was turned down |
+| Versions | Semver; `main` is 0.10.0 today | 0.11.0, counting M0; 0.9.0, with side tracks as patches |
+| Trailer | About a minute, made now from today's build, silent | Wait for the new look; both |
+| Workshop | Recipes on the left under tabs, one queue on the right, stores on top; boats and home's improvements are tabs; crew keeps its own page | (Evan's own layout) |
+| What the queue's level is | The player's own, built now | Home's harbour level as a stand-in; a fixed size |
+| One line or several | One queue, one thing at a time | One list with three kinds of work at once; a queue for each tab |
+| Paying for the queue | When queued; all of it back for an item taken off before it starts | No taking off; paying as each item starts |
+| Stores in the workshop | The whole panel, and the Stores page goes | A summary strip; a strip that opens |
+| Test games | Carried over from the earlier, unmerged queue work | Left behind; dropped |
+
+Asked for without a choice to make: a pass over the game's words so that every card can be followed,
+old-paper texture on menus and the HUD, boats that are more interesting to look at, a key that stores
+the whole hold, and an answer to why the sea judders under sail (§13's cached chart is the suspect).
+
+Not yet asked, and to be settled as each is built: the levels' numbers; what coal and oil sites look
+like and where they lie; whether the other powers get engines; what the story is.
