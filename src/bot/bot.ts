@@ -24,6 +24,7 @@ import { isHeld, type TaleId } from "../sim/state";
 import { wayOut } from "../sim/tales";
 import { atCoast, coastRadius, islandById } from "../sim/world";
 import { canGo, deal, flee, type Hunter, hunt, newHunter } from "./hunt";
+import { pickPerk } from "./perks";
 import { shelter } from "./shelter";
 
 /**
@@ -307,6 +308,8 @@ function decide(game: Game, bot: Bot): Command[] {
   const armed = isFitted(game, "muskets");
   const urgent = deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;
+  const perk = pickPerk(game);
+  if (perk) return [perk];
   if (bot.hunter && !isBusy(game) && bot.plan.every((id) => isFitted(game, id)))
     return hunt(game, bot.hunter);
   const { ship, world } = game;
