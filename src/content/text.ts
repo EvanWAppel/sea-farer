@@ -164,8 +164,6 @@ export const PORT = {
   all: "All",
   noGoods: "Nothing in the hold or the stores. Bare-ass shelves.",
   workshop: "Workshop",
-  start: "Start",
-  making: "Making",
   ready: (days: number) =>
     days <= 0 ? "Ready." : days < 0.1 ? "Nearly ready." : `Ready in ${days.toFixed(1)} days.`,
   days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,

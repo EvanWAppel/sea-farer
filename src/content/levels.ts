@@ -93,10 +93,6 @@ export const QUEUE_WORDS = {
   title: "The queue",
   inHand: "In hand",
   waiting: "Waiting",
-  /** One that is waiting: its name, and how much work it is. */
-  waits: (name: string, days: string) => `${name} (${days})`,
-  /** Something made that there is no room to put down. */
-  made: (name: string) => `${name}: made`,
   /** After the first thing on a queue, when that is all there is room to say. */
   behind: (n: number) => `${n} more behind it.`,
   /** How much of the queue is taken. */

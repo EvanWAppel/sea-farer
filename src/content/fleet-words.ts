@@ -59,7 +59,6 @@ export const YARD = {
   /** A ship on its way to being useful. */
   ready: "Ready to sail",
   coming: (n: number) => `On its way, here in ${days(n)}`,
-  short: (goods: string) => `Short of ${goods}.`,
   state: (hull: string, sails: string) => `Hull: ${lower(hull)}. Sails: ${lower(sails)}.`,
   aboard: "Aboard",
   nothing: "Nothing and nobody",
@@ -149,7 +148,6 @@ export const FITTING = {
   room: (n: number) => `carries ${n} more`,
   berths: (n: number) => `has room for ${n === 1 ? "one more hand" : `${n} more hands`}`,
   but: "But",
-  goods: "Goods",
 } as const;
 
 interface EffectWords {
