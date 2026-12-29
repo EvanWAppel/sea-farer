@@ -1,6 +1,7 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
@@ -29,6 +30,8 @@ export interface Game {
   ship: Ship;
   /** The region the ship is in. */
   region: number;
+  /** What drove the first ship, and drives whatever the player washes up in. */
+  started: StarterId;
   /** Ships lost so far. */
   losses: number;
   /** What is kept at the home port. */

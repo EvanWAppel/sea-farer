@@ -1,3 +1,4 @@
+import type { DriveId } from "../content/drives";
 import { HULLS, type HullId } from "../content/hulls";
 import { BERTH, HULL, RIG, SITES, START } from "../content/tuning";
 import { noGoods } from "./cargo";
@@ -70,6 +71,7 @@ export function newShip(
   time: number,
   provisions: number,
   kind: HullId = "skiff",
+  drive: DriveId = "sail",
 ): Ship {
   const angle = berth(world, island, time);
   return {
@@ -84,6 +86,9 @@ export function newShip(
     aground: null,
     hull: HULL.max,
     rig: RIG.max,
+    drive,
+    fire: 0,
+    charge: drive === "solar" ? 1 : 0,
     hands: START.hands,
     hungry: false,
     meal: 0,

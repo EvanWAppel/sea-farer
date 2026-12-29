@@ -115,10 +115,12 @@ export type HarbourLevelId = (typeof HARBOUR_LEVELS)[number]["id"];
 
 /**
  * Home's market, from the level that brings one. It is a free port's in every way but this: it
- * neither sells nor buys these. They are found further out, and the last levels need them, so home
- * can't be built to the top without leaving it (PRD §5).
+ * neither sells nor buys these. Salvage and glow are found further out, and the last levels need them,
+ * so home can't be built to the top without leaving it (PRD §5). Oil is for whoever goes out there.
  */
-export const HARBOUR_MARKET: { without: readonly Good[] } = { without: ["salvage", "glow"] };
+export const HARBOUR_MARKET: { without: readonly Good[] } = {
+  without: ["salvage", "glow", "oil"],
+};
 
 export const HARBOUR_WORDS = {
   /** A level is finished. Given its name. */

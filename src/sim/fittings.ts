@@ -4,7 +4,8 @@ import { HULL_IDS, HULLS, type HullId, type Slot } from "../content/hulls";
 import { type Effects, NO_EFFECTS } from "../content/trades";
 import type { Ship } from "./sailing";
 
-type Fitted = Pick<Ship, "kind"> & { gear: readonly Gear[] };
+/** A ship as far as its fittings go. One that doesn't say what drives it is under sail. */
+type Fitted = Pick<Ship, "kind"> & Partial<Pick<Ship, "drive">> & { gear: readonly Gear[] };
 
 export const fittingOf = (id: Gear): Fitting => FITTINGS[id];
 
@@ -12,9 +13,13 @@ export const fittingOf = (id: Gear): Fitting => FITTINGS[id];
 export const countOf = (ship: { gear: readonly Gear[] }, id: Gear): number =>
   ship.gear.filter((g) => g === id).length;
 
+/** Slots of a kind it has in all. Without a mast there is nowhere to put a sail. */
+export const slotsIn = ({ kind, drive = "sail" }: Omit<Fitted, "gear">, slot: Slot): number =>
+  slot === "sails" && drive !== "sail" ? 0 : HULLS[kind].slots[slot];
+
 /** Slots of a kind still free. */
 export const freeSlots = (ship: Fitted, slot: Slot): number =>
-  HULLS[ship.kind].slots[slot] - ship.gear.filter((g) => fittingOf(g).slot === slot).length;
+  slotsIn(ship, slot) - ship.gear.filter((g) => fittingOf(g).slot === slot).length;
 
 /** Why a ship can't take another of these, or null if it can. */
 export type FitBar = "fitted" | "too-small" | "no-slot";

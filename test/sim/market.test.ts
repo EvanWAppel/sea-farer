@@ -61,7 +61,9 @@ describe("where the ports are", () => {
       }
       expect(new Set([...makes, ...lacks]).size).toBe(makes.length + lacks.length);
       expect(stock).toEqual(usual);
-      expect(GOOD_IDS.every((g) => Number.isInteger(usual[g]) && usual[g] >= 1)).toBe(true);
+      expect(
+        GOOD_IDS.every((g) => Number.isInteger(usual[g]) && usual[g] >= (g === "oil" ? 0 : 1)),
+      ).toBe(true);
     }
   });
 

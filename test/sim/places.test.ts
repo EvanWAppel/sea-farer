@@ -17,6 +17,9 @@ function planet(seed: string): World {
   return world;
 }
 
+/** What there was to deal in before there was any fuel, which came with generators of its own. */
+const DEALT_THEN = GOOD_IDS.filter((g) => g !== "coal" && g !== "oil");
+
 /**
  * What was on a planet before version 8 and has stayed put since, boiled down to one number. The
  * islands' names, places and coasts aren't in it: landmarks rename and reshape some, and a continent
@@ -35,7 +38,7 @@ const landmarks = (w: World) =>
         p.makes,
         p.lacks,
         p.goodwill,
-        GOOD_IDS.map((g) => [p.stock[g], p.usual[g]]),
+        DEALT_THEN.map((g) => [p.stock[g], p.usual[g]]),
       ]),
     ]),
   ).s;
@@ -46,7 +49,7 @@ const land = (w: World) =>
     JSON.stringify([
       w.islands.map((i) => [i.id, i.region, i.name, i.x, i.y, i.reach, i.coast]),
       w.landmarks.map((l) => [l.id, l.island]),
-      w.ports.map((p) => [p.island, GOOD_IDS.map((g) => [p.stock[g], p.usual[g]])]),
+      w.ports.map((p) => [p.island, DEALT_THEN.map((g) => [p.stock[g], p.usual[g]])]),
     ]),
   ).s;
 

@@ -12,7 +12,7 @@ import { gain } from "./experience";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
 import { atHome, noPort, openPortHere } from "./port";
-import { int, pick, type Rng } from "./rng";
+import { int, next, pick, type Rng, seedRng } from "./rng";
 import { weighted } from "./sites";
 import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import type { Island, Ring, World } from "./world";
@@ -39,8 +39,9 @@ export interface Port {
 
 /**
  * Somewhere goods are bought and sold: a port, or home once it has a market (T-H15). This is all of
- * a port that a price depends on. A port deals in every good. Home's market leaves some out, and
- * has no count of those at all, in what it has or in what is usual.
+ * a port that a price depends on. A port deals in every good but oil, which only some do: what is
+ * usual there is then none. Home's market leaves some out, and has no count of those at all, in
+ * what it has or in what is usual.
  */
 export type Market = Pick<Port, "makes" | "lacks" | "news"> & {
   stock: Partial<Goods>;
@@ -48,7 +49,7 @@ export type Market = Pick<Port, "makes" | "lacks" | "news"> & {
 };
 
 /** Whether this good is bought and sold here at all. */
-export const dealsIn = (market: Market, good: Good): boolean => market.usual[good] !== undefined;
+export const dealsIn = (market: Market, good: Good): boolean => (market.usual[good] ?? 0) > 0;
 
 type OuterRing = Exclude<Ring, "hub">;
 type Land = Pick<World, "regions" | "islands" | "home">;
@@ -80,14 +81,30 @@ export function makePorts(rng: Rng, world: Land): Port[] {
   });
 }
 
-/** What a port that makes and lacks these settles back to. */
+/** What a port that makes and lacks these settles back to. None has any oil until it is given some. */
 function usualFor(makes: readonly Good[], lacks: readonly Good[]): Goods {
-  return Object.fromEntries(
-    GOOD_IDS.map((good) => [
-      good,
-      Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
-    ]),
-  ) as Goods;
+  const usual = GOOD_IDS.map((good) => [
+    good,
+    Math.ceil(PORTS.keeps[good] * standing(good, makes, lacks, "stock")),
+  ]);
+  return { ...Object.fromEntries(usual), oil: 0 } as Goods;
+}
+
+/** What an ordinary port keeps of the fuel every port sells. */
+export const USUAL_COAL: number = usualFor([], []).coal;
+
+/**
+ * Have some ports deal in oil, by the ring they are in. Each draws from a generator of its own, made
+ * from the seed, so that it moves nothing else on any planet, and an old one gets it in the same places.
+ */
+export function bringOil(seed: string, { regions, islands }: Land, ports: Port[]): void {
+  for (const port of ports) {
+    const ring = regions[islands.find((i) => i.id === port.island)?.region ?? 0]?.ring;
+    if (!ring || ring === "hub") throw new Error(`port ${port.island} is in no outer region`);
+    if (next(seedRng(`oil:${seed}:${port.island}`)) >= PORTS.oil[ring]) continue;
+    port.usual.oil = PORTS.keeps.oil;
+    port.stock.oil = PORTS.keeps.oil;
+  }
 }
 
 /** What home's market deals in: everything but what is left to the rest of the planet. */
@@ -179,7 +196,7 @@ export type Way = "buy" | "sell";
 function priceAt(port: Market, good: Good, level: number): Record<Way, number> {
   const keeps = port.usual[good];
   // Not dealt in here: there is none to be had at any price, and nothing is given for one.
-  if (keeps === undefined) return { buy: Number.POSITIVE_INFINITY, sell: 0 };
+  if (!keeps) return { buy: Number.POSITIVE_INFINITY, sell: 0 };
   const crowd = (1 + level / keeps) / 2;
   const usual = GOODS[good].value * standing(good, port.makes, port.lacks, "price");
   const news = port.news?.good === good ? port.news.times : 1;

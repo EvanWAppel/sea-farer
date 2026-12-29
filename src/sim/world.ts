@@ -3,7 +3,7 @@ import type { ThemeId } from "../content/themes";
 import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { type Landmark, nameLandmarks, placeLandmarks } from "./landmarks";
-import { makePorts, type Port } from "./market";
+import { bringOil, makePorts, type Port } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
@@ -200,6 +200,7 @@ export function generateWorld(seed: string): World {
   // are still drawn here, so that every seed's ports stay where they were.
   const before = oldSites(rng, land);
   const ports = makePorts(rng, land);
+  bringOil(seed, land, ports);
   const rings = regions.map((r) => r.ring);
   const themes = themesFor(seed, rings);
   regions.forEach((region, i) => {

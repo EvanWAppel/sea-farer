@@ -67,6 +67,7 @@ export function newGame(name: string): Game {
     home: home.id,
     ship,
     region: regionAt(world, ship).id,
+    started: "sail",
     losses: 0,
     stores: noGoods(),
     jobs: [],

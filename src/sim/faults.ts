@@ -3,6 +3,7 @@ import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
+import { DRIVE_IDS, type DriveId, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -140,6 +141,7 @@ export function findFault(game: unknown): Fault {
   return (
     faultInWorld(game) ??
     faultInShip(game.ship, 1) ??
+    faultInStart(game) ??
     faultInPurse(game) ??
     faultInHarbour(game) ??
     faultInHomeStock(game) ??
@@ -163,6 +165,9 @@ export function findFault(game: unknown): Fault {
     faultInSky(game)
   );
 }
+
+/** What a lost ship is made up for with. */
+const faultInStart = ({ started }: Rec): Fault => (oneOf(started, STARTERS) ? null : "start");
 
 function faultInPurse({ stores, coin, xp }: Rec): Fault {
   if (!goods(stores)) return "stores";
@@ -311,7 +316,10 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
   if (!upTo(ship.hull, HULL.max) || (ship.hull === 0) !== sunk) return "hull";
   if (!upTo(ship.rig, RIG.max)) return "rig";
-  if (!fittings(ship.gear, kind)) return "gear";
+  const { drive, fire, charge } = ship;
+  if (!oneOf(drive, DRIVE_IDS)) return "drive";
+  if (!share(fire) || !share(charge)) return "fuel";
+  if (!fittings(ship.gear, kind, drive)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
   if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
@@ -319,10 +327,10 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
 }
 
 /** No more of each than a hull has room for, whatever was allowed when they were fitted. */
-function fittings(gear: unknown, kind: HullId): gear is Gear[] {
+function fittings(gear: unknown, kind: HullId, drive: DriveId): gear is Gear[] {
   if (!Array.isArray(gear) || !gear.every((g) => oneOf(g, FITTING_IDS))) return false;
-  const empty = { kind, gear };
-  return SLOTS.every((slot) => freeSlots(empty, slot) >= 0);
+  const fitted = { kind, drive, gear };
+  return SLOTS.every((slot) => freeSlots(fitted, slot) >= 0);
 }
 
 function faultInFleet({ called, laidUp, locker, holdings, home, tick }: Rec): Fault {
@@ -545,8 +553,8 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by this.
-    GOOD_IDS.every((id) => usual[id] > 0);
+    // Prices divide by this. Only oil can be something a port has nothing to do with, and none of.
+    GOOD_IDS.every((id) => usual[id] > 0 || (id === "oil" && stock[id] === 0));
   return ports.every(okPort) ? null : "ports";
 }
 

@@ -15,6 +15,7 @@ import {
 } from "../../src/app/dealing";
 import { most } from "../../src/app/prices";
 import { type Gear, GOODS } from "../../src/content/goods";
+import { PORTS } from "../../src/content/ports";
 import { TRADE_IDS, TRADES, type Trade } from "../../src/content/trades";
 import { CREW } from "../../src/content/tuning";
 import { noGoods, weightOf } from "../../src/sim/cargo";
@@ -148,7 +149,7 @@ describe("trading alongside", () => {
       makes: ["ore"],
       lacks: ["glow"],
       stock: noGoods({ ore: 30, canvas: 2 }),
-      usual: noGoods(),
+      usual: noGoods(PORTS.keeps),
       goodwill: 0,
     };
     const rows = marketRows(game, port);

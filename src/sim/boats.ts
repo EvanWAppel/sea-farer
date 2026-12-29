@@ -324,6 +324,10 @@ export function fitOut(
       aground: null,
       hungry: false,
       meal: 0,
+      // Everybody else goes by the wind, for now.
+      drive: "sail",
+      fire: 0,
+      charge: 0,
       hold: lade(rng, cls, waters, roomIn(build)),
     },
     coin: Math.round((int(rng, ...cls.coin) * HULLS[build.kind].hold) / HULLS.skiff.hold),

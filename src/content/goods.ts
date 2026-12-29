@@ -16,6 +16,9 @@ export const GOODS = {
   planks: { name: "Planks", weight: 1, value: 6 },
   canvas: { name: "Canvas", weight: 1, value: 5 },
   metal: { name: "Metal", weight: 2, value: 9 },
+  // Fuel, burned straight out of the hold (D-073).
+  coal: { name: "Coal", weight: 1, value: 3 },
+  oil: { name: "Oil", weight: 1, value: 8 },
 } as const;
 
 export type Good = keyof typeof GOODS;
