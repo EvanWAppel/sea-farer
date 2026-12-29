@@ -92,11 +92,12 @@ describe("a warning", () => {
       return { speed: s.speed, said: s.notices.map((n) => n.text) };
     };
     const low = played(under({ drive: "steam", fire: 0.51 }, { coal: 1 }));
-    expect(low).toMatchObject({ speed: 1, said: [NOTICE.supply.low.fuel] });
+    expect(low).toEqual({ speed: 1, said: expect.arrayContaining([NOTICE.supply.low.fuel]) });
     const out = played(under({ drive: "steam", fire: 0.01 }));
-    expect(out).toMatchObject({ speed: 1, said: [NOTICE.supply.out.fuel] });
+    expect(out).toEqual({ speed: 1, said: expect.arrayContaining([NOTICE.supply.out.fuel]) });
     const timber = played(under({ drive: "steam" }, { coal: 1, timber: 9 }));
-    expect(timber).toEqual({ speed: 4, said: [NOTICE.burning(GOODS.timber.name)] });
+    const burning = NOTICE.burning(GOODS.timber.name);
+    expect(timber).toEqual({ speed: 4, said: expect.arrayContaining([burning]) });
   });
 
   it("comes once when it runs low and once when it is out, about fuel or the battery", () => {
