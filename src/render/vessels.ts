@@ -4,25 +4,13 @@ import type { DriveId } from "../content/drives";
 import type { Gear } from "../content/goods";
 import type { HullId } from "../content/hulls";
 import { RIG } from "../content/tuning";
-import { TAU } from "../sim/geometry";
 import type { Sail, Ship } from "../sim/sailing";
-import { engineMarks, smokeMarks } from "./engines";
+import { engineMarks, smokeMarks, wearOf } from "./engines";
 import { HULL_ART, type HullArt } from "./hulls";
 import { CLOTH, DECK, FOAM, GLOW, INK, RED, RED_CLOTH } from "./ink";
 import { sailMarks, type Trim } from "./rigging";
-import { scatter } from "./scatter";
-import {
-  both,
-  box,
-  disc,
-  halfAt,
-  line,
-  type Mark,
-  type Point,
-  shape,
-  spot,
-  type Tone,
-} from "./strokes";
+import { both, box, disc, halfAt, line, type Mark, type Point, spot, type Tone } from "./strokes";
+import { holed, patched } from "./wounds";
 
 /**
  * Boats from above, with whatever has happened to them (T-L02). A boat is a list of marks, which the
@@ -75,16 +63,6 @@ export const penAt = (perUnit: number): number => {
   return Math.min(most, least + more * perUnit) / perUnit;
 };
 
-/** A hole, as ragged as whatever made it. */
-const hole = ([x, y]: Point, r: number, salt: number): string =>
-  shape(
-    ...Array.from({ length: 11 }, (_, i): Point => {
-      const angle = ((i + scatter(i, salt, 3) * 0.8) / 11) * TAU;
-      const far = r * (0.55 + scatter(i, salt, 5) * 0.6);
-      return [x + Math.cos(angle) * far * 1.35, y + Math.sin(angle) * far];
-    }),
-  );
-
 /** How many things are wrong with a hull. */
 export const hurtOf = (hull: number): number =>
   BOAT_ART.hurt.filter((below) => hull < below).length;
@@ -94,21 +72,7 @@ function damage({ wounds, sides, small }: HullArt, hurt: number): Mark[] {
   const size = 0.9 + small * 1.5;
   return wounds.slice(0, hurt).flatMap(([x, out], i): Mark[] => {
     const at: Point = [x, out * 0.9 * halfAt(sides, x)];
-    if (i % 2 === 0 && i < 4) {
-      const [w, h] = [size * 2, size * 0.5];
-      const rows = [-1, 0, 1]
-        .map((n) => box(at[0] + (n === 0 ? 0.35 : -0.1) * size, at[1] + n * h, w, h))
-        .join("");
-      return [{ d: rows, fill: "patch", stroke: "ink", pen: 0.7 }];
-    }
-    const cracks = [-1, 1]
-      .map((n) => line([x + n * size, at[1]], [x + n * size * 1.9, at[1] + n * 0.4 * size]))
-      .join("");
-    return [
-      { d: hole(at, size * 1.3, i), fill: "patch", stroke: "ink", pen: 0.6 },
-      { d: hole(at, size * 0.95, i), fill: "ink" },
-      { d: cracks, stroke: "ink", pen: 0.8 },
-    ];
+    return i % 2 === 0 && i < 4 ? patched(at, size) : holed(at, size, i);
   });
 }
 
@@ -300,10 +264,11 @@ export function marksOf(
     still.push(keep(key, make));
     all += `${key};`;
   };
+  const worn = drive === "solar" ? cracked : wearOf(share);
   const drives = (part: "under" | "over") =>
     add(
-      `${part} ${kind} ${drive} ${drive === "solar" ? cracked : ""}`,
-      () => engineMarks(kind, drive, cracked)[part],
+      `${part} ${kind} ${drive} ${drive === "sail" ? "" : worn}`,
+      () => engineMarks(kind, drive, worn)[part],
     );
   drives("under");
   add(`hull ${kind} ${plain}`, () =>

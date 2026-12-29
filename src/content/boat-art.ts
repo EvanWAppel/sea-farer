@@ -35,6 +35,8 @@ export const BOAT_ART = {
   sprites: { most: 40, sharp: 2, plenty: 8 },
   /** Points of hull below which each thing goes wrong, in order: patches and holes, turn about. */
   hurt: [92, 76, 58, 38, 18],
+  /** Shares of a sound rig below which an engine has one more thing wrong with it. Cloth and panels have steps of their own. */
+  worn: [0.75, 0.5, 0.25],
   /** How many sizes the pile on deck comes in, from a hold with anything in it to a full one. */
   loads: 4,
   /** Puffs in the air at once, seconds each lasts, how far it goes and how wide it gets, in units. */
