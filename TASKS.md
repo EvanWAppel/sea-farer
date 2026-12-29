@@ -296,8 +296,17 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   islands screen
 - [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
   offered by the dev server and by `?test`. Its own PR
-- [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
-  with rules broken on purpose, rules and page; fixes
+- [x] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
+  with rules broken on purpose, rules and page; fixes. *Bots, six seeds over 80 days: first weapon and
+  first cutter on the same days as before, first sloop within a few days either way, no order refused,
+  nothing held up by a level. Levels run well ahead of what a bot can afford (a question for Evan in
+  `BLOCKED.md`). Rules review (89 breaks, 18 unnoticed): one high, a version 10 save opening with a
+  hull or a level that never finishes, fixed with both of the reviewer's saves kept as fixtures; the
+  rest fixed or tested, save T-W11. Page review (54 breaks, 8 unnoticed): no high; a stale "abandon?"
+  question, 38 tab stops of stores and a cramped first screen fixed, with the lows. Left as built: a
+  level card showing at a reload does not come back; reordering is one place at a time, by buttons;
+  a long queue scrolls the recipes away; an island with a harbour and no workshop still calls the
+  page Workshop; the regional office's Build is under the Home tab and not on the queue. 2026-12-29*
 - [ ] T-W11 Experience from selling can be bought: sell and buy back at a market, level 1 to 7 for
   2,600 coin in no time (review of the rules, medium). Waits for Evan's answer in `BLOCKED.md`
 - [ ] T-W10 Evan's playtest
