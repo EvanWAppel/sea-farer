@@ -22,7 +22,8 @@
     "empire": "node scripts/empire.mjs",
     "campaign": "node scripts/campaign.mjs",
     "fights": "node scripts/fights.mjs",
-    "powers": "node scripts/powers.mjs"
+    "powers": "node scripts/powers.mjs",
+    "trailer": "rm -rf trailer/out/clips && playwright test -c trailer/playwright.config.ts && node trailer/assemble.ts"
   },
   "dependencies": {
     "preact": "^11.3.0"
