@@ -44,8 +44,8 @@ export const UNDER = {
   dark: [0.06, 0.13, 0.21],
   rain: {
     /** Pixels from one lot of strokes to the next, near enough, and the share of them that are there. */
-    gap: 66,
-    share: [0.6, 0.75, 1],
+    gap: 78,
+    share: [0.8, 0.7, 1],
     /** How many strokes there are to each, and how far each is beside and below the last. */
     together: [1, 2, 3],
     beside: 11,
