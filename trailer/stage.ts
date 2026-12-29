@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { CRUDE, watchWords } from "./clean";
 
 /** The picture, and how often it is taken. */
 export const SIZE = { width: 1280, height: 720 };
@@ -18,8 +19,8 @@ const SPOTS = {
   top: "left: 50%; top: 84px; transform: translateX(-50%);",
   /** Under the region's name. */
   corner: "left: 22px; top: 84px;",
-  /** At the foot of a fight's orders. */
-  panel: "right: 34px; bottom: 30px;",
+  /** Under a fight's map, which is to the left of its orders. */
+  map: "left: 440px; bottom: 34px; transform: translateX(-50%);",
 } as const;
 export type Spot = keyof typeof SPOTS;
 
@@ -79,30 +80,26 @@ export class Stage {
   /**
    * Open a browser for a scene. Nothing is explained, nothing makes a sound, and what moves does.
    * What the game says across the top of the sea is in the crew's own words, which aren't for a
-   * trailer, so it is out of sight unless the scene is about it.
+   * trailer, so it is out of sight. The line about the weather is plain, and stays.
    */
-  static async open(
-    browser: Browser,
-    baseURL: string | undefined,
-    name: string,
-    { notices = false } = {},
-  ): Promise<Stage> {
+  static async open(browser: Browser, baseURL: string | undefined, name: string): Promise<Stage> {
     mkdirSync(CLIPS, { recursive: true });
     const context = await browser.newContext({
       ...(baseURL ? { baseURL } : {}),
       viewport: SIZE,
       recordVideo: { dir: join(CLIPS, "raw"), size: SIZE, fps: FPS },
     });
-    await context.addInitScript((shown) => {
+    await context.addInitScript(() => {
       const settings = { lessons: false, muted: true, motion: "all" };
       // No games kept from the scene before, so there is always room for the next.
       localStorage.clear();
       localStorage.setItem("sea-farer:settings", JSON.stringify(settings));
-      if (shown) return;
       const hide = document.createElement("style");
-      hide.textContent = ".notices { visibility: hidden !important; }";
+      hide.textContent =
+        ".notices { visibility: hidden !important; } .notices [data-testid=sky] { visibility: visible; }";
       document.addEventListener("DOMContentLoaded", () => document.head.append(hide));
-    }, notices);
+    });
+    await context.addInitScript(watchWords, CRUDE.source);
     const page = await context.newPage();
     page.on("pageerror", (e) => {
       throw e;
@@ -155,22 +152,40 @@ export class Stage {
     await this.page.waitForTimeout(150);
   }
 
-  /** Seconds since the black. */
-  get #now(): number {
+  /** Seconds since the black, now or by the clock of the page. */
+  #since(at = Date.now()): number {
     if (this.#began === 0) throw new Error("the scene has no clock yet: call sync() first");
-    return (Date.now() - this.#began) / 1000;
+    return (at - this.#began) / 1000;
   }
 
   /** Keep what happens from here on. */
   roll(): void {
-    this.#rolling = this.#now;
+    this.#rolling = this.#since();
   }
 
-  /** And stop keeping it, from now or from a little before. */
-  cut(before = 0): void {
+  /** Keep it until this long before the page says these words, however late that is found out. */
+  async cutBefore(words: string, seconds: number): Promise<void> {
+    const said = await this.page.waitForFunction(
+      (text) => document.body.textContent.includes(text) && Date.now(),
+      words,
+      { timeout: 30_000 },
+    );
+    await this.cut(this.#since(Number(await said.jsonValue())) - seconds);
+  }
+
+  /** And stop keeping it. If anything crude was to be seen meanwhile, the scene has failed. */
+  async cut(to = this.#since()): Promise<void> {
     if (this.#rolling === null) throw new Error("nothing is rolling");
-    this.#takes.push({ from: this.#rolling, to: this.#now - before });
+    const take = { from: this.#rolling, to };
+    this.#takes.push(take);
     this.#rolling = null;
+    const seen = await this.page.evaluate(() => window.trailerSaw ?? []);
+    const said = seen.filter(({ at }) => {
+      const when = this.#since(at);
+      return when >= take.from && when <= take.to;
+    });
+    if (said.length > 0)
+      throw new Error(`not for strangers: ${[...new Set(said.map((s) => s.text))].join(" | ")}`);
   }
 
   wait(seconds: number): Promise<void> {
@@ -216,7 +231,7 @@ export class Stage {
 
   /** Close the browser, and leave the recording with a note of what to keep of it. */
   async wrap(): Promise<void> {
-    if (this.#rolling !== null) this.cut();
+    if (this.#rolling !== null) await this.cut();
     const video = this.page.video();
     await this.#context.close();
     if (!video) throw new Error("nothing was recorded");
