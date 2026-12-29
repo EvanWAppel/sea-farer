@@ -341,14 +341,16 @@ Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 - [ ] T-1102 Steam: coal as a new good, at bare-rock sites and in ports; timber burns at half the
   distance; a fuel gauge; out of fuel she drifts and the crew rows
 - [ ] T-1103 Solar: sunlight by place and hour, a battery that charges and runs down, a gauge
-- [ ] T-1104 Weather systems: cloud and storms of three strengths that are born, move with the wind and
+- [x] T-1104 Weather systems: cloud and storms of three strengths that are born, move with the wind and
   die; the same for the same luck; kept in the save
-- [ ] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
+- [x] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
   slower and thirstier engines, hull damage in the strongest; anchoring weathers all of it
 - [ ] T-1106 Seeing it coming: cloud and storms drawn on the local and world views with their heading,
   a warning with time to act, and lessons
-- [ ] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
+- [x] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
   a boat alongside, a raid or low food
+  T-1104, T-1105 and T-1107 built 2026-12-29 (D-094). A storm about every other day; none sank a ship
+  in the trials. What drives a ship other than sail comes with T-1101
 - [ ] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
   storm is fought with what the storm leaves)
 - [ ] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in

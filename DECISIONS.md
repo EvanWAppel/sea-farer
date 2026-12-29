@@ -432,3 +432,8 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** draw everything by whole pixels as before, then move the finished picture by the part of a pixel that is left. When the ship stops, one sharp frame is painted right where it is.
 **Rejected:** drawing the kept pictures at parts of a pixel, which cost about 4 ms a layer and still had the names stepping; leaving it, which is the judder Evan saw.
 **Why:** at low speed the sea stood still for four frames and then jumped. Now every step is the same to within a twentieth of a pixel. Cost: thin lines are a little soft while she moves.
+
+## D-094 · 2026-12-29 · Storms are made at the rim, and an anchor is safe *(drafted, awaiting Evan's confirmation)*
+**Chose:** weather is made mostly near the rim, drifts in on the planet's own wind and wears out, from a generator of its own in the save. A storm is told about 25 seconds ahead, and at anchor it does nothing. Under way it rips sails, less with them taken in and half as much with storm canvas; only the worst hurts a hull, and never below 25 points. Engines are slowed, and solar stops. The wait at anchor runs the clock at 16 times, for storms only, and isn't saved.
+**Rejected:** damage at anchor, which would leave nothing to do but be lucky; a storm that can sink a ship outright; weather that follows the wind the player has changed with the bellows, which would let them park a storm on somebody.
+**Why:** a storm should be a decision: anchor and wait, go round, or push on and pay. Trials put one over a ship about every other day. Cost: a ship left to it at 25 points of hull leaks, and the leak can still sink her.
