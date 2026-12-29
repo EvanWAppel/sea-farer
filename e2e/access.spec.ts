@@ -5,6 +5,7 @@ import { HELP, LESSON_CARD, LESSONS } from "../src/content/lessons";
 import { ACTIONS, SETTINGS } from "../src/content/settings-words";
 import { HUD, SITE } from "../src/content/text";
 import { newGame } from "../src/sim/game";
+import { hubGame } from "../test/helpers/hub";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
 import { goTo, SCREENS, type Screen } from "./screens";
@@ -396,16 +397,41 @@ test("the title and the settings can be got to at twice the size", async ({ page
   expect(await outOfReach(page)).toEqual([]);
 });
 
+test("notices that pile up are scrolled by keyboard too, though nothing in them is to be pressed", async ({
+  page,
+}) => {
+  await choose(page, { text: 200 });
+  // A cutter can't follow through the deep water round the middle, so its captain says so and turns back.
+  const game = hubGame(1);
+  for (const { ship } of [...game.captains, ...game.boats]) ship.kind = "cutter";
+  await open(page, game);
+  const notices = page.getByRole("group", { name: HUD.notices });
+  await expect(notices).toContainText("has turned for home");
+  expect(await outOfReach(page)).toEqual([]);
+  const at = () => notices.evaluate((el) => el.scrollTop);
+  await notices.evaluate((el) => el.scrollTo(0, 0));
+  await tabTo(page, notices);
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
+  await expect.poll(at).toBeGreaterThan(50);
+  await notices.evaluate((el) => el.scrollTo(0, 0));
+  await notices.hover();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(at).toBeGreaterThan(50);
+  // Those were for the notices, and not for the sails.
+  await expect(status(page)).toHaveText(HUD.anchored);
+});
+
 test("a card at sea too tall for its place scrolls by wheel and by keyboard", async ({ page }) => {
   await choose(page, { text: 200 });
   await goTo(page, SCREENS["sea-hub"]);
   const side = page.getByRole("group", { name: HUD.side });
   const go = button(page, /^Go down/);
   const at = () => side.evaluate((el) => el.scrollTop);
+  // The first notice takes room from the card, which moves down for it.
+  await expect(page.locator(".notices p")).not.toHaveCount(0);
   await expect(go).not.toBeInViewport({ ratio: 1 });
-  const box = await side.boundingBox();
-  if (!box) throw new Error("the side isn't there");
-  await page.mouse.move(box.x + box.width / 2, box.y + 40);
+  const { width = 0 } = (await side.boundingBox()) ?? {};
+  await side.hover({ position: { x: width / 2, y: 40 } });
   await page.mouse.wheel(0, 200);
   await expect.poll(at).toBeGreaterThan(100);
   await page.mouse.wheel(0, -500);

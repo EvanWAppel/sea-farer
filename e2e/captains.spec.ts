@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { officialName } from "../src/app/places";
+import { officialName, officialRegion } from "../src/app/places";
 import {
   AT_SEA,
   CAPTAIN_WORDS,
@@ -8,6 +8,7 @@ import {
   OFFER,
   ORDERING,
 } from "../src/content/captain-words";
+import { inside } from "../src/content/empire-words";
 import type { Game } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf, regionOf } from "../src/sim/regions";
@@ -68,11 +69,12 @@ function threeCaptains(): Game {
     h.stores.provisions = [9, 1, 14][i] ?? 0;
   });
   const armed = { hands: 9, gear: ["muskets" as const] };
-  // Far enough off for the route to be seen on the whole chart.
+  // Far enough off for the route to be seen on the whole chart, and not the middle, which nobody can hold.
   const far = game.world.islands.find((i) => {
     const { x, y } = landOf(game, game.home);
     const away = Math.hypot(i.x - x, i.y - y);
-    return away > 5000 && away < 7000 && !game.domains.some((d) => d.island === i.id);
+    const isTaken = [...game.domains, ...game.holdings].some((d) => d.island === i.id);
+    return away > 5000 && away < 7000 && !isTaken && game.world.regions[i.region]?.ring !== "hub";
   });
   if (!far) throw new Error("nowhere is far enough");
   a.island = far.id;
@@ -287,7 +289,8 @@ test("a patrol over a region with a raid on its way, and a raid of the player's 
   await page.keyboard.press("KeyK");
   const captains = screen(page);
   await captains.getByRole("button", { name: /^Patrol/ }).press("Enter");
-  const region = game.world.regions[regionOf(game, first.island)]?.name;
+  // As it is in the middle of a sentence: "the Damp Quarter".
+  const region = inside(officialRegion(game, regionOf(game, first.island)));
   const go = captains.getByRole("button", { name: `Patrol ${region}` });
   await expect(go).toContainText(`${officialName(game, first.island)} would hold off its raid`);
   await shot(page, "patrol");

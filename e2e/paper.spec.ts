@@ -1,6 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { SETTINGS } from "../src/content/settings-words";
 import { ACROSS } from "../src/render/paper";
+import { step } from "../src/sim/game";
+import { seedRng } from "../src/sim/rng";
+import type { Game } from "../src/sim/state";
+import { asOpened } from "./open";
 import { goTo, SCREENS, type Screen } from "./screens";
 
 let errors: string[] = [];
@@ -31,7 +35,8 @@ interface Words {
 
 /**
  * Where there are words with nothing between them and the sheet they are on, as far as they can be
- * seen, with everything that scrolls this far down, from 0 to 1.
+ * seen, with everything that scrolls this far down, from 0 to 1. Words under another sheet, or under
+ * its torn edge, can't be read whatever they are on, so that much of them doesn't count.
  */
 const words = (page: Page, down: number) =>
   page.evaluate((down) => {
@@ -41,6 +46,37 @@ const words = (page: Page, down: number) =>
       if (el.scrollHeight > el.clientHeight)
         el.scrollTop = down * (el.scrollHeight - el.clientHeight);
     const found: Words[] = [];
+    // A notice lets the mouse through, but not the eye.
+    const solid = document.createElement("style");
+    solid.textContent = "* { pointer-events: auto !important; }";
+    document.head.append(solid);
+    /** What is left of a box beside another that lies over it: above, below, and to either side. */
+    const less = (p: Omit<Words, "says">, c: DOMRect): Omit<Words, "says">[] => {
+      const [right, bottom] = [p.x + p.width, p.y + p.height];
+      if (p.x >= c.right || right <= c.left || p.y >= c.bottom || bottom <= c.top) return [p];
+      const from = Math.max(p.y, Math.floor(c.top));
+      const to = Math.min(bottom, Math.ceil(c.bottom));
+      const [left, past] = [Math.floor(c.left), Math.ceil(c.right)];
+      return [
+        { ...p, height: from - p.y },
+        { ...p, y: to, height: bottom - to },
+        { ...p, y: from, width: left - p.x, height: to - from },
+        { x: past, y: from, width: right - past, height: to - from },
+      ];
+    };
+    /** The boxes of whatever sheets lie partly over this one, each with its edge. */
+    const over = (on: Element) =>
+      [...root.querySelectorAll(sheet)].flatMap((other) => {
+        if (other.contains(on) || on.contains(other)) return [];
+        const [a, b] = [on.getBoundingClientRect(), other.getBoundingClientRect()];
+        const [left, right] = [Math.max(a.left, b.left), Math.min(a.right, b.right)];
+        const [top, bottom] = [Math.max(a.top, b.top), Math.min(a.bottom, b.bottom)];
+        if (left >= right || top >= bottom) return [];
+        const upper = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        if (!other.contains(upper)) return [];
+        const edge = Number.parseFloat(getComputedStyle(other).getPropertyValue("--out")) || 0;
+        return [new DOMRect(b.x - edge, b.y - edge, b.width + 2 * edge, b.height + 2 * edge)];
+      });
     const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = texts.nextNode(); node; node = texts.nextNode()) {
       const el = node.parentElement;
@@ -61,6 +97,7 @@ const words = (page: Page, down: number) =>
         bottom = Math.min(bottom, box.top + up.clientTop + up.clientHeight);
       }
       if (!isBare) continue;
+      const covers = over(on);
       const range = document.createRange();
       range.selectNodeContents(node);
       for (const line of range.getClientRects()) {
@@ -69,9 +106,12 @@ const words = (page: Page, down: number) =>
         const width = Math.floor(Math.min(right, line.right)) - x;
         const height = Math.floor(Math.min(bottom, line.bottom)) - y;
         const says = node.textContent.trim().slice(0, 30);
-        if (width > 0 && height > 0) found.push({ says, x, y, width, height });
+        const whole = { x, y, width, height };
+        for (const part of covers.reduce((all, c) => all.flatMap((p) => less(p, c)), [whole]))
+          if (part.width > 0 && part.height > 0) found.push({ says, ...part });
       }
     }
+    solid.remove();
     return found;
   }, down);
 
@@ -140,6 +180,31 @@ for (const [name, screen, text] of PAGES) {
     for (const down of [0, 0.4, 1]) expect(await tooDark(page, down)).toEqual([]);
   });
 }
+
+const raids = (game: Game) => game.holdings.filter((h) => h.raid).length;
+
+/** The same busy sea, with one more fleet about to set out for an island of the player's. */
+function raidersComing(): Game {
+  for (let n = 0; n < 500; n++) {
+    const game = SCREENS["sea-busy"].game();
+    game.rng = seedRng(`raiders ${n}`);
+    const later = asOpened(game);
+    for (let i = 0; i < 40; i++) step(later, []);
+    if (raids(later) > raids(game)) return game;
+  }
+  throw new Error("nobody else is coming");
+}
+
+test("words are on paper no darker than it was: raiders told of under an envoy", async ({
+  page,
+}) => {
+  test.slow();
+  await goTo(page, { game: raidersComing });
+  // Told of two fleets at once, it reaches down over the cards at the bottom.
+  await expect(page.getByTestId("raiders")).toContainText("Fleets are coming");
+  await page.screenshot({ path: "shots/paper-raiders.png" });
+  for (const down of [0, 0.4, 1]) expect(await tooDark(page, down)).toEqual([]);
+});
 
 test("every texture is a picture the browser can draw", async ({ page }) => {
   await page.goto("/");

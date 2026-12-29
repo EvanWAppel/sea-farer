@@ -32,6 +32,7 @@
 @media (max-height: 860px) {
   .modal.port {
     --picture: 120px;
+    --gap: 0.4rem;
   }
 }
 

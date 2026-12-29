@@ -97,7 +97,8 @@ export function Hud(props: Props) {
         : helmWords(ship);
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
-  const [low, side, here] = [
+  const [notices, low, side, here] = [
+    useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
@@ -193,7 +194,8 @@ export function Hud(props: Props) {
           </nav>
         </header>
 
-        <div class="notices">
+        {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
+        <div class="notices" role="group" aria-label={HUD.notices} ref={notices}>
           {envoy && (
             <Envoy
               envoy={envoy}

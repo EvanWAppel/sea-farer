@@ -1,9 +1,19 @@
 import { expect, type Page } from "@playwright/test";
 import { LESSON_IDS, type LessonId } from "../src/content/lessons";
 import { type Game, obey } from "../src/sim/game";
-import { writeSave } from "../src/sim/save";
+import { parseSave, writeSave } from "../src/sim/save";
 import { clearSky } from "../src/sim/sky";
 import { type BattleAct, type GameEvent, ticksIn } from "../src/sim/state";
+
+/** What keeps events and weather from coming up by themselves. */
+const quiet = (game: Game): Pick<Game, "nextEvent" | "sky"> => ({
+  nextEvent: Math.max(game.nextEvent, game.tick + ticksIn(5)),
+  sky: { ...clearSky(game.seed), brews: game.tick + ticksIn(30) },
+});
+
+/** A game as `open` starts the page on it, for a test that has to know what will come of it. */
+export const asOpened = (game: Game): Game =>
+  parseSave(writeSave({ ...game, ...quiet(game), taught: LESSON_IDS }));
 
 /**
  * Start the page on a game made by the test, by opening it as a save file. Its player has been taught
@@ -17,10 +27,8 @@ export async function open(
   taught: LessonId[] = LESSON_IDS,
   events = false,
 ): Promise<void> {
-  const nextEvent = events ? game.nextEvent : Math.max(game.nextEvent, game.tick + ticksIn(5));
-  const sky = events ? game.sky : { ...clearSky(game.seed), brews: game.tick + ticksIn(30) };
   await page.goto("/");
-  const buffer = Buffer.from(writeSave({ ...game, taught, nextEvent, sky }));
+  const buffer = Buffer.from(writeSave({ ...game, ...(events ? {} : quiet(game)), taught }));
   const file = { name: "game.json", mimeType: "application/json", buffer };
   await page.getByLabel("Open a save file").setInputFiles(file);
   await expect(page.getByTestId(waitFor)).toBeVisible();
