@@ -353,6 +353,12 @@ button.primary {
   font-weight: 700;
 }
 
+/* Which build this is: the last line of the title page's own card, and of the menu. */
+.version {
+  font-size: 0.8rem;
+  text-align: center;
+}
+
 button:disabled {
   opacity: 0.4;
   cursor: default;
