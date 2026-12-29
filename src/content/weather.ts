@@ -2,8 +2,8 @@ import type { DriveId } from "./drives";
 
 /**
  * The weather that crosses the planet (PRD §4, D-074). Every number is a *start value*. Together they
- * are meant to put a storm over somebody who sails about in the middle ring once in about two days,
- * rather less often and more gently closer in, and harder farther out.
+ * put a storm over somewhere in the middle ring about once in two days, over somewhere closer in
+ * about once in three and more gently, and at the rim as often as in the middle and harder.
  */
 
 /** Cloud dims the light under it. A storm is cloud that means it. */
@@ -42,18 +42,18 @@ export const SUN = {
 /** How it is made. */
 export const BREWS = {
   /** How many of each the planet keeps going, */
-  most: { cloud: 9, storm: 16 },
+  most: { cloud: 9, storm: 30 },
   /** and days from one to the next, for as long as there are fewer. */
-  every: [0.02, 0.08],
+  every: [0.01, 0.02],
   /**
    * How far out they are made: at 0.5 one is as likely in one place as in another, and below that
    * there are more toward the rim. They drift in from there, so the middle has its share.
    */
-  out: 0.25,
+  out: 0.32,
   /** How far each gets from its middle at its height, */
-  reach: { cloud: [700, 1800], storm: [600, 1500] },
-  /** and how many days it lasts. */
-  lasts: { cloud: [1.5, 4], storm: [1, 3] },
+  reach: { cloud: [700, 1800], storm: [700, 1600] },
+  /** and how many days it lasts. Storms are soon over, so those made far out don't get in to home. */
+  lasts: { cloud: [1.5, 4], storm: [0.6, 1.4] },
   /** How likely a storm is to be of each strength, by where it is made. */
   strengths: {
     hub: { 1: 80, 2: 20 },

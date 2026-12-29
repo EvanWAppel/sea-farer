@@ -155,12 +155,19 @@ describe("how weather comes and goes", () => {
     expect(over.sky.systems).toEqual([]);
   });
 
+  it("isn't over the edge until all of it is", () => {
+    const game = under({ x: DISC.radius + 500, y: 0 }, { x: 0, y: 0 });
+    const [storm] = game.sky.systems;
+    blow(game, 0.01);
+    expect(game.sky.systems).toContain(storm);
+  });
+
   it("is made up again a little at a time, and no more of it than there should be", () => {
     const game = clearTheSky(newGame("sky"));
     game.sky.brews = 0;
     blow(game, 0.1);
     expect(game.sky.systems.length).toBeGreaterThan(0);
-    expect(game.sky.systems.length).toBeLessThan(8);
+    expect(game.sky.systems.length).toBeLessThan(14);
     let most = 0;
     blow(game, 6, () => (most = Math.max(most, game.sky.systems.length)));
     expect(kinds(game, "cloud").length).toBeGreaterThanOrEqual(BREWS.most.cloud - 3);
