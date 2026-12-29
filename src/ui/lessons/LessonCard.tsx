@@ -2,6 +2,7 @@ import { useLayoutEffect } from "preact/hooks";
 import { LESSON_CARD, LESSONS, type Lesson, type LessonId } from "../../content/lessons";
 import { Key, Says } from "../keys";
 import "./lessons.css";
+import { paper } from "../paper";
 import { pointAt } from "./spots";
 
 interface Props {
@@ -24,6 +25,7 @@ export function LessonCard({ id, onDone, onStop }: Props) {
       {lesson && (
         <section
           class="card lesson"
+          style={paper(lesson.title)}
           aria-label={lesson.title}
           data-testid="lesson"
           data-about={lesson.about}

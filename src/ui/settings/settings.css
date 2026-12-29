@@ -84,7 +84,7 @@
 /* In sight wherever on the page the key is, as it says what to do next. */
 .settings .keys .said {
   position: sticky;
-  top: -1.5rem;
+  top: calc(-1 * var(--margin, 1.5rem));
   box-sizing: content-box;
   min-height: 1.5em;
   background: #fffaf0;
