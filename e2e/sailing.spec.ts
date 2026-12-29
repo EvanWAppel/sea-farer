@@ -55,6 +55,34 @@ test("make sail and steer", async ({ page }) => {
   expect(Math.abs((await read(page, "heading")) - before)).toBeGreaterThan(5);
 });
 
+test("the sea goes by in parts of a pixel under sail, and is sharp at anchor", async ({ page }) => {
+  await setSail(page);
+  /** How far the chart is moved in each of the next frames, in pixels. */
+  const moved = () =>
+    page.evaluate(async () => {
+      const chart = document.querySelector(".sea > canvas") as HTMLCanvasElement;
+      const all: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        await new Promise(requestAnimationFrame);
+        const { e, f } = new DOMMatrix(getComputedStyle(chart).transform);
+        all.push(Math.hypot(e, f));
+      }
+      return all;
+    });
+  await expect.poll(async () => Math.max(...(await moved()))).toBe(0);
+  await page.keyboard.press("KeyW");
+  await expect.poll(() => read(page, "speed")).toBeGreaterThan(1);
+  const under = await moved();
+  expect(new Set(under.map((v) => v.toFixed(3))).size).toBeGreaterThan(5);
+  expect(Math.max(...under)).toBeLessThan(1);
+  // Whatever it is moved by, it covers the whole window.
+  const box = await page.locator(".sea > canvas").boundingBox();
+  expect(box?.x).toBeLessThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThanOrEqual(1280);
+  await page.keyboard.press("KeyE");
+  await expect.poll(async () => Math.max(...(await moved()))).toBe(0);
+});
+
 test("pictures of the title, harbour, open sea and whole chart", async ({ page }) => {
   await page.goto("/");
   await page.screenshot({ path: "shots/title.png" });

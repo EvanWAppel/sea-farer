@@ -147,6 +147,18 @@ button.primary {
   height: 100%;
 }
 
+/* Moved by part of a pixel in every frame, so it reaches a pixel past each side. */
+.sea {
+  overflow: clip;
+}
+
+.sea > canvas {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  will-change: transform;
+}
+
 /* A finger or a pen on the chart moves the chart, and the browser leaves it be. */
 .sea canvas {
   touch-action: none;
