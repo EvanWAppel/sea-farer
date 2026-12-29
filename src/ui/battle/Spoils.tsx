@@ -2,7 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { Fate } from "../../app/company";
 import { bestLoad, foodFor, gearLeft, isLocked, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
-import { lenderFor, sendingOf } from "../../app/ships";
+import { crewBetween, lenderFor, sendingOf } from "../../app/ships";
 import { barWords } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
 import { TOGETHER } from "../../content/company-words";
@@ -10,6 +10,7 @@ import { BATTLE, SPOILS_WORDS } from "../../content/fight-words";
 import { SENDING } from "../../content/fleet-words";
 import { GOOD_IDS, type Goods } from "../../content/goods";
 import { spoilsRoom } from "../../sim/battle";
+import type { Ship } from "../../sim/sailing";
 import { type Boat, boatById, type Command, type Game, type Spoils as Way } from "../../sim/state";
 import { Says } from "../keys";
 import { Modal } from "../Modal";
@@ -33,6 +34,12 @@ interface Props {
   /** What was picked up of any that sank. */
   salvaged: Goods;
   order: (command: Command) => void;
+}
+
+/** What taking the ship costs the crew, which is green in any that was somebody else's. */
+function startsAgain(yours: Ship, theirs: Ship): string {
+  const crew = crewBetween(yours, theirs);
+  return crew ? SPOILS_WORDS.startsAgain(crew.was.name, crew.is.name) : "";
 }
 
 /** Whose cargo there is to move: theirs when looting, and your own when moving into their ship. */
@@ -101,7 +108,10 @@ export function Spoils(props: Props) {
                 {way === "send" && lender ? TOGETHER.send.does(lender.ship) : does}
                 {way === "sink" && <Floats game={game} boat={boat} />}
               </span>
-              <span class="costs">{costs}</span>
+              <span class="costs">
+                {costs}
+                {way === "commandeer" && startsAgain(game.ship, boat.ship)}
+              </span>
             </label>
           );
         })}

@@ -99,6 +99,11 @@ export const YARD = {
       ? `Everyone and everything comes along. The ${called} stays here.`
       : `${start(stays.join(" and "))} would stay here, in the ${called}.`;
   },
+  /** Given what the crew counts as in the ship it has, and in the other, if that isn't the same. */
+  changeCrew: (was: string, is: string) =>
+    `Your crew counts as ${was.toLowerCase()} in this one, and as ${is.toLowerCase()} in that one.`,
+  /** The line about it, in the table of the two. */
+  crew: "What the crew counts as",
   changeShort: (has: number, needs: number) =>
     `It wants ${needs} hands to sail worth a damn, and would have ${has}.`,
   sell: "Sell it",

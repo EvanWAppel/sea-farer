@@ -516,10 +516,10 @@ test("taking a ship is weighed in the shipyard's figures, and says where every f
   const spoils = await spoilsOf(page, game, /^Take the ship/);
   const column = (name: string) => spoils.getByRole("region", { name });
   await expect(column("Yours").locator(".figures")).toHaveText(
-    "Speed15.2 knotsCarries100 by weightHands4 to 10",
+    "Speed15.2 knotsCarries100 by weightHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").locator(".figures")).toHaveText(
-    "Speed12.8 knotsCarries80 by weightHands4 to 10",
+    "Speed12.8 knotsCarries80 by weightHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").getByTestId("arms")).toHaveText("Muskets, 2 guns a side; strakes");
   await expect(spoils).toContainText("Stays in your old boat: better sails and a second hold.");

@@ -17,7 +17,7 @@ import {
 } from "../../src/app/ships";
 import { barTo, barWords } from "../../src/app/trial";
 import { ROLE_IDS } from "../../src/content/crew";
-import { BARS, CREW_WORDS } from "../../src/content/fleet-words";
+import { BARS, CREW_WORDS, YARD } from "../../src/content/fleet-words";
 import { type Gear, GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { QUEUE_BARS } from "../../src/content/levels";
@@ -195,6 +195,34 @@ describe("changing ship", () => {
       can: true,
       says: `Everyone and everything comes along. The ${game.called} stays here.`,
     });
+  });
+
+  it("says what the crew would count as there, if that isn't what it is", () => {
+    const game = gameAtHome();
+    layUp(game, "cutter", { xp: 300 });
+    layUp(game, "cutter", { xp: 40 });
+    game.ship.xp = 850;
+    const stays = `The ${game.called} stays here.`;
+    expect(changing(game, 0).says).toContain(
+      `${stays} Your crew counts as old hands in this one, and as seasoned in that one.`,
+    );
+    game.ship.xp = 20;
+    expect(changing(game, 0).says).toContain("as green in this one, and as seasoned in that one.");
+    // Ninety-nine and none are both green.
+    expect(changing(game, 1).says).toMatch(/stays here\.( It wants .*)?$/);
+  });
+
+  it("has a line on it in the table, for a ship that has been sailed and not for a new hull", () => {
+    const game = gameAtHome();
+    game.ship.xp = 300;
+    const line = (xp?: number) =>
+      compare(game, { kind: "cutter", gear: [], ...(xp === undefined ? {} : { xp }) }).find(
+        ({ name }) => name === YARD.crew,
+      );
+    expect(line(0)).toMatchObject({ yours: "Seasoned", theirs: "Green", is: "worse" });
+    expect(line(800)).toMatchObject({ yours: "Seasoned", theirs: "Old hands", is: "better" });
+    expect(line(799)).toMatchObject({ theirs: "Seasoned", is: null });
+    expect(line()).toBeUndefined();
   });
 
   it("says how many hands and how much cargo stay behind, as many as do", () => {

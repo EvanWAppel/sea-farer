@@ -2,6 +2,7 @@ import { figuresOf } from "../../app/ships";
 import { SPOILS_WORDS } from "../../content/fight-words";
 import { FIGURES } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
+import { standingOf } from "../../sim/crews";
 import { barToFit, mostHands } from "../../sim/fittings";
 import type { Ship } from "../../sim/sailing";
 import type { Game } from "../../sim/state";
@@ -71,6 +72,8 @@ function Column({ title, game, ship }: { title: string; game: Game; ship: Ship }
         <dd>{FIGURES.room.says(room)}</dd>
         <dt>{SPOILS_WORDS.needs}</dt>
         <dd>{SPOILS_WORDS.needsRange(least, most)}</dd>
+        <dt>{SPOILS_WORDS.crew}</dt>
+        <dd>{standingOf(ship).name}</dd>
       </dl>
     </section>
   );
