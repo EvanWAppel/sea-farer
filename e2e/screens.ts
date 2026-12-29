@@ -5,6 +5,7 @@ import { HULLS } from "../src/content/hulls";
 import { HELP, type LessonId } from "../src/content/lessons";
 import { QUEUE_WORDS } from "../src/content/levels";
 import { LANDMARKS } from "../src/content/tales";
+import { xpFor } from "../src/sim/experience";
 import { newGame, obey } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf } from "../src/sim/regions";
@@ -147,6 +148,7 @@ export const SCREENS = {
   market: { game: () => gameInPort().game, keys: ["KeyF"], tab: 0 },
   "held-harbour": { game: () => withYard().game, keys: ["KeyF"], tab: 0 },
   "held-workshop": { game: () => withYard().game, keys: ["KeyF"], tab: 3, kind: "Boats" },
+  "level-card": { game: levelling, waitFor: "level-room" },
   claim: { game: () => gameInPort().game, keys: ["KeyC"] },
   empire: { game: () => empireOf(8), keys: ["KeyT"] },
   "empire-none": { game: () => newGame("Trivet Major"), keys: ["KeyT"] },
@@ -195,6 +197,15 @@ function queued(): Game {
   ];
   layUp(game, "sloop", {}, { called: "Late Ledger" });
   layUp(game, "cutter", {}, { called: "Prudent Offer" });
+  return game;
+}
+
+/** A plank's worth of work from the second level, so its card comes up by itself. */
+function levelling(): Game {
+  const game = newGame("Trivet Major");
+  anchorHome(game);
+  game.xp = xpFor(2) - 1;
+  game.jobs = [{ recipe: "planks", ticks: 20 }];
   return game;
 }
 

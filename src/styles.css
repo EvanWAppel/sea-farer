@@ -524,6 +524,24 @@ button:disabled {
   height: 11px;
 }
 
+/*
+ * The player's level, with a short bar for how far it is to the next. It has a row of the card to
+ * itself and adds nothing to the card's width, so the toolbar keeps its place beside the card.
+ */
+.hud .level {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  width: 0;
+  min-width: 100%;
+}
+
+.hud .level .bar {
+  width: 3rem;
+  margin-top: 0;
+}
+
 .site {
   width: 100%;
   padding: 0.7rem 0.9rem;
