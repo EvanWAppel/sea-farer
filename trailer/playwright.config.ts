@@ -4,7 +4,8 @@ import { defineConfig } from "@playwright/test";
 // browser at a time, each scene recorded as it is played. `pnpm trailer` runs it and then joins
 // what was kept. The port is this folder's, and never the one the checks in `e2e` use.
 const folder = [...process.cwd()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 1000, 7);
-const PORT = 5200 + folder;
+// From 7200 up, clear of the ports Chromium won't open (6000 is one).
+const PORT = 7200 + folder;
 
 export default defineConfig({
   testDir: ".",

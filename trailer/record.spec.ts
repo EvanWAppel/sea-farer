@@ -1,3 +1,7 @@
+// Watch the whole film before it is shared. The crew swears by design, and only hiding the notices
+// and the choice of planet keep that off the screen: a change to the game's words can put it back
+// with every scene still passing.
+import { readFileSync } from "node:fs";
 import { test } from "@playwright/test";
 import { open } from "../e2e/open";
 import { TITLE } from "../src/content/text";
@@ -199,7 +203,9 @@ test("08 edge", async ({ browser, baseURL }) => {
 test("09 closing", async ({ browser, baseURL }) => {
   const stage = await Stage.open(browser, baseURL, "09-closing");
   await stage.page.goto("/");
-  await stage.card({ title: TITLE.name, small: "Version 0.10.0 · in development" });
+  // Run from the top of the repo, as `pnpm trailer` does.
+  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+  await stage.card({ title: TITLE.name, small: `Version ${version} · in development` });
   await stage.sync();
   stage.roll();
   await stage.wait(3.4);
