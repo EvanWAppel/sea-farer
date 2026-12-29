@@ -332,11 +332,12 @@ planet once it is frozen.
   Built 2026-12-29 (D-096): worked out from the land, so nothing new is saved and old planets have it too
 - [x] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
   band and hull, numbers in `src/content`. Other boats and captains keep to water they can sail
-- [ ] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
+- [x] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
   and a lesson the first time
-- [ ] T-1005 Six candidate planets for Evan on the world view, with what the bot makes of each (hours
+  Built 2026-12-29 (D-099)
+- [x] T-1005 Six candidate planets for Evan on the world view, with what the bot makes of each (hours
   to a first cutter, to leaving home's cluster, to the hub)
-- [ ] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done)
+- [x] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done)
 - [ ] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
   its own, the "Planet name" box goes from the title screen; saves of other planets still open.
   Tests and bots keep the generator
