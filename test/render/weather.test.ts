@@ -149,6 +149,14 @@ describe("the weather on the chart", () => {
     expect(drops(drawing(game))).toBeGreaterThan(100);
   });
 
+  it("rains and flashes no faster at a faster speed", () => {
+    const game = under({ strength: 3 });
+    const { ctx, log } = fakeCanvas();
+    const camera = cameraFor(game);
+    drawWeather(ctx, { camera, game, dpr: 1, speed: 16 }, [], 160, 1 / camera.zoom);
+    expect(log).toEqual(drawing(game, 0, 10));
+  });
+
   it("only moves as fast on the whole chart as the weather does", () => {
     const game = under({ strength: 3 });
     expect(drawing(game, 1, 10)).toEqual(drawing(game, 1, 10.5));

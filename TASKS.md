@@ -345,7 +345,7 @@ Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
   die; the same for the same luck; kept in the save
 - [x] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
   slower and thirstier engines, hull damage in the strongest; anchoring weathers all of it
-- [ ] T-1106 Seeing it coming: cloud and storms drawn on the local and world views with their heading,
+- [x] T-1106 Seeing it coming: cloud and storms drawn on the local and world views with their heading,
   a warning with time to act, and lessons
 - [x] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
   a boat alongside, a raid or low food

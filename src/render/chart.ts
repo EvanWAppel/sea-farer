@@ -108,6 +108,8 @@ export interface Scene {
   point?: { islands: readonly number[]; left: number } | null;
   /** Device pixels per CSS pixel. */
   dpr: number;
+  /** How many times faster than usual the game goes. */
+  speed?: number;
 }
 
 /** A closed curve around an island, its coast distances changed by `shape`, by way of `every` so many. */

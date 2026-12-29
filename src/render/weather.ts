@@ -50,11 +50,13 @@ function frontOf(game: Game, system: Weather, reach: number): Front {
 /** In world units, over the land and under the night and every mark. `coasts` are of the islands on the screen. */
 export function drawWeather(
   ctx: Ctx,
-  { camera, game, dpr }: Pick<Scene, "camera" | "game" | "dpr">,
+  { camera, game, dpr, speed = 1 }: Pick<Scene, "camera" | "game" | "dpr" | "speed">,
   coasts: readonly Coast[],
   time: number,
   px: number,
 ): void {
+  // Rain falls as it always does, however fast the storm is going by.
+  const shown = time / speed;
   const fronts = frontsIn(game, camera);
   if (fronts.length === 0) return;
   const pictures = kept.get(ctx) ?? { stamps: new Stamps(), fronts: new Map() };
@@ -73,9 +75,9 @@ export function drawWeather(
     }
     drawStill(pens, front, pictures.fronts, dpr);
     if (front.strength === 0) return;
-    drawRain(pens, front, time);
+    drawRain(pens, front, shown);
     drawCoasts(pens, front, coasts);
-    if (front.strength >= UNDER.bolts.from) drawBolts(pens, front, time);
+    if (front.strength >= UNDER.bolts.from) drawBolts(pens, front, shown);
   };
   // What has gone over the edge isn't over anything. Cutting it off takes a while, so those come last.
   const isOver = (f: Front) => Math.hypot(f.x, f.y) + f.reach > DISC.radius;

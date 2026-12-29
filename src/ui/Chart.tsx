@@ -70,6 +70,7 @@ export function Chart({ session, view, onFrame }: Props) {
           game: session.game,
           point: session.point,
           dpr,
+          speed: session.speed,
         });
         el.style.transform = `translate(${off.x}px, ${off.y}px)`;
       }
