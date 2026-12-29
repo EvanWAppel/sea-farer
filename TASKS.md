@@ -439,6 +439,10 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   screen should do better. Middle frame before and after, in ms: usual zoom 4.1 to 4.6, twelve boats
   close in 4.8 to 5.2, farthest local 4.3 to 4.7, world view 10.4 to 9.2, a strong storm 5.9. The world
   view was over 8 before and still is
+  The review of the look, 2026-12-29, broke 51 rules and found one high fault, sea and land left black
+  after a graphics reset; fixed, with the rest. Zooming by wheel still has its worst frames at 30 to 37
+  ms without a graphics card, down from 40 to 56, by making the chart's kept pictures only once it has
+  held still for four frames. Left, low: smoke shortens at once when an engine stops
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
   The trailer is cut again, 2026-12-29: 73 seconds, 11 scenes, on the one planet. A listed swear word on

@@ -477,3 +477,8 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** land, names, places to work, ports, landmarks, hazards, winds, home and where the powers start are the same in every game. Weather, traffic, news, prices, fights, events, the powers' tempers and ships' names go by a luck of its own that each game is given. A save holds a mark for the planet and that luck. Saved games are told apart by the ship's name, since the planet's is always the same. A story place is a line in a list, by the name of an island or a point at sea, and shows in new games only.
 **Rejected:** making the planet from its name each time, which would change it whenever the generator does; winds by luck, which would make the way home a different lesson each time; keeping the name box for those who want another planet.
 **Why:** a planet everybody shares can be talked about, and can hold a story. Cost: 42 kB more to download, and renaming the planet renames it in games already begun.
+
+## D-102 · 2026-12-29 · Notices stop above the ship *(drafted, awaiting Evan's confirmation)*
+**Chose:** the stack of notices ends above the middle of the screen, whatever its size, and scrolls past that. The urgent ones come first, then the newest. A storm that is on both the sails and the hull says so once.
+**Rejected:** fewer notices, which would lose a fact; a stack at the side, where the cards are; letting it cover the ship, which it did for 18 seconds in the worst storms, with a coast ahead.
+**Why:** a warning that hides the thing it warns of is no warning. Cost: on a small screen the end of an envoy's card is below the fold, though its keys still work.
