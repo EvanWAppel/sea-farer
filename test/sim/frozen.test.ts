@@ -4,6 +4,7 @@ import { againstLimits, LIMIT_IDS, surveyOf } from "../../src/bot/planets";
 import { PLANET } from "../../src/content/planet";
 import { POWER_IDS } from "../../src/content/powers";
 import { STORY_PLACES } from "../../src/content/story-places";
+import { MARKS } from "../../src/content/tales";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { findFault } from "../../src/sim/faults";
 import { thaw, thePlanet } from "../../src/sim/frozen";
@@ -108,6 +109,21 @@ describe("the planet everybody plays on", () => {
     const text = writeSave(embark("a"));
     expect(JSON.parse(text).game.seed).toBe(`${PLANET.mark}a`);
     expect(text).not.toContain(PLANET.name);
+  });
+
+  it("calls a landmark's island what the landmark is called by now", () => {
+    const [landmark] = thePlanet().world.landmarks;
+    if (!landmark) throw new Error("no landmarks");
+    const { id, island } = landmark;
+    const mark = MARKS[id];
+    const { name } = mark;
+    expect(islandById(thePlanet().world, island).name).toBe(name);
+    try {
+      mark.name = "Something Else";
+      expect(islandById(thePlanet().world, island).name).toBe("Something Else");
+    } finally {
+      mark.name = name;
+    }
   });
 
   it("has each place that was put there by hand", () => {

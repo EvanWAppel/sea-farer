@@ -3,6 +3,7 @@ import { CAPTAINS, HABITS, LOYALTY, PATROL, RAIDING, SUPPLY } from "../../src/co
 import { GOODS, RECIPES } from "../../src/content/goods";
 import { GUARD, RAIDS } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
+import { CREWED } from "../../src/content/standing";
 import { CREW, DAY_SECONDS } from "../../src/content/tuning";
 import { captainRoom, captainStrength } from "../../src/sim/captains";
 import { noGoods, weightOf } from "../../src/sim/cargo";
@@ -366,6 +367,48 @@ describe("a supply run", () => {
   });
 });
 
+describe("an order through water too deep for the ship", () => {
+  it("is dropped, however they came by it, and they stay where they are and say so", () => {
+    const { game, islands } = archipelago(1);
+    const [to] = islands as [number];
+    const captain = commission(game, game.home, {}, { kind: "cutter" });
+    const supply: Order = { kind: "supply", from: game.home, to };
+    expect(order(game, captain, supply)).toEqual(refused("too-deep"));
+    // As one is left with who had a bigger ship when it was given.
+    captain.order = supply;
+    const events = passFor(game, 2 * HOUR);
+    expect(events).toContainEqual({ type: "captain-idle", id: captain.id, why: "deep" });
+    expect(captain).toMatchObject({ order: null, leg: null, island: game.home });
+  });
+});
+
+describe("loading for a supply run", () => {
+  it("puts an old cargo ashore first, to have the room", () => {
+    const { game, captain } = run();
+    captain.ship.hold.glow = 9;
+    passFor(game, 2 * HOUR);
+    expect(captain.leg).not.toBeNull();
+    expect([captain.ship.hold.glow, game.stores.glow]).toEqual([0, 9]);
+    expect(captain.ship.hold.provisions).toBeGreaterThan(0);
+  });
+
+  it("feeds a crew that got there hungry, so that it leaves at its usual pace", () => {
+    const lands = [true, false].map((hungry) => {
+      const { game, islands, holdings } = archipelago(1);
+      const [from] = islands as [number];
+      const [holding] = holdings as [Holding];
+      holding.stores.provisions = 200;
+      const captain = commission(game, from, {}, { hungry, meal: hungry ? 1 : 0 });
+      captain.order = { kind: "supply", from, to: game.home };
+      passFor(game, 2 * HOUR);
+      expect(captain.ship.hold.provisions).toBeGreaterThan(0);
+      return captain.leg?.lands;
+    });
+    expect(lands[0]).toBeGreaterThan(0);
+    expect(lands[0]).toBe(lands[1]);
+  });
+});
+
 describe("losing an island", () => {
   it("ends the orders about it, and no others", () => {
     const { game, islands } = archipelago(3);
@@ -530,14 +573,23 @@ describe("a patrol", () => {
       const { game, holding, captain } = patrolled(strength);
       const share = strength / defenceOf(game, holding);
       const [raid] = ofType(passRaids(game, 0), "raid");
-      return { hull: 100 - captain.ship.hull, share, held: raid?.held, loyalty: captain.loyalty };
+      const { loyalty, ship } = captain;
+      return { hull: 100 - ship.hull, share, held: raid?.held, loyalty, xp: ship.xp };
     };
     const small = meet(2);
     expect(small.held).toBe(true);
     expect(small.hull).toBeCloseTo(PATROL.hurt * small.share, 9);
     expect(small.loyalty).toBe(60 + LOYALTY.won);
+    // The crew learns from it, and more from winning.
+    const { fought, won } = CREWED.earns;
+    expect(small.xp).toBe(fought + won);
     const huge = meet(200);
-    expect(huge).toMatchObject({ hull: PATROL.hurt, held: false, loyalty: 60 + LOYALTY.lost });
+    expect(huge).toMatchObject({
+      hull: PATROL.hurt,
+      held: false,
+      loyalty: 60 + LOYALTY.lost,
+      xp: fought,
+    });
     // Nobody can be sunk by a raid they were fit to meet.
     expect(PATROL.hurt).toBeLessThan(RAIDING.mend);
   });
