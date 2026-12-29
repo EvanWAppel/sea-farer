@@ -68,11 +68,12 @@ function threeCaptains(): Game {
     h.stores.provisions = [9, 1, 14][i] ?? 0;
   });
   const armed = { hands: 9, gear: ["muskets" as const] };
-  // Far enough off for the route to be seen on the whole chart.
+  // Far enough off for the route to be seen on the whole chart, and not the middle, which nobody can hold.
   const far = game.world.islands.find((i) => {
     const { x, y } = landOf(game, game.home);
     const away = Math.hypot(i.x - x, i.y - y);
-    return away > 5000 && away < 7000 && !game.domains.some((d) => d.island === i.id);
+    const isTaken = [...game.domains, ...game.holdings].some((d) => d.island === i.id);
+    return away > 5000 && away < 7000 && !isTaken && game.world.regions[i.region]?.ring !== "hub";
   });
   if (!far) throw new Error("nowhere is far enough");
   a.island = far.id;
