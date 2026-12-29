@@ -3,7 +3,6 @@ import {
   fittingDoes,
   haveWords,
   ownFigures,
-  refitsHere,
   type SlotReport,
   slotsOf,
 } from "../../app/ships";
@@ -17,7 +16,6 @@ import { Press } from "../Press";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
 import { LaidUp } from "./LaidUp";
-import { Needs } from "./Needs";
 import type { Section } from "./section";
 
 /** The ship you have: its state, how it sails, what is fitted to it, and the ships laid up here. */
@@ -38,44 +36,22 @@ export function ShipPage(at: Section) {
             </div>
           ))}
         </dl>
+        <Drive game={game} />
       </div>
-      <div>
-        <Fittings {...at} />
-        <Refits {...at} />
-      </div>
+      <Fittings {...at} />
       <LaidUp {...at} />
     </>
   );
 }
 
-/** What drives the ship, and everything that could instead. The workshop's screen will do this better. */
-function Refits({ game, order }: Section) {
-  const refits = refitsHere(game);
+/** What drives the ship, and where it could have something else put in. */
+function Drive({ game }: Pick<Section, "game">) {
   const { name, about } = DRIVES[game.ship.drive];
   return (
-    <section aria-label={REFIT.title} class="fittings">
+    <section aria-label={REFIT.title} data-testid="drive">
       <h3>{REFIT.title}</h3>
       <p>{REFIT.now(name, about)}</p>
-      <ul class="recipes">
-        {refits.map(({ drive, name, about, needs, takes, bar }) => (
-          <li key={drive} data-testid={`refit-${drive}`}>
-            <div>
-              <strong>{name}</strong>
-              <p>{about}</p>
-              <Needs game={game} needs={needs} />
-              <p>{takes}</p>
-              {bar && <p class="bar-to">{bar}</p>}
-            </div>
-            <Press
-              label={`${REFIT.order}: ${name}`}
-              can={bar === null}
-              onPress={() => order({ type: "refit", drive })}
-            >
-              {REFIT.order}
-            </Press>
-          </li>
-        ))}
-      </ul>
+      <p>{REFIT.elsewhere}</p>
     </section>
   );
 }

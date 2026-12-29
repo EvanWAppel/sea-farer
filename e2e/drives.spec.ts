@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { DRIVES, STARTERS, type StarterId } from "../src/content/drives";
-import { REFIT } from "../src/content/fleet-words";
+import { FITTINGS } from "../src/content/fittings";
+import { BARS, PAGES, REFIT } from "../src/content/fleet-words";
+import { QUEUE_WORDS } from "../src/content/levels";
 import { HUD, NOTICE, SHIP, TITLE } from "../src/content/text";
 import { noGoods } from "../src/sim/cargo";
 import { type Game, newGame } from "../src/sim/game";
@@ -45,21 +47,45 @@ test("a new game goes by what was picked for it on the title page, and by sail i
   expect(ship.hold.coal).toBeGreaterThan(0);
 });
 
-test("another drive is ordered on the ship's page, and goes on the queue", async ({ page }) => {
+test("another drive is ordered in the workshop, under Boats, and goes on the queue", async ({
+  page,
+}) => {
   const game = seasoned(richHome());
   await open(page, game);
   await page.keyboard.press("KeyF");
-  await page.getByRole("tab", { name: /ship/i }).first().click();
+  // The ship's page says what drives it, and where to go for something else.
+  await page.getByRole("tab", { name: PAGES.ship }).click();
+  await expect(page.getByTestId("drive")).toContainText(DRIVES.sail.about);
+  await expect(page.getByTestId("drive")).toContainText(REFIT.elsewhere);
+  await page.screenshot({ path: "shots/drives-ship.png", animations: "disabled" });
+  await page.getByRole("tab", { name: PAGES.workshop }).click();
+  await page.getByRole("tab", { name: QUEUE_WORDS.categories.boats }).click();
   const steam = page.getByTestId("refit-steam");
   await expect(steam).toContainText(DRIVES.steam.about);
   await expect(page.getByTestId("refit-sail")).toHaveCount(0);
-  // Only a shipyard could do the big ones.
-  await expect(page.getByTestId("refit-diesel")).toContainText("shipyard");
+  await expect(page.getByTestId("refit-nuclear")).toContainText(REFIT.yard);
+  await expect(page.getByTestId("refit-nuclear")).toContainText(FITTINGS.core.name);
   await steam.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "shots/drives-refit.png", animations: "disabled" });
-  await steam.getByRole("button", { name: REFIT.order }).click();
-  await expect(steam).toContainText("One engine at a time");
+  await steam.getByRole("button", { name: QUEUE_WORDS.addOne("Refit: steam") }).click();
+  await expect(steam.getByTestId("bar")).toHaveText(BARS.refit.busy);
+  await expect(page.getByTestId("in-hand")).toContainText("Refit: steam");
   await page.screenshot({ path: "shots/drives-refit-ordered.png", animations: "disabled" });
+});
+
+test("a drive that is made and finds no ship can be taken off the queue", async ({ page }) => {
+  const game = seasoned(richHome());
+  game.ship.drive = "steam";
+  game.jobs = [{ drive: "steam", ticks: 0 }];
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  await page.getByRole("tab", { name: PAGES.workshop }).click();
+  const made = page.getByTestId("made");
+  await expect(made).toContainText(REFIT.spare);
+  await page.screenshot({ path: "shots/drives-refit-spare.png", animations: "disabled" });
+  await made.getByRole("button", { name: QUEUE_WORDS.takeOff.label("Refit: steam") }).click();
+  await expect(made).toHaveCount(0);
+  await expect(page.getByTestId("queue")).toContainText(QUEUE_WORDS.empty);
 });
 
 test("the gauge and the helm are in the words of what drives the ship", async ({ page }) => {

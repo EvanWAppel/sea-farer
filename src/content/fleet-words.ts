@@ -58,9 +58,13 @@ export const REFIT = {
   title: "What drives it",
   /** The one it has. */
   now: (name: string, about: string) => `${name}, now. ${about}`,
-  takes: (days: number, level: number, spaces: number) =>
-    `${days} ${days === 1 ? "day" : "days"} of work. ${spaces} spaces on the queue. Level ${level}.`,
-  order: "Refit",
+  /** Where another would come from. */
+  elsewhere: "A workshop at a harbour of yours can fit another. It's under Boats.",
+  /** What one takes beside goods and days. */
+  yard: "It takes a shipyard.",
+  part: (name: string) => `It is built round one of these: ${name}.`,
+  /** One that is made, with no ship here that it is any use to. */
+  spare: "Made. It's waiting for a ship that hasn't got one.",
 } as const;
 
 export const YARD = {

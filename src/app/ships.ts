@@ -1,6 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
-import { DRIVE_IDS, DRIVES, type DriveId, REFITS } from "../content/drives";
+import type { DriveId } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
 import {
@@ -9,12 +9,11 @@ import {
   FITTING,
   FLEET_WORDS,
   PLACES,
-  REFIT,
   SENDING,
   SLOT_NAMES,
   YARD,
 } from "../content/fleet-words";
-import { type Gear, GOOD_IDS, GOODS, type Goods } from "../content/goods";
+import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
@@ -35,7 +34,6 @@ import { barToBuild, sendHome } from "../sim/fleet";
 import { obey } from "../sim/game";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
-import { barToRefit } from "../sim/refits";
 import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
@@ -151,28 +149,6 @@ export function buildBar(game: Game, hull: HullId): string | null {
   if (why === "short") return YARD.short(lackOf(game, HULLS[hull].needs));
   return why && whyNot("build-ship", why);
 }
-
-/** Something the ship could go by instead of what it does. */
-export interface RefitOffer {
-  drive: DriveId;
-  name: string;
-  about: string;
-  needs: Partial<Goods>;
-  /** What else it takes: how long, and how far up the player has to be. */
-  takes: string;
-  /** What stands in the way, in words, or null if nothing does. */
-  bar: string | null;
-}
-
-/** Everything the ship here could be made to go by. */
-export const refitsHere = (game: Game): RefitOffer[] =>
-  DRIVE_IDS.filter((id) => id !== game.ship.drive).map((drive) => {
-    const { name, about } = DRIVES[drive];
-    const { needs, days, level, spaces } = REFITS[drive];
-    const why = barToRefit(game, drive);
-    const bar = why === "short" ? YARD.short(lackOf(game, needs)) : why && whyNot("refit", why);
-    return { drive, name, about, needs, takes: REFIT.takes(days, level, spaces), bar };
-  });
 
 /** The biggest hull that could be built here now, if any could. */
 export const canBuild = (game: Game): HullId | null =>

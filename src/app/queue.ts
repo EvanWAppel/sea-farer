@@ -1,5 +1,6 @@
 import { DRIVES } from "../content/drives";
 import { ASHORE, days } from "../content/empire-words";
+import { REFIT } from "../content/fleet-words";
 import { RECIPES } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { HULLS } from "../content/hulls";
@@ -37,7 +38,8 @@ export function queueOf(depot: Pick<Depot, "jobs" | "benches">): Queued[] {
   return depot.jobs.map((job, which) => {
     const name = jobName(job);
     if (isMade(job)) {
-      const standing = "left" in job && job.left ? ASHORE.noRoom : PORT.ready(0);
+      const waits = "drive" in job ? REFIT.spare : PORT.ready(0);
+      const standing = "left" in job && job.left ? ASHORE.noRoom : waits;
       return { which, name, state: "made", standing };
     }
     if (working.includes(job))
