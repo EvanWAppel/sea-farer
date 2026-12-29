@@ -261,6 +261,25 @@ describe("going down", () => {
     expect(against({ hands: most, gear: plated })).toBeGreaterThan(against({ hands: most }) * 1.1);
   });
 
+  it("counts how good a captain's crew is, to a power and to the machine", () => {
+    const yours = (cleared: boolean, xp: number) => {
+      const game = hubGame(1, { cleared });
+      if (!cleared) atWar(game, BUREAU);
+      for (const boat of game.boats) if (boat.captain !== undefined) boat.ship.xp = xp;
+      const { what, yours } = whoWaits(game);
+      return { what, me: yours[0] as number, captain: yours[1] as number };
+    };
+    for (const [cleared, what] of [
+      [false, "rivals"],
+      [true, "machine"],
+    ] as const) {
+      const [green, old] = [yours(cleared, 0), yours(cleared, 800)];
+      expect(green.what).toBe(what);
+      expect(old.me).toBe(green.me);
+      expect(old.captain).toBeGreaterThan(green.captain * 1.1);
+    }
+  });
+
   it("puts the machine in the middle, the wardens before it, and everybody else before them", () => {
     const game = hubGame(2, { cleared: true });
     goDown(game);

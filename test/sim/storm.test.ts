@@ -271,6 +271,47 @@ describe("what is learnt from a storm", () => {
     expect(learnt(still, () => weathered(still, 3 * teaches))).toEqual({ xp: 0, crew: 0 });
   });
 
+  it("takes that long to the tick, and is learnt on the tick that it goes from overhead", () => {
+    const enough = teaches * TICKS_PER_SECOND;
+    const xpAfter = (ridden: number) => {
+      const game = atSea({ anchored: true, sail: 0, speed: 0 });
+      const storm = addWeather(game, { strength: 1, ridden });
+      step(game, []);
+      expect([storm.ridden, game.ship.xp]).toEqual([ridden, 0]);
+      storm.x += 9000;
+      step(game, []);
+      return game.ship.xp;
+    };
+    expect(xpAfter(enough - 1)).toBe(0);
+    expect(xpAfter(enough)).toBe(CREWED.earns.weathered);
+    // One tick under way is one tick of it.
+    const game = atSea();
+    const storm = addWeather(game, { strength: 1 });
+    step(game, []);
+    expect(storm.ridden).toBe(1);
+  });
+
+  it("is still learnt by somebody who drops anchor before it has gone over", () => {
+    const game = atSea();
+    addWeather(game);
+    const { xp, crew } = learnt(game, () => {
+      weathered(game, teaches + 1);
+      Object.assign(game.ship, { anchored: true, sail: 0, speed: 0 });
+      weathered(game, 1);
+    });
+    expect(xp).toBeCloseTo(2 * LEVELS.earns.weathered, 2);
+    expect(crew).toBeCloseTo(2 * CREWED.earns.weathered, 2);
+  });
+
+  it("is nothing under a cloud, however long", () => {
+    const game = atSea();
+    const cloud = addWeather(game, { kind: "cloud", strength: 1 });
+    const { xp, crew } = learnt(game, () => weathered(game, teaches + 5));
+    expect(xp).toBeCloseTo(0, 2);
+    expect(crew).toBeCloseTo(0, 2);
+    expect(cloud.ridden).toBe(0);
+  });
+
   it("is learnt once from each, however often the ship goes in and out of them", () => {
     const game = atSea();
     const one = addWeather(game, { strength: 1 });

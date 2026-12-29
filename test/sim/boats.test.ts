@@ -3,6 +3,7 @@ import { BOAT_NAMES, BOATS, type BoatClass, type BoatKind, TRAFFIC } from "../..
 import { FITTINGS, GADGETS } from "../../src/content/fittings";
 import type { Gear } from "../../src/content/goods";
 import { HULL_IDS, HULLS, SLOTS } from "../../src/content/hulls";
+import { PERKS, type PerkId } from "../../src/content/perks";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../../src/content/trades";
 import { DISC } from "../../src/content/tuning";
 import { accost, boatInReach, boatsInSight, fitOut, match, scatter } from "../../src/sim/boats";
@@ -596,6 +597,26 @@ describe("a pirate that likes its chances", () => {
     const { game, boat } = meetingOf("pirate", TRAFFIC.chase + 300, { anchored: true });
     run(game, 60);
     expect(boat.mood).toBe("sailing");
+  });
+
+  it("gives chase from nearer to a ship with a quiet wake, and gives up sooner", () => {
+    const { pirates } = PERKS.quiet.effects;
+    const moodAt = (far: number, mood: Boat["mood"], ...perks: PerkId[]) => {
+      const { game, boat } = meetingOf("pirate", far, { anchored: true });
+      Object.assign(game, { perks });
+      boat.mood = mood;
+      run(game, TRAFFIC.think);
+      return boat.mood;
+    };
+    for (const [from, mood] of [
+      [TRAFFIC.chase, "sailing"],
+      [TRAFFIC.shake, "chasing"],
+    ] as const) {
+      const [near, between] = [from * pirates - 100, from * pirates + 100];
+      expect(moodAt(between, mood)).toBe("chasing");
+      expect(moodAt(between, mood, "quiet")).toBe("sailing");
+      expect(moodAt(near, mood, "quiet")).toBe("chasing");
+    }
   });
 
   it("keeps up the chase for longer than it takes to start one, then gives up", () => {

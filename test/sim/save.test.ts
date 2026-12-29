@@ -1,17 +1,20 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
-import { CAPTAINS, LOYALTY } from "../../src/content/captains";
+import { CAPTAINS, HABITS, LOYALTY } from "../../src/content/captains";
+import { ROLE_IDS, TRAITS } from "../../src/content/crew";
 import { FITTINGS } from "../../src/content/fittings";
-import { GOOD_IDS, RECIPES } from "../../src/content/goods";
+import { GOOD_IDS, GOODS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS, HARBOUR_MARKET } from "../../src/content/harbour";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { CONTEST } from "../../src/content/hub";
 import { HULLS } from "../../src/content/hulls";
 import { LEVELS } from "../../src/content/levels";
+import { PERKS } from "../../src/content/perks";
 import { PORTS } from "../../src/content/ports";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
+import { TRADES } from "../../src/content/trades";
 import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
 import { SKY } from "../../src/content/weather";
@@ -1148,6 +1151,20 @@ describe("a rich game", () => {
     for (const good of GOOD_IDS) laden.ship.hold[good] = 0;
     laden.ship.hold.fibre = roomIn({ kind: "cutter", gear: ["hold"] });
     expect(() => parseSave(writeSave(laden))).not.toThrow();
+  });
+
+  it("may have as much aboard as a trade, a perk and tidy people make room for, and no more", () => {
+    const game = newGame("laden");
+    for (const good of GOOD_IDS) game.ship.hold[good] = 0;
+    const packed = roomIn({ kind: "skiff", gear: ["hold"] }) * HABITS.packs.hold;
+    const odd =
+      TRADES.debt.effects.hold +
+      PERKS.packing.effects.hold +
+      TRAITS.tidy.effects.hold * ROLE_IDS.length;
+    game.ship.hold.fibre = Math.floor((packed + odd) / GOODS.fibre.weight);
+    expect(findFault(game)).toBeNull();
+    game.ship.hold.fibre++;
+    expect(findFault(game)).toBe("cargo");
   });
 });
 

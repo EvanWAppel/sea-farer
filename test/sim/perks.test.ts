@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DRIVE_IDS, type DriveId } from "../../src/content/drives";
 import { PERK_IDS, PERK_PAIRS, PERKS, type PerkId } from "../../src/content/perks";
+import { PORTS } from "../../src/content/ports";
 import { type Effects, NO_EFFECTS } from "../../src/content/trades";
-import { HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { HULL, RIG, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { shotOdds } from "../../src/sim/battle";
 import { captainStrength } from "../../src/sim/captains";
 import { capacity } from "../../src/sim/cargo";
@@ -20,6 +21,7 @@ import { addBoat, hex, meetAtSea, setBattle } from "../helpers/battle";
 import { command } from "../helpers/captains";
 import { joinBattle } from "../helpers/fight";
 import { anchorAt, anchorHome, calmWind, gameAt, openSea, run, siteOf } from "../helpers/game";
+import { gameInPort } from "../helpers/ports";
 
 /** A new game at some level, with nothing picked. */
 const atLevel = (level: number): Game => Object.assign(newGame("perks"), { xp: xpFor(level) });
@@ -195,6 +197,28 @@ describe("what a perk does", () => {
     expect(cheap.cost).toBeLessThan(plain.cost);
     expect([plain.hull, cheap.hull]).toEqual([100, 100]);
     expect(100 - cheap.left).toBe(cheap.cost);
+    // The sails as well as the hull.
+    const { mending } = PERKS.yard.effects;
+    const canvas = 80 / RIG.per.canvas;
+    expect(plain.bill).toMatchObject({ canvas: Math.ceil(canvas) });
+    expect(cheap.bill).toMatchObject({ canvas: Math.ceil(canvas * mending) });
+    expect(Math.ceil(canvas * mending)).toBeLessThan(Math.ceil(canvas));
+
+    const paid = (...perks: PerkId[]) => {
+      const game = having(gameInPort().game, ...perks);
+      Object.assign(game, { coin: 500 });
+      Object.assign(game.ship, { hull: 20, rig: 20 });
+      const bill = repairBill(game);
+      obey(game, { type: "repair" });
+      expect(game.ship).toMatchObject({ hull: 100, rig: 100 });
+      return { bill, coin: 500 - game.coin };
+    };
+    const [usual, friends] = [paid(), paid("yard")];
+    const each = 80 / PORTS.perCoin;
+    expect(usual).toEqual({ bill: { coin: 2 * Math.ceil(each) }, coin: 2 * Math.ceil(each) });
+    const less = 2 * Math.ceil(each * mending);
+    expect(friends).toEqual({ bill: { coin: less }, coin: less });
+    expect(less).toBeLessThan(usual.coin);
   });
 
   it("is felt only by the player's ship: captains have ideas of their own", () => {

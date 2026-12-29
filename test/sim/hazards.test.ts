@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PERKS } from "../../src/content/perks";
 import { ENGINE, HAZARD_KINDS, LIGHT, RIM_SEA, WAVE } from "../../src/content/rim";
 import { MARKS } from "../../src/content/tales";
 import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -240,6 +241,46 @@ describe("a tide engine", () => {
       const before = sail(5);
       expect(sail(10)).toBeGreaterThan(before + 40);
     }
+  });
+});
+
+describe("a ship that goes against the stream", () => {
+  const { hazards } = PERKS.stream.effects;
+  const both = <T>(what: (game: Game) => T): [T, T] =>
+    [[], ["stream"] as const].map((perks) =>
+      what(Object.assign(outThere(), { perks: [...perks] })),
+    ) as [T, T];
+
+  it("loses less of its hull to a wave", () => {
+    const [plain, against] = both((game) => {
+      addHazard(game, "wave", 200, 0, { phase: 0.5, reach: 300 });
+      return cross(game, 126, 4)[0]?.hull ?? 0;
+    });
+    expect(plain).toBeGreaterThan(5);
+    expect(against).toBeCloseTo(plain * hazards, 6);
+  });
+
+  it("loses less of its sails to a light", () => {
+    const [plain, against] = both((game) => {
+      addHazard(game, "light", -300, 0);
+      Object.assign(game, { tick: 0 }).ship.sail = 2;
+      for (let i = 0; i < LIGHT.round * S; i++, game.tick++) weather(game);
+      return 100 - game.ship.rig;
+    });
+    expect(plain).toBeGreaterThan(2);
+    expect(against).toBeCloseTo(plain * hazards, 6);
+  });
+
+  it("is moved less by a tide engine", () => {
+    const [plain, against] = both((game) => {
+      addHazard(game, "engine", -300, 0);
+      game.tick = (ENGINE.round / 4) * S;
+      const { x } = game.ship;
+      weather(game);
+      return game.ship.x - x;
+    });
+    expect(plain).toBeGreaterThan(0);
+    expect(against).toBeCloseTo(plain * hazards, 6);
   });
 });
 
