@@ -34,6 +34,19 @@ describe("where a new boat waits", () => {
     for (const site of game.world.sites) expect(dist(site, game.ship)).toBeGreaterThan(SITES.reach);
   });
 
+  // Only gaps lean downwind on these, and farther round there is more open water.
+  it.each(["scan-11", "scan-59", "scan-271"])(
+    "takes a gap downwind before going round: %s",
+    (seed) => {
+      const world = generateWorld(seed);
+      const home = islandById(world, world.home);
+      const ship = newShip(world, home, 0, START.provisions);
+      const off = wrap(ship.heading - windAt(world.wind, home, 0).to);
+      expect(Math.abs(off)).toBeLessThan(BERTH.lean);
+      expect(world.sites.some((site) => dist(site, ship) <= SITES.reach)).toBe(false);
+    },
+  );
+
   it("is clear on every one of three hundred planets", () => {
     const beside: string[] = [];
     for (let i = 0; i < 300; i++) {

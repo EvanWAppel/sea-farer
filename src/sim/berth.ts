@@ -33,8 +33,9 @@ function atSite(world: World, island: Island, angle: number): boolean {
  * Off which side of an island a new boat waits: the one with the wind behind it and most open sea.
  * Not beside a place to work, whose ever it is and charted or not, so that what the player is shown
  * is the island. It has room ahead of it, or it would be aground before anybody had found the
- * tiller. If no side that leans downwind will do, it looks farther round, closely enough to find a
- * gap a few degrees wide, and settles for one with less room, or beside a site, only if it has to.
+ * tiller. If none of a few sides that lean downwind will do, it looks between them, closely enough to
+ * find a gap a few degrees wide, and then farther round. It settles for one with less room, or beside
+ * a site, only if it has to.
  */
 function berth(world: World, island: Island, time: number): number {
   const downwind = windAt(world.wind, island, time).to;
@@ -64,6 +65,7 @@ function berth(world: World, island: Island, time: number): number {
   };
   return (
     best(lean, BERTH.lean, BERTH.room) ??
+    best(BERTH.fine, BERTH.lean, BERTH.room) ??
     best(BERTH.fine, BERTH.far, BERTH.room) ??
     best(lean, BERTH.lean, 0) ??
     best(BERTH.fine, TAU / 2, 0) ??
