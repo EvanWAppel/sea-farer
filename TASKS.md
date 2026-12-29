@@ -437,6 +437,8 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   view was over 8 before and still is
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
+  The trailer is cut again, 2026-12-29: 73 seconds, 11 scenes, on the one planet. A listed swear word on
+  screen now fails the recording; innuendo doesn't, so still watch a new cut. Evan's look is open
 
 ## S · Small things *(side track)*
 Asked for by Evan on 2026-12-28. Each is its own small PR.
