@@ -428,11 +428,11 @@ for (const text of [100, 200]) {
     await expect(epilogue.getByRole("heading").first()).toBeFocused();
     const last = epilogue.getByTestId("account").locator("dd").last();
     const at = () => epilogue.evaluate((el) => el.scrollTop);
-    let before = -1;
-    while ((await at()) !== before) {
-      before = await at();
+    const toGo = () => epilogue.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+    while ((await toGo()) > 1) {
+      const before = await at();
       await page.keyboard.press("PageDown");
-      await page.waitForTimeout(250);
+      await expect.poll(at).toBeGreaterThan(before);
     }
     await expect(last).toBeInViewport({ ratio: 1 });
     await tabTo(page, epilogue.locator(".choice"));
