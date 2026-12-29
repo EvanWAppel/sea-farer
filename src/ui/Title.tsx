@@ -18,6 +18,7 @@ import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { SEED_WORDS, TITLE } from "../content/text";
 import { PLACES, SEED_LENGTH } from "../content/tuning";
+import { VERSION } from "../content/version";
 import { type Game, newGame } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
 import { Help } from "./lessons/Help";
@@ -245,6 +246,7 @@ export function Title({ left, onPlay }: Props) {
           <button type="button" onClick={() => help(true)}>
             {HELP.title}
           </button>
+          <p class="version">{TITLE.version(VERSION)}</p>
         </div>
       </div>
       {helping && <Help taught={null} onClose={() => help(false)} />}

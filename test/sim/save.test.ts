@@ -10,6 +10,7 @@ import { PORTS } from "../../src/content/ports";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
 import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
+import { VERSION } from "../../src/content/version";
 import { noGoods } from "../../src/sim/cargo";
 import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
@@ -1220,5 +1221,39 @@ describe("damaged saves", () => {
       const game = newGame(seed);
       expect(parseSave(writeSave(game))).toEqual(game);
     }
+  });
+});
+
+describe("the build that wrote a save", () => {
+  it("is written beside the game, not in it, whether or not it says when", () => {
+    const game = newGame("stamped");
+    for (const text of [writeSave(game), writeSave(game, 1_700_000_000_000)]) {
+      const file = JSON.parse(text);
+      expect(file.release).toBe(VERSION);
+      expect(file.version).toBe(SAVE_VERSION);
+      expect(file.game).not.toHaveProperty("release");
+      expect(parseSave(text)).toEqual(game);
+    }
+  });
+
+  it("is missing from every save made before it was written down, and they open", () => {
+    const file = JSON.parse(writeSave(richGame()));
+    delete file.release;
+    expect(parseSave(JSON.stringify(file))).toEqual(richGame());
+    expect(JSON.parse(fixture("save-v9"))).not.toHaveProperty("release");
+    expect(() => parseSave(fixture("save-v9"))).not.toThrow();
+  });
+
+  it.each([
+    ["a later build", "99.1.0"],
+    ["an earlier one", "0.1.0"],
+    ["something that isn't a version", "tuesday"],
+    ["a number", 7],
+    ["nothing", null],
+    ["a list", [{}]],
+  ])("is no reason to refuse a save: %s", (_, release) => {
+    const game = richGame();
+    const file = { ...JSON.parse(writeSave(game)), release };
+    expect(parseSave(JSON.stringify(file))).toEqual(game);
   });
 });
