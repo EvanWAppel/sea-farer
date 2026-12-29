@@ -548,16 +548,24 @@ button:disabled {
  */
 .hud .level {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  white-space: nowrap;
+  gap: 0 0.4rem;
   width: 0;
   min-width: 100%;
+  padding: 0.1rem 0.4rem;
+  text-align: left;
+  font-size: 0.92rem;
 }
 
 .hud .level .bar {
   width: 3rem;
   margin-top: 0;
+}
+
+.hud .level strong {
+  flex-basis: 100%;
+  line-height: 1.25;
 }
 
 .site {

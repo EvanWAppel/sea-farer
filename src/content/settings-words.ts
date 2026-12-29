@@ -18,6 +18,7 @@ export const ACTIONS = {
     KeyT: "Your islands",
     KeyO: "The other powers",
     KeyK: "Your captains",
+    KeyI: "Your record",
     KeyY: "Say yes to an envoy or an offer",
     KeyN: "Say no, or later",
     KeyV: "Show where raiders are headed",

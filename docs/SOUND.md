@@ -71,6 +71,7 @@ still.
 | `coin` | a few high pings | coin coming in, or being spent |
 | `hammer` | three taps | patching, mending, the workshop starting |
 | `done`, `launched` | two rising notes; the same after a rush of water | something finished; a ship ready |
+| `level` | three rising notes, as soft as a notice | a new level |
 | `find` | three high notes | a rare find, a gadget |
 | `notice` | one soft note | an ordinary notice |
 | `alarm` | three harsh chords, a tritone | an alarming one |

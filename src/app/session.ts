@@ -7,6 +7,7 @@ import { LEVEL_WORDS } from "../content/levels";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
+import { STANDING_WORDS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
@@ -32,13 +33,17 @@ import {
 import { stormOn } from "../sim/storm";
 import {
   answerTo,
+  type Crewed,
   canPay,
   captainNews,
+  crewed,
+  crewTellings,
   isLetter,
   isStill,
   isUnpaid,
   type Known,
   muster,
+  seasoned,
   type Telling,
   tellingsOf,
   unpaidTelling,
@@ -237,7 +242,9 @@ export class Session {
   #fromPorts = new Set<string>();
   /** The envoy the player has put aside, by when it goes home. It is still on the powers' screen. */
   #setAside: number | null = null;
-  /** The captains before the last thing that happened, */
+  /** How good the player's own crew was before the last thing that happened. */
+  #crew: Crewed;
+  /** The captains before it, */
   #captains: Known[] = [];
   /** and what has happened to them that hasn't been in a notice yet. */
   #ofCaptains: Telling[] = [];
@@ -253,6 +260,7 @@ export class Session {
   hear: ((happening: Happening) => void) | null = null;
 
   constructor(readonly game: Game) {
+    this.#crew = crewed(game);
     // Nobody is holding a key yet, even if they were when the game was saved.
     this.order({ type: "rudder", to: 0 });
     if (isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
@@ -317,6 +325,7 @@ export class Session {
   /** Remember who is aboard, who is in command, and who is out there. Once a ship is lost, there is nobody left to ask. */
   #muster(): void {
     this.#captains = muster(this.game);
+    this.#crew = crewed(this.game);
     this.#aboard = this.game.people.map((p) => p.name);
     this.#commanders = commandersOf(this.game);
   }
@@ -370,6 +379,7 @@ export class Session {
     this.#stood = standings(this.game);
     const events = step(this.game, []);
     for (const event of events) this.#report(event);
+    this.#noteCrew();
     this.#noteCaptains(events, false);
     this.#recall(events, null);
     for (const { id, minds } of ignoredBy(this.game, this.#stood)) {
@@ -802,8 +812,15 @@ export class Session {
     this.notify(rumourNotice(rumours), LONG_NOTICE_MS, { rumours });
   }
 
+  /** The player's own crew may have got better at it. */
+  #noteCrew(): void {
+    const now = seasoned(this.#crew, crewed(this.game));
+    if (now) this.#tellLater(STANDING_WORDS.reached(now.name, now.about));
+  }
+
   #noteCaptains(events: readonly GameEvent[], fighting: boolean): void {
     this.#ofCaptains.push(...tellingsOf(this.game, events, this.#captains, fighting));
+    this.#ofCaptains.push(...crewTellings(this.game, this.#captains));
     if (this.#toldUnpaid) this.#toldUnpaid = !canPay(this.game);
     else if (isUnpaid(this.game)) {
       this.#toldUnpaid = true;
@@ -1135,6 +1152,7 @@ export class Session {
       this.#dealt = [];
       this.reply(answer);
     }
+    this.#noteCrew();
     if (!isLetter(command)) this.#noteCaptains(events, fighting);
     else if (!events.some((e) => e.type === "refused"))
       this.reply(answerTo(this.game, command, this.#captains));

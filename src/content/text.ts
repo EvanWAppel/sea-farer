@@ -229,6 +229,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["T", "Your islands"],
   ["O", "The other powers"],
   ["K", "Your captains"],
+  ["I", "Your record"],
   ["Y / N", "Answer an envoy, or an offer"],
   ["V", "Where raiders are headed"],
   ["H", "Hail a boat alongside"],

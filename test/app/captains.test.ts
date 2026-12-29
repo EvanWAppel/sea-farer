@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { callersAt } from "../../src/app/callers";
 import {
   captainReport,
+  captainsAllowed,
   escortWords,
   hiringHere,
   idlers,
@@ -36,12 +37,13 @@ import {
   promoteFee,
 } from "../../src/sim/captains";
 import { sailDays } from "../../src/sim/convoy";
+import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { quarryFor } from "../../src/sim/forays";
 import { type Game, obey } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { defenceOf, raidOdds } from "../../src/sim/raids";
 import { landOf, regionOf } from "../../src/sim/regions";
-import { type Applicant, type LaidUp, ticksIn } from "../../src/sim/state";
+import { type Applicant, type Captain, type LaidUp, ticksIn } from "../../src/sim/state";
 import { alongside } from "../helpers/captains";
 import { atWar, neighbours } from "../helpers/dealings";
 import { gameAtHome, layUp } from "../helpers/fleet";
@@ -156,6 +158,37 @@ describe("what is said about a captain", () => {
     Object.assign(captain, { island: game.home, leg: null, order: { kind: "escort" } });
     captain.ship.hull = 50;
     expect(captainReport(game, captain).where).toBe("At home, being mended");
+  });
+
+  it("says how good the crew is, what that does, and how far it is to being better", () => {
+    const { game } = archipelago();
+    const { ship } = commission(game, game.home, { called: "Late Ledger" });
+    const crew = () => captainReport(game, game.captains[0] as Captain).crew;
+    expect(crew()).toBe("Green. No help to anybody yet. 0% of the way to able.");
+    ship.xp = 200;
+    expect(crew()).toMatch(/^Able\. 2% faster, .*\. 50% of the way to seasoned\.$/);
+    ship.xp = 9000;
+    expect(crew()).toMatch(/^Old hands\. 6% faster, .*\. There is nothing left to teach them\.$/);
+  });
+
+  it("says how many there can be, and which level brings another", () => {
+    const { game } = archipelago();
+    const hire = (n: number) => {
+      while (game.captains.length < n) commission(game, game.home);
+    };
+    expect(captainsAllowed(game)).toBe(
+      "0 of the 2 captains your level allows. Level 3 brings room for another.",
+    );
+    hire(4);
+    expect(captainsAllowed(game)).toBe(
+      "4 captains, and your level allows 2. They all stay, but nobody else will sign on.",
+    );
+    game.xp = xpFor(5);
+    expect(captainsAllowed(game)).toBe(
+      "4 of the 5 captains your level allows. Level 7 brings room for another.",
+    );
+    game.xp = xpFor(TOP_LEVEL);
+    expect(captainsAllowed(game)).toBe("4 of the 8 captains your level allows.");
   });
 
   it("says each order in words", () => {

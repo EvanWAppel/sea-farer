@@ -27,6 +27,11 @@ export const CAPTAIN_WORDS = {
   about:
     "You give them orders by letter, and they write back, which is more than most captains bother to.",
   payroll: (n: number, coin: number) => `Wages come to ${coins(n)} a day. You have ${coins(coin)}.`,
+  /** How many there can be, and the level that brings one more. */
+  allowed: (have: number, most: number, next: number | null) =>
+    have > most
+      ? `${have} captains, and your level allows ${most}. They all stay, but nobody else will sign on.`
+      : `${have} of the ${most} captains your level allows.${next === null ? "" : ` Level ${next} brings room for another.`}`,
   /** With nobody hired, or nobody to hire. */
   none: "Nobody sails for you yet.",
   how: [
@@ -40,6 +45,7 @@ export const CAPTAIN_WORDS = {
   bad: (s: string) => `Against: ${s}.`,
   ship: "Ship",
   fitted: "Fitted",
+  crew: "Crew",
   aboard: "Aboard",
   where: "Where",
   order: "Orders",
@@ -294,6 +300,12 @@ export const CAPTAIN_NEWS = {
   lost: (name: string, them: string) =>
     `${name} went for ${them}, and got run off like a stray dog. The ship has been told it wasn't its fault.`,
   lostMany: (names: string) => `Raids that didn't come off: ${names}.`,
+  /** A crew that has got better at it. Given what it is now, and what there is to say of that. */
+  crew: (name: string, standing: string, about: string) =>
+    `${name}'s crew counts as ${standing.toLowerCase()} now. ${about}`,
+  crewOne: (name: string, standing: string) => `${name}'s (${standing.toLowerCase()})`,
+  crewMany: (crews: string) =>
+    `Crews that have got better at it: ${crews}. Every one of them wants a hat.`,
   /** An order that is over by itself. */
   island: (name: string) =>
     `${name} has nothing to do: the island it was about isn't yours any more. Captains (K) has other work.`,

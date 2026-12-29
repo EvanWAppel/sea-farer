@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_KEYS, chaptersOf, lessonDue, type Screen, Teacher } from "../../src/app/lessons";
-import { CLAIM } from "../../src/content/holdings";
+import { CLAIM, COMFORT } from "../../src/content/holdings";
 import {
   LESSON_IDS,
   LESSONS,
@@ -9,6 +9,7 @@ import {
   TEACHING,
 } from "../../src/content/lessons";
 import { ACTIONS } from "../../src/content/settings-words";
+import { xpFor } from "../../src/sim/experience";
 import { type Game, newGame } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
@@ -70,6 +71,9 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["regions", gameAtHolding().game, (g) => (g.holdings = [])],
   ["guards", gameAtHolding().game, (g) => Object.assign(g.holdings[0] ?? {}, { garrison: 9 })],
   ["unrest", gameAtHolding({ stage: "grumbling" }).game, (g) => calmed(g)],
+  ["comfort", islands(COMFORT.islands + COMFORT.perLevel + 1), (g) => g.holdings.pop()],
+  ["choices", levelled(), (g) => g.perks.push("hands")],
+  ["choices", levelled(), (g) => (g.xp = xpFor(2) - 1)],
   ["raids", gameAtHolding({ raid: { lands: 9, strength: 1 } }).game, (g) => calmed(g)],
   ["powers", withBoat("patrol", true), (g) => (g.boats = [])],
   ["captains", islands(3), (g) => g.holdings.pop()],
@@ -116,6 +120,11 @@ function hulled(hull: number): Game {
 function withBoat(kind: "trader" | "pirate" | "patrol", flag = false): Game {
   const game = under();
   addBoat(game, kind, {}, flag ? { flag: "attendants" } : {});
+  return game;
+}
+function levelled(): Game {
+  const game = under();
+  game.xp = xpFor(2);
   return game;
 }
 function islands(count: number): Game {

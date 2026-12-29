@@ -70,6 +70,14 @@ export const EMPIRE = {
       "then bring coin.",
     "With muskets, it can also be argued round.",
   ],
+  /** How many the player can keep an eye on. Those with an office to see to them aren't counted. */
+  comfort: (held: number, most: number) => `${held} of ${most} islands held comfortably.`,
+  over: (held: number, most: number, percent: number) =>
+    `${held} islands to keep an eye on, and you can hold ${most} comfortably. ` +
+    `Until that is put right, every island that is losing stability loses it ${percent}% faster. ` +
+    "Another level helps, and so does an office open in a region.",
+  tended: (n: number) =>
+    `${start(islands(n))} more ${n === 1 ? "has" : "have"} an office to see to ${n === 1 ? "it" : "them"}, and ${n === 1 ? "doesn't" : "don't"} count.`,
   /** On the HUD, once there is something to say. */
   line: (n: number) => (n === 1 ? "1 island" : `${n} islands`),
   worst: (island: string, trouble: string) => `${island}: ${trouble}`,

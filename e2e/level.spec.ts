@@ -39,9 +39,12 @@ for (const [name, width, height, text] of [
     if (text === 200) await large(page);
     await open(page, homeAt(2, 0.5));
     const level = page.getByTestId("player-level");
-    await expect(level).toHaveText("Level 2");
+    // It is a button, and says as much to whoever can't see the bar.
+    await expect(level).toHaveAccessibleName(
+      "Level 2 (I) 50% of the way to level 3 1 choice waiting",
+    );
     await expect(level).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("img", { name: "50% of the way to level 3" })).toBeVisible();
+    await expect(page.getByTestId("choices-waiting")).toBeInViewport({ ratio: 1 });
     const filled = await page.getByTestId("player-level-bar").evaluate((el) => {
       const [bar, fill] = [el.querySelector(".bar"), el.querySelector(".filled")];
       return (fill?.getBoundingClientRect().width ?? 0) / (bar?.clientWidth ?? 1);
@@ -106,7 +109,7 @@ test("a new level is told on a card, which says what it is good for", async ({ p
   await expect(page.getByTestId("day")).toHaveText(day ?? "");
   // The log said so as well, and the HUD has the level.
   await expect(page.locator(".notices")).toContainText(LEVEL_WORDS.reached(2));
-  await expect(page.getByTestId("player-level")).toHaveText("Level 2");
+  await expect(page.getByTestId("player-level")).toContainText("Level 2");
   // It is said once.
   await page.keyboard.press("KeyF");
   await page.keyboard.press("KeyF");

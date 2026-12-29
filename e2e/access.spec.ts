@@ -57,36 +57,36 @@ test("a key is moved by keyboard alone, and is the new one everywhere from then 
   await expect(status(page)).toHaveText(HUD.anchored);
   await toSettings(page);
 
-  // The anchor goes on I, which did nothing.
+  // The anchor goes on Z, which did nothing.
   await tabTo(page, action(page, "sea", "KeyE"));
   await page.keyboard.press("Enter");
   await expect(said(page)).toHaveText(WORDS.asks(ACTIONS.sea.KeyE));
-  await page.keyboard.press("KeyI");
-  await expect(said(page)).toHaveText(WORDS.moved(ACTIONS.sea.KeyE, "I"));
+  await page.keyboard.press("KeyZ");
+  await expect(said(page)).toHaveText(WORDS.moved(ACTIONS.sea.KeyE, "Z"));
   await expect(action(page, "sea", "KeyE")).toBeFocused();
-  // And then on W, which had something to do. That goes to I.
+  // And then on W, which had something to do. That goes to Z.
   await page.keyboard.press("Enter");
   await page.keyboard.press("KeyW");
-  await expect(said(page)).toHaveText(WORDS.swapped(ACTIONS.sea.KeyE, "W", ACTIONS.sea.KeyW, "I"));
-  await expect(action(page, "sea", "KeyW")).toHaveAccessibleName(WORDS.move(ACTIONS.sea.KeyW, "I"));
+  await expect(said(page)).toHaveText(WORDS.swapped(ACTIONS.sea.KeyE, "W", ACTIONS.sea.KeyW, "Z"));
+  await expect(action(page, "sea", "KeyW")).toHaveAccessibleName(WORDS.move(ACTIONS.sea.KeyW, "Z"));
   await page.screenshot({ path: "shots/access-keys.png", animations: "disabled" });
 
   // The menu says so, and everything there is to press in it is in sight.
   await page.keyboard.press("Escape");
   const menu = dialog(page, HUD.menu);
-  await expect(menu.locator("dt", { hasText: "I / S" })).toBeVisible();
+  await expect(menu.locator("dt", { hasText: "Z / S" })).toBeVisible();
   for (const b of await menu.getByRole("button").all())
     await expect(b).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "shots/access-menu.png", animations: "disabled" });
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  // E does nothing now, W weighs anchor and I sets sail.
+  // E does nothing now, W weighs anchor and Z sets sail.
   await page.keyboard.press("KeyE");
   await page.waitForTimeout(250);
   await expect(status(page)).toHaveText(HUD.anchored);
   await page.keyboard.press("KeyW");
   await expect(status(page)).not.toHaveText(HUD.anchored);
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyZ");
   await expect(status(page)).toHaveText(new RegExp(`${HUD.sails[1]}|${HUD.slack}`));
 
   // A new visit remembers.
@@ -314,7 +314,7 @@ const outOfReach = (page: Page) =>
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim());
       if (el.closest("svg, .unseen, .file input, option") || !(own || el.matches("button")))
         continue;
-      if (!el.checkVisibility()) continue;
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
       const what = `${nameOf(el)} “${el.textContent?.trim().slice(0, 30)}”`;
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
       const box = el.getBoundingClientRect();
@@ -361,7 +361,10 @@ const outOfReach = (page: Page) =>
 const unnamed = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("button, input, select, canvas, [tabindex='0']")]
-      .filter((el) => el.checkVisibility() && !el.closest("[aria-hidden='true']"))
+      .filter(
+        (el) =>
+          el.checkVisibility({ visibilityProperty: true }) && !el.closest("[aria-hidden='true']"),
+      )
       .filter((el) => {
         const labels = (el as HTMLInputElement).labels ?? [];
         const isControl = el.matches(

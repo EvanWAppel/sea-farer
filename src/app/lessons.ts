@@ -23,11 +23,13 @@ import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
 import { claimsHere } from "../sim/holdings";
 import { mastered } from "../sim/lessons";
+import { choicesFor } from "../sim/perks";
 import { atHome, inPort, openPortHere, portHere } from "../sim/port";
 import { controls, landOf } from "../sim/regions";
 import { offWind } from "../sim/sailing";
 import { siteInReach } from "../sim/sites";
 import { weatherAt } from "../sim/sky";
+import { strainOn } from "../sim/stability";
 import type { Battle, Game } from "../sim/state";
 import { driveOf, stormOn } from "../sim/storm";
 import { isArmed } from "../sim/strength";
@@ -123,6 +125,8 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   wind: (game) => isAfloat(game) && degreesOff(game) < DUE.wind,
   offices: (game) => controls(game, game.region),
   unrest: ({ holdings }) => holdings.some((h) => h.stage !== "calm"),
+  comfort: (game) => strainOn(game) > 0,
+  choices: (game) => choicesFor(game).length > 0,
   holding: ({ holdings }) => holdings.length > 0,
   claim: (game) => isArmed(game.ship) || couldClaim(game),
   // The long view, as soon as the first of it is done.

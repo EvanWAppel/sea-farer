@@ -60,6 +60,13 @@ export const CREWED = {
 /** Words for a screen: what a crew is, and how far it is from being something better. */
 export const STANDING_WORDS = {
   title: "The crew is",
+  /** After the state of a ship. */
+  brief: (name: string) => `Crew: ${name.toLowerCase()}.`,
+  /** What a green crew does for a ship. */
+  nothing: "No help to anybody yet",
+  /** The log, when it has got better at it: the fact, and then what `about` has to say. */
+  reached: (name: string, about: string) =>
+    `The crew counts as ${name.toLowerCase()} now. ${about}`,
   toNext: (percent: number, next: string) => `${percent}% of the way to ${next.toLowerCase()}`,
   top: "There is nothing left to teach them",
 } as const;

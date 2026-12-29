@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/h
 import {
   type CaptainReport,
   captainReport,
+  captainsAllowed,
   type MoodReport,
   payOffWords,
   payroll,
@@ -66,7 +67,10 @@ export function Captains({ session, at, order, onClose }: Props) {
       {/* With nobody left, the keyboard is on its button. */}
       <header onClickCapture={report ? undefined : ignoreSoon} onKeyDownCapture={ignoreRepeats}>
         <h2>{CAPTAIN_WORDS.title}</h2>
-        <p data-testid="payroll">{CAPTAIN_WORDS.payroll(payroll(game), game.coin)}</p>
+        <p>
+          <span data-testid="payroll">{CAPTAIN_WORDS.payroll(payroll(game), game.coin)}</span>{" "}
+          <span data-testid="allowed">{captainsAllowed(game)}</span>
+        </p>
         <button
           type="button"
           class="primary"
@@ -171,6 +175,7 @@ function Captain({ game, report, orders, act, actAndGo, settle }: CaptainProps) 
     [CAPTAIN_WORDS.where, report.where],
     [CAPTAIN_WORDS.order, report.order],
     [CAPTAIN_WORDS.ship, `${report.ship}. ${report.condition}`],
+    [CAPTAIN_WORDS.crew, report.crew],
     [CAPTAIN_WORDS.fitted, report.fitted],
     [CAPTAIN_WORDS.aboard, report.aboard],
   ] as const;

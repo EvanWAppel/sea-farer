@@ -1,0 +1,120 @@
+/* The player's record: their level, what the next one opens, and what there is to choose (T-1206). */
+.modal.record {
+  width: min(52rem, calc(100% - 2rem));
+  height: min(46rem, calc(100% - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.record > header {
+  flex: none;
+}
+
+.record h2,
+.record h3 {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.record h3 {
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+/* Across the whole of it, under what it says in words. */
+.record header .to-next,
+.record header .said {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+
+.record header .to-next {
+  margin-top: 0.4rem;
+}
+
+/* A line of it is kept, so that nothing moves when there is something to say. */
+.record header .said {
+  min-height: 2.4rem;
+  margin-top: 0.4rem;
+}
+
+.record header .said:empty {
+  visibility: hidden;
+}
+
+/* It scrolls by itself, so that what is being chosen is said in sight. With no room for that, the dialog does. */
+.record .more {
+  flex: 1 0 14rem;
+  height: 0;
+  overflow: auto;
+  padding: 6px;
+  display: grid;
+  align-content: start;
+  gap: 1.2rem;
+}
+
+.record .pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.4rem 0.8rem;
+}
+
+.record .pair + .pair {
+  margin-top: 1rem;
+}
+
+.record .pair h4 {
+  grid-column: 1 / -1;
+  font-size: 1rem;
+}
+
+.record .pair h4 small {
+  font-weight: 400;
+}
+
+.record .perk {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.25rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+
+/* About to be chosen. Its button says so as well. */
+.record .perk[data-armed] {
+  box-shadow: inset 5px 0 0 var(--ink);
+}
+
+.record .remark {
+  font-style: italic;
+}
+
+.record .perk button {
+  justify-self: start;
+  margin-top: 0.3rem;
+}
+
+.record dl {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.record dl > div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.8rem;
+}
+
+.record dt {
+  font-style: italic;
+}
+
+.record ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}

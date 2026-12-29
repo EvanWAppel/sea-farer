@@ -17,6 +17,7 @@ const SPOTS: Record<Spot, readonly string[]> = {
   chart: ["[data-spot=chart]"],
   drawn: [".legend [data-spot=drawn]", "[data-spot=chart]"],
   region: [".hud header > .card:first-child"],
+  level: ["[data-testid=player-level]"],
   empire: ["[data-testid=empire]"],
   powers: ["[data-spot=powers]"],
   envoy: [".envoy", "[data-spot=powers]"],

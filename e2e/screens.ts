@@ -4,8 +4,9 @@ import { RECIPES } from "../src/content/goods";
 import { HULLS } from "../src/content/hulls";
 import { HELP, type LessonId } from "../src/content/lessons";
 import { QUEUE_WORDS } from "../src/content/levels";
+import type { PerkId } from "../src/content/perks";
 import { LANDMARKS } from "../src/content/tales";
-import { xpFor } from "../src/sim/experience";
+import { TOP_LEVEL, xpFor } from "../src/sim/experience";
 import { newGame, obey } from "../src/sim/game";
 import { powerOf } from "../src/sim/powers";
 import { landOf } from "../src/sim/regions";
@@ -149,6 +150,10 @@ export const SCREENS = {
   "held-harbour": { game: () => withYard().game, keys: ["KeyF"], tab: 0 },
   "held-workshop": { game: () => withYard().game, keys: ["KeyF"], tab: 3, kind: "Boats" },
   "level-card": { game: levelling, waitFor: "level-room" },
+  // One choice waiting, and one made; then every one there is, with more islands than can be minded.
+  record: { game: () => atLevel(3, ["rations"]), keys: ["KeyI"] },
+  "record-all": { game: overstretched, keys: ["KeyI"] },
+  "sea-choice": { game: () => atLevel(2) },
   claim: { game: () => gameInPort().game, keys: ["KeyC"] },
   empire: { game: () => empireOf(8), keys: ["KeyT"] },
   "empire-none": { game: () => newGame("Trivet Major"), keys: ["KeyT"] },
@@ -169,6 +174,22 @@ export const SCREENS = {
   machine: { game: machineFight, waitFor: "turn" },
   spoils: { game: won, waitFor: "turn", settle: 1500 },
 } as const satisfies Record<string, Screen>;
+
+/** At home, at a level of the player's, with these perks chosen. */
+export function atLevel(level: number, perks: PerkId[] = []): Game {
+  const game = newGame("Trivet Major");
+  anchorHome(game);
+  game.xp = xpFor(level);
+  game.perks = perks;
+  return game;
+}
+/** Everything a level can bring, all at once, and far too much to look after. */
+export function overstretched(): Game {
+  const game = atLevel(TOP_LEVEL);
+  for (const { id } of emptyIslands(game).slice(0, 31))
+    Object.assign(hold(game, id), { garrison: 6, stability: 90 });
+  return game;
+}
 
 function captainsAbout(): Game {
   const game = neighbours(5);

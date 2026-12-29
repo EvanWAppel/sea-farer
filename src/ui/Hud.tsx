@@ -25,7 +25,7 @@ import { EmpireLine } from "./empire/Line";
 import { Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
-import { Says } from "./keys";
+import { Key, Says } from "./keys";
 import { Press } from "./Press";
 import { paper } from "./paper";
 import { Envoy } from "./powers/Envoy";
@@ -52,6 +52,7 @@ interface Props {
   onMenu: () => void;
   onPort: () => void;
   onClaim: () => void;
+  onRecord: () => void;
   onEmpire: () => void;
   onPowers: () => void;
   onCaptains: () => void;
@@ -125,7 +126,7 @@ export function Hud(props: Props) {
               {HUD.day} {dayOf(game)}
               {isNight(game) && `, ${HUD.night}`}
             </span>
-            <Level game={game} />
+            <Level game={game} onOpen={props.onRecord} />
             <EmpireLine game={game} onOpen={props.onEmpire} />
           </div>
           <nav class="card" style={paper("toolbar")} aria-label="Time and menus">
@@ -305,15 +306,24 @@ export function Hud(props: Props) {
 }
 
 /** The player's level, and a bar for how far it is to the next, which is said for whoever can't see it. */
-function Level({ game }: { game: Session["game"] }) {
-  const { level, share, says } = levelOnHud(game);
+function Level({ game, onOpen }: { game: Session["game"]; onOpen: () => void }) {
+  const { level, share, says, waiting } = levelOnHud(game);
   return (
-    <div class="level" data-testid="player-level">
-      {level}
-      <div role="img" aria-label={says} data-testid="player-level-bar">
+    <button type="button" class="level" data-testid="player-level" onClick={onOpen}>
+      <span>
+        {level} <Key of="I" />
+      </span>
+      {/* The bar in words, for whoever can't see it. */}
+      <span class="unseen">{says}</span>
+      <span aria-hidden="true" data-testid="player-level-bar">
         <Bar share={share} />
-      </div>
-    </div>
+      </span>
+      {waiting && (
+        <strong data-testid="choices-waiting">
+          <i aria-hidden="true">◆</i> {waiting}
+        </strong>
+      )}
+    </button>
   );
 }
 

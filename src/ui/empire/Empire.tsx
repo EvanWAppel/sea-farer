@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { empireReport, type IslandReport, type RegionReport } from "../../app/empire";
+import { comfortOf, empireReport, type IslandReport, type RegionReport } from "../../app/empire";
 import { asPercent } from "../../app/orders";
 import { shortOf } from "../../app/powers";
 import { fleetOf } from "../../app/ships";
@@ -26,6 +26,7 @@ interface Props {
 export function Empire({ game, onShow, onClose }: Props) {
   // The world waits while this is open, so once is enough. Looking ahead for every island is slow.
   const [{ islands, regions, control, bill, machine }] = useState(() => empireReport(game));
+  const [comfort] = useState(() => comfortOf(game));
   const [picked, pick] = useState(0);
   const at = islands[picked];
   const first = useScrolls<HTMLUListElement>();
@@ -37,6 +38,11 @@ export function Empire({ game, onShow, onClose }: Props) {
         <p>
           {length > 0 ? `${EMPIRE.count(length)} ${EMPIRE.waits}` : EMPIRE.none}
           {game.laidUp.length > 0 && ` ${FLEET_WORDS.count(game.laidUp.length)}`}
+          {length > 0 && (
+            <span class={comfort.isOver ? "comfort alarm" : "comfort"} data-testid="comfort">
+              {comfort.says}
+            </span>
+          )}
         </p>
         <button type="button" class="primary" data-first={!at || undefined} onClick={onClose}>
           {EMPIRE.close} <Key of="T" />

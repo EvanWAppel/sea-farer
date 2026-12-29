@@ -6,6 +6,7 @@ import {
   canBuild,
   changing,
   compare,
+  crewStanding,
   fittable,
   fittingDoes,
   fleetHere,
@@ -22,6 +23,7 @@ import { BARS, CREW_WORDS, YARD } from "../../src/content/fleet-words";
 import { type Gear, GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { QUEUE_BARS } from "../../src/content/levels";
+import { STANDINGS } from "../../src/content/standing";
 import { noGoods, weightOf } from "../../src/sim/cargo";
 import { type Command, type Game, obey } from "../../src/sim/game";
 import { barToQueue } from "../../src/sim/queue";
@@ -371,5 +373,24 @@ describe("sending a beaten ship home", () => {
     const full = beaten(5);
     for (const _ of [1, 2, 3, 4]) layUp(full.game, "skiff");
     expect(sendingOf(full.game, full.boat.id)).toEqual({ why: "no-room" });
+  });
+});
+
+describe("how good a crew is at it", () => {
+  it("is said of a ship that is laid up, with the rest of its state", () => {
+    const game = gameAtHome();
+    layUp(game, "cutter", { xp: 300 });
+    layUp(game, "sloop");
+    expect(fleetOf(game).map((s) => s.condition)).toEqual([
+      expect.stringMatching(/^Hull: .* Crew: seasoned\.$/),
+      expect.stringMatching(/^Hull: .* Crew: green\.$/),
+    ]);
+  });
+
+  it("has everything it does for the ship in words, and never says it is there before it is", () => {
+    const { name, does, next } = crewStanding({ xp: 299.9 });
+    expect([name, next]).toEqual(["Able", "99% of the way to seasoned"]);
+    const effects = Object.keys(STANDINGS[1]?.effects ?? {});
+    expect(does.split(/, | and /)).toHaveLength(effects.length);
   });
 });

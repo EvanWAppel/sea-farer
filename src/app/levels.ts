@@ -2,7 +2,9 @@ import { RECIPE_IDS, RECIPES } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { HULL_IDS, HULLS } from "../content/hulls";
 import { LEVEL_CARD, LEVEL_WORDS, QUEUE } from "../content/levels";
+import { RECORD } from "../content/record-words";
 import { levelOf, progressOf, TOP_LEVEL } from "../sim/experience";
+import { choicesFor } from "../sim/perks";
 import type { Game } from "../sim/state";
 
 /** The player's level in words (T-W02, T-W06): on the HUD, and on the card that tells of a new one. */
@@ -13,15 +15,23 @@ export interface LevelOnHud {
   share: number;
   /** The same for whoever can't see the bar. */
   says: string;
+  /** How many choices are waiting, or null with none. */
+  waiting: string | null;
 }
 
-export function levelOnHud(game: Pick<Game, "xp">): LevelOnHud {
+/** How many choices the player has still to make, in words, or null with none. */
+export function choicesWaiting(game: Pick<Game, "xp" | "perks">): string | null {
+  const { length } = choicesFor(game);
+  return length > 0 ? RECORD.waiting(length) : null;
+}
+
+export function levelOnHud(game: Pick<Game, "xp" | "perks">): LevelOnHud {
   const level = levelOf(game);
   const share = progressOf(game);
   // Rounded down: nobody is told they are all the way there before they are.
   const says =
     level >= TOP_LEVEL ? LEVEL_WORDS.top : LEVEL_WORDS.toNext(Math.floor(share * 100), level + 1);
-  return { level: LEVEL_WORDS.level(level), share, says };
+  return { level: LEVEL_WORDS.level(level), share, says, waiting: choicesWaiting(game) };
 }
 
 /** Levels reached since the player was last told: the one they were at, and the one they are at now. */

@@ -14,13 +14,17 @@ describe("the player's level in words", () => {
       level: "Level 1",
       share: 0,
       says: LEVEL_WORDS.toNext(0, 2),
+      waiting: null,
     });
     game.xp = (xpFor(2) + xpFor(3)) / 2;
     expect(levelOnHud(game)).toEqual({
       level: "Level 2",
       share: 0.5,
       says: "50% of the way to level 3",
+      waiting: "1 choice waiting",
     });
+    game.perks = ["hands"];
+    expect(levelOnHud(game).waiting).toBeNull();
     // Never said to be there before it is.
     game.xp = xpFor(3) - 0.01;
     expect(levelOnHud(game).says).toBe("99% of the way to level 3");
@@ -29,6 +33,7 @@ describe("the player's level in words", () => {
       level: `Level ${TOP_LEVEL}`,
       share: 1,
       says: LEVEL_WORDS.top,
+      waiting: "10 choices waiting",
     });
   });
 

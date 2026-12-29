@@ -11,6 +11,7 @@ import { FITTINGS } from "../../content/fittings";
 import { FITTING } from "../../content/fleet-words";
 import type { Gear } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
+import { CrewStanding } from "../CrewStanding";
 import { Press } from "../Press";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
@@ -35,6 +36,7 @@ export function ShipPage(at: Section) {
             </div>
           ))}
         </dl>
+        <CrewStanding ship={game.ship} />
       </div>
       <Fittings {...at} />
       <LaidUp {...at} />

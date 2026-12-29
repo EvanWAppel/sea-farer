@@ -364,6 +364,16 @@ export const SOUNDS = {
       { wave: "triangle", hz: 660, at: 0.16, rise: 0.004, fall: 0.8, level: 0.8 },
     ],
   },
+  // A new level. It is good news that stops everything, so it needn't raise its voice.
+  level: {
+    rank: 1,
+    gain: 0.112,
+    layers: [
+      { wave: "triangle", hz: 330, rise: 0.012, fall: 0.6, level: 0.6 },
+      { wave: "triangle", hz: 440, at: 0.17, rise: 0.012, fall: 0.7, level: 0.6 },
+      { wave: "triangle", hz: 660, at: 0.34, rise: 0.012, fall: 1.1, level: 0.7 },
+    ],
+  },
   launched: {
     rank: 2,
     gain: 0.147,
