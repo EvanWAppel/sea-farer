@@ -628,6 +628,9 @@ const SCENES: Record<SiteKind, Scene | null> = {
   wreck,
   // Lit water has its light already.
   glow: null,
+  // Nobody has drawn these yet.
+  coal: null,
+  oil: null,
 };
 const SALTS: Record<SiteKind, number> = {
   timber: 31,
@@ -637,6 +640,8 @@ const SALTS: Record<SiteKind, number> = {
   fish: 35,
   wreck: 36,
   glow: 37,
+  coal: 38,
+  oil: 39,
 };
 
 /** How far a drawing on this island reaches from its own middle. */

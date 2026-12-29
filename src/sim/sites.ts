@@ -91,6 +91,24 @@ export function enrich(
   }
 }
 
+/**
+ * Turn some of the places on land into ones that give fuel (T-1109). They stay where they are and
+ * hold as much. The generator is their own, and is asked once for every place, so nothing else on a
+ * planet moves for it. A planet somebody has already been round keeps what it had.
+ */
+export function layFuel(seed: string, { regions, sites }: Pick<World, "regions" | "sites">): void {
+  const rng = seedRng(`fuel:${seed}`);
+  const { coal, oil } = SITES.fuel;
+  for (const site of sites) {
+    const { ring, theme } = regions[site.region] as Region;
+    if (site.home || site.island === null || ring === "hub") continue;
+    const roll = next(rng);
+    const black = theme === "rock" ? coal.rock : coal.elsewhere;
+    if (roll < oil[ring]) site.kind = "oil";
+    else if (site.kind === "ore" && roll < oil[ring] + black) site.kind = "coal";
+  }
+}
+
 /** Whether it is only there for the day. It isn't put on the chart. */
 export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean =>
   beasts.some((b) => b.site === site.id);

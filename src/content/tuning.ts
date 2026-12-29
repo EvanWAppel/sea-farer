@@ -233,6 +233,14 @@ export const SITES = {
     middle: { fish: 2, wreck: 2, glow: 1 },
     rim: { fish: 1, wreck: 2, glow: 2 },
   },
+  /**
+   * Which of those on land give fuel instead, settled once all the rest is: this share of the ore,
+   * by whether it is bare rock there, and this share of everything, by ring. Home's own never do.
+   */
+  fuel: {
+    coal: { rock: 0.36, elsewhere: 0.15 },
+    oil: { inner: 0, middle: 0.04, rim: 0.16 },
+  },
   /** What the home island always has on its coast, whatever its region is like, */
   homeLand: ["timber", "fibre", "ore", "garden"],
   /** and what lies this far off it. */

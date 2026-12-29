@@ -7,7 +7,7 @@ import { bringOil, makePorts, type Port } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, type Rng, range, seedRng } from "./rng";
-import { enrich, makeSites, oldSites, type Site } from "./sites";
+import { enrich, layFuel, makeSites, oldSites, type Site } from "./sites";
 
 export type Ring = "hub" | "inner" | "middle" | "rim";
 
@@ -227,6 +227,7 @@ export function generateWorld(seed: string): World {
   });
   const world = { ...land, wind, sites, ports, slack: 1, ...odd };
   enrich(seedRng(`riches:${seed}`), world);
+  layFuel(seed, world);
   return world;
 }
 

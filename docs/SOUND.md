@@ -67,6 +67,8 @@ still.
 | `work-fish` | a splash and a drip | fishing |
 | `work-wreck` | a groan and a knock | prising a wreck apart |
 | `work-glow` | two pure tones sliding up | lifting lit water |
+| `work-coal` | a dull thump and a rattle down a chute | digging coal |
+| `work-oil` | three low glugs | filling up with oil |
 | `goods` | a low thud | anything loaded or put ashore |
 | `coin` | a few high pings | coin coming in, or being spent |
 | `hammer` | three taps | patching, mending, the workshop starting |

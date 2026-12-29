@@ -76,6 +76,22 @@ export const SITE_KINDS = {
     uneasy: "The light is now the exact shape of the boat. It's trying you on.",
     closed: "It's dark here now. On purpose. You can tell.",
   },
+  coal: {
+    good: "coal",
+    name: "Coal seam",
+    quiet: "A black stripe down a cliff. It has never once offered to help.",
+    noticed: "The seam's warm. Nobody lit it. Nobody'd fucking dare.",
+    uneasy: "Smoke's coming out of the cliff, in letters. Don't wait for the end of the word.",
+    closed: "The seam has gone back into the cliff and drawn it shut.",
+  },
+  oil: {
+    good: "oil",
+    name: "Oil seep",
+    quiet: "It comes up out of the ground by itself, and looks sorry it did.",
+    noticed: "The seep's quit bubbling. You can hear the bastard listening.",
+    uneasy: "Your reflection in it is a second late, and catching up. Go. Shit, go.",
+    closed: "It's all drained off down a hole that wasn't there before, and isn't now.",
+  },
 } as const satisfies Record<string, SiteWords>;
 
 export type SiteKind = keyof typeof SITE_KINDS;
