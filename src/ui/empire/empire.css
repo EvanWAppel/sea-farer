@@ -88,7 +88,8 @@
 
 .site .ways {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   justify-content: center;
 }
 
@@ -97,7 +98,7 @@
 }
 
 .brief .ways > button {
-  padding-inline: 0.5rem;
+  padding-inline: 0.4rem;
   white-space: nowrap;
 }
 

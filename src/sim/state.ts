@@ -502,6 +502,8 @@ export type Command =
   | { type: "jettison"; good: Good; amount: number }
   | { type: "store"; good: Good; amount: number }
   | { type: "load"; good: Good; amount: number }
+  /** The whole hold into the stores in reach, from the deck. */
+  | { type: "stow" }
   | { type: "craft"; recipe: RecipeId }
   | { type: "repair" }
   | { type: "hire" }
@@ -626,6 +628,8 @@ export type GameEvent =
   | { type: "trade"; trade: TradeId }
   | { type: "trade-over"; trade: TradeId }
   | { type: "job-done"; recipe: RecipeId }
+  /** The hold was put in the stores. `left` is what there was no room for. */
+  | { type: "stowed"; stored: Partial<Goods>; left: Partial<Goods> }
   | { type: "bought"; good: Good; amount: number; coin: number }
   | { type: "sold"; good: Good; amount: number; coin: number }
   /** Another boat wants a word. Time stops. */

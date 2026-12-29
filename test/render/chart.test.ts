@@ -306,11 +306,13 @@ describe("the chart under sail", () => {
   });
   afterAll(() => vi.unstubAllGlobals());
 
-  /** Everything drawn in each frame while this ship sails slowly, and how far the canvas is to be moved. */
+  const SAILING = 20;
+  /** What is drawn in each frame while this ship sails slowly and then stops, and how far the canvas is to be moved. */
   function underSail(at: { x: number; y: number }) {
     const { game } = gameInPort("steady");
     const art = prepareChart(game.world);
-    return Array.from({ length: 20 }, (_, i) => {
+    return Array.from({ length: SAILING + 8 }, (_, frame) => {
+      const i = Math.min(frame, SAILING);
       const ship = { ...game.ship, x: at.x + i * 0.13, y: at.y + i * 0.09 };
       const camera = viewFor(ship, 0.62, 0, 1280, 801);
       const { ctx, log } = fakeCanvas();
@@ -319,7 +321,7 @@ describe("the chart under sail", () => {
     });
   }
 
-  it("has the world where the camera wants it, to a small part of a pixel, once it is moved", () => {
+  it("has the world where the camera wants it, under way or stopped, to a small part of a pixel", () => {
     for (const { camera, log, off } of underSail({ x: 3000, y: 2000 })) {
       const worlds = log.filter((l) => l.startsWith("setTransform(1.24,"));
       expect(worlds.length).toBeGreaterThan(3);
@@ -332,7 +334,7 @@ describe("the chart under sail", () => {
   });
 
   it("leaves the stars where they are while everything else is moved", () => {
-    for (const { log, off } of underSail({ x: DISC.radius - 99.7, y: 0.3 })) {
+    for (const { log, off } of underSail({ x: DISC.radius - 99.7, y: 0.3 }).slice(0, SAILING)) {
       const sky = log.slice(0, log.indexOf(`translate(${off.x},${off.y})`));
       expect(sky).toContain(`translate(${-off.x},${-off.y})`);
       expect(sky.filter((l) => l.startsWith("fillRect("))).toHaveLength(161);
