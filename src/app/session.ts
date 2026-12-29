@@ -96,7 +96,7 @@ import {
   showNote,
   standUp,
 } from "./replay";
-import { lenderOn } from "./ships";
+import { cutOffBy, lenderOn } from "./ships";
 import { type SkyNews, skyLine, stormOver } from "./sky-news";
 import type { Happening } from "./sounds";
 import type { Told } from "./tales";
@@ -212,6 +212,8 @@ export class Session {
   #sunk: string[] = [];
   /** The captain's ship whose crew are to sail a beaten one home, if that is what was just ordered. */
   #lender: string | null = null;
+  /** That the ship just moved into can't get home, if the old one could. */
+  #cutOff: string | null = null;
   /** Boats of captains who are to get on with it from their next turn on, for the rest of the fight. */
   leftAlone = new Set<number>();
   /** Names of those lost in the fight who aren't in the scene's log any more. */
@@ -884,15 +886,20 @@ export class Session {
     );
   }
 
-  /** What to say of having moved into a beaten ship: first of the crew, if it was better in the old one. */
+  /**
+   * What to say of having moved into a beaten ship: first whether it can't get home, and that the crew
+   * was better in the old one.
+   */
   #movedIn(): string {
     const [was, is] = [this.#crew, crewed(this.game)].map(({ rank }) => STANDINGS[rank]);
-    const said = SPOILS_WORDS.after.commandeer;
-    if (!was || !is || is.from >= was.from) return said;
-    // What this fight made of it is still to be told, and isn't so in this ship.
-    const reached = STANDING_WORDS.reached(was.name, was.about);
-    this.#untold = this.#untold.filter((text) => text !== reached);
-    return `${SPOILS_WORDS.startedAgain(is.name)} ${said}`;
+    const said = [this.#cutOff];
+    if (was && is && is.from < was.from) {
+      said.push(SPOILS_WORDS.startedAgain(is.name));
+      // What this fight made of it is still to be told, and isn't so in this ship.
+      const reached = STANDING_WORDS.reached(was.name, was.about);
+      this.#untold = this.#untold.filter((text) => text !== reached);
+    }
+    return [...said, SPOILS_WORDS.after.commandeer].filter(Boolean).join(" ");
   }
 
   #noteCaptains(events: readonly GameEvent[], fighting: boolean): void {
@@ -1211,6 +1218,7 @@ export class Session {
     const fighting = this.scene !== null;
     // Asked before they go: afterwards there is no telling whose they were.
     this.#lender = lenderOn(this.game, command);
+    this.#cutOff = cutOffBy(this.game, command);
     const events = obey(this.game, command);
     if (act) events.push(...this.#letThemBe());
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);

@@ -2,7 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { Fate } from "../../app/company";
 import { bestLoad, foodFor, gearLeft, isLocked, wreckageOf } from "../../app/dealing";
 import type { Shown } from "../../app/replay";
-import { crewBetween, lenderFor, sendingOf } from "../../app/ships";
+import { crewBetween, cutOff, lenderFor, sendingOf } from "../../app/ships";
 import { barWords } from "../../app/trial";
 import { listed, listGoods } from "../../app/words";
 import { TOGETHER } from "../../content/company-words";
@@ -66,6 +66,7 @@ export function Spoils(props: Props) {
   const bar = barWords(game, { type: "spoils", choose, take });
   const title = SPOILS_WORDS.title(boat.name);
   // Worked out on a copy of the whole game, and nothing changes while this is open.
+  const cut = cutOff(game, boat.ship);
   const lender = useMemo(() => lenderFor(game, boat.id), [game, boat.id]);
 
   return (
@@ -109,6 +110,7 @@ export function Spoils(props: Props) {
                 {way === "sink" && <Floats game={game} boat={boat} />}
               </span>
               <span class="costs">
+                {way === "commandeer" && cut && `${cut} `}
                 {costs}
                 {way === "commandeer" && startsAgain(game.ship, boat.ship)}
               </span>

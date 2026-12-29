@@ -1,8 +1,8 @@
 import { days, hands, start } from "./empire-words";
 import type { HullId, Slot } from "./hulls";
-import type { REFUSED } from "./text";
+import { DEPTH_NAMES, type REFUSED } from "./text";
 import { type Effects, NO_EFFECTS } from "./trades";
-import { HULL } from "./tuning";
+import { type Depth, HULL } from "./tuning";
 
 /**
  * Ships, what is fitted to them, and people with names. Drafted by Claude for Evan's edit (T-507).
@@ -143,6 +143,18 @@ export const FIGURES = {
     says: (n: number) => (n === 1 ? "a skiff's" : `${n} times a skiff's`),
   },
 } as const;
+/** The water a hull is fit for, by the deepest of it. */
+export const WATER: { name: string; says: Record<Depth, string> } = {
+  name: "Can sail",
+  says: {
+    shallow: "Shallow water only",
+    deep: "Shallow and deep",
+    ocean: "Anywhere, ocean too",
+  },
+};
+/** Of a ship that would put home out of reach: the water in the way that is too deep for it. */
+export const CUT_OFF = (depth: Depth, home: string) =>
+  `It can't cross the ${DEPTH_NAMES[depth].toLowerCase()} to ${home}.`;
 export const PLACES = (slot: string) => `Places for ${slot.toLowerCase()}`;
 
 /** Ships kept anywhere, on the empire screen. */

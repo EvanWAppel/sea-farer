@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ROLE_IDS } from "../src/content/crew";
-import { BARS, YARD } from "../src/content/fleet-words";
+import { BARS, CUT_OFF, WATER, YARD } from "../src/content/fleet-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
 import { QUEUE_WORDS } from "../src/content/levels";
@@ -8,8 +8,10 @@ import { type Game, newGame } from "../src/sim/game";
 import type { Ship } from "../src/sim/sailing";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
+import { goAbroad } from "../test/helpers/deeps";
 import { addBoat, joinBattle } from "../test/helpers/fight";
-import { layDown, layUp } from "../test/helpers/fleet";
+import { gameAtHome, layDown, layUp } from "../test/helpers/fleet";
+import { hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { lookRound, person, reopen, richHome, withYard } from "./harbour";
 import { open } from "./open";
@@ -516,10 +518,10 @@ test("taking a ship is weighed in the shipyard's figures, and says where every f
   const spoils = await spoilsOf(page, game, /^Take the ship/);
   const column = (name: string) => spoils.getByRole("region", { name });
   await expect(column("Yours").locator(".figures")).toHaveText(
-    "Speed15.2 knotsCarries100 by weightHands4 to 10Crew counts asGreen",
+    "Speed15.2 knotsCarries100 by weightCan sailShallow water onlyHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").locator(".figures")).toHaveText(
-    "Speed12.8 knotsCarries80 by weightHands4 to 10Crew counts asGreen",
+    "Speed12.8 knotsCarries80 by weightCan sailShallow water onlyHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").getByTestId("arms")).toHaveText("Muskets, 2 guns a side; strakes");
   await expect(spoils).toContainText("Stays in your old boat: better sails and a second hold.");
@@ -638,6 +640,23 @@ for (const [name, width, height, text] of [
     await page.setViewportSize({ width, height });
     await lookRound(page, name, text);
   });
+
+test("a ship laid up abroad that can't get home says so on its button", async ({ page }) => {
+  const game = gameAtHome("Gasket Proper");
+  const { id } = goAbroad(game, "deep");
+  hold(game, id, { buildings: ["harbour"] });
+  Object.assign(game.ship, { kind: "sloop", hands: 6 });
+  layUp(game, "skiff", {}, { island: id });
+  await reopen(page, game);
+  await page.keyboard.press("KeyF");
+  const laid = page.getByTestId("laid-up");
+  const cut = CUT_OFF("deep", islandById(game.world, game.home).name);
+  await expect(laid.getByRole("button", { name: /^Change to it/ })).toContainText(cut);
+  const row = laid.getByRole("row", { name: new RegExp(WATER.name) });
+  await expect(row).toHaveText(/Shallow and deep\s*Shallow water only.*worse/);
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "shots/laid-up-cut-off.png" });
+});
 
 test("pictures of every hull, near and far, the player's and everybody else's", async ({
   page,

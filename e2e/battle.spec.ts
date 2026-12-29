@@ -1,12 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import { FIELD } from "../src/content/battle";
 import { SPOILS_WORDS } from "../src/content/fight-words";
+import { CUT_OFF, WATER } from "../src/content/fleet-words";
 import { STANDINGS, type Standing } from "../src/content/standing";
 import { reachOf } from "../src/sim/battle";
 import { type Game, newGame } from "../src/sim/game";
 import { type Hex, hexPoint } from "../src/sim/hex";
 import type { Ship } from "../src/sim/sailing";
 import type { Fighter, GameEvent } from "../src/sim/state";
+import { islandById } from "../src/sim/world";
+import { goAbroad } from "../test/helpers/deeps";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { hurry, open, sure } from "./open";
 
@@ -215,10 +218,40 @@ for (const [size, width, height, text] of [
     await expect(said).toHaveCount(1);
   });
 
+for (const [size, width, height, text] of [
+  ["1280x720", 1280, 720, 100],
+  ["1024x700", 1024, 700, 100],
+  ["text-200", 1280, 720, 200],
+] as const)
+  test(`taking a ship that can't get home says so, before and after: ${size}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(
+      (text) => localStorage.setItem("sea-farer:settings", text),
+      JSON.stringify({ text }),
+    );
+    const game = armed();
+    goAbroad(game, "deep");
+    game.ship.kind = "sloop";
+    const cut = CUT_OFF("deep", islandById(game.world, game.home).name);
+    await open(page, beaten(game, 6), "turn");
+    const dialog = page.getByRole("dialog");
+    const take = dialog.getByRole("radio", { name: /^Take the ship/ });
+    await expect(take).toHaveAccessibleName(new RegExp(cut));
+    await take.check();
+    const figures = (name: string) => dialog.getByRole("region", { name }).locator(".figures");
+    await expect(figures("Yours")).toContainText(`${WATER.name}${WATER.says.deep}`);
+    await expect(figures("Theirs")).toContainText(`${WATER.name}${WATER.says.shallow}`);
+    await page.screenshot({ path: `shots/spoils-cut-off-${size}.png` });
+    await figures("Theirs").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `shots/spoils-cut-off-figures-${size}.png` });
+    await dialog.getByRole("button", { name: "Take the ship" }).click();
+    await expect(page.locator(".notices").getByText(cut)).toHaveCount(1);
+  });
+
 test("a crew that is green already is told nothing about it", async ({ page }) => {
   await open(page, beaten(armed(), 4), "turn");
   const take = page.getByRole("radio", { name: /^Take the ship/ });
-  await expect(take).toHaveAccessibleName(/Your old boat stays behind\.$/);
+  await expect(take).toHaveAccessibleName(/too\. ?Your old boat stays behind\.$/);
 });
 
 test("the fight fits a small screen", async ({ page }) => {
