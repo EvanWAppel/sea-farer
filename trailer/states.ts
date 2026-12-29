@@ -219,9 +219,12 @@ export function atWorkshop(zoom: number, at: Vec): Game {
   });
 }
 
-/** In a sloop, about to see an island for the first time, which is all it wants for the fourth level. */
+/** In a sloop, with an island in sight that nobody has noticed, which is all it wants for the fourth level. */
 export function almostLevelled(): Game {
   const game = offShelf("sloop", 60);
+  const { ship, world } = game;
+  const off = (island: Island) => dist(island, ship) - island.reach;
+  world.islands.reduce((near, i) => (off(i) < off(near) ? i : near)).seen = false;
   game.xp = xpFor(4) - 1;
   return game;
 }

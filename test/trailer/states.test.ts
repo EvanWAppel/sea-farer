@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { freshGame } from "../../src/app/luck";
 import { PLANET } from "../../src/content/planet";
+import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { depthAt } from "../../src/sim/depths";
 import { levelOf } from "../../src/sim/experience";
-import { obey } from "../../src/sim/game";
+import { obey, step } from "../../src/sim/game";
 import type { BattleNote, Game } from "../../src/sim/state";
 import { comesIn } from "../../src/sim/storm";
 import { CRUDE } from "../../trailer/clean";
@@ -72,7 +73,10 @@ describe("the trailer's scenes", () => {
   });
 
   it("have one island's worth of experience to go to the fourth level", () => {
-    expect(levelOf(almostLevelled())).toBe(3);
+    const game = almostLevelled();
+    expect(levelOf(game)).toBe(3);
+    for (let ticks = 0; ticks < TICKS_PER_SECOND; ticks++) step(game, []);
+    expect(levelOf(game)).toBe(4);
   });
 
   it("have a fight that both sides fight, and that is won with something lost", () => {
