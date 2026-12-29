@@ -43,6 +43,7 @@ import {
   ticksIn,
 } from "./state";
 import { choose, passTales } from "./tales";
+import { levelUp, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { generateWorld, islandById, regionAt } from "./world";
 
@@ -53,7 +54,8 @@ export { dayOf, isNight, secondsOf } from "./state";
 /** Slow things, like eating and regrowing, are worked out this often. */
 const SLOW_TICKS = TICKS_PER_SECOND / 2;
 
-export function newGame(name: string): Game {
+/** A new planet. A test game has the same one, and never runs short on it: see testing.ts. */
+export function newGame(name: string, testing = false): Game {
   const seed = name.slice(0, SEED_LENGTH);
   const world = generateWorld(seed);
   const home = islandById(world, world.home);
@@ -100,7 +102,9 @@ export function newGame(name: string): Game {
     told: {},
     nextEvent: ticksIn(HAPPENS.first),
     taught: [],
+    testing,
   };
+  topUp(game);
   Object.assign(game, seatPowers(game));
   home.seen = true;
   lookAround(game);
@@ -123,8 +127,17 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "answer-machine",
 ]);
 
-/** Carry out one order. It counts at once, even while time is stopped. */
+/**
+ * Carry out one order. It counts at once, even while time is stopped. A test game is made good
+ * after it, whatever it was and however it went.
+ */
 export function obey(game: Game, command: Command): GameEvent[] {
+  const events = carryOut(game, command);
+  topUp(game);
+  return events;
+}
+
+function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
   if (isHeld(game)) {
     if (!WHILE_HELD.has(command.type)) return refuse("engaged");
@@ -249,6 +262,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
       return [];
     case "feed":
       return feed(game, command.relic);
+    case "test-level":
+      return levelUp(game);
   }
 }
 
@@ -278,8 +293,11 @@ function patch(game: Game): GameEvent[] {
   const { timber, mends, upTo, still } = HULL.patch;
   if (ship.hull >= upTo) return refuse("sound-enough");
   if (ship.speed > still) return refuse("not-stopped");
-  if (ship.hold.timber < timber) return refuse("short");
-  ship.hold.timber -= timber;
+  // Nothing takes goods in a test game.
+  if (!game.testing) {
+    if (ship.hold.timber < timber) return refuse("short");
+    ship.hold.timber -= timber;
+  }
   ship.hull = Math.min(upTo, ship.hull + mends);
   return [];
 }
@@ -317,6 +335,8 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     const { sighted, found } = LEVELS.earns;
     events.push(...gain(game, seen.islands * sighted + seen.sites * found));
     events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
+    // Wages and dues have been paid, and whoever comes to home for supplies has had them.
+    topUp(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...passQueues(game));
   events.push(...passTrades(game));
@@ -350,10 +370,10 @@ function collide(game: Game, { island, speed }: Impact): GameEvent[] {
   return events;
 }
 
-/** The crew eats, except in port, where somebody's aunt sees to it. */
+/** The crew eats, except in port, where somebody's aunt sees to it, and in a test game. */
 function eat(game: Game, days: number): GameEvent[] {
   const { ship } = game;
-  if (inPort(game)) ship.meal = 0;
+  if (inPort(game) || game.testing) ship.meal = 0;
   else ship.meal += ship.hands * CREW.eats * effectsOf(game).appetite * days;
   while (ship.meal >= 1 && ship.hold.provisions > 0) {
     ship.meal -= 1;

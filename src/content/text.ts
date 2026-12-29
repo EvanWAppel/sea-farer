@@ -6,6 +6,7 @@ import { inside } from "./empire-words";
 import { HARBOUR_BARS } from "./harbour";
 import { REGION } from "./holdings";
 import { QUEUE_BARS } from "./levels";
+import { TEST_WORDS } from "./test-games";
 
 export const TITLE = {
   name: "Sea Farer",
@@ -343,6 +344,7 @@ export const REFUSED = {
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
   ...QUEUE_BARS,
+  "not-a-test": TEST_WORDS.notATest,
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

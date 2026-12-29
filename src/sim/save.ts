@@ -3,6 +3,7 @@ import { HARBOUR_LEVELS } from "../content/harbour";
 import { CLAIM, REGION } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { TEST_WORDS } from "../content/test-games";
 import { HULL, RIG, START } from "../content/tuning";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
@@ -19,7 +20,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -42,6 +43,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   8: addEvents,
   9: addHomeWaters,
   10: addQueues,
+  11: markReal,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -336,6 +338,14 @@ function addQueues(before: unknown): unknown {
   };
 }
 
+/**
+ * Version 12 marked test games (D-080). There were none before it, so every older game is a real
+ * one, whatever it says of itself.
+ */
+function markReal(old: unknown): unknown {
+  return isRecord(old) ? { ...old, testing: false } : old;
+}
+
 export class SaveError extends Error {}
 
 /** The whole of a save. `played` is when, for whoever keeps it: it is no part of the game. */
@@ -343,8 +353,11 @@ export function writeSave(game: Game, played?: number): string {
   return JSON.stringify({ app: APP, version: SAVE_VERSION, played, game });
 }
 
-/** Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. */
-export function parseSave(text: string): Game {
+/**
+ * Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. A save
+ * opens only as what it is: a test game where one is asked for, and nowhere else.
+ */
+export function parseSave(text: string, asTest = false): Game {
   let file: unknown;
   try {
     file = JSON.parse(text);
@@ -365,6 +378,8 @@ export function parseSave(text: string): Game {
   const fault = findFault(game);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   const opened = game as Game;
+  if (opened.testing !== asTest)
+    throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);
   // What its player has learnt can only be read off a game that makes sense.
   if ((file.version as number) < TEACHES) opened.taught = learntBefore(opened);
   return opened;
