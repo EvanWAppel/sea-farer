@@ -62,12 +62,19 @@ test("a choice is made with the keyboard alone, by pressing one button twice", a
     `Level 3 ${RECORD.forGood}`,
   ]);
   const { hands, rations } = PERKS;
-  await expect(button(page, RECORD.choose, hands.name)).toHaveAccessibleDescription(RECORD.forGood);
+  // For whoever can't see the page: what the page is, and what each button would bring.
+  await expect(record(page).getByRole("group", { name: RECORD.about })).toBeVisible();
+  for (const { name, does } of [hands, rations])
+    await expect(button(page, RECORD.choose, name)).toHaveAccessibleDescription(
+      `${does} ${RECORD.forGood}`,
+    );
   await shot(page, "choices");
 
   // Once says which. A key held down says no more than that.
   await tabTo(page, RECORD.button(RECORD.choose, hands.name));
   await page.keyboard.down("Enter");
+  // However long it is held.
+  await settled(page);
   await page.keyboard.down("Enter");
   await page.keyboard.up("Enter");
   await expect(button(page, RECORD.sure, hands.name)).toBeFocused();
@@ -123,6 +130,7 @@ test("the page says what the next level opens, from recipes to captains", async 
     await expect(next).toContainText(words);
   await expect(next).toContainText(RECORD.choice(PERKS.lookout.name, PERKS.tread.name));
   await expect(record(page).getByTestId("comfort")).toHaveText(EMPIRE.comfort(0, 8));
+  await expect(record(page).getByTestId("comfort")).not.toHaveClass(/alarm/);
 });
 
 for (const [name, width, height, text] of [
@@ -139,6 +147,7 @@ for (const [name, width, height, text] of [
     await expect(record(page).getByTestId("choices").getByRole("group")).toHaveCount(11);
     await expect(record(page).getByTestId("next")).toContainText(RECORD.top);
     await expect(record(page).getByTestId("comfort")).toHaveText(EMPIRE.over(31, 28, 9));
+    await expect(record(page).getByTestId("comfort")).toHaveClass("alarm");
     await shot(page, `all-${name}`);
     // Nothing is too wide for the page, whatever the size of the text.
     const wide = await record(page).evaluate((el) =>
@@ -203,6 +212,15 @@ test("a crew is called what it is wherever a ship is looked at", async ({ page }
   await expect(port.getByTestId("laid-up")).toContainText(STANDING_WORDS.brief(seasoned.name));
   await port.getByTestId("standing").scrollIntoViewIfNeeded();
   await shot(page, "standing-port");
+  // It stays with the ship, so changing to another changes it.
+  const laid = port.getByTestId("laid-up");
+  await expect(laid.getByRole("button", { name: /^Change to it/ })).toHaveAccessibleName(
+    new RegExp(YARD.changeCrew(able.name, seasoned.name)),
+  );
+  const row = laid.getByRole("row", { name: new RegExp(YARD.crew) });
+  await expect(row).toHaveText(/Able\s*Seasoned.*better/);
+  await row.scrollIntoViewIfNeeded();
+  await shot(page, "standing-laid-up");
   await page.keyboard.press("KeyK");
   const captains = page.getByRole("dialog", { name: CAPTAIN_WORDS.title });
   await expect(captains.getByTestId("captain")).toContainText("Old hands. 6% faster");

@@ -5,7 +5,6 @@ import type { Session } from "../../app/session";
 import { listed } from "../../app/words";
 import type { PerkId } from "../../content/perks";
 import { RECORD } from "../../content/record-words";
-import { DETAILS } from "../../content/text";
 import type { Command } from "../../sim/game";
 import { Bar } from "../Condition";
 import { Key } from "../keys";
@@ -68,7 +67,7 @@ export function PlayerRecord({ session, order, onClose }: Props) {
       <div
         class="more"
         role="group"
-        aria-label={DETAILS}
+        aria-label={RECORD.about}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard has to reach it
         tabIndex={0}
         ref={panel}
@@ -158,18 +157,18 @@ interface PerkProps {
 
 /** One of a pair. Its one button is pressed twice: once to say which, and once to say so again. */
 function Perk({ perk, armed, about, onPress, onLeave }: PerkProps) {
-  const { name, does, remark } = perk;
+  const { id, name, does, remark } = perk;
   const says = armed ? RECORD.sure : RECORD.choose;
   return (
     <div class="perk" data-armed={armed || undefined}>
       <strong>{name}</strong>
-      <p>{does}</p>
+      <p id={`does-${id}`}>{does}</p>
       <p class="remark">{remark}</p>
       <button
         type="button"
         class={armed ? "primary" : ""}
         aria-label={RECORD.button(says, name)}
-        aria-describedby={about}
+        aria-describedby={`does-${id} ${about}`}
         onClick={onPress}
         onBlur={onLeave}
       >
