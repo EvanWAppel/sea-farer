@@ -153,6 +153,8 @@ export const PORT = {
   title: "Home port",
   waits: "The world waits while you're ashore. Nice of it.",
   goods: "Goods",
+  /** The headings over the list of them: which good, how much is aboard, and how much ashore. */
+  good: "Good",
   aboard: "Aboard",
   stores: "Stores",
   allAshore: "Everything ashore",
