@@ -341,6 +341,8 @@ export const REFUSED = {
   short: "There isn't enough to do that with.",
   busy: "They are building something here already. One at a time.",
   fitted: "The ship already has that.",
+  part: "That is part of something, and no use by itself.",
+  "no-part": "That takes a part you haven't got.",
   "no-sails": "It has no sails. That is only for a ship that goes by the wind.",
   "crew-full": "There is no room for another hand.",
   "no-site": "There is nothing to work here. Anchor closer to a site.",

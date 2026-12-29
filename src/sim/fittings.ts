@@ -22,10 +22,11 @@ export const freeSlots = (ship: Fitted, slot: Slot): number =>
   slotsIn(ship, slot) - ship.gear.filter((g) => fittingOf(g).slot === slot).length;
 
 /** Why a ship can't take another of these, or null if it can. */
-export type FitBar = "no-sails" | "fitted" | "too-small" | "no-slot";
+export type FitBar = "part" | "no-sails" | "fitted" | "too-small" | "no-slot";
 
 export function barToFit(ship: Fitted, id: Gear): FitBar | null {
-  const { slot, least, most = 1 } = fittingOf(id);
+  const { slot, least, part, most = 1 } = fittingOf(id);
+  if (part) return "part";
   if (slotsIn(ship, slot) < HULLS[ship.kind].slots[slot]) return "no-sails";
   if (countOf(ship, id) >= most) return "fitted";
   if (least && HULL_IDS.indexOf(ship.kind) < HULL_IDS.indexOf(least)) return "too-small";

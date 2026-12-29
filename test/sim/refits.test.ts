@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { DRIVE_IDS, DRIVES, type DriveId, REFITS, STARTERS } from "../../src/content/drives";
+import { GADGET_IDS } from "../../src/content/fittings";
 import { GOOD_IDS } from "../../src/content/goods";
+import { MACHINERY } from "../../src/content/rim";
 import { RIG, START } from "../../src/content/tuning";
+import { noGoods } from "../../src/sim/cargo";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { type Command, type Game, newGame, obey } from "../../src/sim/game";
 import { loseShip } from "../../src/sim/loss";
 import { repairBill } from "../../src/sim/port";
 import { offerHere } from "../../src/sim/queue";
+import { findPart } from "../../src/sim/refits";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Refusal } from "../../src/sim/state";
+import { addRelic, outThere } from "../helpers/edge";
 import { gameAtHome, gameAtYard } from "../helpers/fleet";
 import { ofType, run } from "../helpers/game";
+import { hubGame } from "../helpers/hub";
 import { finishWork } from "../helpers/queue";
 
 const order = (drive: DriveId): Command => ({ type: "refit", drive });
@@ -145,6 +151,89 @@ describe("a refit", () => {
       "drive" in item ? [item.drive] : [],
     );
     expect(drives).toEqual(DRIVE_IDS.filter((id) => id !== "sail"));
+  });
+});
+
+describe("the part a nuclear engine is built round", () => {
+  const { part } = REFITS.nuclear;
+
+  /** At a shipyard of the player's, with plenty of everything but that. */
+  const atYard = () => {
+    const { game } = gameAtYard();
+    rich(game);
+    for (const h of game.holdings) for (const good of GOOD_IDS) h.stores[good] = 90;
+    return game;
+  };
+
+  it("is wanted by nothing else, and is no use aboard", () => {
+    expect(DRIVE_IDS.filter((id) => REFITS[id].part)).toEqual(["nuclear"]);
+    expect(GADGET_IDS).not.toContain(part);
+    const game = atYard();
+    game.locker = [part];
+    expect(obey(game, { type: "fit", gear: part })).toEqual(refusal("part"));
+    game.ship.gear = [part];
+    expect(findFault(game)).not.toBeNull();
+  });
+
+  it("has to be in the locker, and is used up, and comes back if the engine is taken out", () => {
+    const game = atYard();
+    expect(obey(game, order("nuclear"))).toEqual(refusal("no-part"));
+    game.locker = [part];
+    expect(obey(game, order("nuclear"))).toEqual([]);
+    expect(game.locker).toEqual([]);
+    expect(findPart(game)).toEqual([]);
+    finishWork(game);
+    expect(game.ship.drive).toBe("nuclear");
+    expect(findPart(game)).toEqual([]);
+    expect(findFault(game)).toBeNull();
+    obey(game, order("diesel"));
+    finishWork(game);
+    expect(game.ship.drive).toBe("diesel");
+    expect(game.locker).toEqual([part]);
+  });
+
+  it("comes back if the engine is taken off the queue", () => {
+    const game = atYard();
+    game.locker = [part];
+    obey(game, order("nuclear"));
+    Object.assign(game.ship, { drive: "nuclear" });
+    finishWork(game);
+    // Not while there is no room for the rest of it.
+    expect(obey(game, { type: "take-off", which: 0 })).toEqual(refusal("no-room"));
+    expect(game.locker).toEqual([]);
+    for (const h of game.holdings) h.stores = noGoods();
+    expect(obey(game, { type: "take-off", which: 0 })).toEqual([]);
+    expect(game.locker).toEqual([part]);
+  });
+
+  it("is coughed up by old machinery now and then, when it is fed, and only ever one", () => {
+    let found = 0;
+    for (let s = 0; s < 200; s++) {
+      const game = outThere();
+      addRelic(game, "stiller");
+      game.ship.anchored = true;
+      game.ship.hold.metal = 20;
+      game.rng = { s: s * 7919 };
+      const events = [1, 2].flatMap(() => obey(game, { type: "feed", relic: 0 }));
+      const gear = ofType(events, "found-gadget").map((e) => e.gear);
+      expect(gear.length).toBeLessThanOrEqual(1);
+      expect(game.locker).toEqual(gear);
+      expect(gear.every((id) => id === part)).toBe(true);
+      found += gear.length;
+    }
+    // Two meals each.
+    const chance = 1 - (1 - MACHINERY.part) ** 2;
+    expect(found / 200).toBeGreaterThan(chance - 0.12);
+    expect(found / 200).toBeLessThan(chance + 0.12);
+  });
+
+  it("is what the machine in the middle has to spare, whatever it is told", () => {
+    const game = hubGame();
+    Object.assign(game.hub, { stage: "asking", cleared: true });
+    const events = obey(game, { type: "answer-machine", answer: "keep" });
+    expect(ofType(events, "found-gadget")).toEqual([{ type: "found-gadget", gear: part }]);
+    expect(game.locker).toContain(part);
+    expect(findFault(game)).toBeNull();
   });
 });
 

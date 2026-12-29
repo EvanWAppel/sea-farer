@@ -10,6 +10,7 @@ import { type Foe, withPlayer } from "./company";
 import { callTruce, isGone, mightOf, sway } from "./dealings";
 import { powerOf } from "./powers";
 import { metAt } from "./raids";
+import { findPart } from "./refits";
 import { controlled } from "./regions";
 import { type Rng, seedRng } from "./rng";
 import type { Ship } from "./sailing";
@@ -211,5 +212,6 @@ export function answerMachine(game: Game, answer: AnswerId): GameEvent[] {
   Object.assign(hub, { stage: "settled", answer, settled: game.tick });
   if (answer === "slow") world.slack = ANSWERS.slow.current;
   const events = answer === "share" ? callTruce(game, ANSWERS.share.view) : [];
-  return [...events, { type: "won", answer }];
+  // It has one to spare, and no more use for it than anybody.
+  return [...events, ...findPart(game), { type: "won", answer }];
 }

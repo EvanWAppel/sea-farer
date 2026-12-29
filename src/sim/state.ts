@@ -612,6 +612,8 @@ export type Refusal =
   | "busy"
   | "fitted"
   | "no-sails"
+  | "part"
+  | "no-part"
   | "crew-full"
   | "no-site"
   | "site-shut"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FITTINGS, GADGETS } from "../../src/content/fittings";
+import { FITTING_IDS, FITTINGS, type Fitting, GADGETS } from "../../src/content/fittings";
 import {
   type Gear,
   GOOD_IDS,
@@ -387,7 +387,9 @@ describe("refitting", () => {
     expect(game).toMatchObject({ locker: ["hold", "guns"], ship: { gear: ["guns"] } });
   });
 
-  it.each(Object.keys(FITTINGS) as Gear[])("%s: on and off again", (id) => {
+  // A part of something else is never fitted to anything.
+  const whole = FITTING_IDS.filter((id) => !(FITTINGS[id] as Fitting).part);
+  it.each(whole)("%s: on and off again", (id) => {
     const game = gameAtHome();
     Object.assign(game.ship, { kind: "leviathan", hands: 30 });
     game.locker = [id];

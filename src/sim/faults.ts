@@ -51,7 +51,7 @@ import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { weightOf } from "./cargo";
-import { freeSlots, mostHands, mostRoom } from "./fittings";
+import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
 import { HOME_DEALS } from "./market";
@@ -329,6 +329,8 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
 /** No more of each than a hull has room for, whatever was allowed when they were fitted. */
 function fittings(gear: unknown, kind: HullId, drive: DriveId): gear is Gear[] {
   if (!Array.isArray(gear) || !gear.every((g) => oneOf(g, FITTING_IDS))) return false;
+  // A part of something isn't any use to a ship by itself.
+  if (gear.some((id) => fittingOf(id).part)) return false;
   const fitted = { kind, drive, gear };
   return SLOTS.every((slot) => freeSlots(fitted, slot) >= 0);
 }

@@ -160,6 +160,8 @@ export type RelicKind = keyof typeof RELICS;
 export const RELIC_KINDS = Object.keys(RELICS) as RelicKind[];
 
 export const MACHINERY = {
+  /** How likely a meal is to make one cough up the part a nuclear engine takes, for whoever has none. */
+  part: 0.3,
   /** Anchor within this distance to feed one. */
   reach: 190,
   /** As many meals as one can have in it at once. */

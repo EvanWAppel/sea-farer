@@ -484,10 +484,13 @@ describe("taking something off a queue", () => {
       for (let i = 0; i < 3; i++) obey(game, craft("planks"));
       const paid = structuredClone(game.stores);
       if ("drive" in item && item.drive === "sail") game.ship.drive = "steam";
+      const part = "drive" in item ? REFITS[item.drive].part : null;
+      if (part) game.locker.push(part);
       expect(obey(game, orderFor(item))).toEqual([]);
       expect(game.stores).not.toEqual(paid);
       expect(obey(game, off(3))).toEqual([]);
       expect(game.stores).toEqual(paid);
+      expect(game.locker).toEqual(part ? [part] : []);
       expect(named(game.jobs)).toEqual(["planks", "planks", "planks"]);
       expect(before.timber - paid.timber).toBe(3 * RECIPES.planks.needs.timber);
       expect(findFault(game)).toBeNull();

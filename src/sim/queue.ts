@@ -12,7 +12,7 @@ import { barToBuild } from "./fleet";
 import { barToImprove, reachLevel } from "./harbour";
 import { type Depot, depotHere, depotOn, shelve } from "./holdings";
 import { canAfford, pay } from "./port";
-import { barToRefit, fitDrive } from "./refits";
+import { barToRefit, fitDrive, savePart } from "./refits";
 import {
   type Game,
   type GameEvent,
@@ -152,6 +152,7 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   const more = weightOf(noGoods(Object.fromEntries(aboard)));
   if (more > 0 && weightOf(hold) + more > capacity(game)) return refuse("no-room");
   for (const [good, n] of back) hold[good] += n - shelve(depot, good, n);
+  if ("drive" in job) savePart(game, job.drive);
   depot.jobs.splice(which, 1);
   return [];
 }

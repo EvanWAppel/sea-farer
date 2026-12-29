@@ -3,6 +3,7 @@ import { DRIVES } from "../content/drives";
 import { FITTINGS } from "../content/fittings";
 import { FLEET_NOTICE } from "../content/fleet-words";
 import { HULLS } from "../content/hulls";
+import { fittingOf } from "../sim/fittings";
 import type { Game, GameEvent } from "../sim/state";
 import { crewPlace, doingWords, fittingDoes } from "./ships";
 
@@ -37,6 +38,7 @@ export function fleetLine(game: Game, event: FleetEvent): string {
         : FLEET_NOTICE.refitted(event.called, DRIVES[event.drive].name);
     case "found-gadget": {
       const { ship } = game;
+      if (fittingOf(event.gear).part) return FLEET_NOTICE.foundPart(FITTINGS[event.gear].name);
       const does = doingWords(fittingDoes(event.gear, ship.kind));
       return FLEET_NOTICE.found(FITTINGS[event.gear].name, does, ship.gear.includes(event.gear));
     }

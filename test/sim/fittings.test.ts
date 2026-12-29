@@ -41,7 +41,9 @@ describe("fittings", () => {
     const made = Object.values(RECIPES).some((r) => "gear" in r.makes && r.makes.gear === id);
     const fitting: Fitting = FITTINGS[id];
     expect(made).toBe(!fitting.found);
-    expect(HULL_IDS.some((kind) => barToFit({ kind, gear: [] }, id) === null)).toBe(true);
+    // A part of something else is of no use to any of them.
+    const fits = HULL_IDS.some((kind) => barToFit({ kind, gear: [] }, id) === null);
+    expect(fits).toBe(!fitting.part);
   });
 
   it.each(GADGET_IDS)("the %s both helps and hinders", (id) => {

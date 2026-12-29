@@ -20,6 +20,8 @@ export interface Fitting {
   effects?: Partial<Effects>;
   /** Recovered machinery: found or taken, never made. */
   found?: true;
+  /** Of no use by itself, aboard or anywhere: something is made with it. It stays in the locker. */
+  part?: true;
 }
 
 export const FITTED = { room: 20 };
@@ -172,12 +174,25 @@ export const FITTINGS = {
     found: true,
     effects: { needs: 0.7, sight: 0.9 },
   },
+
+  // What a nuclear engine is made round.
+  core: {
+    name: "The warm box",
+    about:
+      "Heavy, sealed, and warm all the way through. It has a dial that goes to a word. A shipyard could build an engine round it.",
+    slot: "gadget",
+    found: true,
+    part: true,
+  },
 } as const satisfies Record<string, Fitting>;
 
 export type FittingId = keyof typeof FITTINGS;
 export const FITTING_IDS = Object.keys(FITTINGS) as FittingId[];
 /** The ones that can only be found. */
-export const GADGET_IDS = FITTING_IDS.filter((id) => FITTINGS[id].slot === "gadget");
+export const GADGET_IDS = FITTING_IDS.filter((id) => {
+  const { slot, part }: Fitting = FITTINGS[id];
+  return slot === "gadget" && !part;
+});
 
 /** Where gadgets turn up. */
 export const GADGETS = {

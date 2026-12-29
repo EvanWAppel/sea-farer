@@ -1,4 +1,4 @@
-import type { Good, Goods } from "./goods";
+import type { Gear, Good, Goods } from "./goods";
 
 /**
  * What drives a ship (PRD §6, D-072, D-073). Any hull takes any of them, one at a time. "Power" is
@@ -61,7 +61,7 @@ export const DRIVES = {
     name: "Solar",
     about:
       "Burns nothing, and runs all day whichever way the wind blows. After dark the battery lasts about five hours.",
-    pace: 0.66,
+    pace: 0.6,
     burns: null,
     mends: "metal",
   },
@@ -109,13 +109,43 @@ export interface Refit {
   spaces: number;
   /** Whether it takes a shipyard. */
   yard: boolean;
+  /** Something that has to be in the locker first, and comes back if this is ever taken out. */
+  part: Gear | null;
 }
 
 /** *Start values.* What it was driven by before is worth nothing to anybody. */
 export const REFITS = {
-  sail: { needs: { canvas: 6, planks: 4 }, days: 1, level: 1, spaces: 2, yard: false },
-  steam: { needs: { metal: 6, planks: 4 }, days: 1.5, level: 2, spaces: 3, yard: false },
-  solar: { needs: { metal: 5, salvage: 2, glow: 2 }, days: 1.5, level: 3, spaces: 3, yard: false },
-  diesel: { needs: { metal: 16, salvage: 4 }, days: 2.5, level: 5, spaces: 4, yard: true },
-  nuclear: { needs: { metal: 24, salvage: 8, glow: 6 }, days: 4, level: 8, spaces: 6, yard: true },
+  sail: { needs: { canvas: 6, planks: 4 }, days: 1, level: 1, spaces: 2, yard: false, part: null },
+  steam: {
+    needs: { metal: 6, planks: 4 },
+    days: 1.5,
+    level: 2,
+    spaces: 3,
+    yard: false,
+    part: null,
+  },
+  solar: {
+    needs: { metal: 5, salvage: 2, glow: 2 },
+    days: 1.5,
+    level: 3,
+    spaces: 3,
+    yard: false,
+    part: null,
+  },
+  diesel: {
+    needs: { metal: 16, salvage: 4 },
+    days: 2.5,
+    level: 5,
+    spaces: 4,
+    yard: true,
+    part: null,
+  },
+  nuclear: {
+    needs: { metal: 24, salvage: 8, glow: 6 },
+    days: 4,
+    level: 8,
+    spaces: 6,
+    yard: true,
+    part: "core",
+  },
 } as const satisfies Record<DriveId, Refit>;

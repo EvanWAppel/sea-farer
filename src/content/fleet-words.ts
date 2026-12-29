@@ -356,6 +356,9 @@ export const FLEET_NOTICE = {
     (fitted
       ? "It has fitted itself. Nobody's arguing."
       : "It's in the locker, until there's somewhere to put it."),
+  /** A part of something bigger, which is no use yet. Given what it is called. */
+  foundPart: (name: string) =>
+    `Something in there has let go of ${name.toLowerCase()}, and seems glad to be rid of it. It's in the locker. A shipyard could build an engine round it, if anybody there is that fucking stupid.`,
   signedOn: (name: string, role: string) =>
     `${name} is aboard as ${role.toLowerCase()}, and has already moved somebody's hammock.`,
   fell: (name: string, role: string) =>
@@ -388,6 +391,8 @@ export const BARS = {
   },
   refit: {
     fitted: "That is what drives it now.",
+    "no-part":
+      "That is built round a part nobody can make. Old machinery at the rim may give one up when it is fed. So might whatever is in the middle.",
     busy: "One engine at a time. There is one on the queue here already.",
     short: "There isn't enough here to make one with.",
     "no-yard":
@@ -402,6 +407,7 @@ export const BARS = {
       "Not while it is being built or brought in, or has anybody or anything aboard. Change to it and clear it out.",
   },
   fit: {
+    part: "That is no use to a ship by itself. A shipyard builds an engine round it.",
     short: "There isn't one in the locker.",
     fitted: "The ship has as many of those as it can use.",
     "too-small": "This hull is too small for one. It has offered to try.",
