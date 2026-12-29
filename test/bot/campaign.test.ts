@@ -41,9 +41,16 @@ function nextProject(game: Game) {
 
 const content = { garrison: 6, stability: 90 };
 
+/** Home's cluster takes so little to finish that it comes first. Not if nobody has seen it. */
+function hideHomes(game: Game): void {
+  for (const id of islandsIn(game, regionOf(game, game.home)))
+    islandById(game.world, id).seen = false;
+}
+
 describe("what a campaign does next", () => {
   it("finishes the region it has most of, before any nearer island", () => {
     const game = ready(bareGame());
+    hideHomes(game);
     const [first, second] = islandsOut(game, "inner") as [number, number];
     for (const id of [first, second]) hold(game, id, content).stores.provisions = 25;
     const project = nextProject(game);
@@ -372,6 +379,7 @@ describe("regions to be given at the start", () => {
 describe("what a campaign keeps by it", () => {
   it("fetches what every outpost in a region takes in one load", () => {
     const game = ready(bareGame());
+    hideHomes(game);
     const [first] = islandsOut(game, "inner") as [number];
     hold(game, first, content).stores.provisions = 25;
     const planks = () => nextProject(game)?.needs.planks;

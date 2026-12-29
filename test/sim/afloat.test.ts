@@ -72,8 +72,10 @@ describe("whose boats they are", () => {
   });
 
   it("is that of the power with the nearest island, for patrols and some traders", () => {
-    const { game } = nearby("bureau", 3);
-    const [other] = islandsWith(game, "middle", false).slice(-1) as [Island];
+    const { game, first } = nearby("bureau", 3);
+    const [other] = islandsWith(game, "middle", false).sort(
+      (a, b) => dist(b, first) - dist(a, first),
+    ) as [Island];
     give(game, "salvage", other.id);
     const near = (at: Vec) =>
       Math.min(

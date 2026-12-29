@@ -422,10 +422,12 @@ describe("losing an island", () => {
   });
 
   it("sends whoever was bound for it, or in it, to the nearest harbour that is left", () => {
-    const { game, islands, holdings } = archipelago(3);
-    const [lost, near, plain] = islands as [number, number, number];
+    const { game, islands, holdings } = archipelago(2);
+    const [lost, near] = islands as [number, number];
     Object.assign(holdings[1] ?? {}, { buildings: ["harbour"] });
-    const bound = commission(game, plain, { order: { kind: "supply", from: plain, to: lost } });
+    // From home, which is far enough off that they are still on the way when it goes.
+    const order: Order = { kind: "supply", from: game.home, to: lost };
+    const bound = commission(game, game.home, { order }, { kind: "sloop" });
     const there = commission(game, lost);
     passFor(game, HOUR);
     expect(bound.island).toBe(lost);
