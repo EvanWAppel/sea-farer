@@ -168,3 +168,51 @@
 .title:has(.games) .tagline {
   max-width: none;
 }
+
+/* Test games (D-080), where they are offered: set apart from the games, as their save is. */
+.title .tests {
+  width: 100%;
+  max-width: 44rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  padding: 0.6rem 1rem;
+  background: rgb(243 233 208 / 93%);
+  border: 1px dashed var(--ink);
+  border-radius: 4px;
+}
+
+.tests h2 {
+  font-size: 1.1rem;
+}
+
+.tests .about,
+.tests .bad {
+  font-size: 0.9rem;
+}
+
+.tests .main,
+.tests .ask,
+.tests .twice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.tests .ask {
+  border: 0;
+  padding: 0;
+}
+
+.tests .ask legend {
+  padding: 0 0 0.4rem;
+  font-weight: 700;
+}
+
+.tests .twice p {
+  width: 100%;
+  font-weight: 700;
+  text-align: center;
+}

@@ -102,8 +102,10 @@ const shipsIn = (g: Loose): Loose[] => [
  * to make, and crews that have learnt nothing.
  */
 function before14(game: Loose): Loose {
-  const { perks, ...old } = structuredClone(game) as Loose;
+  const { perks, testing, ...old } = structuredClone(game) as Loose;
   expect(perks).toEqual([]);
+  // Nor is any of the fixtures a test game, which version 12 began to mark.
+  expect(testing).toBe(false);
   for (const ship of shipsIn(old)) {
     expect(ship.xp).toBe(0);
     delete ship.xp;
@@ -605,6 +607,20 @@ describe("saves from older versions", () => {
     }
   });
 
+  it.each([12, 13])(
+    "version %i is the kind of game it says it is, or a real one if it doesn't say",
+    (version) => {
+      const { game } = JSON.parse(fixture(version === 12 ? "save-v11" : "save-v13"));
+      const at = (mark: Loose) =>
+        JSON.stringify({ app: "sea-farer", version, game: { ...game, ...mark } });
+      expect(parseSave(at({ testing: true }), true).testing).toBe(true);
+      expect(() => parseSave(at({ testing: true }))).toThrow(/test game/);
+      expect(parseSave(at({ testing: false })).testing).toBe(false);
+      if (version === 13) expect(parseSave(at({})).testing).toBe(false);
+      expect(() => parseSave(at({ testing: "yes" }))).toThrow(SaveError);
+    },
+  );
+
   /** Version 10 with nothing that needs a level: a skiff, a landing, nothing laid up, fitted or in hand, nobody hired. */
   function plainV10(): Loose {
     const file = JSON.parse(fixture("save-v10"));
@@ -840,7 +856,7 @@ describe("saves from older versions", () => {
     expect(() => parseSave(JSON.stringify({ version: 10, game: null }))).toThrow(SaveError);
   });
 
-  it("version 11 keeps everything it had, under a clear sky and under sail", () => {
+  it("version 11 keeps everything it had, under a clear sky and under sail, and is no test game", () => {
     const { version, game: before } = JSON.parse(fixture("save-v11"));
     expect(version).toBe(11);
     const after = parseSave(fixture("save-v11"));
@@ -1164,6 +1180,10 @@ const AT_SEA: Damage[] = [
   ["weather", (g) => (g.sky.systems[1].ridden = 1001)],
   ["weather", (g) => (g.sky.systems[0].ridden = 1)],
   ["weather", (g) => (g.sky.systems[0].ridden = null)],
+  ["test mark", (g) => delete g.testing],
+  ["test mark", (g) => (g.testing = "yes")],
+  ["test mark", (g) => (g.testing = 1)],
+  ["test mark", (g) => (g.testing = null)],
   ["themes", (g) => (g.world.regions[1].theme = null)],
   ["themes", (g) => (g.world.regions[0].theme = "ruins")],
   ["themes", (g) => (g.world.regions[2].theme = "swamp")],

@@ -118,7 +118,8 @@ export function barToFeed(game: Game, relic: Relic): Refusal | null {
   if (!ship.anchored) return "not-stopped";
   const left = (relic.until ?? tick) - tick;
   if (left > ticksIn(days * (MACHINERY.meals - 1))) return "not-now";
-  return ship.hold[eats] < amount ? "short" : null;
+  // Nothing takes goods in a test game.
+  return !game.testing && ship.hold[eats] < amount ? "short" : null;
 }
 
 export function feed(game: Game, id: number): GameEvent[] {
@@ -128,7 +129,7 @@ export function feed(game: Game, id: number): GameEvent[] {
   const bar = barToFeed(game, relic);
   if (bar) return refuse(bar);
   const { eats, amount, days } = RELICS[relic.kind];
-  ship.hold[eats] -= amount;
+  if (!game.testing) ship.hold[eats] -= amount;
   // It starts from the wind there is.
   if (relic.until === null) relic.toward = wrap(windAt(world.wind, relic, secondsOf(game)).to);
   relic.until = (relic.until ?? tick) + ticksIn(days);

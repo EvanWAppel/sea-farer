@@ -8,6 +8,7 @@ import { HARBOUR_BARS } from "./harbour";
 import { REGION } from "./holdings";
 import { QUEUE_BARS } from "./levels";
 import { PERK_BARS } from "./perks";
+import { TEST_WORDS } from "./test-games";
 import type { Depth } from "./tuning";
 
 export const TITLE = {
@@ -445,6 +446,7 @@ export const REFUSED = {
     "Not in water too deep for the ship. It comes apart faster than anybody can nail it. Get to the shallows.",
   ...QUEUE_BARS,
   chosen: PERK_BARS.perk.chosen,
+  "not-a-test": TEST_WORDS.notATest,
 } as const;
 
 /** Why the hold can't be stored from the deck, as `BARS` has the others. */

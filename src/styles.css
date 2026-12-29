@@ -219,6 +219,12 @@ button.primary {
   gap: 0.35rem;
 }
 
+/* The menu's button that has nothing left to do, in a test game at the highest level. */
+.menu button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Out of use for now, and still where the keyboard left it. */
 .hud header nav button[aria-disabled="true"] {
   opacity: 0.4;
@@ -568,6 +574,32 @@ button:disabled {
 .hud .level strong {
   flex-basis: 100%;
   line-height: 1.25;
+}
+
+/*
+ * A test game says that it is one, in words, for as long as it is played (D-080): over the sea, a
+ * fight, a page and the menu alike. It hangs from the top edge, in the strip that every screen
+ * leaves clear, which is three quarters of a line deep. It is in nobody's way: a click goes through.
+ */
+.test-mark {
+  position: fixed;
+  inset: 0 auto auto 50%;
+  translate: -50%;
+  margin: 0;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 0 0 3px 3px;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+  background: var(--red);
+  color: var(--paper);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .site {

@@ -52,6 +52,8 @@ export function endingOf(game: Game, held: HeldTrade): string {
 
 /** How many days the provisions aboard will last. */
 export function foodDays(game: Game): number {
+  // In a test game the crew doesn't eat, so what is aboard lasts for good.
+  if (game.testing) return Number.POSITIVE_INFINITY;
   const { hands, hold } = game.ship;
   return hold.provisions / (hands * CREW.eats * effectsOf(game).appetite);
 }
