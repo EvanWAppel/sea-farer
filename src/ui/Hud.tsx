@@ -107,7 +107,7 @@ export function Hud(props: Props) {
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
-    const isToolbar = (e.target as Element).closest(".top") !== null;
+    const isToolbar = (e.target as Element).closest(".top > header") !== null;
     if (!isToolbar || e.detail === 0) ignoreSoon(e);
   };
 

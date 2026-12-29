@@ -422,10 +422,14 @@ places are saved with the planet (T-H08).
   fact first. Browser tests that match on words follow
 - [x] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
   Rewrite it once home has them (T-H07)
-- [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
-- [ ] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
+- [x] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
+- [x] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
   text is incomprehensible." Every card, tale and offer has to be followable on one reading: what
   has happened, who did it, and what each choice does. Start with the 50 event cards, then tales and
   the hub's pages. The voice stays; the riddles go
+  Done 2026-12-28, all 50 cards, the landmarks, the hub, trades and captains' offers. Lines came out
+  about 15% longer. Still Evan's to edit (T-V07)
+- [x] T-V10 A double click on a captain's offer no longer pays for the next one too, found while
+  rewording it
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
 
