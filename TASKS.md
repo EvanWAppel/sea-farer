@@ -387,10 +387,9 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
   T-L04
 - [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
-  **Found 2026-12-28, not fixed:** a harbour page takes about 480 ms to capture, against about 160 ms
-  before the new look (three pairs, back to back). `fleet.spec.ts` "every page of a harbour fits" runs
-  over its 30 seconds for it. Suspects, untested: the paper on a full page, or the boats and hills
-  behind it. Boats at the closest zoom: 7.7 ms for twelve, against 3.1 ms
+  Paper, measured 2026-12-29: no cost to the player. A change of tab takes as long with it as without.
+  Only PNG screenshots got slower, so `fleet.spec.ts` saves its pictures as JPEG
+  Boats at the closest zoom, still to settle: 7.7 ms for twelve, against 3.1 ms
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
 
