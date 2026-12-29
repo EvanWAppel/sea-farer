@@ -234,7 +234,7 @@ export const COMMAND = {
 export const OFFER = {
   title: (them: string, name: string) => `${start(them)} would like ${name}`,
   says: (coin: number, called: string) =>
-    `They have offered your captain ${coins(coin)} to change sides, and to bring the ${called} along.`,
+    `They've offered your captain ${coins(coin)} to come over with the ${called}.`,
   match: "Match it",
   matchSays: (coin: number) =>
     `Pay ${coins(coin)}. Your captain stays, and thinks ${LOYALTY.matched} better of you.`,
@@ -256,7 +256,7 @@ export const CAPTAIN_NEWS = {
   idle: (name: string) =>
     `${name} has your letter, and will sit on their ass until told something else.`,
   matched: (name: string) =>
-    `${name} is staying, and has quit leaving the other offer lying around where you'd see it.`,
+    `${name} is staying, and has quit leaving the other offer where you'd see it.`,
   moved: (name: string, called: string) => `${name} has the ${called} now. The hat came along.`,
   paidOff: (name: string, called: string, place: string) =>
     `${name} has been paid off, and shook hands with the ship. The ${called} is laid up at ${place}.`,
