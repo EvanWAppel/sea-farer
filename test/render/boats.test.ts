@@ -4,10 +4,12 @@ import { POWER_IDS } from "../../src/content/powers";
 import { drawBoatNames, drawBoats, drawShip } from "../../src/render/boats";
 import { type Camera, viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
+import { HULL_ART, type Mast } from "../../src/render/hulls";
 import { POWER_INK } from "../../src/render/ink";
-import { HULL_ART, sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
+import { sailMarks, sailPath, stripsLeft, trimOf } from "../../src/render/rigging";
 import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
+import type { Sail } from "../../src/sim/sailing";
 import { FakePath, fakeCanvas, marksIn } from "../helpers/canvas";
 import { addBoat } from "../helpers/fight";
 import { noPowers } from "../helpers/game";
@@ -102,7 +104,8 @@ describe("other boats on the chart", () => {
         expect(new Set(sizes).size).toBe(6);
       }
     expect(new Set(HULL_IDS.map((id) => HULL_ART[id].path)).size).toBe(6);
-    expect(HULL_IDS.map((id) => HULL_ART[id].masts.length)).toEqual([1, 1, 2, 2, 3, 4]);
+    const masts = HULL_IDS.map((id) => HULL_ART[id].masts.filter((m) => m.cut !== "jib").length);
+    expect(masts).toEqual([1, 1, 2, 2, 3, 4]);
   });
 
   it("marks the harbours of islands that have been seen, and no others", () => {
@@ -147,5 +150,36 @@ describe("the rigging", () => {
     expect(port.slack).toBe(false);
     expect(Math.sin(port.boom)).toBeGreaterThan(0);
     expect(Math.sin(starboard.boom)).toBeLessThan(0);
+  });
+
+  it("sets a yard across the ship before the wind, and turns it as the wind comes round", () => {
+    const yard = HULL_ART.brig.masts[0] as Mast;
+    /** The ends of the yard, as how far each is from the mast. */
+    const ends = (windTo: number) =>
+      [...sailPath(trimOf(0, windTo, 40, 0), 2, 1, 0, yard).matchAll(/(-?[\d.]+) (-?[\d.]+)/g)]
+        .map(([, x, y]) => [Number(x) - yard.x, Number(y) - yard.y] as const)
+        .filter((_, i) => i !== 1);
+    for (const [x, y] of ends(0)) {
+      expect(Math.abs(x)).toBeLessThan(0.1);
+      expect(Math.abs(y)).toBeGreaterThan(5);
+    }
+    // With the wind on one side, the end on that side comes forward.
+    const [near, far] = ends(Math.PI / 2) as [readonly [number, number], readonly [number, number]];
+    expect(Math.sign(near[0] - far[0])).toBe(Math.sign(far[1] - near[1]));
+    expect(Math.abs(near[0])).toBeGreaterThan(3);
+  });
+
+  it("rolls every sail up along its spar when there is none set", () => {
+    for (const kind of HULL_IDS) {
+      const marks = (sail: Sail) => sailMarks(kind, trimOf(0, 1, 40, 0), sail, 1, 0, false);
+      expect(marks(0).some((m) => m.fill === "cloth")).toBe(false);
+      const rolls = marks(0).filter((m) => m.stroke === "cloth");
+      expect(rolls.flatMap((m) => m.d.match(/M/g))).toHaveLength(HULL_ART[kind].masts.length);
+      const set = marks(2).filter((m) => m.fill === "cloth");
+      expect(set.length).toBeGreaterThanOrEqual(HULL_ART[kind].masts.length);
+      // Nothing about a rolled sail is the wind's business.
+      const other = sailMarks(kind, trimOf(0, -2, 40, 0), 0, 1, 9, false);
+      expect(other).toEqual(marks(0));
+    }
   });
 });

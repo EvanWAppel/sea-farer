@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HULL_IDS } from "../../src/content/hulls";
-import { HULL_ART, hexSize } from "../../src/render/rigging";
+import { HULL_ART } from "../../src/render/hulls";
+import { hexSize } from "../../src/render/rigging";
 
 /** Every point a hull is drawn through, as [x, y], in hexes. */
 const pointsOf = (kind: (typeof HULL_IDS)[number]) =>
