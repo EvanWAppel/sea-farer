@@ -371,3 +371,19 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** each milestone so far is a minor version, so `main` is 0.10.0 (M1 to M9, then Home Waters). Fixes are patches, 1.0.0 is the launch. The number shows on the title screen and in the menu and is written into each save.
 **Rejected:** 0.11.0, counting M0; 0.9.0, with side tracks as patches.
 **Why:** on 2026-12-28 Evan played a build without Home Waters in it and had no way to tell.
+
+## D-078 · 2026-12-28 · One workshop, one queue *(chosen by Evan 2026-12-28)*
+**Chose:** the workshop, the shipyard, home's improvements and the stores become one screen. Recipes are on the left under tabs, with boats and improvements as two of the tabs, and a single queue is on the right. Items are made in order, one at a time. A recipe can be queued many times; the queue's room goes by the player's level, and an item takes room by how much of a thing it is. Goods are taken when an item is queued. An item not yet started can be moved, or taken off for all it cost. Only recipes of the player's level and the next are listed.
+**Rejected:** a shared list with the bench, the slip and the builders each working at once, as they do today; a queue for each tab; no taking off, which is how the earlier queue was written; paying as each item starts, which stalls the queue when the stores run short at sea; a summary of the stores in place of the panel.
+**Why:** Evan's layout, and his answers to what it left open. Cost: a hull or a harbour level now holds up the muskets behind it, where before all three could be in hand. Benches from home's later levels (T-H22) are the way round that.
+**Replaces** the queue drafted on 2026-12-27 in `.worktrees/queue`, which was never committed and is six milestones behind `main`. Its decisions were numbered D-045 and D-046, numbers that M7 and M8 have since used for other things.
+
+## D-079 · 2026-12-28 · The player's level comes first *(chosen by Evan 2026-12-28)*
+**Chose:** build the player's experience and level now, with the workshop, ahead of M10 and M11. Perks, each crew's experience and the gate on diesel and nuclear stay in M12.
+**Rejected:** home's harbour level as a stand-in until M12, which sets every number twice; a queue of fixed size with every recipe shown.
+**Why:** the queue's room and the recipes on offer both go by level (D-078). Cost: hulls are gated by level from now on, before deep water gives the gate its reason.
+
+## D-080 · 2026-12-28 · Test games are ordinary games that never run short *(asked for by Evan 2026-12-27; carried over at his word 2026-12-28)*
+**Chose:** a mark on the game itself. Coin and the stores at home are topped up after every order, nothing takes goods, and the crew doesn't eat. Everything else goes by the rules. They have their own save. The dev server offers them, and so does any copy of the game with `?test` on its address.
+**Rejected:** a switch for the real game, which one slip would spoil; filling every island's stores, after which nothing could go wrong there to be tested; a separate build.
+**Why:** Evan asked for a quick way to try things. This is the text drafted with the earlier queue work, which never reached `main`.

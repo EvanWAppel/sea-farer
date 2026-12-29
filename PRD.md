@@ -126,7 +126,21 @@ is what opens up fighting, and winning fights is what opens up territory.
   one key puts the whole hold into the stores without going ashore. Provisions and fuel stay aboard
   (*drafted*: the key is Q, which can be moved like any other).
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
-  take game days, one at a time, so you start one and sail off.
+  take game days, so you line them up and sail off.
+- **The workshop is one screen and one queue** (D-078; Evan, 2026-12-28). The stores are at the top:
+  what is in them and in the hold, with the buttons that move goods across. Below, recipes are on
+  the left, under tabs by kind, and the queue is on the right. **Boats** are a tab, which takes the
+  place of the shipyard's page, and so are **home's improvements** (§8). Crew keeps a page of its own.
+  - A recipe can be queued as many times as there is room. The queue's room grows with your level
+    (§6), and an item takes room by what it is: refined goods one space, a fitting more, a hull or a
+    harbour level many (*start values*).
+  - Everything waits in the one line and is made in order, one thing at a time, so a hull holds up
+    what is behind it. Home's later levels add benches, which work the first two or three at once.
+  - Goods are taken when an item is queued, so the queue goes on working while you are away. An item
+    not yet started can be moved up or down, or taken off for everything it cost; one in hand can be
+    abandoned for nothing.
+  - Only what your level can make is listed, and what the next level will bring, shown locked.
+  - Each island of yours with a workshop has a queue of its own, by the same rules.
   You start with one port, your home island; claimed and friendly islands can add more. Home itself
   can be built up, level by level (§8).
 - **Money** is coin, earned by trading, looting and jobs, and spent on goods, repairs, crew and wages
@@ -176,6 +190,9 @@ There are two kinds (D-076).
   and the like.
 - **Each ship's crew.** A ship's crew gains experience from what that ship does, and a seasoned crew
   sails and fights better. It belongs to the ship: lose her and it is gone. Captains' ships have it too.
+
+The player's level is built first, with the workshop (§5), because the queue's room and the recipes on
+offer go by it (D-079). Perks, crews' experience and the gate on power follow in M12.
 
 Levels, hulls and deep water (§3) are one ladder: the level allows the hull, and the hull crosses the
 water. Home's harbour levels (§8) still decide what can be built there.
@@ -448,6 +465,12 @@ for the two ends of the zoom (§4) date from the same day.
 | Contours | Real hills, index lines and heights, shading, a less mechanical line | None of the four offered was turned down |
 | Versions | Semver; `main` is 0.10.0 today | 0.11.0, counting M0; 0.9.0, with side tracks as patches |
 | Trailer | About a minute, made now from today's build, silent | Wait for the new look; both |
+| Workshop | Recipes on the left under tabs, one queue on the right, stores on top; boats and home's improvements are tabs; crew keeps its own page | (Evan's own layout) |
+| What the queue's level is | The player's own, built now | Home's harbour level as a stand-in; a fixed size |
+| One line or several | One queue, one thing at a time | One list with three kinds of work at once; a queue for each tab |
+| Paying for the queue | When queued; all of it back for an item taken off before it starts | No taking off; paying as each item starts |
+| Stores in the workshop | The whole panel, and the Stores page goes | A summary strip; a strip that opens |
+| Test games | Carried over from the earlier, unmerged queue work | Left behind; dropped |
 
 Asked for without a choice to make: a pass over the game's words so that every card can be followed,
 old-paper texture on menus and the HUD, boats that are more interesting to look at, a key that stores

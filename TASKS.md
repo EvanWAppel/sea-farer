@@ -24,6 +24,7 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 | M8 | Rim and Hub | Brave the rim, open the hub, win | 50 min | 2 h play |
 | M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full 15 to 25 h campaign |
 | H | Home Waters *(side track)* | Get started without leaving home, zoom from deck to disc, see regions and settlements | 100 min | 45 min play |
+| W | Workshop *(side track)* | Line up work in one queue, sized by your level; build boats and improve home from the same screen | 150 min | 45 min play |
 | M10 | One Planet | Play the one planet everybody plays, held to your home cluster by deep water | 90 min | Pick the planet; 1 h play |
 | M11 | Weather and Engines | Start under sail, steam or solar, and watch the sky | 120 min | 1 to 2 h play |
 | M12 | Experience | Level up, yourself and your crews, into bigger hulls and better power | 75 min | 1 to 2 h play |
@@ -227,7 +228,7 @@ Harbour:
   saved with the game (D-064)
 - [x] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
   the big hulls built at home (D-065)
-- [!] T-H22 A second and third workshop bench. Waits for the workshop's list of jobs (T-508) to reach
+- [!] T-H22 A second and third workshop bench. Waits for the workshop's queue (T-W04; it was T-508) to reach
   `main`: benches are jobs running side by side, and that branch changes how jobs are kept. Until
   then the Port's and Great Port's descriptions promise no bench (the Port's says it is on order);
   put the benches back in those two lines and in "what it brings" when this lands
@@ -257,9 +258,42 @@ Closing:
 - [ ] T-H21 Evan's playtest. On 2026-12-28 he played the M9 worktree, which has none of this in it, and
   saw one site near home and bare islands; `BLOCKED.md` sent him there, and now points at `main`
 
+## W · Workshop *(side track)*
+*Done when* Evan can come home, line up a day's work in one go, and find it done when he is back.
+Version 0.11.0.
+
+Asked for by Evan on 2026-12-28 (PRD §5, §6 and §17; D-078 to D-080). It takes the place of the queue
+drafted on 2026-12-27 in `.worktrees/queue` (T-508 and T-509 there), which was never committed and is
+six milestones behind `main`; that folder is left as it is. Built before M10, at Evan's word.
+
+- [x] T-W01 Interview; PRD, tasks and decisions, 2026-12-28
+- [ ] T-W02 The player's experience and level: what earns it (miles, finds, goods gathered and sold,
+  work finished, fights won, islands and regions taken), the levels, all in `src/content`; saved (save
+  version up, old games start from what they have done); a level and its bar on the HUD, a card and a
+  sound at each new level
+- [ ] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
+  recipe; goods taken when queued; made in order, one at a time; moved, or taken off for all it cost,
+  until started; room by the player's level and space by what the item is. Old saves' jobs in hand
+  carry over
+- [ ] T-W04 Boats and home's improvements on the same queue, at their own costs and days; a hull or a
+  level in hand in an old save carries over. Benches from home's later levels work two or three at
+  once (this is T-H22), and the two level descriptions promise them again
+- [ ] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
+  the next, the next shown locked. Checked by bot: nothing affordable waits long on a level
+- [ ] T-W06 The screen: stores on top, recipes on the left under tabs (by kind, then Boats, then Home),
+  the queue on the right with move and take off; by keyboard as well; at 1024 by 700 and at 200%
+  text. The Stores, Shipyard and Home pages go; Ship, Crew and Market stay
+- [ ] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
+  islands screen
+- [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
+  offered by the dev server and by `?test`. Its own PR
+- [ ] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
+  with rules broken on purpose, rules and page; fixes
+- [ ] T-W10 Evan's playtest
+
 ## M10 · One Planet
 *Done when* every new game is on the same planet, picked by Evan, and a skiff can't leave its home
-cluster. Version 0.11.0.
+cluster. Version: the next minor when it merges.
 
 Asked for by Evan on 2026-12-28 (PRD §3 and §17; D-071, D-075). Deep water comes before the planet is
 picked, because it changes what a planet is. T-906's balance and T-H09 are measured again on the one
@@ -287,7 +321,7 @@ planet once it is frozen.
 
 ## M11 · Weather and Engines
 *Done when* a new player picks sail, steam or solar, and each of the three has a bad day that the
-other two don't. Version 0.12.0. **[parallel]** T-1102 to T-1104 once T-1101 is in.
+other two don't. Version: the next minor when it merges. **[parallel]** T-1102 to T-1104 once T-1101 is in.
 
 Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 
@@ -313,13 +347,13 @@ Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 
 ## M12 · Experience
 *Done when* a level is something the player wants and a seasoned crew is something they would hate
-to lose. Version 0.13.0.
+to lose. Version: the next minor when it merges.
 
 Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 
-- [ ] T-1201 The player's experience: what earns it and how much (miles, finds, goods, sales, fights,
-  storms, claims), the levels, all in `src/content`; saved (save version up)
-- [ ] T-1202 Levels gate hulls and power, on top of price and yard; the gate shown wherever a hull or
+- [ ] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
+  retuning what earns it once deep water and weather are in
+- [ ] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
   an engine is offered. With deep water this is the ladder out of home's cluster: check it by bot
 - [ ] T-1203 Levels raise how many captains can be hired and islands held comfortably
 - [ ] T-1204 Perks: one of two at each level. A first list for Evan's edit
