@@ -20,7 +20,7 @@ import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
-import { endTrade } from "./trades";
+import { effectsOf, endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
 
 /** At anchor beside home, where the stores and the workshop are. */
@@ -162,7 +162,8 @@ export function craft(game: Game, recipe: RecipeId): GameEvent[] {
 }
 
 /** Points of hull or rig that this many go into: on a big ship, there is more of it to mend. */
-const spread = ({ ship }: Game, points: number): number => points / HULLS[ship.kind].tough;
+const spread = (game: Game, points: number): number =>
+  points / (HULLS[game.ship.kind].tough * effectsOf(game).mending);
 
 /** Timber needed to make the hull good. */
 export function repairCost(game: Game): number {

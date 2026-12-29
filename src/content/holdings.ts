@@ -8,6 +8,16 @@ import type { Goods } from "./goods";
 export const STAGES = ["calm", "grumbling", "raids", "unrest"] as const;
 export type Stage = (typeof STAGES)[number];
 
+/** How many islands the player can keep an eye on (M12). One with an office open in its region sees to itself. */
+export const COMFORT = {
+  /** So many, and so many more for each level. */
+  islands: 4,
+  perLevel: 2,
+  /** For each one over, every island that is going downhill does it this much faster, and never by more than `most`. */
+  strains: 0.03,
+  most: 0.45,
+} as const;
+
 export const STABILITY = {
   max: 100,
   /** Where it starts, by how the island was taken. */

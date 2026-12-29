@@ -6,6 +6,7 @@ import { cuesFor } from "../../src/app/sounds";
 import { ASHORE } from "../../src/content/empire-words";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { LEVEL_WORDS, QUEUE_BARS, QUEUE_WORDS } from "../../src/content/levels";
+import { SOUNDS } from "../../src/content/sounds";
 import { PORT, REFUSED } from "../../src/content/text";
 import { xpFor } from "../../src/sim/experience";
 import { ticksIn } from "../../src/sim/state";
@@ -160,9 +161,10 @@ describe("a level reached", () => {
     expect(session.notices).toEqual([]);
   });
 
-  it("is heard, with a sound there already was", () => {
+  it("is heard, with a sound of its own that is no louder than a notice", () => {
     const { session } = nearly();
     const cues = cuesFor({ what: "event", event: { type: "level", level: 3 } }, session);
-    expect(cues.map((c) => c.sound)).toEqual(["done"]);
+    expect(cues.map((c) => c.sound)).toEqual(["level"]);
+    expect(SOUNDS.level.rank).toBeLessThanOrEqual(SOUNDS.notice.rank);
   });
 });

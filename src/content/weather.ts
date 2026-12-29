@@ -97,6 +97,8 @@ export const STORM = {
   forgets: 50,
   /** How far its edge has to be from the ship before it is over. */
   clears: 100,
+  /** Seconds under way in one before there is anything to be learnt from it. */
+  teaches: 10,
 } as const;
 
 /** Waiting for one to pass (T-1107). */

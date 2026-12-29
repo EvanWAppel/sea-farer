@@ -10,10 +10,12 @@ import {
   feel,
   hireFee,
   moodOf,
+  mostCaptains,
   passCaptains,
   promoteFee,
 } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
+import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { mostHands, mostRoom, roomIn } from "../../src/sim/fittings";
 import { type Command, type Game, type GameEvent, obey } from "../../src/sim/game";
@@ -191,12 +193,49 @@ describe("hiring a captain", () => {
     game.coin = hireFee({ name: "", habit: "grand" }, berthed) - 1;
     expectRefusal(game, hire(), "no-coin");
     game.coin = 500;
+    game.xp = xpFor(TOP_LEVEL);
     for (let i = 0; i < CAPTAINS.most; i++) commission(game, game.home);
     expectRefusal(game, hire(), "crew-full");
     game.captains.pop();
     game.ship.anchored = false;
     expectRefusal(game, hire(), "not-in-port");
     game.ship.anchored = true;
+    expect(ofType(obey(game, hire()), "captain-hired")).toHaveLength(1);
+  });
+});
+
+describe("how many captains there can be", () => {
+  const hire = (): Command => ({ type: "hire-captain", which: 0 });
+
+  it("goes by the player's level: two at the first, eight from the ninth", () => {
+    const most = Array.from({ length: TOP_LEVEL }, (_, i) => mostCaptains({ xp: xpFor(i + 1) }));
+    expect(most).toEqual([2, 2, 3, 4, 5, 5, 6, 7, 8, 8, 8, 8]);
+    expect(Math.max(...most)).toBe(CAPTAINS.most);
+  });
+
+  it("is refused above that, and taken up again at the next level that allows one more", () => {
+    const { game } = hiring();
+    game.xp = xpFor(3) - 1;
+    for (let i = 0; i < 2; i++) commission(game, game.home);
+    expectRefusal(game, hire(), "level");
+    game.xp += 1;
+    expect(ofType(obey(game, hire()), "captain-hired")).toHaveLength(1);
+    expect(game.captains).toHaveLength(3);
+  });
+
+  it("sends nobody away who is there already, and lets nobody else in until there is room", () => {
+    const { game } = hiring();
+    for (let i = 0; i < 5; i++) commission(game, game.home);
+    passCaptains(game, HOUR);
+    expect(game.captains).toHaveLength(5);
+    expect(findFault(game)).toBeNull();
+    for (const left of [4, 3, 2]) {
+      expectRefusal(game, hire(), "level");
+      game.captains.pop();
+      expect(game.captains).toHaveLength(left);
+    }
+    expectRefusal(game, hire(), "level");
+    game.captains.pop();
     expect(ofType(obey(game, hire()), "captain-hired")).toHaveLength(1);
   });
 });

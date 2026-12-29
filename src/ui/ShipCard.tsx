@@ -1,6 +1,7 @@
 import { areUnpaid } from "../app/crew";
 import { gaugeOf, goesBy } from "../app/drives";
 import type { Session } from "../app/session";
+import { crewStanding } from "../app/ships";
 import { endingOf, foodDays } from "../app/words";
 import { ROLES } from "../content/crew";
 import { CREW_WORDS } from "../content/fleet-words";
@@ -20,6 +21,7 @@ import { useScrolls } from "./scrolls";
 export function ShipCard({ session }: { session: Session }) {
   const { game } = session;
   const { ship, trades } = game;
+  const { name: standing, does } = crewStanding(ship);
   const weight = weightOf(ship.hold);
   const room = capacity(game);
   const gauge = gaugeOf(ship);
@@ -63,7 +65,10 @@ export function ShipCard({ session }: { session: Session }) {
         )}
         <dt>{SHIP.crew}</dt>
         <dd>
-          <CrewState ship={ship} effects={effectsOf(game)} />
+          <CrewState ship={ship} effects={effectsOf(game)} />,{" "}
+          <span data-testid="standing" title={does}>
+            {standing.toLowerCase()}
+          </span>
           <Company game={game} />
         </dd>
         <dt>{SHIP.food}</dt>

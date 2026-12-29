@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, CLAIM, GUARD, STABILITY, SUPPLY } from "../../src/content/holdings";
 import { DAY_SECONDS } from "../../src/content/tuning";
+import { xpFor } from "../../src/sim/experience";
 import { type Game, step } from "../../src/sim/game";
+import { regionOf } from "../../src/sim/regions";
 import {
   appetiteOf,
   daysLeft,
   type Force,
   forcesOn,
   isHungry,
+  islandsMinded,
   troubleOn,
 } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { anchorBy, ofType } from "../helpers/game";
+import { tended } from "../helpers/offices";
 import { addSite, bareGame, firstOut, hold, islandsOut, pass } from "../helpers/upkeep";
 
 const forceOf = (game: Game, holding: Holding, what: Force["what"]) =>
@@ -36,6 +40,12 @@ function holding(
   held.stores.provisions = food;
   return { game, held };
 }
+
+/** Islands to hold as well, none of them where holding them would help this one. */
+const elsewhere = (game: Game, { island }: Holding) =>
+  game.world.islands.filter(
+    (i) => i.id !== game.home && i.region !== regionOf(game, island) && i.region !== 0,
+  );
 
 /** Days until it is lost, by running the clock. */
 function lost(game: Game, held: Holding, most = 30): number | null {
@@ -107,6 +117,100 @@ describe("what moves an island's stability", () => {
     held.stability = STABILITY.max - 0.001;
     pass(game, 0.1);
     expect(held.stability).toBe(STABILITY.max);
+  });
+
+  it("is worse for a loss where the player holds too many, and by more for each", () => {
+    const { game, held } = holding({ meal: 1 });
+    const islands = elsewhere(game, held);
+    const net = () => forcesOn(game, held).reduce((sum, f) => sum + f.by, 0);
+    const alone = net();
+    expect(alone).toBeLessThan(0);
+    const holdMore = (n: number) => {
+      for (const { id } of islands.splice(0, n)) hold(game, id, { garrison: 9 });
+    };
+    // Level 1 is good for six.
+    expect(islandsMinded(game)).toEqual({ held: 1, most: 6 });
+    holdMore(5);
+    expect(net()).toBe(alone);
+    expect(forceOf(game, held, "stretched")).toBeUndefined();
+    holdMore(1);
+    expect(islandsMinded(game)).toEqual({ held: 7, most: 6 });
+    expect(forceOf(game, held, "stretched")).toBeCloseTo(alone * 0.03, 9);
+    expect(net()).toBeCloseTo(alone * 1.03, 9);
+    holdMore(1);
+    expect(net()).toBeCloseTo(alone * 1.06, 9);
+    // What the game does is what it says.
+    const was = held.stability;
+    pass(game, 0.5);
+    expect(held.stability).toBeCloseTo(was + (alone * 1.06) / 2, 6);
+    // A higher level has room for more of them,
+    game.xp = xpFor(2);
+    expect(islandsMinded(game)).toEqual({ held: 8, most: 8 });
+    expect(net()).toBeCloseTo(alone, 9);
+    // and there is an end to it, however many there are.
+    game.xp = 0;
+    holdMore(40);
+    expect(net()).toBeCloseTo(alone * 1.45, 9);
+  });
+
+  it("isn't, on an island that is well kept, or that an office looks after", () => {
+    const { game, held } = holding(ready("inner"), 90);
+    const others = elsewhere(game, held);
+    for (const { id } of others.slice(0, 20)) hold(game, id, { garrison: 9 });
+    // It is gaining, and none of the others being there changes that.
+    const kept = driftOn(game, held);
+    expect(kept).toBeGreaterThan(0);
+    expect(forceOf(game, held, "stretched")).toBeUndefined();
+    Object.assign(held, { meal: 1 }).stores.provisions = 0;
+    expect(forceOf(game, held, "stretched")).toBeLessThan(0);
+  });
+
+  it("doesn't count islands that an office looks after, and none of those goes downhill", () => {
+    const { game, seat, others, id } = tended();
+    expect(game.holdings.length).toBeGreaterThan(1);
+    expect(islandsMinded(game).held).toBe(0);
+    for (const { id: more } of elsewhere(game, seat).slice(0, 20)) hold(game, more);
+    expect(islandsMinded(game).held).toBe(20);
+    // As badly off as one can be there.
+    const [worst] = others as [Holding];
+    Object.assign(worst, { garrison: 0, how: "force", since: game.tick, visited: 0, meal: 0 });
+    pass(game, 0.1);
+    expect(driftOn(game, worst)).toBeGreaterThan(0);
+    expect(forceOf(game, worst, "stretched")).toBeUndefined();
+    game.offices.open = game.offices.open.filter((region) => region !== id);
+    expect(islandsMinded(game).held).toBe(game.holdings.length);
+  });
+
+  it("never blames the number of islands, which only makes something else worse", () => {
+    const { game, held } = holding({ how: "force", meal: 1 });
+    // Long forgotten, with a garden that doesn't quite feed them.
+    held.visited = game.tick - ticksIn(40);
+    addSite(game, held.island, "garden");
+    for (let i = 0; i < 7; i++) addSite(game, held.island, "timber");
+    const others = elsewhere(game, held);
+    for (const { id } of others.slice(0, 40)) hold(game, id);
+    const stretched = forceOf(game, held, "stretched") ?? 0;
+    const worst = Math.min(
+      ...forcesOn(game, held)
+        .filter((f) => f.what !== "stretched")
+        .map((f) => f.by),
+    );
+    // It is the biggest number there, and still not the reason.
+    expect(stretched).toBeLessThan(worst);
+    expect(troubleOn(game, held)?.what).not.toBe("stretched");
+  });
+
+  it("is counted when looking ahead, when an office is about to close as well", () => {
+    const left = (more: number) => {
+      const { game, held } = holding();
+      const others = elsewhere(game, held);
+      for (const { id } of others.slice(0, more)) hold(game, id, { garrison: 9 });
+      return { days: daysLeft(game, held) as number, game, held };
+    };
+    const [few, many] = [left(1), left(30)];
+    expect(many.days).toBeLessThan(few.days);
+    // As long as that says it is, if nothing changes.
+    expect(lost(many.game, many.held)).toBeCloseTo(many.days, 0);
   });
 
   it("can name the worst of what is wrong", () => {

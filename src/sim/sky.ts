@@ -20,6 +20,8 @@ export interface Weather extends Vec {
   until: number;
   /** Whether the player has been told that it is coming. Never so of cloud. */
   told: boolean;
+  /** Ticks the player's ship has been under way in it. Null once they have learnt all it has to teach. */
+  ridden: number | null;
 }
 
 /** What is overhead, everywhere. */
@@ -146,6 +148,7 @@ function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
     since: tick,
     until: tick + (fromTheStart ? Math.ceil(whole * range(rng, 0.2, 1)) : whole),
     told: false,
+    ridden: 0,
   };
   if (strength > 1 && spoilsTheStart(game, system)) system.strength = 1;
   sky.systems.push(system);

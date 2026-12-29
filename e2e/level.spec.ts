@@ -61,9 +61,12 @@ for (const [name, width, height, text] of [
     if (text === 200) await large(page);
     await open(page, homeAt(2, 0.5));
     const level = page.getByTestId("player-level");
-    await expect(level).toHaveText("Level 2");
+    // It is a button, and says as much to whoever can't see the bar.
+    await expect(level).toHaveAccessibleName(
+      "Level 2 (I) 50% of the way to level 3 1 choice waiting",
+    );
     await expect(level).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("img", { name: "50% of the way to level 3" })).toBeVisible();
+    await expect(page.getByTestId("choices-waiting")).toBeInViewport({ ratio: 1 });
     const filled = await page.getByTestId("player-level-bar").evaluate((el) => {
       const [bar, fill] = [el.querySelector(".bar"), el.querySelector(".filled")];
       return (fill?.getBoundingClientRect().width ?? 0) / (bar?.clientWidth ?? 1);
@@ -140,7 +143,7 @@ test("a new level is told on a card, which says what it is good for", async ({ p
   await expect(page.getByTestId("day")).toHaveText(/^Day 2\b/, { timeout: 10_000 });
   // The log said so as well, and the HUD has the level.
   await expect(page.locator(".notices")).toContainText(LEVEL_WORDS.reached(2));
-  await expect(page.getByTestId("player-level")).toHaveText("Level 2");
+  await expect(page.getByTestId("player-level")).toContainText("Level 2");
   // It is said once.
   await page.keyboard.press("KeyF");
   await page.keyboard.press("KeyF");
@@ -174,13 +177,13 @@ test("a level reached ashore waits for the harbour to be left, and its card come
   game.xp = xpFor(2) - 0.05;
   game.ship.hold.timber = 6;
   await open(page, game);
-  await expect(page.getByTestId("player-level")).toHaveText("Level 1");
+  await expect(page.getByTestId("player-level")).toContainText("Level 1 (I)");
   await page.keyboard.press("KeyF");
   const port = page.getByRole("dialog", { name: "Home port" });
   await port.getByRole("tab", { name: /^Market/ }).click();
   await port.getByRole("button", { name: /^Sell 1 Timber/ }).click();
   // The level is reached at once, and the workshop has its room. The card keeps out of the way.
-  await expect(page.getByTestId("player-level")).toHaveText("Level 2");
+  await expect(page.getByTestId("player-level")).toContainText("Level 2 (I)");
   const card = page.getByRole("dialog", { name: LEVEL_CARD.title(2) });
   await port.getByRole("tab", { name: /^Workshop/ }).click();
   await expect(port.getByTestId("room")).toHaveText(`0 of ${QUEUE.room(2)} spaces`);
@@ -222,7 +225,7 @@ test("two levels reached at once are told on one card, with what both of them op
   expect(third?.length).toBeGreaterThan(0);
   const opens = card.getByRole("region", { name: LEVEL_CARD.opens });
   for (const name of [...(second ?? []), ...(third ?? [])]) await expect(opens).toContainText(name);
-  await expect(page.getByTestId("player-level")).toHaveText("Level 3");
+  await expect(page.getByTestId("player-level")).toContainText("Level 3 (I)");
   // One card, and no other after it.
   await page.waitForTimeout(450);
   await page.keyboard.press("Escape");

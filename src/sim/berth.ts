@@ -106,5 +106,6 @@ export function newShip(
     meal: 0,
     hold: noGoods({ provisions }),
     gear: [],
+    xp: 0,
   };
 }

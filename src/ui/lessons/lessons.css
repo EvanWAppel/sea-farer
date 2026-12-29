@@ -63,6 +63,18 @@
   }
 }
 
+/*
+ * With text this large it covers the card with the level on as well. There is a button on that, and the
+ * keyboard isn't to stop on what can't be seen. Its key does the same meanwhile.
+ */
+@container sea (max-width: 62rem) {
+  @container hud (max-height: 26rem) {
+    .hud:has(.low .lesson[data-about="helm"]) header .card:not(nav) {
+      visibility: hidden;
+    }
+  }
+}
+
 /* Where the orders need all the room there is, it stays in sight at the bottom, and they scroll. */
 .battle .lesson {
   flex: none;

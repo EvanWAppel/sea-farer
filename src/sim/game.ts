@@ -10,6 +10,7 @@ import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
+import { hasSailed } from "./crews";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { depthRisk, passDepth, tooDeepAt } from "./deeps";
 import { passDrive } from "./drives";
@@ -27,6 +28,7 @@ import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
+import { choosePerk } from "./perks";
 import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
 import { passPowers, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
@@ -78,6 +80,7 @@ export function newGame(name: string, drive: StarterId = "sail"): Game {
     stores: noGoods(),
     jobs: [],
     xp: 0,
+    perks: [],
     work: null,
     trades: [],
     coin: START.coin,
@@ -261,6 +264,8 @@ export function obey(game: Game, command: Command): GameEvent[] {
     case "learn":
       if (!game.taught.includes(command.lesson)) game.taught.push(command.lesson);
       return [];
+    case "perk":
+      return choosePerk(game, command.id);
     case "feed":
       return feed(game, command.relic);
   }
@@ -311,7 +316,9 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
-  events.push(...gain(game, (dist(from, ship) / LEVELS.mile) * LEVELS.earns.sailed));
+  const far = dist(from, ship);
+  events.push(...gain(game, (far / LEVELS.mile) * LEVELS.earns.sailed));
+  hasSailed(ship, far);
 
   events.push(...passDrive(game));
   if (hit) events.push(...collide(game, hit));

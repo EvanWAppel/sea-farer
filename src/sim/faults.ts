@@ -30,6 +30,7 @@ import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
+import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
 import {
   ERRANDS,
   NEWS,
@@ -51,6 +52,7 @@ import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { weightOf } from "./cargo";
+import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
@@ -123,10 +125,11 @@ const point = (v: Rec, reach = 0) =>
 const soon = (v: unknown, now: number, days: number) => count(v, now + ticksIn(days));
 
 /** Room that strange trades and people can add. What it held stays aboard when they go. */
-const oddRoom = ({ effects }: Trade | Trait) => Math.max(0, effects.hold ?? 0);
-/** Each trade can be held once, but any number of people can have the same trait. */
+const oddRoom = ({ effects }: Trade | Trait | Perk) => Math.max(0, effects.hold ?? 0);
+/** Each trade can be held once, and one perk of each pair, but any number of people can have the same trait. */
 const ODD_ROOM =
   Object.values<Trade>(TRADES).reduce((sum, trade) => sum + oddRoom(trade), 0) +
+  PERK_PAIRS.reduce((sum, { of }) => sum + Math.max(...of.map((id) => oddRoom(PERKS[id]))), 0) +
   Math.max(...Object.values<Trait>(TRAITS).map(oddRoom)) * ROLE_IDS.length;
 /** Some captains get more into a hold than there is room for, and it is still there when they go. */
 const PACKED = Math.max(...Object.values<Habit>(HABITS).map(({ hold = 1 }) => hold));
@@ -143,6 +146,7 @@ export function findFault(game: unknown): Fault {
     faultInShip(game.ship, 1) ??
     faultInStart(game) ??
     faultInPurse(game) ??
+    faultInPerks(game) ??
     faultInHarbour(game) ??
     faultInHomeStock(game) ??
     faultInHoldings(game) ??
@@ -173,6 +177,16 @@ function faultInPurse({ stores, coin, xp }: Rec): Fault {
   if (!goods(stores)) return "stores";
   if (!upTo(xp, RICH)) return "experience";
   return count(coin, RICH) ? null : "coin";
+}
+
+/** What the player has picked: things there are, once each, one of a pair, and none before its level. */
+function faultInPerks({ perks, xp }: Rec): Fault {
+  if (!distinct(perks, PERK_IDS)) return "perks";
+  // The purse has passed, so this is a level there is.
+  const level = levelAt(xp as number);
+  const picked = PERK_PAIRS.filter(({ of }) => of.some((id) => perks.includes(id)));
+  const each = picked.length === perks.length;
+  return each && picked.every((pair) => pair.level <= level) ? null : "perks";
 }
 
 /**
@@ -323,6 +337,7 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
   if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
+  if (!upTo(ship.xp, RICH)) return "crew's standing";
   return null;
 }
 
@@ -704,6 +719,9 @@ function faultInBoats(game: Rec): Fault {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
     if (fault) return `another boat's ${fault}`;
+    // Only the player's crews learn anything, and captains are the player's.
+    if (!("captain" in boat) && (boat.ship as Rec).xp !== 0)
+      return "another boat's crew's standing";
   }
   return null;
 }
@@ -1048,7 +1066,10 @@ function faultInSky({ sky, tick }: Rec): Fault {
     count(s.until, (s.since as number) + ticksIn(SKY.lasts)) &&
     s.until > s.since &&
     flag(s.told) &&
-    !(s.told && s.kind === "cloud");
+    !(s.told && s.kind === "cloud") &&
+    // Nobody can have been under it for longer than it has been there, and cloud teaches nothing.
+    ((s.ridden === null && s.kind === "storm") ||
+      count(s.ridden, s.kind === "cloud" ? 0 : (tick as number) - (s.since as number)));
   return systems.every(okSystem) ? null : "weather";
 }
 

@@ -20,9 +20,11 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
+import { captainById } from "./captains";
 import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
 import { regroup, sidesFor, standDown } from "./company";
 import { countLosses, loseFleet } from "./convoy";
+import { hasFought, thinOut } from "./crews";
 import { gain } from "./experience";
 import { clearWaterNear, fieldAround, fieldBelow, placesBeside } from "./field";
 import { barToFit, mostHands } from "./fittings";
@@ -804,13 +806,17 @@ function isOver(game: Game, events: GameEvent[]): boolean {
   );
   const { out } = fighterAt(battle, 0);
   if (out === "struck" || out === "sunk") {
+    lesson(game, false);
     const since = standDown(game, false);
     forgetSunk(game);
     for (const boat of boatsIn(game)) calm(game, boat);
     loseShip(game);
     return over("lost", since);
   }
-  if (out === "fled") return over("fled", partCompany(game, false));
+  if (out === "fled") {
+    lesson(game, null);
+    return over("fled", partCompany(game, false));
+  }
   const { works } = battle;
   const isTended = works !== undefined && works.done >= works.needs;
   if (isTended || stillIn(battle, "them").length === 0) {
@@ -821,6 +827,7 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     // More for whoever was stronger, as they were when it began. Nothing for seeing them run.
     const beaten = [...sunk, ...struck].reduce((sum, f) => sum + strengthBegun(game, f), 0);
     const won = isTended || beaten > 0;
+    lesson(game, won);
     const earned = won ? gain(game, LEVELS.earns.won + LEVELS.earns.wonBy * beaten) : [];
     for (const f of sunk) gatherWreckage(game, boatById(game, f.boat as number), LOST_WRECKAGE);
     if (isTended) return over("tended", [...partCompany(game, true), ...earned]);
@@ -833,6 +840,23 @@ function isOver(game: Game, events: GameEvent[]): boolean {
     return over(how, [...partCompany(game, true), ...earned]);
   }
   return false;
+}
+
+/**
+ * What the fight has done to the crews of the player's side: they know more for having seen it out,
+ * and less for the hands they lost. Null if the player ran from it. Only once it is over, because
+ * the odds go by what a crew is. A captain's ship and the boat it is seen as learn the same.
+ */
+function lesson(game: Game, won: boolean | null): void {
+  for (const { side, boat: id, began, out } of battleOf(game).fighters) {
+    if (side !== "you") continue;
+    const boat = id === null ? null : boatById(game, id);
+    const { hands } = boat?.ship ?? game.ship;
+    const ship = boat ? captainById(game, boat.captain as number).ship : game.ship;
+    thinOut(ship, began, hands);
+    if (won !== null && out !== "fled") hasFought(ship, won);
+    if (boat) boat.ship.xp = ship.xp;
+  }
 }
 
 /** How strong one of the other side was with the hands it began with, hull and rig sound. */

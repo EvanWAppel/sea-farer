@@ -21,7 +21,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -47,6 +47,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   // Kept for test games (T-W08), which are being built on another branch.
   11: (old) => old,
   12: addSkyAndDrives,
+  13: addPerks,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -78,7 +79,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
+  lookAround({ ...game, people: [], perks: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -395,6 +396,29 @@ function addSkyAndDrives(old: unknown): unknown {
   if (!faultInPlaces(game, game.world as Rec))
     bringOil(String(old.seed), world as unknown as World, ports as Port[]);
   return game;
+}
+
+/**
+ * Version 14 let the player pick something at each level, and crews and players learn from storms and
+ * the sea (M12). An older game has every choice its level brings still to make, its crews are all
+ * green, and nobody has learnt anything yet from the storms that are about.
+ */
+function addPerks(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  const green = (ship: unknown) => (isRecord(ship) ? { ...ship, xp: 0 } : ship);
+  const aShip = (thing: Rec) => ({ ...thing, ship: green(thing.ship) });
+  const unridden = (system: Rec) => ({ ...system, ridden: 0 });
+  const { sky } = old;
+  return {
+    ...old,
+    // MERGE test-games HERE: saves written at 13 have no `testing`. Set it on this line, and nowhere else.
+    perks: [],
+    ship: green(old.ship),
+    laidUp: each(old.laidUp, aShip),
+    captains: each(old.captains, aShip),
+    boats: each(old.boats, aShip),
+    sky: isRecord(sky) ? { ...sky, systems: each(sky.systems, unridden) } : sky,
+  };
 }
 
 export class SaveError extends Error {}

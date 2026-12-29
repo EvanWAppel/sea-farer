@@ -5,7 +5,8 @@ import { OPINION, type PowerId } from "../content/powers";
 import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
 import { weightOf } from "./cargo";
-import { boatOfCaptain, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
+import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
+import { hasFought } from "./crews";
 import { offend } from "./dealings";
 import { canReach, draftOf } from "./depths";
 import { disband, guardedBy, wayTo } from "./fleets";
@@ -63,7 +64,7 @@ export function turnBack(game: Game, captain: Captain): GameEvent[] {
 /** From island to island, always the one nearest the player, until near enough to be seen. */
 function follow(game: Game, captain: Captain): void {
   if (boatOfCaptain(game, captain) || game.tick < (captain.leg?.lands ?? captain.ready)) return;
-  captain.leg = null;
+  endLeg(game, captain);
   const to = nearestIsland(game, game.ship);
   if (to !== captain.island) setOut(game, captain, to);
 }
@@ -123,7 +124,7 @@ function prowl(game: Game, captain: Captain, on: PowerId): GameEvent[] {
   }
   if (captain.leg) {
     if (game.tick < captain.leg.lands) return [];
-    captain.leg = null;
+    endLeg(game, captain);
   }
   if (harbourOf(game, captain)) {
     if (game.tick >= captain.ready && captain.ship.hull >= FORAY.sound)
@@ -166,6 +167,7 @@ function raid(game: Game, captain: Captain, on: PowerId, quarry: Quarry): GameEv
     return [...events, { type: "captain-sunk", name, called }];
   }
   ship.hull -= hurt * HULL.max;
+  hasFought(ship, won);
   return [...events, ...feel(captain, won ? "won" : "lost")];
 }
 

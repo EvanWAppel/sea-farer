@@ -32,6 +32,7 @@ const MASTERED: Partial<Record<LessonId, Shows>> = {
   firing: hasFought,
   crew: ({ ship }) => ship.hands > START.hands,
   ship: ({ ship }) => ship.kind !== "skiff",
+  choices: ({ perks }) => perks.length > 0,
   claim: ({ holdings }) => holdings.length > 0,
   holding: ({ holdings }) => holdings.length >= REGION.hold,
   regions: (game) => controlled(game).filter(Boolean).length > 1,

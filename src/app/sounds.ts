@@ -75,7 +75,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   trade: "trade",
   "trade-over": null,
   "job-done": "done",
-  level: "done",
+  level: "level",
   improved: "done",
   stowed: null,
   bought: null,
@@ -323,7 +323,7 @@ export function choose(cues: readonly Cue[]): Required<Cue>[] {
   const rank = ({ sound }: Cue) => SOUNDS[sound].rank;
   const others = cues.filter((c) => c.sound !== "notice" && c.sound !== "alarm");
   const worst = Math.max(-1, ...others.map(rank));
-  const isAnswered = worst >= 2 || others.some((c) => c.sound === "refused");
+  const isAnswered = worst >= 2 || others.some((c) => c.sound === "refused" || c.sound === "level");
   const left = cues.filter((c, i) => {
     if (cues.findIndex((o) => o.sound === c.sound) !== i) return false;
     // The thing itself says as much as the notice about it does,

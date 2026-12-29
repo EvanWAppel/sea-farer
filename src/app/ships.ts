@@ -15,10 +15,12 @@ import {
 } from "../content/fleet-words";
 import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
+import { STANDING_WORDS } from "../content/standing";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { CREW } from "../content/tuning";
 import { weightOf } from "../sim/cargo";
+import { nextStanding, standingOf } from "../sim/crews";
 import { paceOf } from "../sim/drives";
 import {
   barToFit,
@@ -72,6 +74,20 @@ export function fittingDoes(id: Gear, kind: HullId): Doing {
 /** What somebody with a name does for the ship. */
 export const personDoes = ({ role, trait }: { role: RoleId; trait: TraitId }): Doing =>
   doing(combine([ROLES[role].effects, TRAITS[trait].effects]));
+
+/** How good a ship's crew is at it (T-1203), what that does for the ship, and how far it is to being better. */
+export function crewStanding(ship: Pick<Ship, "xp">): { name: string; does: string; next: string } {
+  const { name, effects } = standingOf(ship);
+  const ahead = nextStanding(ship);
+  return {
+    name,
+    does: doingWords(doing(effects)) || `${STANDING_WORDS.nothing}.`,
+    // Rounded down: nobody is told they are all the way there before they are.
+    next: ahead
+      ? STANDING_WORDS.toNext(Math.floor(ahead.share * 100), ahead.next.name)
+      : STANDING_WORDS.top,
+  };
+}
 
 /** All of it as a sentence or two. */
 export function doingWords({ gains, costs }: Doing): string {
@@ -194,7 +210,7 @@ export function fleetOf(game: Game): Berthed[] {
     hull: laid.ship.kind,
     how: laid.how,
     standing: readiness(game, laid, laid.island !== here),
-    condition: conditionOf(laid.ship),
+    condition: `${conditionOf(laid.ship)} ${STANDING_WORDS.brief(standingOf(laid.ship).name)}`,
     aboard: aboardOf(laid.ship),
     fitted: gearWords(laid.ship.gear),
     island: laid.island,

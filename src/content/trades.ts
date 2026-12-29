@@ -55,6 +55,8 @@ export const NO_EFFECTS = {
   repair: 1,
   /** Multiplies the share of our hands lost in a fight. */
   fells: 1,
+  /** Multiplies what mending in port takes, in goods or in coin. */
+  mending: 1,
 };
 
 export type Effects = typeof NO_EFFECTS;

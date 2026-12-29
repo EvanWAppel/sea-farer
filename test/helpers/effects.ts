@@ -1,0 +1,30 @@
+import type { Effects } from "../../src/content/trades";
+
+/** Whether more of it is good for you. */
+export const MORE_IS_BETTER: Record<keyof Effects, boolean> = {
+  speed: true,
+  turn: true,
+  gather: true,
+  sight: true,
+  hold: true,
+  appetite: false,
+  dayWeight: false,
+  nightWeight: false,
+  hurt: false,
+  current: false,
+  noSail: false,
+  hazards: false,
+  thrust: true,
+  mends: true,
+  anchor: true,
+  unease: false,
+  pirates: false,
+  needs: false,
+  rigHurt: false,
+  aim: true,
+  dodge: false,
+  rail: true,
+  repair: true,
+  fells: false,
+  mending: false,
+};

@@ -8,6 +8,7 @@ import type { BuildingId, Stage } from "../content/holdings";
 import type { AnswerId } from "../content/hub";
 import type { HullId } from "../content/hulls";
 import type { LessonId } from "../content/lessons";
+import type { PerkId } from "../content/perks";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { BeastKind } from "../content/rim";
 import type { LandmarkId } from "../content/tales";
@@ -43,6 +44,8 @@ export interface Game {
   jobs: Job[];
   /** Experience. The player's level is read off it (D-079). */
   xp: number;
+  /** What the player has picked with it, in the order they did (M12). */
+  perks: PerkId[];
   /** The site being worked, and how far along the next load is (0 to 1). */
   work: { site: number; progress: number } | null;
   /** Strange trades not yet dealt with. */
@@ -599,6 +602,8 @@ export type Command =
   | { type: "choose"; choice: number }
   /** A lesson has been read, and isn't given again. */
   | { type: "learn"; lesson: LessonId }
+  /** One of the two that a level brings. There is no changing it afterwards. */
+  | { type: "perk"; id: PerkId }
   /** At anchor beside old machinery. */
   | { type: "feed"; relic: number };
 
@@ -650,7 +655,9 @@ export type Refusal =
   | "queue-full"
   | "level"
   | "started"
-  | "too-deep";
+  | "too-deep"
+  /** That choice has been made. */
+  | "chosen";
 
 /** How a captain feels about it all. */
 export type CaptainMood = "content" | "sour" | "for-sale";

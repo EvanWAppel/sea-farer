@@ -150,6 +150,7 @@ describe("what is heard of news", () => {
     [{ type: "answered", power: "bureau", to: "truce", yes: false }, ["refused"]],
     [{ type: "spoils", choose: "sink", boat: 1 }, ["sinking"]],
     [{ type: "job-done", recipe: "planks" }, ["done"]],
+    [{ type: "level", level: 2 }, ["level"]],
   ])("%j", (e, sounds) => expect(event(e)).toEqual(sounds));
 
   it("each hazard has its own", () => {
@@ -255,6 +256,8 @@ describe("with a lot going on", () => {
   });
   it("once each, and one after another", () => {
     expect(all("musket", "musket")).toEqual(["musket"]);
+    // The card about a level says as much as the notice does.
+    expect(all("level", "notice")).toEqual(["level"]);
     const [a, b] = choose([{ sound: "musket" }, { sound: "miss" }]);
     expect(b?.after).toBeGreaterThan(a?.after ?? 0);
   });

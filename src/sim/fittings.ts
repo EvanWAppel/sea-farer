@@ -57,7 +57,7 @@ export const mostRoom = (kind: HullId): number => {
 };
 
 /** Those of the effects that are added up rather than multiplied. */
-const ADDED: ReadonlySet<string> = new Set([
+export const ADDED: ReadonlySet<string> = new Set([
   "hold",
   "noSail",
   "thrust",
