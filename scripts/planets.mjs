@@ -2,6 +2,8 @@
 // that break a limit, and says how good the rest are. The limits and likes are in src/bot/planets.ts.
 //   pnpm planets [names=512] [show=20]
 //   pnpm planets "Brim Major,Tilt Proper" [lucks=0]
+//   pnpm planets frozen [lucks=0]
+// The last is the planet everybody plays on, as it is kept in src/content (T-1007).
 // With names it says everything about those, whatever they break, and with `lucks` it plays them that many
 // times from each start, with other luck each time: twenty seconds or so of one core for each.
 import { cpus } from "node:os";
@@ -31,6 +33,11 @@ if (isMainThread) {
   }));
   if (isCount) report(bot, all, Number(more));
   else all.forEach(describe);
+  if (names.includes(bot.FROZEN)) {
+    console.log("  room for a place in src/content/story-places.ts, by region:");
+    for (const { region, islands } of bot.freeIslands())
+      console.log(`    ${region}: ${islands.join(", ")}`);
+  }
   const lucks = isCount ? 0 : Number(process.argv[3] ?? 0);
   if (lucks > 0) await playAll(names, lucks);
   console.log(`(${((performance.now() - started) / 1000).toFixed(0)} s)`);
@@ -102,7 +109,7 @@ function describe({ survey, against, likes, score }) {
   console.log(`  home's islands: ${words.islands.join(", ")}`);
 }
 
-/** What a bot makes of each planet. Only a sailor and a solar boat go on to build an empire: see `climb`. */
+/** What a bot makes of each planet: one that only gathers, and one that goes on to build an empire. */
 async function playAll(names, lucks) {
   const each = (does, drives) =>
     names.flatMap((name) =>
@@ -113,13 +120,7 @@ async function playAll(names, lucks) {
         })),
       ),
     );
-  const jobs = [
-    ...each("begin", STARTS),
-    ...each(
-      "climb",
-      STARTS.filter((d) => d !== "steam"),
-    ),
-  ];
+  const jobs = [...each("begin", STARTS), ...each("climb", STARTS)];
   const paces = await share(jobs);
   console.log(`\nHours to each, with ${lucks} lots of luck: least / middle / most.`);
   const spread = (values) => {

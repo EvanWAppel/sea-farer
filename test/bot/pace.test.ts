@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { begin, climb, survey } from "../../src/bot/pace";
+import { FROZEN } from "../../src/bot/planets";
 
 // `pnpm planets "Some Name" 3` measures a planet. These only prove that it can be measured.
 describe("how a new player's first hours go", () => {
@@ -18,6 +19,14 @@ describe("how a new player's first hours go", () => {
     expect(pace.muskets).toBeLessThan(1);
     expect(pace.island).toBeGreaterThan(pace.muskets as number);
     expect(pace.sloop).toBeNull();
+  });
+});
+
+describe("a steamer that builds an empire", () => {
+  it("keeps something to burn aboard", () => {
+    const pace = climb(FROZEN, "steam", 1, 2);
+    expect(pace.muskets).toBeLessThan(0.5);
+    expect(pace.sloop).toBeLessThan(2);
   });
 });
 

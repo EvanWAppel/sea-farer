@@ -99,11 +99,11 @@ const FUEL = 12;
 const LOW = 90;
 /** Provisions it likes to leave home with. */
 const MEALS = 10;
-const isLow = ({ ship }: Game): boolean => burnsFuel(ship) && (secondsLeft(ship) ?? 0) < LOW;
+export const isLow = ({ ship }: Game): boolean => burnsFuel(ship) && (secondsLeft(ship) ?? 0) < LOW;
 const isFuel = ({ ship }: Game, good: Good): boolean =>
   DRIVES[ship.drive].burns?.fuels.some((fuel) => fuel.good === good) ?? false;
 /** How much of this it keeps aboard to burn: what coal there is, and timber for the rest. */
-const toBurn = (game: Game, good: Good): number =>
+export const toBurn = (game: Game, good: Good): number =>
   !isFuel(game, good) ? 0 : good === "timber" ? Math.max(0, FUEL - 2 * game.ship.hold.coal) : FUEL;
 /** What there is room for, and how much of that is taken, without what is there to burn. */
 const loaded = (game: Game): number => {

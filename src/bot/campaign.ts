@@ -1,10 +1,12 @@
 import { REGION } from "../content/holdings";
+import { newGame } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { domainOn, holdingOn, takeIsland } from "../sim/holdings";
 import { regionsHeld } from "../sim/hub";
 import { heldIn, landOf, regionOf } from "../sim/regions";
 import type { Game, Holding } from "../sim/state";
 import { type Ambition, DAY, handsFor } from "./outlook";
+import { FROZEN, newLuck } from "./planets";
 import { arm, desert, type Loss, type Progress, reign } from "./reign";
 
 /** Whether the planet can be won at all: one bot, one region after another, for as long as it takes. */
@@ -94,12 +96,18 @@ export function keep(all: Progress, later: Progress): void {
   all.answered ??= later.answered;
 }
 
+/** `frozen-3` is the planet everybody plays on, with its third lot of luck. */
+function gameOf(seed: string): Game {
+  const [on, luck] = seed.split("-");
+  return on === FROZEN ? newLuck(FROZEN, "sail", Number(luck)) : newGame(seed);
+}
+
 /**
  * Play one planet, and look at how it is going on each of these days. With `given`, it starts with
  * that many regions, and is left alone for `LEFT` days at the end.
  */
 export function campaign(seed: string, days: readonly number[], given = 0): Campaign {
-  const from = arm(seed);
+  const from = arm(seed, undefined, gameOf(seed));
   const { game } = from;
   if (given > 0) endowRegions(game, given, GIFT);
   const report: Campaign = {

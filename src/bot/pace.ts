@@ -1,16 +1,25 @@
 import type { StarterId } from "../content/drives";
 import { TICKS_PER_SECOND } from "../content/tuning";
-import { type Game, newGame } from "../sim/game";
+import type { Game } from "../sim/game";
 import { play } from "./bot";
 import { WANT } from "./campaign";
 import { hear } from "./empire";
 import { newLuck, type Survey, surveyOf } from "./planets";
 import { arm, turn } from "./reign";
 
-export { againstLimits, LIKE_IDS, LIMIT_IDS, likesOf, namesToTry, scoreOf } from "./planets";
+export {
+  againstLimits,
+  FROZEN,
+  freeIslands,
+  LIKE_IDS,
+  LIMIT_IDS,
+  likesOf,
+  namesToTry,
+  scoreOf,
+} from "./planets";
 
 /** Look over the planet of this name. */
-export const survey = (name: string): Survey => surveyOf(name, newGame(name));
+export const survey = (name: string): Survey => surveyOf(name, newLuck(name, "sail", 0));
 
 /** How fast a new player's first hours go on one planet, with one start and one lot of luck (T-1005). */
 export interface Pace {
@@ -48,16 +57,8 @@ export function begin(name: string, drive: StarterId, luck: number, hours: numbe
   };
 }
 
-/**
- * Play as a campaign does, until there is a ship that can leave home's cluster. It takes on no fuel once
- * it is armed, so a steamer would be rowed.
- */
-export function climb(
-  name: string,
-  drive: Exclude<StarterId, "steam">,
-  luck: number,
-  hours: number,
-): Pace {
+/** Play as a campaign does, until there is a ship that can leave home's cluster. */
+export function climb(name: string, drive: StarterId, luck: number, hours: number): Pace {
   const { game, me } = arm(name, hours * 60, newLuck(name, drive, luck));
   me.want = WANT;
   const pace: Pace = { name, drive, luck, ...sofar(game), island: null, losses: 0, stuck: null };
