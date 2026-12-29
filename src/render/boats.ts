@@ -1,6 +1,7 @@
 import type { DriveId } from "../content/drives";
 import { HULLS } from "../content/hulls";
 import { roomIn, weightOf } from "../sim/cargo";
+import { supplyOf } from "../sim/drives";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
 import { handlingFor } from "../sim/handling";
 import { windIn } from "../sim/relics";
@@ -49,6 +50,7 @@ export function drawShip(
     zoom,
     drive,
     noSail: handlingOf(game).noSail,
+    spent: supplyOf(ship) === "out",
     time,
   });
 }
@@ -163,6 +165,8 @@ interface Pose {
   noSail: number;
   time: number;
   drive: DriveId;
+  /** Only ever known of the player's: nobody counts anybody else's fuel. */
+  spent?: boolean;
 }
 
 function drawBoat(
@@ -170,7 +174,7 @@ function drawBoat(
   ship: Ship,
   game: Game,
   livery: Livery,
-  { size, zoom, noSail, time, drive }: Pose,
+  { size, zoom, noSail, time, drive, spent }: Pose,
 ): void {
   const wind = windIn(game.world, ship, secondsOf(game));
   const trim = trimOf(ship.heading, wind.to, noSail, time);
@@ -179,6 +183,6 @@ function drawBoat(
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.heading);
   ctx.scale(size, size);
-  drawVessel(ctx, vesselOf(ship, livery, laden, drive), trim, time, size * zoom);
+  drawVessel(ctx, vesselOf(ship, livery, laden, drive, spent), trim, time, size * zoom);
   ctx.restore();
 }

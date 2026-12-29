@@ -31,7 +31,7 @@ export function Vessel({ ship, at, facing, windTo, ghost = false }: Props) {
   const heading = useRef(angleOf(facing));
   heading.current += wrap(angleOf(facing) - heading.current);
   const { x, y } = hexPoint(at);
-  const { kind, hull, rig, gear, drive, laden, look, out } = ship;
+  const { kind, hull, rig, gear, drive, laden, spent, look, out } = ship;
   const sail = out === "struck" ? 0 : 2;
   return (
     <g
@@ -50,6 +50,7 @@ export function Vessel({ ship, at, facing, windTo, ghost = false }: Props) {
           gear,
           drive,
           laden,
+          spent,
           struck: out !== null,
         }}
         trim={trimOf(angleOf(facing), angleOf(windTo), NO_SAIL, 0)}

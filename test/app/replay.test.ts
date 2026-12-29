@@ -25,8 +25,8 @@ describe("playing a fight back", () => {
     game.ship.drive = "steam";
     const scene = sceneOf(joinBattle(game, boat));
     expect(scene.fighters).toMatchObject([
-      { name: null, look: "player", hands: 3, drive: "steam" },
-      { name: "Civil Apology", look: "pirate", rig: 80, drive: "sail" },
+      { name: null, look: "player", hands: 3, drive: "steam", spent: true },
+      { name: "Civil Apology", look: "pirate", rig: 80, drive: "sail", spent: false },
     ]);
     showNote(scene, { what: "fired", who: 0, at: 1, aim: "rig", shots: 3, hits: 2, lost: 14 });
     showNote(scene, { what: "moved", who: 1, from: { q: 2, r: -2 }, to: at, facing: 3 });

@@ -45,6 +45,8 @@ export interface Vessel {
   /** Whether it has given up, and has no flag to fly. */
   struck?: boolean;
   drive?: DriveId;
+  /** Whether it has nothing to go on, and so no smoke. */
+  spent?: boolean;
 }
 
 /** Asked for each time, as the colours can change. */
@@ -270,7 +272,18 @@ export interface Drawn {
 
 /** The boat as lists of marks. */
 export function marksOf(
-  { kind, livery, hull, rig, sail, gear, laden, struck = false, drive = "sail" }: Vessel,
+  {
+    kind,
+    livery,
+    hull,
+    rig,
+    sail,
+    gear,
+    laden,
+    struck = false,
+    drive = "sail",
+    spent = false,
+  }: Vessel,
   trim: Trim,
   time: number,
   perUnit: number,
@@ -321,7 +334,7 @@ export function marksOf(
         .join(""),
       fill: "ink",
     });
-  moving.push(...smokeMarks(kind, drive, trim.toWind, time, sail > 0));
+  if (!spent) moving.push(...smokeMarks(kind, drive, trim.toWind, time, sail > 0));
   return { still, key: all, moving, fine: perUnit * art.small >= from.fine };
 }
 
@@ -334,4 +347,5 @@ export const vesselOf = (
   livery: Livery,
   laden: number,
   drive: DriveId = "sail",
-): Vessel => ({ kind, livery, hull, rig, sail, gear, laden, drive });
+  spent = false,
+): Vessel => ({ kind, livery, hull, rig, sail, gear, laden, drive, spent });
