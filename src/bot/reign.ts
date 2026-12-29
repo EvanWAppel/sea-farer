@@ -65,8 +65,11 @@ export interface Reign {
 }
 
 /** Play until the first muskets are aboard. The same for every size of empire, so it is done once. */
-export function arm(seed: string, limit = 90): { game: Game; me: Landlord } {
-  const game = newGame(seed);
+export function arm(
+  seed: string,
+  limit = 90,
+  game: Game = newGame(seed),
+): { game: Game; me: Landlord } {
   const me = newLandlord({ islands: 0, ways: [], builds: [] });
   while (game.tick < limit * MINUTE && !game.ship.gear.includes("muskets")) turn(game, me);
   return { game, me };
@@ -122,7 +125,7 @@ export function endowCaptains(game: Game, captains: number, patrols: number): vo
 }
 
 /** One thought, and the time until the next one. The clock stands still for talking and fighting. */
-function turn(game: Game, me: Landlord, purse: Record<string, number> = {}): GameEvent[] {
+export function turn(game: Game, me: Landlord, purse: Record<string, number> = {}): GameEvent[] {
   const orders = rule(game, me);
   const before = game.coin;
   const events = step(game, orders);

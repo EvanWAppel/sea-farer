@@ -402,7 +402,10 @@ export interface Report {
   coin: number;
 }
 
-/** Play one planet until the plan is done, and a bigger ship taken if `hunting`, or time runs out. */
+/**
+ * Play one planet until the plan is done, and a bigger ship taken if `hunting`, or time runs out. With
+ * a `game` of its own, the seed and the drive are only what it is called.
+ */
 export function play(
   seed: string,
   plan: RecipeId[],
@@ -411,8 +414,8 @@ export function play(
   hunting = false,
   drive: StarterId = "sail",
   build: HullId | null = null,
+  game: Game = newGame(seed, drive),
 ): Report {
-  const game = newGame(seed, drive);
   const bot = newBot(plan, nerve, build);
   if (hunting) bot.hunter = newHunter();
   const report: Report = {
