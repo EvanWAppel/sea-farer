@@ -171,6 +171,9 @@ New:
 - [x] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
 - [x] T-905 Several save slots
 - [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play. Measured, and not met: 2 of 10 planets were won in that time, at 20 and 24 hours (D-054). Open until Evan decides whether that is enough
+  Measured again on the one planet, 2026-12-29, six lucks of up to 300 days (some 20 hours): three
+  held six regions, after 12.8, 15.1 and 15.9 hours; none held the twelve that open the hub, and
+  regions were lost again. By bot the campaign is now too long, not too short (`BLOCKED.md`)
 - [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
 
@@ -213,6 +216,10 @@ Resources:
   (`SUPPLY.makes`); port prices. Retune stock and recovery from what they report. Sites are kept 400
   apart, so about 140 of a planet's 215 islands still have one: if islands feel thin in play, let
   sites sit closer (`SITES.apart`) and accept that a ship can be beside two
+  Measured on the one planet, 2026-12-29, by bot: a first weapon in 14 to 19 minutes under sail and
+  11 to 14 with an engine, a cutter in 22 to 29. Hours 1 to 5 are lived mostly on selling goods, 30 to
+  60 coin a day, with a sloop by the second hour. Nothing but rumours draws a player out of home's
+  cluster in the first hour. Nothing was retuned: how a first hour should feel is Evan's (T-1010)
 
 Illustrations:
 - [x] T-H10 A drawing kit in `src/render`: inked shapes with a wash, placed by a fixed scatter for each
@@ -329,7 +336,8 @@ planet once it is frozen.
 - [x] T-1002 Depths in the generator: islands in clusters, shallows round each, deeper water between
   them, open ocean toward the rim; home's cluster has what a first hour needs. Saved with the planet;
   save version up, and a migration that gives an old planet its depths
-  Built 2026-12-29 (D-096): worked out from the land, so nothing new is saved and old planets have it too
+  Built 2026-12-29 (D-096): worked out from the land, so nothing new is saved.
+  Since the review (T-1009), a game begun before it keeps the sea it had
 - [x] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
   band and hull, numbers in `src/content`. Other boats and captains keep to water they can sail
 - [x] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
