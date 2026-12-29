@@ -16,11 +16,12 @@ import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
 import { lookAround, moreSites, oldSites, type Site } from "./sites";
+import { clearSky } from "./sky";
 import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 13;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -43,6 +44,9 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   8: addEvents,
   9: addHomeWaters,
   10: addQueues,
+  // Kept for test games (T-W08), which are being built on another branch.
+  11: (old) => old,
+  12: addSky,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -314,6 +318,12 @@ function addQueues(before: unknown): unknown {
     ...(Array.isArray(old.laidUp) && { laidUp: laidUp.filter((l) => !isBuilding(l)) }),
     ...(isRecord(harbour) && { harbour: { level: harbour.level, market: harbour.market } }),
   };
+}
+
+/** Version 13 gave the planet weather (D-074). An older game opens under a clear sky. */
+function addSky(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  return { ...old, sky: clearSky(`${old.seed}`) };
 }
 
 export class SaveError extends Error {}

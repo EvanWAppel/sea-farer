@@ -48,6 +48,7 @@ import type { Tale } from "../content/talk";
 import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
+import { SKY, WEATHER_KINDS } from "../content/weather";
 import { weightOf } from "./cargo";
 import { freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
@@ -158,7 +159,8 @@ export function findFault(game: unknown): Fault {
     faultInHub(game) ??
     faultInBeasts(game) ??
     faultInTale(game) ??
-    faultInEvents(game)
+    faultInEvents(game) ??
+    faultInSky(game)
   );
 }
 
@@ -991,6 +993,29 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
     count(b.had, HEAPS) &&
     (b.kind === "visitor" ? isOnSite(b) : b.site === null);
   return beasts.every(okBeast) ? null : "beasts";
+}
+
+/** As far out as weather can be before it is gone: well over the edge, and out of everybody's way. */
+const ABROAD = DISC.radius + SKY.widest * 2;
+
+function faultInSky({ sky, tick }: Rec): Fault {
+  if (!isRecord(sky) || !isRecord(sky.rng) || !count(sky.rng.s)) return "sky";
+  const { next, systems } = sky;
+  if (!count(next, RICH) || !list(systems, SKY.most)) return "sky";
+  if (new Set(systems.map((s) => s.id)).size !== systems.length) return "weather";
+  const okSystem = (s: Rec) =>
+    count(s.id) &&
+    s.id < next &&
+    oneOf(s.kind, WEATHER_KINDS) &&
+    count(s.strength, s.kind === "cloud" ? 1 : SKY.strengths) &&
+    s.strength >= 1 &&
+    num(s.x, ABROAD) &&
+    num(s.y, ABROAD) &&
+    upTo(s.reach, SKY.widest) &&
+    count(s.since, tick as number) &&
+    count(s.until, (s.since as number) + ticksIn(SKY.lasts)) &&
+    s.until > s.since;
+  return systems.every(okSystem) ? null : "weather";
 }
 
 /** The card that is up. A landmark's is only up at that landmark, before it has been told. An event's needs whoever it names. */

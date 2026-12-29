@@ -16,6 +16,7 @@ import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
 import type { Rudder, Sail, Ship } from "./sailing";
+import type { Sky } from "./sky";
 import type { World } from "./world";
 
 /** The whole game. Plain data, so it can be saved as it stands. */
@@ -96,6 +97,8 @@ export interface Game {
   nextEvent: number;
   /** What the player has been taught, in that order. */
   taught: LessonId[];
+  /** The weather. */
+  sky: Sky;
 }
 
 /** How far home has been built up. What each level is and brings is in `HARBOUR_LEVELS`. */

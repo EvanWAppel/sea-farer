@@ -108,6 +108,13 @@ export function richGame(): Game {
     nextEvent: 9000 + ticksIn(1),
     taught: ["sail"],
   });
+  Object.assign(game.sky, {
+    systems: [
+      { id: 1, kind: "cloud", strength: 1, x: 400, y: -900, reach: 900, since: 0, until: 20_000 },
+      { id: 4, kind: "storm", strength: 3, x: -7e3, y: 60, reach: 1500, since: 8000, until: 9001 },
+    ],
+    next: 5,
+  });
   return game;
 }
 

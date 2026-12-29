@@ -13,6 +13,7 @@ import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
 import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
+import { SKY } from "../../src/content/weather";
 import { noGoods } from "../../src/sim/cargo";
 import { levelOf, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
@@ -25,6 +26,7 @@ import { controlled } from "../../src/sim/regions";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { sitesFor } from "../../src/sim/sites";
+import { clearSky } from "../../src/sim/sky";
 import { appetiteOf, madeOn } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
@@ -83,13 +85,20 @@ function queueFrom(before: Loose, island: number, job: Loose, more: Loose[] = []
   );
 }
 
+/** A game opened from before version 13, without what that version added: a sky, and a clear one. */
+function before13(game: Loose): Loose {
+  const { sky, ...old } = structuredClone(game) as Loose;
+  expect(sky).toEqual(clearSky(old.seed));
+  return old;
+}
+
 /**
  * A game opened from before version 11, without what that version did: the one queue of each place
  * is its workshop's one job again, hulls on the slip are among the ships laid up, and nobody has
  * any experience. What it did is checked on the way.
  */
 function before11(game: Loose, before: Loose): Loose {
-  const old = structuredClone(game) as Loose;
+  const old = before13(game);
   const home = before.home ?? old.home;
   const step = before.harbour?.ready
     ? [{ level: before.harbour.level + 1, ticks: before.harbour.ready - before.tick }]
@@ -569,6 +578,15 @@ describe("saves from older versions", () => {
       expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
     }
     expect(() => parseSave(JSON.stringify({ version: 10, game: null }))).toThrow(SaveError);
+  });
+
+  it("version 11 keeps everything it had, under a clear sky", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v11"));
+    expect(version).toBe(11);
+    const after = parseSave(fixture("save-v11"));
+    expect(findFault(after)).toBeNull();
+    expect(before13(after)).toEqual(before);
+    expect(parseSave(writeSave(after))).toEqual(after);
   });
 
   it("version 7 gets landmarks only where nobody lives, whatever the planet", () => {
@@ -1323,6 +1341,26 @@ function outgrown(g: Loose, level: number): void {
   sized(ownOf(g)[1], mostAt(level) + 1);
 }
 
+/** What is overhead. */
+const OVERHEAD: Damage[] = [
+  ["sky", (g) => delete g.sky],
+  ["sky", (g) => (g.sky.rng = {})],
+  ["sky", (g) => (g.sky.next = 1.5)],
+  ["sky", (g) => (g.sky.systems = Array(SKY.most + 1).fill(g.sky.systems[0]))],
+  ["weather", (g) => (g.sky.systems[0].id = 4)],
+  ["weather", (g) => (g.sky.systems[1].id = 5)],
+  ["weather", (g) => (g.sky.systems[0].kind = "drizzle")],
+  ["weather", (g) => (g.sky.systems[0].strength = 2)],
+  ["weather", (g) => (g.sky.systems[1].strength = SKY.strengths + 1)],
+  ["weather", (g) => (g.sky.systems[1].strength = 0)],
+  ["weather", (g) => (g.sky.systems[0].x = 1e6)],
+  ["weather", (g) => (g.sky.systems[0].y = null)],
+  ["weather", (g) => (g.sky.systems[0].reach = SKY.widest + 1)],
+  ["weather", (g) => (g.sky.systems[0].since = g.tick + 1)],
+  ["weather", (g) => (g.sky.systems[0].until = 0)],
+  ["weather", (g) => (g.sky.systems[0].until = 1e9)],
+];
+
 /** The machine is only in the fight about it, with every warden there is on one side, and nobody else. */
 const MACHINE: Damage[] = [
   ["hub", (g) => delete g.battle.works],
@@ -1337,6 +1375,7 @@ const MACHINE: Damage[] = [
 describe("damaged saves", () => {
   it.each([
     ["at sea", richGame, AT_SEA],
+    ["overhead", richGame, OVERHEAD],
     ["in a meeting", meetingGame, MEETING],
     ["in a battle", battleGame, BATTLE],
     ["at the machine", () => below([{}, {}], [{}, {}]), MACHINE],
@@ -1404,7 +1443,8 @@ describe("damaged saves", () => {
       }
       anchorHome(game);
       for (const good of GOOD_IDS) {
-        game.stores[good] += 60;
+        // No more than a save may say there is, which is what the vandal may have put there.
+        game.stores[good] = Math.min(1e6, game.stores[good] + 60);
         obey(game, { type: "sell", good, amount: 5 });
         obey(game, { type: "buy", good, amount: 5 });
       }

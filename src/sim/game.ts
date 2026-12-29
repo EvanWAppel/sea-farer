@@ -32,6 +32,7 @@ import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { lookAround, passSites, siteInReach, startWork, work } from "./sites";
+import { clearSky } from "./sky";
 import { passHoldings } from "./stability";
 import {
   type Command,
@@ -100,6 +101,7 @@ export function newGame(name: string): Game {
     told: {},
     nextEvent: ticksIn(HAPPENS.first),
     taught: [],
+    sky: clearSky(seed),
   };
   Object.assign(game, seatPowers(game));
   home.seen = true;
