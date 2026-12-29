@@ -212,8 +212,8 @@ export const LESSONS = {
     title: "Firing",
     text:
       "Muskets hit more from close by, and all of them can fire if they are abeam of you, where only half " +
-      "can past the bow. (1) goes for the sails, so they can't get away. (2) goes for the crew, who give " +
-      "up when there are few enough left.",
+      "can past the bow. (1) goes for the sails or the engine, so they can't get away. (2) goes for the " +
+      "crew, who give up when there are few enough left.",
     under: "fighting",
     about: "acts",
   },
