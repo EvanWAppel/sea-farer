@@ -51,6 +51,7 @@ import {
 } from "./hex";
 import { loseShip } from "./loss";
 import { mourn } from "./people";
+import { savePart } from "./refits";
 import { next, type Rng } from "./rng";
 import type { Ship } from "./sailing";
 import {
@@ -961,7 +962,9 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   battle.fighters.splice(place, 1);
   battle.turn = 0;
   if (choose === "sink") gatherWreckage(game, boat);
+  const saved: GameEvent[] = [];
   if (choose === "commandeer") {
+    saved.push(...savePart(game, ship.drive));
     moveAboard(game, boat);
     // There may be others to see to, and this is the crew it goes on with.
     fighterAt(battle, 0).began = game.ship.hands;
@@ -976,9 +979,9 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
 
   const done: GameEvent = { type: "spoils", choose, boat: boat.id };
   if (!battle.fighters.some((f) => f.side === "them" && f.out === "struck"))
-    return [done, ...partCompany(game, true)];
+    return [done, ...saved, ...partCompany(game, true)];
   battle.log = [];
-  return [done];
+  return [done, ...saved];
 }
 
 /** Take aboard what there is room for of what floats, or of a share of it. */

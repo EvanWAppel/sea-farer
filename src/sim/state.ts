@@ -312,7 +312,7 @@ export type Item =
   | { recipe: RecipeId }
   | { hull: HullId }
   | { level: number }
-  /** Something to go by, for whichever ship of the player's is there when it is made, or comes. */
+  /** Something to go by, for the ship the player is in when it is ordered. */
   | { drive: DriveId };
 
 /**
@@ -331,7 +331,8 @@ export type Job =
   /** With what the ship will be called. */
   | { hull: HullId; called: string; ticks: number }
   | { level: number; ticks: number }
-  | { drive: DriveId; ticks: number };
+  /** With what the ship it is for is called. No two of the player's have one name. */
+  | { drive: DriveId; for: string; ticks: number };
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
@@ -737,6 +738,8 @@ export type GameEvent =
   /** The player's ship goes by something else from now on. */
   | { type: "refitted"; called: string; drive: DriveId }
   | { type: "found-gadget"; gear: Gear }
+  /** What an engine was made round is back in the locker, as nothing goes by that engine any more. */
+  | { type: "part-saved"; gear: Gear }
   | { type: "signed-on"; role: RoleId }
   | { type: "person-lost"; person: Person; how: "fight" | "unpaid" }
   | { type: "unpaid" }

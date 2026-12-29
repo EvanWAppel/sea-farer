@@ -133,6 +133,7 @@ describe("what the workshop here has on offer, under its tabs", () => {
       bar: null,
     });
     expect(cutter.about).toBe(`${WANTED.cutter} ${HULLS.cutter.about}`);
+    expect(cutter.notes).toEqual([REFIT.asBuilt]);
     expect(line(game, "boats", "brig").bar).toBe(whyNot("build-ship", "no-yard"));
     // Every berth taken.
     const full = seasoned(homeAt(1));
@@ -173,11 +174,12 @@ describe("what the workshop here has on offer, under its tabs", () => {
     game.xp = xpFor(TOP_LEVEL);
     for (const good of GOOD_IDS) there.stores[good] = 50;
     obey(game, { type: "refit", drive: "steam" });
-    expect(benchHere(game)?.hand).toMatchObject([{ name: "Refit: steam", spare: false }]);
+    const name = QUEUE_WORDS.refitFor("Steam", game.called);
+    expect(benchHere(game)?.hand).toMatchObject([{ name, spare: false }]);
     Object.assign(there.jobs[0] as object, { ticks: 0 });
     game.ship.drive = "steam";
     expect(benchHere(game)?.made).toMatchObject([
-      { name: "Refit: steam", spare: true, standing: REFIT.spare },
+      { name, spare: true, standing: REFIT.same(game.called) },
     ]);
   });
 

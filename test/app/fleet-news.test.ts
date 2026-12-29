@@ -49,6 +49,7 @@ describe("what is said about ships and people", () => {
     );
     expect(told(s, { type: "person-lost", person: ada, how: "fight" })).toMatch(/Ada.*fight/);
     expect(told(s, { type: "person-lost", person: ada, how: "unpaid" })).toMatch(/Ada.*wages/);
+    expect(told(s, { type: "part-saved", gear: "core" })).toMatch(/warm box is back in the locker/);
     s.setSpeed(4);
     expect(told(s, { type: "unpaid" })).toMatch(/owed wages/);
     // It needs seeing to.

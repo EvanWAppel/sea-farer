@@ -29,7 +29,7 @@ export interface Line {
   about: string;
   /** For a fitting, how many there are already. Empty for anything else. */
   have: string;
-  /** What else is worth knowing first: what a level of home's brings, that a fitting would wait, or that an engine takes a yard. */
+  /** What else is worth knowing first: what a level of home's brings, that a fitting would wait, that a hull comes under sail, or that an engine takes a yard. */
   notes: string[];
   needs: Partial<Goods>;
   days: number;
@@ -79,7 +79,13 @@ function wordsFor(game: Game, item: Item): Pick<Line, "id" | "name" | "about" | 
   }
   if ("hull" in item) {
     const { name, about } = HULLS[item.hull];
-    return { id: item.hull, name, about: `${WANTED[item.hull]} ${about}`, have: "", notes: [] };
+    return {
+      id: item.hull,
+      name,
+      about: `${WANTED[item.hull]} ${about}`,
+      have: "",
+      notes: [REFIT.asBuilt],
+    };
   }
   if ("drive" in item) {
     const { name, about } = DRIVES[item.drive];
@@ -140,7 +146,7 @@ export function shelvesHere(game: Game): Shelf[] {
 /** Something on the queue here, with the room it takes and where it could be moved to. */
 export interface Row extends Queued {
   spaces: number;
-  /** Made, and of no use to the ship here, so that it can be taken to bits for what it cost. */
+  /** Made, and still not in the ship it is for, so that it can be taken to bits for what it cost. */
   spare: boolean;
   /** The place in the queue it would take if moved up or down. Null if it can't be. */
   up: number | null;
@@ -161,7 +167,7 @@ export interface Bench {
 export function benchHere(game: Game): Bench | null {
   const depot = depotHere(game);
   if (!depot) return null;
-  const items = queueOf(depot);
+  const items = queueOf(game, depot);
   const waiting = items.filter((item) => item.state === "waiting");
   const rows = items.map((item): Row => {
     const at = waiting.indexOf(item);

@@ -22,6 +22,7 @@ import { dist, type Vec } from "./geometry";
 import { type Depot, depotOn, harbourHere } from "./holdings";
 import { spareHands } from "./people";
 import { barToQueue, enqueue } from "./queue";
+import { savePart } from "./refits";
 import { forgetIsland } from "./routes";
 import type { Ship } from "./sailing";
 import {
@@ -156,7 +157,7 @@ function worthOf(id: Gear): number {
   return needs.reduce((sum, [good, n]) => sum + GOODS[good].value * n, 0);
 }
 
-/** Sell a ship that is laid up here. */
+/** Sell a ship that is laid up here, all but what nobody can make another of. */
 export function sellShip(game: Game, which: number): GameEvent[] {
   const depot = harbourHere(game);
   if (!depot) return refuse("not-in-port");
@@ -165,7 +166,7 @@ export function sellShip(game: Game, which: number): GameEvent[] {
     return refuse("not-now");
   game.coin += offerFor(berthed);
   game.laidUp.splice(which, 1);
-  return [];
+  return savePart(game, berthed.ship.drive);
 }
 
 /** Move a fitting from the locker to the ship, or back. */

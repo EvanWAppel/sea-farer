@@ -400,14 +400,16 @@ function addSkyAndDrives(old: unknown): unknown {
 
 /**
  * Version 14 let the player pick something at each level, and crews and players learn from storms and
- * the sea (M12). An older game has every choice its level brings still to make, its crews are all
- * green, and nobody has learnt anything yet from the storms that are about.
+ * the sea (M12), and tied a refit to one ship. An older game has every choice its level brings still
+ * to make, its crews are all green, and nobody has learnt anything yet from the storms that are about.
+ * A refit is for the ship the player has.
  */
 function addPerks(old: unknown): unknown {
   if (!isRecord(old)) return old;
   const green = (ship: unknown) => (isRecord(ship) ? { ...ship, xp: 0 } : ship);
   const aShip = (thing: Rec) => ({ ...thing, ship: green(thing.ship) });
   const unridden = (system: Rec) => ({ ...system, ridden: 0 });
+  const tied = (job: Rec) => ("drive" in job ? { for: old.called, ...job } : job);
   const { sky } = old;
   return {
     ...old,
@@ -417,6 +419,8 @@ function addPerks(old: unknown): unknown {
     laidUp: each(old.laidUp, aShip),
     captains: each(old.captains, aShip),
     boats: each(old.boats, aShip),
+    jobs: each(old.jobs, tied),
+    holdings: each(old.holdings, (h) => ({ ...h, jobs: each(h.jobs, tied) })),
     sky: isRecord(sky) ? { ...sky, systems: each(sky.systems, unridden) } : sky,
   };
 }

@@ -12,6 +12,7 @@ import {
   WRECKAGE,
 } from "../../src/content/battle";
 import { ROLES } from "../../src/content/crew";
+import { REFITS } from "../../src/content/drives";
 import { FITTINGS } from "../../src/content/fittings";
 import type { Gear } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
@@ -597,6 +598,19 @@ describe("the beaten ship", () => {
     expect(game.called).toBe(name);
     expect(game.ship.gear.toSorted()).toEqual(["guns", "muskets", "sails"]);
     expect(game.locker).toEqual([]);
+  });
+
+  it("leaves the old one its engine, but not what a nuclear one was made round", () => {
+    const { part } = REFITS.nuclear;
+    for (const [choose, saved] of [
+      ["loot", []],
+      ["commandeer", [part]],
+    ] as const) {
+      const game = beat({ drive: "nuclear" }, {});
+      const events = ofType(takeSpoils(game, choose, {}), "part-saved");
+      expect(events.map((e) => e.gear)).toEqual(saved);
+      expect(game.locker).toEqual(saved);
+    }
   });
 
   it("gets the muskets if there is a slot for them, and the locker does if there isn't", () => {

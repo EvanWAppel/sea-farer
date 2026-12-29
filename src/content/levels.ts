@@ -105,6 +105,8 @@ export const QUEUE_WORDS = {
   hull: (hull: string, called: string) => `${hull} “${called}”`,
   /** Something to go by, for a ship that has something else. Given what it is called. */
   refit: (drive: string) => `Refit: ${drive.toLowerCase()}`,
+  /** The same on the queue. Given the name of the ship it is for, too. */
+  refitFor: (drive: string, called: string) => `Refit: ${drive.toLowerCase()} “${called}”`,
   /** Beside something the player's level doesn't allow yet. */
   locked: (level: number) => `Needs level ${level}`,
   /** The workshop's page (T-W06): what can be made here, under the tabs above. */

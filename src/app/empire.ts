@@ -280,7 +280,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
     hands: garrison >= wants ? EMPIRE.handsEnough(garrison) : EMPIRE.handsHere(garrison, wants),
     buildings: buildingsOn(game, holding),
     makes: makingOn(game, holding),
-    workshop: queueLine(depotOn(game, island) as Depot),
+    workshop: queueLine(game, depotOn(game, island) as Depot),
     captains: callersAt(game, island),
     raid: raidOn(game, holding),
     worst: worstOn(game, holding),

@@ -16,6 +16,7 @@ export type FleetEvent = Extract<
       | "brought-in"
       | "refitted"
       | "found-gadget"
+      | "part-saved"
       | "signed-on"
       | "person-lost"
       | "unpaid";
@@ -42,6 +43,8 @@ export function fleetLine(game: Game, event: FleetEvent): string {
       const does = doingWords(fittingDoes(event.gear, ship.kind));
       return FLEET_NOTICE.found(FITTINGS[event.gear].name, does, ship.gear.includes(event.gear));
     }
+    case "part-saved":
+      return FLEET_NOTICE.savedPart(FITTINGS[event.gear].name);
     case "signed-on": {
       const person = game.people.find((p) => p.role === event.role);
       if (!person) throw new Error(`no ${event.role} aboard`);

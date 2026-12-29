@@ -114,7 +114,7 @@ export function enqueue(game: Game, { jobs }: Pick<Depot, "jobs">, item: Item, c
   const ticks = ticksIn(days);
   if ("recipe" in item) jobs.push({ recipe: item.recipe, ticks });
   else if ("hull" in item) jobs.push({ hull: item.hull, called, ticks });
-  else if ("drive" in item) jobs.push({ drive: item.drive, ticks });
+  else if ("drive" in item) jobs.push({ drive: item.drive, for: game.called, ticks });
   else jobs.push({ level: item.level, ticks });
 }
 
@@ -140,8 +140,8 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   if (!depot) return refuse("not-in-port");
   const job = depot.jobs[which];
   if (!job) return refuse("not-now");
-  // An engine that is made and has found no ship to go in can be taken to bits again, or it might
-  // never get off the queue.
+  // An engine that is made and still here can be taken to bits again, or it might never get off the
+  // queue: the ship it is for may never come.
   const isSpare = "drive" in job && isMade(job);
   if (isMade(job) && !isSpare) return refuse("not-now");
   if (!isSpare && !waitingOn(depot).includes(job)) return refuse("started");
@@ -154,19 +154,18 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   const more = weightOf(noGoods(Object.fromEntries(aboard)));
   if (more > 0 && weightOf(hold) + more > capacity(game)) return refuse("no-room");
   for (const [good, n] of back) hold[good] += n - shelve(depot, good, n);
-  if ("drive" in job) savePart(game, job.drive);
   depot.jobs.splice(which, 1);
-  return [];
+  return "drive" in job ? savePart(game, job.drive) : [];
 }
 
-/** Give up an item that is in hand. Nothing comes back of what it cost. */
+/** Give up an item that is in hand. Nothing comes back of what it cost, but what nobody can make. */
 export function abandonJob(game: Game, which: number): GameEvent[] {
   const depot = depotHere(game);
   if (!depot) return refuse("not-in-port");
   const job = depot.jobs[which];
   if (!job || !inHand(depot).includes(job)) return refuse("not-now");
   depot.jobs.splice(which, 1);
-  return [];
+  return "drive" in job ? savePart(game, job.drive) : [];
 }
 
 /**
@@ -190,11 +189,17 @@ export function passQueues(game: Game): GameEvent[] {
   return events;
 }
 
+/** What there is to be learnt from making something. */
+const learn = (game: Game, job: Job): GameEvent[] =>
+  gain(game, LEVELS.earns.made * specOf(job).spaces);
+
 /** The work on an item is done. */
 function finish(game: Game, depot: Depot, job: Job): GameEvent[] {
   const { jobs, island } = depot;
-  const earned = gain(game, LEVELS.earns.made * specOf(job).spaces);
-  if ("recipe" in job || "drive" in job) return earned;
+  // It can still be taken off for all it cost, so nothing is learnt from it until it is in a ship.
+  if ("drive" in job) return [];
+  const earned = learn(game, job);
+  if ("recipe" in job) return earned;
   jobs.splice(jobs.indexOf(job), 1);
   if ("level" in job) return [...reachLevel(game, job.level), ...earned];
   const { hull, called } = job;
@@ -230,7 +235,8 @@ function unload(depot: Depot, job: Extract<Job, { recipe: RecipeId }>): boolean 
 
 /**
  * Hand over what the queue here has made, once the ship is there to take it. Goods there is no room
- * for stay on the queue, which gets on with the rest. So does an engine, if the ship has one like it.
+ * for stay on the queue, which gets on with the rest. So does an engine for any other ship, or for this
+ * one if it has one like it by now.
  */
 export function collect(game: Game): GameEvent[] {
   const depot = depotHere(game);
@@ -239,10 +245,10 @@ export function collect(game: Game): GameEvent[] {
   for (const job of depot.jobs.filter(isMade)) {
     if ("drive" in job) {
       const { ship, called } = game;
-      if (ship.drive === job.drive) continue;
-      fitDrive(game, job.drive);
+      if (job.for !== called || ship.drive === job.drive) continue;
+      const saved = fitDrive(game, job.drive);
       depot.jobs.splice(depot.jobs.indexOf(job), 1);
-      events.push({ type: "refitted", called, drive: job.drive });
+      events.push({ type: "refitted", called, drive: job.drive }, ...saved, ...learn(game, job));
       continue;
     }
     if (!("recipe" in job)) continue;
