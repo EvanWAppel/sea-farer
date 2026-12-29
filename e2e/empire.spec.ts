@@ -243,19 +243,20 @@ test("shows on the chart where raiders are headed", async ({ page }) => {
 
 /** Twelve badly kept islands, about to hear of raiders. */
 function aboutToBeRaided(): Game {
+  const game = empireOf(12);
+  // Or it is one of the powers that comes.
+  noPowers(game);
+  for (const h of game.holdings) {
+    Object.assign(h, { raid: null, jobs: [], building: null, buildings: [], garrison: 0 });
+    Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });
+  }
+  for (const h of game.holdings) h.stores.provisions = 20;
+  // One planet for all of the tries, as making one takes longer than the rest.
   for (let n = 0; n < 500; n++) {
-    const game = empireOf(12);
-    // Or it is one of the powers that comes.
-    noPowers(game);
-    for (const h of game.holdings) {
-      Object.assign(h, { raid: null, jobs: [], building: null, buildings: [], garrison: 0 });
-      Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });
-    }
-    for (const h of game.holdings) h.stores.provisions = 20;
-    game.rng = seedRng(`raiders ${n}`);
-    const later = structuredClone(game);
+    const rng = seedRng(`raiders ${n}`);
+    const later = structuredClone({ ...game, rng });
     for (let i = 0; i < 40; i++) step(later, []);
-    if (later.holdings.some((h) => h.raid)) return game;
+    if (later.holdings.some((h) => h.raid)) return { ...game, rng };
   }
   throw new Error("nobody is coming");
 }
