@@ -7,8 +7,9 @@ import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
 import { wasRobbed } from "./convoy";
 import { offend } from "./dealings";
+import { canGetTo } from "./deeps";
 import { gain } from "./experience";
-import { dist } from "./geometry";
+import { dist, type Vec } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
 import { powerOf } from "./powers";
@@ -83,28 +84,36 @@ export function talk(game: Game): GameEvent[] {
   return [{ type: "gossip", news }];
 }
 
+/** Those of these places that the ship can get to. All of them, if it can't get to any. */
+function withinReach<T extends Vec>(game: Game, places: readonly T[]): readonly T[] {
+  const able = places.filter((at) => canGetTo(game, at));
+  return able.length > 0 ? able : places;
+}
+
 /** News of a port near here, from a trader. */
 function tidingsFrom(game: Game, boat: Boat): PortNews | null {
   if (boat.kind !== "trader") return null;
-  const heard = game.world.ports
-    .flatMap(({ island, news }) => {
-      const away = dist(islandById(game.world, island), game.ship);
-      if (!news || away > HAGGLE.hearsay) return [];
-      const { what, good, times } = news;
-      return [{ away, news: { island, what, good, times } }];
-    })
-    .sort((a, b) => a.away - b.away)
+  const heard = game.world.ports.flatMap(({ island, news }) => {
+    const { x, y } = islandById(game.world, island);
+    const away = dist({ x, y }, game.ship);
+    if (!news || away > HAGGLE.hearsay) return [];
+    const { what, good, times } = news;
+    return [{ x, y, away, news: { island, what, good, times } }];
+  });
+  const nearest = withinReach(game, heard)
+    .toSorted((a, b) => a.away - b.away)
     .slice(0, HAGGLE.mentions);
-  return heard.length > 0 ? pick(game.rng, heard).news : null;
+  return nearest.length > 0 ? pick(game.rng, nearest).news : null;
 }
 
-/** An uncharted island near here. One with something on it, if there is one. */
+/** An uncharted island near here: one the ship can get to, if there is one, and then one with something on it. */
 function hearOf(game: Game): Island | null {
   const { world, ship } = game;
   const useful = new Set([...world.ports, ...world.sites].map((p) => p.island));
-  const news = world.islands
-    .filter((i) => !i.seen && dist(i, ship) <= HAGGLE.hearsay)
-    .sort((a, b) => dist(a, ship) - dist(b, ship));
+  const news = withinReach(
+    game,
+    world.islands.filter((i) => !i.seen && dist(i, ship) <= HAGGLE.hearsay),
+  ).toSorted((a, b) => dist(a, ship) - dist(b, ship));
   const best = news.filter((i) => useful.has(i.id));
   const heard = (best.length > 0 ? best : news).slice(0, HAGGLE.mentions);
   return heard.length > 0 ? pick(game.rng, heard) : null;

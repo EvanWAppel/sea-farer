@@ -332,9 +332,15 @@ export const MEETING_WORDS = {
     (island: string) =>
       `Somebody they owe money to lives on ${island}. Go say hi. Don't mention them.`,
   ],
+  /** The same, of one that the ship can't get to, and the hull that could. */
+  rumourFar: (island: string, hull: string) =>
+    `They mark ${island} on your chart, look over your boat, and laugh their asses off. The water on the way is too deep for it. You'd want a ${hull}.`,
   /** What is moving the price of something in a port, and which way. */
   news: (island: string, about: string, good: string, dear: boolean) =>
     `They were at ${island} lately. ${about} Ask for ${good} there: it is ${dear ? "dear" : "cheap"}.`,
+  /** And that too, of a port that the ship can't get to. */
+  newsFar: (hull: string) =>
+    `Not in that boat, though. The water on the way is too deep, and you'd be bailing with your goddamn hat. You'd want a ${hull}.`,
   /** When there is nothing left to tell. Stranger toward the rim. */
   gossip: {
     inner: [

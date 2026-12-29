@@ -6,9 +6,9 @@ import { isRich, type Site } from "./sites";
 import { coastRadius, type Island, type World } from "./world";
 
 /**
- * How deep the sea is. It follows from where the land is, so it is never saved, and a planet from an
- * old save has depths like any other. Every cluster of islands stands on a shelf of shallows. Between
- * those it is deep, and toward the rim it is ocean.
+ * How deep the sea is. It follows from where the land is, so nothing of it is saved but whether it has
+ * any depths at all. Every cluster of islands stands on a shelf of shallows. Between those it is deep,
+ * and toward the rim it is ocean. On a planet from before there was deep water it is one shelf all over.
  */
 
 /** A closed line round a place, as an island's coast is: how far off it is at evenly spaced angles. */
@@ -22,7 +22,7 @@ export interface Shelf extends Outline {
   region: number;
 }
 
-type Land = Pick<World, "regions" | "islands" | "sites" | "hazards">;
+type Land = Pick<World, "regions" | "islands" | "sites" | "hazards" | "depths">;
 
 /** Water that can be sailed all through without leaving it. Every one can be crossed by way of its middle. */
 type Pool = Outline;
@@ -138,11 +138,22 @@ function oceanOf(world: Land, shelves: readonly Shelf[]): Outline {
   return { x: 0, y: 0, coast, reach: Math.max(...coast) };
 }
 
+/**
+ * The sea with no depths to it: shallows all over, and past the rim as well, for whoever looks ahead.
+ * Everybody goes by these lines, so with them any hull goes anywhere, and nothing has an edge.
+ */
+const ALL_SHALLOW: Waters = (() => {
+  const reach = 2 * DISC.radius;
+  const whole = { x: 0, y: 0, coast: new Array<number>(POINTS).fill(reach), reach };
+  return { shelves: [{ ...whole, region: 0 }], ocean: whole, charts: {} };
+})();
+
 /** What was worked out for each planet, by its list of islands, which never changes in play. */
 const known = new WeakMap<readonly Island[], Waters>();
 
 /** The lines on the sea of this planet: every shelf, and where the ocean begins. For drawing, too. */
 export function watersOf(world: Land): Waters {
+  if (!world.depths) return ALL_SHALLOW;
   const before = known.get(world.islands);
   if (before) return before;
   const shelves = world.regions.map((region) => shelfOf(world, region));
@@ -350,7 +361,7 @@ export function passageTo(world: Land, from: Vec, to: Vec, draft: Depth): Vec {
   if (here.length === 0) return wayBack(chart, from, there);
   const shared = here.find((i) => there.includes(i));
   if (shared !== undefined) return bent(world, from, to, chart.pools[shared] as Pool, draft);
-  const join = nextJoin(chart, from, to, here, there);
+  const join = nextJoin(chart, here, there);
   if (!join) return to;
   return isStraight(world, from, join.at, draft)
     ? join.at
@@ -366,33 +377,23 @@ function bent(world: Land, from: Vec, to: Vec, pool: Pool, draft: Depth): Vec {
   return pool;
 }
 
-/** The first join on the shortest way from pool to pool, and the pool it is reached through. */
+/**
+ * The first join on the way from pool to pool, and the pool it is reached through. No two shelves meet,
+ * so there is never more than one way: by the ocean's line, which some of them run into.
+ */
 function nextJoin(
   { joins }: Chart,
-  from: Vec,
-  to: Vec,
   here: readonly number[],
   there: readonly number[],
 ): { at: Vec; by: number } | null {
-  const seen = new Set<number>();
-  const open = here.map((pool) => ({
-    pool,
-    at: from,
-    gone: 0,
-    first: null as Vec | null,
-    by: pool,
-  }));
-  while (open.length > 0) {
-    let near = open[0] as (typeof open)[number];
-    for (const o of open) if (o.gone < near.gone) near = o;
-    open.splice(open.indexOf(near), 1);
-    if (there.includes(near.pool)) return near.first && { at: near.first, by: near.by };
-    if (seen.has(near.pool)) continue;
-    seen.add(near.pool);
-    for (const [pool, place] of joins[near.pool] as ReadonlyMap<number, Vec>) {
-      const end = there.includes(pool) ? dist(place, to) : 0;
-      const gone = near.gone + dist(near.at, place) + end;
-      open.push({ pool, at: place, gone, first: near.first ?? place, by: near.by });
+  const open = here.map((pool) => ({ pool, first: null as Vec | null, by: pool }));
+  const seen = new Set(here);
+  for (const { pool, first, by } of open) {
+    if (there.includes(pool)) return first && { at: first, by };
+    for (const [next, place] of joins[pool] as ReadonlyMap<number, Vec>) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      open.push({ pool: next, first: first ?? place, by });
     }
   }
   return null;

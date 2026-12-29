@@ -88,6 +88,7 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["captains", islands(3), (g) => g.holdings.pop()],
   ["ship", armed(islands(2)), (g) => (g.ship.kind = "sloop")],
   ["depths", pastEdge(-700), (g) => (g.ship.kind = "sloop")],
+  ["depths", pastEdge(-700), (g) => (g.world.depths = false)],
   ["edge", outThere(), (g) => (g.region = 1)],
   ["creatures", withBeast(), (g) => (g.beasts = [])],
   ["machinery", withRelic(), (g) => (g.world.relics = [])],

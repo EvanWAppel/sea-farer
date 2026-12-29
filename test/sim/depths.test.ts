@@ -14,9 +14,16 @@ import {
   sameWaters,
   watersOf,
 } from "../../src/sim/depths";
+import { thePlanet } from "../../src/sim/frozen";
 import { newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
-import { generateWorld, islandById, type Region, type World } from "../../src/sim/world";
+import {
+  coastRadius,
+  generateWorld,
+  islandById,
+  type Region,
+  type World,
+} from "../../src/sim/world";
 
 const HUB = { x: 0, y: 0 };
 const SEEDS = Array.from({ length: 12 }, (_, i) => `depths-${i}`);
@@ -101,6 +108,25 @@ describe("how deep the sea is", () => {
     const copy = { ...world, islands: world.islands.slice(0, 3) };
     sameWaters(world, copy);
     expect(watersOf(copy)).toBe(watersOf(world));
+  });
+});
+
+describe("where the ocean begins", () => {
+  it("is well short of every cluster at the rim, and mostly by as much as it is meant to be", () => {
+    const { ocean } = SHELF;
+    const gaps = [...SEEDS.map((s) => generateWorld(s)), thePlanet().world].flatMap((world) => {
+      const line = watersOf(world).ocean;
+      return watersOf(world)
+        .shelves.filter((s) => world.regions[s.region]?.ring === "rim")
+        .map((s) => {
+          const out = (at: Vec) => dist(at, HUB) - coastRadius(line, Math.atan2(at.y, at.x));
+          return Math.min(...edgeOf(s).map(out));
+        });
+    });
+    expect(Math.min(...gaps)).toBeGreaterThan(500);
+    const [middle = 0] = gaps.toSorted((a, b) => a - b).slice(gaps.length >> 1);
+    expect(middle).toBeGreaterThan(ocean.short);
+    expect(ocean.short).toBeGreaterThanOrEqual(1200);
   });
 });
 
@@ -198,6 +224,68 @@ describe("a course", () => {
   });
 });
 
+describe("the way", () => {
+  /** A sea with nothing in it but round clusters of the same size at these places. */
+  function sea(
+    ...places: Vec[]
+  ): Pick<World, "regions" | "islands" | "sites" | "hazards" | "depths"> {
+    const like = generateWorld("depths-0");
+    const [region, island] = [like.regions[1], like.islands[1]];
+    if (!region || !island) throw new Error("nothing to copy");
+    const round = { coast: new Array<number>(40).fill(700), reach: 700 };
+    return {
+      regions: places.map((at, id) => ({ ...region, ...at, id, ring: "inner" })),
+      islands: places.flatMap((at, i) =>
+        [0, 1].map((k) => ({ ...island, ...round, ...at, id: 2 * i + k, region: i })),
+      ),
+      sites: [],
+      hazards: [],
+      depths: true,
+    };
+  }
+
+  it("back, from out of its depth, is to shallows that lead where it is bound, not the nearest", () => {
+    const [near, bound] = [
+      { x: 2000, y: 0 },
+      { x: 6500, y: 0 },
+    ];
+    const world = sea(near, bound);
+    const lost = { x: 4000, y: 0 };
+    expect(depthAt(world, lost)).toBe("deep");
+    expect(canReach(world, passageTo(world, lost, near, "shallow"), near, "shallow")).toBe(true);
+    expect(canReach(world, passageTo(world, lost, bound, "shallow"), bound, "shallow")).toBe(true);
+    // Bound for nowhere it could get to, any will do.
+    const nowhere = { x: 0, y: 7000 };
+    expect(canReach(world, passageTo(world, lost, nowhere, "shallow"), near, "shallow")).toBe(true);
+  });
+
+  it("round a bend keeps to the edge, and doesn't go by way of the middle", () => {
+    const world = generateWorld("depths-10");
+    const shelf = watersOf(world).shelves[23] as Outline;
+    const [from, to] = [54, 60].map((i) => {
+      const step = polar((i / 72) * TAU, (shelf.coast[i] as number) * 0.95);
+      return { x: shelf.x + step.x, y: shelf.y + step.y };
+    }) as [Vec, Vec];
+    expect(isStraight(world, from, to, "shallow")).toBe(false);
+    let [at, gone] = [from, 0];
+    for (let leg = 0; leg < 40 && dist(at, to) > 1; leg++) {
+      const via = passageTo(world, at, to, "shallow");
+      expect(isStraight(world, at, via, "shallow")).toBe(true);
+      const share = Math.min(1, 700 / dist(at, via));
+      gone += dist(at, via) * share;
+      at = { x: at.x + (via.x - at.x) * share, y: at.y + (via.y - at.y) * share };
+    }
+    expect(dist(at, to)).toBeLessThan(1);
+    expect(gone).toBeLessThan(dist(from, to) * 1.3);
+  });
+
+  it("never has a fork in it: no two clusters meet, only some of them and the ocean's line", () => {
+    for (const world of [...SEEDS.map((s) => generateWorld(s)), thePlanet().world])
+      for (const a of world.regions)
+        for (const b of world.regions) expect(canReach(world, a, b, "shallow")).toBe(a === b);
+  });
+});
+
 describe("the water a hull can get to", () => {
   const world = generateWorld("reach");
   const home = homeOf(world);
@@ -215,6 +303,7 @@ describe("the water a hull can get to", () => {
     expect(regions(home, "deep")).toEqual(inside);
     expect(reachedFrom(world, home, "deep").has(ocean)).toBe(true);
     expect(regions(home, "ocean")).toHaveLength(shelves.length);
+    expect(reachedFrom(world, home, "ocean").has(ocean)).toBe(true);
   });
 
   it("is that of the nearest it can sail for one that is out of its depth", () => {

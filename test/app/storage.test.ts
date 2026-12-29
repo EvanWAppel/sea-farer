@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALL_PLACES,
   copyPlace,
+  downloadPlace,
   downloadSave,
   emptyPlace,
   firstEmpty,
@@ -450,6 +451,16 @@ describe("a game saved to a file", () => {
     // So nothing opens it as a real game, whatever the file is called by then.
     expect(() => parseSave(text)).toThrow(TEST_WORDS.isTest);
     expect(parseSave(text, true)).toMatchObject({ seed: "Gasket Proper", testing: true });
+  });
+
+  it("is as it is found when it can't be read, under the number of its place", async () => {
+    playIn(3, game("Gasket Proper", 2));
+    const [key = ""] = [...storage.kept].find(([, text]) => text.includes("Gasket Proper")) ?? [];
+    const broken = storage.getItem(key)?.replace('"hull":', '"hulk":') as string;
+    storage.setItem(key, broken);
+    const { name, text } = await saved(() => downloadPlace(3));
+    expect(name).toBe("sea-farer-place-3.json");
+    expect(text).toBe(broken);
   });
 
   it("says neither if it isn't", async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DISC, REGIONS } from "../../src/content/tuning";
+import { CONTINENT } from "../../src/content/tales";
+import { DISC, LANDING, REGIONS } from "../../src/content/tuning";
 import { dist } from "../../src/sim/geometry";
-import { coastRadius, generateWorld, regionAt } from "../../src/sim/world";
+import { atCoast, coastRadius, generateWorld, regionAt } from "../../src/sim/world";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => `seed-${i}`);
 
@@ -56,5 +57,41 @@ describe("the disc", () => {
       expect(Math.abs(coastRadius(island, a) - coastRadius(island, a + 0.01))).toBeLessThan(
         island.reach * 0.05,
       );
+  });
+
+  it("has a coast to land on where the coast is, and not as far out as it gets elsewhere", () => {
+    const [like] = generateWorld("coast").islands;
+    if (!like) throw new Error("no island");
+    // Three times as far to the east as to the west.
+    const coast = Array.from({ length: 40 }, (_, i) => (i < 10 || i > 30 ? 300 : 100));
+    const island = { ...like, x: 0, y: 0, coast, reach: 300 };
+    for (const [side, off] of [
+      [1, 300],
+      [-1, 100],
+    ] as const) {
+      expect(atCoast(island, { x: side * (off + LANDING - 1), y: 0 })).toBe(true);
+      expect(atCoast(island, { x: side * (off + LANDING + 1), y: 0 })).toBe(false);
+    }
+  });
+
+  it("is drawn again if there is no room for its continents, and given up in the end", () => {
+    const usual = generateWorld("again");
+    /** How much bigger than any other island a continent has to be, by how often it has been asked. */
+    const asking = (over: (asked: number) => number) => {
+      let asked = 0;
+      Object.defineProperty(CONTINENT, "over", { get: () => over(asked++), configurable: true });
+    };
+    const { over } = CONTINENT;
+    try {
+      asking((asked) => (asked === 0 ? 1000 : over));
+      const other = generateWorld("again");
+      expect(other.islands).not.toEqual(usual.islands);
+      expect(other.landmarks).toHaveLength(usual.landmarks.length);
+      asking(() => 1000);
+      expect(() => generateWorld("again")).toThrow("no land fits on again");
+    } finally {
+      Object.defineProperty(CONTINENT, "over", { value: over, configurable: true });
+    }
+    expect(generateWorld("again")).toEqual(usual);
   });
 });

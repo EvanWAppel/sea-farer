@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // Says what is wrong with a place put on the planet by hand, once, instead of in every test with a game.
+    globalSetup: "test/helpers/stories.ts",
     // Only to catch a test that never ends. On a busy machine, honest ones can take ten times as long.
     testTimeout: 300_000,
     maxWorkers: 5,

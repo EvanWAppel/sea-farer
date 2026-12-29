@@ -12,6 +12,7 @@ import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
+import { canGetTo } from "../sim/deeps";
 import { burnsFuel, secondsLeft } from "../sim/drives";
 import { levelOf } from "../sim/experience";
 import { barToBuild } from "../sim/fleet";
@@ -23,7 +24,7 @@ import { moodOf, type Site, siteInReach } from "../sim/sites";
 import { isHeld, type TaleId } from "../sim/state";
 import { wayOut } from "../sim/tales";
 import { atCoast, coastRadius, islandById } from "../sim/world";
-import { canGo, deal, flee, type Hunter, hunt, newHunter } from "./hunt";
+import { deal, flee, type Hunter, hunt, newHunter } from "./hunt";
 import { pickPerk } from "./perks";
 import { shelter } from "./shelter";
 
@@ -78,7 +79,7 @@ const FARTHER = 0.82;
 export const safe = (at: Vec, { ship, world }: Pick<Game, "ship" | "world">) => {
   const swift = HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
   if (Math.hypot(at.x, at.y) >= DISC.radius * (swift ? FARTHER : TOO_FAR)) return false;
-  return canGo({ ship, world }, at);
+  return canGetTo({ ship, world }, at);
 };
 export const RAW: Partial<Record<Good, RecipeId>> = {
   planks: "planks",

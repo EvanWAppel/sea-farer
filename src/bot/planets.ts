@@ -1,4 +1,5 @@
 import type { StarterId } from "../content/drives";
+import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { HAZARD_KINDS } from "../content/rim";
 import type { SiteKind } from "../content/sites";
@@ -10,8 +11,15 @@ import { embark, type Game, newGame } from "../sim/game";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
 import { seedRng } from "../sim/rng";
 import { clearSky, fillSky } from "../sim/sky";
-import { barToIsland } from "../sim/story";
-import { coastRadius, type Island, islandById } from "../sim/world";
+import { barToIsland, barToRock, withRock } from "../sim/story";
+import {
+  coastRadius,
+  type Island,
+  islandById,
+  type Region,
+  regionAt,
+  type World,
+} from "../sim/world";
 
 /**
  * Looks for the planet everybody will play on (D-071, T-1005): measures one, says what rules it out,
@@ -323,6 +331,54 @@ export function freeIslands(): { region: string; islands: string[] }[] {
       .filter((i) => i.region === id && barToIsland(world, i.name) === null)
       .map((i) => i.name),
   }));
+}
+
+/** How closely it looks for free points at sea, and how far from the middle of a region's waters. */
+const POINTS = { step: 200, off: 2600 };
+
+/** A place at sea with room for a rock, and whether the first boat could get to it from home. */
+export interface FreePoint extends Vec {
+  skiff: boolean;
+}
+
+/**
+ * Some points at sea where another story place could stand on a rock of its own, spread over the
+ * regions as evenly as they go: the first in each as near its middle as can be, and the next as far
+ * from that as there are any.
+ */
+export function freePoints(most = 30): { region: string; points: FreePoint[] }[] {
+  const { world } = embark("0");
+  const home = islandById(world, world.home);
+  const found = world.regions
+    .filter((r) => r.ring !== "hub")
+    .map((region) => ({ region, points: [] as FreePoint[], open: pointsIn(world, region) }));
+  let left = most;
+  while (left > 0 && found.some((f) => f.open.length > 0))
+    for (const { region, points, open } of found) {
+      const apart = (at: Vec) =>
+        points.length === 0 ? -dist(at, region) : Math.min(...points.map((p) => dist(p, at)));
+      open.sort((a, b) => apart(b) - apart(a));
+      for (let at = open.shift(); at && left > 0; at = open.shift()) {
+        if (barToRock(world, at)) continue;
+        const after = withRock(world, at);
+        points.push({ ...at, skiff: canReach(after, home, at, HULLS.skiff.draft) });
+        left--;
+        break;
+      }
+    }
+  return found.map(({ region, points }) => ({ region: region.name, points }));
+}
+
+/** Round numbers for points in a region's waters, whatever is there. */
+function pointsIn(world: Pick<World, "regions">, region: Region): Vec[] {
+  const { step, off } = POINTS;
+  const about = (n: number) => Math.round(n / step) * step;
+  const points: Vec[] = [];
+  for (let x = about(region.x - off); x <= region.x + off; x += step)
+    for (let y = about(region.y - off); y <= region.y + off; y += step)
+      if (dist({ x, y }, region) <= off && regionAt(world, { x, y }).id === region.id)
+        points.push({ x, y });
+  return points;
 }
 
 /** A new game on the planet of this name, with luck of its own: 0 is what the game would give it. */

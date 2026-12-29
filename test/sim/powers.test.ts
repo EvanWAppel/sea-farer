@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { POWER_IDS, POWERS, PURSE, REALM } from "../../src/content/powers";
+import { POWER_IDS, POWERS, PURSE, REALM, VIEW } from "../../src/content/powers";
 import { findFault } from "../../src/sim/faults";
 import { upkeepOf } from "../../src/sim/fleets";
-import { type Game, newGame } from "../../src/sim/game";
+import { embark, type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { domainOn } from "../../src/sim/holdings";
 import { incomeOf, passPowers, powerOf, seatPowers } from "../../src/sim/powers";
@@ -54,6 +54,12 @@ describe("the other powers, to begin with", () => {
     const { powers, domains } = seatPowers(game);
     expect(powers.map((p) => p.seat)).toEqual([null, null, null, null]);
     expect(domains).toEqual([]);
+  });
+
+  it("each start out with a view of the player of their own", () => {
+    for (const { powers } of [newGame("views"), embark("a")])
+      expect(Object.fromEntries(powers.map((p) => [p.id, p.view]))).toEqual(VIEW.starts);
+    expect(new Set(Object.values(VIEW.starts)).size).toBe(POWER_IDS.length);
   });
 
   it("think the same of each other both ways, and are at peace", () => {

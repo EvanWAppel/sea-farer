@@ -355,8 +355,10 @@ planet once it is frozen.
 - [x] T-1008 A way to add a story place by hand, and one placed to prove it. The story itself is a
   later interview
   Built 2026-12-29: `src/content/story-places.ts` says how. The one placed is a bench beside home
-- [ ] T-1009 Bots on the frozen planet (with T-906 and T-H09); review with rules broken on purpose;
+- [x] T-1009 Bots on the frozen planet (with T-906 and T-H09); review with rules broken on purpose;
   fixes
+  Done 2026-12-29. The review broke 98 rules and found one high fault, old games stranded by the new
+  deep water; fixed, with the rest. What the bots found is under T-906 and T-H09
 - [ ] T-1010 Evan's playtest
 
 ## M11 · Weather and Engines
@@ -409,7 +411,8 @@ Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
   ship card, a card and a sound at each level
 - [x] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
   afforded; review with rules broken on purpose; fixes
-  Built 2026-12-29 (D-098). The adversarial review of M12 comes with the full suite
+  Built 2026-12-29 (D-098). The review broke 100 rules and found one high
+  fault, a seasoned crew lost with no warning on taking a ship; fixed, with the rest
 - [ ] T-1208 Evan's playtest
 
 ## L · Look *(side track)*

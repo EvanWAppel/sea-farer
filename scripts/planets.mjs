@@ -37,6 +37,14 @@ if (isMainThread) {
     console.log("  room for a place in src/content/story-places.ts, by region:");
     for (const { region, islands } of bot.freeIslands())
       console.log(`    ${region}: ${islands.join(", ")}`);
+    console.log(
+      "  points at sea with room for one, by region, and whether a skiff gets to it from home:",
+    );
+    for (const { region, points } of bot.freePoints())
+      for (const { x, y, skiff } of points)
+        console.log(
+          `    ${region}: { x: ${x}, y: ${y} }, ${skiff ? "a skiff can" : "a skiff can't"}`,
+        );
   }
   const lucks = isCount ? 0 : Number(process.argv[3] ?? 0);
   if (lucks > 0) await playAll(names, lucks);

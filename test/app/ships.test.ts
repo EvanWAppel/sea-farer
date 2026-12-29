@@ -121,6 +121,12 @@ describe("the shipyard", () => {
     for (const row of compare(game, game.ship)) expect(row.is, row.name).toBeNull();
   });
 
+  it("says nothing of deep water in a game that has none", () => {
+    const game = gameAtHome();
+    game.world.depths = false;
+    expect(rowsOf(game, { kind: "sloop", gear: [] })[WATER.name]).toBeUndefined();
+  });
+
   it("says in how deep water each can sail, and that deeper is better", () => {
     const water = (has: HullId, other: HullId) => {
       const game = gameAtHome();

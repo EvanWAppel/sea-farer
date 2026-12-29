@@ -4,11 +4,27 @@ import { DISC, HULL, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning
 import { keepCompany } from "../../src/sim/boats";
 import { barToOrder } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
-import { depthHere, depthRisk, tooDeepAt, wearOf } from "../../src/sim/deeps";
-import { bandsPast, canReach, depthAt, draftBetween, draftOf } from "../../src/sim/depths";
+import {
+  canGetTo,
+  depthAhead,
+  depthHere,
+  depthRisk,
+  hullFor,
+  tooDeepAt,
+  wearOf,
+} from "../../src/sim/deeps";
+import {
+  bandsPast,
+  canReach,
+  depthAt,
+  draftBetween,
+  draftOf,
+  type Outline,
+  watersOf,
+} from "../../src/sim/depths";
 import { windAt } from "../../src/sim/fields";
-import { type Game, newGame, step } from "../../src/sim/game";
-import { polar, TAU, type Vec } from "../../src/sim/geometry";
+import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
+import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { handlingOf } from "../../src/sim/handling";
 import { loseShip } from "../../src/sim/loss";
 import { canReturn, sailToward } from "../../src/sim/pilot";
@@ -17,6 +33,7 @@ import { strike } from "../../src/sim/trades";
 import { islandById } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { pastEdge } from "../helpers/deeps";
+import { addBoat } from "../helpers/fight";
 import { calmWind, noPowers, ofType, openSea, run } from "../helpers/game";
 import { hold } from "../helpers/holdings";
 import { addWeather } from "../helpers/weather";
@@ -68,6 +85,7 @@ describe("water too deep for the ship", () => {
     const [under, held] = [false, true].map((anchored) => wearOf({ kind: "skiff", anchored }, 1));
     expect(held).toBeCloseTo((under as number) * TOO_DEEP.anchored);
     expect(held).toBeGreaterThan(0);
+    expect(held).toBeLessThan((under as number) / 2);
     for (const kind of ["skiff", "cutter"] as const)
       expect(wearOf({ kind, anchored: false }, 1) / HULLS[kind].speed).toBeCloseTo(
         TOO_DEEP.wears[1] / HULLS.skiff.speed,
@@ -136,6 +154,43 @@ describe("what is said of it", () => {
   });
 });
 
+describe("the warning", () => {
+  const isWarned = (kind: HullId, by: number) => depthRisk(pastEdge(by, kind)) === "ahead";
+
+  it("comes as many seconds ahead whatever the hull, so farther off for a faster one", () => {
+    const reach = (kind: HullId) => HULLS[kind].speed * TOO_DEEP.warning;
+    expect(reach("cutter")).toBeGreaterThan(reach("skiff"));
+    for (const kind of ["skiff", "cutter"] as const) {
+      expect(isWarned(kind, 10 - reach(kind))).toBe(true);
+      expect(isWarned(kind, -10 - reach(kind))).toBe(false);
+    }
+  });
+
+  it("is of deep water on the way as well, with shallows past it", () => {
+    const game = newGame("depths-0");
+    const { world, ship } = game;
+    const home = islandById(world, game.home);
+    const shelf = watersOf(world).shelves.find((s) => s.region === home.region) as Outline;
+    // Just inside its edge, across a bay in it.
+    const off = polar(0, (shelf.coast[0] as number) * 0.97);
+    const heading = (18 / 72) * TAU;
+    Object.assign(ship, { x: shelf.x + off.x, y: shelf.y + off.y, heading, anchored: false });
+    ship.speed = 60;
+    const past = polar(heading, HULLS.skiff.speed * TOO_DEEP.warning);
+    expect(depthAt(world, { x: ship.x + past.x, y: ship.y + past.y })).toBe("shallow");
+    expect(depthHere(game)).toBe("shallow");
+    expect([depthRisk(game), depthAhead(game)]).toEqual(["ahead", "deep"]);
+  });
+
+  it("is followed by word of the hull when that is nearly gone, once", () => {
+    const game = pastEdge(300);
+    game.ship.hull = HULL.holed + 1;
+    const events = run(game, 3 * S);
+    expect(ofType(events, "holed")).toHaveLength(1);
+    expect(game.ship.hull).toBeLessThan(HULL.holed);
+  });
+});
+
 describe("the rim, for a ship out of its depth", () => {
   /** How far out a skiff can still get back from, with the wind blowing straight at the rim. */
   function limit(game: Game): number {
@@ -172,6 +227,85 @@ describe("deliveries", () => {
   });
 });
 
+describe("what others tell the player of", () => {
+  const inRegion = (game: Game, id: number) => islandById(game.world, id).region;
+  const homeRegion = (game: Game) => inRegion(game, game.home);
+  /** What a trader alongside says, a good many times over, each time as if for the first. */
+  function told(game: Game): GameEvent[] {
+    const boat = addBoat(game, "trader", { x: game.ship.x + 60, y: game.ship.y });
+    return Array.from({ length: 60 }, (_, s) => {
+      const asked = structuredClone(game);
+      asked.rng = { s };
+      asked.meeting = { boat: boat.id, by: "you", toll: null, talked: false, demanded: false };
+      return obey(asked, { type: "talk" })[0] as GameEvent;
+    });
+  }
+  /** Beside home in a skiff, with everything here charted but these. */
+  function beside(...unseen: number[]) {
+    const game = newGame("told");
+    const home = homeRegion(game);
+    for (const island of game.world.islands)
+      if (island.region === home) island.seen = !unseen.includes(island.id);
+    const { x, y, reach } = islandById(game.world, game.home);
+    Object.assign(game.ship, { x: x + reach + 150, y, anchored: false });
+    game.boats = [];
+    return { game, home };
+  }
+
+  it("is an island the ship can get to, for as long as there is one, near or not", () => {
+    const { game, home } = beside();
+    const far = game.world.islands
+      .filter((i) => i.region === home && i.id !== game.home)
+      .sort((a, b) => dist(b, game.ship) - dist(a, game.ship))[0]?.id as number;
+    islandById(game.world, far).seen = false;
+    // Nothing on it, and it still comes before one across deep water with a harbour.
+    game.world.ports = game.world.ports.filter((p) => p.island !== far);
+    game.world.sites = game.world.sites.filter((s) => s.island !== far);
+    for (const event of told(game)) expect(event).toEqual({ type: "rumour", island: far });
+  });
+
+  it("is one across deep water when that is all there is, and they know what it takes", () => {
+    const { game, home } = beside();
+    const all = told(game);
+    expect(ofType(all, "rumour")).toHaveLength(all.length);
+    for (const { island } of ofType(all, "rumour")) {
+      expect(inRegion(game, island)).not.toBe(home);
+      const land = islandById(game.world, island);
+      expect(canGetTo(game, land)).toBe(false);
+      expect(HULLS[hullFor(game, land)].draft).toBe(draftBetween(game.world, game.ship, land));
+    }
+  });
+
+  it("is news of a port it can get to, before any of one it can't", () => {
+    const { game, home } = beside();
+    const news = { what: "blight", good: "provisions", times: 2, until: 1e9 } as const;
+    for (const port of game.world.ports) port.news = news;
+    const heard = () => ofType(told(game), "gossip").flatMap((e) => (e.news ? [e.news] : []));
+    expect(heard().length).toBeGreaterThan(10);
+    for (const { island } of heard()) expect(inRegion(game, island)).toBe(home);
+    for (const port of game.world.ports) if (inRegion(game, port.island) === home) delete port.news;
+    expect(heard().length).toBeGreaterThan(10);
+    for (const { island } of heard()) expect(inRegion(game, island)).not.toBe(home);
+  });
+
+  it("goes by where the ship could get to from home, when it is out of its depth", () => {
+    const game = pastEdge(200);
+    const home = islandById(game.world, game.home);
+    expect(canGetTo(game, home)).toBe(true);
+    expect(hullFor(game, home)).toBe("skiff");
+    const rim = game.world.regions.find((r) => r.ring === "rim") as Vec;
+    expect(canGetTo(game, rim)).toBe(false);
+    expect(hullFor(game, rim)).toBe("frigate");
+    // Nor is anything delivered to where it can't.
+    for (let tries = 0; tries < 200; tries++) {
+      game.trades = [];
+      strike(game, "inner");
+      for (const { to } of game.trades)
+        if (to !== null) expect(canGetTo(game, islandById(game.world, to))).toBe(true);
+    }
+  });
+});
+
 describe("washing up", () => {
   it("is only ever at a place that a skiff can get home from", () => {
     for (let i = 0; i < 6; i++) {
@@ -186,6 +320,23 @@ describe("washing up", () => {
         expect(canReach(world, game.ship, home, "shallow"), at.name).toBe(true);
       }
     }
+  });
+});
+
+describe("washing up from a bigger ship", () => {
+  it("still goes by what a skiff can sail, as that is what they get", () => {
+    const game = newGame("wash-0");
+    const { world, ship } = game;
+    const home = islandById(world, game.home);
+    const abroad = world.ports
+      .map((p) => islandById(world, p.island))
+      .find((i) => draftBetween(world, home, i) === "deep" && !isShut(game, i.id));
+    if (!abroad) throw new Error("no port for a sloop");
+    abroad.seen = true;
+    Object.assign(ship, { kind: "sloop", x: abroad.x + abroad.reach + 60, y: abroad.y });
+    loseShip(game);
+    expect(game.ship.kind).toBe("skiff");
+    expect(canReach(world, game.ship, home, "shallow")).toBe(true);
   });
 });
 
