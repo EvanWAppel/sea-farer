@@ -8,6 +8,7 @@ import { NOTICE } from "../src/content/text";
 import { DISC } from "../src/content/tuning";
 import { windAt } from "../src/sim/fields";
 import { type Game, newGame, secondsOf, step } from "../src/sim/game";
+import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
 import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
@@ -271,11 +272,24 @@ test("a warning of raiders can show where they are going", async ({ page }) => {
   await expect(raiders).toBeHidden();
 });
 
+/** Somewhere too near the rim to get back from, with nothing else there to be warned of. */
+function openRim({ world }: Game): Vec {
+  const far = DISC.radius * 0.88;
+  for (let turn = 0; turn < 64; turn++) {
+    const at = polar((turn / 64) * TAU, far);
+    const isClear = (n: Vec & { reach?: number }) => dist(n, at) > (n.reach ?? 0) + 1000;
+    if ([...world.hazards, ...world.islands, ...world.relics].every(isClear)) return at;
+  }
+  throw new Error("there is something all along the rim");
+}
+
 test("the rim warning stays up while raiders are pointed out", async ({ page }) => {
   const game = empireOf(6);
-  Object.assign(game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+  Object.assign(game.ship, { ...openRim(game), anchored: true });
   game.world.wind = { heading: 0, phases: [0, 0, 0, 0] };
-  game.world.wind.heading = -windAt(game.world.wind, game.ship, secondsOf(game)).to;
+  // Whatever the wind does there, it blows straight out.
+  const out = Math.atan2(game.ship.y, game.ship.x);
+  game.world.wind.heading = out - windAt(game.world.wind, game.ship, secondsOf(game)).to;
   await open(page, game);
   await expect(notices(page)).toContainText(NOTICE.rim.stuck);
   await page.keyboard.press("KeyV");
