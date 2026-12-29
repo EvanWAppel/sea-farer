@@ -29,9 +29,11 @@ import {
   hireFee,
   missingHands,
   moodOf,
+  mostCaptains,
   promoteFee,
 } from "../sim/captains";
 import { boatOfCaptain, sailDays } from "../sim/convoy";
+import { levelOf } from "../sim/experience";
 import { quarryFor } from "../sim/forays";
 import { type Depot, depotOn } from "../sim/holdings";
 import { isTended } from "../sim/offices";
@@ -46,7 +48,7 @@ import { asPercent } from "./orders";
 import { firstStop, toPatrol, toRaid } from "./passage";
 import { officialName, officialRegion } from "./places";
 import { shortOf } from "./powers";
-import { aboardOf, conditionOf, fleetOf, gearWords, placeName } from "./ships";
+import { aboardOf, conditionOf, crewStanding, fleetOf, gearWords, placeName } from "./ships";
 import { whyNot } from "./trial";
 import { daysUntil, listed, listGoods } from "./words";
 
@@ -263,6 +265,8 @@ export interface CaptainReport extends HabitReport {
   id: number;
   ship: string;
   condition: string;
+  /** How good the crew is, what that does for the ship, and how far it is to being better. */
+  crew: string;
   fitted: string;
   aboard: string;
   where: string;
@@ -276,11 +280,13 @@ export interface CaptainReport extends HabitReport {
 
 export function captainReport(game: Game, captain: Captain): CaptainReport {
   const { id, name, called, ship, order, owed } = captain;
+  const { name: standing, does, next } = crewStanding(ship);
   return {
     ...habitReport(name, habitOf(captain)),
     id,
     ship: CAPTAIN_WORDS.shipOf(called, hullName(ship.kind)),
     condition: conditionOf(ship),
+    crew: `${standing}. ${does} ${next}.`,
     fitted: gearWords(ship.gear),
     aboard: aboardOf(ship),
     where: whereWords(game, captain),
@@ -308,6 +314,13 @@ export function captainAboard(
 /** Those who could be told to do something, and have nothing to do. */
 export const idlers = (game: Game): Captain[] =>
   game.captains.filter((c) => c.order === null && orderBar(c) === null);
+
+/** How many the player has and could have, and which level brings room for another. */
+export function captainsAllowed(game: Game): string {
+  const most = mostCaptains(game);
+  const more = CAPTAINS.byLevel.findIndex((n, i) => i + 1 > levelOf(game) && n > most);
+  return CAPTAIN_WORDS.allowed(game.captains.length, most, more < 0 ? null : more + 1);
+}
 
 /** Coin a day for all of them. */
 export const payroll = (game: Game): number =>

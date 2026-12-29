@@ -8,11 +8,12 @@ import {
   type RecipeId,
 } from "../content/goods";
 import { BUILDINGS, CLAIM, OFFICE, REGION, STABILITY } from "../content/holdings";
-import { HULLS, type HullId } from "../content/hulls";
+import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { REALM } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { CREW, DAY_SECONDS, HULL, WORK } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
+import { levelOf } from "../sim/experience";
 import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
 import { domainOn, holdingOn, inReach } from "../sim/holdings";
@@ -51,6 +52,7 @@ import {
   type Ambition,
   bestPrice,
   bestRoute,
+  canPay,
   comfort,
   crewFood,
   crewKept,
@@ -77,6 +79,7 @@ import {
   spoilsIn,
   type Why,
 } from "./outlook";
+import { pickPerk } from "./perks";
 import { ashore, isForHome, nextRecipe } from "./quay";
 import { heed } from "./rim";
 import { shelter } from "./shelter";
@@ -157,6 +160,8 @@ function reason(game: Game, me: Landlord): Command[] {
     (campaign && !ship.anchored ? heed(game) : null) ??
     flee(game, armed);
   if (urgent) return urgent;
+  const perk = pickPerk(game);
+  if (perk) return [perk];
   const last = campaign ? settle(game) : null;
   if (last) return [last];
   if (me.want.campaign) wage(game, me);
@@ -682,6 +687,8 @@ function canBuyAt(game: Game, me: Landlord, port: number, list: Partial<Goods>):
 export function isPointless(game: Game, me: Landlord, project: Project): boolean {
   const holding = holdingOn(game, project.island);
   if (project.what === "fit") return isFitted(game, project.gear);
+  if (project.what === "ship" && me.want.trades)
+    return !isBigger({ kind: project.hull }, game.ship) || hullsOrdered(game).length > 0;
   if (project.what === "ship")
     return wantsShip(game) !== project.hull && (project.hull !== FLAGSHIP || hasSpare(game));
   if (!isFitted(game, "muskets")) return true;
@@ -745,9 +752,23 @@ function wantsShip(game: Game): HullId | null {
   return has.every((s) => isBigger({ kind }, s)) ? kind : null;
 }
 
+/**
+ * The next hull up from its own, for somebody who puts what a trade makes into the next ship: once it
+ * could pay for it, and home could build it. With a project in hand it would stop trading too soon.
+ */
+function nextHull(game: Game): HullId | null {
+  const { ship, laidUp } = game;
+  const kinds = [ship, ...laidUp.map((l) => l.ship)].map((s) => HULL_IDS.indexOf(s.kind));
+  const next = HULL_IDS[Math.max(...kinds) + 1];
+  if (!next || !HULLS[next].home) return null;
+  const { level, needs } = HULLS[next];
+  if (level > levelOf(game) || !canPay(game, needs)) return null;
+  return hullsOrdered(game).length > 0 ? null : next;
+}
+
 /** What it needs before another island: an office for each region, and in a campaign a ship to hold it with. */
 function nextStep(game: Game, { want }: Landlord): Project | null {
-  const hull = want.campaign ? wantsShip(game) : null;
+  const hull = want.campaign ? wantsShip(game) : want.trades ? nextHull(game) : null;
   if (hull) return { what: "ship", hull, island: game.home, needs: HULLS[hull].needs };
   if (!want.builds.includes("office")) return null;
   if (game.coin < (officeBill(game) + OFFICE.coin) * PAID) return null;

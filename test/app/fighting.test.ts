@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
 import type { HullId } from "../../src/content/hulls";
+import { STANDING_WORDS, STANDINGS, type Standing } from "../../src/content/standing";
 import { newGame } from "../../src/sim/game";
 import type { BattleAct, Fighter, Game, Person } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
@@ -58,6 +59,20 @@ describe("a fight as it is told", () => {
       expect(session.salvaged[good]).toBe(hold[good] - before[good]);
     session.leaveFight();
     expect(session.ended).toBeNull();
+  });
+
+  it("says that the crew has got better at it once the fight is over, and not before", () => {
+    const able = STANDINGS[1] as Standing;
+    const nearly = () => {
+      const game = setUp({ hull: 1 });
+      game.ship.xp = able.from - 1;
+      return game;
+    };
+    const session = playUntil(nearly, sinking, (s) => s.ended === "they-sank");
+    const text = STANDING_WORDS.reached(able.name, able.about);
+    expect(session.notices.map((n) => n.text)).not.toContain(text);
+    session.leaveFight();
+    expect(session.notices.map((n) => n.text)).toContain(text);
   });
 
   it("names whoever is lost as it happens, and again at the end", () => {

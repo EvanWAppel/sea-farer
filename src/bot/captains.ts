@@ -3,7 +3,7 @@ import { GOOD_IDS, GOODS } from "../content/goods";
 import { STABILITY } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { CREW } from "../content/tuning";
-import { applicantHere, barToHire, captainWage } from "../sim/captains";
+import { applicantHere, barToHire, captainWage, mostCaptains } from "../sim/captains";
 import { isTooDeep } from "../sim/convoy";
 import { barToBuild } from "../sim/fleet";
 import type { Command, Game } from "../sim/game";
@@ -119,9 +119,10 @@ function lateness(game: Game, holding: Holding): number {
   return Math.max(unseen, STABILITY.lately + 1 - appetiteOf(game, holding).lasts);
 }
 
-/** Whether it wants another captain, counting the ships there are for one. */
-const wants = ({ captains, holdings }: Game, most: number): boolean =>
-  captains.length < most && holdings.length >= CAPTAINS.islands;
+/** Whether it wants another captain, and is let have one. */
+const wants = (game: Game, most: number): boolean =>
+  game.captains.length < Math.min(most, mostCaptains(game)) &&
+  game.holdings.length >= CAPTAINS.islands;
 
 /** Sign on whoever is looking for a ship here, if there is one for them. */
 export function takeOn(game: Game, most: number): Command | null {

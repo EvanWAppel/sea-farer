@@ -25,6 +25,7 @@ export function command(
       rig: 100,
       hold: noGoods({ provisions: 30 }),
       gear: ["muskets"],
+      xp: 0,
       ...ship,
     },
     island: game.home,

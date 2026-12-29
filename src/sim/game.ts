@@ -11,6 +11,7 @@ import { newShip } from "./berth";
 import { christen, passBoats } from "./boats";
 import { hireCaptain, matchOffer, orderCaptain, passCaptains, payOff, promote } from "./captains";
 import { noGoods } from "./cargo";
+import { hasSailed } from "./crews";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { depthRisk, passDepth, tooDeepAt } from "./deeps";
 import { passDrive } from "./drives";
@@ -29,6 +30,7 @@ import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { passNews } from "./news";
 import { dismiss, passPeople, signOn, walkOut } from "./people";
+import { choosePerk } from "./perks";
 import { craft, hire, inPort, load, repair, settle, store, stow } from "./port";
 import { passPowers, type Realms, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
@@ -52,6 +54,7 @@ import {
 import { passStorms, watchSky } from "./storm";
 import { addStories } from "./story";
 import { choose, passTales } from "./tales";
+import { levelUp, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { generateWorld, islandById, regionAt, type World } from "./world";
 
@@ -68,20 +71,27 @@ const SLOW_TICKS = TICKS_PER_SECOND / 2;
  * wind, and where the powers have their seats. Everything that is drawn by chance goes by `luck`: the
  * sky, who else is afloat, what the powers think and do, the news and what it does to prices, fights,
  * events, and what ships are called.
+ * A test game begins the same, and never runs short: see testing.ts.
  */
-export function embark(luck: string, drive: StarterId = "sail"): Game {
+export function embark(luck: string, drive: StarterId = "sail", testing = false): Game {
   const { world, realms } = thePlanet();
   addStories(world);
-  return begin(`${PLANET.mark}${luck}`, world, drive, realms);
+  return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);
 }
 
 /** A game on a planet made from its name, as all of them were once. For tests and bots. */
-export function newGame(name: string, drive: StarterId = "sail"): Game {
+export function newGame(name: string, drive: StarterId = "sail", testing = false): Game {
   const seed = name.slice(0, SEED_LENGTH);
-  return begin(seed, generateWorld(seed), drive);
+  return begin(seed, generateWorld(seed), drive, testing);
 }
 
-function begin(seed: string, world: World, drive: StarterId, realms?: Realms): Game {
+function begin(
+  seed: string,
+  world: World,
+  drive: StarterId,
+  testing: boolean,
+  realms?: Realms,
+): Game {
   const home = islandById(world, world.home);
   const ship = newShip(world, home, 0, START.provisions, "skiff", drive);
   if (drive === "steam") ship.hold.coal = START.coal;
@@ -98,6 +108,7 @@ function begin(seed: string, world: World, drive: StarterId, realms?: Realms): G
     stores: noGoods(),
     jobs: [],
     xp: 0,
+    perks: [],
     work: null,
     trades: [],
     coin: START.coin,
@@ -129,7 +140,9 @@ function begin(seed: string, world: World, drive: StarterId, realms?: Realms): G
     nextEvent: ticksIn(HAPPENS.first),
     taught: [],
     sky: clearSky(seed),
+    testing,
   };
+  topUp(game);
   Object.assign(game, seatPowers(game, realms));
   fillSky(game);
   home.seen = true;
@@ -153,8 +166,17 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "answer-machine",
 ]);
 
-/** Carry out one order. It counts at once, even while time is stopped. */
+/**
+ * Carry out one order. It counts at once, even while time is stopped. A test game is made good
+ * after it, whatever it was and however it went.
+ */
 export function obey(game: Game, command: Command): GameEvent[] {
+  const events = carryOut(game, command);
+  topUp(game);
+  return events;
+}
+
+function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
   if (isHeld(game)) {
     if (!WHILE_HELD.has(command.type)) return refuse("engaged");
@@ -281,8 +303,12 @@ export function obey(game: Game, command: Command): GameEvent[] {
     case "learn":
       if (!game.taught.includes(command.lesson)) game.taught.push(command.lesson);
       return [];
+    case "perk":
+      return choosePerk(game, command.id);
     case "feed":
       return feed(game, command.relic);
+    case "test-level":
+      return levelUp(game);
   }
 }
 
@@ -313,8 +339,11 @@ function patch(game: Game): GameEvent[] {
   if (ship.hull >= upTo) return refuse("sound-enough");
   if (tooDeepAt(game) > 0) return refuse("too-deep");
   if (ship.speed > still) return refuse("not-stopped");
-  if (ship.hold.timber < timber) return refuse("short");
-  ship.hold.timber -= timber;
+  // Nothing takes goods in a test game.
+  if (!game.testing) {
+    if (ship.hold.timber < timber) return refuse("short");
+    ship.hold.timber -= timber;
+  }
   ship.hull = Math.min(upTo, ship.hull + mends);
   return [];
 }
@@ -331,7 +360,9 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
   const risk = depthRisk(game);
   const hit = sail(ship, world, secondsOf(game), handlingOf(game));
   game.tick++;
-  events.push(...gain(game, (dist(from, ship) / LEVELS.mile) * LEVELS.earns.sailed));
+  const far = dist(from, ship);
+  events.push(...gain(game, (far / LEVELS.mile) * LEVELS.earns.sailed));
+  hasSailed(ship, far);
 
   events.push(...passDrive(game));
   if (hit) events.push(...collide(game, hit));
@@ -358,6 +389,8 @@ export function step(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push(...gain(game, seen.islands * sighted + seen.sites * found));
     events.push(...passRim(game), ...passBeasts(game, days), ...passHub(game, days));
     events.push(...watchSky(game));
+    // Wages and dues have been paid, and whoever comes to home for supplies has had them.
+    topUp(game);
   }
   events.push(...work(game, ship.hungry ? CREW.hungry : 1), ...passQueues(game));
   events.push(...passTrades(game));
@@ -391,10 +424,10 @@ function collide(game: Game, { island, speed }: Impact): GameEvent[] {
   return events;
 }
 
-/** The crew eats, except in port, where somebody's aunt sees to it. */
+/** The crew eats, except in port, where somebody's aunt sees to it, and in a test game. */
 function eat(game: Game, days: number): GameEvent[] {
   const { ship } = game;
-  if (inPort(game)) ship.meal = 0;
+  if (inPort(game) || game.testing) ship.meal = 0;
   else ship.meal += ship.hands * CREW.eats * effectsOf(game).appetite * days;
   while (ship.meal >= 1 && ship.hold.provisions > 0) {
     ship.meal -= 1;

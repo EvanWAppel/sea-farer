@@ -9,6 +9,7 @@ describe("a new game", () => {
     expect(a.seed).toMatch(new RegExp(`^${PLANET.mark}[0-9a-f]{16}$`));
     expect(a.seed).not.toBe(b.seed);
     expect(b.ship.drive).toBe("steam");
+    expect([a.testing, freshGame("sail", [], true).testing]).toEqual([false, true]);
   });
 
   it("has a ship called something else than those of the games there are", () => {

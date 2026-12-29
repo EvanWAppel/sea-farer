@@ -1,5 +1,5 @@
 /** What a new player is told, one thing at a time and once each (T-901). Drafts, for Evan's edit. */
-import { CLAIM, GUARD, OFFICE, REGION } from "./holdings";
+import { CLAIM, COMFORT, GUARD, OFFICE, REGION } from "./holdings";
 import { WIN } from "./hub";
 import { HULLS } from "./hulls";
 import { REGIONS } from "./tuning";
@@ -38,6 +38,7 @@ export type Spot =
   | "chart"
   | "drawn"
   | "region"
+  | "level"
   | "empire"
   | "powers"
   | "envoy"
@@ -145,9 +146,10 @@ export const LESSONS = {
   home: {
     title: "Stores and the workshop",
     text:
-      "(Q) puts everything but food and fuel in the stores, where it is safe even if the boat isn't. Go " +
-      "ashore with (F) and open the workshop to queue things up: planks from timber, metal from ore, " +
-      "then muskets. The queue carries on without you, and has more room the more you have done.",
+      "(Q) puts everything but food and fuel ashore, where it is safe even if the boat isn't. Go ashore " +
+      "with (F) and open the workshop: the stores are at the top, and under them is what can be made, " +
+      "planks from timber, metal from ore, then muskets. The queue carries on without you, and has more " +
+      "room the more you have done.",
     under: "living",
     about: "shore",
   },
@@ -255,6 +257,14 @@ export const LESSONS = {
     about: "class",
   },
 
+  choices: {
+    title: "A choice",
+    text:
+      "Every level from the second on lets you choose one of two things, for good. (I) opens your record, " +
+      "which says what each of them does. There is no hurry: a choice waits until you make it.",
+    under: "ships",
+    about: "level",
+  },
   engine: {
     title: "An engine",
     text:
@@ -321,6 +331,15 @@ export const LESSONS = {
     text:
       "One of your islands has begun to grumble. (T) says what is wrong with it: food, guards, or not " +
       "having seen you. Put that right, or raiders come next, and after them a revolt.",
+    under: "islands",
+    about: "empire",
+  },
+  comfort: {
+    title: "Too many islands",
+    text:
+      `You can keep an eye on ${COMFORT.islands} islands, and ${COMFORT.perLevel} more for each level. ` +
+      "Past that, every island that is losing stability loses it faster, and (T) says by how much. " +
+      "Islands in a region with an office open don't count.",
     under: "islands",
     about: "empire",
   },

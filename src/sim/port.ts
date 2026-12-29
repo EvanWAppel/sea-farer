@@ -10,6 +10,7 @@ import {
 } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
+import { TEST_GAME } from "../content/test-games";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
 import { roomFor } from "./cargo";
@@ -20,7 +21,7 @@ import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
-import { endTrade } from "./trades";
+import { effectsOf, endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
 
 /** At anchor beside home, where the stores and the workshop are. */
@@ -67,17 +68,22 @@ export function ownedEverywhere(game: Game, good: Good): number {
   return game.holdings.reduce((sum, h) => sum + h.stores[good], owned(game, good));
 }
 
-/** How much of a good can be used here: what is aboard, and at a depot what is in its stores. */
+/**
+ * How much of a good can be used here: what is aboard, and at a depot what is in its stores. A
+ * test game is never short of anything that is asked for, wherever it is.
+ */
 export function toHand(game: Game, good: Good): number {
-  return (depotHere(game)?.stores[good] ?? 0) + game.ship.hold[good];
+  const here = (depotHere(game)?.stores[good] ?? 0) + game.ship.hold[good];
+  return game.testing ? Math.max(here, TEST_GAME.goods) : here;
 }
 
 export function canAfford(game: Game, cost: Partial<Goods>): boolean {
   return (Object.entries(cost) as [Good, number][]).every(([good, n]) => toHand(game, good) >= n);
 }
 
-/** Pay from the stores here first, if there are any, then from the hold. */
+/** Pay from the stores here first, if there are any, then from the hold. A test game pays nothing. */
 export function pay(game: Game, cost: Partial<Goods>): void {
+  if (game.testing) return;
   const depot = depotHere(game);
   for (const [good, n] of Object.entries(cost) as [Good, number][]) {
     const stored = depot ? -shelve(depot, good, -n) : 0;
@@ -162,7 +168,8 @@ export function craft(game: Game, recipe: RecipeId): GameEvent[] {
 }
 
 /** Points of hull or rig that this many go into: on a big ship, there is more of it to mend. */
-const spread = ({ ship }: Game, points: number): number => points / HULLS[ship.kind].tough;
+const spread = (game: Game, points: number): number =>
+  points / (HULLS[game.ship.kind].tough * effectsOf(game).mending);
 
 /** Timber needed to make the hull good. */
 export function repairCost(game: Game): number {

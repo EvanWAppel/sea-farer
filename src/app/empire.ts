@@ -50,8 +50,10 @@ import {
   type Force,
   forcesOn,
   isHungry,
+  islandsMinded,
   isWorking,
   madeOn,
+  strainOn,
   troubleOn,
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
@@ -355,6 +357,16 @@ export function empireReport(game: Game): EmpireReport {
     bill: open > 0 ? OFFICES.bill(open, duesOf(game), officePay(game), payLasts(game)) : null,
     machine: game.hub.answer === "keep" ? OFFICES.machine(ANSWERS.keep.coin) : null,
   };
+}
+
+/** How many islands the player can keep an eye on, next to how many they have to. */
+export function comfortOf(game: Game): { says: string; isOver: boolean } {
+  const { held, most } = islandsMinded(game);
+  const strain = strainOn(game);
+  const isOver = strain > 0;
+  const tended = game.holdings.length - held;
+  const says = isOver ? EMPIRE.over(held, most, asPercent(strain)) : EMPIRE.comfort(held, most);
+  return { says: tended > 0 ? `${says} ${EMPIRE.tended(tended)}` : says, isOver };
 }
 
 /** The line on the HUD: how many islands, and the worst trouble on any. Null with none held. */

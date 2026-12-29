@@ -1,11 +1,13 @@
 import { areUnpaid } from "../app/crew";
 import { gaugeOf, goesBy } from "../app/drives";
 import type { Session } from "../app/session";
+import { crewStanding } from "../app/ships";
 import { endingOf, foodDays } from "../app/words";
 import { ROLES } from "../content/crew";
 import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS } from "../content/hulls";
+import { TEST_WORDS } from "../content/test-games";
 import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
@@ -20,6 +22,7 @@ import { useScrolls } from "./scrolls";
 export function ShipCard({ session }: { session: Session }) {
   const { game } = session;
   const { ship, trades } = game;
+  const { name: standing, does } = crewStanding(ship);
   const weight = weightOf(ship.hold);
   const room = capacity(game);
   const gauge = gaugeOf(ship);
@@ -63,12 +66,19 @@ export function ShipCard({ session }: { session: Session }) {
         )}
         <dt>{SHIP.crew}</dt>
         <dd>
-          <CrewState ship={ship} effects={effectsOf(game)} />
+          <CrewState ship={ship} effects={effectsOf(game)} />,{" "}
+          <span data-testid="standing" title={does}>
+            {standing.toLowerCase()}
+          </span>
           <Company game={game} />
         </dd>
         <dt>{SHIP.food}</dt>
         <dd data-testid="food" class={ship.hungry ? "alarm" : ""}>
-          {ship.hungry ? SHIP.hungry : SHIP.foodFor(foodDays(game))}
+          {game.testing
+            ? TEST_WORDS.noFood
+            : ship.hungry
+              ? SHIP.hungry
+              : SHIP.foodFor(foodDays(game))}
         </dd>
         <dt>{SHIP.hold}</dt>
         <dd>

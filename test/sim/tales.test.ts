@@ -249,6 +249,15 @@ describe("what a choice does", () => {
     expect(came).toMatchObject({ goods: { ore: -2 }, coin: -40, hands: -7 });
   });
 
+  it("takes what the hands it takes knew with them, and brings nobody who knows anything", () => {
+    const seasoned = (g: Game) => {
+      Object.assign(g.ship, { hands: 8, xp: 400 });
+    };
+    // Half of a quarter of them.
+    expect(get({ hands: -2 }, seasoned).game.ship.xp).toBe(350);
+    expect(get({ hands: 1 }, seasoned).game.ship.xp).toBe(400);
+  });
+
   it("doesn't mend a wreck by damaging it", () => {
     const { game, came } = get({ hull: -20, rig: -20, hands: -1 }, () => {}, poor);
     expect(game.ship).toMatchObject({ hull: 3, rig: 2, hands: 1 });

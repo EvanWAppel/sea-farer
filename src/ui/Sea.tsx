@@ -5,11 +5,13 @@ import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
 import { standsFor, zoomKey } from "../app/keys";
+import { choicesWaiting } from "../app/levels";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { settings } from "../app/settings";
 import { downloadSave, isFull, type Keeper, onMoved } from "../app/storage";
 import { boatToHail } from "../app/talking";
+import { levelUp } from "../app/testing";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
@@ -56,6 +58,8 @@ import { Menu } from "./Menu";
 import { Port } from "./port/Port";
 import { Powers } from "./powers/Powers";
 import "./powers/powers.css";
+import { PlayerRecord } from "./record/Record";
+import "./record/record.css";
 import { Settings } from "./settings/Settings";
 import { useSound } from "./useSound";
 
@@ -69,6 +73,7 @@ type Screen =
   | "empire"
   | "powers"
   | "captains"
+  | "record"
   | "below"
   | "epilogue"
   | null;
@@ -83,6 +88,7 @@ const CLOSES = {
   empire: "KeyT",
   powers: "KeyO",
   captains: "KeyK",
+  record: "KeyI",
   below: "KeyU",
   epilogue: "KeyU",
 } as const;
@@ -303,6 +309,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         if (knowsCaptains(session.game)) showCaptain(null);
         else session.reply(CAPTAIN_WORDS.notYet);
       },
+      KeyI: () => show("record"),
       KeyY: () => answer(true),
       KeyN: () => answer(false),
       KeyV: () => {
@@ -441,6 +448,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
             onMenu={() => show("menu")}
             onPort={() => show("port")}
             onClaim={() => show("claim")}
+            onRecord={() => show("record")}
             onEmpire={() => show("empire")}
             onPowers={() => show("powers")}
             onCaptains={() => showCaptain(null)}
@@ -480,7 +488,12 @@ export function Sea({ game, keeper, onLeave }: Props) {
           {levelled && screen === null && (
             <LevelCard
               levelled={levelled}
+              waiting={choicesWaiting(game)}
               keys={ownKeys}
+              onRecord={() => {
+                session.closeLevel();
+                show("record");
+              }}
               onClose={() => {
                 // The second half of a double click would land on whatever is behind it.
                 settling.settle();
@@ -521,6 +534,9 @@ export function Sea({ game, keeper, onLeave }: Props) {
           {screen === "powers" && (
             <Powers session={session} order={order} onClose={() => show(null)} />
           )}
+          {screen === "record" && (
+            <PlayerRecord session={session} order={order} onClose={() => show(null)} />
+          )}
           {screen === "captains" && (
             <Captains session={session} at={asked} order={order} onClose={() => show(null)} />
           )}
@@ -537,6 +553,8 @@ export function Sea({ game, keeper, onLeave }: Props) {
         <Menu
           name={planetNamed(game.seed)}
           place={keeper.place}
+          levelUp={levelUp(game)}
+          onLevelUp={() => order({ type: "test-level" })}
           problem={problem}
           fighting={fighting}
           company={session.scene !== null && isCompany(session.scene)}

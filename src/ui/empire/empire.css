@@ -185,6 +185,12 @@
   grid-column: 1 / -1;
 }
 
+/* A line of its own, as it isn't about any one of them. */
+.empire .comfort {
+  display: block;
+  font-style: normal;
+}
+
 .empire .picks,
 .empire .first,
 .empire .more {

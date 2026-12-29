@@ -289,7 +289,7 @@ function changeShip(game: Game): Command | null {
  * one more skiff in them, until there is nowhere left to build anything better.
  */
 function sellOld(game: Game, me: Landlord): Command | null {
-  if (!me.want.campaign) return null;
+  if (!me.want.campaign && !me.want.trades) return null;
   const { laidUp, home, ship, captains } = game;
   const isOld = (l: (typeof laidUp)[number]) =>
     l.island === home &&

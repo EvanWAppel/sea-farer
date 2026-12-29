@@ -339,6 +339,8 @@ describe("firing", () => {
     let lost = 0;
     for (let i = 0; i < tries; i++) {
       Object.assign(foe(game).ship, start);
+      // Winning this over and over would teach them something.
+      game.ship.xp = 0;
       Object.assign(at(game, 1), { out: null });
       Object.assign(game.battle as object, { stage: "fight" });
       at(game, 0).acted = false;

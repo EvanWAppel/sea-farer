@@ -80,6 +80,8 @@ export const CAPTAINS = {
   islands: 3,
   /** and there are never more captains than this. */
   most: 8,
+  /** How many the player can write to by their level, from the first. The last is for every level after. */
+  byLevel: [2, 2, 3, 4, 5, 5, 6, 7, 8],
   /** Share of ports with one looking, the days until that changes, give or take this share. */
   share: 0.3,
   stays: 8,

@@ -3,6 +3,7 @@ import { HARBOUR_LEVELS } from "../content/harbour";
 import { CLAIM, REGION } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { TEST_WORDS } from "../content/test-games";
 import { HULL, RIG, START } from "../content/tuning";
 import { VERSION } from "../content/version";
 import { christen } from "./boats";
@@ -21,7 +22,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -44,9 +45,9 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   8: addEvents,
   9: addHomeWaters,
   10: addQueues,
-  // Kept for test games (T-W08), which are being built on another branch.
-  11: (old) => old,
+  11: markReal,
   12: addSkyAndDrives,
+  13: addPerks,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -78,7 +79,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
+  lookAround({ ...game, people: [], perks: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -397,6 +398,38 @@ function addSkyAndDrives(old: unknown): unknown {
   return game;
 }
 
+/**
+ * Version 14 let the player pick something at each level, and crews and players learn from storms and
+ * the sea (M12). An older game has every choice its level brings still to make, its crews are all
+ * green, and nobody has learnt anything yet from the storms that are about.
+ */
+function addPerks(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  const green = (ship: unknown) => (isRecord(ship) ? { ...ship, xp: 0 } : ship);
+  const aShip = (thing: Rec) => ({ ...thing, ship: green(thing.ship) });
+  const unridden = (system: Rec) => ({ ...system, ridden: 0 });
+  const { sky } = old;
+  return {
+    ...old,
+    // Weather was built before test games were merged, so a save from then can be at 13 without this.
+    testing: old.testing ?? false,
+    perks: [],
+    ship: green(old.ship),
+    laidUp: each(old.laidUp, aShip),
+    captains: each(old.captains, aShip),
+    boats: each(old.boats, aShip),
+    sky: isRecord(sky) ? { ...sky, systems: each(sky.systems, unridden) } : sky,
+  };
+}
+
+/**
+ * Version 12 marked test games (D-080). There were none before it, so every older game is a real
+ * one, whatever it says of itself.
+ */
+function markReal(old: unknown): unknown {
+  return isRecord(old) ? { ...old, testing: false } : old;
+}
+
 export class SaveError extends Error {}
 
 /**
@@ -409,8 +442,11 @@ export function writeSave(game: Game, played?: number): string {
   return JSON.stringify({ app: APP, version: SAVE_VERSION, played, release: VERSION, game });
 }
 
-/** Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. */
-export function parseSave(text: string): Game {
+/**
+ * Read a save, which may be a file from anywhere. Throws SaveError with a reason to show. A save
+ * opens only as what it is: a test game where one is asked for, and nowhere else.
+ */
+export function parseSave(text: string, asTest = false): Game {
   let file: unknown;
   try {
     file = JSON.parse(text);
@@ -431,6 +467,8 @@ export function parseSave(text: string): Game {
   const fault = findFault(game);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   const opened = game as Game;
+  if (opened.testing !== asTest)
+    throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);
   // What its player has learnt can only be read off a game that makes sense.
   if ((file.version as number) < TEACHES) opened.taught = learntBefore(opened);
   return opened;

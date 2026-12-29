@@ -294,8 +294,14 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   page where it has a workshop or a harbour, without Home's tab. Not yet looked at by Evan.*
 - [x] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
   islands screen
-- [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
+- [x] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
   offered by the dev server and by `?test`. Its own PR
+  *Built 2026-12-29 on branch `test-games`, with save version 12. To try one: `pnpm dev`, or any copy
+  of the game with `?test` on its address, then "Begin a test game" on the title page. The menu of a
+  test game has "Go up to level N". A label at the top edge says "Test game" over every screen of
+  one: the sea, a fight, a page and the menu. Reviewed with 51 rules broken on
+  purpose: no way found for a real game to gain the mark or lose its save; the lows fixed. Choices
+  made in building it are listed in the PR for Evan to confirm. Not yet looked at by Evan.*
 - [x] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
   with rules broken on purpose, rules and page; fixes. *Bots, six seeds over 80 days: first weapon and
   first cutter on the same days as before, first sloop within a few days either way, no order refused,
@@ -374,18 +380,21 @@ to lose. Version: the next minor when it merges.
 
 Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 
-- [ ] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
+- [x] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
   retuning what earns it once deep water and weather are in
-- [ ] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
+  Not retuned: a table that keeps every level within ten minutes of its money also brings levels
+  sooner, and Evan is asked whether they come too soon as it is (T-W09)
+- [x] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
   an engine is offered. With deep water this is the ladder out of home's cluster: check it by bot
-- [ ] T-1203 Levels raise how many captains can be hired and islands held comfortably
-- [ ] T-1204 Perks: one of two at each level. A first list for Evan's edit
-- [ ] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
+- [x] T-1203 Levels raise how many captains can be hired and islands held comfortably
+- [x] T-1204 Perks: one of two at each level. A first list for Evan's edit
+- [x] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
   under way and in a fight, lost with the ship; captains' ships too
-- [ ] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
+- [x] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
   ship card, a card and a sound at each level
-- [ ] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
+- [x] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
   afforded; review with rules broken on purpose; fixes
+  Built 2026-12-29 (D-098). The adversarial review of M12 comes with the full suite
 - [ ] T-1208 Evan's playtest
 
 ## L · Look *(side track)*
@@ -404,10 +413,14 @@ to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L0
   contrast and 200% text checked as they are now; nothing that moves when motion is off
   Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
   T-L04
-- [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
+- [x] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
   Paper, measured 2026-12-29: no cost to the player. A change of tab takes as long with it as without.
   Only PNG screenshots got slower, so `fleet.spec.ts` saves its pictures as JPEG
   Boats at the closest zoom, still to settle: 7.7 ms for twelve, against 3.1 ms
+  Measured 2026-12-29 at 1280x720 in headless Chromium, which draws without a graphics card, so a real
+  screen should do better. Middle frame before and after, in ms: usual zoom 4.1 to 4.6, twelve boats
+  close in 4.8 to 5.2, farthest local 4.3 to 4.7, world view 10.4 to 9.2, a strong storm 5.9. The world
+  view was over 8 before and still is
 - [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
   both ways and a late-game ship that looks the part
 

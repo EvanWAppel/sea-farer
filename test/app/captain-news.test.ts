@@ -3,6 +3,7 @@ import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { CAPTAIN_NEWS, OFFER } from "../../src/content/captain-words";
 import { ENVOY } from "../../src/content/power-words";
+import { STANDING_WORDS, STANDINGS, type Standing } from "../../src/content/standing";
 import { NOTICE } from "../../src/content/text";
 import type { Game, GameEvent } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
@@ -172,6 +173,54 @@ describe("news of captains", () => {
     fighting.leaveFight();
     later(fighting);
     expect(said(fighting)).toEqual([expect.stringMatching(/^Ada Quill would listen/)]);
+  });
+});
+
+describe("news of crews that have got better at it", () => {
+  const [, able, seasoned] = STANDINGS as readonly [Standing, Standing, Standing];
+  const learns =
+    (...all: { xp: number }[]) =>
+    () => {
+      for (const ship of all) ship.xp = able.from;
+      return [];
+    };
+
+  it("is said of a captain's, and of several in one notice, and stops nobody", () => {
+    const { s, all } = start();
+    s.speed = 4;
+    meanwhile(s, learns(all[0].ship));
+    expect(said(s)).toEqual([CAPTAIN_NEWS.crew("Ada Quill", able.name, able.about)]);
+    meanwhile(s, learns(all[1].ship));
+    expect(said(s)).toEqual([CAPTAIN_NEWS.crewMany("Ada Quill's (able) and Bo Marl's (able)")]);
+    expect(s.speed).toBe(4);
+    // Once.
+    s.notices = [];
+    later(s);
+    expect(said(s)).toEqual([]);
+  });
+
+  it("isn't said of a crew that knows less than it did, or of a ship that was given to somebody", () => {
+    const { game, s, all } = start();
+    all[0].ship.xp = seasoned.from;
+    meanwhile(s, learns(all[0].ship));
+    expect(said(s)).toEqual([]);
+    meanwhile(s, () => {
+      Object.assign(all[1], { called: "Late Ledger", ship: { ...all[1].ship, xp: seasoned.from } });
+      return [];
+    });
+    expect(said(s)).toEqual([]);
+    meanwhile(s, () => {
+      game.called = "Prudent Offer";
+      game.ship.xp = seasoned.from;
+      return [];
+    });
+    expect(said(s)).toEqual([]);
+  });
+
+  it("is said of the player's own", () => {
+    const { game, s } = start();
+    meanwhile(s, learns(game.ship));
+    expect(said(s)).toEqual([STANDING_WORDS.reached(able.name, able.about)]);
   });
 });
 

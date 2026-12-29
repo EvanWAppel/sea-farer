@@ -9,7 +9,7 @@ import { dist, type Vec } from "../sim/geometry";
 import { askingPrice, roomAt } from "../sim/holdings";
 import { type Port, priceOf } from "../sim/market";
 import { isTended } from "../sim/offices";
-import { isShut } from "../sim/port";
+import { isShut, owned } from "../sim/port";
 import { militiaOf } from "../sim/raids";
 import { outerRing, regionOf } from "../sim/regions";
 import { windIn } from "../sim/relics";
@@ -38,6 +38,8 @@ export interface Ambition {
    * Islands anywhere else are not worth the trouble.
    */
   campaign?: boolean;
+  /** Put what trade makes into the next ship up, one after another, as far as home can build them. */
+  trades?: boolean;
 }
 
 /** The bot once it is armed: a landlord with one ship. It knows what a player would have seen. */
@@ -382,4 +384,18 @@ export function guessTakings(game: Game, me: Landlord, port: number, goods: Good
 export function offer(me: Landlord, port: number): number | null {
   const goodwill = me.notes[port]?.goodwill ?? 0;
   return goodwill < CLAIM.goodwill ? null : askingPrice(goodwill);
+}
+
+/** What goods cost over what they are worth when a lot of them are bought, and fetch when they are sold. */
+const BOUGHT = 1.25;
+const SOLD = 0.8;
+
+/** Whether it could pay for all this: with what it has of it, its coin, and whatever else it could sell but food. */
+export function canPay(game: Game, needs: Partial<Goods>): boolean {
+  const left = GOOD_IDS.reduce((sum, good) => {
+    if (good === "provisions") return sum;
+    const over = owned(game, good) - (needs[good] ?? 0);
+    return sum + over * GOODS[good].value * (over < 0 ? BOUGHT : SOLD);
+  }, game.coin);
+  return left >= 0;
 }

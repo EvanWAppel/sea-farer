@@ -66,6 +66,8 @@ describe("at home with the goods for something", () => {
     game.xp = xpFor(level) - 1;
     expect(crafts(think(game, bot))).toEqual([]);
     game.xp = xpFor(level);
+    // The level brings a choice as well, which is made first.
+    step(game, think(game, bot));
     const orders = think(game, bot);
     expect(orders).toEqual([{ type: "craft", recipe: "guns" }]);
     expect(orders.flatMap((order) => obey(game, order))).toEqual([]);

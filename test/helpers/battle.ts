@@ -20,7 +20,7 @@ export function addBoat(game: Game, theirs: Partial<Ship> = {}, kind: BoatKind =
     id: game.nextBoat++,
     kind,
     name: "The Other Tuesday",
-    ship: { ...game.ship, x: 3150, hold: noGoods(), gear: ["muskets"], ...theirs },
+    ship: { ...game.ship, x: 3150, hold: noGoods(), xp: 0, gear: ["muskets"], ...theirs },
     coin: 25,
     bound: null,
     mood: "sailing",

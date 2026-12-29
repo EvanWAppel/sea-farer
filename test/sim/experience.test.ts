@@ -230,6 +230,7 @@ describe("experience is earned by", () => {
         "sailed",
         "sighted",
         "sold",
+        "weathered",
         "won",
         "wonBy",
       ].sort(),

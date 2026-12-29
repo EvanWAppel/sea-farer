@@ -93,6 +93,7 @@ function meet(game: Game, seed: string, you: Fit, them: Fit): void {
     meeting: null,
     trades: [],
     people: [],
+    perks: [],
     captains: [],
     tick: int(rng, 0, 500_000),
   });

@@ -20,6 +20,10 @@ or start work, F to go ashore at home, P to patch the hull, M for the whole char
 The boat is fastest with the wind behind it and can't sail within 45° of straight into it: the red
 wedge on the compass. To go that way, zigzag.
 
+The title page of the dev server also offers a test game, for trying things out: coin and home's
+stores never run short in one, and its menu can raise your level. Any other copy of the game offers
+it with `?test` on the address.
+
 `pnpm bot` has a bot play 60 planets and reports how long the first weapon takes. `pnpm check` runs
 every check in parallel. The first run also needs
 `pnpm exec playwright install --only-shell chromium`.

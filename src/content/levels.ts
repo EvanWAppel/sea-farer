@@ -29,6 +29,8 @@ export const LEVELS = {
     /** A fight won: this much, and more by the strength of whoever was beaten. */
     won: 10,
     wonBy: 1.5,
+    /** A storm come out of, having been under way in it for long enough: this, times its strength. */
+    weathered: 6,
     /** An island taken, however it was, and a region held for the first time or again. */
     claimed: 25,
     region: 80,
@@ -55,7 +57,7 @@ export const LEVEL_CARD = {
   room: (spaces: number, more: number) =>
     `Every queue has room for ${spaces} spaces now, ${more} more than before.`,
   opens: "It opens",
-  kinds: { recipes: "In the workshop", hulls: "Boats", home: "At home" },
+  kinds: { recipes: "In the workshop", hulls: "Boats", drives: "Engines", home: "At home" },
   /** A level that brings nothing new to make. */
   nothing: "Nothing new to make this time. The room is the prize.",
   close: "Carry on",

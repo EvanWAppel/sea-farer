@@ -370,6 +370,7 @@ export function fitOut(
       fire: 0,
       charge: 0,
       hold: lade(rng, cls, waters, roomIn(build)),
+      xp: 0,
     },
     coin: Math.round((int(rng, ...cls.coin) * HULLS[build.kind].hold) / HULLS.skiff.hold),
     bound: null,

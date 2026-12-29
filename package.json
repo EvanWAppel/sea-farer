@@ -1,6 +1,6 @@
 {
   "name": "sea-farer",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "A wry sci-fi seafaring conquest game",
   "type": "module",
   "private": true,
@@ -25,6 +25,7 @@
     "powers": "node scripts/powers.mjs",
     "planets": "node scripts/planets.mjs",
     "freeze": "node scripts/freeze.mjs",
+    "levels": "node scripts/levels.mjs",
     "trailer": "ffmpeg -version > /dev/null && ffprobe -version > /dev/null && rm -rf trailer/out/clips && playwright test -c trailer/playwright.config.ts && node trailer/assemble.ts"
   },
   "dependencies": {

@@ -3,15 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALL_PLACES,
   copyPlace,
+  downloadSave,
   emptyPlace,
   firstEmpty,
   isFull,
   Keeper,
   lastPlayed,
   lookAt,
+  onMoved,
   openPlace,
+  TEST_PLACE,
 } from "../../src/app/storage";
 import { PLANET } from "../../src/content/planet";
+import { TEST_WORDS } from "../../src/content/test-games";
 import { embark, type Game, newGame } from "../../src/sim/game";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
@@ -321,4 +325,188 @@ describe("storage that is full", () => {
 it("a game with nowhere to go refuses to be saved", () => {
   expect(() => new Keeper(null).keep(game("one"))).toThrow();
   expect(storage.kept.size).toBe(0);
+});
+
+describe("the test game", () => {
+  const TEST = "sea-farer:test:save";
+  const testGame = (seed: string, days = 0): Game => ({ ...game(seed, days), testing: true });
+  const keys = () => [...storage.kept.keys()].sort();
+
+  it("is kept under a name of its own, apart from every place", () => {
+    const keeper = new Keeper(TEST_PLACE);
+    expect(keeper.keep(testGame("trial", 2))).toBe("saved");
+    expect(keys()).toEqual(["sea-farer:test:owner", TEST]);
+    expect(lookAt(TEST_PLACE)).toMatchObject({ is: "game", about: { seed: "trial", day: 3 } });
+    expect(openPlace(TEST_PLACE)).toMatchObject({ seed: "trial", testing: true });
+    // No place has it, it isn't the game to go on with, and it takes no room from the others.
+    for (const place of ALL_PLACES) expect(lookAt(place).is).toBe("empty");
+    expect(lastPlayed()).toBeNull();
+    expect(firstEmpty()).toBe(1);
+  });
+
+  it("is never written over a real game, nor a real game over it, whatever is played", () => {
+    playIn(1, game("one", 1));
+    const test = new Keeper(TEST_PLACE);
+    test.keep(testGame("trial", 1));
+    const [real, trial] = [storage.getItem(OLD), storage.getItem(TEST)];
+    // Each goes on being saved where it is, and the other isn't touched.
+    test.keep(testGame("trial", 5));
+    expect(storage.getItem(OLD)).toBe(real);
+    expect(lastPlayed()).toBe(1);
+    playIn(2, game("two"));
+    playIn(1, game("one", 3));
+    expect(storage.getItem(TEST)).not.toBe(trial);
+    expect(lookAt(TEST_PLACE)).toMatchObject({ about: { seed: "trial", day: 6 } });
+    emptyPlace(1);
+    expect(lookAt(TEST_PLACE).is).toBe("game");
+    emptyPlace(TEST_PLACE);
+    expect(lookAt(TEST_PLACE).is).toBe("empty");
+    expect(seedIn(2)).toBe("two");
+  });
+
+  it("can't be saved in a place, and no other game can be saved in its", () => {
+    playIn(1, game("one"));
+    const before = [...storage.kept];
+    expect(() => new Keeper(1).keep(testGame("trial"))).toThrow(/test game/);
+    expect(() => new Keeper(3).keep(testGame("trial"))).toThrow(/test game/);
+    expect(() => new Keeper(TEST_PLACE).keep(game("one"))).toThrow(/test game/);
+    expect([...storage.kept]).toEqual(before);
+  });
+
+  it("won't open from a place, nor a real game from where the test game is kept", () => {
+    const trial = writeSave(testGame("trial"));
+    const real = writeSave(game("one"));
+    storage.kept.set("sea-farer:save:2", trial);
+    storage.kept.set(TEST, real);
+    expect(lookAt(2)).toEqual({ is: "bad", why: expect.stringMatching(/test game/) });
+    expect(() => openPlace(2)).toThrow(SaveError);
+    expect(lookAt(TEST_PLACE)).toEqual({ is: "bad", why: expect.stringMatching(/test game/) });
+    expect(() => openPlace(TEST_PLACE)).toThrow(SaveError);
+    // Neither is the game to go on with, and both stay as they are.
+    expect(lastPlayed()).toBeNull();
+    expect([storage.getItem("sea-farer:save:2"), storage.getItem(TEST)]).toEqual([trial, real]);
+  });
+
+  it("is deleted from where it is kept and nowhere else, and isn't put back by a tab playing it", () => {
+    for (const place of ALL_PLACES) playIn(place, game(`real ${place}`, place));
+    storage.setItem("sea-farer:settings", "{}");
+    const playing = new Keeper(TEST_PLACE);
+    playing.keep(testGame("trial", 2));
+    const before = [...storage.kept].filter(([key]) => !key.startsWith("sea-farer:test:"));
+    expect(before).toHaveLength(ALL_PLACES.length * 2 + 2);
+    emptyPlace(TEST_PLACE);
+    // Everything else is there to the letter: five games, their claims, the last played, the settings.
+    expect([...storage.kept]).toEqual(before);
+    expect(lookAt(TEST_PLACE)).toEqual({ is: "empty" });
+    expect(lastPlayed()).toBe(ALL_PLACES.at(-1));
+    expect(playing.keep(testGame("trial", 3))).toBe("deleted");
+    expect(lookAt(TEST_PLACE)).toEqual({ is: "empty" });
+  });
+
+  it("can't be opened from a file anywhere, and the refusal says that and no more", () => {
+    const file = writeSave(testGame("trial"));
+    expect(() => parseSave(file)).toThrow(TEST_WORDS.isTest);
+    expect(TEST_WORDS.isTest).toMatch(/can't be opened/);
+    // There is nowhere that opens one, so the words don't send anybody looking.
+    expect(TEST_WORDS.isTest).not.toMatch(/opens only|offered|where/i);
+  });
+
+  it("is played in one tab at a time, like any other", () => {
+    const older = new Keeper(TEST_PLACE);
+    older.keep(testGame("trial", 1));
+    const newer = new Keeper(TEST_PLACE);
+    newer.keep(testGame("trial", 4));
+    expect(older.keep(testGame("trial", 2))).toBe("elsewhere");
+    // A new one takes the old one's place, and whoever was playing that is told.
+    new Keeper(TEST_PLACE).keep(testGame("other"));
+    expect(newer.keep(testGame("trial", 5))).toBe("replaced");
+    expect(lookAt(TEST_PLACE)).toMatchObject({ about: { seed: "other" } });
+  });
+});
+
+describe("a game saved to a file", () => {
+  /** What the page hands the browser to keep: the name of the file, and what is in it. */
+  async function saved(act: () => void): Promise<{ name: string; text: string }> {
+    const link = { href: "", download: "", click: vi.fn() };
+    vi.stubGlobal("document", { createElement: () => link });
+    const made: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      made.push(blob as Blob);
+      return "blob:made";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    act();
+    expect(link.click).toHaveBeenCalledOnce();
+    expect(made).toHaveLength(1);
+    return { name: link.download, text: await (made[0] as Blob).text() };
+  }
+
+  it("says that it is a test game, in its name and in itself, if it is one", async () => {
+    const trial = { ...game("Gasket Proper", 2), called: "Second Opinion", testing: true };
+    const { name, text } = await saved(() => downloadSave(trial));
+    expect(TEST_WORDS.fileMark).toBe("test-");
+    expect(name).toBe(`sea-farer-${TEST_WORDS.fileMark}Gasket-Proper-Second-Opinion-day-3.json`);
+    expect(JSON.parse(text).game).toMatchObject({ seed: "Gasket Proper", testing: true });
+    // So nothing opens it as a real game, whatever the file is called by then.
+    expect(() => parseSave(text)).toThrow(TEST_WORDS.isTest);
+    expect(parseSave(text, true)).toMatchObject({ seed: "Gasket Proper", testing: true });
+  });
+
+  it("says neither if it isn't", async () => {
+    const { name, text } = await saved(() =>
+      downloadSave({ ...game("Gasket Proper", 2), called: "Second Opinion" }),
+    );
+    expect(name).toBe("sea-farer-Gasket-Proper-Second-Opinion-day-3.json");
+    expect(name).not.toContain(TEST_WORDS.fileMark);
+    expect(JSON.parse(text).game.testing).toBe(false);
+    expect(parseSave(text).seed).toBe("Gasket Proper");
+  });
+});
+
+describe("being told what another tab has done", () => {
+  const TEST = "sea-farer:test:save";
+  /** A window that keeps whoever listens for storage, and tells them of a change as a browser does. */
+  function listened(): (key: string | null) => void {
+    const all = new Set<(e: { key: string | null }) => void>();
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, hear: (e: { key: string | null }) => void) =>
+        type === "storage" && all.add(hear),
+      removeEventListener: (_: string, hear: (e: { key: string | null }) => void) =>
+        all.delete(hear),
+    });
+    return (key) => {
+      for (const hear of all) hear({ key });
+    };
+  }
+
+  it("covers the test game along with every place, for whoever asks about all of them", () => {
+    const change = listened();
+    const tell = vi.fn();
+    const stop = onMoved(tell);
+    change(TEST);
+    expect(tell).toHaveBeenCalledTimes(1);
+    for (const key of [OLD, "sea-farer:save:2", "sea-farer:save:5"]) change(key);
+    expect(tell).toHaveBeenCalledTimes(4);
+    // Everything cleared at once has no key.
+    change(null);
+    expect(tell).toHaveBeenCalledTimes(5);
+    // What isn't a game is nobody's business here: claims, settings, which was played last.
+    for (const key of ["sea-farer:test:owner", OLD_OWNER, "sea-farer:settings", "sea-farer:last"])
+      change(key);
+    expect(tell).toHaveBeenCalledTimes(5);
+    stop();
+    change(TEST);
+    expect(tell).toHaveBeenCalledTimes(5);
+  });
+
+  it("is about the one game, for whoever is playing it", () => {
+    const change = listened();
+    const [test, first] = [vi.fn(), vi.fn()];
+    onMoved(test, TEST_PLACE);
+    onMoved(first, 1);
+    change(TEST);
+    change(TEST);
+    change(OLD);
+    expect([test.mock.calls.length, first.mock.calls.length]).toEqual([2, 1]);
+  });
 });

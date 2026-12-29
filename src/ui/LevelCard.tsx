@@ -3,6 +3,7 @@ import { useLayoutEffect } from "preact/hooks";
 import { type Levelled, levelCard } from "../app/levels";
 import { listed } from "../app/words";
 import { LEVEL_CARD } from "../content/levels";
+import { RECORD } from "../content/record-words";
 import { Choice } from "./Choice";
 import { Modal } from "./Modal";
 import type { KeyTaker } from "./Sea";
@@ -11,8 +12,12 @@ import "./tale.css";
 
 interface Props {
   levelled: Levelled;
+  /** How many choices are waiting, in words, if any are. */
+  waiting: string | null;
   /** Where to leave this dialog's keys for whoever listens to the keyboard. */
   keys: RefObject<KeyTaker | null>;
+  /** Put it away, and open the page where the choices are. */
+  onRecord: () => void;
   onClose: () => void;
 }
 
@@ -20,15 +25,16 @@ interface Props {
  * A new level (T-W06): which, the room it gives every queue, and what it opens. Time has stopped
  * until it is put away. Nothing on it moves.
  */
-export function LevelCard({ levelled, keys, onClose }: Props) {
+export function LevelCard({ levelled, waiting, keys, onRecord, onClose }: Props) {
   const { title, text, room, opens } = levelCard(levelled);
   const { settle, isSettling, ignoreSoon } = useSettle();
   // It comes up by itself, so whatever was being pressed just then was meant for the boat.
   useLayoutEffect(settle, []);
   useLayoutEffect(() => {
     keys.current = (e) => {
-      if (e.code !== "Escape") return false;
-      if (!e.repeat && !isSettling()) onClose();
+      const does = { Escape: onClose, KeyI: onRecord }[e.code];
+      if (!does) return false;
+      if (!e.repeat && !isSettling()) does();
       return true;
     };
     return () => {
@@ -61,9 +67,15 @@ export function LevelCard({ levelled, keys, onClose }: Props) {
               </dl>
             </section>
           )}
+          {waiting && (
+            <p data-testid="level-choice">
+              {RECORD.brings} <strong>{waiting}.</strong>
+            </p>
+          )}
         </div>
         <div class="choices">
           <Choice name={LEVEL_CARD.close} hotkey="Esc" primary onChoose={onClose} />
+          {waiting && <Choice name={RECORD.open} hotkey="I" onChoose={onRecord} />}
         </div>
       </div>
     </Modal>

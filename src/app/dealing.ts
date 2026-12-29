@@ -19,7 +19,10 @@ import { most, type Prices, pricesAt } from "./prices";
 import { daysUntil, wordsFor } from "./words";
 
 /** How another ship looks next to the player's, in a few words. */
-export function looksLike(game: Pick<Game, "ship" | "people" | "trades">, them: Ship): string {
+export function looksLike(
+  game: Pick<Game, "ship" | "people" | "perks" | "trades">,
+  them: Ship,
+): string {
   return wordsFor(strengthOf(them) / strengthNow(game), LOOKS);
 }
 

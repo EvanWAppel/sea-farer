@@ -3,7 +3,8 @@ import { GOOD_IDS, GOODS, type Good, RECIPES, type Recipe } from "../content/goo
 import { CREW, HULL, RIG } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "./captains";
 import { weightOf } from "./cargo";
-import { boatOfCaptain, goHome, isTooDeep, sailDays, setOut } from "./convoy";
+import { boatOfCaptain, endLeg, goHome, isTooDeep, sailDays, setOut } from "./convoy";
+import { hasFought } from "./crews";
 import { wayTo } from "./fleets";
 import { turnBack } from "./forays";
 import { type Depot, depotOn, holdingOn, shelve } from "./holdings";
@@ -58,7 +59,7 @@ export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] 
 export function land(game: Game, captain: Captain): void {
   const { ship, island, order, leg } = captain;
   if (keepsCompany(captain) || !leg || game.tick < leg.lands) return;
-  captain.leg = null;
+  endLeg(game, captain);
   const depot = depotOn(game, island);
   captain.ready = game.tick + (depot ? ticksIn(CAPTAINS.turnround) : 0);
   if (!depot) return;
@@ -266,6 +267,7 @@ export function wearPatrols(
   );
   return watching.flatMap((captain) => {
     captain.ship.hull -= PATROL.hurt * Math.min(1, against);
+    hasFought(captain.ship, held);
     return feel(captain, held ? "won" : "lost");
   });
 }

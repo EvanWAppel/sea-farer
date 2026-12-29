@@ -32,6 +32,7 @@ export function commission(
     rig: 100,
     hold: noGoods(),
     meal: 0,
+    xp: 0,
   };
   const captain: Captain = {
     id: game.nextCaptain++,

@@ -19,7 +19,17 @@ export function layUp(
   const empty = Object.fromEntries(Object.keys(hold).map((good) => [good, 0])) as typeof hold;
   const berthed: LaidUp = {
     called: `Spare ${game.laidUp.length}`,
-    ship: { ...game.ship, hands: 0, gear: [], hull: 100, rig: 100, hold: empty, ...ship, kind },
+    ship: {
+      ...game.ship,
+      hands: 0,
+      gear: [],
+      hull: 100,
+      rig: 100,
+      hold: empty,
+      xp: 0,
+      ...ship,
+      kind,
+    },
     island: game.home,
     ready: game.tick,
     how: "kept",
