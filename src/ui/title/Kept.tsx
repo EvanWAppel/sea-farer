@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { Found, Place } from "../../app/storage";
+import { aboutOf, type Found, type Place } from "../../app/storage";
 import { HULLS } from "../../content/hulls";
 import { PLACE } from "../../content/place-words";
-import { dayOf, type Game } from "../../sim/game";
+import type { Game } from "../../sim/game";
 import { Press } from "../Press";
 import { Ask } from "./Ask";
 import { OpenFile } from "./OpenFile";
@@ -48,7 +48,7 @@ export function Kept(props: Props) {
     setAsking(next);
   };
   const nameOf = (what: Found) =>
-    what.is === "game" ? PLACE.game(what.about.seed, what.about.day) : PLACE.whatever(place);
+    what.is === "game" ? PLACE.game(what.about) : PLACE.whatever(place);
   const full = (what: string) => `${what}: ${nameOf(found)}`;
 
   return (
@@ -120,10 +120,7 @@ export function Kept(props: Props) {
       )}
       {asking?.what === "replace" && (
         <Ask
-          question={PLACE.replaceAsk(
-            nameOf(asking.of),
-            PLACE.game(asking.by.seed, dayOf(asking.by)),
-          )}
+          question={PLACE.replaceAsk(nameOf(asking.of), PLACE.game(aboutOf(asking.by)))}
           yes={PLACE.replaceYes}
           onNo={() => ask(null)}
           onYes={() => {
@@ -149,9 +146,9 @@ function Details(about: Extract<Found, { is: "game" }>["about"]) {
         );
   return (
     <div class="about">
-      <h3>{about.seed}</h3>
+      <h3>{about.called}</h3>
       <p>
-        {PLACE.day(about.day)}, {PLACE.ship(HULLS[about.hull].name, about.called)},{" "}
+        {PLACE.day(about.day)} {PLACE.on(about.planet)}, {HULLS[about.hull].name.toLowerCase()},{" "}
         {PLACE.held(about.regions, about.islands)}.{about.settled && ` ${PLACE.settled}`}
       </p>
       <p class="when">{when}</p>

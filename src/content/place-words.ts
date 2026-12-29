@@ -15,7 +15,8 @@ export const PLACE = {
     islands === 0
       ? "no islands held yet"
       : `${count(regions, "region", "regions")} and ${count(islands, "island", "islands")} held`,
-  ship: (hull: string, called: string) => `${hull.toLowerCase()} “${called}”`,
+  /** Which planet it is on. Nearly every game is on the same one, so it isn't what tells them apart. */
+  on: (planet: string) => `on ${planet}`,
   settled: "The machine is settled.",
   played: (when: string) => `Last played ${when}.`,
   playedOnce: "When it was last played isn't known.",
@@ -30,8 +31,9 @@ export const PLACE = {
   replace: "Replace with a save file",
   delete: "Delete",
 
-  /** A game, in a question about it. */
-  game: (seed: string, day: number) => `“${seed}”, day ${day}`,
+  /** A game, wherever one has to be told from another: by its ship, its day and its planet. */
+  game: ({ called, day, planet }: { called: string; day: number; planet: string }) =>
+    `“${called}”, day ${day}, on ${planet}`,
   /** and whatever is in a place, when it won't open. */
   whatever: (place: number) => `what is in place ${place}`,
   deleteAsk: (what: string) =>
@@ -52,6 +54,6 @@ export const PLACE = {
   /** Where a new one goes. */
   goesIn: (place: number) => `It goes in place ${place}.`,
   full: (all: number) =>
-    `All ${all} places are taken. To begin another planet, delete one of these first, under “More”. Save it to a file if you might want it again.`,
+    `All ${all} places are taken. To begin another game, delete one of these first, under “More”. Save it to a file if you might want it again.`,
   fullOpen: "To open a save file, choose a game for it to replace, under “More”.",
 } as const;

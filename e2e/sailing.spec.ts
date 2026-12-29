@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
+import { open } from "./open";
 
 let errors: string[] = [];
 
@@ -12,9 +13,7 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 
 async function setSail(page: Page, seed = "Brim Major") {
-  await page.goto("/");
-  await page.getByLabel("Planet name").fill(seed);
-  await page.getByRole("button", { name: "New planet" }).click();
+  await open(page, newGame(seed));
   await expect(page.getByTestId("status")).toHaveText("At anchor");
 }
 /** Average brightness, 0 to 255, of a patch of the chart: big enough to ignore ink and labels. */
@@ -153,7 +152,7 @@ test("a game survives closing the page, and isn't in the way of a new one", asyn
   await page.reload();
   await setSail(page, "Tilt Again");
   await page.goto("/");
-  await page.getByRole("button", { name: "Play: “Ladle Pending”" }).click();
+  await page.getByRole("button", { name: /^Play: .* on Ladle Pending$/ }).click();
   await expect(page.getByTestId("status")).toHaveText("Half sail");
   expect(Math.abs((await read(page, "heading")) - heading)).toBeLessThan(3);
   await page.keyboard.press("Escape");

@@ -2,15 +2,15 @@ import type { StarterId } from "../content/drives";
 import type { PowerId } from "../content/powers";
 import { HAZARD_KINDS } from "../content/rim";
 import type { SiteKind } from "../content/sites";
-import { CONTINENT, LANDMARKS, PLACED } from "../content/tales";
-import { SEED_WORDS } from "../content/text";
+import { CONTINENT, LANDMARKS, MARKS, type MarkId, PLACED } from "../content/tales";
 import { THEME_IDS } from "../content/themes";
 import { DISC, SIGHT } from "../content/tuning";
 import { canReach, type Outline, watersOf } from "../sim/depths";
-import { type Game, newGame } from "../sim/game";
+import { embark, type Game, newGame } from "../sim/game";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
 import { seedRng } from "../sim/rng";
 import { clearSky, fillSky } from "../sim/sky";
+import { barToIsland } from "../sim/story";
 import { coastRadius, type Island, islandById } from "../sim/world";
 
 /**
@@ -241,8 +241,10 @@ export function surveyOf(
     Math.min(...near.map((i) => dist(at, i) - coastRadius(i, Math.atan2(at.y - i.y, at.x - i.x))));
   const wrecks = sites.filter((s) => s.kind === "wreck" && s.region === start.region);
 
+  /** And not one that was put there by hand. */
+  const isDealt = (id: MarkId) => id in LANDMARKS;
   const isContinent = (island: number) =>
-    world.landmarks.some((l) => l.island === island && "continent" in LANDMARKS[l.id]);
+    world.landmarks.some((l) => l.island === island && MARKS[l.id].continent);
   const isWhole = (island: Island) =>
     island.reach >= CONTINENT.size[0] - 1 &&
     edgeOf(island).every(({ x, y }) => Math.hypot(x, y) <= DISC.radius * DISC.landLimit);
@@ -264,7 +266,7 @@ export function surveyOf(
       sites: kinds,
       wreck: wrecks.length === 0 ? null : Math.min(...wrecks.map(offCoast)),
     },
-    landmarks: world.landmarks.filter((l) => !isContinent(l.island)).length,
+    landmarks: world.landmarks.filter((l) => isDealt(l.id) && !isContinent(l.island)).length,
     hazards: new Set(world.hazards.map((h) => h.kind)).size,
     continents: islands
       .filter((i) => isContinent(i.id))
@@ -293,7 +295,13 @@ export function surveyOf(
 
 // ---- Names, and luck
 
-/** Names for a planet: every one the title screen can come up with, and then longer ones like them. */
+/** What planets were called when every game had one of its own. */
+export const SEED_WORDS = {
+  first: ["Brim", "Tilt", "Saucer", "Ladle", "Trivet", "Gasket", "Colander", "Plughole"],
+  last: ["Major", "Minor", "Secundus", "Regardless", "Pending", "Again", "Proper", "Adjacent"],
+} as const;
+
+/** Names for a planet: every one the title screen used to come up with, and then longer ones like them. */
 export function namesToTry(most: number): string[] {
   const { first, last } = SEED_WORDS;
   const usual = first.flatMap((a) => last.map((b) => `${a} ${b}`));
@@ -303,8 +311,23 @@ export function namesToTry(most: number): string[] {
   return [...usual, ...longer].slice(0, most);
 }
 
+/** What to ask for instead of a name, to get the planet everybody plays on. */
+export const FROZEN = "frozen";
+
+/** The islands of the planet everybody plays on that have nothing on them, for another story place. */
+export function freeIslands(): { region: string; islands: string[] }[] {
+  const { world } = embark("0");
+  return world.regions.map(({ id, name }) => ({
+    region: name,
+    islands: world.islands
+      .filter((i) => i.region === id && barToIsland(world, i.name) === null)
+      .map((i) => i.name),
+  }));
+}
+
 /** A new game on the planet of this name, with luck of its own: 0 is what the game would give it. */
 export function newLuck(name: string, drive: StarterId, luck: number): Game {
+  if (name === FROZEN) return embark(`${luck}`, drive);
   const game = newGame(name, drive);
   if (luck === 0) return game;
   game.rng = seedRng(`play:${name}:${luck}`);

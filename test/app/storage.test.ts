@@ -11,7 +11,8 @@ import {
   lookAt,
   openPlace,
 } from "../../src/app/storage";
-import { type Game, newGame } from "../../src/sim/game";
+import { PLANET } from "../../src/content/planet";
+import { embark, type Game, newGame } from "../../src/sim/game";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { control } from "../helpers/hub";
@@ -49,6 +50,30 @@ const seedIn = (place: number) => {
   const found = lookAt(place);
   return found.is === "game" ? found.about.seed : found.is;
 };
+
+describe("several games on the planet everybody plays on", () => {
+  const about = (place: number) => {
+    const found = lookAt(place);
+    if (found.is !== "game") throw new Error(`nothing in place ${place}`);
+    return found.about;
+  };
+
+  it("are called by what the planet is called now, and told apart by their seeds", () => {
+    for (const place of [1, 2, 3]) playIn(place, embark(`luck ${place}`));
+    playIn(4, game("Brim Major"));
+    expect([1, 2, 3, 4].map((place) => about(place).planet)).toEqual([
+      ...Array(3).fill(PLANET.name),
+      "Brim Major",
+    ]);
+    expect(new Set([1, 2, 3].map((place) => about(place).seed)).size).toBe(3);
+  });
+
+  it("are not taken for each other when one takes the place of another", () => {
+    const keeper = playIn(1, embark("one"));
+    playIn(1, embark("two"));
+    expect(keeper.keep(embark("one"))).toBe("replaced");
+  });
+});
 
 describe("the game from when there was only one", () => {
   it("is in the first place, without a byte of storage having been touched", () => {
@@ -111,6 +136,7 @@ describe("what is said about a game", () => {
     playIn(3, g);
     const about = {
       seed: "rich",
+      planet: "rich",
       day: 41,
       regions: 2,
       islands: g.holdings.length,

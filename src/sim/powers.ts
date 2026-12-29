@@ -20,12 +20,17 @@ export function powerOf(game: Pick<Game, "powers">, id: PowerId): Power {
   return power;
 }
 
+/** The islands each power begins with, its seat first. */
+export type Realms = Record<PowerId, readonly number[]>;
+
 /**
  * Where the powers begin. It belongs to the planet, not to chance, and leaves alone whatever the
- * player already has, so that a game begun before there were powers can have them too.
+ * player already has, so that a game begun before there were powers can have them too. With `realms`
+ * they have been told where, and only how strong they are there and what they think is left to draw.
  */
 export function seatPowers(
   game: Pick<Game, "seed" | "world" | "home" | "holdings" | "tick">,
+  realms?: Realms,
 ): Pick<Game, "powers" | "domains"> {
   const { seed, world, tick } = game;
   const rng = seedRng(`powers:${seed}`);
@@ -42,12 +47,13 @@ export function seatPowers(
   const seats: Island[] = [];
   const powers = POWER_IDS.map((id): Power => {
     const { ring, islands, coin, walls } = POWERS[id];
+    const given = realms?.[id].map((island) => islandById(world, island));
     const places = [...free].filter((i) => outerRing(game, i.region) === ring);
-    const seat = seatFor(rng, places, [home, ...seats]);
+    const seat = given ? (given[0] ?? null) : seatFor(rng, places, [home, ...seats]);
     if (seat) seats.push(seat);
-    const near = seat
-      ? [...free].sort((a, b) => dist(a, seat) - dist(b, seat)).slice(0, islands)
-      : [];
+    const nearest = (to: Island) =>
+      [...free].sort((a, b) => dist(a, to) - dist(b, to)).slice(0, islands);
+    const near = given ?? (seat ? nearest(seat) : []);
     for (const island of near) {
       free.delete(island);
       const usual = REALM.strength[outerRing(game, island.region)] * walls;

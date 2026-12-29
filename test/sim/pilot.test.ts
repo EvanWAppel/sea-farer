@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
-import { LANDMARKS } from "../../src/content/tales";
+import { MARKS } from "../../src/content/tales";
 import { DISC, NO_SAIL, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import type { Game } from "../../src/sim/game";
@@ -60,7 +60,7 @@ const largeLands = ({ world }: Game): Island[] =>
   world.islands.filter(
     (i) =>
       world.regions[i.region]?.ring === "hub" ||
-      world.landmarks.some((l) => l.island === i.id && "continent" in LANDMARKS[l.id]),
+      world.landmarks.some((l) => l.island === i.id && MARKS[l.id].continent),
   );
 
 /**

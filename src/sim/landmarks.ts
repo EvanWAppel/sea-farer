@@ -4,6 +4,7 @@ import {
   LANDMARK_IDS,
   LANDMARKS,
   type LandmarkId,
+  type MarkId,
   PLACED,
 } from "../content/tales";
 import { DISC, ISLANDS, REGIONS, SITES } from "../content/tuning";
@@ -25,11 +26,14 @@ import {
 
 /** A hand-made place, on an island of its own. */
 export interface Landmark {
-  id: LandmarkId;
+  id: MarkId;
   island: number;
   /** Whether the player has had what there is to have there. */
   told: boolean;
 }
+
+/** One that a planet was given when it was made, and not by hand. */
+type Dealt = Landmark & { id: LandmarkId };
 
 type Land = Pick<World, "regions" | "islands" | "home" | "sites" | "ports">;
 type Round = Vec & { reach: number };
@@ -40,14 +44,14 @@ const drawn = (id: LandmarkId): Drawn => LANDMARKS[id];
 // ---- Being at one
 
 /** The landmark the ship is anchored beside whose card hasn't been read, if there is one. */
-export function landmarkHere({ world, ship }: Game): LandmarkId | null {
+export function landmarkHere({ world, ship }: Game): MarkId | null {
   if (!ship.anchored) return null;
   const here = world.islands.filter((i) => atCoast(i, ship)).map((i) => i.id);
   return world.landmarks.find((l) => !l.told && here.includes(l.island))?.id ?? null;
 }
 
 /** It has been read, and won't come up again. */
-export function tellLandmark(world: Pick<World, "landmarks">, id: LandmarkId): void {
+export function tellLandmark(world: Pick<World, "landmarks">, id: MarkId): void {
   const landmark = world.landmarks.find((l) => l.id === id);
   if (!landmark) throw new Error(`no landmark ${id} on this planet`);
   landmark.told = true;
@@ -74,13 +78,13 @@ export function placeLandmarks(
   land: Land,
   continents: readonly LandmarkId[],
   wide: readonly number[],
-): Landmark[] | null {
+): Dealt[] | null {
   const used = new Set<number>(wide);
   const least = Math.max(
     CONTINENT.size[0],
     CONTINENT.over * Math.max(...land.islands.map((i) => i.reach)),
   );
-  const raised: Landmark[] = [];
+  const raised: Dealt[] = [];
   for (const [i, id] of continents.entries()) {
     const island = raise(rng, land, id, wide[i] as number, least, used);
     if (island === null) return null;
@@ -114,9 +118,9 @@ function settle(
   land: Land,
   used: Set<number>,
   among: (free: Island[]) => Island[],
-): Landmark[] {
+): Dealt[] {
   const taken = new Set([land.home, ...land.ports.map((p) => p.island)]);
-  const landmarks: Landmark[] = [];
+  const landmarks: Dealt[] = [];
   for (const id of deal(rng)) {
     const free = land.islands.filter(
       (i) => land.regions[i.region]?.ring === drawn(id).ring && !taken.has(i.id),

@@ -1,16 +1,14 @@
 /** Landmarks, each with a card to answer, and everything else there is a card about. Drafts, for Evan's edit. */
 import { EVENTS, type EventId } from "./events";
-import type { Tale } from "./talk";
+import { STORY_PLACES, type StoryId } from "./story-places";
+import type { Mark, Tale } from "./talk";
 
-export { type Outcome, TALE_LEAVES, type Tale, type TaleChoice } from "./talk";
+export { type Mark, type Outcome, TALE_LEAVES, type Tale, type TaleChoice } from "./talk";
 
 type LandmarkRing = "inner" | "middle" | "rim";
 
 /** Hand-made places. Each planet has some of them, each on an island of its own. */
-export interface Landmark extends Tale {
-  /** What the island is called, and what the chart says beside it. */
-  name: string;
-  note: string;
+export interface Landmark extends Mark {
   ring: LandmarkRing;
   /**
    * Distance to the coast at evenly spaced angles, as shares of the farthest. Any number of them. A
@@ -18,8 +16,6 @@ export interface Landmark extends Tale {
    * of one that opens on the rim.
    */
   coast?: readonly number[];
-  /** A piece of land far bigger than an island. */
-  continent?: true;
 }
 
 /**
@@ -602,8 +598,16 @@ export const LANDMARKS = {
 export type LandmarkId = keyof typeof LANDMARKS;
 export const LANDMARK_IDS = Object.keys(LANDMARKS) as LandmarkId[];
 
+/** Everything there can be a card about on the chart: those, and the places put there by hand. */
+export type MarkId = LandmarkId | StoryId;
+export const MARKS: Record<MarkId, Mark> = {
+  ...LANDMARKS,
+  ...(Object.fromEntries(STORY_PLACES.map((p) => [p.id, p])) as unknown as Record<StoryId, Mark>),
+};
+export const MARK_IDS = Object.keys(MARKS) as MarkId[];
+
 /** Every card there is, whatever it is about. */
-export const TALES: Record<LandmarkId | EventId, Tale> = { ...LANDMARKS, ...EVENTS };
+export const TALES: Record<MarkId | EventId, Tale> = { ...MARKS, ...EVENTS };
 
 /** How many landmarks and continents a planet has. */
 export const PLACED = { landmarks: 7, continents: 2 } as const;

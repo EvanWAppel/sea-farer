@@ -3,9 +3,9 @@ import { FITTINGS } from "../content/fittings";
 import type { Goods } from "../content/goods";
 import type { PowerId } from "../content/powers";
 import {
-  LANDMARKS,
-  type Landmark,
-  type LandmarkId,
+  MARKS,
+  type Mark,
+  type MarkId,
   type Outcome,
   TALE_WORDS,
   TALES,
@@ -40,7 +40,7 @@ export type Told = Extract<GameEvent, { type: "told" }>;
 
 export function cardOf(game: Game, id: TaleId): Card {
   const { title, text, choices } = TALES[id];
-  const place: Landmark | null = id in LANDMARKS ? LANDMARKS[id as LandmarkId] : null;
+  const place: Mark | null = id in MARKS ? MARKS[id as MarkId] : null;
   const out = wayOut(TALES[id]);
   return {
     title,

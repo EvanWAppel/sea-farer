@@ -50,5 +50,14 @@ export interface Tale {
   choices: readonly TaleChoice[];
 }
 
+/** A card about a place on the chart. */
+export interface Mark extends Tale {
+  /** What the island is called, and what the chart says beside it. */
+  name: string;
+  note: string;
+  /** A piece of land far bigger than an island. */
+  continent?: true;
+}
+
 /** What a loss always leaves, where there was that much. No card sinks a ship or empties it. */
 export const TALE_LEAVES = { hull: 35, rig: 10, hands: 1, loyalty: 1, stability: 40 } as const;

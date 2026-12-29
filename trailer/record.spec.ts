@@ -25,6 +25,8 @@ import {
   underWay,
 } from "./states";
 
+/** Makes the ship the Tolerable Bucket. */
+const LUCK = 7;
 const MIDDLE = { x: SIZE.width / 2, y: SIZE.height / 2 };
 /** How big the whole planet is drawn when all of it is on the screen. */
 const WHOLE = discZoom(SIZE.width, SIZE.height);
@@ -38,6 +40,13 @@ const isClear = ({ x, y }: Vec) => x > 330 && x < 940 && y > 110 && y < 600;
 test("01 opening", async ({ browser, baseURL }) => {
   const stage = await Stage.open(browser, baseURL, "01-opening");
   const { page } = stage;
+  // The luck of a new game is random. This one's gives the ship a name that can be shown to anybody.
+  await page.addInitScript((luck) => {
+    crypto.getRandomValues = (into) => {
+      if (into instanceof Uint32Array) into.fill(luck);
+      return into;
+    };
+  }, LUCK);
   await page.goto("/");
   await stage.card({ line: TITLE.tagline });
   await stage.sync();
@@ -45,10 +54,6 @@ test("01 opening", async ({ browser, baseURL }) => {
   await stage.wait(3);
   await stage.noCard();
   await stage.wait(0.7);
-  const name = page.getByLabel(TITLE.seed);
-  await name.fill("");
-  await name.pressSequentially(PLANET, { delay: 70 });
-  await stage.wait(0.6);
   await page.getByRole("button", { name: TITLE.start }).click();
   await stage.wait(0.6);
   await stage.caption("Start with one small boat", "left");

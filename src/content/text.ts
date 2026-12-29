@@ -13,8 +13,7 @@ export const TITLE = {
   name: "Sea Farer",
   tagline: "The planet is flat, the sea is leaving, and all of it could be yours.",
   resume: "Continue",
-  start: "New planet",
-  seed: "Planet name",
+  start: "New game",
   /** What the first boat goes by, and each one like it that you wash up in. */
   drive: "What drives your boat",
   /** A line on each. There is more about them on the ship's page. */
@@ -23,16 +22,10 @@ export const TITLE = {
     steam: "Any wind will do. Burns coal or timber.",
     solar: "Any wind will do, and free. Slow after dark.",
   },
-  seedHint: "The same name always makes the same planet.",
   open: "Open a save file",
   noStorage: "Your browser is blocking storage, so games can only be saved to a file.",
   /** Which build this is. The menu says the same. */
   version: (version: string) => `Version ${version}`,
-} as const;
-
-export const SEED_WORDS = {
-  first: ["Brim", "Tilt", "Saucer", "Ladle", "Trivet", "Gasket", "Colander", "Plughole"],
-  last: ["Major", "Minor", "Secundus", "Regardless", "Pending", "Again", "Proper", "Adjacent"],
 } as const;
 
 /** What the chart shows, for anybody who can't see it. Courses are as on the compass. */

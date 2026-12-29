@@ -10,7 +10,7 @@ import type { HullId } from "../content/hulls";
 import type { LessonId } from "../content/lessons";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { BeastKind } from "../content/rim";
-import type { LandmarkId } from "../content/tales";
+import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
@@ -162,7 +162,7 @@ export interface Telling {
 }
 
 /** Everything a card can be about. */
-export type TaleId = LandmarkId | EventId;
+export type TaleId = MarkId | EventId;
 
 /**
  * What really came of a choice, which can be less than the card would give. Null is for something

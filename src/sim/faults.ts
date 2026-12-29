@@ -44,7 +44,7 @@ import {
 } from "../content/powers";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
-import { LANDMARK_IDS } from "../content/tales";
+import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
 import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
@@ -444,9 +444,9 @@ function faultInOddities({ tick }: Rec, world: Rec): Fault {
   const each = (of: Rec[], what: string) =>
     distinct(
       of.map((o) => o[what]),
-      what === "id" ? LANDMARK_IDS : ids,
+      what === "id" ? MARK_IDS : ids,
     );
-  if (!list(landmarks, LANDMARK_IDS.length) || !landmarks.every((l) => flag(l.told)))
+  if (!list(landmarks, MARK_IDS.length) || !landmarks.every((l) => flag(l.told)))
     return "landmarks";
   if (!each(landmarks, "id") || !each(landmarks, "island")) return "landmarks";
   const okPlace = (p: Rec, i: number) =>

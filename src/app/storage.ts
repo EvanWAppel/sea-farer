@@ -1,3 +1,4 @@
+import { planetNamed } from "../content/planet";
 import { PLACES } from "../content/tuning";
 import { dayOf, type Game } from "../sim/game";
 import { regionsHeld } from "../sim/hub";
@@ -18,7 +19,9 @@ const LAST = "sea-farer:last";
 
 /** What the title page says about a game. */
 export interface About {
+  /** What no two games on one planet have in common. It isn't for showing: `planet` is. */
   seed: string;
+  planet: string;
   day: number;
   regions: number;
   /** Held, other than home. */
@@ -52,18 +55,20 @@ function read(text: string | null): Found {
     console.warn("a saved game won't open", error);
     return { is: "bad", why: error instanceof SaveError ? error.message : `It broke: ${error}.` };
   }
-  const about: About = {
-    seed: game.seed,
-    day: dayOf(game),
-    regions: regionsHeld(game),
-    islands: game.holdings.length,
-    hull: game.ship.kind,
-    called: game.called,
-    settled: game.hub.answer !== null,
-    played: playedIn(text),
-  };
-  return { is: "game", about };
+  return { is: "game", about: { ...aboutOf(game), played: playedIn(text) } };
 }
+
+/** The same for a game that is already open. */
+export const aboutOf = (game: Game): Omit<About, "played"> => ({
+  seed: game.seed,
+  planet: planetNamed(game.seed),
+  day: dayOf(game),
+  regions: regionsHeld(game),
+  islands: game.holdings.length,
+  hull: game.ship.kind,
+  called: game.called,
+  settled: game.hub.answer !== null,
+});
 
 /** What was found where, and in what. A save takes a while to read, and most of them never change. */
 const known = new Map<Place, { text: string | null; found: Found }>();
@@ -184,19 +189,18 @@ export const isFull = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "QuotaExceededError";
 
 export function downloadSave(game: Game): void {
-  download(writeSave(game), fileName(game.seed, dayOf(game)));
+  download(writeSave(game), fileName(aboutOf(game)));
 }
 
 /** Give the player what is kept in a place, as it is. */
 export function downloadPlace(place: Place): void {
   const found = lookAt(place);
-  const name =
-    found.is === "game" ? fileName(found.about.seed, found.about.day) : `sea-farer-place-${place}`;
+  const name = found.is === "game" ? fileName(found.about) : `sea-farer-place-${place}`;
   download(textIn(place), name);
 }
 
-const fileName = (seed: string, day: number) =>
-  `sea-farer-${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
+const fileName = ({ planet, called, day }: Pick<About, "planet" | "called" | "day">) =>
+  `sea-farer-${[planet, called].map((name) => name.replace(/[^\w-]+/g, "-")).join("-")}-day-${day}`;
 
 function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));

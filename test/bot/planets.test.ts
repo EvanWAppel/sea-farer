@@ -9,11 +9,11 @@ import {
   neighbours,
   newLuck,
   repeats,
+  SEED_WORDS,
   type Survey,
   scoreOf,
   surveyOf,
 } from "../../src/bot/planets";
-import { SEED_WORDS } from "../../src/content/text";
 import { DISC, SEED_LENGTH, SIGHT } from "../../src/content/tuning";
 import { canReach, type Outline } from "../../src/sim/depths";
 import { newGame, step } from "../../src/sim/game";

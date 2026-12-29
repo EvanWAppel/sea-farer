@@ -5,8 +5,8 @@ import { GOOD_IDS } from "../../src/content/goods";
 import { STABILITY } from "../../src/content/holdings";
 import {
   LANDMARK_IDS,
-  LANDMARKS,
-  type LandmarkId,
+  MARKS,
+  type MarkId,
   type Outcome,
   TALE_LEAVES,
   TALES,
@@ -28,7 +28,7 @@ import { luckyRng } from "../helpers/rng";
 import { richGame } from "../helpers/saves";
 
 /** Put this landmark on an island nobody has, with the ship at anchor beside it. */
-function beside<T extends Game>(game: T, id: LandmarkId): T {
+function beside<T extends Game>(game: T, id: MarkId): T {
   const island = emptyIslands(game).at(-3);
   if (!island) throw new Error("no empty islands");
   anchorBy(game, island);
@@ -37,7 +37,7 @@ function beside<T extends Game>(game: T, id: LandmarkId): T {
   return game;
 }
 
-const isLandmark = (id: TaleId): id is LandmarkId => id in LANDMARKS;
+const isLandmark = (id: TaleId): id is MarkId => id in MARKS;
 
 /** The same with its card up, or that of something that happens, with whoever it is about aboard. */
 function reading<T extends Game>(game: T, id: TaleId): T {

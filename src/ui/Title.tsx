@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { freshGame } from "../app/luck";
 import {
   ALL_PLACES,
   copyPlace,
@@ -17,10 +18,10 @@ import { DRIVES, STARTERS, type StarterId } from "../content/drives";
 import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
-import { SEED_WORDS, TITLE } from "../content/text";
-import { PLACES, SEED_LENGTH } from "../content/tuning";
+import { TITLE } from "../content/text";
+import { PLACES } from "../content/tuning";
 import { VERSION } from "../content/version";
-import { type Game, newGame } from "../sim/game";
+import type { Game } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
 import { Help } from "./lessons/Help";
 import { Settings } from "./settings/Settings";
@@ -29,11 +30,6 @@ import { Kept } from "./title/Kept";
 import { OpenFile } from "./title/OpenFile";
 import "./title/title.css";
 import { paper } from "./paper";
-
-function anySeed(): string {
-  const pick = (words: readonly string[]) => words[Math.floor(Math.random() * words.length)];
-  return `${pick(SEED_WORDS.first)} ${pick(SEED_WORDS.last)}`;
-}
 
 /** What is in every place, which to go on with, and where a new one goes. Null if storage is blocked. */
 function lookRound() {
@@ -60,7 +56,6 @@ interface Props {
 }
 
 export function Title({ left, onPlay }: Props) {
-  const [seed, setSeed] = useState(useMemo(anySeed, []));
   const [drive, setDrive] = useState<StarterId>("sail");
   const [all, setAll] = useState(lookRound);
   const [problem, setProblem] = useState<string | null>(all ? null : TITLE.noStorage);
@@ -152,6 +147,9 @@ export function Title({ left, onPlay }: Props) {
   const last = all?.found.find(({ place }) => place === all.last);
   const isAnyKept = all?.found.some(({ found }) => found.is !== "empty");
   const spare = all?.spare ?? null;
+  const ships = (all?.found ?? []).flatMap(({ found }) =>
+    found.is === "game" ? found.about.called : [],
+  );
 
   return (
     <main
@@ -168,7 +166,7 @@ export function Title({ left, onPlay }: Props) {
       <p class="tagline">{TITLE.tagline}</p>
       {last?.found.is === "game" && (
         <button type="button" class="primary continue" onClick={() => play(last.place)}>
-          {TITLE.resume} <small>{PLACE.game(last.found.about.seed, last.found.about.day)}</small>
+          {TITLE.resume} <small>{PLACE.game(last.found.about)}</small>
         </button>
       )}
       {problem && (
@@ -222,22 +220,10 @@ export function Title({ left, onPlay }: Props) {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  attempt(() => begin(newGame(seed.trim() || anySeed(), drive)));
+                  attempt(() => begin(freshGame(drive, ships)));
                 }}
               >
-                <label>
-                  {TITLE.seed}
-                  <input
-                    type="text"
-                    value={seed}
-                    maxLength={SEED_LENGTH}
-                    onInput={(e) => setSeed(e.currentTarget.value)}
-                  />
-                </label>
-                <small>
-                  {TITLE.seedHint}
-                  {isAnyKept && spare !== null && ` ${PLACE.goesIn(spare)}`}
-                </small>
+                {isAnyKept && spare !== null && <small>{PLACE.goesIn(spare)}</small>}
                 <fieldset class="drives">
                   <legend>{TITLE.drive}</legend>
                   {STARTERS.map((id) => (
