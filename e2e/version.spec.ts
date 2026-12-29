@@ -3,6 +3,7 @@ import { HUD, TITLE } from "../src/content/text";
 import { VERSION } from "../src/content/version";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
+import { addBoat, joinBattle } from "../test/helpers/fight";
 import { open } from "./open";
 
 let errors: string[] = [];
@@ -55,6 +56,7 @@ const trouble = (line: Locator) =>
     if (size >= usual) wrong.push(`it isn't small: ${size}px of ${usual}px`);
     if (size < 12) wrong.push(`it is too small to read: ${size}px`);
     if (Number(getComputedStyle(el).opacity) < 1) wrong.push("it is faint");
+    if (el.closest("[aria-hidden=true]")) wrong.push("it is kept from a screen reader");
     for (let up: Element | null = el; up; up = up.parentElement)
       if (up.scrollWidth > up.clientWidth + 1 && getComputedStyle(up).display !== "inline")
         wrong.push(`${up.tagName}.${up.getAttribute("class")} is too wide`);
@@ -65,11 +67,21 @@ const trouble = (line: Locator) =>
 const hidden = (box: Locator) => box.evaluate((el) => el.scrollHeight - el.clientHeight);
 
 test("the title page says which build this is, and so does the menu", async ({ page }) => {
-  expect(WORDS).toBe("Version 0.10.0");
+  // Whatever the number is, so that a new one is changed in two places and not three.
+  expect(WORDS).toMatch(/^Version \d+\.\d+\.\d+$/);
   await page.goto("/");
   await expect(version(page)).toBeVisible();
   await open(page, newGame("Trivet Major"));
   await expect(version(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menu(page).getByText(WORDS, { exact: true })).toBeVisible();
+});
+
+test("the menu says which build this is in a fight as well", async ({ page }) => {
+  const game = newGame("Trivet Major");
+  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear: ["muskets"], hands: 4 });
+  joinBattle(game, addBoat(game, "pirate"), { at: { q: -8, r: 3 }, facing: 3 });
+  await open(page, game, "turn");
   await page.keyboard.press("Escape");
   await expect(menu(page).getByText(WORDS, { exact: true })).toBeVisible();
 });
