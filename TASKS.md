@@ -374,18 +374,21 @@ to lose. Version: the next minor when it merges.
 
 Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 
-- [ ] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
+- [x] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
   retuning what earns it once deep water and weather are in
-- [ ] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
+  Not retuned: a table that keeps every level within ten minutes of its money also brings levels
+  sooner, and Evan is asked whether they come too soon as it is (T-W09)
+- [x] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
   an engine is offered. With deep water this is the ladder out of home's cluster: check it by bot
-- [ ] T-1203 Levels raise how many captains can be hired and islands held comfortably
-- [ ] T-1204 Perks: one of two at each level. A first list for Evan's edit
-- [ ] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
+- [x] T-1203 Levels raise how many captains can be hired and islands held comfortably
+- [x] T-1204 Perks: one of two at each level. A first list for Evan's edit
+- [x] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
   under way and in a fight, lost with the ship; captains' ships too
-- [ ] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
+- [x] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
   ship card, a card and a sound at each level
-- [ ] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
+- [x] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
   afforded; review with rules broken on purpose; fixes
+  Built 2026-12-29 (D-098). The adversarial review of M12 comes with the full suite
 - [ ] T-1208 Evan's playtest
 
 ## L · Look *(side track)*
