@@ -56,6 +56,7 @@ import { scatter } from "./scatter";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
+import { drawWeather } from "./weather";
 
 /** Below this zoom the chart names regions; above it, islands. */
 const NAMES_ZOOM = VIEW.zoom.regions;
@@ -235,6 +236,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawHome(ctx, game, camera, px);
   drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
+  drawWeather(ctx, scene, inside(camera), time, px);
   drawNight(ctx, time);
 
   useWorld();
