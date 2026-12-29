@@ -426,8 +426,11 @@
   stroke: var(--ink);
 }
 
+/* On paper, as the corners of the map are its darkest. */
 .weather figcaption {
   stroke: none;
+  padding: 0.05rem 0.4rem;
+  background: rgb(255 250 240 / 65%);
 }
 
 .battle .plan {
