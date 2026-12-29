@@ -11,27 +11,27 @@ import {
 import { HULLS, type HullId } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { FLEET, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
-import { moor, newShip } from "./berth";
+import { moor } from "./berth";
 import { newName } from "./boats";
 import { capacity, weightOf } from "./cargo";
 import { crewFor } from "./company";
+import { levelOf } from "./experience";
 import { barToFit, mostHands, roomIn } from "./fittings";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { type Depot, depotHere, depotOn } from "./holdings";
 import { spareHands } from "./people";
-import { canAfford, pay } from "./port";
+import { barToQueue, enqueue } from "./queue";
 import { forgetIsland } from "./routes";
 import type { Ship } from "./sailing";
 import {
   type Boat,
   type Game,
   type GameEvent,
+  type Holding,
   type LaidUp,
   type Refusal,
   refuse,
-  secondsOf,
-  ticksIn,
 } from "./state";
 import { effectsWith } from "./trades";
 import { islandById } from "./world";
@@ -56,10 +56,12 @@ function harbourHere(game: Game): Depot | null {
   return depot?.harbour ? depot : null;
 }
 
-/** Whether one more ship can be kept on an island, counting those being built or on their way. */
-export function hasBerth({ laidUp, home }: Game, island: number): boolean {
+/** Whether one more ship can be kept on an island, counting those on its queue or on their way. */
+export function hasBerth(game: Game, island: number): boolean {
+  const { laidUp, home } = game;
   const most = island === home ? FLEET.home : FLEET.away;
-  return laidUp.filter((l) => l.island === island).length < most;
+  const queued = depotOn(game, island)?.jobs.filter((job) => "hull" in job).length ?? 0;
+  return laidUp.filter((l) => l.island === island).length + queued < most;
 }
 
 /** The weight the player could carry in this ship, with everything strange that comes along. */
@@ -74,26 +76,20 @@ export function barToBuild(game: Game, hull: HullId): Refusal | null {
   const depot = harbourHere(game);
   if (!depot) return "not-in-port";
   const { island } = depot;
+  if (HULLS[hull].level > levelOf(game)) return "level";
   if (!HULLS[hull].home && !depot.yard) return "no-yard";
-  if (game.laidUp.some((l) => l.island === island && l.how === "building")) return "busy";
   if (!hasBerth(game, island)) return "no-room";
-  return canAfford(game, HULLS[hull].needs) ? null : "short";
+  return barToQueue(game, depot, { hull });
 }
 
-/** Lay down a new hull at the yard here. */
+/**
+ * Put a new hull on the queue of the harbour here. It is named now, and is a ship once the work
+ * on it is done. Only building asks for a level: a ship that is captured or bought doesn't.
+ */
 export function buildShip(game: Game, hull: HullId): GameEvent[] {
   const bar = barToBuild(game, hull);
   if (bar) return refuse(bar);
-  const { island } = harbourHere(game) as Depot;
-  pay(game, HULLS[hull].needs);
-  const at = islandById(game.world, island);
-  game.laidUp.push({
-    called: newName(game, game.rng),
-    ship: { ...newShip(game.world, at, secondsOf(game), 0, hull), hands: 0 },
-    island,
-    ready: game.tick + ticksIn(HULLS[hull].days),
-    how: "building",
-  });
+  enqueue(game, harbourHere(game) as Depot, { hull }, newName(game, game.rng));
   return [];
 }
 
@@ -211,15 +207,14 @@ function barToRefit(game: Game, gear: Gear[]): "too-heavy" | "crew-full" | null 
   return room < capacity(game) && weightOf(after.hold) > room ? "too-heavy" : null;
 }
 
-/** Ships that are finished, or have been brought home. */
+/** Ships that have been brought home. One that was built is launched off its queue. */
 export function passFleet(game: Game): GameEvent[] {
   const events: GameEvent[] = [];
   for (const berthed of game.laidUp) {
     const { how, ready, called, island, ship } = berthed;
     if (how === "kept" || game.tick < ready) continue;
     berthed.how = "kept";
-    const type = how === "building" ? "launched" : "brought-in";
-    events.push({ type, called, hull: ship.kind, island });
+    events.push({ type: "brought-in", called, hull: ship.kind, island });
   }
   return events;
 }
@@ -255,10 +250,13 @@ export function sendHome(game: Game, boat: Boat): Refusal | null {
 }
 
 /**
- * An island isn't yours any more, nor are the ships kept or being built there. Those on their way
- * find out when they arrive, and go home. Returns the names of the ones that are lost.
+ * An island isn't yours any more, nor are the ships kept there, nor the hulls on its queue. Those on
+ * their way find out when they arrive, and go home. Returns the names of the ones that are lost.
  */
-export function loseFleet(game: Game, island: number): string[] {
+export function loseFleet(
+  game: Game,
+  { island, jobs }: Pick<Holding, "island" | "jobs">,
+): string[] {
   const { world, home, laidUp } = game;
   const lost = laidUp.filter((l) => l.island === island && l.how !== "coming");
   game.laidUp = laidUp.filter((l) => !lost.includes(l));
@@ -267,17 +265,19 @@ export function loseFleet(game: Game, island: number): string[] {
     due.ready += sailTicks(due.ship.kind, islandById(world, island), islandById(world, home));
     due.island = home;
   }
-  return lost.map((l) => l.called);
+  const ordered = jobs.flatMap((job) => ("hull" in job ? [job.called] : []));
+  return [...lost.map((l) => l.called), ...ordered];
 }
 
 /** An island has stopped being the player's, and so have the ships there. Nobody comes to attack it. */
 export function holdingLost(
   game: Game,
-  island: number,
+  holding: Pick<Holding, "island" | "jobs">,
   why: "revolt" | PowerId | null,
 ): GameEvent[] {
+  const { island } = holding;
   callHome(game, (f) => f.why === "attack" && f.to === island);
-  const ships = loseFleet(game, island);
+  const ships = loseFleet(game, holding);
   const lost: GameEvent = { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
   return [lost, ...forgetIsland(game, island)];
 }

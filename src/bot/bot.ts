@@ -4,6 +4,7 @@ import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
+import { levelOf } from "../sim/experience";
 import { type Command, type Game, newGame, step } from "../sim/game";
 import { dist, polar, type Vec } from "../sim/geometry";
 import { sailToward } from "../sim/pilot";
@@ -75,8 +76,11 @@ const shopping = (game: Game, plan: RecipeId[]): Goods =>
 export function toGather(game: Game, lots: readonly Partial<Goods>[]): Goods {
   const have = noGoods();
   for (const id of Object.keys(have) as Good[]) have[id] = owned(game, id);
-  const making: Recipe | null = game.job && RECIPES[game.job.recipe];
-  if (making && "good" in making.makes) have[making.makes.good] += making.makes.amount;
+  for (const job of game.jobs) {
+    if (!("recipe" in job)) continue;
+    const { makes }: Recipe = RECIPES[job.recipe];
+    if ("good" in makes) have[makes.good] += job.left ?? makes.amount;
+  }
 
   const missing = noGoods();
   const need = (good: Good, n: number): void => {
@@ -100,8 +104,24 @@ export function toGather(game: Game, lots: readonly Partial<Goods>[]): Goods {
   return missing;
 }
 
-/** Whether there is enough for this, once everything aboard is home. */
+/**
+ * Whether home's workshop has anything to make, or to hand over. The bot asks for one thing at a
+ * time, as it did when that was all a workshop could do.
+ */
+export const isBusy = ({ jobs }: Pick<Game, "jobs">): boolean =>
+  jobs.some((job) => "recipe" in job);
+
+/** What home's workshop has made and not handed over, if anything. */
+export const isReady = ({ jobs }: Pick<Game, "jobs">): boolean =>
+  jobs.some((job) => "recipe" in job && job.ticks <= 0);
+
+/** Whether the workshop would take this on: it wants a level, and somebody who hasn't it gets on with something else. */
+export const mayMake = (game: Pick<Game, "xp">, id: RecipeId): boolean =>
+  RECIPES[id].level <= levelOf(game);
+
+/** Whether there is enough for this, once everything aboard is home, and it is allowed. */
 const canMake = (game: Game, id: RecipeId) =>
+  mayMake(game, id) &&
   (Object.entries(RECIPES[id].needs) as [Good, number][]).every(([g, n]) => owned(game, g) >= n);
 
 /** The next job worth starting: the first planned gear, or whatever it is short of. */
@@ -169,7 +189,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   const site = nearest(open, ship);
   if (site) return { for: "site", site: site.id, at: anchorage(game, site) };
   // Take what there is home before going exploring.
-  if (nextJob(game, plan) && !game.job && weightOf(ship.hold) > 15) return goHome(game);
+  if (nextJob(game, plan) && !isBusy(game) && weightOf(ship.hold) > 15) return goHome(game);
   const island = nearest(
     world.islands.filter((i) => i.seen && safe(i) && i.region !== 0 && !bot.visited.includes(i.id)),
     ship,
@@ -199,10 +219,10 @@ function inHarbour(game: Game, bot: Bot): Command[] | null {
   if (orders.length > 0) return orders;
 
   const job = nextJob(game, plan);
-  if (!game.job && job) return [{ type: "craft", recipe: job }];
+  if (!isBusy(game) && job) return [{ type: "craft", recipe: job }];
   const missing = shopping(game, plan);
   // Nothing left to fetch: wait for the workshop.
-  if (game.job && Object.values(missing).every((n) => n === 0)) return [];
+  if (isBusy(game) && Object.values(missing).every((n) => n === 0)) return [];
   return null;
 }
 
@@ -222,7 +242,7 @@ export function think(game: Game, bot: Bot): Command[] {
   const armed = isFitted(game, "muskets");
   const urgent = deal(game, armed) ?? flee(game, armed);
   if (urgent) return urgent;
-  if (bot.hunter && !game.job && bot.plan.every((id) => isFitted(game, id)))
+  if (bot.hunter && !isBusy(game) && bot.plan.every((id) => isFitted(game, id)))
     return hunt(game, bot.hunter);
   const { ship, world } = game;
   for (const i of world.islands)
@@ -363,7 +383,8 @@ export function play(
     }
     // Moving, working and waiting for the workshop are all getting somewhere.
     const { ship, tick } = game;
-    if (game.job || game.work || dist(still, ship) > 300) still = { x: ship.x, y: ship.y, tick };
+    if (isBusy(game) || game.work || dist(still, ship) > 300)
+      still = { x: ship.x, y: ship.y, tick };
     if (tick - still.tick > 5 * 60 * TICKS_PER_SECOND) {
       const goal = JSON.stringify(bot.goal);
       report.stuck = `minute ${Math.round(tick / 1800)}, ${goal}, ${JSON.stringify(ship)}`;

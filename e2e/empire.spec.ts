@@ -247,7 +247,7 @@ function aboutToBeRaided(): Game {
     // Or it is one of the powers that comes.
     noPowers(game);
     for (const h of game.holdings) {
-      Object.assign(h, { raid: null, job: null, building: null, buildings: [], garrison: 0 });
+      Object.assign(h, { raid: null, jobs: [], building: null, buildings: [], garrison: 0 });
       Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });
     }
     for (const h of game.holdings) h.stores.provisions = 20;

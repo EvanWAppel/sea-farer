@@ -8,6 +8,7 @@ import { applicantHere } from "../sim/captains";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
 import { openPortHere } from "../sim/port";
+import { daysLeft, inHand } from "../sim/queue";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { areUnpaid, seekerHere } from "./crew";
@@ -31,8 +32,9 @@ export function noteFor(game: Game, page: PageId): string | null {
     case "yard":
       return yardNote(game);
     case "workshop": {
-      const job = depotHere(game)?.job;
-      return job ? PAGE_NOTES.busy(daysUntil(game, job.ready)) : PAGE_NOTES.idle;
+      const depot = depotHere(game);
+      const [first] = depot ? inHand(depot) : [];
+      return first ? PAGE_NOTES.busy(daysLeft(first)) : PAGE_NOTES.idle;
     }
     case "island": {
       const holding = ashoreOn(game);
@@ -69,6 +71,9 @@ function yardNote(game: Game): string {
   const ships = game.laidUp.filter((l) => l.island === here);
   const waiting = ships.filter((l) => l.how === "kept").length;
   if (waiting > 0) return PAGE_NOTES.waiting(waiting);
+  // One on the queue here, whether or not anybody has started on it, and then one on its way.
+  const [ordered] = depotHere(game)?.jobs.flatMap((job) => ("hull" in job ? [job] : [])) ?? [];
+  if (ordered) return PAGE_NOTES.building(HULLS[ordered.hull].name, daysLeft(ordered));
   const [due] = ships.sort((a, b) => a.ready - b.ready);
   if (due) return PAGE_NOTES.building(HULLS[due.ship.kind].name, daysUntil(game, due.ready));
   const hull = canBuild(game);

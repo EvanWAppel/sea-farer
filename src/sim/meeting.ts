@@ -1,11 +1,13 @@
 import { HAGGLE, TRAFFIC } from "../content/boats";
 import { GOODS, type Good } from "../content/goods";
+import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { startBattle } from "./battle";
 import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { roomFor, roomIn, weightOf } from "./cargo";
 import { wasRobbed } from "./convoy";
 import { offend } from "./dealings";
+import { gain } from "./experience";
 import { dist } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
@@ -187,7 +189,7 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
   game.coin += coin;
   boat.coin -= coin;
   meeting.demanded = true;
-  return [{ type: "sold", good, amount: n, coin }];
+  return [{ type: "sold", good, amount: n, coin }, ...gain(game, coin * LEVELS.earns.sold)];
 }
 
 export function attack(game: Game): GameEvent[] {

@@ -17,6 +17,7 @@ import { CLAIMING, EMPIRE, STAGE_WORDS, WORST } from "../../src/content/empire-w
 import type { Good } from "../../src/content/goods";
 import { TROUBLES } from "../../src/content/holding-words";
 import { BONUSES, CLAIM, REGION, SUPPLY } from "../../src/content/holdings";
+import { QUEUE_WORDS } from "../../src/content/levels";
 import { obey } from "../../src/sim/game";
 import type { ClaimBar } from "../../src/sim/holdings";
 import { bonusOf, regionOf } from "../../src/sim/regions";
@@ -243,8 +244,10 @@ describe("the report on an island", () => {
       makes: expect.stringContaining(`${SUPPLY.tithe} coin a day`),
       workshop: null,
     });
-    holding.job = { recipe: "planks", ready: game.tick + ticksIn(0.5) };
+    holding.jobs = [{ recipe: "planks", ticks: ticksIn(0.5) }];
     expect(reportOn(game).workshop).toBe("Saw planks. Ready in 0.5 days.");
+    holding.jobs.push({ recipe: "canvas", ticks: ticksIn(1) }, { recipe: "planks", ticks: 9 });
+    expect(reportOn(game).workshop).toBe(`Saw planks. Ready in 0.5 days. ${QUEUE_WORDS.behind(2)}`);
   });
 
   it("gives words to food that never runs out", () => {

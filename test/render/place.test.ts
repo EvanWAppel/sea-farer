@@ -17,10 +17,10 @@ const LEVELS = HARBOUR_LEVELS.map((_, i) => i + 1);
 function places() {
   const game = newGame("Gasket Proper");
   const island = islandById(game.world, game.home);
-  const home = (level: number, ready: number | null = null): Place => ({
+  const home = (level: number, going = false): Place => ({
     of: "home",
     island,
-    harbour: { level, ready },
+    harbour: { level, going },
   });
   const [other] = emptyIslands(game);
   if (!other) throw new Error("no islands");
@@ -60,9 +60,8 @@ describe("the picture at the top of a harbour's screen", () => {
 
   it("shows the next level going up while it is under way", () => {
     const { home } = places();
-    expect(placeKey(home(2, 500))).not.toBe(placeKey(home(2)));
-    expect(placeKey(home(2, 500))).toBe(placeKey(home(2, 900)));
-    const going = opsOf(placePicture(home(2, 500)));
+    expect(placeKey(home(2, true))).not.toBe(placeKey(home(2)));
+    const going = opsOf(placePicture(home(2, true)));
     expect(going).not.toEqual(opsOf(placePicture(home(2))));
     expect(going).not.toEqual(opsOf(placePicture(home(3))));
   });
@@ -71,7 +70,7 @@ describe("the picture at the top of a harbour's screen", () => {
     const { game, island, home, other, holding, held } = places();
     const count = (ops: string[]) => ops.filter((o) => o.length > 0).length;
     const chart = opsOf(
-      homePicture(island, homeParts({ level: 4, ready: null }), game.world.sites),
+      homePicture(island, homeParts({ level: 4, going: false }), game.world.sites),
     );
     const picture = opsOf(placePicture(home(4)));
     expect(count(picture)).toBe(count(chart));
@@ -101,7 +100,7 @@ describe("the picture at the top of a harbour's screen", () => {
   it("stands the place about the middle of its paper, and all of it on the paper", () => {
     const { home, held } = places();
     for (const height of [PLACE_ART.tall, 120, 80])
-      for (const place of [home(HARBOUR_LEVELS.length), home(3, 100), home(4, 100), held]) {
+      for (const place of [home(HARBOUR_LEVELS.length), home(3, true), home(4, true), held]) {
         const paper = { ...PAPER, height };
         const { width, at } = PLACE_ART[place.of];
         const [middle, stand] = [paper.width * at[0], paper.height * at[1]];
@@ -145,7 +144,7 @@ describe("the picture at the top of a harbour's screen", () => {
 
   it("draws the same thing every time", () => {
     const { home, held, port } = places();
-    for (const place of [home(4, 300), held, port]) expect(drawn(place)).toEqual(drawn(place));
+    for (const place of [home(4, true), held, port]) expect(drawn(place)).toEqual(drawn(place));
   });
 
   it("starts from a clean piece of paper, at the size it is given", () => {

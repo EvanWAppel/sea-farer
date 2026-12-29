@@ -7,7 +7,7 @@ import type { Ship } from "../src/sim/sailing";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
 import { addBoat, joinBattle } from "../test/helpers/fight";
-import { layUp } from "../test/helpers/fleet";
+import { layDown, layUp } from "../test/helpers/fleet";
 import { gameInPort } from "../test/helpers/ports";
 import { lookRound, person, reopen, richHome, withYard } from "./harbour";
 import { open } from "./open";
@@ -52,7 +52,9 @@ async function waitForShip(page: Page): Promise<void> {
   await page.evaluate(() => {
     const key = "sea-farer:save";
     const save = JSON.parse(localStorage.getItem(key) ?? "");
-    for (const ship of save.game.laidUp) ship.ready = save.game.tick + 20;
+    // Whatever is in hand anywhere has twenty ticks of work left in it.
+    for (const place of [save.game, ...save.game.holdings])
+      for (const job of place.jobs.slice(0, 1)) job.ticks = 20;
     localStorage.setItem(key, JSON.stringify(save));
   });
   await page.getByRole("button", { name: "Continue" }).click();
@@ -82,13 +84,14 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
   await expect(picked(page).getByRole("row", { name: /^Speed/ })).toContainText("better");
   const build = picked(page).getByRole("button", { name: /^Build a sloop/ });
   await press(page, build);
-  await expect(page.getByTestId("berthed")).toContainText("Being built, ready in 3 days");
-  // The button is still there to say why not, and the keyboard is still on it.
+  // It is on this island's queue, and in hand. It isn't a ship yet.
+  const job = page.getByTestId("job");
+  await expect(job).toContainText(/Making: Sloop “.+”\. Ready in 3\.0 days\./);
+  await expect(page.getByTestId("berthed")).toHaveCount(0);
+  // The button is still there, and the keyboard is still on it.
   await expect(build).toBeFocused();
-  await expect(build).toContainText("There is a hull on the slip already");
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("berthed")).toHaveCount(1);
-  const sloop = (await page.getByTestId("berthed").locator("strong").textContent()) ?? "";
+  const sloop = /“(.+)”/.exec((await job.textContent()) ?? "")?.[1] ?? "";
+  expect(sloop).not.toBe("");
   await page.keyboard.press("KeyF");
   await expect(dialog).toBeHidden();
 
@@ -137,7 +140,7 @@ test("a ship laid up is weighed as it is fitted, and changing to it says what st
   const game = richHome({ kind: "cutter", hands: 8 });
   Object.assign(game.ship.hold, { provisions: 0, timber: 35 });
   layUp(game, "skiff", { gear: ["hold"] }, { called: "Late Ledger" });
-  layUp(game, "sloop", {}, { called: "Prudent Offer", how: "building", ready: ticksIn(2) });
+  Object.assign(layDown(game, "sloop", 2), { called: "Prudent Offer" });
   await goTo(page, game, /^Shipyard/);
   // 40, and a second hold.
   await expect(picked(page).getByRole("row", { name: /^Carries/ })).toContainText("60 by weight");
@@ -146,7 +149,10 @@ test("a ship laid up is weighed as it is fitted, and changing to it says what st
   await expect(change).toContainText(
     `3 hands and 10 of the cargo by weight would stay here, in the ${game.called}.`,
   );
-  await page.getByTestId("berthed").filter({ hasText: "Prudent Offer" }).click();
+  // One on the queue is said to be, and isn't among the ships yet.
+  await expect(page.getByTestId("job")).toContainText("Sloop “Prudent Offer”. Ready in 2.0 days.");
+  await expect(page.getByTestId("berthed")).toHaveCount(1);
+  await page.getByTestId("hull-sloop").click();
   await expect(picked(page)).toContainText("As it comes from the yard, with nothing fitted.");
 });
 
@@ -180,7 +186,7 @@ test("a list of ships is one stop for the keyboard", async ({ page }) => {
   await expect(page.getByRole("tabpanel")).toBeFocused();
 });
 
-test("the workshop says what would only wait in the locker, and makes one thing at a time", async ({
+test("the workshop says what would only wait in the locker, and queues one thing behind another", async ({
   page,
 }) => {
   const game = richHome({ gear: ["sails"] });
@@ -191,8 +197,14 @@ test("the workshop says what would only wait in the locker, and makes one thing 
   const start = (id: string) => line(id).getByRole("button");
   await expect(start("hold")).toHaveAttribute("aria-disabled", "false");
   await start("planks").click();
-  await expect(page.getByTestId("job")).toBeVisible();
-  await expect(start("hold")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByTestId("job")).toContainText("Saw planks");
+  await expect(page.getByTestId("waiting")).toHaveCount(0);
+  // One thing is in hand at a time, and the next waits its turn.
+  await expect(start("hold")).toHaveAttribute("aria-disabled", "false");
+  await start("hold").click();
+  await expect(page.getByTestId("job")).toHaveCount(1);
+  await expect(page.getByTestId("waiting").getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByTestId("queue")).toContainText("3 of 28 spaces");
 });
 
 test("the crew page marks a ship short of hands, and says where people with names are found", async ({
@@ -518,14 +530,14 @@ for (const [name, width, height, text] of [
 test("ships laid up are found from the empire screen, and shown on the chart", async ({ page }) => {
   const { game, port, name } = withYard();
   layUp(game, "brig", {}, { called: "Late Ledger", island: port.island });
-  layUp(game, "sloop", {}, { called: "Prudent Offer", how: "building", ready: ticksIn(2) });
+  layUp(game, "sloop", {}, { called: "Prudent Offer", how: "coming", ready: ticksIn(2) });
   await open(page, game);
   await page.keyboard.press("KeyT");
   const fleet = page.getByTestId("fleet");
   await expect(page.getByRole("dialog")).toContainText("2 ships laid up.");
   await expect(fleet).toContainText(`Brig, at ${name}`);
   await expect(fleet).toContainText("Sloop, at home");
-  await expect(fleet).toContainText("Being built, ready in 2 days");
+  await expect(fleet).toContainText("On its way, there in 2 days");
   await page.screenshot({ path: "shots/fleet-empire.png" });
   await press(page, fleet.getByRole("button", { name: "Show it on the chart: Late Ledger" }));
   await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();

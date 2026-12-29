@@ -5,6 +5,7 @@
  */
 import { days } from "./empire-words";
 import type { Good, Goods } from "./goods";
+import { QUEUE_BARS } from "./levels";
 
 export interface HarbourLevel {
   id: string;
@@ -15,13 +16,19 @@ export interface HarbourLevel {
   needs: Partial<Goods>;
   days: number;
   /**
+   * The level the player must have reached to begin the step up to it, and the spaces that step
+   * takes on home's queue.
+   */
+  level: number;
+  spaces: number;
+  /**
    * How many times richer home's own sites are than at the first level: what they hold, and so
    * what grows back in a day.
    */
   sites: number;
   /** Whether goods are bought and sold at home, by a free port's rules. */
   market: boolean;
-  /** Jobs the workshop does at once. Nothing reads this yet (T-H22). */
+  /** Items on home's queue that are worked on at once (T-H22). */
   benches: number;
   /** Whether the hulls too big for home are built here all the same. */
   yard: boolean;
@@ -35,6 +42,8 @@ export const HARBOUR_LEVELS = [
     about: "A beach, a post to tie up to and a shed with a bench in it. It isn't much. It's yours.",
     needs: {},
     days: 0,
+    level: 1,
+    spaces: 0,
     sites: 1,
     market: false,
     benches: 1,
@@ -48,6 +57,8 @@ export const HARBOUR_LEVELS = [
       "Everything around home gets tended now, and gives more for it.",
     needs: { planks: 12, canvas: 4 },
     days: 1.5,
+    level: 2,
+    spaces: 3,
     sites: 1.5,
     market: false,
     benches: 1,
@@ -61,6 +72,8 @@ export const HARBOUR_LEVELS = [
       "he's doing you a goddamn kindness.",
     needs: { planks: 20, metal: 6, canvas: 6 },
     days: 2.5,
+    level: 4,
+    spaces: 5,
     sites: 1.8,
     market: true,
     benches: 1,
@@ -70,10 +83,12 @@ export const HARBOUR_LEVELS = [
     id: "port",
     name: "Port",
     about:
-      "A second shed for the workshop, and more roofs than you've got people to put under them. " +
-      "The bench for the shed is on order. It's been on order a while.",
+      "A second bench in the workshop, and somebody to stand at it. Two things made at once. " +
+      "The two of them haven't spoken since.",
     needs: { planks: 30, metal: 14, canvas: 10, salvage: 4 },
     days: 4,
+    level: 6,
+    spaces: 7,
     sites: 2.1,
     market: true,
     benches: 2,
@@ -83,10 +98,12 @@ export const HARBOUR_LEVELS = [
     id: "great",
     name: "Great Port",
     about:
-      "A slip for the big hulls. Somebody put up a statue. " +
+      "A slip for the big hulls, and a third bench. Somebody put up a statue. " +
       "Nobody will say who it's of, and it sure as shit isn't you.",
     needs: { planks: 50, metal: 24, canvas: 16, salvage: 8, glow: 4 },
     days: 6,
+    level: 8,
+    spaces: 9,
     sites: 2.5,
     market: true,
     benches: 3,
@@ -126,6 +143,9 @@ export const HARBOUR_SCREEN = {
   /** How much more home's own sites hold, and grow back, than at the level before. */
   sites: (percent: number) => `richer sites at home (${percent}% more)`,
   market: "a market at home",
+  /** One more bench, given how many that makes: the queue works on that many things at once. */
+  bench: (benches: number) =>
+    `a ${benches === 2 ? "second" : "third"} workshop bench, so ${benches === 2 ? "two" : "three"} things are made at once`,
   yard: "a shipyard for the bigger hulls",
   /** Beside the page's name. */
   note: {
@@ -153,7 +173,9 @@ export const HARBOUR_BARS = {
   improve: {
     "not-home": "That's done at home. Anchor there first.",
     improving:
-      "They're building at home already. One job at a time, or the whole thing comes out crooked.",
+      "They're building at home already. One level at a time, or the whole thing comes out crooked.",
+    level: "You haven't been at this long enough to build that. The crew took a vote on it.",
+    "queue-full": QUEUE_BARS["queue-full"],
     "top-level": "Home is as big as it gets. Any bigger and it'd need its own fucking tide.",
     short:
       "There isn't enough here to build that with. The crew looked at the pile a while. It didn't grow.",

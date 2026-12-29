@@ -15,6 +15,7 @@ import { sitePicture, siteSpot } from "../../src/render/illustrations";
 import { settlementSpot } from "../../src/render/settlements";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist, polar, TAU, wrap } from "../../src/sim/geometry";
+import { builtAt } from "../../src/sim/harbour";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { coastRadius, islandById } from "../../src/sim/world";
@@ -30,7 +31,7 @@ const LEVELS = HARBOUR_LEVELS.map((_, i) => i + 1);
 function scene(level = 1, improving = false) {
   const game = newGame("Gasket Proper");
   setHome(game, level);
-  if (improving) game.harbour.ready = game.tick + ticksIn(1);
+  if (improving) game.jobs = [{ level: level + 1, ticks: ticksIn(1) }];
   return { game, island: islandById(game.world, game.home) };
 }
 
@@ -59,7 +60,7 @@ function drawn(game: Game, camera = view(townOf(game))): string[] {
 /** Planets enough that what holds on all of them is no accident of one coast. */
 const PLANETS = [..."abcdefghijklmnopqrst"];
 /** Everything home has by its last level. */
-const GREAT = homeParts({ level: HARBOUR_LEVELS.length, ready: null });
+const GREAT = homeParts({ level: HARBOUR_LEVELS.length, going: false });
 
 /** Every point of the drawings of the places to work on an island, about the middle of it. */
 function workedOn(game: Game, island: { id: number; x: number; y: number; reach: number }) {
@@ -74,7 +75,7 @@ function workedOn(game: Game, island: { id: number; x: number; y: number; reach:
 
 const pictureAt = (level: number, improving = false) => {
   const { game, island } = scene(level, improving);
-  return opsOf(homePicture(island, homeParts(game.harbour), game.world.sites));
+  return opsOf(homePicture(island, homeParts(builtAt(game)), game.world.sites));
 };
 
 describe("home drawn at its level", () => {
@@ -91,10 +92,10 @@ describe("home drawn at its level", () => {
   });
 
   it("starts as a beach, a post and a shed, and has everything by the last level", () => {
-    expect(homeParts({ level: 1, ready: null })).toEqual(
+    expect(homeParts({ level: 1, going: false })).toEqual(
       ["beach", "post", "shed"].map((kind) => ({ kind, done: true })),
     );
-    const last = homeParts({ level: HARBOUR_LEVELS.length, ready: null });
+    const last = homeParts({ level: HARBOUR_LEVELS.length, going: false });
     expect(last.map((p) => p.kind).sort()).toEqual([...HOME_KINDS].sort());
     expect(last.every((p) => p.done)).toBe(true);
   });
@@ -125,7 +126,7 @@ describe("home drawn at its level", () => {
     for (const level of LEVELS.slice(0, -1)) {
       const next = HARBOUR_LEVELS[level]?.id;
       if (!next) throw new Error("no next level");
-      const parts = homeParts({ level, ready: 100 });
+      const parts = homeParts({ level, going: true });
       expect(parts.filter((p) => !p.done).map((p) => p.kind)).toEqual([...HARBOUR_ART.parts[next]]);
       const going = pictureAt(level, true);
       expect(going).not.toEqual(pictureAt(level));
@@ -136,7 +137,9 @@ describe("home drawn at its level", () => {
 
   it("has nothing going up at the last level, whatever the state says", () => {
     const last = HARBOUR_LEVELS.length;
-    expect(homeParts({ level: last, ready: 100 })).toEqual(homeParts({ level: last, ready: null }));
+    expect(homeParts({ level: last, going: true })).toEqual(
+      homeParts({ level: last, going: false }),
+    );
   });
 
   it("keeps to the coast, about its spot", () => {
@@ -144,7 +147,7 @@ describe("home drawn at its level", () => {
     const town = townOf(game);
     const spot = { x: town.x - island.x, y: town.y - island.y };
     const far = SETTLEMENT.size.max * HARBOUR_ART.reach;
-    for (const [x, y] of pointsOf(homePicture(island, homeParts(game.harbour), game.world.sites)))
+    for (const [x, y] of pointsOf(homePicture(island, homeParts(builtAt(game)), game.world.sites)))
       expect(dist({ x, y }, spot)).toBeLessThan(far);
   });
 
@@ -299,7 +302,7 @@ describe("home drawn at its level", () => {
     game.tick += 500;
     drawn(game);
     expect(made).toBe(once);
-    game.harbour.ready = game.tick + ticksIn(2);
+    game.jobs = [{ level: game.harbour.level + 1, ticks: ticksIn(2) }];
     drawn(game);
     const going = made;
     expect(going).toBeGreaterThan(once);

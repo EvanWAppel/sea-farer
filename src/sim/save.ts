@@ -1,8 +1,13 @@
-import { CLAIM } from "../content/holdings";
+import { RECIPES } from "../content/goods";
+import { HARBOUR_LEVELS } from "../content/harbour";
+import { CLAIM, REGION } from "../content/holdings";
+import { HULLS } from "../content/hulls";
+import { LEVELS } from "../content/levels";
 import { HULL, RIG, START } from "../content/tuning";
 import { VERSION } from "../content/version";
 import { christen } from "./boats";
 import { noGoods } from "./cargo";
+import { TOP_LEVEL, xpFor } from "./experience";
 import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
 import { sealed } from "./hub";
 import { learntBefore } from "./lessons";
@@ -15,7 +20,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -37,6 +42,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   7: addEdge,
   8: addEvents,
   9: addHomeWaters,
+  10: addQueues,
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -200,6 +206,114 @@ function addHomeWaters(before: unknown): unknown {
   const work =
     isRecord(old.work) && old.work.site === passing.id ? { ...old.work, site: id } : old.work;
   return { ...game, beasts, work };
+}
+
+/** A list of things in a save that hasn't been checked yet. Nothing, if it isn't even a list. */
+const records = (list: unknown): Rec[] => (Array.isArray(list) ? list.filter(isRecord) : []);
+
+/** Ticks of work left in something that was to be ready at a tick. Nonsense stays nonsense. */
+const ticksLeft = (ready: unknown, now: unknown): unknown =>
+  typeof ready === "number" && typeof now === "number" ? Math.max(0, ready - now) : ready;
+
+/** The one job a workshop had, as an item on a queue. Nonsense stays nonsense. */
+function asJob(job: unknown, now: unknown): unknown {
+  if (!isRecord(job)) return job;
+  const { ready, ...rest } = job;
+  return { ...rest, ticks: ticksLeft(ready, now) };
+}
+
+/** What was in hand at a place, in the order it would have been finished. */
+const inOrder = (jobs: unknown[]): unknown[] => {
+  const left = (job: unknown) => (isRecord(job) && typeof job.ticks === "number" ? job.ticks : 0);
+  // A sort keeps the order of those that tie, so the same save always comes out the same.
+  return jobs.toSorted((a, b) => left(a) - left(b));
+};
+
+/** The level something needs, if it is something there is. */
+const levelIn = (all: Record<string, { level: number }>, id: unknown): number =>
+  typeof id === "string" && Object.hasOwn(all, id) ? (all[id]?.level ?? 1) : 1;
+
+/**
+ * The experience of a game that never counted any: enough for the highest level that anything it
+ * has would need, and no less than its islands and regions would have earned.
+ */
+function experienceOf(old: Rec, queued: readonly unknown[]): number {
+  const ships = [old.ship, ...[old.laidUp, old.captains].flatMap(records).map((s) => s.ship)];
+  const hulls = ships.filter(isRecord).map((ship) => levelIn(HULLS, ship.kind));
+  const made = queued.filter(isRecord).map((job) => {
+    if ("hull" in job) return levelIn(HULLS, job.hull);
+    if ("level" in job) return HARBOUR_LEVELS[(job.level as number) - 1]?.level ?? 1;
+    return levelIn(RECIPES, job.recipe);
+  });
+  const built = isRecord(old.harbour) ? (old.harbour.level as number) : 1;
+  const home = HARBOUR_LEVELS[built - 1]?.level ?? 1;
+  const level = Math.min(TOP_LEVEL, Math.max(1, home, ...hulls, ...made));
+  const held = records(old.holdings);
+  const { claimed, region } = LEVELS.earns;
+  return Math.max(xpFor(level), held.length * claimed + regionsOf(old, held) * region);
+}
+
+/** Regions an unchecked save controls: enough islands in each, home among them, none in unrest. */
+function regionsOf(old: Rec, held: readonly Rec[]): number {
+  const islands = isRecord(old.world) ? records(old.world.islands) : [];
+  const steady = [old.home, ...held.filter((h) => h.stage !== "unrest").map((h) => h.island)];
+  const counts = new Map<unknown, number>();
+  for (const id of steady) {
+    const region = islands.find((i) => i.id === id)?.region;
+    if (region !== undefined) counts.set(region, (counts.get(region) ?? 0) + 1);
+  }
+  return [...counts.values()].filter((n) => n >= REGION.hold).length;
+}
+
+/**
+ * Version 11 gave every place one queue (D-078) and the player a level (D-079). What a workshop
+ * was making, a hull on the slip and the step up at home were three things, each in hand: they are
+ * on the queue now with the work they had left, the soonest first. A game that never counted
+ * experience has what it would have needed for what it owns.
+ */
+function addQueues(before: unknown): unknown {
+  if (!isRecord(before)) return before;
+  const { job, ...old } = before;
+  const now = old.tick;
+  const places = [old.home, ...records(old.holdings).map((h) => h.island)];
+  // A hull that was being built is on the queue of the island it was at, if that is anybody's.
+  const isBuilding = (l: unknown): l is Rec =>
+    isRecord(l) && l.how === "building" && isRecord(l.ship) && places.includes(l.island);
+  const laidUp = Array.isArray(old.laidUp) ? old.laidUp : [];
+  const hullsAt = (island: unknown) =>
+    laidUp
+      .filter(isBuilding)
+      .filter((l) => l.island === island)
+      .map((l) => ({
+        hull: (l.ship as Rec).kind,
+        called: l.called,
+        ticks: ticksLeft(l.ready, now),
+      }));
+  const queueOf = (had: unknown, island: unknown, more: unknown[] = []) =>
+    inOrder([...(had === null ? [] : [asJob(had, now)]), ...hullsAt(island), ...more]);
+
+  const harbour = old.harbour;
+  const step =
+    isRecord(harbour) && harbour.ready !== null
+      ? [{ level: (harbour.level as number) + 1, ticks: ticksLeft(harbour.ready, now) }]
+      : [];
+  const jobs = queueOf(job, old.home, step);
+  const holdings = Array.isArray(old.holdings)
+    ? old.holdings.map((h) => {
+        if (!isRecord(h)) return h;
+        const { job: had, ...rest } = h;
+        return { ...rest, jobs: queueOf(had, h.island) };
+      })
+    : old.holdings;
+  const queued = [...jobs, ...records(holdings).flatMap((h) => h.jobs as unknown[])];
+  return {
+    ...old,
+    jobs,
+    xp: experienceOf(old, queued),
+    holdings,
+    ...(Array.isArray(old.laidUp) && { laidUp: laidUp.filter((l) => !isBuilding(l)) }),
+    ...(isRecord(harbour) && { harbour: { level: harbour.level, market: harbour.market } }),
+  };
 }
 
 export class SaveError extends Error {}

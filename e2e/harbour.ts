@@ -9,6 +9,7 @@ import { islandById } from "../src/sim/world";
 import { gameAtHome, layUp } from "../test/helpers/fleet";
 import { hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
+import { seasoned } from "../test/helpers/queue";
 import { open } from "./open";
 
 export const person = (role: RoleId, more: Partial<Person> = {}): Person => ({
@@ -40,6 +41,8 @@ export function richHome(ship: Partial<Game["ship"]> = {}): Game {
 /** `name` is what the chart and the dialog call it, and `nick` what the log does. */
 export function withYard(): { game: Game; port: Port; name: string; nick: string } {
   const { game, port } = gameInPort("Trivet Major");
+  // Somebody who has been at it long enough to build anything.
+  seasoned(game);
   islandById(game.world, port.island).seen = true;
   const holding = hold(game, port.island, { how: "agreement", garrison: 2, stability: 71 });
   holding.buildings.push("workshop", "yard", "storehouse");

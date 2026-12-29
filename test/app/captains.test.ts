@@ -105,7 +105,7 @@ describe("somebody looking for a ship", () => {
 
   it("says what is in the way: coin, a ship that isn't ready, or too many captains", () => {
     const { game } = applying();
-    layUp(game, "sloop", {}, { how: "building", ready: ticksIn(40) });
+    layUp(game, "sloop", {}, { how: "coming", ready: ticksIn(40) });
     const bars = () => hiringHere(game)?.ships.map((s) => s.bar);
     expect(bars()).toEqual([null, CAPTAIN_BARS["hire-captain"]["not-now"]]);
     game.coin = 3;

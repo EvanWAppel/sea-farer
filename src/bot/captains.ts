@@ -9,6 +9,7 @@ import type { Command, Game } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { isTended, officeBill } from "../sim/offices";
 import { atHome } from "../sim/port";
+import { hullsOrdered } from "../sim/queue";
 import { heldIn, landOf, regionOf } from "../sim/regions";
 import type { Ship } from "../sim/sailing";
 import { appetiteOf } from "../sim/stability";
@@ -135,7 +136,9 @@ export const isBigger = (a: Pick<Ship, "kind">, b: Pick<Ship, "kind">): boolean 
 /** Build something small for the next one to sail. */
 export function layDown(game: Game, most: number): Command | null {
   const theirs = game.laidUp.filter((l) => l.ship.kind !== FLAGSHIP);
-  const spare = game.captains.length + theirs.length < most;
+  // One on a queue is on its way to being theirs.
+  const coming = hullsOrdered(game).filter(({ hull }) => hull !== FLAGSHIP);
+  const spare = game.captains.length + theirs.length + coming.length < most;
   if (!spare || !wants(game, most) || !atHome(game) || barToBuild(game, "skiff")) return null;
   return { type: "build-ship", hull: "skiff" };
 }

@@ -552,7 +552,7 @@ test("a far-off island's drawings can be looked at from wherever the ship is, an
   test.slow();
   const game = newGame("Brim Major");
   noPowers(game);
-  game.harbour = { level: HARBOUR_LEVELS.length, ready: null, market: freshStock() };
+  game.harbour = { level: HARBOUR_LEVELS.length, market: freshStock() };
   const home = islandById(game.world, game.home);
   // At anchor in open water, three screens and more from home at the helm's zoom.
   const far = (3.2 * SCREEN.width) / start;

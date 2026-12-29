@@ -37,7 +37,7 @@ import {
 import { militiaOf } from "../sim/raids";
 import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
-import { RAW } from "./bot";
+import { isBusy, mayMake, RAW } from "./bot";
 import { isBigger, layDown, pantry, payroll, takeOn } from "./captains";
 import { DARES } from "./claims";
 import { isFairTarget } from "./envoys";
@@ -210,7 +210,7 @@ function atHomeQuay(game: Game, me: Landlord, { stores }: Depot): Command | null
   // Everything there is goes into the ship it wants for itself first.
   const hull = me.project?.what === "ship" ? null : layDown(game, captainsFor(game, me));
   if (hull) return hull;
-  if (!game.job) {
+  if (!isBusy(game)) {
     const recipe = nextRecipe(game, me);
     if (recipe) {
       if (me.project?.what === "fit" && recipe === me.project.gear) me.project = null;
@@ -304,7 +304,8 @@ function sellOld(game: Game, me: Landlord): Command | null {
 
 /** What the workshop at home could be getting on with. */
 export function nextRecipe(game: Game, me: Landlord): RecipeId | null {
-  const can = (id: RecipeId) => entries(RECIPES[id].needs).every(([g, n]) => owned(game, g) >= n);
+  const can = (id: RecipeId) =>
+    mayMake(game, id) && entries(RECIPES[id].needs).every(([g, n]) => owned(game, g) >= n);
   const { project } = me;
   if (project?.what === "fit" && !isFitted(game, project.gear) && can(project.gear))
     return project.gear;

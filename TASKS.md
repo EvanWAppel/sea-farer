@@ -228,10 +228,9 @@ Harbour:
   saved with the game (D-064)
 - [x] T-H15 What the levels bring: richer home sites at each; a market at home by a free port's rules;
   the big hulls built at home (D-065)
-- [!] T-H22 A second and third workshop bench. Waits for the workshop's queue (T-W04; it was T-508) to reach
-  `main`: benches are jobs running side by side, and that branch changes how jobs are kept. Until
-  then the Port's and Great Port's descriptions promise no bench (the Port's says it is on order);
-  put the benches back in those two lines and in "what it brings" when this lands
+- [x] T-H22 A second and third workshop bench: home's queue works on as many items at once as its
+  level has benches (two at the Port, three at the Great Port), and those two descriptions and "what
+  it brings" promise them again. Done with the workshop's queue (T-W04), 2026-12-28
 - [x] T-H16 Home drawn at its level on the chart
 - [x] T-H17 The harbour screen's picture: a larger drawing at the top, for home and for islands you
   hold, that changes with level and buildings; the button to improve, with what it costs and adds
@@ -267,23 +266,29 @@ drafted on 2026-12-27 in `.worktrees/queue` (T-508 and T-509 there), which was n
 six milestones behind `main`; that folder is left as it is. Built before M10, at Evan's word.
 
 - [x] T-W01 Interview; PRD, tasks and decisions, 2026-12-28
-- [ ] T-W02 The player's experience and level: what earns it (miles, finds, goods gathered and sold,
+- [x] T-W02 The player's experience and level: what earns it (miles, finds, goods gathered and sold,
   work finished, fights won, islands and regions taken), the levels, all in `src/content`; saved (save
   version up, old games start from what they have done); a level and its bar on the HUD, a card and a
   sound at each new level
-- [ ] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
+  *The rules, the save, a line in the log and a sound at each level are done (2026-12-28). Still to
+  come, with the screen (T-W06): the level and its bar on the HUD, and a card in place of the log's
+  line.*
+- [x] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
   recipe; goods taken when queued; made in order, one at a time; moved, or taken off for all it cost,
   until started; room by the player's level and space by what the item is. Old saves' jobs in hand
   carry over
-- [ ] T-W04 Boats and home's improvements on the same queue, at their own costs and days; a hull or a
+- [x] T-W04 Boats and home's improvements on the same queue, at their own costs and days; a hull or a
   level in hand in an old save carries over. Benches from home's later levels work two or three at
   once (this is T-H22), and the two level descriptions promise them again
-- [ ] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
+- [x] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
   the next, the next shown locked. Checked by bot: nothing affordable waits long on a level
+  *The rules are done (2026-12-28): the levels, the refusal, and `offerHere`, which lists what can be
+  made and what comes next, by kind. The pages as they stand still list everything; showing the next
+  level locked is the screen's (T-W06).*
 - [ ] T-W06 The screen: stores on top, recipes on the left under tabs (by kind, then Boats, then Home),
   the queue on the right with move and take off; by keyboard as well; at 1024 by 700 and at 200%
   text. The Stores, Shipyard and Home pages go; Ship, Crew and Market stay
-- [ ] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
+- [x] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
   islands screen
 - [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
   offered by the dev server and by `?test`. Its own PR
