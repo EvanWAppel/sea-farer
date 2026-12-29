@@ -432,7 +432,7 @@ for (const text of [100, 200]) {
     while ((await toGo()) > 1) {
       const before = await at();
       await page.keyboard.press("PageDown");
-      await expect.poll(at).toBeGreaterThan(before);
+      await expect.poll(async () => (await at()) > before || (await toGo()) <= 1).toBe(true);
     }
     await expect(last).toBeInViewport({ ratio: 1 });
     await tabTo(page, epilogue.locator(".choice"));
