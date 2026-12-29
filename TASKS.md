@@ -270,9 +270,10 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   work finished, fights won, islands and regions taken), the levels, all in `src/content`; saved (save
   version up, old games start from what they have done); a level and its bar on the HUD, a card and a
   sound at each new level
-  *The rules, the save, a line in the log and a sound at each level are done (2026-12-28). Still to
-  come, with the screen (T-W06): the level and its bar on the HUD, and a card in place of the log's
-  line.*
+  *The rules, the save, a line in the log and a sound at each level are done (2026-12-28). With the
+  screen (T-W06, 2026-12-28): the level and a bar to the next on the HUD, and a card at each new
+  level that says the queue's new room and what the level opens. The log keeps its line as well, and
+  time waits for the card.*
 - [x] T-W03 The queue in the rules, at home and at each island of yours with a workshop: many of a
   recipe; goods taken when queued; made in order, one at a time; moved, or taken off for all it cost,
   until started; room by the player's level and space by what the item is. Old saves' jobs in hand
@@ -283,11 +284,14 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
 - [x] T-W05 A level for every recipe, hull and improvement; what is listed is the player's level and
   the next, the next shown locked. Checked by bot: nothing affordable waits long on a level
   *The rules are done (2026-12-28): the levels, the refusal, and `offerHere`, which lists what can be
-  made and what comes next, by kind. The pages as they stand still list everything; showing the next
-  level locked is the screen's (T-W06).*
-- [ ] T-W06 The screen: stores on top, recipes on the left under tabs (by kind, then Boats, then Home),
+  made and what comes next, by kind. The screen (T-W06, 2026-12-28) lists the player's level, then
+  the next level's with "Needs level N" in place of a button, and nothing above that. The check by
+  bot is T-W09's.*
+- [x] T-W06 The screen: stores on top, recipes on the left under tabs (by kind, then Boats, then Home),
   the queue on the right with move and take off; by keyboard as well; at 1024 by 700 and at 200%
   text. The Stores, Shipyard and Home pages go; Ship, Crew and Market stay
+  *Done 2026-12-28. Ships laid up are a section of the Ship page. An island of yours has the same
+  page where it has a workshop or a harbour, without Home's tab. Not yet looked at by Evan.*
 - [x] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
   islands screen
 - [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,

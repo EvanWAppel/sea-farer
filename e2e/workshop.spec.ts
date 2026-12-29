@@ -212,6 +212,7 @@ test("give up what is in hand, which is asked twice, and get nothing back", asyn
   await expect(inHand(page)).not.toContainText(QUEUE_WORDS.abandon.ask);
 
   await button(page, "Abandon Saw planks").click();
+  await expect(button(page, QUEUE_WORDS.abandon.keep)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(button(page, "Abandon Saw planks")).toBeFocused();
   await page.keyboard.press("Enter");

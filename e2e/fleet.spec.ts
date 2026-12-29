@@ -633,7 +633,8 @@ for (const [name, width, height, text] of [
   ["zoom-200", 640, 360, 1],
 ] as const)
   test(`every page of a harbour fits: ${name}`, async ({ page }) => {
-    test.setTimeout(30_000);
+    // Three harbours, every page of each, and every tab of a workshop's.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height });
     await lookRound(page, name, text);
   });
