@@ -1,6 +1,7 @@
 import { STORY_PLACES, STORY_ROCK, type StoryId, type StoryPlace } from "../content/story-places";
 import { DISC, ISLANDS, SITES } from "../content/tuning";
 import { dist, TAU, type Vec } from "./geometry";
+import { calledIn, faultInStory } from "./story-check";
 import { channelTo, type Island, regionAt, type World } from "./world";
 
 type Land = Pick<
@@ -13,8 +14,10 @@ type Land = Pick<
  * It won't have one that is somewhere it can't be, and says why.
  */
 export function addStories(world: Land, places: readonly StoryPlace[] = STORY_PLACES): void {
-  for (const place of places) {
-    const no = (why: string) => new Error(`story place "${place.id}": ${why}`);
+  for (const [i, place] of places.entries()) {
+    const no = (why: string) => new Error(`story place ${calledIn(place, i)}: ${why}`);
+    const fault = faultInStory(place);
+    if (fault) throw no(fault);
     if (world.landmarks.some((l) => l.id === place.id)) throw no("there is another with that id");
     const { at } = place;
     const bar = typeof at === "string" ? barToIsland(world, at) : barToRock(world, at);
