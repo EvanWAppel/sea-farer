@@ -1,8 +1,6 @@
-/**
- * Which build this is, by semver (D-077). `package.json` says the same, and a test fails if the two
- * differ: change both together, `package.json` with `pnpm pkg set version=…`.
- */
-export const VERSION = "0.12.0";
+/** Vite supplies the Git version. Node-only content readers use the package baseline. */
+declare const __SEA_VERSION__: string;
+export const VERSION = typeof __SEA_VERSION__ === "string" ? __SEA_VERSION__ : "0.12.0";
 export const BUILDS = {
   dev: "Dev",
   stable: "Stable",

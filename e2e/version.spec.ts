@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { buildVersion } from "../scripts/releases";
 import { HUD, TITLE } from "../src/content/text";
-import { VERSION } from "../src/content/version";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
 import { addBoat, joinBattle } from "../test/helpers/fight";
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const WORDS = TITLE.version(VERSION);
+const WORDS = TITLE.version(buildVersion());
 const version = (page: Page) => page.getByText(WORDS, { exact: true });
 const menu = (page: Page) => page.getByRole("dialog", { name: HUD.menu });
 const key = (place: number) => (place === 1 ? "sea-farer:save" : `sea-farer:save:${place}`);

@@ -455,12 +455,12 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   In the Reasonable Sea it checks home supplies before fetching another load for an
   outpost. It delivers a small crew's full food requirement even on a partly laden ship.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
-- **Versions** follow semver, from 2026-12-28 (D-077). Each milestone is a minor version: M1 to M9 were
-  0.1.0 to 0.9.0 and Home Waters is 0.10.0. The workshop is 0.11.0. The one planet, weather and engines, experience and
-  the look (M10 to M12 and L) came together, as 0.12.0. A fix between milestones is a patch (0.10.1), and 1.0.0 is
-  the launch. The number is in `package.json`, on the title screen and in the menu, and each save
-  records the version that wrote it. This is not the save version, which counts changes to a save's
-  shape.
+- **Versions** follow semver (D-119, amends D-077). Keep 0.12.0 as the package
+  baseline. Count new commits on the development branch as patches. A merged PR
+  on main advances the minor and resets the patch to zero. The first such PR is
+  0.13.0. Only passing merges receive release tags. Keep the build number on
+  the title screen, in the menu and in saved games. The save format number
+  changes separately when the data shape changes.
 - **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
   hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every

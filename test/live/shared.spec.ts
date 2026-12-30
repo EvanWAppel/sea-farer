@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { buildVersion } from "../../scripts/releases";
 import { DRIVES } from "../../src/content/drives";
 import { NOTICE, TITLE } from "../../src/content/text";
-import { VERSION } from "../../src/content/version";
 import { obey, step } from "../../src/sim/game";
 import { localIsland } from "../../src/sim/industry";
 import { writeSave } from "../../src/sim/save";
@@ -14,7 +14,9 @@ const stable = "http://localhost:4173/";
 const dev = "http://localhost:5173/";
 const resume = (page: Page) => page.getByRole("button", { name: "Continue" });
 const edition = async (page: Page, name: string) =>
-  expect(page.locator(".title .version")).toHaveText(`Version ${VERSION} ${name}`);
+  expect(page.locator(".title .version")).toHaveText(
+    `Version ${name === "Stable" ? "0.12.0" : buildVersion()} ${name}`,
+  );
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem("sea-farer:save"));
 
 test("one live library and one writer when both builds play the same game", async ({

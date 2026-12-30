@@ -650,3 +650,14 @@ immediately or not. Charging from that moment consumed most of a small island's
 earnings. Its island now pays between orders. Active work still has a cost, including
 an assigned harvest waiting for stock. Pausing a route and stopping at a waypoint
 returns the wage to the island. Arrears remain the player's responsibility.
+
+## D-119 · 2026-12-30 · Build versions *(Evan's choice, mechanics drafted)*
+
+Replace milestone numbering in D-077 with a patch for each new development commit
+after 746d0e5. Read first-parent history so merging a side branch counts once.
+Derive the build version at startup and build time. Editing package.json for each
+commit would require a hook in every clone and invite conflicts on parallel branches.
+
+Number merged PRs in main's history after 59deb01. Failed checks leave a gap.
+An older retry keeps its number and cannot displace a newer passing release.
+The package baseline stays at 0.12.0. Save format 19 is independent of the release.

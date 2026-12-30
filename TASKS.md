@@ -604,3 +604,7 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R48 Have islands cover idle local crews and verify income over ten days.
 - [x] T-R49 Teach the balance bot to use home stock for individual local claims and
   land a small skiff's actual food requirement. Both twelve-day island tests pass.
+- [x] T-R50 Derive development patches from Git and show the build number on the title,
+  in the menu and in saves. Test branch switches and patch resets.
+- [ ] T-R51 Assign minors in merged PR order and tag only verified commits.
+- [ ] T-R52 Have the local stable server follow passing releases and retain its pin on failure.
