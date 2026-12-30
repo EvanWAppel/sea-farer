@@ -1,5 +1,5 @@
 import { BUILDINGS, OFFICE } from "../content/holdings";
-import { captainWage } from "./captains";
+import { captainBill } from "./captains";
 import { depotHere } from "./holdings";
 import { wageOf } from "./people";
 import { canAfford, pay } from "./port";
@@ -101,9 +101,7 @@ const tributePaid = ({ powers }: Game): number =>
  */
 export function payLasts(game: Game): number {
   const { coin, captains, people } = game;
-  const wages =
-    captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0) +
-    people.reduce((sum, p) => sum + wageOf(p), 0);
+  const wages = captainBill(captains) + people.reduce((sum, p) => sum + wageOf(p), 0);
   const drain = officePay(game) + wages + tributePaid(game) - tithesOf(game);
   return drain > 0 ? coin / drain : Number.POSITIVE_INFINITY;
 }

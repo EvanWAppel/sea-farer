@@ -3,7 +3,7 @@ import { GOOD_IDS, GOODS } from "../content/goods";
 import { STABILITY } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { CREW } from "../content/tuning";
-import { applicantHere, barToHire, captainWage, mostCaptains } from "../sim/captains";
+import { applicantHere, barToHire, captainBill, mostCaptains } from "../sim/captains";
 import { isTooDeep } from "../sim/convoy";
 import { barToBuild } from "../sim/fleet";
 import type { Command, Game } from "../sim/game";
@@ -62,7 +62,7 @@ const tributes = (game: Game): number =>
 
 /** Coin it doesn't spend, or its captains would be somebody else's and its offices shut by the end of the week. */
 export function payroll(game: Game): number {
-  const wages = game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0);
+  const wages = captainBill(game.captains);
   return Math.ceil((wages + officeBill(game) + tributes(game)) * PAYS);
 }
 

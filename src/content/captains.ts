@@ -75,6 +75,8 @@ export const HABIT_IDS = Object.keys(HABITS) as HabitId[];
 export const ORDER_KINDS = ["supply", "patrol", "escort", "raid"] as const;
 export type OrderKind = (typeof ORDER_KINDS)[number];
 
+export const islandPay = (rate: string) => `Island pays while idle. On duty, ${rate}`;
+
 export const CAPTAINS = {
   /** Nobody looks for a ship to command until the player holds this many islands, */
   islands: 3,

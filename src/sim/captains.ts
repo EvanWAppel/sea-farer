@@ -60,6 +60,18 @@ export const captainWage = (
   { kind }: Pick<Captain["ship"], "kind">,
 ): number => CAPTAINS.wage[kind] * (habitOf(captain).wage ?? 1);
 
+/** Only the skiff granted with an island has its local crew supported between orders.
+ * A manual course suspends the old loop. Waiting for a site to refresh is still work. */
+export function islandPays({ islander, course, order, leg }: Captain): boolean {
+  if (!islander) return false;
+  if (course) return !!course.arrived && !course.harvest;
+  return order === null && leg === null;
+}
+
+/** The current daily cost to the player. The contract rate still sets fees and arrears. */
+export const captainBill = (captains: readonly Captain[]): number =>
+  captains.reduce((sum, c) => sum + (islandPays(c) ? 0 : captainWage(c, c.ship)), 0);
+
 /** What their ship comes to in a fight, with them in it. */
 export const captainStrength = (captain: Captain): number =>
   strengthOf(captain.ship) * (habitOf(captain).strength ?? 1);
@@ -353,8 +365,10 @@ function pay(game: Game, captain: Captain): void {
 function payday(game: Game, days: number): void {
   let due = false;
   for (const captain of game.captains) {
-    const wage = captainWage(captain, captain.ship);
-    captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+    if (!islandPays(captain)) {
+      const wage = captainWage(captain, captain.ship);
+      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+    }
     due ||= captain.owed >= 1;
   }
   if (!due || game.coin < 1) return;

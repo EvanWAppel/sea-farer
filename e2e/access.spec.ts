@@ -397,7 +397,7 @@ test("the title and the settings can be got to at twice the size", async ({ page
   expect(await outOfReach(page)).toEqual([]);
 });
 
-test("notices that pile up are scrolled by keyboard too, though nothing in them is to be pressed", async ({
+test("at twice the size a stack of notices can be dismissed by keyboard and mouse without scrolling", async ({
   page,
 }) => {
   await choose(page, { text: 200 });
@@ -407,17 +407,31 @@ test("notices that pile up are scrolled by keyboard too, though nothing in them 
   await open(page, game);
   const notices = page.getByRole("group", { name: HUD.notices });
   await expect(notices).toContainText("has turned for home");
+  await page.getByTestId("pause").click();
+  // Ask about the weather while the captain's message is still waiting.
+  await page.keyboard.press("KeyX");
+  const cards = notices.locator(".notice-tag");
+  const shown = notices.locator(".notice-tag:visible");
+  await expect(cards.nth(1)).toBeAttached();
+  const total = await cards.count();
+  const hidden = total - (await shown.count());
+  if (hidden > 0)
+    await expect(notices.locator(".notice-count")).toHaveText(HUD.waitingNotices(hidden));
   expect(await outOfReach(page)).toEqual([]);
-  const at = () => notices.evaluate((el) => el.scrollTop);
-  await notices.evaluate((el) => el.scrollTo(0, 0));
-  await tabTo(page, notices);
-  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
-  await expect.poll(at).toBeGreaterThan(50);
-  await notices.evaluate((el) => el.scrollTo(0, 0));
-  await notices.hover();
+  await expect(notices).toHaveCSS("overflow-y", "visible");
+  const close = notices.getByRole("button", { name: HUD.dismiss }).first();
+  await tabTo(page, close);
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.hover();
   await page.mouse.wheel(0, 200);
-  await expect.poll(at).toBeGreaterThan(50);
-  // Those were for the notices, and not for the sails.
+  expect(await notices.evaluate((el) => el.scrollTop)).toBe(0);
+  await page.keyboard.press("Enter");
+  await expect(cards).toHaveCount(total - 1);
+  const next = shown.first().locator("label");
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await expect(cards).toHaveCount(total - 2);
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
   await expect(status(page)).toHaveText(HUD.anchored);
 });
 

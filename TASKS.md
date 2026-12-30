@@ -600,7 +600,7 @@ stores and captain orders. Keep other regions and later story work out of this p
   and that the new claim still costs supplies.
 - [x] T-R46 Keep the legend, fleet and port controls clear of one another on the whole
   chart. Verify dragging, persistent command and returning to the moving ship's position.
-- [ ] T-R47 Resolve the older notice scrolling and full-speed impact checks with Evan.
-- [ ] T-R48 Confirm wages for idle local crews and check income over ten days.
+- [x] T-R47 Verify non-scrolling notices, the coastal speed cap and the damage ceiling.
+- [x] T-R48 Have islands cover idle local crews and verify income over ten days.
 - [x] T-R49 Teach the balance bot to use home stock for individual local claims and
   land a small skiff's actual food requirement. Both twelve-day island tests pass.

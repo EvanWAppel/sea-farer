@@ -9,7 +9,7 @@ import {
   ORDERING,
   WHERE,
 } from "../content/captain-words";
-import { CAPTAINS, type Habit, LOYALTY } from "../content/captains";
+import { CAPTAINS, type Habit, islandPay, LOYALTY } from "../content/captains";
 import { FORAY } from "../content/company";
 import { inside, start } from "../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../content/goods";
@@ -23,12 +23,14 @@ import {
   barToHire,
   barToPayOff,
   barToPromote,
+  captainBill,
   captainStrength,
   captainWage,
   daysBehind,
   driftOf,
   habitOf,
   hireFee,
+  islandPays,
   missingHands,
   moodOf,
   mostCaptains,
@@ -285,7 +287,7 @@ const isBroke = (game: Game): boolean =>
  * Hour by hour, as it goes, because debt grows and matters more as it does.
  */
 function daysTo(game: Game, captain: Captain, least: number): number {
-  if (!isBroke(game)) {
+  if (!isBroke(game) || islandPays(captain)) {
     const drift = driftOf(captain);
     return drift < 0 ? (captain.loyalty - least) / -drift : Number.POSITIVE_INFINITY;
   }
@@ -309,7 +311,8 @@ function untilWords(game: Game, captain: Captain): string | null {
   }[moodOf(captain)];
   const n = daysTo(game, captain, least);
   if (n === Number.POSITIVE_INFINITY) return null;
-  return (isBroke(game) ? MOOD_WORDS.unpaidUntil : MOOD_WORDS.until)[next](n);
+  const unpaid = isBroke(game) && (!islandPays(captain) || isLate(captain));
+  return (unpaid ? MOOD_WORDS.unpaidUntil : MOOD_WORDS.until)[next](n);
 }
 
 export function moodReport(game: Game, captain: Captain): MoodReport {
@@ -374,6 +377,7 @@ export interface CaptainReport extends HabitReport {
 export function captainReport(game: Game, captain: Captain): CaptainReport {
   const { id, name, called, ship, order, owed } = captain;
   const { name: standing, does, next } = crewStanding(ship);
+  const rate = CAPTAIN_WORDS.wage(captainWage(captain, ship));
   return {
     ...habitReport(name, habitOf(captain)),
     id,
@@ -384,7 +388,7 @@ export function captainReport(game: Game, captain: Captain): CaptainReport {
     aboard: aboardOf(ship),
     where: whereWords(game, captain),
     order: !order && captain.course ? ROUTE.manual : orderWords(game, order),
-    wage: CAPTAIN_WORDS.wage(captainWage(captain, ship)),
+    wage: islandPays(captain) ? islandPay(rate) : rate,
     owed: CAPTAIN_WORDS.owed(owed, daysBehind(captain)),
     late: isLate(captain),
     mood: moodReport(game, captain),
@@ -416,8 +420,7 @@ export function captainsAllowed(game: Game): string {
 }
 
 /** Coin a day for all of them. */
-export const payroll = (game: Game): number =>
-  game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0);
+export const payroll = (game: Game): number => captainBill(game.captains);
 
 // ---- Supply runs
 

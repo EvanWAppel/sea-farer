@@ -79,22 +79,33 @@ for (const [width, height] of [
     await open(page, game, "status", undefined, true);
     const notices = page.locator(".notices");
     await expect(notices.locator("p")).toHaveCount(4, { timeout: 8000 });
+    await page.getByTestId("pause").click();
     // It is drawn half as large again as it is, and points any way.
     const long =
       HULL_LENGTH * 1.5 * (HULLS.leviathan.radius / HULLS.skiff.radius) * VIEW.zoom.start;
-    const { bottom, top, tall, room } = await notices.evaluate((el) => {
-      const { bottom, top } = el.getBoundingClientRect();
-      return { bottom, top, tall: el.scrollHeight, room: el.clientHeight };
-    });
     await page.screenshot({ path: `shots/sky-ship-${width}.png` });
-    expect(bottom).toBeLessThan(height / 2 - long / 2);
-    // The line about the storm is all there, and the keyboard can get to the rest.
-    const line = await page.getByTestId("sky").boundingBox();
-    expect(line?.y).toBeGreaterThanOrEqual(top);
-    expect((line?.y ?? 0) + (line?.height ?? height)).toBeLessThan(bottom);
-    expect(tall).toBeGreaterThan(room);
-    await expect(notices).toHaveAttribute("tabindex", "0");
-    await notices.focus();
-    await page.keyboard.press("End");
-    await expect(notices.locator("p").last()).toBeInViewport({ ratio: 0.95 });
+    // Even the largest ship leaves room to read the whole stack on the right.
+    const cards = notices.locator(".notice-tag");
+    await expect(cards).toHaveCount(4);
+    const rects = await cards.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().toJSON()).sort((a, b) => a.top - b.top),
+    );
+    for (const [i, card] of rects.entries()) {
+      expect(card.left).toBeGreaterThan(width / 2 + long / 2);
+      expect(card.right).toBeLessThanOrEqual(width);
+      expect(card.top).toBeGreaterThanOrEqual(rects[i - 1]?.bottom ?? 0);
+      expect(card.bottom).toBeLessThanOrEqual(height);
+    }
+    expect(await notices.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(
+      1,
+    );
+    const warning = page.getByTestId("sky");
+    await expect(warning).toBeInViewport({ ratio: 1 });
+    await expect(warning).toContainText(SKY_LINE.overWorst(3, SKY_LINE.does.sail));
+    await cards.last().locator(".dismiss").press("Enter");
+    await expect(cards).toHaveCount(3);
+    await expect(warning).toBeVisible();
+    await warning.locator("label").click();
+    await expect(warning).toHaveCount(0);
+    await expect(cards).toHaveCount(2);
   });

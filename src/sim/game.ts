@@ -509,11 +509,17 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   return events;
 }
 
-function collide(game: Game, { island, speed }: Impact): GameEvent[] {
+/** Damage at the actual speed into the coast, after steering, current and inshore limits. */
+export function collisionDamage(game: Game, speed: number): number {
   const { ship } = game;
   const force = Math.max(0, speed - HULL.gentle) / (HULLS.skiff.speed - HULL.gentle);
   const hurt = (HULL.worst * force ** HULL.curve * effectsOf(game).hurt) / HULLS[ship.kind].tough;
-  const damage = Math.min(ship.hull, HULL.mostAtOnce, hurt);
+  return Math.min(ship.hull, HULL.mostAtOnce, hurt);
+}
+
+function collide(game: Game, { island, speed }: Impact): GameEvent[] {
+  const { ship } = game;
+  const damage = collisionDamage(game, speed);
   const was = ship.hull;
   ship.hull -= damage;
   const events: GameEvent[] = [{ type: "aground", island: island.id, damage }];

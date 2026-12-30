@@ -642,3 +642,11 @@ requires the pinned commit locally. Do not replace the served page until it buil
 Pause independent trading in stable. A crossing already in progress can end without
 a sale. Park pursuit like harvesting. End a relayed conversation so a distant ship
 cannot exchange cargo with the flagship.
+
+## D-118 · 2026-12-30 · Pay for island crews *(Evan's choice)*
+
+Amends D-115. A first claim provides a staffed skiff whether the player needs it
+immediately or not. Charging from that moment consumed most of a small island's
+earnings. Its island now pays between orders. Active work still has a cost, including
+an assigned harvest waiting for stock. Pausing a route and stopping at a waypoint
+returns the wage to the island. Arrears remain the player's responsibility.

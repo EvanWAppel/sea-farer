@@ -9,7 +9,7 @@ import {
   START,
   TICKS_PER_SECOND,
 } from "../../src/content/tuning";
-import { type Game, newGame } from "../../src/sim/game";
+import { collisionDamage, type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
 import {
@@ -54,15 +54,35 @@ function ram(speed: number, change: (g: Game) => void = () => {}) {
 }
 
 describe("hitting land", () => {
-  it("scratches at a nudge, cracks at full sail, and grows with speed between", () => {
+  it("grows with speed up to half ahead and limits a full-ahead approach to the same damage", () => {
     expect(ram(12).damage).toBe(0);
-    const [slow, half, full] = [40, 70, 126].map((v) => ram(v).damage) as [number, number, number];
+    const slow = ram(40).damage;
+    // Strike on the first tick so wind cannot slow one approach for longer than the other.
+    const approach = (speed: number, sail: 1 | 2) =>
+      ram(speed, (g) => {
+        g.ship.x += 2;
+        g.ship.sail = sail;
+      }).damage;
+    const half = approach(70, 1);
+    const full = approach(HULLS.skiff.speed, 2);
     expect(slow).toBeGreaterThan(0);
     expect(slow).toBeLessThan(15);
     expect(half).toBeGreaterThan(slow);
+    expect(half).toBeCloseTo(20, 0);
+    expect(full).toBeCloseTo(half);
+  });
+
+  it("still scales damage for a harder impact and caps any single blow", () => {
+    const game = gameAt({ x: 0, y: 0 });
+    const half = collisionDamage(game, 70);
+    const full = collisionDamage(game, HULLS.skiff.speed);
     expect(full).toBeGreaterThan(half * 1.5);
     expect(full).toBeGreaterThan(45);
     expect(full).toBeLessThan(65);
+    expect(full).toBe(HULL.worst);
+    game.trades = [{ id: "log", until: 1e9, to: null }];
+    expect(collisionDamage(game, 400)).toBe(HULL.mostAtOnce);
+    expect(HULL.mostAtOnce).toBeLessThan(game.ship.hull);
   });
 
   it("is counted once, and says how bad it was", () => {
@@ -89,7 +109,8 @@ describe("hitting land", () => {
     const { game, events } = ram(400, (g) => {
       g.trades = [{ id: "log", until: 1e9, to: null }];
     });
-    expect(events[0]?.damage).toBe(HULL.mostAtOnce);
+    expect(events[0]?.damage).toBeCloseTo(ram(70).damage * 1.5);
+    expect(events[0]?.damage).toBeLessThan(HULL.mostAtOnce);
     expect(game.losses).toBe(0);
     expect(game.ship.hull).toBeGreaterThan(0);
   });
@@ -101,7 +122,7 @@ describe("hitting land", () => {
 
   it("sinks a ship already in a bad way", () => {
     const { game, events } = ram(126, (g) => {
-      g.ship.hull = 30;
+      g.ship.hull = 15;
       g.ship.hold.ore = 5;
       g.ship.gear = ["sails"];
       g.stores.ore = 7;
