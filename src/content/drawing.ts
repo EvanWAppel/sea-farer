@@ -5,6 +5,15 @@ import type { ThemeId } from "./themes";
  * All *start values*, for Evan's eye. Distances are in world units unless they say otherwise.
  */
 
+/** Cut at a fixed scale, then fitted inside the island's southern slope. */
+export const VILLAGE = {
+  width: 144,
+  uphill: 0.32,
+  maxScale: 1.65,
+  drift: 0.86,
+  smoke: 0.68,
+} as const;
+
 export const DRAWING = {
   /** Pixels per world unit. Nothing is drawn below `from`, and all of it is there by `full`. */
   zoom: { from: 0.24, full: 0.42 },

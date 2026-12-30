@@ -30,6 +30,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 function homeAt(level: number, share = 0): Game {
   const game = newGame("Gasket Proper");
   anchorHome(game);
+  game.industry.push({ island: game.home, warehouses: 1, collectors: [] });
   game.xp = xpFor(level) + share * (xpFor(level + 1) - xpFor(level));
   for (const good of GOOD_IDS) game.stores[good] = 90;
   for (const good of GOOD_IDS) game.ship.hold[good] = 0;

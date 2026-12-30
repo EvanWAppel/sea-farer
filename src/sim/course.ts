@@ -1,0 +1,126 @@
+import { HULLS } from "../content/hulls";
+import { LOCAL } from "../content/reasonable";
+import { DISC } from "../content/tuning";
+import { approachSite, siteBerth } from "./approach";
+import { boatFor, boatOfCaptain, nearestIsland, setOut, whereabouts } from "./convoy";
+import { canReach, draftOf } from "./depths";
+import { clearWaterNear } from "./field";
+import { dist } from "./geometry";
+import { anchorOf } from "./handling";
+import { walkOut } from "./people";
+import { sailorOf, steerFor } from "./pilot";
+import { canAnchor, type Ship } from "./sailing";
+import { isPassing, siteById } from "./sites";
+import { type Command, type Course, type Game, type GameEvent, refuse } from "./state";
+import { islandById, regionAt } from "./world";
+
+type CourseCommand = Extract<Command, { type: "course" | "resume" | "work"; id: number | null }>;
+const stop = (ship: Ship) => Object.assign(ship, { sail: 0, rudder: 0, turn: 0 });
+
+/** Keep the standing order, suspend the voyage clock and sail the actual boat. */
+export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
+  const c = cmd.id === null ? null : game.captains.find((c) => c.id === cmd.id);
+  if (c === undefined) return refuse("not-yours");
+  const boat = c && boatOfCaptain(game, c);
+  const ship = boat?.ship ?? c?.ship ?? game.ship;
+  if (cmd.type === "work") {
+    const owner = c ?? game;
+    const course = owner.course;
+    if (!course?.harvest) return refuse("not-now");
+    stop(ship);
+    ship.anchored = canAnchor(game.world, ship, c ? 1 : anchorOf(game));
+    if (ship.anchored) ship.speed = 0;
+    if (c) {
+      // Stay here. Only an explicit resume should restart a suspended trade route.
+      delete course.harvest;
+      Object.assign(course, { x: ship.x, y: ship.y, arrived: true });
+    } else {
+      game.work = null;
+      delete game.course;
+    }
+    return [];
+  }
+  if (cmd.type === "resume") {
+    if (!c && game.course?.harvest) game.work = null;
+    if (!c) {
+      delete game.course;
+      stop(game.ship);
+    } else if (c.course) {
+      const { from } = c.course;
+      delete c.course;
+      // Rejoin the interrupted leg. The cargo still belongs at the same port of call.
+      const nearest = nearestIsland(game, ship);
+      setOut(game, c, c.island, nearest);
+      if (c.leg && from !== undefined) c.leg.from = from;
+      if (boat) {
+        boat.bound = null;
+        boat.ship.anchored = false;
+      }
+    }
+    return [];
+  }
+  const { to, speed } = cmd;
+  const at = c ? (boat?.ship ?? whereabouts(game, c)) : game.ship;
+  const home = islandById(game.world, game.home).region;
+  if (
+    !(speed === 1 || speed === 2) ||
+    !Number.isFinite(to.x) ||
+    !Number.isFinite(to.y) ||
+    Math.hypot(to.x, to.y) > DISC.radius ||
+    regionAt(game.world, to).id !== home ||
+    regionAt(game.world, at).id !== home
+  )
+    return refuse("not-now");
+  const radius = HULLS[ship.kind].radius;
+  const site = cmd.site === undefined ? null : game.world.sites[cmd.site];
+  if (cmd.site !== undefined && (!site?.known || site.region !== home || isPassing(game, site)))
+    return refuse("no-site");
+  const target = site
+    ? siteBerth(game, at, radius, site)
+    : clearWaterNear(game.world, to, radius, 0, Math.atan2(at.y - to.y, at.x - to.x));
+  if (!canReach(game.world, at, target, draftOf(ship))) return refuse("too-deep");
+  const course: Course = { x: target.x, y: target.y, speed };
+  if (site) course.harvest = { site: site.id, progress: 0 };
+  if (!c) {
+    const events = walkOut(game);
+    game.work = null;
+    game.course = course;
+    pilotCourse(game, game.ship, course, true);
+    return events;
+  }
+  if (c.loyalty <= 0) return refuse("goodwill");
+  const afloat = boat ?? boatFor(game, c, at);
+  if (!boat) {
+    Object.assign(afloat.ship, clearWaterNear(game.world, at, radius));
+    game.boats.push(afloat);
+  }
+  const from = c.leg?.from ?? c.course?.from;
+  if (from !== undefined) course.from = from;
+  c.leg = null;
+  c.course = course;
+  afloat.bound = null;
+  afloat.mood = "sailing";
+  pilotCourse(game, afloat.ship, course, true);
+  Object.assign(c.ship, { x: afloat.ship.x, y: afloat.ship.y, heading: afloat.ship.heading });
+  return [];
+}
+
+/** Replot several times a second. The usual physics still govern sail, depth, weather and the coast. */
+export function pilotCourse(game: Game, ship: Ship, course: Course, first = false) {
+  if (course.harvest) {
+    approachSite(game, ship, siteById(game.world, course.harvest.site), course);
+    return;
+  }
+  if (course.arrived) return;
+  if (dist(ship, course) <= LOCAL.arrival) {
+    stop(ship);
+    ship.anchored = canAnchor(game.world, ship, ship === game.ship ? anchorOf(game) : 1);
+    if (ship.anchored) ship.speed = 0;
+    if (ship === game.ship) delete game.course;
+    else course.arrived = true;
+    return;
+  }
+  if (!first && game.tick % LOCAL.interval !== 0) return;
+  const { rudder } = steerFor(sailorOf(game, ship), course);
+  Object.assign(ship, { sail: course.speed, rudder, anchored: false });
+}

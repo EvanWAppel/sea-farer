@@ -44,7 +44,7 @@ test("make sail and steer", async ({ page }) => {
   await setSail(page);
   await page.keyboard.press("KeyW");
   await page.keyboard.press("KeyW");
-  await expect(page.getByTestId("status")).toHaveText("Full sail");
+  await expect(page.getByTestId("status")).toHaveText("Half ahead near land");
   await expect.poll(() => read(page, "speed")).toBeGreaterThan(1);
 
   const before = await read(page, "heading");

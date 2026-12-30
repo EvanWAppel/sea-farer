@@ -376,7 +376,7 @@ function make(game: Game, holding: Holding, work: number, spare: number): void {
   const { stores } = holding;
   const goods = madeOn(game, holding.island).filter((g) => g !== "provisions" || spare > 0);
   const [least] = goods.toSorted((a, b) => stores[a] - stores[b]);
-  if (least && stores[least] < roomAt(holding)) stores[least] += 1;
+  if (least && stores[least] < roomAt(holding, game)) stores[least] += 1;
 }
 
 /** Buildings that are ready. What is on the island's queue is seen to with every other queue, in `passQueues`. */

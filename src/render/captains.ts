@@ -1,10 +1,11 @@
+import { VIEW } from "../content/view";
+import { whereabouts } from "../sim/convoy";
 import type { Vec } from "../sim/geometry";
-import { placeOf } from "../sim/powers";
-import { landOf } from "../sim/regions";
-import type { Boat, Captain, Game } from "../sim/state";
+import { calls } from "../sim/itinerary";
+import type { Boat, Captain, Course, Game, Supply } from "../sim/state";
 import { type Camera, inView, toScreen } from "./camera";
 import { label } from "./holdings";
-import { INK, PAPER, RED } from "./ink";
+import { GLOW, INK, PAPER, RED } from "./ink";
 import { courseOf, drawHead } from "./powers";
 
 /**
@@ -26,20 +27,20 @@ interface Spot extends Vec {
 }
 
 /** Where each captain is drawn who isn't a boat in sight. Several in one harbour stand in a row. */
-function spotsOf(game: Game, camera: Camera, boats: readonly Boat[]): Spot[] {
+function spotsOf(game: Game, camera: Camera, boats: readonly Boat[], whole: boolean): Spot[] {
   const met = new Set(boats.map((b) => b.captain));
   const berthed = new Map<number, number>();
   return game.captains.flatMap((captain) => {
     if (met.has(captain.id)) return [];
     const { leg, island } = captain;
-    const land = landOf(game, island);
-    const at = leg ? placeOf(game, { ...leg, to: island }) : land;
-    if (!inView(camera, at, 60 / camera.zoom)) return [];
+    const at = whereabouts(game, captain);
+    // A plotted destination may be in view even after the captain has sailed out of it.
+    if (!captain.course && !inView(camera, at, 60 / camera.zoom)) return [];
     const { x, y } = toScreen(camera, at);
-    if (leg) return [{ captain, x, y }];
+    if (leg || captain.course) return [{ captain, x, y }];
     const rank = berthed.get(island) ?? 0;
     berthed.set(island, rank + 1);
-    return [{ captain, x, y: y + BELOW + rank * APART }];
+    return [{ captain, x, y: y + (whole ? BELOW * SMALL : BELOW + rank * APART) }];
   });
 }
 
@@ -48,18 +49,24 @@ function drawSmall(ctx: CanvasRenderingContext2D, spots: readonly Spot[]): void 
   const berthed = new Map<number, Spot[]>();
   for (const spot of spots) {
     const { leg, island } = spot.captain;
-    if (leg) drawMark(ctx, spot.x, spot.y, SMALL);
+    if (leg || spot.captain.course) drawMark(ctx, spot.x, spot.y, SMALL);
     else berthed.set(island, [...(berthed.get(island) ?? []), spot]);
   }
   for (const [{ x, y }, ...rest] of berthed.values() as Iterable<[Spot, ...Spot[]]>) {
-    const at = y - BELOW * (1 - SMALL);
-    drawMark(ctx, x, at, SMALL);
-    if (rest.length > 0) label(ctx, String(rest.length + 1), x + 11, at + 5);
+    drawMark(ctx, x, y, SMALL);
+    if (rest.length > 0) label(ctx, String(rest.length + 1), x + 11, y + 5);
   }
 }
 
-const isEnd = ({ from, to }: { from: number; to: number }, island: number): boolean =>
-  island === from || island === to;
+/** Each adjacent pair including the homeward leg, counted just once on a two-port run. */
+function legs(order: Supply) {
+  const ports = calls(order);
+  const pairs = ports.map((port, i) => {
+    const other = ports[(i + 1) % ports.length] as number;
+    return { from: Math.min(port, other), to: Math.max(port, other) };
+  });
+  return pairs.length === 2 ? pairs.slice(0, 1) : pairs;
+}
 
 /** Their courses, and where on them they are. */
 export function drawCaptains(
@@ -73,15 +80,19 @@ export function drawCaptains(
   const met = new Set(boats.map((b) => b.captain));
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const { id, leg, island, order } of game.captains) {
+  for (const { id, leg, island, order, course } of game.captains) {
     // An escort who is in sight is only ever on the way to the player.
-    if (!leg || (order?.kind === "escort" && met.has(id))) continue;
+    if (!leg || course || (order?.kind === "escort" && met.has(id))) continue;
     const points = courseOf(game, { ...leg, to: island }).map((at) => toScreen(camera, at));
     ctx.strokeStyle = RED;
     ctx.lineWidth = 2;
     // The line of a supply run is there already, on the whole chart, and dashes take long to draw.
     const drawn =
-      whole && order?.kind === "supply" && isEnd(order, leg.from) && isEnd(order, island);
+      whole &&
+      order?.kind === "supply" &&
+      legs(order).some(
+        ({ from, to }) => from === Math.min(leg.from, island) && to === Math.max(leg.from, island),
+      );
     if (!drawn) {
       ctx.setLineDash(DASHES);
       ctx.beginPath();
@@ -91,7 +102,7 @@ export function drawCaptains(
     }
     drawHead(ctx, points.at(-2) as Vec, points.at(-1) as Vec);
   }
-  const spots = spotsOf(game, camera, boats);
+  const spots = spotsOf(game, camera, boats, whole);
   if (whole) drawSmall(ctx, spots);
   else for (const { x, y } of spots) drawMark(ctx, x, y, 1);
 }
@@ -103,7 +114,7 @@ export function drawCaptainNames(
   camera: Camera,
   boats: readonly Boat[],
 ): void {
-  for (const { captain, x, y } of spotsOf(game, camera, boats))
+  for (const { captain, x, y } of spotsOf(game, camera, boats, false))
     label(ctx, captain.name, x + 14, y + 6);
 }
 
@@ -154,8 +165,7 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
   const runs = new Map<string, { from: number; to: number }>();
   for (const { order } of game.captains)
     if (order?.kind === "supply") {
-      const [a, b] = [Math.min(order.from, order.to), Math.max(order.from, order.to)];
-      runs.set(`${a} ${b}`, { from: a, to: b });
+      for (const leg of legs(order)) runs.set(`${leg.from} ${leg.to}`, leg);
     }
   if (runs.size === 0) return;
   ctx.strokeStyle = RED;
@@ -182,4 +192,80 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
   }
   ctx.stroke();
   ctx.globalAlpha = 1;
+}
+
+/** The ship under the pointer must be the one on the paper, even partway through a tick. */
+export function shipMarks(game: Game, camera: Camera, ship: Vec, boats: readonly Boat[]) {
+  const marks: (Vec & { id: number | null; position: Vec; course: Course | undefined })[] = [];
+  const add = (
+    id: number | null,
+    position: Vec,
+    course: Course | undefined,
+    spot = toScreen(camera, position),
+  ) => {
+    marks.push({ x: spot.x, y: spot.y, id, position, course });
+  };
+  add(null, ship, game.course);
+  for (const boat of boats) {
+    if (boat.captain === undefined) continue;
+    const captain = game.captains.find((c) => c.id === boat.captain);
+    if (captain) add(captain.id, boat.ship, captain.course);
+  }
+  for (const spot of spotsOf(game, camera, boats, camera.zoom < VIEW.zoom.regions)) {
+    const { captain } = spot;
+    add(captain.id, whereabouts(game, captain), captain.course, spot);
+  }
+  return marks;
+}
+
+/** A compass divider's dotted line marks a destination. A ring singles out the ship taking orders. */
+export function drawCourses(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  camera: Camera,
+  ship: Vec,
+  boats: readonly Boat[],
+  selected: number | null | undefined,
+) {
+  if (selected === undefined && !game.course && !game.captains.some((c) => c.course)) return;
+  ctx.save();
+  for (const { id, x, y, course } of shipMarks(game, camera, ship, boats)) {
+    const chosen = id === selected;
+    if (!chosen && !course) continue;
+    ctx.globalAlpha = chosen ? 1 : 0.75;
+    if (course && !course.arrived) {
+      const target = toScreen(camera, course);
+      // Keep the thin crosshairs on whole pixels.
+      target.x = Math.round(target.x);
+      target.y = Math.round(target.y);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(target.x, target.y);
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = GLOW;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, 7, 0, 2 * Math.PI);
+      ctx.fillStyle = PAPER;
+      ctx.fill();
+      ctx.moveTo(target.x - 11, target.y);
+      ctx.lineTo(target.x + 11, target.y);
+      ctx.moveTo(target.x, target.y - 11);
+      ctx.lineTo(target.x, target.y + 11);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, chosen ? 20 : 16, 0, 2 * Math.PI);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = PAPER;
+    ctx.stroke();
+    ctx.strokeStyle = chosen ? GLOW : INK;
+    ctx.lineWidth = 2;
+    if (!chosen) ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
 }

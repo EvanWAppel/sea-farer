@@ -10,6 +10,8 @@ import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
 import { windOver } from "../sim/handling";
+import { depotOn } from "../sim/holdings";
+import { fullness } from "../sim/industry";
 import { controlled } from "../sim/regions";
 import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
@@ -22,6 +24,7 @@ import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
 import {
   drawContours,
@@ -45,6 +48,7 @@ import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { scatter } from "./scatter";
+import { drawSeaOrnaments } from "./seaOrnaments";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
@@ -208,7 +212,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const whole = camera.zoom < NAMES_ZOOM;
   const hull = hullOf(game, whole);
   const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
-  art.sea.draw(ctx, [key, hull.name, ...reach].join(), camera, dpr, (to, cam) => {
+  const known = game.world.sites.reduce((n, s) => n + Number(s.known), 0);
+  art.sea.draw(ctx, [key, known, hull.name, ...reach].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
     drawWater(to, art, cam, inside(cam), game, hull, () =>
       drawRealm(to, art.regions, ours, realms.regions, px),
@@ -228,12 +233,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   // Near enough, some of a hill gives way to whatever else is drawn there.
-  const drawn = needsRoom(camera.zoom)
-    ? [
-        game.world.sites.reduce((n, s) => n + Number(s.known), 0),
-        ...game.holdings.map((h) => h.island),
-      ]
-    : [];
+  const drawn = needsRoom(camera.zoom) ? [known, ...game.holdings.map((h) => h.island)] : [];
   art.land.draw(ctx, [key, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
     drawLand(to, inside(cam), game, cam.zoom);
@@ -244,6 +244,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
+  drawHamlets(ctx, game, camera, time);
   drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
   drawWeather(ctx, scene, inside(camera), time, px);
@@ -284,6 +285,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   } else drawNames(ctx, art, scene, inside(camera), realms);
   drawLandmarks(ctx, game, camera, whole);
   drawHoldings(ctx, scene, whole);
+  drawStores(ctx, scene);
   drawCaptains(ctx, game, camera, scene.boats, whole);
   drawBoatFlags(ctx, scene.boats, camera);
   drawBoatNames(ctx, scene.boats, camera, game);
@@ -314,6 +316,7 @@ function drawWater(
   // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
   drawGrid(ctx, px);
   realm();
+  const ornaments = drawSeaOrnaments(ctx, game.world, camera);
   drawBorders(ctx, art, camera, px);
   drawEdges(ctx, art.bands, camera, hull);
   if (showsRim(camera)) {
@@ -322,7 +325,7 @@ function drawWater(
     ctx.clip();
   }
   drawDepths(ctx, near, px);
-  drawSoundings(ctx, { camera, game }, art.bands, px);
+  drawSoundings(ctx, { camera, game }, art.bands, px, ornaments);
   ctx.restore();
 }
 
@@ -589,6 +592,7 @@ function drawSoundings(
   { camera, game }: Pick<Scene, "camera" | "game">,
   bands: Bands,
   px: number,
+  ornaments: readonly (Vec & { radius: number })[],
 ): void {
   if (camera.zoom < 0.34) return;
   const GAP = 330;
@@ -609,6 +613,7 @@ function drawSoundings(
       // Not on land. An island nobody has seen yet mustn't show up as a gap in the numbers either.
       const land = (o: Island) => o.seen && dist(o, at) < o.reach + 60;
       if (islands.some(land)) continue;
+      if (ornaments.some((o) => dist(o, at) < o.radius + 30 * px)) continue;
       if (isByEdge(bands, at, EDGE_ART.clear * px)) continue;
       const noted = scatter(i, j, 14) < 0.09;
       const notes = SURVEY[out < 0.4 ? "inner" : out < 0.65 ? "middle" : "rim"];
@@ -688,7 +693,7 @@ function drawSites(
     drawSite(ctx, site.kind, at.x, at.y, size, {
       shut: site.shutUntil !== null,
       bare: site.stock < 1,
-      mood: moodOf(site),
+      mood: moodOf(site, game),
       time,
     });
   }
@@ -792,4 +797,53 @@ function drawHolders(
     ctx.restore();
   }
   drawSeals(ctx, seals, 0.85);
+}
+
+export function storeMark(camera: Camera, island: Island): Vec {
+  const at = toScreen(camera, island);
+  const x = Math.round(at.x + Math.max(5, Math.min(island.reach * camera.zoom * 0.45, 36)));
+  const y = Math.round(at.y) - 7;
+  return { x, y };
+}
+
+/** A small dockside gauge. A capped shelf earns a crossbar, even in monochrome. */
+function drawStores(ctx: CanvasRenderingContext2D, { game, camera }: Scene): void {
+  ctx.save();
+  for (const id of [game.home, ...game.holdings.map((h) => h.island)]) {
+    const island = game.world.islands.find((i) => i.id === id);
+    if (!island?.seen || !inView(camera, island, island.reach)) continue;
+    const depot = depotOn(game, id);
+    if (!depot) continue;
+    const share = fullness(depot);
+    const { x, y } = storeMark(camera, island);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(x - 1, y - 1, 10, 17);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = INK;
+    ctx.strokeRect(x, y, 8, 15);
+    ctx.fillStyle = share === 1 ? RED : GLOW;
+    ctx.fillRect(x + 1, y + 14, 6, -13 * share);
+    if (share === 1) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(x - 2, y - 2, 12, 3);
+    }
+  }
+  for (const w of game.wrecks) {
+    if (!inView(camera, w, 20 / camera.zoom)) continue;
+    const { x, y } = toScreen(camera, w);
+    ctx.strokeStyle = RED;
+    ctx.fillStyle = PAPER;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y - 5);
+    ctx.lineTo(x + 5, y + 5);
+    ctx.moveTo(x - 5, y + 5);
+    ctx.lineTo(x + 5, y - 5);
+    ctx.stroke();
+  }
+  ctx.restore();
 }

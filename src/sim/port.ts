@@ -13,7 +13,7 @@ import { PORTS } from "../content/ports";
 import { TEST_GAME } from "../content/test-games";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
-import { roomFor } from "./cargo";
+import { freight, roomFor } from "./cargo";
 import { fuelAboard } from "./drives";
 import { mostHands } from "./fittings";
 import { type Depot, depotHere, depotOn, domainOn, inReach, shelve } from "./holdings";
@@ -115,19 +115,23 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
  * with a storehouse. The ship has to be at anchor beside it, as for going ashore.
  */
 export function storesInReach(game: Game): Depot | null {
-  const kept = game.holdings.filter((h) => h.buildings.includes("storehouse"));
+  const kept = game.holdings.filter(
+    (h) =>
+      h.buildings.includes("storehouse") ||
+      game.industry.some((w) => w.island === h.island && w.warehouses > 0),
+  );
   const [here] = [...inReach(game, [{ island: game.home }]), ...inReach(game, kept)];
   return here ? depotOn(game, here.island) : null;
 }
 
 /** What there is aboard to put in them: everything but the food and what is on the fire. */
 export function toStow({ ship }: Pick<Game, "ship">): [Good, number][] {
-  // And whatever the ship is burning. Something worse to burn is cargo while there is any of that.
-  const stays = [...STAYS_ABOARD, fuelAboard(ship)];
-  return GOOD_IDS.filter((good) => !stays.includes(good) && ship.hold[good] > 0).map((good) => [
-    good,
-    ship.hold[good],
-  ]);
+  const cargo = freight(ship);
+  const stays = [...STAYS_ABOARD, ship.drive === "steam" ? null : fuelAboard(ship)];
+  return GOOD_IDS.flatMap((good): [Good, number][] => {
+    const n = cargo[good];
+    return !stays.includes(good) && n > 0 ? [[good, n]] : [];
+  });
 }
 
 /** Put the whole hold in the stores in reach, or as much of each good as there is room for. */

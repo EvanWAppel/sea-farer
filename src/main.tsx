@@ -6,6 +6,8 @@ import { paintPaper } from "./ui/paper";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("index.html is missing #app");
-followOthers();
-paintPaper();
-render(<App />, root);
+if (!import.meta.env.DEV || !(await import("./app/local-play")).openingLibrary(root)) {
+  followOthers();
+  paintPaper();
+  render(<App />, root);
+}

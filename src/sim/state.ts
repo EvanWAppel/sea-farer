@@ -10,6 +10,7 @@ import type { HullId } from "../content/hulls";
 import type { LessonId } from "../content/lessons";
 import type { PerkId } from "../content/perks";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
+import type { Product } from "../content/reasonable";
 import type { BeastKind } from "../content/rim";
 import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
@@ -21,6 +22,9 @@ import type { Rudder, Sail, Ship } from "./sailing";
 import type { Sky } from "./sky";
 import type { World } from "./world";
 
+export type Source = { site: number } | { good: Product };
+export type Collector = Source & { next: number };
+
 /** The whole game. Plain data, so it can be saved as it stands. */
 export interface Game {
   seed: string;
@@ -29,10 +33,14 @@ export interface Game {
   world: World;
   home: number;
   ship: Ship;
+  course?: Course;
   /** The region the ship is in. */
   region: number;
   /** What drove the first ship, and drives whatever the player washes up in. */
   started: StarterId;
+  firstDrive: boolean;
+  industry: { island: number; warehouses: number; collectors: Collector[] }[];
+  wrecks: (Vec & { id: number; name: string; until: number; salvage: number })[];
   /** Ships lost so far. */
   losses: number;
   /** What is kept at the home port. */
@@ -197,7 +205,19 @@ export interface Came {
 }
 
 /** Somebody the player pays to sail one of their ships. */
+export type Course = Vec & {
+  from?: number;
+  speed: 1 | 2;
+  arrived?: true;
+  harvest?: { site: number; progress: number };
+};
 export interface Captain {
+  local?: true;
+  course?: Course;
+  /** The loop suspended by a workshop delivery. */
+  after?: Supply;
+  /** Present from loading to return. These pickups are reserved for the source. */
+  pickups?: Partial<Goods>;
   id: number;
   name: string;
   habit: HabitId;
@@ -222,9 +242,28 @@ export interface Captain {
 /** A way between two islands, and the ticks somebody left and gets there. */
 export type Leg = Pick<Fleet, "from" | "left" | "lands">;
 
+export interface Manifest {
+  out: readonly Good[];
+  back: readonly Good[];
+}
+export interface Drop {
+  island: number;
+  good: Good;
+  amount: number;
+  target: boolean;
+  pickup?: { good: Good; amount: number };
+}
+export interface Supply {
+  kind: "supply";
+  from: number;
+  to: number;
+  cargo?: Manifest;
+  stops?: Drop[];
+  workshop?: true;
+}
 export type Order =
   /** Carry what `to` is short of there from `from`, and go back for more. */
-  | { kind: "supply"; from: number; to: number }
+  | Supply
   /** Keep raiders off every island the player has in a region. */
   | { kind: "patrol"; region: number }
   /** Sail with the player, and fight beside them. */
@@ -577,6 +616,11 @@ export type Command =
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
+  | { type: "buy-skiff"; drive: StarterId }
+  | { type: "first-drive"; drive: StarterId }
+  | { type: "warehouse" }
+  | ({ type: "collector" } & Source)
+  | { type: "salvage"; wreck: number }
   | { type: "refit"; drive: DriveId }
   | { type: "take-ship"; which: number }
   | { type: "sell-ship"; which: number }
@@ -594,6 +638,10 @@ export type Command =
   | { type: "answer"; to: PowerId; yes: boolean }
   | { type: "declare"; on: PowerId }
   /** At a port with somebody looking for a ship. `which` is a place in the list of ships laid up. */
+  | { type: "dispatch"; which: number; order: Supply }
+  | { type: "course"; id: number | null; to: Vec; speed: 1 | 2; site?: number }
+  | { type: "work"; on: false; id: number | null }
+  | { type: "resume"; id: number | null }
   | { type: "hire-captain"; which: number }
   /** By letter, from anywhere. */
   | { type: "order-captain"; id: number; order: Order | null }
@@ -636,6 +684,7 @@ export type Refusal =
   | "hold-full"
   | "engaged"
   | "too-far"
+  | "slow-hail"
   | "shy"
   | "unarmed"
   | "not-now"

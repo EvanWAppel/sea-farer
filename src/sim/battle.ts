@@ -22,7 +22,7 @@ import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { HULL, RIG } from "../content/tuning";
 import { captainById } from "./captains";
-import { capacity, noGoods, roomFor, roomIn, weightOf } from "./cargo";
+import { addedWeight, capacity, cargoWeight, noGoods, roomFor, roomIn } from "./cargo";
 import { regroup, sidesFor, standDown } from "./company";
 import { countLosses, loseFleet } from "./convoy";
 import { hasFought, thinOut } from "./crews";
@@ -962,10 +962,10 @@ function beaten(game: Game): { place: number; boat: Boat } {
 
 /** The weight of cargo that could be moved across, for each thing there is to do with the ship. */
 export function spoilsRoom(game: Game, choose: Spoils): number {
-  if (choose === "loot") return Math.max(0, capacity(game) - weightOf(game.ship.hold));
+  if (choose === "loot") return Math.max(0, capacity(game) - cargoWeight(game.ship));
   if (choose !== "commandeer") return 0;
   const { ship } = beaten(game).boat;
-  return Math.max(0, roomIn(ship) + effectsWith(game, ship).hold - weightOf(ship.hold));
+  return Math.max(0, roomIn(ship) + effectsWith(game, ship).hold - cargoWeight(ship));
 }
 
 /** Decide what becomes of the beaten ship, moving `take` across from whichever is left behind. */
@@ -978,14 +978,15 @@ export function takeSpoils(game: Game, choose: Spoils, take: Partial<Goods>): Ga
   if (!GOOD_IDS.every((id) => Number.isInteger(goods[id]) && goods[id] >= 0))
     return refuse("not-now");
   if (GOOD_IDS.some((id) => goods[id] > from.hold[id])) return refuse("short");
-  if (weightOf(goods) > spoilsRoom(game, choose)) return refuse("hold-full");
+  const to = choose === "commandeer" ? boat.ship : ship;
+  const receiving = choose === "commandeer" || choose === "loot" ? to : undefined;
+  if (addedWeight(goods, receiving) > spoilsRoom(game, choose)) return refuse("hold-full");
   // Nobody with a name is left behind.
   if (choose === "commandeer" && game.people.length > mostHands(boat.ship))
     return refuse("no-hands");
   const why = choose === "send" ? sendHome(game, boat) : null;
   if (why) return refuse(why);
 
-  const to = choose === "commandeer" ? boat.ship : ship;
   for (const id of GOOD_IDS) {
     from.hold[id] -= goods[id];
     to.hold[id] += goods[id];
@@ -1035,6 +1036,8 @@ function moveAboard(game: Game, boat: Boat): void {
   }
   const aboard = Math.min(hands, mostHands(ship));
   Object.assign(ship, { x, y, heading, hungry, meal, hands: aboard, rudder: 0 });
+  game.firstDrive = false;
+  delete game.course;
   game.ship = ship;
   game.called = boat.name;
   // If somebody else is still to be dealt with, this is the crew there is now.

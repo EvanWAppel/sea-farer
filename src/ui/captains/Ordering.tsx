@@ -17,6 +17,9 @@ import { listed } from "../../app/words";
 import { CAPTAIN_WORDS, ORDERING } from "../../content/captain-words";
 import type { OrderKind } from "../../content/captains";
 import { inside } from "../../content/empire-words";
+import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
+import { LOCAL_WORDS } from "../../content/reasonable";
+import { slotsFor } from "../../sim/manifest";
 import type { Captain, Game, Order } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Listbox } from "../Listbox";
@@ -167,6 +170,16 @@ function Kinds(props: Omit<Props, "settle"> & { willing: boolean; onPage: (page:
 
 /** Two ends picked from the player's islands, with the likeliest two picked already. */
 function Supply({ game, captain, onOrder }: Omit<Props, "orders" | "settle">) {
+  const [named, setNamed] = useState(false);
+  const [cargo, setCargo] = useState<{ out: (Good | "")[]; back: (Good | "")[] }>({
+    out: ["timber"],
+    back: [],
+  });
+  const slots = slotsFor(game);
+  const manifest = {
+    out: cargo.out.filter((g): g is Good => g !== ""),
+    back: cargo.back.filter((g): g is Good => g !== ""),
+  };
   const [run, setRun] = useState(() => {
     const first = suggested(game, captain);
     if (!first) throw new Error("there is nowhere to carry anything");
@@ -188,11 +201,51 @@ function Supply({ game, captain, onOrder }: Omit<Props, "orders" | "settle">) {
     <>
       <Choice
         name={name}
-        says={[says, warns].filter(Boolean).join(" ")}
-        can={can}
+        says={named ? LOCAL_WORDS.later : [says, warns].filter(Boolean).join(" ")}
+        can={can && (!named || manifest.out.length > 0)}
         primary
-        onChoose={() => onOrder({ kind: "supply", ...run })}
+        onChoose={() => onOrder({ kind: "supply", ...run, ...(named ? { cargo: manifest } : {}) })}
       />
+      <label>
+        <input
+          type="checkbox"
+          checked={named}
+          onChange={(e) => setNamed(e.currentTarget.checked)}
+        />{" "}
+        {LOCAL_WORDS.route}
+      </label>
+      {named && (
+        <div class="freight">
+          {(["out", "back"] as const).map((leg) => (
+            <fieldset key={leg}>
+              <legend>{LOCAL_WORDS.legs[leg]}</legend>
+              {Array.from({ length: slots }, (_, i) => (
+                <select
+                  key={i}
+                  aria-label={`${LOCAL_WORDS.legs[leg]} ${i + 1}`}
+                  value={cargo[leg][i] ?? ""}
+                  onChange={(e) => {
+                    const list = [...cargo[leg]];
+                    list[i] = e.currentTarget.value as Good | "";
+                    setCargo({ ...cargo, [leg]: list });
+                  }}
+                >
+                  <option value="">{LOCAL_WORDS.none}</option>
+                  {GOOD_IDS.map((g) => (
+                    <option
+                      key={g}
+                      value={g}
+                      disabled={cargo[leg].includes(g) && cargo[leg][i] !== g}
+                    >
+                      {GOODS[g].name}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            </fieldset>
+          ))}
+        </div>
+      )}
       <div class="ends">
         {ends.map(([end, label]) => (
           <div key={end}>

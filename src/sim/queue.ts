@@ -5,7 +5,7 @@ import { HARBOUR_LEVELS, type HarbourLevel } from "../content/harbour";
 import { HULL_IDS, HULLS, type HullClass, type HullId } from "../content/hulls";
 import { CATEGORIES, type Category, LEVELS, QUEUE } from "../content/levels";
 import { newShip } from "./berth";
-import { capacity, noGoods, weightOf } from "./cargo";
+import { capacity, cargoWeight, weightOf } from "./cargo";
 import { gain, levelOf } from "./experience";
 import { barToFit } from "./fittings";
 import { barToBuild } from "./fleet";
@@ -153,8 +153,10 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   const fits = (good: Good) => Math.max(0, room - stores[good]);
   const aboard = back.map(([good, n]) => [good, Math.max(0, n - fits(good))] as const);
   const { hold } = game.ship;
-  const more = weightOf(noGoods(Object.fromEntries(aboard)));
-  if (more > 0 && weightOf(hold) + more > capacity(game)) return refuse("no-room");
+  const after = { ...hold };
+  for (const [good, n] of aboard) after[good] += n;
+  if (aboard.some(([, n]) => n > 0) && cargoWeight({ ...game.ship, hold: after }) > capacity(game))
+    return refuse("no-room");
   for (const [good, n] of back) hold[good] += n - shelve(depot, good, n);
   depot.jobs.splice(which, 1);
   return "drive" in job ? savePart(game, job.drive) : [];
@@ -248,6 +250,7 @@ export function collect(game: Game): GameEvent[] {
     if ("drive" in job) {
       const { ship, called } = game;
       if (job.for !== called || ship.drive === job.drive) continue;
+      if (ship.drive === "steam" && weightOf(ship.hold) > capacity(game)) continue;
       const saved = fitDrive(game, job.drive);
       depot.jobs.splice(depot.jobs.indexOf(job), 1);
       events.push({ type: "refitted", called, drive: job.drive }, ...saved, ...learn(game, job));

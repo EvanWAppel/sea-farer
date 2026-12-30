@@ -247,7 +247,12 @@ function chase(game: Game, me: Hunter, likes = LIKES): Command[] | null {
   }
   if (me.prey?.boat !== prey.id) me.prey = { boat: prey.id, since: tick };
   if (dist(prey.ship, ship) <= TRAFFIC.hail && !inPort(game))
-    return [{ type: "hail", boat: prey.id }];
+    return ship.sail === 2
+      ? [
+          { type: "sail", set: 1 },
+          { type: "hail", boat: prey.id },
+        ]
+      : [{ type: "hail", boat: prey.id }];
   return sailToward(game, prey.ship);
 }
 

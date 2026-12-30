@@ -95,7 +95,8 @@ describe("an engine", () => {
 
   it.each(ENGINES)("is slowed by whatever slows sails, and by as much: %s", (drive) => {
     const push = (change: Partial<Game["ship"]>, by: DriveId = drive) => {
-      const { ship } = driven(by, FUEL[drive]);
+      // Give both ships equal cargo weight. Steam carries these five coal in the bunker.
+      const { ship } = driven(by, drive === "steam" && by === "sail" ? {} : FUEL[drive]);
       const how = handlingFor(Object.assign(ship, change), false);
       return Math.max(how.speed, how.thrust);
     };

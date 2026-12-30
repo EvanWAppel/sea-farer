@@ -1,0 +1,88 @@
+.helm .speed strong {
+  font-size: 1.2em;
+  color: var(--glow);
+}
+.helm .speed {
+  white-space: nowrap;
+}
+.sea .chart-detail {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  width: min(20rem, 45vw);
+  max-height: 46vh;
+  overflow: hidden;
+  padding: 0.8rem 1rem;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+.chart-detail p {
+  margin: 0.3rem 0;
+}
+.chart-detail .inventory {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 0.6rem;
+}
+.first-drive {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  width: 100%;
+  border: 1px solid var(--ink);
+}
+.first-drive div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.45rem;
+  align-items: center;
+  margin-top: 0.3rem;
+}
+.first-drive button {
+  min-width: 4.7rem;
+}
+.industry summary {
+  cursor: pointer;
+  color: var(--glow);
+  font-weight: bold;
+  padding: 0.25rem 0;
+}
+.industry > div,
+.freight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0;
+}
+.freight fieldset {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--ink);
+  padding: 0.4rem;
+}
+.freight select {
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+  max-width: 100%;
+  margin-right: 0.25rem;
+}
+
+.hold-line .industry[open] {
+  order: 1;
+  width: 100%;
+}
+.halves .count .bar {
+  display: inline-block;
+  width: 2.7em;
+  margin: 0 0 0 0.35em;
+  vertical-align: middle;
+}
+@container goods (max-width: 59.99rem) {
+  .halves .count .bar {
+    display: block;
+    width: 100%;
+    margin: 0;
+    height: 3px;
+  }
+}

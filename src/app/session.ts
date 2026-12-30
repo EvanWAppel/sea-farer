@@ -227,6 +227,8 @@ export class Session {
   #boatsBefore = new Map<number, Place>();
   #chasers = new Set<number>();
   #noticeId = 0;
+  #dismissedAlarm: string | null = null;
+  #dismissedSky: { id: number; text: string } | null = null;
   /** The port that has just seen the player off, until they are told. */
   #repelled: number | null = null;
   /** What has happened on the player's islands since they were last told. */
@@ -349,8 +351,20 @@ export class Session {
     return all.toSorted((a, b) => isFirst(b) - isFirst(a) || b.id - a.id);
   }
 
-  /** The warning about the rim, unless a notice is still saying the same. Pointing never hides it. */
+  /** A click acknowledges just this occurrence, even if a new notice has the same words. */
+  dismissNotice(notice: Notice): void {
+    if (!this.notices.includes(notice)) return;
+    this.notices = this.notices.filter((n) => n !== notice);
+    if (notice.text === this.adrift) this.dismissAlarm();
+  }
+
+  dismissAlarm(): void {
+    this.#dismissedAlarm = this.adrift;
+  }
+
+  /** A warning can appear first as a timed notice, then on its own. */
   get alarm(): string | null {
+    if (this.adrift === this.#dismissedAlarm) return null;
     return this.shown.some((n) => n.text === this.adrift) ? null : this.adrift;
   }
 
@@ -429,6 +443,7 @@ export class Session {
     this.#risk = risk;
     // There is a way back from too deep, if not a long one, so the rim comes first.
     this.adrift = warning ?? this.#tooDeep;
+    if (this.adrift !== this.#dismissedAlarm) this.#dismissedAlarm = null;
   }
 
   /**
@@ -463,7 +478,20 @@ export class Session {
   /** What there is to say of the weather, and whether waiting for it to pass would do. */
   get sky(): SkyNews | null {
     if (this.isWaiting) return { text: SKY_LINE.waiting, urgent: false, canWait: true };
-    return skyLine(this.game);
+    const line = skyLine(this.game);
+    const dismissed = this.#dismissedSky;
+    if (dismissed && line?.text === dismissed.text && this.#stormId === dismissed.id) return null;
+    return line;
+  }
+
+  get #stormId(): number | undefined {
+    return (stormOn(this.game) ?? stormBy(this.game))?.id;
+  }
+
+  dismissSky(): void {
+    const id = this.#stormId;
+    const line = skyLine(this.game);
+    if (id !== undefined && line) this.#dismissedSky = { id, text: line.text };
   }
 
   /** Let the clock run until the storm has passed, or stop doing that. */

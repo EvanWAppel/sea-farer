@@ -64,7 +64,8 @@ export const LESSONS = {
     title: "Sailing",
     text:
       "(W) puts up more sail, (S) takes some in, and (A) and (D) steer. It needs some speed on to " +
-      "turn properly. Standing still, somebody has to row.",
+      "turn properly. In the Reasonable Sea, select your ship or a captain’s, then click a destination " +
+      "for half ahead or double-click for full ahead.",
     under: "sailing",
     about: "helm",
   },
@@ -129,9 +130,9 @@ export const LESSONS = {
   sites: {
     title: "Gathering",
     text:
-      "At anchor here the crew gathers by itself, and (G) stops them. Away from home, the longer they " +
-      "are at it, the less the place likes it, so leave when it turns uneasy, or it may saddle you with " +
-      "a bargain. It forgets you in a couple of days.",
+      "At anchor here the crew gathers by itself, and (G) stops them. Home is safe, as are the " +
+      "shores of calm islands you hold in the Reasonable Sea. Elsewhere, leave when the place " +
+      "turns uneasy or it may saddle you with a bargain.",
     under: "living",
     about: "place",
   },
@@ -278,9 +279,9 @@ export const LESSONS = {
   fuel: {
     title: "Fuel",
     text:
-      "The gauge says how long the fuel aboard will last at full ahead. It is gathered on the coast and " +
-      "sold in ports: coal in all of them, oil in a few far out. Steam burns timber too, once the coal " +
-      "is gone, and gets half as far on it.",
+      "The gauge shows how long the fuel will last at full ahead. Gather fuel on the coast or buy " +
+      "coal at any port and oil at a few distant ones. Steamers fill a separate fuel hold first, " +
+      "then use cargo space for the excess, burning coal before timber, which takes you half as far.",
     under: "ships",
     about: "gauge",
   },
@@ -383,9 +384,9 @@ export const LESSONS = {
   captains: {
     title: "Captains",
     text:
-      "Captains sail your other ships for you. Hire one ashore in a port, if you have a ship laid up to " +
-      "give them, and give them an order with (K): carry stores, guard a region, sail with you, or raid. " +
-      "They keep at it until told otherwise, as long as they are paid.",
+      "After your first local claim, go home and choose Assign route beside a spare ship to hire " +
+      "a captain and crew. Use (K) to order supplies, patrols, escorts or raids. A course you set on " +
+      "the chart pauses a captain’s orders until you resume them.",
     under: "others",
     about: "captains",
   },

@@ -400,6 +400,11 @@ describe("the mark", () => {
   function everyOrder(game: Game): Record<Command["type"], Command> {
     const island = emptyIslands(game)[0]?.id ?? -1;
     return {
+      "buy-skiff": { type: "buy-skiff", drive: "solar" },
+      "first-drive": { type: "first-drive", drive: "solar" },
+      warehouse: { type: "warehouse" },
+      collector: { type: "collector", site: 0 },
+      salvage: { type: "salvage", wreck: 1 },
       rudder: { type: "rudder", to: 1 },
       sail: { type: "sail", set: 1 },
       anchor: { type: "anchor", down: true },
@@ -443,6 +448,13 @@ describe("the mark", () => {
       propose: { type: "propose", to: "salvage", what: "truce" },
       answer: { type: "answer", to: "salvage", yes: true },
       declare: { type: "declare", on: "salvage" },
+      dispatch: {
+        type: "dispatch",
+        which: 0,
+        order: { kind: "supply", from: game.home, to: island },
+      },
+      course: { type: "course", id: null, to: { x: game.ship.x + 200, y: game.ship.y }, speed: 1 },
+      resume: { type: "resume", id: null },
       "hire-captain": { type: "hire-captain", which: 0 },
       "order-captain": { type: "order-captain", id: 1, order: null },
       "match-offer": { type: "match-offer", id: 1 },

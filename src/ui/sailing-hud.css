@@ -1,0 +1,163 @@
+/* A shorter activity slip. Keep the gauge and the warning together. */
+.hud .site {
+  gap: 0.32rem;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.92rem;
+}
+.hud .site[data-mood] {
+  text-align: left;
+}
+.hud .site dl {
+  gap: 0.12rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.hud .site .bar {
+  margin-top: 0.1rem;
+}
+.hud .site > button,
+.hud .site .ways button {
+  padding: 0.3rem 0.4rem;
+}
+.hud .site .progress .bar {
+  margin-top: 0;
+  height: 0.48rem;
+}
+.hud .site .progress .filled {
+  background: var(--ink);
+}
+
+/* Keep the whole chart's legend beside the disc. A narrow screen or large
+   text uses the existing split, with independent scrolling on each side. */
+@container sea (min-width: 62.01rem) {
+  .hud[data-sailing] {
+    grid-template: auto minmax(0, 1fr) auto / 19.25rem minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .hud[data-sailing] .top > header > .card:first-child {
+    grid-area: 1 / 1;
+    max-width: none;
+    gap: 0.25rem 0.65rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .hud[data-sailing] header nav.card {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
+
+  .hud[data-sailing] .notices {
+    grid-area: 2 / 2 / -1;
+    left: 0;
+    translate: 0;
+    max-width: min(31rem, 95%);
+  }
+
+  .hud[data-sailing] footer,
+  .hud[data-sailing] .low {
+    display: contents;
+  }
+
+  .hud[data-sailing] .low .lesson {
+    grid-area: 2 / 2 / -1;
+    align-self: end;
+  }
+
+  .hud[data-sailing] .helm {
+    grid-area: 3 / 1;
+    width: 100%;
+    gap: 0.55rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.92rem;
+  }
+  .hud[data-sailing] .helm svg {
+    flex: none;
+    width: 4.15rem;
+    height: 4.15rem;
+  }
+  .hud[data-sailing] .helm dl {
+    flex: 1;
+    gap: 0.12rem 0.3rem;
+  }
+  .hud[data-sailing] .helm .wide {
+    align-self: center;
+  }
+
+  .hud[data-sailing] .side {
+    grid-area: 2 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-height: 0;
+  }
+  .hud[data-sailing] .here {
+    position: static;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 65%;
+  }
+  .hud[data-sailing] .here:empty {
+    display: none;
+  }
+  .hud[data-sailing] .ship {
+    position: static;
+    width: 100%;
+    min-height: 0;
+    gap: 0.32rem;
+    padding: 0.45rem 0.65rem;
+  }
+  .hud[data-sailing] .site[data-mood] {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .hud[data-sailing] .site[data-mood] button {
+    grid-area: 1 / 2;
+  }
+  .hud[data-sailing] .site[data-mood] :is(dl, p) {
+    grid-column: 1 / -1;
+  }
+  .hud[data-sailing] .site.brief {
+    grid-template-columns: minmax(5rem, 1fr) 2.1fr;
+    gap: 0.3rem;
+  }
+  .hud[data-sailing] .site.brief .ways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hud[data-sailing] .site.brief .ways > button {
+    white-space: normal;
+    padding-inline: 0.2rem;
+  }
+  .hud[data-sailing] .site.brief .ways > :only-child {
+    grid-column: 1 / -1;
+  }
+  .hud[data-sailing] .ship dl {
+    gap: 0.14rem 0.6rem;
+    align-items: baseline;
+  }
+  /* Keep a reading beside its gauge. A longer warning wraps onto its own line. */
+  .hud[data-sailing] .ship dd:has(> span:first-child + .bar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.5rem;
+  }
+  .hud[data-sailing] .ship .bar {
+    flex: 1 0 5rem;
+    margin-top: 0;
+  }
+  .hud[data-sailing] .ship header {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 0.4rem;
+  }
+  .hud[data-sailing] .ship header em {
+    grid-area: 1 / 2;
+  }
+  .hud[data-sailing] .first-drive {
+    margin-top: 0;
+    padding: 0.3rem;
+  }
+  .hud[data-sailing] .first-drive div {
+    margin-top: 0.15rem;
+  }
+}

@@ -1,6 +1,6 @@
 import type { DriveId } from "../content/drives";
 import { HULLS } from "../content/hulls";
-import { roomIn, weightOf } from "../sim/cargo";
+import { cargoWeight, roomIn } from "../sim/cargo";
 import { supplyOf } from "../sim/drives";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
 import { handlingFor } from "../sim/handling";
@@ -178,7 +178,7 @@ function drawBoat(
 ): void {
   const wind = windIn(game.world, ship, secondsOf(game));
   const trim = trimOf(ship.heading, wind.to, noSail, time);
-  const laden = weightOf(ship.hold) / roomIn(ship);
+  const laden = cargoWeight(ship) / roomIn(ship);
   ctx.save();
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.heading);

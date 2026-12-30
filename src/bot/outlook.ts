@@ -164,7 +164,7 @@ export function larderFor(game: Game, holding: Holding): number {
   const { perDay, grows } = appetiteOf(game, holding);
   const more = Math.max(0, handsFor(game, holding) - holding.garrison) * SUPPLY.hand;
   const days = game.coin > CAPITAL ? LARDER.ample : LARDER.lean;
-  return Math.min(roomAt(holding), Math.ceil(Math.max(0, perDay + more - grows) * days) + 1);
+  return Math.min(roomAt(holding, game), Math.ceil(Math.max(0, perDay + more - grows) * days) + 1);
 }
 
 /** Provisions the islands it feeds itself are short of, between them. */

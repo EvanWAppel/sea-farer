@@ -34,6 +34,8 @@ export function loseShip(game: Game): void {
   game.losses++;
   const { started, world } = game;
   // The chandler's idea of kindness: whatever they were used to.
+  game.firstDrive = false;
+  delete game.course;
   game.ship = newShip(world, nearestPort(game), secondsOf(game), START.washedUp, "skiff", started);
   if (started === "steam") game.ship.hold.coal = START.coalWashedUp;
   // The old name went down with it.

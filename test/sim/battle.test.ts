@@ -815,6 +815,18 @@ describe("the beaten ship", () => {
     expect(weightOf(full.ship.hold)).toBeLessThanOrEqual(capacity(full));
   });
 
+  it("can take fuel into an empty bunker with a full hold, but never a ninth unit", () => {
+    const game = beat(
+      { drive: "steam", hold: noGoods({ provisions: 40 }) },
+      { hold: noGoods({ timber: 6, coal: 3 }) },
+    );
+    expect(takeSpoils(game, "loot", { timber: 6, coal: 3 })).toMatchObject([
+      { type: "refused", why: "hold-full" },
+    ]);
+    expect(takeSpoils(game, "loot", { timber: 5, coal: 3 })).toMatchObject([{ type: "spoils" }]);
+    expect(game.ship.hold).toMatchObject({ provisions: 40, timber: 5, coal: 3 });
+  });
+
   it("gives up its coin and what is chosen from its hold, and sails off", () => {
     const game = beat();
     takeSpoils(game, "loot", { glow: 2, ore: 1 });

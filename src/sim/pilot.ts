@@ -1,11 +1,20 @@
 import { HULLS } from "../content/hulls";
-import { type Depth, DISC, HELM, RIM } from "../content/tuning";
+import { type Depth, DISC, HELM, LANDING, RIM } from "../content/tuning";
 import { canReach, draftOf, isSailable, passageTo, sailableAhead } from "./depths";
 import { currentAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { anchorOf, handlingAt, handlingOf } from "./handling";
 import { going, windIn } from "./relics";
-import { canAnchor, type Handling, type Rudder, type Sail, type Ship, sailPower } from "./sailing";
+import {
+  canAnchor,
+  type Handling,
+  inshore,
+  inshorePower,
+  type Rudder,
+  type Sail,
+  type Ship,
+  sailPower,
+} from "./sailing";
 import { type Command, type Game, isNight, secondsOf } from "./state";
 import { coastRadius, type Island, type World } from "./world";
 
@@ -38,7 +47,7 @@ const HEADINGS = Array.from({ length: COURSES }, (_, i) => {
 const LOOK = 800;
 const LOOK_STEP = 50;
 /** Room to leave between the boat and a coast. */
-const BERTH = 45;
+const BERTH = 50;
 /** What a change of course costs, in units a second for each radian: enough to stop it dithering. */
 const FICKLE = 7;
 
@@ -82,10 +91,14 @@ function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const uy = (to.y - from.y) / away;
   const top = HULLS[ship.kind].speed;
 
+  // On a long coastal leg the slower pace matters. A short crossing leaves the limit almost immediately.
+  const limited = inshore(world, from, LARGE);
   const courses: Course[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
     const power = isLed ? 1 : sailPower(heading - wind.to - Math.PI, how.noSail);
-    const speed = top * Math.max(power * wind.strength * how.speed, how.thrust);
+    const windSpeed = power * wind.strength * how.speed;
+    const speed =
+      top * (limited ? inshorePower(windSpeed, how.thrust) : Math.max(windSpeed, how.thrust));
     if (speed === 0) continue;
     const gain =
       ux * (hx * speed + current.x * how.current) + uy * (hy * speed + current.y * how.current);
@@ -132,7 +145,7 @@ export function edgeRisk(game: Game): EdgeRisk {
 /** Land this far across can't be got round by looking a little way ahead. The hub is, and continents. */
 export const LARGE = 800;
 /** How far off its capes to go round it. All channels are twice as wide. */
-const OFFING = 160;
+const OFFING = LANDING + BERTH;
 /** How far to either side, in radians, a cape counts. */
 const CAPE = 0.15;
 /** How far ahead along the way round to steer for. */

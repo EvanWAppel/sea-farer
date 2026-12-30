@@ -57,7 +57,7 @@ export function Spoils(props: Props) {
     const hold = holdFor(game, boat, way);
     const next = way === "loot" ? game.ship : boat.ship;
     const food = foodFor(game.ship.hands, next.hold);
-    return hold ? bestLoad(hold, spoilsRoom(game, way), food) : {};
+    return hold ? bestLoad(hold, spoilsRoom(game, way), food, next) : {};
   };
   const [choose, setChoose] = useState<Way>("loot");
   const [take, setTake] = useState<Partial<Goods>>(() => best("loot"));
@@ -134,6 +134,7 @@ export function Spoils(props: Props) {
             title={choose === "loot" ? SPOILS_WORDS.take : SPOILS_WORDS.bring}
             empty={choose === "loot" ? SPOILS_WORDS.empty : SPOILS_WORDS.nothing}
             hold={hold}
+            ship={choose === "loot" ? game.ship : boat.ship}
             room={room}
             take={take}
             best={best(choose)}

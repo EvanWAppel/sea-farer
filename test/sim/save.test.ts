@@ -117,7 +117,8 @@ const shipsIn = (g: Loose): Loose[] => [
  * to make, and crews that have learnt nothing.
  */
 function before14(game: Loose): Loose {
-  const { perks, testing, ...old } = structuredClone(game) as Loose;
+  const { firstDrive, industry, wrecks, perks, testing, ...old } = structuredClone(game) as Loose;
+  expect({ firstDrive, industry, wrecks }).toEqual({ firstDrive: false, industry: [], wrecks: [] });
   expect(perks).toEqual([]);
   // The sea was all one depth, and still is.
   expect(old.world.depths).toBe(false);

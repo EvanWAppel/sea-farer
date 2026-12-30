@@ -1,0 +1,116 @@
+.sea canvas[data-plotting]:not(:active) {
+  cursor: crosshair;
+}
+.sea .course {
+  position: absolute;
+  z-index: 4;
+  top: min(25vh, 6.5rem);
+  right: 1rem;
+  width: min(18rem, 41vw);
+  max-height: 48vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.94rem;
+}
+.course [role="status"] {
+  color: var(--glow);
+  font-weight: bold;
+  margin: 0.4rem 0 0.3rem;
+  padding-top: 0.4rem;
+  border-top: 3px double var(--ink);
+}
+.course p {
+  margin: 0.2rem 0;
+  line-height: 1.22;
+}
+.course-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+.course-buttons button {
+  padding: 0.25rem 0.45rem;
+  flex: 1 1 auto;
+}
+.sea canvas[data-selectable]:not(:active) {
+  cursor: pointer;
+}
+
+.sea .course[data-route] {
+  width: min(21rem, 41vw);
+  max-height: 72vh;
+}
+.course-route {
+  border-block: 1px solid var(--ink);
+  padding: 0.45rem 0;
+  margin-bottom: 0.45rem;
+  line-height: 1.24;
+  max-height: 36vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.course-route ol {
+  padding-left: 1.5rem;
+  margin: 0.35rem 0;
+}
+.course-route li + li {
+  margin-top: 0.35rem;
+}
+.course-route li::marker,
+.course-route [aria-current] b {
+  color: var(--glow);
+  font-weight: bold;
+}
+.course-route [aria-current] b {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.course .harvest-order button {
+  padding: 0.3rem 0.55rem;
+  margin-top: 0.45rem;
+  width: 100%;
+}
+.harvest-alerts {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 1rem;
+  z-index: 5;
+  width: min(25rem, 42vw);
+  max-height: 32vh;
+  overflow-y: auto;
+}
+.harvest-alerts:empty {
+  display: none;
+}
+.harvest-alerts .harvest-alert {
+  display: grid;
+  gap: 0.3rem;
+  text-align: center;
+  padding: 0.6rem 0.9rem;
+  background: var(--red);
+  color: var(--paper);
+  border: 4px double var(--paper);
+  overflow-wrap: anywhere;
+}
+.harvest-alert + .harvest-alert {
+  margin-top: 0.35rem;
+}
+.harvest-alert strong {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.harvest-alerts .harvest-alert button {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.3rem;
+  font-weight: bold;
+}
+@container sea (max-width: 55rem) {
+  .harvest-alerts {
+    width: min(92vw, 25rem);
+  }
+}

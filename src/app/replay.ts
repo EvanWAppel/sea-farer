@@ -2,7 +2,7 @@ import type { BoatKind } from "../content/boats";
 import type { HullId } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { entrantOf } from "../sim/battle";
-import { roomIn, weightOf } from "../sim/cargo";
+import { cargoWeight, roomIn } from "../sim/cargo";
 import { supplyOf } from "../sim/drives";
 import type { Ship } from "../sim/sailing";
 import type { Battle, BattleNote, Entrant, Fighter, Game, GameEvent, Side } from "../sim/state";
@@ -83,7 +83,7 @@ function shown(
 ): Shown[] {
   return fighters.map((f, i) => {
     const { ship, boat } = ships[i] as Entrant;
-    const { kind, hull, rig, hands, gear, drive, hold } = ship;
+    const { kind, hull, rig, hands, gear, drive } = ship;
     return {
       ...f,
       name: boat?.name ?? null,
@@ -96,7 +96,7 @@ function shown(
       hands,
       gear: [...gear],
       drive,
-      laden: weightOf(hold) / roomIn(ship),
+      laden: cargoWeight(ship) / roomIn(ship),
       spent: !boat && supplyOf(ship) === "out",
     };
   });

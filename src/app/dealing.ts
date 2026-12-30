@@ -6,7 +6,17 @@ import type { HullId } from "../content/hulls";
 import { NEWS } from "../content/powers";
 import { MARKET } from "../content/text";
 import { CREW } from "../content/tuning";
-import { capacity, noGoods, roomFor, roomIn, weightOf } from "../sim/cargo";
+import {
+  addedWeight,
+  capacity,
+  cargoWeight,
+  fitsOn,
+  freeFuel,
+  freight,
+  noGoods,
+  roomFor,
+  roomIn,
+} from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
 import { depotHere } from "../sim/holdings";
 import { dealsIn, type Market } from "../sim/market";
@@ -86,10 +96,10 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
 /** Everything either boat could trade with the other. */
 export function barterRows(game: Game, boat: Boat): Row[] {
   const { hold } = boat.ship;
-  const room = roomIn(boat.ship) - weightOf(hold);
+
   return GOOD_IDS.filter((g) => hold[g] + game.ship.hold[g] > 0).map((good) => {
     const { asks, gives } = boatPrices(good);
-    const limit = Math.max(0, Math.floor(room / GOODS[good].weight));
+    const limit = fitsOn(boat.ship, roomIn(boat.ship), good);
     return rowFor(game, good, hold[good], limit, {
       buy: (n) => n * asks,
       sell: (n) => n * gives,
@@ -119,14 +129,21 @@ export function marketRows(game: Game, port: Market): Row[] {
 }
 
 /** The most valuable load that fits, after `food` provisions for the crew. */
-export function bestLoad(hold: Goods, room: number, food = 0): Partial<Goods> {
+export function bestLoad(hold: Goods, room: number, food = 0, ship?: Ship): Partial<Goods> {
   const worth = (g: Good) => GOODS[g].value / GOODS[g].weight;
   const { weight } = GOODS.provisions;
   const meals = Math.max(0, Math.min(food, hold.provisions, Math.floor(room / weight)));
   const take: Partial<Goods> = {};
   let left = room - meals * weight;
+  if (ship) {
+    const free = freeFuel(ship);
+    const coal = Math.min(free, hold.coal);
+    const timber = Math.min(free - coal, hold.timber);
+    if (coal) take.coal = coal;
+    if (timber) take.timber = timber;
+  }
   for (const good of [...GOOD_IDS].sort((a, b) => worth(b) - worth(a))) {
-    const kept = good === "provisions" ? meals : 0;
+    const kept = good === "provisions" ? meals : (take[good] ?? 0);
     const n = Math.min(hold[good] - kept, Math.floor(left / GOODS[good].weight));
     if (n + kept <= 0) continue;
     take[good] = n + kept;
@@ -152,7 +169,7 @@ export function foodKept(game: Game): number {
  * island of yours has to be fed, so provisions go too, but home has no use for them.
  */
 export function everythingAshore(game: Game): [Good, number][] {
-  const { hold } = game.ship;
+  const hold = freight(game.ship);
   const depot = depotHere(game);
   if (!depot) return [];
   const food = depot.holding ? hold.provisions - foodKept(game) : 0;
@@ -162,14 +179,18 @@ export function everythingAshore(game: Game): [Good, number][] {
   ]).filter(([, n]) => n > 0);
 }
 
-export function loadWeight(load: Partial<Goods>): number {
-  return GOOD_IDS.reduce((sum, g) => sum + (load[g] ?? 0) * GOODS[g].weight, 0);
-}
+export const loadWeight = addedWeight;
 
 /** Whether one more of this could go in the load. */
-export function canAdd(load: Partial<Goods>, good: Good, hold: Goods, room: number): boolean {
+export function canAdd(
+  load: Partial<Goods>,
+  good: Good,
+  hold: Goods,
+  room: number,
+  ship?: Ship,
+): boolean {
   const more = (load[good] ?? 0) < hold[good];
-  return more && loadWeight(load) + GOODS[good].weight <= room;
+  return more && loadWeight({ ...load, [good]: (load[good] ?? 0) + 1 }, ship) <= room;
 }
 
 /** Fittings that don't come along to another ship. Muskets do: people are holding them. */
@@ -192,7 +213,7 @@ export const isLocked = (old: Pick<Ship, "gear">, next: Pick<Ship, "gear" | "kin
 export function wreckageOf(game: Game, kind: HullId): { floats: Goods; fits: Goods } {
   const floats = noGoods(Object.fromEntries(WRECKAGE[kind]));
   const fits = noGoods();
-  let left = capacity(game) - weightOf(game.ship.hold);
+  let left = capacity(game) - cargoWeight(game.ship);
   // Best first, as it is gathered.
   for (const [good, n] of WRECKAGE[kind]) {
     fits[good] = Math.max(0, Math.min(n, Math.floor(left / GOODS[good].weight)));

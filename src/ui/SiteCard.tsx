@@ -2,9 +2,10 @@ import type { Session } from "../app/session";
 import { wordsFor } from "../app/words";
 import { RICH_WORDS } from "../content/edge-words";
 import { GOODS } from "../content/goods";
+import { SAFE_HARVEST } from "../content/harvest";
 import { SITE_KINDS } from "../content/sites";
 import { HUD, SITE } from "../content/text";
-import { isRich, moodOf, siteInReach } from "../sim/sites";
+import { isRich, moodOf, safeHarvest, siteInReach } from "../sim/sites";
 import { Bar } from "./Condition";
 import { Key } from "./keys";
 import { paper } from "./paper";
@@ -15,7 +16,8 @@ export function SiteCard({ session }: { session: Session }) {
   const site = siteInReach(game);
   if (!site) return null;
   const words = SITE_KINDS[site.kind];
-  const mood = moodOf(site);
+  const safe = safeHarvest(game, site);
+  const mood = moodOf(site, game);
   const shut = site.shutUntil !== null;
   const says = shut ? words.closed : [words.quiet, words.noticed, words.uneasy][mood];
   const working = game.work?.site === site.id;
@@ -38,9 +40,9 @@ export function SiteCard({ session }: { session: Session }) {
               {site.stock < 1 ? SITE.bare : wordsFor(site.stock / site.max, SITE.left)}
               <Bar share={site.stock / site.max} />
             </dd>
-            <dt>{SITE.mood[mood]}</dt>
+            <dt>{safe ? SAFE_HARVEST : SITE.mood[mood]}</dt>
             <dd data-testid="unease">
-              <Bar share={site.unease} alarm={mood === 2} />
+              <Bar share={safe ? 0 : site.unease} alarm={mood === 2} />
             </dd>
           </dl>
           {game.ship.anchored ? (

@@ -14,6 +14,7 @@ import type { Ship } from "./sailing";
 import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
 import { effectsAboard, effectsOf } from "./trades";
+import { founder } from "./wrecks";
 
 /** What the weather does to ships (T-1105), and what the player is told of it. */
 
@@ -56,10 +57,11 @@ export function wear(
   { rigHurt, hurt }: Pick<Effects, "rigHurt" | "hurt">,
   seconds: number,
   least = 0,
+  floor: number = STORM.spares,
 ): { rig: number; hull: number } {
   const share = seconds / HULLS[ship.kind].tough;
   const rig = Math.min(Math.max(0, ship.rig - least), toll.rig * rigHurt * share);
-  const hull = Math.min(Math.max(0, ship.hull - STORM.spares), toll.hull * hurt * share);
+  const hull = Math.min(Math.max(0, ship.hull - floor), toll.hull * hurt * share);
   ship.rig -= rig;
   ship.hull -= hull;
   return { rig, hull };
@@ -185,15 +187,24 @@ function rideOut(game: Game): GameEvent[] {
 
 /**
  * What the storms do to everybody else who is under way near the player, in so many seconds. They take
- * their sails in before it gets as bad as it can for the player, and nobody is lost to it. A captain's
+ * their sails in before it gets as bad as it can for the player, but ordinary traffic can founder. A captain's
  * own ship is the one that is worn: the boat is only how it is seen. Out of sight, there is no weather.
  */
 export function wearBoats(game: Game, seconds: number): void {
-  for (const { ship: boat, captain } of game.boats) {
+  for (const vessel of game.boats) {
+    const { ship: boat, captain } = vessel;
     const toll = tollOf(boat, weatherAt(game, boat));
     if (toll.rig + toll.hull === 0) continue;
     const ship = game.captains.find((c) => c.id === captain)?.ship ?? boat;
-    wear(ship, toll, effectsAboard(boat), seconds, TRAFFIC.worn);
+    wear(
+      ship,
+      toll,
+      effectsAboard(boat),
+      seconds,
+      TRAFFIC.worn,
+      captain === undefined ? 0 : STORM.spares,
+    );
+    if (ship.hull <= 0 && captain === undefined) founder(game, vessel);
     Object.assign(boat, { hull: ship.hull, rig: ship.rig });
   }
 }

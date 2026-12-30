@@ -1,4 +1,6 @@
 import { GADGET_IDS, GADGETS } from "../content/fittings";
+import type { Good } from "../content/goods";
+import { LOCAL_HARVEST } from "../content/harvest";
 import { BONUSES } from "../content/holdings";
 import { LEVELS } from "../content/levels";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
@@ -13,14 +15,15 @@ import {
   UNEASE,
   WORK,
 } from "../content/tuning";
-import { roomFor } from "./cargo";
+import { captainRoom } from "./captains";
+import { fitsOn, roomFor, settleFuel } from "./cargo";
 import { gain } from "./experience";
 import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
-import { bonusOf, controlled } from "./regions";
+import { bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
-import { type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
-import { effectsOf, strike } from "./trades";
+import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
+import { effectsAboard, effectsOf, strike } from "./trades";
 import { coastRadius, type Island, type Region, type Ring, regionAt, type World } from "./world";
 
 /** A place to anchor and gather. */
@@ -434,6 +437,10 @@ function ringOf(game: Game, site: Site): OuterRing {
 
 /** The nearest site the ship could work if it anchored here. A shut one only if nothing else is. */
 export function siteInReach(game: Game): Site | null {
+  if (game.course?.arrived && game.course.harvest) {
+    const target = siteById(game.world, game.course.harvest.site);
+    if (dist(target, game.ship) <= SITES.reach) return target;
+  }
   let best: Site | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const site of game.world.sites) {
@@ -448,7 +455,18 @@ export function siteInReach(game: Game): Site | null {
   return best;
 }
 
-export function moodOf(site: Site): Mood {
+/** Home's own sites are safe, including the shoal. A calm claim protects only its shore. */
+export function safeHarvest(game: Game, site: Site): boolean {
+  return (
+    site.home ||
+    (site.island !== null &&
+      site.region === regionOf(game, game.home) &&
+      game.holdings.some((h) => h.island === site.island && h.stage === "calm"))
+  );
+}
+
+export function moodOf(site: Site, game?: Game): Mood {
+  if (game && safeHarvest(game, site)) return 0;
   return site.unease >= UNEASE.uneasy ? 2 : site.unease >= UNEASE.noticed ? 1 : 0;
 }
 
@@ -462,36 +480,59 @@ export function startWork(game: Game): GameEvent[] {
 
 /** One tick of the crew's work. */
 export function work(game: Game, pace: number): GameEvent[] {
-  const job = game.work;
-  if (!job) return [];
+  const course = game.course;
+  if (course?.harvest) game.work = course.arrived && game.ship.anchored ? course.harvest : null;
+  if (!game.work) return [];
+  return gather(game, game.work, pace);
+}
+
+export function roomToGather(game: Game, good: Good, captain?: Captain): number {
+  return captain ? fitsOn(captain.ship, captainRoom(captain), good) : roomFor(game, good);
+}
+
+/** Standing orders keep their place through a bare site or full hold without repeating messages. */
+export function gather(
+  game: Game,
+  job: NonNullable<Game["work"]>,
+  pace: number,
+  captain?: Captain,
+): GameEvent[] {
+  const ship = captain?.ship ?? game.ship;
   const site = siteById(game.world, job.site);
-  const { hold, hands } = game.ship;
   const { good } = SITE_KINDS[site.kind];
   const stop = (why: GameEvent): GameEvent[] => {
+    if (captain || game.course?.harvest) return [];
     game.work = null;
     return [why];
   };
-  if (site.stock < 1) return stop({ type: "site-empty", site: site.id });
-  if (roomFor(game, good) < 1) return stop({ type: "hold-full" });
-
-  job.progress += (hands * pace * effectsOf(game).gather) / (WORK.seconds * TICKS_PER_SECOND);
+  if (site.shutUntil !== null || site.stock < 1) return stop({ type: "site-empty", site: site.id });
+  if (roomToGather(game, good, captain) < 1) return stop({ type: "hold-full" });
+  const effects = ship === game.ship ? effectsOf(game) : effectsAboard(ship);
+  job.progress += (ship.hands * pace * effects.gather) / (WORK.seconds * TICKS_PER_SECOND);
   if (job.progress < 1) return [];
   job.progress -= 1;
   site.stock -= 1;
-  hold[good] += 1;
-  return [...notice(game, site), ...gain(game, LEVELS.earns.gathered)];
+  ship.hold[good] += 1;
+  settleFuel(ship);
+  return [...notice(game, site, effects.unease, captain), ...gain(game, LEVELS.earns.gathered)];
 }
 
 /** The site takes note of what was just taken from it. */
-function notice(game: Game, site: Site): GameEvent[] {
-  // Home's own are safe: no unease, nothing rare, and never a strange trade.
-  if (site.home) return [];
+function notice(game: Game, site: Site, unease: number, captain?: Captain): GameEvent[] {
+  const ship = captain?.ship ?? game.ship;
+  if (safeHarvest(game, site)) {
+    site.unease = 0;
+    return [];
+  }
+  const local = site.region === regionOf(game, game.home);
   const events: GameEvent[] = [];
   const ring = ringOf(game, site);
   const before = moodOf(site);
   // The first load after the last warning is always safe, to leave time to act on it.
-  const patience = isRich(site) ? SITES.rich.patience : UNEASE.patience[ring];
-  const load = effectsOf(game).unease / patience;
+  const patience = isRich(site)
+    ? SITES.rich.patience
+    : UNEASE.patience[ring] * (local ? LOCAL_HARVEST.patience : 1);
+  const load = unease / patience;
   const fair = site.unease - load >= UNEASE.uneasy;
   // Fractions added up fall a hair short of 1, which would allow one load too many.
   site.unease = site.unease + load > 1 - load / 2 ? 1 : site.unease + load;
@@ -501,15 +542,16 @@ function notice(game: Game, site: Site): GameEvent[] {
   // The best finds come only with loads that risk something.
   if (next(game.rng) < UNEASE.finds[fair ? 2 : before === 0 ? 0 : 1]) {
     const good = pick(game.rng, UNEASE.rare[ring]);
-    if (roomFor(game, good) > 0) {
-      game.ship.hold[good] += 1;
+    if (roomToGather(game, good, captain) > 0) {
+      ship.hold[good] += 1;
       events.push({ type: "find", good });
     }
   }
   if (fair && site.kind === "wreck" && next(game.rng) < GADGETS.wreck[ring])
     events.push(...unearth(game));
-  if (fair && (site.unease >= 1 || next(game.rng) < UNEASE.strikes)) {
-    game.work = null;
+  const chance = UNEASE.strikes * (local ? LOCAL_HARVEST.strikeChance : 1);
+  if (fair && (site.unease >= 1 || next(game.rng) < chance)) {
+    if (game.work?.site === site.id && !game.course?.harvest) game.work = null;
     site.shutUntil = game.tick + ticksIn(UNEASE.shut);
     events.push(...strike(game, ring), { type: "site-shut", site: site.id });
   }
@@ -540,8 +582,13 @@ export function passSites(game: Game, days: number): void {
       const grown = (site.max * days * (eager ? BONUSES.growth.recovers : 1)) / SITES.recovers;
       site.stock = Math.min(site.max, site.stock + grown);
     }
+    if (site.unease > 0 && safeHarvest(game, site)) site.unease = 0;
     // Waiting beside it is not leaving it alone.
-    if (site.unease > 0 && dist(site, game.ship) > SITES.reach)
+    if (
+      site.unease > 0 &&
+      dist(site, game.ship) > SITES.reach &&
+      !game.captains.some((c) => c.course?.arrived && c.course.harvest?.site === site.id)
+    )
       site.unease = Math.max(0, site.unease - days / UNEASE.calms);
   }
 }
@@ -563,4 +610,21 @@ export function lookAround(game: Game): { islands: number; sites: number } {
     seen.sites++;
   }
   return seen;
+}
+
+/** Add a seam to the frozen coast without moving any of its existing sites or changing their ids. */
+export function homeCoal(world: World): void {
+  const home = world.islands.find((i) => i.id === world.home);
+  if (!home || world.sites.some((s) => s.home && s.kind === "coal")) return;
+  const nearby = world.sites.filter((s) => s.home);
+  const clearance = (p: Vec) => Math.min(...nearby.map((s) => dist(s, p)));
+  const at = home.coast
+    .map((_, i) => shore(home, (i * TAU) / home.coast.length))
+    .sort((a, b) => clearance(b) - clearance(a))[0];
+  if (!at) return;
+  const site = fresh(world.sites, "coal", at, SITES.homeStock[0], {
+    region: home.region,
+    island: home.id,
+  });
+  world.sites.push({ ...site, home: true, known: true });
 }

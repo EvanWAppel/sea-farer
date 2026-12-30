@@ -2,18 +2,20 @@ import { HAGGLE, TRAFFIC } from "../content/boats";
 import { GOODS, type Good } from "../content/goods";
 import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
+import { LOCAL } from "../content/reasonable";
 import { startBattle } from "./battle";
 import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
-import { roomFor, roomIn, weightOf } from "./cargo";
+import { fitsOn, roomFor, roomIn } from "./cargo";
 import { wasRobbed } from "./convoy";
 import { offend } from "./dealings";
 import { canGetTo } from "./deeps";
-import { gain } from "./experience";
+import { gain, levelOf } from "./experience";
 import { dist, type Vec } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
 import { powerOf } from "./powers";
 import { next, pick } from "./rng";
+import { effectiveSail } from "./sailing";
 import {
   type Boat,
   boatById,
@@ -41,6 +43,8 @@ export function hail(game: Game, id: number): GameEvent[] {
   const boat = boatById(game, id);
   if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
+  if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, game.ship) === 2)
+    return refuse("slow-hail");
   // It was coming to say something of its own.
   if (boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
     return confront(game, boat);
@@ -187,7 +191,7 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
     meeting.demanded = true;
     return [{ type: "bought", good, amount: n, coin }];
   }
-  const room = Math.floor((roomIn(boat.ship) - weightOf(theirs)) / GOODS[good].weight);
+  const room = fitsOn(boat.ship, roomIn(boat.ship), good);
   // Short of goods, or of a buyer who can pay for them.
   if (mine[good] === 0 || boat.coin < gives) return refuse("short");
   if (room <= 0) return refuse("hold-full");

@@ -5,6 +5,8 @@ import { dayOf, type Game } from "../sim/game";
 import { regionsHeld } from "../sim/hub";
 import { parseSave, SaveError, writeSave } from "../sim/save";
 
+import { forSaving } from "./edition";
+
 /** One of the places the browser keeps a game in, counted from 1. */
 export type Place = number;
 export const ALL_PLACES: readonly Place[] = Array.from({ length: PLACES }, (_, i) => i + 1);
@@ -21,7 +23,7 @@ export type Slot = Place | typeof TEST_PLACE;
  * The first place has the names from when there was only one, so nothing had to be moved, and a tab
  * still running that version of the page shares it properly: same game, same claim.
  */
-const named = (what: "save" | "owner", slot: Slot) =>
+export const named = (what: "save" | "owner", slot: Slot) =>
   slot === TEST_PLACE
     ? `sea-farer:test:${what}`
     : slot === 1
@@ -151,6 +153,16 @@ export class Keeper {
     this.was = place === null ? null : localStorage.getItem(named("save", place));
   }
 
+  /** Read only the header here. Earlier v18 autosaves were all made in dev. */
+  get fromDev(): boolean {
+    if (!this.was) return false;
+    const header = this.was.slice(0, this.was.indexOf(',"game":'));
+    return (
+      header.includes('"edition":"dev"') ||
+      (header.includes('"version":18,') && !header.includes('"edition":'))
+    );
+  }
+
   /** Throws if the browser refuses, for example when storage is full or switched off. */
   keep(game: Game): Kept {
     const { place } = this;
@@ -167,7 +179,10 @@ export class Keeper {
       this.owner = claim(place);
     }
     if (localStorage.getItem(named("owner", place)) !== this.owner) return this.lost(place, game);
-    localStorage.setItem(named("save", place), writeSave(game, Date.now()));
+    localStorage.setItem(
+      named("save", place),
+      writeSave(forSaving(game), Date.now(), import.meta.env.DEV ? "dev" : "stable"),
+    );
     // The game to go on with is the last real one, whatever has been tried out since.
     if (place !== TEST_PLACE) remember(place);
     return "saved";
@@ -215,7 +230,7 @@ export const isFull = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "QuotaExceededError";
 
 export function downloadSave(game: Game): void {
-  download(writeSave(game), fileName(aboutOf(game), game.testing));
+  download(writeSave(forSaving(game)), fileName(aboutOf(game), game.testing));
 }
 
 /** Give the player what is kept in a place, as it is. */

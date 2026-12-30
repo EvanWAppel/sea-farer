@@ -239,3 +239,13 @@ describe("what a beaten ship is worth", () => {
     expect(isLocked({ gear: ["muskets"] }, { kind: "skiff", gear: ["muskets"] })).toBe(false);
   });
 });
+
+it("plans the loose cargo and the fuel hold together when looting", () => {
+  const { ship } = newGame("Cargo", "steam");
+  ship.hold = noGoods({ coal: 4 });
+  const hold = noGoods({ ore: 5, coal: 3, timber: 4 });
+  expect(bestLoad(hold, 0, 0, ship)).toEqual({ coal: 3, timber: 1 });
+  expect(canAdd({ coal: 3 }, "timber", hold, 0, ship)).toBe(true);
+  expect(canAdd({ coal: 3, timber: 1 }, "timber", hold, 0, ship)).toBe(false);
+  expect(loadWeight({ coal: 3, timber: 2 }, ship)).toBe(2);
+});

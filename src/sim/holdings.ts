@@ -1,6 +1,7 @@
 import type { Good, Goods } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
 import { LEVELS, QUEUE } from "../content/levels";
+import { TEST_GAME } from "../content/test-games";
 import { noGoods } from "./cargo";
 import { gain } from "./experience";
 import { mostHands } from "./fittings";
@@ -58,15 +59,23 @@ export interface Depot {
   room: number;
 }
 
+function extraRoom(game: Game, island: number) {
+  return (
+    (game.industry.find((w) => w.island === island)?.warehouses ?? 0) *
+    (SUPPLY.storehouse - SUPPLY.room)
+  );
+}
+
 /** The most of any one good kept on an island you hold. */
-export const roomAt = ({ buildings }: Pick<Holding, "buildings">): number =>
-  buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room;
+export const roomAt = (holding: Pick<Holding, "buildings" | "island">, game?: Game): number =>
+  (holding.buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room) +
+  (game ? extraRoom(game, holding.island) : 0);
 
 /** The depot on an island, wherever the ship is. Null if the island isn't yours. */
 export function depotOn(game: Game, island: number): Depot | null {
   if (island === game.home) {
     const { stores, jobs } = game;
-    const room = Number.POSITIVE_INFINITY;
+    const room = SUPPLY.storehouse + extraRoom(game, island) + (game.testing ? TEST_GAME.goods : 0);
     const { yard, benches } = levelOf(game);
     const works = { workshop: true, jobs, benches, harbour: true, yard };
     return { island, stores, holding: null, ...works, room };
@@ -83,7 +92,7 @@ export function depotOn(game: Game, island: number): Depot | null {
     benches: QUEUE.benches,
     harbour: buildings.includes("harbour") || portOn(game, island) !== null,
     yard: buildings.includes("yard"),
-    room: roomAt(holding),
+    room: roomAt(holding, game),
   };
 }
 

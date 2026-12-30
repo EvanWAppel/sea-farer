@@ -63,6 +63,7 @@ function expectRefusal(game: Game, order: Command, why: Refusal): void {
 function richHome(level: number = TOP_LEVEL): Game {
   const game = gameAtHome("queue");
   game.xp = xpFor(level);
+  game.industry.push({ island: game.home, warehouses: 6, collectors: [] });
   for (const good of GOOD_IDS) game.stores[good] = 400;
   return game;
 }

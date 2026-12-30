@@ -268,7 +268,7 @@ button.primary {
   display: contents;
 }
 
-/* A mouse goes through a notice to the chart, unless there are more of them than fit: then it scrolls them. */
+/* Leave the gaps between tags open to the chart unless the stack scrolls. */
 .notices[data-scrolls] {
   pointer-events: auto;
   overflow: auto;
@@ -283,6 +283,43 @@ button.primary {
   font-style: italic;
   background: rgb(243 233 208 / 93%);
   border-block: 1px solid var(--ink);
+}
+
+.notices .notice-tag {
+  position: relative;
+  padding-inline-end: 2rem;
+}
+
+/* Extend the text label to the paper's edges, leaving its buttons independently clickable. */
+.notice-tag label {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.notice-tag label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.notice-tag button {
+  position: relative;
+}
+
+.notices .notice-tag .dismiss {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: none;
+  font-style: normal;
+}
+
+.notice-tag .dismiss::before {
+  content: "×";
+  font-size: 1.2rem;
 }
 
 .helm {

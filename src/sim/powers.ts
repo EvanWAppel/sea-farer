@@ -76,7 +76,8 @@ export function seatPowers(
   });
   for (const [i, one] of powers.entries())
     for (const other of powers.slice(i + 1)) {
-      const view = Math.round(range(rng, ...VIEW.others));
+      // JSON saves turn negative zero into zero. Start with the same value.
+      const view = Math.round(range(rng, ...VIEW.others)) || 0;
       one.toward[other.id] = view;
       other.toward[one.id] = view;
     }

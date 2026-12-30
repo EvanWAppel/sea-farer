@@ -17,7 +17,7 @@ import { KEYS } from "../content/text";
 import { HULL, SIGHT } from "../content/tuning";
 import { boardOdds, shotOdds } from "../sim/battle";
 import { boatInReach, boatsInSight } from "../sim/boats";
-import { capacity, weightOf } from "../sim/cargo";
+import { capacity, cargoWeight } from "../sim/cargo";
 import { draftOf, sailableAhead } from "../sim/depths";
 import { burnsFuel, isSailing, secondsLeft } from "../sim/drives";
 import { mostHands } from "../sim/fittings";
@@ -140,7 +140,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   claim: (game) => isArmed(game.ship) || couldClaim(game),
   // The long view, as soon as the first of it is done.
   regions: ({ ship, holdings }) => isArmed(ship) || holdings.length > 0,
-  hold: (game) => weightOf(game.ship.hold) >= DUE.full * capacity(game),
+  hold: (game) => cargoWeight(game.ship) >= DUE.full * capacity(game),
   guards: ({ holdings }) => holdings.length > 0,
   landmarks: (game, { chart }) =>
     // One that can be seen from home can wait until the player has set off.

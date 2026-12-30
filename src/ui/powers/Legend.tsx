@@ -2,6 +2,7 @@ import { CAPTAIN_LEGEND } from "../../content/captain-words";
 import { EDGE_ART } from "../../content/depth-art";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
+import { LOCAL_WORDS } from "../../content/reasonable";
 import type { Depth } from "../../content/tuning";
 import { GAP, type Holder, LINES } from "../../render/borders";
 import { INK, POWER_INK, RED, SEA_INK } from "../../render/ink";
@@ -34,6 +35,23 @@ export function Legend({ captains, draft }: { captains: boolean; draft: Depth })
             {POWERS[id].name}
           </li>
         ))}
+      </ul>
+      <ul>
+        <li>
+          <svg class="sign" viewBox="0 0 20 18" aria-hidden="true">
+            <rect x="6" y="2" width="8" height="15" stroke={INK} fill="none" />
+            <path d="M10 16 V3" stroke={RED} stroke-width={6} />
+            <path d="M4 2 H16" stroke={INK} stroke-width={2} />
+          </svg>
+          {LOCAL_WORDS.fullest}
+        </li>
+        <li>
+          <svg class="sign" viewBox="-12 -12 24 24" aria-hidden="true">
+            <circle r="10" stroke={RED} stroke-width={2} fill="none" />
+            <path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke={RED} stroke-width={2} />
+          </svg>
+          {LOCAL_WORDS.wreck}
+        </li>
       </ul>
       {captains && (
         <ul>

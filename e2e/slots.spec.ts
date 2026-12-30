@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { aboutOf } from "../src/app/storage";
-import { DRIVES } from "../src/content/drives";
 import { PLACE } from "../src/content/place-words";
 import { PLANET } from "../src/content/planet";
 import { HUD, NOTICE, TITLE } from "../src/content/text";
@@ -104,7 +103,7 @@ test("each place says what is in it", async ({ page }) => {
   await button(page, /^Delete.*Brim/).scrollIntoViewIfNeeded();
   await shot(page, "large-more");
   expect(await sticksOut(page)).toEqual([]);
-  await page.getByRole("radio", { name: DRIVES.solar.name }).scrollIntoViewIfNeeded();
+  await button(page, "New game").scrollIntoViewIfNeeded();
   await shot(page, "large-end");
 });
 

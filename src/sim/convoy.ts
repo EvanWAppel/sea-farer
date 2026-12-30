@@ -12,6 +12,7 @@ import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { handlingFor } from "./handling";
 import { depotHere, depotOn, holdingOn } from "./holdings";
+import { calls } from "./itinerary";
 import { landOf } from "./regions";
 import { seedRng } from "./rng";
 import type { Ship } from "./sailing";
@@ -124,8 +125,8 @@ export function endLeg(game: Game, captain: Captain): void {
 }
 
 /** Where a captain is, by the numbers. */
-export const whereabouts = (game: Game, { leg, island }: Captain): Vec =>
-  leg ? placeOf(game, { ...leg, to: island }) : landOf(game, island);
+export const whereabouts = (game: Game, { leg, island, course, ship }: Captain): Vec =>
+  course ? ship : leg ? placeOf(game, { ...leg, to: island }) : landOf(game, island);
 
 /** The island nearest a place, leaving out the hub, where nobody goes. */
 export function nearestIsland({ world }: Game, at: Vec): number {
@@ -155,7 +156,7 @@ export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
   const canGet = (id: number) => canReach(game.world, from, landOf(game, id), draft);
   switch (order.kind) {
     case "supply":
-      return !canGet(order.from) || !canGet(order.to);
+      return !calls(order).every(canGet);
     case "patrol": {
       const round = islandsOf(game).filter((id) => landOf(game, id).region === order.region);
       return round.length > 0 && !round.some(canGet);
@@ -220,7 +221,7 @@ const conditionOf = ({ hold, gear, ...ship }: Ship) => ({
 });
 
 /** The boat a captain is seen as: their own ship, nobody else's idea of it. */
-function boatFor(game: Game, captain: Captain, at: Vec): Boat {
+export function boatFor(game: Game, captain: Captain, at: Vec): Boat {
   const { id, called, ship, island } = captain;
   const to = landOf(game, island);
   const heading = Math.atan2(to.y - at.y, to.x - at.x);
@@ -247,9 +248,11 @@ function keepUp(game: Game, captain: Captain, boat: Boat): void {
   const { x, y, heading } = boat.ship;
   const { leg, order } = captain;
   // Anybody else's way is counted at the end of it, seen or not.
-  if (order?.kind === "escort") hasSailed(captain.ship, dist(captain.ship, boat.ship));
+  if (!captain.course && order?.kind === "escort")
+    hasSailed(captain.ship, dist(captain.ship, boat.ship));
   Object.assign(boat.ship, conditionOf(captain.ship));
   Object.assign(captain.ship, { x, y, heading });
+  if (captain.course) return;
   if (order?.kind === "escort") {
     keepPlace(game, captain, boat);
     return;

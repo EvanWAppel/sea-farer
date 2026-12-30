@@ -13,12 +13,14 @@ import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { POWERS, type PowerId } from "../content/powers";
-import { type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
+import { CREW, type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { startBattle } from "./battle";
 import { captainById } from "./captains";
 import { noGoods, roomIn, weightOf } from "./cargo";
 import { edgeOver, handlingIn, isFollowing, isGuarding, keepStation, withPlayer } from "./company";
 import { callCaptains, callFleets, isOnErrand } from "./convoy";
+import { pilotCourse } from "./course";
+import { hasSailed } from "./crews";
 import {
   bandsPast,
   canReach,
@@ -37,7 +39,7 @@ import { hullsOrdered } from "./queue";
 import { landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
-import { weighted } from "./sites";
+import { gather, weighted } from "./sites";
 import {
   type Boat,
   type Captain,
@@ -84,9 +86,21 @@ export function passBoats(game: Game): GameEvent[] {
     const { ship } = boat;
     // Swinging round fast, it must think more often, or it would pass its course and come back.
     const every = Math.abs(ship.turn) > TRAFFIC.swinging ? TRAFFIC.turning : TRAFFIC.think;
-    if ((tick + boat.id) % every === 0) events.push(...think(game, boat));
+    const captain =
+      boat.captain === undefined ? undefined : game.captains.find((c) => c.id === boat.captain);
+    if (captain?.course) pilotCourse(game, ship, captain.course);
+    else if ((tick + boat.id) % every === 0) events.push(...think(game, boat));
     // Whatever it bumps into, it knew was there.
     if (!ship.anchored) sail(ship, around(world, ship), time, handlingIn(game, boat, night));
+    // A diverted captain has no port timer. The position on the chart and in saves follows the boat.
+    if (captain?.course) {
+      const { harvest, arrived } = captain.course;
+      if (arrived && harvest && ship.anchored) {
+        events.push(...gather(game, harvest, captain.ship.hungry ? CREW.hungry : 1, captain));
+      }
+      hasSailed(captain.ship, dist(captain.ship, ship));
+      Object.assign(captain.ship, { x: ship.x, y: ship.y, heading: ship.heading });
+    }
   }
   return events;
 }
@@ -200,6 +214,8 @@ export function keepCompany(game: Game): void {
   game.boats = game.boats.filter((boat) => {
     const { ship, fleet, captain } = boat;
     const away = dist(ship, game.ship);
+    if (captain !== undefined && game.captains.some((c) => c.id === captain && c.course))
+      return true;
     const isDone = isShy(game, boat) && fleet === undefined && captain === undefined;
     if (isDone && away > Math.max(TRAFFIC.shunned, sight)) return false;
     // One that strays too near the rim goes unseen if it can, but it can't be let go over.

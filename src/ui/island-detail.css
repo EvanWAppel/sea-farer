@@ -1,0 +1,130 @@
+/* Keep a dense cargo list on the page even when its island is near a corner. */
+.sea .island-survey.chart-detail {
+  --gap: 10px;
+  position: absolute;
+  top: var(--pointer-y);
+  left: var(--pointer-x);
+  width: min(24rem, calc(100vw - 2 * var(--gap)));
+  max-height: none;
+  padding: 0.7em 1em 0.85em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  transform: translate(
+    clamp(
+      calc(var(--gap) - var(--pointer-x)),
+      var(--across),
+      calc(100vw - var(--pointer-x) - 100% - var(--gap))
+    ),
+    clamp(
+      calc(var(--gap) - var(--pointer-y)),
+      var(--along),
+      calc(100vh - var(--pointer-y) - 100% - var(--gap))
+    )
+  );
+}
+
+.survey-head {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 36%;
+  gap: 0.4em;
+  border-bottom: 3px double var(--ink);
+  padding-bottom: 0.32em;
+}
+
+.survey-head svg {
+  width: 100%;
+}
+
+.survey-head span {
+  color: var(--glow);
+  font-size: 0.76em;
+  letter-spacing: 0.1em;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.card .survey-head h2 {
+  margin-top: 0.12em;
+  font-size: 1.45em;
+  font-style: italic;
+  line-height: 1.05;
+}
+
+.island-survey .survey-coast {
+  margin: 0.5em 0 0.1em;
+  font-style: italic;
+}
+
+.survey-heading {
+  margin: 0.65em 0 0.3em;
+  display: flex;
+  gap: 0.45em;
+  align-items: baseline;
+}
+
+.survey-heading::before {
+  content: "";
+  flex: 1;
+  border-bottom: 1px dotted currentColor;
+  opacity: 0.6;
+}
+
+.survey-heading strong {
+  order: -1;
+  font-variant: small-caps;
+  font-size: 1.14em;
+  letter-spacing: 0.06em;
+}
+
+.survey-heading span {
+  font-size: 0.9em;
+}
+
+.island-survey ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4em 1.1em;
+  list-style: none;
+  padding: 0;
+}
+
+.island-survey li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 0.3em;
+}
+
+.island-survey li em {
+  color: var(--red);
+  font-size: 0.87em;
+}
+
+.island-survey .bar {
+  grid-column: 1 / -1;
+  margin-top: 0.14em;
+}
+
+.survey-work {
+  margin-top: 0.75em;
+  border-top: 1px solid var(--ink);
+  padding-top: 0.42em;
+  font-size: 0.95em;
+}
+
+.survey-work strong {
+  margin-right: 0.28em;
+  color: var(--glow);
+}
+
+@media (max-height: 480px), (max-width: 440px) {
+  .sea .island-survey.chart-detail {
+    padding: 0.5em 0.7em;
+    font-size: min(0.93rem, 3.9vw, 4.4vh);
+  }
+
+  .island-survey ul {
+    gap: 0.26em 0.85em;
+  }
+}

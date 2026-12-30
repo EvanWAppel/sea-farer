@@ -478,3 +478,19 @@ test("nobody is mentioned before there could be a captain", async ({ page }) => 
   await page.getByRole("tab", { name: /Crew/ }).click();
   await expect(page.getByText(HIRING.title)).toHaveCount(0);
 });
+
+test("a crewed ship takes timber out and ore home", async ({ page }) => {
+  const { game, near } = hungry();
+  await open(page, game);
+  await page.keyboard.press("KeyK");
+  const captains = screen(page);
+  await settled(page);
+  await captains.getByRole("button", { name: /^Supply run/ }).click();
+  await captains.getByLabel("Choose cargo").check();
+  await captains.getByLabel("Outward 1").selectOption("timber");
+  await captains.getByLabel("Return 1").selectOption("ore");
+  await settled(page);
+  await captains.getByRole("button", { name: new RegExp(`Carry from home to ${near}`) }).click();
+  await expect(captains.getByTestId("fact-orders")).toContainText("Timber");
+  await expect(captains.getByTestId("fact-orders")).toContainText("Ore");
+});

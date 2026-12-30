@@ -69,7 +69,7 @@ describe("a depot", () => {
       holding: null,
       workshop: true,
       harbour: true,
-      room: Number.POSITIVE_INFINITY,
+      room: SUPPLY.storehouse,
     });
     expect(depot?.stores).toBe(game.stores);
     game.ship.anchored = false;

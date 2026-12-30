@@ -44,6 +44,7 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
+import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
 import { MARK_IDS } from "../content/tales";
@@ -52,14 +53,15 @@ import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
 import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
-import { weightOf } from "./cargo";
+import { cargoWeight } from "./cargo";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
+import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
-import { ticksIn } from "./state";
+import { type Game, type Supply, ticksIn } from "./state";
 
 /**
  * What is wrong with a save, which may be a file from anywhere. Everything the game reads is
@@ -169,7 +171,8 @@ export function findFault(game: unknown): Fault {
     faultInBeasts(game) ??
     faultInTale(game) ??
     faultInEvents(game) ??
-    faultInSky(game)
+    faultInSky(game) ??
+    faultInLocal(game)
   );
 }
 
@@ -339,7 +342,8 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!fittings(ship.gear, kind, drive)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
-  if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
+  if (ship.bunkeredTimber !== undefined && !count(ship.bunkeredTimber, LOCAL.fuel)) return "cargo";
+  if (!goods(ship.hold) || cargoWeight(ship as unknown as Ship) > mostAboard(kind)) return "cargo";
   if (!upTo(ship.xp, RICH)) return "crew's standing";
   return null;
 }
@@ -532,7 +536,7 @@ function faultInHomeSites(sites: Rec[], home: Rec | undefined): Fault {
     s.known === true &&
     s.unease === 0 &&
     s.shutUntil === null;
-  const kinds: readonly SiteKind[] = [...SITES.homeLand, SITES.homeSea];
+  const kinds: readonly SiteKind[] = [...SITES.homeLand, "coal", SITES.homeSea];
   const each = distinct(
     own.map((s) => s.kind),
     kinds,
@@ -953,11 +957,26 @@ function faultInFleets(game: Rec, places: unknown[]): Fault {
 const okApplicant = (c: unknown) => isRecord(c) && text(c.name) && oneOf(c.habit, HABIT_IDS);
 
 function faultInCaptains(game: Rec): Fault {
-  const { captains, nextCaptain, home, world, tick } = game;
+  const { captains, nextCaptain, world, tick } = game;
+  const { sites, islands: land } = world as { sites: Rec[]; islands: Rec[] };
+  const okHarvest = (v: unknown) => {
+    if (v === undefined) return true;
+    if (!isRecord(v) || !share(v.progress) || !count(v.site, sites.length - 1)) return false;
+    const site = sites[v.site];
+    return site?.known === true && site.region === land.find((i) => i.id === game.home)?.region;
+  };
+  const okCourse = (v: unknown) =>
+    v === undefined ||
+    (isRecord(v) &&
+      point(v) &&
+      oneOf(v.speed, [1, 2]) &&
+      okHarvest(v.harvest) &&
+      (v.arrived === undefined || v.arrived === true));
+  if (!okCourse(game.course)) return "course";
   const now = tick as number;
   if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most)) return "captains";
   if (new Set(captains.map((c) => c.id)).size !== captains.length) return "captains";
-  const harbours = [home, ...(game.holdings as Rec[]).map((h) => h.island)];
+  if (captains.filter((c) => c.local).length > 1) return "captains";
   const islands = islandIds(world as Rec);
   const { regions } = world as { regions: Rec[] };
   const okLeg = (l: unknown) =>
@@ -968,8 +987,7 @@ function faultInCaptains(game: Rec): Fault {
     l.lands >= (l.left as number);
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;
-    if (o.kind === "supply")
-      return oneOf(o.from, harbours) && oneOf(o.to, harbours) && o.from !== o.to;
+    if (o.kind === "supply") return validRun(game as unknown as Game, o as unknown as Supply);
     if (o.kind === "patrol") return count(o.region, regions.length - 1);
     return o.kind === "escort" || (o.kind === "raid" && oneOf(o.on, POWER_IDS));
   };
@@ -981,6 +999,24 @@ function faultInCaptains(game: Rec): Fault {
   for (const c of captains) {
     const ok =
       okApplicant(c) &&
+      (c.pickups === undefined ||
+        (isRecord(c.pickups) &&
+          Object.entries(c.pickups).every(([g, n]) => oneOf(g, GOOD_IDS) && count(n, HEAPS)))) &&
+      (c.local === undefined || c.local === true) &&
+      okCourse(c.course) &&
+      (c.course === undefined ||
+        (isRecord(c.course) &&
+          c.leg === null &&
+          (c.course.from === undefined || oneOf(c.course.from, islands)) &&
+          (game.boats as Rec[]).some((b) => b.captain === c.id))) &&
+      (c.after === undefined ||
+        (isRecord(c.order) &&
+          c.order.kind === "supply" &&
+          c.order.workshop === true &&
+          isRecord(c.after) &&
+          c.after.kind === "supply" &&
+          !c.after.workshop &&
+          okOrder(c.after))) &&
       count(c.id) &&
       c.id < nextCaptain &&
       text(c.called) &&
@@ -1118,4 +1154,53 @@ function faultInEvents({ told, nextEvent, taught, tick }: Rec): Fault {
     Object.entries(told).every(([id, t]) => isRecord(t) && count(t.at, now) && okMark(id, t.as));
   if (!okTold || !soon(nextEvent, now, 30)) return "events";
   return distinct(taught, LESSON_IDS) ? null : "lessons";
+}
+
+function faultInLocal(game: Rec): Fault {
+  const { firstDrive, industry, wrecks, tick } = game;
+  if (!flag(firstDrive)) return "first drive";
+  const ours = [game.home, ...(game.holdings as Rec[]).map((h) => h.island)];
+  const sites = (game.world as Rec).sites as Rec[];
+  if (
+    !list(industry, ours.length) ||
+    !distinct(
+      industry.map((w) => w.island),
+      ours,
+    )
+  )
+    return "industry";
+  for (const { island, warehouses, collectors } of industry) {
+    if (!count(warehouses, RICH) || !list(collectors, sites.length + PRODUCTS.length))
+      return "industry";
+    const islands = (game.world as Rec).islands as Rec[];
+    const region = (id: unknown) => islands.find((i) => i.id === id)?.region;
+    const allowed = region(island) === region(game.home) ? PRODUCTS : [];
+    if (
+      !distinct(
+        collectors.filter((c) => "site" in c).map((c) => c.site),
+        sites.filter((s) => s.known && s.island === island).map((s) => s.id),
+      ) ||
+      !distinct(
+        collectors.filter((c) => "good" in c).map((c) => c.good),
+        allowed,
+      ) ||
+      !collectors.every((c) => "site" in c !== "good" in c && soon(c.next, tick as number, 1))
+    )
+      return "collectors";
+  }
+  if (
+    !list(wrecks, LOCAL.wreckLimit) ||
+    new Set(wrecks.map((w) => w.id)).size !== wrecks.length ||
+    !wrecks.every(
+      (w) =>
+        count(w.id, RICH) &&
+        point(w) &&
+        text(w.name) &&
+        count(w.salvage, LOCAL.salvage) &&
+        w.salvage > 0 &&
+        soon(w.until, tick as number, LOCAL.wreckDays),
+    )
+  )
+    return "wrecks";
+  return null;
 }

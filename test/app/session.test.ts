@@ -317,12 +317,14 @@ describe("Session", () => {
     s.order({ type: "patch" });
     expect(s.notices.at(-1)?.text).toBe(REFUSED["sound-enough"]);
 
-    const holed = told((g) => {
-      const island = g.world.islands.find((i) => i.region === 1) as Island;
-      anchorBy(g, island);
-      Object.assign(g.ship, { anchored: false, heading: Math.PI, speed: 120, hull: 60 });
-    }, 1);
-    expect(holed).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
+    const collision = (hull: number) =>
+      told((g) => {
+        const island = g.world.islands.find((i) => i.region === 1) as Island;
+        anchorBy(g, island);
+        Object.assign(g.ship, { anchored: false, heading: Math.PI, speed: 120, hull });
+      }, 1);
+    expect(collision(60).said).not.toContain(NOTICE.holed);
+    expect(collision(45)).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
   });
 
   it("introduces the game to anyone who hasn't gathered anything, even with an old save", () => {

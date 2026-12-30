@@ -390,10 +390,21 @@ describe("a storm over somebody else", () => {
     expect(under(3, 10).lost.hull).toBeCloseTo(7, 0);
   });
 
-  it("never sinks anybody, nor leaves them in rags", () => {
+  it("sinks exposed traffic and leaves a short-lived wreck, keeping permanent sites intact", () => {
     const { game, boat } = under(3, 150);
-    expect(game.boats).toContain(boat);
-    expect(boat.ship.hull).toBeGreaterThanOrEqual(STORM.spares);
+    expect(game.boats).not.toContain(boat);
+    expect(boat.ship.hull).toBe(0);
+    expect(game.wrecks.find((w) => w.id === boat.id)).toMatchObject({
+      name: boat.name,
+      x: boat.ship.x,
+      y: boat.ship.y,
+    });
+    for (const wreck of game.wrecks) expect(game.boats.some((b) => b.id === wreck.id)).toBe(false);
+    const sites = game.world.sites.filter((s) => s.kind === "wreck").length;
+    game.tick = Math.max(...game.wrecks.map((w) => w.until));
+    step(game, []);
+    expect(game.wrecks).toEqual([]);
+    expect(game.world.sites.filter((s) => s.kind === "wreck")).toHaveLength(sites);
     expect(boat.ship.rig).toBeGreaterThanOrEqual(TRAFFIC.worn);
     expect(boat.ship.rig).toBeLessThan(TRAFFIC.worn + 1);
     // Somebody who came with worse keeps what they have.

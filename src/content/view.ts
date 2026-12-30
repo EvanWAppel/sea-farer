@@ -26,6 +26,7 @@ export const VIEW = {
   glide: 0.45,
   /** A press that moves this many pixels is a drag, and no longer a click. */
   drag: 4,
+  pick: { boat: 14, site: 12, island: 6 },
 } as const;
 
 /** The buttons that move the view: what is on each, and what it is called aloud. */

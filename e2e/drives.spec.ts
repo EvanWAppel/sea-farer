@@ -5,7 +5,7 @@ import { BARS, PAGES, REFIT } from "../src/content/fleet-words";
 import { QUEUE_WORDS } from "../src/content/levels";
 import { HUD, NOTICE, SHIP, TITLE } from "../src/content/text";
 import { noGoods } from "../src/sim/cargo";
-import { type Game, newGame } from "../src/sim/game";
+import { embark, type Game, newGame } from "../src/sim/game";
 import { parseSave } from "../src/sim/save";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { seasoned } from "../test/helpers/queue";
@@ -20,24 +20,21 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test("a new game goes by what was picked for it on the title page, and by sail if nothing was", async ({
-  page,
-}) => {
+test("a free first drive at home, kept after saving", async ({ page }) => {
   await page.goto("/");
   const choice = page.getByRole("group", { name: TITLE.drive });
-  await expect(choice.getByRole("radio")).toHaveCount(STARTERS.length);
-  await expect(choice.getByRole("radio", { name: DRIVES.sail.name })).toBeChecked();
-  for (const id of STARTERS) await expect(choice).toContainText(TITLE.drives[id]);
+  await expect(choice).toHaveCount(0);
   await page.screenshot({ path: "shots/drives-title.png", animations: "disabled" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "shots/drives-title-phone.png", animations: "disabled" });
   await page.setViewportSize({ width: 1280, height: 800 });
-  // By keyboard, along the choices.
-  await choice.getByRole("radio", { name: DRIVES.sail.name }).focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(choice.getByRole("radio", { name: DRIVES.steam.name })).toBeChecked();
   await page.getByRole("button", { name: TITLE.start }).click();
   await expect(page.getByTestId("status")).toBeVisible();
+  await expect(choice.getByRole("button")).toHaveCount(STARTERS.length);
+  for (const id of STARTERS) await expect(choice).toContainText(TITLE.drives[id]);
+  await choice.getByRole("button", { name: DRIVES.steam.name, exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(choice).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Save and leave" }).click();
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
@@ -135,4 +132,20 @@ test("a fight draws a steamer as one, and calls its engine one", async ({ page }
   await open(page, game, "turn");
   await expect(page.locator(".battle")).toContainText(SHIP.works);
   await page.screenshot({ path: "shots/drives-battle.png", animations: "disabled" });
+});
+
+test("buy a solar skiff at home and change to it", async ({ page }) => {
+  const game = embark("Market");
+  game.coin = 500;
+  await open(page, game);
+  await page.keyboard.press("KeyF");
+  await page.getByRole("tab", { name: PAGES.workshop }).click();
+  await page.getByRole("tab", { name: QUEUE_WORDS.categories.boats }).click();
+  await page.getByText("Buy a skiff for coin").click();
+  await page.getByRole("button", { name: /Buy solar skiff/ }).click();
+  await page.getByRole("tab", { name: PAGES.ship }).click();
+  const laid = page.getByTestId("laid-up");
+  await expect(laid).toContainText(DRIVES.solar.name);
+  await laid.getByRole("button", { name: /^Change to it/ }).click();
+  await expect(laid).toContainText(game.called);
 });

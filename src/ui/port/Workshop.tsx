@@ -1,12 +1,16 @@
 import { queueHere } from "../../app/queue";
 import { compare } from "../../app/ships";
 import { type Line, shelvesHere } from "../../app/workshop";
+import { DRIVES, STARTERS } from "../../content/drives";
 import { YARD } from "../../content/fleet-words";
 import { HARBOUR_LEVELS, HARBOUR_SCREEN } from "../../content/harbour";
 import { type Category, QUEUE_WORDS } from "../../content/levels";
+import { LOCAL, LOCAL_WORDS } from "../../content/reasonable";
 import { PORT } from "../../content/text";
+import { hasBerth } from "../../sim/fleet";
 import { levelOf } from "../../sim/harbour";
 import { depotHere } from "../../sim/holdings";
+import { atHome } from "../../sim/port";
 import { HomeOffice } from "../empire/Buildings";
 import { Tabs } from "../empire/Tabs";
 import { Press } from "../Press";
@@ -75,6 +79,24 @@ export function Workshop(at: Props) {
             >
               {shelf.id === "home" && <Stands game={game} />}
               {shelf.lines.length === 0 && <p data-testid="nothing">{emptyWords(at, shelf.id)}</p>}
+              {shelf.id === "boats" && atHome(game) && (
+                <details class="industry">
+                  <summary>{LOCAL_WORDS.sale}</summary>
+                  <p>{LOCAL_WORDS.ready}</p>
+                  <div>
+                    {STARTERS.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!hasBerth(game, game.home) || game.coin < LOCAL.skiff[id]}
+                        onClick={() => order({ type: "buy-skiff", drive: id })}
+                      >
+                        {LOCAL_WORDS.buy(DRIVES[id].name, LOCAL.skiff[id])}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
               <ul class="recipes">
                 {shelf.lines.map((line) => (
                   <RecipeLine key={line.id} game={game} line={line} onQueue={() => queue(line)} />

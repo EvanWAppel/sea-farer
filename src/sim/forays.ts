@@ -4,7 +4,7 @@ import { GOODS } from "../content/goods";
 import { OPINION, type PowerId } from "../content/powers";
 import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
-import { weightOf } from "./cargo";
+import { cargoWeight } from "./cargo";
 import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
 import { hasFought } from "./crews";
 import { offend } from "./dealings";
@@ -29,6 +29,7 @@ export function passCompany(game: Game): GameEvent[] {
   const events: GameEvent[] = [];
   // One of them can be lost on the way through. Everybody else is seen to by passCaptains.
   for (const captain of [...game.captains]) {
+    if (captain.course) continue;
     const { order } = captain;
     // Nobody leaves in the middle of a fight.
     if (order?.kind === "escort" && !game.battle && isTooDeep(game, captain, order)) {
@@ -54,6 +55,8 @@ function harbourOf(game: Game, { leg, island }: Captain): Depot | null {
 
 /** They can't go where the player has gone, or where they were told to, and make for home instead. */
 export function turnBack(game: Game, captain: Captain): GameEvent[] {
+  delete captain.after;
+  delete captain.pickups;
   captain.order = null;
   if (!harbourOf(game, captain)) goHome(game, captain);
   return [{ type: "captain-idle", id: captain.id, why: "deep" }];
@@ -183,7 +186,9 @@ function provision(game: Game, captain: Captain, { stores, holding }: Depot): vo
   const { hold } = captain.ship;
   const wants = Math.ceil(mealsFor(captain.ship, COMPANY.packs)) - hold.provisions;
   const keeps = holding ? Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps) : 0;
-  const room = Math.floor((captainRoom(captain) - weightOf(hold)) / GOODS.provisions.weight);
+  const room = Math.floor(
+    (captainRoom(captain) - cargoWeight(captain.ship)) / GOODS.provisions.weight,
+  );
   const n = Math.max(0, Math.min(wants, room, stores.provisions - keeps));
   stores.provisions -= n;
   hold.provisions += n;

@@ -231,7 +231,7 @@ function makingOn(game: Game, holding: Holding): string {
   const { island, stores } = holding;
   const pays = portOn(game, island) ? [EMPIRE.pays] : [];
   const { goods, perDay } = keptOn(game, holding);
-  const fits = goods.filter((g) => stores[g] < roomAt(holding));
+  const fits = goods.filter((g) => stores[g] < roomAt(holding, game));
   const made =
     goodsOn(game, island).length === 0
       ? EMPIRE.makesNothing

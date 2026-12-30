@@ -1,17 +1,19 @@
 import type { DriveId } from "../content/drives";
 import type { Gear, Goods } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
-import { CURRENT, HELM, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
+import { CURRENT, HELM, LANDING, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
 import { currentAt, type Wind } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
 import { windIn } from "./relics";
-import { coastRadius, type Island, type World } from "./world";
+import { atCoast, coastRadius, type Island, type World } from "./world";
 
 export type Sail = 0 | 1 | 2;
 export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
   kind: HullId;
+  /** Timber already in the bunker keeps its place when coal comes aboard. */
+  bunkeredTimber?: number;
   heading: number;
   /** Speed through the water, before current. */
   speed: number;
@@ -94,6 +96,28 @@ export function canAnchor(world: Pick<World, "slack">, at: Vec, holds = 1): bool
   return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit * holds;
 }
 
+const HALF = HELM.sails[1] as number;
+
+/** Inshore speed as a share of hull speed. Weak winds may already be below the limit. */
+export const inshorePower = (wind: number, thrust: number) =>
+  Math.max(Math.min(wind, HALF), thrust * HALF);
+
+export function inshore(world: World, ship: Vec, minimumReach = 0): boolean {
+  return world.islands.some(
+    (i) =>
+      i.reach >= minimumReach &&
+      Math.abs(i.x - ship.x) <= i.reach + LANDING &&
+      Math.abs(i.y - ship.y) <= i.reach + LANDING &&
+      atCoast(i, ship),
+  );
+}
+
+/** Keep the helm order so it resumes on leaving the coast. */
+export function effectiveSail(world: World, ship: Ship): Sail {
+  if (ship.sail !== 2) return ship.sail;
+  return inshore(world, ship) ? 1 : 2;
+}
+
 /** Advance the ship one tick. Returns what it just ran into, if it did. */
 export function sail(ship: Ship, world: World, time: number, how: Handling): Impact | null {
   if (ship.anchored) {
@@ -104,10 +128,16 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
 
   const wind = windIn(world, ship, time);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
+  const top = HULLS[ship.kind].speed;
+  const near = inshore(world, ship);
   const set = HELM.sails[ship.sail] as number;
-  // An engine helps most when the wind helps least, and stops with the sails furled.
-  const target = HULLS[ship.kind].speed * set * Math.max(power, how.thrust);
+  const target =
+    near && ship.sail === 2
+      ? top * inshorePower(power, how.thrust)
+      : top * set * Math.max(power, how.thrust);
   ship.speed = ease(ship.speed, target, target > ship.speed ? HELM.gather : HELM.coast);
+
+  if (near) ship.speed = Math.min(ship.speed, top * HALF * Math.max(1, how.thrust));
 
   steer(ship, how);
   const current = currentAt(world, ship);

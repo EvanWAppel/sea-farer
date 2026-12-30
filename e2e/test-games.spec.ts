@@ -257,19 +257,20 @@ test("a new test game takes the old one's place once that is asked twice, and no
   expect(await kept(page, `${REAL}:2`)).toBeNull();
 });
 
-test("goes by what is picked on the page, and by sail when every place is taken and nothing can be", async ({
-  page,
-}) => {
+test("picks a drive at home even when all the real game slots are in use", async ({ page }) => {
   await choose(page);
   await page.goto("/?test");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   const drives = page.getByRole("group", { name: TITLE.drive });
   const driveKept = async () => JSON.parse((await kept(page, TEST)) ?? "").game.started;
-  await drives.getByRole("radio", { name: DRIVES.solar.name }).check();
+  await expect(drives).toHaveCount(0);
   await tests(page).getByRole("button", { name: TEST_WORDS.begin }).click();
   await expect(page.getByTestId("status")).toHaveText(HUD.anchored);
-  expect(await driveKept()).toBe("solar");
+  await drives.getByRole("button", { name: DRIVES.solar.name, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save and leave" }).click();
+  await expect.poll(driveKept).toBe("solar");
 
   await fillPlaces(page);
   await expect(page.getByText(PLACE.full(PLACES))).toBeVisible();

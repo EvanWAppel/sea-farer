@@ -15,7 +15,7 @@ import { HULLS } from "../content/hulls";
 import { REFUSED } from "../content/text";
 import { isArmed } from "../sim/battle";
 import { isEnemy } from "../sim/boats";
-import { capacity, weightOf } from "../sim/cargo";
+import { capacity, cargoWeight } from "../sim/cargo";
 import type { Command } from "../sim/game";
 import { demandOdds } from "../sim/meeting";
 import { type Boat, boatById, type Game, type Meeting as Met } from "../sim/state";
@@ -250,7 +250,7 @@ function Barter(props: { game: Game; boat: Boat; order: (command: Command) => vo
   return (
     <section aria-label={BARTER.title} class="barter">
       <p>
-        {BARTER.coin(game.coin, boat.coin)} {BARTER.room(capacity(game) - weightOf(game.ship.hold))}
+        {BARTER.coin(game.coin, boat.coin)} {BARTER.room(capacity(game) - cargoWeight(game.ship))}
       </p>
       {rows.length === 0 ? (
         <p>{BARTER.nothing}</p>

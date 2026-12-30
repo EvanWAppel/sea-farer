@@ -17,14 +17,13 @@ import {
   TEST_PLACE,
 } from "../app/storage";
 import { offersTests } from "../app/testing";
-import { DRIVES, STARTERS, type StarterId } from "../content/drives";
 import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { TEST_WORDS } from "../content/test-games";
 import { TITLE } from "../content/text";
 import { PLACES } from "../content/tuning";
-import { VERSION } from "../content/version";
+import { BUILDS, VERSION } from "../content/version";
 import type { Game } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
 import { Help } from "./lessons/Help";
@@ -65,7 +64,6 @@ interface Props {
 }
 
 export function Title({ left, onPlay }: Props) {
-  const [drive, setDrive] = useState<StarterId>("sail");
   /** Whether this copy of the page offers test games: the dev server, or `?test` on the address. */
   const [tests] = useState(() => offersTests(import.meta.env.DEV, window.location.search));
   const [all, setAll] = useState(() => lookRound(tests));
@@ -163,16 +161,16 @@ export function Title({ left, onPlay }: Props) {
   const ships = (all?.found ?? []).flatMap(({ found }) =>
     found.is === "game" ? found.about.called : [],
   );
-  /** Whether there is room for a new game, and so a choice of what drives it. */
+  /** Whether there is room for a new game. */
   const hasRoom = blocked || spare !== null;
 
   /**
    * A test game is kept where the test game is, in place of the one that was there, and nowhere
-   * else. It goes by what is picked on the page, or by sail where nothing can be.
+   * else.
    */
   const beginTest = (was: Found | null) =>
     attempt(() => {
-      const game = freshGame(hasRoom ? drive : "sail", ships, true);
+      const game = freshGame("sail", ships, true);
       if (was === null) return onPlay(game, null);
       settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
     });
@@ -203,6 +201,9 @@ export function Title({ left, onPlay }: Props) {
     >
       <h1>{TITLE.name}</h1>
       <p class="tagline">{TITLE.tagline}</p>
+      {import.meta.env.DEV && location.origin === "http://localhost:5173" && (
+        <p role="alert">{BUILDS.original}</p>
+      )}
       {last?.found.is === "game" && (
         <button type="button" class="primary continue" onClick={() => play(last.place)}>
           {TITLE.resume} <small>{PLACE.game(last.found.about)}</small>
@@ -259,27 +260,10 @@ export function Title({ left, onPlay }: Props) {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  attempt(() => begin(freshGame(drive, ships)));
+                  attempt(() => begin(freshGame("sail", ships)));
                 }}
               >
                 {isAnyKept && spare !== null && <small>{PLACE.goesIn(spare)}</small>}
-                <fieldset class="drives">
-                  <legend>{TITLE.drive}</legend>
-                  {STARTERS.map((id) => (
-                    <label key={id}>
-                      <input
-                        type="radio"
-                        name="drive"
-                        value={id}
-                        checked={drive === id}
-                        onChange={() => setDrive(id)}
-                      />
-                      <span>
-                        <strong>{DRIVES[id].name}</strong> <small>{TITLE.drives[id]}</small>
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
                 <button type="submit" class={last ? "" : "primary"}>
                   {TITLE.start}
                 </button>
@@ -304,7 +288,12 @@ export function Title({ left, onPlay }: Props) {
               {HELP.title}
             </button>
           </div>
-          <p class="version">{TITLE.version(VERSION)}</p>
+          <p class="version">
+            <span>{TITLE.version(VERSION)}</span>{" "}
+            <strong data-environment={import.meta.env.DEV ? "dev" : "stable"}>
+              {import.meta.env.DEV ? BUILDS.dev : BUILDS.stable}
+            </strong>
+          </p>
         </div>
       </div>
       {tests && (

@@ -33,6 +33,7 @@ function run(some: Partial<Holding> = {}, ship: Partial<Captain["ship"]> = {}) {
   const { game, islands, holdings } = archipelago(1, some);
   const [to] = islands as [number];
   const [holding] = holdings as [Holding];
+  game.industry.push({ island: game.home, warehouses: 8, collectors: [] });
   Object.assign(game.stores, noGoods({ provisions: 500, timber: 200, fibre: 200, ore: 200 }));
   const captain = commission(game, game.home, {}, ship);
   order(game, captain, { kind: "supply", from: game.home, to });

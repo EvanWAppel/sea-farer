@@ -22,7 +22,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 18;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -48,6 +48,13 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   11: markReal,
   12: addSkyAndDrives,
   13: addPerks,
+  // Existing site collectors already have the correct shape. Only new orders may name a good.
+  15: (old) => old,
+  // A captain without a saved course or itinerary keeps the original standing order.
+  16: (old) => old,
+  // Existing courses have no harvest target and still end at their waypoint.
+  17: (old) => old,
+  14: (old) => (isRecord(old) ? { ...old, firstDrive: false, industry: [], wrecks: [] } : old),
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -444,8 +451,15 @@ export class SaveError extends Error {}
  * neither has a migration, and `parseSave` reads neither. A save from before `release` has none.
  * `played` stays straight after the version, where whoever keeps saves reads it off the front.
  */
-export function writeSave(game: Game, played?: number): string {
-  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, release: VERSION, game });
+export function writeSave(game: Game, played?: number, edition?: "dev" | "stable"): string {
+  return JSON.stringify({
+    app: APP,
+    version: SAVE_VERSION,
+    played,
+    release: VERSION,
+    edition,
+    game,
+  });
 }
 
 /**

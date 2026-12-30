@@ -37,7 +37,7 @@ describe("storing the whole hold from the deck", () => {
   });
 
   it.each([
-    ["steam", { coal: 5, timber: 6, oil: 7 }, ["coal"]],
+    ["steam", { coal: 5, timber: 6, oil: 7 }, ["coal", "timber"]],
     ["steam", { timber: 6, oil: 7 }, ["timber"]],
     ["diesel", { coal: 5, timber: 6, oil: 7 }, ["oil"]],
     ["solar", { coal: 5, timber: 6, oil: 7 }, []],
@@ -45,6 +45,7 @@ describe("storing the whole hold from the deck", () => {
     const game = laden();
     Object.assign(game.ship, { drive, hold: noGoods({ provisions: 3, ...hold }) });
     stow(game);
+    if (drive === "steam" && "coal" in hold) expect(game.ship.hold.timber).toBe(3);
     const left = GOOD_IDS.filter((good) => game.ship.hold[good] > 0);
     expect(new Set(left)).toEqual(new Set(["provisions", ...stays]));
     // With nothing else aboard, there is nothing to store.

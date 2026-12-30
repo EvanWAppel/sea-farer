@@ -5,7 +5,9 @@ import { RECIPES } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { HULLS } from "../content/hulls";
 import { QUEUE_WORDS } from "../content/levels";
+import { LOCAL_WORDS } from "../content/reasonable";
 import { PORT } from "../content/text";
+import { capacity, weightOf } from "../sim/cargo";
 import { type Depot, depotHere } from "../sim/holdings";
 import { daysLeft, inHand, isMade, roomOn, takenOn } from "../sim/queue";
 import type { Game, Job } from "../sim/state";
@@ -33,18 +35,18 @@ export interface Queued {
 }
 
 /** Why an engine that is made isn't in its ship: where that is, or what it has already. */
-function waitsFor(
-  { called, ship, laidUp, captains }: Fleet,
-  job: Extract<Job, { drive: DriveId }>,
-) {
+function waitsFor(game: Fleet, job: Extract<Job, { drive: DriveId }>) {
+  const { called, ship, laidUp, captains } = game;
   const isIts = (its: { called: string }) => its.called === job.for;
   if (called === job.for && ship.drive === job.drive) return REFIT.same(job.for);
+  if (called === job.for && ship.drive === "steam" && weightOf(ship.hold) > capacity(game))
+    return LOCAL_WORDS.unload;
   if (called === job.for || laidUp.some(isIts)) return REFIT.waits(job.for);
   return (captains.some(isIts) ? REFIT.led : REFIT.gone)(job.for);
 }
 
 /** The player's ships, whoever has them. */
-type Fleet = Pick<Game, "called" | "ship" | "laidUp" | "captains">;
+type Fleet = Game;
 
 /** Every item on a queue, in order. */
 export function queueOf(fleet: Fleet, depot: Pick<Depot, "jobs" | "benches">): Queued[] {

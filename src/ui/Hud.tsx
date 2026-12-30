@@ -9,8 +9,10 @@ import type { Session, Speed } from "../app/session";
 import { bearing } from "../app/words";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EMPIRE } from "../content/empire-words";
+import { HULLS } from "../content/hulls";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
-import { DEPTH_NAMES, HUD } from "../content/text";
+import { LOCAL_WORDS } from "../content/reasonable";
+import { DEPTH_NAMES, HUD, SITE } from "../content/text";
 import { VIEW, VIEW_WORDS } from "../content/view";
 import { depthHere } from "../sim/deeps";
 import { draftOf } from "../sim/depths";
@@ -19,17 +21,18 @@ import { type Command, dayOf, handlingOf, isNight } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { windOver } from "../sim/handling";
 import { inPort } from "../sim/port";
-import { offWind } from "../sim/sailing";
+import { effectiveSail, offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
+import { wreckHere } from "../sim/wrecks";
 import { BoatCard } from "./BoatCard";
 import { Bar } from "./Condition";
 import { Offer } from "./captains/Offer";
 import { EdgeCard } from "./EdgeCard";
 import { EmpireLine } from "./empire/Line";
-import { Said } from "./empire/Said";
+import { NoticeTag, Said } from "./empire/Said";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
-import { Key, Says } from "./keys";
+import { Key } from "./keys";
 import { Press } from "./Press";
 import { paper } from "./paper";
 import { Envoy } from "./powers/Envoy";
@@ -37,6 +40,7 @@ import { Legend } from "./powers/Legend";
 import { ShipCard } from "./ShipCard";
 import { SkyLine } from "./SkyLine";
 import { useScrolls } from "./scrolls";
+import "./sailing-hud.css";
 import type { Settling } from "./settle";
 
 interface Props {
@@ -83,6 +87,7 @@ export function Hud(props: Props) {
   const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
+  const wreck = wreckHere(game);
   const wind = windOver(game, ship);
   const { noSail } = handlingOf(game);
   const degrees = (Math.abs(offWind(ship, wind)) * 180) / Math.PI;
@@ -95,7 +100,9 @@ export function Hud(props: Props) {
       ? HUD.aground
       : isSailing(ship) && ship.sail > 0 && degrees <= noSail
         ? HUD.slack
-        : helmWords(ship);
+        : effectiveSail(game.world, ship) !== ship.sail
+          ? LOCAL_WORDS.slow
+          : helmWords(ship);
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
   const [notices, low, side, here] = [
@@ -122,7 +129,12 @@ export function Hud(props: Props) {
   };
 
   return (
-    <div class="hud" data-chart={chartOpen || undefined} onClickCapture={ignore}>
+    <div
+      class="hud"
+      data-chart={chartOpen || undefined}
+      data-sailing={(!chartOpen && !legend) || undefined}
+      onClickCapture={ignore}
+    >
       <div class="top">
         <header>
           <div class="card" style={paper("where")}>
@@ -234,13 +246,27 @@ export function Hud(props: Props) {
             {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
             {offer && <span class="unseen">{offer.title}.</span>}
             {session.alarm && (
-              <p class="alarm paper" style={paper("alarm")}>
-                <Says text={session.alarm} />
-              </p>
+              <NoticeTag
+                text={session.alarm}
+                kind="alarm"
+                urgent
+                dismiss={() => {
+                  session.dismissAlarm();
+                  props.refresh();
+                }}
+              />
             )}
-            <SkyLine session={session} />
+            <SkyLine session={session} refresh={props.refresh} />
             {session.shown.map((n) => (
-              <Said key={n.id} notice={n} onShow={props.onShow} />
+              <Said
+                key={n.id}
+                notice={n}
+                onShow={props.onShow}
+                dismiss={() => {
+                  session.dismissNotice(n);
+                  props.refresh();
+                }}
+              />
             ))}
           </div>
         </div>
@@ -297,8 +323,9 @@ export function Hud(props: Props) {
               <dt class="wide" data-testid="status">
                 {status}
               </dt>
-              <dd class="wide">
-                <span data-testid="speed">{(ship.speed / 10).toFixed(1)}</span> {HUD.knots}
+              <dd class="speed">
+                <strong data-testid="speed">{(ship.speed / 10).toFixed(1)}</strong> {HUD.knots}
+                <Bar share={ship.speed / HULLS[ship.kind].speed} />
               </dd>
             </dl>
           </div>
@@ -307,6 +334,25 @@ export function Hud(props: Props) {
         <div class="side" role="group" aria-label={HUD.side} ref={side}>
           {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
           <div class="here" role="group" aria-label={HUD.here} ref={here}>
+            {wreck && (
+              <section class="card site" style={paper("wreck")}>
+                <h2>
+                  {LOCAL_WORDS.wreck} · {wreck.name}
+                </h2>
+                {ship.anchored ? (
+                  <button
+                    type="button"
+                    onClick={() => props.onOrder({ type: "salvage", wreck: wreck.id })}
+                  >
+                    {LOCAL_WORDS.salvage(wreck.salvage)}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => session.toggleAnchor()}>
+                    {SITE.anchor} <Key of="E" />
+                  </button>
+                )}
+              </section>
+            )}
             <BoatCard session={session} order={props.onOrder} />
             <EdgeCard session={session} order={props.onOrder} />
             <HubCard session={session} onOpen={props.onHub} />

@@ -1,3 +1,5 @@
+import { useState } from "preact/hooks";
+import type { Assignment } from "../../app/shipping";
 import {
   doingWords,
   fittingDoes,
@@ -12,22 +14,33 @@ import { FITTINGS } from "../../content/fittings";
 import { FITTING, REFIT } from "../../content/fleet-words";
 import type { Gear } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
+import { SHIPPING } from "../../content/shipping-words";
+import { atHome } from "../../sim/port";
 import { CrewStanding } from "../CrewStanding";
 import { Press } from "../Press";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
 import { LaidUp } from "./LaidUp";
+import { Shipping } from "./Shipping";
 import type { Section } from "./section";
 
 /** The ship you have: its state, how it sails, what is fitted to it, and the ships laid up here. */
 export function ShipPage(at: Section) {
   const { game } = at;
+  const [shipping, open] = useState<Assignment | null>(null);
+  const home = atHome(game);
+  const first = game.captains[0];
   return (
     <>
       <div>
         <Chandler {...at}>
           <ShipName game={game} />
         </Chandler>
+        {home && first && (
+          <button type="button" onClick={() => open({ id: first.id })}>
+            {SHIPPING.title}
+          </button>
+        )}
         <Dues {...at} />
         <dl class="figures" data-testid="figures">
           {ownFigures(game).map(({ name, says }) => (
@@ -41,7 +54,8 @@ export function ShipPage(at: Section) {
         <CrewStanding ship={game.ship} />
       </div>
       <Fittings {...at} />
-      <LaidUp {...at} />
+      <LaidUp {...at} assign={home ? (which) => open({ which }) : undefined} />
+      {shipping && <Shipping {...at} initial={shipping} close={() => open(null)} />}
     </>
   );
 }

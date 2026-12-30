@@ -3,9 +3,11 @@ import { ashoreOn, canLand, offersHere, standingOf } from "../app/empire";
 import { crewCallsIt, officialName } from "../app/places";
 import { ownerWords } from "../app/powers";
 import type { Session } from "../app/session";
+
 import { ISLAND_CARD } from "../content/empire-words";
 import { OWNED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
+
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { levelOf } from "../sim/harbour";
@@ -77,6 +79,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       <button type="button" class="primary" onClick={onPort}>
         {SITE.ashore} <Key of="F" />
       </button>
+
       <Stow session={session} />
       {claim}
     </Place>

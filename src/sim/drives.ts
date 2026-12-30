@@ -2,7 +2,7 @@ import { BATTERY, DRIVES, DRIVING, type Drive, type DriveId, type Fuel } from ".
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { HELM, TICKS_PER_SECOND } from "../content/tuning";
-import type { Ship } from "./sailing";
+import { effectiveSail, type Ship } from "./sailing";
 import { lightAt, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
 import { tollOf } from "./storm";
@@ -76,7 +76,7 @@ export function passDrive(game: Game): GameEvent[] {
   if (!burns && ship.drive !== "solar") return [];
   const was = supplyOf(ship);
   // The helm says how hard it works. At anchor, not at all.
-  const seconds = (HELM.sails[ship.sail] as number) / TICKS_PER_SECOND;
+  const seconds = (HELM.sails[effectiveSail(game.world, ship)] as number) / TICKS_PER_SECOND;
   const events: GameEvent[] = [];
   if (burns) {
     const { burns: harder } = tollOf(ship, weatherAt(game, ship));

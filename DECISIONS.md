@@ -482,3 +482,128 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** the stack of notices ends above the middle of the screen, whatever its size, and scrolls past that. The urgent ones come first, then the newest. A storm that is on both the sails and the hull says so once.
 **Rejected:** fewer notices, which would lose a fact; a stack at the side, where the cards are; letting it cover the ship, which it did for 18 seconds in the worst storms, with a coast ahead.
 **Why:** a warning that hides the thing it warns of is no warning. Cost: on a small screen the end of an envoy's card is below the fold, though its keys still work.
+
+## D-103 · 2026-12-30 · Pick a drive at home *(Evan's rule, balance drafted for play)*
+
+Amends D-072 and D-097. Start afloat at home. The first sail, steam or solar fitting is free.
+Steam comes with four coal. A second skiff costs 60, 120 or 150 coin respectively and waits
+for you to change ships. This gives an immediate purchase alongside the slower material
+refits and hull orders. Existing saves keep their drive and stock. Only new voyages get the
+extra seam, so existing site numbers and work in progress stay intact.
+
+Steam has eight fuel places shared between coal and timber. Fuel already aboard keeps its
+place. The rest uses ordinary cargo space by weight. Keep a count of reserved timber so a
+later delivery of lighter coal can't turn an earlier timber load into excess cargo.
+
+## D-104 · 2026-12-30 · Making way near land *(Evan's rule)*
+
+Within landing range, cap speed at the helm's existing half setting (55%). Keep the helm
+order so it resumes offshore. The pilot still needs enough way to turn upwind. At sea
+refuse a full-ahead hail until level 3, giving the player a reason to learn the throttle.
+
+## D-105 · 2026-12-30 · Collection rounds *(drafted for play)*
+
+A shelf holds 90 units at home and 30 on a holding, or 90 with a storehouse. Each additional
+warehouse costs 80 coin and adds 60 per good. Test games have room for their extra starting
+stock. Preserve overfull old shelves and block deposits until there is space. Show the fullest
+shelf on the chart because an average can hide a stopped collector.
+
+A collector costs 40 coin per known shore site. It moves up to four units a day from the site
+into local stores. It shares the site's stock and recovery with hand gathering. A captain's
+supply run can name goods instead of guessing shortages. Start with one good each way, with
+the return optional. Add a place on each leg at levels 4 and 7. Split space among selected
+goods, then fill spare room in the order given. This keeps crew, travel time and losses in
+the existing simulation.
+
+## D-106 · 2026-12-30 · Fresh wrecks *(drafted for play)*
+
+Storm damage can sink an exposed NPC ship. Keep the protection for the player's own ships
+and captains. Mark the loss with a circled cross for two days or until the three units of
+salvage are gone. Keep up to 200 recent losses separately so they can expire without
+renumbering permanent wreck sites.
+
+## D-107 · 2026-12-30 · A farm on a coal island *(Evan's rule, balance drafted for play)*
+
+A site collector costs 40 coin and can draw four units a day from its site. A farm,
+woodlot, flax field, prospector's shaft or charcoal kiln costs 60 coin and supplies one
+unit a day independently. Allow one of each per island in the home region, even beside
+a matching natural site. Both use the same shelf and forgo production when it fills.
+
+This makes an outpost more self-sufficient while giving a naturally well-supplied island
+a reason to trade. Keeping oil, glow, salvage and manufactured goods out of this list
+preserves the trips and recipes that provide them. Save version 16 accepts the existing
+site orders unchanged and also records facilities that name a good.
+
+## D-108 · 2026-12-30 · The Reasonable Sea on paper *(drafted for play)*
+
+Keep the engraved sea beast and compass in open water within the home region. Let them
+move to a new gap when discoveries need the space. A fixed plate would be cheaper, but
+could cover a site or give an unseen island away. Leave small ornament off the world view.
+Use the same village drawing ashore and on the chart so purchases are visible immediately.
+On the chart, place it uphill of the flag to keep the landing prompt clear. The curls above
+chimneys and the windmill sails follow game time and stand still with reduced motion.
+
+## D-109 · 2026-12-30 · Orders at home *(Evan's rules, local hire drafted for play)*
+
+Offer one active local hire from the first claim. **Assign route** quotes the existing sign-on
+price, crew shortfall and wage before hiring. The home captain has the loyal habit for now
+and counts toward the existing limit. This brings shipping forward while preserving the
+incentive to visit other harbours to expand a fleet.
+
+Separate an island's desired stock from the number to drop on every visit. Each repeating
+call names one delivery and optionally one pickup. Load in call order within hold limits,
+reserve provisions for sailing and keep pickups for the loading port. This can favour early
+calls on an undersupplied run. The automatic run remains available.
+
+A workshop order interrupts one loop. Recheck the shortfall at both ends and spend only
+local stock to start the normal construction timer. Spare materials come back. Starting work
+ends the order and frees the ship for the loop, or it waits back at home. The example cost
+is eight planks and four metal, taken from the workshop recipe.
+
+## D-110 · 2026-12-30 · Steering ships on the chart *(Evan's rules, arrival distance drafted)*
+
+In home waters a single click orders half ahead and a double-click orders full ahead.
+Select a ship first so panning and ordinary clicks stay harmless. Keep the inshore speed
+limit. Use the sailing pilot and approach clicked land from the water. Try a 42-unit arrival
+radius. Direct orders suspend the captain's voyage clock until explicit resumption. This
+keeps the captain from delivering cargo while the player sails the ship elsewhere. Save 17
+records the diversion, calls, pickups and interrupted loop. Older saves start without these.
+
+## D-111 · 2026-12-30 · Local shores and the chart *(drafted for play)*
+
+Use the existing Calm stage for safe harvesting on claimed shores. As at home, remove both
+danger and the chance of rare finds there. Elsewhere in the Reasonable Sea, ordinary sites
+take 24 normal loads to reach their limit and rich sites retain 40. After the warning and
+grace load, try a 10% strike chance per risky load, certain at the limit. Keep the outer
+regions unchanged. Leave the sea serpent and compass clear of the new left-hand instruments
+where possible. Narrow layouts keep their split so text remains usable.
+
+## D-112 · 2026-12-30 · Two local games *(Evan's choice)*
+
+Dev on localhost:5173 reloads the working tree. Local production on localhost:4173 serves
+a pinned copy from .play/published, independent of ordinary builds and tests. First pin the
+last pre-fleet game with save version 16. Only an explicit local promotion switches the
+entry page. Keeping assets from earlier promotions takes disk space but protects open games.
+Browser saves are separate by origin. Export a file to move from the older build to dev.
+
+## D-113 · 2026-12-30 · Working a site from the chart *(draft)*
+
+Show a ship's live itinerary on selection. Leave route editing in port to keep the chart
+small. A resource click diverts that ship and suspends its loop like any other map order.
+Evan chose a persistent warning and a stop button over automatic recall. An empty site,
+a closure or a full hold pauses gathering until the problem clears. The ship stays put.
+Save version 18 keeps the targeted site and progress. Version 17 courses stay ordinary
+waypoints. The fleet build is the current local stable game.
+
+## D-114 · 2026-12-30 · One local game library *(Evan's choice, implementation drafted)*
+
+Supersedes the separate saves in D-112. Evan chose shared progress with a warning before
+stable saves over dev progress. Keep games in the browser. Both pages run under port 4173
+so they share the existing slot ownership check. Dev still loads live code from 5173.
+Shared dev play requires the stable server. Stable remains independent of dev. The dev
+entry copies old saves to free places, leaving originals in place for recovery.
+
+The fleet pin can read version 18. Keep dev harvest orders attached to their original
+course when saving, but park those ships during stable play. Cancelling or replacing a
+course also drops the suspended order. Show the release and build label together so
+players can check which controls are available even when the version is the same.

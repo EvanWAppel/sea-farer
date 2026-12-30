@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sea Farer · Dev</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      // This document shares browser storage with the pinned game. Its modules stay live.
+      if (location.origin === "http://localhost:4173") {
+        await import("http://localhost:5173/@vite/client");
+        await import("http://localhost:5173/src/main.tsx");
+      }
+    </script>
+  </body>
+</html>

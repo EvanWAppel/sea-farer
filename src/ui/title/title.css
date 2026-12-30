@@ -35,29 +35,6 @@
   max-width: 18rem;
 }
 
-/* What the first boat goes by. */
-.title .drives {
-  display: grid;
-  gap: 0.15rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  text-align: left;
-}
-
-.title .drives legend {
-  width: 100%;
-  padding: 0 0 0.15rem;
-  text-align: center;
-}
-
-.title .drives label {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.5rem;
-  align-items: baseline;
-}
-
 .title .also {
   display: flex;
   flex-wrap: wrap;
@@ -215,4 +192,25 @@
   width: 100%;
   font-weight: 700;
   text-align: center;
+}
+
+.title .version {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+.title .version strong {
+  font-size: 0.78rem;
+  padding: 0.08rem 0.44rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  color: var(--glow);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.title .version [data-environment="dev"] {
+  color: var(--red);
 }

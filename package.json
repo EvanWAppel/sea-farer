@@ -9,7 +9,9 @@
     "node": "26.15.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/play.ts dev",
+    "prod": "node scripts/play.ts prod",
+    "promote": "node scripts/play.ts promote",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
