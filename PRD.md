@@ -475,7 +475,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   on the start screen. Share one browser library across both builds. Bring over older
   dev saves only into free places and keep the originals. Only the latest playing tab
   saves to a given place. Warn before stable takes over a dev save. Pause unsupported
-  harvesting orders in stable and resume them in dev unless the player replaced them.
+  harvesting, pursuit and market orders in stable. Resume them in dev unless replaced.
+  Finish any remote hail on handoff. Load the game once the library is ready.
   Build and test runs leave the pinned copy intact.
 - Target: 60 frames a second on a 2019-era laptop with a full disc.
 

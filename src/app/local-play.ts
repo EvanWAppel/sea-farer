@@ -1,5 +1,5 @@
 import { BUILDS } from "../content/version";
-import { mergeGames, previousGames } from "./library";
+import { previousGames } from "./slots";
 
 const dev = "http://localhost:5173";
 const library = "http://localhost:4173";
@@ -11,7 +11,7 @@ const timeout = 5000;
 
 /** No game goes to a server. A hidden page under the shared origin accepts only the old dev slots. */
 function receive() {
-  window.addEventListener("message", function read(event) {
+  window.addEventListener("message", async function read(event) {
     if (
       event.origin !== dev ||
       event.source !== window.parent ||
@@ -19,7 +19,9 @@ function receive() {
     )
       return;
     window.removeEventListener("message", read);
-    const pending = mergeGames(localStorage, event.data.games);
+    const pending = event.data.games.length
+      ? (await import("./library")).mergeGames(localStorage, event.data.games)
+      : [];
     window.parent.postMessage({ type: "sea-farer:merged", pending }, dev);
   });
   window.parent.postMessage(ready, dev);

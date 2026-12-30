@@ -298,9 +298,8 @@ export const LESSONS = {
   claim: {
     title: "Your first island",
     text:
-      `Take ${planks} planks, ${canvas} canvas and ${provisions} provisions to an island with nobody on ` +
-      "it, anchor, and claim it with (C). One of the crew stays there. In the Reasonable Sea, home supplies any shortfall and the first claim brings a skiff with a local crew. A port will come over to you as " +
-      "well, once you have traded there for long enough and can pay.",
+      `Anchor at an empty island and claim it (C) for ${planks} planks, ${canvas} canvas, ${provisions} provisions and one hand. ` +
+      "In the Reasonable Sea, home supplies missing goods and a local crew brings a skiff on your first claim. Trade often enough at a port and you can buy it.",
     under: "islands",
   },
   holding: {

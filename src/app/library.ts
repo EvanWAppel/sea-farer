@@ -1,18 +1,15 @@
 import { parseSave, SaveError } from "../sim/save";
-import { ALL_PLACES, named, type Slot, TEST_PLACE } from "./storage";
+import {
+  ALL_PLACES,
+  named,
+  type Original,
+  type Slot,
+  type Store,
+  slots,
+  TEST_PLACE,
+} from "./slots";
 
-type Store = Pick<Storage, "getItem" | "setItem">;
-type Original = { slot: Slot; text: string };
-const slots: Slot[] = [...ALL_PLACES, TEST_PLACE];
-
-/** Only game slots cross the boundary, never settings, owner tokens or unrelated browser data. */
-export function previousGames(storage: Store): Original[] {
-  return slots.flatMap((slot) => {
-    const text = storage.getItem(named("save", slot));
-    return text === null ? [] : [{ slot, text }];
-  });
-}
-
+export { previousGames } from "./slots";
 /** Bring old dev saves across once. Keep the originals for recovery and never replace a game. */
 export function mergeGames(storage: Store, originals: Original[]): Slot[] {
   const pending: Slot[] = [];

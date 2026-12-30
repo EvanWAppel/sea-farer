@@ -1,34 +1,13 @@
 import { planetNamed } from "../content/planet";
 import { TEST_WORDS } from "../content/test-games";
-import { PLACES } from "../content/tuning";
 import { dayOf, type Game } from "../sim/game";
 import { regionsHeld } from "../sim/hub";
 import { parseSave, SaveError, writeSave } from "../sim/save";
-
 import { forSaving } from "./edition";
+import { ALL_PLACES, named, type Place, type Slot, TEST_PLACE } from "./slots";
 
-/** One of the places the browser keeps a game in, counted from 1. */
-export type Place = number;
-export const ALL_PLACES: readonly Place[] = Array.from({ length: PLACES }, (_, i) => i + 1);
+export { ALL_PLACES, named, type Place, type Slot, TEST_PLACE } from "./slots";
 
-/**
- * Where the one test game is kept (D-080): apart from every place, so that trying something out
- * can't cost anybody a real game, and a real game is never saved over it.
- */
-export const TEST_PLACE = "test";
-/** Anywhere a game is kept: one of the places, or where the test game is. */
-export type Slot = Place | typeof TEST_PLACE;
-
-/**
- * The first place has the names from when there was only one, so nothing had to be moved, and a tab
- * still running that version of the page shares it properly: same game, same claim.
- */
-export const named = (what: "save" | "owner", slot: Slot) =>
-  slot === TEST_PLACE
-    ? `sea-farer:test:${what}`
-    : slot === 1
-      ? `sea-farer:${what}`
-      : `sea-farer:${what}:${slot}`;
 /** The place that was played last. */
 const LAST = "sea-farer:last";
 

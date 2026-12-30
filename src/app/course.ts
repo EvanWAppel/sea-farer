@@ -63,6 +63,7 @@ export function chartClick(
       .map((s) => ({ s, gap: dist(toScreen(camera, s), at) }))
       .filter(({ gap }) => gap <= VIEW.pick.site)
       .sort((a, b) => a.gap - b.gap)[0]?.s;
+  if (site && selected === undefined) return null;
   if (site && selected !== undefined)
     return {
       type: "course",
