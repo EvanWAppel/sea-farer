@@ -222,7 +222,7 @@ export function Flotilla(props: Props) {
           <Strip share={share} />
         </span>
       </button>
-      <ol id={id} ref={list} hidden={!open}>
+      <ol id={id} aria-label={W.title} ref={list} hidden={!open}>
         <ShipRow {...props} key="flagship" row={boatLog(game)} />
         {captains.map((c) => (
           <ShipRow {...props} key={c.id} row={boatLog(game, c)} />

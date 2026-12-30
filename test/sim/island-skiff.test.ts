@@ -41,6 +41,25 @@ it("pays aboard first then uses just the shortfall from home and provides a loca
   takeIsland(copy, island.id, "force");
   expect(copy.captains).toHaveLength(1);
 });
+it("keeps the same crew and ship when reclaiming an island after a save", () => {
+  const { game, island } = vacant();
+  const command = { type: "claim", how: "outpost" } as const;
+  expect(obey(game, command)).toContainEqual({
+    type: "claimed",
+    how: "outpost",
+    island: island.id,
+  });
+  const restored = parseSave(writeSave(game));
+  restored.holdings = [];
+  restored.stores = noGoods(CLAIM.outpost);
+  expect(obey(restored, command)).toContainEqual({
+    type: "claimed",
+    how: "outpost",
+    island: island.id,
+  });
+  expect(restored.captains).toEqual(game.captains);
+  expect(restored.stores).toEqual(noGoods());
+});
 it("refuses unaffordable claims without debiting either store", () => {
   const { game } = vacant();
   game.stores.canvas = 0;

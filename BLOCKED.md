@@ -52,9 +52,8 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 - [ ] 🟡 **Look at the hills, boats and paper (T-L05).** In the same game: wheel in close on an island, on your boat under each sail, and open any page. Say what you'd change. Only Chromium has been tried.
 - [ ] 🟡 **Play Home Waters (T-H21) and edit its working names (T-H18, T-V07).** On `main` (see the top of this file). Zoom from the local view out to the world view and back in on some other part of it, gather at home's own sites, improve the harbour a level or two, and sail through a few regions to see their themes. Say whether ordinary islands feel thin (most still have one site), whether looking around the chart from afar feels right, and how the harbour picture sits on a short screen. The level names are in `src/content/harbour.ts` and `PRD.md` §8, the six theme names in §12, and the crew's nicknames in `src/content/nicknames.ts`; change any you like.
 
-- [ ] 🔴 **Approve the collision test setup (T-R29).** The inshore cap now leaves a 60-point
-  hull above the breach threshold. Confirm whether to check that case and use a 45-point
-  hull for the existing breach warning in `test/app/session.test.ts`. Both games are playable.
+- [x] **Collision warning coverage (T-R29).** Evan approved both scenarios. At the inshore
+  limit the 60-point hull stays intact and the 45-point hull springs a leak.
 - [ ] 🟡 **Play the Reasonable Sea (T-R14) and confirm or revise D-103–112.** Choose a
   free drive at home. Try a steam skiff, fill the bunker, and watch the speed beside the
   compass as you leave. In Workshop, buy a collector and a warehouse. Check the island's

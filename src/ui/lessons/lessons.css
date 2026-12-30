@@ -54,7 +54,7 @@
     /* Lower by what its edges and the toolbar's take, or it would cover the buttons altogether. */
     bottom: calc(11rem - 10px);
     width: 30rem;
-    max-height: calc(100cqh - 9.5rem);
+    max-height: max(4rem, calc(100cqh - 15rem));
   }
 }
 

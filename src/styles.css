@@ -258,7 +258,6 @@ button.primary {
   display: none;
 }
 .notices .notice-tag,
-.notices .envoy,
 .notice-count {
   flex: none;
 }
@@ -280,7 +279,8 @@ button.primary {
 }
 
 /* The rim comes before an envoy, and an envoy before the rest. */
-.notices [role="status"] {
+.notices [role="status"],
+.notice-list {
   display: contents;
 }
 
@@ -778,7 +778,7 @@ button:disabled {
 @container sea (min-width: 62.01rem) {
   .hud[data-chart] .here {
     grid-area: auto;
-    inset: 0 0 auto auto;
+    inset: var(--cards-height, 0px) 0 auto auto;
     width: 17rem;
     max-height: calc(100cqh - 23rem);
     grid-template-columns: minmax(0, 1fr);
@@ -841,7 +841,31 @@ button:disabled {
     position: static;
     justify-self: end;
     width: min(100%, 23rem);
-    max-height: 28cqh;
+    max-height: 30cqh;
+    gap: 0.28rem;
+    align-self: start;
+  }
+  .hud .notices .notice-tag {
+    padding-block: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .hud .notice-count {
+    font-size: 0.72rem;
+  }
+  .hud .notices:has(.envoy) {
+    max-height: 36cqh;
+  }
+  .hud .notices .envoy {
+    min-height: 0;
+  }
+  .hud .side .flotilla-expand {
+    align-self: center;
+    min-height: 2rem;
+  }
+  .hud .side .card.flotilla,
+  .hud .side .card.flotilla ol {
+    max-height: none;
+    overflow: visible;
   }
 
   .hud .low,

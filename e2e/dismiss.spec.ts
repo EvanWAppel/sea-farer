@@ -37,3 +37,34 @@ test("dismiss a weather tag and see the changed warning when sailing", async ({ 
   await page.keyboard.press("KeyW");
   await expect(tag).toContainText(SKY_LINE.over(2, SKY_LINE.does.sail));
 });
+
+test("the right stack releases one card at a time, keeping the helm clear", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  const game = clearTheSky(newGame("Trivet Major"));
+  game.sky.brews = 200_000;
+  game.nextEvent = 200_000;
+  addWeather(game, { reach: 700, told: true });
+  await open(page, game, "status", undefined, true);
+  await page.keyboard.press("KeyW");
+  await page.keyboard.press("KeyX");
+  await page.getByTestId("pause").click();
+  const stack = page.locator(".notices");
+  const cards = stack.locator(".notice-tag:visible");
+  await expect(cards.nth(1)).toBeVisible();
+  const before = await cards.count();
+  const rects = await cards.evaluateAll((items) =>
+    items.map((i) => i.getBoundingClientRect().toJSON()),
+  );
+  for (const [i, rect] of rects.entries()) {
+    expect(rect.left).toBeGreaterThan(512);
+    expect(rect.top).toBeGreaterThanOrEqual(rects[i - 1]?.bottom ?? 0);
+    expect(rect.bottom).toBeLessThanOrEqual(700);
+  }
+  expect(await stack.evaluate((s) => s.scrollHeight - s.clientHeight)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: "shots/right-notices.png" });
+  await cards.first().locator(".dismiss").press("Enter");
+  await expect(cards).toHaveCount(before - 1);
+  await cards.first().locator("label").click();
+  await expect(cards).toHaveCount(before - 2);
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
+});

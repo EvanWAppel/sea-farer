@@ -22,6 +22,7 @@ for (const [width, height] of [
     await expect(page.locator(".site[data-mood]")).toContainText("Safe");
     await expect(page.getByTestId("unease").locator(".filled")).toHaveCSS("width", "0px");
     await expect(page.getByTestId("hold")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".flotilla-readings").first()).toBeInViewport({ ratio: 1 });
     const actions = page.locator(".here .ways button");
     await expect(actions).toHaveCount(2);
     for (const action of await actions.all())

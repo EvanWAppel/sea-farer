@@ -120,18 +120,23 @@ export function Hud(props: Props) {
       count.hidden = true;
       for (const card of cards) card.hidden = false;
       let n = 0;
-      const limit = () =>
-        stack.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(stack).maxHeight);
-      const edge = limit();
+      const edge = Number.parseFloat(getComputedStyle(stack).maxHeight);
       for (const card of cards.toReversed()) {
-        if (stack.getBoundingClientRect().top + stack.scrollHeight <= edge + 1) break;
+        if (stack.scrollHeight <= edge + 1) break;
         if (card === cards[0] && !stack.querySelector(".envoy")) break;
         card.hidden = true;
         count.hidden = false;
         count.textContent = HUD.waitingNotices(++n);
       }
+      const hud = stack.closest<HTMLElement>(".hud");
+      if (hud?.hasAttribute("data-chart"))
+        hud.style.setProperty(
+          "--cards-height",
+          stack.clientHeight ? `${stack.clientHeight + 14}px` : "0px",
+        );
     };
     fitCards();
+    if (!cards.length) return;
     const observer = new ResizeObserver(fitCards);
     observer.observe(stack);
     return () => observer.disconnect();
@@ -271,10 +276,14 @@ export function Hud(props: Props) {
               onLost={() => captains.current?.focus()}
             />
           )}
-          <div role="status">
-            {/* The card has buttons, and would be read out whole each time it changed. */}
-            {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
-            {offer && <span class="unseen">{offer.title}.</span>}
+          {(offer || envoy) && (
+            <div role="status">
+              {/* The card has buttons, and would be read out whole each time it changed. */}
+              {envoy && <span class="unseen">{NOTIFIED.envoy(shortOf(envoy.id))}</span>}
+              {offer && <span class="unseen">{offer.title}.</span>}
+            </div>
+          )}
+          <div class="notice-list" role={offer || envoy ? undefined : "status"}>
             {session.alarm && (
               <NoticeTag
                 text={session.alarm}
