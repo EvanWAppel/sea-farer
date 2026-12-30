@@ -142,7 +142,7 @@ export const LESSONS = {
     title: "The hold",
     text:
       "Oh, you’ve nearly filled the boat! She’s a quarter slower when she’s full, so anchor at home " +
-      "or at one of your storehouses and put the cargo ashore with (Q). The × throws one overboard, " +
+      "or at one of your storehouses and put the cargo ashore with (Q). Open your boat’s details and the × throws one overboard, " +
       "if you can spare it.",
     under: "living",
     about: "hold",

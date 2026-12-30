@@ -111,3 +111,17 @@ it("names the selected vessel being pursued from every command, without confusin
   game.boats = [];
   expect(boatLog(game).activity).toBe("Half ahead");
 });
+
+it("keeps Clara's lesson targets on the flagship gauges across changes of drive", () => {
+  const { game } = shipping();
+  for (const drive of ["sail", "steam", "solar"] as const) {
+    game.ship.drive = drive;
+    expect(boatLog(game).gauges.map((r) => r.spot)).toEqual([
+      "hull",
+      "rig",
+      "gauge",
+      "crew",
+      "hold",
+    ]);
+  }
+});

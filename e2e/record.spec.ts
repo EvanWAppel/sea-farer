@@ -11,7 +11,7 @@ import { xpFor } from "../src/sim/experience";
 import { layUp } from "../test/helpers/fleet";
 import { commission } from "../test/helpers/routes";
 import { richHome } from "./harbour";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 import { atLevel, overstretched } from "./screens";
 
 let errors: string[] = [];
@@ -201,7 +201,8 @@ test("a crew is called what it is wherever a ship is looked at", async ({ page }
   const captain = { name: "Ada Quill", called: "Civil Apology", order };
   commission(game, game.home, captain).ship.xp = old.from;
   await open(page, game);
-  await expect(page.locator(".card.ship").getByTestId("standing")).toHaveText("able");
+  await showFlagship(page);
+  await expect(page.locator(".card.flotilla").getByTestId("standing")).toHaveText("able");
   await shot(page, "standing-sea");
   await page.keyboard.press("KeyF");
   await page.getByRole("tab").first().click();
@@ -257,7 +258,8 @@ for (const [size, width, height, text] of [
     Object.assign(game.ship, { drive: "steam", fire: 0.5, xp: 300 });
     Object.assign(game.ship.hold, { coal: 8, timber: 6 });
     await open(page, game);
-    const card = page.locator(".card.ship");
+    await showFlagship(page);
+    const card = page.locator(".card.flotilla");
     for (const id of ["gauge", "crew", "standing"]) {
       const line = card.getByTestId(id);
       await line.scrollIntoViewIfNeeded();

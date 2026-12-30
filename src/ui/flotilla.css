@@ -22,19 +22,19 @@
 .card.flotilla ol {
   overflow-y: auto;
 }
-.flotilla li {
+.flotilla ol > li {
   border-top: 1px solid var(--rule);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1.6rem;
 }
-.flotilla li > div {
+.flotilla ol > li > div {
   grid-column: 1 / -1;
 }
-.flotilla li[data-selected] {
+.flotilla ol > li[data-selected] {
   box-shadow: inset 0.22rem 0 var(--glow);
   background: var(--wash);
 }
-.flotilla button {
+.flotilla :is(.flotilla-heading, .flotilla-select, .flotilla-expand) {
   border: none;
   border-radius: 0;
   padding: 0;
@@ -148,6 +148,25 @@
 }
 .flotilla-passage .flotilla-strip {
   width: 2.8rem;
+}
+.flotilla .watch {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+  padding: 0.18rem 0.6rem 0.36rem;
+}
+.flotilla .supplies {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.flotilla .manifest {
+  display: grid;
+  gap: 0.45rem;
+}
+.manifest dd {
+  min-width: 0;
 }
 .flotilla-log {
   padding: 0.25rem 0.6rem 0.45rem;

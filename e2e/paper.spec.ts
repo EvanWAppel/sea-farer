@@ -227,10 +227,10 @@ test("every texture is a picture the browser can draw", async ({ page }) => {
 });
 
 test.describe("the texture goes", () => {
-  /** What the ship's card has under its words, and round it. */
+  /** What the flotilla card has under its words, and round it. */
   const under = async (page: Page) => {
     await goTo(page, SCREENS.sea);
-    return page.locator(".card.ship").evaluate((el) => {
+    return page.locator(".card.flotilla").evaluate((el) => {
       const { backgroundImage, borderImageSource, borderTopWidth } = getComputedStyle(el);
       return [backgroundImage, borderImageSource, borderTopWidth];
     });

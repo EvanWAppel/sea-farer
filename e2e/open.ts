@@ -37,6 +37,13 @@ export async function open(
   if (waitFor === "turn") await page.waitForTimeout(450);
 }
 
+/** Open the current flagship's row without affecting the selected vessel. */
+export async function showFlagship(page: Page) {
+  const more = page.getByTestId("flotilla").locator(".flotilla-expand").first();
+  if ((await more.getAttribute("aria-expanded")) === "false") await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+}
+
 /** The same game with its luck set so that this order leads to this. */
 export function sure(game: Game, act: BattleAct, leads: (events: GameEvent[]) => boolean): Game {
   for (let s = 0; s < 1000; s++) {

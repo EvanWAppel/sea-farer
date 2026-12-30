@@ -30,6 +30,7 @@ export function legProgress(game: Game, captain: Captain): number | null {
 }
 
 interface Reading {
+  spot: "hull" | "rig" | "gauge" | "crew" | "hold";
   name: string;
   value: string;
   share: number | null;
@@ -39,14 +40,30 @@ interface Reading {
 
 function fuel(ship: Ship): Reading {
   const gauge = gaugeOf(ship);
-  if (!gauge) return { name: GAUGE.fuel, value: W.dash, share: null, alarm: false, hint: W.noFuel };
+  if (!gauge)
+    return {
+      spot: "gauge",
+      name: GAUGE.fuel,
+      value: W.dash,
+      share: null,
+      alarm: false,
+      hint: W.noFuel,
+    };
   const { name, alarm, says: hint } = gauge;
   if (ship.drive === "steam") {
     const { coal, timber } = bunker(ship);
     const used = coal + timber;
-    return { name, alarm, hint, value: W.ratio(used, LOCAL.fuel), share: used / LOCAL.fuel };
+    return {
+      spot: "gauge",
+      name,
+      alarm,
+      hint,
+      value: W.ratio(used, LOCAL.fuel),
+      share: used / LOCAL.fuel,
+    };
   }
   return {
+    spot: "gauge",
     name,
     alarm,
     hint,
@@ -64,16 +81,35 @@ function readings(game: Game, captain?: Captain): Reading[] {
   const hull = ship.hull / HULL.max;
   const engine = ship.rig / RIG.max;
   return [
-    { name: SHIP.hull, value: W.percent(hull), share: hull, alarm: ship.hull < HULL.holed },
-    { name: goesBy(ship), value: W.percent(engine), share: engine, alarm: engine === 0 },
+    {
+      spot: "hull",
+      name: SHIP.hull,
+      value: W.percent(hull),
+      share: hull,
+      alarm: ship.hull < HULL.holed,
+    },
+    {
+      spot: "rig",
+      name: goesBy(ship),
+      value: W.percent(engine),
+      share: engine,
+      alarm: engine === 0,
+    },
     fuel(ship),
     {
+      spot: "crew",
       name: SHIP.crew,
       value: W.ratio(ship.hands, berths),
       share: ship.hands / berths,
       alarm: ship.hands < least,
     },
-    { name: SHIP.hold, value: W.ratio(hold, room), share: hold / room, alarm: hold >= room },
+    {
+      spot: "hold",
+      name: SHIP.hold,
+      value: W.ratio(hold, room),
+      share: hold / room,
+      alarm: hold >= room,
+    },
   ];
 }
 

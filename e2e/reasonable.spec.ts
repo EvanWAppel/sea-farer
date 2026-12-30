@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { VIEW } from "../src/content/view";
 import { embark } from "../src/sim/game";
 import { islandById } from "../src/sim/world";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 
 test("the compass shows speed in knots and a gauge that responds under way", async ({ page }) => {
   await open(page, embark("Sounding"));
@@ -75,6 +75,7 @@ test("collect salvage once from a fresh wreck at anchor", async ({ page }) => {
   const button = page.getByRole("button", { name: "Take salvage (3)" });
   await button.click();
   await expect(button).toHaveCount(0);
+  await showFlagship(page);
   await expect(page.getByTestId("hold-salvage")).toContainText("3");
 });
 

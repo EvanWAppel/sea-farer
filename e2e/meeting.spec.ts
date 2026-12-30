@@ -8,7 +8,7 @@ import { islandById } from "../src/sim/world";
 import { addBoat, meet } from "../test/helpers/fight";
 import { anchorBy, anchorHome } from "../test/helpers/game";
 import { gameInPort } from "../test/helpers/ports";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -31,6 +31,7 @@ test("the ship card says what it is, how the sails are, and who is missing", asy
   Object.assign(game.ship, { kind: "cutter", rig: 30, hands: 2 });
   await open(page, game);
   await expect(page.getByTestId("class")).toHaveText(HULLS.cutter.name);
+  await showFlagship(page);
   await expect(page.getByTestId("sails")).toHaveText("In ribbons");
   await expect(page.getByTestId("short")).toHaveText("short-handed");
   await expect(page.getByTestId("coin")).toHaveText("40 coin");

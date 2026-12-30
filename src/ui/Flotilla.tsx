@@ -1,7 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type BoatLog, boatLog } from "../app/flotilla";
 import { officialName, officialRegion } from "../app/places";
+import type { Session } from "../app/session";
 import { FLOTILLA as W } from "../content/flotilla";
+import { HULLS } from "../content/hulls";
 import { SHIPPING } from "../content/shipping-words";
 import { SHIP } from "../content/text";
 import { levelOf, progressOf } from "../sim/experience";
@@ -9,10 +11,12 @@ import { regionOf } from "../sim/regions";
 import { rank } from "../sim/roster";
 import type { Game } from "../sim/state";
 import { paper } from "./paper";
+import { FlagshipWatch, ShipDetails } from "./ShipCard";
 import { useScrolls } from "./scrolls";
 import "./flotilla.css";
 
 interface Props {
+  session?: Session;
   game: Game;
   selected: number | null | undefined;
   onSelect: (id: number | null) => void;
@@ -72,20 +76,29 @@ function Experience({
   );
 }
 
-function Details({ game, row }: { game: Game; row: BoatLog }) {
+function Details({
+  game,
+  row,
+  session,
+}: {
+  game: Game;
+  row: BoatLog;
+  session: Session | undefined;
+}) {
   const { captain } = row;
   return (
     <div class="flotilla-log">
       <div>
-        <b>{row.called}</b> · {row.activity}
-      </div>
-      <div>
         {SHIPPING.destination} · {row.port}
       </div>
       {row.orders && <div>{row.orders}</div>}
-      <div>
-        {SHIP.hold} · {row.cargo}
-      </div>
+      {session ? (
+        <ShipDetails session={session} />
+      ) : (
+        <div>
+          {SHIP.hold} · {row.cargo}
+        </div>
+      )}
       {row.id === null && (
         <>
           <Experience
@@ -117,12 +130,13 @@ function Details({ game, row }: { game: Game; row: BoatLog }) {
   );
 }
 
-function ShipRow({ game, row, onSelect, selected, wide }: Props & { row: BoatLog }) {
+function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row: BoatLog }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const { called, progress } = row;
   const select = useRef<HTMLButtonElement>(null);
   const active = selected === row.id;
+  const flagship = row.id === null ? session : undefined;
   useLayoutEffect(() => {
     if (!wide && expanded) select.current?.scrollIntoView({ block: "start" });
   }, [expanded, wide]);
@@ -141,14 +155,25 @@ function ShipRow({ game, row, onSelect, selected, wide }: Props & { row: BoatLog
         onClick={() => onSelect(row.id)}
       >
         <span class="flotilla-line">
-          <strong title={called}>{called}</strong>
+          <strong data-testid={flagship && "called"} title={called}>
+            {called}
+          </strong>
           <span>
-            {row.hull} · {row.drive}
+            <span data-testid={flagship && "class"} title={flagship && HULLS[game.ship.kind].about}>
+              {row.hull}
+            </span>{" "}
+            · {row.drive}
           </span>
         </span>
         <span class="flotilla-readings" id={`${id}-readings`}>
-          {row.gauges.map(({ name, share, value, alarm, hint }) => (
-            <span key={name} data-alarm={alarm || undefined} title={hint}>
+          {row.gauges.map(({ spot, name, share, value, alarm, hint }) => (
+            <span
+              key={spot}
+              data-spot={flagship && spot}
+              data-testid={flagship && spot === "hold" ? "hold" : undefined}
+              data-alarm={alarm || undefined}
+              title={hint}
+            >
               {name}
               <Strip share={share} />
               <b>{value}</b>
@@ -181,8 +206,9 @@ function ShipRow({ game, row, onSelect, selected, wide }: Props & { row: BoatLog
         title={W.details(called)}
         onClick={() => setExpanded(!expanded)}
       />
+      {flagship && <FlagshipWatch session={flagship} />}
       <div id={id} hidden={!expanded}>
-        {expanded && <Details game={game} row={row} />}
+        {expanded && <Details game={game} row={row} session={flagship} />}
       </div>
     </li>
   );

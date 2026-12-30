@@ -10,7 +10,7 @@ import { parseSave } from "../src/sim/save";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { seasoned } from "../test/helpers/queue";
 import { reopen, richHome } from "./harbour";
-import { open, startGame } from "./open";
+import { open, showFlagship, startGame } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -97,11 +97,13 @@ test("the gauge and the helm are in the words of what drives the ship", async ({
   };
   const [sail, steam, solar] = [out("sail"), out("steam"), out("solar")];
   await open(page, sail);
+  await showFlagship(page);
   await expect(page.getByTestId("gauge")).toHaveCount(0);
 
   Object.assign(steam.ship.hold, { coal: 10, timber: 6 });
   await reopen(page, steam);
   await expect(page.getByTestId("status")).toHaveText(HUD.engine[0]);
+  await showFlagship(page);
   await expect(page.getByTestId("gauge")).toContainText("Coal, then timber, for about 8 minutes");
   await page.keyboard.press("KeyW");
   await expect(page.getByTestId("status")).toHaveText(HUD.engine[1]);
@@ -112,6 +114,7 @@ test("the gauge and the helm are in the words of what drives the ship", async ({
 
   Object.assign(solar.ship, { charge: 0.5, sail: 2 });
   await reopen(page, solar);
+  await showFlagship(page);
   await expect(page.getByTestId("gauge")).toContainText("About half");
   await page.screenshot({ path: "shots/drives-solar.png", animations: "disabled" });
 
@@ -121,6 +124,7 @@ test("the gauge and the helm are in the words of what drives the ship", async ({
   await reopen(page, steam);
   await expect(page.locator(".hud")).toContainText(NOTICE.supply.out.fuel);
   await expect(page.getByTestId("status")).toHaveText(HUD.rowing);
+  await showFlagship(page);
   await expect(page.getByTestId("gauge")).toHaveClass("alarm");
   await page.screenshot({ path: "shots/drives-out.png", animations: "disabled" });
 });

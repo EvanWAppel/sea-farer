@@ -38,7 +38,6 @@ import { Press } from "./Press";
 import { paper } from "./paper";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
-import { ShipCard } from "./ShipCard";
 import { SkyLine } from "./SkyLine";
 import { useScrolls } from "./scrolls";
 import "./sailing-hud.css";
@@ -156,7 +155,9 @@ export function Hud(props: Props) {
   const home = inPort(game) ? null : bearingTo(islandById(game.world, game.home));
   const others = wanted.map((id) => bearingTo(islandById(game.world, id)));
   const compass = HUD.compass(bearing(ship.heading), home, others);
-  const fleet = <Flotilla game={game} selected={props.selected} onSelect={props.onSelect} />;
+  const fleet = (
+    <Flotilla session={session} game={game} selected={props.selected} onSelect={props.onSelect} />
+  );
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
@@ -401,7 +402,6 @@ export function Hud(props: Props) {
             <HubCard session={session} onOpen={props.onHub} />
             <Harbour session={session} onPort={props.onPort} onClaim={props.onClaim} />
           </div>
-          <ShipCard session={session} />
         </div>
       </footer>
     </div>

@@ -14,7 +14,7 @@ import { gameAtHome, layDown, layUp } from "../test/helpers/fleet";
 import { hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { lookRound, person, reopen, richHome, withYard } from "./harbour";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -141,6 +141,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
 
   await expect(page.getByTestId("called")).toHaveText(sloop);
   await expect(page.getByTestId("class")).toHaveText("Sloop");
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toContainText("6 hands");
   await page.keyboard.press("KeyW");
   await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 10_000 });
@@ -455,6 +456,7 @@ test("a beaten ship can be sent home, if there are hands to spare for it", async
   await spoils.getByRole("button", { name: "Send it home" }).click();
   await expect(spoils).toBeHidden();
   await expect(page.locator(".notices")).toContainText("Some of your crew take it home");
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toContainText("3 hands");
   // It is on the books from then on, as on its way.
   await page.keyboard.press("KeyT");
@@ -603,6 +605,7 @@ test("with a bosun aboard, a ship isn't called short of hands until it is", asyn
   await expect(page.getByTestId("short")).toBeVisible();
   game.people = [person("bosun")];
   await reopen(page, game);
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toHaveText("3 hands");
   await expect(page.getByTestId("short")).toHaveCount(0);
   await page.keyboard.press("KeyF");

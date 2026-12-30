@@ -641,3 +641,6 @@ stores and captain orders. Keep other regions and later story work out of this p
 
 - [x] T-R64 Keep a remote location under the pointer all the way to maximum zoom.
   Support dragging there. Return to the helm on Ship or R.
+- [x] T-R65 Replace the second ship panel with a watch line and expandable flagship
+  controls. Keep the gauges, Clara’s highlights, repairs, cargo and crew accessible.
+- [ ] T-R66 Check the updated layout and zoom on the dev page during play.

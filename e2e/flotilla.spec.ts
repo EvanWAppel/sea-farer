@@ -45,3 +45,25 @@ test("select a ship from the flotilla, inspect its crew and passage, then steer 
   await expect(page.getByTestId("course")).toContainText("Half ahead");
   await page.screenshot({ path: "shots/flotilla.png", animations: "disabled" });
 });
+
+test("the flagship has a single watch panel with supplies and expandable controls", async ({
+  page,
+}) => {
+  const { game } = shipping();
+  game.ship.hold.timber = 3;
+  game.ship.hull = 28;
+  await open(page, game);
+  const fleet = page.getByTestId("flotilla");
+  await expect(page.locator(".card.ship")).toHaveCount(0);
+  await expect(fleet.getByTestId("food")).toBeVisible();
+  await expect(fleet.getByTestId("coin")).toBeVisible();
+  await expect(fleet.getByRole("button", { name: "Patch it" })).toBeVisible();
+  const more = fleet.getByRole("button", { name: `Details for ${game.called}`, exact: true });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await expect(fleet.getByTestId("hold-timber")).toContainText("Timber 3");
+  await fleet.getByRole("button", { name: "Throw one timber overboard" }).click();
+  await expect(fleet.getByTestId("hold-timber")).toContainText("Timber 2");
+  await more.click();
+  await expect(fleet.getByTestId("hold-timber")).toBeHidden();
+});

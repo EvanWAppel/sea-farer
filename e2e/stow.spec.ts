@@ -3,7 +3,7 @@ import { NOTICE, SITE, STOW_BARS } from "../src/content/text";
 import { newGame } from "../src/sim/game";
 import { anchorAt, homeSite } from "../test/helpers/game";
 import { gameAtHolding } from "../test/helpers/holdings";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -24,6 +24,7 @@ test("one key stores the hold from the deck at home, and keeps the food", async 
   await page.screenshot({ path: "shots/stow-before.png" });
   await page.keyboard.press("KeyQ");
   await expect(said(page)).toContainText(NOTICE.stowed("4 timber and 2 ore", ""));
+  await showFlagship(page);
   await expect(page.getByTestId("hold-ore")).toHaveCount(0);
   await expect(page.getByTestId("hold-provisions")).toBeVisible();
   await expect(button(page)).toHaveAttribute("aria-disabled", "true");
@@ -58,6 +59,7 @@ test("the key can be moved, and the button shows where to", async ({ page }) => 
   await open(page, game);
   await expect(button(page)).toContainText("(X)");
   await page.keyboard.press("KeyQ");
+  await showFlagship(page);
   await expect(page.getByTestId("hold-ore")).toBeVisible();
   await page.keyboard.press("KeyX");
   await expect(said(page)).toContainText(NOTICE.stowed("2 ore", ""));

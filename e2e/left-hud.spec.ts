@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { HUD, SITE } from "../src/content/text";
 import { embark, newGame } from "../src/sim/game";
 import { anchorAt, homeSite } from "../test/helpers/game";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 
 for (const [width, height] of [
   [1280, 800],
@@ -28,7 +28,7 @@ for (const [width, height] of [
     for (const action of await actions.all())
       expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     const instruments = page.locator(
-      ".hud .top > header > .card:not(nav), .hud .helm, .hud .ship, .hud .site",
+      ".hud .top > header > .card:not(nav), .hud .helm, .hud .flotilla, .hud .site",
     );
     const boxes = await instruments.evaluateAll((cards) =>
       cards.map((el) => {
@@ -66,6 +66,8 @@ test("a new skipper can choose a drive and go ashore without covering the boat",
   const home = page.getByRole("button", { name: SITE.ashore });
   await expect(drive).toBeInViewport({ ratio: 1 });
   await expect(home).toBeInViewport({ ratio: 1 });
+  await showFlagship(page);
+  await page.getByTestId("hold-provisions").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("hold-provisions")).toBeInViewport({ ratio: 1 });
   expect((await drive.boundingBox())?.x).toBeLessThan(55);
   await page.screenshot({ path: "shots/embark-left.png" });

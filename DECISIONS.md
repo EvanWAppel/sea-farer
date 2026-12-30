@@ -741,3 +741,11 @@ to return the view to the helm. A detached view now stays detached at every scal
 short of the whole disc. The player may need to use Ship or R to resume following.
 Keep following while zooming over the flagship itself or using the zoom keys from
 the helm.
+
+## D-127 · 2026-12-30 · One flagship row at sea *(draft for Evan)*
+
+The lower card repeated the fleet gauges and competed with the controls for nearby
+shores. Keep the gauges in the fleet. Show food, money, the first drive choice and
+urgent actions there too. Expand the flagship to inspect the manifest, throw cargo
+overboard or read the detailed estimates. This adds one click to cargo handling and
+leaves more chart visible at the helm.

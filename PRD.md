@@ -214,7 +214,10 @@ is what opens up fighting, and winning fights is what opens up territory.
   company. Trading cargo or fighting in person still needs the flagship. A diverted
   captain waits for an explicit order to resume the route.
 - On the chart, show the flotilla as expandable rows with hull, engine or rig, fuel,
-  hands, cargo, activity and passage progress. On a working ship show the crossing,
+  hands, cargo, activity and passage progress. Use one row for the flagship (D-127).
+  Keep food, coin, emergency repairs, shortages and the initial drive choice in view.
+  Expand that row for individual cargo actions, trades, fuel estimates and crew details.
+  On a working ship show the crossing,
   destination, percentage complete, expected arrival and instructions at each call.
   Clicking a known local port opens its chart entry. Owned ports show shelf levels and
   the whole flotilla. A sighted trading port offers directions. Once any player ship anchors

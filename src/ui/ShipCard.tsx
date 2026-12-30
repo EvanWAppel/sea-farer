@@ -1,47 +1,53 @@
 import { areUnpaid } from "../app/crew";
-import { gaugeOf, goesBy } from "../app/drives";
+import { gaugeOf, goesBy, rigWords } from "../app/drives";
 import type { Session } from "../app/session";
 import { crewStanding } from "../app/ships";
-import { endingOf, foodDays } from "../app/words";
+import { endingOf, foodDays, wordsFor } from "../app/words";
 import { ROLES } from "../content/crew";
 import { DRIVES, STARTERS } from "../content/drives";
 import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
-import { HULLS } from "../content/hulls";
-import { LOCAL, LOCAL_WORDS } from "../content/reasonable";
+import { LOCAL_WORDS } from "../content/reasonable";
 import { TEST_WORDS } from "../content/test-games";
 import { SHIP, TITLE, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
-import { bunker, capacity, cargoWeight, freight } from "../sim/cargo";
+import { bunker, freight } from "../sim/cargo";
 import { atHome } from "../sim/port";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
-import { Bar, CrewState, HullState, RigState } from "./Condition";
-import { paper } from "./paper";
-import { useScrolls } from "./scrolls";
+import { Hands, ShortHanded } from "./Condition";
 
-/** The state of the ship: hull, crew, food, cargo, and anything strange that is aboard. */
-export function ShipCard({ session }: { session: Session }) {
+/** Keep supplies and immediate warnings visible with the flagship gauges. */
+export function FlagshipWatch({ session }: { session: Session }) {
   const { game } = session;
-  const { ship, trades } = game;
-  const { name: standing, does } = crewStanding(ship);
-  const fuel = bunker(ship);
-  const weight = cargoWeight(ship);
-  const room = capacity(game);
-  const gauge = gaugeOf(ship);
-  const cargo = freight(ship);
-  const goods = GOOD_IDS.filter((g) => cargo[g] > 0);
-
+  const { ship } = game;
   return (
-    <section class="card ship" style={paper("ship")} aria-label={SHIP.title} ref={useScrolls()}>
-      <header>
-        <h2 data-testid="called">{game.called}</h2>
+    <div class="watch">
+      <div class="supplies">
+        <span>
+          {SHIP.food} ·{" "}
+          <span data-testid="food" class={ship.hungry ? "alarm" : ""}>
+            {game.testing
+              ? TEST_WORDS.noFood
+              : ship.hungry
+                ? SHIP.hungry
+                : SHIP.foodFor(foodDays(game))}
+          </span>
+        </span>
         <span data-testid="coin">{SHIP.coin(game.coin)}</span>
-        <em title={HULLS[ship.kind].about} data-testid="class">
-          {HULLS[ship.kind].name}
-        </em>
-      </header>
+      </div>
+      <ShortHanded ship={ship} effects={effectsOf(game)} />
+      {ship.hull < HULL.patch.upTo && (
+        <button
+          type="button"
+          title={SHIP.patchCost(HULL.patch.timber)}
+          onClick={() => session.order({ type: "patch" })}
+        >
+          {SHIP.patch}
+        </button>
+      )}
+      <Company game={game} />
       {atHome(game) && game.firstDrive && (
         <fieldset class="first-drive">
           <legend>{TITLE.drive}</legend>
@@ -59,67 +65,21 @@ export function ShipCard({ session }: { session: Session }) {
           ))}
         </fieldset>
       )}
-      <dl>
-        <dt>{SHIP.hull}</dt>
-        <dd>
-          <HullState ship={ship} />
-          {ship.hull < HULL.patch.upTo && (
-            <button
-              type="button"
-              title={SHIP.patchCost(HULL.patch.timber)}
-              onClick={() => session.order({ type: "patch" })}
-            >
-              {SHIP.patch}
-            </button>
-          )}
-        </dd>
-        <dt>{goesBy(ship)}</dt>
-        <dd>
-          <RigState ship={ship} />
-        </dd>
-        {gauge && (
-          <>
-            <dt>{gauge.name}</dt>
-            <dd data-testid="gauge" class={gauge.alarm ? "alarm" : ""}>
-              {gauge.says}
-              <Bar share={gauge.share} alarm={gauge.alarm} />
-            </dd>
-          </>
-        )}
-        <dt>{SHIP.crew}</dt>
-        <dd>
-          <CrewState ship={ship} effects={effectsOf(game)} />,{" "}
-          <span data-testid="standing" title={does}>
-            {standing.toLowerCase()}
-          </span>
-          <Company game={game} />
-        </dd>
-        <dt>{SHIP.food}</dt>
-        <dd data-testid="food" class={ship.hungry ? "alarm" : ""}>
-          {game.testing
-            ? TEST_WORDS.noFood
-            : ship.hungry
-              ? SHIP.hungry
-              : SHIP.foodFor(foodDays(game))}
-        </dd>
-        {ship.drive === "steam" && (
-          <>
-            <dt>{LOCAL_WORDS.bunker}</dt>
-            <dd>
-              {fuel.coal + fuel.timber} / {LOCAL.fuel}
-              <Bar share={(fuel.coal + fuel.timber) / LOCAL.fuel} />
-              {GOODS.coal.name} {fuel.coal} · {GOODS.timber.name} {fuel.timber}
-            </dd>
-          </>
-        )}
-        <dt>{SHIP.hold}</dt>
-        <dd>
-          <span data-testid="hold">
-            {weight} / {room}
-          </span>
-          <Bar share={weight / room} />
-        </dd>
-      </dl>
+    </div>
+  );
+}
+
+/** Manifest, estimates and individual controls in the expanded flagship row. */
+export function ShipDetails({ session }: { session: Session }) {
+  const { game } = session;
+  const { ship, trades } = game;
+  const { name: standing, does } = crewStanding(ship);
+  const gauge = gaugeOf(ship);
+  const fuel = bunker(ship);
+  const cargo = freight(ship);
+  const goods = GOOD_IDS.filter((g) => cargo[g] > 0);
+  return (
+    <div class="manifest">
       <ul class="goods">
         {goods.length === 0 && <li>{SHIP.empty}</li>}
         {goods.map((good) => (
@@ -149,7 +109,37 @@ export function ShipCard({ session }: { session: Session }) {
           ))}
         </div>
       )}
-    </section>
+
+      <dl>
+        <dt>{SHIP.hull}</dt>
+        <dd data-testid="hull">{wordsFor(ship.hull, SHIP.hullWords)}</dd>
+        <dt>{goesBy(ship)}</dt>
+        <dd data-testid="sails">{rigWords(ship)}</dd>
+        {gauge && (
+          <>
+            <dt>{gauge.name}</dt>
+            <dd data-testid="gauge" class={gauge.alarm ? "alarm" : ""}>
+              {gauge.says}
+            </dd>
+          </>
+        )}
+        {ship.drive === "steam" && (
+          <>
+            <dt>{LOCAL_WORDS.bunker}</dt>
+            <dd>
+              {GOODS.coal.name} {fuel.coal} · {GOODS.timber.name} {fuel.timber}
+            </dd>
+          </>
+        )}
+        <dt>{SHIP.crew}</dt>
+        <dd>
+          <Hands ship={ship} />,{" "}
+          <span data-testid="standing" title={does}>
+            {standing.toLowerCase()}
+          </span>
+        </dd>
+      </dl>
+    </div>
   );
 }
 

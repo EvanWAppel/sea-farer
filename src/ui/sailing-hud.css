@@ -56,6 +56,7 @@
   .hud[data-sailing] .card.flotilla {
     flex: 0 1 auto;
     min-height: 2.55rem;
+    max-height: 100%;
   }
 
   .hud[data-sailing] footer,
@@ -104,14 +105,6 @@
   .hud[data-sailing] .here:empty {
     display: none;
   }
-  .hud[data-sailing] .ship {
-    position: static;
-    width: 100%;
-    flex: 1 1 10.5rem;
-    min-height: min(10rem, 35%);
-    gap: 0.32rem;
-    padding: 0.45rem 0.65rem;
-  }
   .hud[data-sailing] .here:has(.site[data-mood]) {
     max-height: 51%;
   }
@@ -144,34 +137,6 @@
   }
   .hud[data-sailing] .site.brief .ways > :only-child {
     grid-column: 1 / -1;
-  }
-  .hud[data-sailing] .ship dl {
-    gap: 0.14rem 0.6rem;
-    align-items: baseline;
-  }
-  /* Keep a reading beside its gauge. A longer warning wraps onto its own line. */
-  .hud[data-sailing] .ship dd:has(> span:first-child + .bar) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.15rem 0.5rem;
-  }
-  .hud[data-sailing] .ship .bar {
-    flex: 1 0 5rem;
-    margin-top: 0;
-  }
-  .hud[data-sailing] .ship header {
-    grid-template-columns: 1fr auto auto;
-    column-gap: 0.4rem;
-  }
-  .hud[data-sailing] .ship header em {
-    grid-area: 1 / 2;
-  }
-  .hud[data-sailing] .ship:has(.first-drive) dl {
-    order: 2;
-  }
-  .hud[data-sailing] .ship:has(.first-drive) {
-    flex: 1 0 min(15rem, 49%);
   }
   .hud[data-sailing] .first-drive {
     display: grid;
@@ -223,13 +188,5 @@
   .hud[data-sailing] .helm {
     padding-block: 0.25rem;
     line-height: 1.1;
-  }
-  .hud[data-sailing] .ship {
-    flex-basis: 9.4rem;
-    min-height: min(9.25rem, 34%);
-    line-height: 1.1;
-    font-size: 0.86rem;
-    gap: 0.15rem;
-    padding-block: 0.3rem;
   }
 }

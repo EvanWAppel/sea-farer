@@ -49,22 +49,33 @@ interface CrewProps {
   effects?: Effects;
 }
 
-/** Who is aboard, what they are holding, and whether there are enough of them. */
-export function CrewState({ ship, brief = false, effects = effectsAboard(ship) }: CrewProps) {
-  const least = leastHands(ship.kind, effects);
+export function Hands({ ship, brief }: Pick<CrewProps, "ship" | "brief">) {
   const muskets = ship.gear.includes("muskets") && !brief;
   return (
+    <span data-testid="crew">
+      {SHIP.hands(ship.hands)}
+      {isArmed(ship) && `, ${muskets ? SHIP.muskets(ship.hands) : SHIP.armed}`}
+    </span>
+  );
+}
+
+export function ShortHanded({ ship, effects = effectsAboard(ship) }: CrewProps) {
+  const least = leastHands(ship.kind, effects);
+  if (ship.hands >= least) return null;
+  return (
+    <span class="alarm" data-testid="short" title={SHIP.shortAbout(least)}>
+      {" "}
+      {SHIP.short}
+    </span>
+  );
+}
+
+/** Who is aboard, what they are holding, and whether there are enough of them. */
+export function CrewState(props: CrewProps) {
+  return (
     <>
-      <span data-testid="crew">
-        {SHIP.hands(ship.hands)}
-        {isArmed(ship) && `, ${muskets ? SHIP.muskets(ship.hands) : SHIP.armed}`}
-      </span>
-      {ship.hands < least && (
-        <span class="alarm" data-testid="short" title={SHIP.shortAbout(least)}>
-          {" "}
-          {SHIP.short}
-        </span>
-      )}
+      <Hands {...props} />
+      <ShortHanded {...props} />
     </>
   );
 }

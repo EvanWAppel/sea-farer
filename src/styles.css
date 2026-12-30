@@ -378,7 +378,7 @@ button.primary {
   color: var(--glow);
 }
 
-.ship details > :not(summary) {
+.flotilla details > :not(summary) {
   padding-left: 1rem;
 }
 
@@ -538,12 +538,8 @@ button:disabled {
   display: contents;
 }
 
-/*
- * These two go up as far as the toolbar, whatever is on the left. Out of the flow, or how tall they are
- * would count when the rows are shared out. Too much for the screen scrolls.
- */
-.here,
-.ship {
+/* The actions for the nearest shore sit above the water. */
+.here {
   position: absolute;
   bottom: 0;
   max-height: 100%;
@@ -557,29 +553,14 @@ button:disabled {
   padding: 5px;
 }
 
-.ship {
-  grid-area: 1 / 3 / -1 / 4;
-  right: 0;
-  width: 17rem;
-  overflow: auto;
-  padding: 0.7rem 0.9rem;
-  display: grid;
-  gap: 0.5rem;
-  font-size: 0.92rem;
-}
-
-.ship dl,
+.manifest dl,
 .site dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.3rem 0.8rem;
 }
 
-.ship dd button {
-  margin-top: 0.35rem;
-}
-
-.ship .goods {
+.manifest .goods {
   list-style: none;
   padding: 0;
   display: flex;
@@ -587,7 +568,7 @@ button:disabled {
   gap: 0.15rem 0.8rem;
 }
 
-.ship .goods button {
+.manifest .goods button {
   padding: 0 0.3rem;
   border: 0;
   color: var(--red);
@@ -694,21 +675,14 @@ button:disabled {
   color: var(--red);
 }
 
-/* Ships looked over: on the ship card, alongside, and in a fight. */
+/* Ships looked over: alongside, and in a fight. */
 .state {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.3rem 0.8rem;
 }
 
-.ship header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 0.8rem;
-  align-items: baseline;
-}
-
-.ship summary {
+.flotilla summary {
   cursor: pointer;
 }
 
@@ -774,7 +748,7 @@ button:disabled {
   }
 }
 
-/* On the whole chart what is alongside goes over the ship's card, off the planet. */
+/* On the whole chart, keep nearby actions clear of the planet. */
 @container sea (min-width: 62.01rem) {
   .hud[data-chart] .side {
     position: absolute;
@@ -784,12 +758,6 @@ button:disabled {
     flex-direction: column;
     justify-content: space-between;
     gap: 1rem;
-  }
-  .hud[data-chart] .ship {
-    position: static;
-    padding-block: 0.4rem;
-    gap: 0.25rem;
-    min-height: min(9rem, 35%);
   }
   .hud[data-chart] .here {
     position: static;
@@ -916,7 +884,6 @@ button:disabled {
   }
 
   .hud .helm,
-  .hud .ship,
   .hud .legend {
     width: 100%;
     max-width: none;
@@ -933,8 +900,7 @@ button:disabled {
     gap: 0.15rem 0.5rem;
   }
 
-  .hud .here,
-  .hud .ship {
+  .hud .here {
     position: static;
     max-height: none;
   }
