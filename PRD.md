@@ -16,8 +16,8 @@ machinery nobody understands.
 ## 1. What the player does
 
 **Local play.** Dev and stable share a browser library, with one writer per game.
-Version 19 preserves the service records and first-claim history. Keep the stable
-gameplay pinned while sharing save support. Ask before stable takes over a dev game.
+Version 19 preserves the service records and first-claim history. Keep stable pinned to the fleet
+build until the first passing PR, then follow passing release tags. Ask before stable takes over a dev game.
 Keep dev orders parked across that visit unless the player replaces them.
 
 **Current focus (2026-12-30).** Build out the Reasonable Sea first. A player should be able
@@ -480,13 +480,17 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - No accounts, game backend, database, tracking or API keys.
 - Run two independent local copies for playtesting. Dev reloads on edits. The stable copy
   follows the latest passing merged PR. CI checks the exact merge on main and tags it
-  after both the unit and interface jobs pass. A direct push cannot issue a release. Show the semantic version beside **Dev** or **Stable**
+  after both the unit and interface jobs pass. A direct push cannot issue a release.
+  Show the semantic version beside **Dev** or **Stable**
   on the start screen. Share one browser library across both builds. Bring over older
   dev saves only into free places and keep the originals. Only the latest playing tab
   saves to a given place. Warn before stable takes over a dev save. Pause unsupported
   harvesting, pursuit and market orders in stable. Resume them in dev unless replaced.
   Finish any remote hail on handoff. Load the game once the library is ready.
-  Build and test runs leave the pinned copy intact.
+  The local stable server checks origin once a minute. Stage releases separately from
+  development. If fetching, checking dependencies or building fails, keep the current
+  game playable. Open tabs keep their assets until refreshed. Ordinary build and test
+  runs leave the pinned copy intact.
 - Target: 60 frames a second on a 2019-era laptop with a full disc.
 
 ### Not in scope

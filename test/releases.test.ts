@@ -1,34 +1,11 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, expect, it } from "vitest";
-import { development, latestRelease, mergedRelease } from "../scripts/releases";
+import { expect, it } from "vitest";
+import { development, latestRelease, MAIN_BASE, mergedRelease } from "../scripts/releases";
 
-const roots: string[] = [];
-afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
+import { git as inRepo, temporaryRoot } from "./helpers/git";
 
 function repo() {
-  const root = mkdtempSync(join(tmpdir(), "sea-history-"));
-  roots.push(root);
-  const git = (...args: string[]) =>
-    execFileSync(
-      "git",
-      [
-        "-c",
-        "user.name=Test",
-        "-c",
-        "user.email=test@example.invalid",
-        "-c",
-        "commit.gpgsign=false",
-        "-c",
-        "core.hooksPath=/dev/null",
-        ...args,
-      ],
-      { cwd: root, encoding: "utf8" },
-    ).trim();
+  const root = temporaryRoot();
+  const git = (...args: string[]) => inRepo(root, ...args);
   git("init", "-q", "-b", "main");
   const commit = () => {
     git("commit", "-q", "--allow-empty", "-m", "Test change");
@@ -81,4 +58,18 @@ it("orders only final minor releases numerically and ignores candidates outside 
   commit();
   git("tag", "v0.99.0");
   expect(latestRelease(root, "main")).toEqual({ version: "0.10.0", sha: current });
+});
+
+it("does not count the existing main through PR 18 as new minor releases", () => {
+  const previous = "ca73140e5d3fa3efc5444329f3d0a1ecce20a70b";
+  expect(mergedRelease(process.cwd(), MAIN_BASE, "0.12.0", previous, [previous])).toBeNull();
+});
+
+it("counts a two-parent merge once even if the side branch also contains merged PRs", () => {
+  const { root, base, git, commit } = repo();
+  git("switch", "-q", "-c", "feature");
+  const side = commit();
+  const tree = git("rev-parse", "HEAD^{tree}");
+  const merge = git("commit-tree", tree, "-p", base, "-p", side, "-m", "PR into main");
+  expect(mergedRelease(root, base, "0.12.0", merge, [side, merge])).toBe("0.13.0");
 });

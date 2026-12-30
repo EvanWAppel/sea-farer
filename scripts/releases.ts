@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Last main before this policy and the last development commit at 0.12.0.
-export const MAIN_BASE = "59deb01f5940d40299bebc94507a9f5847c69ec0";
+export const MAIN_BASE = "ca73140e5d3fa3efc5444329f3d0a1ecce20a70b";
 export const DEV_BASE = "746d0e572254e14db7f5883debbf4b23bb194366";
 
 export interface Release {
@@ -28,26 +28,30 @@ function git(root: string, ...args: string[]) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 }
 
+export const TRACKED_MAIN = "refs/sea-farer/main";
+
 function history(root: string, ref: string) {
-  return git(
+  // The play server only trusts the separate ref namespace it fetches from origin.
+  const refs = ["refs/sea-farer/tags"];
+  if (ref !== TRACKED_MAIN) refs.push("refs/tags");
+  const versions = new Map<string, string[]>();
+  const lines = git(
     root,
-    "log",
-    "--first-parent",
-    "--format=%H %D",
-    "--decorate=short",
-    "--decorate-refs=refs/tags/v*",
-    ref,
-    "--",
-  )
+    "for-each-ref",
+    "--format=%(objectname) %(*objectname) %(refname)",
+    ...refs,
+  );
+  for (const line of lines.split("\n")) {
+    const [hash, peeled, name] = line.split(" ");
+    const sha = peeled || hash;
+    const version = /^refs\/(?:sea-farer\/)?tags\/v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.0)$/.exec(
+      name ?? "",
+    )?.[1];
+    if (sha && version) versions.set(sha, [...(versions.get(sha) ?? []), version]);
+  }
+  return git(root, "rev-list", "--first-parent", ref)
     .split("\n")
-    .map((line) => {
-      const sha = line.slice(0, 40);
-      const tags = line
-        .slice(41)
-        .split(", ")
-        .filter((label) => /^tag: v(0|[1-9]\d*)\.(0|[1-9]\d*)\.0$/.test(label));
-      return { sha, versions: tags.map((tag) => tag.slice(6)) };
-    });
+    .map((sha) => ({ sha, versions: versions.get(sha) ?? [] }));
 }
 
 export function latestRelease(root: string, ref: string): Release | null {

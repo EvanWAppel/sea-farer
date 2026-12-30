@@ -45,12 +45,34 @@ Both builds share five games and a separate test game. Add `?test` on stable for
 | Command | Address | What changes |
 | --- | --- | --- |
 | `pnpm dev` | [localhost:5173](http://localhost:5173) | Vite updates the page as you edit. |
-| `pnpm prod` | [localhost:4173](http://localhost:4173) | Serves the last promoted build. Refresh to pick up a promotion. |
-| `pnpm promote` | Local files only | Builds the current working tree and replaces the stable game on success. |
+| `pnpm prod` | [localhost:4173](http://localhost:4173) | Checks for a passing release on startup and every minute. Refresh to play it. |
+| `pnpm promote` | Local files only | Checks for a new release immediately. Never builds uncommitted edits. |
 
-Both servers listen on localhost and stop if their port is taken. A fresh checkout needs one
-`pnpm promote` before `pnpm prod`. Once you have a stable copy, run `pnpm promote` only when
-you want to replace it. A failed build leaves the previous game playable.
+Both servers listen on localhost and stop if their port is taken. The first stable
+startup uses the latest passing release, or the fleet pin until the first release.
+With a pin in place, stable can start offline. The server logs failed updates
+and retries. If the lockfile changes, sync to the released dependencies and run
+`pnpm install --frozen-lockfile` before updating.
+
+### Version and release policy
+
+Run `node scripts/releases.ts` to see the current build number. Use full Git history.
+The package version stays at the 0.12.0 baseline. Each first-parent commit since
+`746d0e5` adds a patch. Each PR merged to main after PR #18 gets the next minor,
+starting at 0.13.0. A release resets the patch to zero. Save format 19 is separate.
+
+GitHub Actions checks the exact merge commit. CI looks up merged PRs by commit
+on the main branch, runs lint, type checks, unit tests and the browser suite, then
+pushes a tag such as `v0.13.0` only if both jobs pass. Direct pushes do not
+release. Failed PRs leave gaps. A rerun keeps the same number. Reserve these
+tags for CI and allow the release job to create tags in repository settings.
+No personal token is needed. Keep the bootstrap fleet commit in history on the
+first merge so the pin test can rebuild it.
+
+Stable fetches main and release tags into `refs/sea-farer/`. It uses Git's existing
+access to origin and leaves your branches, tags and checkout alone. Only a newer
+minor tag on main's first-parent history can replace the pin. The game itself
+makes no Git requests. This workflow publishes no website.
 
 Open [dev](http://localhost:5173/) once to bring over older dev saves. It copies them into
 empty places, keeps the originals and offers recovery if there is a conflict or no room.
@@ -58,18 +80,18 @@ The address then changes to `localhost:4173/dev.html` so both pages can use the 
 storage. Dev still loads its live modules from port 5173. Stable runs on its own. Without
 the stable server, [the original dev library](http://localhost:5173/?original) is separate.
 
-The fleet pin (`pnpm promote fleet`) takes gameplay from commit `2315643` and builds it with
+The bootstrap fleet pin (`pnpm promote fleet`, available before the first release) takes gameplay from commit `2315643` and builds it with
 the current save reader. The commit must be available locally. This pin reads version 19 and
 older saves. Stable asks before taking over a dev game. It parks harvesting and pursuits and
 suspends independent trade. A ship at sea on a market run may finish its crossing, without
 making a purchase or sale. Orders resume in dev unless replaced. A captain's remote hail
 ends on entering stable. Starting a game in a second tab stops the first tab saving to it. To test this pin
-with both servers up, run `pnpm exec playwright test -c test/live/playwright.config.ts`.
+before the first release with both servers up, run `pnpm exec playwright test -c test/live/playwright.config.ts`.
 
 The stable preview uses `.play/published/` and starts without compiling the game or loading its
 Vite configuration. Regular builds and browser tests use `dist/`. Promotion switches the start
 page in one step and retains older assets for tabs already open. These local copies are ignored
-by Git. None of these commands deploys the game.
+by Git. The two local servers keep their data in the same browser library.
 
 ## Read
 

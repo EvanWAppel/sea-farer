@@ -607,4 +607,6 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R50 Derive development patches from Git and show the build number on the title,
   in the menu and in saves. Test branch switches and patch resets.
 - [x] T-R51 Assign minors in merged PR order and tag only verified commits.
-- [ ] T-R52 Have the local stable server follow passing releases and retain its pin on failure.
+- [x] T-R52 Have the local stable server follow passing releases and retain its pin on failure.
+- [ ] T-R53 After the first approved PR merges, confirm its tag in GitHub and verify
+  the automatic update on localhost. The local rehearsal used a temporary repository.

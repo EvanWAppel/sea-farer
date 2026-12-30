@@ -658,6 +658,18 @@ after 746d0e5. Read first-parent history so merging a side branch counts once.
 Derive the build version at startup and build time. Editing package.json for each
 commit would require a hook in every clone and invite conflicts on parallel branches.
 
-Number merged PRs in main's history after 59deb01. Failed checks leave a gap.
+Number merged PRs in main's history after PR #18 at ca73140. Failed checks leave a gap.
 An older retry keeps its number and cannot displace a newer passing release.
 The package baseline stays at 0.12.0. Save format 19 is independent of the release.
+
+## D-120 · 2026-12-30 · Stable follows CI tags *(Evan's choice, implementation drafted)*
+
+The local main branch was at PR #2 when the update process started. Origin was at
+PR #18. Count only PRs merged after the latter, starting at 0.13.0.
+
+Keep stable local. CI tags the tested main commit only after both jobs pass. The
+server checks origin once a minute using separate Git refs. It stages the exact
+tagged sources with the local build tools and guards against lockfile differences.
+This avoids a hosted site, credentials in the game and checking out over local edits.
+It costs a local build and needs matching dependencies. Keep the previous page
+on fetch or build failure and retain assets needed by tabs that are already open.
