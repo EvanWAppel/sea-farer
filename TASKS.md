@@ -606,5 +606,5 @@ stores and captain orders. Keep other regions and later story work out of this p
   land a small skiff's actual food requirement. Both twelve-day island tests pass.
 - [x] T-R50 Derive development patches from Git and show the build number on the title,
   in the menu and in saves. Test branch switches and patch resets.
-- [ ] T-R51 Assign minors in merged PR order and tag only verified commits.
+- [x] T-R51 Assign minors in merged PR order and tag only verified commits.
 - [ ] T-R52 Have the local stable server follow passing releases and retain its pin on failure.

@@ -479,7 +479,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   and the menu.
 - No accounts, game backend, database, tracking or API keys.
 - Run two independent local copies for playtesting. Dev reloads on edits. The stable copy
-  changes on explicit promotion only. Show the semantic version beside **Dev** or **Stable**
+  follows the latest passing merged PR. CI checks the exact merge on main and tags it
+  after both the unit and interface jobs pass. A direct push cannot issue a release. Show the semantic version beside **Dev** or **Stable**
   on the start screen. Share one browser library across both builds. Bring over older
   dev saves only into free places and keep the originals. Only the latest playing tab
   saves to a given place. Warn before stable takes over a dev save. Pause unsupported

@@ -9,10 +9,48 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.merge.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Identify the merged PR by its exact main commit
+        id: merge
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The push event can precede the PR's transition to closed.
+          for delay in 0 5 15; do
+            sleep "$delay"
+            version=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100" \
+              --jq '.[] | select(.merged_at != null) | .merge_commit_sha' | node scripts/releases.ts candidate)
+            if [[ -n "$version" ]]; then break; fi
+          done
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: version
+    env:
+      SEA_RELEASE: ${{ needs.version.outputs.number }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -24,9 +62,15 @@ jobs:
       - run: pnpm test
 
   browser:
+    needs: version
+    env:
+      SEA_RELEASE: ${{ needs.version.outputs.number }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -35,3 +79,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm e2e
+
+  release:
+    needs: [version, check, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.number != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pin the tested merge without moving any existing tag
+        env:
+          SEA_RELEASE: ${{ needs.version.outputs.number }}
+        run: |
+          [[ "$SEA_RELEASE" =~ ^[0-9]+\.[0-9]+\.0$ ]] || exit 1
+          git push origin "$GITHUB_SHA:refs/tags/v$SEA_RELEASE"
