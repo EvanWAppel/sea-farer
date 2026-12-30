@@ -1,12 +1,14 @@
 import { GOOD_IDS, GOODS, type Good, type Goods } from "../content/goods";
 import { HARBOUR_MARKET } from "../content/harbour";
 import { CLAIM } from "../content/holdings";
+import { LEVELS } from "../content/levels";
 import { PORTS } from "../content/ports";
 import { type NewsId, OPINION } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { SITES } from "../content/tuning";
 import { roomFor } from "./cargo";
 import { please } from "./dealings";
+import { gain } from "./experience";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
 import { atHome, noPort, openPortHere } from "./port";
@@ -268,7 +270,7 @@ export function sell(game: Game, good: Good, amount: number): GameEvent[] {
   hold[good] -= deal.amount;
   game.coin += deal.coin;
   if (port) thank(game, port, good, "sell", deal.coin);
-  return [{ type: "sold", good, ...deal }];
+  return [{ type: "sold", good, ...deal }, ...gain(game, deal.coin * LEVELS.earns.sold)];
 }
 
 /** Stocks drift back toward what is usual, over the `days` that end now. Home's market too. */

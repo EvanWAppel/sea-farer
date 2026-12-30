@@ -19,11 +19,11 @@ const STATES: ((game: Game) => Partial<Holding>)[] = [
     building: { id: "hall", ready: game.tick + ticksIn(1.3) },
   }),
   () => ({ garrison: 0, how: "force", stability: 12, stage: "unrest", meal: 1 }),
-  (game) => ({
+  () => ({
     garrison: 4,
     stability: 66,
     buildings: ["workshop"],
-    job: { recipe: "planks", ready: game.tick + ticksIn(0.3) },
+    jobs: [{ recipe: "planks", ticks: ticksIn(0.3) }],
   }),
 ];
 

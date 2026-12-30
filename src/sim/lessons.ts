@@ -25,7 +25,7 @@ const MASTERED: Partial<Record<LessonId, Shows>> = {
   anchor: (game) => game.work !== null || isUnderWay(game),
   sites: isUnderWay,
   hold: isUnderWay,
-  home: (game) => game.job !== null || isUnderWay(game),
+  home: (game) => game.jobs.length > 0 || isUnderWay(game),
   ports: ({ world }) => world.ports.some((p) => p.goodwill > CLAIM.starts),
   fight: hasFought,
   moving: hasFought,

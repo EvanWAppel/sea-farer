@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
+import { levelOnHud } from "../app/levels";
 import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
 import type { Session, Speed } from "../app/session";
@@ -17,6 +18,7 @@ import { inPort } from "../sim/port";
 import { offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
 import { BoatCard } from "./BoatCard";
+import { Bar } from "./Condition";
 import { Offer } from "./captains/Offer";
 import { EdgeCard } from "./EdgeCard";
 import { EmpireLine } from "./empire/Line";
@@ -121,6 +123,7 @@ export function Hud(props: Props) {
               {HUD.day} {dayOf(game)}
               {isNight(game) && `, ${HUD.night}`}
             </span>
+            <Level game={game} />
             <EmpireLine game={game} onOpen={props.onEmpire} />
           </div>
           <nav class="card" aria-label="Time and menus">
@@ -294,6 +297,19 @@ export function Hud(props: Props) {
           <ShipCard session={session} />
         </div>
       </footer>
+    </div>
+  );
+}
+
+/** The player's level, and a bar for how far it is to the next, which is said for whoever can't see it. */
+function Level({ game }: { game: Session["game"] }) {
+  const { level, share, says } = levelOnHud(game);
+  return (
+    <div class="level" data-testid="player-level">
+      {level}
+      <div role="img" aria-label={says} data-testid="player-level-bar">
+        <Bar share={share} />
+      </div>
     </div>
   );
 }

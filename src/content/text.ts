@@ -5,6 +5,7 @@
 import { inside } from "./empire-words";
 import { HARBOUR_BARS } from "./harbour";
 import { REGION } from "./holdings";
+import { QUEUE_BARS } from "./levels";
 
 export const TITLE = {
   name: "Sea Farer",
@@ -154,6 +155,8 @@ export const PORT = {
   title: "Home port",
   waits: "The world waits while you're ashore. Nice of it.",
   goods: "Goods",
+  /** The headings over the list of them: which good, how much is aboard, and how much ashore. */
+  good: "Good",
   aboard: "Aboard",
   stores: "Stores",
   allAshore: "Everything ashore",
@@ -163,8 +166,6 @@ export const PORT = {
   all: "All",
   noGoods: "Nothing in the hold or the stores. Bare-ass shelves.",
   workshop: "Workshop",
-  start: "Start",
-  making: "Making",
   ready: (days: number) =>
     days <= 0 ? "Ready." : days < 0.1 ? "Nearly ready." : `Ready in ${days.toFixed(1)} days.`,
   days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
@@ -309,7 +310,7 @@ export const NOTICE = {
 export const REFUSED = {
   "not-in-port": "That is done ashore. Anchor in a port first.",
   short: "There isn't enough to do that with.",
-  busy: "The workshop does one thing at a time, and takes its sweet time about it.",
+  busy: "They are building something here already. One at a time.",
   fitted: "The ship already has that.",
   "crew-full": "There is no room for another hand.",
   "no-site": "There is nothing to work here. Anchor closer to a site.",
@@ -343,6 +344,7 @@ export const REFUSED = {
   "not-home": HARBOUR_BARS.improve["not-home"],
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
+  ...QUEUE_BARS,
 } as const;
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */

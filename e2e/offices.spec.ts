@@ -81,7 +81,9 @@ test("an office at work, and the one at home", async ({ page }) => {
 
   await page.keyboard.press("KeyF");
   const home = page.getByRole("dialog").first();
-  await home.getByRole("tab", { name: "Stores" }).click();
+  // The office is with home's levels, on home's tab in the workshop.
+  await home.getByRole("tab", { name: /^Workshop/ }).click();
+  await home.getByRole("tab", { name: "Home", exact: true }).click();
   const line = home.getByTestId("building-office");
   await line.getByRole("button").click();
   await expect(line).toContainText(`Ready in ${office.days} days`);

@@ -2,21 +2,27 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { CAPTAINS, LOYALTY } from "../../src/content/captains";
-import { GOOD_IDS } from "../../src/content/goods";
+import { FITTINGS } from "../../src/content/fittings";
+import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS, HARBOUR_MARKET } from "../../src/content/harbour";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { CONTEST } from "../../src/content/hub";
+import { HULLS } from "../../src/content/hulls";
+import { LEVELS } from "../../src/content/levels";
 import { PORTS } from "../../src/content/ports";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
 import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
 import { noGoods } from "../../src/sim/cargo";
+import { levelOf, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { learntBefore } from "../../src/sim/lessons";
 import { portHere } from "../../src/sim/port";
+import { roomOn, specOf, takenOn } from "../../src/sim/queue";
+import { controlled } from "../../src/sim/regions";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { sitesFor } from "../../src/sim/sites";
@@ -61,9 +67,55 @@ function before10(game: Loose, sites: number): Loose {
   return old;
 }
 
+/** What version 11 makes of what a place had in hand: each on the queue with the work it had left, the soonest first. */
+function queueFrom(before: Loose, island: number, job: Loose, more: Loose[] = []): Loose[] {
+  const left = (ready: number, least = 0) => Math.max(least, ready - before.tick);
+  const slip = (before.laidUp ?? []).filter(
+    (l: Loose) => l.how === "building" && l.island === island,
+  );
+  const made = job ? [{ ...job, ready: undefined, ticks: left(job.ready) }] : [];
+  const hulls = slip.map((l: Loose) => ({
+    hull: l.ship.kind,
+    called: l.called,
+    // A hull always has a tick of work left, or it would never be launched.
+    ticks: left(l.ready, 1),
+  }));
+  return JSON.parse(JSON.stringify([...made, ...hulls, ...more])).toSorted(
+    (a: Loose, b: Loose) => a.ticks - b.ticks,
+  );
+}
+
+/**
+ * A game opened from before version 11, without what that version did: the one queue of each place
+ * is its workshop's one job again, hulls on the slip are among the ships laid up, and nobody has
+ * any experience. What it did is checked on the way.
+ */
+function before11(game: Loose, before: Loose): Loose {
+  const old = structuredClone(game) as Loose;
+  const home = before.home ?? old.home;
+  const step = before.harbour?.ready
+    ? [{ level: before.harbour.level + 1, ticks: Math.max(1, before.harbour.ready - before.tick) }]
+    : [];
+  expect(old.jobs).toEqual(queueFrom(before, home, before.job, step));
+  expect(old.xp).toBeGreaterThanOrEqual(0);
+  delete old.jobs;
+  delete old.xp;
+  old.job = before.job;
+  for (const [i, holding] of (before.holdings ?? []).entries()) {
+    expect(old.holdings[i].jobs).toEqual(queueFrom(before, holding.island, holding.job));
+    delete old.holdings[i].jobs;
+    old.holdings[i].job = holding.job;
+  }
+  if (before.laidUp) {
+    expect(old.laidUp).toEqual(before.laidUp.filter((l: Loose) => l.how !== "building"));
+    old.laidUp = before.laidUp;
+  }
+  return old;
+}
+
 /** A game from before version 8 as it was then, with none of what has been added since. */
 const asItWas = (game: Game, before: Loose): Loose =>
-  before10(withoutEdge(game, before), before.world.sites.length);
+  before10(before11(withoutEdge(game, before), before), before.world.sites.length);
 
 describe("saves from older versions", () => {
   it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
@@ -166,7 +218,7 @@ describe("saves from older versions", () => {
     "%s has a landing for a home, and can build on it",
     (name) => {
       const game = parseSave(fixture(name));
-      expect(game.harbour).toEqual({ level: 1, ready: null, market: null });
+      expect(game.harbour).toEqual({ level: 1, market: null });
       if (game.battle || game.meeting) return;
       expect(ofType(raiseHome(game, 3), "improved")).toEqual([
         { type: "improved", level: 2 },
@@ -180,11 +232,7 @@ describe("saves from older versions", () => {
   it("version 7 with a harbour already, which it can't have had, is given a landing all the same", () => {
     const file = JSON.parse(fixture("save-v7"));
     file.game.harbour = { level: 9, ready: "soon", market: 4 };
-    expect(parseSave(JSON.stringify(file)).harbour).toEqual({
-      level: 1,
-      ready: null,
-      market: null,
-    });
+    expect(parseSave(JSON.stringify(file)).harbour).toEqual({ level: 1, market: null });
   });
 
   it("version 7 is given what a new planet of the same name has", () => {
@@ -346,7 +394,7 @@ describe("saves from older versions", () => {
       id: after.world.sites.length - 1,
       home: false,
     });
-    const had = before10(rest, last);
+    const had = before10(before11(rest, before), last);
     had.world.sites.push(before.world.sites[last]);
     had.beasts = before.beasts;
     expect(had).toEqual(before);
@@ -379,13 +427,346 @@ describe("saves from older versions", () => {
       before.nextEvent,
       before.taught,
     ]);
-    const had = before10(after, last);
+    const had = before10(before11(after, before), last);
     had.world.sites.push(before.world.sites[last]);
     Object.assign(had, { beasts: before.beasts, work: before.work });
     expect(had).toEqual(before);
     expect(parseSave(fixture("save-v9"))).toEqual(after);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 10 keeps everything it had, with what was in hand on the queue of its place", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v10"));
+    expect(version).toBe(10);
+    // The save this was made from has a job in hand, a hull on the slip and home going up, at home.
+    expect(before.job).toEqual({ recipe: "metal", ready: 11_000 });
+    expect(before.harbour).toMatchObject({ level: 3, ready: 34_200 });
+    expect(before.laidUp.map((l: Loose) => l.how)).toEqual(["kept", "building"]);
+    expect(before.holdings.map((h: Loose) => h.job)).toEqual([
+      { recipe: "planks", ready: 8000, left: 2 },
+      null,
+    ]);
+    const after = parseSave(fixture("save-v10"));
+    expect(findFault(after)).toBeNull();
+    // The soonest is first, so it is the one in hand: the others wait their turn (D-078).
+    expect(after.jobs).toEqual([
+      { hull: "brig", called: before.laidUp[1].called, ticks: 900 },
+      { recipe: "metal", ticks: 2000 },
+      { level: 4, ticks: 34_200 - 9000 },
+    ]);
+    expect(after.holdings.map((h) => h.jobs)).toEqual([
+      [{ recipe: "planks", ticks: 0, left: 2 }],
+      [],
+    ]);
+    expect(after.laidUp).toEqual([before.laidUp[0]]);
+    expect(after.harbour).toEqual({ level: 3, market: before.harbour.market });
+    // Nothing else is touched.
+    const had = before11(after, before);
+    had.harbour.ready = before.harbour.ready;
+    expect(had).toEqual(before);
+    // The same every time.
+    expect(parseSave(fixture("save-v10"))).toEqual(after);
+    expect(parseSave(writeSave(after))).toEqual(after);
+    // And it plays on: the hull is launched first, as it would have been.
+    const events = run(after, 900);
+    expect(ofType(events, "launched")).toEqual([
+      { type: "launched", called: before.laidUp[1].called, hull: "brig", island: after.home },
+    ]);
+    expect(after.laidUp.map((l) => l.how)).toEqual(["kept", "kept"]);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 10 is given the experience for what it has: its hulls, home, and what is in hand", () => {
+    const { game: before } = JSON.parse(fixture("save-v10"));
+    const open = (change: (g: Loose) => void): Game => {
+      const file = JSON.parse(fixture("save-v10"));
+      change(file.game);
+      return parseSave(JSON.stringify(file));
+    };
+    // The step up to a port needs more of the player than anything else in this save.
+    expect(levelAt(4).level).toBeGreaterThan(HULLS.brig.level);
+    expect(open(() => {}).xp).toBe(xpFor(levelAt(4).level));
+    const noStep = (g: Loose) => (g.harbour.ready = null);
+    // Then home as it stands, then the brigs: one laid up, one on the slip.
+    expect(levelAt(3).level).toBeLessThan(HULLS.brig.level);
+    expect(open(noStep).xp).toBe(xpFor(HULLS.brig.level));
+    const noBrigs = (g: Loose) => {
+      noStep(g);
+      g.laidUp = [];
+    };
+    expect(open(noBrigs).xp).toBe(xpFor(levelAt(3).level));
+    // The one being sailed counts,
+    const frigate = (g: Loose) => {
+      noBrigs(g);
+      Object.assign(g.ship, { kind: "frigate", hands: 30 });
+    };
+    expect(open(frigate).xp).toBe(xpFor(HULLS.frigate.level));
+    // and so does a captain's, and one that is laid up.
+    const lent = (g: Loose) => {
+      noBrigs(g);
+      Object.assign(g.captains[1].ship, { kind: "leviathan", hands: 30 });
+    };
+    expect(open(lent).xp).toBe(xpFor(HULLS.leviathan.level));
+    const kept = (g: Loose) => {
+      noBrigs(g);
+      g.laidUp = [
+        { ...before.laidUp[0], ship: { ...before.laidUp[0].ship, kind: "frigate", gear: [] } },
+      ];
+    };
+    expect(open(kept).xp).toBe(xpFor(HULLS.frigate.level));
+    // Every level it needs, it has.
+    const all = [
+      open(() => {}),
+      open(noStep),
+      open(noBrigs),
+      open(frigate),
+      open(lent),
+      open(kept),
+    ];
+    for (const game of all) {
+      const level = levelOf(game);
+      expect(HULLS[game.ship.kind].level).toBeLessThanOrEqual(level);
+      for (const { ship } of [...game.laidUp, ...game.captains])
+        expect(HULLS[ship.kind].level).toBeLessThanOrEqual(level);
+      for (const job of game.jobs) expect(specOf(job).level).toBeLessThanOrEqual(level);
+      expect(levelAt(game.harbour.level).level).toBeLessThanOrEqual(level);
+    }
+  });
+
+  /** Version 10 with nothing that needs a level: a skiff, a landing, nothing laid up, fitted or in hand, nobody hired. */
+  function plainV10(): Loose {
+    const file = JSON.parse(fixture("save-v10"));
+    const g = file.game;
+    Object.assign(g.ship, { kind: "skiff", hands: 3, gear: [] });
+    Object.assign(g, { laidUp: [], captains: [], job: null, people: [], locker: [] });
+    g.ship.hold = noGoods();
+    g.harbour = { level: 1, ready: null, market: null };
+    for (const site of g.world.sites.filter((s: Loose) => s.home))
+      Object.assign(site, { max: mostAt(1), stock: 0 });
+    return file;
+  }
+
+  it("version 10 is given the level its fittings took to make: aboard, laid up, a captain's or in the locker", () => {
+    const { game: before } = JSON.parse(fixture("save-v10"));
+    const open = (change: (g: Loose) => void): Game => {
+      const file = plainV10();
+      change(file.game);
+      return parseSave(JSON.stringify(file));
+    };
+    // Its two islands are worth less than the second level.
+    const plain = open(() => {}).xp;
+    expect(plain).toBeLessThan(xpFor(2));
+    const levels = (["storm", "copper", "keel"] as const).map((id) => RECIPES[id].level);
+    expect(levels).toEqual([3, 4, 4]);
+    expect(HULLS.cutter.level).toBeLessThan(4);
+    expect(open((g) => (g.ship.gear = ["storm"])).xp).toBe(xpFor(3));
+    expect(open((g) => (g.locker = ["hold", "copper", "guns"])).xp).toBe(xpFor(4));
+    const cutter = (ship: Loose) => ({
+      ...ship,
+      kind: "cutter",
+      hands: 0,
+      gear: ["sails", "keel"],
+    });
+    const berthed = (g: Loose) =>
+      (g.laidUp = [{ ...before.laidUp[0], ship: cutter(before.laidUp[0].ship) }]);
+    expect(open(berthed).xp).toBe(xpFor(4));
+    const lent = (g: Loose) =>
+      (g.captains = [
+        { ...before.captains[1], ship: { ...cutter(before.captains[1].ship), hands: 5 } },
+      ]);
+    expect(open(lent).xp).toBe(xpFor(4));
+    // What is there from the start asks for nothing, and neither does what nobody makes.
+    for (const id of ["muskets", "hold", "sails"] as const) expect(RECIPES[id].level).toBe(1);
+    expect(FITTINGS.compass.found).toBe(true);
+    const least = (g: Loose) => {
+      g.ship.gear = ["muskets", "sails", "hold", "compass"];
+      g.locker = ["engine", "bunks"];
+    };
+    expect(open(least).xp).toBe(plain);
+    for (const game of [open(berthed), open(lent), open(least)]) {
+      expect(findFault(game)).toBeNull();
+      expect(parseSave(writeSave(game))).toEqual(game);
+    }
+  });
+
+  it("version 10 has no less experience than its islands and regions would have earned", () => {
+    const file = plainV10();
+    const g = file.game;
+    const { claimed, region } = LEVELS.earns;
+    const plain = parseSave(JSON.stringify(file));
+    const regions = controlled(plain).filter(Boolean).length;
+    expect(plain.holdings.length).toBeGreaterThan(1);
+    expect(plain.xp).toBe(plain.holdings.length * claimed + regions * region);
+    // With a region held, that counts too.
+    const { world, home } = plain;
+    const near = world.islands.filter(
+      (i) => i.region === islandById(world, home).region && i.id !== home,
+    );
+    const spare = near.filter((i) => !world.ports.some((p) => p.island === i.id));
+    expect(spare.length).toBeGreaterThanOrEqual(2);
+    const [first] = g.holdings;
+    const quiet = { stability: 80, stage: "calm", raid: null, building: null, job: null };
+    for (const island of spare.slice(0, 2))
+      g.holdings.push({ ...first, ...quiet, island: island.id, buildings: [] });
+    g.domains = g.domains.filter((d: Loose) => !spare.some((i) => i.id === d.island));
+    const landed = parseSave(JSON.stringify(file));
+    const held = controlled(landed).filter(Boolean).length;
+    expect(held).toBe(regions + 1);
+    expect(landed.xp).toBe(landed.holdings.length * claimed + held * region);
+    expect(parseSave(JSON.stringify(file))).toEqual(landed);
+    // An island in unrest is held, and counts as one, but not towards its region.
+    const count = landed.holdings.length;
+    const last = g.holdings.at(-1);
+    last.stage = "unrest";
+    const uneasy = parseSave(JSON.stringify(file));
+    expect(controlled(uneasy).filter(Boolean)).toHaveLength(regions);
+    expect(uneasy.xp).toBe(count * claimed + regions * region);
+    expect(uneasy.xp).toBe(landed.xp - region);
+    // A region one island short of being held earned nothing yet, however calm the rest of it is.
+    last.stage = "calm";
+    g.holdings.pop();
+    const short = parseSave(JSON.stringify(file));
+    expect(controlled(short).filter(Boolean)).toHaveLength(regions);
+    expect(short.xp).toBe((count - 1) * claimed + regions * region);
+  });
+
+  // Version 10 finished a hull or a level of home's only on its slow ticks, and counted their days
+  // from the tick of the order. So a save it wrote itself may hold one whose day has passed.
+  it("version 10 saved with a level of home's past its day reaches it as soon as it is played", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v10-level-overdue"));
+    expect(version).toBe(10);
+    expect(before.harbour).toEqual({ level: 1, ready: before.tick - 2, market: null });
+    const game = parseSave(fixture("save-v10-level-overdue"));
+    expect(findFault(game)).toBeNull();
+    expect(game.jobs).toEqual([{ level: 2, ticks: 1 }]);
+    expect(parseSave(fixture("save-v10-level-overdue"))).toEqual(game);
+    expect(parseSave(writeSave(game))).toEqual(game);
+    expect(ofType(run(game, 1), "improved")).toEqual([{ type: "improved", level: 2 }]);
+    expect(game.harbour.level).toBe(2);
+    expect(game.jobs).toEqual([]);
+    // And home can be taken further, which it couldn't with a level stuck on its queue.
+    run(game, ticksIn(1) - 1);
+    expect(game.harbour.level).toBe(2);
+    expect(findFault(game)).toBeNull();
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("version 10 saved with a hull past its day launches it as soon as it is played", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v10-hull-overdue"));
+    expect(version).toBe(10);
+    const [slip] = before.laidUp;
+    expect(before.laidUp).toHaveLength(1);
+    expect(slip).toMatchObject({ how: "building", ready: before.tick - 2, island: before.home });
+    const left = before.harbour.ready - before.tick;
+    expect(left).toBeLessThan(ticksIn(1));
+    const game = parseSave(fixture("save-v10-hull-overdue"));
+    expect(findFault(game)).toBeNull();
+    expect(game.laidUp).toEqual([]);
+    expect(game.jobs).toEqual([
+      { hull: "skiff", called: slip.called, ticks: 1 },
+      { level: 2, ticks: left },
+    ]);
+    expect(parseSave(fixture("save-v10-hull-overdue"))).toEqual(game);
+    expect(ofType(run(game, 1), "launched")).toEqual([
+      { type: "launched", called: slip.called, hull: "skiff", island: game.home },
+    ]);
+    expect(game.laidUp).toMatchObject([{ called: slip.called, how: "kept", island: game.home }]);
+    expect(game.jobs).toEqual([{ level: 2, ticks: left }]);
+    // The level behind it, which had less than a day to go, is reached within the day.
+    expect(ofType(run(game, ticksIn(1) - 1), "improved")).toEqual([{ type: "improved", level: 2 }]);
+    expect(game.harbour.level).toBe(2);
+    expect(game.jobs).toEqual([]);
+    expect(findFault(game)).toBeNull();
+    expect(parseSave(writeSave(game))).toEqual(game);
+  });
+
+  it("version 10 with a hull or a level past its day has a tick of work left, and a recipe none", () => {
+    const file = JSON.parse(fixture("save-v10"));
+    const g = file.game;
+    const past = g.tick - 40;
+    g.job.ready = past;
+    g.harbour.ready = past;
+    g.laidUp[1].ready = past;
+    const game = parseSave(JSON.stringify(file));
+    // What a recipe made waits for the ship, as it did. The other two are next to be finished.
+    expect(game.jobs).toEqual([
+      { recipe: "metal", ticks: 0 },
+      { hull: "brig", called: g.laidUp[1].called, ticks: 1 },
+      { level: 4, ticks: 1 },
+    ]);
+    expect(findFault(game)).toBeNull();
+    const events = run(game, 2);
+    expect(ofType(events, "launched")).toHaveLength(1);
+    expect(ofType(events, "improved")).toEqual([{ type: "improved", level: 4 }]);
+    expect(game.jobs.filter((job) => !("recipe" in job))).toEqual([]);
+  });
+
+  it("version 10 may open with more on a queue than there is room for, and takes no more until some is done", () => {
+    // Three things could be in hand at once at home, each as big as it liked. A queue's room goes
+    // by the player's level, which is only as high as the biggest of them needs (D-078, D-079).
+    const { game: before } = JSON.parse(fixture("save-v10"));
+    const file = plainV10();
+    const g = file.game;
+    g.job = { recipe: "guns", ready: g.tick + 100 };
+    g.harbour.ready = g.tick + 5000;
+    const [, slip] = before.laidUp;
+    g.laidUp = [{ ...slip, ready: g.tick + 200, ship: { ...slip.ship, kind: "sloop", gear: [] } }];
+    const game = parseSave(JSON.stringify(file));
+    expect(game.jobs).toEqual([
+      { recipe: "guns", ticks: 100 },
+      { hull: "sloop", called: slip.called, ticks: 200 },
+      { level: 2, ticks: 5000 },
+    ]);
+    expect(levelOf(game)).toBe(HULLS.sloop.level);
+    expect(takenOn(game.jobs)).toBe(RECIPES.guns.spaces + HULLS.sloop.spaces + levelAt(2).spaces);
+    expect(takenOn(game.jobs)).toBeGreaterThan(roomOn(game));
+    // It is let in as it is, and nothing on it is lost.
+    expect(findFault(game)).toBeNull();
+    expect(parseSave(writeSave(game))).toEqual(game);
+    // Nothing more can be put on it, however small,
+    anchorHome(game);
+    game.work = null;
+    for (const good of GOOD_IDS) game.stores[good] = 100;
+    const full = structuredClone(game);
+    expect(obey(game, { type: "craft", recipe: "planks" })).toEqual([
+      { type: "refused", why: "queue-full" },
+    ]);
+    expect(game).toEqual(full);
+    // until enough of it is done and gone. Then it is a queue like any other.
+    run(game, 100);
+    expect(game.jobs.map((job) => "recipe" in job)).toEqual([false, false]);
+    expect(takenOn(game.jobs)).toBeLessThan(roomOn(game));
+    expect(obey(game, { type: "craft", recipe: "planks" })).toEqual([]);
+    expect(takenOn(game.jobs)).toBeLessThanOrEqual(roomOn(game));
+    expect(findFault(game)).toBeNull();
+  });
+
+  it("version 10 with nonsense in it is refused as damaged, and is nobody's crash", () => {
+    const cases: ((g: Loose) => void)[] = [
+      (g) => (g.job = 7),
+      (g) => (g.job = { recipe: "planks", ready: "soon" }),
+      (g) => (g.job = { recipe: "cheese", ready: 9100 }),
+      (g) => (g.laidUp = "none"),
+      (g) => (g.laidUp[1].ship = null),
+      (g) => (g.laidUp[1].island = 99_999),
+      (g) => (g.harbour = null),
+      (g) => (g.harbour.level = "big"),
+      (g) => delete g.harbour.ready,
+      (g) => (g.harbour.ready = "soon"),
+      (g) => (g.holdings = [3]),
+      (g) => (g.holdings[0].job = "planks"),
+      (g) => (g.tick = "now"),
+      (g) => (g.world = null),
+      (g) => (g.ship = null),
+      (g) => (g.captains = 4),
+    ];
+    for (const change of cases) {
+      const file = JSON.parse(fixture("save-v10"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
+    }
+    expect(() => parseSave(JSON.stringify({ version: 10, game: null }))).toThrow(SaveError);
   });
 
   it("version 7 gets landmarks only where nobody lives, whatever the planet", () => {
@@ -502,16 +883,22 @@ describe("a rich game", () => {
   it("may have a home at any level, building or not, with whatever its market has", () => {
     const game = richGame();
     const market = game.harbour.market;
-    const days = (level: number) => game.tick + ticksIn(levelAt(level).days);
-    for (const harbour of [
-      { level: 1, ready: null, market: null },
-      { level: 1, ready: days(2), market: null },
-      { level: 2, ready: 0, market: null },
-      { level: 3, ready: null, market },
-      { level: 4, ready: days(5), market },
-      { level: 5, ready: null, market },
-    ]) {
-      game.harbour = harbour;
+    const rest = game.jobs.filter((job) => !("level" in job));
+    const days = (level: number) => ticksIn(levelAt(level).days);
+    for (const [level, ticks] of [
+      [1, null],
+      [1, days(2)],
+      // The least a level can have left: at none it would have been reached.
+      [2, 1],
+      [3, null],
+      [4, days(5)],
+      [5, null],
+    ] as const) {
+      game.harbour = { level, market: level < 3 ? null : market };
+      // The step up is on home's queue, anywhere on it, or it isn't.
+      game.jobs = ticks === null ? rest : [...rest, { level: level + 1, ticks }];
+      expect(parseSave(writeSave(game))).toEqual(game);
+      game.jobs = game.jobs.toReversed();
       expect(parseSave(writeSave(game))).toEqual(game);
     }
   });
@@ -531,7 +918,8 @@ describe("a rich game", () => {
     const home = islandById(game.world, game.home);
     const own = game.world.sites.filter((s) => s.home);
     HARBOUR_LEVELS.forEach(({ market }, i) => {
-      game.harbour = { level: i + 1, ready: null, market: market ? usualStock() : null };
+      game.harbour = { level: i + 1, market: market ? usualStock() : null };
+      game.jobs = game.jobs.filter((job) => !("level" in job));
       for (const site of own) Object.assign(site, { max: mostAt(i + 1), stock: mostAt(i + 1) });
       expect(parseSave(writeSave(game))).toEqual(game);
     });
@@ -672,13 +1060,46 @@ const AT_SEA: Damage[] = [
   ["harbour", (g) => (g.harbour.market.ore = 2.5)],
   ["harbour", (g) => (g.harbour.market.ore = 1e9)],
   ["harbour", (g) => (g.harbour.market.gold = 1)],
-  // Nothing takes longer than its own days, and nothing is built past the top.
-  ["harbour", (g) => (g.harbour.ready = g.tick + ticksIn(levelAt(4).days) + 1)],
-  ["harbour", (g) => (g.harbour.ready = -1)],
-  ["harbour", (g) => (g.harbour.ready = 9000.5)],
-  ["harbour", (g) => (g.harbour.ready = "soon")],
-  ["harbour", (g) => delete g.harbour.ready],
-  ["harbour", (g) => Object.assign(g.harbour, { level: 5, ready: g.tick + 1 })],
+  // What is on home's queue: nothing takes longer than its own days, home goes up one level at a
+  // time and never past the top, and no ship has no name.
+  ["workshop", (g) => (stepOf(g).ticks = ticksIn(levelAt(4).days) + 1)],
+  ["workshop", (g) => (stepOf(g).ticks = -1)],
+  ["workshop", (g) => (stepOf(g).ticks = 90.5)],
+  ["workshop", (g) => (stepOf(g).ticks = "soon")],
+  ["workshop", (g) => delete stepOf(g).ticks],
+  ["workshop", (g) => (stepOf(g).level = 5)],
+  ["workshop", (g) => (stepOf(g).level = 3)],
+  ["workshop", (g) => g.jobs.push({ ...stepOf(g) })],
+  ["workshop", (g) => Object.assign(g.harbour, { level: 5 })],
+  ["workshop", (g) => (g.jobs[1].hull = "raft")],
+  ["workshop", (g) => (g.jobs[1].called = 4)],
+  ["workshop", (g) => (g.jobs[1].ticks = ticksIn(HULLS.sloop.days) + 1)],
+  ["workshop", (g) => (g.jobs = null)],
+  ["workshop", (g) => delete g.jobs],
+  ["workshop", (g) => (g.jobs = Array.from({ length: 99 }, () => g.jobs[0]))],
+  ["workshop", (g) => (g.jobs[0] = "planks")],
+  // A hull is launched and a level reached by the last tick of work on it. With none left, neither
+  // would ever be: only what a recipe made rests on a queue, waiting for the ship.
+  ["workshop", (g) => (stepOf(g).ticks = 0)],
+  ["workshop", (g) => (g.jobs[1].ticks = 0)],
+  // An item is one kind of thing: a recipe, a hull or a level, with nothing of another's.
+  ["workshop", (g) => (g.jobs[1].recipe = "planks")],
+  ["workshop", (g) => (g.jobs[1].recipe = "cheese")],
+  ["workshop", (g) => (g.jobs[1].level = 4)],
+  ["workshop", (g) => (stepOf(g).recipe = "planks")],
+  ["workshop", (g) => (stepOf(g).recipe = "cheese")],
+  ["workshop", (g) => Object.assign(stepOf(g), { recipe: "planks", ticks: 5 })],
+  ["workshop", (g) => Object.assign(stepOf(g), { hull: "skiff", called: "Both" })],
+  ["workshop", (g) => (stepOf(g).called = "Home")],
+  ["workshop", (g) => (g.jobs[0].called = "Metal")],
+  ["workshop", (g) => Object.assign(g.jobs[0], { hull: "skiff", called: "Both" })],
+  // Only a recipe makes goods that can be waiting for room.
+  ["workshop", (g) => (g.jobs[1].left = 1)],
+  ["workshop", (g) => (stepOf(g).left = 1)],
+  ["experience", (g) => (g.xp = -1)],
+  ["experience", (g) => (g.xp = "plenty")],
+  ["experience", (g) => (g.xp = 1e15)],
+  ["experience", (g) => delete g.xp],
   ["coin", (g) => (g.coin = -1)],
   ["coin", (g) => (g.coin = 2.5)],
   ["coin", (g) => (g.coin = 1e12)],
@@ -698,6 +1119,9 @@ const AT_SEA: Damage[] = [
   ["locker", (g) => (g.locker = null)],
   ["fleet", (g) => (g.laidUp[0].island = -4)],
   ["fleet", (g) => (g.laidUp[0].how = "lost")],
+  // A hull being built is on a queue. It is no ship yet, and nothing laid up is still building.
+  ["fleet", (g) => (g.laidUp[0].how = "building")],
+  ["fleet", (g) => Object.assign(g.laidUp[1], { how: "building", ready: g.tick + DAY })],
   ["fleet", (g) => (g.laidUp[1].ready = 1e11)],
   ["a laid up ship's gear", (g) => g.laidUp[0].ship.gear.push("muskets", "chaser")],
   ["a laid up ship's crew", (g) => (g.laidUp[0].ship.hands = 90)],
@@ -816,15 +1240,27 @@ const AT_SEA: Damage[] = [
   ["a holding's buildings", (g) => (g.holdings[0].building.ready = g.tick + 3 * DAY)],
   ["a holding's buildings", (g) => (g.holdings[0].building.ready = null)],
   ["a holding's workshop", (g) => (g.holdings[0].buildings = ["fort"])],
-  ["a holding's workshop", (g) => (g.holdings[0].job.recipe = "cheese")],
-  ["a holding's workshop", (g) => (g.holdings[0].job.ready = g.tick + DAY)],
-  ["a holding's workshop", (g) => (g.holdings[0].job.left = 0)],
-  ["a holding's workshop", (g) => (g.holdings[0].job.left = 5)],
-  ["a holding's workshop", (g) => (g.holdings[0].job.left = null)],
-  ["a holding's workshop", (g) => delete g.holdings[0].job],
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[0].recipe = "cheese")],
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[1].ticks = DAY)],
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[0].left = 0)],
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[0].left = 5)],
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[0].left = null)],
+  // Only what is made can be waiting for room.
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[1].left = 1)],
+  ["a holding's workshop", (g) => delete g.holdings[0].jobs],
+  // Home is improved at home.
+  ["a holding's workshop", (g) => g.holdings[0].jobs.push({ level: 4, ticks: 5 })],
   // Gear is all or nothing.
-  ["a holding's workshop", (g) => (g.holdings[0].job.recipe = "sails")],
-  ["workshop", (g) => (g.job.left = 9)],
+  ["a holding's workshop", (g) => (g.holdings[0].jobs[0].recipe = "sails")],
+  ["workshop", (g) => (g.jobs[0].left = 9)],
+  [
+    "a holding's workshop",
+    (g) => Object.assign(g.holdings[0].jobs[1], { hull: "skiff", called: "Both" }),
+  ],
+  [
+    "a holding's workshop",
+    (g) => g.holdings[0].jobs.push({ hull: "skiff", called: "Stuck", ticks: 0 }),
+  ],
   ["a holding's raid", (g) => delete g.holdings[0].raid],
   ["a holding's raid", (g) => (g.holdings[0].raid.lands = g.tick + (WARNING + 0.1) * DAY)],
   ["a holding's raid", (g) => (g.holdings[0].raid.lands = null)],
@@ -1102,8 +1538,12 @@ const BATTLE: Damage[] = [
 
 /** Home at this level, with nothing under way, and a market if the level has one. */
 function setLevel(g: Loose, level: number): void {
-  g.harbour = { level, ready: null, market: level < 3 ? null : g.harbour.market };
+  g.harbour = { level, market: level < 3 ? null : g.harbour.market };
+  g.jobs = g.jobs.filter((job: Loose) => !("level" in job));
 }
+
+/** The step up at home that is on the rich game's queue. */
+const stepOf = (g: Loose): Loose => g.jobs.find((job: Loose) => "level" in job);
 
 /** Home at this level, with one of its sites a size bigger than that level makes them. */
 function outgrown(g: Loose, level: number): void {

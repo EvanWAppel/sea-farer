@@ -1,83 +1,171 @@
-import { doingWords, fittingDoes, haveWords, waits } from "../../app/ships";
-import { daysUntil } from "../../app/words";
-import { ASHORE } from "../../content/empire-words";
-import { FITTING, SLOT_NAMES } from "../../content/fleet-words";
-import { GOODS, RECIPE_IDS, RECIPES, type Recipe, type RecipeId } from "../../content/goods";
-import { SLOTS, type Slot } from "../../content/hulls";
+import { queueHere } from "../../app/queue";
+import { compare } from "../../app/ships";
+import { type Line, shelvesHere } from "../../app/workshop";
+import { YARD } from "../../content/fleet-words";
+import { HARBOUR_LEVELS, HARBOUR_SCREEN } from "../../content/harbour";
+import { type Category, QUEUE_WORDS } from "../../content/levels";
 import { PORT } from "../../content/text";
-import { fittingOf } from "../../sim/fittings";
-import type { Game } from "../../sim/game";
+import { levelOf } from "../../sim/harbour";
 import { depotHere } from "../../sim/holdings";
-import { canAfford } from "../../sim/port";
+import { HomeOffice } from "../empire/Buildings";
+import { Tabs } from "../empire/Tabs";
 import { Press } from "../Press";
+import { SideBySide } from "./LaidUp";
 import { Needs } from "./Needs";
+import { Queue } from "./Queue";
+import { Stores } from "./Stores";
 import type { Section } from "./section";
 
-/** What a recipe is for: goods, or somewhere aboard. */
-function kindOf(id: RecipeId): Slot | "goods" {
-  const { makes }: Recipe = RECIPES[id];
-  return "gear" in makes ? fittingOf(makes.gear).slot : "goods";
+export interface Props extends Section {
+  /** Say what came of a press in the page's own line, where it is read out. */
+  say: (text: string) => void;
+  /**
+   * Which of its tabs is open, or null for the first, and how to open another. Whoever holds the
+   * harbour's screen keeps it, so that it is the same after a look at another page.
+   */
+  kind: Category | null;
+  onKind: (kind: Category) => void;
 }
 
-const GROUPS = [
-  { kind: "goods", name: FITTING.goods },
-  ...SLOTS.map((slot) => ({ kind: slot, name: SLOT_NAMES[slot] })),
-]
-  .map((group) => ({ ...group, ids: RECIPE_IDS.filter((id) => kindOf(id) === group.kind) }))
-  // Gadgets are found, not made.
-  .filter(({ ids }) => ids.length > 0);
+/** The page the workshop's tabs turn, for the tabs to say so. */
+const SHELF = "workshop-shelf";
 
-export function Workshop({ game, order }: Section) {
-  const job = depotHere(game)?.job;
+/**
+ * The workshop's one screen (T-W06, D-078): the stores across the top, what can be made here on the
+ * left under tabs by kind, with boats and home's next level as two of them, and the one queue on the
+ * right.
+ */
+export function Workshop(at: Props) {
+  const { game, order, say, kind, onKind } = at;
+  const shelves = shelvesHere(game);
+  const shelf = shelves.find((s) => s.id === kind) ?? shelves[0];
+  /**
+   * Put one more on the queue, and say so. A refusal is said by whoever refused, in the words that
+   * are beside the button already: so the order is given even when it is known to be refused.
+   */
+  const queue = (line: Line) => {
+    const jobs = depotHere(game)?.jobs;
+    const before = jobs?.length;
+    order(line.order);
+    const now = queueHere(game);
+    const added = now?.items.at(-1);
+    if (now && added && jobs?.length !== before) say(QUEUE_WORDS.queued(added.name, now.room));
+  };
   return (
-    <section aria-label={PORT.workshop} class="wide">
-      {job && (
-        <p class="job" data-testid="job">
-          {PORT.making}: {RECIPES[job.recipe].name}.{" "}
-          {job.left ? ASHORE.noRoom : PORT.ready(daysUntil(game, job.ready))}
-        </p>
-      )}
-      <div class="kinds">
-        {GROUPS.map(({ kind, name, ids }) => (
-          <section key={kind} aria-label={name}>
-            <h3>{name}</h3>
-            <ul class="recipes">
-              {ids.map((id) => (
-                <RecipeLine key={id} id={id} game={game} order={order} />
-              ))}
-            </ul>
+    <section aria-label={PORT.workshop} class="wide workshop">
+      <div class="stores">
+        <Stores game={game} order={order} />
+      </div>
+      <div class="bench">
+        {shelf && (
+          <section aria-label={QUEUE_WORDS.recipes} class="offer">
+            <Tabs
+              label={QUEUE_WORDS.recipes}
+              tabs={shelves}
+              at={shelf.id}
+              controls={SHELF}
+              onPick={onKind}
+            />
+            <div
+              role="tabpanel"
+              id={SHELF}
+              aria-label={shelf.name}
+              data-testid="shelf"
+              key={shelf.id}
+            >
+              {shelf.id === "home" && <Stands game={game} />}
+              {shelf.lines.length === 0 && <p data-testid="nothing">{emptyWords(at, shelf.id)}</p>}
+              <ul class="recipes">
+                {shelf.lines.map((line) => (
+                  <RecipeLine key={line.id} game={game} line={line} onQueue={() => queue(line)} />
+                ))}
+              </ul>
+              {shelf.id === "home" && <HomeOffice game={game} order={order} />}
+            </div>
           </section>
-        ))}
+        )}
+        <Queue {...at} />
       </div>
     </section>
   );
 }
 
-function RecipeLine({ id, game, order }: { id: RecipeId; game: Game; order: Section["order"] }) {
-  const recipe: Recipe = RECIPES[id];
-  const { makes } = recipe;
-  const wait = "gear" in makes ? waits(game, makes.gear) : null;
+/** Under a tab with nothing to list: at home's last level that is for good, and elsewhere for now. */
+const emptyWords = ({ game }: Section, tab: Category): string =>
+  tab === "home" && game.harbour.level >= HARBOUR_LEVELS.length
+    ? HARBOUR_SCREEN.top
+    : QUEUE_WORDS.nothing;
+
+/** What home is now, and what the crew makes of it, above the step up from it. */
+function Stands({ game }: Pick<Section, "game">) {
+  const { name, about } = levelOf(game);
   return (
-    <li data-testid={`recipe-${id}`}>
+    <>
+      <p class="stands">
+        <strong data-testid="level">{name}</strong>
+        <span>{HARBOUR_SCREEN.levelOf(game.harbour.level, HARBOUR_LEVELS.length)}</span>
+      </p>
+      <p class="stands-about" data-testid="level-about">
+        {about}
+      </p>
+    </>
+  );
+}
+
+/** How the tests find a line: as they did when each kind had a page of its own. */
+const testIdOf = ({ id, order }: Line): string =>
+  order.type === "craft" ? `recipe-${id}` : order.type === "build-ship" ? `hull-${id}` : "improve";
+
+function RecipeLine({
+  game,
+  line,
+  onQueue,
+}: {
+  game: Section["game"];
+  line: Line;
+  onQueue: () => void;
+}) {
+  const { name, about, have, notes, needs, days, spaces, locked, bar } = line;
+  const why = `why-${testIdOf(line)}`;
+  return (
+    <li data-testid={testIdOf(line)} class={locked === null ? undefined : "locked"}>
       <div>
-        <strong>{recipe.name}</strong> <small>{PORT.days(recipe.days)}</small>{" "}
-        {"gear" in makes && <em>{haveWords(game, makes.gear)}</em>}
-        <p>
-          {recipe.about}{" "}
-          {"good" in makes
-            ? PORT.makes(makes.amount, GOODS[makes.good].name)
-            : doingWords(fittingDoes(makes.gear, game.ship.kind))}
-        </p>
-        {wait && <p class="bar-to">{wait}</p>}
-        <Needs game={game} needs={recipe.needs} />
+        <strong>{name}</strong>{" "}
+        <small>
+          {PORT.days(days)}, {QUEUE_WORDS.spaces(spaces)}
+        </small>{" "}
+        {have && <em>{have}</em>}
+        <p>{about}</p>
+        {notes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+        <Needs game={game} needs={needs} />
+        {line.order.type === "build-ship" && (
+          <details>
+            <summary>{YARD.figures}</summary>
+            <SideBySide rows={compare(game, { kind: line.order.hull, gear: [] })} />
+            <p>{YARD.asBuilt}</p>
+          </details>
+        )}
+        {bar && (
+          <p class="bar-to" id={why} data-testid="bar">
+            {bar}
+          </p>
+        )}
       </div>
-      <Press
-        label={`${PORT.start}: ${recipe.name}`}
-        can={depotHere(game)?.job == null && canAfford(game, recipe.needs)}
-        onPress={() => order({ type: "craft", recipe: id })}
-      >
-        {PORT.start}
-      </Press>
+      {locked === null ? (
+        <Press
+          label={QUEUE_WORDS.addOne(name)}
+          {...(bar ? { about: why } : {})}
+          can={bar === null}
+          onPress={onQueue}
+          onBarred={onQueue}
+        >
+          {QUEUE_WORDS.add}
+        </Press>
+      ) : (
+        <em data-testid="locked">{QUEUE_WORDS.locked(locked)}</em>
+      )}
     </li>
   );
 }

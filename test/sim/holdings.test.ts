@@ -31,6 +31,7 @@ import {
   hold,
 } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
+import { seasoned } from "../helpers/queue";
 
 const refused = (why: string) => ({ type: "refused", why });
 const agree: Command = { type: "claim", how: "agreement" };
@@ -260,7 +261,7 @@ describe("an outpost", () => {
         how: "outpost",
         since: 900,
         stores: noGoods(),
-        job: null,
+        jobs: [],
         stability: STABILITY.start.outpost,
         stage: "calm",
         warned: 900,
@@ -343,7 +344,7 @@ describe("taking an island", () => {
   };
 
   it("says when it wins a region, once, and letting go says when it loses it", () => {
-    const game = newGame("borders");
+    const game = seasoned(newGame("borders"));
     const home = islandById(game.world, game.home).region;
     const region = emptyIslands(game).find((i) => i.region !== home)?.region ?? -1;
     const won = [{ type: "region-won", region }];
@@ -356,7 +357,7 @@ describe("taking an island", () => {
   });
 
   it("counts home toward its own region", () => {
-    const game = newGame("borders");
+    const game = seasoned(newGame("borders"));
     const { region } = islandById(game.world, game.home);
     const won = [{ type: "region-won", region }];
     const lost = [{ type: "region-lost", region }];

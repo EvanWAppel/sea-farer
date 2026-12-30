@@ -97,20 +97,12 @@
   font-size: 0.85rem;
 }
 
-.port .move {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.port .move button {
-  padding: 0.1rem 0.45rem;
-}
-
 .port .recipes {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.6rem;
+  /* How far one is from the next, with a line between: closer in the workshop. */
+  gap: var(--apart, 0.6rem);
 }
 
 .port .recipes li {
@@ -203,24 +195,6 @@
   gap: 0.3rem;
 }
 
-.port .kinds {
-  columns: 2 26rem;
-  column-gap: 2rem;
-}
-
-.port .kinds > section {
-  margin-bottom: 1.2rem;
-}
-
-.port .kinds h3,
-.port .kinds li {
-  break-inside: avoid;
-}
-
-.port .kinds h3 {
-  break-after: avoid;
-}
-
 .port .people + p {
   margin-top: 0.8rem;
 }
@@ -277,4 +251,300 @@
 .port .page > div:not(.picks) {
   display: grid;
   gap: 1.2rem;
+}
+
+/* Goods, aboard and ashore: the stores of home or of an island. Its lists go by its own width. */
+.port .goods {
+  container: goods / inline-size;
+}
+
+/* Its name, and how full the hold is, on one line where they fit. */
+.port .hold-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 2px;
+}
+
+.port .hold-line h3 {
+  border: 0;
+  margin: 0;
+}
+
+/* Two lists, side by side where there is room for both, and one under the other where there isn't. */
+.port .halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 2.5rem;
+  align-items: start;
+}
+
+@container goods (min-width: 50rem) {
+  .port .halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.port .halves table {
+  margin-top: 0;
+}
+
+.port .halves td,
+.port .halves th {
+  padding: 1px var(--beside, 0.3rem) 0;
+}
+
+.port .halves td {
+  white-space: nowrap;
+}
+
+/*
+ * A good's name takes whatever room the rest leaves, and how many there are of it is in a column
+ * of one width, so the two lists keep the same columns.
+ */
+.port .halves tbody th {
+  width: 100%;
+}
+
+.port .halves .count {
+  min-width: 2.4em;
+  text-align: right;
+}
+
+/* One under the other they read as one list, and the second's headings are for a screen reader. */
+@container goods (max-width: 49.99rem) {
+  .port .halves table + table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.port .move {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* Small, and still big enough to hit: 24 pixels each way at the least. */
+.port .move button,
+.port .hold-line button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 0.45rem;
+  line-height: 1.35;
+}
+
+/*
+ * Too narrow for a good on one line: its name, and under it what is aboard and what is ashore, in
+ * columns that are the same for every good and for the headings over them.
+ */
+@container goods (max-width: 25rem) {
+  .port .halves table {
+    --beside: 0.15rem;
+  }
+
+  .port .halves tr {
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr) 2.4em minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .port .halves tbody tr {
+    padding-block: 0.15rem;
+  }
+
+  .port .halves tbody th {
+    grid-column: 1 / -1;
+    font-style: italic;
+  }
+
+  .port .halves thead th {
+    grid-column: span 2;
+  }
+
+  .port .halves thead th:first-child {
+    display: none;
+  }
+}
+
+/* The workshop: the stores across the top, then what can be made here beside the queue. */
+.port .workshop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  container: workshop / inline-size;
+  /* The stores reach into this, for the outline of whatever has the focus in them. */
+  padding-inline: 4px;
+  margin-inline: -4px;
+}
+
+/* The stores are short where their two lists are side by side, and everything in them is in sight. */
+.port .workshop .stores {
+  /* Room for the outline of whatever has the focus. */
+  padding: 0 4px 4px;
+  margin-inline: -4px;
+  border-bottom: 1px solid var(--ink);
+}
+
+/*
+ * Where they aren't, for want of width or with large text, the stores keep to a height of their own
+ * and scroll, so that what can be made is still on the first screen.
+ */
+@container workshop (max-width: 49.99rem) {
+  .port .workshop .stores {
+    max-height: clamp(11.5rem, 30vh, 14rem);
+    overflow: auto;
+  }
+
+  /*
+   * The headings of each list stay in sight while it scrolls, over the buttons that pass under
+   * them: the faded ones too, which are drawn in a layer of their own.
+   */
+  .port .workshop .stores thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+    /* Both lists' headings, since the first's can't stay over the second. */
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+.port .bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem 2rem;
+  align-items: start;
+}
+
+/* Side by side where the words leave room for it, and one above the other where they don't. */
+@container workshop (min-width: 46rem) {
+  .port .bench {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.port .offer .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 0.5rem;
+}
+
+/* What can be made is set close, so that the first screen shows three of them under the stores. */
+.port .offer {
+  --apart: 0.4rem;
+  line-height: 1.25;
+}
+
+.port .offer .stands-about {
+  font-size: 0.9rem;
+  margin-bottom: 0.7rem;
+}
+
+/* What is built at home, under what home is: as far from it as any heading is from what is over it. */
+.port .offer section {
+  margin-top: 1.2rem;
+}
+
+/* Not to be had yet. What it would take is still worth reading. */
+.port .recipes .locked > em {
+  white-space: nowrap;
+  padding: 0.2rem 0.5rem;
+  border: 1px dashed var(--ink);
+  border-radius: 3px;
+}
+
+.port .recipes details {
+  font-size: 0.9rem;
+}
+
+.port .recipes summary {
+  cursor: pointer;
+  width: max-content;
+  max-width: 100%;
+}
+
+.port .queue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.port .queue h3 {
+  margin-bottom: 0;
+}
+
+.port .queue h4 {
+  margin-block: 0.3rem 0;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.port .queue ol,
+.port .queue ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.port .queue li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dotted rgb(43 58 66 / 35%);
+}
+
+.port .recipes li + li {
+  border-top: 1px dotted rgb(43 58 66 / 35%);
+  padding-top: var(--apart, 0.6rem);
+}
+
+.port .queue li p,
+.port .queue .rules {
+  font-size: 0.9rem;
+}
+
+.port .queue .ways {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.port .queue button {
+  padding: 0.15rem 0.55rem;
+  white-space: nowrap;
+}
+
+.port .queue .twice p {
+  margin-bottom: 0.3rem;
+}
+
+/* Ships laid up here, on the ship's page: the list, and the one picked beside it. */
+.port .laid-up {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-start;
+}
+
+.port .laid-up > * {
+  flex: 1 1 26rem;
+}
+
+/* The workshop's own tabs are lower than the page's, which are over them. */
+.port .offer .tabs button {
+  padding-block: 0.25rem;
 }

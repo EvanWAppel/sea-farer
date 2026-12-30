@@ -7,6 +7,7 @@ import {
   HARBOUR_SCREEN,
   HARBOUR_WORDS,
 } from "../src/content/harbour";
+import { QUEUE_WORDS } from "../src/content/levels";
 import { homeSpot } from "../src/render/home";
 import type { Game } from "../src/sim/game";
 import { polar, type Vec } from "../src/sim/geometry";
@@ -44,11 +45,9 @@ function homeAt(level: number, improving = false): Game {
   const game = richHome();
   const market = HARBOUR_LEVELS[level - 1]?.market ? freshStock() : null;
   const next = HARBOUR_LEVELS[level];
-  game.harbour = {
-    level,
-    ready: improving && next ? game.tick + ticksIn(next.days) : null,
-    market,
-  };
+  game.harbour = { level, market };
+  // The step up is on home's queue, with all of its days still to go.
+  game.jobs = improving && next ? [{ level: level + 1, ticks: ticksIn(next.days) }] : [];
   return game;
 }
 
@@ -68,8 +67,19 @@ function anchorByTown(game: Game): void {
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Home port" });
 const turnTo = (page: Page, name: RegExp) => dialog(page).getByRole("tab", { name }).click();
+/** Home's levels are a tab of the workshop's (T-W06), beside what else it makes. */
+const kinds = (page: Page) => dialog(page).getByRole("tablist", { name: QUEUE_WORDS.recipes });
+const toLevels = async (page: Page) => {
+  await turnTo(page, /^Workshop/);
+  await kinds(page).getByRole("tab", { name: "Home" }).click();
+};
 const improve = (page: Page, level: number) =>
-  dialog(page).getByRole("button", { name: `${HARBOUR_SCREEN.improve}: ${nameOf(level)}` });
+  dialog(page).getByRole("button", { name: QUEUE_WORDS.addOne(nameOf(level)), exact: true });
+/** The step up to home's next level, on home's queue. */
+const improving = (page: Page) =>
+  dialog(page)
+    .getByTestId("job")
+    .filter({ hasText: QUEUE_WORDS.level("") });
 
 /** How many pixels of the picture have something on them: ink, wash or land. */
 const drawnOn = (picture: Locator) =>
@@ -118,7 +128,7 @@ async function waitForLevel(page: Page): Promise<void> {
   await page.evaluate(() => {
     const key = "sea-farer:save";
     const save = JSON.parse(localStorage.getItem(key) ?? "");
-    save.game.harbour.ready = save.game.tick + 20;
+    for (const job of save.game.jobs) job.ticks = 20;
     localStorage.setItem(key, JSON.stringify(save));
   });
   await page.getByRole("button", { name: "Continue" }).click();
@@ -151,7 +161,7 @@ test("home's first level: its picture, its name, and why it can't be improved ye
   expect(box?.height).toBeLessThanOrEqual(160);
   expect(box?.width).toBeGreaterThan((whole?.width ?? 0) * 0.9);
 
-  await turnTo(page, /^The harbour/);
+  await toLevels(page);
   await expect(dialog(page).getByTestId("level")).toHaveText("Landing");
   await expect(dialog(page).getByText(HARBOUR_SCREEN.levelOf(1, 5))).toBeVisible();
   const row = dialog(page).getByTestId("improve");
@@ -166,33 +176,39 @@ test("home's first level: its picture, its name, and why it can't be improved ye
   await improve(page, 2).focus();
   await page.keyboard.press("Enter");
   await expect(dialog(page).getByTestId("level")).toHaveText("Landing");
-  await expect(dialog(page).getByTestId("improving")).toHaveCount(0);
+  await expect(improving(page)).toHaveCount(0);
   await expect(dialog(page).getByRole("tab", { name: /^Market/ })).toHaveCount(0);
 });
 
 test("improve home by keyboard, wait for it, and hear that it is done", async ({ page }) => {
   await open(page, homeAt(1));
   await page.keyboard.press("KeyF");
-  // Along the tabs to the harbour, and down the page to the button.
+  // Along the tabs to the workshop, along its own to home, and down the page to the button.
   await tabTo(page, dialog(page).getByRole("tab", { selected: true }));
-  const tab = dialog(page).getByRole("tab", { name: /^The harbour/ });
-  await expect(tab).toContainText(HARBOUR_SCREEN.note.can);
+  const tab = dialog(page).getByRole("tab", { name: /^Workshop/ });
+  await expect(tab).toContainText("idle");
   for (let i = 0; i < 6 && (await tab.getAttribute("aria-selected")) !== "true"; i++)
     await page.keyboard.press("ArrowRight");
   await expect(tab).toBeFocused();
+  const levels = kinds(page).getByRole("tab", { name: "Home" });
+  await tabTo(page, kinds(page).getByRole("tab", { selected: true }));
+  for (let i = 0; i < 6 && (await levels.getAttribute("aria-selected")) !== "true"; i++)
+    await page.keyboard.press("ArrowRight");
+  await expect(levels).toBeFocused();
   await expect(improve(page, 2)).toBeEnabled();
   await tabTo(page, improve(page, 2));
   await page.keyboard.press("Enter");
 
-  const row = dialog(page).getByTestId("improve");
-  await expect(row.getByTestId("improving")).toHaveText("Ready in 1.5 days");
-  await expect(improve(page, 2)).toHaveCount(0);
-  await expect(tab).toContainText("jetty in 1.5 days");
+  // It is on home's queue, in hand, and can't be asked for twice.
+  await expect(improving(page)).toContainText("Ready in 1.5 days.");
+  await expect(improve(page, 2)).toHaveAttribute("aria-disabled", "true");
+  await expect(improve(page, 2)).toBeFocused();
+  await expect(dialog(page).getByTestId("improve")).toContainText(HARBOUR_BARS.improve.improving);
+  await expect(tab).toContainText("ready in 1.5 days");
   await expect(dialog(page).getByTestId("level")).toHaveText("Landing");
   const going = dialog(page).getByRole("img", { name: "Home, a landing, with a jetty going up" });
   await expect(going).toHaveAttribute("data-drawn", /jetty\?/);
-  // The goods went at once: 60 planks less the 12.
-  await turnTo(page, /^Stores/);
+  // The goods went at once: 60 planks less the 12. The stores are on the same page.
   await expect(dialog(page).getByTestId("stores-planks")).toHaveText("48");
 
   await waitForLevel(page);
@@ -202,7 +218,7 @@ test("improve home by keyboard, wait for it, and hear that it is done", async ({
   await expect(page.getByTestId("status")).toHaveText("At anchor");
   await page.keyboard.press("KeyF");
   await expect(dialog(page).getByRole("img", { name: "Home, a jetty" })).toBeVisible();
-  await turnTo(page, /^The harbour/);
+  await toLevels(page);
   await expect(dialog(page).getByTestId("level")).toHaveText("Jetty");
   await expect(dialog(page).getByTestId("improve")).toContainText("Harbour");
 });
@@ -211,13 +227,13 @@ test("improve home with the mouse, and find a market there when it is done", asy
   await open(page, homeAt(2));
   await page.keyboard.press("KeyF");
   await expect(dialog(page).getByRole("tab", { name: /^Market/ })).toHaveCount(0);
-  await turnTo(page, /^The harbour/);
+  await toLevels(page);
   await expect(dialog(page).getByTestId("improve")).toContainText(
     "It brings richer sites at home (20% more) and a market at home.",
   );
   const before = await inked(dialog(page).getByTestId("picture"));
   await improve(page, 3).click();
-  await expect(dialog(page).getByTestId("improving")).toHaveText("Ready in 2.5 days");
+  await expect(improving(page)).toContainText("Ready in 2.5 days.");
   await expect(dialog(page).getByTestId("picture")).toHaveAttribute("data-drawn", /wall\?/);
   expect(await inked(dialog(page).getByTestId("picture"))).toBeGreaterThan(before);
 
@@ -226,7 +242,7 @@ test("improve home with the mouse, and find a market there when it is done", asy
   await expect(page.getByTestId("home-level")).toHaveText("Harbour");
   await page.keyboard.press("KeyF");
   await expect(dialog(page).getByRole("tab", { name: /^Market/ })).toBeVisible();
-  await turnTo(page, /^The harbour/);
+  await toLevels(page);
   await expect(dialog(page).getByTestId("level")).toHaveText("Harbour");
 });
 
@@ -252,12 +268,10 @@ test("home's last level has nothing more to build", async ({ page }) => {
   await expect(page.getByTestId("home-level")).toHaveText("Great Port");
   await page.keyboard.press("KeyF");
   await expect(dialog(page).getByRole("img", { name: "Home, a great port" })).toBeVisible();
-  const tab = dialog(page).getByRole("tab", { name: /^The harbour/ });
-  await tab.click();
-  await expect(tab).not.toContainText(HARBOUR_SCREEN.note.can);
+  // Home keeps its tab, which says there is nothing more.
+  await toLevels(page);
   await expect(dialog(page).getByTestId("level")).toHaveText("Great Port");
-  await expect(dialog(page).getByTestId("top-level")).toHaveText(HARBOUR_SCREEN.top);
-  await expect(dialog(page).getByRole("button", { name: /^Improve/ })).toHaveCount(0);
+  await expect(dialog(page).getByTestId("nothing")).toHaveText(HARBOUR_SCREEN.top);
   await expect(dialog(page).getByTestId("improve")).toHaveCount(0);
 });
 
@@ -359,7 +373,7 @@ for (const [width, height] of [
         await tab.click();
         expect(await scrolls(page)).toBe(false);
       }
-      await turnTo(page, /^The harbour/);
+      await toLevels(page);
       await page.screenshot({
         path: `shots/home-dialog-${level}-${size}.png`,
         animations: "disabled",
@@ -393,8 +407,8 @@ test("home with its next level going up, on the chart and ashore", async ({ page
     const picture = dialog(page).getByTestId("picture");
     await expect(picture).toHaveAttribute("data-drawn", /\?/);
     await picture.screenshot({ path: `shots/home-picture-going-${level}.png`, timeout: SHOT });
-    await turnTo(page, /^The harbour/);
-    await expect(dialog(page).getByTestId("improving")).toContainText("Ready in");
+    await toLevels(page);
+    await expect(improving(page)).toContainText("Ready in");
     await page.screenshot({ path: `shots/home-dialog-going-${level}.png`, timeout: SHOT });
   }
 });

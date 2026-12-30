@@ -11,6 +11,8 @@ import {
 } from "../../src/content/battle";
 import { TRAFFIC } from "../../src/content/boats";
 import { HULLS } from "../../src/content/hulls";
+import { LEVELS } from "../../src/content/levels";
+import { HULL, RIG } from "../../src/content/tuning";
 import {
   aheadCost,
   boardOdds,
@@ -31,6 +33,7 @@ import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Battle, BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
+import { strengthOf } from "../../src/sim/strength";
 import { addBoat, fighterFor, hex, meetAtSea, setBattle } from "../helpers/battle";
 import { command } from "../helpers/captains";
 import { noPowers, ofType } from "../helpers/game";
@@ -457,6 +460,27 @@ describe("giving up", () => {
     expect(why(fight(game, { do: "end" }))).toBe("not-now");
   });
 
+  it("earns experience, and more for beating somebody who began stronger", () => {
+    const beaten = (began: number) => {
+      const game = facingOff({ hands: 1 }, { hands: 3, kind: "cutter" }, 1);
+      at(game, 1).began = began;
+      game.rng = allLow(2);
+      const had = game.xp;
+      const events = fight(game, { do: "fire", at: 1, aim: "crew" });
+      expect(how(events)).toBe("won");
+      const { ship } = foe(game);
+      const strength = strengthOf({ ...ship, hands: began, hull: HULL.max, rig: RIG.max });
+      expect(game.xp - had).toBeCloseTo(LEVELS.earns.won + LEVELS.earns.wonBy * strength, 6);
+      // Nothing more for what is done with them afterwards.
+      const won = game.xp;
+      takeSpoils(game, "release", {});
+      expect(game.xp).toBe(won);
+      return won - had;
+    };
+    expect(beaten(20)).toBeGreaterThan(beaten(10));
+    expect(beaten(10)).toBeGreaterThan(LEVELS.earns.won);
+  });
+
   it("is never done for the player, who goes on with one hand left", () => {
     let thrownBack = 0;
     for (let s = 0; s < 40; s++) {
@@ -562,9 +586,13 @@ describe("leaving over the edge", () => {
 
   it("ends the fight with real sea between the ships", () => {
     const game = atTheEdge();
+    const had = game.xp;
     const events = fight(game, { do: "flee" });
     expect(notes(events)).toEqual([{ what: "fled", who: 0 }]);
     expect(how(events)).toBe("fled");
+    // Running away earns nothing, and nobody is told of a level for it.
+    expect(game.xp).toBe(had);
+    expect(ofType(events, "level")).toEqual([]);
     expect(game.battle).toBeNull();
     expect(dist(game.ship, foe(game).ship)).toBeGreaterThanOrEqual(FIELD.part - 1);
     expect(foe(game).shy).toBe(game.tick + ticksIn(TRAFFIC.shy));
@@ -576,8 +604,11 @@ describe("leaving over the edge", () => {
     Object.assign(at(game, 1), { at: hex(FIELD.radius, 0), facing: 0, began: 5 });
     foe(game).ship.hands = 1;
     foe(game).kind = "trader";
+    const had = game.xp;
     const events = fight(game, { do: "end" });
     expect(how(events)).toBe("they-fled");
+    // Seeing somebody off teaches nobody anything.
+    expect(game.xp).toBe(had);
     expect(game.battle).toBeNull();
     expect(dist(game.ship, foe(game).ship)).toBeGreaterThanOrEqual(FIELD.part - 1);
   });

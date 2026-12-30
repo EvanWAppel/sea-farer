@@ -26,8 +26,9 @@ import {
   STAGES,
 } from "../content/holdings";
 import { ANSWER_IDS, CONTEST } from "../content/hub";
-import { HULL_IDS, type HullId, SLOTS } from "../content/hulls";
+import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
+import { LEVELS, QUEUE } from "../content/levels";
 import {
   ERRANDS,
   NEWS,
@@ -77,6 +78,8 @@ const LIMITS = {
   fleets: 100,
   oddities: 200,
   beasts: 20,
+  /** Every item takes a space at least, and the longest queue there is has this many. */
+  queue: QUEUE.room(LEVELS.from.length),
 };
 /** More coin than this, or more of a good, is not a fortune but a mistake. */
 const RICH = 1e9;
@@ -159,26 +162,25 @@ export function findFault(game: unknown): Fault {
   );
 }
 
-function faultInPurse({ stores, coin }: Rec): Fault {
+function faultInPurse({ stores, coin, xp }: Rec): Fault {
   if (!goods(stores)) return "stores";
+  if (!upTo(xp, RICH)) return "experience";
   return count(coin, RICH) ? null : "coin";
 }
 
 /**
- * Home's level, the step up that is under way, and its market. Nothing is being built at the top,
- * and nothing takes longer than its own days. There is a market from the level that brings one,
- * and none before. It has a count of every good it deals in, and none of the ones it doesn't.
+ * Home's level and its market. There is a market from the level that brings one, and none before.
+ * It has a count of every good it deals in, and none of the ones it doesn't. The step up that is
+ * under way is on home's queue, and is looked at with that.
  */
-function faultInHarbour({ harbour, tick }: Rec): Fault {
+function faultInHarbour({ harbour }: Rec): Fault {
   if (!isRecord(harbour)) return "harbour";
-  const { level, ready, market } = harbour;
+  const { level, market } = harbour;
   if (!count(level, HARBOUR_LEVELS.length) || level < 1) return "harbour";
-  const next = HARBOUR_LEVELS[level];
-  const okReady = ready === null || (next !== undefined && soon(ready, tick as number, next.days));
   const okMarket = HARBOUR_LEVELS[level - 1]?.market
     ? goodsOf(market, HOME_DEALS)
     : market === null;
-  return okReady && okMarket ? null : "harbour";
+  return okMarket ? null : "harbour";
 }
 
 /**
@@ -244,7 +246,7 @@ function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
 const isOffice = (building: unknown): boolean => isRecord(building) && building.id === "office";
 
 function faultInHolding(holding: Rec, now: number): Fault {
-  const { stability, buildings, building, job, raid } = holding;
+  const { stability, buildings, building, jobs, raid } = holding;
   if (!oneOf(holding.how, ["agreement", "outpost", "force"])) return "origins";
   if (![holding.since, holding.visited, holding.warned].every((t) => count(t, now))) return "dates";
   if (!soon(holding.quiet, now, STABILITY.nags)) return "dates";
@@ -264,7 +266,8 @@ function faultInHolding(holding: Rec, now: number): Fault {
     !buildings.includes(b.id) &&
     soon(b.ready, now, BUILDINGS[b.id as BuildingId].days);
   if (building !== null && !okBuilding(building)) return "buildings";
-  if (job !== null && !(buildings.includes("workshop") && okJob(job, now))) return "workshop";
+  // An island's queue never has a level of home's on it, and only a workshop works to a recipe.
+  if (!okQueue(jobs, buildings.includes("workshop"), null)) return "workshop";
   const okRaid = (r: unknown) =>
     isRecord(r) &&
     soon(r.lands, now, "by" in r ? REALM.voyage : warning) &&
@@ -330,7 +333,7 @@ function faultInFleet({ called, laidUp, locker, holdings, home, tick }: Rec): Fa
     const ok =
       text(berthed.called) &&
       oneOf(berthed.island, places) &&
-      oneOf(berthed.how, ["kept", "building", "coming"]) &&
+      oneOf(berthed.how, ["kept", "coming"]) &&
       soon(berthed.ready, tick as number, LIMITS.voyage);
     if (!ok) return "fleet";
     const fault = faultInShip(berthed.ship, 0);
@@ -563,18 +566,53 @@ function faultInWind(wind: unknown): Fault {
   return wind.phases.length === 4 && wind.phases.every((p) => num(p)) ? null : "wind";
 }
 
-/** Something a workshop is making, or has made and can't put down. */
-function okJob(job: unknown, now: number): boolean {
-  if (!isRecord(job) || !oneOf(job.recipe, RECIPE_IDS)) return false;
+/** What says which kind of thing an item on a queue is, and what else only that kind has. */
+const JOB_KEYS = { recipe: ["left"], hull: ["called"], level: [] } as const;
+const JOB_KINDS = Object.keys(JOB_KEYS) as (keyof typeof JOB_KEYS)[];
+
+/**
+ * Something on a queue: to be made, or made and not put down yet. It is one kind of thing, a
+ * recipe, a hull or a level of home's, with nothing of another kind's: the queue goes by whichever
+ * it finds first. None has more work left in it than it takes in all. A hull or a level has some
+ * left, because finishing the work is what launches the one and reaches the other. Only what a
+ * recipe made can rest on a queue, and be waiting for room.
+ */
+function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean {
+  if (!isRecord(job)) return false;
+  const [kind, ...more] = JOB_KINDS.filter((k) => k in job);
+  if (!kind || more.length > 0) return false;
+  const others = JOB_KINDS.filter((k) => k !== kind).flatMap((k) => JOB_KEYS[k]);
+  if (others.some((key) => key in job)) return false;
+  const within = (days: number) => count(job.ticks, ticksIn(days));
+  if (kind === "hull")
+    return (
+      oneOf(job.hull, HULL_IDS) &&
+      text(job.called) &&
+      within(HULLS[job.hull].days) &&
+      job.ticks !== 0
+    );
+  if (kind === "level") {
+    const level = HARBOUR_LEVELS[(job.level as number) - 1];
+    return job.level === step && level !== undefined && within(level.days) && job.ticks !== 0;
+  }
+  if (!hasWorkshop || !oneOf(job.recipe, RECIPE_IDS)) return false;
   const { days, makes }: Recipe = RECIPES[job.recipe as RecipeId];
   const most = "good" in makes ? makes.amount : 0;
-  const okLeft = !("left" in job) || (count(job.left, most) && job.left > 0);
-  return okLeft && soon(job.ready, now, days);
+  const okLeft = !("left" in job) || (job.ticks === 0 && count(job.left, most) && job.left > 0);
+  return okLeft && within(days);
 }
 
-/** The workshop at home, and the site being worked. */
-function faultInJobs({ job, work, ship, world, tick }: Rec): Fault {
-  if (job !== null && !okJob(job, tick as number)) return "workshop";
+/** A queue. `step` is the level of home's that could be on it: there is never more than the one. */
+function okQueue(jobs: unknown, hasWorkshop: boolean, step: number | null): boolean {
+  if (!list(jobs, LIMITS.queue)) return false;
+  if (jobs.filter((job) => "level" in job).length > 1) return false;
+  return jobs.every((job) => okJob(job, hasWorkshop, step));
+}
+
+/** The queue at home, and the site being worked. */
+function faultInJobs({ jobs, harbour, work, ship, world }: Rec): Fault {
+  // The harbour has passed, so its level is a number.
+  if (!okQueue(jobs, true, ((harbour as Rec).level as number) + 1)) return "workshop";
   const sites = (world as Rec).sites as Vec[];
   const at = ship as unknown as Vec & { anchored: boolean };
   const okWork = (w: unknown) =>

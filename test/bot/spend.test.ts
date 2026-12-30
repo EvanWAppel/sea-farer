@@ -1,27 +1,32 @@
 import { describe, expect, it } from "vitest";
+import { isBusy, isReady, mayMake } from "../../src/bot/bot";
 import { WANT } from "../../src/bot/campaign";
 import { layDown, payroll, takeOn } from "../../src/bot/captains";
 import { isPointless, newLandlord, newProject, refit, rule } from "../../src/bot/empire";
 import { crewFood, FLAGSHIP, type Landlord, type Project } from "../../src/bot/outlook";
-import { ashore } from "../../src/bot/quay";
-import { GOOD_IDS } from "../../src/content/goods";
+import { ashore, nextRecipe } from "../../src/bot/quay";
+import { GOOD_IDS, RECIPES } from "../../src/content/goods";
 import { STABILITY } from "../../src/content/holdings";
-import { HULL_IDS } from "../../src/content/hulls";
+import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { DISC, FLEET } from "../../src/content/tuning";
+import { xpFor } from "../../src/sim/experience";
 import { type Game, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { isTended } from "../../src/sim/offices";
-import { ticksIn } from "../../src/sim/state";
+import { hullsOrdered, roomOn, takenOn } from "../../src/sim/queue";
+import { type Holding, ticksIn } from "../../src/sim/state";
 import { layUp } from "../helpers/fleet";
-import { anchorHome, noPowers } from "../helpers/game";
+import { anchorHome, noPowers, run } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { realm } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
+import { seasoned } from "../helpers/queue";
 import { addSite, bareGame, hold, islandsOut } from "../helpers/upkeep";
 
 /** Regions with offices, a sloop with nothing wrong with it, and the whole planet on the chart. */
 function settled(regions = 2, coin = 2000): { game: Game; me: Landlord } {
-  const game = realm(regions);
+  // With regions to its name, it has been at this long enough to build what it likes.
+  const game = seasoned(realm(regions));
   Object.assign(game, { coin });
   Object.assign(game.ship, { kind: "sloop", hands: 12, gear: ["muskets", "sails", "hold"] });
   game.ship.hold.provisions = 40;
@@ -43,7 +48,7 @@ function atHome(game: Game, me = newLandlord(WANT)): string[] {
 
 describe("after losing a ship", () => {
   it("has a berth to build another in, however many it has lost", () => {
-    const game = bareGame();
+    const game = seasoned(bareGame());
     for (let i = 0; i < FLEET.home; i++) layUp(game, "skiff");
     for (const good of GOOD_IDS) game.stores[good] = 60;
     for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
@@ -54,7 +59,22 @@ describe("after losing a ship", () => {
     me.project = newProject(game, me);
     expect(me.project).toMatchObject({ what: "ship", hull: FLAGSHIP });
     expect(atHome(game, me)).toContain("build-ship");
-    expect(game.laidUp.map((l) => l.ship.kind)).toContain(FLAGSHIP);
+    expect(hullsOrdered(game).map((job) => job.hull)).toEqual([FLAGSHIP]);
+  });
+
+  it("doesn't ask for a hull it hasn't the experience for, and isn't refused", () => {
+    const game = bareGame();
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    game.ship.gear = ["muskets", "sails", "hold"];
+    const me = newLandlord(WANT);
+    me.project = newProject(game, me);
+    expect(me.project).toMatchObject({ what: "ship", hull: FLAGSHIP });
+    game.xp = xpFor(HULLS[FLAGSHIP].level) - 1;
+    expect(atHome(game, me)).not.toContain("build-ship");
+    expect(hullsOrdered(game)).toEqual([]);
+    game.xp = xpFor(HULLS[FLAGSHIP].level);
+    expect(atHome(game, me)).toContain("build-ship");
   });
 
   it("sells no ship that is better, or has somebody or something in it, or is for a captain", () => {
@@ -62,7 +82,7 @@ describe("after losing a ship", () => {
     game.ship.kind = "cutter";
     layUp(game, "skiff", { hands: 1 });
     layUp(game, "skiff", { hold: { ...game.ship.hold, planks: 2 } });
-    layUp(game, FLAGSHIP, {}, { how: "building", ready: game.tick + ticksIn(9) });
+    layUp(game, FLAGSHIP, {}, { how: "coming", ready: game.tick + ticksIn(9) });
     layUp(game, "skiff");
     expect(atHome(game, me)).not.toContain("sell-ship");
     layUp(game, "skiff");
@@ -107,6 +127,159 @@ describe("after losing a ship", () => {
     };
     expect(goes("sloop")).toBe(far?.id);
     expect(goes("skiff")).not.toBe(far?.id);
+  });
+});
+
+describe("something it hasn't the experience to make", () => {
+  it("is left alone until it has, and whatever comes before it is got on with", () => {
+    const game = bareGame();
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    const me = newLandlord(WANT);
+    const { home } = game;
+    me.project = { what: "fit", gear: "guns", island: home, needs: RECIPES.guns.needs };
+    expect(RECIPES.guns.level).toBeGreaterThan(1);
+    expect(mayMake(game, "guns")).toBe(false);
+    expect(nextRecipe(game, me)).not.toBe("guns");
+    expect(atHome(game, me)).not.toContain("craft");
+    game.xp = xpFor(RECIPES.guns.level);
+    expect(mayMake(game, "guns")).toBe(true);
+    expect(nextRecipe(game, me)).toBe("guns");
+  });
+});
+
+describe("a queue at home with no room left on it", () => {
+  it("isn't asked for more, and what was wanted is still wanted once there is room", () => {
+    const game = bareGame();
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    game.jobs = [0, 1, 2].map((i) => ({ hull: "skiff", called: `Slip ${i}`, ticks: ticksIn(1) }));
+    expect(takenOn(game.jobs)).toBe(roomOn(game));
+    const me = newLandlord(WANT);
+    const muskets: Project = {
+      what: "fit",
+      gear: "muskets",
+      island: game.home,
+      needs: RECIPES.muskets.needs,
+    };
+    me.project = { ...muskets };
+    // It has what muskets take, and the level. Only the queue is in the way.
+    expect(nextRecipe(game, me)).toBe("muskets");
+    // Nothing it asks for at home is refused, and it hasn't forgotten what it was after.
+    expect(atHome(game, me)).not.toContain("craft");
+    expect(me.project).toEqual(muskets);
+    expect(game.jobs).toHaveLength(3);
+    game.jobs.pop();
+    expect(atHome(game, me)).toContain("craft");
+    expect(game.jobs.at(-1)).toMatchObject({ recipe: "muskets" });
+    expect(me.project).toBeNull();
+  });
+});
+
+describe("what its queue is already making", () => {
+  /** With two islands and everything fitted, the next thing it wants is the ship to hold them with. */
+  function wantingFlagship(): { game: Game; me: Landlord } {
+    const game = seasoned(bareGame());
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    game.ship.gear = ["muskets", "sails", "hold"];
+    return { game, me: newLandlord(WANT) };
+  }
+
+  it("is counted: it wants no second flagship while one is on the slip", () => {
+    const { game, me } = wantingFlagship();
+    expect(newProject(game, me)).toMatchObject({ what: "ship", hull: FLAGSHIP });
+    game.jobs = [{ hull: FLAGSHIP, called: "On The Slip", ticks: ticksIn(2) }];
+    expect(newProject(game, me)?.what).not.toBe("ship");
+    // Nor on an island's slip.
+    const [island] = game.holdings;
+    game.jobs = [];
+    (island as Holding).jobs = [{ hull: FLAGSHIP, called: "On The Slip", ticks: ticksIn(2) }];
+    expect(newProject(game, me)?.what).not.toBe("ship");
+    // Something smaller on the way doesn't do instead.
+    (island as Holding).jobs = [{ hull: "skiff", called: "Small", ticks: ticksIn(1) }];
+    expect(newProject(game, me)).toMatchObject({ what: "ship", hull: FLAGSHIP });
+  });
+
+  it("is counted: having ordered the flagship, it doesn't order another", () => {
+    const { game, me } = wantingFlagship();
+    me.project = newProject(game, me);
+    expect(atHome(game, me).filter((order) => order === "build-ship")).toHaveLength(1);
+    expect(hullsOrdered(game).map((job) => job.hull)).toEqual([FLAGSHIP]);
+    for (let visit = 0; visit < 3; visit++) {
+      me.project = newProject(game, me);
+      expect(me.project?.what).not.toBe("ship");
+      expect(atHome(game, me)).not.toContain("build-ship");
+    }
+    expect(hullsOrdered(game)).toHaveLength(1);
+  });
+
+  it("is counted: no second spare while one is on home's queue", () => {
+    const { game, me } = settled(2, 0);
+    game.coin = payroll(game) + 400;
+    expect(newProject(game, me)).toMatchObject({ what: "ship", hull: FLAGSHIP });
+    game.jobs = [{ hull: FLAGSHIP, called: "Spare", ticks: ticksIn(2) }];
+    expect(newProject(game, me)?.what).not.toBe("ship");
+    // A spare is for losing the one it sails, so only another of those is one.
+    game.jobs = [{ hull: "skiff", called: "Small", ticks: ticksIn(1) }];
+    expect(newProject(game, me)).toMatchObject({ what: "ship", hull: FLAGSHIP });
+  });
+
+  it("is counted: it doesn't plan a fitting that is being made", () => {
+    const game = bareGame();
+    const me = newLandlord(WANT);
+    expect(newProject(game, me)).toMatchObject({ what: "fit", gear: "muskets" });
+    game.jobs = [{ recipe: "muskets", ticks: 40 }];
+    expect(newProject(game, me)).not.toMatchObject({ gear: "muskets" });
+    // Made and waiting for the ship is still on its way.
+    game.jobs = [{ recipe: "muskets", ticks: 0 }];
+    expect(newProject(game, me)).not.toMatchObject({ gear: "muskets" });
+  });
+
+  it("is counted: no second ship for a captain while one is on a queue", () => {
+    const game = seasoned(bareGame());
+    for (const id of islandsOut(game, "inner").slice(0, 3)) hold(game, id);
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    anchorHome(game);
+    expect(layDown(game, 1)).toEqual({ type: "build-ship", hull: "skiff" });
+    const [island] = game.holdings;
+    (island as Holding).jobs = [{ hull: "skiff", called: "Theirs", ticks: ticksIn(1) }];
+    expect(layDown(game, 1)).toBeNull();
+    expect(layDown(game, 2)).toEqual({ type: "build-ship", hull: "skiff" });
+    // The flagship on a queue is its own, and nobody else's.
+    (island as Holding).jobs = [{ hull: FLAGSHIP, called: "Mine", ticks: ticksIn(1) }];
+    expect(layDown(game, 1)).toEqual({ type: "build-ship", hull: "skiff" });
+  });
+});
+
+describe("a workshop with something made and waiting", () => {
+  it("is busy, as it is with something in hand, and ready only when something is made", () => {
+    const made = { recipe: "planks", ticks: 0 } as const;
+    const begun = { recipe: "planks", ticks: 40 } as const;
+    const hull = { hull: "skiff", called: "Slip", ticks: 40 } as const;
+    expect([isBusy({ jobs: [] }), isReady({ jobs: [] })]).toEqual([false, false]);
+    expect([isBusy({ jobs: [begun] }), isReady({ jobs: [begun] })]).toEqual([true, false]);
+    expect([isBusy({ jobs: [made] }), isReady({ jobs: [made] })]).toEqual([true, true]);
+    expect([isBusy({ jobs: [begun, made] }), isReady({ jobs: [begun, made] })]).toEqual([
+      true,
+      true,
+    ]);
+    // A hull or a level of home's is no business of the workshop's.
+    const others = [hull, { level: 2, ticks: 40 }];
+    expect([isBusy({ jobs: others }), isReady({ jobs: others })]).toEqual([false, false]);
+  });
+
+  it("isn't asked for anything else until that has been handed over", () => {
+    const game = bareGame();
+    for (const good of GOOD_IDS) game.stores[good] = 60;
+    const me = newLandlord(WANT);
+    me.project = newProject(game, me);
+    expect(nextRecipe(game, me)).toBe("muskets");
+    game.jobs = [{ recipe: "planks", ticks: 0 }];
+    expect(atHome(game, me)).not.toContain("craft");
+    expect(game.jobs).toEqual([{ recipe: "planks", ticks: 0 }]);
+    // The ship is there, so the next tick hands it over, and then it asks.
+    run(game, 1);
+    expect(game.jobs).toEqual([]);
+    expect(atHome(game, me)).toContain("craft");
   });
 });
 

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   bringsOf,
-  harbourNote,
   holdingInWords,
   homeInWords,
   improvedLine,
   portInWords,
 } from "../../src/app/harbour";
-import { noteFor } from "../../src/app/pages";
 import { officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { barWords, whyNot } from "../../src/app/trial";
@@ -21,10 +19,11 @@ import {
 } from "../../src/content/harbour";
 import { REFUSED } from "../../src/content/text";
 import { type Game, newGame } from "../../src/sim/game";
-import { ticksIn } from "../../src/sim/state";
+import { improving } from "../../src/sim/harbour";
 import { anchorHome, noPowers } from "../helpers/game";
 import { levelAt, setHome } from "../helpers/harbour";
 import { emptyIslands, hold } from "../helpers/holdings";
+import { nearlyDone, seasoned } from "../helpers/queue";
 
 const FRAME = 1000 / 60;
 const play = (s: Session, seconds: number) => {
@@ -33,7 +32,7 @@ const play = (s: Session, seconds: number) => {
 
 /** At home, with plenty of everything in the stores. */
 function richHome(): Game {
-  const game = newGame("Gasket Proper");
+  const game = seasoned(newGame("Gasket Proper"));
   noPowers(game);
   anchorHome(game);
   for (const good of GOOD_IDS) game.stores[good] = 90;
@@ -47,11 +46,12 @@ describe("the home harbour in words", () => {
     s.notices = [];
     s.order({ type: "improve" });
     expect(s.notices).toEqual([]);
-    expect(game.harbour.ready).not.toBeNull();
-    game.harbour.ready = game.tick + 5;
+    expect(improving(game)).not.toBeNull();
+    nearlyDone(game);
     s.setSpeed(4);
     play(s, 1);
-    expect(game.harbour).toMatchObject({ level: 2, ready: null });
+    expect(game.harbour.level).toBe(2);
+    expect(improving(game)).toBeNull();
     const said = s.notices.filter((n) => n.text === HARBOUR_WORDS.improved("Jetty"));
     expect(said).toHaveLength(1);
     expect(said[0]?.urgent).toBeUndefined();
@@ -65,7 +65,14 @@ describe("the home harbour in words", () => {
   });
 
   it("refuses in the harbour's own words", () => {
-    for (const why of ["not-home", "improving", "top-level", "short"] as const)
+    for (const why of [
+      "not-home",
+      "improving",
+      "top-level",
+      "short",
+      "level",
+      "queue-full",
+    ] as const)
       expect(whyNot("improve", why)).toBe(HARBOUR_BARS.improve[why]);
     expect(whyNot("improve", "short")).not.toBe(REFUSED.short);
     expect(whyNot("craft", "top-level")).toBe(REFUSED["top-level"]);
@@ -77,7 +84,9 @@ describe("the home harbour in words", () => {
     expect(barWords(game, order)).toBeNull();
     for (const good of GOOD_IDS) game.stores[good] = 0;
     expect(barWords(game, order)).toBe(HARBOUR_BARS.improve.short);
-    game.harbour.ready = game.tick + 100;
+    game.xp = 0;
+    expect(barWords(game, order)).toBe(HARBOUR_BARS.improve.level);
+    game.jobs = [{ level: 2, ticks: 100 }];
     expect(barWords(game, order)).toBe(HARBOUR_BARS.improve.improving);
     setHome(game, HARBOUR_LEVELS.length);
     expect(barWords(game, order)).toBe(HARBOUR_BARS.improve["top-level"]);
@@ -93,8 +102,10 @@ describe("the home harbour in words", () => {
     expect(brought[2]).not.toContain(HARBOUR_SCREEN.market);
     expect(brought[3]).toContain(HARBOUR_SCREEN.yard);
     for (const words of brought) expect(words).toMatch(/^It brings .+\.$/);
-    // Benches aren't built yet, so nothing is promised of them.
-    for (const words of brought) expect(words).not.toMatch(/bench/i);
+    // A bench more is said where there is one (T-H22), and nowhere else.
+    expect(brought[2]).toContain(HARBOUR_SCREEN.bench(2));
+    expect(brought[3]).toContain(HARBOUR_SCREEN.bench(3));
+    for (const words of brought.slice(0, 2)) expect(words).not.toMatch(/bench/i);
   });
 
   it("says nothing of a level that brings nothing new", () => {
@@ -106,28 +117,12 @@ describe("the home harbour in words", () => {
     );
   });
 
-  it("notes beside the page's name what could be built, or how long what is being built will be", () => {
-    const game = richHome();
-    expect(harbourNote(game)).toBe(HARBOUR_SCREEN.note.can);
-    expect(noteFor(game, "home")).toBe(HARBOUR_SCREEN.note.can);
-    game.harbour.ready = game.tick + ticksIn(1.5);
-    expect(harbourNote(game)).toBe(HARBOUR_SCREEN.note.ready("Jetty", 1.5));
-    expect(harbourNote(game)).toBe("jetty in 1.5 days");
-    game.harbour.ready = null;
-    for (const good of GOOD_IDS) game.stores[good] = 0;
-    expect(harbourNote(game)).toBeNull();
-    setHome(game, HARBOUR_LEVELS.length);
-    expect(harbourNote(game)).toBeNull();
-  });
-
   it("puts the picture of home into words", () => {
     const game = richHome();
     expect(homeInWords(game)).toBe("Home, a landing");
-    game.harbour.ready = game.tick + 100;
+    game.jobs = [{ level: 2, ticks: 100 }];
     expect(homeInWords(game)).toBe("Home, a landing, with a jetty going up");
     setHome(game, 5);
-    expect(homeInWords(game)).toBe("Home, a great port");
-    game.harbour.ready = game.tick + 100;
     expect(homeInWords(game)).toBe("Home, a great port");
   });
 

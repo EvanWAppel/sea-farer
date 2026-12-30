@@ -65,18 +65,18 @@ test("go ashore, store the cargo, start a job, and collect one", async ({ page }
   await expect(port.getByRole("button", { name: "Back aboard" })).toBeFocused();
 
   const turnTo = (name: RegExp) => port.getByRole("tab", { name }).click();
-  await turnTo(/^Stores/);
+  // The stores are at the top of the workshop, over what it makes.
+  await turnTo(/^Workshop/);
   await port.getByRole("button", { name: "Everything ashore" }).click();
   await expect(port.getByTestId("stores-timber")).toHaveText("14");
   await turnTo(/^Ship /);
   await port.getByRole("button", { name: /^Have it mended/ }).click();
-  await turnTo(/^Stores/);
-  await expect(port.getByTestId("stores-timber")).toHaveText("9");
   await turnTo(/^Workshop/);
-  await expect(port.getByRole("button", { name: "Start: Smelt metal" })).toBeDisabled();
-  await port.getByRole("button", { name: "Start: Saw planks" }).click();
-  await expect(port.getByTestId("job")).toContainText("Saw planks. Ready in 0.4 days.");
-  await turnTo(/^Stores/);
+  await expect(port.getByTestId("stores-timber")).toHaveText("9");
+  await expect(port.getByRole("button", { name: "Queue Smelt metal" })).toBeDisabled();
+  await port.getByRole("button", { name: "Queue Saw planks" }).click();
+  await expect(port.getByTestId("job")).toContainText("Saw planks");
+  await expect(port.getByTestId("job")).toContainText("Ready in 0.4 days.");
   await expect(port.getByTestId("stores-timber")).toHaveText("3");
   await turnTo(/^Crew/);
   await port.getByRole("button", { name: /^Sign on a hand/ }).click();
@@ -97,7 +97,7 @@ test("go ashore, store the cargo, start a job, and collect one", async ({ page }
 test("the workshop hands over what it made", async ({ page }) => {
   const game = newGame("Gasket Proper");
   anchorHome(game);
-  game.job = { recipe: "muskets", ready: game.tick + 20 };
+  game.jobs = [{ recipe: "muskets", ticks: 20 }];
   await open(page, game);
   await expect(page.getByTestId("crew")).toHaveText("3 hands, 3 muskets");
   await expect(page.getByText("The workshop has finished: muskets.")).toBeVisible();

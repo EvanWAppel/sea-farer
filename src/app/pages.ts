@@ -2,19 +2,17 @@ import { HIRING } from "../content/captain-words";
 import { ROLES } from "../content/crew";
 import { amid } from "../content/empire-words";
 import { PAGE_NOTES, type PAGES } from "../content/fleet-words";
-import { HULLS } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { applicantHere } from "../sim/captains";
 import { leastHands } from "../sim/handling";
 import { depotHere } from "../sim/holdings";
 import { openPortHere } from "../sim/port";
+import { daysLeft, inHand } from "../sim/queue";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { areUnpaid, seekerHere } from "./crew";
 import { ashoreOn, worstOn } from "./empire";
-import { harbourNote } from "./harbour";
-import { canBuild, fittable } from "./ships";
-import { daysUntil } from "./words";
+import { fittable } from "./ships";
 
 /** The pages of a harbour. */
 export type PageId = keyof typeof PAGES;
@@ -28,20 +26,16 @@ export function noteFor(game: Game, page: PageId): string | null {
       return isSound(game) ? null : PAGE_NOTES.mend;
     case "crew":
       return crewNote(game);
-    case "yard":
-      return yardNote(game);
     case "workshop": {
-      const job = depotHere(game)?.job;
-      return job ? PAGE_NOTES.busy(daysUntil(game, job.ready)) : PAGE_NOTES.idle;
+      const depot = depotHere(game);
+      const [first] = depot ? inHand(depot) : [];
+      return first ? PAGE_NOTES.busy(daysLeft(first)) : PAGE_NOTES.idle;
     }
     case "island": {
       const holding = ashoreOn(game);
       const worst = holding && worstOn(game, holding);
       return worst ? amid(worst.label) : null;
     }
-    case "home":
-      return harbourNote(game);
-    case "stores":
     case "market":
       return null;
   }
@@ -51,6 +45,10 @@ const isSound = ({ ship }: Game) => ship.hull === HULL.max && ship.rig === RIG.m
 
 function shipNote(game: Game): string {
   if (!isSound(game)) return PAGE_NOTES.mend;
+  // Ships laid up here are on this page too (T-W06), and one that is ready is worth the look.
+  const here = depotHere(game)?.island;
+  const waiting = game.laidUp.filter((l) => l.island === here && l.how === "kept").length;
+  if (waiting > 0) return PAGE_NOTES.waiting(waiting);
   const n = fittable(game);
   return n > 0 ? PAGE_NOTES.toFit(n) : PAGE_NOTES.sound;
 }
@@ -62,15 +60,4 @@ function crewNote(game: Game): string {
   const seeker = seekerHere(game);
   if (openPortHere(game) && applicantHere(game)) return seeker ? HIRING.noteBoth : HIRING.note;
   return seeker ? PAGE_NOTES.seeking(ROLES[seeker.role].name) : PAGE_NOTES.hands(ship.hands);
-}
-
-function yardNote(game: Game): string {
-  const here = depotHere(game)?.island;
-  const ships = game.laidUp.filter((l) => l.island === here);
-  const waiting = ships.filter((l) => l.how === "kept").length;
-  if (waiting > 0) return PAGE_NOTES.waiting(waiting);
-  const [due] = ships.sort((a, b) => a.ready - b.ready);
-  if (due) return PAGE_NOTES.building(HULLS[due.ship.kind].name, daysUntil(game, due.ready));
-  const hull = canBuild(game);
-  return hull ? PAGE_NOTES.canBuild(HULLS[hull].name) : PAGE_NOTES.nothing;
 }

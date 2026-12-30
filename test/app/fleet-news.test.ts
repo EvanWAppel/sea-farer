@@ -4,10 +4,11 @@ import { officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { FITTINGS } from "../../src/content/fittings";
 import { BARS } from "../../src/content/fleet-words";
+import { REFUSED } from "../../src/content/text";
 import type { Game, GameEvent } from "../../src/sim/game";
 import type { Person } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
-import { gameAtHome, layUp } from "../helpers/fleet";
+import { gameAtHome } from "../helpers/fleet";
 import { hold, islandsOut } from "../helpers/upkeep";
 
 // What the simulation answers is up to each test: this is about what the player is told of it.
@@ -100,12 +101,10 @@ describe("what is said about ships and people", () => {
 
   it("answers a refused order in the words for that order", () => {
     const game = gameAtHome();
-    layUp(game, "skiff", {}, { how: "building", ready: 1e6 });
-    game.stores.planks = 99;
-    game.stores.canvas = 99;
     const s = new Session(game);
     s.held = true;
     s.order({ type: "build-ship", hull: "skiff" });
-    expect(s.aside).toBe(BARS["build-ship"].busy);
+    expect(s.aside).toBe(BARS["build-ship"].short);
+    expect(BARS["build-ship"].short).not.toBe(REFUSED.short);
   });
 });

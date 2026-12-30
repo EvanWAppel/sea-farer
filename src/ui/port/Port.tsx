@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { ashoreOn } from "../../app/empire";
 import { homeInWords, portInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
@@ -5,25 +6,23 @@ import { crewCallsIt, officialName } from "../../app/places";
 import { ownerOf, shortOf } from "../../app/powers";
 import type { Session } from "../../app/session";
 import { namesOf } from "../../app/words";
+import type { Category } from "../../content/levels";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
 import { OWNED } from "../../content/power-words";
 import { PORT } from "../../content/text";
 import type { Command, Game } from "../../sim/game";
+import { builtAt } from "../../sim/harbour";
 import { type Port as Harbour, homeMarket } from "../../sim/market";
 import { atHome, openPortHere } from "../../sim/port";
 import { islandById } from "../../sim/world";
 import { Ashore } from "../empire/Ashore";
-import { HomeOffice } from "../empire/Buildings";
 import { Chandler } from "./Chandler";
 import { Crew } from "./Crew";
 import { Dues } from "./Dues";
-import { Levels } from "./Levels";
 import { Market } from "./Market";
 import { Picture } from "./Picture";
 import { ShipPage } from "./ShipPage";
-import { Shipyard } from "./Shipyard";
 import { Shore } from "./Shore";
-import { Stores } from "./Stores";
 import { Workshop } from "./Workshop";
 import "./port.css";
 
@@ -48,7 +47,7 @@ const newsOf = ({ makes, lacks }: Harbour) =>
   `${PORT_WORDS.makes(namesOf(makes))} ${PORT_WORDS.lacks(namesOf(lacks))}`;
 
 /** Home's pages. The market is there once home has one. */
-const AT_HOME: readonly PageId[] = ["ship", "crew", "yard", "home", "stores", "market", "workshop"];
+const AT_HOME: readonly PageId[] = ["ship", "crew", "workshop", "market"];
 const ABROAD: readonly PageId[] = ["harbour", "crew"];
 
 /** Ashore: at home, on an island of yours, or in somebody else's harbour, with a market. */
@@ -60,17 +59,20 @@ export function Port(props: Props) {
   return port ? <Abroad {...props} port={port} /> : <Home {...props} />;
 }
 
-function Home({ session: { game, aside }, order, onLeave }: Props) {
+function Home({ session, order, onLeave }: Props) {
+  const { game, aside } = session;
   const at = { game, order };
   const market = homeMarket(game);
   const island = islandById(game.world, game.home);
+  // The workshop's own tab, kept here so that it is still open after a look at another page.
+  const [kind, setKind] = useState<Category | null>(null);
   return (
     <Shore
       game={game}
       name={PORT.title}
       crew={crewCallsIt(game, game.home)}
       picture={
-        <Picture place={{ of: "home", island, harbour: game.harbour }} label={homeInWords(game)} />
+        <Picture place={{ of: "home", island, harbour: builtAt(game) }} label={homeInWords(game)} />
       }
       says={aside ?? PORT.waits}
       pages={AT_HOME.filter((page) => page !== "market" || market)}
@@ -80,16 +82,10 @@ function Home({ session: { game, aside }, order, onLeave }: Props) {
         <>
           {page === "ship" && <ShipPage {...at} />}
           {page === "crew" && <Crew {...at} />}
-          {page === "yard" && <Shipyard {...at} />}
-          {page === "home" && <Levels {...at} />}
-          {page === "stores" && (
-            <>
-              <Stores {...at} />
-              <HomeOffice {...at} />
-            </>
+          {page === "workshop" && (
+            <Workshop {...at} say={(text) => session.tell(text)} kind={kind} onKind={setKind} />
           )}
           {page === "market" && market && <Market {...at} port={market} />}
-          {page === "workshop" && <Workshop {...at} />}
         </>
       )}
     </Shore>

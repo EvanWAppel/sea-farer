@@ -15,9 +15,6 @@ const coin = (n: number) => `${Number(n.toFixed(1))} coin`;
 export const PAGES = {
   ship: "Ship",
   crew: "Crew",
-  yard: "Shipyard",
-  home: "The harbour",
-  stores: "Stores",
   island: "The island",
   harbour: "Harbour",
   market: "Market",
@@ -33,10 +30,7 @@ export const PAGE_NOTES = {
   unpaid: "owed pay",
   short: "short of hands",
   hands,
-  building: (hull: string, n: number) => `${hull.toLowerCase()} in ${days(n)}`,
   waiting: (n: number) => (n === 1 ? "a ship waits" : `${n} ships wait`),
-  canBuild: (hull: string) => `could build a ${hull.toLowerCase()}`,
-  nothing: "nothing yet",
   busy: (n: number) => (n <= 0 ? "finished" : `ready in ${days(n)}`),
   idle: "idle",
 } as const;
@@ -62,15 +56,9 @@ export const WANTED = {
 export const YARD = {
   title: "Ships",
   laidUp: "Laid up here",
-  toBuild: "To be built",
   /** A ship on its way to being useful. */
   ready: "Ready to sail",
-  building: (n: number) => `Being built, ready in ${days(n)}`,
   coming: (n: number) => `On its way, here in ${days(n)}`,
-  enough: "You have what it takes",
-  build: (hull: string) => `Build a ${hull.toLowerCase()}`,
-  takes: (n: number) => `Ready ${days(n)} after you order it, whether or not you wait`,
-  short: (goods: string) => `Short of ${goods}.`,
   state: (hull: string, sails: string) => `Hull: ${lower(hull)}. Sails: ${lower(sails)}.`,
   aboard: "Aboard",
   nothing: "Nothing and nobody",
@@ -94,6 +82,8 @@ export const YARD = {
   sellSure: (n: number) => `Sell it for ${coin(n)}`,
   keep: "Keep it",
   sellAsk: "What is fitted to it goes with it. It isn't coming back.",
+  /** Opens the figures of a hull that could be built, under its line in the workshop. */
+  figures: "How it compares",
   compare: "Next to the ship you have",
   yours: "Yours",
   this: "This one",
@@ -158,7 +148,6 @@ export const FITTING = {
   room: (n: number) => `carries ${n} more`,
   berths: (n: number) => `has room for ${n === 1 ? "one more hand" : `${n} more hands`}`,
   but: "But",
-  goods: "Goods",
 } as const;
 
 interface EffectWords {
@@ -367,7 +356,6 @@ export const BARS = {
     short: "There isn't enough here to build that with.",
   },
   "build-ship": {
-    busy: "There is a hull on the slip already. They won't build one on top of the other.",
     "no-room": "Every berth here is taken. Sell a ship to free one.",
     short: "There isn't enough here to build one with.",
     "no-yard":

@@ -1,7 +1,9 @@
 import { HARBOUR_LEVELS, type HarbourLevel } from "../content/harbour";
+import { depotOn } from "./holdings";
 import { freshStock } from "./market";
-import { atHome, canAfford, pay } from "./port";
-import { type Game, type GameEvent, type Refusal, refuse, ticksIn } from "./state";
+import { atHome } from "./port";
+import { barToQueue, enqueue } from "./queue";
+import { type Game, type GameEvent, type Job, type Refusal, refuse } from "./state";
 
 /** The home harbour's levels (T-H14, T-H15): what it is, the step up, and what a step brings. */
 
@@ -16,24 +18,41 @@ export function levelOf({ harbour }: Pick<Game, "harbour">): HarbourLevel {
 export const nextLevel = ({ harbour }: Pick<Game, "harbour">): HarbourLevel | null =>
   HARBOUR_LEVELS[harbour.level] ?? null;
 
-export type ImproveBar = Extract<Refusal, "not-home" | "top-level" | "improving" | "short">;
+/** What is built at home and whether more is going up, which is all a picture of it shows. */
+export const builtAt = (
+  game: Pick<Game, "harbour" | "jobs">,
+): { level: number; going: boolean } => ({
+  level: game.harbour.level,
+  going: improving(game) !== null,
+});
 
-/** What stands in the way of beginning the next level now, or null if nothing does. */
+/** The step up to home's next level, if it is on home's queue, in hand or still waiting. */
+export const improving = ({ jobs }: Pick<Game, "jobs">): Extract<Job, { level: number }> | null =>
+  jobs.flatMap((job) => ("level" in job ? [job] : []))[0] ?? null;
+
+export type ImproveBar = Extract<
+  Refusal,
+  "not-home" | "top-level" | "improving" | "level" | "queue-full" | "short"
+>;
+
+/**
+ * What stands in the way of putting the next level on home's queue now, or null if nothing does.
+ * Only one step is ever on it: the one after can't be asked for until this one is built.
+ */
 export function barToImprove(game: Game): ImproveBar | null {
   if (!atHome(game)) return "not-home";
-  const next = nextLevel(game);
-  if (!next) return "top-level";
-  if (game.harbour.ready !== null) return "improving";
-  return canAfford(game, next.needs) ? null : "short";
+  if (!nextLevel(game)) return "top-level";
+  if (improving(game)) return "improving";
+  return barToQueue(game, game, { level: game.harbour.level + 1 });
 }
 
-/** Begin the step up to home's next level. The goods go at once, and the days start running. */
+/** Put the step up to home's next level on its queue. The goods go at once. */
 export function improve(game: Game): GameEvent[] {
   const bar = barToImprove(game);
   if (bar) return refuse(bar);
-  const { needs, days } = nextLevel(game) as HarbourLevel;
-  pay(game, needs);
-  game.harbour.ready = game.tick + ticksIn(days);
+  const home = depotOn(game, game.home);
+  if (!home) throw new Error("home has no queue");
+  enqueue(game, home, { level: game.harbour.level + 1 });
   return [];
 }
 
@@ -51,13 +70,12 @@ function enrich({ world }: Game, was: number, now: number): void {
   }
 }
 
-/** Finish the level being built, once its days are up, wherever the ship is. */
-export function passHarbour(game: Game): GameEvent[] {
+/** The work on a level is done, wherever the ship is: home is that now. */
+export function reachLevel(game: Game, level: number): GameEvent[] {
   const { harbour } = game;
-  if (harbour.ready === null || game.tick < harbour.ready) return [];
+  if (level !== harbour.level + 1) throw new Error(`level ${level} after ${harbour.level}`);
   const was = levelOf(game);
-  harbour.level += 1;
-  harbour.ready = null;
+  harbour.level = level;
   const now = levelOf(game);
   enrich(game, was.sites, now.sites);
   if (now.market) harbour.market ??= freshStock();

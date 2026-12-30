@@ -162,7 +162,7 @@ function applying(): Game {
   port.bridge = { captain: { name: "Dov Pike", habit: "grand" }, until: ticksIn(9) };
   game.coin = 300;
   layUp(game, "brig", { hands: 5 }, { called: "Late Ledger" });
-  layUp(game, "sloop", {}, { called: "Slow Reply", how: "building", ready: ticksIn(3) });
+  layUp(game, "sloop", {}, { called: "Slow Reply", how: "coming", ready: ticksIn(3) });
   return game;
 }
 

@@ -1,5 +1,6 @@
 import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { BONUSES } from "../content/holdings";
+import { LEVELS } from "../content/levels";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
 import {
@@ -13,6 +14,7 @@ import {
   WORK,
 } from "../content/tuning";
 import { roomFor } from "./cargo";
+import { gain } from "./experience";
 import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { bonusOf, controlled } from "./regions";
@@ -445,7 +447,7 @@ export function work(game: Game, pace: number): GameEvent[] {
   job.progress -= 1;
   site.stock -= 1;
   hold[good] += 1;
-  return notice(game, site);
+  return [...notice(game, site), ...gain(game, LEVELS.earns.gathered)];
 }
 
 /** The site takes note of what was just taken from it. */
@@ -513,12 +515,20 @@ export function passSites(game: Game, days: number): void {
 }
 
 /** Chart whatever the ship can see from here. */
-export function lookAround(game: Game): void {
+export function lookAround(game: Game): { islands: number; sites: number } {
   const far = SIGHT.island * effectsOf(game).sight;
   const { islands, sites } = game.world;
   const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
-  for (const island of islands) if (!island.seen && sighted(island)) island.seen = true;
-  for (const site of sites)
-    if (!site.known && dist(site, game.ship) < SIGHT.site && !isPassing(game, site))
-      site.known = true;
+  const seen = { islands: 0, sites: 0 };
+  for (const island of islands) {
+    if (island.seen || !sighted(island)) continue;
+    island.seen = true;
+    seen.islands++;
+  }
+  for (const site of sites) {
+    if (site.known || dist(site, game.ship) >= SIGHT.site || isPassing(game, site)) continue;
+    site.known = true;
+    seen.sites++;
+  }
+  return seen;
 }

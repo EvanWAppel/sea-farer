@@ -13,6 +13,7 @@ import {
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { FLEET, LANDING } from "../../src/content/tuning";
 import { noGoods, weightOf } from "../../src/sim/cargo";
+import { xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { barToFit, mostHands, roomIn } from "../../src/sim/fittings";
 import { offerFor, sendHome } from "../../src/sim/fleet";
@@ -23,9 +24,10 @@ import { passHoldings } from "../../src/sim/stability";
 import { type Person, type Refusal, ticksIn } from "../../src/sim/state";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { addBoat } from "../helpers/fight";
-import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
+import { gameAtHome, gameAtYard, layDown, layUp } from "../helpers/fleet";
 import { anchorBy, ofType, run } from "../helpers/game";
 import { hold } from "../helpers/holdings";
+import { finishWork } from "../helpers/queue";
 
 const refusal = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
 
@@ -41,12 +43,6 @@ const expectDone = (game: Game, order: Command) => expect(obey(game, order)).toE
 
 const crew = (...roles: Person["role"][]): Person[] =>
   roles.map((role, i) => ({ name: `Ada ${i}`, role, trait: "hums", owed: 0 }));
-
-/** Let the clock run to a tick without playing through it, then let the slow things happen. */
-function skipTo(game: Game, tick: number): GameEvent[] {
-  game.tick = tick;
-  return run(game, 15);
-}
 
 const DAY = ticksIn(1);
 
@@ -67,13 +63,22 @@ describe("building a ship", () => {
       expect(holding.stores).toEqual(noGoods());
       expect(Object.values(game.ship.hold)).toEqual(GOOD_IDS.map(() => 1));
 
-      const [ship] = game.laidUp;
-      expect(ship).toMatchObject({
-        island: holding.island,
-        how: "building",
-        ready: game.tick + ticksIn(HULLS[id].days),
-        ship: { kind: id, hull: 100, rig: 100, hands: 0, gear: [], hold: noGoods() },
-      });
+      // It is on that island's queue (T-W04), and isn't a ship until the work is done.
+      expect(game.laidUp).toEqual([]);
+      expect(holding.jobs).toEqual([
+        { hull: id, called: expect.any(String), ticks: ticksIn(HULLS[id].days) },
+      ]);
+      expect(findFault(game)).toBeNull();
+      finishWork(game);
+      expect(holding.jobs).toEqual([]);
+      expect(game.laidUp).toEqual([
+        expect.objectContaining({
+          island: holding.island,
+          how: "kept",
+          ship: expect.objectContaining({ kind: id, hull: 100, rig: 100, hands: 0, gear: [] }),
+        }),
+      ]);
+      expect(game.laidUp[0]?.ship.hold).toEqual(noGoods());
       expect(findFault(game)).toBeNull();
     },
   );
@@ -82,16 +87,18 @@ describe("building a ship", () => {
     const game = gameAtHome();
     game.stores = noGoods(HULLS.cutter.needs);
     expectDone(game, build("cutter"));
-    const [ship] = game.laidUp;
-    if (!ship) throw new Error("nothing was laid down");
+    const [job] = game.jobs;
+    if (!job || !("hull" in job)) throw new Error("nothing was laid down");
     game.ship.x += 3000;
-    expect(ofType(skipTo(game, ship.ready - 20), "launched")).toEqual([]);
-    expect(ship.how).toBe("building");
-    const { called, island } = ship;
+    job.ticks = 20;
+    expect(ofType(run(game, 19), "launched")).toEqual([]);
+    expect(game.laidUp).toEqual([]);
+    const { called } = job;
     expect(ofType(run(game, 30), "launched")).toEqual([
-      { type: "launched", called, hull: "cutter", island },
+      { type: "launched", called, hull: "cutter", island: game.home },
     ]);
-    expect(ship.how).toBe("kept");
+    expect(game.laidUp).toMatchObject([{ called, how: "kept", island: game.home }]);
+    expect(game.jobs).toEqual([]);
     expect(ofType(run(game, 60), "launched")).toEqual([]);
   });
 
@@ -123,14 +130,28 @@ describe("building a ship", () => {
     expectRefusal(game, build("skiff"), "short");
   });
 
-  it("does one at a time on each island", () => {
+  it("waits its turn behind whatever is on the queue there, and is built one at a time", () => {
     const { game, holding } = gameAtYard();
     holding.stores = noGoods({ planks: 99, canvas: 99 });
-    layUp(game, "skiff", {}, { how: "building", ready: DAY });
-    layUp(game, "skiff", {}, { island: holding.island });
+    layDown(game, "skiff", 1);
     expectDone(game, build("skiff"));
-    game.laidUp.splice(1, 1);
-    expectRefusal(game, build("skiff"), "busy");
+    expectDone(game, build("skiff"));
+    const days = ticksIn(HULLS.skiff.days);
+    run(game, 30);
+    // The one at home is nothing to do with this island's queue.
+    expect(holding.jobs.map((job) => job.ticks)).toEqual([days - 30, days]);
+    expect(game.jobs.map((job) => job.ticks)).toEqual([DAY - 30]);
+  });
+
+  it("isn't built by somebody who hasn't the experience for that hull", () => {
+    for (const id of HULL_IDS) {
+      const { game, holding } = gameAtYard();
+      holding.stores = noGoods(HULLS[id].needs);
+      game.xp = xpFor(HULLS[id].level) - 1;
+      if (HULLS[id].level > 1) expectRefusal(game, build(id), "level");
+      game.xp = xpFor(HULLS[id].level);
+      expectDone(game, build(id));
+    }
   });
 
   it.each(["home", "away"] as const)("stops when there is no room left %s", (where) => {
@@ -154,6 +175,7 @@ describe("building a ship", () => {
     for (let i = 0; i < 60; i++) {
       game.stores = noGoods(HULLS.skiff.needs);
       expectDone(game, build("skiff"));
+      finishWork(game);
       const ship = game.laidUp.at(-1);
       Object.assign(ship ?? {}, { island: -1 });
       names.add(ship?.called ?? "");
@@ -285,14 +307,14 @@ describe("changing ships", () => {
   it("only takes one that is here, and finished", () => {
     const { game, holding } = gameAtYard();
     layUp(game, "brig");
-    layUp(game, "brig", {}, { island: holding.island, how: "building", ready: DAY });
+    layDown(game, "brig", 1, holding.island);
     layUp(game, "brig", {}, { island: holding.island, how: "coming", ready: DAY });
     for (const which of [0, 1, 2, 3, -1]) expectRefusal(game, take(which), "not-now");
     layUp(game, "brig", {}, { island: holding.island });
     game.ship.anchored = false;
-    expectRefusal(game, take(3), "not-in-port");
+    expectRefusal(game, take(2), "not-in-port");
     game.ship.anchored = true;
-    expectDone(game, take(3));
+    expectDone(game, take(2));
   });
 });
 
@@ -474,7 +496,8 @@ describe("sending a prize home", () => {
     sendHome(game, boat);
     const ready = game.laidUp[0]?.ready ?? 0;
     // The harbour is next door, so this is soon.
-    const early = skipTo(game, ready - 20);
+    game.tick = ready - 20;
+    const early = run(game, 15);
     const events = run(game, 30);
     expect(ofType(early, "brought-in")).toEqual([]);
     expect(ofType(events, "brought-in")).toEqual([
@@ -488,7 +511,8 @@ describe("sending a prize home", () => {
     const { game, boat, holding } = withPrize();
     const { island } = holding;
     layUp(game, "skiff", {}, { island });
-    layUp(game, "skiff", {}, { island, how: "building", ready: DAY });
+    // One on the queue there has a berth waiting for it.
+    layDown(game, "skiff", 1, island);
     expect(sendHome(game, boat)).toBeNull();
     expect(game.laidUp.at(-1)?.island).toBe(game.home);
 
@@ -557,7 +581,7 @@ describe("losing the island a ship is kept on", () => {
     const { game, holding } = gameAtYard();
     const { island } = holding;
     layUp(game, "sloop", {}, { called: "Kept", island });
-    layUp(game, "brig", {}, { called: "Half", island, how: "building", ready: DAY });
+    Object.assign(layDown(game, "brig", 1, island), { called: "Half" });
     layUp(game, "cutter", {}, { called: "Due", island, how: "coming", ready: DAY });
     layUp(game, "skiff", {}, { called: "Home" });
     return { game, holding, island };
@@ -574,7 +598,7 @@ describe("losing the island a ship is kept on", () => {
     expect(findFault(game)).toBeNull();
   }
 
-  it("takes those kept and being built there, and turns those on their way for home: abandoned", () => {
+  it("takes those kept and on the queue there, and turns those on their way for home: abandoned", () => {
     const { game, island } = withFleet();
     expect(ofType(obey(game, { type: "abandon", island }), "holding-lost")).toEqual([
       { type: "holding-lost", island, why: null, ships: ["Kept", "Half"] },
@@ -639,9 +663,9 @@ describe("a finished fitting", () => {
     const collect = (kind: (typeof HULL_IDS)[number], gear: Gear[]) => {
       Object.assign(game.ship, { kind, gear });
       game.locker = [];
-      holding.job = { recipe: id, ready: game.tick };
+      holding.jobs = [{ recipe: id, ticks: 1 }];
       expect(ofType(step(game, []), "job-done")).toEqual([{ type: "job-done", recipe: id }]);
-      expect(holding.job).toBeNull();
+      expect(holding.jobs).toEqual([]);
       return [game.ship.gear, game.locker];
     };
     expect(collect("leviathan", [])).toEqual([[makes.gear], []]);

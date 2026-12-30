@@ -1,13 +1,15 @@
+import { useState } from "preact/hooks";
 import { ashoreOn, eachEats, handsWanted, worstOn } from "../../app/empire";
 import { holdingInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
 import { crewCallsIt, officialName } from "../../app/places";
+import { hasWorkshop } from "../../app/workshop";
 import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { CREW_WORDS } from "../../content/fleet-words";
+import type { Category } from "../../content/levels";
 import { PORT } from "../../content/text";
 import { mostHands } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
-import { depotHere } from "../../sim/holdings";
 import { spareHands } from "../../sim/people";
 import { inPort, openPortHere } from "../../sim/port";
 import type { Holding } from "../../sim/state";
@@ -18,7 +20,6 @@ import { Market } from "../port/Market";
 import { Picture } from "../port/Picture";
 import type { Props } from "../port/Port";
 import { ShipPage } from "../port/ShipPage";
-import { Shipyard } from "../port/Shipyard";
 import { Shore } from "../port/Shore";
 import { Stores } from "../port/Stores";
 import type { Section } from "../port/section";
@@ -27,20 +28,24 @@ import { Twice } from "../Twice";
 import { Buildings } from "./Buildings";
 import { Stability } from "./Stability";
 
-/** Which pages an island of the player's has: the ship first, if there is a harbour to see to it. */
+/**
+ * Which pages an island of the player's has: the ship first, if there is a harbour to see to it,
+ * and the workshop where there is one, or a slip to build on.
+ */
 function pagesOf(game: Game): PageId[] {
-  const depot = depotHere(game);
   const pages: PageId[] = [];
   if (inPort(game)) pages.push("ship", "crew");
-  if (depot?.harbour) pages.push("yard");
   pages.push("island");
+  if (hasWorkshop(game)) pages.push("workshop");
   if (openPortHere(game)) pages.push("market");
-  if (depot?.workshop) pages.push("workshop");
   return pages;
 }
 
 /** Ashore on an island you hold: whatever its harbour does, its stores, its hands and its buildings. */
-export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
+export function Ashore({ session, order, onLeave }: Props) {
+  const { game, aside } = session;
+  // The workshop's own tab, kept here so that it is still open after a look at another page.
+  const [kind, setKind] = useState<Category | null>(null);
   const holding = ashoreOn(game);
   if (!holding) throw new Error("this island isn't yours");
   const { island } = holding;
@@ -74,11 +79,11 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
         <>
           {page === "ship" && <ShipPage {...at} />}
           {page === "crew" && <Crew {...at} />}
-          {page === "yard" && <Shipyard {...at} />}
           {page === "island" && (
             <>
               <div>
-                <Stores {...at} />
+                {/* Where there is a workshop, the stores are at the top of its page. */}
+                {!hasWorkshop(game) && <Stores {...at} />}
                 <Garrison {...at} holding={holding} />
                 <Twice
                   name={ASHORE.letGo}
@@ -94,8 +99,10 @@ export function Ashore({ session: { game, aside }, order, onLeave }: Props) {
               </div>
             </>
           )}
+          {page === "workshop" && (
+            <Workshop {...at} say={(text) => session.tell(text)} kind={kind} onKind={setKind} />
+          )}
           {page === "market" && port && <Market {...at} port={port} />}
-          {page === "workshop" && <Workshop {...at} />}
         </>
       )}
     </Shore>

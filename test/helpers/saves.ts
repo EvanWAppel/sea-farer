@@ -30,10 +30,15 @@ export function richGame(): Game {
   Object.assign(game.ship.hold, { ore: 9, glow: 3 });
   game.ship.gear = ["muskets", "sails"];
   game.stores.planks = 6;
-  game.job = { recipe: "metal", ready: 11_000 };
+  // Home's queue: metal in hand, and a sloop and the next level waiting behind it.
+  game.jobs = [
+    { recipe: "metal", ticks: 2000 },
+    { hull: "sloop", called: "Next One", ticks: ticksIn(3) },
+  ];
+  game.xp = 1234.5;
   // A harbour, halfway to a port, with a market somebody has been at.
   setHome(game, 3);
-  Object.assign(game.harbour, { ready: 9000 + ticksIn(3.5) });
+  game.jobs.push({ level: 4, ticks: ticksIn(3.5) });
   Object.assign(game.harbour.market ?? {}, { timber: 3, metal: 19 });
   game.work = { site: siteOf(game, "timber").id, progress: 0.4 };
   game.trades = [
@@ -58,7 +63,10 @@ export function richGame(): Game {
     garrison: 4,
     buildings: ["workshop", "fort"],
     building: { id: "hall", ready: 12_000 },
-    job: { recipe: "planks", ready: 8000, left: 2 },
+    jobs: [
+      { recipe: "planks", ticks: 0, left: 2 },
+      { recipe: "canvas", ticks: 150 },
+    ],
     meal: 0.4,
     making: 0.75,
     raid: { lands: 15_000, strength: 6.5 },
@@ -73,11 +81,11 @@ export function richGame(): Game {
   game.laidUp = [
     { called: "Plain Kettle", ship: kept, island: game.home, ready: 3000, how: "kept" },
     {
-      called: "Next One",
-      ship: { ...kept, hands: 0 },
+      called: "Late Again",
+      ship: { ...kept, hands: 3 },
       island: game.home,
       ready: 9900,
-      how: "building",
+      how: "coming",
     },
   ];
   game.people = [

@@ -14,9 +14,10 @@ import { HULLS } from "../../content/hulls";
 import { Press } from "../Press";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
+import { LaidUp } from "./LaidUp";
 import type { Section } from "./section";
 
-/** The ship you have: its state, how it sails, and what is fitted to it. */
+/** The ship you have: its state, how it sails, what is fitted to it, and the ships laid up here. */
 export function ShipPage(at: Section) {
   const { game } = at;
   return (
@@ -36,6 +37,7 @@ export function ShipPage(at: Section) {
         </dl>
       </div>
       <Fittings {...at} />
+      <LaidUp {...at} />
     </>
   );
 }

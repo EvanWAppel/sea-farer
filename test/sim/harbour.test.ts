@@ -13,7 +13,7 @@ import { SITES } from "../../src/content/tuning";
 import { noGoods, roomFor } from "../../src/sim/cargo";
 import { findFault } from "../../src/sim/faults";
 import { type Command, type Game, newGame, obey } from "../../src/sim/game";
-import { barToImprove, levelOf, nextLevel } from "../../src/sim/harbour";
+import { barToImprove, improving, levelOf, nextLevel } from "../../src/sim/harbour";
 import { claimsHere, depotOn } from "../../src/sim/holdings";
 import { dealsIn, homeMarket, marketHere, passPorts, priceOf, quote } from "../../src/sim/market";
 import { portHere } from "../../src/sim/port";
@@ -28,11 +28,11 @@ import {
   levelAt,
   raiseHome,
   setHome,
-  skipTo,
   usualStock,
 } from "../helpers/harbour";
 import { bringAlongside, gameAtHolding } from "../helpers/holdings";
 import { gameInPort, plainPort } from "../helpers/ports";
+import { finishWork, seasoned } from "../helpers/queue";
 
 const improve: Command = { type: "improve" };
 const TOP = HARBOUR_LEVELS.length;
@@ -85,17 +85,27 @@ describe("the levels of the home harbour", () => {
     }
     expect(new Set(HARBOUR_LEVELS.map((l) => l.name)).size).toBe(TOP);
     const { improve: bars } = HARBOUR_BARS;
-    expect(Object.keys(bars).sort()).toEqual(["improving", "not-home", "short", "top-level"]);
+    expect(Object.keys(bars).sort()).toEqual([
+      "improving",
+      "level",
+      "not-home",
+      "queue-full",
+      "short",
+      "top-level",
+    ]);
     // Said as they are, too, by anything that doesn't know which order was refused.
-    for (const why of ["improving", "not-home", "top-level"] as const)
+    for (const why of ["improving", "not-home", "top-level", "queue-full"] as const)
       expect(REFUSED[why]).toBe(bars[why]);
+    // Home is built, not made.
+    expect(bars.level).not.toBe(REFUSED.level);
   });
 });
 
 describe("improving home", () => {
   it("starts from a landing, with nothing under way", () => {
     const game = newGame("home");
-    expect(game.harbour).toEqual({ level: 1, ready: null, market: null });
+    expect(game.harbour).toEqual({ level: 1, market: null });
+    expect(game.jobs).toEqual([]);
     expect(levelOf(game).id).toBe("landing");
     expect(nextLevel(game)?.id).toBe("jetty");
   });
@@ -113,8 +123,9 @@ describe("improving home", () => {
     expect(obey(game, improve)).toEqual([]);
     expect(game.stores).toEqual(noGoods());
     expect(game.ship.hold).toEqual(noGoods({ planks: 1 }));
-    // It is no bigger until the work is done.
-    expect(game.harbour).toEqual({ level: to - 1, ready: 500 + ticksIn(days), market });
+    // It is no bigger until the work is done, which is on home's queue (T-W04).
+    expect(game.harbour).toEqual({ level: to - 1, market });
+    expect(game.jobs).toEqual([{ level: to, ticks: ticksIn(days) }]);
     expect(findFault(game)).toBeNull();
   });
 
@@ -168,9 +179,10 @@ describe("improving home", () => {
     expect(barToImprove(game)).toBe("improving");
     expectRefusal(game, improve, "improving");
     // Once it is done, what stands in the way is the goods.
-    skipTo(game, game.harbour.ready as number);
+    finishWork(game);
     anchorHome(game);
-    expect(game.harbour).toMatchObject({ level: 2, ready: null });
+    expect(game.harbour.level).toBe(2);
+    expect(improving(game)).toBeNull();
     expect(barToImprove(game)).toBe("short");
   });
 
@@ -178,15 +190,18 @@ describe("improving home", () => {
     const game = gameAtHome();
     game.stores = plenty();
     obey(game, improve);
-    const ready = game.harbour.ready as number;
-    expect(ready).toBe(ticksIn(levelAt(2).days));
+    const step = improving(game);
+    expect(game.jobs).toEqual([{ level: 2, ticks: ticksIn(levelAt(2).days) }]);
+    if (!step) throw new Error("nothing is going up");
     // Off somewhere else entirely.
     Object.assign(game.ship, { x: game.ship.x + 3000, anchored: false });
     game.boats = [];
-    expect(ofType(skipTo(game, ready - 20), "improved")).toEqual([]);
-    expect(game.harbour).toMatchObject({ level: 1, ready });
+    step.ticks = 20;
+    expect(ofType(run(game, 19), "improved")).toEqual([]);
+    expect(game.harbour.level).toBe(1);
     expect(ofType(run(game, 30), "improved")).toEqual([{ type: "improved", level: 2 }]);
-    expect(game.harbour).toEqual({ level: 2, ready: null, market: null });
+    expect(game.harbour).toEqual({ level: 2, market: null });
+    expect(game.jobs).toEqual([]);
     expect(ofType(run(game, 60), "improved")).toEqual([]);
     expect(game.harbour.level).toBe(2);
   });
@@ -195,7 +210,8 @@ describe("improving home", () => {
     const game = gameAtHome();
     for (const to of STEPS) {
       expect(ofType(raiseHome(game, to), "improved")).toEqual([{ type: "improved", level: to }]);
-      expect(game.harbour).toMatchObject({ level: to, ready: null });
+      expect(game.harbour.level).toBe(to);
+      expect(improving(game)).toBeNull();
       expect(levelOf(game)).toBe(levelAt(to));
       expect(findFault(game)).toBeNull();
       expect(resaved(game)).toBe(writeSave(game));
@@ -211,7 +227,8 @@ describe("improving home", () => {
     const opened = parseSave(writeSave(game));
     expect(opened.harbour).toEqual(game.harbour);
     expect(writeSave(opened)).toBe(writeSave(game));
-    expect(ofType(skipTo(opened, opened.harbour.ready as number), "improved")).toHaveLength(1);
+    expect(opened.jobs).toEqual(game.jobs);
+    expect(ofType(finishWork(opened), "improved")).toHaveLength(1);
     expect(opened.harbour.level).toBe(2);
   });
 });
@@ -523,15 +540,19 @@ describe("the shipyard at home", () => {
           continue;
         }
         expect(obey(game, order)).toEqual([]);
-        expect(game.laidUp).toMatchObject([{ island: game.home, how: "building" }]);
-        expect(game.laidUp[0]?.ship.kind).toBe(hull);
+        expect(game.jobs).toMatchObject([{ hull }]);
         expect(game.stores).toEqual(noGoods());
+        finishWork(game);
+        expect(game.laidUp).toMatchObject([
+          { island: game.home, how: "kept", ship: { kind: hull } },
+        ]);
       }
     }
   });
 
   it("is home's alone: an island of yours still wants a yard of its own", () => {
     const { game, holding } = gameAtHolding({ buildings: ["harbour"] });
+    seasoned(game);
     setHome(game, TOP);
     holding.stores = noGoods(HULLS.brig.needs);
     expect(depotOn(game, holding.island)?.yard).toBe(false);

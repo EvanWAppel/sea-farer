@@ -1,6 +1,8 @@
-import { type Good, type Goods, RECIPES, type Recipe } from "../content/goods";
+import type { Good, Goods } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
+import { LEVELS, QUEUE } from "../content/levels";
 import { noGoods } from "./cargo";
+import { gain } from "./experience";
 import { mostHands } from "./fittings";
 import { holdingLost } from "./fleet";
 import { disband } from "./fleets";
@@ -42,9 +44,11 @@ export interface Depot {
   stores: Goods;
   /** Null for home. */
   holding: Holding | null;
-  /** Whether there is a workshop, and what it is making. */
+  /** Whether there is a workshop, for what a recipe makes. */
   workshop: boolean;
-  job: Job | null;
+  /** Its queue, which is the real thing too, and how many items on it are worked on at once. */
+  jobs: Job[];
+  benches: number;
   /** Whether ships are mended and hands signed on here. */
   harbour: boolean;
   /** Whether the hulls too big for home can be built here. */
@@ -60,20 +64,22 @@ export const roomAt = ({ buildings }: Pick<Holding, "buildings">): number =>
 /** The depot on an island, wherever the ship is. Null if the island isn't yours. */
 export function depotOn(game: Game, island: number): Depot | null {
   if (island === game.home) {
-    const { stores, job } = game;
+    const { stores, jobs } = game;
     const room = Number.POSITIVE_INFINITY;
-    const { yard } = levelOf(game);
-    return { island, stores, holding: null, workshop: true, job, harbour: true, yard, room };
+    const { yard, benches } = levelOf(game);
+    const works = { workshop: true, jobs, benches, harbour: true, yard };
+    return { island, stores, holding: null, ...works, room };
   }
   const holding = holdingOn(game, island);
   if (!holding) return null;
-  const { stores, job, buildings } = holding;
+  const { stores, jobs, buildings } = holding;
   return {
     island,
     stores,
     holding,
     workshop: buildings.includes("workshop"),
-    job,
+    jobs,
+    benches: QUEUE.benches,
     harbour: buildings.includes("harbour") || portOn(game, island) !== null,
     yard: buildings.includes("yard"),
     room: roomAt(holding),
@@ -194,7 +200,7 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     how,
     since: game.tick,
     stores: noGoods(),
-    job: null,
+    jobs: [],
     stability: STABILITY.start[how],
     stage: stageAt(STABILITY.start[how]),
     warned: game.tick,
@@ -216,8 +222,12 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
   const port = portOn(game, island);
   if (port) handOver(game, port);
   const events: GameEvent[] = [{ type: "claimed", island, how }];
-  if (!had && controls(game, region)) events.push({ type: "region-won", region });
-  return events;
+  let earned: number = LEVELS.earns.claimed;
+  if (!had && controls(game, region)) {
+    events.push({ type: "region-won", region });
+    earned += LEVELS.earns.region;
+  }
+  return [...events, ...gain(game, earned)];
 }
 
 /** The stage an island begins in, at this much stability. */
@@ -285,15 +295,16 @@ export function bewary(game: Game, island: number, days: number): void {
 
 /** Let an island go. Whatever and whoever is there stays there. */
 export function abandon(game: Game, island: number): GameEvent[] {
-  if (!holdingOn(game, island)) return refuse("not-yours");
+  const holding = holdingOn(game, island);
+  if (!holding) return refuse("not-yours");
   const { region } = islandById(game.world, island);
   const had = controls(game, region);
-  game.holdings = game.holdings.filter((h) => h.island !== island);
+  game.holdings = game.holdings.filter((h) => h !== holding);
   // Or it could be let go and claimed back, for a gift and a fresh start, as often as you like.
   bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events = holdingLost(game, island, null);
+  const events = holdingLost(game, holding, null);
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }
@@ -307,20 +318,4 @@ export function shelve(depot: Pick<Depot, "stores" | "room">, good: Good, amount
       : Math.max(amount, 0 - stores[good]);
   stores[good] += n;
   return n;
-}
-
-/**
- * Move the goods a workshop has finished into the stores beside it, at home or on an island you
- * hold. What there is no room for stays with the job. Returns whether that was all of it.
- */
-export function unload(place: Pick<Holding, "stores" | "job">, room: number): boolean {
-  const { stores, job } = place;
-  if (!job) throw new Error("no job to unload");
-  const { makes }: Recipe = RECIPES[job.recipe];
-  if (!("good" in makes)) throw new Error(`${job.recipe} makes no goods`);
-  const made = job.left ?? makes.amount;
-  const left = made - shelve({ stores, room }, makes.good, made);
-  // A new job, not the old one changed: a forecast shares the old one with the game.
-  place.job = left > 0 ? { ...job, left } : null;
-  return left === 0;
 }

@@ -1,10 +1,12 @@
 import type { BuildingId } from "../../src/content/holdings";
-import type { HullId } from "../../src/content/hulls";
+import { HULLS, type HullId } from "../../src/content/hulls";
 import { type Game, newGame } from "../../src/sim/game";
+import { depotOn } from "../../src/sim/holdings";
 import type { Ship } from "../../src/sim/sailing";
-import type { LaidUp } from "../../src/sim/state";
+import { type Job, type LaidUp, ticksIn } from "../../src/sim/state";
 import { anchorHome } from "./game";
 import { gameAtHolding } from "./holdings";
+import { seasoned } from "./queue";
 
 /** Lay a ship up on an island, sound and with nothing and nobody in it unless told otherwise. */
 export function layUp(
@@ -27,14 +29,31 @@ export function layUp(
   return berthed;
 }
 
-/** A game at anchor beside home, with an empty hold. */
+/** A hull on an island's queue, as if it had been ordered there, with this many days of work left. */
+export function layDown(
+  game: Game,
+  hull: HullId,
+  days: number = HULLS[hull].days,
+  island = game.home,
+): Job {
+  const jobs = depotOn(game, island)?.jobs;
+  if (!jobs) throw new Error(`island ${island} has no queue`);
+  const job: Job = { hull, called: `Ordered ${jobs.length}`, ticks: ticksIn(days) };
+  jobs.push(job);
+  return job;
+}
+
+/** A game at anchor beside home, with an empty hold, and experience enough for any hull. */
 export function gameAtHome(seed = "fleet"): Game {
-  const game = newGame(seed);
+  const game = seasoned(newGame(seed));
   anchorHome(game);
   game.ship.hold.provisions = 0;
   return game;
 }
 
-/** A game at anchor beside an island of the player's with these buildings on it. */
-export const gameAtYard = (buildings: BuildingId[] = ["harbour", "yard"]) =>
-  gameAtHolding({ buildings });
+/** A game at anchor beside an island of the player's with these buildings on it, as experienced. */
+export function gameAtYard(buildings: BuildingId[] = ["harbour", "yard"]) {
+  const at = gameAtHolding({ buildings });
+  seasoned(at.game);
+  return at;
+}

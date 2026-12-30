@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { areUnpaid, crewReport } from "../../src/app/crew";
 import { noteFor } from "../../src/app/pages";
 import {
-  buildBar,
-  canBuild,
   changing,
   compare,
   fittable,
@@ -18,16 +16,17 @@ import {
 } from "../../src/app/ships";
 import { barTo, barWords } from "../../src/app/trial";
 import { ROLE_IDS } from "../../src/content/crew";
-import { BARS, CREW_WORDS, YARD } from "../../src/content/fleet-words";
+import { BARS, CREW_WORDS } from "../../src/content/fleet-words";
 import { type Gear, GOOD_IDS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
-import { REFUSED } from "../../src/content/text";
+import { QUEUE_BARS } from "../../src/content/levels";
 import { noGoods, weightOf } from "../../src/sim/cargo";
 import { type Command, type Game, obey } from "../../src/sim/game";
+import { barToQueue } from "../../src/sim/queue";
 import { writeSave } from "../../src/sim/save";
 import { type Person, ticksIn } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
-import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
+import { gameAtHome, gameAtYard, layDown, layUp } from "../helpers/fleet";
 import { gameInPort } from "../helpers/ports";
 
 const rich = (game: Game): Game => {
@@ -69,13 +68,21 @@ describe("trying an order out", () => {
     });
   });
 
-  it("fits the words to the order: a slip that is busy is not a workshop that is", () => {
+  it("fits the words to the order: a yard that is short is not a workshop that is", () => {
+    const game = gameAtHome();
+    expect(barWords(game, { type: "build-ship", hull: "skiff" })).toBe(BARS["build-ship"].short);
+    expect(barWords(game, { type: "craft", recipe: "planks" })).toBe(BARS.craft.short);
+    expect(BARS["build-ship"].short).not.toBe(BARS.craft.short);
+  });
+
+  it("says that the queue is full, or that it takes more experience, in the same words anywhere", () => {
     const game = rich(gameAtHome());
-    layUp(game, "skiff", {}, { how: "building", ready: ticksIn(1) });
-    expect(barWords(game, { type: "build-ship", hull: "skiff" })).toBe(BARS["build-ship"].busy);
-    game.job = { recipe: "planks", ready: ticksIn(1) };
-    expect(barWords(game, { type: "craft", recipe: "planks" })).toBe(REFUSED.busy);
-    expect(BARS["build-ship"].busy).not.toBe(REFUSED.busy);
+    game.xp = 0;
+    expect(barWords(game, { type: "build-ship", hull: "cutter" })).toBe(QUEUE_BARS.level);
+    while (barToQueue(game, game, { recipe: "planks" }) === null)
+      game.jobs.push({ recipe: "planks", ticks: 9 });
+    expect(barWords(game, { type: "build-ship", hull: "skiff" })).toBe(QUEUE_BARS["queue-full"]);
+    expect(barWords(game, { type: "craft", recipe: "planks" })).toBe(QUEUE_BARS["queue-full"]);
   });
 
   it("says that a beaten ship is too small for everybody with a name, not that hands are short", () => {
@@ -95,15 +102,6 @@ describe("trying an order out", () => {
 });
 
 describe("the shipyard", () => {
-  it("says what is short, down to the last plank", () => {
-    const game = gameAtHome();
-    Object.assign(game.stores, { planks: 14, canvas: 8, metal: 1 });
-    expect(buildBar(game, "cutter")).toBe(YARD.short("2 planks and 2 metal"));
-    Object.assign(game.stores, { planks: 16, metal: 3 });
-    expect(buildBar(game, "cutter")).toBeNull();
-    expect(canBuild(game)).toBe("cutter");
-  });
-
   it("compares any hull with the ship you have, and says which way is better", () => {
     const game = gameAtHome();
     const rows = Object.fromEntries(
@@ -161,8 +159,9 @@ describe("the shipyard", () => {
   it("says a full harbour is emptied by selling, not by sailing one away", () => {
     const game = rich(gameAtHome());
     for (const _ of [1, 2, 3, 4]) layUp(game, "skiff");
-    expect(buildBar(game, "skiff")).toMatch(/^Every berth here is taken\. Sell/);
-    expect(buildBar(game, "skiff")).not.toMatch(/sail/i);
+    const bar = barWords(game, { type: "build-ship", hull: "skiff" });
+    expect(bar).toMatch(/^Every berth here is taken\. Sell/);
+    expect(bar).not.toMatch(/sail/i);
     // Whichever is sailed away, the one it was changed for is in its place.
     obey(game, { type: "take-ship", which: 0 });
     expect(barTo(game, { type: "build-ship", hull: "skiff" })).toBe("no-room");
@@ -225,7 +224,7 @@ describe("changing ship", () => {
 
   it("says why not", () => {
     const game = gameAtHome();
-    layUp(game, "cutter", {}, { how: "building", ready: ticksIn(1) });
+    layUp(game, "cutter", {}, { how: "coming", ready: ticksIn(1) });
     expect(changing(game, 0)).toEqual({ can: false, says: BARS["take-ship"]["not-now"] });
   });
 });
@@ -307,36 +306,35 @@ describe("the crew", () => {
 describe("a look along the tabs", () => {
   it("says what is worth doing", () => {
     const game = gameAtHome();
-    const look = () => [noteFor(game, "ship"), noteFor(game, "crew"), noteFor(game, "yard")];
-    expect(look()).toEqual(["sound", "3 hands", "nothing yet"]);
+    const look = () => [noteFor(game, "ship"), noteFor(game, "crew"), noteFor(game, "workshop")];
+    expect(look()).toEqual(["sound", "3 hands", "idle"]);
     game.locker = ["storm"];
     rich(game);
-    expect(look()).toEqual(["1 to fit", "3 hands", "could build a sloop"]);
-    layUp(game, "sloop", {}, { how: "building", ready: game.tick + ticksIn(3) });
+    expect(look()).toEqual(["1 to fit", "3 hands", "idle"]);
+    layDown(game, "sloop", 3);
     game.ship.hull = 50;
     game.people = [ada({ owed: 30 })];
-    expect(look()).toEqual(["wants mending", "owed pay", "sloop in 3 days"]);
+    expect(look()).toEqual(["wants mending", "owed pay", "ready in 3 days"]);
+    // A ship that is ready is on the ship's page, once the one you have is sound.
     layUp(game, "cutter");
     game.ship.kind = "brig";
+    game.ship.hull = 100;
     game.people = [];
-    expect(look().slice(1)).toEqual(["short of hands", "a ship waits"]);
+    expect(look().slice(0, 2)).toEqual(["a ship waits", "short of hands"]);
   });
-});
 
-describe("a look at the shipyard's tab", () => {
-  it("says which ship is due first, whichever was ordered first", () => {
+  it("counts the ships that wait in this harbour only, and not those on their way", () => {
     const game = gameAtHome();
     layUp(game, "brig", {}, { how: "coming", ready: game.tick + ticksIn(4) });
-    layUp(game, "sloop", {}, { how: "building", ready: game.tick + ticksIn(2) });
-    expect(noteFor(game, "yard")).toBe("sloop in 2 days");
+    expect(noteFor(game, "ship")).toBe("sound");
+    layUp(game, "sloop");
+    layUp(game, "cutter");
+    expect(noteFor(game, "ship")).toBe("2 ships wait");
     // And looking doesn't put the list in another order: ships go by their places in it.
-    expect(game.laidUp.map((l) => l.ship.kind)).toEqual(["brig", "sloop"]);
-  });
-
-  it("is about this harbour only", () => {
-    const { game } = gameAtYard();
-    layUp(game, "brig");
-    expect(noteFor(game, "yard")).toBe("nothing yet");
+    expect(game.laidUp.map((l) => l.ship.kind)).toEqual(["brig", "sloop", "cutter"]);
+    const { game: away } = gameAtYard();
+    layUp(away, "brig");
+    expect(noteFor(away, "ship")).toBe("sound");
   });
 });
 

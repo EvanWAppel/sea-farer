@@ -12,7 +12,7 @@ import { islandsOut } from "../helpers/upkeep";
 const DONE: [string, LessonId[], (game: Game) => void][] = [
   ["muskets aboard", ["sail", "goal", "wind", "home"], (g) => (g.ship.gear = ["muskets"])],
   ["work going on", ["anchor"], (g) => (g.work = { site: 0, progress: 0 })],
-  ["a workshop going", ["home"], (g) => (g.job = { recipe: "planks", ready: 99 })],
+  ["a workshop going", ["home"], (g) => (g.jobs = [{ recipe: "planks", ticks: 99 }])],
   ["trade with a port", ["ports"], (g) => Object.assign(g.world.ports[0] ?? {}, { goodwill: 20 })],
   ["another hand", ["crew"], (g) => (g.ship.hands = 4)],
   ["a bigger ship", ["ship", "sail"], (g) => (g.ship.kind = "cutter")],
