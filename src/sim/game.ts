@@ -1,14 +1,16 @@
+import { LOYALTY } from "../content/captains";
 import type { StarterId } from "../content/drives";
 import { HAPPENS } from "../content/events";
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { PLANET } from "../content/planet";
+import { LOCAL } from "../content/reasonable";
 import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
-import { christen, passBoats } from "./boats";
+import { christen, newName, passBoats } from "./boats";
 import {
   dispatch,
   hireCaptain,
@@ -34,12 +36,12 @@ import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
 import { abandon, build, claim, station } from "./holdings";
 import { answerMachine, goDown, passHub, sealed, settleHub } from "./hub";
-import { invest, passCollectors } from "./industry";
+import { invest, localIsland, passCollectors } from "./industry";
 import { loseShip } from "./loss";
 import { buy, passPorts, sell } from "./market";
 import { attack, barter, demand, hail, part, payToll, talk } from "./meeting";
 import { passNews } from "./news";
-import { dismiss, passPeople, signOn, walkOut } from "./people";
+import { dismiss, freshName, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
 import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } from "./port";
 import { passPowers, type Realms, seatPowers } from "./powers";
@@ -48,6 +50,7 @@ import { assault, passRaids, settleStake } from "./raids";
 import { firstDrive, orderRefit } from "./refits";
 import { feed, passRim, weather } from "./rim";
 import { seedRng } from "./rng";
+import { syncRoster } from "./roster";
 import { canAnchor, type Impact, sail } from "./sailing";
 import { homeCoal, lookAround, passSites, siteInReach, startWork, work } from "./sites";
 import { clearSky, fillSky, passSky } from "./sky";
@@ -162,6 +165,8 @@ function begin(
   fillSky(game);
   home.seen = true;
   lookAround(game);
+  game.claimedSkiffs = [];
+  syncRoster(game);
   return game;
 }
 
@@ -190,7 +195,43 @@ export function obey(game: Game, command: Command): GameEvent[] {
   const events = carryOut(game, command);
   settleFuel(game.ship);
   topUp(game);
+  if (events[0]?.type !== "refused") {
+    syncRoster(game);
+    for (const event of events) if (event.type === "claimed") welcomeIsland(game, event.island);
+  }
   return events;
+}
+
+function welcomeIsland(game: Game, island: number) {
+  if (!localIsland(game, island)) return;
+  game.claimedSkiffs ??= [];
+  const granted = game.claimedSkiffs;
+  if (granted.includes(island)) return;
+  granted.push(island);
+  const rng = seedRng(`island:${game.seed}:${island}`);
+  const ship = newShip(
+    game.world,
+    islandById(game.world, island),
+    secondsOf(game),
+    START.provisions,
+  );
+  game.captains.push({
+    id: game.nextCaptain++,
+    islander: true,
+    origin: island,
+    island,
+    called: newName(game, rng),
+    name: freshName({ ...game, rng }),
+    habit: LOCAL.localHabit,
+    loyalty: LOYALTY.starts,
+    owed: 0,
+    ship,
+    leg: null,
+    order: null,
+    offer: null,
+    ready: game.tick,
+  });
+  syncRoster(game);
 }
 
 function carryOut(game: Game, command: Command): GameEvent[] {
@@ -394,6 +435,12 @@ function patch(game: Game): GameEvent[] {
  * While two boats are talking or fighting, orders still count but no time passes.
  */
 export function step(game: Game, commands: readonly Command[]): GameEvent[] {
+  const events = advance(game, commands);
+  syncRoster(game, true);
+  return events;
+}
+
+function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   const events = commands.flatMap((c) => obey(game, c));
   if (isHeld(game)) return events;
   const { ship, world } = game;

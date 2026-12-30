@@ -14,6 +14,7 @@ import { FORAY } from "../content/company";
 import { inside, start } from "../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
+import { MARKET_ROUTE } from "../content/market-route";
 import type { PowerId } from "../content/powers";
 import { SHIPPING as ROUTE } from "../content/shipping-words";
 import { HULL, RIG } from "../content/tuning";
@@ -142,6 +143,12 @@ export function orderWords(game: Game, order: Order | null): string {
     case undefined:
       return idle;
     case "supply":
+      if (order.market)
+        return [
+          placeName(game, order.from),
+          placeName(game, order.to),
+          portInstructions(game, order),
+        ].join(" → ");
       if (order.workshop)
         return [placeName(game, order.from), placeName(game, order.to), ROUTE.types.workshop].join(
           " → ",
@@ -173,7 +180,7 @@ export function orderWords(game: Game, order: Order | null): string {
 
 const isSound = ({ ship }: Captain) => ship.hull >= HULL.max && ship.rig >= RIG.max;
 
-function whereWords(game: Game, captain: Captain): string {
+export function whereWords(game: Game, captain: Captain): string {
   const { leg, island, order } = captain;
   if (captain.course) return harvestStatus(game, captain) ?? ROUTE.manual;
   const place = placeName(game, island);
@@ -192,6 +199,15 @@ function portInstructions(game: Game, order: Supply): string {
     const { planks, metal } = workshopShortfall(depot.stores);
     return ROUTE.short(planks, metal);
   }
+  if (order.market) {
+    const { sell, buy, budget } = order.market;
+    return [
+      [MARKET_ROUTE.sell, GOODS[sell].name].join(" "),
+      ...(buy
+        ? [[MARKET_ROUTE.buyShort, GOODS[buy].name].join(" "), MARKET_ROUTE.cap(budget)]
+        : []),
+    ].join(" · ");
+  }
   if (!order.cargo) return ROUTE.auto;
   const { out, back } = order.cargo;
   const delivery = [ROUTE.drop, cargoNames(out)].join(" ");
@@ -209,13 +225,15 @@ export function routeDetails(game: Game, captain: Captain) {
     instructions,
   });
   const from = placeName(game, order.from);
-  const title = order.workshop
-    ? ROUTE.types.workshop
-    : order.stops
-      ? ROUTE.types.repeat
-      : order.cargo
-        ? ROUTE.trade
-        : ROUTE.types.automatic;
+  const title = order.market
+    ? MARKET_ROUTE.title
+    : order.workshop
+      ? ROUTE.types.workshop
+      : order.stops
+        ? ROUTE.types.repeat
+        : order.cargo
+          ? ROUTE.trade
+          : ROUTE.types.automatic;
   const returnTrip = order.from === game.home ? ROUTE.returnHome : ROUTE.returnTo(from);
   return {
     title,

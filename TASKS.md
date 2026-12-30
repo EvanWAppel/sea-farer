@@ -582,3 +582,14 @@ stores and captain orders. Keep other regions and later story work out of this p
   tabs, test games and what stable does with dev-only orders.
 - [x] T-R35 Show the semantic version and Dev or Stable on the start screen. Check both
   running builds and check the layout with large text and a full library.
+
+- [x] T-R36 Pay for local outposts aboard first and from home second. Grant one locally
+  staffed skiff per first claim. Keep the hiring allowance separate.
+- [x] T-R37 Give the flotilla, ships, captains and named hands separate service records.
+  Migrate older saves to version 19 without duplicating ships on existing holdings.
+- [x] T-R38 Simulate repeating sales and capped purchases at independent local markets.
+- [ ] T-R39 Select a ship from a persistent flotilla list and show its passage progress.
+- [ ] T-R40 Open ports from the chart, inspect ships and stores and assign trade routes.
+- [ ] T-R41 Pursue a moving vessel, slow as needed and hail automatically.
+- [ ] T-R42 Stack dismissible notices at the right edge with no scrolling.
+- [ ] T-R43 Verify dev and the fleet pin can keep sharing games.

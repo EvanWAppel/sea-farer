@@ -18,6 +18,7 @@ import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
+import type { Flotilla } from "./roster";
 import type { Rudder, Sail, Ship } from "./sailing";
 import type { Sky } from "./sky";
 import type { World } from "./world";
@@ -27,6 +28,8 @@ export type Collector = Source & { next: number };
 
 /** The whole game. Plain data, so it can be saved as it stands. */
 export interface Game {
+  flotilla?: Flotilla;
+  claimedSkiffs?: number[];
   seed: string;
   rng: Rng;
   tick: number;
@@ -206,12 +209,16 @@ export interface Came {
 
 /** Somebody the player pays to sail one of their ships. */
 export type Course = Vec & {
+  chase?: number;
   from?: number;
   speed: 1 | 2;
   arrived?: true;
   harvest?: { site: number; progress: number };
 };
 export interface Captain {
+  xp?: number;
+  origin?: number;
+  islander?: true;
   local?: true;
   course?: Course;
   /** The loop suspended by a workshop delivery. */
@@ -254,6 +261,7 @@ export interface Drop {
   pickup?: { good: Good; amount: number };
 }
 export interface Supply {
+  market?: { sell: Good; buy?: Good; budget: number };
   kind: "supply";
   from: number;
   to: number;

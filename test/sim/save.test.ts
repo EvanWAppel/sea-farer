@@ -117,7 +117,21 @@ const shipsIn = (g: Loose): Loose[] => [
  * to make, and crews that have learnt nothing.
  */
 function before14(game: Loose): Loose {
-  const { firstDrive, industry, wrecks, perks, testing, ...old } = structuredClone(game) as Loose;
+  const { flotilla, claimedSkiffs, firstDrive, industry, wrecks, perks, testing, ...old } =
+    structuredClone(game) as Loose;
+  expect(claimedSkiffs).toEqual(old.holdings.map((h: Loose) => h.island));
+  expect(flotilla).toMatchObject({ name: expect.any(String), xp: 0, captain: { xp: 0 } });
+  for (const captain of old.captains) {
+    expect(captain.xp).toBe(0);
+    expect(captain.origin).toBe(captain.leg?.from ?? captain.island);
+    delete captain.xp;
+    delete captain.origin;
+  }
+  for (const { ship } of [old, ...old.captains, ...old.laidUp]) {
+    expect(ship.logbook.xp).toBe(0);
+    expect(ship.logbook.crew).toHaveLength(ship.hands);
+    delete ship.logbook;
+  }
   expect({ firstDrive, industry, wrecks }).toEqual({ firstDrive: false, industry: [], wrecks: [] });
   expect(perks).toEqual([]);
   // The sea was all one depth, and still is.

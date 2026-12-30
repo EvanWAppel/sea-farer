@@ -292,6 +292,19 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 
 ## 9. Captains
 
+- Each first claim in the Reasonable Sea brings one sailing skiff, a named captain
+  from that island and a local crew. The flagship must still anchor and satisfy the
+  ordinary claim conditions. For outposts, spend goods aboard first and draw only the
+  shortfall from home. A second claim cannot produce another boat. These local commands
+  use ordinary wages and loyalty but leave the player's hiring allowance intact.
+- Start with a named flotilla based in the home region. Each ship records its last port
+  of call. Track the player's progress separately from the flotilla, each hull, each
+  captain and each named hand. Credit sea service and actual loads gathered to those
+  involved. The first playtest uses thresholds of 20, 60, 120, 220 and 400 service XP.
+- A deployed captain can run a repeating voyage from any owned local depot to a known
+  open market. Sell one good there, optionally buy another up to a coin limit per visit
+  (initial suggestion 20), and bring the return cargo and unsold goods back. Reserve food.
+  Stop the route if trade closes or ownership changes.
 - After the first claim in the Reasonable Sea, choose **Assign route** beside a spare ship
   in the home port. Hire one local captain and any missing hands together, with the total
   fee and daily wage shown before payment. The usual rules for hiring elsewhere still apply.

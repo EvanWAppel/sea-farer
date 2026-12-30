@@ -10,6 +10,7 @@ import { wayTo } from "./fleets";
 import { turnBack } from "./forays";
 import { type Depot, depotOn, holdingOn, shelve } from "./holdings";
 import { calls, materials } from "./itinerary";
+import { exchange, marketPort } from "./market-route";
 import { inPort } from "./port";
 import { heldIn, regionOf } from "./regions";
 import type { Ship } from "./sailing";
@@ -50,6 +51,14 @@ export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] 
   if (keepsCompany(captain)) return [];
   const hasHadEnough = captain.loyalty <= 0;
   if (hasHadEnough && isHarbour(game, captain.island)) return quit(game, captain);
+  if (!hasHadEnough && order?.kind === "supply" && order.market) {
+    if (!marketPort(game, order.to) || !isOurs(game, order.from))
+      return endMarket(game, captain, order);
+    if (isTooDeep(game, captain, order)) return turnBack(game, captain);
+    if (captain.island !== order.from) setOut(game, captain, order.from);
+    else loadMarket(game, captain, order);
+    return [];
+  }
   if (hasHadEnough || !isOurs(game, captain.island)) goHome(game, captain);
   else if (order && isTooDeep(game, captain, order)) return turnBack(game, captain);
   else if (order?.kind === "supply") carry(game, captain, order);
@@ -58,25 +67,34 @@ export function sailOn(game: Game, captain: Captain, days: number): GameEvent[] 
 }
 
 /** Put a captain who is due ashore. If it isn't the player's any more they find out now, and don't stay. */
-export function land(game: Game, captain: Captain): void {
+export function land(game: Game, captain: Captain): GameEvent[] {
   const { ship, island, order, leg } = captain;
-  if (captain.course || keepsCompany(captain) || !leg || game.tick < leg.lands) return;
+  if (captain.course || keepsCompany(captain) || !leg || game.tick < leg.lands) return [];
   endLeg(game, captain);
+  if (order?.kind === "supply" && order.market && island === order.to) {
+    const port = marketPort(game, island);
+    if (!port || !isOurs(game, order.from)) return endMarket(game, captain, order);
+    captain.ready = game.tick + ticksIn(CAPTAINS.turnround);
+    return leg.from === order.from
+      ? exchange(game, captain, order, port, crewFood(game, captain, order.from))
+      : [];
+  }
   const depot = depotOn(game, island);
   captain.ready = game.tick + (depot ? ticksIn(CAPTAINS.turnround) : 0);
-  if (!depot) return;
+  if (!depot) return [];
   if (depot.holding) callOn(game, depot.holding);
   if (depot.harbour) Object.assign(ship, { meal: 0, hungry: false });
   if (order?.kind !== "supply") {
     putAshore(captain, depot);
-    return;
+    return [];
   }
   if (order.workshop || order.stops) {
     deliver(game, captain, depot, order, leg.from);
-    return;
+    return [];
   }
   if (island === order.to) unload(captain, depot, crewFood(game, captain, order.from));
   if (island === order.from) unload(captain, depot, 0);
+  return [];
 }
 
 /** A captain's call brings the last visit only part of the way up to now. */
@@ -127,6 +145,27 @@ function ration(game: Game, c: Captain, ports: number[]) {
     at = to;
   }
   return Math.ceil(mealsFor(c.ship, days) * SUPPLY.spare);
+}
+
+function endMarket(game: Game, c: Captain, order: Supply): GameEvent[] {
+  c.order = null;
+  if (!isOurs(game, order.from)) goHome(game, c);
+  else if (c.island !== order.from) setOut(game, c, order.from);
+  return [{ type: "captain-idle", id: c.id, why: "island" }];
+}
+
+function loadMarket(game: Game, c: Captain, order: Supply) {
+  const here = depotOn(game, order.from);
+  if (!here || !order.market) return;
+  unload(c, here, 0);
+  const food = ration(game, c, [order.to, order.from]);
+  const { hold } = c.ship;
+  take(c, here, "provisions", food - hold.provisions);
+  if (hold.provisions < food) return;
+  const { sell, buy } = order.market;
+  take(c, here, sell, here.stores[sell]);
+  if (hold[sell] > (sell === "provisions" ? food : 0) || (buy && here.stores[buy] < here.room))
+    setOut(game, c, order.to);
 }
 
 function deliver(game: Game, c: Captain, depot: Depot, order: Supply, from: number) {

@@ -34,6 +34,7 @@ import {
   depotHere,
   depotOn,
   holdingOn,
+  missingForOutpost,
   roomAt,
   takeIsland,
 } from "../sim/holdings";
@@ -65,7 +66,7 @@ import { asPercent } from "./orders";
 import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { queueLine } from "./queue";
-import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
+import { daysUntil, listed, listGoods, namesOf, wordsFor } from "./words";
 
 /** Which ring an island is in. Nobody holds the hub. */
 export function ringOf(game: Pick<Game, "world">, island: number): Exclude<Ring, "hub"> {
@@ -476,7 +477,7 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
     goodwill,
     lacks: namesOf(port?.lacks ?? []),
     coin: Math.max(0, askingPrice(goodwill) - game.coin),
-    missing: lackOf(game, CLAIM.outpost),
+    missing: listGoods(missingForOutpost(game, island)),
   });
 }
 

@@ -66,7 +66,7 @@ export const EMPIRE = {
   first: [
     `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
       `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
-      "That makes an outpost, and the island yours.",
+      "In the Reasonable Sea, home supplies what the hold lacks. The first claim brings a skiff and a local crew.",
     `An island with a harbour can be talked round. Buy what it makes and bring what it doesn't until its goodwill reaches ${CLAIM.goodwill}, ` +
       "then bring coin.",
     "With muskets, it can also be argued round.",
@@ -204,7 +204,8 @@ export const CLAIMING = {
     outpost: {
       title: "An outpost",
       name: (island: string) => `Found an outpost on ${island}`,
-      costs: (goods: string) => `${start(goods)}, and ${hands(CLAIM.hands)} who stays`,
+      costs: (goods: string) =>
+        `${start(goods)}, and ${hands(CLAIM.hands)} who stays. In the Reasonable Sea, home covers any shortfall`,
     },
     agreement: {
       title: "By agreement",

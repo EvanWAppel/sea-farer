@@ -974,7 +974,21 @@ function faultInCaptains(game: Rec): Fault {
       (v.arrived === undefined || v.arrived === true));
   if (!okCourse(game.course)) return "course";
   const now = tick as number;
-  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most)) return "captains";
+  const claims = game.claimedSkiffs ?? [];
+  if (
+    !Array.isArray(claims) ||
+    new Set(claims).size !== claims.length ||
+    !claims.every((id) => land.some((i) => i.id === id && id !== game.home))
+  )
+    return "claim history";
+  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length))
+    return "captains";
+  const locals = captains.filter((c) => c.islander === true);
+  if (
+    captains.length - locals.length > CAPTAINS.most ||
+    new Set(locals.map((c) => c.origin)).size !== locals.length
+  )
+    return "captains";
   if (new Set(captains.map((c) => c.id)).size !== captains.length) return "captains";
   if (captains.filter((c) => c.local).length > 1) return "captains";
   const islands = islandIds(world as Rec);
@@ -987,7 +1001,7 @@ function faultInCaptains(game: Rec): Fault {
     l.lands >= (l.left as number);
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;
-    if (o.kind === "supply") return validRun(game as unknown as Game, o as unknown as Supply);
+    if (o.kind === "supply") return validRun(game as unknown as Game, o as unknown as Supply, true);
     if (o.kind === "patrol") return count(o.region, regions.length - 1);
     return o.kind === "escort" || (o.kind === "raid" && oneOf(o.on, POWER_IDS));
   };
@@ -1002,6 +1016,7 @@ function faultInCaptains(game: Rec): Fault {
       (c.pickups === undefined ||
         (isRecord(c.pickups) &&
           Object.entries(c.pickups).every(([g, n]) => oneOf(g, GOOD_IDS) && count(n, HEAPS)))) &&
+      (c.islander === undefined || (c.islander === true && claims.includes(c.origin))) &&
       (c.local === undefined || c.local === true) &&
       okCourse(c.course) &&
       (c.course === undefined ||

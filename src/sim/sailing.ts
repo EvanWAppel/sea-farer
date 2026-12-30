@@ -5,12 +5,14 @@ import { CURRENT, HELM, LANDING, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from ".
 import { currentAt, type Wind } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
 import { windIn } from "./relics";
+import type { ShipLog } from "./roster";
 import { atCoast, coastRadius, type Island, type World } from "./world";
 
 export type Sail = 0 | 1 | 2;
 export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
+  logbook?: ShipLog;
   kind: HullId;
   /** Timber already in the bunker keeps its place when coal comes aboard. */
   bunkeredTimber?: number;

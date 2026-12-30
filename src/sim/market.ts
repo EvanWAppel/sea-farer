@@ -257,40 +257,58 @@ function thank(game: Game, port: Port, good: Good, way: Way, coin: number): void
   if (theirs) please(game, theirs.by, coin * OPINION.trade * (liked ? 1 : -1));
 }
 
+/** Same prices, cargo, goodwill and experience whether the player or a captain is at the pier. */
+export function trade(
+  game: Game,
+  { market, port }: { market: Market; port: Port | null },
+  hold: Goods,
+  good: Good,
+  way: Way,
+  most: number,
+  budget = game.coin,
+): GameEvent[] {
+  const has = market.stock[good];
+  if (has === undefined || !dealsIn(market, good)) return [];
+  const deal = reckon(
+    market,
+    good,
+    way,
+    way === "buy" ? most : Math.min(hold[good], most),
+    Math.min(game.coin, budget),
+  );
+  if (!deal.amount) return [];
+  const sign = way === "sell" ? 1 : -1;
+  market.stock[good] = has + sign * deal.amount;
+  hold[good] -= sign * deal.amount;
+  game.coin += sign * deal.coin;
+  if (port) thank(game, port, good, way, deal.coin);
+  if (way === "buy") return [{ type: "bought", good, ...deal }];
+  return [{ type: "sold", good, ...deal }, ...gain(game, deal.coin * LEVELS.earns.sold)];
+}
+
 export function buy(game: Game, good: Good, amount: number): GameEvent[] {
   const here = trading(game);
   if (!here) return refuse(noPort(game));
-  const { market, port } = here;
+  const { market } = here;
   // None to sell, or a good that isn't sold here at all.
   const has = market.stock[good];
   if (has === undefined || has < 1 || !dealsIn(market, good)) return refuse("short");
   const room = roomFor(game, good);
   if (room < 1) return refuse("hold-full");
   if (priceOf(market, good).buy > game.coin) return refuse("no-coin");
-  const deal = reckon(market, good, "buy", Math.min(amount, room), game.coin);
-  market.stock[good] = has - deal.amount;
-  game.ship.hold[good] += deal.amount;
-  game.coin -= deal.coin;
-  // Home has no opinion of you to change.
-  if (port) thank(game, port, good, "buy", deal.coin);
-  return [{ type: "bought", good, ...deal }];
+  return trade(game, here, game.ship.hold, good, "buy", Math.min(amount, room));
 }
 
 export function sell(game: Game, good: Good, amount: number): GameEvent[] {
   const here = trading(game);
   if (!here) return refuse(noPort(game));
-  const { market, port } = here;
+  const { market } = here;
   const { hold } = game.ship;
   if (hold[good] < 1) return refuse("short");
   // They have seen enough of it, or it is a good that isn't bought here at all.
   const has = market.stock[good];
   if (has === undefined || priceOf(market, good).sell < 1) return refuse("not-now");
-  const deal = reckon(market, good, "sell", Math.min(amount, hold[good]), Number.POSITIVE_INFINITY);
-  market.stock[good] = has + deal.amount;
-  hold[good] -= deal.amount;
-  game.coin += deal.coin;
-  if (port) thank(game, port, good, "sell", deal.coin);
-  return [{ type: "sold", good, ...deal }, ...gain(game, deal.coin * LEVELS.earns.sold)];
+  return trade(game, here, hold, good, "sell", amount);
 }
 
 /** Stocks drift back toward what is usual, over the `days` that end now. Home's market too. */

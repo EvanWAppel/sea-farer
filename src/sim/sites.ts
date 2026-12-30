@@ -22,6 +22,7 @@ import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
+import { recordHarvest } from "./roster";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
 import { coastRadius, type Island, type Region, type Ring, regionAt, type World } from "./world";
@@ -513,6 +514,7 @@ export function gather(
   job.progress -= 1;
   site.stock -= 1;
   ship.hold[good] += 1;
+  recordHarvest(game, ship);
   settleFuel(ship);
   return [...notice(game, site, effects.unease, captain), ...gain(game, LEVELS.earns.gathered)];
 }

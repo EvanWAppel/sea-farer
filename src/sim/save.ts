@@ -16,13 +16,14 @@ import { bringOil, makePorts, type Port, USUAL_COAL } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
+import { syncRoster, validRoster } from "./roster";
 import { lookAround, moreSites, oldSites, type Site } from "./sites";
 import { clearSky } from "./sky";
 import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -54,6 +55,14 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   16: (old) => old,
   // Existing courses have no harvest target and still end at their waypoint.
   17: (old) => old,
+  18: (old) =>
+    isRecord(old) && Array.isArray(old.holdings)
+      ? {
+          ...old,
+          claimedSkiffs:
+            old.claimedSkiffs ?? old.holdings.map((h) => (isRecord(h) ? h.island : null)),
+        }
+      : old,
   14: (old) => (isRecord(old) ? { ...old, firstDrive: false, industry: [], wrecks: [] } : old),
 };
 
@@ -487,6 +496,8 @@ export function parseSave(text: string, asTest = false): Game {
   const fault = findFault(game);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   const opened = game as Game;
+  if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
+  if (!opened.flotilla) syncRoster(opened);
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);
   // What its player has learnt can only be read off a game that makes sense.

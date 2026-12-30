@@ -607,3 +607,15 @@ The fleet pin can read version 18. Keep dev harvest orders attached to their ori
 course when saving, but park those ships during stable play. Cancelling or replacing a
 course also drops the suspended order. Show the release and build label together so
 players can check which controls are available even when the version is the same.
+
+## D-115 · 2026-12-30 · Island commands and trade *(Evan's choices, tuning drafted)*
+
+Keep the anchoring and garrison rules. Draw outstanding supplies from home so a short
+hold does not mean a second trip. Each island sends a crew and skiff once. Count claims
+already held in old games as granted to avoid a surprise fleet and wage bill. Keep these
+ships outside the paid hiring limit. Their wages and loyalty still matter. Use a separate
+seed for names so a muster cannot change the weather or the next encounter.
+
+Use a repeating sale and optional purchase at a known market. A per-visit ceiling keeps
+the captain from spending the entire purse. Reserve food and check depot room before
+buying. Keep shortages, levels and prices under the ordinary trading rules.

@@ -9,10 +9,11 @@ import { holdingLost } from "./fleet";
 import { disband } from "./fleets";
 import { dist } from "./geometry";
 import { levelOf } from "./harbour";
+import { localIsland } from "./industry";
 import { type Port, warm } from "./market";
 import { barToOffice, buildAtHome } from "./offices";
 import { spareHands } from "./people";
-import { canAfford, pay } from "./port";
+import { canAfford, owned, pay, toHand } from "./port";
 import { powerOf } from "./powers";
 import { savePart } from "./refits";
 import { controls } from "./regions";
@@ -145,6 +146,26 @@ export interface Claim {
   bar: ClaimBar | null;
 }
 
+const outpostGoods = Object.entries(CLAIM.outpost) as [Good, number][];
+export function missingForOutpost(game: Game, island: number): Partial<Goods> {
+  if (game.testing) return {};
+  const count = localIsland(game, island) ? owned : toHand;
+  return Object.fromEntries(
+    outpostGoods
+      .map(([good, n]) => [good, n - count(game, good)] as const)
+      .filter(([, n]) => n > 0),
+  );
+}
+function supplyOutpost(game: Game, island: number) {
+  if (!localIsland(game, island)) return pay(game, CLAIM.outpost);
+  if (game.testing) return;
+  for (const [good, n] of outpostGoods) {
+    const aboard = Math.min(n, game.ship.hold[good]);
+    game.ship.hold[good] -= aboard;
+    game.stores[good] -= n - aboard;
+  }
+}
+
 /** What stands in the way of claiming an island that could be claimed like this. */
 export function barTo(
   game: Game,
@@ -157,7 +178,7 @@ export function barTo(
   if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
   if (how === "force") return isArmed(ship) ? null : "unarmed";
   if (how === "outpost") {
-    if (!canAfford(game, CLAIM.outpost)) return "short";
+    if (Object.keys(missingForOutpost(game, island)).length) return "short";
     return spareHands(game) >= CLAIM.hands ? null : "no-hands";
   }
   const goodwill = portOn(game, island)?.goodwill ?? 0;
@@ -198,7 +219,7 @@ export function claim(game: Game, how: "agreement" | "outpost"): GameEvent[] {
   if (bar) return refuse(bar);
   if (how === "agreement") game.coin -= askingPrice(portOn(game, island)?.goodwill ?? 0);
   else {
-    pay(game, CLAIM.outpost);
+    supplyOutpost(game, island);
     game.ship.hands -= CLAIM.hands;
   }
   return takeIsland(game, island, how);

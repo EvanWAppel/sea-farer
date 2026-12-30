@@ -99,8 +99,8 @@ export function barToHire(game: Game, which: number): Refusal | null {
   if (!openPortHere(game)) return noPort(game);
   const applicant = applicantHere(game);
   if (!applicant) return "no-hands";
-  if (game.captains.length >= CAPTAINS.most) return "crew-full";
-  if (game.captains.length >= mostCaptains(game)) return "level";
+  if (game.captains.filter((c) => !c.islander).length >= CAPTAINS.most) return "crew-full";
+  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
   const berthed = game.laidUp[which];
   if (berthed?.how !== "kept") return "not-now";
   return game.coin < hireFee(applicant, berthed) ? "no-coin" : null;
@@ -154,7 +154,7 @@ export function barToDispatch(game: Game, which: number, order: Supply): Refusal
   if (!atHome(game)) return "not-in-port";
   const laid = game.laidUp[which];
   if (laid?.how !== "kept" || laid.island !== game.home) return "not-now";
-  if (game.captains.length >= mostCaptains(game)) return "level";
+  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
   if (game.captains.some((c) => c.local)) return "crew-full";
   if (!validRun(game, order) || !calls(order).every((id) => localIsland(game, id)))
     return "not-now";
@@ -426,17 +426,17 @@ const HOUR = ticksIn(1 / 24);
 
 /** Everything captains do over the `days` that end now, and who is looking for a ship to command. */
 export function passCaptains(game: Game, days: number): GameEvent[] {
+  const events: GameEvent[] = [];
   for (const captain of game.captains) {
     eat(game, captain, days);
-    land(game, captain);
+    events.push(...land(game, captain));
   }
   const since = game.tick - Math.round(ticksIn(days));
   const hours = Math.floor(game.tick / HOUR) - Math.floor(since / HOUR);
-  if (hours === 0) return [];
+  if (hours === 0) return events;
   passBridges(game);
   const passed = (hours * HOUR) / ticksIn(1);
   payday(game, passed);
-  const events: GameEvent[] = [];
   for (const captain of game.captains) {
     // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
     if (captain.loyalty > 0) events.push(...sway(captain, driftOf(captain) * passed));

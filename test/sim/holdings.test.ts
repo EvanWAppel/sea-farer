@@ -283,8 +283,7 @@ describe("an outpost", () => {
     for (const good of Object.keys(CLAIM.outpost) as Good[]) {
       const { game } = ready();
       game.ship.hold[good]--;
-      // What is at home is no use here.
-      game.stores[good] = 50;
+      game.stores[good] = 0;
       expectRefusal(game, settleIn, "short");
     }
     const { game } = ready();

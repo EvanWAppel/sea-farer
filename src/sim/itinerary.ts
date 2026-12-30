@@ -2,6 +2,7 @@ import { GOOD_IDS, type Good } from "../content/goods";
 import { BUILDINGS } from "../content/holdings";
 import { localIsland } from "./industry";
 import { validCargo } from "./manifest";
+import { validMarket } from "./market-route";
 import type { Game, Supply } from "./state";
 
 const quantity = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
@@ -18,10 +19,12 @@ export function calls(order: Supply): number[] {
 }
 
 /** Same bounds on the order form and on imported saves. Older two-port orders can span seas. */
-export function validRun(game: Game, o: Supply): boolean {
+export function validRun(game: Game, o: Supply, saved = false): boolean {
   if (o.kind !== "supply" || o.from === o.to) return false;
   const ports = new Set([game.home, ...game.holdings.map((h) => h.island)]);
-  if (!ports.has(o.from) || !ports.has(o.to)) return false;
+  if (!ports.has(o.from)) return false;
+  if (o.market !== undefined) return validMarket(game, o, saved);
+  if (!ports.has(o.to)) return false;
   if (o.cargo !== undefined) return !("stops" in o || "workshop" in o) && validCargo(game, o.cargo);
   if (o.workshop !== undefined)
     return (
