@@ -15,6 +15,11 @@ machinery nobody understands.
 
 ## 1. What the player does
 
+**Local play.** Dev and stable share a browser library, with one writer per game.
+Version 19 preserves the service records and first-claim history. Keep the stable
+gameplay pinned while sharing save support. Ask before stable takes over a dev game.
+Keep dev orders parked across that visit unless the player replaces them.
+
 **Current focus (2026-12-30).** Build out the Reasonable Sea first. A player should be able
 to see a warehouse filling, sail out to collect its goods, then put a crew on the run and
 watch the same goods arrive at home. Leave new regions for later.

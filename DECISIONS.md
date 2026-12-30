@@ -632,3 +632,13 @@ can be read even when the stop list contains only the outbound destination.
 Use the same register in a port and afloat. Keep the whole cargo ledger at the port,
 with the five essential gauges per ship always available at sea. Fit complete event
 cards above the route controls and queue the rest so the stack never needs scrolling.
+
+## D-117 · 2026-12-30 · Save compatibility on the fleet pin *(draft)*
+
+Use the committed fleet sources at 2315643 with the current save reader, build label
+and order parking. Building the live branch with the previous interface alone would
+change simulation rules in stable. The separate build costs some bundle size and
+requires the pinned commit locally. Do not replace the served page until it builds.
+Pause independent trading in stable. A crossing already in progress can end without
+a sale. Park pursuit like harvesting. End a relayed conversation so a distant ship
+cannot exchange cargo with the flagship.

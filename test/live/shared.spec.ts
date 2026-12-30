@@ -3,8 +3,11 @@ import { DRIVES } from "../../src/content/drives";
 import { NOTICE, TITLE } from "../../src/content/text";
 import { VERSION } from "../../src/content/version";
 import { obey, step } from "../../src/sim/game";
+import { localIsland } from "../../src/sim/industry";
 import { writeSave } from "../../src/sim/save";
+import { islandById } from "../../src/sim/world";
 import { anchorAt, homeSite } from "../helpers/game";
+import { commission } from "../helpers/routes";
 import { shipping } from "../helpers/shipping";
 
 const stable = "http://localhost:4173/";
@@ -105,4 +108,50 @@ test("old games from the same slot on each port appear together once", async ({ 
     await expect(page.getByRole("button", { name: /^Play:.*Dev Star/ })).toHaveCount(1);
   }
   await page.screenshot({ path: "shots/shared-library.png", animations: "disabled" });
+});
+
+test("a version 19 trade route survives a visit to the original fleet build", async ({ page }) => {
+  const { game } = shipping();
+  const port = game.world.ports.find((p) => localIsland(game, p.island));
+  if (!port) throw Error("Missing local port");
+  islandById(game.world, port.island).seen = true;
+  commission(game, game.home, {
+    called: "Mariner",
+    ready: game.tick + 10000,
+    order: {
+      kind: "supply",
+      from: game.home,
+      to: port.island,
+      market: { sell: "timber", buy: "ore", budget: 14 },
+    },
+  });
+  await page.goto(stable);
+  page.once("dialog", (d) => d.accept());
+  await page.getByLabel(TITLE.open).setInputFiles({
+    name: "voyage.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(writeSave(game)),
+  });
+  await expect(page.getByTestId("status")).toBeVisible();
+  await expect(page.getByTestId("flotilla")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save and leave" }).click();
+  await expect(resume(page)).toBeVisible();
+  await page.goto(dev);
+  await edition(page, "Dev");
+  await resume(page).click();
+  await page.getByRole("button", { name: "Select Mariner", exact: true }).click();
+  await expect(page.getByTestId("course")).toContainText("Up to 14 coin");
+});
+
+test("the shared dev entry loads its local modules without errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(`${r.status()} ${new URL(r.url()).pathname}`);
+  });
+  await page.goto(`${stable}dev.html`);
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
+  await edition(page, "Dev");
 });

@@ -58,9 +58,12 @@ The address then changes to `localhost:4173/dev.html` so both pages can use the 
 storage. Dev still loads its live modules from port 5173. Stable runs on its own. Without
 the stable server, [the original dev library](http://localhost:5173/?original) is separate.
 
-The current fleet pin (`pnpm promote fleet`) reads version 18 saves and asks before taking over
-a dev save. Harvesting orders wait in stable. They resume in dev unless you cancel or redirect
-the ship. Starting a game in a second tab stops the first tab saving to it. To test this pin
+The fleet pin (`pnpm promote fleet`) takes gameplay from commit `2315643` and builds it with
+the current save reader. The commit must be available locally. This pin reads version 19 and
+older saves. Stable asks before taking over a dev game. It parks harvesting and pursuits and
+suspends independent trade. A ship at sea on a market run may finish its crossing, without
+making a purchase or sale. Orders resume in dev unless replaced. A captain's remote hail
+ends on entering stable. Starting a game in a second tab stops the first tab saving to it. To test this pin
 with both servers up, run `pnpm exec playwright test -c test/live/playwright.config.ts`.
 
 The stable preview uses `.play/published/` and starts without compiling the game or loading its

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build, resolveConfig } from "vite";
 import { expect, it } from "vitest";
-import { devConfig, prodConfig, promote } from "../scripts/play";
+import { devConfig, fleetSource, prodConfig, promote } from "../scripts/play";
 
 it("keeps the hot server and the stable preview local and separate", async () => {
   expect(devConfig.server).toMatchObject({ host: "localhost", port: 5173, strictPort: true });
@@ -71,5 +71,19 @@ it("promotes complete local builds, keeping assets independent of edits and fail
     expect(await asset(first, ".js")).toContain("first");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("pins fleet gameplay independently of the current save reader", async () => {
+  const source = await mkdtemp(join(await realpath(tmpdir()), "sea-pin-"));
+  try {
+    await fleetSource(process.cwd(), source);
+    const chart = await readFile(join(source, "src/ui/Chart.tsx"), "utf8");
+    expect(chart).toContain("routeDetails");
+    expect(chart).not.toContain("legProgress");
+    expect(await readFile(join(source, "src/sim/save.ts"), "utf8")).toContain("export * from");
+    expect(await readFile(join(source, "src/app/edition.ts"), "utf8")).toContain("export * from");
+  } finally {
+    await rm(source, { recursive: true, force: true });
   }
 });
