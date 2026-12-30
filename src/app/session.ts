@@ -273,7 +273,7 @@ export class Session {
     this.#crew = crewed(game);
     // Nobody is holding a key yet, even if they were when the game was saved.
     this.order({ type: "rudder", to: 0 });
-    if (isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
+    if (game.player === null && isFresh(game)) this.notify(NOTICE.start, LONG_NOTICE_MS);
     if (game.battle) this.scene = sceneOf(game);
     this.#unread = unread(game);
   }

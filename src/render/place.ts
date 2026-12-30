@@ -80,6 +80,7 @@ export function placeKey(place: Place): string {
     v.roof && "roof",
     v.warehouse && "stores",
     v.grove && "woodlot",
+    v.solitary && (v.felled ? "stump" : "oak"),
   ]
     .filter(Boolean)
     .join(" ");

@@ -16,7 +16,8 @@ machinery nobody understands.
 ## 1. What the player does
 
 **Local play.** Dev and stable share a browser library, with one writer per game.
-Version 19 preserves the service records and first-claim history. Keep stable pinned to the fleet
+Version 21 keeps market visits alongside character names, service records and first claims.
+Keep stable pinned to the fleet
 build until the first passing PR, then follow passing release tags. Ask before stable takes over a dev game.
 Keep dev orders parked across that visit unless the player replaces them.
 
@@ -58,13 +59,36 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Size** (*start values*): 24 regions (1 hub, 5 inner, 8 middle, 10 rim) and about 215 islands.
   Radius 16,800 units; a starter skiff makes about 126 units a second at best. The rim is about 3.5
   minutes from home.
-- **One planet, for now** (D-071; Evan, 2026-12-28). Everybody plays the same planet, because a story
-  is going to be built on it as the game goes. It is one of the generator's planets, picked by Evan
-  from a short list and then frozen: its regions, islands, sites and landmarks are the same in every
-  new game, and story places are added to it by hand. Luck is not frozen: weather, event cards, other
-  boats and fights fall differently each time. The generator stays in the code as the tool that made
-  the planet and as what the tests and bots run on. Until the planet is picked, each new game still
-  builds one from a name, as before.
+- **One planet, for now** (D-071, D-100, D-101). Everyone starts on Brim Adjacent Again.
+  Regions, islands, sites and landmarks stay put. Weather, events, other boats and fights vary.
+  The generator remains available for tests and bots.
+- **The beach at Arcadia** (D-121). The player names their character before landing on the
+  home island, formerly Mild Biscuit, in the Reasonable Sea. Arcadia has enough of everything.
+  Other powers have never found it worth conquering. Clara, a cheerful, guileless farm woman
+  of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
+  her tutorial cards. The player can stop them on any card and turn them back on in Settings.
+  Resuming or importing a game goes straight back to play.
+- **Island contacts** (D-122). Open Claim (C) with the flagship anchored to meet the
+  island's contact. At Lignite Mountain (formerly Nearer Umbrage), Herschel warns about
+  coal dust. The player can work the coal site independently. Founding an outpost needs
+  supplies and a hand. Confirm the cost before Herschel hands over responsibility.
+  At Birch Landing (formerly Damp Shin), Beth asks what the player can offer. This timber
+  harbour retains its agreement and force options. Ordinary trade opens no conversation.
+- **The other local shores** (D-123). A folded-arm Art Deco statue towers over
+  Monument Island. The docents keep watch, afraid to leave a man whose name is lost.
+  The first anchorage brings the inscription story. Open Claim to meet the Docent.
+  Demeter of Lesser Arcadia boasts of the market and harbour. George of Sabot worries
+  about the future of weaving. Lewis watches the only tree on the Island of the Old Man
+  return each morning. Lisa and the farmers of Widow’s Kettle make gold jewellery.
+  Dark mine runoff streams from Lignite Mountain. Logs drift from two river mouths at
+  Birch Landing. Both effects leave yields and sailing unchanged. On loading an older
+  game on this planet, update the old default names and the monument while preserving
+  visits, ownership and completed stories (D-124).
+- **Flagship identity** (D-125). Label the flagship with its ship name and, underneath,
+  the character’s name and title. Five levels each give the wanderer, peregrine and boss.
+  Level 12 remains the cap. Reserve Baron, Count, Duke, Prince, King and Emperor in that
+  order for later levels. Holding every claimable island with no surviving rival power
+  grants God Emperor at any level.
 - **Deep water** (D-075). The sea has depths, in bands. Shallows lie round each cluster of islands and
   any boat can sail them. The deeper water between clusters wants a sloop or bigger, and the open
   ocean toward the rim a frigate or bigger (*start values*). Deep water is drawn darker, with a
@@ -192,7 +216,8 @@ is what opens up fighting, and winning fights is what opens up territory.
   hands, cargo, activity and passage progress. On a working ship show the crossing,
   destination, percentage complete, expected arrival and instructions at each call.
   Clicking a known local port opens its chart entry. Owned ports show shelf levels and
-  the whole flotilla. Other markets show prices and a route form. Actual shore services
+  the whole flotilla. A sighted trading port offers directions. Once any player ship anchors
+  there, show prices and the route form on future visits to the chart. Actual shore services
   and claims still require the flagship at anchor. On the whole chart, keep the fleet
   above the legend and leave room below the notices for port actions.
 - Stack event cards on the right. Clicking a card or its dismiss button clears just
@@ -324,7 +349,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   of call. Track the player's progress separately from the flotilla, each hull, each
   captain and each named hand. Credit sea service and actual loads gathered to those
   involved. The first playtest uses thresholds of 20, 60, 120, 220 and 400 service XP.
-- A deployed captain can run a repeating voyage from any owned local depot to a known
+- A deployed captain can run a repeating voyage from any owned local depot to a visited
   open market. Sell one good there, optionally buy another up to a coin limit per visit
   (initial suggestion 20), and bring the return cargo and unsold goods back. Reserve food.
   Stop the route if trade closes or ownership changes.
@@ -393,7 +418,7 @@ any other existing work.
   the player builds, so a new windmill appears before they leave. The island survey shows local
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
-- All art is drawn in code. No sprite sheets.
+- Island contacts have illustrated cartoon portraits. The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
   is heavier, the summit has a spot height, the steep side is shaded with hachures, and the line
@@ -455,6 +480,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   In the Reasonable Sea it checks home supplies before fetching another load for an
   outpost. It delivers a small crew's full food requirement even on a partly laden ship.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
+  Character names label slots and exports. Older games retain their ship labels and island names.
 - **Versions** follow semver (D-119, amends D-077). Keep 0.12.0 as the package
   baseline. Count new commits on the development branch as patches. A merged PR
   on main advances the minor and resets the patch to zero. The first such PR is

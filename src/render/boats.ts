@@ -1,5 +1,6 @@
 import type { DriveId } from "../content/drives";
 import { HULLS } from "../content/hulls";
+import { TITLES } from "../content/levels";
 import { cargoWeight, roomIn } from "../sim/cargo";
 import { supplyOf } from "../sim/drives";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -7,10 +8,11 @@ import { handlingFor } from "../sim/handling";
 import { windIn } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import type { Boat } from "../sim/state";
+import { playerTitle } from "../sim/titles";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawPennant as drawOurs } from "./holdings";
 import { HULL_ART } from "./hulls";
-import { FOAM, forShow, INK, lettering, PAPER, RED, look as wanted } from "./ink";
+import { FOAM, forShow, INK, lettering, PAPER, RED, SEA_INK, look as wanted } from "./ink";
 import { drawVessel } from "./paint";
 import { HULL_LENGTH, trimOf } from "./rigging";
 import { drawStandards, type Marked } from "./signs";
@@ -184,5 +186,37 @@ function drawBoat(
   ctx.rotate(ship.heading);
   ctx.scale(size, size);
   drawVessel(ctx, vesselOf(ship, livery, laden, drive, spent), trim, time, size * zoom);
+  ctx.restore();
+}
+
+/** The flagship keeps her signature even at chart scale. Use her position between ticks. */
+export function drawFlagshipName(
+  ctx: CanvasRenderingContext2D,
+  ship: Ship,
+  game: Game,
+  camera: Camera,
+) {
+  if (!inView(camera, ship, 0)) return;
+  const { x, y } = toScreen(camera, ship);
+  const half = (HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.player) * camera.zoom) / 2;
+  const top = y + half + 6 * wanted.text;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4 * wanted.text;
+  ctx.strokeStyle = PAPER;
+  const line = (name: string, at: number) => {
+    ctx.strokeText(name, x, at);
+    ctx.fillText(name, x, at);
+  };
+  ctx.font = lettering(15, "bold");
+  ctx.fillStyle = INK;
+  line(game.called, top);
+  if (game.player) {
+    ctx.font = lettering(14);
+    ctx.fillStyle = SEA_INK;
+    line(TITLES.signed(game.player, playerTitle(game)), top + 17 * wanted.text);
+  }
   ctx.restore();
 }

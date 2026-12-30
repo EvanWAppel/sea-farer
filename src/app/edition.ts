@@ -53,6 +53,7 @@ export function parkHarvest(game: Game): void {
 /** Restore the original orders on the saved copy only. The running fleet stays parked. */
 export function forSaving(game: Game): Game {
   if (fleetOnly) {
+    game.visitedMarkets ??= [];
     syncRoster(game);
     game.claimedSkiffs = [
       ...new Set([...(game.claimedSkiffs ?? []), ...game.holdings.map((h) => h.island)]),
@@ -73,5 +74,12 @@ export function forSaving(game: Game): Game {
     }
     return copy;
   });
-  return { ...game, captains, ...(course ? { course } : {}) };
+  // The original fleet build predates named players and market visits.
+  return {
+    ...game,
+    player: game.player ?? null,
+    visitedMarkets: game.visitedMarkets ?? [],
+    captains,
+    ...(course ? { course } : {}),
+  };
 }

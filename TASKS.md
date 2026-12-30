@@ -610,3 +610,29 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R52 Have the local stable server follow passing releases and retain its pin on failure.
 - [ ] T-R53 After the first approved PR merges, confirm its tag in GitHub and verify
   the automatic update on localhost. The local rehearsal used a temporary repository.
+
+## Story · Arcadia
+
+- [x] T-R54 Name the player, label saves and exports, and land on Arcadia on the chosen planet.
+- [x] T-R55 Show Clara’s portrait and beach exchange. Offer lessons in her voice with a way to stop.
+
+## Story · Lignite Mountain and Birch Landing
+
+- [x] T-R56 Give Herschel and Beth illustrated claim conversations. Confirm the outpost
+  cost before Herschel responds. Keep the coal site and harbour open for ordinary work.
+- [x] T-R57 Remember the first anchorage at a market by any player ship. Unlock market
+  prices and trade routes then. Keep settlement stores and management behind a claim.
+
+## Story · The Reasonable Sea
+
+- [x] T-R58 Correct Lignite Mountain and name Monument Island, Lesser Arcadia, Sabot
+  and the Island of the Old Man for new games. See T-R61 for saved charts.
+- [x] T-R59 Illustrate the Docent, Demeter, George, Lewis and Lisa. Show their conversations
+  on Claim and the monument story on first anchoring.
+- [x] T-R60 Draw the statue, mine runoff and a single tree that returns each morning.
+  Keep farming, jewellery and the plank stack in the illustrations and story.
+- [x] T-R61 Refresh default names when reopening games on Brim Adjacent Again.
+  Keep the landmark identity, visits, claims and player progress.
+- [x] T-R62 Draw loose logs drifting from Birch Landing with the game clock.
+- [x] T-R63 Sign the flagship with the character’s name and rank. Check every five-level
+  boundary and both conditions for God Emperor.

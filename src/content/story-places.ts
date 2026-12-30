@@ -1,3 +1,4 @@
+import { MONUMENT } from "./contacts";
 import type { Mark } from "./talk";
 
 /**
@@ -36,26 +37,48 @@ export interface StoryPlace extends Mark {
   nick: string;
 }
 
-/** Every word here is a draft, for Evan to change or throw out. It is only here to prove that it works. */
+/** Original wording for a saved chart that still has the bench. */
+export const BENCH_NICK = "The Ass Rest";
+export const PUBLIC_BENCH: Mark = {
+  name: "The Public Bench",
+  note: "seats four",
+  title: "The Public Bench",
+  text: "There's a bench on the beach, facing the water. A plate on it says it was paid for by the people who wore out the last one.",
+  choices: [
+    {
+      says: "Sit down",
+      after:
+        "You sit for a while. It's a damn good bench. There's some coin down the back of it, the way there always is.",
+      gives: { coin: 2 },
+    },
+    {
+      says: "Leave it",
+      after: "You've got shit to do. The bench has seen people like you before.",
+    },
+  ],
+};
+
+/** The statue keeps the original landmark ID so existing visits still count. */
 export const STORY_PLACES = [
   {
     id: "bench",
     at: "Provisional Comfort",
-    name: "The Public Bench",
-    nick: "The Ass Rest",
-    note: "seats four",
-    title: "The Public Bench",
-    text: "There's a bench on the beach, facing the water. A plate on it says it was paid for by the people who wore out the last one.",
+    name: MONUMENT,
+    nick: "Old What’s-His-Name",
+    note: "in everlasting memory",
+    title: MONUMENT,
+    text: "A colossal stone statue stands with folded arms on the summit. The docents polish every step up the mountain and stand guard over the island in shifts. Nobody remembers who he was. Nobody dares leave him alone.",
     choices: [
       {
-        says: "Sit down",
+        says: "Polish the inscription",
         after:
-          "You sit for a while. It's a damn good bench. There's some coin down the back of it, the way there always is.",
+          "Under the tarnish it says IN EVERLASTING MEMORY OF. The rest is perfectly smooth. You’re paid two coin for the morning’s work.",
         gives: { coin: 2 },
       },
       {
-        says: "Leave it",
-        after: "You've got shit to do. The bench has seen people like you before.",
+        says: "Leave the watch to the docents",
+        after:
+          "On the way down you pass a docent going up with a bucket. He counts the steps as he goes.",
       },
     ],
   },

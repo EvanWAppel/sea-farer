@@ -16,6 +16,7 @@ export interface About {
   /** What no two games on one planet have in common. It isn't for showing: `planet` is. */
   seed: string;
   planet: string;
+  player?: string;
   day: number;
   regions: number;
   /** Held, other than home. */
@@ -57,6 +58,7 @@ function read(text: string | null, slot: Slot): Found {
 export const aboutOf = (game: Game): Omit<About, "played"> => ({
   seed: game.seed,
   planet: planetNamed(game.seed),
+  ...(game.player && { player: game.player }),
   day: dayOf(game),
   regions: regionsHeld(game),
   islands: game.holdings.length,
@@ -219,12 +221,14 @@ export function downloadPlace(place: Place): void {
   download(textIn(place), name);
 }
 
-/** By planet and ship, as nearly every game is on the same planet. A test game's says that it is one. */
+/** By planet and player, falling back to the ship, as nearly every game is on the same planet. A test game's says that it is one. */
 const fileName = (
-  { planet, called, day }: Pick<About, "planet" | "called" | "day">,
+  { planet, player, called, day }: Pick<About, "planet" | "player" | "called" | "day">,
   testing = false,
 ): string => {
-  const names = [planet, called].map((name) => name.replace(/[^\w-]+/g, "-")).join("-");
+  const names = [planet, player ?? called]
+    .map((name) => name.replace(/[^\p{L}\p{N}\p{M}_-]+/gu, "-"))
+    .join("-");
   return `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${names}-day-${day}`;
 };
 

@@ -1,3 +1,4 @@
+import { MONUMENT, OLD_MAN } from "../content/contacts";
 import {
   DRAWING,
   SETTLEMENT,
@@ -1112,7 +1113,7 @@ export function drawThemePictures(
   const { world } = game;
   let pen = false;
   for (const island of world.islands) {
-    if (!island.seen) continue;
+    if (!island.seen || island.name === OLD_MAN || island.name === MONUMENT) continue;
     const theme = themeOf(world, island);
     if (!theme || !inView(camera, island, island.reach + THEME_ART.margin)) continue;
     let key = `${theme} ${isHeld(game, island) ? "held" : ""}`;

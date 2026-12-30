@@ -12,7 +12,8 @@ import { islandById } from "./world";
 export function marketPort(game: Game, island: number): Port | null {
   const port = portOn(game, island);
   if (!port || !localIsland(game, island) || !islandById(game.world, island).seen) return null;
-  if (holdingOn(game, island) || isShut(game, island)) return null;
+  if (!game.visitedMarkets.includes(island) || holdingOn(game, island) || isShut(game, island))
+    return null;
   return port;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { freshGame } from "../app/luck";
+import { change } from "../app/settings";
 import {
   ALL_PLACES,
   copyPlace,
@@ -30,6 +31,7 @@ import { Help } from "./lessons/Help";
 import { Settings } from "./settings/Settings";
 import { ignoreRepeats, useSettle } from "./settle";
 import { Kept } from "./title/Kept";
+import { Landing } from "./title/Landing";
 import { OpenFile } from "./title/OpenFile";
 import { Tests } from "./title/Tests";
 import "./title/title.css";
@@ -74,6 +76,7 @@ export function Title({ left, onPlay }: Props) {
   const settling = useSettle();
   const page = useRef<HTMLElement>(null);
   const [helping, help] = useState(false);
+  const [landing, land] = useState(false);
 
   const look = () => setAll(lookRound(tests));
   const blocked = all === null;
@@ -89,7 +92,7 @@ export function Title({ left, onPlay }: Props) {
   useLayoutEffect(() => {
     if (left === null) focus(".continue");
     else if (left === TEST_PLACE) focus(".carry-on-test", ".begin-test", ".continue");
-    else focus(`[data-place="${left}"] .play`, ".continue", "form input");
+    else focus(`[data-place="${left}"] .play`, ".continue", ".start");
   }, []);
   // The buttons of a game that was deleted have gone, once the page is drawn again. This is where
   // the keyboard goes then.
@@ -151,7 +154,7 @@ export function Title({ left, onPlay }: Props) {
         emptyPlace(place);
         look();
         setDone(PLACE.deleted(place));
-        gone.current = [".continue", "form input"];
+        gone.current = [".continue", ".start"];
       }),
     );
 
@@ -257,17 +260,14 @@ export function Title({ left, onPlay }: Props) {
         <div class={isAnyKept ? "begin paper" : "begin"} style={paper("begin")}>
           {hasRoom ? (
             <>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  attempt(() => begin(freshGame("sail", ships)));
-                }}
+              {isAnyKept && spare !== null && <small>{PLACE.goesIn(spare)}</small>}
+              <button
+                type="button"
+                class={last ? "start" : "primary start"}
+                onClick={() => land(true)}
               >
-                {isAnyKept && spare !== null && <small>{PLACE.goesIn(spare)}</small>}
-                <button type="submit" class={last ? "" : "primary"}>
-                  {TITLE.start}
-                </button>
-              </form>
+                {TITLE.start}
+              </button>
               <OpenFile
                 name={TITLE.open}
                 onOpen={(text) => attempt(() => begin(parseSave(text)))}
@@ -303,6 +303,20 @@ export function Title({ left, onPlay }: Props) {
           onBegin={beginTest}
           onResume={() => play(TEST_PLACE)}
           onDelete={removeTest}
+        />
+      )}
+      {landing && (
+        <Landing
+          onClose={() => land(false)}
+          onAnswer={(player, lessons) => {
+            land(false);
+            attempt(() => {
+              const game = freshGame("sail", ships);
+              game.player = player;
+              change({ lessons });
+              begin(game);
+            });
+          }}
         />
       )}
       {helping && <Help taught={null} onClose={() => help(false)} />}

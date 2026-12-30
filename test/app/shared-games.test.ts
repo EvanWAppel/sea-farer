@@ -92,6 +92,7 @@ it("keeps a chase and market order dormant on the fleet pin, then recovers both 
   const port = game.world.ports.find((p) => localIsland(game, p.island));
   if (!port) throw Error("No market");
   islandById(game.world, port.island).seen = true;
+  game.visitedMarkets.push(port.island);
   const order = {
     kind: "supply",
     from: game.home,
@@ -109,4 +110,10 @@ it("keeps a chase and market order dormant on the fleet pin, then recovers both 
   expect(back.captains[0]?.order).toEqual(order);
   c.order = { kind: "escort" };
   expect(forSaving(game).captains[0]?.order).toEqual(c.order);
+});
+
+it("can resume a game made by the older fleet build through the shared writer", () => {
+  const { game } = shipping();
+  Reflect.deleteProperty(game, "player");
+  expect(parseSave(writeSave(forSaving(game))).player).toBeNull();
 });

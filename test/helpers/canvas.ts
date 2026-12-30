@@ -19,7 +19,7 @@ export function fakeCanvas(): { ctx: CanvasRenderingContext2D; log: string[] } {
   const log: string[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (_, name) =>
-      name === "createRadialGradient"
+      name === "createRadialGradient" || name === "createLinearGradient"
         ? (...at: number[]) => ({ addColorStop: (...c: unknown[]) => log.push(`stop ${at} ${c}`) })
         : (...args: unknown[]) => log.push(`${String(name)}(${args.map(show)})`),
     set: (_, name, value) => {

@@ -112,6 +112,8 @@ function begin(
   if (drive === "steam") ship.hold.coal = START.coal;
   const game: Game = {
     seed,
+    player: null,
+    visitedMarkets: [],
     rng: seedRng(`play:${seed}`),
     tick: 0,
     world,

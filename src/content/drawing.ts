@@ -8,6 +8,7 @@ import type { ThemeId } from "./themes";
 /** Cut at a fixed scale, then fitted inside the island's southern slope. */
 export const VILLAGE = {
   width: 144,
+  oakWidth: 92,
   uphill: 0.32,
   maxScale: 1.65,
   drift: 0.86,
@@ -258,4 +259,33 @@ export const THEME_ART = {
     lit: "#27b3a8",
     glow: "#8fd6cc",
   },
+} as const;
+
+/** Mine drains around the shore, measured in world units from the waterline. */
+export const RUNOFF = {
+  reach: 465,
+  drains: [
+    [-2.86, 275, 41, -38],
+    [-1.9, 175, 34, 28],
+    [-0.69, 390, 65, 70],
+    [-0.19, 287, 37, -40],
+    [0.62, 214, 42, 36],
+    [2.17, 338, 57, -58],
+  ],
+  silt: "#8b7439",
+  sludge: "#51452e",
+  coal: "#272d2a",
+  sulphur: "#d4a141",
+} as const;
+
+/** Two river mouths. Lengths and current speeds are in world units and seconds. */
+export const LOG_DRIFT = {
+  mouths: [-0.48, 2.95],
+  reach: 230,
+  passage: 39,
+  logs: 5,
+  river: "#618d90",
+  bark: "#935630",
+  grain: "#e6b672",
+  shadow: "#553927",
 } as const;

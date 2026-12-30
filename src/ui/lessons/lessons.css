@@ -131,3 +131,59 @@
   margin-bottom: 0.5rem;
   line-height: 1.4;
 }
+
+.lesson .teacher {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.6rem;
+}
+
+.lesson .teacher img {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+
+.lesson .teacher div {
+  display: block;
+}
+
+.teacher strong {
+  color: var(--glow);
+  font-size: 0.9rem;
+}
+
+/* Above the compass at double text size, let just the words scroll beside the controls. */
+@container hud (max-height: 26rem) and (min-width: 30rem) {
+  .low .lesson[data-about="helm"] {
+    z-index: 3;
+    max-height: max(4rem, calc(100cqh - 13.75rem));
+    width: calc(100vw - 2rem);
+    left: 1rem;
+    grid-template-columns: 10rem 1fr;
+    grid-template-rows: auto auto;
+    gap: 0.25rem 0.7rem;
+    padding: 0.3rem 0.5rem;
+    line-height: 1.15;
+  }
+
+  .low .lesson[data-about="helm"] p {
+    grid-area: 1 / 2 / -1;
+    overflow-y: auto;
+  }
+
+  .low .lesson[data-about="helm"] img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .low .lesson[data-about="helm"] > div:last-child {
+    gap: 0.16rem;
+  }
+
+  .low .lesson[data-about="helm"] button {
+    font-size: 0.85rem;
+    padding: 0.15rem 0.25rem;
+  }
+}

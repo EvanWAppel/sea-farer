@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { LESSON_IDS, type LessonId } from "../src/content/lessons";
+import { TITLE } from "../src/content/text";
 import { type Game, obey } from "../src/sim/game";
 import { parseSave, writeSave } from "../src/sim/save";
 import { clearSky } from "../src/sim/sky";
@@ -51,4 +52,16 @@ export async function hurry(page: Page): Promise<void> {
   await page.keyboard.press("KeyZ");
   await expect(page.getByTestId("turn")).not.toContainText("Their turn");
   await page.waitForTimeout(450);
+}
+
+/** Start from the title through the same beach exchange as a new player. */
+export async function startGame(page: Page, name = "Marin", help = false): Promise<void> {
+  await page.getByRole("button", { name: TITLE.start, exact: true }).click();
+  const field = page.getByLabel("Character name");
+  await field.fill(name);
+  await field.press("Enter");
+  await page
+    .getByRole("dialog", { name: /Arcadia/ })
+    .getByRole("button", { name: help ? /^Yes/ : /^No/ })
+    .click();
 }

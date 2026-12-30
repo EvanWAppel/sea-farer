@@ -23,6 +23,7 @@ function voyage() {
   if (!port) throw Error("Need a foreign market");
   const island = islandById(game.world, port.island);
   island.seen = true;
+  game.visitedMarkets.push(island.id);
   const c = commission(game, game.home);
   const market = { sell: "timber", buy: "ore", budget: quote(port, "ore", "buy", 2) } as const;
   const order: Supply = { kind: "supply", from: game.home, to: island.id, market };

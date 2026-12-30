@@ -31,9 +31,18 @@ export const PLACE = {
   replace: "Replace with a save file",
   delete: "Delete",
 
-  /** A game, wherever one has to be told from another: by its ship, its day and its planet. */
-  game: ({ called, day, planet }: { called: string; day: number; planet: string }) =>
-    `“${called}”, day ${day}, on ${planet}`,
+  /** A game, wherever one has to be told from another: by its player or ship, day and planet. */
+  game: ({
+    player,
+    called,
+    day,
+    planet,
+  }: {
+    player?: string;
+    called: string;
+    day: number;
+    planet: string;
+  }) => `“${player ?? called}”, day ${day}, on ${planet}`,
   /** and whatever is in a place, when it won't open. */
   whatever: (place: number) => `what is in place ${place}`,
   deleteAsk: (what: string) =>

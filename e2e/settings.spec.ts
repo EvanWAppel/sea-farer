@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { SETTINGS } from "../src/content/settings-words";
-import { HUD, TITLE } from "../src/content/text";
+import { HUD } from "../src/content/text";
+import { startGame } from "./open";
 
 test("settings are kept, from the title and from the menu alike", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: SETTINGS.title });
@@ -15,7 +16,7 @@ test("settings are kept, from the title and from the menu alike", async ({ page 
   await expect(opens).toBeFocused();
 
   await page.reload();
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   await page.keyboard.press("Escape");
   await opens.click();
   await expect(lessons).not.toBeChecked();

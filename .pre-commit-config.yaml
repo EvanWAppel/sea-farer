@@ -18,7 +18,8 @@ repos:
         types_or: [ts, tsx, json]
       - id: vitest
         name: vitest
-        entry: pnpm test
+        # A linked worktree exports its paths into hooks. Release tests use their own local repos.
+        entry: env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE pnpm test
         language: system
         priority: 0
         pass_filenames: false

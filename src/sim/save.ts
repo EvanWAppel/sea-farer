@@ -1,8 +1,12 @@
+import { ARCADIA, FORMER_HOME } from "../content/arcadia";
+import { CONTACTS } from "../content/contacts";
 import { RECIPES, type Recipe } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { CLAIM, REGION } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { PLANET } from "../content/planet";
+import { BENCH_NICK, PUBLIC_BENCH, STORY_PLACES } from "../content/story-places";
 import { TEST_WORDS } from "../content/test-games";
 import { HULL, RIG, START } from "../content/tuning";
 import { VERSION } from "../content/version";
@@ -23,7 +27,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 21;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -49,6 +53,7 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   11: markReal,
   12: addSkyAndDrives,
   13: addPerks,
+  14: (old) => (isRecord(old) ? { ...old, firstDrive: false, industry: [], wrecks: [] } : old),
   // Existing site collectors already have the correct shape. Only new orders may name a good.
   15: (old) => old,
   // A captain without a saved course or itinerary keeps the original standing order.
@@ -63,7 +68,10 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
             old.claimedSkiffs ?? old.holdings.map((h) => (isRecord(h) ? h.island : null)),
         }
       : old,
-  14: (old) => (isRecord(old) ? { ...old, firstDrive: false, industry: [], wrecks: [] } : old),
+  // Games begun before the landing keep their own islands and ship labels.
+  19: (old) => (isRecord(old) ? { ...old, player: null } : old),
+  // Recover evidence from the old ship logs only after validating them.
+  20: (old) => (isRecord(old) ? { ...old, visitedMarkets: [] } : old),
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -498,9 +506,32 @@ export function parseSave(text: string, asTest = false): Game {
   const opened = game as Game;
   if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
   if (!opened.flotilla) syncRoster(opened);
+  if ((file.version as number) < 21) {
+    const calls = new Set(
+      [opened, ...opened.captains, ...opened.laidUp].map(({ ship }) => ship.logbook?.port),
+    );
+    for (const h of opened.holdings) calls.add(h.island);
+    opened.visitedMarkets = opened.world.ports.map((p) => p.island).filter((id) => calls.has(id));
+  }
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);
   // What its player has learnt can only be read off a game that makes sense.
   if ((file.version as number) < TEACHES) opened.taught = learntBefore(opened);
+  if (opened.seed.startsWith(PLANET.mark)) refreshChart(opened);
   return opened;
+}
+
+/** Only replace old chart lettering. Landmark IDs, visits and rewards stay put. */
+function refreshChart({ world, home }: Game) {
+  const bench = world.landmarks.find((l) => l.id === "bench");
+  const monument = STORY_PLACES.find((place) => place.id === "bench");
+  for (const island of world.islands) {
+    if (island.id === home && island.name === FORMER_HOME) island.name = ARCADIA;
+    if (monument && island.id === bench?.island && island.name === PUBLIC_BENCH.name) {
+      island.name = monument.name;
+      if (island.nick === BENCH_NICK) island.nick = monument.nick;
+    }
+    const contact = CONTACTS.find((c) => c.former === island.name || c.previous === island.name);
+    if (contact) island.name = contact.island;
+  }
 }

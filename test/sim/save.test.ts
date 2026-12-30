@@ -117,8 +117,24 @@ const shipsIn = (g: Loose): Loose[] => [
  * to make, and crews that have learnt nothing.
  */
 function before14(game: Loose): Loose {
-  const { flotilla, claimedSkiffs, firstDrive, industry, wrecks, perks, testing, ...old } =
-    structuredClone(game) as Loose;
+  const {
+    visitedMarkets,
+    player,
+    flotilla,
+    claimedSkiffs,
+    firstDrive,
+    industry,
+    wrecks,
+    perks,
+    testing,
+    ...old
+  } = structuredClone(game) as Loose;
+  expect(player).toBeNull();
+  const called = new Set([old, ...old.captains, ...old.laidUp].map((s) => s.ship.logbook.port));
+  for (const h of old.holdings) called.add(h.island);
+  expect(visitedMarkets).toEqual(
+    old.world.ports.map((p: Loose) => p.island).filter((id: number) => called.has(id)),
+  );
   expect(claimedSkiffs).toEqual(old.holdings.map((h: Loose) => h.island));
   expect(flotilla).toMatchObject({ name: expect.any(String), xp: 0, captain: { xp: 0 } });
   for (const captain of old.captains) {

@@ -146,7 +146,8 @@ function Details(about: Extract<Found, { is: "game" }>["about"]) {
         );
   return (
     <div class="about">
-      <h3>{about.called}</h3>
+      <h3>{about.player ?? about.called}</h3>
+      {about.player && <p class="ship-name">{about.called}</p>}
       <p>
         {PLACE.day(about.day)} {PLACE.on(about.planet)}, {HULLS[about.hull].name.toLowerCase()},{" "}
         {PLACE.held(about.regions, about.islands)}.{about.settled && ` ${PLACE.settled}`}

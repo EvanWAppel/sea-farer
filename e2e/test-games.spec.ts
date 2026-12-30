@@ -11,6 +11,7 @@ import { HUD, REFUSED, TITLE } from "../src/content/text";
 import { PLACES } from "../src/content/tuning";
 import { newGame } from "../src/sim/game";
 import { parseSave, writeSave } from "../src/sim/save";
+import { startGame } from "./open";
 import { SCREENS } from "./screens";
 import { choose, goToTest, REAL, TEST } from "./test-game";
 
@@ -112,7 +113,7 @@ test("a real game never says it is a test game, nor has the button that raises a
 }) => {
   await choose(page);
   await page.goto("/?test");
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toHaveText(HUD.anchored);
   await expect(mark(page)).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -405,10 +406,11 @@ test("a test game saved to a file is named as one and carries the mark, and a re
   await expect(page.getByTestId("status")).toHaveCount(0);
 
   await settled(page);
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toHaveText(HUD.anchored);
   const real = await saveToFile(page);
-  expect(real.name).toBe(`sea-farer-${dashed(real.text)}-day-1.json`);
+  expect(JSON.parse(real.text).game.player).toBe("Marin");
+  expect(real.name).toBe(`sea-farer-${PLANET.name.replaceAll(" ", "-")}-Marin-day-1.json`);
   expect(JSON.parse(real.text).game.testing).toBe(false);
 });
 

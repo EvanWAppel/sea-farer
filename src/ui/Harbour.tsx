@@ -22,6 +22,9 @@ import { paper } from "./paper";
 import { Sign } from "./powers/Sign";
 import { SiteCard } from "./SiteCard";
 
+const homeName = (game: Game) =>
+  game.player ? SITE.homeNamed(officialName(game, game.home)) : SITE.home;
+
 interface Props {
   session: Session;
   onPort: () => void;
@@ -61,7 +64,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   const port = atHome(game) ? null : openPortHere(game);
   const owner = !holding && port ? ownerWords(game, port.island) : null;
   const at = (holding ?? port)?.island;
-  const name = at === undefined ? SITE.home : officialName(game, at);
+  const name = at === undefined ? homeName(game) : officialName(game, at);
   const about = holding
     ? standingOf(game, holding)
     : port
@@ -185,7 +188,7 @@ function Nearby({ session }: { session: Session }) {
     );
   }
   const at = due?.to ?? (home ? undefined : (held?.island ?? port?.island));
-  const name = at === undefined ? SITE.home : officialName(game, at);
+  const name = at === undefined ? homeName(game) : officialName(game, at);
   const owner = !held && port ? ownerWords(game, port.island) : null;
   const abroad = held ? standingOf(game, held) : (owner?.says ?? SITE.portAbout);
   const about = home ? SITE.homeAbout : abroad;

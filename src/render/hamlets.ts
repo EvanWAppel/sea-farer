@@ -1,6 +1,9 @@
+import { MONUMENT, OLD_MAN } from "../content/contacts";
 import { VILLAGE, WASH } from "../content/drawing";
+import { DAY_SECONDS, DAYLIGHT } from "../content/tuning";
 import type { Game } from "../sim/game";
 import { TAU } from "../sim/geometry";
+import { secondsOf } from "../sim/state";
 import { type Island, islandById } from "../sim/world";
 import { type Camera, inView } from "./camera";
 import { fadeAt } from "./illustrations";
@@ -11,11 +14,15 @@ type Pen = CanvasRenderingContext2D;
 /** Only settled, charted islands have hearths. A grove stands on an empty slope. */
 export function hamlet(game: Game, island: Island) {
   if (!island.seen || island.region !== islandById(game.world, game.home).region) return null;
+  if (island.name === MONUMENT) return null;
+  const solitary = island.name === OLD_MAN;
   const works = game.industry.find((w) => w.island === island.id);
   const held = game.holdings.find((h) => h.island === island.id);
   const home = island.id === game.home;
   const port = game.world.ports.some((p) => p.island === island.id);
   return {
+    solitary,
+    felled: solitary && (secondsOf(game) / DAY_SECONDS) % 1 >= DAYLIGHT,
     fire: home || port || !!held,
     warehouse: !!works?.warehouses || !!held?.buildings.includes("storehouse"),
     farm: !!works?.collectors.some((c) => "good" in c && c.good === "provisions"),
@@ -151,9 +158,11 @@ export function drawHillside(ctx: Pen, village: Hamlet, width: number, level: nu
     ctx.quadraticCurveTo(x + 2, y - 5, x + 7, y - 5);
     ctx.stroke();
   }
-  pine(ctx, 44, 2, 28);
-  pine(ctx, 56, 5, 20);
-  pine(ctx, -55, 4, 18);
+  if (!village.solitary) {
+    pine(ctx, 44, 2, 28);
+    pine(ctx, 56, 5, 20);
+    pine(ctx, -55, 4, 18);
+  }
   ctx.restore();
 }
 
@@ -167,11 +176,14 @@ export function drawHamlets(ctx: Pen, game: Game, camera: Camera, time: number) 
     const place = hamlet(game, island);
     if (!place) continue;
     const radius = Math.min(...island.coast);
-    const s = Math.min(VILLAGE.maxScale, radius / VILLAGE.width);
+    const s = Math.min(
+      VILLAGE.maxScale,
+      radius / (place.solitary ? VILLAGE.oakWidth : VILLAGE.width),
+    );
     const t = forShow(time) + island.id;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(island.x, island.y - radius * VILLAGE.uphill);
+    ctx.translate(island.x, island.y - radius * (place.solitary ? 0 : VILLAGE.uphill));
     ctx.scale(s, s);
     drawVillage(ctx, place, t, Math.min(2.1, Math.max(1.1, 1 / (camera.zoom * s))));
     ctx.restore();
@@ -189,6 +201,13 @@ function drawVillage(ctx: Pen, place: Hamlet, t: number, pen: number) {
     place.farm ? WASH.thatch : WASH.sand,
   );
   for (let a = -50; a <= 48; a += 7) line(ctx, [a, 3, a + 9, 7 - 0.001 * a * a]);
+  if (place.solitary) {
+    oldMan(ctx, place.felled);
+    if (place.fire) cottage(ctx, -56, -3, 0.72, WASH.roof);
+    if (place.warehouse) cottage(ctx, 16, 7, 0.68, WASH.hulk, true);
+    if (place.farm) windmill(ctx, t);
+    return;
+  }
   pine(ctx, -43, -4, 31);
   pine(ctx, -55, 0, 21);
   if (!place.fire || place.grove) {
@@ -209,4 +228,57 @@ function drawVillage(ctx: Pen, place: Hamlet, t: number, pen: number) {
     pine(ctx, 51, -1, 24);
   }
   if (place.warehouse) cottage(ctx, 12, 8, 0.82, WASH.hulk, true);
+}
+
+/** One spreading oak by day. By dusk the sawyers have finished. */
+function oldMan(ctx: Pen, felled: boolean) {
+  ctx.save();
+  ctx.translate(-5, 0);
+  if (!felled) {
+    // A broken crown, lit at the top and shaded underneath.
+    for (const [x, y, r] of [
+      [-30, -42, 16],
+      [-9, -48, 23],
+      [23, -48, 18],
+      [41, -40, 13],
+      [7, -57, 21],
+    ] as const) {
+      ctx.beginPath();
+      for (let i = 0; i < 36; i++) {
+        const a = (i * TAU) / 36;
+        const b = r * (1 + 0.09 * Math.cos(a * 9) + 0.08 * Math.sin(a * 5 + x));
+        ctx.lineTo(x + Math.cos(a) * b * 1.17, y + Math.sin(a) * b * 0.84);
+      }
+      ctx.closePath();
+      ctx.fillStyle = y < -50 ? WASH.crop : WASH.timber;
+      ctx.fill();
+      ctx.stroke();
+      for (let j = 0; j < 4; j++)
+        line(ctx, [x - r / 2 + 4 * j, y + 4, x - r / 2 + 4 * j + 4, y + 8]);
+    }
+    line(
+      ctx,
+      [
+        -17, 0, -8, -7, -5, -22, -15, -31, -35, -38, -12, -34, -17, -45, 0, -32, 7, -53, 6, -33, 30,
+        -46, 26, -38, 43, -40, 22, -33, 7, -23, 7, -8, 20, 1, 5, -2, 0, 3, -6, -2,
+      ],
+      WASH.wood,
+    );
+    line(ctx, [-9, -2, 0, -10, 2, -23, 12, -31]);
+    line(ctx, [2, -3, 5, -9, 3, -15]);
+    line(ctx, [-5, -25, -11, -31, -24, -35]);
+  } else {
+    line(ctx, [-17, 0, -8, -7, -7, -14, 9, -14, 9, -6, 20, 1, 4, -2, 0, 3, -5, -3], WASH.wood);
+    ctx.fillStyle = WASH.thatch;
+    ctx.beginPath();
+    ctx.ellipse(1, -14, 8, 3, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (let i = 0; i < (felled ? 6 : 2); i++) {
+    const y = -i * 4;
+    line(ctx, [24, y, 54, y - 4, 54, y - 8, 24, y - 4, 18, y - 6, 18, y - 2], WASH.thatch);
+    line(ctx, [24, y, 24, y - 4]);
+  }
+  ctx.restore();
 }

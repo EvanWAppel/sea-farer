@@ -5,6 +5,7 @@ export const DAY_SECONDS = 240;
 
 /** Longest planet name; anything past it is ignored. */
 export const SEED_LENGTH = 40;
+export const PLAYER_NAME_LENGTH = 40;
 
 /** How many games the browser keeps. With fewer, whatever is in the last ones would be out of reach. */
 export const PLACES = 5;

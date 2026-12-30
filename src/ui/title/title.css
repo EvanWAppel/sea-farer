@@ -214,3 +214,91 @@
 .title .version [data-environment="dev"] {
   color: var(--red);
 }
+
+.title .naming form {
+  gap: 1rem;
+}
+
+.title .naming label,
+.title .naming input[type="text"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.naming button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.modal.beach {
+  width: min(54rem, calc(100% - 2rem));
+  grid-template-columns: 42% minmax(0, 1fr);
+  align-items: center;
+  gap: 1.6rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.beach::backdrop {
+  background: rgb(16 24 29 / 78%);
+}
+
+.beach img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.beach .exchange {
+  display: grid;
+  gap: 1rem;
+}
+
+.beach h2 {
+  font-size: 1.85rem;
+  font-weight: normal;
+  font-style: italic;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid;
+}
+
+.beach h2:focus {
+  outline: none;
+}
+
+.beach h3 {
+  font-size: 1.05rem;
+  color: var(--glow);
+  margin-bottom: 0.2rem;
+}
+
+.beach .exchange p {
+  font-size: 1.14rem;
+  line-height: 1.36;
+}
+
+.beach .answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.beach .answers button {
+  padding: 0.55rem 1rem;
+}
+
+@media (max-width: 44rem) {
+  .modal.beach {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .beach img {
+    justify-self: center;
+    width: min(11rem, 100%);
+    border-radius: 50%;
+  }
+}

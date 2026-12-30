@@ -1,4 +1,6 @@
+import { BIRCH, OLD_MAN } from "../content/contacts";
 import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../content/depth-art";
+import { LOG_DRIFT, RUNOFF } from "../content/drawing";
 import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
 import { CONTINENT } from "../content/tales";
@@ -19,7 +21,8 @@ import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
 import { coastRadius, type Island, islandById, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
-import { drawBoatFlags, drawBoatNames, drawBoats, drawShip } from "./boats";
+import { drawDrift, drawRivers } from "./birch";
+import { drawBoatFlags, drawBoatNames, drawBoats, drawFlagshipName, drawShip } from "./boats";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
@@ -47,6 +50,7 @@ import { drawFlag, drawHarbour, drawSite } from "./marks";
 import { type Box, NAME, nameBoxes, nameSizes, topOf, twoLines } from "./names";
 import { forgetVessels } from "./paint";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
+import { drawRunoff, runoffAt } from "./runoff";
 import { scatter } from "./scatter";
 import { drawSeaOrnaments } from "./seaOrnaments";
 import { drawSettlements } from "./settlements";
@@ -230,6 +234,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawLitWater(ctx, scene, show);
   drawFlow(ctx, scene, show, px);
   drawEdgeWaters(ctx, scene, time, px);
+  if (camera.zoom >= NAMES_ZOOM) {
+    const birch = game.world.islands.find((i) => i.name === BIRCH);
+    if (birch && inView(camera, birch, birch.reach + LOG_DRIFT.reach)) drawDrift(ctx, birch, show);
+  }
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   // Near enough, some of a hill gives way to whatever else is drawn there.
@@ -290,6 +298,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawBoatFlags(ctx, scene.boats, camera);
   drawBoatNames(ctx, scene.boats, camera, game);
   if (!whole) drawCaptainNames(ctx, game, camera, scene.boats);
+  drawFlagshipName(ctx, scene.ship, game, camera);
   return off;
 }
 
@@ -313,6 +322,10 @@ function drawWater(
   const px = 1 / camera.zoom;
   ctx.save();
   drawBands(ctx, art.bands, camera, hull);
+  for (const island of game.world.islands) {
+    if (runoffAt(island) && inView(camera, island, island.reach + RUNOFF.reach))
+      drawRunoff(ctx, island);
+  }
   // These stop at the rim by themselves. Clipped, they take longer than anything else on the chart.
   drawGrid(ctx, px);
   realm();
@@ -513,6 +526,7 @@ function drawLand(
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2 * px;
     ctx.stroke(shore);
+    if (zoom >= NAMES_ZOOM) drawRivers(ctx, island);
   }
 }
 
@@ -520,7 +534,7 @@ function drawLand(
 function drawSpots(ctx: CanvasRenderingContext2D, near: IslandArt[], game: Game, px: number): void {
   const named = new Set(game.world.landmarks.map((l) => l.island));
   for (const { island, land, hills } of near) {
-    if (!hills || named.has(island.id)) continue;
+    if (!hills || named.has(island.id) || island.name === OLD_MAN) continue;
     ctx.translate(island.x, island.y);
     drawSpot(ctx, hills, land, px);
     ctx.translate(-island.x, -island.y);

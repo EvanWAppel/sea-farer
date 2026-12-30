@@ -51,7 +51,7 @@ import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
 import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
-import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
+import { DISC, HULL, ISLANDS, PLAYER_NAME_LENGTH, RIG, SITES, UNEASE } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { levelAt } from "./experience";
@@ -142,6 +142,16 @@ const mostAboard = (kind: HullId) => mostRoom(kind) * PACKED + ODD_ROOM;
 export function findFault(game: unknown): Fault {
   if (!isRecord(game)) return "no game";
   if (!text(game.seed) || !count(game.tick, AGES) || !count(game.losses)) return "header";
+  const name = game.player;
+  if (
+    name !== null &&
+    (!text(name) ||
+      !name ||
+      name !== name.trim() ||
+      name.length > PLAYER_NAME_LENGTH ||
+      /[\r\n]/.test(name))
+  )
+    return "player name";
   if (isLost(game.seed)) return "a planet there isn't";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
@@ -981,6 +991,14 @@ function faultInCaptains(game: Rec): Fault {
       (v.arrived === undefined || v.arrived === true));
   if (!okCourse(game.course)) return "course";
   const now = tick as number;
+  const { ports } = world as { ports: Rec[] };
+  if (
+    !distinct(
+      game.visitedMarkets,
+      ports.map((p) => p.island),
+    )
+  )
+    return "market visits";
   const claims = game.claimedSkiffs ?? [];
   if (
     !Array.isArray(claims) ||

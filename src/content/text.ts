@@ -190,6 +190,7 @@ export const SITE = {
   work: "Get to work",
   stop: "Stop work",
   home: "Home port",
+  homeNamed: (island: string) => `Home port · ${island}`,
   homeAbout: "It's where you left it. Nobody else wanted it.",
   portAbout: "It has a harbour, a price for most things, and a shitty opinion of your boat.",
   arrive: (trade: string) => `${trade}: this is the place.`,

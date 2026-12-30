@@ -30,7 +30,11 @@ export type Collector = Source & { next: number };
 export interface Game {
   flotilla?: Flotilla;
   claimedSkiffs?: number[];
+  /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
+  visitedMarkets: number[];
   seed: string;
+  /** Games begun before the beach scene and test games have no named player. */
+  player: string | null;
   rng: Rng;
   tick: number;
   world: World;

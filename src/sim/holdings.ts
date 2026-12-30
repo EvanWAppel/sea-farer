@@ -186,7 +186,7 @@ export function barTo(
   return game.coin < askingPrice(goodwill) ? "no-coin" : null;
 }
 
-const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
+export const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
   id !== home && world.regions[region]?.ring !== "hub";
 
 /** Nobody comes to an agreement about somebody else's island. */

@@ -14,6 +14,7 @@ export const CHART_PORT = {
   bids: "Offers",
   asks: "Asks",
   goods: "Goods",
+  visitFirst: "Anchor one of your ships here to unlock market prices and trade routes.",
   anchor: "Anchor your flagship here to see claim options.",
   noSites: "No resources charted yet.",
 };

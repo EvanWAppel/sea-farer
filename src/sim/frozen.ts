@@ -1,3 +1,5 @@
+import { ARCADIA } from "../content/arcadia";
+import { CONTACTS } from "../content/contacts";
 import type { Good } from "../content/goods";
 import { PLANET_DATA } from "../content/planet-data";
 import { MARKS, type MarkId } from "../content/tales";
@@ -79,6 +81,13 @@ export function thaw(frozen: Frozen): World {
 export function thePlanet(): { world: World; realms: Realms } {
   const frozen = JSON.parse(PLANET_DATA) as Frozen;
   const world = thaw(frozen);
+  (world.islands[world.home] as Island).name = ARCADIA;
+  for (const contact of CONTACTS) {
+    if (!contact.former) continue;
+    const island = world.islands.find((i) => i.name === contact.former);
+    if (!island) throw Error(`Missing island for ${contact.name}`);
+    island.name = contact.island;
+  }
   // Whatever a landmark is called by now, its island is called as well.
   for (const { id, island } of world.landmarks)
     (world.islands[island] as Island).name = MARKS[id].name;

@@ -673,3 +673,63 @@ tagged sources with the local build tools and guards against lockfile difference
 This avoids a hosted site, credentials in the game and checking out over local edits.
 It costs a local build and needs matching dependencies. Keep the previous page
 on fetch or build failure and retain assets needed by tabs that are already open.
+
+## D-121 · 2026-12-30 · Clara on the beach at Arcadia *(story and portraits chosen by Evan, implementation drafted)*
+
+New games rename the home island on Brim Adjacent Again as the map is loaded. Changing the
+frozen data would make the change harder to repeat if the map is generated again. Old saves
+keep their own chart. The character name stays with the player through changes of ship.
+Save version 20 gives older games a null player name so their ship labels still work.
+
+Clara asks before the clock starts. The answer sets the existing browser-wide lesson switch.
+This keeps the stop button and Settings in agreement, at the cost of sharing that preference
+across games. Development test games keep their quick start. Illustrated portraits are the
+exception to the rule about drawing art in code. The portrait and prompt are in
+`public/contacts/clara.jpg` and `docs/CLARA.md`.
+
+## D-122 · 2026-12-30 · Market visits and island contacts *(Evan’s rules, migration drafted)*
+
+A sighting lets a player send a ship to port. Anchoring any player ship there unlocks
+prices and trade routes. Keep settlement management for owners. Start the conversation
+when the anchored flagship opens Claim so a visit to mine coal or sell a cargo goes
+uninterrupted. Keep the existing outpost cost at Andesite Mountain and give Herschel
+his final line only after the player confirms and the claim succeeds. Birch Landing
+keeps its existing harbour terms. Both names apply to new games on the chosen planet.
+The portrait prompts are in `docs/CONTACTS.md`.
+
+Save version 21 records market visits separately from sightings. Earlier versions only
+recorded each ship’s last port and current holdings. Credit those ports on import.
+Players may need to revisit other markets, including destinations of old trade orders.
+A route alone cannot establish that a ship arrived.
+
+## D-123 · 2026-12-30 · The statue, the mine and the returning tree *(Evan’s choices, wording and art drafted)*
+
+Apply the new names to fresh charts. The correction from Andesite to Lignite supersedes
+D-122 for new games. Old charts still have Herschel under the earlier name. Keep the
+original landmark ID and both outcomes, including the optional two coin. Choose the
+picture and wording from the chart so a saved Public Bench stays a bench. This requires
+keeping the older text and drawing but avoids rewriting player history.
+
+Keep the one-time discovery separate from the claim conversation. The Docent’s greeting
+and the narration accompanying the other contacts are drafts. The statue, coal runoff
+and returning tree are drawn in code. Use the existing day and night cycle to show
+the stump and planks after dusk. There is no new production rule or sailing penalty.
+The five illustrated portrait prompts are in `docs/CONTACTS.md`.
+
+## D-124 · 2026-12-30 · Update old island names on load *(Evan’s choice, wording drafted)*
+
+Supersedes the saved-name rule in D-121 through D-123. On Brim Adjacent Again an old
+default name can hide a contact and leave the chart showing a bench where players
+expect a monument. Refresh those names when opening a game. Leave unrelated names
+and other planets alone. Keep the landmark ID so a completed visit stays completed.
+Logs off Birch Landing use game time and give no cargo.
+
+## D-125 · 2026-12-30 · Titles follow the player *(draft for Evan)*
+
+Use the player’s level for the flagship signature. Five-level ranks can extend beyond
+the current twelve levels without changing XP, perks or balance. The first three are
+the wanderer, peregrine and boss. The proposed order after boss is Baron, Count, Duke,
+Prince, King and Emperor. Reserve God Emperor for owning every claimable island with
+no rival domains left, independent of level. Home is already held and the hub cannot
+be claimed. Recompute on display so no saved rank can get out of step with ownership.
+Older saves with no character name show the ship name alone.

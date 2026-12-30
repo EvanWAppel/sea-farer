@@ -61,7 +61,7 @@ it("opens version 15 site-based collectors and rejects forged facilities", () =>
   const save = JSON.parse(writeSave(game));
   save.version = 15;
   expect(parseSave(JSON.stringify(save)).industry).toEqual(game.industry);
-  expect(JSON.parse(writeSave(game)).version).toBe(19);
+  expect(JSON.parse(writeSave(game)).version).toBe(21);
   const c = save.game.industry[0].collectors;
   for (const good of ["glow", "oil", "canvas", "planks"]) {
     c.push({ good, next: 1 });

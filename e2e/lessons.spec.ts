@@ -7,7 +7,7 @@ import { hex, meetAtSea, setBattle } from "../test/helpers/battle";
 import { addBoat } from "../test/helpers/fight";
 import { gameAtHolding } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
-import { open } from "./open";
+import { open, startGame } from "./open";
 
 const card = (page: Page) => page.getByTestId("lesson");
 const given = (page: Page, id: LessonId) =>
@@ -42,7 +42,7 @@ test("a new player is told how to sail, by the compass, and steers all the while
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page, "Marin", true);
   await given(page, "sail");
   await sticksClear(page);
   await expect(page.locator("[data-pointed].helm")).toBeVisible();

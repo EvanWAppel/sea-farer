@@ -1,11 +1,14 @@
+import { MONUMENT } from "../content/contacts";
 import type { StoryId } from "../content/story-places";
 import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/tales";
 import { TAU } from "../sim/geometry";
+import { markOn } from "../sim/landmarks";
 import { landOf } from "../sim/regions";
 import type { Game } from "../sim/state";
 import { coastRadius, type Island } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
 import { INK, LAND, lettering, look, PAPER } from "./ink";
+import { drawMonument } from "./monument";
 import { nameSizes } from "./names";
 
 /** Hand-made places have a hand of their own: whoever drew them in wasn't one of the surveyors. */
@@ -304,7 +307,7 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
     const land = landOf(game, island);
     if (!land.seen || !inView(camera, land, land.reach + 120)) continue;
     const { x, y } = toScreen(camera, land);
-    const { name, note } = MARKS[id];
+    const { name, note } = markOn(game.world, id);
     if (!isSmall(id)) {
       const wide = land.reach * camera.zoom;
       const size = Math.min(72, Math.max(11, wide * 0.17));
@@ -325,8 +328,12 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
       continue;
     }
     const size = whole ? 0.55 : Math.min(1.9, Math.max(0.8, camera.zoom * 2.4));
+    const draw = (at: number) =>
+      name === MONUMENT
+        ? drawMonument(ctx, x, at, whole ? 0.34 : size)
+        : drawPlace(ctx, id, x, at, size);
     if (whole) {
-      drawPlace(ctx, id, x, y, size);
+      draw(y);
       continue;
     }
     const { name: large, note: small } = fonts();
@@ -335,7 +342,7 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
     ctx.font = small;
     const half = Math.max(wide, ctx.measureText(note).width) / 2;
     const lines = linesOf(land, camera.zoom, half, game.ship.y > land.y);
-    drawPlace(ctx, id, x, y - lines.lift, size);
+    draw(y - lines.lift);
     write(ctx, note, x, y + lines.note, 0.7);
     ctx.font = large;
     write(ctx, name, x, y + lines.name);
@@ -347,7 +354,10 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
 export function hearsayOf(game: Game): Map<number, string> {
   const unseen = game.world.landmarks.filter((l) => !landOf(game, l.island).seen);
   return new Map(
-    unseen.map(({ id, island }) => [landOf(game, island).region, `“${MARKS[id].note}”`]),
+    unseen.map(({ id, island }) => [
+      landOf(game, island).region,
+      `“${markOn(game.world, id).note}”`,
+    ]),
   );
 }
 

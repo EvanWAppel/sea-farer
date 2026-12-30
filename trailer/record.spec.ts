@@ -2,7 +2,7 @@
 // clean.ts), but nobody has taught it taste. `pnpm trailer` ends by making sheets of the film to look at.
 import { readFileSync } from "node:fs";
 import { test } from "@playwright/test";
-import { open } from "../e2e/open";
+import { open, startGame } from "../e2e/open";
 import { PAGES } from "../src/content/fleet-words";
 import { HULLS } from "../src/content/hulls";
 import { QUEUE_WORDS } from "../src/content/levels";
@@ -62,7 +62,7 @@ test("01 opening", async ({ browser, baseURL }) => {
   stage.roll();
   await stage.wait(2.6);
   await stage.cut();
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   for (let z = 0; z < 2; z++) await page.keyboard.press("Equal");
   await stage.wait(1.2);
   stage.roll();

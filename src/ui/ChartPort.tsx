@@ -121,6 +121,8 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
             wide
           />
         </>
+      ) : port && !game.visitedMarkets.includes(id) ? (
+        <p>{W.visitFirst}</p>
       ) : port ? (
         <div class="port-trade">
           <section>

@@ -154,3 +154,21 @@ export const QUEUE_WORDS = {
   abandoned: (name: string, room: string) =>
     `${name} is abandoned, and nothing came back. ${room}.`,
 } as const satisfies { categories: Record<Category, string> } & Record<string, unknown>;
+
+/** Later ranks are reserved for when the level table grows. Conquest stands outside it. */
+export const TITLES = {
+  levels: 5,
+  ranks: [
+    "the wanderer",
+    "peregrine",
+    "boss",
+    "Baron",
+    "Count",
+    "Duke",
+    "Prince",
+    "King",
+    "Emperor",
+  ],
+  conquest: "God Emperor",
+  signed: (player: string, title: string) => `${player} ${title}`,
+} as const;

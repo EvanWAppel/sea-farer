@@ -97,13 +97,13 @@ function berthed(game: Game, ship: Ship, last: number): number {
     )
       continue;
     const here = ({ island }: { island: number }) => island === land.id;
-    if (
-      land.id === last ||
-      land.id === game.home ||
-      game.holdings.some(here) ||
-      game.world.ports.some(here)
-    )
+    if (game.world.ports.some(here)) {
+      if (!game.visitedMarkets.includes(land.id)) game.visitedMarkets.push(land.id);
+      // A captain can make landfall beyond the flagship’s sight.
+      if (ship !== game.ship) land.seen = true;
       return land.id;
+    }
+    if (land.id === last || land.id === game.home || game.holdings.some(here)) return land.id;
   }
   return last;
 }
@@ -183,7 +183,11 @@ export function syncRoster(game: Game, passive = false): void {
     if (c.ship.logbook === flag) delete c.ship.logbook;
     const log = book(c.ship, c.origin);
     if (!c.course) log.port = c.leg?.from ?? c.island;
-    if (c.course?.arrived) log.port = berthed(game, c.ship, log.port);
+    if (c.course?.arrived) {
+      // The boat on the chart carries the live anchor state. The stored hull may still be at rest.
+      const afloat = game.boats.find((b) => b.captain === c.id);
+      if (afloat) log.port = berthed(game, afloat.ship, log.port);
+    }
     if (log.crew.length !== c.ship.hands) changed = true;
   }
   for (const { ship, island } of game.laidUp) {

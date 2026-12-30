@@ -7,6 +7,7 @@ import { type Game, newGame } from "../src/sim/game";
 import { SAVE_VERSION, writeSave } from "../src/sim/save";
 import { ticksIn } from "../src/sim/state";
 import { control } from "../test/helpers/hub";
+import { startGame } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -120,7 +121,7 @@ test("an unopenable game can be saved as it is, and deleted, and nothing else ha
   const saved = await (await (await download).createReadStream()).toArray();
   expect(Buffer.concat(saved).toString()).toBe(texts[4]);
 
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toBeVisible();
   await page.goto("/");
   expect(await textIn(page, 4)).toBe(texts[4]);
@@ -367,7 +368,7 @@ test("the title page keeps up with other tabs, and never acts on what has change
     key(2),
     writeSave(game("Second")),
   ] as const);
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toBeVisible();
   expect(await textIn(page, 2)).toContain("Second");
   expect(await textIn(page, 3)).not.toBeNull();
@@ -394,7 +395,7 @@ test("when the browser is full it says so, and every game is as it was", async (
   await expect(row(page, 2)).toContainText(PLACE.empty);
   await shot(page, "no-room");
   await settled(page);
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByText(NOTICE.saveFull)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alert")).toHaveText(NOTICE.saveFull);

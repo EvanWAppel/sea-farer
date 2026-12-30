@@ -1,6 +1,8 @@
 import { useLayoutEffect } from "preact/hooks";
+import { CLARA } from "../../content/arcadia";
 import { LESSON_CARD, LESSONS, type Lesson, type LessonId } from "../../content/lessons";
 import { Key, Says } from "../keys";
+import { portraitUrl } from "../portrait";
 import "./lessons.css";
 import { paper } from "../paper";
 import { pointAt } from "./spots";
@@ -31,7 +33,13 @@ export function LessonCard({ id, onDone, onStop }: Props) {
           data-about={lesson.about}
           key={id}
         >
-          <h2>{lesson.title}</h2>
+          <div class="teacher">
+            <img src={portraitUrl(CLARA)} alt={CLARA.name} />
+            <div>
+              <strong>{CLARA.name}</strong>
+              <h2>{lesson.title}</h2>
+            </div>
+          </div>
           <p>
             <Says text={lesson.text} />
           </p>

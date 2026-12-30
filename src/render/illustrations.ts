@@ -1,3 +1,4 @@
+import { OLD_MAN } from "../content/contacts";
 import { DRAWING, SITE_ART, WASH, type Washes } from "../content/drawing";
 import type { SiteKind } from "../content/sites";
 import { TAU, type Vec } from "../sim/geometry";
@@ -956,7 +957,7 @@ export function drawSitePictures(
   for (const site of world.sites) {
     if (!site.known || !inView(camera, site, SITE_ART.margin)) continue;
     const island = site.island === null ? null : islandById(world, site.island);
-    if (island && !island.seen) continue;
+    if (island && (!island.seen || (island.name === OLD_MAN && site.kind === "timber"))) continue;
     const picture = keptPicture(site, island, washesFor(site));
     if (!picture) continue;
     const spent = site.shutUntil !== null || site.stock < 1;

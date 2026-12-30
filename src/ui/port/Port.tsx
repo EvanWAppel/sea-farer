@@ -9,7 +9,7 @@ import { namesOf } from "../../app/words";
 import type { Category } from "../../content/levels";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
 import { OWNED } from "../../content/power-words";
-import { PORT } from "../../content/text";
+import { PORT, SITE } from "../../content/text";
 import { hamlet } from "../../render/hamlets";
 import type { Command, Game } from "../../sim/game";
 import { builtAt } from "../../sim/harbour";
@@ -70,7 +70,7 @@ function Home({ session, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
-      name={PORT.title}
+      name={game.player ? SITE.homeNamed(island.name) : PORT.title}
       crew={crewCallsIt(game, game.home)}
       picture={
         <Picture

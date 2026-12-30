@@ -10,7 +10,7 @@ import { parseSave } from "../src/sim/save";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { seasoned } from "../test/helpers/queue";
 import { reopen, richHome } from "./harbour";
-import { open } from "./open";
+import { open, startGame } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -28,7 +28,7 @@ test("a free first drive at home, kept after saving", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "shots/drives-title-phone.png", animations: "disabled" });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toBeVisible();
   await expect(choice.getByRole("button")).toHaveCount(STARTERS.length);
   for (const id of STARTERS) await expect(choice).toContainText(TITLE.drives[id]);

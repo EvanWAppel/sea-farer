@@ -1,9 +1,11 @@
+import { PUBLIC_BENCH } from "../content/story-places";
 import {
   CONTINENT,
   type Landmark as Drawn,
   LANDMARK_IDS,
   LANDMARKS,
   type LandmarkId,
+  MARKS,
   type MarkId,
   PLACED,
 } from "../content/tales";
@@ -39,6 +41,16 @@ type Round = Vec & { reach: number };
 
 const RINGS = ["inner", "middle", "rim"] as const;
 const drawn = (id: LandmarkId): Drawn => LANDMARKS[id];
+
+/** Old charts keep the bench. Both stories offer the same two outcomes in the same order. */
+export function markOn(world: World, id: MarkId) {
+  if (id === "bench") {
+    const landmark = world.landmarks.find((l) => l.id === id);
+    if (landmark && islandById(world, landmark.island).name === PUBLIC_BENCH.name)
+      return PUBLIC_BENCH;
+  }
+  return MARKS[id];
+}
 
 // ---- Being at one
 
