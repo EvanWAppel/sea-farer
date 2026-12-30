@@ -13,3 +13,4 @@ shots/
 *.pem
 *.key
 .worktrees/
+trailer/out/
