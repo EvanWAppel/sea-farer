@@ -96,6 +96,11 @@ export interface Game {
   nextEvent: number;
   /** What the player has been taught, in that order. */
   taught: LessonId[];
+  /**
+   * Whether this is a test game (D-080), which never runs short: see testing.ts. It is one from
+   * the moment it is begun, or never: no order changes this.
+   */
+  readonly testing: boolean;
 }
 
 /** How far home has been built up. What each level is and brings is in `HARBOUR_LEVELS`. */
@@ -585,7 +590,9 @@ export type Command =
   /** A lesson has been read, and isn't given again. */
   | { type: "learn"; lesson: LessonId }
   /** At anchor beside old machinery. */
-  | { type: "feed"; relic: number };
+  | { type: "feed"; relic: number }
+  /** Go up a level, for the asking. Refused in any game but a test game. */
+  | { type: "test-level" };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
 export type Proposal = "truce" | "pact" | "pay" | "be-paid";
@@ -631,7 +638,9 @@ export type Refusal =
   /** The queue has no room for it, the player's level is too low for it, or it is already in hand. */
   | "queue-full"
   | "level"
-  | "started";
+  | "started"
+  /** It is something only a test game does. */
+  | "not-a-test";
 
 /** How a captain feels about it all. */
 export type CaptainMood = "content" | "sour" | "for-sale";

@@ -134,6 +134,7 @@ const mostAboard = (kind: HullId) => mostRoom(kind) * PACKED + ODD_ROOM;
 export function findFault(game: unknown): Fault {
   if (!isRecord(game)) return "no game";
   if (!text(game.seed) || !count(game.tick, AGES) || !count(game.losses)) return "header";
+  if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
   return (

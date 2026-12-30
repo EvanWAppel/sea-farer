@@ -294,8 +294,14 @@ six milestones behind `main`; that folder is left as it is. Built before M10, at
   page where it has a workshop or a harbour, without Home's tab. Not yet looked at by Evan.*
 - [x] T-W07 Everything that read the one job: captains' supply runs, the bots, news, lessons, the
   islands screen
-- [ ] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
+- [x] T-W08 Test games (D-080): a mark on the game, topped up after every order, a save of their own,
   offered by the dev server and by `?test`. Its own PR
+  *Built 2026-12-29 on branch `test-games`, with save version 12. To try one: `pnpm dev`, or any copy
+  of the game with `?test` on its address, then "Begin a test game" on the title page. The menu of a
+  test game has "Go up to level N". A label at the top edge says "Test game" over every screen of
+  one: the sea, a fight, a page and the menu. Reviewed with 51 rules broken on
+  purpose: no way found for a real game to gain the mark or lose its save; the lows fixed. Choices
+  made in building it are listed in the PR for Evan to confirm. Not yet looked at by Evan.*
 - [x] T-W09 Bots: the pace to a first weapon and a first cutter with the queue and the levels; review
   with rules broken on purpose, rules and page; fixes. *Bots, six seeds over 80 days: first weapon and
   first cutter on the same days as before, first sloop within a few days either way, no order refused,

@@ -355,6 +355,22 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   the launch. The number is in `package.json`, on the title screen and in the menu, and each save
   records the version that wrote it. This is not the save version, which counts changes to a save's
   shape.
+- **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
+  hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
+  begun and never changed afterwards. Its coin and the stores at home are topped up after every
+  order and as the days pass, to amounts kept in `src/content/test-games.ts`; nothing that asks a
+  price in goods takes any; and the crew doesn't eat. Everything else goes by the rules: the days a
+  thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
+  island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
+  game has one more button, which raises the player a level at a time, so the queue and recipes of
+  any level are a few presses away. The test game is kept under a browser key of its own, apart from
+  the five places, so it can't overwrite a real game or be overwritten by one, and a save opens
+  only as the kind of game it is. A file saved from a test game is a record: its name and its
+  contents say what it is, and nothing opens it. The title page offers test games when the page
+  runs from the dev server or has `?test` on its address, and shows nothing of them otherwise: one
+  to begin, to carry on with, or to delete, asked twice. While one is played, a
+  label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
+  and the menu.
 - No accounts, server, database, tracking or API keys.
 - Target: 60 frames a second on a 2019-era laptop with a full disc.
 

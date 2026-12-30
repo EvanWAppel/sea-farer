@@ -5,6 +5,7 @@ import { ROLES } from "../content/crew";
 import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS } from "../content/hulls";
+import { TEST_WORDS } from "../content/test-games";
 import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
@@ -56,7 +57,11 @@ export function ShipCard({ session }: { session: Session }) {
         </dd>
         <dt>{SHIP.food}</dt>
         <dd data-testid="food" class={ship.hungry ? "alarm" : ""}>
-          {ship.hungry ? SHIP.hungry : SHIP.foodFor(foodDays(game))}
+          {game.testing
+            ? TEST_WORDS.noFood
+            : ship.hungry
+              ? SHIP.hungry
+              : SHIP.foodFor(foodDays(game))}
         </dd>
         <dt>{SHIP.hold}</dt>
         <dd>

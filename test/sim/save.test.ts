@@ -98,8 +98,11 @@ function before11(game: Loose, before: Loose): Loose {
     : [];
   expect(old.jobs).toEqual(queueFrom(before, home, before.job, step));
   expect(old.xp).toBeGreaterThanOrEqual(0);
+  // Nor was any of them a test game, which version 12 began to mark.
+  expect(old.testing).toBe(false);
   delete old.jobs;
   delete old.xp;
+  delete old.testing;
   old.job = before.job;
   for (const [i, holding] of (before.holdings ?? []).entries()) {
     expect(old.holdings[i].jobs).toEqual(queueFrom(before, holding.island, holding.job));
@@ -532,6 +535,21 @@ describe("saves from older versions", () => {
       for (const job of game.jobs) expect(specOf(job).level).toBeLessThanOrEqual(level);
       expect(levelAt(game.harbour.level).level).toBeLessThanOrEqual(level);
     }
+  });
+
+  it("version 11 keeps everything it had, and is no test game", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v11"));
+    expect(version).toBe(11);
+    expect("testing" in before).toBe(false);
+    const after = parseSave(fixture("save-v11"));
+    expect(findFault(after)).toBeNull();
+    expect(after.testing).toBe(false);
+    expect(after).toEqual({ ...before, testing: false });
+    // The same every time, and it plays on as the game it was.
+    expect(parseSave(fixture("save-v11"))).toEqual(after);
+    run(after, 300);
+    expect(after.testing).toBe(false);
+    expect(parseSave(writeSave(after))).toEqual(after);
   });
 
   /** Version 10 with nothing that needs a level: a skiff, a landing, nothing laid up, fitted or in hand, nobody hired. */
@@ -974,6 +992,10 @@ const mostAt = (level: number) => Math.round(SITES.homeStock[1] * levelAt(level)
 const sized = (site: Loose, max: number) => Object.assign(site, { max, stock: max });
 
 const AT_SEA: Damage[] = [
+  ["test mark", (g) => delete g.testing],
+  ["test mark", (g) => (g.testing = "yes")],
+  ["test mark", (g) => (g.testing = 1)],
+  ["test mark", (g) => (g.testing = null)],
   ["themes", (g) => (g.world.regions[1].theme = null)],
   ["themes", (g) => (g.world.regions[0].theme = "ruins")],
   ["themes", (g) => (g.world.regions[2].theme = "swamp")],

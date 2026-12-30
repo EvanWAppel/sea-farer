@@ -137,7 +137,9 @@ export function unqueue(game: Game, which: number): GameEvent[] {
   const job = depot.jobs[which];
   if (!job || isMade(job)) return refuse("not-now");
   if (!waitingOn(depot).includes(job)) return refuse("started");
-  const back = Object.entries(specOf(job).needs) as [Good, number][];
+  // A test game paid nothing for it, so nothing comes back.
+  const cost = game.testing ? {} : specOf(job).needs;
+  const back = Object.entries(cost) as [Good, number][];
   const { stores, room } = depot;
   // Stores can hold more than their room already, and then they take none of it.
   const fits = (good: Good) => Math.max(0, room - stores[good]);

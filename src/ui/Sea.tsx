@@ -10,6 +10,7 @@ import { Session } from "../app/session";
 import { settings } from "../app/settings";
 import { downloadSave, isFull, type Keeper, onMoved } from "../app/storage";
 import { boatToHail } from "../app/talking";
+import { levelUp } from "../app/testing";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
@@ -529,6 +530,8 @@ export function Sea({ game, keeper, onLeave }: Props) {
         <Menu
           name={game.seed}
           place={keeper.place}
+          levelUp={levelUp(game)}
+          onLevelUp={() => order({ type: "test-level" })}
           problem={problem}
           fighting={fighting}
           company={session.scene !== null && isCompany(session.scene)}

@@ -1,3 +1,4 @@
+import { TEST_WORDS } from "../content/test-games";
 import { PLACES } from "../content/tuning";
 import { dayOf, type Game } from "../sim/game";
 import { regionsHeld } from "../sim/hub";
@@ -8,11 +9,23 @@ export type Place = number;
 export const ALL_PLACES: readonly Place[] = Array.from({ length: PLACES }, (_, i) => i + 1);
 
 /**
+ * Where the one test game is kept (D-080): apart from every place, so that trying something out
+ * can't cost anybody a real game, and a real game is never saved over it.
+ */
+export const TEST_PLACE = "test";
+/** Anywhere a game is kept: one of the places, or where the test game is. */
+export type Slot = Place | typeof TEST_PLACE;
+
+/**
  * The first place has the names from when there was only one, so nothing had to be moved, and a tab
  * still running that version of the page shares it properly: same game, same claim.
  */
-const named = (what: "save" | "owner", place: Place) =>
-  place === 1 ? `sea-farer:${what}` : `sea-farer:${what}:${place}`;
+const named = (what: "save" | "owner", slot: Slot) =>
+  slot === TEST_PLACE
+    ? `sea-farer:test:${what}`
+    : slot === 1
+      ? `sea-farer:${what}`
+      : `sea-farer:${what}:${slot}`;
 /** The place that was played last. */
 const LAST = "sea-farer:last";
 
@@ -42,11 +55,12 @@ function playedIn(text: string): number | null {
   return Number.isNaN(at) ? null : at;
 }
 
-function read(text: string | null): Found {
+/** What is kept there opens only as the kind of game that belongs there. */
+function read(text: string | null, slot: Slot): Found {
   if (text === null) return { is: "empty" };
   let game: Game;
   try {
-    game = parseSave(text);
+    game = parseSave(text, slot === TEST_PLACE);
   } catch (error) {
     // Whatever is wrong with this one, the others must still be there to play.
     console.warn("a saved game won't open", error);
@@ -66,14 +80,14 @@ function read(text: string | null): Found {
 }
 
 /** What was found where, and in what. A save takes a while to read, and most of them never change. */
-const known = new Map<Place, { text: string | null; found: Found }>();
+const known = new Map<Slot, { text: string | null; found: Found }>();
 
-export function lookAt(place: Place): Found {
-  const text = localStorage.getItem(named("save", place));
-  const before = known.get(place);
+export function lookAt(slot: Slot): Found {
+  const text = localStorage.getItem(named("save", slot));
+  const before = known.get(slot);
   if (before && before.text === text) return before.found;
-  const found = read(text);
-  known.set(place, { text, found });
+  const found = read(text, slot);
+  known.set(slot, { text, found });
   return found;
 }
 
@@ -91,15 +105,15 @@ export function lastPlayed(): Place | null {
   return games.sort((a, b) => b.played - a.played)[0]?.place ?? null;
 }
 
-/** The game in a place. Throws SaveError if it won't open. */
-export function openPlace(place: Place): Game {
-  return parseSave(textIn(place));
+/** The game kept somewhere. Throws SaveError if it won't open, or isn't the kind that belongs there. */
+export function openPlace(slot: Slot): Game {
+  return parseSave(textIn(slot), slot === TEST_PLACE);
 }
 
 /** Just what is kept there, whether or not it makes sense. */
-function textIn(place: Place): string {
-  const text = localStorage.getItem(named("save", place));
-  if (text === null) throw new Error(`there is nothing in place ${place}`);
+function textIn(slot: Slot): string {
+  const text = localStorage.getItem(named("save", slot));
+  if (text === null) throw new Error(`there is nothing in place ${slot}`);
   return text;
 }
 
@@ -110,9 +124,9 @@ export function copyPlace(from: Place, to: Place): void {
 }
 
 /** The claim goes first, or a tab that is playing it could put it back in between. */
-export function emptyPlace(place: Place): void {
-  localStorage.removeItem(named("owner", place));
-  localStorage.removeItem(named("save", place));
+export function emptyPlace(slot: Slot): void {
+  localStorage.removeItem(named("owner", slot));
+  localStorage.removeItem(named("save", slot));
 }
 
 /** Whether a game was saved, and if not, what another tab has done with its place. */
@@ -120,14 +134,15 @@ export type Kept = "saved" | "elsewhere" | "replaced" | "deleted";
 
 /**
  * Saves the game being played in this tab, for as long as no other tab has done anything else with
- * its place. Without a place, as when storage is blocked, it always refuses.
+ * its place. Without a place, as when storage is blocked, it always refuses. A test game is saved
+ * where the test game is kept and nowhere else, and nothing else is saved there.
  */
 export class Keeper {
   /** The proof that this tab is the one that may save there. */
   private owner: string | null = null;
   private readonly was: string | null;
 
-  constructor(readonly place: Place | null) {
+  constructor(readonly place: Slot | null) {
     this.was = place === null ? null : localStorage.getItem(named("save", place));
   }
 
@@ -135,6 +150,12 @@ export class Keeper {
   keep(game: Game): Kept {
     const { place } = this;
     if (place === null) throw new Error("there was nowhere to save when this game began");
+    if (game.testing !== (place === TEST_PLACE))
+      throw new Error(
+        game.testing
+          ? `a test game can't be saved in place ${place}`
+          : "only a test game is saved where the test game is kept",
+      );
     if (this.owner === null) {
       // It can be refused the first time, and somebody else can have been here since.
       if (localStorage.getItem(named("save", place)) !== this.was) return this.lost(place, game);
@@ -142,11 +163,12 @@ export class Keeper {
     }
     if (localStorage.getItem(named("owner", place)) !== this.owner) return this.lost(place, game);
     localStorage.setItem(named("save", place), writeSave(game, Date.now()));
-    remember(place);
+    // The game to go on with is the last real one, whatever has been tried out since.
+    if (place !== TEST_PLACE) remember(place);
     return "saved";
   }
 
-  private lost(place: Place, game: Game): Kept {
+  private lost(place: Slot, game: Game): Kept {
     const now = lookAt(place);
     if (now.is === "empty") return "deleted";
     return now.is === "game" && now.about.seed !== game.seed ? "replaced" : "elsewhere";
@@ -163,15 +185,19 @@ function remember(place: Place): void {
 }
 
 /** Make this tab the one that may save there. Returns its proof. */
-function claim(place: Place): string {
+function claim(slot: Slot): string {
   const owner = String(Math.random());
-  localStorage.setItem(named("owner", place), owner);
+  localStorage.setItem(named("owner", slot), owner);
   return owner;
 }
 
-/** Be told when another tab changes what is in a place, or in any of them. Returns how to stop. */
-export function onMoved(tell: () => void, place?: Place): () => void {
-  const saves = (place === undefined ? ALL_PLACES : [place]).map((p) => named("save", p));
+/**
+ * Be told when another tab changes what is kept somewhere, or anywhere at all, the test game
+ * included. Returns how to stop.
+ */
+export function onMoved(tell: () => void, slot?: Slot): () => void {
+  const all: readonly Slot[] = [...ALL_PLACES, TEST_PLACE];
+  const saves = (slot === undefined ? all : [slot]).map((s) => named("save", s));
   const heard = ({ key }: StorageEvent) => {
     if (key === null || saves.includes(key)) tell();
   };
@@ -184,7 +210,7 @@ export const isFull = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "QuotaExceededError";
 
 export function downloadSave(game: Game): void {
-  download(writeSave(game), fileName(game.seed, dayOf(game)));
+  download(writeSave(game), fileName(game.seed, dayOf(game), game.testing));
 }
 
 /** Give the player what is kept in a place, as it is. */
@@ -195,8 +221,9 @@ export function downloadPlace(place: Place): void {
   download(textIn(place), name);
 }
 
-const fileName = (seed: string, day: number) =>
-  `sea-farer-${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
+/** A test game's file says that it is one, as the game itself does. */
+const fileName = (seed: string, day: number, testing = false) =>
+  `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
 
 function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
