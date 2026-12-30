@@ -130,8 +130,9 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Hitting land damages the hull**, by speed: a nudge scratches, full sail cracks it. A holed boat takes
   on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
 - **One zoom.** The wheel, the + and − keys and two buttons on screen all run the same zoom, without a
-  break, from the deck out to the whole disc. Close in, the view follows the ship. Zoomed out, drag to
-  look around, and one key (R) brings the view back to the ship at the helm's usual zoom. M still jumps
+  break, from the deck out to the whole disc. The helm starts by following the flagship. After a
+  drag or zoom toward another location, keep that location in view up to maximum zoom (D-126).
+  The Ship button or R returns to the helm and resumes following. M still jumps
   straight to the whole disc and back. The two ends have names for talking about them: the **world**
   view is the whole disc, which the game calls the chart, and the **local** view is the sea around the
   ship. Zooming in from the world view goes toward the pointer, so any part of it can be looked at

@@ -304,7 +304,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["Space", "Pause"],
   ["1 2 3", "Speed. On a card, which choice"],
   ["M", "Whole chart"],
-  ["+ / −", "Zoom. Far out, drag to look around"],
+  ["+ / −", "Zoom. Point at a place and zoom in to explore it"],
   ["R", "Back to the ship"],
   ["L", "Put away what you have just been told"],
   ["Esc", "Menu"],

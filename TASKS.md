@@ -636,3 +636,8 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R62 Draw loose logs drifting from Birch Landing with the game clock.
 - [x] T-R63 Sign the flagship with the character’s name and rank. Check every five-level
   boundary and both conditions for God Emperor.
+
+## Chart and sailing controls
+
+- [x] T-R64 Keep a remote location under the pointer all the way to maximum zoom.
+  Support dragging there. Return to the helm on Ship or R.

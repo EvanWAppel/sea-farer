@@ -6,8 +6,8 @@ export const VIEW = {
     /** As close as the deck gets. */
     max: 2.2,
     /**
-     * From here in, the view follows the ship. Further out it can be dragged about. It has to be past
-     * `DRAWING.zoom.full`, or no drawing could be looked at from anywhere but beside it.
+     * At this scale the helm locks to the ship until the player zooms toward another point.
+     * A detached camera stays free all the way in.
      */
     free: 0.5,
     /**

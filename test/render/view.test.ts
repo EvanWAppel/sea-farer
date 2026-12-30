@@ -74,7 +74,7 @@ describe("one zoom", () => {
 });
 
 describe("close in", () => {
-  it("follows the ship, wherever the wheel points", () => {
+  it("follows the ship while easing out from the helm", () => {
     const view = viewOn();
     // Out as far as halfway to where the view goes loose, which is still the ship's.
     const to = (free + start) / 2;
@@ -203,14 +203,26 @@ describe("zoomed out", () => {
 });
 
 describe("coming back to the ship", () => {
-  it("glides there when the wheel comes back in past where the view goes loose", () => {
+  it("keeps a distant point under the wheel up to full zoom, and glides back only on request", () => {
     const view = viewAt(0.1, ship);
     dragBy(view, ship, 2000, -900);
     const pointer = { x: 900, y: 200 };
-    while (zoomOf(view) < free) zoomBy(view, ship, 1.25, pointer);
+    const point = toWorld(aim(view, ship), pointer);
+    while (zoomOf(view) < max) {
+      zoomBy(view, ship, 1.25, pointer);
+      const screen = toScreen(cameraOf(view, ship), point);
+      expect(screen.x).toBeCloseTo(pointer.x);
+      expect(screen.y).toBeCloseTo(pointer.y);
+    }
+    expect(isClose(view)).toBe(false);
+    expect(dragBy(view, ship, 20, 20)).toBe(true);
+    zoomBy(view, ship, start / max);
+    const before = aim(view, ship);
+    expect(aim(view, { x: 10, y: 20 })).toEqual(before);
+    toShip(view, ship);
     expect(isClose(view)).toBe(true);
     expect(view.at).toBeNull();
-    // The zoom is the wheel's at once. Where it looks takes its time.
+    // At the same zoom, the distance shrinks throughout the return.
     const zoom = zoomOf(view);
     const first = cameraOf(view, ship);
     expect(first.zoom).toBeCloseTo(zoom);
@@ -233,6 +245,8 @@ describe("coming back to the ship", () => {
     const view = viewAt(free * 0.95, ship);
     dragBy(view, ship, 500, 0);
     zoomBy(view, ship, 1.2, MIDDLE);
+    expect(view.glide).toBeNull();
+    toShip(view, ship);
     expect(view.glide).not.toBeNull();
     pass(view, VIEW.glide / 2);
     const before = cameraOf(view, ship).zoom;
@@ -395,4 +409,26 @@ describe("the chart of regions", () => {
     expect(namesRegions(viewAt(regions, ship))).toBe(false);
     expect(namesRegions(viewAt(start, ship))).toBe(false);
   });
+});
+
+it("can inspect a point away from the helm without zooming out first", () => {
+  const view = viewOn();
+  const pointer = { x: 820, y: 340 };
+  const point = toWorld(aim(view, ship), pointer);
+  zoomBy(view, ship, 1.6, pointer);
+  expect(isClose(view)).toBe(false);
+  expect(toScreen(aim(view, ship), point).x).toBeCloseTo(pointer.x);
+  const at = view.at;
+  zoomBy(view, ship, 1.5);
+  expect(view.at).toEqual(at);
+  expect(at).not.toBeNull();
+  const { x, y } = aim(view, { x: 40, y: 80 });
+  expect({ x, y }).toEqual(at);
+});
+
+it("keeps tracking when the wheel is over the flagship itself", () => {
+  const view = viewOn();
+  zoomBy(view, ship, 1.3, { x: MIDDLE.x + 3, y: MIDDLE.y - 4 });
+  expect(aim(view, { x: 8, y: 6 })).toMatchObject({ x: 8, y: 6 });
+  expect(view.at).toBeNull();
 });

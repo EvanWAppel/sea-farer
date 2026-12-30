@@ -733,3 +733,11 @@ Prince, King and Emperor. Reserve God Emperor for owning every claimable island 
 no rival domains left, independent of level. Home is already held and the hub cannot
 be claimed. Recompute on display so no saved rank can get out of step with ownership.
 Older saves with no character name show the ship name alone.
+
+## D-126 · 2026-12-30 · Keep the chosen view *(draft for Evan)*
+
+Let players inspect an island at deck scale from across the sea. Zoom alone used
+to return the view to the helm. A detached view now stays detached at every scale
+short of the whole disc. The player may need to use Ship or R to resume following.
+Keep following while zooming over the flagship itself or using the zoom keys from
+the helm.

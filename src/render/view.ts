@@ -45,9 +45,9 @@ export function namesRegions(view: View): boolean {
   return zoomOf(view) < VIEW.zoom.regions;
 }
 
-/** Whether the view is close enough in to be the ship's, and not the player's to move. */
+/** Whether the view is at the helm, following the ship at close range. */
 export function isClose(view: View): boolean {
-  return zoomOf(view) >= VIEW.zoom.free;
+  return view.at === null && zoomOf(view) >= VIEW.zoom.free;
 }
 
 /**
@@ -92,7 +92,7 @@ export function pass(view: View, seconds: number): void {
 }
 
 /**
- * Zoom by this factor. `toward` is where on the screen the wheel was turned: zoomed out, that place
+ * Zoom by this factor. `toward` is where on the screen the wheel was turned: when looking around, that place
  * stays under the pointer, and the view is loose from then on. The keys and buttons give none, and
  * leave the view following if it was.
  */
@@ -103,24 +103,24 @@ export function zoomBy(view: View, ship: Vec, factor: number, toward?: Vec): voi
   if (zoom === was.zoom) return;
   // A glide under way keeps pace, or the zoom would wait for it.
   if (view.glide) view.glide.from.zoom *= zoom / was.zoom;
-  if (zoom >= VIEW.zoom.free) {
-    // The ship's again. If the view was somewhere else, it goes back to her and doesn't jump.
-    if (!view.glide && (was.x !== ship.x || was.y !== ship.y))
-      view.glide = { from: { x: was.x, y: was.y, zoom }, done: 0 };
-    view.at = null;
-  } else if (zoom <= whole) {
+  if (zoom <= whole) {
     // The whole disc is nobody's: from here the keys head for the ship, and the wheel for the pointer.
     view.at = null;
   } else if (toward) {
-    const off = { x: toward.x - view.width / 2, y: toward.y - view.height / 2 };
-    const under = { x: was.x + off.x / was.zoom, y: was.y + off.y / was.zoom };
-    view.at = keep({ x: under.x - off.x / zoom, y: under.y - off.y / zoom }, reach(zoom, whole));
+    const dx = toward.x - view.width / 2;
+    const dy = toward.y - view.height / 2;
+    // Keep the helm attached while easing out or magnifying the boat itself.
+    const atHelm = isClose(view) && zoom >= VIEW.zoom.free;
+    if (!atHelm || (factor > 1 && Math.hypot(dx, dy) > VIEW.pick.boat)) {
+      const shift = 1 / was.zoom - 1 / zoom;
+      view.at = keep({ x: was.x + dx * shift, y: was.y + dy * shift }, reach(zoom, whole));
+    }
   } else if (view.at) view.at = keep(view.at, reach(zoom, whole));
   view.zoom = zoom;
   view.back = null;
 }
 
-/** Whether a drag would move the view: not close in, where it is the ship's, nor at the whole disc. */
+/** Whether a drag would move the view: neither at the helm nor at the whole disc. */
 export function canDrag(view: View): boolean {
   return !isClose(view) && !isWhole(view);
 }

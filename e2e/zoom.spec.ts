@@ -158,10 +158,14 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await expect(page.locator("canvas")).toHaveClass(/loose/);
   await page.screenshot({ path: "shots/zoom-loose.png" });
 
-  // And past where the view goes loose, it comes back to the ship.
+  // Stay over that same point at deck scale until Ship is requested.
   await wheel(page, pointer, -150, (v) => v.zoom >= free);
   const back = (await seen(page)) as Seen;
-  await arrive(page, { ...ship, zoom: back.zoom });
+  await arrive(page, { x: under.x - dx / back.zoom, y: under.y - dy / back.zoom, zoom: back.zoom });
+  await expectReady(toShip(page));
+  await expect(page.locator("canvas")).toHaveClass(/loose/);
+  await toShip(page).click();
+  await arrive(page, ship);
   await expectSpent(toShip(page));
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
 });
