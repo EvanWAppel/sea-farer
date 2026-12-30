@@ -49,13 +49,9 @@
   .hud[data-sailing] .notices {
     grid-area: 2 / 2 / -1;
   }
-  .hud:not([data-sailing]) .card.flotilla {
-    position: absolute;
-    top: 10rem;
-    left: 1rem;
-    width: 17rem;
-    max-height: 24vh;
-    z-index: 1;
+  .hud .low .card.flotilla {
+    width: 15.5rem;
+    max-height: min(9rem, 20cqh);
   }
   .hud[data-sailing] .card.flotilla {
     flex: 0 1 auto;

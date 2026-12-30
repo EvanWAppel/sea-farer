@@ -64,3 +64,9 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
   construction starts. Try a manual course and resume orders. Use **K → Supply run → Choose cargo**,
   then set timber out and ore back. Try a full-ahead hail before and after level 3. See whether a
   fresh wreck is worth sailing for. How quickly do the shelves fill and which prices bite?
+
+- [ ] **Earlier tests (T-R47).** Three voyage checks still expect uncapped coastal impacts.
+  The notice checks in `access.spec.ts` and `sky.spec.ts` still require scrolling. Confirm
+  changing these to test the cap, damage ceiling, sinking and dismissal on the right.
+- [ ] **Island pay (T-R48).** Should the island cover its local crew between orders?
+  Charging the player as soon as the skiff arrives consumes most of the first tithe.

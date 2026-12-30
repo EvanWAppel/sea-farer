@@ -169,6 +169,9 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
 test("zoomed out, the chart is dragged about, and a key brings the view back", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  // The two clicks now select and dispatch the flagship. Hold time still so R can
+  // return to its exact starting coordinates even after the course is set.
+  await page.getByTestId("pause").click();
   await page.evaluate(() => {
     const { dataset } = document.documentElement;
     dataset.clicks = "0";
@@ -200,6 +203,7 @@ test("zoomed out, the chart is dragged about, and a key brings the view back", a
   expect(await clicks()).toBe(1);
   await page.mouse.click(MIDDLE.x, MIDDLE.y);
   expect(await clicks()).toBe(2);
+  await expect(page.getByTestId("course")).toContainText("Half ahead");
   // Nothing takes it back while it is left alone.
   await page.waitForTimeout(400);
   expect(off(await seen(page), moved)).toBeLessThan(0.5);

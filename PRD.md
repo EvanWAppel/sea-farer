@@ -185,13 +185,16 @@ is what opens up fighting, and winning fights is what opens up territory.
 - Keep the chosen ship selected across orders, port visits and encounters until the
   player switches or deselects it. Click an owned vessel to select it. Click another
   vessel to follow its position and hail automatically, slowing before the hail until
-  player level 3. A diverted captain waits for an explicit order to resume the route.
+  player level 3. A captain calling from a distance can relay a conversation and part
+  company. Trading cargo or fighting in person still needs the flagship. A diverted
+  captain waits for an explicit order to resume the route.
 - On the chart, show the flotilla as expandable rows with hull, engine or rig, fuel,
   hands, cargo, activity and passage progress. On a working ship show the crossing,
   destination, percentage complete, expected arrival and instructions at each call.
   Clicking a known local port opens its chart entry. Owned ports show shelf levels and
   the whole flotilla. Other markets show prices and a route form. Actual shore services
-  and claims still require the flagship at anchor.
+  and claims still require the flagship at anchor. On the whole chart, keep the fleet
+  above the legend and leave room below the notices for port actions.
 - Stack event cards on the right. Clicking a card or its dismiss button clears just
   that occurrence. Preserve action buttons. Reveal waiting messages as space opens.
 - The flagship answers to the helm. In the Reasonable Sea, select it or a captain's ship on

@@ -156,6 +156,7 @@ export function Hud(props: Props) {
   const home = inPort(game) ? null : bearingTo(islandById(game.world, game.home));
   const others = wanted.map((id) => bearingTo(islandById(game.world, id)));
   const compass = HUD.compass(bearing(ship.heading), home, others);
+  const fleet = <Flotilla game={game} selected={props.selected} onSelect={props.onSelect} />;
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
@@ -316,6 +317,7 @@ export function Hud(props: Props) {
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
+          {(chartOpen || legend) && fleet}
           {legend && (
             <Legend
               captains={game.captains.length > 0}
@@ -372,7 +374,7 @@ export function Hud(props: Props) {
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="side" role="group" aria-label={HUD.side} ref={side}>
-          <Flotilla game={game} selected={props.selected} onSelect={props.onSelect} />
+          {!chartOpen && !legend && fleet}
           {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
           <div class="here" role="group" aria-label={HUD.here} ref={here}>
             {wreck && (

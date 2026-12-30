@@ -776,11 +776,25 @@ button:disabled {
 
 /* On the whole chart what is alongside goes over the ship's card, off the planet. */
 @container sea (min-width: 62.01rem) {
-  .hud[data-chart] .here {
-    grid-area: auto;
-    inset: var(--cards-height, 0px) 0 auto auto;
+  .hud[data-chart] .side {
+    position: absolute;
+    inset: var(--cards-height, 0px) 0 0 auto;
     width: 17rem;
-    max-height: calc(100cqh - 23rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .hud[data-chart] .ship {
+    position: static;
+    padding-block: 0.4rem;
+    gap: 0.25rem;
+    min-height: min(9rem, 35%);
+  }
+  .hud[data-chart] .here {
+    position: static;
+    max-height: 63%;
+    flex-shrink: 0;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -886,6 +900,10 @@ button:disabled {
 
   .hud .side {
     grid-area: 3 / 3;
+    pointer-events: auto;
+  }
+  .hud .side .card.flotilla ol {
+    overscroll-behavior: auto;
   }
 
   /* With nothing being said, that is their room too. */

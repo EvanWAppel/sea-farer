@@ -592,8 +592,13 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R40 Open ports from the chart, inspect ships and stores and assign trade routes.
 - [x] T-R41 Pursue a moving vessel, slow as needed and hail automatically.
 - [x] T-R42 Stack dismissible notices at the right edge with no scrolling.
-- [ ] T-R43 Verify dev and the fleet pin can keep sharing games.
+- [x] T-R43 Verify dev and the fleet pin can keep sharing games. All five live checks
+  passed with save version 19, including two tabs and orders parked in stable.
 - [x] T-R44 Keep all five flotilla gauges, the hold, helm and harvest controls in view
   at 1024×700 and 1280×800. Check keyboard and mouse dismissal while paused.
 - [x] T-R45 Reclaim a local outpost after saving. Verify the same ship and crew remain
   and that the new claim still costs supplies.
+- [x] T-R46 Keep the legend, fleet and port controls clear of one another on the whole
+  chart. Verify dragging, persistent command and returning to the moving ship's position.
+- [ ] T-R47 Resolve the older notice scrolling and full-speed impact checks with Evan.
+- [ ] T-R48 Confirm wages for idle local crews and check income over ten days.
