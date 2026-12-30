@@ -177,6 +177,18 @@ is what opens up fighting, and winning fights is what opens up territory.
   or salvaged, and can be swapped in port.
 - Gadgets are recovered machinery: useful, and imperfectly understood.
 - Bigger hulls are **built at a shipyard** from refined goods, or captured (§7).
+- Keep the chosen ship selected across orders, port visits and encounters until the
+  player switches or deselects it. Click an owned vessel to select it. Click another
+  vessel to follow its position and hail automatically, slowing before the hail until
+  player level 3. A diverted captain waits for an explicit order to resume the route.
+- On the chart, show the flotilla as expandable rows with hull, engine or rig, fuel,
+  hands, cargo, activity and passage progress. On a working ship show the crossing,
+  destination, percentage complete, expected arrival and instructions at each call.
+  Clicking a known local port opens its chart entry. Owned ports show shelf levels and
+  the whole flotilla. Other markets show prices and a route form. Actual shore services
+  and claims still require the flagship at anchor.
+- Stack event cards on the right. Clicking a card or its dismiss button clears just
+  that occurrence. Preserve action buttons. Reveal waiting messages as space opens.
 - The flagship answers to the helm. In the Reasonable Sea, select it or a captain's ship on
   the chart, click a destination for half ahead or double-click for full ahead. The coast still
   limits speed. Aim for the water off a clicked shore. Take the helm to cancel a plotted

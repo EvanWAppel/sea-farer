@@ -742,12 +742,17 @@ function faultInBoats(game: Rec): Fault {
 /** Whether a boat of this id is about. */
 const isAbout = (boats: unknown, id: unknown) => (boats as Rec[]).some((b) => b.id === id);
 
-function faultInMeeting({ meeting, battle, boats }: Rec): Fault {
+function faultInMeeting({ meeting, battle, boats, captains }: Rec): Fault {
   if (meeting === null) return null;
   const ok =
     isRecord(meeting) &&
     battle === null &&
     isAbout(boats, meeting.boat) &&
+    (meeting.via === undefined ||
+      (meeting.by === "you" &&
+        meeting.toll === null &&
+        Array.isArray(captains) &&
+        captains.some((c) => isRecord(c) && c.id === meeting.via))) &&
     oneOf(meeting.by, ["you", "them"]) &&
     (meeting.toll === null || count(meeting.toll, RICH)) &&
     flag(meeting.talked) &&
@@ -971,6 +976,8 @@ function faultInCaptains(game: Rec): Fault {
       point(v) &&
       oneOf(v.speed, [1, 2]) &&
       okHarvest(v.harvest) &&
+      (v.chase === undefined ||
+        (count(v.chase, RICH) && v.harvest === undefined && v.arrived === undefined)) &&
       (v.arrived === undefined || v.arrived === true));
   if (!okCourse(game.course)) return "course";
   const now = tick as number;

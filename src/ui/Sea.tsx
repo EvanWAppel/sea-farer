@@ -40,6 +40,7 @@ import { useSettle } from "./settle";
 import { Tale } from "./Tale";
 import "./captains/captains.css";
 import { Chart } from "./Chart";
+import { ChartPort } from "./ChartPort";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
@@ -68,6 +69,7 @@ type Screen =
   | "menu"
   | "settings"
   | "help"
+  | "chart-port"
   | "port"
   | "claim"
   | "empire"
@@ -83,6 +85,7 @@ const CLOSES = {
   menu: null,
   settings: null,
   help: null,
+  "chart-port": null,
   port: "KeyF",
   claim: "KeyC",
   empire: "KeyT",
@@ -125,6 +128,14 @@ export function Sea({ game, keeper, onLeave }: Props) {
   const session = useMemo(() => new Session(game), [game]);
   const sound = useSound(session);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
+  const [inspected, inspect] = useState(game.home);
+  const [selection, select] = useState<{
+    id: number | null;
+    outside?: boolean;
+    folded?: boolean;
+  } | null>(null);
+  const selected = selection?.id;
+  const onSelect = (id: number | null) => select({ id });
   const [screen, setScreen] = useState<Screen>(null);
   /** Whom the captains' screen was opened for, if anybody. */
   const [asked, ask] = useState<number | null>(null);
@@ -431,8 +442,20 @@ export function Sea({ game, keeper, onLeave }: Props) {
         </Keys.Provider>
       ) : (
         <>
-          <Chart session={session} view={view} onFrame={onFrame} />
+          <Chart
+            session={session}
+            view={view}
+            onFrame={onFrame}
+            focus={selection}
+            setFocus={select}
+            onPort={(id) => {
+              inspect(id);
+              show("chart-port");
+            }}
+          />
           <Hud
+            selected={selected}
+            onSelect={onSelect}
             session={session}
             settling={settling}
             chartOpen={isWhole(view.current)}
@@ -524,6 +547,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
             />
           )}
           {screen === "below" && <Below game={game} order={order} onClose={() => show(null)} />}
+          {screen === "chart-port" && (
+            <ChartPort
+              game={game}
+              island={inspected}
+              selected={selected}
+              onSelect={onSelect}
+              order={order}
+              show={show}
+            />
+          )}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
           {screen === "claim" && (
             <Claim session={session} order={order} onClose={() => show(null)} />

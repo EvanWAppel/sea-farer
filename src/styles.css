@@ -240,41 +240,48 @@ button.primary {
   display: contents;
 }
 
-/*
- * Under the toolbar, however many rows that takes, and down to where the ship is: in the middle of the
- * screen, with this much of it kept clear. More than fits there scrolls. On a low screen there is always
- * room for one or two.
- */
-.notices {
-  --ship: 4.5rem;
-  /* To the edge of the screen, wherever the last row ends. */
-  grid-area: 2 / 1 / auto / -1;
+.hud .notices {
+  grid-area: 2 / 1 / -1 / -1;
   position: absolute;
-  z-index: 1;
+  z-index: 2;
+  right: 0;
   top: 0;
-  left: 50%;
-  max-height: max(6rem, calc(100% - 50cqh - var(--ship)));
-  translate: -50%;
-  width: max-content;
-  /* Clear of the ship card, which can be as tall as the screen. */
-  max-width: min(34rem, max(20rem, calc(100% - 37rem)));
+  width: min(23rem, 36vw);
+  max-height: 66cqh;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0.5rem;
+  overflow: visible;
+}
+.hud .notices [hidden] {
+  display: none;
+}
+.notices .notice-tag,
+.notices .envoy,
+.notice-count {
+  flex: none;
+}
+.notices .notice-tag {
+  text-align: left;
+  border: 1px solid var(--ink);
+  border-left: 0.24rem solid var(--glow);
+  border-radius: 0.18rem;
+  box-shadow: 0 0.1rem 0.25rem #34281030;
+}
+.notice-count {
+  padding: 0.2rem 0.6rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-size: 0.82rem;
+}
+.sea:has(.course) .hud .notices {
+  max-height: 29cqh;
 }
 
 /* The rim comes before an envoy, and an envoy before the rest. */
 .notices [role="status"] {
   display: contents;
-}
-
-/* Leave the gaps between tags open to the chart unless the stack scrolls. */
-.notices[data-scrolls] {
-  pointer-events: auto;
-  overflow: auto;
-  /* Room for the lines round the cards. */
-  margin: -5px;
-  padding: 5px;
 }
 
 .notices p {
@@ -470,6 +477,7 @@ button:disabled {
 }
 
 .notices .alarm {
+  border-left-color: var(--red);
   order: -1;
 }
 
@@ -828,17 +836,12 @@ button:disabled {
     align-self: start;
   }
 
-  .notices {
+  .hud .notices {
     grid-area: 2 / 2 / auto / -1;
     position: static;
     justify-self: end;
-    translate: 0;
-    max-width: calc(100% + 10px);
-    max-height: calc(9rem + 10px);
-    overflow: auto;
-    /* Room for the lines round the cards, here too. */
-    margin: -5px;
-    padding: 5px;
+    width: min(100%, 23rem);
+    max-height: 28cqh;
   }
 
   .hud .low,

@@ -446,6 +446,7 @@ export interface Boat {
 }
 
 export interface Meeting {
+  via?: number;
   boat: number;
   /** Who hailed whom. */
   by: "you" | "them";
@@ -647,7 +648,7 @@ export type Command =
   | { type: "declare"; on: PowerId }
   /** At a port with somebody looking for a ship. `which` is a place in the list of ships laid up. */
   | { type: "dispatch"; which: number; order: Supply }
-  | { type: "course"; id: number | null; to: Vec; speed: 1 | 2; site?: number }
+  | { type: "course"; id: number | null; to: Vec; speed: 1 | 2; site?: number; chase?: number }
   | { type: "work"; on: false; id: number | null }
   | { type: "resume"; id: number | null }
   | { type: "hire-captain"; which: number }

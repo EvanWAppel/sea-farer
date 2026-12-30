@@ -4,7 +4,7 @@
 .sea .course {
   position: absolute;
   z-index: 4;
-  top: min(25vh, 6.5rem);
+  bottom: 1rem;
   right: 1rem;
   width: min(18rem, 41vw);
   max-height: 48vh;
@@ -40,7 +40,7 @@
 
 .sea .course[data-route] {
   width: min(21rem, 41vw);
-  max-height: 72vh;
+  max-height: 54vh;
 }
 .course-route {
   border-block: 1px solid var(--ink);

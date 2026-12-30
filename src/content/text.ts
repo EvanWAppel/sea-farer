@@ -66,6 +66,7 @@ export const HUD = {
   here: "What is here",
   notices: "Notices",
   dismiss: "Dismiss notice",
+  waitingNotices: (n: number) => `+${n} more · Dismiss a card to read the next`,
   day: "Day",
   night: "night",
   knots: "knots",

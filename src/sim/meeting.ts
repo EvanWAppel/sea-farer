@@ -6,7 +6,7 @@ import { LOCAL } from "../content/reasonable";
 import { startBattle } from "./battle";
 import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { fitsOn, roomFor, roomIn } from "./cargo";
-import { wasRobbed } from "./convoy";
+import { boatOfCaptain, wasRobbed } from "./convoy";
 import { offend } from "./dealings";
 import { canGetTo } from "./deeps";
 import { gain, levelOf } from "./experience";
@@ -19,6 +19,7 @@ import { effectiveSail } from "./sailing";
 import {
   type Boat,
   boatById,
+  type Captain,
   type Game,
   type GameEvent,
   isHeld,
@@ -38,17 +39,25 @@ function end(game: Game, boat: Boat): void {
 /** One of the player's own. There is nothing to ask of them that an order wouldn't do. */
 const isCaptains = ({ captain }: Boat): boolean => captain !== undefined;
 
-export function hail(game: Game, id: number): GameEvent[] {
-  if (isHeld(game) || inPort(game)) return refuse("engaged");
+export function hail(game: Game, id: number, via?: Captain): GameEvent[] {
+  if (isHeld(game) || (!via && inPort(game))) return refuse("engaged");
   const boat = boatById(game, id);
-  if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
+  const ship = via ? boatOfCaptain(game, via)?.ship : game.ship;
+  if (!ship || dist(boat.ship, ship) > TRAFFIC.hail) return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
-  if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, game.ship) === 2)
+  if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, ship) === 2)
     return refuse("slow-hail");
   // It was coming to say something of its own.
-  if (boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
+  if (!via && boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
     return confront(game, boat);
-  game.meeting = { boat: id, by: "you", toll: null, talked: false, demanded: false };
+  game.meeting = {
+    ...(via ? { via: via.id } : {}),
+    boat: id,
+    by: "you",
+    toll: null,
+    talked: false,
+    demanded: false,
+  };
   return [];
 }
 

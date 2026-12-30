@@ -1,17 +1,20 @@
+import { TRAFFIC } from "../content/boats";
 import { HULLS } from "../content/hulls";
 import { LOCAL } from "../content/reasonable";
 import { DISC } from "../content/tuning";
 import { approachSite, siteBerth } from "./approach";
 import { boatFor, boatOfCaptain, nearestIsland, setOut, whereabouts } from "./convoy";
 import { canReach, draftOf } from "./depths";
+import { levelOf } from "./experience";
 import { clearWaterNear } from "./field";
 import { dist } from "./geometry";
 import { anchorOf } from "./handling";
+import type { hail } from "./meeting";
 import { walkOut } from "./people";
 import { sailorOf, steerFor } from "./pilot";
 import { canAnchor, type Ship } from "./sailing";
 import { isPassing, siteById } from "./sites";
-import { type Command, type Course, type Game, type GameEvent, refuse } from "./state";
+import { type Command, type Course, type Game, type GameEvent, isHeld, refuse } from "./state";
 import { islandById, regionAt } from "./world";
 
 type CourseCommand = Extract<Command, { type: "course" | "resume" | "work"; id: number | null }>;
@@ -59,7 +62,13 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     }
     return [];
   }
-  const { to, speed } = cmd;
+  const { speed, chase } = cmd;
+  const contact =
+    chase === undefined
+      ? undefined
+      : game.boats.find((b) => b.id === chase && b.captain === undefined);
+  if (chase !== undefined && (!contact || cmd.site !== undefined)) return refuse("not-now");
+  const to = contact?.ship ?? cmd.to;
   const at = c ? (boat?.ship ?? whereabouts(game, c)) : game.ship;
   const home = islandById(game.world, game.home).region;
   if (
@@ -80,6 +89,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     : clearWaterNear(game.world, to, radius, 0, Math.atan2(at.y - to.y, at.x - to.x));
   if (!canReach(game.world, at, target, draftOf(ship))) return refuse("too-deep");
   const course: Course = { x: target.x, y: target.y, speed };
+  if (contact) course.chase = contact.id;
   if (site) course.harvest = { site: site.id, progress: 0 };
   if (!c) {
     const events = walkOut(game);
@@ -112,7 +122,19 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
     return;
   }
   if (course.arrived) return;
-  if (dist(ship, course) <= LOCAL.arrival) {
+  if (course.chase !== undefined) {
+    const target = game.boats.find((b) => b.id === course.chase);
+    if (
+      !target ||
+      regionAt(game.world, target.ship).id !== islandById(game.world, game.home).region
+    ) {
+      finishPursuit(game, ship, course);
+      return;
+    }
+    Object.assign(course, { x: target.ship.x, y: target.ship.y });
+    if (levelOf(game) < LOCAL.hailLevel && dist(ship, course) <= TRAFFIC.hail + LOCAL.arrival)
+      course.speed = 1;
+  } else if (dist(ship, course) <= LOCAL.arrival) {
     stop(ship);
     ship.anchored = canAnchor(game.world, ship, ship === game.ship ? anchorOf(game) : 1);
     if (ship.anchored) ship.speed = 0;
@@ -123,4 +145,38 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
   if (!first && game.tick % LOCAL.interval !== 0) return;
   const { rudder } = steerFor(sailorOf(game, ship), course);
   Object.assign(ship, { sail: course.speed, rudder, anchored: false });
+}
+
+function finishPursuit(game: Game, ship: Ship, course: Course) {
+  stop(ship);
+  if (ship === game.ship) delete game.course;
+  else {
+    delete course.chase;
+    Object.assign(course, { x: ship.x, y: ship.y, arrived: true });
+  }
+}
+
+/** Resolve once both the contact and the pursuing ship have moved. */
+export function hailOnArrival(game: Game, signal: typeof hail): GameEvent[] {
+  if (isHeld(game)) return [];
+  for (const owner of [game, ...game.captains]) {
+    const course = owner.course;
+    if (course?.chase === undefined) continue;
+    const captain = "id" in owner ? owner : null;
+    const ship = captain ? boatOfCaptain(game, captain)?.ship : game.ship;
+    if (!ship) continue;
+    const target = game.boats.find((b) => b.id === course.chase);
+    if (!target) {
+      finishPursuit(game, ship, course);
+      continue;
+    }
+    if (dist(ship, target.ship) > TRAFFIC.hail || target.shy > game.tick) continue;
+    if (levelOf(game) < LOCAL.hailLevel && ship.sail === 2) ship.sail = 1;
+    const events = signal(game, target.id, captain ?? undefined);
+    if (game.meeting) {
+      finishPursuit(game, ship, course);
+      return events;
+    }
+  }
+  return [];
 }

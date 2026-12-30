@@ -1,0 +1,105 @@
+.modal.chart-port {
+  width: min(63rem, calc(100% - 2rem));
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+.chart-port header small {
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--glow);
+  font-size: 0.73rem;
+  font-weight: bold;
+}
+.chart-port header h2 {
+  font-size: 1.8rem;
+  line-height: 1.1;
+  margin-top: 0.2rem;
+}
+.chart-port .picture {
+  position: static;
+  display: block;
+  width: 100%;
+  height: clamp(5rem, 16vh, 10rem);
+  border-block: 3px double var(--ink);
+}
+.chart-port .quay,
+.chart-port h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  flex-wrap: wrap;
+}
+.chart-port .quay span {
+  flex: 1 1 14rem;
+  font-style: italic;
+}
+.chart-port h3 {
+  border-bottom: 3px double var(--ink);
+  padding-bottom: 0.4rem;
+  justify-content: space-between;
+}
+.chart-port h3 small {
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.chart-port .market-heading h3 {
+  border: none;
+  padding: 0;
+}
+.port-stores > div {
+  display: grid;
+  gap: 0.7rem 1.3rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  padding: 0.7rem 0;
+}
+.port-stores > div > div,
+.passage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 0.94rem;
+  align-items: center;
+}
+.passage {
+  margin: 0.55rem 0;
+}
+.port-stores .bar,
+.passage .bar {
+  grid-column: 1 / -1;
+  height: 0.38rem;
+  margin-top: 0.25rem;
+}
+.port-trade {
+  display: grid;
+  gap: 1.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.port-trade table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 0.7rem;
+  font-size: 0.94rem;
+}
+.port-trade :is(th, td) {
+  text-align: right;
+  padding: 0.35rem 0.25rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.port-trade th:first-child {
+  text-align: left;
+}
+.port-trade .bar {
+  height: 0.28rem;
+}
+.port-trade thead {
+  color: var(--glow);
+}
+.port-trade .market-route > button {
+  font-weight: bold;
+  background: var(--ink);
+  color: var(--paper);
+}
+.port-trade .market-route > button:hover {
+  background: var(--glow);
+}

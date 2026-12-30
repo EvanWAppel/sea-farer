@@ -588,8 +588,8 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R37 Give the flotilla, ships, captains and named hands separate service records.
   Migrate older saves to version 19 without duplicating ships on existing holdings.
 - [x] T-R38 Simulate repeating sales and capped purchases at independent local markets.
-- [ ] T-R39 Select a ship from a persistent flotilla list and show its passage progress.
-- [ ] T-R40 Open ports from the chart, inspect ships and stores and assign trade routes.
-- [ ] T-R41 Pursue a moving vessel, slow as needed and hail automatically.
-- [ ] T-R42 Stack dismissible notices at the right edge with no scrolling.
+- [x] T-R39 Select a ship from a persistent flotilla list and show its passage progress.
+- [x] T-R40 Open ports from the chart, inspect ships and stores and assign trade routes.
+- [x] T-R41 Pursue a moving vessel, slow as needed and hail automatically.
+- [x] T-R42 Stack dismissible notices at the right edge with no scrolling.
 - [ ] T-R43 Verify dev and the fleet pin can keep sharing games.

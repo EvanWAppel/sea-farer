@@ -14,6 +14,10 @@ test("click a notice while paused without steering a selected ship", async ({ pa
   await expect(helm).toHaveText("Choose a destination");
   await page.keyboard.press("KeyX");
   const message = page.locator(".notices").getByText(SKY_WORDS.noStorm);
+  const stack = page.locator(".notices");
+  const bounds = await stack.boundingBox();
+  expect(bounds?.x).toBeGreaterThan(640);
+  await expect(stack).toHaveCSS("overflow-y", "visible");
   await message.click();
   await expect(message).toHaveCount(0);
   await expect(helm).toHaveText("Choose a destination");

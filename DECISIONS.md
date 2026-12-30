@@ -619,3 +619,16 @@ seed for names so a muster cannot change the weather or the next encounter.
 Use a repeating sale and optional purchase at a known market. A per-visit ceiling keeps
 the captain from spending the entire purse. Reserve food and check depot room before
 buying. Keep shortages, levels and prices under the ordinary trading rules.
+
+## D-116 · 2026-12-30 · Direct command on the chart *(draft)*
+
+Keep selection in the sea screen so an encounter or port visit cannot clear it.
+Separate selection from the route card. Resuming orders folds the card and leaves
+the ship selected. Clicking a different owned ship switches command. A foreign sail
+is a moving destination. Use the pursuing vessel's position to check hail range.
+Show the current leg separately from the complete circuit so a return crossing
+can be read even when the stop list contains only the outbound destination.
+
+Use the same register in a port and afloat. Keep the whole cargo ledger at the port,
+with the five essential gauges per ship always available at sea. Fit complete event
+cards above the route controls and queue the rest so the stack never needs scrolling.

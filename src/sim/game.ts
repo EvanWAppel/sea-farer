@@ -21,7 +21,7 @@ import {
   promote,
 } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
-import { giveCourse, pilotCourse } from "./course";
+import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, passTerms, propose } from "./dealings";
 import { depthRisk, passDepth, tooDeepAt } from "./deeps";
@@ -237,6 +237,11 @@ function welcomeIsland(game: Game, island: number) {
 function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
   if (isHeld(game)) {
+    if (
+      game.meeting?.via !== undefined &&
+      !["talk", "part", "rudder", "learn"].includes(command.type)
+    )
+      return refuse("engaged");
     if (!WHILE_HELD.has(command.type)) return refuse("engaged");
     // Whatever this is about, it may be the end of it.
     rest(game);
@@ -495,7 +500,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   }
   // Last, because being hailed stops time. A raid may have stopped it already.
   if (isHeld(game)) return events;
-  events.push(...passBoats(game));
+  events.push(...passBoats(game), ...hailOnArrival(game, hail));
   heed(game, events);
   if (!isHeld(game) && game.tick % SLOW_TICKS === 0) {
     events.push(...passTales(game));

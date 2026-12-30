@@ -48,9 +48,18 @@
 
   .hud[data-sailing] .notices {
     grid-area: 2 / 2 / -1;
-    left: 0;
-    translate: 0;
-    max-width: min(31rem, 95%);
+  }
+  .hud:not([data-sailing]) .card.flotilla {
+    position: absolute;
+    top: 10rem;
+    left: 1rem;
+    width: 17rem;
+    max-height: 24vh;
+    z-index: 1;
+  }
+  .hud[data-sailing] .card.flotilla {
+    flex: 0 1 auto;
+    min-height: 2.55rem;
   }
 
   .hud[data-sailing] footer,
@@ -94,7 +103,7 @@
     position: static;
     flex: none;
     grid-template-columns: minmax(0, 1fr);
-    max-height: 65%;
+    max-height: 44%;
   }
   .hud[data-sailing] .here:empty {
     display: none;
@@ -102,7 +111,7 @@
   .hud[data-sailing] .ship {
     position: static;
     width: 100%;
-    min-height: 0;
+    min-height: min(5.5rem, 25%);
     gap: 0.32rem;
     padding: 0.45rem 0.65rem;
   }

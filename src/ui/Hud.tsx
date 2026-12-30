@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
 import { helmWords } from "../app/drives";
 import { levelOnHud } from "../app/levels";
@@ -30,6 +30,7 @@ import { Offer } from "./captains/Offer";
 import { EdgeCard } from "./EdgeCard";
 import { EmpireLine } from "./empire/Line";
 import { NoticeTag, Said } from "./empire/Said";
+import { Flotilla } from "./Flotilla";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
 import { Key } from "./keys";
@@ -44,6 +45,8 @@ import "./sailing-hud.css";
 import type { Settling } from "./settle";
 
 interface Props {
+  selected: number | null | undefined;
+  onSelect: (id: number | null) => void;
   session: Session;
   /** For the cards at the top, which take each other's place. */
   settling: Settling;
@@ -105,8 +108,35 @@ export function Hud(props: Props) {
           : helmWords(ship);
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
-  const [notices, low, side, here] = [
-    useScrolls<HTMLDivElement>(),
+  const notices = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLSpanElement>(null);
+  // Fit complete cards, keeping urgent ones first. Dismissing one reveals the next waiting card.
+  useLayoutEffect(() => {
+    const stack = notices.current;
+    const count = more.current;
+    if (!stack || !count) return;
+    const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag"));
+    const fitCards = () => {
+      count.hidden = true;
+      for (const card of cards) card.hidden = false;
+      let n = 0;
+      const limit = () =>
+        stack.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(stack).maxHeight);
+      const edge = limit();
+      for (const card of cards.toReversed()) {
+        if (stack.getBoundingClientRect().top + stack.scrollHeight <= edge + 1) break;
+        if (card === cards[0] && !stack.querySelector(".envoy")) break;
+        card.hidden = true;
+        count.hidden = false;
+        count.textContent = HUD.waitingNotices(++n);
+      }
+    };
+    fitCards();
+    const observer = new ResizeObserver(fitCards);
+    observer.observe(stack);
+    return () => observer.disconnect();
+  });
+  const [low, side, here] = [
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
@@ -269,6 +299,7 @@ export function Hud(props: Props) {
               />
             ))}
           </div>
+          <span ref={more} hidden class="notice-count" />
         </div>
       </div>
 
@@ -332,6 +363,7 @@ export function Hud(props: Props) {
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="side" role="group" aria-label={HUD.side} ref={side}>
+          <Flotilla game={game} selected={props.selected} onSelect={props.onSelect} />
           {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
           <div class="here" role="group" aria-label={HUD.here} ref={here}>
             {wreck && (

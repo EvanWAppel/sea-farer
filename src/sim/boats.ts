@@ -216,6 +216,8 @@ export function keepCompany(game: Game): void {
     const away = dist(ship, game.ship);
     if (captain !== undefined && game.captains.some((c) => c.id === captain && c.course))
       return true;
+    if (game.course?.chase === boat.id || game.captains.some((c) => c.course?.chase === boat.id))
+      return true;
     const isDone = isShy(game, boat) && fleet === undefined && captain === undefined;
     if (isDone && away > Math.max(TRAFFIC.shunned, sight)) return false;
     // One that strays too near the rim goes unseen if it can, but it can't be let go over.

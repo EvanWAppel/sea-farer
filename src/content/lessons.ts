@@ -184,7 +184,7 @@ export const LESSONS = {
   boats: {
     title: "Other boats",
     text:
-      "(H) hails a boat alongside. Traders buy and sell out here, and talking is free: they may know of " +
+      "Select your ship, then click another boat to follow and hail it. (H) hails a boat alongside. Traders buy and sell out here, and talking is free: they may know of " +
       "an island that you don't.",
     under: "fighting",
     about: "boat",
@@ -299,7 +299,7 @@ export const LESSONS = {
     title: "Your first island",
     text:
       `Take ${planks} planks, ${canvas} canvas and ${provisions} provisions to an island with nobody on ` +
-      "it, anchor, and claim it with (C). One of the crew stays there. A port will come over to you as " +
+      "it, anchor, and claim it with (C). One of the crew stays there. In the Reasonable Sea, home supplies any shortfall and the first claim brings a skiff with a local crew. A port will come over to you as " +
       "well, once you have traded there for long enough and can pay.",
     under: "islands",
   },
