@@ -449,6 +449,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - **Playwright with headless Chromium** checks the real page. This is an exception, granted by Evan
   for this repo only, to the global no-browser rule. It never touches Evan's own Chrome.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
+  In the Reasonable Sea it checks home supplies before fetching another load for an
+  outpost. It delivers a small crew's full food requirement even on a partly laden ship.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
 - **Versions** follow semver, from 2026-12-28 (D-077). Each milestone is a minor version: M1 to M9 were
   0.1.0 to 0.9.0 and Home Waters is 0.10.0. The workshop is 0.11.0. The one planet, weather and engines, experience and

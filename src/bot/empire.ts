@@ -16,7 +16,7 @@ import { capacity, roomFor, weightOf } from "../sim/cargo";
 import { levelOf } from "../sim/experience";
 import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
-import { domainOn, holdingOn, inReach } from "../sim/holdings";
+import { barTo, domainOn, holdingOn, inReach } from "../sim/holdings";
 import { hubIsland } from "../sim/hub";
 import { barToOffice, isTended, officeBill } from "../sim/offices";
 import { sailToward } from "../sim/pilot";
@@ -442,8 +442,11 @@ function eat(game: Game, me: Landlord): Errand | null {
 /** Whichever island needs a visit soonest, by way of somewhere with food if there isn't enough. */
 function keep(game: Game, me: Landlord): Errand | null {
   // Captains can only carry what there is at home.
-  if (game.stores.provisions < pantry(game) * LOW) {
-    if (spareFood(game) >= WORTH_LANDING) return toIsland(game, "food", game.home);
+  const wanted = pantry(game);
+  if (game.stores.provisions < wanted * LOW) {
+    // A single local skiff needs less than a full load. Gathering stops when the pantry is covered.
+    if (spareFood(game) >= Math.min(WORTH_LANDING, wanted - game.stores.provisions))
+      return toIsland(game, "food", game.home);
     // Without coin or anything to sell, earning some first gets more food than looking for it does.
     if (purseOf(game, me) < WORTH_SHOPPING && hungriest(game) > HUNGRY) return null;
     // Nor is there any sense in going from port to port with a hold that is full of something else.
@@ -567,6 +570,15 @@ function pursue(game: Game, me: Landlord): Errand | null {
     const hiring = hireAt(game);
     if (hiring) return hiring;
   }
+  // A local outpost can draw the shortfall from home without a voyage to fetch it.
+  // Campaigns provision several claims at once, so keep their combined checklist.
+  if (
+    !me.want.campaign &&
+    what === "claim" &&
+    project.how === "outpost" &&
+    !barTo(game, island, "outpost")
+  )
+    return packFor(game, me, project) ?? toIsland(game, "claim", island);
   // What has been landed there already counts, because the biggest buildings take two trips.
   const there = what === "build" ? holdingOn(game, island)?.stores : undefined;
   const lack = entries(project.needs).filter(([g, n]) => hold[g] + (there?.[g] ?? 0) < n);

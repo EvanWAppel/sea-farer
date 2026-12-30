@@ -602,3 +602,5 @@ stores and captain orders. Keep other regions and later story work out of this p
   chart. Verify dragging, persistent command and returning to the moving ship's position.
 - [ ] T-R47 Resolve the older notice scrolling and full-speed impact checks with Evan.
 - [ ] T-R48 Confirm wages for idle local crews and check income over ten days.
+- [x] T-R49 Teach the balance bot to use home stock for individual local claims and
+  land a small skiff's actual food requirement. Both twelve-day island tests pass.

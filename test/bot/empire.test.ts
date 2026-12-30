@@ -1,16 +1,44 @@
 import { describe, expect, it } from "vitest";
+import { pantry } from "../../src/bot/captains";
 import { newLandlord, rule } from "../../src/bot/empire";
-import { type Ambition, daysBetween, landAt } from "../../src/bot/outlook";
+import { type Ambition, crewFood, daysBetween, landAt } from "../../src/bot/outlook";
 import { arm, desert, endow, reign } from "../../src/bot/reign";
-import { STABILITY } from "../../src/content/holdings";
+import { CLAIM, STABILITY } from "../../src/content/holdings";
+import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { type Holding, ticksIn } from "../../src/sim/state";
+import { coalPort } from "../helpers/coal-port";
+import { commission } from "../helpers/routes";
 
 const plain: Ambition = { islands: 2, ways: ["outpost"], builds: ["fort"] };
 
 // `pnpm empire` measures balance over many planets. These only prove that an empire can be built and
 // kept by the same orders a player gives, and lost by giving none.
 describe("an empire with a landlord", () => {
+  it("uses supplies at home when its ship is already at the local outpost site", () => {
+    const { game, island } = coalPort();
+    game.holdings = [];
+    game.stores = noGoods(CLAIM.outpost);
+    Object.assign(game.ship, { hands: 5, gear: ["muskets"], hold: noGoods({ provisions: 16 }) });
+    const me = newLandlord(plain);
+    me.project = { what: "claim", how: "outpost", island: island.id, needs: CLAIM.outpost };
+    expect(rule(game, me)).toContainEqual({ type: "claim", how: "outpost" });
+  });
+  it("lands enough for one local skiff even if it is less than a large fleet needs", () => {
+    const { game, island } = coalPort();
+    commission(
+      game,
+      island.id,
+      { order: { kind: "supply", from: game.home, to: island.id } },
+      { kind: "skiff", hands: 3 },
+    );
+    game.stores.provisions = 0;
+    Object.assign(game.ship, { hands: 5, gear: ["muskets"] });
+    game.ship.hold = noGoods({ provisions: crewFood(game) + pantry(game) });
+    const me = newLandlord(plain);
+    rule(game, me);
+    expect(me.errand).toMatchObject({ why: "food", island: game.home });
+  });
   it.each(["empire-1", "empire-8"])("is claimed, fed and kept: %s", (seed) => {
     const start = arm(seed);
     const report = reign(start, plain, 12);
