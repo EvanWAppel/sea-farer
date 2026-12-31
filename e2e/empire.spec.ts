@@ -214,11 +214,16 @@ const onChart = async (page: Page) =>
 
 test("shows the island picked on the chart, and not another", async ({ page }) => {
   await watchChart(page);
-  await open(page, empireOf(6));
+  const game = empireOf(6);
+  await open(page, game);
   await page.keyboard.press("KeyT");
   await page.getByTestId("island").nth(2).click();
   const name = await page.getByTestId("island").nth(2).locator("strong").innerText();
-  const others = await page.getByTestId("island").locator("strong").allInnerTexts();
+  // A landmark that has been seen keeps its name on the whole chart, whoever is picked.
+  const marks = game.world.landmarks.map((l) => officialName(game, l.island));
+  const all = await page.getByTestId("island").locator("strong").allInnerTexts();
+  const others = all.filter((o) => !marks.includes(o));
+  expect(others).toContain(name);
   await picked(page).getByRole("button", { name: "Show it on the chart" }).click();
   // Close in, every island has its name. On the whole chart only this one does.
   const named = async () => {
@@ -276,7 +281,7 @@ test("a warning of raiders can show where they are going", async ({ page }) => {
 
 /** Somewhere too near the rim to get back from, with nothing else there to be warned of. */
 function openRim({ world }: Game): Vec {
-  const far = DISC.radius * 0.88;
+  const far = DISC.radius - 2000;
   for (let turn = 0; turn < 64; turn++) {
     const at = polar((turn / 64) * TAU, far);
     const isClear = (n: Vec & { reach?: number }) => dist(n, at) > (n.reach ?? 0) + 1000;
@@ -462,7 +467,7 @@ test("a harbour you built sees to the ship, and a market across the water keeps 
   await page.screenshot({ path: "shots/two-in-reach.png" });
 
   // Without the port, there is only what was built.
-  game.world.ports = game.world.ports.slice(1);
+  game.world.ports = game.world.ports.filter((p) => officialName(game, p.island) !== name);
   await reopen(page, game);
   await page.keyboard.press("KeyF");
   await expect(ashore.getByRole("tab", { name: /^Ship/ }).first()).toBeVisible();

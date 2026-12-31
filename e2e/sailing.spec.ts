@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { DISC } from "../src/content/tuning";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
 import { open } from "./open";
@@ -162,9 +163,10 @@ test("a game survives closing the page, and isn't in the way of a new one", asyn
 test("autosaves while you play", async ({ page }) => {
   await page.clock.install();
   await setSail(page);
-  await page.evaluate(() => localStorage.removeItem("sea-farer:save"));
+  const before = await savedTick(page);
+  if (before === null) throw new Error("nothing was saved at the start");
   await page.clock.fastForward(11_000);
-  await expect.poll(() => savedTick(page)).not.toBeNull();
+  await expect.poll(() => savedTick(page)).toBeGreaterThan(before);
 });
 
 test("an old tab can't overwrite newer progress", async ({ page, context }) => {
@@ -236,10 +238,11 @@ test("a save can be exported and opened again, and a wrong file is refused", asy
 
 test("the rim takes the ship and home gives you another", async ({ page }) => {
   const game = newGame("Gasket Again");
+  // Close to the edge at the far side of the disc, and bound for it.
   Object.assign(game.ship, {
-    x: 11420,
-    y: 11420,
-    heading: 0.9,
+    x: 0,
+    y: DISC.radius - 650,
+    heading: Math.PI / 2,
     sail: 2,
     speed: 60,
     anchored: false,
