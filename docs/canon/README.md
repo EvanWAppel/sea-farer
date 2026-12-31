@@ -56,7 +56,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O1. The rim comes first.** A player may go round it either way, and each new sea is more difficult
   until the one opposite. They can turn back at any point and try an easier sea on the other side of
   Arcadia, to gain the experience for a harder one. *(Evan, 2026-12-30)*
-- **O1a. A sea is finished when its conflict is settled.** *(Evan, 2026-12-30)*
+- **O1a. A sea is finished when its conflict is settled.** The conflict comes to a head once the player holds every
+  island in the sea but the ruler's, and settling it hands over that one too. *(Evan, 2026-12-30. When it comes
+  to a head: 2026-12-31.)*
 - **O2. A better class of ship opens the next sea.** Kinds of power and sizes of hull should give
   more than one good answer. It has to be interesting and never totally frustrating.
   *(Evan, 2026-12-30)*
@@ -102,6 +104,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **H5. A faction is defeated when its home port is taken.** The player wears it down first: sinking its
   fleets, cutting its trade, backing its rivals. The first is beaten as an explorer with allies, the
   rest as an empire. *(Evan agreed, 2026-12-30)*
+- **H6. An island is claimed by settling its contact's problem.** Buying it outright is the backup, for a player who
+  doesn't want to do the task. Taking it by force (H4) works too, and leaves the contact looking worse for wear.
+  *(Evan, 2026-12-31)*
 
 ## Seas and peoples
 

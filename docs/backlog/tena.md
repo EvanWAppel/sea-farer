@@ -1,7 +1,7 @@
 # Tena
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
-it stands on, and [the player's gender](player-gender.md), which one contact's lines need.
+**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it stands on,
+[claiming an island](claiming.md), and [the player's gender](player-gender.md), which one contact's lines need.
 
 ## What the player sees
 
@@ -14,7 +14,7 @@ first landing the player remarks:
 The Tenerai worship an ancestor, Tengis, who they say was once emperor of the entire disc. Every island
 claims to be his true heir and has something to prove it, including four saddles of different sizes.
 
-When the player holds three islands, Warlord Ogdo formally declares war, with copies to the Bureau of Levels and
+When the player holds every island but his, Warlord Ogdo formally declares war, with copies to the Bureau of Levels and
 the Perpetual Salvage Company. Neither has heard of him. It is one easy fight against his horse-paddled
 flagship. Then the player chooses: declare the Tenerai conquered, or inherit the mandate of God and conquer
 the disc in honour of Tengis.
@@ -27,19 +27,23 @@ thing. His sea asks early what sort of conqueror the player means to be.
 
 ## Canon
 
-- **Touches** G3b, G4, O1a, O2, O2b, H1, H4, P1, P4, P5, P6, P8. No rule changes.
+- **Touches** G3b, G4, O1a, O2, O2b, H1, H4, H6, P1, P4, P5, P6, P8. No rule changes.
 - **P6 stands.** Ogdo calls himself a warlord and isn't one. He isn't Unmoored, and beating him doesn't count
   toward the four blessings in O3.
-- **H4.** Force is still a way to take islands here, but a fourth one waits until Ogdo has been fought.
+- **H4.** Force is still a way to take islands here, except Ordan, which comes with the player's choice.
 - **The name.** Tengis winks at a real conqueror. No real person, people or title is named.
 
 ## Decided
 
-- **The conflict** is who the true heir is. Ogdo beats whoever gets ahead, and at three islands that is the
+- **The conflict** is who the true heir is. Ogdo beats whoever gets ahead, and at eight islands that is the
   player. The player's choice settles it (O1a), and with it the sea is finished.
 - **Nobody learns whether the empire was real,** in words or in effects.
-- **The challenge** can be put off, but no fourth island in Tena can be claimed until the fight. A player who
-  loses it can try again.
+- **The challenge** can be put off. A player who loses the fight can try again.
+- **I AM TENGIS** is this sea's [BURN IT DOWN](burn-it-down.md) button, flashing beside the ordinary choices. The player claims
+  to be the dead emperor, back at last. Nobody believes it except his nine undead sons, who are sure they have found
+  their dad. From then on they keep turning up, in any sea, to ask for money. It settles nothing, and the choice is
+  still there to make.
+- **The statue** on Tolgai is finished with the player's face, if the player posed for it. It convinces nobody.
 - **Ogdo afterwards** stays on as Ordan's contact and tells everybody that he let the player win.
 - **The choice**
   - **Declare them conquered.** Other peoples give in to demands more quickly. The Tenerai obey and resent it, so
@@ -73,6 +77,21 @@ thing. His sea asks early what sort of conqueror the player means to be.
 | Zurag | Felt maps of an empire covering the whole disc | A detailed map of the hub, full of horrible, impossible creatures | Enkhe, a mapmaker, who offers it as proof of his people's great conquest |
 | Uulen | Nine tombs, built for the nine sons of Tengis, who are all undead and exceedingly bored | The sons | Tuya, their attendant, as put upon as a nurse in a nursing home |
 | Gants | An island of warrior women, who are extraordinarily abusive and demeaning to its men | None, which she says proves it | Sarnai, their chief |
+
+### The problems
+
+Settling one claims its island. Ordan has none, because it comes with the choice.
+
+| Island | The problem | How it is settled |
+|---|---|---|
+| Dzuun | Saruul has only ever raced one way round, and can't stop turning left. | Race her the other way round to unwind her. Winning isn't needed. |
+| Khevt | Munkha would like one night indoors. The horses hold the lease. | Negotiate with a horse. It answers by stamping, and it knows what a lease is worth. |
+| Tolgai | Nobody agrees what Tengis looked like above the knees. | Pose for Nomi. |
+| Suun | Chimeg has lost Tengis's cup. She is drinking out of it. | Tell her, and she puts it down and loses it again. Get the cup from her hand to its shelf before she fills it. |
+| Boroo | A horse has gone on strike, on Batu's advice. | The crew works its shift on the treadmill. |
+| Zurag | One of the monsters has gone from the map of the hub and left a hole in the felt. Enkhe wants it back before the hole gets any bigger. | It is asleep in the player's hold, and it is made of felt, probably. Bring it back without waking it. |
+| Uulen | The nine sons want a day out. Tuya wants it more. | Take all nine sailing, and bring all nine back. |
+| Gants | The men have gone quiet, and Sarnai suspects a revolt. They are planning her birthday. | Find out, then tell her or keep the secret. Either will do. |
 
 ### Drafted lines, for Evan's edit
 
@@ -108,6 +127,32 @@ Once Sarnai has sailed with a player who is neither, her deputy, Oyuna, speaks f
 | Declared conquered | "Conquered by our own chief's captain. I've told the men it was their fault." |
 | Inherited the mandate | "She always said there'd be a prophecy. She said it about lunch, mostly." |
 
+Asking for help:
+
+| Contact | Line |
+|---|---|
+| Saruul | "I've only got the one direction. I went to see my mother and I had to go round her eleven times." |
+| Munkha | "One night. One night with a roof on. You talk to him, he won't fucking look at me." |
+| Nomi | "They all agree about the feet. Get up on that box and look like you own something." |
+| Chimeg | "I've lost his cup. The holy one. Hold on, I'll have a drink and think about it." |
+| Batu | "He's withdrawn his labour. I said to him, I said, what are you, a fucking animal?" |
+| Enkhe | "There was one here. Six legs, no face. Now there's a hole, and this morning the hole had my fucking scissors." |
+| Tuya | "Take them out. Anywhere. I don't mind if you hit something." |
+| Sarnai | "The men have stopped complaining. All of them, all at once. Somebody is going to fucking die." |
+
+"I AM TENGIS", and after:
+
+| Who | Line |
+|---|---|
+| Ogdo | "No you're not." |
+| Ogdo, if the statue has the player's face | "I've seen the statue. You posed for the statue. I watched you do it." |
+| Nomi, if the player posed | "I'll give you the chin. I gave you the chin." |
+| The nine sons | "Dad?" "Dad!" "He's shorter." "Dad, have you got any money?" |
+| Tuya | "They think you're their father? Great Brian. Do you want their slippers now, or shall I send them on?" |
+| The sons, alongside, in any sea | "Dad! It's us! We need forty coins and we'd rather not say what for." |
+| The sons, given it | "Told you he'd cough up." "Love you, Dad." "Don't tell him about the horse." |
+| The sons, refused | "You were never there for us." "He was dead." "He was never fucking there *before* that." |
+
 Ogdo's declaration of war:
 
 > "To the Bureau of Levels, to the Perpetual Salvage Company, and to the other one. We four great powers have
@@ -127,6 +172,17 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The Bureau and the Company never answer Ogdo's letter.
 - The raiders take one good from the hold, never the last of the provisions and never anything fitted.
 - Nobody explains Sarnai's prophecy.
+- "I AM TENGIS" costs nothing but the sons, and can be pressed once.
+- The sons come now and then, in a boat of their own, and never in the middle of a fight. They ask for a little. Refused, they
+  sulk alongside for a while and go. They never do any harm, and they can't be sunk.
+- They live on Uulen as before, and nobody asks how they get about.
+- The monster is in the hold from the moment Enkhe asks. It wakes in rough water, and then it has to be left to settle. It does no
+  harm, though some of the provisions will have been chewed.
+- Enkhe sews it back on. Nobody explains how it got out, and nothing says whether the hub has any like it.
+- The player has no portrait, so the statue is drawn from far below: mostly chin and nostrils. If the island was bought
+  or taken by force, the statue stops at the knees for good.
+- The negotiating horse settles for a night indoors in exchange for carrots, or a night outdoors itself in exchange for more.
+- If Sarnai has sailed with the player before her problem is settled, Oyuna has the same one, and it is her birthday.
 - A player who doesn't take Sarnai on at once can come back for her. As a captain she can be lost like any other.
 - The nobles aren't a power yet, so their half of the mandate waits until they are.
 - Prices, the size of each effect and how long is "too long" are start values, in `src/content`.
@@ -142,8 +198,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 
 - A new game has Tena one sea widdershins of Arcadia, with these nine islands and contacts.
 - The player's remark comes on the first landing in Tena, whichever island it is, and never again.
-- The declaration comes at the third island held there, and not before. A fourth can't be claimed until the
-  fight, and a lost fight can be fought again.
+- The declaration comes when the player holds every island but Ordan, and not before. A lost fight can be fought again.
+- The choice hands over Ordan.
 - A starting player with muskets can beat Ogdo.
 - Beating Ogdo doesn't count as one of the four blessings.
 - The choice comes once, each answer has its own effects and never both, and each contact has the line to match.
@@ -153,6 +209,10 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Sarnai's greeting matches the player, with the character's name in the third.
 - Only a player who is neither can take her on. She brings her own ship, costs no fee and no captain's place, and
   stays after a change in Settings. Oyuna then speaks for Gants.
+- Each problem can be settled, and settling it claims the island.
+- "I AM TENGIS" convinces the nine sons and nobody else, whatever the statue looks like. The choice is still open
+  afterwards, and the sons turn up in other seas to ask for money.
+- A player who posed for Nomi gets the finished statue, and the lines to match.
 - Everything above survives save and load.
 - The felt chart shows in Tena and nowhere else. It stays readable at 200% text, and nothing on it moves when
   motion is off.
