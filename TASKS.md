@@ -653,6 +653,7 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R69 Separate food, fuel and freight across loading, fitting, crew and salvage.
   Let Q store cargo and resupply locally, including with short supplies or full shelves.
   Recheck coastal steering and low-speed approaches with the lighter freight load.
+  Use the same freight weight for the gathering bot’s return trips.
 - [x] T-R70 Size workshop jobs by spaces. Support dragging to move or remove a job,
   keyboard operation, refunds and abandonment safeguards.
 - [x] T-R71 Show ship and crew together and separate the two legs of a supply run.
@@ -660,3 +661,12 @@ stores and captain orders. Keep other regions and later story work out of this p
   and migration of earlier agreements.
 - [ ] T-R73 Play through the command page, alarm timing, dragging, resupply and new
   captains layout at normal and enlarged text sizes.
+
+## Island welcomes
+
+- [x] T-R74 Show the local contact ashore and on known island pages. Keep claims
+  separate and preserve the original dialogue and confirmation.
+- [x] T-R75 Give all eight contacts distinct wary, neutral and warm greetings and
+  portraits. Test market goodwill, non-market stability and Clara’s welcome.
+- [ ] T-R76 Play through Beth’s changing welcome, Herschel’s handover and a return
+  to Clara. Check the picture and text together on a small display.

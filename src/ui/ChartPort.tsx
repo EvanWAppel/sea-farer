@@ -1,3 +1,4 @@
+import { contactOn, moodOn } from "../app/contact";
 import { offersHere } from "../app/empire";
 import { officialRegion } from "../app/places";
 import { GOOD_IDS, GOODS } from "../content/goods";
@@ -19,6 +20,7 @@ import { Flotilla } from "./Flotilla";
 import { MarketRoute } from "./MarketRoute";
 import { Modal } from "./Modal";
 import { Picture } from "./port/Picture";
+import { WelcomeAshore } from "./Welcome";
 import "./chart-port.css";
 
 interface Props {
@@ -36,6 +38,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
   const port = portOn(game, id);
   const home = id === game.home;
   const here = depotHere(game)?.island === id || openPortHere(game)?.island === id;
+  const person = depot || here || game.visitedMarkets.includes(id) ? contactOn(game, id) : null;
   const claimable = !depot && offersHere(game).some((o) => o.island === id);
   const sites = [
     ...new Set(
@@ -75,6 +78,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
         </button>
       </header>
       {(depot || port) && <Picture place={place} label={island.name} />}
+      {person && <WelcomeAshore person={person} mood={moodOn(game, id)} />}
       <div class="quay">
         <span>
           {sites.length ? [W.supplies, ...sites.map((g) => GOODS[g].name)].join(" · ") : W.noSites}

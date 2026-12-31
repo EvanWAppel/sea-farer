@@ -204,3 +204,15 @@ describe("after losing a ship", () => {
     expect(bot.visited).toContain(id);
   });
 });
+
+it("keeps collecting while provisions fill the larder but freight is only half full", () => {
+  const game = newGame("campaign-1");
+  const site = siteOf(game, "ore");
+  anchorAt(game, site);
+  Object.assign(site, { known: true, stock: site.max, unease: 0 });
+  game.ship.hold = noGoods({ provisions: 18, fibre: 20 });
+  game.stores = noGoods();
+  const bot = newBot(["muskets"]);
+  think(game, bot);
+  expect(bot.goal?.for).toBe("site");
+});

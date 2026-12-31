@@ -793,3 +793,17 @@ route and a skiff overshot the flax field at half sail. Measure the pilot’s cl
 from the hull edge and set the waypoint for shore resources farther out in the working
 area. This can lengthen a coastal route. Keep the original collision damage, time
 limits and gathering radius.
+
+## D-133 · 2026-12-30 · A familiar face ashore *(draft for Evan, revises D-122)*
+
+Show a welcome beside the harbour scene without opening a second dialog or asking
+the player to claim anything. Keep the original lines for Claim. Reuse goodwill
+and stability to keep the welcome tied to events the player already understands.
+No separate relationship score is saved. At a market, negative goodwill is wary
+and the agreement threshold of 60 is warm. Elsewhere a settlement is wary below
+55 and warm at 65 or above. Unclaimed shores without a market start neutral.
+Clara is always glad to see the player.
+
+Use the existing portrait for neutral and two sheets of original illustrations
+for wary and warm. Each sheet loads four characters together, so the first visit
+costs more to download but subsequent visits can reuse the same art.

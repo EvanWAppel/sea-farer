@@ -322,13 +322,6 @@
   border-top: 1px solid var(--ink);
   padding: 1.25rem 0.35rem 0.35rem;
 }
-.with-contact .conversation img {
-  width: 100%;
-  aspect-ratio: 1;
-  border: 1px solid var(--ink);
-  outline: 1px solid var(--ink);
-  outline-offset: 4px;
-}
 .with-contact .conversation h3 {
   color: var(--glow);
   font-size: 1.2rem;
@@ -349,7 +342,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
   }
-  .conversation img {
+  .conversation .islander {
     width: min(9rem, 100%);
     justify-self: center;
   }
