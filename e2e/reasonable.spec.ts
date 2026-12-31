@@ -82,9 +82,27 @@ test("collect salvage once from a fresh wreck at anchor", async ({ page }) => {
 test("the chart key explains which shelf the gauge shows and identifies fresh wrecks", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, embark("Key"));
   await page.keyboard.press("KeyM");
   const key = page.locator(".legend");
   await expect(key).toContainText("Fullest shelf");
   await expect(key).toContainText("Fresh wreck");
+  await expect(key.locator("li").last()).toBeInViewport({ ratio: 1 });
+  expect(await key.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  const level = page.getByTestId("player-level");
+  await expect(level).toContainText("Level 1");
+  expect(
+    await level.evaluate((el) => {
+      const card = el.parentElement?.getBoundingClientRect();
+      const words = el.firstElementChild?.getBoundingClientRect();
+      return (
+        card &&
+        words &&
+        card.left <= words.left &&
+        words.right <= card.right &&
+        el.scrollWidth <= el.clientWidth
+      );
+    }),
+  ).toBe(true);
 });

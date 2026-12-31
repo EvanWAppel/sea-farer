@@ -41,7 +41,7 @@ const told = (s: Session, ...events: GameEvent[]): string => {
 
 /** Somewhere that isn't home, by both its names. */
 function somewhere(game: Game) {
-  const [island = 0] = islandsOut(game, "inner");
+  const [island = 0] = islandsOut(game, "easy");
   return { island, name: officialName(game, island), nick: crewName(game, island) };
 }
 

@@ -2,7 +2,9 @@ import { MACHINERY, RELIC_KINDS, RELICS, type RelicKind, RIM_SEA } from "../cont
 import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { type Wind, windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { following, windFor } from "./reasonableSea";
 import { findPart } from "./refits";
+import { bandOf } from "./regions";
 import type { Hazard } from "./rim";
 import { int, next, pick, type Rng } from "./rng";
 import { isPassing } from "./sites";
@@ -33,10 +35,10 @@ export function makeRelics(
   const { apart, between } = RIM_SEA;
   const relics: Relic[] = [];
   const isClear = (at: Vec, region: number) => {
-    const out = Math.hypot(at.x, at.y) / DISC.radius;
+    const out = Math.hypot(at.x, at.y);
     return (
       out >= between[0] &&
-      out <= between[1] &&
+      out <= DISC.radius - between[1] &&
       regionAt(land, at).id === region &&
       land.islands.every((i) => dist(i, at) - i.reach >= apart.coast) &&
       land.sites.every((s) => dist(s, at) >= apart.site) &&
@@ -47,7 +49,7 @@ export function makeRelics(
   for (const region of land.regions) {
     if (region.ring === "hub") continue;
     const kinds: RelicKind[] = [...RELIC_KINDS];
-    const [least, most] = RIM_SEA.relics[region.ring];
+    const [least, most] = RIM_SEA.relics[bandOf(region)];
     for (let n = int(rng, least, most); n > 0; n--) {
       const kind = pick(rng, kinds);
       kinds.splice(kinds.indexOf(kind), 1);
@@ -88,11 +90,13 @@ export function currentShare({ world, tick }: Pick<Game, "world" | "tick">, at: 
 }
 
 /** The wind at a place, whoever is in charge of it there. */
-export function windIn(world: World, at: Vec, seconds: number): Wind {
+export function windIn(world: World, at: Vec, seconds: number, heading?: number): Wind {
   const wind = windAt(world.wind, at, seconds);
   const bellows = going(world, "bellows", at);
-  if (!bellows) return wind;
-  return { to: bellows.toward, strength: Math.max(wind.strength, MACHINERY.blows) };
+  const local = bellows
+    ? { to: bellows.toward, strength: Math.max(wind.strength, MACHINERY.blows) }
+    : wind;
+  return heading === undefined ? local : windFor(local, heading, following(world, at));
 }
 
 /** The wind from the bellows comes round after the player's ship. */

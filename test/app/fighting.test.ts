@@ -112,10 +112,10 @@ describe("a fight as it is told", () => {
       };
       const [said] = taking(able.from, there("sloop"));
       expect(said).toMatch(
-        /^It can't cross the deep water to .*\. Your crew counts as green in this one/,
+        /^It can't cross to .*\. Crossing 2\. Needs [^.]*\. Your crew counts as green in this one/,
       );
       expect(taking(0, there("sloop"))[0]).toMatch(
-        /^It can't cross the deep water to .*\. You move/,
+        /^It can't cross to .*\. Crossing 2\. Needs [^.]*\. You move/,
       );
       // No better off in the old one.
       expect(taking(0, there("cutter"))).toEqual([after.commandeer]);

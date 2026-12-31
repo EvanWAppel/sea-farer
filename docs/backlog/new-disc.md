@@ -1,6 +1,7 @@
 # The new disc
 
-**Status: Ready.** Interviewed 2026-12-30. Build it after T-R78.
+**Status: Done,** built 2026-12-31 (T-N01 to T-N07). Interviewed 2026-12-30. Evan still has it to play
+(`BLOCKED.md`).
 
 ## What the player sees
 
@@ -66,3 +67,44 @@ Each has an entry of its own later. Until then the present rules stay.
   crossing times.
 - A bot sails from Arcadia to the next sea each way and back.
 - The full checks pass once before the merge.
+
+## Stages
+
+All on the branch `new-disc`, one Codex job at a time. Claude checks and reviews each before the next
+begins, and Evan gets one pull request at the end. Tasks are T-N01 to T-N06 in `TASKS.md`.
+
+1. **Saves start afresh.** No change to what a new game plays like.
+2. **Difficulty.** Every sea has one, and the rules read it in place of `ring`. Still the old disc.
+3. **The land.** The generator, the new size, Arcadia moved whole, depth, current, and the freeze.
+4. **The water.** Crossings, the frigate in the deep, the safe home sea and its following wind.
+5. **The views.** World and local views, weather and frame time at the new size.
+6. **The voyage.** The bot's crossings, the lessons' words, the PRD and the whole suite.
+
+## Sizes to start from
+
+Measured 2026-12-31: over a whole crossing, with the wind as it comes and tacking where it must, a skiff
+makes about 73 units a second good, not its best of 126. A crossing's middle time has to be three to five
+minutes in the smallest ship meant for it, so start from these and move them until the pilot's times fit.
+
+| | From the centre | Seas |
+|---|---|---|
+| Edge | 52,000 | |
+| Rim | 47,000 | 12 |
+| Deep | 30,000 | 8 |
+| Inner | 14,500 | 4 |
+
+The Reasonable Sea is at the top of the chart, the high side. The current is close to nothing there and
+grows to about 14 units a second at the far side. The pull at the edge stays, all the way round, weakest by
+Arcadia, and no wider in units than it is now.
+
+## Readings
+
+An agent's, made to get from the canon to numbers. Evan to confirm them in play.
+
+- **Difficulty bands.** The three sets of numbers there are now stay. A rim sea one or two from Arcadia uses
+  the easy set, three or four the middle one, five or six the hard one. The deep and the inner seas use the
+  hard one, since they come later (O3, O4).
+- **Who sits where.** The Bureau, the Company and the Attendants begin in an inner sea each (G6), and the
+  Unmoored on the far rim (P5, P6). The fourth inner sea waits for the nobles.
+- **Engines.** P3 has steam and solar going on sale after the Reasonable Sea. Today they are free at home.
+  That changes what things cost, and nobody has settled it, so it stays as it is and is Evan's to answer.

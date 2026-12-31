@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PALETTE_IDS, TEXT_SIZES } from "../../src/app/settings";
 import { DISC } from "../../src/content/tuning";
-import { UNDER } from "../../src/content/weather-art";
-import { viewFor } from "../../src/render/camera";
+import { VIEW } from "../../src/content/view";
+import { MAPPED, UNDER } from "../../src/content/weather-art";
+import { toScreen, viewFor } from "../../src/render/camera";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { type Coast, drawWeather, frontsIn } from "../../src/render/weather";
 import { type Game, secondsOf } from "../../src/sim/game";
@@ -11,21 +13,32 @@ import { gameAt } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
 const USUAL = 0.62;
-/** The two views there are: the sea round the ship, and the whole disc. */
+const FULL = 0.07;
+/** The two views with the full weather drawing. */
 const VIEWS = [
-  ["local", 0],
-  ["world", 1],
+  ["local", USUAL],
+  ["mapped", FULL],
 ] as const;
 
 const cameraFor = (game: Game, open = 0, zoom = USUAL) => viewFor(game.ship, zoom, open, 1280, 800);
 
 /** What is drawn of the weather, in order, at this moment for whatever moves for show. */
-function drawing(game: Game, open = 0, time = secondsOf(game), coasts: Coast[] = []): string[] {
+function drawing(
+  game: Game,
+  open = 0,
+  time = secondsOf(game),
+  coasts: Coast[] = [],
+  zoom = USUAL,
+): string[] {
   const { ctx, log } = fakeCanvas();
-  const camera = cameraFor(game, open);
+  const camera = cameraFor(game, open, zoom);
   drawWeather(ctx, { camera, game, dpr: 1 }, coasts, time, 1 / camera.zoom);
   return log;
 }
+
+const atZoom = (game: Game, zoom: number) => drawing(game, 0, secondsOf(game), [], zoom);
+const alphas = (log: string[]) =>
+  log.flatMap((line) => (line.startsWith("globalAlpha=") ? [Number(line.split("=")[1])] : []));
 
 const under = (some: Partial<Weather> = {}): Game => {
   const game = gameAt({ x: 4000, y: 0 });
@@ -107,14 +120,72 @@ describe("the weather on the chart", () => {
     expect(drawing(game)).toEqual([]);
   });
 
-  it.each(VIEWS)("tells the strengths apart by shape alone (%s)", (_, open) => {
+  it.each(VIEWS)("tells the strengths apart by shape alone (%s)", (_, zoom) => {
     const [cloud, ...storms] = [
       under({ kind: "cloud", strength: 1 }),
       ...[1, 2, 3].map((strength) => under({ strength })),
-    ].map((game) => shapes(drawing(game, open)));
+    ].map((game) => shapes(atZoom(game, zoom)));
     for (const [i, one] of storms.entries())
       for (const other of [cloud, ...storms.filter((_, k) => k !== i)])
         expect([...one].some((shape) => !other?.has(shape))).toBe(true);
+  });
+
+  it("leaves cloud off the world view right up to the island names", () => {
+    const cloud = under({ kind: "cloud", strength: 1 });
+    expect(drawing(cloud, 1)).toEqual([]);
+    expect(atZoom(cloud, VIEW.zoom.islands)).toEqual([]);
+  });
+
+  it("keeps the same world mark with a heavier pen for stronger patterns", () => {
+    const game = under();
+    const usual = drawing(game, 1);
+    setLook({ strong: true });
+    const strong = drawing(game, 1);
+    const width = (log: string[]) => Number(log.find((l) => l.startsWith("lineWidth="))?.slice(10));
+    expect(strokes(strong)).toEqual(strokes(usual));
+    expect(width(strong)).toBeGreaterThan(width(usual));
+  });
+
+  it("puts one faint mark at the storm's moving centre, well inside its reach, with no arrow", () => {
+    const game = under({ reach: 1000, x: 4300 });
+    game.tick = 3;
+    const storm = game.sky.systems[0] as Weather;
+    const camera = cameraFor(game, 1);
+    const { x, y } = toScreen(camera, nowAt(game, storm));
+    for (const palette of PALETTE_IDS)
+      for (const text of TEXT_SIZES)
+        for (const strong of [false, true])
+          for (const still of [false, true]) {
+            setLook({ palette, text: text / 100, strong, still });
+            let previous = 0;
+            const marks = new Set<string>();
+            for (const strength of [1, 2, 3]) {
+              storm.strength = strength;
+              const log = drawing(game, 1);
+              expect(log).toContain(`setTransform(${camera.zoom},0,0,${camera.zoom},${x},${y})`);
+              expect(log.some((line) => /^(rotate|fill)\(/.test(line))).toBe(false);
+              expect(strokes(log)).toHaveLength(1);
+              marks.add(strokes(log).join());
+              const size = Number(
+                log
+                  .find((l) => l.startsWith("scale("))
+                  ?.slice(6)
+                  .split(",")[0],
+              );
+              expect(size).toBeGreaterThan(0);
+              expect(size).toBeLessThan(storm.reach / 2);
+              const alpha = Math.max(...alphas(log));
+              expect(alpha).toBeGreaterThan(previous);
+              // Evan wanted it faint, but it has to be seen: fainter than the full drawing.
+              expect(alpha).toBeLessThan(MAPPED.storm.ink);
+              previous = alpha;
+            }
+            expect(marks.size).toBe(3);
+          }
+  });
+
+  it("tapers the storm mark at the rim", () => {
+    expect(drawing(under({ x: DISC.radius - 20 }), 1)).toContain("scale(20,20)");
   });
 
   it("has more rain in a stronger storm, and none in cloud", () => {
@@ -128,10 +199,10 @@ describe("the weather on the chart", () => {
     expect(rain[2]).toBeGreaterThan(rain[1] * 1.2);
   });
 
-  it.each(VIEWS)("points an arrow the way it is going (%s)", (_, open) => {
+  it.each(VIEWS)("points an arrow the way it is going (%s)", (_, zoom) => {
     const game = under();
     const { to } = aheadOf(game, game.sky.systems[0] as Weather);
-    const turns = drawing(game, open).flatMap((l) =>
+    const turns = atZoom(game, zoom).flatMap((l) =>
       l.startsWith("rotate(") ? [Number(l.slice(7, -1))] : [],
     );
     expect(turns.length).toBeGreaterThan(0);
@@ -139,8 +210,8 @@ describe("the weather on the chart", () => {
     for (const turn of turns) expect(Math.abs(turn - to)).toBeLessThan((2 * Math.PI) / 180);
   });
 
-  it("has the arrow of one on the whole chart in front of it, past its edge", () => {
-    const log = drawing(under({ reach: 1000 }), 1);
+  it("has the arrow of a mapped storm in front of it, past its edge", () => {
+    const log = atZoom(under({ reach: 1000 }), FULL);
     const turned = log.findIndex((l) => l.startsWith("rotate("));
     const [ahead, aside] = (log[turned + 1]?.slice("translate(".length, -1) ?? "").split(",");
     expect(Number(ahead)).toBeGreaterThan(1000);
@@ -165,8 +236,9 @@ describe("the weather on the chart", () => {
     expect(log).toEqual(drawing(game, 0, 10));
   });
 
-  it("only moves as fast on the whole chart as the weather does", () => {
+  it("only moves as fast on the mapped chart as the weather does", () => {
     const game = under({ strength: 3 });
+    expect(drawing(game, 0, 10, [], FULL)).toEqual(drawing(game, 0, 10.5, [], FULL));
     expect(drawing(game, 1, 10)).toEqual(drawing(game, 1, 10.5));
   });
 
@@ -194,11 +266,11 @@ describe("the weather on the chart", () => {
 
   it.each(VIEWS)(
     "has every line heavier with stronger patterns, and leaves out none (%s)",
-    (_, open) => {
+    (_, zoom) => {
       const game = under({ strength: 2 });
-      const usual = drawing(game, open);
+      const usual = atZoom(game, zoom);
       setLook({ strong: true });
-      const strong = drawing(game, open);
+      const strong = atZoom(game, zoom);
       const pens = (log: string[]) =>
         log.flatMap((l) => (l.startsWith("lineWidth=") ? [Number(l.slice(10))] : []));
       expect(strokes(strong)).toEqual(strokes(usual));
@@ -264,6 +336,111 @@ describe("the weather on the chart", () => {
       });
     }
 
+    it.each(["cloud", "storm"] as const)("fades the full %s drawing in without a jump", (kind) => {
+      const game = under({ kind, strength: kind === "cloud" ? 1 : 2, reach: 1000 });
+      const full = atZoom(game, FULL);
+      expect(full).toContain("scale(1000,1000)");
+      expect(strokes(full)).toHaveLength(kind === "cloud" ? 3 : 4);
+      expect(strokes(full).filter(isRain)).toHaveLength(kind === "cloud" ? 0 : 1);
+      expect(full.some((l) => l.startsWith("rotate("))).toBe(true);
+      expect(alphas(full)).toEqual(
+        kind === "cloud" ? [0.28, 0.42, 0.7, 0.42] : [0.36, 0.12, 0.85, 0.7, 0.85],
+      );
+      const { ctx, log } = fakeCanvas();
+      // Use the same canvas going both ways, so a stretched stamp can't hide a change of opacity.
+      const frame = (zoom: number) => {
+        log.length = done.length = 0;
+        const camera = cameraFor(game, 0, zoom);
+        drawWeather(ctx, { camera, game, dpr: 1 }, [], secondsOf(game), 1 / zoom);
+        const painted = done.length ? done.flat() : log;
+        const ink = alphas(painted);
+        const detail = painted.includes("scale(1000,1000)")
+          ? ink.splice(-alphas(full).length)
+          : alphas(full).map(() => 0);
+        return [ink[0] ?? 0, ...detail];
+      };
+      const far = frame(VIEW.zoom.islands - 0.001);
+      expect(far.slice(1).every((a) => a === 0)).toBe(true);
+      let last = far;
+      for (const direction of [1, -1]) {
+        for (let step = direction === 1 ? 0 : 1; step <= 30; step++) {
+          const zoom = (direction === 1 ? 110 + step : 140 - step) / 2000;
+          const next = frame(zoom);
+          for (const [i, a] of next.entries())
+            expect(Math.abs(a - (last[i] as number))).toBeLessThan(0.06);
+          last = next;
+        }
+        expect(last).toEqual(direction === 1 ? [0, ...alphas(full)] : far);
+      }
+    });
+
+    it("repaints the distant sky as the chart zooms through the fade and back", () => {
+      const game = under();
+      for (let i = 0; i < MAPPED.cacheAbove; i++) addWeather(game, { kind: "cloud", strength: 1 });
+      const { ctx, log } = fakeCanvas();
+      for (const zoom of [0.02, 0.0625, FULL, 0.0625, 0.02]) {
+        const camera = cameraFor(game, 0, zoom);
+        const paint = () =>
+          drawWeather(ctx, { camera, game, dpr: 1 }, [], secondsOf(game), 1 / zoom);
+        paint();
+        done.length = 0;
+        paint();
+        expect(done).toHaveLength(1);
+        const cached = done.flat();
+        const arrows = cached.filter((l) => l.startsWith("rotate("));
+        expect(arrows).toHaveLength(zoom < VIEW.zoom.islands ? 0 : game.sky.systems.length);
+        expect(strokes(cached)).toEqual(strokes(atZoom(game, zoom)));
+        expect(alphas(cached)).toEqual(alphas(atZoom(game, zoom)));
+        log.length = done.length = 0;
+        paint();
+        expect(done).toEqual([]);
+        expect(log.filter((l) => l.startsWith("drawImage("))).toHaveLength(1);
+      }
+    });
+
+    it("refreshes the distant sky as storms move", () => {
+      const game = under();
+      for (let i = 0; i < MAPPED.cacheAbove; i++) addWeather(game, { kind: "cloud", strength: 1 });
+      const { ctx } = fakeCanvas();
+      const camera = cameraFor(game, 1);
+      const paint = () =>
+        drawWeather(ctx, { camera, game, dpr: 1 }, [], secondsOf(game), 1 / camera.zoom, "marks");
+      paint();
+      paint();
+      expect(done).toHaveLength(1);
+      const storm = game.sky.systems[0] as Weather;
+      storm.x += 100;
+      game.tick += 300;
+      paint();
+      expect(done).toHaveLength(2);
+      expect(done[1]?.find((l) => l.startsWith("translate("))).not.toEqual(
+        done[0]?.find((l) => l.startsWith("translate(")),
+      );
+    });
+
+    it("keeps the storm marks and the weather above the land separate during the fade", () => {
+      const game = under({ strength: 2 });
+      for (let i = 0; i < MAPPED.cacheAbove; i++) addWeather(game, { kind: "cloud", strength: 1 });
+      const { ctx, log } = fakeCanvas();
+      const camera = cameraFor(game, 0, 0.0625);
+      const frame = () => {
+        log.length = done.length = 0;
+        for (const layer of ["marks", "detail"] as const)
+          drawWeather(ctx, { camera, game, dpr: 1 }, [], secondsOf(game), 1 / camera.zoom, layer);
+      };
+      frame();
+      frame();
+      expect(done).toHaveLength(2);
+      const [marks, detail] = done as [string[], string[]];
+      expect(strokes(marks)).toHaveLength(1);
+      expect(alphas(marks)[0]).toBeCloseTo((alphas(drawing(game, 1))[0] as number) / 2);
+      expect(detail.filter((l) => l.startsWith("rotate("))).toHaveLength(game.sky.systems.length);
+      expect(Math.max(...alphas(detail))).toBeCloseTo(MAPPED.storm.ink / 2);
+      frame();
+      expect(done).toEqual([]);
+      expect(log.filter((l) => l.startsWith("drawImage("))).toHaveLength(2);
+    });
+
     it("makes them once what is drawn has come twice, and then hardly ever", () => {
       const [first, second, ...rest] = frames(under({ strength: 3 }), Array(40).fill(USUAL));
       expect(first).toBe(0);
@@ -281,9 +458,9 @@ describe("the weather on the chart", () => {
     });
 
     /** Everything painted in so many frames of one moment, on the canvas or in a picture. */
-    function still(game: Game, open: number) {
+    function still(game: Game, open: number, zoom = USUAL) {
       const { ctx, log } = fakeCanvas();
-      const camera = cameraFor(game, open);
+      const camera = cameraFor(game, open, zoom);
       const at = (time: number, speed = 1) =>
         drawWeather(ctx, { camera, game, dpr: 1, speed }, [], time, 1 / camera.zoom);
       const painted = (frames: number): string[] => {
@@ -295,13 +472,13 @@ describe("the weather on the chart", () => {
     }
 
     it.each([
-      ["on the whole chart", 1, 1000],
-      ["smaller than the screen", 0, 500],
-      ["larger than the screen", 0, 900],
-    ])("makes them again when it is any other storm to look at: %s", (_, open, reach) => {
+      ["on the mapped chart", FULL, 1000],
+      ["smaller than the screen", USUAL, 500],
+      ["larger than the screen", USUAL, 900],
+    ])("makes them again when it is any other storm to look at: %s", (_, zoom, reach) => {
       const game = under({ strength: 2, reach });
       const [storm] = game.sky.systems as [Weather];
-      const { painted } = still(game, open);
+      const { painted } = still(game, 0, zoom);
       const whole = painted(10);
       expect(whole.length).toBeGreaterThan(0);
       expect(painted(10)).toEqual([]);

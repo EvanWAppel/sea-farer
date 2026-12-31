@@ -62,7 +62,7 @@ describe("the follower", () => {
     run(game, 30);
     expect(dist(beast, game.ship)).toBeGreaterThan(before);
 
-    const home = outThere("inner");
+    const home = outThere("easy");
     home.ship.hold.provisions = 25;
     const near = addBeast(home, "follower", 230);
     run(home, 15);

@@ -191,7 +191,7 @@ describe("the account of the campaign", () => {
     const account = said(game);
     // The day it was settled, however long ago that is.
     expect(account[L.settled]).toBe(ACCOUNT.day(84));
-    expect(account[L.regions]).toBe(ACCOUNT.regions(held, 23));
+    expect(account[L.regions]).toBe(ACCOUNT.regions(held, 24));
     expect(account[L.islands]).toBe(ACCOUNT.islands(game.holdings.length + 1));
     expect(account[L.ships]).toBe(ACCOUNT.ships(3));
     expect(account[L.captains]).toBe(game.captains[0]?.name);

@@ -1,12 +1,13 @@
 import type { SiteKind } from "../../src/content/sites";
+import type { Band } from "../../src/content/tuning";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
 import type { Game, GameEvent } from "../../src/sim/game";
 import { passQueues } from "../../src/sim/queue";
-import { bonusOf, regionOf } from "../../src/sim/regions";
+import { bandOrHub, bonusOf, regionOf } from "../../src/sim/regions";
 import { passHoldings } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
-import type { Ring } from "../../src/sim/world";
+
 import { freshGame } from "./game";
 
 const STEP = TICKS_PER_SECOND / 2;
@@ -54,16 +55,16 @@ export function islandsIn(game: Game, region: number): number[] {
   return islands.filter((i) => i.region === region && i.id !== game.home).map((i) => i.id);
 }
 
-/** Islands in a ring, away from home's region, in one that gives nothing to do with stability or food. */
-export function islandsOut(game: Game, ring: Ring): number[] {
+/** Islands in a difficulty band, away from home's region, in one that gives nothing to do with stability or food. */
+export function islandsOut(game: Game, ring: Band): number[] {
   const region = game.world.regions.find(
-    (r) => r.ring === ring && r.id !== regionOf(game, game.home) && bonusOf(r.id) !== "calm",
+    (r) => bandOrHub(r) === ring && r.id !== regionOf(game, game.home) && bonusOf(r.id) !== "calm",
   );
   if (!region) throw new Error(`no ${ring} region`);
   return islandsIn(game, region.id);
 }
 
-export function firstOut(game: Game, ring: Ring = "inner"): number {
+export function firstOut(game: Game, ring: Band = "easy"): number {
   return islandsOut(game, ring)[0] as number;
 }
 

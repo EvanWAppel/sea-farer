@@ -145,7 +145,7 @@ describe("the worst of what is wrong", () => {
     const holding = hold(game, firstOut(game), { meal: 1 });
     expect(worstOn(game, holding)?.says).toBe("There is nothing to eat: bring provisions.");
     // Whatever upset it is over, and it hasn't noticed yet.
-    const shaken = content(game, firstOut(game, "rim"), { stage: "raids", stability: 30 });
+    const shaken = content(game, firstOut(game, "hard"), { stage: "raids", stability: 30 });
     expect(worstOn(game, shaken)?.label).toBe(WORST.shaken);
   });
 });
@@ -153,7 +153,7 @@ describe("the worst of what is wrong", () => {
 describe("islands with the worst first", () => {
   it("puts raids it will lose first, then stages, then what is falling, then stability", () => {
     const game = bareGame();
-    const [a, b, c, d, e, f] = [...islandsOut(game, "inner")] as [
+    const [a, b, c, d, e, f] = [...islandsOut(game, "easy")] as [
       number,
       number,
       number,
@@ -173,7 +173,7 @@ describe("islands with the worst first", () => {
 
   it("doesn't put a raid first that will be seen off", () => {
     const game = bareGame();
-    const [a, b] = islandsOut(game, "inner") as [number, number];
+    const [a, b] = islandsOut(game, "easy") as [number, number];
     content(game, a, { ...raid(game, 0.2, 4), stability: 90 });
     content(game, b, { stage: "grumbling", stability: 50 });
     expect(worstFirst(game).map((h) => h.island)).toEqual([b, a]);
@@ -181,7 +181,7 @@ describe("islands with the worst first", () => {
 
   it("lists where raiders are headed by when they land", () => {
     const game = bareGame();
-    const [a, b, c, d] = islandsOut(game, "inner") as [number, number, number, number];
+    const [a, b, c, d] = islandsOut(game, "easy") as [number, number, number, number];
     hold(game, a, raid(game, 1.4, 4));
     hold(game, b);
     hold(game, c, raid(game, 0.4, 1));
@@ -197,7 +197,7 @@ describe("the line on the HUD", () => {
 
   it("counts the islands and names the worst off", () => {
     const game = bareGame();
-    const [a, b] = islandsOut(game, "inner") as [number, number];
+    const [a, b] = islandsOut(game, "easy") as [number, number];
     content(game, a);
     expect(empireLine(game)).toEqual({ count: "1 island", worst: null, bad: false });
     hold(game, b, { stage: "unrest", stability: 10, meal: 1 });
@@ -355,7 +355,7 @@ describe("the report on an island", () => {
 
   it("counts a fort as half the hands wanted", () => {
     const game = bareGame();
-    const holding = hold(game, firstOut(game, "middle"));
+    const holding = hold(game, firstOut(game, "middling"));
     expect(handsWanted(game, holding)).toBe(4);
     holding.buildings.push("fort");
     expect(handsWanted(game, holding)).toBe(2);

@@ -22,7 +22,7 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 | M6 | Other Powers | Compete with factions that expand | 60 min | 2 h play |
 | M7 | Captains | Delegate patrols and supply runs | 45 min | 1 to 2 h play |
 | M8 | Rim and Hub | Brave the rim, open the hub, win | 50 min | 2 h play |
-| M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full 15 to 25 h campaign |
+| M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full campaign, 40 to 60 h (L1) |
 | H | Home Waters *(side track)* | Get started without leaving home, zoom from deck to disc, see regions and settlements | 100 min | 45 min play |
 | W | Workshop *(side track)* | Line up work in one queue, sized by your level; build boats and improve home from the same screen | 150 min | 45 min play |
 | M10 | One Planet | Play the one planet everybody plays, held to your home cluster by deep water | 90 min | Pick the planet; 1 h play |
@@ -182,7 +182,7 @@ New:
   (D-054). In six runs on the shared planet on 2026-12-29, three held six regions after
   12.8, 15.1 and 15.9 hours. None held the twelve needed for the hub by day 300, about
   20 hours (`6de52b6`).
-- [ ] T-906 Meet the 15 to 25 hour campaign target across many seeds. Evan to decide
+- [ ] T-906 Meet the 40 to 60 hour campaign target (L1) across many seeds. Evan to decide
   whether the measured results are enough (`BLOCKED.md`).
 - [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
@@ -755,3 +755,26 @@ stores and captain orders. Keep other regions and later story work out of this p
   - A captain diverted just after serving a stop doesn't serve it twice.
   - An island pays its captain between orders only while they sail a skiff.
   - A commit runs a changed file's own tests, even those `test/helpers/slow.ts` puts off.
+
+## N · The new disc
+
+From [the backlog](docs/backlog/new-disc.md), which has the decisions and the stages. Branch `new-disc`.
+
+- [x] **T-N01 Start saves afresh.** Refuse a save from before version 23 with a plain message, and leave it
+  where it is, since the stable copy still opens it. Delete the migrations, their fixtures and tests, and
+  whatever only they used.
+- [x] **T-N02 Give every sea a difficulty** and read that in place of `ring`, on the old disc, with nothing
+  playing any differently.
+- [x] **T-N03 Make the land.** Twelve rim seas, eight deep, four inner and the hub, at the new size, with
+  Arcadia's sea moved whole. Depth and current turned round. Freeze it. [Survey](docs/new-disc-survey.md).
+- [x] **T-N04 Make the water.** Crossings by O2b, the deep open to a frigate, and the Reasonable Sea safe
+  with the wind behind a sail.
+- [x] **T-N04b Mend the water.** Give crossings room to turn, charge wear by progress in either
+  direction, and mend the warnings, orders and encounters at the border.
+- [x] **T-N05 Fit the views.** World and local views, weather and frame time at the new size.
+- [x] **T-N05b Move The Audible Edge.** Three seas widdershins, where the canon has it. Greenwood takes the
+  third turnwise.
+- [x] **T-N06 Sail it.** Bots to the next sea each way and back, [the lessons' words](docs/new-disc-words.md)
+  and the PRD. The orchestrator runs the full checks once before the merge.
+- [x] **T-N07 Fix what the review found.** The page half and the simulation half, with tests for the rules that
+  had none.

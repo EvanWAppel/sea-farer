@@ -3,6 +3,7 @@ import { WANT } from "../../src/bot/campaign";
 import { newLandlord, rule } from "../../src/bot/empire";
 import { heed } from "../../src/bot/rim";
 import { DISC } from "../../src/content/tuning";
+import { windAt } from "../../src/sim/fields";
 import { type Game, step } from "../../src/sim/game";
 import { edgeRisk } from "../../src/sim/pilot";
 import { ticksIn } from "../../src/sim/state";
@@ -13,7 +14,14 @@ import { noPowers } from "../helpers/game";
 function out(share: number): Game {
   const game = outThere();
   noPowers(game);
-  Object.assign(game.ship, { x: DISC.radius * share, y: 0, heading: 0, speed: 100, sail: 2 });
+  Object.assign(game.ship, {
+    x: DISC.radius - 16800 * (1 - share),
+    y: 0,
+    heading: 0,
+    speed: 100,
+    sail: 2,
+  });
+  game.world.wind.heading -= windAt(game.world.wind, game.ship, 0).to;
   return game;
 }
 
@@ -37,11 +45,11 @@ describe("a ship near the rim", () => {
     const waits = (share: number, wind = 0) => {
       const game = out(share);
       game.ship.anchored = true;
-      game.world.wind.heading = wind;
+      game.world.wind.heading += wind;
       return [edgeRisk(game), heed(game)?.length === 0];
     };
-    expect(waits(0.9)).toEqual(["none", true]);
-    expect(waits(0.9, Math.PI)).toEqual(["none", false]);
+    expect(waits(0.87)).toEqual(["none", true]);
+    expect(waits(0.87, Math.PI)).toEqual(["none", false]);
     expect(waits(0.85)).toEqual(["none", false]);
   });
 
@@ -50,7 +58,7 @@ describe("a ship near the rim", () => {
     Object.assign(game.ship, { heading: Math.PI });
     expect(edgeRisk(game)).toBe("none");
     expect(heed(game)).not.toBeNull();
-    game.ship.x = DISC.radius * 0.82;
+    game.ship.x = DISC.radius - 3024;
     expect(heed(game)).toBeNull();
   });
 
@@ -75,7 +83,7 @@ describe("a ship near the rim", () => {
       return !game.ship.anchored;
     };
     expect(sets()).toBe(false);
-    game.world.wind.heading = Math.PI;
+    game.world.wind.heading += Math.PI;
     expect(sets()).toBe(true);
   });
 
@@ -85,7 +93,7 @@ describe("a ship near the rim", () => {
     game.ship.gear = ["muskets"];
     const me = newLandlord(WANT);
     me.armer.plan = [];
-    const at = { x: DISC.radius * 0.8, y: 0 };
+    const at = { x: DISC.radius - 3360, y: 0 };
     for (const end = game.tick + ticksIn(1); game.tick < end; ) {
       me.errand = { why: "look", island: null, site: null, at };
       step(game, rule(game, me));

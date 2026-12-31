@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { CAPTAINS, HABITS } from "../../src/content/captains";
+import { HULLS } from "../../src/content/hulls";
 import { LEFT, POWERS, PURSE, REALM } from "../../src/content/powers";
-import { DAY_SECONDS } from "../../src/content/tuning";
+import { DAY_SECONDS, SHELF } from "../../src/content/tuning";
+import { captainWage } from "../../src/sim/captains";
+import { nearestIsland, sailDays, setOut, whereabouts } from "../../src/sim/convoy";
+import * as depths from "../../src/sim/depths";
 import {
   callHome,
   guardedBy,
@@ -14,21 +19,27 @@ import {
 } from "../../src/sim/fleets";
 import type { Game } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
+import { handlingFor } from "../../src/sim/handling";
 import { domainOn, takeIsland } from "../../src/sim/holdings";
 import { powerOf } from "../../src/sim/powers";
 import { militiaOf } from "../../src/sim/raids";
-import { landOf } from "../../src/sim/regions";
+import { bandOrHub, landOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
+import { land as landCaptain, mealsFor } from "../../src/sim/routes";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { type Fleet, ticksIn } from "../../src/sim/state";
+import { command } from "../helpers/captains";
+import { seaOf } from "../helpers/difficulty";
 import { afloat, emptyRealm, give, islandsWith, war } from "../helpers/powers";
+import { passFor } from "../helpers/routes";
 import { hold } from "../helpers/upkeep";
 
 const id = (islands: { id: number }[], n = 0) => (islands[n] as { id: number }).id;
 
-/** The Bureau at one inner island and the Company at another, and nobody anywhere else. */
+/** The Bureau at one easy island and the Company at another, and nobody anywhere else. */
 function pair() {
   const game = emptyRealm();
-  const bare = islandsWith(game, "inner", false);
+  const bare = islandsWith(game, "easy", false);
   const [ours, theirs, free] = [id(bare, 0), id(bare, 1), id(bare, 2)];
   give(game, "bureau", ours);
   give(game, "salvage", theirs, 4);
@@ -54,9 +65,137 @@ function land(game: Game) {
 }
 
 describe("the way a fleet goes", () => {
+  it("takes the short way across the far bearing within a sea or inside the ocean", () => {
+    const { game, ours, theirs } = pair();
+    const a = landOf(game, ours);
+    const b = landOf(game, theirs);
+    const draft = { draft: "deep", fitness: 3 } as const;
+    for (const y of [46500, 12000]) {
+      Object.assign(a, { x: -1000, y });
+      Object.assign(b, { x: 1000, y, region: y === 46500 ? a.region : a.region + 1 });
+      expect(wayTo(game, a.id, b.id, draft)).toBeCloseTo(2000);
+    }
+  });
+
+  it("arrives on the arc when the last tangent has zero length", () => {
+    const { game, ours, theirs } = pair();
+    Object.assign(landOf(game, ours), { x: 46500, y: 0 });
+    const end = { x: 0, y: SHELF.ocean.outer };
+    Object.assign(landOf(game, theirs), end);
+    const trip = { from: ours, to: theirs, left: 0, lands: game.tick };
+    expect(placeOf(game, trip, "deep")).toMatchObject(end);
+  });
+
+  it("plots a skiff between neighbouring islands without sounding the whole shelf again", () => {
+    const game = emptyRealm();
+    const home = landOf(game, game.home);
+    const next = game.world.islands.find((i) => i.region === home.region && i.id !== home.id);
+    if (!next) throw Error("missing neighbour");
+    const sounding = vi.spyOn(depths, "isStraight");
+    try {
+      expect(wayTo(game, home.id, next.id, "shallow")).toBe(dist(home, next));
+      expect(sounding).not.toHaveBeenCalled();
+    } finally {
+      sounding.mockRestore();
+    }
+  });
+
+  it("keeps the saved arrival when the ocean route changes and refuses impossible times", () => {
+    const game = emptyRealm();
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
+    if (!far) throw Error("no far shore");
+    const c = command(game, { kind: "sloop" }, { order: null });
+    setOut(game, c, far.id);
+    if (!c.leg) throw Error("no voyage");
+    const { left, lands } = c.leg;
+    const saved = writeSave(game);
+    for (const duration of [1, 3 * (lands - left), lands - left + 0.5]) {
+      c.leg.lands = left + duration;
+      expect(() => parseSave(writeSave(game))).toThrow(/captains/);
+    }
+    const { short } = SHELF.ocean;
+    try {
+      Object.assign(SHELF.ocean, { short: short + 20 });
+      expect(ticksIn(sailDays(game, c, far.id, game.home))).not.toBe(lands - left);
+      const opened = parseSave(saved);
+      const aboard = opened.captains[0];
+      if (!aboard) throw Error("no captain");
+      expect(aboard.leg?.lands).toBe(lands);
+      opened.tick = lands - 1;
+      landCaptain(opened, aboard);
+      expect(aboard.leg?.lands).toBe(lands);
+      opened.tick = lands;
+      expect(dist(whereabouts(opened, aboard), far)).toBeLessThan(1);
+      landCaptain(opened, aboard);
+      expect(aboard.leg).toBeNull();
+    } finally {
+      Object.assign(SHELF.ocean, { short });
+    }
+  });
+
+  it("takes the sloop captain round the ocean and budgets the entire voyage", () => {
+    const game = emptyRealm();
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
+    if (!far) throw Error("missing far shore");
+    const c = command(game, { kind: "sloop" });
+    const pace =
+      HULLS.sloop.speed * handlingFor(c.ship, false).speed * CAPTAINS.pace * HABITS.early.pace;
+    const direct = wayTo(game, game.home, far.id);
+    const days = sailDays(game, c, far.id);
+    expect(days).toBeCloseTo(wayTo(game, game.home, far.id, "deep") / (pace * DAY_SECONDS), 8);
+    setOut(game, c, far.id);
+    const voyage = structuredClone(game);
+    const aboard = voyage.captains[0];
+    if (!aboard) throw Error("missing captain");
+    voyage.coin = 10000;
+    const elapsed = Math.floor(days);
+    expect(elapsed).toBeGreaterThan(direct / (pace * DAY_SECONDS));
+    passFor(voyage, elapsed);
+    expect(aboard.leg).not.toBeNull();
+    expect(10000 - voyage.coin + aboard.owed).toBeCloseTo(elapsed * captainWage(c, c.ship));
+    expect(c.ship.hold.provisions - aboard.ship.hold.provisions + aboard.ship.meal).toBeCloseTo(
+      mealsFor(c.ship, elapsed),
+    );
+    if (!c.leg) throw Error("no leg");
+    expect(c.leg.lands - c.leg.left).toBe(ticksIn(days));
+    let prev = whereabouts(game, c);
+    let sailed = 0;
+    for (let i = 1; i <= 200; i++) {
+      game.tick = c.leg.left + ((c.leg.lands - c.leg.left) * i) / 200;
+      const at = whereabouts(game, c);
+      expect(depths.depthAt(game.world, at)).not.toBe("ocean");
+      sailed += dist(prev, at);
+      prev = at;
+    }
+    expect(dist(prev, far)).toBeLessThan(1);
+    expect(sailed).toBeGreaterThan(direct * 1.3);
+    expect(sailed).toBeCloseTo(wayTo(game, game.home, far.id, "deep"), -1);
+    expect(wayTo(game, game.home, far.id, "ocean")).toBe(direct);
+  });
+  it("can save a damaged sloop on a voyage longer than a power's limit", () => {
+    const game = emptyRealm();
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
+    if (!far) throw Error("no far shore");
+    const c = command(game, { kind: "sloop", rig: 10, hands: 3 });
+    expect(sailDays(game, c, far.id)).toBeGreaterThan(REALM.voyage);
+    setOut(game, c, far.id);
+    expect(parseSave(writeSave(game)).captains[0]?.leg).toEqual(c.leg);
+  });
+
+  it("rejoins a voyage on the same side of the ocean when a deep sea is nearer", () => {
+    const game = emptyRealm();
+    const sea = game.world.regions.find((r) => r.ring === "deep");
+    if (!sea) throw Error("missing deep sea");
+    const at = { x: sea.x * 1.32, y: sea.y * 1.32 };
+    expect(depths.depthAt(game.world, at)).toBe("deep");
+    const c = command(game, { kind: "sloop" });
+    const id = nearestIsland(game, at, c.ship);
+    expect(game.world.regions[landOf(game, id).region]?.ring).toBe("rim");
+  });
+
   const opposite = () => {
     const game = emptyRealm();
-    const [a, b] = islandsWith(game, "inner", false);
+    const [a, b] = islandsWith(game, "easy", false);
     if (!a || !b) throw new Error("no islands");
     Object.assign(a, { x: -4000, y: 300 });
     Object.assign(b, { x: 5000, y: 0 });
@@ -230,7 +369,7 @@ describe("a fleet that lands", () => {
 
   it("finds the militia at home in a free port", () => {
     const { game } = pair();
-    const port = id(islandsWith(game, "inner", true));
+    const port = id(islandsWith(game, "easy", true));
     const fleet = afloat(game, { by: "bureau", why: "attack", to: port });
     const won = (after: Game) => domainOn(after, port)?.by === "bureau";
     fleet.strength = militiaOf(game, port) / 2;
@@ -312,12 +451,12 @@ describe("a fleet that lands", () => {
   });
 });
 
-describe("the last free port near the hub", () => {
+describe("the last free port in easy waters", () => {
   it("is left alone by everybody, even a fleet already on its way", () => {
     const { game } = pair();
     const ports = game.world.ports
       .map((p) => p.island)
-      .filter((p) => game.world.regions[landOf(game, p).region]?.ring === "inner");
+      .filter((p) => bandOrHub(seaOf(game.world.regions, landOf(game, p).region)) === "easy");
     const [last, second, third, ...rest] = ports as [number, number, number, ...number[]];
     for (const island of rest) give(game, "salvage", island);
     hold(game, third);
@@ -329,8 +468,8 @@ describe("the last free port near the hub", () => {
     expect(isLastFree(game, last)).toBe(true);
     // Only ports, only free ones, and only there.
     expect(isLastFree(game, second)).toBe(false);
-    expect(isLastFree(game, id(islandsWith(game, "inner", false), 5))).toBe(false);
-    const [rim, ...others] = islandsWith(game, "rim", true).map((i) => i.id);
+    expect(isLastFree(game, id(islandsWith(game, "easy", false), 5))).toBe(false);
+    const [rim, ...others] = islandsWith(game, "hard", true).map((i) => i.id);
     for (const island of others) give(game, "salvage", island);
     expect(isLastFree(game, rim as number)).toBe(false);
   });

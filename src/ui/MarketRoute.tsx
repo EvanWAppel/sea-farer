@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { shippingPorts } from "../app/shipping";
-import { whyNot } from "../app/trial";
+import { whyRefused } from "../app/trial";
 import { GOOD_IDS, GOODS, type Good } from "../content/goods";
 import { MARKET_ROUTE as W } from "../content/market-route";
 import { SHIPPING } from "../content/shipping-words";
@@ -90,7 +90,7 @@ function TradeTerms({
   const warning =
     buy && (!Number.isSafeInteger(budget) || budget < 1)
       ? W.budgetError
-      : bar && whyNot("order-captain", bar);
+      : bar && whyRefused({ type: "order-captain", id: captain.id, order: order }, bar, game);
   return (
     <>
       <label>

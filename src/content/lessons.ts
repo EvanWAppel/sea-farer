@@ -14,7 +14,7 @@ export const HEADINGS = {
   ships: "Ships and crew",
   islands: "Islands",
   others: "Powers and captains",
-  edge: "The far end of the planet",
+  edge: "The edge and other hazards",
   middle: "The middle",
 } as const;
 export type HeadingId = keyof typeof HEADINGS;
@@ -64,17 +64,17 @@ export const LESSONS = {
     title: "Sailing",
     text:
       "Here, I’ll give you a push! (W) puts up more sail, (S) takes some in, and (A) and (D) steer " +
-      "once you’re moving. In the Reasonable Sea, select a ship and click where you’d like to go " +
-      "for half speed, or double-click for full.",
+      "once you’re moving. In the Reasonable Sea the wind’s always behind you, and you can select " +
+      "a ship and click where you’d like to go for half speed, or double-click for full.",
     under: "sailing",
     about: "helm",
   },
   storms: {
     title: "Storms",
     text:
-      "There goes the washing! Storms follow the wind, tear sails, slow engines, stop solar boats and " +
-      "sometimes break hulls. Anchor (E) in water your boat can manage with a sound hull and you’ll " +
-      "be quite safe, then (X) lets you wait it out.",
+      "There goes the washing! Outside the Reasonable Sea, storms follow the wind, tear sails, slow " +
+      "engines, stop solar boats and sometimes break hulls. Anchor (E) in water your boat can manage " +
+      "with a sound hull and you’ll be quite safe, then (X) lets you wait it out.",
     under: "weather",
     about: "helm",
   },
@@ -82,14 +82,14 @@ export const LESSONS = {
     title: "Cloud",
     text:
       "Oh, the sun’s gone in. Your battery fills more slowly under a cloud, or runs down as it does " +
-      "at night. A storm lets hardly any light through and stops a solar boat altogether.",
+      "at night. Away from home a storm lets hardly any light through and stops a solar boat altogether.",
     under: "weather",
     about: "helm",
   },
   goal: {
     title: "What you are here for",
     text:
-      "I asked about those muskets for you. We’ve got timber and ore along our coast, and if you " +
+      "I asked about those muskets for your voyage. We’ve got timber and ore along our coast, and if you " +
       "bring salvage from a wreck or a port, we can make them in the workshop. How many islands did " +
       "you want again, or was it the whole planet?",
     under: "sailing",
@@ -98,8 +98,8 @@ export const LESSONS = {
     title: "The wind",
     text:
       "See the long needle? That’s where the wind’s going, and the little red one points the way " +
-      "you’re facing. Steer out of the shaded wedge so your sails can catch it, and you’ll go fastest " +
-      "with it behind you.",
+      "you’re facing. Outside the Reasonable Sea, steer out of the shaded wedge so your sails can " +
+      "catch it, and you’ll go fastest with it behind you.",
     under: "sailing",
     about: "helm",
   },
@@ -115,8 +115,9 @@ export const LESSONS = {
     title: "The whole chart",
     text:
       "I put a little mark by each place you can gather things. Open the chart with (M) to see " +
-      "everywhere you’ve been or heard about, and press it again to close it. If you’d like to come " +
-      "home, follow the red mark on the compass.",
+      "everywhere you’ve been or heard about, and press it again to close it. The sea runs downhill " +
+      "from our spring at the top of the rim to the far side, so allow a little longer coming home " +
+      "and follow the red mark on the compass.",
     under: "sailing",
     about: "chart",
   },
@@ -152,7 +153,7 @@ export const LESSONS = {
     text:
       "(Q) puts your cargo ashore and tops up food and fuel from our shelves. If you " +
       "come in (F) and open the workshop, the stores are at the top. Queue planks from timber and " +
-      "metal from ore, then muskets, and we’ll carry on while you’re away.",
+      "metal from ore, then muskets for the voyage, and we’ll carry on while you’re away.",
     under: "living",
     about: "shore",
   },
@@ -186,9 +187,9 @@ export const LESSONS = {
   boats: {
     title: "Other boats",
     text:
-      "Do say hello! Select your ship and click another boat to follow and hail it, or use (H) " +
-      "alongside. Traders buy and sell out here, and they’ll tell you about islands for free if they " +
-      "know any.",
+      "Do say hello! Use (H) alongside, or in the Reasonable Sea select your ship and click another " +
+      "boat to follow and hail it. Traders buy and sell out here, and they’ll tell you about islands " +
+      "for free if they know any.",
     under: "fighting",
     about: "boat",
   },
@@ -197,7 +198,7 @@ export const LESSONS = {
     text:
       "There’s a pirate about, and if they think they can catch you they’ll ask for money. You can " +
       "pay or refuse and fight. I’d anchor in a harbour before they get here, since they won’t follow " +
-      "you in.",
+      "you in, any more than they’ll follow you into the Reasonable Sea.",
     under: "fighting",
   },
   fight: {
@@ -220,18 +221,18 @@ export const LESSONS = {
   firing: {
     title: "Firing",
     text:
-      "I’d turn sideways and get close, so all your muskets can fire and more will hit. Only half can " +
-      "fire over the bow. (1) stops them getting away by hitting sails or engine, and (2) hits the " +
-      "crew until the few left give up.",
+      "I’d turn sideways and get close, so all the muskets you brought along can fire and more " +
+      "will hit. Only half can fire over the bow. (1) stops them getting away by hitting sails or " +
+      "engine, and (2) hits the crew until the few left give up.",
     under: "fighting",
     about: "acts",
   },
   boarding: {
     title: "Boarding",
     text:
-      "You’re close enough to send the crew across (3), and the button tells you your chances. If " +
-      "they manage it, you get the whole ship, right down to the last spoon. If they don’t, nearly " +
-      "half your people won’t come back.",
+      "If you get this close in a fight on your voyage, you can send the crew across (3), and the " +
+      "button tells you your chances. If they manage it, you get the whole ship, right down to the " +
+      "last spoon. If they don’t, nearly half your people won’t come back.",
     under: "fighting",
     about: "acts",
   },
@@ -329,8 +330,9 @@ export const LESSONS = {
   guards: {
     title: "Guards",
     text:
-      "It’s lovely having visitors, but raiders do take things. Leave guards when you go ashore (F), " +
-      `about ${GUARD.inner} near the middle, ${GUARD.middle} further out and ${GUARD.rim} at the rim. ` +
+      "It’s lovely having visitors, but outside the Reasonable Sea raiders do take things. Leave " +
+      `guards when you go ashore (F), about ${GUARD.easy} near Arcadia, ${GUARD.middling} halfway to the far side ` +
+      `and ${GUARD.hard} in the hardest seas. ` +
       "In a fort each counts for two.",
     under: "islands",
     about: "empire",
@@ -339,7 +341,7 @@ export const LESSONS = {
     title: "An unhappy island",
     text:
       "Oh, somebody’s unhappy. Have a look at (T) to see if they need food, guards or just a visit. " +
-      "I’d go soon, before the raiders come and the island revolts.",
+      "I’d go soon, before the island revolts.",
     under: "islands",
     about: "empire",
   },
@@ -401,9 +403,10 @@ export const LESSONS = {
   depths: {
     title: "Deep water",
     text:
-      "I’d turn back at the warning, dear. Beyond that heavy line the water’s too deep and your boat " +
-      "will slow down and come apart. A skiff or cutter needs the shallows round the islands, a sloop " +
-      "can cross deep water between groups, and a frigate can cross the ocean.",
+      "I’d turn back at the warning, dear, or your boat will slow down and come apart. " +
+      "Either way round the rim, the first crossing takes a cutter or a skiff with an engine, " +
+      "and the crossings get rougher the farther you go from Arcadia. For the ocean between the rim " +
+      "and the inner seas you’ll need a frigate.",
     under: "sailing",
     about: "helm",
   },
@@ -470,13 +473,6 @@ export const LESSONS = {
 } as const satisfies Record<string, Lesson>;
 export type LessonId = keyof typeof LESSONS;
 export const LESSON_IDS = Object.keys(LESSONS) as LessonId[];
-
-/** Whoever had a game before there were lessons has learnt what is under these. */
-const EARLY: readonly HeadingId[] = ["sailing", "living"];
-export const EARLY_LESSONS = LESSON_IDS.filter(
-  // The sea was all one depth then.
-  (id) => EARLY.includes(LESSONS[id].under) && id !== "depths",
-);
 
 export const TEACHING = {
   /** Real seconds after the game appears before the first is given, and from one being put away to the next. */

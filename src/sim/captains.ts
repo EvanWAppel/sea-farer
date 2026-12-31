@@ -102,7 +102,7 @@ export const hireFee = (applicant: Applicant, berthed: LaidUp): number =>
   Math.ceil(captainWage(applicant, berthed.ship) * CAPTAINS.signOn) +
   missingHands(berthed.ship) * CREW.signOn;
 
-/** The most captains the player can have at their level. An older game can have more, and keeps them. */
+/** The limit on hired captains at this level. Island captains are counted separately. */
 export const mostCaptains = (game: Pick<Game, "xp">): number =>
   CAPTAINS.byLevel[levelOf(game) - 1] ?? CAPTAINS.most;
 

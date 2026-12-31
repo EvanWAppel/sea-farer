@@ -3,7 +3,7 @@ import { FIELD } from "../../src/content/battle";
 import { ANSWERS } from "../../src/content/hub";
 import { DISC } from "../../src/content/tuning";
 import { fieldAround } from "../../src/sim/field";
-import { currentAt } from "../../src/sim/fields";
+import { currentAt, windAt } from "../../src/sim/fields";
 import { type Game, step } from "../../src/sim/game";
 import { canReturn, edgeRisk } from "../../src/sim/pilot";
 import { canAnchor } from "../../src/sim/sailing";
@@ -13,8 +13,9 @@ import { calmWind, gameAt, openSea } from "../helpers/game";
 const SLOW = ANSWERS.slow.current;
 /** Drifting this share of the way to the rim, with this much of the current left. */
 function adrift(share: number, slack: number): Game {
-  const game = calmWind(openSea(gameAt({ x: DISC.radius * share, y: 0 }, Math.PI)));
+  const game = calmWind(openSea(gameAt({ x: DISC.radius - 16800 * (1 - share), y: 0 }, Math.PI)));
   game.world.slack = slack;
+  game.world.wind.heading -= windAt(game.world.wind, game.ship, 0).to;
   return game;
 }
 const speedOf = ({ x, y }: { x: number; y: number }) => Math.hypot(x, y);
@@ -53,12 +54,16 @@ describe("a sea that runs slower", () => {
   });
 
   it("lets a ship anchor and turn back nearer the rim, and says so in the warnings", () => {
-    const near = [0.86, 0.9, 0.94].map((share) => [adrift(share, 1), adrift(share, SLOW)] as const);
+    const near = Array.from({ length: 81 }, (_, i) => 0.8 + i / 400).map(
+      (share) => [adrift(share, 1), adrift(share, SLOW)] as const,
+    );
     const better = near.filter(
       ([whole, slow]) => edgeRisk(whole) !== "none" && edgeRisk(slow) === "none",
     );
     expect(better.length).toBeGreaterThan(0);
     const held = near.filter(([whole, slow]) => {
+      // With the wind behind it, the anchor and the sail both get it back.
+      for (const game of [whole, slow]) game.world.wind.heading += Math.PI;
       const can = ({ world, ship }: Game) => canAnchor(world, ship);
       return !can(whole) && can(slow) && !canReturn(whole) && canReturn(slow);
     });
@@ -67,11 +72,11 @@ describe("a sea that runs slower", () => {
 
   it("moves ships about less often in a fight", () => {
     const every = (slack: number) => {
-      const game = adrift(0.8, slack);
+      const game = adrift(0.9, slack);
       const { drift } = fieldAround(game, game.ship, { x: game.ship.x + 100, y: 0 });
       return drift?.every ?? Number.POSITIVE_INFINITY;
     };
-    expect(speedOf(currentAt({ slack: 1 }, { x: DISC.radius * 0.8, y: 0 }))).toBeGreaterThan(
+    expect(speedOf(currentAt({ slack: 1 }, { x: DISC.radius - 1680, y: 0 }))).toBeGreaterThan(
       FIELD.slack,
     );
     expect(every(SLOW)).toBeGreaterThan(every(1));

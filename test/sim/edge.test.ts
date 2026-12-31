@@ -19,11 +19,13 @@ import { type Game, newGame, step } from "../../src/sim/game";
 import { dist, polar } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { canReturn, edgeRisk } from "../../src/sim/pilot";
+import { bandOrHub } from "../../src/sim/regions";
 import { windIn } from "../../src/sim/relics";
 import { tideAt, weather } from "../../src/sim/rim";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { secondsOf, ticksIn } from "../../src/sim/state";
 import { type Island, islandById, regionAt } from "../../src/sim/world";
+import { seaOf } from "../helpers/difficulty";
 import { addBeast, addHazard, addRelic, outThere } from "../helpers/edge";
 import { anchorHome, ofType, run } from "../helpers/game";
 
@@ -49,7 +51,7 @@ describe("the rim with the water stilled", () => {
     const game = outThere();
     const { x, y, ...rest } = game.ship;
     const way = Math.atan2(y, x);
-    const far = DISC.radius * share;
+    const far = DISC.radius - 16800 * (1 - share);
     const at = { x: Math.cos(way) * far, y: Math.sin(way) * far };
     Object.assign(game.ship, { ...rest, ...at, heading: way, sail: 2, speed: 100 });
     for (const { id } of game.world.regions) addRelic(game, "stiller", { region: id });
@@ -186,7 +188,7 @@ describe("the old machinery", () => {
 
 describe("the hush", () => {
   it("takes the wind out of a fight in it, too", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const at = { x: game.ship.x + 100, y: game.ship.y };
     const before = fieldAround(game, game.ship, at).wind.strength;
     addBeast(game, "hush", 0);
@@ -194,7 +196,7 @@ describe("the hush", () => {
   });
 
   it("goes away from the ship once it has been there long enough", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     // Farther out than the ship, so that going away takes it nowhere it would turn back from.
     const { x, y } = polar(Math.atan2(game.ship.y, game.ship.x), 900);
     const at = { x: game.ship.x + x, y: game.ship.y + y };
@@ -248,7 +250,7 @@ describe("the follower", () => {
   it("can be saved while it leaves over the edge", () => {
     const game = outThere();
     const { x, y } = game.ship;
-    const near = (DISC.radius * 0.97) / Math.hypot(x, y);
+    const near = (DISC.radius - 504) / Math.hypot(x, y);
     Object.assign(game.ship, { x: x * near, y: y * near, anchored: true });
     const beast = addBeast(game, "follower", 0, { until: game.tick });
     Object.assign(beast, { x: x * near * 1.02, y: y * near * 1.02 });
@@ -261,7 +263,7 @@ describe("the follower", () => {
 
 describe("what turns up", () => {
   /** What comes to a ship out here at this share of a day. */
-  const comes = (ring: "inner" | "middle" | "rim", hour: number) => {
+  const comes = (ring: "easy" | "middling" | "hard", hour: number) => {
     const kinds = new Set<string>();
     for (let s = 1; s < 400; s++) {
       const game = outThere(ring);
@@ -271,18 +273,18 @@ describe("what turns up", () => {
       passBeasts(game, 1 / RIM_SEA.comings);
       for (const beast of game.beasts) {
         kinds.add(beast.kind);
-        expect(game.world.regions[game.region]?.ring).toBe(ring);
+        expect(bandOrHub(seaOf(game.world.regions, game.region))).toBe(ring);
       }
     }
     return kinds;
   };
 
   it("is an island only in the morning, and nothing in waters near home", () => {
-    expect(comes("rim", VISITOR.comes / 2)).toContain("visitor");
-    const late = comes("rim", VISITOR.comes + 0.05);
+    expect(comes("hard", VISITOR.comes / 2)).toContain("visitor");
+    const late = comes("hard", VISITOR.comes + 0.05);
     expect(late).not.toContain("visitor");
     expect(late.size).toBeGreaterThan(0);
-    expect(comes("inner", VISITOR.comes / 2).size).toBe(0);
+    expect(comes("easy", VISITOR.comes / 2).size).toBe(0);
   });
 });
 

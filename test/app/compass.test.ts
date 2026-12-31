@@ -52,7 +52,9 @@ it("only spins for a follower when it can eat from the ship", () => {
   game.beasts.push(beast);
   ship.hold.provisions = FOLLOWER.likes;
   expect(compassTrouble(game)).toBe(false);
-  game.region = game.world.regions.findIndex((region) => region.ring === "rim");
+  game.region = game.world.regions.findIndex(
+    (region) => region.ring === "rim" && region.difficulty >= 5,
+  );
   expect(compassTrouble(game)).toBe(true);
   beast.had = FOLLOWER.fill;
   expect(compassTrouble(game)).toBe(false);

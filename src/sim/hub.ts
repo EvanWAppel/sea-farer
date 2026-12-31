@@ -115,14 +115,14 @@ function muster(game: Game): { waiting: Waiting; rng: Rng } {
   const power = hub.cleared ? null : rival(game);
   const what = power ? "rivals" : "machine";
   const rng = seedRng(`hub:${seed}:${what}:${hub.tries}`);
-  const { cls, gadgets } = classFor(power ? "patrol" : "warden", power, "rim");
+  const { cls, gadgets } = classFor(power ? "patrol" : "warden", power, "hard");
   const captains = withYouBelow(game).map((b) => b.ship);
   const yours = power
     ? [strengthNow(game), ...captains.map((ship) => strengthOf(ship))]
     : [strengthBelow(game.ship, effectsOf(game)), ...captains.map((ship) => strengthBelow(ship))];
   const ships = power
-    ? yours.map((mine) => match(rng, cls, "rim", CONTEST.rivals, mine, gadgets))
-    : builtFor(yours).map(({ each, all }) => match(rng, cls, "rim", each, all, 0));
+    ? yours.map((mine) => match(rng, cls, "hard", CONTEST.rivals, mine, gadgets))
+    : builtFor(yours).map(({ each, all }) => match(rng, cls, "hard", each, all, 0));
   return { waiting: { what, power, ships, yours }, rng };
 }
 
@@ -173,7 +173,7 @@ export function goDown(game: Game): GameEvent[] {
 function send(game: Game, waiting: Waiting, build: Build, i: number, rng: Rng): Boat {
   const { power } = waiting;
   const at = meetingPlace(game);
-  const boat = fitOut(game, rng, power ? "patrol" : "warden", "rim", build, at);
+  const boat = fitOut(game, rng, power ? "patrol" : "warden", "hard", build, at);
   Object.assign(boat, { coin: 0 });
   Object.assign(boat.ship, {
     hold: noGoods(),

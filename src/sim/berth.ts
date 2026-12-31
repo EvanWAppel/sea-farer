@@ -5,6 +5,7 @@ import { noGoods } from "./cargo";
 import { sailableAhead } from "./depths";
 import { windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { reasonable } from "./reasonableSea";
 import type { Ship } from "./sailing";
 import { coastRadius, type Island, type World } from "./world";
 
@@ -38,7 +39,8 @@ function atSite(world: World, island: Island, angle: number): boolean {
  * a site, only if it has to.
  */
 function berth(world: World, island: Island, time: number): number {
-  const downwind = windAt(world.wind, island, time).to;
+  const free = reasonable(world, island);
+  const downwind = free ? 0 : windAt(world.wind, island, time).to;
   const lean = BERTH.lean / 4;
   /** As far as there is water, and it is no deeper than a skiff likes. */
   const openAhead = (from: Vec, heading: number) =>
@@ -52,7 +54,7 @@ function berth(world: World, island: Island, time: number): number {
       const at = downwind + i * step;
       if (atSite(world, island, at)) continue;
       // Open water, less what it is worth to be this many of the four steps away from downwind.
-      const away = Math.abs(i) * (step / lean) * BERTH.step;
+      const away = free ? 0 : Math.abs(i) * (step / lean) * BERTH.step;
       const clear = openAhead(moor(island, at), at);
       if (clear < room) continue;
       const score = clear - away;
@@ -64,6 +66,7 @@ function berth(world: World, island: Island, time: number): number {
     return angle;
   };
   return (
+    (free ? best(lean, Math.PI, BERTH.room) : null) ??
     best(lean, BERTH.lean, BERTH.room) ??
     best(BERTH.fine, BERTH.lean, BERTH.room) ??
     best(BERTH.fine, BERTH.far, BERTH.room) ??

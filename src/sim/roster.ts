@@ -165,7 +165,7 @@ function learn(fleet: Flotilla, ship: Ship, log: ShipLog, officer: Captain | Han
   if (change > 0) credit(fleet, log, officer, change, SERVICE.sea);
 }
 
-/** Initialise old saves and follow ships, skippers and hands as they move between commands. */
+/** Follow ships, skippers and hands as they move between commands. */
 export function syncRoster(game: Game, passive = false): void {
   game.flotilla ??= firstWatch(game);
   const fleet = game.flotilla;
@@ -203,7 +203,7 @@ export function syncRoster(game: Game, passive = false): void {
   for (const c of game.captains) learn(fleet, c.ship, c.ship.logbook as ShipLog, c);
 }
 
-/** Called after the original ship, island and captain checks. Old saves have no books. */
+/** Called after the ship, island and captain checks. */
 export function validRoster(game: Game): boolean {
   const fleet = game.flotilla;
   const score = (n: number) => Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;

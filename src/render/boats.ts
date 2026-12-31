@@ -1,6 +1,7 @@
 import type { DriveId } from "../content/drives";
 import { HULLS } from "../content/hulls";
 import { TITLES } from "../content/levels";
+import { LABEL } from "../content/view";
 import { cargoWeight, roomIn } from "../sim/cargo";
 import { supplyOf } from "../sim/drives";
 import { type Game, handlingOf, isNight, secondsOf } from "../sim/game";
@@ -13,6 +14,7 @@ import { type Camera, inView, toScreen } from "./camera";
 import { drawPennant as drawOurs } from "./holdings";
 import { HULL_ART } from "./hulls";
 import { FOAM, forShow, INK, lettering, PAPER, RED, SEA_INK, look as wanted } from "./ink";
+import { type Box, leader, meets, placeLabel } from "./names";
 import { drawVessel } from "./paint";
 import { HULL_LENGTH, trimOf } from "./rigging";
 import { drawStandards, type Marked } from "./signs";
@@ -178,7 +180,7 @@ function drawBoat(
   livery: Livery,
   { size, zoom, noSail, time, drive, spent }: Pose,
 ): void {
-  const wind = windIn(game.world, ship, secondsOf(game));
+  const wind = windIn(game.world, ship, secondsOf(game), ship.heading);
   const trim = trimOf(ship.heading, wind.to, noSail, time);
   const laden = cargoWeight(ship) / roomIn(ship);
   ctx.save();
@@ -189,18 +191,60 @@ function drawBoat(
   ctx.restore();
 }
 
+/** If the ship crosses printed words, pin her true position and put her
+ * drawing at the end of a fine line. The chart and the helm keep their coordinates. */
+export function chartShip(
+  ctx: CanvasRenderingContext2D,
+  ship: Ship,
+  camera: Camera,
+  names: readonly Box[],
+): Ship {
+  if (!names.length || !inView(camera, ship, 0)) return ship;
+  const at = toScreen(camera, ship);
+  const span = Math.max(
+    2 * LABEL.hull,
+    HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.player) * camera.zoom,
+  );
+  const hull = { ...at, wide: span, tall: span };
+  if (!names.some((n) => meets(n, hull))) return ship;
+  const box = placeLabel(hull, span, span, names, camera);
+  leader(ctx, at, box, true);
+  return {
+    ...ship,
+    x: ship.x + (box.x - at.x) / camera.zoom,
+    y: ship.y + (box.y - at.y) / camera.zoom,
+  };
+}
+
 /** The flagship keeps her signature even at chart scale. Use her position between ticks. */
 export function drawFlagshipName(
   ctx: CanvasRenderingContext2D,
   ship: Ship,
   game: Game,
   camera: Camera,
+  labels: readonly Box[] = [],
 ) {
   if (!inView(camera, ship, 0)) return;
-  const { x, y } = toScreen(camera, ship);
+  const at = toScreen(camera, ship);
   const half = (HULL_LENGTH * scaleOf(ship, camera.zoom, SMALLEST.player) * camera.zoom) / 2;
-  const top = y + half + 6 * wanted.text;
+  let x = at.x,
+    top = at.y + half + 6 * wanted.text;
   ctx.save();
+  const signature = game.player ? TITLES.signed(game.player, playerTitle(game)) : null;
+  if (labels.length) {
+    const text = wanted.text;
+    const width = (s: string) => ctx.measureText(s).width ?? s.length * LABEL.letter * text;
+    ctx.font = lettering(15, "bold");
+    const shipWidth = width(game.called);
+    ctx.font = lettering(14);
+    const wide = Math.max(shipWidth, signature ? width(signature) : 0) + 4 * text;
+    const tall = (signature ? 34 : 17) * text;
+    const span = 2 * (half + 6 * text);
+    const box = placeLabel({ ...at, wide: span, tall: span }, wide, tall, labels, camera);
+    leader(ctx, at, box);
+    x = box.x;
+    top = box.y - box.tall / 2;
+  }
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.lineJoin = "round";
@@ -213,10 +257,10 @@ export function drawFlagshipName(
   ctx.font = lettering(15, "bold");
   ctx.fillStyle = INK;
   line(game.called, top);
-  if (game.player) {
+  if (signature) {
     ctx.font = lettering(14);
     ctx.fillStyle = SEA_INK;
-    line(TITLES.signed(game.player, playerTitle(game)), top + 17 * wanted.text);
+    line(signature, top + 17 * wanted.text);
   }
   ctx.restore();
 }

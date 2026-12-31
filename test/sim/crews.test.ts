@@ -23,7 +23,7 @@ import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { powerOf } from "../../src/sim/powers";
 import { fitDrive } from "../../src/sim/refits";
-import { regionOf } from "../../src/sim/regions";
+import { bandOrHub, regionOf } from "../../src/sim/regions";
 import { next } from "../../src/sim/rng";
 import { patrolOver, wearPatrols } from "../../src/sim/routes";
 import { type Battle, type Boat, type Captain, type Fighter, ticksIn } from "../../src/sim/state";
@@ -34,6 +34,7 @@ import { addBoat, meetAtSea } from "../helpers/battle";
 import { alongside, boatOf, command } from "../helpers/captains";
 import { crowd } from "../helpers/company";
 import { atWar, neighbours } from "../helpers/dealings";
+import { seaOf } from "../helpers/difficulty";
 import { joinBattle } from "../helpers/fight";
 import { gameAtHome, layUp } from "../helpers/fleet";
 import { anchorBy, calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
@@ -149,6 +150,7 @@ describe("a crew learns from", () => {
 
   it("sailing, by the distance, and by nothing at anchor", () => {
     const game = calmWind(openSea(gameAt({ x: 0, y: 0 }, 0.4)));
+    game.world.slack = 0;
     const begun = { x: game.ship.x, y: game.ship.y };
     run(game, 600, [{ type: "sail", set: 2 }]);
     expect(game.ship.xp).toBeCloseTo(milesOf(dist(begun, game.ship)) * sailed, 3);
@@ -210,17 +212,18 @@ describe("a crew learns from", () => {
     const game = newGame("follow");
     const home = islandById(game.world, game.home);
     const [far] = game.world.islands
-      .filter((i) => game.world.regions[i.region]?.ring === "middle")
+      .filter((i) => bandOrHub(seaOf(game.world.regions, i.region)) === "middling")
       .sort((a, b) => dist(b, home) - dist(a, home));
     anchorBy(game, far as Island);
-    const captain = command(game, { kind: "sloop" });
+    const captain = command(game, { kind: "sloop", drive: "diesel" });
     passCompany(game);
     expect(captain).toMatchObject({ island: far?.id, leg: { from: game.home } });
     expect(captain.ship.xp).toBe(0);
     game.tick = captain.leg?.lands ?? 0;
     passCompany(game);
     expect(captain.leg).toBeNull();
-    const way = wayTo(game, game.home, (far as Island).id);
+    const way = wayTo(game, game.home, (far as Island).id, "deep");
+    expect(way).toBeGreaterThan(wayTo(game, game.home, (far as Island).id));
     expect(captain.ship.xp).toBeCloseTo(milesOf(way) * sailed, 9);
   });
 

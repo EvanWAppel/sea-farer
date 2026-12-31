@@ -12,12 +12,14 @@ import {
 import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
 import { isSailing } from "./drives";
+import { nearEdge } from "./fields";
 import { dist } from "./geometry";
 import { domainOn, holdingOn, inReach, portOn } from "./holdings";
 import { spareHands } from "./people";
 import { clearAhead, edgeRisk } from "./pilot";
 import { atHome, isShut } from "./port";
-import { regionOf } from "./regions";
+import { reasonable } from "./reasonableSea";
+import { bandOrHub, regionOf } from "./regions";
 import { next, range } from "./rng";
 import { weighted } from "./sites";
 import { dayOf, type Game, type GameEvent, isNight, ticksIn } from "./state";
@@ -85,7 +87,8 @@ export function placesNow(game: Game): Place[] {
     (b) => b.kind === "trader" && b.mood === "sailing" && dist(b.ship, ship) <= HAPPENS.near,
   );
   const places: Place[] = ["sea"];
-  if (world.regions[region]?.ring === "rim") places.push("rim");
+  const sea = world.regions[region];
+  if (sea?.ring === "rim" && bandOrHub(sea) === "hard") places.push("rim");
   if (isNear) places.push("ship");
   return places;
 }
@@ -102,6 +105,7 @@ function ashore(game: Game, island: number): Place[] {
 /** Whether this could happen to the player now, in one of these places. */
 export function canHappen(game: Game, id: EventId, places: readonly Place[]): boolean {
   const { at, when = {} } = happening(id);
+  if ((id === "rain" || when.war) && reasonable(game.world, game.ship)) return false;
   return at.some((p) => places.includes(p)) && isFresh(game, id) && isSo(game, when);
 }
 
@@ -130,14 +134,16 @@ const within = (n: number, { least = n, most = n }: Span): boolean => n >= least
 
 /** Whether everything that it needs is so. */
 function isSo(game: Game, when: When): boolean {
-  const { rings, night, role, talks, view = {}, sails, war, hub, follows } = when;
-  const { ring } = game.world.regions[game.region] ?? {};
+  const { bands, night, role, talks, view = {}, sails, war, hub, follows } = when;
+  const region = game.world.regions[game.region];
+  const waters = region && bandOrHub(region);
   const standing = game.powers.filter((p) => p.seat !== null && p.terms.kind !== "unaware");
   const atWar = standing.filter((p) => p.terms.kind === "war").map((p) => p.id);
   const facts = Object.keys(FACTS) as Fact[];
   return (
     facts.every((f) => within(FACTS[f](game), when[f] ?? {})) &&
-    (!rings || rings.some((r) => r === ring)) &&
+    (!when.edge || nearEdge(game.ship)) &&
+    (!bands || bands.some((band) => band === waters)) &&
     (night === undefined || night === isNight(game)) &&
     (!role || game.people.some((p) => p.role === role)) &&
     (!talks || (standing.some((p) => p.id === talks) && !atWar.includes(talks))) &&

@@ -91,13 +91,11 @@ it("a diverted captain anchors and works the exact site using its own hold, then
   expect(c.leg).toBeTruthy();
 });
 
-it("opens version 17 courses as plain waypoints and rejects bogus gathering orders", () => {
+it("opens untargeted courses as plain waypoints and rejects bogus gathering orders", () => {
   const { game } = shipping();
   const site = homeSite(game, "coal");
   obey(game, { type: "course", id: null, to: site, speed: 1 });
-  const old = JSON.parse(writeSave(game));
-  old.version = 17;
-  expect(parseSave(JSON.stringify(old)).course).toEqual(game.course);
+  expect(parseSave(writeSave(game)).course).toEqual(game.course);
   anchorAt(game, site);
   run(game, 20, [gather(site)]);
   const copy = parseSave(writeSave(game));

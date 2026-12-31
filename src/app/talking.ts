@@ -9,11 +9,12 @@ import { boatInReach } from "../sim/boats";
 import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
+import { bandOrHubHere, easyAtHub, landOf } from "../sim/regions";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
 import { chartedName } from "./places";
 import { shortOf } from "./powers";
 import type { Joined } from "./replay";
-import { hullWanted } from "./words";
+import { outOfReach } from "./words";
 
 /**
  * One of several lines that would all do. It hangs on the moment and the boat, and no time passes in
@@ -49,21 +50,19 @@ export function openingLine(game: Game): string {
 
 /** An island they know of. If the ship can't get there, they say so, and what could. */
 export function rumourLine(game: Game, island: number): string {
-  const [name, hull] = [chartedName(game, island), hullWanted(game, island)];
-  if (hull) return MEETING_WORDS.rumourFar(name, hull);
+  const [name, hull] = [chartedName(game, island), outOfReach(game, landOf(game, island))];
+  if (hull) return MEETING_WORDS.distantIsland(name, hull);
   return oneOf(MEETING_WORDS.rumour, game, metBy(game).id)(name);
 }
 
-/** What they say when there is nothing left to tell. Stranger toward the rim. */
+/** What they say when there is nothing left to tell. Stranger in harder waters. */
 export function gossipLine(game: Game): string {
   const { captain, id } = metBy(game);
   // Somebody who works for the player has nothing to tell but how it is going.
   if (captain !== undefined)
     return oneOf(AT_SEA.talk[moodOf(captainById(game, captain))], game, id);
-  const ring = game.world.regions[game.region]?.ring;
-  if (!ring) throw new Error(`no region ${game.region}`);
   // Hardly anyone sails the hub, and those who do have come from just outside it.
-  return oneOf(MEETING_WORDS.gossip[ring === "hub" ? "inner" : ring], game, id);
+  return oneOf(MEETING_WORDS.gossip[easyAtHub(bandOrHubHere(game))], game, id);
 }
 
 /** What they say about a port that has news. */
@@ -75,8 +74,8 @@ export function newsLine(game: Game, { island, what, good, times }: PortNews): s
     GOODS[good].name.toLowerCase(),
     times > 1,
   );
-  const hull = hullWanted(game, island);
-  return hull ? `${news} ${MEETING_WORDS.newsFar(hull)}` : news;
+  const hull = outOfReach(game, landOf(game, island));
+  return hull ? `${news} ${hull}` : news;
 }
 
 // The rest are said as a meeting ends, so the boat has to be named.

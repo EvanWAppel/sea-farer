@@ -7,7 +7,7 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | Order | Entry | Status |
 |---|---|---|
 | 1 | T-R78 in `TASKS.md`: make the tests cheaper | Done, b1f9916 |
-| 2 | [The new disc](new-disc.md) | Ready |
+| 2 | [The new disc](new-disc.md) | Done, T-N01 to T-N07 in `TASKS.md` |
 | 3 | [Claiming an island](claiming.md), after the new disc | Ready |
 | 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Ready |
 | 5 | [The trade network](trade-network.md), after the new disc | Ready |

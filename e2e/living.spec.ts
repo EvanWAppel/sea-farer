@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { bearing } from "../src/app/words";
 import { GOOD_IDS } from "../src/content/goods";
-import { windAt } from "../src/sim/fields";
 import { type Game, newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
 import { anchorAt, anchorBy, anchorHome, clearTheSky, siteOf } from "../test/helpers/game";
@@ -254,7 +253,7 @@ test("the compass points the way the ship and the wind are going", async ({ page
   const game = newGame("Trivet Major");
   anchorHome(game);
   game.ship.heading = 0.7;
-  const wind = bearing(windAt(game.world.wind, game.ship, 0).to);
+  const wind = bearing(game.ship.heading);
   await open(page, game);
   const turned = async (arrow: string) => {
     const transform = await page
@@ -264,8 +263,5 @@ test("the compass points the way the ship and the wind are going", async ({ page
   };
   expect(await turned("heading")).toBe(bearing(0.7));
   await expect(page.getByTestId("heading")).toHaveText(`${bearing(0.7)}°`);
-  // The wind shifts slowly, and a second or two has passed.
-  expect(
-    Math.abs((((((await turned("wind")) - wind + 540) % 360) + 360) % 360) - 180),
-  ).toBeLessThan(4);
+  expect(await turned("wind")).toBe(wind);
 });

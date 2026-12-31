@@ -21,7 +21,7 @@ describe("wind", () => {
     expect(Math.abs(windAt(wind, { x: 100, y: 0 }, 0).to - here.to)).toBeLessThan(0.1);
     expect(Math.abs(windAt(wind, { x: 0, y: 0 }, 5).to - here.to)).toBeLessThan(0.1);
     const later = Array.from({ length: 20 }, (_, i) => windAt(wind, { x: 0, y: 0 }, i * 120).to);
-    expect(Math.max(...later) - Math.min(...later)).toBeGreaterThan(0.5);
+    expect(Math.max(...later) - Math.min(...later)).toBeGreaterThan(5);
   });
 });
 
@@ -31,16 +31,16 @@ describe("current", () => {
     return Math.hypot(c.x, c.y);
   };
 
-  it("runs outward and strengthens toward the rim", () => {
+  it("runs down from the spring and strengthens toward the rim", () => {
     expect(currentAt({ slack: 1 }, { x: 5000, y: 0 }).x).toBeGreaterThan(0);
-    expect(currentAt({ slack: 1 }, { x: 0, y: -5000 }).y).toBeLessThan(0);
+    expect(currentAt({ slack: 1 }, { x: 0, y: -5000 }).y).toBeGreaterThan(0);
     for (let r = 500; r < DISC.radius; r += 500)
       expect(speedAt(r)).toBeGreaterThan(speedAt(r - 400));
   });
 
   it("is gentle where there is land and beats a starter skiff at the edge", () => {
     expect(speedAt(DISC.radius * 0.5)).toBeLessThan(HULLS.skiff.speed * 0.1);
-    expect(speedAt(DISC.radius * DISC.landLimit)).toBeLessThan(HULLS.skiff.speed * 0.55);
+    expect(speedAt(DISC.radius - DISC.landLimit)).toBeLessThan(HULLS.skiff.speed * 0.55);
     expect(currentAt({ slack: 1 }, { x: DISC.radius, y: 0 }).x).toBeGreaterThan(HULLS.skiff.speed);
   });
 });

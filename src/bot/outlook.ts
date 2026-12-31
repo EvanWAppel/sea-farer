@@ -11,7 +11,7 @@ import { type Port, priceOf } from "../sim/market";
 import { isTended } from "../sim/offices";
 import { isShut, owned } from "../sim/port";
 import { militiaOf } from "../sim/raids";
-import { outerRing, regionOf } from "../sim/regions";
+import { outerBand, regionOf } from "../sim/regions";
 import { windIn } from "../sim/relics";
 import { appetiteOf, daysLeft } from "../sim/stability";
 import { type Holding, secondsOf, ticksIn } from "../sim/state";
@@ -123,7 +123,8 @@ export const landAt = (game: Game, id: number) => islandById(game.world, id);
 
 /** Days it takes to sail between two places on the wind there is now, more or less. */
 export function daysBetween(game: Game, a: Vec, b: Vec): number {
-  const off = Math.atan2(b.y - a.y, b.x - a.x) - windIn(game.world, a, secondsOf(game)).to;
+  const heading = Math.atan2(b.y - a.y, b.x - a.x);
+  const off = heading - windIn(game.world, a, secondsOf(game), heading).to;
   const { upwind, downwind } = MAKES_GOOD;
   const share = upwind + ((downwind - upwind) * (1 + Math.cos(off))) / 2;
   return dist(a, b) / (HULLS[game.ship.kind].speed * share * DAY_SECONDS);
@@ -153,7 +154,7 @@ export const FLAGSHIP: HullId = "sloop";
 
 /** Hands an island needs to feel safe. Walls save some of them, unless a power could come for it. */
 export function handsFor(game: Game, holding: Holding): number {
-  const guard = GUARD[outerRing(game, regionOf(game, holding.island))];
+  const guard = GUARD[outerBand(game, regionOf(game, holding.island))];
   if (!holding.buildings.includes("fort") || isThreatened(game, holding)) return guard;
   return Math.ceil(guard / RAIDS.fort);
 }

@@ -81,6 +81,14 @@ export const HEADING = {
 
 /** On the whole chart, in pixels. */
 export const MAPPED = {
+  /** From the first island names to this zoom, fade from storm marks to the full drawing. */
+  full: 0.07,
+  /** One small patch of hatching. Limit its radius both in pixels and as a share of the storm. */
+  mark: { radius: 5, share: 0.4, pen: 1.3, ink: [0.3, 0.4, 0.5] },
+  /** Reuse the distant sky until it could have moved this many pixels. */
+  drift: 0.45,
+  /** Fewer than this many stamps are cheap to draw individually. */
+  cacheAbove: 40,
   /** One bulge in the edge for so many units of it. */
   bulge: 520,
   cloud: { ink: 0.42, pen: 0.9, pale: 0.28 },

@@ -13,6 +13,8 @@ export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
   logbook?: ShipLog;
+  /** Which way the pilot is passing a large island, even while tacking. */
+  rounding?: { island: number; side: -1 | 1; bearing?: number };
   kind: HullId;
   /** Timber already in the bunker keeps its place when coal comes aboard. */
   bunkeredTimber?: number;
@@ -128,7 +130,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
     return null;
   }
 
-  const wind = windIn(world, ship, time);
+  const wind = windIn(world, ship, time, ship.heading);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
   const top = HULLS[ship.kind].speed;
   const near = inshore(world, ship);

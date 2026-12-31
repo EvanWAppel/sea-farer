@@ -13,7 +13,7 @@ const FAR = REALM.reach + 1000;
 /** One island each for some of the powers, strung out across the sea with this much between them. */
 function lined(powers: PowerId[], gap: number): Game {
   const game = emptyRealm();
-  const islands = islandsWith(game, "rim", false);
+  const islands = islandsWith(game, "hard", false);
   powers.forEach((id, i) => {
     const { id: island } = islands[i] as { id: number };
     Object.assign(landOf(game, island), { x: -8000 + gap * i, y: 8000 });
@@ -53,7 +53,7 @@ describe("what the powers think of each other", () => {
   it("is worst of the largest, in proportion to how large it is", () => {
     const against = (extra: number) => {
       const game = lined(["bureau", "salvage", "unmoored"], FAR);
-      for (const { id } of islandsWith(game, "inner", false).slice(0, extra))
+      for (const { id } of islandsWith(game, "easy", false).slice(0, extra))
         give(game, "salvage", id);
       passRivalry(game);
       expect(powerOf(game, "salvage").toward.bureau).toBeGreaterThan(-0.001);

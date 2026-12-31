@@ -9,6 +9,11 @@ import { fresh } from "./fresh";
 /** For repeated test setups only. Tests of generation and replay call newGame directly. */
 export const freshGame = fresh((seed: string) => newGame(seed));
 
+/** Keep the test coast, but give it the wind and neighbours of an ordinary easy sea. */
+export function ordinaryWaters(world: Game["world"]) {
+  world.regions = world.regions.map((r) => ({ ...r, difficulty: r.difficulty || 1 }));
+}
+
 /** No weather, and none to come. For tests about something else, and for making their own. */
 export function clearTheSky(game: Game): Game {
   Object.assign(game.sky, { systems: [], took: null, brews: 1e9 });
@@ -91,7 +96,13 @@ export function anchorHome(game: Game): void {
 
 /** The first site of a kind out in the world: not one of home's own, which never mind being worked. */
 export function siteOf(game: Game, kind: SiteKind): Site {
-  const site = game.world.sites.find((s) => s.kind === kind && !s.home);
+  const site = game.world.sites
+    .filter((s) => s.kind === kind && s.region !== islandById(game.world, game.home).region)
+    .sort(
+      (a, b) =>
+        (game.world.regions[a.region]?.difficulty ?? 0) -
+        (game.world.regions[b.region]?.difficulty ?? 0),
+    )[0];
   if (!site) throw new Error(`no ${kind} on this planet`);
   return site;
 }

@@ -1,8 +1,9 @@
 import { EVENTS, type EventId, type Happening, type Place } from "../../src/content/events";
-import type { OuterRing } from "../../src/content/powers";
+import { type Band, DISC } from "../../src/content/tuning";
 import type { Game } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
 import { domainOn } from "../../src/sim/holdings";
+import { bandOrHub } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
 import { islandById, regionAt } from "../../src/sim/world";
 import { command } from "./captains";
@@ -10,20 +11,24 @@ import { anchorBy, freshGame } from "./game";
 import { emptyIslands, hold } from "./holdings";
 
 /** Somewhere at sea in this ring with no land for a good way around. */
-export function openWater(game: Game, ring: OuterRing): Vec {
+export function openWater(game: Game, ring: Band, rim = false): Vec {
   const { world } = game;
-  for (let r = 2000; r < 12_500; r += 250)
+  for (const sea of world.regions.filter(
+    (r) =>
+      (rim ? r.ring === "rim" : ring !== "hard" || r.ring === "inner") && bandOrHub(r) === ring,
+  ))
     for (let a = 0; a < 6; a += 0.25) {
-      const at = polar(a, r);
-      if (regionAt(world, at).ring !== ring) continue;
+      const d = polar(a + Math.atan2(-sea.y, -sea.x), 3100);
+      const at = { x: sea.x + d.x, y: sea.y + d.y };
+      if (regionAt(world, at).id !== sea.id) continue;
       if (world.islands.every((i) => dist(i, at) > i.reach + 1000)) return at;
     }
   throw new Error(`no open water in the ${ring} ring`);
 }
 
 /** Put the ship at sea there, stopped, with nothing in the water but a trader if one is wanted. */
-export function atSea<T extends Game>(game: T, ring: OuterRing, trader = false): T {
-  Object.assign(game.ship, { ...openWater(game, ring), anchored: false, sail: 0, speed: 0 });
+export function atSea<T extends Game>(game: T, ring: Band, trader = false, rim = false): T {
+  Object.assign(game.ship, { ...openWater(game, ring, rim), anchored: false, sail: 0, speed: 0 });
   game.region = regionAt(game.world, game.ship).id;
   Object.assign(game, { boats: [], beasts: [], work: null });
   game.world.hazards = [];
@@ -37,9 +42,9 @@ export function atSea<T extends Game>(game: T, ring: OuterRing, trader = false):
 }
 
 /** Put the ship at one of the places that things happen. */
-export function goTo<T extends Game>(game: T, place: Place, ring: OuterRing = "middle"): T {
+export function goTo<T extends Game>(game: T, place: Place, ring: Band = "hard"): T {
   if (place === "sea" || place === "ship") return atSea(game, ring, place === "ship");
-  if (place === "rim") return atSea(game, "rim");
+  if (place === "rim") return atSea(game, "hard", false, true);
   const { world, domains } = game;
   const free = emptyIslands(game).filter((i) => !domainOn(game, i.id));
   const port = world.ports.find((p) => !domains.some((d) => d.island === p.island));
@@ -62,8 +67,14 @@ export function bringAbout(id: EventId): Game {
   // By day or by night, some time after anything it follows from.
   game.tick = ticksIn(40 + (when.night ? 0.8 : 0.2));
   game.nextEvent = game.tick;
-  goTo(game, place, when.rings?.[0]);
+  const band = when.bands?.[0];
+  goTo(game, place, band);
   const { ship } = game;
+  if (when.edge) {
+    const scale = (DISC.radius - 3000) / Math.hypot(ship.x, ship.y);
+    ship.x *= scale;
+    ship.y *= scale;
+  }
   Object.assign(ship, { kind: "cutter", hands: when.hands?.least ?? 3 });
   if (when.rig) ship.rig = when.rig.most ?? 100;
   if (when.provisions) ship.hold.provisions = when.provisions.most ?? 0;
