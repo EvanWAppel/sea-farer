@@ -63,6 +63,7 @@ export function Ashore({ session, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
+      island={island}
       name={officialName(game, island)}
       crew={crewCallsIt(game, island)}
       picture={

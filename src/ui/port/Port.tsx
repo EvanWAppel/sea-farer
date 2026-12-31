@@ -70,6 +70,7 @@ function Home({ session, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
+      island={game.home}
       name={game.player ? SITE.homeNamed(island.name) : PORT.title}
       crew={crewCallsIt(game, game.home)}
       picture={
@@ -101,6 +102,7 @@ function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { po
   return (
     <Shore
       game={game}
+      island={port.island}
       name={officialName(game, port.island)}
       crew={crewCallsIt(game, port.island)}
       picture={

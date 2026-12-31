@@ -1,17 +1,10 @@
 import { DRIVES, type StarterId } from "../content/drives";
-import {
-  GOOD_IDS,
-  type Good,
-  type Goods,
-  RECIPES,
-  type Recipe,
-  type RecipeId,
-} from "../content/goods";
+import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
 import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
-import { capacity, noGoods, roomFor, weightOf } from "../sim/cargo";
+import { capacity, cargoWeight, noGoods, roomFor } from "../sim/cargo";
 import { canGetTo } from "../sim/deeps";
 import { burnsFuel, secondsLeft } from "../sim/drives";
 import { levelOf } from "../sim/experience";
@@ -107,13 +100,6 @@ const isFuel = ({ ship }: Game, good: Good): boolean =>
 /** How much of this it keeps aboard to burn: what coal there is, and timber for the rest. */
 export const toBurn = (game: Game, good: Good): number =>
   !isFuel(game, good) ? 0 : good === "timber" ? Math.max(0, FUEL - 2 * game.ship.hold.coal) : FUEL;
-/** What there is room for, and how much of that is taken, without what is there to burn. */
-const loaded = (game: Game): number => {
-  const fuel = noGoods();
-  const { hold } = game.ship;
-  for (const good of GOOD_IDS) fuel[good] = Math.min(hold[good], toBurn(game, good));
-  return (weightOf(hold) - weightOf(fuel)) / (capacity(game) - weightOf(fuel));
-};
 
 /** What has to be gathered to end up with all of these goods, once the workshop has done its part. */
 export function toGather(game: Game, lots: readonly Partial<Goods>[]): Goods {
@@ -221,7 +207,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   if (hungry) missing.provisions = 6;
   if (isLow(game)) for (const good of ["coal", "timber"] as const) missing[good] = FUEL;
   const wanted = (Object.keys(missing) as Good[]).filter((g) => missing[g] > 0);
-  const full = loaded(game) > 0.75;
+  const full = cargoWeight(ship) > capacity(game) * 0.75;
   if (wanted.length === 0 || full) return goHome(game);
 
   const open = world.sites.filter(
@@ -238,7 +224,7 @@ function chooseGoal(game: Game, bot: Bot): Goal {
   const site = nearest(open, ship);
   if (site) return { for: "site", site: site.id, at: anchorage(game, site) };
   // Take what there is home before going exploring.
-  if (nextJob(game, bot) && !isBusy(game) && weightOf(ship.hold) > 15) return goHome(game);
+  if (nextJob(game, bot) && !isBusy(game) && cargoWeight(ship) > 15) return goHome(game);
   const island = nearest(
     world.islands.filter(
       (i) => i.seen && safe(i, game) && i.region !== 0 && !bot.visited.includes(i.id),

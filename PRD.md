@@ -68,15 +68,18 @@ is what opens up fighting, and winning fights is what opens up territory.
   of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
   her tutorial cards. The player can stop them on any card and turn them back on in Settings.
   Resuming or importing a game goes straight back to play.
-- **Island contacts** (D-122). Open Claim (C) with the flagship anchored to meet the
-  island's contact. At Lignite Mountain (formerly Nearer Umbrage), Herschel warns about
-  coal dust. The player can work the coal site independently. Founding an outpost needs
+- **Island contacts** (D-122, D-133). Going ashore brings a portrait and a greeting.
+  A visited market or owned settlement also shows its contact on the island page.
+  Use local goodwill for a wary, neutral or warm reception, and stability at holdings
+  without a market. Clara always welcomes the player warmly at home. With the flagship
+  anchored, open Claim (C) for the separate claim conversation. At Lignite Mountain
+  (formerly Nearer Umbrage), Herschel warns about coal dust. The player can work the coal site independently. Founding an outpost needs
   supplies and a hand. Confirm the cost before Herschel hands over responsibility.
   At Birch Landing (formerly Damp Shin), Beth asks what the player can offer. This timber
-  harbour retains its agreement and force options. Ordinary trade opens no conversation.
+  harbour retains its agreement and force options. Trading alone never opens Claim.
 - **The other local shores** (D-123). A folded-arm Art Deco statue towers over
   Monument Island. The docents keep watch, afraid to leave a man whose name is lost.
-  The first anchorage brings the inscription story. Open Claim to meet the Docent.
+  The first anchorage brings the inscription story. The Docent hears claims there.
   Demeter of Lesser Arcadia boasts of the market and harbour. George of Sabot worries
   about the future of weaving. Lewis watches the only tree on the Island of the Old Man
   return each morning. Lisa and the farmers of Widow’s Kettle make gold jewellery.

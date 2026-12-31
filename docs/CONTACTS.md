@@ -29,3 +29,15 @@ Use case: illustration-story. Draw a new single character portrait for the same 
 ## Lisa
 
 Use case: illustration-story. Draw a new single character portrait for the same nautical game as the reference. Use the reference only for its expressive cartoon pen and watercolor style, linework, paper grain and composition. Completely different person and setting. Lisa, a charismatic woman goldsmith and farmer in her forties, rich deep brown skin, warm sparkling eyes, black hair piled into a high braided bun threaded with gold, wearing a simple teal linen dress. Absolutely dripping with comically excessive gold jewellery, many layers of brilliant gold necklaces of different weights and designs covering her chest, massive gold hoop earrings, bangles and golden rings. Broad wry, knowing smile, slightly stooped beneath the weight of it all. Behind her the sunlit terraced farm fields of Widow's Kettle meeting a blue sea. Chest-up view looking at the player, large readable face centered with headwear fully in the frame, slightly turned. Lively dark sepia outlines and fine hatching, luminous watercolor on warm chart paper. Square full bleed, no border, no text or logo.
+
+## Goodwill portraits
+
+Built-in imagegen. The two expression sheets are stored in
+`public/contacts/expressions-1.jpg` and `public/contacts/expressions-2.jpg`.
+Each used the four matching original portraits in the given order as references.
+The middle disposition uses the existing single portraits.
+
+Generate a single landscape 2:1 game sprite atlas, 4 columns and 2 rows of exactly square portraits. Eight portraits, strictly no gutters, no labels, no graphic borders or framing, no letters, evenly tiled full bleed right up to the image edges. The four attached images are style and identity references, one per column in exact attachment order. Repeat the same four people in the same order in the second row. Make the size and scale uniform, tight head and shoulders, show their whole heads centered within each square so each portrait can be displayed alone. Faithfully match the original sepia etched pen and watercolor on aged parchment, color palette, facial proportions, props, clothes, ethnicity, and each individual's island scenery. TOP ROW wary, disapproving, furrowed brows, mistrustful gaze, corners of the mouth down. BOTTOM ROW visibly friendly, warm relaxed eyes, sincere smiles and a slight turn toward the viewer. Stay in character, the dour miner and solemn monk smile only a little. Do not simply repeat the same pose. Columns, left to right in both rows: [cast].
+
+1. herschel, beth, docent, demeter
+2. george, lewis, lisa, clara

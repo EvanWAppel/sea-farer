@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { contactOn, moodOn } from "../../app/contact";
 import { noteFor, type PageId } from "../../app/pages";
 import { PAGES } from "../../content/fleet-words";
 import { PORT } from "../../content/text";
@@ -8,9 +9,11 @@ import { CrewName } from "../CrewName";
 import { Tabs } from "../empire/Tabs";
 import { Key, Says } from "../keys";
 import { Modal } from "../Modal";
+import { WelcomeAshore } from "../Welcome";
 
 interface Props {
   game: Game;
+  island: number;
   name: string;
   /** What the crew calls the place, to go once under the name. */
   crew: string;
@@ -30,6 +33,7 @@ interface Props {
 /** Ashore anywhere: a dialog with a page for each part of the place, and a line for what is said. */
 export function Shore(props: Props) {
   const { game, name, crew, picture, about, says, pages, elsewhere, onLeave, children } = props;
+  const person = contactOn(game, props.island);
   const [page, setPage] = useState<PageId>(pages[0] as PageId);
   const panel = useRef<HTMLDivElement>(null);
   const last = useRef<EventTarget | null>(null);
@@ -47,7 +51,14 @@ export function Shore(props: Props) {
   });
   return (
     <Modal label={name} class="port" onClose={onLeave}>
-      {picture}
+      {person ? (
+        <div class="port-scene">
+          {picture}
+          <WelcomeAshore person={person} mood={moodOn(game, props.island)} />
+        </div>
+      ) : (
+        picture
+      )}
       <header>
         <h2>{name}</h2>
         <p>

@@ -64,14 +64,17 @@ test("Herschel won't accept an unpaid claim", async ({ page }) => {
   await expect(page.getByTestId("empire")).toBeHidden();
 });
 
-test("Beth greets a claim attempt while ordinary harbour business remains separate", async ({
+test("Beth welcomes the player ashore and keeps the claim conversation separate", async ({
   page,
 }) => {
   const game = visit("Birch Landing");
   await open(page, game);
   await page.keyboard.press("KeyF");
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("dialog")).not.toContainText("Beth");
+  const welcome = page.getByTestId("welcome");
+  await expect(welcome.getByRole("img", { name: /Beth/ })).toBeVisible();
+  await expect(welcome).toContainText("If you see any logs");
+  await expect(page.getByTestId("claim-agreement")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.keyboard.press("KeyC");
   const panel = page.getByRole("dialog", { name: "Claiming Birch Landing" });

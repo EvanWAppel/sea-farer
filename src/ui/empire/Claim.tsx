@@ -1,16 +1,18 @@
 import { useState } from "preact/hooks";
+import { moodOn } from "../../app/contact";
 import { type Offer, offersHere } from "../../app/empire";
 import { officialName } from "../../app/places";
 import type { Session } from "../../app/session";
 import { CONTACTS, type Contact, HANDOVER } from "../../content/contacts";
 import { CLAIMING } from "../../content/empire-words";
 import { FORCE } from "../../content/power-words";
+import { greetingFor, type Welcome } from "../../content/reception";
 import type { Command } from "../../sim/game";
 import { holdingOn } from "../../sim/holdings";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
-import { portraitUrl } from "../portrait";
 import { Twice } from "../Twice";
+import { Portrait } from "../Welcome";
 
 interface Props {
   session: Session;
@@ -27,7 +29,7 @@ export function Claim({ session, order, onClose }: Props) {
     return (
       <Modal key="accepted" class="claim with-contact" label={title} onClose={onClose}>
         <h2>{title}</h2>
-        <Conversation contact={accepted} line={accepted.accepted} />
+        <Conversation mood="warm" contact={accepted} line={accepted.accepted} />
         <button type="button" class="primary" data-first onClick={onClose}>
           {HANDOVER.done}
         </button>
@@ -40,6 +42,7 @@ export function Claim({ session, order, onClose }: Props) {
   const name = officialName(game, first.island);
   const title = CLAIMING.title(name);
   const contact = CONTACTS.find((c) => c.island === name || c.previous === name);
+  const mood = moodOn(game, first.island);
   const choose = ({ how, island }: Offer) => {
     if (contact?.accepted && how === "outpost" && island === first.island) {
       order({ type: "claim", how });
@@ -59,7 +62,7 @@ export function Claim({ session, order, onClose }: Props) {
           {CLAIMING.leave} <Key of="C" />
         </button>
       </header>
-      {contact && <Conversation contact={contact} line={contact.greeting} />}
+      {contact && <Conversation contact={contact} mood={mood} line={contact.greeting} />}
       {offers.map((offer) => (
         <Way
           key={offer.how}
@@ -72,11 +75,14 @@ export function Claim({ session, order, onClose }: Props) {
   );
 }
 
-function Conversation({ contact, line }: { contact: Contact; line: string }) {
+function Conversation({ contact, line, mood }: { contact: Contact; line: string; mood: Welcome }) {
   return (
     <div class="conversation">
-      <img src={portraitUrl(contact)} alt={contact.description} />
+      <Portrait person={contact} mood={mood} />
       <div>
+        {mood !== "neutral" && line === contact.greeting && (
+          <p class="scene">{greetingFor(contact.name, mood).line}</p>
+        )}
         {contact.scene && <p class="scene">{contact.scene}</p>}
         <h3>{contact.name}</h3>
         <p>“{line}”</p>
