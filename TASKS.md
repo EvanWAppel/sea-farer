@@ -755,3 +755,20 @@ stores and captain orders. Keep other regions and later story work out of this p
   - A captain diverted just after serving a stop doesn't serve it twice.
   - An island pays its captain between orders only while they sail a skiff.
   - A commit runs a changed file's own tests, even those `test/helpers/slow.ts` puts off.
+
+## N · The new disc
+
+From [the backlog](docs/backlog/new-disc.md), which has the decisions and the stages. Branch `new-disc`.
+
+- [ ] **T-N01 Start saves afresh.** Refuse a save from before version 23 with a plain message, and leave it
+  where it is, since the stable copy still opens it. Delete the migrations, their fixtures and tests, and
+  whatever only they used.
+- [ ] **T-N02 Give every sea a difficulty** and read that in place of `ring`, on the old disc, with nothing
+  playing any differently.
+- [ ] **T-N03 Make the land.** Twelve rim seas, eight deep, four inner and the hub, at the new size, with
+  Arcadia's sea moved whole. Depth and current turned round. Freeze it.
+- [ ] **T-N04 Make the water.** Crossings by O2b, the deep open to a frigate, and the Reasonable Sea safe
+  with the wind behind a sail.
+- [ ] **T-N05 Fit the views.** World and local views, weather and frame time at the new size.
+- [ ] **T-N06 Sail it.** Bots to the next sea each way and back, the lessons' words, the PRD, and the full
+  checks once before the merge.
