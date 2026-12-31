@@ -120,6 +120,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   Place It Breathes Out, directly opposite Arcadia. *(Evan agreed, 2026-12-30)*
 - **P7. Herschel is really dark,** but nothing very bad ever happens to him or his people. He has
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
+- **P8. Every sea has a culture and an art style of its own,** and going from one to the next should be a
+  shock. *(Evan, 2026-12-31)*
 
 ## Length
 
@@ -130,4 +132,5 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 Ask Evan. Don't build past these.
 
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
-- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1).
+- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and Ur-Gamesh, the
+  first sea turnwise, which is in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md).
