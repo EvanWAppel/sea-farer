@@ -24,7 +24,7 @@ brings them into line.
 - **Layout.** The generator makes it and it is frozen, as now. The Reasonable Sea keeps its eight islands,
   names, contacts, sites and ports. Other rim seas and the inner seas get eight to ten, the deep seas one
   or two.
-- **Places.** The Audible Edge is three seas from Arcadia on one side. The Place It Breathes Out is
+- **Places.** The Audible Edge is three seas from Arcadia, widdershins (Evan, 2026-12-31). The Place It Breathes Out is
   opposite. The remaining rim names come from `REGION_NAMES.rim`.
 - **Distance.** Three to five minutes from shore to shore at normal speed, going out, in the smallest ship
   meant for the crossing. A skiff makes about 126 units a second at best and seas are about 8,200 units

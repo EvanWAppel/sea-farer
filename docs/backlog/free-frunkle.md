@@ -30,6 +30,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 | Ur-Gamesh | Pressed into a wet brick on Tell Ushmu, in wedge marks |
 | Tena | Chiselled into the left shin of the statue on Tolgai |
 | Kopekiya | Stamped on a form at Pechat, and approved |
+| Greenwood | On the sign of the Twisted Pines Inn, where it used to say FREE ICE. Evan chose this one. |
 
 - Each later sea's entry names its own spot.
 - It is there from the start of the game, whether or not the player has met Frunkle.

@@ -24,7 +24,8 @@ plain.
 ## Decided
 
 - It shows about once a sea, starting with Kopekiya.
-- It only ever works in Ur-Gamesh. Everywhere else it fails, with a new excuse each time.
+- It works in Ur-Gamesh, and in [Greenwood](greenwood.md), where it reads **I'M GOING FIRST!** and kills the player. Evan added
+  Greenwood on 2026-12-31. Everywhere else it fails, with a new excuse each time.
 - Each later sea's entry names its own moment and excuse.
 
 ## Settled while drafting
@@ -32,8 +33,8 @@ plain.
 Small gaps Claude filled. Evan can overrule any of them.
 
 - In Kopekiya it shows when the player hands back the folder that defines shoes.
-- It fails outside Ur-Gamesh whichever way round the rim the player went, even if they have never been there.
-- Pressing it costs nothing and changes nothing. The ordinary choices stay open.
+- Outside those two seas it fails, whichever way round the rim the player went, even if they have never been there.
+- Pressing it costs nothing and changes nothing, except in Greenwood. The ordinary choices stay open.
 - Each appearance comes once in a game, pressed or not.
 - It pulses gently, as in Ur-Gamesh, and holds still when motion is off.
 
