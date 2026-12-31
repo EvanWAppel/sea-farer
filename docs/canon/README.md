@@ -135,6 +135,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 Ask Evan. Don't build past these.
 
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
-- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1), Ur-Gamesh, the
-  first sea turnwise, which is in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md), and Mai Tai Town,
-  the second turnwise, which is in [`docs/backlog/mai-tai-town.md`](../backlog/mai-tai-town.md).
+- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the four written
+  so far: Ur-Gamesh, the first sea turnwise, in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md);
+  Mai Tai Town, the second turnwise, in [`docs/backlog/mai-tai-town.md`](../backlog/mai-tai-town.md); Tena,
+  the first sea widdershins, in [`docs/backlog/tena.md`](../backlog/tena.md); and Kopekiya, the second
+  widdershins, in [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md).
