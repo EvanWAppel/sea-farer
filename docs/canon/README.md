@@ -66,7 +66,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O2b. Crossings.** Each crossing on the rim has a roughness from 1, next to Arcadia, to 6, on the far
   side. A ship needs to match it: a skiff counts 0, a cutter 1, a sloop 2 and a brig 3, with 1 more for
   steam or solar, 2 for diesel and 1 for a strengthened hull. A ship that falls short can try, and is
-  battered for it. *(Evan agreed, 2026-12-30. The numbers are start values.)*
+  battered for it. A claimed island's boat on its trade route is exempt: its crew are locals who know the
+  water. *(Evan agreed, 2026-12-30. The numbers are start values. The exemption: 2026-12-31.)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
   warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
@@ -80,16 +81,18 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O6. Exploring turns into ruling.** Early on the player explores and gains influence. After
   defeating a faction they can found capitals, and from then on they manage and defend what they
   own, mostly from the world view. *(Evan, 2026-12-30)*
-- **O7. Orders grow with the fleet.** At first the player fetches things in person. Then a ship carries
-  this from here to there, a flotilla keeps a harbour supplied, a fleet looks after a sea, and an
-  armada handles a whole circle of seas. *(Evan, 2026-12-30)*
+- **O7. Orders grow with the fleet.** At first the player fetches things in person. Then each claimed
+  island's ship joins it to a network that shares its goods, a flotilla keeps a harbour supplied, a fleet
+  looks after a sea, and an armada handles a whole circle of seas. *(Evan, 2026-12-30. The network took
+  the place of a ship carrying this from here to there: Evan agreed, 2026-12-31.)*
 
 ## Holding places
 
 - **H1. A claim and a colony are different.** A claimed island or sea belongs to the player's
-  character. It brings the island's ship and crew, better prices and a safe harbour. Neglect can lose
-  it, but nobody attacks it. A colony also brings its output, taxes, buildings and a capital. Rivals
-  can attack it, so the player defends it. *(Evan agreed, 2026-12-30)*
+  character. It brings the island's ship and crew, better prices, a safe harbour, and the right
+  to build collectors and improvements there and use what they make. Neglect can lose it, but nobody
+  attacks it. A colony also brings taxes and a capital. Rivals can attack it, so the player defends it.
+  *(Evan agreed, 2026-12-30. Output and buildings moved from colonies to claims: 2026-12-31.)*
 - **H2. Colonising waits for a victory.** It becomes possible once a faction has been defeated.
   *(Evan, 2026-12-30)*
 - **H3. A capital owns a sea.** It stands on one of the sea's islands. The player owns the sea and
@@ -132,6 +135,7 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 Ask Evan. Don't build past these.
 
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
-- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and Ur-Gamesh, the
-  first sea turnwise, which is in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md), and Kopekiya, the
-  second widdershins, which is in [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md).
+- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the three written
+  so far: Ur-Gamesh, the first sea turnwise, in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md);
+  Tena, the first sea widdershins, in [`docs/backlog/tena.md`](../backlog/tena.md); and Kopekiya, the second
+  widdershins, in [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md).
