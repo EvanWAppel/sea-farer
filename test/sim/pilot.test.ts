@@ -13,6 +13,8 @@ import { calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
 
 const S = TICKS_PER_SECOND;
 
+const roundGame = (i: number) => gameAt({ x: 0, y: 0 }, 0, `round-${i}`);
+
 /** Seconds the pilot takes to come within 100 of a place, or null if it never does. */
 function voyage(game: Game, to: Vec, limit = 400): { seconds: number | null; hits: number } {
   let hits = 0;
@@ -118,7 +120,7 @@ describe("the pilot, with a continent in the way", () => {
 
   const rounds = [...Array(16).keys()].flatMap((i) => [0, 1, 2].map((k) => [i, k] as const));
   it.each(rounds)("gets round it, whatever the wind and the hull: planet %d, land %d", (i, k) => {
-    const game = gameAt({ x: 0, y: 0 }, 0, `round-${i}`);
+    const game = roundGame(i);
     const land = largeLands(game)[k];
     const crossing = land && cross(game, land, i + k * 2, i + k);
     if (!crossing) return; // Not every planet has the room. They are counted below.
@@ -132,7 +134,7 @@ describe("the pilot, with a continent in the way", () => {
   it.each(bays)(
     "gets out of the deepest bay, and into it: planet %d, land %d, from %d",
     (i, k, end) => {
-      const game = gameAt({ x: 0, y: 0 }, 0, `round-${i}`);
+      const game = roundGame(i);
       const land = largeLands(game)[k] as Island;
       const bay = land.coast.indexOf(Math.min(...land.coast)) / land.coast.length;
       const crossing = cross(game, land, (bay + end) * Math.PI * 2, i + k * 3);
@@ -155,7 +157,7 @@ describe("the pilot, with a continent in the way", () => {
 
 /** On the upwind side of it, bound for the other, so either way round is as good. */
 const between = (heading: number) => {
-  const game = calmWind(gameAt({ x: 0, y: 0 }, 0, "round-1"));
+  const game = calmWind(roundGame(1));
   const land = largeLands(game)[0] as Island;
   const { world } = game;
   world.islands = [land];
@@ -185,7 +187,7 @@ describe("the pilot, close in to a large coast", () => {
     "gets going when stopped with its bow in the wind: berth %d",
     (berth) => {
       const slack = (NO_SAIL * Math.PI) / 180 - 0.02;
-      const game = calmWind(gameAt({ x: 0, y: 0 }, 0, "round-1"));
+      const game = calmWind(roundGame(1));
       const { world } = game;
       const land = largeLands(game)[0] as Island;
       world.islands = [land];
@@ -231,7 +233,7 @@ describe("the pilot, bound for somewhere ashore", () => {
 
 describe("the pilot, with a continent about but not in the way", () => {
   it("steers as if it weren't there", () => {
-    const game = gameAt({ x: 0, y: 0 }, 0, "round-1");
+    const game = roundGame(1);
     const land = largeLands(game).at(-1) as Island;
     const { world } = game;
     const without = { ...world, islands: world.islands.filter((i) => i !== land) };

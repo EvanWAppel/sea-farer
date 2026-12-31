@@ -101,7 +101,13 @@ describe("where the depths meet", () => {
       const ruled = Array.from({ length: round * 8 }, (_, i) => placeOn(rule, i, round * 8));
       for (let i = 0; i < round; i++) {
         const at = placeOn(drawn, i, round);
-        most = Math.max(most, Math.min(...ruled.map((r) => dist(at, r))));
+        // Start on the same bearing. A point farther away in x alone cannot be nearer.
+        let nearest = dist(at, ruled[i * 8] as Vec);
+        for (const r of ruled) {
+          if (Math.abs(at.x - r.x) >= nearest) continue;
+          nearest = Math.min(nearest, dist(at, r));
+        }
+        most = Math.max(most, nearest);
       }
     }
     // An old planet's shelves are far bigger, so there is more between one point of the rule and the next.

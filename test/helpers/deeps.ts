@@ -1,10 +1,10 @@
 import { HULLS, type HullId } from "../../src/content/hulls";
 import type { Depth } from "../../src/content/tuning";
 import { depthAt, draftBetween } from "../../src/sim/depths";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import { type Island, islandById } from "../../src/sim/world";
-import { anchorBy, calmWind, noPowers } from "./game";
+import { anchorBy, calmWind, freshGame, noPowers } from "./game";
 import { emptyIslands } from "./holdings";
 
 /** How far the shallows go on this heading from home. */
@@ -21,7 +21,7 @@ function edgeOf({ world, home }: Game, heading: number): number {
 
 /** A ship this far past the edge of home's shallows, or short of it, heading out, with nobody about. */
 export function pastEdge(by: number, kind: HullId = "skiff", seed = "deeps"): Game {
-  const game = calmWind(newGame(seed));
+  const game = calmWind(freshGame(seed));
   noPowers(game);
   Object.assign(game.world, { hazards: [], relics: [] });
   const home = islandById(game.world, game.home);

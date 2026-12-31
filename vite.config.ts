@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import { unwatchFile, watchFile } from "node:fs";
 import { defineConfig } from "vitest/config";
 import { buildVersion } from "./scripts/releases.ts";
+import { simulations, slowTests } from "./test/helpers/slow.ts";
 
 const version = buildVersion();
+const committing = process.env.SEA_COMMIT === "1";
 
 export default defineConfig({
   envDir: false,
@@ -28,7 +30,34 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   build: { target: "es2022", assetsInlineLimit: 0 },
   test: {
-    include: ["test/**/*.test.ts"],
+    // The root runs story validation once. Keeping it out of the projects' import
+    // graphs stops every change to the game affecting every file.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["test/**/*.test.ts"],
+          // The second hook always runs looks, which also imports the game.
+          exclude: committing ? [...slowTests, "test/render/looks.test.ts"] : simulations,
+          globalSetup: [],
+        },
+      },
+      ...(committing
+        ? []
+        : [
+            {
+              extends: true as const,
+              test: {
+                name: "simulation",
+                include: simulations,
+                globalSetup: [],
+                experimental: { viteModuleRunner: false, nodeLoader: false },
+                execArgv: ["--import=./test/helpers/resolve-ts.mjs"],
+              },
+            },
+          ]),
+    ],
     environment: "node",
     // Says what is wrong with a place put on the planet by hand, once, instead of in every test with a game.
     globalSetup: "test/helpers/stories.ts",

@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { ASSAULT, CLAIM, RAIDS, STABILITY } from "../../src/content/holdings";
 import { DEALS, OPINION, type PowerId, REALM, TREATY } from "../../src/content/powers";
@@ -21,18 +22,20 @@ import {
 import { strengthOf } from "../../src/sim/strength";
 import { agreed, atWar, foes, neighbours, passTime, SLOW, viewOf } from "../helpers/dealings";
 import { addBoat, meet } from "../helpers/fight";
+import { fresh } from "../helpers/fresh";
 import { anchorBy, noPowers, ofType } from "../helpers/game";
 import { give } from "../helpers/powers";
 import { CUTTER, END, nobodySent, sent, spoils } from "../helpers/stakes";
 import { hold, islandsIn } from "../helpers/upkeep";
 
-const sound = (game: Game) => expect(parseSave(writeSave(game))).toEqual(game);
+const nearby = fresh(() => neighbours());
+const sound = (game: Game) => deepStrictEqual(parseSave(writeSave(game)), game);
 const assault = (game: Game) => obey(game, { type: "assault" });
 const DAY = ticksIn(1);
 
 /** The player at anchor beside an island of the bureau's, in a good ship. */
 function beside(port = false, strength = 5): { game: Game; theirs: Domain } {
-  const game = neighbours();
+  const game = nearby();
   const theirs = game.domains.find((d) => d.by === "bureau" && !portOn(game, d.island)) as Domain;
   theirs.strength = strength;
   const [first] = game.world.ports;
@@ -120,7 +123,7 @@ describe("an island a power holds", () => {
       expect(standing(game, "bureau", what)).toBe("sore");
       expect(obey(game, { type: "propose", to: "bureau", what })).toEqual(refuse("too-soon"));
     }
-    expect(parseSave(writeSave(game))).toEqual(game);
+    deepStrictEqual(parseSave(writeSave(game)), game);
     game.tick += ticksIn(TREATY.sore - TREATY.patience) - 1;
     expect(pay()).toBe("sore");
     game.tick += ticksIn(TREATY.patience) + 1;
@@ -186,7 +189,7 @@ describe("an island a power holds", () => {
 
 describe("other ways to offend a power", () => {
   it("is to attack a free port in a region it controls", () => {
-    const game = neighbours();
+    const game = nearby();
     noPowers(game);
     const port = game.world.ports.find(
       (p) => regionOf(game, p.island) !== regionOf(game, game.home),
@@ -207,7 +210,7 @@ describe("other ways to offend a power", () => {
 
   it("is to attack or rob a boat under its flag", () => {
     const met = () => {
-      const game = neighbours();
+      const game = nearby();
       game.ship.anchored = false;
       const boat = addBoat(game, "trader", { hands: 1 }, { flag: "salvage" });
       return { game: meet(game, boat), boat };
@@ -228,7 +231,7 @@ describe("other ways to offend a power", () => {
 
 /** The bureau at war with the player, and its fleet on the way to an island far from the ship. */
 function besieged(strength = 6, some: Partial<Holding> = {}, seed = "siege") {
-  const game = neighbours();
+  const game = nearby();
   game.rng = seedRng(seed);
   atWar(game, "bureau");
   powerOf(game, "bureau").coin = 2000;
@@ -266,7 +269,7 @@ describe("a power attacking the player", () => {
 
   it("does nothing if something is agreed, or somebody is coming, or came lately", () => {
     const attempt = (change: (game: Game, holding: Holding) => void) => {
-      const game = neighbours();
+      const game = nearby();
       const holding = game.holdings[0] as Holding;
       change(game, holding);
       const before = structuredClone(game);
@@ -409,7 +412,7 @@ describe("a power attacking the player", () => {
     ).toHaveLength(1);
     expect([holding.raid, game.fleets]).toEqual([null, []]);
 
-    const preyed = neighbours();
+    const preyed = nearby();
     const [mine] = preyed.holdings as [Holding];
     expect(launchAt(preyed, "bureau", mine, 6)).toHaveLength(1);
     launchAt(preyed, "salvage", preyed.holdings[1] as Holding, 6);

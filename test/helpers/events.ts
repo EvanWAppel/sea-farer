@@ -1,12 +1,12 @@
 import { EVENTS, type EventId, type Happening, type Place } from "../../src/content/events";
 import type { OuterRing } from "../../src/content/powers";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
 import { domainOn } from "../../src/sim/holdings";
 import { ticksIn } from "../../src/sim/state";
 import { islandById, regionAt } from "../../src/sim/world";
 import { command } from "./captains";
-import { anchorBy } from "./game";
+import { anchorBy, freshGame } from "./game";
 import { emptyIslands, hold } from "./holdings";
 
 /** Somewhere at sea in this ring with no land for a good way around. */
@@ -56,7 +56,7 @@ export function goTo<T extends Game>(game: T, place: Place, ring: OuterRing = "m
 /** A game in which this could happen, and could now. */
 export function bringAbout(id: EventId): Game {
   const { at, when = {} }: Happening = EVENTS[id];
-  const game = newGame("events");
+  const game = freshGame("events");
   const [place] = at;
   if (!place) throw new Error(`${id} has nowhere to happen`);
   // By day or by night, some time after anything it follows from.

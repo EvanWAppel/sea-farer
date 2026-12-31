@@ -6,12 +6,15 @@ import type { Game } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import type { Site } from "../../src/sim/sites";
 import { coastRadius, type Island, type Region } from "../../src/sim/world";
+import { fresh } from "./fresh";
 import { emptyIslands } from "./holdings";
 import { bareGame } from "./upkeep";
 
+const start = fresh(() => bareGame("themed"));
+
 /** A planet with nothing on it but one island that has been seen, in a region of this theme. */
 export function themed(theme: ThemeId | null, pick: (islands: Island[]) => Island | undefined) {
-  const game = bareGame("themed");
+  const game = start();
   const island = pick(emptyIslands(game));
   if (!island) throw new Error("no such island");
   island.seen = true;

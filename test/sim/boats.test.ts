@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { BOAT_NAMES, BOATS, type BoatClass, type BoatKind, TRAFFIC } from "../../src/content/boats";
 import { FITTINGS, GADGETS } from "../../src/content/fittings";
@@ -19,7 +20,7 @@ import { type Boat, ticksIn } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { atCoast, coastRadius, islandById, type Ring, regionAt } from "../../src/sim/world";
 import { addBoat, joinBattle } from "../helpers/fight";
-import { anchorHome, calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
+import { anchorHome, calmWind, freshGame, gameAt, ofType, openSea, run } from "../helpers/game";
 
 const RINGS = ["inner", "middle", "rim"] as const;
 
@@ -27,8 +28,8 @@ const RINGS = ["inner", "middle", "rim"] as const;
 const FIT = { hub: "sloop", inner: "sloop", middle: "sloop", rim: "frigate" } as const;
 
 /** A game with the player at anchor in open water, in the middle of some region of this ring. */
-function moored(ring: Ring, seed = "test"): Game {
-  const game = newGame(seed);
+function moored(ring: Ring, seed = "test", make = freshGame): Game {
+  const game = make(seed);
   const region = game.world.regions.find((r) => r.ring === ring);
   if (!region) throw new Error("no region");
   for (let i = 0; i < 200; i++) {
@@ -89,7 +90,7 @@ const setRing = (game: Game, ring: Ring) => {
 
 describe("who is afloat", () => {
   it("is the same for the same planet", () => {
-    const [a, b] = [moored("middle"), moored("middle")];
+    const [a, b] = [moored("middle", "test", newGame), moored("middle", "test", newGame)];
     run(a, 5000);
     run(b, 5000);
     expect(a.boats.length).toBeGreaterThan(0);
@@ -113,14 +114,14 @@ describe("who is afloat", () => {
       game.ship.gear = ["muskets"];
       for (let t = 0; t < 24; t++) {
         run(game, 60);
-        expect(parseSave(writeSave(game))).toEqual(game);
+        deepStrictEqual(parseSave(writeSave(game)), game);
         if (!game.meeting) {
           const near = game.boats.find((b) => b.shy <= game.tick);
           // Bring somebody alongside now and then, to be talked to, robbed and traded with.
           if (t % 4 !== 0 || !near) continue;
           Object.assign(near.ship, { x: game.ship.x + 100, y: game.ship.y });
           step(game, [{ type: "hail", boat: near.id }]);
-          expect(parseSave(writeSave(game))).toEqual(game);
+          deepStrictEqual(parseSave(writeSave(game)), game);
         }
         talking++;
         step(game, [
@@ -129,7 +130,7 @@ describe("who is afloat", () => {
           { type: "barter", way: "sell", good: "provisions", amount: 2 },
           { type: "demand" },
         ]);
-        expect(parseSave(writeSave(game))).toEqual(game);
+        deepStrictEqual(parseSave(writeSave(game)), game);
         if (game.meeting) step(game, [{ type: game.meeting.toll === null ? "part" : "pay-toll" }]);
         expect(game.meeting).toBeNull();
       }
@@ -154,8 +155,9 @@ describe("who is afloat", () => {
       }).flat();
     const share = (kinds: BoatKind[]) => kinds.filter((k) => k === "pirate").length / kinds.length;
     expect(share(kindsIn("hub"))).toBe(0);
-    expect(share(kindsIn("inner"))).toBeCloseTo(TRAFFIC.pirates.inner, 0.7);
-    expect(share(kindsIn("rim"))).toBeGreaterThan(share(kindsIn("inner")));
+    const inner = share(kindsIn("inner"));
+    expect(inner).toBeCloseTo(TRAFFIC.pirates.inner, 0.7);
+    expect(share(kindsIn("rim"))).toBeGreaterThan(inner);
   });
 
   it("never has more than its share of pirates, however long they stay", () => {

@@ -694,7 +694,7 @@ stores and captain orders. Keep other regions and later story work out of this p
   | `paper:209` | Game | Prepare the paper textures before the asynchronous game import. |
   | `zoom:130` | Test | T-R67 put the compass under the pointer. Verify the new off-centre point hits the chart before wheeling. |
 
-- [ ] **T-R78 Make the tests cheaper.** Asked for by Evan 2026-12-30: "We only need to do the tests that
+- [x] **T-R78 Make the tests cheaper.** Asked for by Evan 2026-12-30: "We only need to do the tests that
   are relevant to the scope of the change." Measured that day:
   - `pnpm check` starts the unit tests and the browser at once. The load reached 200 on 16 cores, it took
     17 minutes, and 19 browser checks and one unit test failed only for that reason.
@@ -705,3 +705,45 @@ stores and captain orders. Keep other regions and later story work out of this p
 
   Done when the browser and unit tests don't starve each other, no file comes near its limit alone, and a
   change of words runs a small part of the suite. No rule loses the test that would notice it breaking.
+
+  **Checked 2026-12-30.** After the build, `pnpm check` runs lint, types and a single six-worker
+  Vitest pool together. The browser gets the machine next, with two workers locally and four
+  in CI. A stand-in verified the order, failure report and exit status. The orchestrator runs
+  the browser checks.
+
+  The six-worker unit run took **229.81 s** for 6,155 tests in 230 files. Vitest's affected-file
+  graph for a single changed path picked 57 files for `src/content/contacts.ts`, 56 for
+  `src/sim/queue.ts` and none for `src/ui/Hud.tsx`. The seven checks that read files directly
+  bring those totals to **64, 63 and 7**. Story validation runs once at the root. The hook defers
+  146 named files in `test/helpers/slow.ts`, including groups that cost at least 400 ms each
+  and run together on most edits. New files remain eligible by default.
+
+  **Seconds per file.** Before comes from focused runs with up to four workers in this worktree.
+  After comes from the full six-worker run. Load varied, so these measure elapsed time under
+  different conditions. Each game a test changes is a private copy or a new game. All seeds,
+  days, choices, save checks and the hunt's stopping rule remain in place.
+
+  | File under `test/` | Before | After |
+  | --- | ---: | ---: |
+  | `app/queue.test.ts` | 0.81 | 0.49 |
+  | `app/session.test.ts` | 26.83 | 25.66 |
+  | `bot/bot.test.ts` | 21.52 | 19.02 |
+  | `bot/empire.test.ts` | 27.26 | 27.83 |
+  | `bot/hunting.test.ts` | 107.71 | 81.02 |
+  | `bot/pace.test.ts` | 49.73 | 46.48 |
+  | `render/bands.test.ts` | 19.57 | 17.07 |
+  | `render/themes.test.ts` | 27.58 | 11.95 |
+  | `sim/berth.test.ts` | 21.47 | 25.41 |
+  | `sim/boats.test.ts` | 39.01 | 30.58 |
+  | `sim/drives.test.ts` | 13.44 | 9.99 |
+  | `sim/hulls.test.ts` | 26.26 | 29.83 |
+  | `sim/orders-a.test.ts` | 58.81 | 47.49 |
+  | `sim/orders-b.test.ts` | 67.87 | 46.64 |
+  | `sim/orders-c.test.ts` | 57.63 | 50.02 |
+  | `sim/pilot.test.ts` | 25.98 | 19.73 |
+  | `sim/queue.test.ts` | 8.67 | 6.18 |
+  | `sim/schemes.test.ts` | 34.01 | 28.58 |
+  | `sim/sieges.test.ts` | 23.41 | 6.03 |
+  | `sim/sites.test.ts` | 27.04 | 48.16 |
+  | `sim/tales.test.ts` | 43.20 | 36.73 |
+  | `check.test.ts` | new | 1.11 |

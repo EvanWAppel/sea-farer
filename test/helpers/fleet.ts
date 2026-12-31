@@ -1,10 +1,10 @@
 import type { BuildingId } from "../../src/content/holdings";
 import { HULLS, type HullId } from "../../src/content/hulls";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import { depotOn } from "../../src/sim/holdings";
 import type { Ship } from "../../src/sim/sailing";
 import { type Job, type LaidUp, ticksIn } from "../../src/sim/state";
-import { anchorHome } from "./game";
+import { anchorHome, freshGame } from "./game";
 import { gameAtHolding } from "./holdings";
 import { seasoned } from "./queue";
 
@@ -55,7 +55,7 @@ export function layDown(
 
 /** A game at anchor beside home, with an empty hold, and experience enough for any hull. */
 export function gameAtHome(seed = "fleet"): Game {
-  const game = seasoned(newGame(seed));
+  const game = seasoned(freshGame(seed));
   anchorHome(game);
   game.ship.hold.provisions = 0;
   return game;

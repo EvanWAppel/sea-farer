@@ -501,19 +501,31 @@ describe("what a region is like, drawn on its islands", () => {
     expect(nearest(town, pointsOf(pictureOf(game, home, "gardens")))).toBeGreaterThan(2);
   });
 
+  // The town and each building's outline are the same for every theme.
+  const drawHomes = () =>
+    PLANETS.map((seed) => {
+      const game = newGame(seed);
+      const home = islandById(game.world, game.home);
+      const town = pointsOf(homePicture(home, GREAT, game.world.sites));
+      const buildings = GREAT.map((part) => ({
+        part,
+        hull: hullOf(pointsOf(homePicture(home, [part], game.world.sites))),
+      }));
+      return { seed, game, home, town, buildings };
+    });
+
+  let homes: ReturnType<typeof drawHomes>;
+
   it.each(THEME_IDS)(
     "keeps %s out of everything home has by its last level, on any planet",
     (theme) => {
-      for (const seed of PLANETS) {
-        const game = newGame(seed);
-        const home = islandById(game.world, game.home);
+      homes ??= drawHomes();
+      for (const { seed, game, home, town, buildings } of homes) {
         const scatter = pointsOf(pictureOf(game, home, theme));
         expect(scatter.length, seed).toBeGreaterThan(100);
-        const town = pointsOf(homePicture(home, GREAT, game.world.sites));
         expect(nearest(town, scatter), seed).toBeGreaterThan(2);
         // Nothing of the theme's stands inside a part either, where no line of the part is near it.
-        for (const part of GREAT) {
-          const hull = hullOf(pointsOf(homePicture(home, [part], game.world.sites)));
+        for (const { part, hull } of buildings) {
           const within = scatter.filter((point) => inside(point, hull));
           expect(within, `${seed}, the ${part.kind}`).toEqual([]);
         }

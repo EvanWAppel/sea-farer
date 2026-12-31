@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { play } from "../../src/bot/bot";
+import { play, type Report } from "../../src/bot/bot";
 
-// Slow, so it has a file to itself: files are run side by side.
 describe("a whole M3 game", () => {
-  // One planet alone comes down to luck, and any new number would change which. So it tries planets
-  // until it has seen enough. `pnpm bot 12 muskets 2 hunt` says how often it goes well, and how
-  // often it ends in a bigger ship, which takes longer than there is here.
-  it("goes on to win fights on one planet and another", () => {
+  // One planet alone comes down to luck. Keep the same search through crew-1 to crew-12,
+  // stopping at the second win. Each milestone can also be run on its own.
+  const played = new Map<number, Report>();
+  it.each([1, 2])("goes on to win fights on a different planet, win %i", (needed) => {
     let won = 0;
-    for (let n = 1; n <= 12 && won < 2; n++) {
-      const report = play(`crew-${n}`, ["muskets"], 2, 70, true);
+    for (let n = 1; n <= 12 && won < needed; n++) {
+      const report = played.get(n) ?? play(`crew-${n}`, ["muskets"], 2, 70, true);
+      played.set(n, report);
       expect(report.stuck).toBeNull();
       if (report.fights.won > 0) won++;
     }
-    expect(won).toBeGreaterThanOrEqual(2);
+    expect(won).toBeGreaterThanOrEqual(needed);
   });
 });

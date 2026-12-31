@@ -25,15 +25,19 @@ import { effectsAboard } from "../../src/sim/trades";
 import type { Island, Region } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { addBoat } from "../helpers/fight";
+import { fresh } from "../helpers/fresh";
 import { calmWind, gameAt, ofType, openSea, run } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
 const ENGINES = ["steam", "solar", "diesel", "nuclear"] as const satisfies readonly DriveId[];
 const TOP = HULLS.skiff.speed;
 
+const emptySea = fresh(() => calmWind(openSea(gameAt({ x: 0, y: 1500 }))));
+
 /** At sea with nothing in the way and nothing aboard but what a test says, driven by this. */
 function driven(drive: DriveId, hold: Partial<Goods> = {}, heading = 0): Game {
-  const game = calmWind(openSea(gameAt({ x: 0, y: 1500 }, heading)));
+  const game = emptySea();
+  game.ship.heading = heading;
   for (const good of Object.keys(game.ship.hold)) game.ship.hold[good as keyof Goods] = 0;
   Object.assign(game.ship.hold, hold);
   Object.assign(game.ship, { drive, charge: 1, sail: 2 });

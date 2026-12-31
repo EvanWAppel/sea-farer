@@ -9,6 +9,7 @@ import { draftBetween } from "../../src/sim/depths";
 import { levelOf, TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { type Command, type Game, newGame, obey, step } from "../../src/sim/game";
 import { islandById } from "../../src/sim/world";
+import { fresh } from "../helpers/fresh";
 import { anchorAt, anchorHome, siteOf } from "../helpers/game";
 
 // `pnpm bot` measures balance over many planets. These only prove that the milestone can be played
@@ -57,11 +58,16 @@ it("goes round again when it has been everywhere and what it wants has run out",
 });
 
 describe("at home with the goods for something", () => {
-  /** At anchor at home with nothing to put away or mend, and these in the stores. */
-  function stocked(stores: Partial<Goods>): Game {
+  const atHome = fresh(() => {
     const game = newGame("campaign-1");
     anchorHome(game);
     game.ship.hold = noGoods({ provisions: 20 });
+    return game;
+  });
+
+  /** At anchor at home with nothing to put away or mend, and these in the stores. */
+  function stocked(stores: Partial<Goods>): Game {
+    const game = atHome();
     game.stores = noGoods(stores);
     return game;
   }

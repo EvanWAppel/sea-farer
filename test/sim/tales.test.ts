@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { walkOn } from "../../src/bot/bot";
 import { EVENT_IDS, EVENTS, type Happening } from "../../src/content/events";
@@ -22,6 +23,7 @@ import type { TaleId } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { goTo } from "../helpers/events";
+import { fresh } from "../helpers/fresh";
 import { anchorBy, ofType, run } from "../helpers/game";
 import { emptyIslands, hold } from "../helpers/holdings";
 import { luckyRng } from "../helpers/rng";
@@ -59,23 +61,23 @@ function withLuck(game: Game, chance: number, other: boolean): Game {
 }
 
 /** Plenty of everything, in a ship with room for it. */
-function rich(): Game {
+const rich = fresh((): Game => {
   const game = richGame();
   game.coin = 500;
   const all = Object.values(TALES).flatMap((t) => t.choices as readonly TaleChoice[]);
   for (const good of GOOD_IDS)
     game.ship.hold[good] = Math.max(...all.map((c) => c.costs?.goods?.[good] ?? 0));
   return game;
-}
+});
 
 /** A skiff with one hand, no coin, nothing in the hold and hardly any boat left. */
-function poor(): Game {
+const poor = fresh((): Game => {
   const game = newGame("poor");
   Object.assign(game, { coin: 0 });
   Object.assign(game.ship, { hands: 1, hull: 3, rig: 2 });
   for (const good of GOOD_IDS) game.ship.hold[good] = 0;
   return game;
-}
+});
 
 const every = [...LANDMARK_IDS, ...EVENT_IDS].flatMap((id) =>
   (TALES[id] as Tale).choices.flatMap((choice, at) =>
@@ -148,7 +150,7 @@ describe("a landmark's card", () => {
 });
 
 describe("every choice", () => {
-  const sound = (game: Game) => expect(parseSave(writeSave(game))).toEqual(game);
+  const sound = (game: Game) => deepStrictEqual(parseSave(writeSave(game)), game);
 
   it.each(every)("from a rich ship: $name", ({ id, at, choice, other }) => {
     const game = withLuck(reading(rich(), id), choice.or?.chance ?? 0, other);
@@ -167,7 +169,7 @@ describe("every choice", () => {
     const [first] = obey(game, { type: "choose", choice: at });
     if (choice.costs) {
       expect(first).toMatchObject({ type: "refused" });
-      expect(game).toEqual(before);
+      deepStrictEqual(game, before);
       return;
     }
     expect(first).toMatchObject({ type: "told", other });

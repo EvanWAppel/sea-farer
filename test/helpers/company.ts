@@ -1,8 +1,9 @@
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import type { Ship } from "../../src/sim/sailing";
 import type { Battle, Boat, Fighter } from "../../src/sim/state";
 import { alongside, command } from "./captains";
 import { addBoat, joinBattle } from "./fight";
+import { freshGame } from "./game";
 
 /** One ship in a crowded fight: what it is, how it stands, and what it is called. */
 export interface Entry {
@@ -35,7 +36,7 @@ export function crowd(
   mine: Entry = {},
   rest: Partial<Battle> = {},
 ): Game {
-  const game = newGame("Trivet Major");
+  const game = freshGame("Trivet Major");
   const gear: Ship["gear"] = ["muskets"];
   Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear, kind: "cutter", hands: 8 });
   Object.assign(game.ship, mine.ship);

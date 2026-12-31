@@ -11,7 +11,7 @@ import { type Site, siteInReach } from "../../src/sim/sites";
 import { secondsOf } from "../../src/sim/state";
 import { atCoast, generateWorld, type Island, islandById, type World } from "../../src/sim/world";
 import { gameAtYard } from "../helpers/fleet";
-import { anchorBy, anchorHome, openSea } from "../helpers/game";
+import { anchorBy, anchorHome, freshGame, openSea } from "../helpers/game";
 import { finishWork } from "../helpers/queue";
 
 const SEEDS = ["Trivet Major", "Gasket Proper", "Ladle Minor", "Colander Again", "Awning Minor"];
@@ -20,7 +20,7 @@ const MORE = Array.from({ length: 40 }, (_, i) => `berth-${i}`);
 describe("where a new boat waits", () => {
   it("is clear of every place to work, so home is what the player sees first", () => {
     for (const seed of [...SEEDS, ...MORE]) {
-      const game = newGame(seed);
+      const game = freshGame(seed);
       expect(siteInReach(game), seed).toBeNull();
       for (const site of game.world.sites)
         expect(dist(site, game.ship), seed).toBeGreaterThan(SITES.reach);
@@ -60,7 +60,7 @@ describe("where a new boat waits", () => {
 
   it("is still off the home island", () => {
     for (const seed of SEEDS) {
-      const game = newGame(seed);
+      const game = freshGame(seed);
       const home = game.world.islands.find((i) => i.id === game.home);
       if (!home) throw new Error("no home");
       expect(dist(home, game.ship)).toBeLessThan(home.reach + SITES.reach);
@@ -197,7 +197,7 @@ describe("looking round the coast for a berth", () => {
 describe("the test helper that anchors at home", () => {
   it("anchors clear of home's sites", () => {
     for (const seed of [...SEEDS, ...MORE.slice(0, 10)]) {
-      const game = newGame(seed);
+      const game = freshGame(seed);
       anchorHome(game);
       expect(siteInReach(game), seed).toBeNull();
     }

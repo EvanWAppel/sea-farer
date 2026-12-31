@@ -16,7 +16,7 @@ import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
 import { pastEdge } from "../helpers/deeps";
-import { anchorAt, anchorBy, gameAt, noPowers, openSea, siteOf } from "../helpers/game";
+import { anchorAt, anchorBy, freshGame, gameAt, noPowers, openSea, siteOf } from "../helpers/game";
 import { gameAtHolding, gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
@@ -258,7 +258,7 @@ describe("Session", () => {
     });
 
     it("does so on leaving port, where nothing came in", () => {
-      const s = new Session(newGame("told"));
+      const s = new Session(freshGame("told"));
       Object.assign(s.game.ship, { hull: HULL.holed - 1 });
       s.setSpeed(4);
       play(s, 0.5);
@@ -282,7 +282,7 @@ describe("Session", () => {
 
   it("tells you what happened, in the words for it", () => {
     const told = (change: (g: Game) => void, seconds = 0.2) => {
-      const s = new Session(newGame("told"));
+      const s = new Session(freshGame("told"));
       s.setSpeed(2);
       change(s.game);
       play(s, seconds);
@@ -530,7 +530,7 @@ describe("the rim warning", () => {
   // drops it if it holds. "turn" makes for home, and anchors only when a warning says to do nothing
   // else.
   const heed = (seed: string, windOff: number, first: "anchor" | "turn", speed = 100) => {
-    const s = new Session(newGame(seed));
+    const s = new Session(freshGame(seed));
     const { ship, world } = s.game;
     const out = (windOff * 1.7) % 6.28;
     const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };

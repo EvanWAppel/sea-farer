@@ -1,5 +1,5 @@
 import { POWER_IDS, type PowerId } from "../../src/content/powers";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { landOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
@@ -7,11 +7,11 @@ import { think } from "../../src/sim/schemes";
 import type { Domain, Fleet, GameEvent, Power } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
 import type { Island, Ring } from "../../src/sim/world";
-import { noPowers } from "./game";
+import { freshGame, noPowers } from "./game";
 
 /** A planet where nobody has anything yet, well into the game, with everybody of one mind. */
 export function emptyRealm(seed = "realm"): Game {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   noPowers(game);
   game.tick = ticksIn(40);
   for (const power of game.powers) {

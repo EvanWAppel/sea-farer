@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { DRIVE_IDS, type DriveId, REFITS } from "../../src/content/drives";
 import { FITTINGS } from "../../src/content/fittings";
@@ -56,7 +57,7 @@ function orderFor(item: Item): Command {
 function expectRefusal(game: Game, order: Command, why: Refusal): void {
   const before = structuredClone(game);
   expect(obey(game, order)).toEqual(refusal(why));
-  expect(game).toEqual(before);
+  deepStrictEqual(game, before);
 }
 
 /** At anchor at home, as experienced as anybody gets, with plenty of everything in the stores. */

@@ -36,7 +36,16 @@ import {
   regionAt,
   type World,
 } from "../../src/sim/world";
-import { anchorAt, gameAt, homeSite, noPowers, ofType, run, siteOf } from "../helpers/game";
+import {
+  anchorAt,
+  freshGame,
+  gameAt,
+  homeSite,
+  noPowers,
+  ofType,
+  run,
+  siteOf,
+} from "../helpers/game";
 
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
@@ -58,7 +67,7 @@ function planet(seed: string): World {
 
 /** At anchor by a site of this kind and already at work. */
 function working(kind: Site["kind"], seed = "test"): { game: Game; site: Site } {
-  const game = newGame(seed);
+  const game = seed === "test" ? freshGame(seed) : newGame(seed);
   const site = siteOf(game, kind);
   anchorAt(game, site);
   run(game, 1, [{ type: "work", on: true }]);
@@ -372,7 +381,7 @@ describe("home's own sites", () => {
 
   it("give what any site of the kind gives, and are worked the same way", () => {
     for (const kind of SITES.homeLand) {
-      const game = newGame("test");
+      const game = freshGame("test");
       const site = homeSite(game, kind);
       anchorAt(game, site);
       expect(atHome(game)).toBe(true);
@@ -385,7 +394,7 @@ describe("home's own sites", () => {
       run(game, S * 16);
       expect(game.ship.hold[good] - had).toBeGreaterThanOrEqual(4);
     }
-    const game = newGame("test");
+    const game = freshGame("test");
     const shoal = homeSite(game, SITES.homeSea);
     anchorAt(game, shoal);
     run(game, S * 16, [{ type: "work", on: true }]);
@@ -466,7 +475,7 @@ describe("home's own sites", () => {
   });
 
   it("run down and recover like any other", () => {
-    const game = newGame("test");
+    const game = freshGame("test");
     const site = homeSite(game, "ore");
     anchorAt(game, site);
     site.stock = 2;
@@ -489,7 +498,7 @@ describe("working a site", () => {
   });
 
   it("starts by itself on anchoring, and ends on leaving", () => {
-    const game = newGame("test");
+    const game = freshGame("test");
     const site = siteOf(game, "ore");
     anchorAt(game, site);
     game.ship.anchored = false;

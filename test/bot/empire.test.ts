@@ -8,6 +8,7 @@ import { noGoods } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { coalPort } from "../helpers/coal-port";
+import { fresh } from "../helpers/fresh";
 import { commission } from "../helpers/routes";
 
 const plain: Ambition = { islands: 2, ways: ["outpost"], builds: ["fort"] };
@@ -56,10 +57,15 @@ describe("an empire with a landlord", () => {
   });
 });
 
-/** What it sets out to do first, with five hands and muskets, once it holds an island nearby. */
-function firstErrand(change: (game: Game, holding: Holding) => void) {
+const errands = fresh(() => {
   const game = newGame("errands");
   endow(game, 1);
+  return game;
+});
+
+/** What it sets out to do first, with five hands and muskets, once it holds an island nearby. */
+function firstErrand(change: (game: Game, holding: Holding) => void) {
+  const game = errands();
   Object.assign(game.ship, { gear: ["muskets"], hands: 5 });
   const [holding] = game.holdings;
   if (!holding) throw new Error("no island");

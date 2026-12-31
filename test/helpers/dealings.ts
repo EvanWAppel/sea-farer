@@ -1,12 +1,12 @@
 import { POWER_IDS, type PowerId } from "../../src/content/powers";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { passTerms } from "../../src/sim/dealings";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { powerOf } from "../../src/sim/powers";
 import { landOf } from "../../src/sim/regions";
 import { type GameEvent, type Terms, ticksIn } from "../../src/sim/state";
-import { noPowers } from "./game";
+import { freshGame, noPowers } from "./game";
 import { hold } from "./upkeep";
 
 /** How often the game sees to slow things, in ticks. */
@@ -17,7 +17,7 @@ export const SLOW = TICKS_PER_SECOND / 2;
  * them. Everybody is about as mighty as the player, and thinks nothing of anybody.
  */
 export function neighbours(held = 3, seed = "treaty"): Game {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   noPowers(game);
   Object.assign(game, { tick: ticksIn(40), coin: 1000 });
   Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });

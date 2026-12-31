@@ -10,8 +10,11 @@ import { landOf, regionOf } from "../../src/sim/regions";
 import { warLevel } from "../../src/sim/rivalry";
 import { ticksIn } from "../../src/sim/state";
 import type { Island } from "../../src/sim/world";
+import { fresh } from "../helpers/fresh";
 import { afloat, emptyRealm, errands, give, islandsWith, thoughts, war } from "../helpers/powers";
 import { hold } from "../helpers/upkeep";
+
+const empty = fresh(() => emptyRealm());
 
 /** Islands from the nearest to this one outward, itself left out. */
 function around(game: Game, island: Island): Island[] {
@@ -22,7 +25,7 @@ function around(game: Game, island: Island): Island[] {
 
 /** One power with one island, in the middle of a planet that is otherwise free. */
 function alone(id: PowerId, ring: "inner" | "middle" | "rim" = "middle") {
-  const game = emptyRealm();
+  const game = empty();
   const seat = islandsWith(game, ring, false)[0] as Island;
   give(game, id, seat.id, 10);
   return { game, seat, near: around(game, seat) };
@@ -63,7 +66,7 @@ describe("settling", () => {
   });
 
   it("stays out of the player's home region at first", () => {
-    const game = emptyRealm();
+    const game = empty();
     const home = landOf(game, game.home);
     const [seat] = around(game, home);
     if (!seat) throw new Error("no islands");

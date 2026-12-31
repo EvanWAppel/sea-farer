@@ -4,6 +4,10 @@ import { type Command, type Game, type GameEvent, newGame, step } from "../../sr
 import { polar, TAU, type Vec } from "../../src/sim/geometry";
 import { type Site, siteInReach } from "../../src/sim/sites";
 import { coastRadius, type Island, islandById } from "../../src/sim/world";
+import { fresh } from "./fresh";
+
+/** For repeated test setups only. Tests of generation and replay call newGame directly. */
+export const freshGame = fresh((seed: string) => newGame(seed));
 
 /** No weather, and none to come. For tests about something else, and for making their own. */
 export function clearTheSky(game: Game): Game {
@@ -13,7 +17,7 @@ export function clearTheSky(game: Game): Game {
 
 /** A game with the ship lifted out of harbour into open water, sails furled, under a clear sky. */
 export function gameAt(pos: Vec, heading = 0, seed = "test"): Game {
-  const game = clearTheSky(newGame(seed));
+  const game = clearTheSky(freshGame(seed));
   Object.assign(game.ship, { ...pos, heading, speed: 0, turn: 0, sail: 0, anchored: false });
   return game;
 }

@@ -1,16 +1,16 @@
 import { GOOD_IDS, type Good } from "../../src/content/goods";
 import { PORTS } from "../../src/content/ports";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import type { Port } from "../../src/sim/market";
 import { islandById } from "../../src/sim/world";
-import { anchorClear } from "./game";
+import { anchorClear, freshGame } from "./game";
 
 /**
  * A new game with the ship at anchor in its first independent port, with an empty hold. It is beside
  * none of the island's places to work, so that the port is all there is to see to.
  */
 export function gameInPort(seed = "harbour"): { game: Game; port: Port } {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   const [port] = game.world.ports;
   if (!port) throw new Error("no ports");
   if (!anchorClear(game, islandById(game.world, port.island)))
