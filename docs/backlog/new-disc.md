@@ -1,6 +1,6 @@
 # The new disc
 
-**Status: Draft.** Four questions are open, at the bottom.
+**Status: Ready.** Interviewed 2026-12-30. Build it after T-R78.
 
 ## What the player sees
 
@@ -16,13 +16,14 @@ factions and each sea's story.
 
 ## Canon
 
-G1 to G6, O1, O2, O2a, P2, P3, P6. PRD sections 3, 6 and 11 say otherwise in places: canon wins, and this work
+G1 to G6, O1, O2, O2a, O2b, P2, P3, P6. PRD sections 3, 6 and 11 say otherwise in places: canon wins, and this work
 brings them into line.
 
 ## Decided
 
 - **Layout.** The generator makes it and it is frozen, as now. The Reasonable Sea keeps its eight islands,
-  names, contacts, sites and ports. Other seas get eight to ten.
+  names, contacts, sites and ports. Other rim seas and the inner seas get eight to ten, the deep seas one
+  or two.
 - **Places.** The Audible Edge is three seas from Arcadia on one side. The Place It Breathes Out is
   opposite. The remaining rim names come from `REGION_NAMES.rim`.
 - **Distance.** Three to five minutes from shore to shore at normal speed, going out, in the smallest ship
@@ -31,6 +32,14 @@ brings them into line.
   new size.
 - **Depth.** Shallow round the rim seas, deepest in the middle, shallow again near the hub. Today it is
   the other way: `depths.ts` puts the ocean at the rim.
+- **Crossings.** O2b, on the rim. It takes the place of what a hull may sail by its `draft` there. Falling
+  short wears the hull and slows the ship by how much it is short, as `TOO_DEEP` does now. The page for a
+  ship and the line on the chart say what a crossing needs before anybody sets out.
+- **Seas nobody has written.** They can be reached, traded in, gathered in and fought in. Their islands are
+  plain: no contacts and no conflict.
+- **The Reasonable Sea is safe** (P2). No pirates, storms or hostile ships. The first fight comes one sea
+  out, so the lessons about muskets have to say that they are for the voyage.
+- **Until there is a pilot** (G5a), the deep is open to a frigate, so that it can be tested.
 - **Current.** Runs from the spring at the Reasonable Sea down to the far side, where most of it goes over.
   Today it runs outward from the hub, evenly.
 - **Danger.** By distance from Arcadia. Today it goes by `ring`, which 30 or so files read: boats, events,
@@ -57,10 +66,3 @@ Each has an entry of its own later. Until then the present rules stay.
   crossing times.
 - A bot sails from Arcadia to the next sea each way and back.
 - The full checks pass once before the merge.
-
-## Open
-
-1. How many islands a deep sea has.
-2. What lets a ship make each crossing on the rim.
-3. What the seas nobody has written yet are like to visit.
-4. How safe the Reasonable Sea is.

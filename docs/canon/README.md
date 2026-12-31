@@ -34,8 +34,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
 - **G3a. Four kinds of sea.** Twelve on the rim, eight in the deep, four inner and one at the hub.
   *(Evan, 2026-12-30)*
-- **G3b. Eight to ten islands a sea.** Every island has a character and a contact, written one sea at a
-  time. *(Evan, 2026-12-30. Whether the deep seas are an exception, by G5, is open.)*
+- **G3b. Eight to ten islands a sea** on the rim and in the inner seas. A deep sea has one or two. Every
+  island has a character and a contact, written one sea at a time. *(Evan, 2026-12-30)*
 - **G3c. Three to five minutes from one sea to the next,** at normal speed. Coming home upstream takes
   longer. *(Evan agreed, 2026-12-30)*
 - **G4. The rim seas.** The Reasonable Sea is one of them, and the player starts there. Difficulty goes
@@ -63,6 +63,10 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O2a. Hulls and seas.** A skiff to a brig cover the rim, with engines and fittings filling the gaps
   between them. The deep needs a frigate. The inner seas are where a leviathan earns its keep.
   *(Evan agreed, 2026-12-30)*
+- **O2b. Crossings.** Each crossing on the rim has a roughness from 1, next to Arcadia, to 6, on the far
+  side. A ship needs to match it: a skiff counts 0, a cutter 1, a sloop 2 and a brig 3, with 1 more for
+  steam or solar, 2 for diesel and 1 for a strengthened hull. A ship that falls short can try, and is
+  battered for it. *(Evan agreed, 2026-12-30. The numbers are start values.)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
   warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
@@ -101,7 +105,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **P1. Every sea has a theme and a conflict of its own.** Every island has a character and a contact
   to talk to. They are written one sea at a time, as Evan plays. *(Evan, 2026-12-30)*
 - **P2. The Reasonable Sea is Eden.** Think provincial France. It is very safe, and has no conflict
-  beyond petty, silly things. *(Evan, 2026-12-30)*
+  beyond petty, silly things. No pirates, storms or hostile ships. A player can still run aground, or
+  insist on sailing off the edge. *(Evan, 2026-12-30)*
 - **P3. The wind in the Reasonable Sea is always behind a sailboat,** as if by magic. Everyone starts
   there under sail. Sailing gets harder away from Arcadia. Steam goes on sale on leaving the Reasonable
   Sea, and solar a sea or two later. *(Evan, 2026-12-30)*
@@ -124,6 +129,5 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 
 Ask Evan. Don't build past these.
 
-- How many islands a deep sea has. G3b says eight to ten, G5 says a few.
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
 - The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1).
