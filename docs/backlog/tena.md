@@ -1,7 +1,7 @@
 # Tena
 
 **Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
-it stands on, and [the player's sex](player-sex.md), which one contact's lines need.
+it stands on, and [the player's gender](player-gender.md), which one contact's lines need.
 
 ## What the player sees
 
@@ -66,7 +66,7 @@ thing. His sea asks early what sort of conqueror the player means to be.
 | Suun | Mares, and very strong fermented milk | His cup, never washed | Chimeg, who brews it and is very drunk |
 | Boroo | The treadmill boatyard | His oar | Batu, who thinks the humans should be on the treadmills, not the horses |
 | Zurag | Felt maps of an empire covering the whole disc | A detailed map of the hub, full of horrible, impossible creatures | Enkhe, a mapmaker, who offers it as proof of his people's great conquest |
-| Uulen | Nine tombs, built for the nine sons of Tengis, who are all still alive and exceedingly bored | The sons | Tuya, their attendant, as put upon as a nurse in a nursing home |
+| Uulen | Nine tombs, built for the nine sons of Tengis, who are all undead and exceedingly bored | The sons | Tuya, their attendant, as put upon as a nurse in a nursing home |
 | Gants | An island of warrior women, who are extraordinarily abusive and demeaning to its men | None, which she says proves it | Sarnai, their chief |
 
 ### Drafted lines, for Evan's edit
@@ -88,9 +88,12 @@ Sarnai's greeting depends on the player:
 |---|---|
 | A man | "You steered here? Yourself? With nobody holding your hand? Girls, come and look at this one, he's practically house-trained." |
 | A woman | "Conquer the whole disc, is it? Every girl on this island wanted that when she was nine. Then she got a fucking hobby." |
+| Neither | "Oh. Oh, it's you. Spears down, all of you, and kneel. Gants is yours, and so am I, and I don't say that to any fucker." |
 
-After the choice she says the same to everybody. Conquered: "Fine, we're conquered. The men won't notice the
+She pledges fealty to a player who is neither. What that brings is open in
+[the player's gender](player-gender.md). After the choice she says the same to men and women. Conquered: "Fine, we're conquered. The men won't notice the
 difference." Mandate: "Heir to a man. I'd keep that quiet, if I were you."
+To a player who is neither, she says of either choice: "I'd already knelt. The rest of them are just slow."
 
 Ogdo's declaration of war:
 
@@ -102,7 +105,7 @@ Ogdo's declaration of war:
 Small gaps Claude filled. Evan can overrule any of them.
 
 - The nine sons each remember the empire differently, so they settle nothing. Nobody has thought to ask them who
-  the heir is, and nobody explains why they are still alive.
+  the heir is. They are definitely undead (Evan), and nobody explains how.
 - Nothing in the game says whether Enkhe's map of the hub is right.
 - Falling concubines land in the sea, swear, and climb back up. Nobody is hurt.
 - When the provisions run out the horses stop, and the crew walks the treadmill, slowly. Batu is delighted.
